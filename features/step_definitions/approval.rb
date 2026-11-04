@@ -319,6 +319,86 @@ Then('the investor gets the approval custom notification without the image file 
   clear_emails
 end
 
+# The HTML Trix stores for an image resized and aligned in the editor (notification_image_controller.js):
+# width/height on the <img>, "align" in the attachment JSON. The second image was never aligned.
+Given('there is a custom notification with an aligned image in place for the approval with subject {string} with email_method {string}') do |subject, email_method|
+  image = lambda do |attachment|
+    %(<figure data-trix-attachment="#{CGI.escapeHTML(attachment.to_json)}" data-trix-content-type="image/png" class="attachment attachment--preview attachment--png">) +
+      %(<img src="https://example.com/#{attachment[:filename]}" width="#{attachment[:width]}" height="#{attachment[:height]}"></figure>)
+  end
+  @custom_notification = CustomNotification.create!(
+    entity: @approval.entity,
+    subject:,
+    body: "<div>Our logo #{image.call(contentType: 'image/png', filename: 'logo.png', width: 300, height: 120, originalWidth: 600, originalHeight: 240, align: 'center')}" \
+          "#{image.call(contentType: 'image/png', filename: 'office.png', width: 200, height: 80)}</div>",
+    whatsapp: Faker::Lorem.sentences.join(". "),
+    owner: @approval,
+    email_method:
+  )
+end
+
+Then('the investor gets the approval custom notification with the image centred') do
+  @approval.pending_investors.collect(&:emails).flatten.each do |email|
+    open_email(email)
+    html = current_email.body
+
+    expect(html).to include(%(<div align="center" style="text-align: center;"><figure style="margin: 0;"))
+    expect(html).to match(/<img src="[^"]*logo\.png" width="300" height="120">/)
+    # Only the aligned image is wrapped
+    expect(html.scan('<div align="center"').size).to eq(1)
+    expect(html).to match(%r{<div>Our logo <div align="center".*</figure></div><figure data-trix-attachment}m)
+  end
+
+  clear_emails
+end
+
+When('I add an image to the body of the custom notification') do
+  visit(edit_custom_notification_path(@custom_notification))
+  click_on("Classic Form")
+  # Stands in for a paste: the same attachment a pasted image becomes, without the upload
+  page.execute_script(<<~JS)
+    const element = document.querySelector("trix-editor.custom-notification-body")
+    element.editor.setSelectedRange(element.editor.getDocument().getLength() - 1)
+    element.editor.insertAttachment(new Trix.Attachment({
+      contentType: "image/png", filename: "logo.png", filesize: 1024, width: 600, height: 240,
+      url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+    }))
+  JS
+end
+
+When('I select the image and choose {string} in its toolbar') do |label|
+  find("trix-editor.custom-notification-body figure.attachment--preview").click
+  within("trix-editor.custom-notification-body .attachment__toolbar") { click_button(label) }
+end
+
+Then('the body to be saved has the image {int}px wide and aligned {string}') do |width, align|
+  image = page.evaluate_script(<<~JS)
+    (() => {
+      const body = document.querySelector("trix-editor.custom-notification-body").inputElement.value
+      const figure = new DOMParser().parseFromString(body, "text/html").querySelector("figure")
+      const img = figure.querySelector("img")
+      return { attachment: JSON.parse(figure.dataset.trixAttachment), width: img.getAttribute("width"), height: img.getAttribute("height") }
+    })()
+  JS
+
+  expect(image["width"]).to eq(width.to_s)
+  expect(image["height"]).to eq((width * 240 / 600).to_s) # aspect ratio of the 600 x 240 image kept
+  expect(image["attachment"]["align"]).to eq(align)
+end
+
+Then('the image is shown centred in the editor') do
+  offset = page.evaluate_script(<<~JS)
+    (() => {
+      const editor = document.querySelector("trix-editor.custom-notification-body")
+      const figure = editor.querySelector("figure.attachment--preview").getBoundingClientRect()
+      const box = editor.getBoundingClientRect()
+      return Math.abs((figure.left + figure.right) / 2 - (box.left + box.right) / 2)
+    })()
+  JS
+
+  expect(offset).to be < 5
+end
+
 Then('I should see the approval response details for each response') do
   @approval.approval_responses.each do |response|
     within("#approval_response_#{response.id}") do

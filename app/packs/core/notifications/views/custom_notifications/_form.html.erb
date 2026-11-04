@@ -244,7 +244,10 @@
                 <option value="">+ Insert placeholder...</option>
               </select>
             </div>
-            <%= form.rich_text_area :body, class: "form-control trix", style: "min-height: 260px;", data: { "notification-placeholders-target": "editor" }  %>
+            <%# notification-image: size + alignment buttons on a pasted image %>
+            <%= form.rich_text_area :body, class: "form-control trix custom-notification-body", style: "min-height: 260px;",
+                  data: { controller: "notification-image", "notification-placeholders-target": "editor",
+                          action: "trix-attachment-before-toolbar->notification-image#addButtons trix-initialize->notification-image#showAlignment trix-render->notification-image#showAlignment trix-attachment-edit->notification-image#showAlignment" } %>
           </div>
 
           <div class="form-group">

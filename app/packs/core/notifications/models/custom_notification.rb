@@ -232,10 +232,29 @@ class CustomNotification < ApplicationRecord
     <figcaption\ class="attachment__caption">\s*(?:<span\ class="attachment__(?:name|size)">[^<]*</span>\s*)+</figcaption>
   }mx
 
+  # A whole pasted-image figure, and the attachment JSON Trix stores on it (HTML-escaped)
+  IMAGE_FIGURE_REGEXP = %r{<figure\b[^>]*\battachment--preview\b[^>]*>(?:(?!</figure>).)*</figure>}m
+  TRIX_ATTACHMENT_REGEXP = /\bdata-trix-attachment="([^"]*)"/
+  IMAGE_ALIGNMENTS = %w[left center right].freeze
+
   # The body as sent and shown: the stored rich-text HTML without the file name + size caption under
-  # pasted images. New pastes no longer get one (see application.js); this covers bodies saved before.
+  # pasted images (new pastes no longer get one, see application.js; this covers bodies saved before),
+  # and with each image aligned as set in the editor (notification_image_controller.js)
   def body_html
-    body.to_s.gsub(IMAGE_FILE_CAPTION_REGEXP, '\1')
+    body.to_s.gsub(IMAGE_FILE_CAPTION_REGEXP, '\1').gsub(IMAGE_FIGURE_REGEXP) { |figure| aligned_image(figure) }
+  end
+
+  # The figure wrapped in a block aligned as its "align" attachment attribute says; unchanged when it
+  # has none. Both align= and text-align: Outlook's renderer honours the attribute more reliably than
+  # CSS. The figure's own margin (40px each side by default) would push it off the alignment.
+  def aligned_image(figure)
+    attachment = JSON.parse(CGI.unescapeHTML(figure[TRIX_ATTACHMENT_REGEXP, 1].to_s))
+    align = attachment["align"] if attachment.is_a?(Hash)
+    return figure unless IMAGE_ALIGNMENTS.include?(align)
+
+    %(<div align="#{align}" style="text-align: #{align};">#{figure.sub('<figure', '<figure style="margin: 0;"')}</div>)
+  rescue JSON::ParserError
+    figure
   end
 
   # An ERB tag in an is_erb body: <%= code %>, <% code %>, <%# comment %>, with optional -%> trim
