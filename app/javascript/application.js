@@ -22,6 +22,13 @@ import "custom/turbo_stream_actions"
 
 window.bootstrap = bootstrap
 
+// Pasted/uploaded images get no file name + size caption. Trix writes the caption into the saved HTML,
+// and rich-text bodies stored as raw HTML (e.g. custom notification emails) send it to recipients
+// under the image. File (non-image) attachments keep theirs: the name is all they show.
+if (window.Trix) {
+  Trix.config.attachments.preview.caption = { name: false, size: false }
+}
+
 // LocaleDateFormBuilder is the app's default form builder; register it as an alias so
 // ClientSideValidations resolves the correct add/remove error handlers (it keys on the
 // Ruby form builder class name stored in the form's data-client-side-validations attribute).

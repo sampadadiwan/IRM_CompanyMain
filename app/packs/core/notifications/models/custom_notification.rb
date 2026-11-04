@@ -224,6 +224,20 @@ class CustomNotification < ApplicationRecord
 
   PLACEHOLDER_REGEXP = /\{\{\s*(\w+)\s*\}\}/
 
+  # The caption Trix writes under a pasted image: its file name and size ("logo.png 16.46 KB").
+  # Only on image (attachment--preview) figures - a file attachment's name is all it shows - and only
+  # the default caption: one the user typed is a plain <figcaption class="... --edited"> and is kept.
+  IMAGE_FILE_CAPTION_REGEXP = %r{
+    (<figure\b[^>]*\battachment--preview\b[^>]*>(?:(?!</figure>).)*?)
+    <figcaption\ class="attachment__caption">\s*(?:<span\ class="attachment__(?:name|size)">[^<]*</span>\s*)+</figcaption>
+  }mx
+
+  # The body as sent and shown: the stored rich-text HTML without the file name + size caption under
+  # pasted images. New pastes no longer get one (see application.js); this covers bodies saved before.
+  def body_html
+    body.to_s.gsub(IMAGE_FILE_CAPTION_REGEXP, '\1')
+  end
+
   # An ERB tag in an is_erb body: <%= code %>, <% code %>, <%# comment %>, with optional -%> trim
   ERB_TAG_REGEXP = /<%(?<flag>[=#-]?)(?<code>.*?)-?%>/m
 
@@ -244,7 +258,7 @@ class CustomNotification < ApplicationRecord
   # @param view [ActionView::Base] the mailer view rendering the body (holds @document / @investor_kyc)
   def render_erb_body(view)
     # Same pre-processing the ERB path did
-    content = CGI.unescapeHTML(body.to_s).gsub("&nbsp;", " ")
+    content = CGI.unescapeHTML(body_html).gsub("&nbsp;", " ")
 
     rendered = content.gsub(ERB_TAG_REGEXP) do |tag|
       match = Regexp.last_match
@@ -271,7 +285,7 @@ class CustomNotification < ApplicationRecord
     placeholders = mailer.class::PLACEHOLDERS
     # rubocop:disable Rails/OutputSafety -- body is the client's own rich-text HTML (same as the
     # pre-existing non-erb path); only the substituted placeholder values are freshly html_escape'd above
-    body.to_s.gsub(PLACEHOLDER_REGEXP) do |match|
+    body_html.gsub(PLACEHOLDER_REGEXP) do |match|
       resolver = placeholders[Regexp.last_match(1)]
       value = resolver&.call(mailer)
       value.present? ? ERB::Util.html_escape(value.to_s) : match

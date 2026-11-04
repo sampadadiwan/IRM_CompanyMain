@@ -286,6 +286,39 @@ Then('the investor gets the approval custom notification with placeholders subst
   clear_emails
 end
 
+# The HTML Trix stores for a pasted image: the default file name + size caption, which recipients
+# used to see under the image, next to an image whose caption the user typed
+Given('there is a custom notification with pasted images in place for the approval with subject {string} with email_method {string}') do |subject, email_method|
+  image = lambda do |caption|
+    %(<figure data-trix-attachment="{}" data-trix-content-type="image/png" class="attachment attachment--preview attachment--png"><img src="https://example.com/logo.png" width="200" height="80">#{caption}</figure>)
+  end
+  @custom_notification = CustomNotification.create!(
+    entity: @approval.entity,
+    subject:,
+    body: "<div>Our logo #{image.call('<figcaption class="attachment__caption"><span class="attachment__name">fund_logo.png</span> <span class="attachment__size">16.46 KB</span></figcaption>')}" \
+          "#{image.call('<figcaption class="attachment__caption attachment__caption--edited">Our new office</figcaption>')}</div>",
+    whatsapp: Faker::Lorem.sentences.join(". "),
+    owner: @approval,
+    email_method:
+  )
+end
+
+Then('the investor gets the approval custom notification without the image file names') do
+  @custom_notification.should_not be_nil
+
+  @approval.pending_investors.collect(&:emails).flatten.each do |email|
+    open_email(email)
+
+    expect(current_email.body).to have_content("Our logo")
+    expect(current_email.body).not_to have_content("fund_logo.png")
+    expect(current_email.body).not_to have_content("16.46 KB")
+    # A caption the user typed is theirs and is still sent
+    expect(current_email.body).to have_content("Our new office")
+  end
+
+  clear_emails
+end
+
 Then('I should see the approval response details for each response') do
   @approval.approval_responses.each do |response|
     within("#approval_response_#{response.id}") do

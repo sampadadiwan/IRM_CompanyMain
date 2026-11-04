@@ -51,7 +51,7 @@
         <i class="ti ti-file-text me-1 text-muted"></i>Body
       </td>
       <td>
-        <%= safe_rich_text(@custom_notification.body) %>
+        <%= @custom_notification.body_html.html_safe %>
       </td>
     </tr>
     <tr>

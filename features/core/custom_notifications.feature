@@ -41,6 +41,20 @@ Scenario: Custom notification body placeholders are substituted safely, without 
 
 
 @rack_test
+Scenario: Pasted images are sent without their file name and size underneath
+  Given there is a user "" for an entity "entity_type=Company"
+  Given the user has role "company_admin"
+  Given the user has role "approver"
+  Given there is an existing investor "" with "1" users
+  Given there is an approval "title=Image Approval;enable_approval_show_kycs=false;response_enabled_email=false" for the entity
+  Given the investors are added to the approval
+  Then the approval responses are generated with status "Pending"
+  Given there is a custom notification with pasted images in place for the approval with subject "Please respond" with email_method "notify_new_approval"
+  When the approval is approved internally
+  Then the investor gets the approval custom notification without the image file names
+
+
+@rack_test
 Scenario Outline: KYC Notifications - not investor_user
   Given there is a user "first_name=Test" for an entity "name=Urban;entity_type=Investment Fund"
   Given the user has role "company_admin"
