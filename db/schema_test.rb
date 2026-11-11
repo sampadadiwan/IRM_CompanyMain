@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_11_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_11_150000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2933,18 +2933,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_100000) do
     t.index ["reversal_of_id"], name: "index_fund_ledger_journals_on_reversal_of_id"
   end
 
-  create_table "fund_ledger_roles", force: :cascade do |t|
-    t.bigint "entity_id", null: false
-    t.bigint "fund_id", null: false
-    t.string "role", limit: 30, null: false
-    t.bigint "financial_statement_account_id", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["entity_id"], name: "index_fund_ledger_roles_on_entity_id"
-    t.index ["financial_statement_account_id"], name: "idx_fl_roles_on_account"
-    t.index ["fund_id", "role"], name: "index_fund_ledger_roles_on_fund_id_and_role", unique: true
-  end
-
   create_table "fund_ledger_settings", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "fund_id", null: false
@@ -2957,6 +2945,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_100000) do
     t.datetime "updated_at", null: false
     t.index ["entity_id"], name: "index_fund_ledger_settings_on_entity_id"
     t.index ["fund_id"], name: "index_fund_ledger_settings_on_fund_id", unique: true
+  end
+
+  create_table "fund_ledger_system_accounts", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.string "kind", limit: 30, null: false
+    t.bigint "financial_statement_account_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_fund_ledger_system_accounts_on_entity_id"
+    t.index ["financial_statement_account_id"], name: "idx_fl_system_accounts_on_account"
+    t.index ["fund_id", "kind"], name: "index_fund_ledger_system_accounts_on_fund_id_and_kind", unique: true
   end
 
   create_table "fund_navs", force: :cascade do |t|
@@ -6141,11 +6141,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_100000) do
   add_foreign_key "fund_ledger_journals", "fund_ledger_journals", column: "reversal_of_id"
   add_foreign_key "fund_ledger_journals", "funds"
   add_foreign_key "fund_ledger_journals", "users", column: "approved_by_id"
-  add_foreign_key "fund_ledger_roles", "entities"
-  add_foreign_key "fund_ledger_roles", "financial_statement_accounts"
-  add_foreign_key "fund_ledger_roles", "funds"
   add_foreign_key "fund_ledger_settings", "entities"
   add_foreign_key "fund_ledger_settings", "funds"
+  add_foreign_key "fund_ledger_system_accounts", "entities"
+  add_foreign_key "fund_ledger_system_accounts", "financial_statement_accounts"
+  add_foreign_key "fund_ledger_system_accounts", "funds"
   add_foreign_key "fund_navs", "entities"
   add_foreign_key "fund_navs", "funds"
   add_foreign_key "fund_navs", "users", column: "approved_by_id"

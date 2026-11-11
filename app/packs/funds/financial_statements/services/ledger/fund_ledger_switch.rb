@@ -1,5 +1,5 @@
 # ① Switches a fund's ledger on or off (Trailblazer operation).
-#   on:  FundLedgerSwitchCheck must be ready (go-live, no locked set after it, roles, rules, approved opening
+#   on:  FundLedgerSwitchCheck must be ready (go-live, no locked set after it, system accounts, rules, approved opening
 #        balance, no conflicts); on failure ctx[:blockers] / ctx[:check] say why (X2–X4, E5)
 #   off: always allowed; locked statements keep their frozen copy, setup and journals are kept (E14)
 # Same state again is a no-op success with no notification (E13). The change is audited (FundLedgerSetting).

@@ -6,7 +6,7 @@
 > put the defect link in Notes. Row IDs match [business-rules.md](business-rules.md), so a failure
 > maps straight to its automated scenario.
 
-**ID legend:** **H** = Happy path · **E** = Edge case · **X** = Error case · **J** = UI journey step · **R** = Role sweep · **C** = Cross-cutting check
+**ID legend:** **H** = Happy path · **E** = Edge case · **X** = Error case · **J** = UI journey step · **R** = Role sweep (what each user role may do) · **C** = Cross-cutting check
 
 ---
 
@@ -40,7 +40,7 @@
 | ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
 |---|---|---|---|---|---|---|---|
 | ☐ | H1 | Support enables the ledger | Permission off | 1. Sam: Entity › Edit › Permissions 2. tick Fund ledger 3. Save 4. open Alpha › Financial Statements | Ledger pill shows "Ledger: Off"; Q4 FY26 figures unchanged | | |
-| ☐ | H2 | Assign a role | Bank unassigned | 1. Ledger › Roles › Bank › Assign 2. pick HDFC Current A/c 0123 3. Save | Roles "10 of 10"; only the row refreshes | | |
+| ☐ | H2 | Set a system account | Bank unassigned | 1. Ledger › System accounts › Bank › Set 2. pick HDFC Current A/c 0123 3. Save | System accounts "10 of 10"; only the row refreshes | | |
 | ☐ | H3 | Settles against | — | 1. Mapping › Professional fees › Edit 2. Settles against = HDFC Current A/c 0123 3. Save | Row shows "Settles against: HDFC Current A/c 0123" | | |
 | ☐ | H4 | Fee treatment | — | 1. Ledger › Edit settings 2. Drawdown fees = Collected for the manager 3. Save | Pill shows the choice | | |
 | ☐ | H5 | Switch on | All setup ✓ | 1. Ledger › Switch on 2. confirm popup | "Ledger: On from 1 Apr 2026"; Ravi gets one email + one bell | | |
@@ -58,9 +58,9 @@
 | ☐ | H17 | Lock with reason | no bank charges; cash ⚠ | 1. Ravi › Lock 2. reason "Bank charges awaited from bank" 3. Lock | Locked; reason shown on the statement | | |
 | ☐ | H18 | Bank drill-down | H7 | Priya clicks Bank 30.23 | 9 legs totalling 30.23; no edit buttons | | |
 | ☐ | H19 | Tax summary | Realised gain tagged LTCG | open Income by tax type | LTCG 20.00 | | |
-| ☐ | H20 | Template on empty fund | Gamma AIF II | Ledger › Start from template › Indian AIF | 22 accounts; every role assigned | | |
-| ☐ | H21 | Copy from fund | — | Alpha AIF II › Copy from fund › Alpha AIF I | accounts, roles, rules copied; no mapping rules or journals | | |
-| ☐ | H22 | Create role account | gap Drawdown receivable | Create account | account under Assets; role assigned | | |
+| ☐ | H20 | Template on empty fund | Gamma AIF II | Ledger › Start from template › Indian AIF | 22 accounts; every system account set | | |
+| ☐ | H21 | Copy from fund | — | Alpha AIF II › Copy from fund › Alpha AIF I | accounts, system accounts, rules copied; no mapping rules or journals | | |
+| ☐ | H22 | Create system account | gap Drawdown receivable | Create account | account under Assets; system account set | | |
 
 ## Edge Cases
 
@@ -72,9 +72,9 @@
 | ☐ | E4 | January FY fund | Beta FY Jan | pick 01/01/2027 | accepted | | |
 | ☐ | E5 | Locked set after go-live | Q1 FY27 locked | Switch on | "Unlock Q1 FY27 first" | | |
 | ☐ | E6 | Locked set before go-live | Q4 FY26 locked | Switch on | allowed | | |
-| ☐ | E7 | TDS role not needed | no taxed distribution | Switch on | TDS payable not listed | | |
-| ☐ | E8 | TDS role needed | Distribution 2 has tax | Switch on | gap "TDS payable" with Create account / Use existing | | |
-| ☐ | E9 | No holdings | fund without investments | Switch on without investment roles | allowed | | |
+| ☐ | E7 | TDS system account not needed | no taxed distribution | Switch on | TDS payable not listed | | |
+| ☐ | E8 | TDS system account needed | Distribution 2 has tax | Switch on | gap "TDS payable" with Create account / Use existing | | |
+| ☐ | E9 | No holdings | fund without investments | Switch on without investment system accounts | allowed | | |
 | ☐ | E10 | Conflict into liability | rule → Payables | Switch on | conflict with Exclude | | |
 | ☐ | E11 | Conflict: uploaded gain | rule → Realised gain | Switch on | conflict listed | | |
 | ☐ | E12 | Excluded rule | Portfolio Allocation excluded | Switch on | not a conflict | | |
@@ -97,7 +97,7 @@
 | ☐ | E29 | Approve after unlock | Q1 unlocked | Ravi approves a 20/06 journal | allowed | | |
 | ☐ | E30 | Template skips | Alpha AIF II has Professional fees | apply Indian AIF | "21 created, 1 skipped" | | |
 | ☐ | E31 | Template twice | H20 done | apply again | "0 created, 22 skipped" | | |
-| ☐ | E32 | Role kept | Bank = Cash at SVB | apply template | Bank still Cash at SVB | | |
+| ☐ | E32 | System account kept | Bank = Cash at SVB | apply template | Bank still Cash at SVB | | |
 | ☐ | E33 | Unknown template | — | ask a developer to request template "foo" | refused | | |
 | ☐ | E34 | Name spacing | "professional  fees" exists | apply | skipped | | |
 | ☐ | E35 | Payment after quarter | call 20 due 25/06, paid 03/07 | Generate Q1 | receivable includes 20; Bank unchanged | | |
@@ -119,11 +119,11 @@
 
 | ☐ | ID | What to check | Preconditions | Steps | Expected result (message, who is alerted) | Pass / Fail | Notes |
 |---|---|---|---|---|---|---|---|
-| ☐ | X1 | Role wrong type | — | assign Bank → Professional fees | "Bank must be an asset account" | | |
+| ☐ | X1 | System account wrong type | — | assign Bank → Professional fees | "Bank must be an asset account" | | |
 | ☐ | X2 | Missing rule at switch-on | Directors' fees no rule | Switch on | refused; lists Directors' fees | | |
 | ☐ | X3 | No opening balance | opening draft only | Switch on | "Approve the opening balance first" | | |
 | ☐ | X4 | Conflict blocks | rule Cash In Hand → Bank | Switch on | "Cash In Hand is mapped to Bank, which the ledger now works out" | | |
-| ☐ | X5 | Other fund's account | — | developer sends a role update with a Silver Fund I account id | refused | | |
+| ☐ | X5 | Other fund's account | — | developer sends a system account update with a Silver Fund I account id | refused | | |
 | ☐ | X6 | Settles against expense | — | Professional fees → Management fee | "Settles against must be an asset or liability account" | | |
 | ☐ | X7 | Rule on asset | — | edit HDFC Current A/c | no Settles against field | | |
 | ☐ | X8 | Spanning go-live | — | Generate 01/01/2026 – 30/06/2026 | "This period starts before the ledger's go-live (1 Apr 2026). Generate up to 31 Mar 2026, or from 1 Apr 2026." | | |
@@ -137,7 +137,7 @@
 | ☐ | X16 | Copy other tenant | — | developer requests copy from Silver Fund I | refused | | |
 | ☐ | X17 | Missing rule fails Balance | Directors' fees 0.80, no rule | Generate | Balance ✗ "Directors' fees: 0.80 has no 'settles against' rule" | | |
 | ☐ | X18 | Cash difference | no bank charges | Generate; Lock with blank reason | ⚠ "difference 0.05 — less cash in the bank than CapHive expects"; blank reason refused "Give a reason (10–500 characters) for locking with a cash difference" | | |
-| ☐ | X19 | Read-only changes role | Priya | paste role edit URL | refused; no buttons | | |
+| ☐ | X19 | Read-only changes system account | Priya | paste system account edit URL | refused; no buttons | | |
 | ☐ | X20 | Status in request | Meera | developer sends status=approved | journal stays Draft | | |
 | ☐ | X21 | Other firm | Omar | open Alpha ledger / journals / drill-down URLs | refused each | | |
 | ☐ | X22 | Read-only journals | Priya | open journals; try New / Approve URLs | list visible; writes refused | | |
@@ -151,7 +151,7 @@
 | ☐ | J1.1 | Financial Statements › Ledger ① | open the pill | lazy load; ⓘ intro tooltip | | |
 | ☐ | J1.2 | Ledger status ② | read | "Ledger: On from 1 Apr 2026" or "Off" | | |
 | ☐ | J1.3 | Setup rows ③ | click a row's button | modal; Save refreshes only that row | | |
-| ☐ | J1.4 | Roles ④ | Assign | select lists only accounts of the right type | | |
+| ☐ | J1.4 | System accounts ④ | Set | select lists only accounts of the right type | | |
 | ☐ | J1.5 | Manual journals ⑤ | View journals | index with Draft · Waiting · Approved cards equal to grid counts | | |
 | ☐ | J2.1 | Journal form | add/remove lines | balance line updates live; Save disabled while ✗ | | |
 | ☐ | J2.2 | Journal show | Submit / Approve / Reject / Reverse | header card updates without reload | | |
@@ -170,7 +170,7 @@
 |---|---|---|---|---|---|---|
 | R1 | Tick Fund ledger permission | ✗ | ✗ | ✗ | ✓ | ✗ |
 | R2 | View Ledger pill | ✓ | ✓ | ✓ | ✓ (as client) | ✗ |
-| R3 | Edit settings / roles / rules | ✓ | ✓ | ✗ | ✓ (as client) | ✗ |
+| R3 | Edit settings / system accounts / rules | ✓ | ✓ | ✗ | ✓ (as client) | ✗ |
 | R4 | Switch on / off | ✓ | ✓ | ✗ | ✓ (as client) | ✗ |
 | R5 | Create / edit / submit journal | ✓ | ✓ | ✗ | ✓ (as client, counts as preparer) | ✗ |
 | R6 | Approve / reject journal (not preparer) | ✗ | ✓ | ✗ | ✗ unless the client user is an approver and not a preparer | ✗ |
@@ -192,12 +192,12 @@
 | ☐ | C5 | Regression | Beta Fund statements, mapping, layout, lock, unlock warning, downloads behave as before | | |
 | ☐ | C6 | Empty states | No journals → "No journals yet — start with the opening balance"; ledger off → "Ledger is off — set up below" | | |
 | ☐ | C7 | Looks like CapHive | Each screen matches its reference in design.md *Screen standards* | | |
-| ☐ | C8 | Direct link without the role | Priya / Omar refused on every write URL | | |
+| ☐ | C8 | Direct link without the user role | Priya / Omar refused on every write URL | | |
 | ☐ | C9 | Support signed in as a client | Sam (as Meera) can prepare but the journal then can't be approved by Meera | | |
 | ☐ | C10 | Maker can't approve own | Meera can't approve her journal; Ravi can | | |
 | ☐ | C11 | Names with HTML | account named `<b>Test</b>` shows as text in pill, journal, drill-down | | |
 | ☐ | C12 | Security events | N/A — no catalogue event; check the audit history shows switch on/off and approvals | | |
-| ☐ | C13 | No full reloads for small actions | role/rule/journal actions update in place | | |
+| ☐ | C13 | No full reloads for small actions | system account/rule/journal actions update in place | | |
 | ☐ | C14 | Explains itself | ⓘ on each page; tooltips on natural sign, settles against, cash check | | |
 | ☐ | C15 | Speed | Generate on the largest staging fund with ledger on finishes within 2× of ledger off; drill-down opens < 2 s | | |
 

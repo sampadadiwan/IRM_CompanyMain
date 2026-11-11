@@ -45,7 +45,7 @@ resource :fund_ledger_setting, only: %i[show edit update] do
   post 'apply_template'
   post 'copy_chart'
 end
-resources :fund_ledger_roles, only: %i[edit update], param: :role do
+resources :fund_ledger_system_accounts, only: %i[edit update], param: :kind do
   post 'create_account', on: :member
 end
 resources :fund_ledger_journals do

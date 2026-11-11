@@ -1,4 +1,4 @@
-<%# ① The Ledger tab (mocks/ledger_tab.html): status + Switch on/off, stats cards, the five setup steps, roles,
+<%# ① The Ledger tab (mocks/ledger_tab.html): status + Switch on/off, stats cards, the five setup steps, system accounts,
     and — when Switch on was refused — conflicts and accounts without a settles-against rule.
     Copies financial_statements/show (status card), financial_statement_mappings/index (stats cards, cards, action_table). %>
 <% can_edit = policy(@setting).update? %>
@@ -6,7 +6,7 @@
 <% unruled = @check.unruled %>
 <% conflicts = @check.conflicts %>
 <% blockers = @check.blockers %>
-<% roles = @check.roles %>
+<% system_accounts = @check.system_accounts %>
 <%= render "financial_statements/tabs", fund: @fund, active: "ledger" %>
 
 <div class="card shadow-sm mb-3" id="fl_status" data-controller="tooltip">
@@ -66,8 +66,8 @@
 
 <div class="row mb-3 g-3">
   <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Accounts</div><div class="h4 mb-0"><%= @accounts.size %></div></div></div></div>
-  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Roles assigned</div>
-    <div class="h4 mb-0 <%= gaps.any? ? 'text-danger' : 'text-success' %>" id="fl_roles_count"><%= @check.required_roles.size - gaps.size %> of <%= @check.required_roles.size %></div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">System accounts set</div>
+    <div class="h4 mb-0 <%= gaps.any? ? 'text-danger' : 'text-success' %>" id="fl_system_accounts_count"><%= @check.required_kinds.size - gaps.size %> of <%= @check.required_kinds.size %></div></div></div></div>
   <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Journals approved</div><div class="h4 mb-0"><%= @journal_counts["approved"].to_i %></div></div></div></div>
   <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Journals waiting</div><div class="h4 mb-0"><%= @journal_counts["submitted"].to_i %></div></div></div></div>
 </div>
@@ -148,7 +148,7 @@
                     <%= button_to apply_template_fund_ledger_setting_path(fund_id: @fund.id, template: key), class: "dropdown-item", id: "fl_template_#{key}",
                                   data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Start from the #{template[:name]} template?",
                                           msg: fs_action_summary([["blue", "ti-template", "#{template[:accounts].size} accounts in the template", template[:description]],
-                                                                  ["green", "ti-shield-check", "Nothing you have is changed", "Accounts you already have are skipped; assigned roles are kept"]],
+                                                                  ["green", "ti-shield-check", "Nothing you have is changed", "Accounts you already have are skipped; system accounts already set are kept"]],
                                                                  intro_action: "Proceed") } do %>
                       <%= template[:name] %>
                     <% end %>
@@ -162,11 +162,11 @@
             <%= link_to financial_statement_mappings_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-arrows-split"></i> View on Mapping<% end %>
           </span>
         </li>
-        <li class="list-group-item d-flex justify-content-between align-items-center" id="fl_setup_roles">
-          <span><i class="ti <%= gaps.empty? ? 'ti-circle-check text-success' : 'ti-circle-x text-danger' %>"></i> <strong>Roles</strong>
+        <li class="list-group-item d-flex justify-content-between align-items-center" id="fl_setup_system_accounts">
+          <span><i class="ti <%= gaps.empty? ? 'ti-circle-check text-success' : 'ti-circle-x text-danger' %>"></i> <strong>System accounts</strong>
             <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="Which of this fund's accounts CapHive uses as the bank, money investors owe, tax owed, and so on."></i>
             <span class="small d-block ms-4 <%= gaps.empty? ? 'text-muted' : 'text-danger' %>">
-              <%= gaps.empty? ? "Every role this fund needs is assigned" : "#{gaps.map { |g| g[:label] }.to_sentence} not assigned" %></span></span>
+              <%= gaps.empty? ? "Every system account this fund needs is set" : "#{gaps.map { |g| g[:label] }.to_sentence} not set" %></span></span>
         </li>
         <li class="list-group-item d-flex justify-content-between align-items-center" id="fl_setup_rules">
           <span><i class="ti <%= unruled.empty? ? 'ti-circle-check text-success' : 'ti-circle-x text-danger' %>"></i> <strong>Settles against</strong>
@@ -201,26 +201,26 @@
     </div>
   </div>
   <div class="col-lg-5">
-    <div class="card shadow-sm mb-3" id="fl_roles">
+    <div class="card shadow-sm mb-3" id="fl_system_accounts">
       <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h6 class="mb-0"><i class="ti ti-link me-1 text-primary"></i>Roles</h6>
-        <span class="small text-muted"><%= @check.required_roles.size - gaps.size %> of <%= @check.required_roles.size %> needed</span>
+        <h6 class="mb-0"><i class="ti ti-link me-1 text-primary"></i>System accounts</h6>
+        <span class="small text-muted"><%= @check.required_kinds.size - gaps.size %> of <%= @check.required_kinds.size %> needed</span>
       </div>
       <table class="table table-bordered dataTable action_table hover mb-0 small">
-        <thead><tr><th>Role</th><th>Account</th><% if can_edit %><th>Actions</th><% end %></tr></thead>
+        <thead><tr><th>System account</th><th>Fund's account</th><% if can_edit %><th>Actions</th><% end %></tr></thead>
         <tbody>
-          <% FundLedgerRole::ROLES.each do |role, (_type, label, help)| %>
-            <% assigned = roles[role] %>
-            <% needed = @check.required_roles.include?(role) %>
-            <tr id="fl_role_<%= role %>" class="<%= 'table-danger' if needed && assigned.nil? %>">
+          <% FundLedgerSystemAccount::KINDS.each do |kind, (_type, label, help)| %>
+            <% assigned = system_accounts[kind] %>
+            <% needed = @check.required_kinds.include?(kind) %>
+            <tr id="fl_system_account_<%= kind %>" class="<%= 'table-danger' if needed && assigned.nil? %>">
               <td><%= label %> <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="<%= help %>"></i></td>
-              <td><%= assigned ? assigned.account.name : (needed ? tag.span("Not assigned", class: "text-danger") : tag.span("Not needed yet", class: "text-muted")) %></td>
+              <td><%= assigned ? assigned.account.name : (needed ? tag.span("Not set", class: "text-danger") : tag.span("Not needed yet", class: "text-muted")) %></td>
               <% if can_edit %>
                 <td class="text-nowrap">
-                  <%= link_to assigned ? "Change" : "Assign", edit_fund_ledger_role_path(role, fund_id: @fund.id), class: "btn btn-sm btn-outline-primary" %>
+                  <%= link_to assigned ? "Change" : "Set", edit_fund_ledger_system_account_path(kind, fund_id: @fund.id), class: "btn btn-sm btn-outline-primary" %>
                   <% if assigned.nil? %>
-                    <%= button_to "Create account", create_account_fund_ledger_role_path(role, fund_id: @fund.id, name: label), method: :post,
-                                  class: "btn btn-sm btn-outline-secondary", form_class: "d-inline", id: "fl_create_account_#{role}", data: { turbo: false } %>
+                    <%= button_to "Create account", create_account_fund_ledger_system_account_path(kind, fund_id: @fund.id, name: label), method: :post,
+                                  class: "btn btn-sm btn-outline-secondary", form_class: "d-inline", id: "fl_create_account_#{kind}", data: { turbo: false } %>
                   <% end %>
                 </td>
               <% end %>
@@ -232,7 +232,7 @@
   </div>
 </div>
 
-<%# ② Copy from fund (H21): accounts, roles, settles-against and tax types from a sister fund %>
+<%# ② Copy from fund (H21): accounts, system accounts, settles-against and tax types from a sister fund %>
 <% if @copy_sources.any? %>
   <div class="modal fade" id="fl_copy_modal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog"><div class="modal-content">
@@ -244,7 +244,7 @@
           <div class="form-text mb-3">Only funds of <%= @fund.entity.name %> you can edit are listed.</div>
           <div class="row small">
             <div class="col-6"><div class="fw-semibold text-success mb-1"><i class="ti ti-check"></i> Copied</div>
-              <ul class="ps-3 mb-0"><li>Accounts and their types</li><li>Roles</li><li>Settles-against rules</li><li>Tax types</li></ul></div>
+              <ul class="ps-3 mb-0"><li>Accounts and their types</li><li>System accounts</li><li>Settles-against rules</li><li>Tax types</li></ul></div>
             <div class="col-6"><div class="fw-semibold text-secondary mb-1"><i class="ti ti-x"></i> Not copied</div>
               <ul class="ps-3 mb-0"><li>Mapping rules</li><li>Journals and opening balance</li><li>Go-live and the ledger switch</li></ul></div>
           </div>

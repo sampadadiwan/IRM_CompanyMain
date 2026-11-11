@@ -2,7 +2,7 @@
 
 The fund ledger is an optional add-on to Financial Statements. When it is on, CapHive works out the other side of every transaction it already records — cash in the bank, money investors owe, fees owed to the manager, tax withheld — so a fund's Balance Sheet balances without uploading those figures by hand. Things CapHive has no record of (the opening balance, paying a bill, depositing TDS) are entered as manual journals that a second person approves.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Account Entries → Financial Statements** → **Ledger** tab. The tab appears only when CapHive support has switched on **Fund ledger** for your firm. Viewing needs read access to the fund; changing settings, roles and journals needs update access; approving journals also needs the **Approver** role.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Account Entries → Financial Statements** → **Ledger** tab. The tab appears only when CapHive support has switched on **Fund ledger** for your firm. Viewing needs read access to the fund; changing settings, system accounts and journals needs update access; approving journals also needs the **Approver** role.
 
 ---
 
@@ -51,7 +51,7 @@ The ledger never stores these sides: it works them out every time statements are
 |---|---|
 | **Ledger mode** | A fund either builds statements from mapped entries only (off) or adds the ledger from a go-live date (on) |
 | **Go-live** | The first day of a financial year from which the ledger counts. Everything before it comes from the opening balance |
-| **Role** | Which of the fund's own accounts plays a fixed part: Bank, Drawdown receivable, Contributions, TDS payable and so on |
+| **System account** | Which of the fund's own accounts plays a fixed part: Bank, Drawdown receivable, Contributions, TDS payable and so on. CapHive fills these accounts itself from its records and journals. Not to be confused with a user's role (Approver, Company admin), which controls what a person may do |
 | **Settles against** | For an income or expense account: where its other side goes — the bank (paid straight away) or a payable (paid later) |
 | **Manual journal** | Lines (account and amount) typed in for something CapHive has no record of. They must balance and need a second person's approval |
 | **Opening balance** | The journal holding the fund's Balance Sheet on the day before go-live |
@@ -68,8 +68,8 @@ The ledger never stores these sides: it works them out every time statements are
 
 The **Setup** card on the Ledger tab lists five steps; each shows ✓ when done.
 
-1. **Chart of accounts** — the fund's statement accounts, as on the Mapping tab. To start quickly, use **Start from template** (Indian AIF, or VC / PE US GAAP) or **Copy from fund** (another fund of your firm you can edit). Accounts the fund already has are skipped, roles already assigned are kept, and mapping rules and journals are never copied.
-2. **Roles** — on the **Roles** card, click **Assign** next to each role and pick one of the fund's accounts of the right type (Bank must be an asset account, TDS payable a liability). **Create account** makes a new account with the standard name if none fits. Roles the fund doesn't need yet show "Not needed yet".
+1. **Chart of accounts** — the fund's statement accounts, as on the Mapping tab. To start quickly, use **Start from template** (Indian AIF, or VC / PE US GAAP) or **Copy from fund** (another fund of your firm you can edit). Accounts the fund already has are skipped, system accounts already assigned are kept, and mapping rules and journals are never copied.
+2. **System accounts** — on the **System accounts** card, click **Set** next to each system account and pick one of the fund's accounts of the right type (Bank must be an asset account, TDS payable a liability). **Create account** makes a new account with the standard name if none fits. System accounts the fund doesn't need yet show "Not needed yet".
 3. **Settles against** — open each income and expense account on the Mapping tab (**Edit**) and choose, in the **Ledger** box, where its other side goes. Bank for bills paid straight away; a payable for bills paid later.
 4. **Go-live** — **Edit** on the Go-live row: the first day of a financial year, how fees called with capital are treated, and which account entry is the bank statement balance.
 5. **Opening balance** — **Enter opening balance**: one line per balance-sheet account from the audited Balance Sheet, dated the day before go-live. Submit it; another approver approves it.
@@ -131,7 +131,7 @@ A warning doesn't stop you locking, but **Lock** asks why (10–500 characters).
 
 ## Switching the ledger off
 
-**Switch off** on the Ledger tab. Draft statements regenerate from mapped entries only; locked statements keep their frozen figures; roles, rules and journals are kept, so switching on again restores everything.
+**Switch off** on the Ledger tab. Draft statements regenerate from mapped entries only; locked statements keep their frozen figures; system accounts, rules and journals are kept, so switching on again restores everything.
 
 ## Worked example: Alpha AIF I goes live
 
@@ -140,7 +140,7 @@ Alpha AIF I (financial year April–March) goes live on 01/04/2026.
 | Step | Who | What |
 |---|---|---|
 | 1 | CapHive support | Switches on Fund ledger for the firm |
-| 2 | Meera | Assigns Bank → HDFC Current A/c 0123 and the other roles |
+| 2 | Meera | Sets Bank → HDFC Current A/c 0123 and the other system accounts |
 | 3 | Meera | Professional fees settles against Bank; Management fee against Management fee payable |
 | 4 | Meera | Go-live 01/04/2026; opening balance dated 31/03/2026: Bank 50, Investments – cost 400, Fair value adjustment 30, Payables 5, Unit capital 450, Accumulated P&L 25 (₹ lakh) |
 | 5 | Ravi | Approves the opening balance |
@@ -152,7 +152,7 @@ Alpha AIF I (financial year April–March) goes live on 01/04/2026.
 | Action | Read access | Update access | Update access + Approver |
 |---|---|---|---|
 | See the Ledger tab and journals | ✓ | ✓ | ✓ |
-| Change settings, roles, rules; switch on/off | — | ✓ | ✓ |
+| Change settings, system accounts, rules; switch on/off | — | ✓ | ✓ |
 | Create, edit, submit journals | — | ✓ | ✓ |
 | Approve, reject, reverse journals | — | — | ✓ (not your own) |
 
@@ -179,7 +179,10 @@ No. Statements work exactly as before without it. The ledger only adds the figur
 **Why must go-live be the first day of a financial year?**
 Year-to-date columns start at the financial year start. Going live mid-year would leave part of the year without ledger figures.
 
-### Roles and rules
+### System accounts and rules
+
+**Is a system account the same as a user's role?**
+No. A system account says which of the fund's accounts CapHive uses as the Bank, the Drawdown receivable, the TDS payable and so on, so it knows where to write the other side of each transaction. A user's role (Approver, Company admin) decides what a person may do. They were called "roles" before 2026-11-11 and were renamed so the two are never confused.
 
 **What happens if an expense account has no settles-against rule?**
 Switching on is refused and the account is listed. Once the ledger is on, an account added later without a rule makes the Balance check fail, naming the account.
@@ -199,7 +202,7 @@ Click **Reverse** to create the opposite journal, get it approved, then enter th
 The lines don't balance yet. The message under the lines shows the difference; check the signs — an asset or liability going down is negative.
 
 **What does Start from template change?**
-It only adds the template's accounts the fund doesn't have yet (names compared ignoring case and extra spaces), with their roles, settles-against rules and tax types. Nothing you already have is changed.
+It only adds the template's accounts the fund doesn't have yet (names compared ignoring case and extra spaces), with their system accounts, settles-against rules and tax types. Nothing you already have is changed.
 
 ### Figures and checks
 

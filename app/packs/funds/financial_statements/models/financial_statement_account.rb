@@ -23,10 +23,10 @@ class FinancialStatementAccount < ApplicationRecord
   attr_readonly :fund_id # never moves to another fund (funds_api_security_policy_plan.md, B)
   has_many :mapping_rules, class_name: "FinancialStatementMappingRule", inverse_of: :account
   has_many :layout_rows, class_name: "FinancialStatementLayoutRow", inverse_of: :account
-  # Fund ledger (openspec/changes/fund-ledger-derived): per-account settles-against / tax type, the roles it plays and
-  # the journal lines posted to it. Deleting the account is refused while a role or a journal line uses it.
+  # Fund ledger (openspec/changes/fund-ledger-derived): per-account settles-against / tax type, the system accounts it
+  # is and the journal lines posted to it. Deleting the account is refused while a system account or a journal line uses it.
   has_one :ledger_setting, class_name: "FundLedgerAccountSetting", inverse_of: :account, dependent: :destroy
-  has_many :ledger_roles, class_name: "FundLedgerRole", inverse_of: :account
+  has_many :ledger_system_accounts, class_name: "FundLedgerSystemAccount", inverse_of: :account
   has_many :ledger_journal_lines, class_name: "FundLedgerJournalLine", inverse_of: :account
 
   validates :name, presence: true, length: { maximum: 100 }, uniqueness: { scope: :fund_id }
@@ -34,7 +34,7 @@ class FinancialStatementAccount < ApplicationRecord
   validates :behaviour, inclusion: { in: BEHAVIOURS }
   normalizes :name, with: ->(name) { name.strip.squeeze(" ") }
   validate :name_without_statement_prefix
-  # Fund ledger (review #2): a role or settles-against rule depends on the account's type
+  # Fund ledger (review #2): a system account or settles-against rule depends on the account's type
   validate :type_fits_ledger_use, if: :will_save_change_to_account_type?
   before_validation :default_behaviour
   # X6: an account still used by a rule or a statement row cannot be deleted
@@ -81,10 +81,11 @@ class FinancialStatementAccount < ApplicationRecord
   def type_fits_ledger_use
     return unless persisted?
 
-    ledger_roles.each do |role|
-      next if FundLedgerRole.required_type(role.role) == account_type
+    ledger_system_accounts.each do |system_account|
+      required = FundLedgerSystemAccount.required_type(system_account.kind)
+      next if required == account_type
 
-      errors.add(:account_type, "can't change: #{name} plays the #{role.label} role, which needs a #{TYPE_LABELS[FundLedgerRole.required_type(role.role)].downcase} account")
+      errors.add(:account_type, "can't change: #{name} is the #{system_account.label} system account, which must be #{required == 'asset' ? 'an' : 'a'} #{TYPE_LABELS[required].downcase} account")
     end
     errors.add(:account_type, "can't change: other accounts settle against #{name}, so it must stay an asset or liability") if FundLedgerAccountSetting.exists?(settles_against_account_id: id) && FundLedgerAccountSetting::TARGET_TYPES.exclude?(account_type)
     return unless ledger_setting&.settles_against_account_id && FundLedgerAccountSetting::SETTLING_TYPES.exclude?(account_type)
@@ -109,11 +110,12 @@ class FinancialStatementAccount < ApplicationRecord
     refuse_destroy_used_by_ledger
   end
 
-  # Fund ledger: an account playing a role, taking other accounts' settles-against legs or carrying journal lines
+  # Fund ledger: an account that is a system account, taking other accounts' settles-against legs or carrying journal lines
   # can't go (the ledger's figures would silently lose a side)
   def refuse_destroy_used_by_ledger
-    if ledger_roles.exists?
-      errors.add(:base, "#{name} plays the #{ledger_roles.map(&:label).to_sentence} ledger role. Assign the role to another account first.")
+    if ledger_system_accounts.exists?
+      labels = ledger_system_accounts.map(&:label).to_sentence
+      errors.add(:base, "#{name} is the #{labels} system account. Set another account as the #{labels} first.")
       throw(:abort)
     end
     if FundLedgerAccountSetting.exists?(settles_against_account_id: id)

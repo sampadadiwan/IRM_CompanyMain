@@ -34,7 +34,7 @@ A click-by-click tour of the **Fund ledger (derived)** feature on your own machi
 | What | Value | Why it matters |
 |---|---|---|
 | App address | **http://localhost:3001** | Your local server's port. Start it with `bin/dev` (or however you normally run it on 3001). |
-| Demo fund | **Fund 11 — "Fund 1"**, firm **Demo Fund** (entity 157) | Already filled by the demo seeder (`bin/rails fund_ledger:seed_demo`): chart of accounts, roles, rules, go-live, opening balance, a quarter of transactions and journals in every state. |
+| Demo fund | **Fund 11 — "Fund 1"**, firm **Demo Fund** (entity 157) | Already filled by the demo seeder (`bin/rails fund_ledger:seed_demo`): chart of accounts, system accounts, rules, go-live, opening balance, a quarter of transactions and journals in every state. |
 | Firm switch | `enable_fund_ledger` is **on** for Demo Fund | Without it the **Ledger** tab doesn't exist. CapHive support turns it on per firm. |
 | Main login | **fm1@demofund.com** | Company admin **and** Approver — can see, edit and approve everything below. |
 | Second login | **shri@testuser.com** | Has the Approver role. The demo seeder ran as this user, so shri is the **preparer of all five seeded journals** and can't approve them — fm1 can. The other way round, shri approves the journals **you** create as fm1 (a preparer can never approve their own journal). It may need access to the fund first. |
@@ -59,7 +59,7 @@ Until then, the **Preview** ([C1](#c1-statements-preview--see-the-figures-withou
 | **The ledger** | When switched on, CapHive also works out **the other side** of every transaction from its own records — calls, collections, distributions, trades — so the Balance Sheet balances without anyone uploading Bank, receivables or payables. | Nobody uploads "Bank"; CapHive computes ₹91,43,000 at 30 Jun. |
 | **Leg** | One effect of one transaction on one account. A transaction always has two or more legs that cancel out. | A ₹95,00,000 collection = Bank **+95,00,000** and Drawdown receivable **−95,00,000**. |
 | **Recipe** | The built-in rule that turns a kind of record into legs. | "Collection" recipe: bank up, drawdown receivable down. |
-| **Role** | Tells the recipes *which of your accounts* is the Bank, the Drawdown receivable, the TDS payable, etc. Ten roles. | Role **Bank** → account "Bank". |
+| **System account** | Tells the recipes *which of your accounts* is the Bank, the Drawdown receivable, the TDS payable, etc. Ten system accounts. | System account **Bank** → account "Bank". |
 | **Settles against** | For each **income / expense** account: where its other side goes — the **Bank** (paid at once) or a **payable** (owed, paid later). | *Professional fees* settles against **Bank**: a ₹2,00,000 audit fee also takes ₹2,00,000 out of Bank. |
 | **Go-live** | The first day the ledger works things out (first day of a financial year). Before it, figures come from the **opening balance**. | 1 Apr 2026. |
 | **Opening balance** | A journal dated the **day before go-live** holding the audited Balance Sheet. Every ledger figure starts from it. | Journal #1, 31 Mar 2026. |
@@ -89,7 +89,7 @@ flowchart LR
     subgraph RULES["Set up once per fund"]
         MR["Mapping rules<br/>entry → account"]
         SA["Settles against<br/>expense → Bank / payable"]
-        RO["Roles<br/>which account is Bank, …"]
+        RO["System accounts<br/>which account is Bank, …"]
     end
     AE --> MR --> P["Statement figures<br/>Balance Sheet · P&L · Changes in capital"]
     MR --> SA --> P
@@ -161,7 +161,7 @@ flowchart TD
     A1["A1 Fund page<br/>/funds/11"] --> A2["A2 Statements tab"]
     A2 --> A3["A3 Ledger tab<br/>(home of the feature)"]
     A3 --> A4["A4 Ledger settings"]
-    A3 --> A5["A5 Role form"]
+    A3 --> A5["A5 System account form"]
     A3 --> A6["A6 Account form<br/>(settles against, tax type)"]
     A3 --> A7["A7 Mapping tab"]
     A3 --> B1["B1 Journals list"]
@@ -224,8 +224,8 @@ stateDiagram-v2
 
 **URL:** http://localhost:3001/fund_ledger_setting?fund_id=11
 
-- **What it is for:** one page showing whether the ledger is on, whether setup is complete, which account plays each
-  role, and (when switching on was refused) what to fix.
+- **What it is for:** one page showing whether the ledger is on, whether setup is complete, which account is each
+  system account, and (when switching on was refused) what to fix.
 - **What is on it — top to bottom:**
 
 **① Status card**
@@ -242,7 +242,7 @@ stateDiagram-v2
 | Card | What it counts | Demo value |
 |---|---|---|
 | **Accounts** | Statement accounts of the fund | 22 |
-| **Roles assigned** | Roles that point at an account, out of the roles this fund needs (red when any is missing) | 10 of 10 |
+| **System accounts set** | System accounts that are set, out of the ones this fund needs (red when any is missing) | 10 of 10 |
 | **Journals approved** | Approved journals (they count in statements) | 2 |
 | **Journals waiting** | Submitted, waiting for an approver | 1 |
 
@@ -261,14 +261,14 @@ stateDiagram-v2
 | Row | What it checks | Buttons | Demo state |
 |---|---|---|---|
 | **Chart of accounts** | The fund has statement accounts ("22 accounts on the statements") | **Start from template** (Indian AIF — "Indian GAAP / Ind AS · unit capital · TDS payable · GST inside fees · stamp duty"; VC / PE (US GAAP) — "ASC 946 · partners' capital · organisation costs · due to general partner"), **Copy from fund** (only if the firm has another fund you can edit), **View on Mapping** | ✓ |
-| **Roles** | Every role this fund needs is assigned | — (use the Roles card) | ✓ "Every role this fund needs is assigned" |
+| **System accounts** | Every system account this fund needs is set | — (use the System accounts card) | ✓ "Every system account this fund needs is set" |
 | **Settles against** | Every income and expense account has a settles-against rule | **View on Mapping** | ✓ "Every income and expense account has one" |
 | **Go-live** | Go-live date set; shows drawdown fee treatment and the bank statement balance entry | **Edit** → [A4](#a4-ledger-settings-form) | ✓ "01/04/2026 · drawdown fees: part of investors' capital · bank statement balance: Ledger Demo · Bank statement balance" |
 | **Opening balance** | The opening-balance journal exists and is approved | **View** (or **Enter opening balance** when none) | ✓ "Journal #1 · approved" |
 
-**⑤ Roles card** (right column) — **Role** · **Account** · **Actions**. One row per role; the (i) on each role explains it:
+**⑤ System accounts card** (right column) — **System account** · **Fund's account** · **Actions**. One row per system account; the (i) on each system account explains it:
 
-| Role | Account type | What the recipes put on it | Demo account |
+| System account | Account type | What the recipes put on it | Demo account |
 |---|---|---|---|
 | Bank | Asset | Collections, payments, purchases, sales, distributions and every expense or income that settles against the bank | Bank |
 | Drawdown receivable | Asset | Money investors have been asked for but haven't sent | Drawdown receivable |
@@ -281,16 +281,16 @@ stateDiagram-v2
 | TDS payable | Liability | Tax withheld from distributions, owed to the government until deposited | TDS payable |
 | Fee payable | Liability | Fees owed to the manager (and other deductions from distributions) | Management fee payable |
 
-Buttons per row: **Change** / **Assign** (→ [A5](#a5-role-form)) and, when unassigned, **Create account** (makes a new
-account with the role's name and assigns it). A needed but unassigned role shows red "Not assigned"; a role the fund
+Buttons per row: **Change** / **Set** (→ [A5](#a5-system-account-form)) and, when not set, **Create account** (makes a new
+account with the system account's name and sets it). A needed system account that isn't set shows red "Not set"; one the fund
 doesn't need yet shows "Not needed yet".
 
 **⑥ Copy from fund popup** (from the Chart of accounts row) — **Copy from** (funds of the same firm you can edit).
-Copied: accounts and their types, roles, settles-against rules, tax types. Not copied: mapping rules, journals and
+Copied: accounts and their types, system accounts, settles-against rules, tax types. Not copied: mapping rules, journals and
 opening balance, go-live and the ledger switch.
 
 - **Try this:** hover every (i); open **Start from template → Indian AIF** and read the popup ("Nothing you have is
-  changed — accounts you already have are skipped; assigned roles are kept"), then **cancel**.
+  changed — accounts you already have are skipped; system accounts already set are kept"), then **cancel**.
 - **What you should see:** everything green; Switch off available (the ledger is on).
 
 ### A4. Ledger settings form
@@ -309,13 +309,13 @@ opening balance, go-live and the ledger switch.
 - **Try this:** look, then **Cancel** — saving a change here alters the demo.
 - **What you should see:** the go-live date can't be edited while the ledger is on.
 
-### A5. Role form
+### A5. System account form
 
-**URL:** http://localhost:3001/fund_ledger_roles/bank/edit?fund_id=11 (any role: replace `bank` with e.g. `tds_payable`)
+**URL:** http://localhost:3001/fund_ledger_system_accounts/bank/edit?fund_id=11 (any system account: replace `bank` with e.g. `tds_payable`)
 
-- **What it is for:** choosing which account plays a role.
-- **Fields:** **Account that plays this role** — only accounts of the role's type are listed (Bank: only Asset accounts).
-  Help text repeats the role's meaning. **No suitable account? Create "Bank" as a new account** makes one on the spot.
+- **What it is for:** choosing which account is a system account.
+- **Fields:** **Fund account used as the Bank** (the system account's name fills in) — only accounts of its type are listed (Bank: only Asset accounts).
+  Help text repeats the system account's meaning. **No suitable account? Create "Bank" as a new account** makes one on the spot.
 - **What you should see:** "Bank" selected. **Cancel** to leave it.
 
 ### A6. Account form — settles against and tax type
@@ -323,7 +323,7 @@ opening balance, go-live and the ledger switch.
 **URLs:**
 - Expense: http://localhost:3001/financial_statement_accounts/38/edit?fund_id=11 — *Bank and custody charges*
 - Income: http://localhost:3001/financial_statement_accounts/33/edit?fund_id=11 — *Interest income*
-- An account with a role: http://localhost:3001/financial_statement_accounts/21/edit?fund_id=11 — *Bank*
+- An account that is a system account: http://localhost:3001/financial_statement_accounts/21/edit?fund_id=11 — *Bank*
 
 - **What it is for:** one statement account's settings. The **Ledger** box at the bottom is new.
 - **Fields:**
@@ -334,7 +334,7 @@ opening balance, go-live and the ledger switch.
 | **Type** | Asset, Liability, Partners' capital, Income, Expense, Gain / Loss. |
 | **Behaviour** | Balance (value at the date) or Movement (change over the period); blank = default for the type. |
 | **Flip the sign of the entries** | Tick when the fund stores these entries the other way round (e.g. expenses uploaded as negatives). |
-| **Ledger box → role line** | Shown only when the account plays a role: "Plays the **Bank** role: filled from CapHive's records and journals." (see account 21) |
+| **Ledger box → system account line** | Shown only when the account is a system account: "**Bank system account**: filled from CapHive's records and journals." (see account 21) |
 | **Settles against (income and expense accounts)** | Where the other side of every entry mapped here goes. Lists asset and liability accounts. "Bank = these bills are paid straight away. Pick a payable if they're owed and paid later; record the payment as a manual journal." Tooltip: "Every entry mapped here gets an equal and opposite leg on this account." |
 | **Tax type (income and gain accounts)** | Interest · Dividend · STCG · LTCG · Business income · Not taxable until realised. Feeds the **Income by tax type** summary. |
 
@@ -576,7 +576,7 @@ The checks, in plain words:
 - **Switch on** popup — "Statements from … include the other side of every transaction" · "Statements before … are not
   touched" · "Fund accounting is notified — Users tagged FundAccounting get an email and an in-app alert".
 - **Before switching on** CapHive runs two checks, and Switch on is greyed out (reasons in the tooltip) if either fails:
-  - **Gap check** — every needed role has an account.
+  - **Gap check** — every needed system account has an account.
   - **Conflict check** — no uploaded entry is mapped to an account the ledger now fills (it would be counted twice). Any
     conflict appears in the **Conflicts** card with **Use as bank statement balance** / **Exclude**.
 - **What you should see for Fund 11:** no gaps, no conflicts → "On from 01/04/2026" again. While it's off, the Go-live
@@ -592,7 +592,7 @@ The checks, in plain words:
 | A2 | http://localhost:3001/financial_statements?fund_id=11 | Statements tab: generate + list |
 | A3 | http://localhost:3001/fund_ledger_setting?fund_id=11 | **Ledger tab** |
 | A4 | http://localhost:3001/fund_ledger_setting/edit?fund_id=11 | Ledger settings |
-| A5 | http://localhost:3001/fund_ledger_roles/bank/edit?fund_id=11 | Role form (replace `bank`) |
+| A5 | http://localhost:3001/fund_ledger_system_accounts/bank/edit?fund_id=11 | System account form (replace `bank`) |
 | A6 | http://localhost:3001/financial_statement_accounts/38/edit?fund_id=11 | Account form (38 expense · 33 income · 21 Bank) |
 | A7 | http://localhost:3001/financial_statement_mappings?fund_id=11 | Mapping tab |
 | B1 | http://localhost:3001/fund_ledger_journals?fund_id=11 | Journals list |

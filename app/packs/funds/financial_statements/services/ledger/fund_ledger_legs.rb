@@ -30,7 +30,8 @@ class FundLedgerLegs
     @from = from
     @to = to
     @figure = figure_cents.to_d
-    @roles = context.roles.select { |_role, id| id == account.id }.keys
+    # The system accounts this account is (e.g. ["bank"]): they decide which recipes explain its figure
+    @kinds = context.system_accounts.select { |_kind, id| id == account.id }.keys
   end
 
   def legs
@@ -54,7 +55,7 @@ class FundLedgerLegs
   private
 
   def other_label
-    if @roles.intersect?(%w[fv_adjustment unrealised_gain])
+    if @kinds.intersect?(%w[fv_adjustment unrealised_gain])
       "Change in the holdings' fair value minus cost (valuations)"
     else
       "Running-total entries and other changes"
@@ -118,8 +119,8 @@ class FundLedgerLegs
   end
 
   def recipe_legs
-    @roles.flat_map do |role|
-      case role
+    @kinds.flat_map do |kind|
+      case kind
       when "bank" then collections(1) + distributions(:net, -1) + trades(:bank)
       when "drawdown_receivable" then calls(:called, 1) + collections(-1)
       when "contributions" then calls(:contribution, 1) + distributions(:reinvested, 1)

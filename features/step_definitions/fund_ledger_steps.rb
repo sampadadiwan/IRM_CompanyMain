@@ -70,7 +70,7 @@ World(FundLedgerWorld)
 ### Shared setup ###############################################################
 
 # business-rules.md#shared-setup: Golden Capital (Fund ledger on), Meera / Ravi / Kiran / Priya, Alpha AIF I (INR,
-# financial year April) with its statement accounts, roles, settles-against rules and mapping rules
+# financial year April) with its statement accounts, system accounts, settles-against rules and mapping rules
 Given('Alpha AIF I is set up for the ledger') do
   steps %(
     Given there is a user "first_name=Meera;last_name=Golden" for an entity "name=Golden Capital;entity_type=Investment Fund;currency=INR"
@@ -110,21 +110,21 @@ Given('Alpha AIF I is set up for the ledger') do
   fl_setting.update!(go_live_date: Date.new(2026, 4, 1))
 end
 
-# Every role assigned as in the shared setup (Bank → HDFC Current A/c 0123, …)
-Given('the ledger roles are assigned') do
+# Every system account set as in the shared setup (Bank → HDFC Current A/c 0123, …)
+Given('the ledger system accounts are set') do
   {
     "bank" => "HDFC Current A/c 0123", "drawdown_receivable" => "Drawdown receivable", "investments_cost" => "Investments – cost",
     "fv_adjustment" => "Fair value adjustment", "contributions" => "Unit capital contributed", "distributions" => "Distributions to unitholders",
     "realised_gain" => "Realised gain on investments", "unrealised_gain" => "Change in unrealised gain",
     "tds_payable" => "TDS payable u/s 194LBB", "fee_payable" => "Management fee payable"
-  }.each do |role, name|
-    FundLedgerRole.create!(fund: @fund, entity_id: @fund.entity_id, role:, account: fl_account(name))
+  }.each do |kind, name|
+    FundLedgerSystemAccount.create!(fund: @fund, entity_id: @fund.entity_id, kind:, account: fl_account(name))
   end
 end
 
-Given('the ledger roles are assigned except {string}') do |label|
-  step "the ledger roles are assigned"
-  FundLedgerRole.where(fund_id: @fund.id, role: FundLedgerRole::ROLES.find { |_, v| v[1] == label }&.first).delete_all
+Given('the ledger system accounts are set except {string}') do |label|
+  step "the ledger system accounts are set"
+  FundLedgerSystemAccount.where(fund_id: @fund.id, kind: FundLedgerSystemAccount::KINDS.find { |_, v| v[1] == label }&.first).delete_all
 end
 
 # The approved opening balance journal #12 at 31 Mar 2026 (shared setup)
@@ -222,11 +222,11 @@ When('Meera sets go-live of {string} to {string}') do |fund_name, date|
   @fl_setting_errors = setting.errors.full_messages
 end
 
-When('Meera assigns the {string} role to {string}') do |label, account_name|
-  role = FundLedgerRole::ROLES.find { |_, v| v[1] == label }.first
-  @fl_role = FundLedgerRole.find_or_initialize_by(fund_id: @fund.id, role:) { |r| r.entity_id = @fund.entity_id }
-  @fl_role.account = fl_account(account_name)
-  @fl_role_saved = @fl_role.save
+When('Meera sets the {string} system account to {string}') do |label, account_name|
+  kind = FundLedgerSystemAccount::KINDS.find { |_, v| v[1] == label }.first
+  @fl_system_account = FundLedgerSystemAccount.find_or_initialize_by(fund_id: @fund.id, kind:) { |r| r.entity_id = @fund.entity_id }
+  @fl_system_account.account = fl_account(account_name)
+  @fl_system_account_saved = @fl_system_account.save
 end
 
 When('Meera sets {string} to settle against {string}') do |account_name, target|
@@ -360,9 +360,9 @@ Then('go-live is accepted') do
   expect(@fl_setting_saved).to be(true), @fl_setting_errors.inspect
 end
 
-Then('the role is refused with {string}') do |text|
-  expect(@fl_role_saved).to be(false)
-  expect(@fl_role.errors.full_messages.join(" | ")).to include(text)
+Then('the system account is refused with {string}') do |text|
+  expect(@fl_system_account_saved).to be(false)
+  expect(@fl_system_account.errors.full_messages.join(" | ")).to include(text)
 end
 
 Then('the rule is refused with {string}') do |text|
@@ -408,16 +408,16 @@ Then('the Ledger tab is not shown') do
   expect(page).to have_no_css("#fs_ledger_tab")
 end
 
-When('I assign the {string} role to {string} on the Ledger tab') do |label, account_name|
-  role = FundLedgerRole::ROLES.find { |_, v| v[1] == label }.first
-  within("#fl_role_#{role}") { click_on(FundLedgerRole.exists?(fund_id: @fund.id, role:) ? "Change" : "Assign") }
-  select account_name, from: "fund_ledger_role[financial_statement_account_id]"
+When('I set the {string} system account to {string} on the Ledger tab') do |label, account_name|
+  kind = FundLedgerSystemAccount::KINDS.find { |_, v| v[1] == label }.first
+  within("#fl_system_account_#{kind}") { click_on(FundLedgerSystemAccount.exists?(fund_id: @fund.id, kind:) ? "Change" : "Set") }
+  select account_name, from: "fund_ledger_system_account[financial_statement_account_id]"
   click_on "Save"
 end
 
-Then('the role {string} shows {string}') do |label, account_name|
-  role = FundLedgerRole::ROLES.find { |_, v| v[1] == label }.first
-  expect(page).to have_css("#fl_role_#{role}", text: account_name)
+Then('the system account {string} shows {string}') do |label, account_name|
+  kind = FundLedgerSystemAccount::KINDS.find { |_, v| v[1] == label }.first
+  expect(page).to have_css("#fl_system_account_#{kind}", text: account_name)
 end
 
 When('I click Switch on and confirm') do
@@ -481,7 +481,7 @@ When('I send a direct {word} to {string}') do |verb, target|
   path = case target
          when "the Ledger tab" then fund_ledger_setting_path(fund_id: @fund.id)
          when "switch on" then switch_on_fund_ledger_setting_path(fund_id: @fund.id)
-         when "the Bank role" then fund_ledger_role_path("bank", fund_id: @fund.id)
+         when "the Bank system account" then fund_ledger_system_account_path("bank", fund_id: @fund.id)
          when "the journals list" then fund_ledger_journals_path(fund_id: @fund.id)
          when "new journal" then fund_ledger_journals_path
          when "approve the journal" then approve_fund_ledger_journal_path(@fl_journal)
@@ -489,7 +489,7 @@ When('I send a direct {word} to {string}') do |verb, target|
          else raise "Unknown target #{target}"
          end
   params = case target
-           when "the Bank role" then { fund_ledger_role: { financial_statement_account_id: @fl_target_account_id || fl_account('HDFC Current A/c 0123').id } }
+           when "the Bank system account" then { fund_ledger_system_account: { financial_statement_account_id: @fl_target_account_id || fl_account('HDFC Current A/c 0123').id } }
            when "new journal" then { fund_ledger_journal: { fund_id: @fund.id, journal_date: "2026-06-10", description: "x", kind: "payment" } }
            when "the journal" then { fund_ledger_journal: { description: "Changed", status: "approved", approved_by_id: @ravi.id } }
            else {}
@@ -501,7 +501,7 @@ When('I send a direct {word} to {string}') do |verb, target|
   end
 end
 
-Given('the role update names Silver Fund I\'s account') do
+Given('the system account update names Silver Fund I\'s account') do
   @fl_target_account_id = @silver_account.id
 end
 
@@ -509,8 +509,8 @@ Then('the ledger request is refused') do
   expect(page).to have_text("Access Denied").or have_text("not authorized").or have_text("could not be found")
 end
 
-Then('the Bank role still points at {string}') do |name|
-  expect(FundLedgerRole.find_by!(fund_id: @fund.id, role: "bank").account.name).to eq(name)
+Then('the Bank system account still points at {string}') do |name|
+  expect(FundLedgerSystemAccount.find_by!(fund_id: @fund.id, kind: "bank").account.name).to eq(name)
 end
 
 Then('the journal is still a draft described {string}') do |text|
@@ -626,7 +626,7 @@ World(FundLedgerRecordsWorld)
 # business-rules.md#shared-setup, quarter Q1 FY27: Drawdown 3, collection, PortCo A buy, PortCo B sale, Distribution 2,
 # fee and audit-fee entries, Cash In Hand, journal #14; holding values 30 at 31 Mar and 35 at 30 Jun 2026
 Given('Alpha AIF I has its Q1 FY27 records') do
-  step "the ledger roles are assigned" unless FundLedgerRole.exists?(fund_id: @fund.id)
+  step "the ledger system accounts are set" unless FundLedgerSystemAccount.exists?(fund_id: @fund.id)
   step "the opening balance is approved"
   FinancialStatementMappingRule.create!(fund: @fund, entity_id: @fund.entity_id, entry_type: "Cash In Hand", name: "", excluded: true)
   fl_setting.update!(enabled: true, bank_statement_entry_type: "Cash In Hand", bank_statement_entry_name: "Cash In Hand")
@@ -899,10 +899,10 @@ Given('{string} already has the {word} account {string}') do |fund_name, type, a
   FinancialStatementAccount.create!(fund:, entity_id: fund.entity_id, name: account_name, account_type: type)
 end
 
-Given('{string} already plays the Bank role in {string}') do |account_name, fund_name|
+Given('{string} is already the Bank system account in {string}') do |account_name, fund_name|
   fund = fl_named_fund(fund_name)
   account = FinancialStatementAccount.find_by!(fund_id: fund.id, name: account_name)
-  FundLedgerRole.create!(fund:, entity_id: fund.entity_id, role: "bank", account:)
+  FundLedgerSystemAccount.create!(fund:, entity_id: fund.entity_id, kind: "bank", account:)
 end
 
 When('Meera applies the {string} template to {string}') do |key, fund_name|
@@ -913,13 +913,13 @@ When('Meera copies the chart of {string} into {string}') do |source, target|
   @fl_chart = FundLedgerChartBuilder.copy_from(source: fl_named_fund(source), target: fl_named_fund(target))
 end
 
-Then('the chart result is {int} created, {int} skipped, {int} roles assigned') do |created, skipped, roles|
-  expect(@fl_chart).to eq(created:, skipped:, roles_assigned: roles)
+Then('the chart result is {int} created, {int} skipped, {int} system accounts set') do |created, skipped, set|
+  expect(@fl_chart).to eq(created:, skipped:, system_accounts_set: set)
 end
 
-Then('{string} has {int} statement accounts and {int} ledger roles') do |fund_name, accounts, roles|
+Then('{string} has {int} statement accounts and {int} system accounts') do |fund_name, accounts, system_accounts|
   fund = fl_named_fund(fund_name)
-  expect([FinancialStatementAccount.where(fund_id: fund.id).count, FundLedgerRole.where(fund_id: fund.id).count]).to eq([accounts, roles])
+  expect([FinancialStatementAccount.where(fund_id: fund.id).count, FundLedgerSystemAccount.where(fund_id: fund.id).count]).to eq([accounts, system_accounts])
 end
 
 Then('{string} of {string} is on the {string} statement') do |account_name, fund_name, kind|
@@ -935,9 +935,9 @@ Then('{string} of {string} settles against {string}') do |account_name, fund_nam
   expect(setting&.settles_against&.name).to eq(target)
 end
 
-Then('the Bank role of {string} is {string}') do |fund_name, account_name|
+Then('the Bank system account of {string} is {string}') do |fund_name, account_name|
   fund = fl_named_fund(fund_name)
-  expect(FundLedgerRole.find_by!(fund_id: fund.id, role: "bank").account.name).to eq(account_name)
+  expect(FundLedgerSystemAccount.find_by!(fund_id: fund.id, kind: "bank").account.name).to eq(account_name)
 end
 
 Then('{string} has no mapping rules and no journals') do |fund_name|
@@ -972,12 +972,12 @@ When('Meera sends a direct request to apply the template {string} to {string}') 
   page.driver.submit :post, apply_template_fund_ledger_setting_path(fund_id: fl_named_fund(fund_name).id), { template: key }
 end
 
-When('Meera sends a direct request to create the {string} account in {string}') do |role, fund_name|
+When('Meera sends a direct request to create the {string} account in {string}') do |kind, fund_name|
   @user = @meera
   steps %(
     And I am signed in as the current user
   )
-  page.driver.submit :post, create_account_fund_ledger_role_path(role, fund_id: fl_named_fund(fund_name).id), { name: "Drawdown receivable" }
+  page.driver.submit :post, create_account_fund_ledger_system_account_path(kind, fund_id: fl_named_fund(fund_name).id), { name: "Drawdown receivable" }
 end
 
 ### Demo data rake task ##########################################################

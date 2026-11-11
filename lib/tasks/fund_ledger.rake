@@ -3,7 +3,7 @@
 #   bin/rails fund_ledger:seed_demo FUND_ID=319            # dry run: prints what would be added
 #   bin/rails fund_ledger:seed_demo FUND_ID=319 EXECUTE=1  # adds it
 #
-# Fills one fund with realistic ledger data (chart, roles, rules, go-live, opening balance, a quarter of calls /
+# Fills one fund with realistic ledger data (chart, system accounts, rules, go-live, opening balance, a quarter of calls /
 # collections / a distribution / entries, journals in every state) so every accounting screen has something to show.
 # Never runs in production. See FundLedgerDemoSeeder for exactly what is added.
 namespace :fund_ledger do

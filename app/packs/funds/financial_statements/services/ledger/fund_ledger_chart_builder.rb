@@ -1,10 +1,10 @@
 # ② Builds a fund's chart of accounts (its statement accounts) quickly, from a starter template or a sister fund
 # (design card ②, D14). Never changes or deletes what the fund already has:
 #   - an account whose name the fund already has is skipped (names compared normalised: case and spaces, E30, E34)
-#   - a role that is already assigned is kept (E32); an unassigned role goes to the template / source account
+#   - a system account that is already set is kept (E32); one not set goes to the template / source account
 #   - settles-against and tax type are set only on the accounts this call creates
 # New accounts are placed under their section of the Balance Sheet / P&L (FinancialStatementSetup#place_account).
-# One transaction: a failure creates nothing. Returns { created:, skipped:, roles_assigned: }.
+# One transaction: a failure creates nothing. Returns { created:, skipped:, system_accounts_set: }.
 # Worked examples H20, H21, E30–E34, X15, X16 — openspec/changes/fund-ledger-derived/business-rules.md#4-chart-builder--phase-4
 class FundLedgerChartBuilder
   TEMPLATES_DIR = Rails.root.join("config/fund_ledger/templates")
@@ -30,12 +30,13 @@ class FundLedgerChartBuilder
 
     accounts = FinancialStatementAccount.where(fund_id: source.id).order(:account_type, :name).to_a
     by_id = accounts.index_by(&:id)
-    roles = FundLedgerRole.where(fund_id: source.id).pluck(:financial_statement_account_id, :role).to_h
+    # account id => kind ("bank"…) of the source fund's system accounts
+    kinds = FundLedgerSystemAccount.where(fund_id: source.id).pluck(:financial_statement_account_id, :kind).to_h
     settings = FundLedgerAccountSetting.where(fund_id: source.id).index_by(&:financial_statement_account_id)
     specs = accounts.map do |account|
       setting = settings[account.id]
       { "name" => account.name, "type" => account.account_type, "behaviour" => account.behaviour, "flip_sign" => account.flip_sign,
-        "role" => roles[account.id], "settles_against" => by_id[setting&.settles_against_account_id]&.name, "tax_type" => setting&.tax_type }
+        "system_account" => kinds[account.id], "settles_against" => by_id[setting&.settles_against_account_id]&.name, "tax_type" => setting&.tax_type }
     end
     new(target).build(specs)
   end
@@ -49,7 +50,7 @@ class FundLedgerChartBuilder
   end
 
   def build(specs)
-    result = { created: 0, skipped: 0, roles_assigned: 0 }
+    result = { created: 0, skipped: 0, system_accounts_set: 0 }
     ActiveRecord::Base.transaction do
       setup = FinancialStatementSetup.new(@fund)
       setup.ensure!
@@ -69,7 +70,7 @@ class FundLedgerChartBuilder
         existing[key] = created[key] = account
         result[:created] += 1
       end
-      result[:roles_assigned] = assign_roles(specs, existing)
+      result[:system_accounts_set] = assign_system_accounts(specs, existing)
       write_settings(specs, created, existing)
     end
     result
@@ -77,18 +78,18 @@ class FundLedgerChartBuilder
 
   private
 
-  # E32: assigned roles are kept; an unassigned one goes to the spec's account when its type fits
-  def assign_roles(specs, accounts)
-    taken = FundLedgerRole.where(fund_id: @fund.id).pluck(:role).to_set
+  # E32: system accounts already set are kept; one not set goes to the spec's account when its type fits
+  def assign_system_accounts(specs, accounts)
+    taken = FundLedgerSystemAccount.where(fund_id: @fund.id).pluck(:kind).to_set
     specs.count do |spec|
-      role = spec["role"]
-      next false if role.blank? || taken.include?(role) || FundLedgerRole::ROLES.exclude?(role)
+      kind = spec["system_account"]
+      next false if kind.blank? || taken.include?(kind) || FundLedgerSystemAccount::KINDS.exclude?(kind)
 
       account = accounts[self.class.normalise(spec["name"])]
-      next false unless account && account.account_type == FundLedgerRole.required_type(role)
+      next false unless account && account.account_type == FundLedgerSystemAccount.required_type(kind)
 
-      FundLedgerRole.create!(fund: @fund, entity_id: @fund.entity_id, role:, account:)
-      taken << role
+      FundLedgerSystemAccount.create!(fund: @fund, entity_id: @fund.entity_id, kind:, account:)
+      taken << kind
       true
     end
   end

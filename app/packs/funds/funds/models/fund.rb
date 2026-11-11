@@ -107,9 +107,9 @@ class Fund < ApplicationRecord
   has_many :financial_statement_mapping_suggestions, dependent: :destroy
   has_many :financial_statement_mapping_rules, dependent: :destroy
   has_many :financial_statement_definitions, dependent: :destroy
-  # Fund ledger (openspec/changes/fund-ledger-derived): journals and roles go before the FS accounts they point at
+  # Fund ledger (openspec/changes/fund-ledger-derived): journals and system accounts go before the FS accounts they point at
   has_one :fund_ledger_setting, dependent: :destroy
-  has_many :fund_ledger_roles, dependent: :delete_all
+  has_many :fund_ledger_system_accounts, dependent: :delete_all
   has_many :fund_ledger_account_settings, dependent: :delete_all
   # Newest first: a reversal (reversal_of_id) always goes before the journal it reverses (foreign key)
   has_many :fund_ledger_journals, -> { order(id: :desc) }, dependent: :destroy, inverse_of: :fund

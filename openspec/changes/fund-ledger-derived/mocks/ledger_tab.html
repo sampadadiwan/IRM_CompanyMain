@@ -66,7 +66,7 @@
         <div class="text-muted small">Statements for this fund are built from mapped account entries only, as today.</div>
       </div>
       <div class="d-flex gap-2 mt-2 mt-sm-0 align-items-center">
-        <span class="tooltip-static me-2">Assign 2 roles and approve the opening balance first</span>
+        <span class="tooltip-static me-2">Assign 2 system accounts and approve the opening balance first</span>
         <button type="button" class="btn btn-outline-success" disabled><i class="ti ti-player-play"></i> Switch on</button>
       </div>
     </div>
@@ -74,7 +74,7 @@
 
   <div class="row mb-3 g-3">
     <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Accounts</div><div class="h4 mb-0">22</div></div></div></div>
-    <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Roles assigned</div><div class="h4 mb-0 text-danger">8 of 10</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">System accounts set</div><div class="h4 mb-0 text-danger">8 of 10</div></div></div></div>
     <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Settles-against rules</div><div class="h4 mb-0 text-success">14 of 14</div></div></div></div>
     <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Journals waiting</div><div class="h4 mb-0">1</div></div></div></div>
   </div>
@@ -97,9 +97,9 @@
             </span>
           </li>
           <li class="list-group-item d-flex justify-content-between align-items-center">
-            <span><i class="ti ti-circle-x text-danger"></i> <strong>Roles</strong> <i class="ti ti-info-circle text-muted small" title="Which of this fund's accounts CapHive uses as the bank, money investors owe, money owed for tax, and so on."></i>
+            <span><i class="ti ti-circle-x text-danger"></i> <strong>System accounts</strong> <i class="ti ti-info-circle text-muted small" title="Which of this fund's accounts CapHive uses as the bank, money investors owe, money owed for tax, and so on."></i>
               <span class="small text-danger d-block ms-4">Bank and TDS payable not assigned</span></span>
-            <a href="#roles" class="btn btn-sm btn-outline-primary"><i class="ti ti-link"></i> Assign</a>
+            <a href="#system accounts" class="btn btn-sm btn-outline-primary"><i class="ti ti-link"></i> Assign</a>
           </li>
           <li class="list-group-item d-flex justify-content-between align-items-center">
             <span><i class="ti ti-circle-check text-success"></i> <strong>Settles against</strong> <i class="ti ti-info-circle text-muted small" title="For each expense and income account: where the other side goes — the bank (paid straight away) or a payable (owed, paid later)."></i>
@@ -120,14 +120,14 @@
       </div>
     </div>
     <div class="col-lg-5">
-      <div class="card shadow-sm mb-3 mock-new" id="roles">
+      <div class="card shadow-sm mb-3 mock-new" id="system accounts">
         <span class="badge bg-success mock-tag">NEW</span>
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
-          <h6 class="mb-0"><i class="ti ti-link me-1 text-primary"></i>Roles</h6>
+          <h6 class="mb-0"><i class="ti ti-link me-1 text-primary"></i>System accounts</h6>
           <span class="small text-muted">8 of 10</span>
         </div>
         <table class="table table-bordered dataTable action_table hover mb-0 small">
-          <thead><tr><th>Role</th><th>Account</th><th>Actions</th></tr></thead>
+          <thead><tr><th>System account</th><th>Account</th><th>Actions</th></tr></thead>
           <tbody>
             <tr class="table-danger-subtle"><td>Bank</td><td class="text-danger">Not assigned</td><td><a href="#" class="btn btn-sm btn-outline-primary">Assign</a></td></tr>
             <tr><td>Drawdown receivable</td><td>Drawdown receivable</td><td><a href="#" class="btn btn-sm btn-outline-primary">Change</a></td></tr>
@@ -145,16 +145,16 @@
     </div>
   </div>
 
-  <!-- Role assign modal -->
+  <!-- System account assign modal -->
   <p class="small text-muted mb-1">Clicking <strong>Assign</strong> on Bank opens:</p>
   <div class="modal-static mock-new mb-3">
     <span class="badge bg-success mock-tag">NEW</span>
     <div class="modal-dialog">
       <div class="modal-content">
-        <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-link"></i> Role: Bank</h5><button type="button" class="btn-close"></button></div>
+        <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-link"></i> System account: Bank</h5><button type="button" class="btn-close"></button></div>
         <div class="modal-body">
           <div class="form-group mb-3">
-            <label class="form-label">Account that plays this role</label>
+            <label class="form-label">Account that plays this system account</label>
             <select class="form-select"><option>HDFC Current A/c 0123</option><option>Fixed deposit – HDFC</option></select>
             <div class="form-text">Only asset accounts are listed. Collections, payments, purchases, sales, distributions and every expense or income that settles against the bank land here.</div>
           </div>
@@ -256,12 +256,12 @@
       </div>
     </div>
     <div class="row mb-3 g-3">
-      <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Roles assigned</div><div class="h4 mb-0 text-success">10 of 10</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">System accounts set</div><div class="h4 mb-0 text-success">10 of 10</div></div></div></div>
       <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Journals approved</div><div class="h4 mb-0">2</div></div></div></div>
       <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Journals waiting</div><div class="h4 mb-0">0</div></div></div></div>
       <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Conflicts</div><div class="h4 mb-0 text-success">0</div></div></div></div>
     </div>
-    <p class="small text-muted">Setup and Roles cards stay below (as in state A, all ✓), so the fund team can still change a role or a rule.</p>
+    <p class="small text-muted">Setup and System accounts cards stay below (as in state A, all ✓), so the fund team can still change a system account or a rule.</p>
   </div>
 
 </div>

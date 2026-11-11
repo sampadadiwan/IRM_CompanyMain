@@ -6,7 +6,7 @@ Feature: Fund ledger — manual journals
 
   Background:
     Given Alpha AIF I is set up for the ledger
-    And the ledger roles are assigned
+    And the ledger system accounts are set
 
   # H10 — Happy path: the form shows a live "balanced" line and saves a draft
   @javascript

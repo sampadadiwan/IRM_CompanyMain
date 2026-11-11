@@ -79,7 +79,7 @@ class FinancialStatementCalculator
                unruled:, ledger: @ledger)
   end
 
-  # ⑥ Cash check (D10, D11): the Bank role's balance at the end date against the fund's bank statement balance entry
+  # ⑥ Cash check (D10, D11): the Bank system account's balance at the end date against the fund's bank statement balance entry
   # (latest value on or before it). Passed under one unit; a warning otherwise (never blocks Lock — the lock asks for a
   # reason); skipped, with why, when there is no bank statement balance.
   # Worked examples H7, E48, X18 — openspec/changes/fund-ledger-derived/business-rules.md#2-legs-and-figures--phase-2
@@ -91,7 +91,7 @@ class FinancialStatementCalculator
     statement = latest_value(base, ledger.fund, setting.bank_statement_entry_type, setting.bank_statement_entry_name, end_date, folio: false)
     return skipped("cash", "Skipped — no bank statement balance on or before #{I18n.l(end_date)}") if statement.nil?
 
-    bank = figures.dig(ledger.role_account_id("bank"), "balance").to_d
+    bank = figures.dig(ledger.system_account_id("bank"), "balance").to_d
     diff = bank - statement
     return { "key" => "cash", "status" => "passed", "diff" => diff.round(2).to_s } if diff.abs < TOLERANCE_CENTS
 
@@ -284,10 +284,10 @@ class FinancialStatementCalculator
     figures, unruled = FundLedgerMirror.apply(figures, accounts: mapping.accounts, context: @ledger)
     cut_offs = { "end" => end_date, "opening" => start_date - 1, "ytd_opening" => fy_start - 1 }
     balances = FundLedgerLegDeriver.balances(@ledger, cut_offs:)
-    # Accounts the ledger fills (roles, settles-against targets, journal lines) are never "fed by no entries"
-    @ledger_fed = (@ledger.roles.values + @ledger.settles.values + balances.keys).to_set
+    # Accounts the ledger fills (system accounts, settles-against targets, journal lines) are never "fed by no entries"
+    @ledger_fed = (@ledger.system_accounts.values + @ledger.settles.values + balances.keys).to_set
     balances.each do |account_id, b|
-      # A role or journal line on an account that is no longer in the mapping can't be shown; skip it
+      # A system account or journal line on an account that is no longer in the mapping can't be shown; skip it
       next unless mapping.accounts.key?(account_id)
 
       f = figures[account_id] ||= FIGURE_KEYS.index_with { 0.to_d }

@@ -1,4 +1,4 @@
-# ⑤ The recipes: turns CapHive's own records (and approved manual journals) into legs on the fund's role accounts,
+# ⑤ The recipes: turns CapHive's own records (and approved manual journals) into legs on the fund's system accounts,
 # summed at each cut-off date. Nothing is stored (design D1). One grouped query per recipe — the large tables
 # (capital_remittances, capital_remittance_payments, capital_distribution_payments) are only ever summed in SQL
 # (CLAUDE.md large-table hygiene). Records dated before go-live never count (D4: the opening journal stands in).
@@ -56,10 +56,10 @@ class FundLedgerLegDeriver
 
   def last_date = @cut_offs.values.max
 
-  # Adds sign × sums[key] to the role's account (a role the fund doesn't have is skipped: the switch-on check
-  # requires every role a recipe needs, so this only happens for amounts that are zero)
-  def add(role, sums, sign = 1)
-    account_id = @context.role_account_id(role)
+  # Adds sign × sums[key] to the system account's account (one the fund doesn't have is skipped: the switch-on
+  # check requires every system account a recipe needs, so this only happens for amounts that are zero)
+  def add(kind, sums, sign = 1)
+    account_id = @context.system_account_id(kind)
     return if account_id.nil?
 
     sums.each { |key, cents| @balances[account_id][key] += sign * cents.to_d }
@@ -158,7 +158,7 @@ class FundLedgerLegDeriver
   # E46 / E47: FV adjustment = Σ (fair value − remaining cost) of the holdings; its change since the go-live eve is
   # the change in unrealised gain. A sold holding leaves the sum, so its earlier paper gain reverses exactly once (D13)
   def holdings
-    return unless @context.role_account_id("fv_adjustment")
+    return unless @context.system_account_id("fv_adjustment")
 
     base_value = unrealised_at(@context.base_date)
     change = @cut_offs.transform_values { |date| unrealised_at(date) - base_value }

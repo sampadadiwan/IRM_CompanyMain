@@ -34,24 +34,24 @@ statements-only mode, SHALL be computed exactly as without this capability.
 - **WHEN** Alpha AIF I went live on 1 Apr 2026 and Q4 FY26 (ending 31 Mar 2026) is regenerated
 - **THEN** it is computed statements-only
 
-### Requirement: Roles
-Each ledger fund SHALL assign each role to one of its own statement accounts of the role's type:
+### Requirement: System accounts
+Each ledger fund SHALL assign each system account to one of its own statement accounts of the system account's type:
 Bank, Drawdown receivable and Investments at cost and FV adjustment (asset); Contributions and
 Distributions (capital); Realised gain and Change in unrealised gain (gain/loss); TDS payable and
 Fee payable (liability). Fee payable and TDS payable SHALL be required only when a settles-against
 rule or a recipe uses them.
 
 #### Scenario: Wrong account type
-- **WHEN** a user assigns the Bank role to "Professional fees" (an expense account)
+- **WHEN** a user assigns the Bank system account to "Professional fees" (an expense account)
 - **THEN** the system refuses with "Bank must be an asset account"
 
 #### Scenario: Account of another fund
-- **WHEN** a request assigns a role to an account belonging to another fund
+- **WHEN** a request assigns a system account to an account belonging to another fund
 - **THEN** the system refuses it
 
 ### Requirement: Settles-against rule
 Every income and expense account of a ledger fund SHALL have a settles-against account (an asset
-or liability account of the same fund), defaulting to the Bank role's account. For every mapped
+or liability account of the same fund), defaulting to the Bank system account's account. For every mapped
 entry of such an account the system SHALL add an equal and opposite leg on the settles-against
 account, dated as the entry, in the account's natural sign after any flip-sign setting.
 
@@ -135,17 +135,17 @@ SHALL be the Change in unrealised gain for that period.
 
 ### Requirement: Switch on
 Switching a fund on SHALL require a go-live date on the first day of the fund's financial year,
-every required role assigned, every income and expense account with a settles-against account, an
+every required system account set, every income and expense account with a settles-against account, an
 approved opening balance journal dated the day before go-live, and no conflicts. The gap check
-SHALL list each unassigned role with "Create account" (standard name, editable) and "Use
+SHALL list each system account not set with "Create account" (standard name, editable) and "Use
 existing". The conflict check SHALL list each mapping rule that sends entries to a balance-sheet
-account (asset, liability or capital) or to the Realised gain or Change in unrealised gain role's
+account (asset, liability or capital) or to the Realised gain or Change in unrealised gain system account's
 account, because those are filled only by recipes and journals in ledger mode, with "Use as bank
 statement balance" (for a rule feeding the Bank account) or "Exclude". Switching on SHALL be
 refused while any locked statement set ends on or after the go-live date.
 
-#### Scenario: Missing role
-- **WHEN** Meera clicks Switch on and the TDS payable role is unassigned while a recipe needs it
+#### Scenario: Missing system account
+- **WHEN** Meera clicks Switch on and the TDS payable system account is unassigned while a recipe needs it
 - **THEN** switching on is refused and the gap check lists "TDS payable" with Create account and Use existing
 
 #### Scenario: Conflict with uploaded cash
@@ -153,7 +153,7 @@ refused while any locked statement set ends on or after the go-live date.
 - **THEN** switching on is refused with "Cash In Hand is mapped to Bank, which the ledger now works out" and offers Use as bank statement balance
 
 #### Scenario: Conflict with an uploaded gain
-- **WHEN** "Realised Gain" entries are mapped to the account the Realised gain role points at
+- **WHEN** "Realised Gain" entries are mapped to the account the Realised gain system account points at
 - **THEN** switching on lists that rule as a conflict, because the sale recipe already produces the realised gain
 
 #### Scenario: Go-live not at a financial-year start
@@ -184,7 +184,7 @@ opening balance journal stands in for everything before go-live.
 
 ### Requirement: Switch off
 Switching a fund off SHALL return it to statements-only mode for every unlocked statement set;
-locked sets SHALL keep their frozen figures; roles, settles-against rules and journals SHALL be
+locked sets SHALL keep their frozen figures; system accounts, settles-against rules and journals SHALL be
 kept so that switching on again restores them.
 
 #### Scenario: Switch off with a locked quarter
@@ -214,13 +214,13 @@ accounts shown as "Not tagged".
 - **THEN** the summary shows "Not tagged 1.20"
 
 ### Requirement: Ledger access
-Viewing ledger setup, legs and drill-downs SHALL require read access to the fund; changing roles,
+Viewing ledger setup, legs and drill-downs SHALL require read access to the fund; changing system accounts,
 settles-against rules, fee treatment, go-live and the switch SHALL require update access to the
 fund; all of it SHALL be limited to the user's own entity.
 
 #### Scenario: Read-only user
 - **WHEN** Priya opens the Ledger pill
-- **THEN** she sees the setup and roles but no Switch on, Assign or Edit buttons, and a direct request to change a role is refused
+- **THEN** she sees the setup and system accounts but no Switch on, Assign or Edit buttons, and a direct request to change a system account is refused
 
 #### Scenario: Other firm's user
 - **WHEN** a user of another entity requests Alpha AIF I's ledger page directly

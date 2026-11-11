@@ -6,7 +6,7 @@ module UserGuideHelper
 
     # Fund ledger (openspec/changes/fund-ledger-derived)
     'fund_ledger_settings' => 'fund_ledger_user_guide.md',
-    'fund_ledger_roles' => 'fund_ledger_user_guide.md',
+    'fund_ledger_system_accounts' => 'fund_ledger_user_guide.md',
     'fund_ledger_journals' => 'fund_ledger_user_guide.md',
 
     'deals' => 'deals_management_user_guide.md',

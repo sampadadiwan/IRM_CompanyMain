@@ -1,14 +1,14 @@
 # ① Is the fund ready to switch the ledger on? Each check returns rows the Ledger tab lists with a fix button.
-#   gaps        — required roles with no account (E7–E9, X-gap list)
+#   gaps        — required system accounts not set (E7–E9, X-gap list)
 #   unruled     — income / expense accounts without a settles-against account (X2)
 #   conflicts   — mapping rules feeding an account the ledger fills itself (D6: balance-sheet accounts and the
-#                 realised / unrealised gain role accounts) (X4, E10–E12)
+#                 realised / unrealised gain system accounts) (X4, E10–E12)
 #   blockers    — every reason Switch on is refused, as sentences (incl. go-live, locked sets, opening balance)
 # Read only; a handful of exists?/pluck queries (Query budget: ≤ 8).
 # Worked examples E5–E12, X2–X4 — openspec/changes/fund-ledger-derived/business-rules.md#1-availability-mode-and-switch-on--phase-1
 class FundLedgerSwitchCheck
   ALWAYS_REQUIRED = %w[bank drawdown_receivable contributions distributions].freeze
-  INVESTMENT_ROLES = %w[investments_cost fv_adjustment realised_gain unrealised_gain].freeze
+  INVESTMENT_KINDS = %w[investments_cost fv_adjustment realised_gain unrealised_gain].freeze
   # Accounts of these types take no uploaded entries in ledger mode (D6)
   LEDGER_FILLED_TYPES = %w[asset liability capital].freeze
 
@@ -19,16 +19,17 @@ class FundLedgerSwitchCheck
     @setting = setting || FundLedgerSetting.find_or_initialize_by(fund_id: fund.id) { |s| s.entity_id = fund.entity_id }
   end
 
-  def roles
-    @roles ||= FundLedgerRole.where(fund_id: fund.id).includes(:account).index_by(&:role)
+  # kind => FundLedgerSystemAccount, e.g. "bank" => the fund's Bank
+  def system_accounts
+    @system_accounts ||= FundLedgerSystemAccount.where(fund_id: fund.id).includes(:account).index_by(&:kind)
   end
 
-  # The roles a recipe will write to for this fund
-  def required_roles
-    @required_roles ||= begin
+  # The system accounts a recipe will write to for this fund
+  def required_kinds
+    @required_kinds ||= begin
       required = ALWAYS_REQUIRED.dup
-      # E9: investment roles only when the fund has holdings
-      required += INVESTMENT_ROLES if PortfolioInvestment.exists?(fund_id: fund.id)
+      # E9: investment system accounts only when the fund has holdings
+      required += INVESTMENT_KINDS if PortfolioInvestment.exists?(fund_id: fund.id)
       # E7 / E8: TDS payable only when a distribution since go-live withheld tax
       required << "tds_payable" if taxed_distributions?
       # Fee payable when fees are collected for the manager, or a distribution deducted something else (LLD spike)
@@ -37,11 +38,11 @@ class FundLedgerSwitchCheck
     end
   end
 
-  # [{ role:, label:, help:, type: }]
+  # [{ kind:, label:, help:, type: }]
   def gaps
-    required_roles.reject { |role| roles.key?(role) }.map do |role|
-      type, label, help = FundLedgerRole::ROLES.fetch(role)
-      { role:, label:, help:, type: }
+    required_kinds.reject { |kind| system_accounts.key?(kind) }.map do |kind|
+      type, label, help = FundLedgerSystemAccount::KINDS.fetch(kind)
+      { kind:, label:, help:, type: }
     end
   end
 
@@ -58,8 +59,8 @@ class FundLedgerSwitchCheck
   # X4 / E10–E12: non-excluded mapping rules into an account the ledger fills itself
   def conflicts
     @conflicts ||= begin
-      gain_accounts = roles.values_at("realised_gain", "unrealised_gain").compact.map(&:financial_statement_account_id)
-      bank_id = roles["bank"]&.financial_statement_account_id
+      gain_accounts = system_accounts.values_at("realised_gain", "unrealised_gain").compact.map(&:financial_statement_account_id)
+      bank_id = system_accounts["bank"]&.financial_statement_account_id
       FinancialStatementMappingRule.where(fund_id: fund.id, excluded: false).includes(:account).filter_map do |rule|
         account = rule.account
         next unless account
@@ -98,7 +99,7 @@ class FundLedgerSwitchCheck
     reasons << "Choose a go-live date" if setting.go_live_date.blank?
     locked = locked_after_go_live.to_a
     reasons << "Unlock #{locked.map(&:period_label).to_sentence} first" if locked.any?
-    reasons << "Assign #{gaps.size == 1 ? 'the' : gaps.size} #{gaps.pluck(:label).to_sentence} role#{'s' if gaps.size > 1}" if gaps.any?
+    reasons << "Set the #{gaps.pluck(:label).to_sentence} system account#{'s' if gaps.size > 1}" if gaps.any?
     reasons << "Set 'settles against' on #{unruled.map(&:name).to_sentence}" if unruled.any?
     reasons << "Approve the opening balance first" unless opening_approved?
     reasons << "Resolve #{conflicts.size} mapping #{conflicts.size == 1 ? 'conflict' : 'conflicts'}" if conflicts.any?

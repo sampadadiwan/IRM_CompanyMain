@@ -138,7 +138,7 @@ class FundLedgerJournalsController < ApplicationController
 
   def load_form
     @accounts = FinancialStatementAccount.where(fund_id: @fund.id).order(:account_type, :name)
-    @bank_account_id = FundLedgerRole.where(fund_id: @fund.id, role: "bank").pick(:financial_statement_account_id)
+    @bank_account_id = FundLedgerSystemAccount.where(fund_id: @fund.id, kind: "bank").pick(:financial_statement_account_id)
   end
 
   def default_date(kind)

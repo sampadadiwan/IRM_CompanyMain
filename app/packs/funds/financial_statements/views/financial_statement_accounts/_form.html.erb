@@ -31,11 +31,11 @@
             income / expense accounts, tax type for income / gain accounts — only for entities offering the ledger %>
         <% if account.fund.entity.permissions.enable_fund_ledger? %>
           <% ledger = account.ledger_setting || FundLedgerAccountSetting.new %>
-          <% role = account.persisted? ? account.ledger_roles.first : nil %>
+          <% system_account = account.persisted? ? account.ledger_system_accounts.first : nil %>
           <div class="border rounded p-3 mb-3" id="fl_account_ledger" data-controller="tooltip">
             <div class="fw-semibold mb-2"><i class="ti ti-book"></i> Ledger</div>
-            <% if role %>
-              <div class="small text-muted mb-2"><i class="ti ti-link"></i> Plays the <strong><%= role.label %></strong> role: filled from CapHive's records and journals.</div>
+            <% if system_account %>
+              <div class="small text-muted mb-2"><i class="ti ti-link"></i> <strong><%= system_account.label %> system account</strong>: filled from CapHive's records and journals.</div>
             <% end %>
             <div class="form-group mb-3">
               <%= label_tag "fund_ledger_account_setting[settles_against_account_id]", "Settles against (income and expense accounts)", class: "form-label" %>

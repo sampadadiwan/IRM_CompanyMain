@@ -145,7 +145,7 @@
       <div class="box"><div class="t">Manual journals</div><div class="d">opening balance, payments — approved by a 2nd person</div></div>
     </div>
     <div class="arrow"><i class="ti ti-arrow-right"></i></div>
-    <div class="box core" style="min-width:230px"><div class="t">Leg deriver</div><div class="d">works out both sides of every transaction since go-live, using the fund's roles and "settles against" rules</div></div>
+    <div class="box core" style="min-width:230px"><div class="t">Leg deriver</div><div class="d">works out both sides of every transaction since go-live, using the fund's system accounts and "settles against" rules</div></div>
     <div class="arrow"><i class="ti ti-arrow-right"></i></div>
     <div class="col">
       <div class="box"><div class="t">Financial Statements</div><div class="d">same calculator, layouts, lock, Excel/PDF</div></div>
@@ -166,7 +166,7 @@
   <div class="grid g4">
     <div class="card"><h3><i class="ti ti-arrows-left-right" style="color:var(--blue)"></i> Leg</h3><p class="small">One side of a transaction. Paying the auditor: expense +2, bank −2.</p></div>
     <div class="card"><h3><i class="ti ti-arrow-bounce" style="color:var(--blue)"></i> Settles against</h3><p class="small">Per expense or income account: where its other side goes. Professional fees → Bank; Management fee → Fee payable.</p></div>
-    <div class="card"><h3><i class="ti ti-link" style="color:var(--blue)"></i> Role</h3><p class="small">Which of the fund's own accounts is "the bank", "money investors owe", "TDS owed". Funds keep their own names.</p></div>
+    <div class="card"><h3><i class="ti ti-link" style="color:var(--blue)"></i> System account</h3><p class="small">Which of the fund's own accounts is "the bank", "money investors owe", "TDS owed". Funds keep their own names.</p></div>
     <div class="card"><h3><i class="ti ti-chef-hat" style="color:var(--blue)"></i> Recipe</h3><p class="small">A fixed rule per record kind. Collection 95 → Bank +95, Drawdown receivable −95.</p></div>
     <div class="card"><h3><i class="ti ti-notebook" style="color:var(--green)"></i> Manual journal</h3><p class="small">Lines typed by a person for what CapHive has no record of. Must balance; someone else approves.</p></div>
     <div class="card"><h3><i class="ti ti-calendar-event" style="color:var(--green)"></i> Go-live</h3><p class="small">First day of a financial year from which the ledger counts. Before it: the opening balance.</p></div>
@@ -184,7 +184,7 @@
     <div class="arrow">›</div>
     <div class="step"><span class="n">2</span><h3>Chart</h3><p class="small muted">Template (Indian AIF / VC-PE) or copy from a sister fund.</p></div>
     <div class="arrow">›</div>
-    <div class="step"><span class="n">3</span><h3>Roles + rules</h3><p class="small muted">Point Bank at "HDFC Current A/c"; set settles-against per account.</p></div>
+    <div class="step"><span class="n">3</span><h3>System accounts + rules</h3><p class="small muted">Point Bank at "HDFC Current A/c"; set settles-against per account.</p></div>
     <div class="arrow">›</div>
     <div class="step"><span class="n">4</span><h3>Opening balance</h3><p class="small muted">Audited 31 Mar Balance Sheet as one journal; Ravi approves.</p></div>
     <div class="arrow">›</div>
@@ -383,7 +383,7 @@ Unitholders' funds
   <div class="kicker">Scope and plan</div>
   <h2>What's in, what's later, how it ships</h2>
   <div class="grid g3">
-    <div class="card"><h3>In v1</h3><ul class="b small"><li>Ledger tab, roles, settles against</li><li>Recipes for calls, collections, distributions, trades, valuations</li><li>Manual journals with maker–checker</li><li>Cash check + lock reason</li><li>Drill-down, tax-type summary, Excel sheets</li><li>Templates + copy from fund</li></ul></div>
+    <div class="card"><h3>In v1</h3><ul class="b small"><li>Ledger tab, system accounts, settles against</li><li>Recipes for calls, collections, distributions, trades, valuations</li><li>Manual journals with maker–checker</li><li>Cash check + lock reason</li><li>Drill-down, tax-type summary, Excel sheets</li><li>Templates + copy from fund</li></ul></div>
     <div class="card"><h3>Later</h3><ul class="b small"><li>Push journals to Tally / Xero</li><li>Cash flow statement, schedule of investments</li><li>Several bank accounts</li><li>Investor-level tax split (64C)</li><li>Mid-year go-live</li><li>FX revaluation</li></ul></div>
     <div class="card"><h3>Build phases</h3><ol class="b small"><li>Setup, switch-on, journals</li><li>Legs, figures, cash check</li><li>Drill-down, tax summary</li><li>Chart builder</li><li>Security, coverage, QA</li></ol><p class="small muted">Feature stays off in production until phase 2 is done.</p></div>
   </div>

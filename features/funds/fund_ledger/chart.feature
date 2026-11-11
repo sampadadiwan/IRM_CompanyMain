@@ -5,33 +5,33 @@ Feature: Fund ledger — building a chart of accounts
 
   Background:
     Given Alpha AIF I is set up for the ledger
-    And the ledger roles are assigned
+    And the ledger system accounts are set
 
-  # H20 — Happy path: the Indian AIF template on an empty fund creates 22 accounts with every role
+  # H20 — Happy path: the Indian AIF template on an empty fund creates 22 accounts with every system account
   Scenario: H20 Template on an empty fund
     Given Golden Capital has a fund "Gamma AIF II" with no statement accounts
     When Meera applies the "indian_aif" template to "Gamma AIF II"
-    Then the chart result is 22 created, 0 skipped, 10 roles assigned
-    And "Gamma AIF II" has 22 statement accounts and 10 ledger roles
+    Then the chart result is 22 created, 0 skipped, 10 system accounts set
+    And "Gamma AIF II" has 22 statement accounts and 10 system accounts
     And "Bank" of "Gamma AIF II" is on the "balance_sheet" statement
     And "Professional fees" of "Gamma AIF II" settles against "Bank"
 
-  # H21 — Happy path: copying from a sister fund brings accounts, roles and rules, not mappings or journals
+  # H21 — Happy path: copying from a sister fund brings accounts, system accounts and rules, not mappings or journals
   Scenario: H21 Copy from Alpha AIF I
     Given Golden Capital has a fund "Alpha AIF II" with no statement accounts
     And "Alpha AIF II" already has the expense account "Professional fees"
     When Meera copies the chart of "Alpha AIF I" into "Alpha AIF II"
-    Then the chart result is 15 created, 1 skipped, 10 roles assigned
+    Then the chart result is 15 created, 1 skipped, 10 system accounts set
     And "Management fee" of "Alpha AIF II" settles against "Management fee payable"
     And "Alpha AIF II" has no mapping rules and no journals
 
-  # H22 — Happy path: a missing role's account is created from the gap list and assigned
+  # H22 — Happy path: a missing system account is created from the gap list and set
   @rack_test
   Scenario: H22 Create the Drawdown receivable account
     Given Golden Capital has a fund "Gamma AIF II" with no statement accounts
     And "Gamma AIF II" already has the asset account "Bank"
     When Meera sends a direct request to create the "drawdown_receivable" account in "Gamma AIF II"
-    Then "Gamma AIF II" has 2 statement accounts and 1 ledger roles
+    Then "Gamma AIF II" has 2 statement accounts and 1 system accounts
     And "Drawdown receivable" of "Gamma AIF II" is on the "balance_sheet" statement
 
   # E30 — Edge case: accounts the fund already has are skipped
@@ -39,22 +39,22 @@ Feature: Fund ledger — building a chart of accounts
     Given Golden Capital has a fund "Alpha AIF II" with no statement accounts
     And "Alpha AIF II" already has the expense account "Professional fees"
     When Meera applies the "indian_aif" template to "Alpha AIF II"
-    Then the chart result is 21 created, 1 skipped, 10 roles assigned
+    Then the chart result is 21 created, 1 skipped, 10 system accounts set
 
   # E31 — Edge case: applying the same template twice creates nothing the second time
   Scenario: E31 Template twice
     Given Golden Capital has a fund "Gamma AIF II" with no statement accounts
     When Meera applies the "indian_aif" template to "Gamma AIF II"
     And Meera applies the "indian_aif" template to "Gamma AIF II"
-    Then the chart result is 0 created, 22 skipped, 0 roles assigned
+    Then the chart result is 0 created, 22 skipped, 0 system accounts set
 
-  # E32 — Edge case: a role already assigned is kept
-  Scenario: E32 Existing Bank role kept
+  # E32 — Edge case: a system account already set is kept
+  Scenario: E32 Existing Bank system account kept
     Given Golden Capital has a fund "Beta Ventures" with no statement accounts
     And "Beta Ventures" already has the asset account "Cash at SVB"
-    And "Cash at SVB" already plays the Bank role in "Beta Ventures"
+    And "Cash at SVB" is already the Bank system account in "Beta Ventures"
     When Meera applies the "vc_pe_us" template to "Beta Ventures"
-    Then the Bank role of "Beta Ventures" is "Cash at SVB"
+    Then the Bank system account of "Beta Ventures" is "Cash at SVB"
 
   # E33 — Edge case: an unknown template is refused
   @rack_test
@@ -68,7 +68,7 @@ Feature: Fund ledger — building a chart of accounts
     Given Golden Capital has a fund "Alpha AIF II" with no statement accounts
     And "Alpha AIF II" already has the expense account "professional  fees"
     When Meera applies the "indian_aif" template to "Alpha AIF II"
-    Then the chart result is 21 created, 1 skipped, 10 roles assigned
+    Then the chart result is 21 created, 1 skipped, 10 system accounts set
 
   # X15 — Error case: copying from a fund the user can only read is refused
   @rack_test
@@ -77,4 +77,4 @@ Feature: Fund ledger — building a chart of accounts
     And Uma can edit "Alpha AIF II" but only read "Alpha AIF I"
     When Uma sends a direct request to copy the chart of "Alpha AIF I" into "Alpha AIF II"
     Then the ledger request is refused
-    And "Alpha AIF II" has 0 statement accounts and 0 ledger roles
+    And "Alpha AIF II" has 0 statement accounts and 0 system accounts

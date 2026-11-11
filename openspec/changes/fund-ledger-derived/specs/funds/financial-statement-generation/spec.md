@@ -28,7 +28,7 @@ exactly as before.
 The system SHALL warn, without blocking Lock, when a cumulative entry feeding an account has no
 row dated within the period (stale balance), when an account placed on a statement is fed by no
 entries, and when an entry is stored both as a running total and as movements. For a fund in
-ledger mode it SHALL also run a cash check: the Bank role's balance at the end date against the
+ledger mode it SHALL also run a cash check: the Bank system account's balance at the end date against the
 fund's bank statement balance entry (Cash In Hand) on or before that date, warning when they differ
 by 1 unit or more (with the direction: more or less cash than expected) and skipping with the reason
 when no bank statement balance exists. Locking a set with warnings SHALL ask the user to confirm

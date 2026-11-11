@@ -58,7 +58,7 @@
   other side of every transaction CapHive already records and feeds those legs into the existing
   `FinancialStatementCalculator` as a second figure source.
 - It follows the FS pattern of "**compute in grouped SQL, store only what a person decides**": the
-  only new stored rows are settings, roles, per-account rules and manual journals.
+  only new stored rows are settings, system accounts, per-account rules and manual journals.
 - Manual journals reuse the **maker–checker preparer log** built for capital calls and distributions
   (`WithApprovalMakers`, `ApprovalMaker`).
 
@@ -66,7 +66,7 @@
 
 ```mermaid
 flowchart LR
-    S["① Ledger setup<br/>switches, roles,<br/>settles-against rules"]
+    S["① Ledger setup<br/>switches, system accounts,<br/>settles-against rules"]
     C["② Chart builder<br/>templates and<br/>copy from fund"]
     R["③ CapHive records<br/>entries, calls, payments,<br/>distributions, holdings"]
     J["④ Manual journals<br/>opening balance, payments,<br/>approved by a 2nd person"]
@@ -74,8 +74,8 @@ flowchart LR
     K["⑥ Statement calculator<br/>figures, Balance check,<br/>cash check"]
     L["⑦ Statements run and lock<br/>stored lines, frozen copy,<br/>lock reason"]
     U["⑧ Screens<br/>Ledger pill, journals,<br/>drill-down, tax summary"]
-    C -- "accounts<br/>and roles" --> S
-    S -- "go-live, roles,<br/>rules" --> D
+    C -- "accounts<br/>and system accounts" --> S
+    S -- "go-live, system accounts,<br/>rules" --> D
     R -- "records since<br/>go-live" --> D
     J -- "approved<br/>lines" --> D
     D -- "balances per<br/>account" --> K
@@ -92,7 +92,7 @@ flowchart LR
 flowchart TB
     subgraph SETUP["Set once per fund"]
         MODE["Ledger mode<br/>off / on from go-live"]
-        ROLE["Role<br/>fixed part → fund's account"]
+        SYSACCT["System account<br/>fixed part → fund's account"]
         SA["Settles against<br/>per income/expense account"]
         FEE["Drawdown fee treatment"]
     end
@@ -104,7 +104,7 @@ flowchart TB
     AE -->|"+ settles against"| LEG["Legs"]
     REC --> LEG
     MJ --> LEG
-    ROLE -.-> REC
+    SYSACCT -.-> REC
     SA -.-> LEG
     FEE -.-> REC
     MODE -.->|"only dates ≥ go-live"| LEG
@@ -128,18 +128,18 @@ flowchart TB
 | Natural sign | FS convention: each account positive in its normal direction | Expense +2, liability +5, distribution −50 | Not stored |
 | Leg | One change to one account on one date | Bank −2 on 30 Jun 2026 | Not stored (derived), except journal lines |
 | Capital effect | How a P&L figure changes capital: +x income/gain, −x expense | Audit fee 2 → −2 | Not stored |
-| Role | Fixed part an account plays for recipes | Bank → "HDFC Current A/c 0123" | `fund_ledger_roles` |
+| System account | Fixed part an account plays for recipes | Bank → "HDFC Current A/c 0123" | `fund_ledger_system_accounts` |
 | Settles against | Per income/expense account: the account that takes its other leg | Professional fees → Bank | `fund_ledger_account_settings.settles_against_account_id` |
 | Recipe | Fixed rule turning one kind of record into balanced legs | Collection 95 → Bank +95, Drawdown receivable −95 | Code (`FundLedger::Recipes::*`) |
 | Drawdown fee treatment | Fees called with capital: part of capital, or collected for the manager | "part of capital" | `fund_ledger_settings.drawdown_fee_treatment` |
 | Manual journal | Approved, balanced set of lines for what has no record | Fee paid: Fee payable −4.72, Bank −4.72 | `fund_ledger_journals`, `fund_ledger_journal_lines` |
 | Opening balance | The one journal at go-live eve with every balance-sheet account | Bank 50 … Accumulated P&L 25 | `fund_ledger_journals.kind = "opening"` |
 | Preparer | Anyone who created or edited a journal | Meera | `approval_makers` (reused) |
-| Approver | User with the `:approver` role and update access who is not a preparer | Ravi | rolify roles (reused) |
-| Gap check | Switch-on check: every required role has an account | TDS payable missing | Not stored |
+| Approver | User with the `:approver` role (a user permission, not a system account) and update access who is not a preparer | Ravi | rolify roles (reused) |
+| Gap check | Switch-on check: every required system account has an account | TDS payable missing | Not stored |
 | Conflict check | Switch-on check: no mapping rule feeds an account the ledger fills itself | Cash In Hand → Bank | Not stored |
 | Bank statement balance | The entry (type + name) whose latest value is the real bank balance | Cash In Hand | `fund_ledger_settings.bank_statement_entry_type/_name` |
-| Cash check | Bank role balance at end vs bank statement balance | 30.28 vs 30.23 | Result in `financial_statements.checks` |
+| Cash check | Bank system account balance at end vs bank statement balance | 30.28 vs 30.23 | Result in `financial_statements.checks` |
 | Lock reason | Text required to lock with a cash difference | "Bank charges awaited" | `financial_statements.lock_reason` (new) |
 | Tax type | Optional label on income/gain accounts (AIF pass-through) | Realised gain → LTCG | `fund_ledger_account_settings.tax_type` |
 | Drill-down | Itemised legs behind one statement line | Bank → 9 legs | Not stored |
@@ -204,7 +204,7 @@ sequenceDiagram
 
 #### Recipes
 
-- **What:** fixed code per record kind, producing legs on role accounts.
+- **What:** fixed code per record kind, producing legs on system accounts.
 - **Why:** these records carry both sides already (a payment says money arrived *and* which call it settles).
 
 | Recipe | Record and date | Legs |
@@ -257,7 +257,7 @@ sequenceDiagram
 
 #### Cash check
 
-- **What:** Bank role balance at the end date vs the latest bank statement balance entry on or before it.
+- **What:** Bank system account balance at the end date vs the latest bank statement balance entry on or before it.
 - **Why:** the Balance check can't see a transaction nobody recorded.
 
 | Result | When | Lock |
@@ -279,7 +279,7 @@ sequenceDiagram
 ```mermaid
 timeline
     title Alpha AIF I goes live
-    July 2026 : Sam enables Fund ledger : Meera applies template, roles, rules
+    July 2026 : Sam enables Fund ledger : Meera applies template, system accounts, rules
     July 2026 : Opening balance at 31 Mar : Ravi approves
     July 2026 : Switch on : conflict fixed, ledger on
     July 2026 : Q1 FY27 generated : cash check warns
@@ -290,14 +290,14 @@ timeline
 
 | # | When | What happens | Behind the scenes | Result&nbsp;(setup&nbsp;items) |
 |---|---|---|---|---|
-| 1 | 2 Jul | Sam ticks Fund ledger | Ledger setup (①) reads the entity permission | ○&nbsp;Chart<br>○&nbsp;Roles<br>○&nbsp;Rules<br>○&nbsp;Opening&nbsp;balance<br>○&nbsp;Switch&nbsp;on |
-| 2 | 3 Jul | Meera applies the Indian AIF template | Chart builder (②) creates 9 missing accounts, assigns 8 roles, sets rules | ✓&nbsp;Chart<br>●&nbsp;**Roles&nbsp;(8&nbsp;of&nbsp;10)**<br>✓&nbsp;Rules<br>○&nbsp;Opening&nbsp;balance<br>○&nbsp;Switch&nbsp;on |
-| 3 | 3 Jul | Meera points Bank at "HDFC Current A/c 0123" and TDS payable at the new account | Ledger setup (①) saves two `fund_ledger_roles` rows | ✓&nbsp;Chart<br>✓&nbsp;Roles<br>✓&nbsp;Rules<br>●&nbsp;**Opening&nbsp;balance**<br>○&nbsp;Switch&nbsp;on |
+| 1 | 2 Jul | Sam ticks Fund ledger | Ledger setup (①) reads the entity permission | ○&nbsp;Chart<br>○&nbsp;System accounts<br>○&nbsp;Rules<br>○&nbsp;Opening&nbsp;balance<br>○&nbsp;Switch&nbsp;on |
+| 2 | 3 Jul | Meera applies the Indian AIF template | Chart builder (②) creates 9 missing accounts, assigns 8 system accounts, sets rules | ✓&nbsp;Chart<br>●&nbsp;**System accounts&nbsp;(8&nbsp;of&nbsp;10)**<br>✓&nbsp;Rules<br>○&nbsp;Opening&nbsp;balance<br>○&nbsp;Switch&nbsp;on |
+| 3 | 3 Jul | Meera points Bank at "HDFC Current A/c 0123" and TDS payable at the new account | Ledger setup (①) saves two `fund_ledger_system_accounts` rows | ✓&nbsp;Chart<br>✓&nbsp;System accounts<br>✓&nbsp;Rules<br>●&nbsp;**Opening&nbsp;balance**<br>○&nbsp;Switch&nbsp;on |
 | 4 | 4 Jul | Meera enters the opening balance (Bank 50, Investments cost 400, FV adj 30, Payables 5, Unit capital 450, Accumulated P&L 25) and submits | Manual journals (④) validates balance 480 = 5 + 475; preparer log row; notifier to Ravi | Same as row 3 |
 | 5 | 4 Jul | **Mistake:** Meera tries to approve it herself via a bookmarked URL | Manual journals (④) policy: Meera is a preparer → refused | Same as row 3 |
-| 6 | 5 Jul | Ravi approves | Manual journals (④) sets approved | ✓&nbsp;Chart<br>✓&nbsp;Roles<br>✓&nbsp;Rules<br>✓&nbsp;Opening&nbsp;balance<br>●&nbsp;**Switch&nbsp;on** |
+| 6 | 5 Jul | Ravi approves | Manual journals (④) sets approved | ✓&nbsp;Chart<br>✓&nbsp;System accounts<br>✓&nbsp;Rules<br>✓&nbsp;Opening&nbsp;balance<br>●&nbsp;**Switch&nbsp;on** |
 | 7 | 5 Jul | Meera clicks Switch on | Ledger setup (①) conflict check: rule "Cash In Hand → Bank" | Same as row 6 (refused) |
-| 8 | 5 Jul | Meera clicks "Use as bank statement balance", then Switch on | Ledger setup (①) sets bank statement entry, excludes the rule, enables | ✓&nbsp;Chart<br>✓&nbsp;Roles<br>✓&nbsp;Rules<br>✓&nbsp;Opening&nbsp;balance<br>✓&nbsp;Switch&nbsp;on |
+| 8 | 5 Jul | Meera clicks "Use as bank statement balance", then Switch on | Ledger setup (①) sets bank statement entry, excludes the rule, enables | ✓&nbsp;Chart<br>✓&nbsp;System accounts<br>✓&nbsp;Rules<br>✓&nbsp;Opening&nbsp;balance<br>✓&nbsp;Switch&nbsp;on |
 
 **Phase 2 — first quarter**
 
@@ -357,7 +357,7 @@ flowchart LR
     classDef new fill:#d4edda,stroke:#2e7d32,color:#000
     classDef mod fill:#fff3cd,stroke:#b8860b,color:#000
     classDef reuse fill:#eceff1,stroke:#90a4ae,color:#000
-    S["① FundLedgerSetting · FundLedgerRole ·<br/>FundLedgerAccountSetting · FundLedgerSwitch<br/><i>switches, roles, rules, gap/conflict checks</i>"]:::new
+    S["① FundLedgerSetting · FundLedgerSystemAccount ·<br/>FundLedgerAccountSetting · FundLedgerSwitch<br/><i>switches, system accounts, rules, gap/conflict checks</i>"]:::new
     C["② FundLedgerChartBuilder +<br/>config/fund_ledger/templates/*.yml<br/><i>templates and copy from fund</i>"]:::new
     R["③ AccountEntry · CapitalRemittance ·<br/>CapitalRemittancePayment ·<br/>CapitalDistributionPayment · PortfolioInvestment ·<br/>AggregatePortfolioInvestment<br/><i>read only</i>"]:::reuse
     J["④ FundLedgerJournal · FundLedgerJournalLine ·<br/>FundLedgerJournalAction · WithApprovalMakers<br/><i>approved journals</i>"]:::new
@@ -365,7 +365,7 @@ flowchart LR
     K["⑥ FinancialStatementCalculator<br/><i>+ ledger source, cash check</i>"]:::mod
     L["⑦ GenerateFinancialStatementLines ·<br/>FinancialStatementLock · FinancialStatementGenerate<br/><i>stored lines, frozen copy, lock reason</i>"]:::mod
     U["⑧ FundLedgerSettingsController ·<br/>FundLedgerJournalsController ·<br/>FundLedgerLegsController · FS views<br/><i>pill, journals, drill-down</i>"]:::new
-    C -- "creates FS accounts,<br/>roles, settings" --> S
+    C -- "creates FS accounts,<br/>system accounts, settings" --> S
     S -- "FundLedger::<br/>Context" --> D
     R -- "grouped SUMs<br/>≥ go-live" --> D
     J -- "approved lines" --> D
@@ -390,8 +390,8 @@ Colour = footprint: **green** new, **amber** modified, **grey** reused unchanged
 
 | # | Box | Real parts | What it does | When it runs | What it decides | Details |
 |---|---|---|---|---|---|---|
-| ① | Ledger setup | `FundLedgerSetting`, `FundLedgerRole`, `FundLedgerAccountSetting`, `FundLedgerSwitch` op, `FundLedgerSwitchCheck` | Holds mode, go-live, fee treatment, bank statement entry, roles, rules; switches on/off | Request | Is the fund ready? Which conflicts? | [card ① →](#①-ledger-setup) |
-| ② | Chart builder | `FundLedgerChartBuilder`, template YAML | Creates missing FS accounts with roles and rules | Request | Which names to skip | [card ② →](#②-chart-builder) |
+| ① | Ledger setup | `FundLedgerSetting`, `FundLedgerSystemAccount`, `FundLedgerAccountSetting`, `FundLedgerSwitch` op, `FundLedgerSwitchCheck` | Holds mode, go-live, fee treatment, bank statement entry, system accounts, rules; switches on/off | Request | Is the fund ready? Which conflicts? | [card ① →](#①-ledger-setup) |
+| ② | Chart builder | `FundLedgerChartBuilder`, template YAML | Creates missing FS accounts with system accounts and rules | Request | Which names to skip | [card ② →](#②-chart-builder) |
 | ③ | CapHive records | existing models | Source data | — | — | [card ③ →](#③-caphive-records) |
 | ④ | Manual journals | `FundLedgerJournal(+Line)`, `FundLedgerJournalAction` ops, `FundLedgerJournalNotifier` | Draft → submitted → approved; reverse | Request | Balanced? Who may approve? Locked period? | [card ④ →](#④-manual-journals) |
 | ⑤ | Leg deriver | `FundLedger::LegDeriver`, `FundLedger::Recipes::{Calls, Collections, Distributions, Trades, Holdings, Journals}`, `FundLedger::Mirror` | Sums legs per account at cut-off dates; itemises for drill-down | Statements run job; drill-down request | Which records count; leg signs | [card ⑤ →](#⑤-leg-deriver) |
@@ -477,9 +477,9 @@ stateDiagram-v2
 ┌─ Alpha AIF I › Financial Statements ───────────────────────────────────────┐
 │ Statements  Mapping  Layout  Settings  [Ledger] ①                          │
 │ Ledger: ● On from 1 Apr 2026 ②                          [ Switch off ]    │
-│ ┌ Setup ③ ──────────────────────┐ ┌ Roles ④ ────────────────────────────┐ │
+│ ┌ Setup ③ ──────────────────────┐ ┌ System accounts ④ ────────────────────────────┐ │
 │ │ ✓ Chart  22 accounts          │ │ Bank ........ HDFC Current A/c 0123 │ │
-│ │ ✓ Roles  10 of 10             │ │ TDS payable . TDS payable u/s 194LBB│ │
+│ │ ✓ System accounts  10 of 10             │ │ TDS payable . TDS payable u/s 194LBB│ │
 │ │ ✓ Opening balance (Ravi)      │ │ …                                   │ │
 │ └───────────────────────────────┘ └─────────────────────────────────────┘ │
 │ Manual journals ⑤  2 approved · 0 waiting                [ New journal ]   │
@@ -491,7 +491,7 @@ stateDiagram-v2
 | ① | opens the pill | lazy turbo-frame loads setup |
 | ② | reads status | On/Off with go-live |
 | ③ | fixes a setup row | modal; row refreshes by turbo stream |
-| ④ | assigns a role | modal select of accounts of the right type |
+| ④ | assigns a system account | modal select of accounts of the right type |
 | ⑤ | opens journals | journal index frame |
 
 **Screen standards**
@@ -502,7 +502,7 @@ stateDiagram-v2
 | Manual journals index | index | `capital_calls/_index` | … › Ledger › Manual journals | — | grid frame; approve/reject stream the row | Draft · Waiting · Approved (= grid counts) | status, kind, date | New journal; Actions: Download | ⓘ; empty "No journals yet — start with the opening balance" | mw-100 |
 | Journal show | show | `capital_calls/show` + `_show` | … › Manual journals › #14 | Lines · Attachments · History (lazy) | Approve/Reject/Reverse stream the header card | none | — | Submit · Approve · Reject · Reverse; Actions: Edit | tooltips on natural sign | container-fluid mw-100 |
 | Journal form | form | FormCard (`financial_statement_accounts/_form` style) | … › New journal | — | line add/remove via Stimulus; balance line live | — | — | Save draft | tooltip "amounts in the account's natural sign" | — |
-| Role / rule modals | modal form | FormCard in Bootstrap modal (`financial_statement_layout_rows/new`) | — | — | stream replaces setup row | — | — | Save | field tooltips | — |
+| System account / rule modals | modal form | FormCard in Bootstrap modal (`financial_statement_layout_rows/new`) | — | — | stream replaces setup row | — | — | Save | field tooltips | — |
 | Drill-down | modal table | `financial_statement_mappings` preview table | — | — | frame loaded on click | total row = line figure | — | Download | ⓘ "every leg behind this figure" | — |
 | Checks panel row | partial | `financial_statements/_checks` | — | — | regenerated with statement | — | — | Drill down | tooltip per check | — |
 
@@ -524,7 +524,7 @@ stateDiagram-v2
 | D6 | In ledger mode, only P&L accounts take uploaded entries | Balance-sheet accounts come from recipes/journals only — no double count |
 | D7 | Journal approval always two-person | Money figures; independent of the firm's maker–checker toggle |
 | D8 | Reuse `WithApprovalMakers` preparer log | Same rule and tooltip as calls/distributions |
-| D9 | One Bank role | Simplest; cash check against total bank balance |
+| D9 | One Bank system account | Simplest; cash check against total bank balance |
 | D10 | Bank statement balance = an existing entry, configured | No new upload; 21 funds already upload Cash In Hand |
 | D11 | Cash difference warns and needs a lock reason | Funds must be able to close; the reason is the audit trail |
 | D12 | Realised gain computed as proceeds − cost | Sale legs always balance |
@@ -578,7 +578,7 @@ stateDiagram-v2
 #### D6. Only P&L accounts take uploaded entries in ledger mode
 
 - **Problem:** an uploaded "Cash In Hand" mapped to Bank plus derived Bank legs double-counts; same for uploaded gains vs the sale recipe.
-- **Decision:** switch-on conflict check refuses while any non-excluded mapping rule targets an asset/liability/capital account or the Realised gain / Change in unrealised gain role account.
+- **Decision:** switch-on conflict check refuses while any non-excluded mapping rule targets an asset/liability/capital account or the Realised gain / Change in unrealised gain system account.
 - **Why:** one source per account; the fix is a click (Exclude / Use as bank statement balance).
 - **Not chosen:** netting uploaded balances against derived ones — ambiguous and unexplainable.
 - **Where:** `FundLedgerSwitchCheck#conflicts`.
@@ -599,13 +599,13 @@ stateDiagram-v2
 - **Not chosen:** a `prepared_by_id` column — loses later editors.
 - **Where:** `app/packs/funds/maker_checker` (reused unchanged).
 
-#### D9. One Bank role
+#### D9. One Bank system account
 
 - **Problem:** funds may have several bank accounts.
-- **Decision:** one role; the cash check compares against the configured bank statement entry, which the fund uploads as the total.
+- **Decision:** one system account; the cash check compares against the configured bank statement entry, which the fund uploads as the total.
 - **Why:** smallest model that works for the pilot shape (ops QA3 assumption).
-- **Not chosen:** a role per bank account — needs bank-account tagging on every payment record.
-- **Where:** `FundLedgerRole::ROLES`.
+- **Not chosen:** a system account per bank account — needs bank-account tagging on every payment record.
+- **Where:** `FundLedgerSystemAccount::KINDS`.
 
 #### D10. Bank statement balance from an existing entry
 
@@ -642,7 +642,7 @@ stateDiagram-v2
 #### D14. Templates as YAML
 
 - **Problem:** Indian AIF and VC/PE need different starter charts; more will follow.
-- **Decision:** `config/fund_ledger/templates/indian_aif.yml`, `vc_pe_us.yml` (account name, type, role, settles_against key, tax_type).
+- **Decision:** `config/fund_ledger/templates/indian_aif.yml`, `vc_pe_us.yml` (account name, type, system account, settles_against key, tax_type).
 - **Why:** configuration as data; reviewable; a new template needs no code.
 - **Not chosen:** a DB-managed template editor — no second caller yet.
 - **Where:** `FundLedgerChartBuilder`.
@@ -663,18 +663,19 @@ stateDiagram-v2
 | 2 | The six recipes are private methods of `FundLedgerLegDeriver` (one grouped query each); the drill-down is `FundLedgerLegs`, which ends with one labelled line for what isn't itemised (valuations, running totals) so its total always equals the figure | One caller each; the drill-down must never disagree with the statement |
 | 3 | Journal actions are a module (`FundLedgerJournalAction.save/submit/approve/reject/reverse`), each under the journal's row lock; `FundLedgerSwitch` stays a Trailblazer operation | Five small transitions; no shared steps to compose |
 | 4 | D8 changed: journals include `WithApprovalMakers` and the actions call `record_preparer!`; `ApprovalFigureWatch` is not included | It is wired to calls/distributions (`approved`, withdrawal, open-ended settlement exemption) |
-| 5 | Setup forms (ledger settings, role) are FormCard pages like the other FS forms; the Ledger tab is a plain link tab like Statements · Mapping · Layout · Settings; confirm popups use `confirm#popup` action-summary cards | Same patterns as the Financial Statements pages around them |
+| 5 | Setup forms (ledger settings, system account) are FormCard pages like the other FS forms; the Ledger tab is a plain link tab like Statements · Mapping · Layout · Settings; confirm popups use `confirm#popup` action-summary cards | Same patterns as the Financial Statements pages around them |
 | 6 | Conflict resolution is `FundLedgerSettingsController#resolve_conflict`, not the mapping-rules controller; an any-name rule asks for the entry name (suggestions from the fund's entry names) | Keeps the existing mapping controller untouched |
 | 7 | Holding values (`AggregatePortfolioInvestment#as_of`) are cached per fund, date and data version for one hour | The statement page recomputes figures for its drift check |
 | 8 | Attachments use the existing documents panel and upload; `FundLedgerJournal` added to `DocumentsController::DOCUMENT_OWNER_TYPES`. The 10 MB cap (X14) is an opt-in, owner-defined limit on `Document` (`validate :file_within_owner_limit`, reads `owner.max_document_size`); owners that don't define it are unchanged (E58) | Product owner: "attachment size should work as is, but be flexible enough to also handle journal" |
-| 9 | Cash check shows as passed / skipped among the checks and as a warning when it differs; "No entries" warnings are suppressed for accounts the ledger fills | Without it every role account warned "no entries feed this line" |
+| 9 | Cash check shows as passed / skipped among the checks and as a warning when it differs; "No entries" warnings are suppressed for accounts the ledger fills | Without it every system account warned "no entries feed this line" |
 | 10 | Ledger messages (journal difference, Balance note, cash check) use the app's currency format (₹30,28,000.00) via `FundLedgerFormat` | Matched the statements on the same page |
 | 11 | Drill-down: `FinancialStatementsController#legs` + `FinancialStatementPolicy#legs?`, loaded with the `remote_modal` pattern (kpi_reports); `FinancialStatementPresenter` rows carry `account_id` | A Bootstrap modal toggle on a link swallows the Turbo frame click |
 | 12 | A mapping preview over a period spanning go-live shows statements-only figures with a "Ledger go-live" warning; only Generate refuses (X8) | The Mapping tab's default period must never error |
 | 13 | Distribution recipe counts `completed` payments only; the residual (gross − net − tax − reinvested) goes to Fee payable — from the task 1.2 spike (LLD) | 7% of real payments carry other deductions |
 | 14 | Added task 4.4a: `bin/rails fund_ledger:seed_demo FUND_ID=… [EXECUTE=1]` (`FundLedgerDemoSeeder`), dry run by default, refused in production | User request during apply |
-| 16 | Code-review fixes (E49–E57): go-live fixed once an opening balance is approved and switch-on requires the opening on the go-live eve; account type can't change under a role or settles-against rule; drill-down entries start at go-live; journals destroyed newest first (reversal FK); approvals refused on or before a locked set's end; recipes ignore payments of deleted calls / distributions; switch-off on a never-on fund is a no-op; exact FundAccounting tag; journal grid size uses the model's rule | Reviewed before the first commit |
+| 16 | Code-review fixes (E49–E57): go-live fixed once an opening balance is approved and switch-on requires the opening on the go-live eve; account type can't change under a system account or settles-against rule; drill-down entries start at go-live; journals destroyed newest first (reversal FK); approvals refused on or before a locked set's end; recipes ignore payments of deleted calls / distributions; switch-off on a never-on fund is a no-op; exact FundAccounting tag; journal grid size uses the model's rule | Reviewed before the first commit |
 | 17 | After review: X14 restored as an opt-in owner limit on `Document` (`max_document_size`; journals 10 MB; other owners unchanged, E58). Excel Ledger sheet shares one query per source across accounts (`FundLedgerLegs shared:`). sqlite3 2.10.2 (advisory). N+1s removed from existing FS code: `FinancialStatementSetup` (one insert for missing core statements, rows appended in memory), AI mapping approve (accounts / statements / rules / layout rows loaded once), unlock guard preloads runs | Product owner: "fix the issues above"; Prosopite reports 0 N+1s across ledger + FS features |
+| 18 | "Roles" renamed **System accounts** everywhere (2026-11-11): screens, messages, user guide, code (`FundLedgerRole` → `FundLedgerSystemAccount`, `ROLES` → `KINDS`, column `role` → `kind`, `/fund_ledger_roles/:role` → `/fund_ledger_system_accounts/:kind`) and a rename migration (`20261111150000`, rows and audits kept). "Role" now only means a user's permission (Approver, Company admin) | Product owner: "The term roles is getting confusing… as there is a role for user in app"; the journal screens show both meanings side by side |
 | 15 | Touches on existing code (beyond D15's list): `Fund` and `FinancialStatementAccount` associations + delete guard, `FinancialStatementPresenter` (`account_id`), `FinancialStatementRefreshJob` (cash check, Balance note), `FinancialStatementXlsx` (two sheets), FS views, one SCSS rule, `UserGuideHelper` mapping, documents owner allowlist | Listed here for the product owner's review |
 
 **FAQ**
@@ -698,7 +699,7 @@ Holds the per-fund switch and the configuration recipes read; runs switch-on che
 
 | Owns | Reads / receives | Produces |
 |---|---|---|
-| `fund_ledger_settings`, `fund_ledger_roles`, `fund_ledger_account_settings` | entity permission, FS accounts and mapping rules, opening journal status, locked statements | `FundLedger::Context` (on?, go-live eve, roles, rules, fee treatment, bank statement entry) |
+| `fund_ledger_settings`, `fund_ledger_system_accounts`, `fund_ledger_account_settings` | entity permission, FS accounts and mapping rules, opening journal status, locked statements | `FundLedger::Context` (on?, go-live eve, system accounts, rules, fee treatment, bank statement entry) |
 
 **Switch-on decision**
 
@@ -710,7 +711,7 @@ flowchart TD
     G -- "no" --> X2["refused: go-live"]
     G -- "yes" --> L{"locked set ends<br/>≥ go-live?"}
     L -- "yes" --> X3["refused: unlock first"]
-    L -- "no" --> R{"every required<br/>role assigned?"}
+    L -- "no" --> R{"every required<br/>system account set?"}
     R -- "no" --> X4["gap list"]
     R -- "yes" --> S{"every income/expense<br/>has settles-against?"}
     S -- "no" --> X5["rule list"]
@@ -721,7 +722,7 @@ flowchart TD
     C -- "no" --> ON["enabled = true<br/>audited; notify"]
 ```
 
-- **Required roles:** Bank, Drawdown receivable, Contributions, Distributions always; Investments at cost, FV adjustment, Realised gain, Change in unrealised gain when the fund has portfolio investments; TDS payable when any distribution payment since go-live has tax; Fee payable when a rule or the fee treatment uses it. Computed by `FundLedgerSwitchCheck#required_roles`.
+- **Required system accounts:** Bank, Drawdown receivable, Contributions, Distributions always; Investments at cost, FV adjustment, Realised gain, Change in unrealised gain when the fund has portfolio investments; TDS payable when any distribution payment since go-live has tax; Fee payable when a rule or the fee treatment uses it. Computed by `FundLedgerSwitchCheck#required_roles`.
 - **Conflict fixes:** "Exclude" sets the mapping rule's `excluded` (an FS record the user already edits today); "Use as bank statement balance" stores the rule's entry type and the chosen name on the setting and excludes the rule.
 - **Responsibility:** `FundLedgerSwitch` (Trailblazer op): `step :authorize_and_load`, `step :run_checks`, `step :enable`, `step :notify`; one transaction around enable; idempotent (already on → no-op success).
 
@@ -732,13 +733,13 @@ flowchart TD
 | GET `/funds/:fund_id/fund_ledger_setting` | show | Ledger pill frame | HTML frame |
 | GET/PATCH `/funds/:fund_id/fund_ledger_setting/edit` | edit/update | go-live, fee treatment, bank statement entry | modal / stream |
 | POST `/funds/:fund_id/fund_ledger_setting/switch_on` · `switch_off` | switch | `FundLedgerSwitch` | redirect (full reload) |
-| GET/PATCH `/funds/:fund_id/fund_ledger_roles/:role` | edit/update | assign role | modal / stream |
-| POST `/funds/:fund_id/fund_ledger_roles/:role/create_account` | create_account | create FS account + assign | stream |
+| GET/PATCH `/funds/:fund_id/fund_ledger_system_accounts/:kind` | edit/update | set a system account | modal / stream |
+| POST `/funds/:fund_id/fund_ledger_system_accounts/:kind/create_account` | create_account | create FS account + assign | stream |
 | PATCH `/funds/:fund_id/financial_statement_mapping_rules/:id/resolve_conflict` | resolve | exclude / use as bank statement | stream |
 
 **Access**
 
-| Role | Show | Edit / switch | Notes |
+| System account | Show | Edit / switch | Notes |
 |---|---|---|---|
 | Read access to fund | ✓ | — | `FundLedgerSettingPolicy#show?` → `FundPolicy#show?` + entity permission |
 | Update access | ✓ | ✓ | `#update?` → `FundPolicy#update?` + permission |
@@ -756,13 +757,13 @@ flowchart TD
 
 ### ② Chart builder
 
-Creates FS accounts, roles and settles-against rules from a template or another fund.
+Creates FS accounts, system accounts and settles-against rules from a template or another fund.
 
 | Owns | Reads / receives | Produces |
 |---|---|---|
-| template YAML | target fund's existing accounts (names); source fund's accounts, roles, account settings | new `financial_statement_accounts` (placed via `FinancialStatementSetup#place_account`), roles, account settings; result counts |
+| template YAML | target fund's existing accounts (names); source fund's accounts, system accounts, account settings | new `financial_statement_accounts` (placed via `FinancialStatementSetup#place_account`), system accounts, account settings; result counts |
 
-- **Skip rule:** a name that exists (case-insensitive, normalised like `FinancialStatementAccount#name`) is skipped; an existing role assignment is never overwritten.
+- **Skip rule:** a name that exists (case-insensitive, normalised like `FinancialStatementAccount#name`) is skipped; an existing system account assignment is never overwritten.
 - **Copy scope:** source fund must be in the same entity and pass `FundPolicy#update?` for the user; mapping rules, journals, settings are not copied.
 - **Transaction:** one transaction per apply; a failure creates nothing.
 
@@ -830,7 +831,7 @@ Stored, approved, balanced journals.
 
 **Access**
 
-| Role | View | Create / edit draft / submit | Approve / reject | Reverse |
+| System account | View | Create / edit draft / submit | Approve / reject | Reverse |
 |---|---|---|---|---|
 | Read access | ✓ | — | — | — |
 | Update access | ✓ | ✓ | — | — |
@@ -900,7 +901,7 @@ flowchart TD
 ```
 
 - **Five figures from balances:** balance = B(end); opening = B(start−1); ytd_opening = B(FY−1); period = B(end) − B(start−1); ytd = B(end) − B(FY−1).
-- **Cash check:** Bank role balance vs `latest_value(base, fund, bank_statement_entry_type, _name, end, folio: false)`; |diff| < 100 cents passes.
+- **Cash check:** Bank system account balance vs `latest_value(base, fund, bank_statement_entry_type, _name, end, folio: false)`; |diff| < 100 cents passes.
 - **Balance check note:** lists income/expense accounts with non-zero figures and no settles-against.
 
 **Worked examples:** H7, H16, E15, E16, E45–E48 ([business-rules § 2](business-rules.md#2-legs-and-figures--phase-2)).
@@ -979,10 +980,10 @@ classDiagram
             +go_live_eve()
             +on_for?(start_date, end_date)
         }
-        class FundLedgerRole {
+        class FundLedgerSystemAccount {
             <<Model>>
-            +ROLES
-            +role
+            +KINDS
+            +system account
         }
         class FundLedgerAccountSetting {
             <<Model>>
@@ -1033,7 +1034,7 @@ classDiagram
             <<Value>>
             +for(fund, start, end)
             +base_date
-            +role_account(role)
+            +role_account(system account)
         }
         class LegDeriver {
             <<Service>>
@@ -1064,7 +1065,7 @@ classDiagram
         }
     }
     FundLedgerSwitch --> FundLedgerSwitchCheck
-    FundLedgerChartBuilder --> FundLedgerRole
+    FundLedgerChartBuilder --> FundLedgerSystemAccount
     FundLedgerJournalAction --> FundLedgerJournal
     FundLedgerJournal "1" --> "*" FundLedgerJournalLine
     FinancialStatementCalculator --> FundLedgerContext
@@ -1081,9 +1082,9 @@ classDiagram
 ```mermaid
 erDiagram
     funds ||--o| fund_ledger_settings : "has"
-    funds ||--o{ fund_ledger_roles : "has"
+    funds ||--o{ fund_ledger_system_accounts : "has"
     financial_statement_accounts ||--o| fund_ledger_account_settings : "has"
-    financial_statement_accounts ||--o{ fund_ledger_roles : "plays"
+    financial_statement_accounts ||--o{ fund_ledger_system_accounts : "plays"
     funds ||--o{ fund_ledger_journals : "has"
     fund_ledger_journals ||--o{ fund_ledger_journal_lines : "has"
     financial_statement_accounts ||--o{ fund_ledger_journal_lines : "posted to"
@@ -1100,11 +1101,11 @@ erDiagram
         string bank_statement_entry_type
         string bank_statement_entry_name
     }
-    fund_ledger_roles {
+    fund_ledger_system_accounts {
         bigint id PK
         bigint entity_id FK
         bigint fund_id FK
-        string role "UK with fund_id"
+        string kind "UK with fund_id"
         bigint financial_statement_account_id FK
     }
     fund_ledger_account_settings {
@@ -1140,7 +1141,7 @@ erDiagram
     }
 ```
 
-**Indexes:** `fund_ledger_settings(fund_id)` unique · `fund_ledger_roles(fund_id, role)` unique · `fund_ledger_account_settings(financial_statement_account_id)` unique · `fund_ledger_journals(fund_id, status, journal_date)` · `fund_ledger_journals(opening_key)` unique (NULL except opening: `"#{fund_id}"`) · `fund_ledger_journal_lines(fund_ledger_journal_id)` · `fund_ledger_journal_lines(financial_statement_account_id)`.
+**Indexes:** `fund_ledger_settings(fund_id)` unique · `fund_ledger_system_accounts(fund_id, kind)` unique · `fund_ledger_account_settings(financial_statement_account_id)` unique · `fund_ledger_journals(fund_id, status, journal_date)` · `fund_ledger_journals(opening_key)` unique (NULL except opening: `"#{fund_id}"`) · `fund_ledger_journal_lines(fund_ledger_journal_id)` · `fund_ledger_journal_lines(financial_statement_account_id)`.
 
 **Schema changes**
 
@@ -1156,14 +1157,14 @@ erDiagram
 | `bank_statement_entry_type` / `_name` | Added, string(60)/(125) | cash check source (D10) |
 | `fund_id` unique index | Added | one setting per fund |
 
-**`fund_ledger_roles`** (new): binds fixed roles to the fund's accounts.
+**`fund_ledger_system_accounts`** (new): binds fixed system accounts to the fund's accounts.
 
 | Column / index | What changed | Why it's needed |
 |---|---|---|
 | `entity_id`, `fund_id` | Added, attr_readonly | scoping |
-| `role` | Added, string(30), inclusion in `ROLES` | which fixed part |
+| `kind` | Added, string(30), inclusion in `KINDS` | which fixed part (`bank`, `tds_payable`, …) |
 | `financial_statement_account_id` | Added, FK, same-fund validation, type validation | the account playing it |
-| `(fund_id, role)` unique | Added | one account per role |
+| `(fund_id, kind)` unique | Added | one account per system account |
 
 **`fund_ledger_account_settings`** (new): per-account ledger settings kept off the FS table (D15).
 
@@ -1216,7 +1217,7 @@ erDiagram
 
 | From → To | Contract | Direction rule |
 |---|---|---|
-| ② → ① | creates `FinancialStatementAccount`, `FundLedgerRole`, `FundLedgerAccountSetting` rows; returns `{created:, skipped:}` | ② never edits existing rows |
+| ② → ① | creates `FinancialStatementAccount`, `FundLedgerSystemAccount`, `FundLedgerAccountSetting` rows; returns `{created:, skipped:}` | ② never edits existing rows |
 | ① → ⑤ | `FundLedger::Context.for(fund, start, end)` → nil when off/unavailable/before go-live; else value object | read only |
 | ③ → ⑤ | grouped SUM rows | read only, `deleted_at IS NULL`, fund currency |
 | ④ → ⑤ | approved journal lines by account and date | `status = approved` only |
@@ -1261,7 +1262,7 @@ erDiagram
 | 2 | Thin controllers | Controllers authorize/load/render; `FundLedgerSwitch`, `FundLedgerJournalAction::*` are Trailblazer ops; `LegDeriver`, `ChartBuilder` services | `CapitalRemittanceAction` | ①④⑤ |
 | 3 | Single responsibility | One recipe class per record kind; Mirror separate | FS calculator split | ⑤ |
 | 4 | Reuse before you add | `WithApprovalMakers`, `ApprovalFigureWatch`, `WithFolder`, `audited`, `FinancialStatementSetup#place_account`, `latest_value`, `fmv_on_date`; existing-model touches flagged (D15) | maker_checker pack | ②④⑥ |
-| 5 | Configuration as data | Templates YAML; roles/rules as rows | FS mapping rules | ②① |
+| 5 | Configuration as data | Templates YAML; system accounts/rules as rows | FS mapping rules | ②① |
 | 6 | Explicit state machines | Journal status + transitions in `FundLedgerJournalAction`, `audited` | capital call approval | ④ |
 | 7 | Append-only audit records | Approved journals immutable; reversal is a new row; preparer log append-only | `ApprovalMaker` | ④ |
 | 8 | Background work | Legs computed inside the existing statements-run job; drill-down bounded and paged in request | statements run | ⑤⑦ |
@@ -1282,12 +1283,12 @@ erDiagram
 
 | Page / frame / job | Rows shown or processed | Queries (budget, independent of rows) | Preloads / grouped queries | Per-row lookups avoided |
 |---|---|---|---|---|
-| Ledger pill frame | 10 roles, ≤ 50 accounts | ≤ 10 | roles `includes(:account)`; accounts settings `index_by`; journal counts `group(:status).count` | per-account setting lookup → hash |
+| Ledger pill frame | 10 system accounts, ≤ 50 accounts | ≤ 10 | system accounts `includes(:account)`; accounts settings `index_by`; journal counts `group(:status).count` | per-account setting lookup → hash |
 | Journals index | 10–500 | ≤ 8 | `includes(:approved_by)`; line sums `group(:fund_ledger_journal_id).sum` | per-row line sum |
 | Journal show | ≤ 30 lines | ≤ 10 | `lines.includes(:account)`; preparer log once | per-line account |
 | Drill-down frame | ≤ 200 legs | ≤ 8 | one grouped query per recipe | per-leg source lookup → labels built from grouped row |
 | Statements run (per fund) | all records of the fund | ≤ 12 + holdings | conditional SUMs per recipe; journals grouped | per-record loops |
-| Switch-on check | rules, roles | ≤ 8 | rules `includes(:account)`; distribution tax `exists?` once | per-rule account |
+| Switch-on check | rules, system accounts | ≤ 8 | rules `includes(:account)`; distribution tax `exists?` once | per-rule account |
 
 Each phase gate runs its features under `PROSOPITE=1` and fixes every N+1 in the change's code.
 
@@ -1295,26 +1296,26 @@ Each phase gate runs its features under `PROSOPITE=1` and fixes every N+1 in the
 
 | # | Item | How this design meets it | Where | Test |
 |---|---|---|---|---|
-| 1 | Authorization (Pundit) | Every action `authorize`; records via `policy_scope`; policies delegate to `FundPolicy` + entity permission; approve adds role + not-preparer | `FundLedgerSettingPolicy`, `FundLedgerRolePolicy`, `FundLedgerJournalPolicy`, `FinancialStatementPolicy#legs?` | X19–X22 |
-| 2 | Tenant isolation | `entity_id`/`fund_id` attr_readonly; account ids (roles, rules, lines, settles-against) validated same fund; copy-from source same entity | models + `FundLedgerChartBuilder` | X5, X16, X21 |
-| 3 | Mass assignment | Permit only form fields: setting (go_live_date, fee treatment, bank statement entry), role account id, journal (date, kind, description, lines[account id, amount]); never status/approved_by/entity | controllers | X20 |
-| 4 | No code from data | Recipe and role names are allowlisted constants; template keys allowlisted | `FundLedgerRole::ROLES`, ChartBuilder | E33 |
+| 1 | Authorization (Pundit) | Every action `authorize`; records via `policy_scope`; policies delegate to `FundPolicy` + entity permission; approve adds the approver role + not-preparer | `FundLedgerSettingPolicy`, `FundLedgerSystemAccountPolicy`, `FundLedgerJournalPolicy`, `FinancialStatementPolicy#legs?` | X19–X22 |
+| 2 | Tenant isolation | `entity_id`/`fund_id` attr_readonly; account ids (system accounts, rules, lines, settles-against) validated same fund; copy-from source same entity | models + `FundLedgerChartBuilder` | X5, X16, X21 |
+| 3 | Mass assignment | Permit only form fields: setting (go_live_date, fee treatment, bank statement entry), system account id, journal (date, kind, description, lines[account id, amount]); never status/approved_by/entity | controllers | X20 |
+| 4 | No code from data | Recipe and system account names are allowlisted constants; template keys allowlisted | `FundLedgerSystemAccount::KINDS`, ChartBuilder | E33 |
 | 5 | Injection | Conditional sums via Arel/bound params; no interpolated identifiers; no new Ransack attributes | ⑤ | code review + Brakeman |
 | 6 | Background jobs | Legs computed inside the existing statements-run job, which reloads by id; no new job | ⑦ | existing |
 | 7 | Files and documents | Journal attachments through the existing documents panel and upload (its rules; `FundLedgerJournal` added to `DocumentsController::DOCUMENT_OWNER_TYPES`), served by existing authorized URLs; owner access = `FundLedgerJournalPolicy` | `WithFolder` | H15 |
 | 8 | AI / LLM | N/A — no AI call added | — | — |
 | 9 | Webhooks, tokens, links | Notification links point to in-app pages that require sign-in; no tokens | notifier | — |
 | 10 | Rate limiting and cost | Drill-down paged; no expensive endpoint added beyond existing statements run | ⑧ | — |
-| 11 | Audit and logging | `audited` on settings, roles, account settings, journals, lines; lock reason stored; no PII | models | H5, H13 |
+| 11 | Audit and logging | `audited` on settings, system accounts, account settings, journals, lines; lock reason stored; no PII | models | H5, H13 |
 | 12 | Verification | Brakeman + bundler-audit clean; `features/security/fund_ledger_security.feature` per new controller | — | X19–X22 |
 | 13 | Stored paths and merge fields | N/A — no user-saved paths; Excel sheets built from figures | — | — |
 | 14 | File names from data | N/A — no file-name columns | — | — |
 | 15 | Hosts and URLs | Drill-down `source_path` built with route helpers from ids, never stored URLs | ⑤⑧ | — |
-| 16 | Enforce at the endpoint | Approve/switch/role refused in policy at the action even when the button is hidden | policies | X11, X19 |
+| 16 | Enforce at the endpoint | Approve/switch/system account refused in policy at the action even when the button is hidden | policies | X11, X19 |
 | 17 | Impersonation | Journal preparer = real person (`Current.user` / support user via existing concern); support signed in as client counts as preparer | `WithApprovalMakers` | E27 |
 | 18 | Second person on money | Journal approval needs a non-preparer approver; edit after submit withdraws to draft | `FundLedgerJournalPolicy`, ops | X10, E24 |
 | 19 | Verification flags | `status`, `approved_by_id` never permitted; set only by ops | controllers | X20 |
-| 20 | Security events | N/A — no role, credential, 2FA, support-access or new export change; switching the ledger is `audited` and notified (H5) | `FundLedgerSwitch` | H5 |
+| 20 | Security events | N/A — no user role, credential, 2FA, support-access or new export change; switching the ledger is `audited` and notified (H5) | `FundLedgerSwitch` | H5 |
 | 21 | PII and secrets | N/A — no PII columns added | — | — |
 | 22 | Emails that carry access | Emails link to sign-in pages; no attachments | notifier | — |
 | 23 | Front end | Stimulus balance line uses `textContent`; account names escaped by Rails | `fund_ledger_journal_controller.js` | — |

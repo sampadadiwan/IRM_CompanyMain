@@ -1,7 +1,7 @@
 # ① → ⑤ ⑥ The ledger configuration of one fund for one statement period, or nil when the ledger doesn't count:
 #   nil — permission off, ledger off, no go-live, or the period ends before go-live (E2, E15, E16)
 #   raises SpansGoLive — the period starts before go-live and ends on/after it (X8; Generate refuses it)
-# Two small queries (setting; roles + account settings). Read only.
+# Two small queries (setting; system accounts + account settings). Read only.
 # Worked examples E2, E15, E16, X8 — openspec/changes/fund-ledger-derived/business-rules.md
 class FundLedgerContext
   # X8: generating a period that straddles go-live
@@ -41,13 +41,14 @@ class FundLedgerContext
 
   def fee_treatment = setting.drawdown_fee_treatment
 
-  # { "bank" => account_id, … }
-  def roles
-    @roles ||= FundLedgerRole.where(fund_id: fund.id).pluck(:role, :financial_statement_account_id).to_h
+  # System accounts: { "bank" => account_id, … }
+  def system_accounts
+    @system_accounts ||= FundLedgerSystemAccount.where(fund_id: fund.id).pluck(:kind, :financial_statement_account_id).to_h
   end
 
-  def role_account_id(role)
-    roles[role.to_s]
+  # The account id of one system account ("bank" → the fund's Bank), nil when not set
+  def system_account_id(kind)
+    system_accounts[kind.to_s]
   end
 
   # { account_id => settles_against_account_id }

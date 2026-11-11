@@ -87,8 +87,9 @@ class FundLedgerDemoSeeder
     (value.to_d * LAKH).round(2)
   end
 
-  def role_account(role)
-    FundLedgerRole.find_by(fund_id: fund.id, role:)&.account
+  # The fund's account set as this system account ("bank" → its Bank)
+  def system_account(kind)
+    FundLedgerSystemAccount.find_by(fund_id: fund.id, kind:)&.account
   end
 
   def account(name)
@@ -110,15 +111,15 @@ class FundLedgerDemoSeeder
 
   def chart
     result = FundLedgerChartBuilder.apply_template(fund:, key: template_key)
-    say "Chart (#{template_key}): #{result[:created]} accounts created, #{result[:skipped]} kept, #{result[:roles_assigned]} roles assigned"
+    say "Chart (#{template_key}): #{result[:created]} accounts created, #{result[:skipped]} kept, #{result[:system_accounts_set]} system accounts set"
   end
 
   # Opening balance on the go-live eve: bank 50, investments 400 + 30 fair value, payables 5 → capital 450 + 25 profit
   def opening_journal(go_live)
     return say("Opening balance already there") if FundLedgerJournal.exists?(fund_id: fund.id, kind: "opening")
 
-    lines = [[role_account("bank"), 50], [role_account("investments_cost"), 400], [role_account("fv_adjustment"), 30],
-             [account("Accrued expenses"), 5], [role_account("contributions"), 450],
+    lines = [[system_account("bank"), 50], [system_account("investments_cost"), 400], [system_account("fv_adjustment"), 30],
+             [account("Accrued expenses"), 5], [system_account("contributions"), 450],
              [account("Accumulated P&L") || account("Accumulated net increase in partners' capital"), 25]]
     journal = save_journal("opening", go_live - 1, "Ledger demo — audited Balance Sheet at #{go_live - 1}", lines)
     approve(journal)
@@ -147,7 +148,7 @@ class FundLedgerDemoSeeder
   # A demo LP (the fund's first commitment, else a new one), a call with 95% collected, a distribution with TDS
   def records(go_live)
     investor_id, commitment_id = lp
-    # TDS on distributions is an Indian AIF thing (the VC/PE template has no TDS payable role)
+    # TDS on distributions is an Indian AIF thing (the VC/PE template has no TDS payable system account)
     tds = fund.currency == "INR" ? 2 : 0
     now = Time.current
     CapitalCall.insert_all!([{ entity_id: fund.entity_id, fund_id: fund.id, name: "Ledger demo drawdown", due_date: go_live,
@@ -194,15 +195,15 @@ class FundLedgerDemoSeeder
 
   def journals(go_live)
     fee = save_journal("payment", go_live + 70, "Ledger demo — management fee paid to manager",
-                       [[role_account("fee_payable"), -4.72], [role_account("bank"), -4.72]])
+                       [[system_account("fee_payable"), -4.72], [system_account("bank"), -4.72]])
     approve(fee)
     tds = save_journal("payment", go_live + 98, "Ledger demo — #{fund.currency == 'INR' ? 'TDS deposited' : 'accrued expenses paid'}",
-                       [[role_account("tds_payable") || account("Accrued expenses"), -2], [role_account("bank"), -2]])
+                       [[system_account("tds_payable") || account("Accrued expenses"), -2], [system_account("bank"), -2]])
     tds.update_columns(status: "submitted")
     save_journal("adjustment", quarter_end(go_live), "Ledger demo — auditor's valuation adjustment (draft)",
-                 [[role_account("fv_adjustment"), -1], [role_account("unrealised_gain"), -1]])
+                 [[system_account("fv_adjustment"), -1], [system_account("unrealised_gain"), -1]])
     rejected = save_journal("payment", go_live + 40, "Ledger demo — legal fees paid from the wrong account",
-                            [[account("Accrued expenses"), -0.5], [role_account("bank"), -0.5]])
+                            [[account("Accrued expenses"), -0.5], [system_account("bank"), -0.5]])
     rejected.update_columns(rejection_reason: "Paid from the operating account, not the collection account")
     say "Journals: ##{fee.id} approved, ##{tds.id} waiting for approval, a draft and a rejected one"
   end
@@ -238,7 +239,7 @@ class FundLedgerDemoSeeder
     return unless FundLedgerSetting.find_by(fund_id: fund.id)&.active?
 
     result = FinancialStatementCalculator.call(fund:, start_date: go_live, end_date: q_end)
-    bank = result.figures.dig(role_account("bank").id, "balance").to_d
+    bank = result.figures.dig(system_account("bank").id, "balance").to_d
     AccountEntry.create!(entity_id: fund.entity_id, fund:, entry_type: DEMO_TYPE, name: "Bank statement balance", reporting_date: q_end,
                          amount_cents: bank - 500_000, cumulative: true)
     say "Bank statement balance #{FundLedgerFormat.money(bank - 500_000, fund.currency)} (CapHive's bank figure less 5,000)"

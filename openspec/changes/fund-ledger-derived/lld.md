@@ -55,12 +55,12 @@ All paths under `app/packs/funds/financial_statements/` unless shown otherwise (
 | Boundary | File | New / Modified | Responsibility |
 |---|---|---|---|
 | ① | `models/fund_ledger_setting.rb` | New | switch, go-live, fee treatment, bank statement entry; `on_for?` |
-| ① | `models/fund_ledger_role.rb` | New | `ROLES`, type + same-fund validation |
+| ① | `models/fund_ledger_system_account.rb` | New | `KINDS`, type + same-fund validation |
 | ① | `models/fund_ledger_account_setting.rb` | New | settles-against, tax type |
 | ① | `operations/fund_ledger_switch.rb` | New | Trailblazer op: checks → enable/disable → notify |
-| ① | `services/ledger/fund_ledger_switch_check.rb` | New | gaps, conflicts, required roles |
-| ① | `policies/fund_ledger_setting_policy.rb`, `fund_ledger_role_policy.rb` | New | delegate to `FundPolicy` + entity permission |
-| ① | `controllers/fund_ledger_settings_controller.rb`, `fund_ledger_roles_controller.rb` | New | pill, edit, switch, roles, create account |
+| ① | `services/ledger/fund_ledger_switch_check.rb` | New | gaps, conflicts, required system accounts |
+| ① | `policies/fund_ledger_setting_policy.rb`, `fund_ledger_system_account_policy.rb` | New | delegate to `FundPolicy` + entity permission |
+| ① | `controllers/fund_ledger_settings_controller.rb`, `fund_ledger_system_accounts_controller.rb` | New | pill, edit, switch, system accounts, create account |
 | ① | `controllers/financial_statement_mapping_rules_controller.rb` | Modified | `resolve_conflict` action |
 | ② | `services/ledger/fund_ledger_chart_builder.rb` | New | template / copy |
 | ② | `config/fund_ledger/templates/indian_aif.yml`, `vc_pe_us.yml` | New | template data |
@@ -109,13 +109,13 @@ All paths under `app/packs/funds/financial_statements/` unless shown otherwise (
 | `bank_statement_entry_name` | Added | string | 125 | yes | — | — | matches `account_entries.name` limit |
 | timestamps | Added | datetime | — | no | — | — | audited |
 
-**`fund_ledger_roles`** (new)
+**`fund_ledger_system_accounts`** (new)
 
 | Column | Change | Type | Limit | Null | Default | Index / FK | Why it's needed |
 |---|---|---|---|---|---|---|---|
 | `entity_id`, `fund_id` | Added | bigint | — | no | — | idx, FKs | scoping |
-| `role` | Added | string | 30 | no | — | unique (`fund_id`, `role`) | inclusion in `ROLES` |
-| `financial_statement_account_id` | Added | bigint | — | no | — | idx, FK | `on_delete: restrict` — FS account delete refused while it plays a role |
+| `kind` | Added | string | 30 | no | — | unique (`fund_id`, `kind`) | inclusion in `KINDS` |
+| `financial_statement_account_id` | Added | bigint | — | no | — | idx, FK | `on_delete: restrict` — FS account delete refused while it is a system account |
 
 **`fund_ledger_account_settings`** (new)
 
@@ -161,9 +161,9 @@ All paths under `app/packs/funds/financial_statements/` unless shown otherwise (
 **Migration safety:** five new empty tables; `financial_statements` is small (one row per fund-period) so `ADD COLUMN` is instant. Reversible. Update `db/schema.rb` and `db/schema_test.rb`; on the dev DB follow the local-migrate procedure (restore schema files, hand-insert, `db:clean_schema`).
 
 **Reviewer checks**
-- [ ] Every FK has an index; `(fund_id, role)`, `financial_statement_account_id` (settings) and `opening_key` are unique indexes
-- [ ] String limits equal validation limits (`role` 30, `tax_type` 20, `description` 250, entry type/name 60/125)
-- [ ] `FinancialStatementAccount#refuse_destroy_in_use` extended (or FK restrict surfaced) so deleting an account used by a role/line/rule shows a message, not a DB error
+- [ ] Every FK has an index; `(fund_id, kind)`, `financial_statement_account_id` (settings) and `opening_key` are unique indexes
+- [ ] String limits equal validation limits (`kind` 30, `tax_type` 20, `description` 250, entry type/name 60/125)
+- [ ] `FinancialStatementAccount#refuse_destroy_in_use` extended (or FK restrict surfaced) so deleting an account used by a system account/line/rule shows a message, not a DB error
 - [ ] Migration reversible; both schema files updated
 
 ---
@@ -174,9 +174,9 @@ All paths under `app/packs/funds/financial_statements/` unless shown otherwise (
 
 | Method | Arguments | Returns | Raises | Side effects | Idempotent? |
 |---|---|---|---|---|---|
-| `.for(fund, start_date:, end_date:)` | Fund, Date, Date | Context or nil (permission off, disabled, no go-live, `end_date < go_live`) | `FundLedger::SpansGoLive` when `start_date < go_live ≤ end_date` | 2 queries (setting, roles + account settings), memoised per fund per request | Yes |
+| `.for(fund, start_date:, end_date:)` | Fund, Date, Date | Context or nil (permission off, disabled, no go-live, `end_date < go_live`) | `FundLedger::SpansGoLive` when `start_date < go_live ≤ end_date` | 2 queries (setting, system accounts + account settings), memoised per fund per request | Yes |
 | `#base_date` | — | Date (go-live − 1) | — | — | Yes |
-| `#role_account_id(role)` | Symbol | Integer or nil | — | — | Yes |
+| `#system_account_id(kind)` | Symbol | Integer or nil | — | — | Yes |
 | `#settles_against(account_id)` | Integer | Integer or nil | — | — | Yes |
 
 **`FundLedger::LegDeriver`** (Service)
@@ -231,7 +231,7 @@ All paths under `app/packs/funds/financial_statements/` unless shown otherwise (
 
 | Method | Arguments | Returns | Raises | Side effects | Idempotent? |
 |---|---|---|---|---|---|
-| `.apply_template(fund:, key:, user:)` | key ∈ `TEMPLATES.keys` | `{created:, skipped:, roles_assigned:}` | `ArgumentError` unknown key (→ 404) | accounts, settings, roles in one transaction | Yes (skips existing) |
+| `.apply_template(fund:, key:, user:)` | key ∈ `TEMPLATES.keys` | `{created:, skipped:, system_accounts_set:}` | `ArgumentError` unknown key (→ 404) | accounts, settings, system accounts in one transaction | Yes (skips existing) |
 | `.copy_from(source:, target:, user:)` | Funds of same entity | same shape | `Pundit::NotAuthorizedError` | same | Yes |
 
 **Reviewer checks**
@@ -248,7 +248,7 @@ All paths under `app/packs/funds/financial_statements/` unless shown otherwise (
 | `FundLedgerSettingsController#show` | `show?` | `policy_scope(Fund).find(params[:fund_id])` → setting `find_or_initialize_by` | — | frame | 403 |
 | `#edit` / `#update` | `update?` | same | `go_live_date`, `drawdown_fee_treatment`, `bank_statement_entry_type`, `bank_statement_entry_name` | stream row | 422 modal with errors |
 | `#switch_on` / `#switch_off` | `switch?` | same | — | redirect + flash | redirect + gaps/conflicts panel |
-| `FundLedgerRolesController#edit/#update` | `FundLedgerRolePolicy#update?` | role by `params[:role]` ∈ `ROLES` | `financial_statement_account_id` | stream | 422 |
+| `FundLedgerSystemAccountsController#edit/#update` | `FundLedgerSystemAccountPolicy#update?` | system account by `params[:kind]` ∈ `KINDS` | `financial_statement_account_id` | stream | 422 |
 | `#create_account` | `update?` | same | `name` | stream | 422 |
 | `FinancialStatementMappingRulesController#resolve_conflict` | `update?` (existing) | existing | `resolution` ∈ `exclude bank_statement`, `entry_name` | stream | 422 |
 | `FinancialStatementAccountsController#update` (modified) | existing | existing | + `ledger_setting_attributes: [settles_against_account_id, tax_type]` | existing | existing |
@@ -261,7 +261,7 @@ All paths under `app/packs/funds/financial_statements/` unless shown otherwise (
 
 **Reviewer checks**
 - [ ] No `status`, `approved_by_id`, `entity_id`, `fund_id`, `opening_key` in any permit list (X20)
-- [ ] `financial_statement_account_id` in roles/lines/settings validated against `fund.financial_statement_accounts` in the model, not only by the select's options (X5)
+- [ ] `financial_statement_account_id` in system accounts/lines/settings validated against `fund.financial_statement_accounts` in the model, not only by the select's options (X5)
 - [ ] `column` and `resolution` params checked against allowlists before use
 
 ---
@@ -367,7 +367,7 @@ N/A — no external system. Tally/Xero push is out of scope.
 |---|---|---|---|---|
 | Ledger pill show | `FundLedgerSettingPolicy#show?` = `FundPolicy#show?` && `entity.permissions.enable_fund_ledger?` | `policy_scope(Fund)` | — | X21 |
 | Setting update / switch | `#update?` / `#switch?` = `FundPolicy#update?` && permission | same | see Controllers | X19 |
-| Role update / create account | `FundLedgerRolePolicy#update?` → setting policy | same | account id, name | X5, X19 |
+| System account update / create account | `FundLedgerSystemAccountPolicy#update?` → setting policy | same | account id, name | X5, X19 |
 | Journal index/show | `FundLedgerJournalPolicy#show?` → `FundPolicy#show?` && permission | `policy_scope(FundLedgerJournal)` (entity_id) | — | X22 |
 | Journal create/update/submit | `#update?` → `FundPolicy#update?`; update only when draft/submitted | same | lines etc. | X20 |
 | Journal approve/reject | `#approve?` = `update?` && `has_cached_role?(:approver)` && `!record.prepared_by?(user)` && status submitted | same | reason | X10, E25, E27 |
@@ -399,7 +399,7 @@ N/A — no external system. Tally/Xero push is out of scope.
 
 ## Test Plumbing
 
-- Factories: `fund_ledger_setting`, `fund_ledger_role`, `fund_ledger_account_setting`, `fund_ledger_journal` (+ `:approved`, `:opening` traits), `fund_ledger_journal_line`.
+- Factories: `fund_ledger_setting`, `fund_ledger_system_account`, `fund_ledger_account_setting`, `fund_ledger_journal` (+ `:approved`, `:opening` traits), `fund_ledger_journal_line`.
 - A Background step "Given Alpha AIF I is set up for the ledger" builds the shared setup in [business-rules.md](business-rules.md#shared-setup).
 - Steps file: `features/step_definitions/fund_ledger_steps.rb`; reuse FS steps for generating/locking statements (grep existing step texts first — dry-run misses ambiguity).
 - E15 compares "Financial Statement" entries for Beta Fund generated twice: once normally, once with `FundLedger::Context` stubbed to raise if called (proves no ledger query).

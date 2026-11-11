@@ -71,7 +71,7 @@ flowchart LR
 | | liabilities | Payables · Management fee payable · TDS payable u/s 194LBB |
 | | capital | Unit capital contributed · Distributions to unitholders · Accumulated P&L |
 | | P&L | Professional fees · Bank and custody charges · Management fee (expense) · Interest income (income) · Realised gain on investments · Change in unrealised gain (gain/loss) |
-| Roles (Alpha) | | Bank → HDFC Current A/c 0123 · Drawdown receivable · Investments at cost · FV adjustment · Contributions → Unit capital contributed · Distributions → Distributions to unitholders · Realised gain · Change in unrealised gain · TDS payable · Fee payable → Management fee payable |
+| System accounts (Alpha) | | Bank → HDFC Current A/c 0123 · Drawdown receivable · Investments at cost · FV adjustment · Contributions → Unit capital contributed · Distributions → Distributions to unitholders · Realised gain · Change in unrealised gain · TDS payable · Fee payable → Management fee payable |
 | Settles against (Alpha) | | Professional fees → Bank · Bank and custody charges → Bank · Management fee → Fee payable · Interest income → Bank |
 | Mapping rules (Alpha) | | Non Deal Expense·Audit Fees → Professional fees · Non Deal Expense·Bank Charges → Bank and custody charges · Fees·(any) → Management fee · Interest·(any) → Interest income · Portfolio Allocation·(any) → Excluded · Cash In Hand·(any) → **Excluded**, set as bank statement balance |
 | Opening journal #12 (approved) | 31 Mar 2026 | Bank 50 · Investments – cost 400 · FV adj 30 · Payables 5 · Unit capital 450 · Accumulated P&L 25 |
@@ -97,7 +97,7 @@ flowchart LR
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | H1 | Support enables the permission | Golden Capital permission off | Sam ticks Fund ledger | Alpha shows Ledger pill "Off"; Q4 FY26 figures unchanged | FL: Permission switched on | setup |
-| H2 | Assign a role | Bank role unassigned | Meera assigns Bank → HDFC Current A/c 0123 | Roles card "10 of 10"; row refreshed without reload | FL: Successful switch on | setup |
+| H2 | Set a system account | Bank system account unassigned | Meera assigns Bank → HDFC Current A/c 0123 | System accounts card "10 of 10"; row refreshed without reload | FL: Successful switch on | setup |
 | H3 | Set settles against | Professional fees has no rule | Meera sets Bank | account row shows "Settles against: HDFC Current A/c 0123" | FL: Expense paid from the bank | setup |
 | H4 | Set fee treatment | default | Meera chooses "collected for the manager" | setting saved; Ledger pill shows it | FL: Fees collected for the manager | setup |
 | H5 | Switch on | all preconditions hold | Meera clicks Switch on, confirms | "Ledger: On from 1 Apr 2026"; Ravi gets one in-app + email; audit row | FL: Successful switch on | setup |
@@ -113,24 +113,24 @@ flowchart LR
 | E4 | Go-live on FY start of a January fund | Beta FY January | picks 1 Jan 2027 | accepted | FL: Go-live not at a financial-year start | setup |
 | E5 | Locked set after go-live | Q1 FY27 locked | Switch on, go-live 1 Apr 2026 | refused "Unlock Q1 FY27 first" | FL: Locked statement after go-live | setup |
 | E6 | Locked set ending the day before go-live | Q4 FY26 (to 31 Mar 2026) locked | Switch on | allowed | FL: Statement before go-live | setup |
-| E7 | TDS role required only with tax | no distribution with tax since go-live; TDS payable unassigned | Switch on | not listed as a gap | FL: Missing role | setup |
-| E8 | TDS role needed | Distribution 2 has tax 2.00; TDS payable unassigned | Switch on | gap list "TDS payable" with Create account / Use existing | FL: Missing role | setup |
-| E9 | Investment roles needed only with holdings | fund with no portfolio investments | Switch on without investment roles | allowed | FL: Missing role | setup |
+| E7 | TDS system account required only with tax | no distribution with tax since go-live; TDS payable unassigned | Switch on | not listed as a gap | FL: Missing system account | setup |
+| E8 | TDS system account needed | Distribution 2 has tax 2.00; TDS payable unassigned | Switch on | gap list "TDS payable" with Create account / Use existing | FL: Missing system account | setup |
+| E9 | Investment system accounts needed only with holdings | fund with no portfolio investments | Switch on without investment system accounts | allowed | FL: Missing system account | setup |
 | E10 | Conflict: rule into a liability | rule Expense·Accrued Audit → Payables | Switch on | listed as conflict with Exclude | FL: Conflict with uploaded cash | setup |
 | E11 | Conflict: uploaded gain | rule Gain·Realised Gain → Realised gain on investments | Switch on | listed as conflict | FL: Conflict with an uploaded gain | setup |
 | E12 | Excluded rule into an asset | rule Portfolio Allocation → Excluded | Switch on | not a conflict | FL: Excluded entries | setup |
 | E13 | Switch on twice (double click) | ledger already on | second Switch on request | no change, no second notification | FL: Successful switch on | setup |
-| E14 | Switch off with a locked quarter | Q1 FY27 locked, Q2 FY27 draft | Switch off | Q1 keeps frozen figures; Q2 regenerates statements-only; roles/journals kept | FL: Switch off with a locked quarter | legs |
+| E14 | Switch off with a locked quarter | Q1 FY27 locked, Q2 FY27 draft | Switch off | Q1 keeps frozen figures; Q2 regenerates statements-only; system accounts/journals kept | FL: Switch off with a locked quarter | legs |
 
 ### Error cases
 
 | # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| X1 | Role on wrong type | — | assign Bank → Professional fees | "Bank must be an asset account" | FL: Wrong account type | setup |
+| X1 | System account on wrong type | — | assign Bank → Professional fees | "Bank must be an asset account" | FL: Wrong account type | setup |
 | X2 | Missing settles-against at switch-on | Directors' fees has no rule | Switch on | refused; list "Directors' fees" | FL: Missing rule | setup |
 | X3 | No opening balance | opening journal draft only | Switch on | refused "Approve the opening balance first" | FL: Successful switch on | setup |
 | X4 | Conflict blocks switch-on | rule Cash In Hand → Bank | Switch on | refused "Cash In Hand is mapped to Bank, which the ledger now works out" | FL: Conflict with uploaded cash | setup |
-| X5 | Role pointing at another fund's account | — | request role → Silver Fund I account id | refused (not same fund) | FL: Account of another fund | security/fund_ledger_security |
+| X5 | System account pointing at another fund's account | — | request system account → Silver Fund I account id | refused (not same fund) | FL: Account of another fund | security/fund_ledger_security |
 | X6 | Settles against an expense account | — | Professional fees → Management fee | "Settles against must be an asset or liability account" | FL: Expense paid from the bank | setup |
 | X7 | Settles against on an asset account | — | set rule on HDFC Current A/c | field not shown; direct request refused | FL: Expense paid from the bank | setup |
 | X8 | Generate spanning go-live | ledger on, go-live 1 Apr 2026 | generate 1 Jan – 30 Jun 2026 | refused with the go-live message | FL: Period spanning go-live | legs |
@@ -233,9 +233,9 @@ flowchart LR
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| H20 | Template on empty fund | Gamma AIF II | apply Indian AIF | 22 accounts; every role assigned; each placed under its heading | COA: Template on an empty fund | chart |
-| H21 | Copy from sister fund | Alpha AIF I set up | copy into Alpha AIF II | Alpha AIF II gets accounts, roles, rules; no mapping rules or journals | COA: Copy from a sister fund | chart |
-| H22 | Create missing role account | gap "Drawdown receivable" | Create account | asset account created under Assets; role assigned | COA: Create Drawdown receivable | chart |
+| H20 | Template on empty fund | Gamma AIF II | apply Indian AIF | 22 accounts; every system account set; each placed under its heading | COA: Template on an empty fund | chart |
+| H21 | Copy from sister fund | Alpha AIF I set up | copy into Alpha AIF II | Alpha AIF II gets accounts, system accounts, rules; no mapping rules or journals | COA: Copy from a sister fund | chart |
+| H22 | Create missing system account | gap "Drawdown receivable" | Create account | asset account created under Assets; system account set | COA: Create Drawdown receivable | chart |
 
 ### Edge cases
 
@@ -243,7 +243,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | E30 | Template skips existing names | Alpha AIF II has "Professional fees" | apply Indian AIF | "21 created, 1 skipped"; existing unchanged | COA: Template on a fund with accounts | chart |
 | E31 | Template twice | H20 done | apply again | "0 created, 22 skipped" | COA: Template on a fund with accounts | chart |
-| E32 | Existing role kept | Bank already assigned to "Cash at SVB" | apply template | Bank role still "Cash at SVB" | COA: Template on a fund with accounts | chart |
+| E32 | Existing system account kept | Bank already assigned to "Cash at SVB" | apply template | Bank system account still "Cash at SVB" | COA: Template on a fund with accounts | chart |
 | E33 | Unknown template key | — | request template "foo" | refused (not in allowlist) | COA: Template on an empty fund | chart |
 | E34 | Name differs only in case/spaces | "professional  fees" exists | apply | skipped as existing | COA: Template on a fund with accounts | chart |
 
@@ -261,7 +261,7 @@ flowchart LR
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | E49 | Go-live fixed after an approved opening | opening approved for 31 Mar 2026 | set go-live 1 Apr 2027 | refused "An approved opening balance is dated 31/03/2026, so go-live stays 01/04/2026" | FL: Successful switch on | setup |
-| E50 | Role account type change | Bank role on HDFC Current A/c | change it to liability | refused "…plays the Bank role…" | FL: Wrong account type | setup |
+| E50 | System account's type change | Bank system account on HDFC Current A/c | change it to liability | refused "…is the Bank system account…" | FL: Wrong account type | setup |
 | E51 | Journal before a locked quarter | Q2 FY27 locked | approve a 20 Jun journal | refused naming 01/07/2026 – 30/09/2026 | MJ: Approve into a locked quarter | journals |
 | E52 | Switch off a never-on fund | no ledger row | Switch off | nothing created, nobody notified | FL: Switch off with a locked quarter | setup |
 | E53 | Deleted call | call 20 paid 26 Jun, then deleted | preview Q1 | receivable 5, Bank 30.28 | FL: Partly collected call | legs |
@@ -286,7 +286,7 @@ N/A — covered by E1, E2, E25, E27.
 
 | # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| X19 | Read-only user changes a role | Priya | PATCH role | refused; no buttons on the pill | FL: Read-only user | security/fund_ledger_security |
+| X19 | Read-only user changes a system account | Priya | PATCH system account | refused; no buttons on the pill | FL: Read-only user | security/fund_ledger_security |
 | X20 | Mass assignment of status | Meera | PATCH journal with `status=approved, approved_by_id=Ravi` | ignored; journal stays draft | MJ: Preparer cannot approve | security/fund_ledger_security |
 | X21 | Other firm's user | Omar | GET Alpha's ledger page, journals, drill-down | each refused | FL: Other firm's user | security/fund_ledger_security |
 | X22 | Read-only user on journals | Priya | GET journals; POST new / approve | list visible; writes refused | MJ: Read-only user | security/fund_ledger_security |

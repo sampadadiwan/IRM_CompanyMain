@@ -5,23 +5,23 @@ Feature: Fund ledger — security
 
   Background:
     Given Alpha AIF I is set up for the ledger
-    And the ledger roles are assigned
+    And the ledger system accounts are set
 
-  # X5 — Error case: a role can't point at another firm's account, even by a direct request
+  # X5 — Error case: a system account can't point at another firm's account, even by a direct request
   @security @rack_test
   Scenario: X5 Assigning Bank to another firm's account is refused
     Given Omar is an admin of Silver Partners with fund Silver Fund I
-    And the role update names Silver Fund I's account
+    And the system account update names Silver Fund I's account
     And I am logged in as Meera for the ledger
-    When I send a direct PATCH to "the Bank role"
-    Then the Bank role still points at "HDFC Current A/c 0123"
+    When I send a direct PATCH to "the Bank system account"
+    Then the Bank system account still points at "HDFC Current A/c 0123"
 
-  # X19 — Error case: a read-only user can't change a role
+  # X19 — Error case: a read-only user can't change a system account
   @security @rack_test
-  Scenario: X19 Priya can't change a role
+  Scenario: X19 Priya can't change a system account
     Given Priya has read-only access to Alpha AIF I
     And I am logged in as Priya for the ledger
-    When I send a direct PATCH to "the Bank role"
+    When I send a direct PATCH to "the Bank system account"
     Then the ledger request is refused
 
   # X19 — Happy pair: the read-only user can view the Ledger tab

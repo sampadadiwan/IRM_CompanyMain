@@ -25,7 +25,7 @@
   <div class="alert alert-info mock-note">
     <i class="ti ti-info-circle"></i> Mock for <strong>fund-ledger-derived</strong> — building a fund's chart of accounts quickly (phase 4).
     A: <strong>Start from template</strong> on Gamma AIF II (a new fund with no accounts) · B: the result · C: <strong>Copy from fund</strong> into Alpha AIF II · D: <strong>Create account</strong> from a switch-on gap.
-    Nothing existing is ever changed: names that already exist are skipped, and assigned roles are kept.
+    Nothing existing is ever changed: names that already exist are skipped, and system accounts already set are kept.
   </div>
 
   <!-- ================= A ================= -->
@@ -50,7 +50,7 @@
         </div>
         <div class="small text-muted mb-2">22 accounts will be created (preview):</div>
         <table class="table table-sm table-bordered small mb-0">
-          <thead><tr><th>Account</th><th>Type</th><th>Role</th><th>Settles against</th></tr></thead>
+          <thead><tr><th>Account</th><th>Type</th><th>System account</th><th>Settles against</th></tr></thead>
           <tbody>
             <tr><td>Bank</td><td>Asset</td><td><span class="badge bg-info-subtle text-info">Bank</span></td><td>—</td></tr>
             <tr><td>Drawdown receivable</td><td>Asset</td><td><span class="badge bg-info-subtle text-info">Drawdown receivable</span></td><td>—</td></tr>
@@ -72,10 +72,10 @@
   <div class="mock-state">
     <h5 class="mb-3">B. Result</h5>
     <div class="alert alert-success mock-new"><span class="badge bg-success mock-tag">NEW</span>
-      <i class="ti ti-circle-check"></i> 22 accounts created, 0 skipped · 10 roles assigned. Each account was added to the Balance Sheet or Profit &amp; Loss under its section. Rename or hide any you don't need on the Mapping tab.
+      <i class="ti ti-circle-check"></i> 22 accounts created, 0 skipped · 10 system accounts set. Each account was added to the Balance Sheet or Profit &amp; Loss under its section. Rename or hide any you don't need on the Mapping tab.
     </div>
     <div class="alert alert-success">
-      <i class="ti ti-circle-check"></i> Same template on <strong>Alpha AIF II</strong>, which already had "Professional fees": 21 accounts created, 1 skipped (already exists) · 10 roles assigned.
+      <i class="ti ti-circle-check"></i> Same template on <strong>Alpha AIF II</strong>, which already had "Professional fees": 21 accounts created, 1 skipped (already exists) · 10 system accounts set.
     </div>
   </div>
 
@@ -91,7 +91,7 @@
           <div class="form-text mb-3">Only funds of Golden Capital you can edit are listed.</div>
           <div class="row small">
             <div class="col-6"><div class="fw-semibold text-success mb-1"><i class="ti ti-check"></i> Copied</div>
-              <ul class="ps-3 mb-0"><li>Accounts and their types</li><li>Roles</li><li>Settles-against rules</li><li>Tax types</li></ul></div>
+              <ul class="ps-3 mb-0"><li>Accounts and their types</li><li>System accounts</li><li>Settles-against rules</li><li>Tax types</li></ul></div>
             <div class="col-6"><div class="fw-semibold text-secondary mb-1"><i class="ti ti-x"></i> Not copied</div>
               <ul class="ps-3 mb-0"><li>Mapping rules (entry names differ per fund)</li><li>Journals and opening balance</li><li>Go-live and the ledger switch</li></ul></div>
           </div>
@@ -105,7 +105,7 @@
   <div class="mock-state">
     <h5 class="mb-3">D. Create account from a switch-on gap</h5>
     <div class="card shadow-sm border-danger mock-new"><span class="badge bg-success mock-tag">NEW</span>
-      <div class="card-header bg-white"><h6 class="mb-0 text-danger"><i class="ti ti-link-off me-1"></i>Roles without an account</h6></div>
+      <div class="card-header bg-white"><h6 class="mb-0 text-danger"><i class="ti ti-link-off me-1"></i>System accounts without an account</h6></div>
       <ul class="list-group list-group-flush">
         <li class="list-group-item d-flex justify-content-between align-items-center">
           <span><strong>Drawdown receivable</strong> <span class="small text-muted">— money investors have been asked for but haven't sent (asset)</span></span>

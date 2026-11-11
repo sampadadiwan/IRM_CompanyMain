@@ -1,5 +1,5 @@
-Feature: Fund ledger — availability, settings, roles and switching on
-  The optional derived ledger is offered per entity (CapHive support) and switched on per fund once its roles,
+Feature: Fund ledger — availability, settings, system accounts and switching on
+  The optional derived ledger is offered per entity (CapHive support) and switched on per fund once its system accounts,
   settles-against rules and an approved opening balance are in place and no mapping rule conflicts with it.
   Worked examples: openspec/changes/fund-ledger-derived/business-rules.md#1-availability-mode-and-switch-on--phase-1
   Amounts are in ₹ lakh.
@@ -16,13 +16,13 @@ Feature: Fund ledger — availability, settings, roles and switching on
     When I open the Ledger tab
     Then I see the Ledger tab says "Off"
 
-  # H2 — Happy path: assigning a role from the Ledger tab refreshes the Roles card
+  # H2 — Happy path: setting a system account from the Ledger tab refreshes the System accounts card
   @javascript
-  Scenario: H2 Meera assigns the Bank role on the Ledger tab
+  Scenario: H2 Meera sets the Bank system account on the Ledger tab
     Given I am logged in as Meera for the ledger
     When I open the Ledger tab
-    And I assign the "Bank" role to "HDFC Current A/c 0123" on the Ledger tab
-    Then the role "Bank" shows "HDFC Current A/c 0123"
+    And I set the "Bank" system account to "HDFC Current A/c 0123" on the Ledger tab
+    Then the system account "Bank" shows "HDFC Current A/c 0123"
 
   # H3 — Happy path: an expense account settles against the bank
   Scenario: H3 Professional fees settles against the bank account
@@ -37,7 +37,7 @@ Feature: Fund ledger — availability, settings, roles and switching on
   # H5 — Happy path: with every precondition met the ledger switches on and Fund accounting is told
   @javascript
   Scenario: H5 Switching the ledger on from the Ledger tab
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     And the opening balance is approved
     And I am logged in as Meera for the ledger
     When I open the Ledger tab
@@ -49,7 +49,7 @@ Feature: Fund ledger — availability, settings, roles and switching on
   # H6 — Happy path: a Cash In Hand rule into Bank becomes the bank statement balance and stops conflicting
   @javascript
   Scenario: H6 Use as bank statement balance resolves the cash conflict
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     And the opening balance is approved
     And the mapping rule "Cash In Hand" "Cash In Hand" sends entries to "HDFC Current A/c 0123"
     And I am logged in as Meera for the ledger
@@ -82,7 +82,7 @@ Feature: Fund ledger — availability, settings, roles and switching on
 
   # E5 — Edge case: a locked statement set ending after go-live blocks switching on
   Scenario: E5 A locked quarter after go-live blocks switching on
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     And the opening balance is approved
     And the statement set "2026-04-01" to "2026-06-30" is locked
     When Meera switches the ledger on
@@ -90,7 +90,7 @@ Feature: Fund ledger — availability, settings, roles and switching on
 
   # E6 — Edge case: a locked set ending the day before go-live is not affected and does not block
   Scenario: E6 A locked quarter before go-live does not block
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     And the opening balance is approved
     And the statement set "2026-01-01" to "2026-03-31" is locked
     When Meera switches the ledger on
@@ -98,57 +98,57 @@ Feature: Fund ledger — availability, settings, roles and switching on
 
   # E7 — Edge case: TDS payable is needed only when a distribution since go-live withheld tax
   Scenario: E7 No taxed distribution, no TDS payable gap
-    Given the ledger roles are assigned except "TDS payable"
+    Given the ledger system accounts are set except "TDS payable"
     Then the gap list does not name "TDS payable"
 
-  # E8 — Edge case: a distribution with tax makes TDS payable a required role
+  # E8 — Edge case: a distribution with tax makes TDS payable a required system account
   Scenario: E8 A taxed distribution makes TDS payable a gap
-    Given the ledger roles are assigned except "TDS payable"
+    Given the ledger system accounts are set except "TDS payable"
     And a distribution since go-live withheld tax
     Then the gap list names "TDS payable"
 
-  # E9 — Edge case: investment roles are needed only when the fund has holdings
-  Scenario: E9 No holdings, no investment role gaps
-    Given the ledger roles are assigned except "Investments at cost"
+  # E9 — Edge case: investment system accounts are needed only when the fund has holdings
+  Scenario: E9 No holdings, no investment system-account gaps
+    Given the ledger system accounts are set except "Investments at cost"
     Then the gap list does not name "Investments at cost"
     When the fund has a portfolio investment
     Then the gap list names "Investments at cost"
 
   # E10 — Edge case: a rule into a liability conflicts (balance-sheet accounts are ledger-only)
   Scenario: E10 A rule into Payables is a conflict
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     And the mapping rule "Expense" "Accrued Audit" sends entries to "Payables"
     Then the conflict list names "Expense · Accrued Audit"
 
-  # E11 — Edge case: an uploaded gain into the Realised gain role's account conflicts with the sale recipe
+  # E11 — Edge case: an uploaded gain into the Realised gain system account conflicts with the sale recipe
   Scenario: E11 An uploaded realised gain is a conflict
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     And the mapping rule "Gain" "Realised Gain" sends entries to "Realised gain on investments"
     Then the conflict list names "Gain · Realised Gain"
     And the conflict for "Gain · Realised Gain" says "which the ledger fills from portfolio sales and valuations"
 
   # E12 — Edge case: an excluded rule never conflicts
   Scenario: E12 Excluded rules are not conflicts
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     Then the conflict list does not name "Portfolio Allocation · (any name)"
 
   # E13 — Edge case: switching on twice changes nothing the second time and notifies once
   Scenario: E13 A second Switch on is a no-op
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     And the opening balance is approved
     When Meera switches the ledger on
     And Meera switches the ledger on
     Then the ledger is on from "2026-04-01"
     And Ravi has 1 fund ledger notification
 
-  # X1 — Error case: a role must point at an account of its type
+  # X1 — Error case: a system account must be an account of its type
   Scenario: X1 Bank can't be an expense account
-    When Meera assigns the "Bank" role to "Professional fees"
-    Then the role is refused with "Bank must be an asset account"
+    When Meera sets the "Bank" system account to "Professional fees"
+    Then the system account is refused with "Bank must be an asset account"
 
   # X2 — Error case: an income or expense account without settles-against blocks switching on
   Scenario: X2 An account with no settles-against rule blocks switching on
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     And the opening balance is approved
     And the account "Directors' fees" of type "expense" has no settles-against rule
     When Meera switches the ledger on
@@ -156,14 +156,14 @@ Feature: Fund ledger — availability, settings, roles and switching on
 
   # X3 — Error case: the opening balance must be approved first
   Scenario: X3 An unapproved opening balance blocks switching on
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     And the opening balance is entered but not approved
     When Meera switches the ledger on
     Then switching on is refused with "Approve the opening balance first"
 
   # X4 — Error case: a conflicting mapping rule blocks switching on and says why
   Scenario: X4 A Cash In Hand rule into Bank blocks switching on
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     And the opening balance is approved
     And the mapping rule "Cash In Hand" "" sends entries to "HDFC Current A/c 0123"
     When Meera switches the ledger on
@@ -182,7 +182,7 @@ Feature: Fund ledger — availability, settings, roles and switching on
 
   # X9 — Error case: go-live can't move while the ledger is on
   Scenario: X9 Changing go-live while on is refused
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     And the opening balance is approved
     And Meera switches the ledger on
     When Meera sets go-live of "Alpha AIF I" to "2027-04-01"
@@ -190,16 +190,16 @@ Feature: Fund ledger — availability, settings, roles and switching on
 
   # E49 — Edge case: go-live stays put once an opening balance is approved (it is dated on that go-live's eve)
   Scenario: E49 Go-live fixed after an approved opening balance
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     And the opening balance is approved
     When Meera sets go-live of "Alpha AIF I" to "2027-04-01"
     Then go-live is refused with "An approved opening balance is dated 31/03/2026, so go-live stays 01/04/2026"
 
-  # E50 — Edge case: an account playing a role can't change to a type the role doesn't allow
+  # E50 — Edge case: a system account can't change to a type its kind doesn't allow
   Scenario: E50 Bank account can't become a liability
-    Given the ledger roles are assigned
+    Given the ledger system accounts are set
     When Meera changes the type of "HDFC Current A/c 0123" to "liability"
-    Then the type change is refused with "plays the Bank role"
+    Then the type change is refused with "is the Bank system account"
 
   # E52 — Edge case: switching off a fund that was never on does nothing and tells nobody
   Scenario: E52 Switch off on a never-on fund

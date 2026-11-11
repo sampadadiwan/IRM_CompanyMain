@@ -1,0 +1,21 @@
+<%# ① Set one of the fund's accounts, of the kind's type, as a system account (Bank, TDS payable…). %>
+<%= render "financial_statements/tabs", fund: @fund, active: "ledger" %>
+<div class="row">
+  <div class="col-lg-6 mb-4">
+    <%= render FormCard.new(title: "System account: #{@system_account.label}") do %>
+      <%= form_with(model: @system_account, url: fund_ledger_system_account_path(@system_account.kind, fund_id: @fund.id), method: :patch, id: "fl_system_account_form") do |form| %>
+        <%= render "financial_statement_accounts/errors", record: @system_account %>
+        <div class="form-group mb-3">
+          <%= form.label :financial_statement_account_id, "Fund account used as the #{@system_account.label}" %>
+          <%= form.select :financial_statement_account_id, @accounts.map { |a| [a.name, a.id] }, { include_blank: "Choose an account" }, class: "form-select" %>
+          <div class="form-text"><%= FundLedgerSystemAccount::KINDS.dig(@system_account.kind, 2) %>. Only <%= FinancialStatementAccount::TYPE_LABELS[FundLedgerSystemAccount.required_type(@system_account.kind)].downcase %> accounts are listed.</div>
+        </div>
+        <%= form.submit "Save", class: "btn btn-outline-primary" %>
+        <%= link_to "Cancel", fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-link" %>
+      <% end %>
+      <div class="small text-muted mt-3">No suitable account?
+        <%= button_to "Create \"#{@system_account.label}\" as a new account", create_account_fund_ledger_system_account_path(@system_account.kind, fund_id: @fund.id, name: @system_account.label),
+                      method: :post, class: "btn btn-link btn-sm p-0", form_class: "d-inline", data: { turbo: false } %></div>
+    <% end %>
+  </div>
+</div>

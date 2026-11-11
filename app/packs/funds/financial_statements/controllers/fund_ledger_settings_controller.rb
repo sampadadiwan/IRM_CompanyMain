@@ -1,4 +1,4 @@
-# ① The Ledger tab of Financial Statements: setup status, roles, go-live / fee / bank-statement settings, Switch on
+# ① The Ledger tab of Financial Statements: setup status, system accounts, go-live / fee / bank-statement settings, Switch on
 # and off, and fixing switch-on conflicts. fund_id comes from the query string (only funds the user can see); the
 # setting row is created on first save. Every action is authorized by FundLedgerSettingPolicy (permission + fund).
 # Worked examples H4–H6, E1, E13, E14, X2–X4, X9, X19, X21 —
@@ -83,7 +83,7 @@ class FundLedgerSettingsController < ApplicationController
     redirect_to fund_ledger_setting_path(fund_id: @fund.id), alert: e.record.errors.full_messages.to_sentence
   end
 
-  # ② H20 / E30–E33: create the template's accounts the fund doesn't have yet, with roles and rules
+  # ② H20 / E30–E33: create the template's accounts the fund doesn't have yet, with system accounts and rules
   def apply_template
     authorize @setting, :update?
     result = FundLedgerChartBuilder.apply_template(fund: @fund, key: params[:template])
@@ -110,7 +110,7 @@ class FundLedgerSettingsController < ApplicationController
   end
 
   def chart_notice(result)
-    "#{result[:created]} accounts created, #{result[:skipped]} skipped (already there) · #{result[:roles_assigned]} roles assigned."
+    "#{result[:created]} accounts created, #{result[:skipped]} skipped (already there) · #{result[:system_accounts_set]} system accounts set."
   end
 
   def set_setting

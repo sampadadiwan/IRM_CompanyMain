@@ -51,7 +51,7 @@ flowchart LR
 flowchart TB
     subgraph SET["Set once per fund"]
         CH["Chart of accounts<br/>(the fund's list of accounts)"]
-        RO["Roles<br/>which account is 'Bank' …"]
+        RO["System accounts<br/>which account is 'Bank' …"]
         CR["Settles against<br/>(per expense / income account)"]
     end
     subgraph DATA["Already in CapHive"]
@@ -74,7 +74,7 @@ flowchart TB
 | **Leg** | One side of a transaction; every transaction has at least two | Paying the audit fee: expense +2, bank −2 |
 | **Other side** | The leg an uploaded entry doesn't carry; the ledger works it out | "Audit Fees 2" → "Bank −2" |
 | **Chart of accounts** | The fund's list of accounts, each with a type; already exists in Financial Statements | "HDFC Current A/c", "Professional fees" |
-| **Role** | Which of the fund's own accounts plays a fixed part such as "Bank" | Role *Bank* → "HDFC Current A/c 0123" |
+| **System account** | Which of the fund's own accounts plays a fixed part such as "Bank"; CapHive fills it from its records and journals. Not a user's role (Approver, Company admin), which controls what a person may do | System account *Bank* → "HDFC Current A/c 0123" |
 | **Settles against** | A setting on each expense or income account saying where its other side goes | Professional fees → Bank; Management fee → Fee payable |
 | **Recipe** | The fixed rule CapHive uses to turn a call, payment, distribution, purchase, sale or valuation into both legs | Collection of 95 → Bank +95, Drawdown receivable −95 |
 | **Manual journal** | A set of legs typed by a person, for something CapHive has no record of; must add up to zero and be approved by someone else | Paying the manager: Fee payable −4.72, Bank −4.72 |
@@ -199,7 +199,7 @@ flowchart TD
         A2 --> A3{"A3 Chart of accounts<br/>ready?"}
         A3 -- "no" --> A3a["Template / copy from<br/>fund / AI draft"]
         A3a --> A4
-        A3 -- "yes" --> A4["A4 Assign roles"]
+        A3 -- "yes" --> A4["A4 Set system accounts"]
         A4 --> A5["A5 Set 'settles against'<br/>(+ tax type) per account"]
         A5 --> A6["A6 Choose go-live date,<br/>enter opening balance"]
         A6 --> A7["A7 Ravi approves<br/>opening balance"]
@@ -249,13 +249,13 @@ flowchart TD
 | Step | Who | Where | Action | What the system does | What you see |
 |---|---|---|---|---|---|
 | A1 | Sam | Entity › Edit › Permissions | Ticks **Fund ledger** | Makes the ledger available to every fund of the client; nothing changes yet | A **Ledger** pill appears on each fund's Financial Statements page, showing "Off" |
-| A2 | Meera | Fund › Financial Statements › **Ledger** | Opens the pill | Shows setup status: chart, roles, settles-against rules, go-live, opening balance | Checklist of 5 setup items, all "To do" |
-| A3 | Meera | Ledger › Chart of accounts › **Start from template** / **Copy from fund** | Picks *Indian AIF* (or copies from Alpha AIF II) | Creates the missing accounts, each with its type, settles-against rule and role; existing accounts are kept | "18 accounts created, 7 roles assigned" |
-| A4 | Meera | Ledger › Roles | Points any unassigned role at an account | Saves the role | Roles card: 10 of 10 assigned |
+| A2 | Meera | Fund › Financial Statements › **Ledger** | Opens the pill | Shows setup status: chart, system accounts, settles-against rules, go-live, opening balance | Checklist of 5 setup items, all "To do" |
+| A3 | Meera | Ledger › Chart of accounts › **Start from template** / **Copy from fund** | Picks *Indian AIF* (or copies from Alpha AIF II) | Creates the missing accounts, each with its type, settles-against rule and system account; existing accounts are kept | "18 accounts created, 7 system accounts set" |
+| A4 | Meera | Ledger › System accounts | Points any system account not set at an account | Saves the system account | System accounts card: 10 of 10 assigned |
 | A5 | Meera | Financial Statements › Mapping › account › **Edit** | Sets **Settles against** (Bank / a payable / a receivable) and, for AIFs, **Tax type** | Saves the rule | The account row shows "Settles against: Bank · Tax type: —" |
 | A6 | Meera | Ledger › **Go-live** | Picks 1 Apr 2026, then **Enter opening balance** | Opens a journal form dated 31 Mar 2026 with one line per Balance Sheet account | Opening balance form; Save is disabled until debits and credits net to zero |
 | A7 | Ravi | Ledger › Manual journals › Opening balance › **Approve** | Approves | Records Ravi as approver; refuses if Ravi prepared it | "Opening balance approved by Ravi" |
-| A8 | Meera | Ledger › **Switch on** | Clicks Switch on | Runs the **gap check** (every role has an account) and the **conflict check** (no uploaded entry is mapped to an account the recipes now fill) | Either "Ledger on from 1 Apr 2026", or a list of gaps / conflicts with a fix button per row |
+| A8 | Meera | Ledger › **Switch on** | Clicks Switch on | Runs the **gap check** (every system account has an account) and the **conflict check** (no uploaded entry is mapped to an account the recipes now fill) | Either "Ledger on from 1 Apr 2026", or a list of gaps / conflicts with a fix button per row |
 
 ### Part B — every quarter
 
@@ -281,9 +281,9 @@ flowchart TD
 │                                                                                   │
 │  Ledger: ● On from 1 Apr 2026                                [ Switch off ]       │
 │                                                                                   │
-│  Setup                                   Roles                                    │
+│  Setup                                   System accounts                                    │
 │  ✓ Chart of accounts   22 accounts       Bank ............ HDFC Current A/c 0123  │
-│  ✓ Roles               10 of 10          Drawdown recv ... Drawdown receivable    │
+│  ✓ System accounts               10 of 10          Drawdown recv ... Drawdown receivable    │
 │  ✓ Settles against     14 of 14          Investments cost  Investments – cost     │
 │  ✓ Opening balance     approved (Ravi)   FV adjustment ... Fair value adjustment  │
 │  ✓ Conflicts           none              Contributions ... Unit capital contrib.  │
@@ -380,7 +380,7 @@ flowchart TD
 |---|---|---|---|
 | 1 | Turn on Fund ledger for the client | Sam (support) | Once per client |
 | 2 | Chart of accounts from template / copy | Meera | Once per fund |
-| 3 | Roles + settles-against rules | Meera | Once per fund (and per new account) |
+| 3 | System accounts + settles-against rules | Meera | Once per fund (and per new account) |
 | 4 | Opening balance journal | Meera prepares, Ravi approves | Once per fund |
 | 5 | Switch on | Meera | Once per fund |
 | 6 | Upload entries + Cash In Hand | Meera | Every quarter (as today) |
@@ -405,8 +405,8 @@ flowchart TD
 **As** a fund admin, **I want** to switch a fund to statements plus ledger from a go-live date, **so that** CapHive produces a Balance Sheet that balances.
 
 **Acceptance criteria:**
-- **Switch on** is enabled only when the chart, roles, settles-against rules and an **approved** opening balance are in place.
-- The gap check lists every unassigned role, offering **Create account** (standard name, editable) or **Use existing**.
+- **Switch on** is enabled only when the chart, system accounts, settles-against rules and an **approved** opening balance are in place.
+- The gap check lists every system account not set, offering **Create account** (standard name, editable) or **Use existing**.
 - The conflict check lists every mapping rule that sends uploaded entries to a balance-sheet account or to the realised / unrealised gain accounts (the ledger fills those itself), with **Use as bank statement balance** (for Cash In Hand on Bank) or **Exclude**.
 - Statements whose end date is before the go-live date are never affected.
 
@@ -455,8 +455,8 @@ flowchart TD
 **As** a fund admin, **I want** to start from a template or copy another fund's accounts, **so that** I don't type 20 accounts by hand.
 
 **Acceptance criteria:**
-- **Start from template** offers *Indian AIF* and *VC/PE (US GAAP)*; it creates only accounts whose names don't exist yet in the fund, with roles and settles-against rules.
-- **Copy from fund** lists the funds of the same client the user can update; it copies accounts, roles and settles-against rules, never mapping rules, journals or opening balances.
+- **Start from template** offers *Indian AIF* and *VC/PE (US GAAP)*; it creates only accounts whose names don't exist yet in the fund, with system accounts and settles-against rules.
+- **Copy from fund** lists the funds of the same client the user can update; it copies accounts, system accounts and settles-against rules, never mapping rules, journals or opening balances.
 
 ### US-8: Label income by tax type (AIF)
 
@@ -479,7 +479,7 @@ flowchart TD
 │                                                                                 │
 │  Setup                                                                          │
 │  ✓ Chart of accounts   22 accounts        [ Start from template ▾ ] [ Copy… ]   │
-│  ✗ Roles               8 of 10            [ Assign ]                            │
+│  ✗ System accounts               8 of 10            [ Assign ]                            │
 │  ✓ Settles against     14 of 14                                                 │
 │  ○ Go-live             not set            [ Set go-live ]                       │
 │  ○ Opening balance     not entered        [ Enter opening balance ]             │
@@ -545,7 +545,7 @@ flowchart TD
 | Stored ("posted") journals per transaction, regenerate/approve per period | Not planned — decided derived (see the exploration note §13) |
 | Pushing journals to Tally / Xero / QuickBooks | Later phase (uses the frozen legs of locked statements) |
 | Cash flow statement, schedule of investments | Later phase (built from the same legs) |
-| Several bank accounts with a cash check per account | Later phase; v1 has one Bank role, compared with the fund's total bank balance |
+| Several bank accounts with a cash check per account | Later phase; v1 has one Bank system account, compared with the fund's total bank balance |
 | Foreign-currency revaluation | Later phase; foreign amounts convert on the transaction date |
 | Investor-level tax-type split, Forms 64C / 64D | Later phase; v1 gives fund-level totals |
 | Line-by-line bank reconciliation, payables / receivables sub-ledgers (vendors, bills) | Not planned |
@@ -560,9 +560,9 @@ flowchart TD
 | Field | Rule | Default |
 |---|---|---|
 | Fund ledger (entity permission) | On/off, CapHive support only | Off |
-| Ledger switch (fund) | Needs: every role assigned, every income/expense account with a settles-against rule, an approved opening balance, no conflicts | Off |
+| Ledger switch (fund) | Needs: every system account set, every income/expense account with a settles-against rule, an approved opening balance, no conflicts | Off |
 | Go-live date | First day of the fund's financial year; refused while a locked statement ends on or after it | — |
-| Role | Points at one account of the same fund, of the role's type (e.g. Bank → asset) | Unassigned |
+| System account | Points at one account of the same fund, of the system account's type (e.g. Bank → asset) | Unassigned |
 | Settles against | Income/expense accounts only; target is an asset or liability account of the same fund | Bank |
 | Tax type | Income and gain accounts only; one of the listed types or blank | Blank |
 | Drawdown fees | "Part of investors' capital" or "Collected for the manager" | Part of investors' capital |
@@ -605,7 +605,7 @@ flowchart TD
 | 3 | Separate chart of accounts? | **No**: the Financial Statements accounts are the chart |
 | 4 | Default "settles against" for expenses | **Bank** (assumption from ops question QA2 — expenses are usually uploaded once paid) |
 | 5 | Fees inside drawdowns | Per-fund setting; default **part of investors' capital** (assumption, QA5) |
-| 6 | How many bank accounts | **One Bank role**; cash check against the total of all bank statements (assumption, QA3) |
+| 6 | How many bank accounts | **One Bank system account**; cash check against the total of all bank statements (assumption, QA3) |
 | 7 | Bank statement balance | **Reuse the Cash In Hand entry**, re-pointed at switch-on (assumption, QA4) |
 | 8 | Cash difference at lock | **Warn and require a reason**, never block (assumption, QB1) |
 | 9 | Go-live timing | **First day of a financial year** — simpler than the ops suggestion (any quarter start) because year-to-date columns then never straddle go-live; revisit if clients need mid-year go-live (QB2) |
@@ -623,7 +623,7 @@ flowchart TD
 
 ### New Capabilities
 
-- `funds/fund-ledger`: ledger mode per client and per fund, roles, settles-against rules, recipes for calls/collections/distributions/investments/exits/valuations, drawdown-fee setting, go-live, switch-on gap and conflict checks, switch off, drill-down, tax type.
+- `funds/fund-ledger`: ledger mode per client and per fund, system accounts, settles-against rules, recipes for calls/collections/distributions/investments/exits/valuations, drawdown-fee setting, go-live, switch-on gap and conflict checks, switch off, drill-down, tax type.
 - `funds/fund-ledger-manual-journals`: manual journals (opening balance, payment, adjustment, reversal) with balance validation, attachments and two-person approval.
 - `funds/fund-ledger-chart-of-accounts`: starter templates and copy-from-fund for a fund's statement accounts.
 
@@ -639,7 +639,7 @@ flowchart TD
 - **The statements calculation**: ledger-on funds add derived legs and approved journals; ledger-off funds compute exactly as today.
 - **Entity permissions**: a new Fund ledger checkbox (support only).
 - **Reads, never writes**: account entries, capital calls, remittances and payments, distributions and payments, portfolio investments and valuations.
-- **New records**: ledger settings, roles, account settings, manual journals and lines, journal attachments.
+- **New records**: ledger settings, system accounts, account settings, manual journals and lines, journal attachments.
 - **Notifications**: journal waiting for approval, approved, rejected; ledger switched on/off — all to internal users only.
 - **Excel / PDF**: a Ledger sheet and an Income by tax type sheet for ledger-on funds.
 
