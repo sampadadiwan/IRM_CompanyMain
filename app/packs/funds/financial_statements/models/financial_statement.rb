@@ -94,6 +94,15 @@ class FinancialStatement < ApplicationRecord
     checks_list.select { |c| c["status"] == "warning" }
   end
 
+  # Fund ledger (D11): the cash check warned — Lock asks for a reason
+  def cash_warning?
+    checks_list.any? { |c| c["key"] == "cash" && c["status"] == "warning" }
+  end
+
+  def cash_check
+    checks_list.find { |c| c["key"] == "cash" }
+  end
+
   # [lockable, reason] — X8 (unmapped), X9 (failed check), and only a ready draft
   def lockable_with_reason
     return [false, "These statements are already locked."] if locked?

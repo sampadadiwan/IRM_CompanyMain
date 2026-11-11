@@ -1,6 +1,11 @@
-<%# The integrity checks (V6–V9) and completeness warnings (V10–V12) of a statement set or a preview. %>
-<% integrity = checks.reject { |c| c["status"] == "warning" } %>
-<% warnings = checks.select { |c| c["status"] == "warning" } %>
+<%# The integrity checks (V6–V9) and completeness warnings (V10–V12) of a statement set or a preview.
+    Fund ledger: the cash check gets its own small card with both figures (polish mock B); cash_drill_path (optional, the
+    statement page only) adds a button opening the Bank's drill-down. %>
+<% cash = checks.find { |c| c["key"] == "cash" } %>
+<% others = checks.reject { |c| c["key"] == "cash" } %>
+<% integrity = others.reject { |c| c["status"] == "warning" } %>
+<% warnings = others.select { |c| c["status"] == "warning" } %>
+<% cash_drill_path = local_assigns[:cash_drill_path] %>
 <div class="card shadow-sm" id="fs_checks" data-controller="tooltip">
   <div class="card-header bg-white d-flex justify-content-between align-items-center">
     <h6 class="mb-0">Checks</h6>
@@ -17,12 +22,38 @@
         </div>
         <% if check["status"] == "failed" %>
           <div class="small text-danger">Difference <%= fs_amount(check["diff"], fund, decimals: 2) %></div>
+          <%# Fund ledger X17: which accounts have no settles-against rule %>
+          <% if check["note"].present? %><div class="small text-danger" id="fs_check_<%= check['key'] %>_note"><%= check["note"] %></div><% end %>
         <% elsif check["note"].present? %>
           <div class="small text-muted"><%= check["note"] %></div>
         <% end %>
       </li>
     <% end %>
-    <% if integrity.empty? %>
+    <% if cash %>
+      <% cash_badge = { "passed" => %w[success ti-circle-check Matches], "warning" => %w[danger ti-alert-triangle Differs] }
+                      .fetch(cash["status"], %w[secondary ti-circle-minus Skipped]) %>
+      <li class="list-group-item" id="fs_check_cash">
+        <div class="d-flex justify-content-between mb-2">
+          <span><i class="ti ti-building-bank"></i> <%= fs_check_label(cash) %>
+            <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="<%= fs_check_help(cash)[:short] %>"></i></span>
+          <span class="badge bg-<%= cash_badge[0] %>-subtle text-<%= cash_badge[0] %>"><i class="ti <%= cash_badge[1] %>"></i> <%= cash_badge[2] %></span>
+        </div>
+        <% if cash["bank"] %>
+          <table class="table table-sm mb-2 small">
+            <tr><td class="text-muted">CapHive's Bank</td><td class="text-end"><%= fs_amount(cash["bank"], fund, decimals: 2) %></td></tr>
+            <tr><td class="text-muted">Bank statement balance</td><td class="text-end"><%= fs_amount(cash["statement"], fund, decimals: 2) %></td></tr>
+            <tr><td>Difference</td><td class="text-end <%= 'text-danger' if cash['status'] == 'warning' %>"><%= fs_amount(cash["diff"].to_d.abs, fund, decimals: 2) %></td></tr>
+          </table>
+          <% if cash["hint"].present? %><div class="small text-muted mb-2"><%= cash["hint"] %>.</div><% end %>
+        <% elsif cash["note"].present? %>
+          <div class="small text-muted mb-2"><%= cash["note"] %></div>
+        <% end %>
+        <% if cash_drill_path %>
+          <%= link_to cash_drill_path, class: "btn btn-sm btn-outline-primary", data: { turbo_frame: "fl_legs_frame" }, id: "fs_cash_drill" do %><i class="ti ti-list-search"></i> See Bank's lines<% end %>
+        <% end %>
+      </li>
+    <% end %>
+    <% if integrity.empty? && cash.nil? %>
       <li class="list-group-item text-muted">Checks appear once the statements are generated.</li>
     <% end %>
   </ul>

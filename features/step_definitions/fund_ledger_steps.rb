@@ -1,0 +1,1101 @@
+# Step definitions for features/funds/fund_ledger/*.feature and features/security/fund_ledger_security.feature —
+# the optional derived fund ledger. Every scenario names its H/E/X ID; the rows are in
+# openspec/changes/fund-ledger-derived/business-rules.md (shared setup: Alpha AIF I, Golden Capital, ₹ lakh).
+#
+# Amounts in steps are in ₹ lakh ("4.72", "-120"); the models store cents (1 lakh = 1,00,000 rupees = 1,00,00,000 cents).
+
+module FundLedgerWorld
+  def fl_cents(lakh)
+    (lakh.to_s.delete(",").to_d * 100_000 * 100).round(2)
+  end
+
+  def fl_lakh(cents)
+    (cents.to_d / 100 / 100_000).round(2)
+  end
+
+  def fl_account(name, fund: @fund)
+    FinancialStatementAccount.find_by!(fund_id: fund.id, name:)
+  end
+
+  def fl_user(name)
+    { "Meera" => @meera, "Ravi" => @ravi, "Kiran" => @kiran, "Priya" => @priya, "Omar" => @omar }.fetch(name)
+  end
+
+  # "Alpha AIF I" is the shared fund; others are made by the chart steps
+  def fl_named_fund(name)
+    return @fund if name == @fund.name
+
+    (@fl_funds ||= {})[name] ||= Fund.find_by!(entity_id: @fund.entity_id, name:)
+  end
+
+  def fl_setting(fund = @fund)
+    FundLedgerSetting.find_or_create_by!(fund_id: fund.id) { |s| s.entity_id = fund.entity_id }
+  end
+
+  def fl_make_user(name, roles:, tags: nil, entity: @fund.entity)
+    user = FactoryBot.create(:user, entity:, first_name: name, last_name: "Golden", tag_list: tags)
+    roles.each { |r| user.add_role r }
+    user
+  end
+
+  # Journal with lines given as [[account name, lakh], …]; saved through the action so the preparer log is written
+  # Each step that changes a journal is its own "request": the preparer memo is per request / job, and Cucumber
+  # steps run outside one, so it is reset here as the maker–checker steps do (an id reused across scenarios in
+  # one worker would otherwise look already recorded)
+  def fl_request
+    ApprovalMakerCache.reset
+    yield
+  end
+
+  def fl_journal(lines, kind: "payment", date: "2026-06-10", description: "Journal", by: @meera)
+    ApprovalMakerCache.reset
+    journal = FundLedgerJournal.new(fund: @fund, entity_id: @fund.entity_id)
+    attrs = { kind:, journal_date: Date.parse(date), description:,
+              lines_attributes: lines.each_with_index.to_h { |(name, lakh), i| [i.to_s, { financial_statement_account_id: fl_account(name).id, amount_cents: fl_cents(lakh) }] } }
+    @fl_result = FundLedgerJournalAction.save(journal, attrs, user: by)
+    journal
+  end
+
+  def fl_ledger_bells(name)
+    Noticed::Notification.where(recipient: fl_user(name)).includes(:event).map(&:event)
+                         .grep(FundLedgerNotifier).map { |e| e.params.to_h.with_indifferent_access[:message] }
+  end
+
+  def fl_switch(on:, by: @meera)
+    @fl_switch = FundLedgerSwitch.call(fund: @fund, user: by, on:)
+  end
+end
+World(FundLedgerWorld)
+
+### Shared setup ###############################################################
+
+# business-rules.md#shared-setup: Golden Capital (Fund ledger on), Meera / Ravi / Kiran / Priya, Alpha AIF I (INR,
+# financial year April) with its statement accounts, system accounts, settles-against rules and mapping rules
+Given('Alpha AIF I is set up for the ledger') do
+  steps %(
+    Given there is a user "first_name=Meera;last_name=Golden" for an entity "name=Golden Capital;entity_type=Investment Fund;currency=INR"
+    Given the user has role "company_admin"
+    Given there is a fund "name=Alpha AIF I;currency=INR;unit_types=A1" for the entity
+  )
+  @meera = @user
+  @fund.entity.permissions.set(:enable_fund_ledger)
+  @fund.entity.save!
+  @ravi = fl_make_user("Ravi", roles: %i[company_admin approver], tags: "FundAccounting")
+  @kiran = fl_make_user("Kiran", roles: %i[company_admin approver])
+  FinancialStatementSetup.ensure!(@fund)
+  @fund.financial_statement_setting.update!(fiscal_year_start_month: 4)
+  setup = FinancialStatementSetup.new(@fund)
+  accounts = {
+    "HDFC Current A/c 0123" => "asset", "Drawdown receivable" => "asset", "Investments – cost" => "asset", "Fair value adjustment" => "asset",
+    "Payables" => "liability", "Management fee payable" => "liability", "TDS payable u/s 194LBB" => "liability",
+    "Unit capital contributed" => "capital", "Distributions to unitholders" => "capital", "Accumulated P&L" => "capital",
+    "Professional fees" => "expense", "Bank and custody charges" => "expense", "Management fee" => "expense",
+    "Interest income" => "income", "Realised gain on investments" => "gain_loss", "Change in unrealised gain" => "gain_loss"
+  }
+  accounts.each do |name, type|
+    account = FinancialStatementAccount.create!(fund: @fund, entity_id: @fund.entity_id, name:, account_type: type)
+    setup.place_account(account)
+  end
+  {
+    "Professional fees" => "HDFC Current A/c 0123", "Bank and custody charges" => "HDFC Current A/c 0123",
+    "Management fee" => "Management fee payable", "Interest income" => "HDFC Current A/c 0123"
+  }.each do |name, target|
+    FundLedgerAccountSetting.create!(fund: @fund, entity_id: @fund.entity_id, account: fl_account(name), settles_against: fl_account(target))
+  end
+  [["Non Deal Expense", "Audit Fees", "Professional fees"], ["Non Deal Expense", "Bank Charges", "Bank and custody charges"],
+   ["Fees", "", "Management fee"], ["Interest", "", "Interest income"]].each do |type, name, account|
+    FinancialStatementMappingRule.create!(fund: @fund, entity_id: @fund.entity_id, entry_type: type, name:, account: fl_account(account))
+  end
+  FinancialStatementMappingRule.create!(fund: @fund, entity_id: @fund.entity_id, entry_type: "Portfolio Allocation", name: "", excluded: true)
+  fl_setting.update!(go_live_date: Date.new(2026, 4, 1))
+end
+
+# Every system account set as in the shared setup (Bank → HDFC Current A/c 0123, …)
+Given('the ledger system accounts are set') do
+  {
+    "bank" => "HDFC Current A/c 0123", "drawdown_receivable" => "Drawdown receivable", "investments_cost" => "Investments – cost",
+    "fv_adjustment" => "Fair value adjustment", "contributions" => "Unit capital contributed", "distributions" => "Distributions to unitholders",
+    "realised_gain" => "Realised gain on investments", "unrealised_gain" => "Change in unrealised gain",
+    "tds_payable" => "TDS payable u/s 194LBB", "fee_payable" => "Management fee payable"
+  }.each do |kind, name|
+    FundLedgerSystemAccount.create!(fund: @fund, entity_id: @fund.entity_id, kind:, account: fl_account(name))
+  end
+end
+
+Given('the ledger system accounts are set except {string}') do |label|
+  step "the ledger system accounts are set"
+  FundLedgerSystemAccount.where(fund_id: @fund.id, kind: FundLedgerSystemAccount::KINDS.find { |_, v| v[1] == label }&.first).delete_all
+end
+
+# The approved opening balance journal #12 at 31 Mar 2026 (shared setup)
+Given('the opening balance is approved') do
+  journal = fl_journal([["HDFC Current A/c 0123", "50"], ["Investments – cost", "400"], ["Fair value adjustment", "30"],
+                        ["Payables", "5"], ["Unit capital contributed", "450"], ["Accumulated P&L", "25"]],
+                       kind: "opening", date: "2026-03-31", description: "Audited Balance Sheet at 31 Mar 2026")
+  expect(@fl_result.ok?).to be(true), @fl_result.error
+  journal.update_columns(status: "approved", approved_by_id: @ravi.id, approved_at: Time.current)
+  @fl_opening = journal
+end
+
+Given('the opening balance is entered but not approved') do
+  fl_journal([["HDFC Current A/c 0123", "50"], ["Unit capital contributed", "50"]], kind: "opening", date: "2026-03-31", description: "Opening")
+end
+
+Given('the ledger is on') do
+  fl_setting.update!(enabled: true)
+end
+
+Given('the entity does not offer the fund ledger') do
+  @fund.entity.permissions.unset(:enable_fund_ledger)
+  @fund.entity.save!
+end
+
+Given('the fund ledger permission is off for Golden Capital') do
+  step "the entity does not offer the fund ledger"
+end
+
+Given('Priya has read-only access to Alpha AIF I') do
+  @priya = fl_make_user("Priya", roles: %i[employee])
+  access = AccessRight.new(entity_id: @fund.entity_id, owner: @fund, user_id: @priya.id)
+  access.permissions.set(:read)
+  access.save!
+end
+
+Given('Omar is an admin of Silver Partners with fund Silver Fund I') do
+  other = FactoryBot.create(:entity, name: "Silver Partners", entity_type: "Investment Fund")
+  other.permissions.set(:enable_fund_ledger)
+  other.save!
+  @omar = FactoryBot.create(:user, entity: other, first_name: "Omar")
+  @omar.add_role :company_admin
+  @silver_fund = FactoryBot.create(:fund, entity: other, name: "Silver Fund I", currency: "INR")
+  @silver_account = FinancialStatementAccount.create!(fund: @silver_fund, entity_id: other.id, name: "Silver Bank", account_type: "asset")
+end
+
+Given('the mapping rule {string} {string} sends entries to {string}') do |entry_type, name, account|
+  FinancialStatementMappingRule.create!(fund: @fund, entity_id: @fund.entity_id, entry_type:, name:, account: fl_account(account))
+end
+
+# E7 / E8: whether a distribution since go-live withheld tax (the recipe itself is exercised in phase 2's legs feature)
+Given('a distribution since go-live withheld tax') do
+  allow_any_instance_of(FundLedgerSwitchCheck).to receive(:taxed_distributions?).and_return(true)
+end
+
+Given('the fund has a portfolio investment') do
+  @fl_has_holdings = true
+  allow(PortfolioInvestment).to receive(:exists?).and_call_original
+  allow(PortfolioInvestment).to receive(:exists?).with(fund_id: @fund.id).and_return(true)
+end
+
+Given('the statement set {string} to {string} is locked') do |from, to|
+  FinancialStatement.create!(fund: @fund, entity_id: @fund.entity_id, start_date: Date.parse(from), end_date: Date.parse(to), status: "locked",
+                             locked_at: Time.current, locked_by: @meera)
+end
+
+Given('the account {string} of type {string} has no settles-against rule') do |name, type|
+  FinancialStatementAccount.create!(fund: @fund, entity_id: @fund.entity_id, name:, account_type: type)
+end
+
+Given('Golden Capital\'s fund {string} has a January financial year') do |name|
+  @beta = FactoryBot.create(:fund, entity: @fund.entity, name:, currency: "INR")
+  FinancialStatementSetup.ensure!(@beta)
+  @beta.financial_statement_setting.update!(fiscal_year_start_month: 1)
+end
+
+### Actions ####################################################################
+
+When('{word} switches the ledger on') do |name|
+  fl_switch(on: true, by: fl_user(name))
+end
+
+When('{word} switches the ledger off') do |name|
+  fl_switch(on: false, by: fl_user(name))
+end
+
+When('Meera sets go-live to {string}') do |date|
+  @fl_setting_saved = fl_setting.update(go_live_date: Date.parse(date))
+end
+
+When('Meera sets go-live of {string} to {string}') do |fund_name, date|
+  fund = Fund.find_by!(name: fund_name)
+  setting = FundLedgerSetting.find_or_initialize_by(fund_id: fund.id) { |s| s.entity_id = fund.entity_id }
+  @fl_setting_saved = setting.update(go_live_date: Date.parse(date))
+  @fl_setting_errors = setting.errors.full_messages
+end
+
+When('Meera sets the {string} system account to {string}') do |label, account_name|
+  kind = FundLedgerSystemAccount::KINDS.find { |_, v| v[1] == label }.first
+  @fl_system_account = FundLedgerSystemAccount.find_or_initialize_by(fund_id: @fund.id, kind:) { |r| r.entity_id = @fund.entity_id }
+  @fl_system_account.account = fl_account(account_name)
+  @fl_system_account_saved = @fl_system_account.save
+end
+
+When('Meera sets {string} to settle against {string}') do |account_name, target|
+  account = fl_account(account_name)
+  setting = account.ledger_setting || account.build_ledger_setting(fund: @fund, entity_id: @fund.entity_id)
+  setting.settles_against = fl_account(target)
+  @fl_rule_saved = setting.save
+  @fl_rule_errors = setting.errors.full_messages
+end
+
+### Journals ###################################################################
+
+When('Meera saves a payment journal dated {string} with lines:') do |date, table|
+  @fl_journal = fl_journal(table.raw.map { |a, b| [a, b] }, date:, description: "Management fee Q1 paid to manager")
+end
+
+When('Meera saves an opening balance dated {string} with lines:') do |date, table|
+  @fl_journal = fl_journal(table.raw.map { |a, b| [a, b] }, kind: "opening", date:, description: "Opening balance")
+end
+
+When('{word} submits the journal') do |name|
+  @fl_result = fl_request { FundLedgerJournalAction.submit(@fl_journal.reload, user: fl_user(name)) }
+end
+
+When('{word} approves the journal') do |name|
+  @fl_result = fl_request { FundLedgerJournalAction.approve(@fl_journal.reload, user: fl_user(name)) }
+end
+
+When('{word} rejects the journal with {string}') do |name, reason|
+  @fl_result = fl_request { FundLedgerJournalAction.reject(@fl_journal.reload, user: fl_user(name), reason:) }
+end
+
+When('{word} reverses the journal dated {string}') do |name, date|
+  @fl_result = fl_request { FundLedgerJournalAction.reverse(@fl_journal.reload, user: fl_user(name), date: Date.parse(date)) }
+  @fl_reversal = @fl_result.journal if @fl_result.ok?
+end
+
+When('{word} edits a line of the journal to {string} on {string}') do |name, lakh, account_name|
+  line = @fl_journal.reload.lines.find { |l| l.account.name == account_name }
+  other = @fl_journal.lines.find { |l| l.id != line.id }
+  attrs = { lines_attributes: { "0" => { id: line.id, amount_cents: fl_cents(lakh) }, "1" => { id: other.id, amount_cents: fl_cents(lakh) } } }
+  @fl_result = fl_request { FundLedgerJournalAction.save(@fl_journal, attrs, user: fl_user(name)) }
+end
+
+Then('the journal is saved as a draft') do
+  expect(@fl_result.ok?).to be(true), @fl_result.error
+  expect(@fl_journal.reload.status).to eq("draft")
+end
+
+Then('the journal is refused with {string}') do |message|
+  expect(@fl_result.ok?).to be(false)
+  expect(@fl_result.error).to include(message)
+end
+
+Then('the journal is {string}') do |status|
+  expect(@fl_journal.reload.status_label).to eq(status)
+end
+
+Then('the journal shows the reason {string}') do |reason|
+  expect(@fl_journal.reload.rejection_reason).to eq(reason)
+end
+
+Then('the journal was approved by Ravi') do
+  expect(@fl_journal.reload.approved_by).to eq(@ravi)
+end
+
+Then('{word} is a preparer of the journal') do |name|
+  expect(@fl_journal.reload.preparer_ids).to include(fl_user(name).id)
+end
+
+Then('the reversal is a draft with lines:') do |table|
+  expect(@fl_reversal.status).to eq("draft")
+  expect(@fl_reversal.reversal_of).to eq(@fl_journal)
+  got = @fl_reversal.lines.includes(:account).map { |l| [l.account.name, fl_lakh(l.amount_cents).to_s("F")] }.sort
+  expect(got).to eq(table.raw.map { |a, b| [a, b.to_d.to_s("F")] }.sort)
+end
+
+Then('the original journal is unchanged') do
+  expect(@fl_journal.reload.status).to eq("approved")
+  expect(@fl_journal.lines.all? { |l| l.amount_cents.negative? }).to be(true)
+end
+
+### Assertions: setup, switch ##################################################
+
+Then('the ledger is on from {string}') do |date|
+  expect(@fl_switch.success?).to be(true), Array(@fl_switch[:blockers]).inspect
+  expect(fl_setting.reload.enabled).to be(true)
+  expect(fl_setting.go_live_date).to eq(Date.parse(date))
+end
+
+Then('the ledger is off') do
+  expect(fl_setting.reload.enabled).to be(false)
+end
+
+Then('switching on is refused with {string}') do |text|
+  expect(@fl_switch.success?).to be(false)
+  expect(Array(@fl_switch[:blockers]).join(" | ")).to include(text)
+end
+
+Then('switching on is not refused for {string}') do |text|
+  expect(Array(@fl_switch[:blockers]).join(" | ")).not_to include(text)
+end
+
+Then('the gap list names {string}') do |label|
+  expect(FundLedgerSwitchCheck.new(@fund).gaps.pluck(:label)).to include(label)
+end
+
+Then('the gap list does not name {string}') do |label|
+  expect(FundLedgerSwitchCheck.new(@fund).gaps.pluck(:label)).not_to include(label)
+end
+
+Then('the conflict list names {string}') do |rule_label|
+  expect(FundLedgerSwitchCheck.new(@fund).conflicts.map { |c| c[:rule].key_label }).to include(rule_label)
+end
+
+Then('the conflict list does not name {string}') do |rule_label|
+  expect(FundLedgerSwitchCheck.new(@fund).conflicts.map { |c| c[:rule].key_label }).not_to include(rule_label)
+end
+
+Then('the conflict for {string} says {string}') do |rule_label, text|
+  conflict = FundLedgerSwitchCheck.new(@fund).conflicts.find { |c| c[:rule].key_label == rule_label }
+  expect(conflict[:why]).to include(text)
+end
+
+Then('go-live is refused with {string}') do |text|
+  expect(@fl_setting_saved).to be(false)
+  expect((@fl_setting_errors || fl_setting.errors.full_messages).join(" | ")).to include(text)
+end
+
+Then('go-live is accepted') do
+  expect(@fl_setting_saved).to be(true), @fl_setting_errors.inspect
+end
+
+Then('the system account is refused with {string}') do |text|
+  expect(@fl_system_account_saved).to be(false)
+  expect(@fl_system_account.errors.full_messages.join(" | ")).to include(text)
+end
+
+Then('the rule is refused with {string}') do |text|
+  expect(@fl_rule_saved).to be(false)
+  expect(@fl_rule_errors.join(" | ")).to include(text)
+end
+
+Then('{word} has {int} fund ledger notification(s)') do |name, count|
+  expect(fl_ledger_bells(name).size).to eq(count)
+end
+
+Then('{word}\'s fund ledger notification says {string}') do |name, text|
+  expect(fl_ledger_bells(name).join(" | ")).to include(text)
+end
+
+### UI ##########################################################################
+
+Given('I am logged in as {word} for the ledger') do |name|
+  @user = fl_user(name)
+  steps %(
+    And I am signed in as the current user
+  )
+end
+
+When('I open the Ledger tab') do
+  visit fund_ledger_setting_path(fund_id: @fund.id)
+end
+
+Then('I see the Ledger tab says {string}') do |text|
+  expect(page).to have_css("#fl_status", text:)
+end
+
+When('I open the Financial Statements Mapping tab') do
+  visit financial_statement_mappings_path(fund_id: @fund.id)
+  expect(page).to have_css("#fs_tabs")
+end
+
+Then('the Ledger tab is shown') do
+  expect(page).to have_css("#fs_ledger_tab")
+end
+
+Then('the Ledger tab is not shown') do
+  expect(page).to have_no_css("#fs_ledger_tab")
+end
+
+When('I set the {string} system account to {string} on the Ledger tab') do |label, account_name|
+  kind = FundLedgerSystemAccount::KINDS.find { |_, v| v[1] == label }.first
+  within("#fl_system_account_#{kind}") { click_on(FundLedgerSystemAccount.exists?(fund_id: @fund.id, kind:) ? "Change" : "Set") }
+  select account_name, from: "fund_ledger_system_account[financial_statement_account_id]"
+  click_on "Save"
+end
+
+Then('the system account {string} shows {string}') do |label, account_name|
+  kind = FundLedgerSystemAccount::KINDS.find { |_, v| v[1] == label }.first
+  expect(page).to have_css("#fl_system_account_#{kind}", text: account_name)
+end
+
+When('I click Switch on and confirm') do
+  find("#fl_switch_on").click
+  expect(page).to have_css("#confirmModal", visible: true)
+  within("#confirmModal") { click_on "Proceed" }
+end
+
+When('I click Use as bank statement balance for {string}') do |rule_label|
+  rule = FinancialStatementMappingRule.where(fund_id: @fund.id).find { |r| r.key_label == rule_label }
+  click_on "fl_use_bank_statement_#{rule.id}"
+end
+
+Then('the bank statement balance is {string} {string}') do |entry_type, name|
+  setting = fl_setting.reload
+  expect([setting.bank_statement_entry_type, setting.bank_statement_entry_name]).to eq([entry_type, name])
+end
+
+Then('the rule {string} is excluded') do |rule_label|
+  rule = FinancialStatementMappingRule.where(fund_id: @fund.id).find { |r| r.key_label == rule_label }
+  expect(rule.excluded).to be(true)
+end
+
+When('I fill a new journal with {string} {string} and {string} {string}') do |a1, v1, a2, v2|
+  visit new_fund_ledger_journal_path(fund_id: @fund.id)
+  fill_in "fund_ledger_journal[description]", with: "Management fee Q1 paid to manager"
+  rows = all("[data-fund-ledger-journal-target='line']")
+  rows[0].find("select").select(a1, match: :first)
+  rows[0].find("input[type='text']").fill_in(with: v1)
+  rows[1].find("select").select(a2, match: :first)
+  rows[1].find("input[type='text']").fill_in(with: v2)
+end
+
+Then('the balance line says {string}') do |text|
+  expect(page).to have_css("#fl_balance_line", text:)
+end
+
+Then('Save draft is {word}') do |state|
+  expect(find("#fl_save_journal").disabled?).to eq(state == "disabled")
+end
+
+When('I save the draft') do
+  click_on "Save draft"
+  expect(page).to have_css("#fl_journal_status")
+  @fl_journal = FundLedgerJournal.order(:id).last
+end
+
+When('I open the journal') do
+  visit fund_ledger_journal_path(@fl_journal)
+end
+
+Then('Approve is disabled with {string}') do |text|
+  expect(page).to have_css("#fl_approve_disabled")
+  expect(page).to have_text(text)
+end
+
+### Direct requests (security) ##################################################
+
+When('I send a direct {word} to {string}') do |verb, target|
+  @fl_journal ||= FundLedgerJournal.where(fund_id: @fund.id).order(:id).last
+  path = case target
+         when "the Ledger tab" then fund_ledger_setting_path(fund_id: @fund.id)
+         when "switch on" then switch_on_fund_ledger_setting_path(fund_id: @fund.id)
+         when "the Bank system account" then fund_ledger_system_account_path("bank", fund_id: @fund.id)
+         when "the journals list" then fund_ledger_journals_path(fund_id: @fund.id)
+         when "new journal" then fund_ledger_journals_path
+         when "approve the journal" then approve_fund_ledger_journal_path(@fl_journal)
+         when "the journal" then fund_ledger_journal_path(@fl_journal)
+         else raise "Unknown target #{target}"
+         end
+  params = case target
+           when "the Bank system account" then { fund_ledger_system_account: { financial_statement_account_id: @fl_target_account_id || fl_account('HDFC Current A/c 0123').id } }
+           when "new journal" then { fund_ledger_journal: { fund_id: @fund.id, journal_date: "2026-06-10", description: "x", kind: "payment" } }
+           when "the journal" then { fund_ledger_journal: { description: "Changed", status: "approved", approved_by_id: @ravi.id } }
+           else {}
+           end
+  if verb == "GET"
+    visit path
+  else
+    page.driver.submit verb.downcase.to_sym, path, params
+  end
+end
+
+Given('the system account update names Silver Fund I\'s account') do
+  @fl_target_account_id = @silver_account.id
+end
+
+Then('the ledger request is refused') do
+  expect(page).to have_text("Access Denied").or have_text("not authorized").or have_text("could not be found")
+end
+
+Then('the Bank system account still points at {string}') do |name|
+  expect(FundLedgerSystemAccount.find_by!(fund_id: @fund.id, kind: "bank").account.name).to eq(name)
+end
+
+Then('the journal is still a draft described {string}') do |text|
+  journal = @fl_journal.reload
+  expect([journal.status, journal.description]).to eq(["draft", text])
+end
+
+Then('the rule is saved') do
+  expect(@fl_rule_saved).to be(true), @fl_rule_errors.inspect
+end
+
+When('Meera sets the drawdown fee treatment to {string}') do |treatment|
+  fl_setting.update!(drawdown_fee_treatment: treatment)
+end
+
+Then('the drawdown fee treatment is {string}') do |label|
+  expect(fl_setting.reload.fee_treatment_label).to eq(label)
+end
+
+# X13: "Account=lakh;Account=lakh"
+When('Meera saves a {word} journal dated {string} with the lines {string}') do |kind, date, lines|
+  pairs = lines.split(";").map { |pair| pair.split("=", 2).map(&:strip) }
+  @fl_journal = fl_journal(pairs, kind:, date:, description: "Shape check")
+end
+
+Given('a draft statement set from {string} to {string}') do |from, to|
+  FinancialStatement.create!(fund: @fund, entity_id: @fund.entity_id, start_date: Date.parse(from), end_date: Date.parse(to), status: "draft")
+end
+
+Then('I see the journal\'s Attachments panel') do
+  expect(page).to have_css("#fl_attachments", text: "Attachments")
+end
+
+### Phase 2: legs and figures ###################################################
+
+module FundLedgerRecordsWorld
+  # Rows go in with insert_all: the recipes read these tables with SQL only, and the models' callbacks (journeys,
+  # folders, notices) are not what is under test
+  def fl_insert(model, attrs)
+    now = Time.current
+    model.insert_all!([attrs.merge(created_at: now, updated_at: now)])
+    model.unscoped.order(:id).last
+  end
+
+  def fl_lp
+    @fl_lp ||= begin
+      investor_entity = FactoryBot.create(:entity, name: "LP Holdings", entity_type: "Investor")
+      investor = fl_insert(Investor, entity_id: @fund.entity_id, investor_entity_id: investor_entity.id, investor_name: "LP Holdings", category: "LP")
+      commitment = fl_insert(CapitalCommitment, entity_id: @fund.entity_id, fund_id: @fund.id, investor_id: investor.id, folio_id: "F-1")
+      [investor, commitment]
+    end
+  end
+
+  def fl_portco(name)
+    @fl_portcos ||= {}
+    @fl_portcos[name] ||= begin
+      company_entity = FactoryBot.create(:entity, name:, entity_type: "Company")
+      company = fl_insert(Investor, entity_id: @fund.entity_id, investor_entity_id: company_entity.id, investor_name: name, category: "Portfolio Company")
+      aggregate = fl_insert(AggregatePortfolioInvestment, entity_id: @fund.entity_id, fund_id: @fund.id, portfolio_company_id: company.id)
+      [company, aggregate]
+    end
+  end
+
+  def fl_call(due, called, fee: "0", paid: nil, paid_on: nil)
+    investor, commitment = fl_lp
+    call = fl_insert(CapitalCall, entity_id: @fund.entity_id, fund_id: @fund.id, name: "Drawdown #{due}", due_date: Date.parse(due))
+    remittance = fl_insert(CapitalRemittance, entity_id: @fund.entity_id, fund_id: @fund.id, capital_call_id: call.id, investor_id: investor.id,
+                                              capital_commitment_id: commitment.id, call_amount_cents: fl_cents(called), capital_fee_cents: fl_cents(fee))
+    return remittance unless paid
+
+    fl_insert(CapitalRemittancePayment, entity_id: @fund.entity_id, fund_id: @fund.id, capital_remittance_id: remittance.id,
+                                        amount_cents: fl_cents(paid), payment_date: Date.parse(paid_on))
+    remittance
+  end
+
+  def fl_distribution_payment(date, gross:, tax: "0", reinvested: "0", completed: true)
+    investor, commitment = fl_lp
+    distribution = fl_insert(CapitalDistribution, entity_id: @fund.entity_id, fund_id: @fund.id, title: "Distribution #{date}", distribution_date: Date.parse(date))
+    net = fl_cents(gross) - fl_cents(tax) - fl_cents(reinvested)
+    fl_insert(CapitalDistributionPayment, entity_id: @fund.entity_id, fund_id: @fund.id, capital_distribution_id: distribution.id,
+                                          investor_id: investor.id, capital_commitment_id: commitment.id, payment_date: Date.parse(date), completed:,
+                                          gross_payable_cents: fl_cents(gross), net_payable_cents: net, tax_with_fees_cents: fl_cents(tax),
+                                          reinvestment_with_fees_cents: fl_cents(reinvested))
+  end
+
+  def fl_trade(company, date, quantity:, amount:, cost_of_sold: "0")
+    portco, aggregate = fl_portco(company)
+    fl_insert(PortfolioInvestment, entity_id: @fund.entity_id, fund_id: @fund.id, portfolio_company_id: portco.id,
+                                   aggregate_portfolio_investment_id: aggregate.id, investment_date: Date.parse(date), quantity:,
+                                   amount_cents: fl_cents(amount), cost_of_sold_cents: -fl_cents(cost_of_sold), excused_folio_ids: [])
+  end
+
+  def fl_entry(entry_type, name, date, lakh, cumulative: false)
+    AccountEntry.create!(entity_id: @fund.entity_id, fund: @fund, entry_type:, name:, reporting_date: Date.parse(date),
+                         amount_cents: fl_cents(lakh), cumulative:)
+  end
+
+  def fl_preview(from = "2026-04-01", to = "2026-06-30")
+    @fl_preview = FinancialStatementCalculator.call(fund: @fund, start_date: Date.parse(from), end_date: Date.parse(to))
+  end
+
+  def fl_figure(account_name, column = "balance")
+    fl_preview unless @fl_preview
+    fl_lakh(@fl_preview.figures.dig(fl_account(account_name).id, column).to_d)
+  end
+
+  def fl_check(key, result = @fl_preview)
+    result.checks.find { |c| c["key"] == key }
+  end
+end
+World(FundLedgerRecordsWorld)
+
+# business-rules.md#shared-setup, quarter Q1 FY27: Drawdown 3, collection, PortCo A buy, PortCo B sale, Distribution 2,
+# fee and audit-fee entries, Cash In Hand, journal #14; holding values 30 at 31 Mar and 35 at 30 Jun 2026
+Given('Alpha AIF I has its Q1 FY27 records') do
+  step "the ledger system accounts are set" unless FundLedgerSystemAccount.exists?(fund_id: @fund.id)
+  step "the opening balance is approved"
+  FinancialStatementMappingRule.create!(fund: @fund, entity_id: @fund.entity_id, entry_type: "Cash In Hand", name: "", excluded: true)
+  fl_setting.update!(enabled: true, bank_statement_entry_type: "Cash In Hand", bank_statement_entry_name: "Cash In Hand")
+  # Before go-live: ignored by the recipes (the opening journal holds them)
+  fl_trade("PortCo B", "2025-01-10", quantity: 50, amount: "40")
+  fl_trade("Others", "2024-06-01", quantity: 360, amount: "360")
+  # The quarter
+  @fl_drawdown = fl_call("2026-04-01", "100", paid: "95", paid_on: "2026-04-15")
+  fl_trade("PortCo A", "2026-05-02", quantity: 100, amount: "120")
+  fl_trade("PortCo B", "2026-05-20", quantity: -50, amount: "60", cost_of_sold: "40")
+  fl_distribution_payment("2026-05-25", gross: "50", tax: "2")
+  fl_entry("Fees", "Management Fee", "2026-06-30", "4")
+  fl_entry("Fees", "GST on Mgmt Fee", "2026-06-30", "0.72")
+  fl_entry("Non Deal Expense", "Audit Fees", "2026-06-30", "2")
+  fl_entry("Cash In Hand", "Cash In Hand", "2026-06-30", "30.23", cumulative: true)
+  ApprovalMakerCache.reset
+  @fl_journal = fl_journal([["Management fee payable", "-4.72"], ["HDFC Current A/c 0123", "-4.72"]], date: "2026-06-10",
+                                                                                                      description: "Management fee Q1 paid to manager")
+  @fl_journal.update_columns(status: "approved", approved_by_id: @ravi.id, approved_at: Time.current)
+  step %(the holdings' unrealised gain is "30" on "2026-03-31" and "35" on "2026-06-30")
+end
+
+# D13: fair value − remaining cost of the holdings at a date (existing AggregatePortfolioInvestment logic, stubbed here)
+Given('the holdings\' unrealised gain is {string} on {string} and {string} on {string}') do |v1, d1, v2, d2|
+  values = { Date.parse(d1) => fl_cents(v1), Date.parse(d2) => fl_cents(v2) }
+  allow_any_instance_of(FundLedgerLegDeriver).to receive(:unrealised_at) { |_deriver, date| values.fetch(date, values[Date.parse(d1)]) }
+end
+
+Given('an account entry {string} {string} of {string} on {string}') do |entry_type, name, lakh, date|
+  fl_entry(entry_type, name, date, lakh)
+end
+
+Given('a call of {string} due {string} paid {string} on {string}') do |called, due, paid, paid_on|
+  fl_call(due, called, paid:, paid_on:)
+end
+
+Given('Drawdown 3 included a fee of {string}') do |fee|
+  @fl_drawdown.update_columns(capital_fee_cents: fl_cents(fee))
+end
+
+Given('a completed distribution payment on {string} of gross {string} with {string} reinvested') do |date, gross, reinvested|
+  fl_distribution_payment(date, gross:, reinvested:)
+end
+
+Given('a {word} journal dated {string} moving {string} out of the bank') do |status, date, lakh|
+  ApprovalMakerCache.reset
+  journal = fl_journal([["HDFC Current A/c 0123", "-#{lakh}"], ["Payables", "-#{lakh}"]], date:, description: "Pending")
+  journal.update_columns(status:)
+end
+
+Given('{string} flips its sign') do |name|
+  fl_account(name).update!(flip_sign: true)
+end
+
+Given('there is no bank statement balance entry') do
+  AccountEntry.where(fund_id: @fund.id, entry_type: "Cash In Hand").delete_all
+end
+
+Given('Directors\' fees is added after go-live with no rule and {string} mapped to it') do |lakh|
+  account = FinancialStatementAccount.create!(fund: @fund, entity_id: @fund.entity_id, name: "Directors' fees", account_type: "expense")
+  FinancialStatementMappingRule.create!(fund: @fund, entity_id: @fund.entity_id, entry_type: "Non Deal Expense", name: "Director Sitting Fees", account:)
+  fl_entry("Non Deal Expense", "Director Sitting Fees", "2026-06-30", lakh)
+end
+
+When('I preview the ledger from {string} to {string}') do |from, to|
+  @fl_preview = nil
+  fl_preview(from, to)
+end
+
+When('I preview Q1 FY27') do
+  @fl_preview = nil
+  fl_preview
+end
+
+Then('the ledger figure {string} is {string}') do |account_name, lakh|
+  expect(fl_figure(account_name)).to eq(lakh.to_d)
+end
+
+Then('the ledger figure {string} for the period is {string}') do |account_name, lakh|
+  expect(fl_figure(account_name, "period")).to eq(lakh.to_d)
+end
+
+Then('the preview check {string} is {string}') do |key, status|
+  check = fl_check(key)
+  expect(check&.dig("status")).to eq(status), check.inspect
+end
+
+Then('the preview check {string} says {string}') do |key, text|
+  expect(fl_check(key).values_at("note").join).to include(text)
+end
+
+Then('the preview has no {string} check') do |key|
+  expect(fl_check(key)).to be_nil
+end
+
+Then('the leg deriver was not used') do
+  expect(FundLedgerLegDeriver).not_to have_received(:balances)
+end
+
+Given('the leg deriver is watched') do
+  allow(FundLedgerLegDeriver).to receive(:balances).and_call_original
+end
+
+Then('the statement line for {string} is {string}') do |account_name, lakh|
+  entry = AccountEntry.where(fund_id: @fund.id, entry_type: FinancialStatementCalculator::FS_ENTRY_TYPE,
+                             name: "#{FinancialStatementCalculator::FS_NAME_PREFIX}#{account_name}", reporting_date: @fs_statement.end_date).first
+  expect(fl_lakh(entry.amount_cents)).to eq(lakh.to_d)
+end
+
+Then('the statement set check {string} is {string}') do |key, status|
+  check = @fs_statement.reload.checks_list.find { |c| c["key"] == key }
+  expect(check&.dig("status")).to eq(status), @fs_statement.checks_list.inspect
+end
+
+When('Meera locks the statement set with reason {string}') do |reason|
+  @fl_lock_error = nil
+  FinancialStatementLock.call(@fs_statement.reload, user: @meera, reason: reason.presence)
+rescue FinancialStatementLock::Refused => e
+  @fl_lock_error = e.message
+end
+
+Then('locking is refused with {string}') do |text|
+  expect(@fl_lock_error).to include(text)
+end
+
+Then('the statement set is locked with reason {string}') do |reason|
+  statement = @fs_statement.reload
+  expect([statement.status, statement.lock_reason, statement.frozen_data["lock_reason"]]).to eq(["locked", reason, reason])
+end
+
+Then('the locked statement set still shows {string} of {string}') do |account_name, lakh|
+  expect(fl_lakh(@fs_statement.reload.figures.dig(fl_account(account_name).id, "balance"))).to eq(lakh.to_d)
+end
+
+When('the entity offers the fund ledger again') do
+  @fund.entity.permissions.set(:enable_fund_ledger)
+  @fund.entity.save!
+end
+
+### Phase 3: drill-down, tax summary, Excel #######################################
+
+Given('{string} has tax type {string}') do |account_name, tax_type|
+  account = fl_account(account_name)
+  setting = account.ledger_setting || account.build_ledger_setting(fund: @fund, entity_id: @fund.entity_id)
+  setting.tax_type = tax_type
+  @fl_tax_saved = setting.save
+  @fl_tax_errors = setting.errors.full_messages
+end
+
+Then('the tax type is refused with {string}') do |text|
+  expect(@fl_tax_saved).to be(false)
+  expect(@fl_tax_errors.join(" | ")).to include(text)
+end
+
+# E40: distinct names under the Interest any-name rule, so each entry is its own drill-down line
+Given('{int} interest entries of {string} each in Q1 FY27') do |count, lakh|
+  now = Time.current
+  rows = (1..count).map do |i|
+    { entity_id: @fund.entity_id, fund_id: @fund.id, entry_type: "Interest", name: "Interest #{i}",
+      reporting_date: Date.new(2026, 4, 1) + (i % 90), amount_cents: fl_cents(lakh), cumulative: false, created_at: now, updated_at: now }
+  end
+  AccountEntry.insert_all!(rows)
+end
+
+# One account's drill-down for Q1 FY27, as the popup builds it (shared: nil) or as the Excel sheet does (shared: a Hash).
+# The statement figures (@fl_preview) must be worked out first.
+def fl_drilldown(account, column, shared: nil)
+  context = FundLedgerContext.for(@fund, start_date: Date.new(2026, 4, 1), end_date: Date.new(2026, 6, 30))
+  from = { "balance" => context.base_date, "period" => Date.new(2026, 4, 1), "ytd" => Date.new(2026, 4, 1) }.fetch(column)
+  FundLedgerLegs.new(context, account:, from:, to: Date.new(2026, 6, 30), figure_cents: @fl_preview.figures.dig(account.id, column), shared:)
+end
+
+When('I open the drill-down of {string} for the {word} column, page {int}') do |account_name, column, page|
+  @fl_preview = nil
+  fl_preview
+  @fl_legs = fl_drilldown(fl_account(account_name), column).page(page)
+end
+
+# E59: the SQL the popup itself runs against account_entries (the figures preview above it is left out)
+When('I open the drill-down of {string} for the balance column, counting the account_entries queries') do |account_name|
+  @fl_preview = nil
+  fl_preview
+  legs = fl_drilldown(fl_account(account_name), "balance")
+  @fl_entry_sql = []
+  counter = lambda do |_name, _start, _finish, _id, payload|
+    next if payload[:name] == "SCHEMA" || !payload[:sql].match?(/\baccount_entries\b/i)
+
+    # SQLite sends values as binds ("entry_type" = ?), MySQL inline: keep both with the statement
+    @fl_entry_sql << "#{payload[:sql]} #{Array(payload[:type_casted_binds]).inspect}"
+  end
+  ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { @fl_legs = legs.page(1) }
+end
+
+Then('the drill-down ran {int} account_entries queries') do |count|
+  expect(@fl_entry_sql.size).to eq(count), @fl_entry_sql.join("\n")
+end
+
+# The unfiltered query names no entry type except the excluded "Financial Statement", so naming this one means it filters
+Then('each of them reads only entry type {string}') do |entry_type|
+  @fl_entry_sql.each do |sql|
+    expect(sql).to include(entry_type)
+    expect(sql).not_to include("Non Deal Expense")
+  end
+end
+
+# E59: the Excel sheet's shared queries give every account exactly the legs its own popup shows
+Then('every account\'s Excel legs match its drill-down for the balance column') do
+  @fl_preview = nil
+  fl_preview
+  shared = {}
+  FinancialStatementAccount.where(fund_id: @fund.id).order(:name).each do |account|
+    alone = fl_drilldown(account, "balance").legs.map(&:to_h)
+    expect(fl_drilldown(account, "balance", shared:).legs.map(&:to_h)).to eq(alone), account.name
+  end
+end
+
+Then('the drill-down shows {int} lines of {int}, {int} pages') do |shown, count, pages|
+  expect([@fl_legs[:legs].size, @fl_legs[:count], @fl_legs[:pages]]).to eq([shown, count, pages])
+end
+
+Then('the drill-down total is {string}') do |lakh|
+  expect(fl_lakh(@fl_legs[:total_cents])).to eq(lakh.to_d)
+end
+
+Then('every drill-down line is dated on or after {string}') do |date|
+  expect(@fl_legs[:legs].map(&:date).min).to be >= Date.parse(date)
+end
+
+Then('the tax summary shows {string} of {string} for the period') do |label, lakh|
+  row = FundLedgerTaxSummary.new(@fs_statement.reload).rows.find { |r| r[:label] == label }
+  expect(row).not_to be_nil, FundLedgerTaxSummary.new(@fs_statement).rows.inspect
+  expect(fl_lakh(row[:period])).to eq(lakh.to_d)
+end
+
+When('I open the statement set as {word}') do |name|
+  @user = fl_user(name)
+  steps %(
+    And I am signed in as the current user
+  )
+  visit financial_statement_path(@fs_statement)
+  expect(page).to have_css("#fs_period")
+end
+
+When('I click the {string} figure for the {word} column') do |account_name, column|
+  find("#fl_drill_#{fl_account(account_name).id}_#{column}").click
+end
+
+Then('the drill-down popup totals {string} with {int} lines') do |amount, lines|
+  within("#fl_legs_modal") do
+    expect(page).to have_css("#fl_legs_total", text: amount)
+    expect(page).to have_css("#fl_legs_table tbody tr", count: lines)
+    expect(page).to have_no_css(".btn-outline-danger, .btn-outline-success")
+  end
+end
+
+When('I send a direct GET to the drill-down of {string}') do |account_name|
+  visit legs_financial_statement_path(@fs_statement, account_id: fl_account(account_name).id, column: "balance")
+end
+
+### Phase 4: chart builder ######################################################
+
+Given('Golden Capital has a fund {string} with no statement accounts') do |name|
+  @fl_funds ||= {}
+  @fl_funds[name] = FactoryBot.create(:fund, entity: @fund.entity, name:, currency: "INR")
+end
+
+Given('{string} already has the {word} account {string}') do |fund_name, type, account_name|
+  fund = fl_named_fund(fund_name)
+  FinancialStatementSetup.ensure!(fund)
+  FinancialStatementAccount.create!(fund:, entity_id: fund.entity_id, name: account_name, account_type: type)
+end
+
+Given('{string} is already the Bank system account in {string}') do |account_name, fund_name|
+  fund = fl_named_fund(fund_name)
+  account = FinancialStatementAccount.find_by!(fund_id: fund.id, name: account_name)
+  FundLedgerSystemAccount.create!(fund:, entity_id: fund.entity_id, kind: "bank", account:)
+end
+
+When('Meera applies the {string} template to {string}') do |key, fund_name|
+  @fl_chart = FundLedgerChartBuilder.apply_template(fund: fl_named_fund(fund_name), key:)
+end
+
+When('Meera copies the chart of {string} into {string}') do |source, target|
+  @fl_chart = FundLedgerChartBuilder.copy_from(source: fl_named_fund(source), target: fl_named_fund(target))
+end
+
+Then('the chart result is {int} created, {int} skipped, {int} system accounts set') do |created, skipped, set|
+  expect(@fl_chart).to eq(created:, skipped:, system_accounts_set: set)
+end
+
+Then('{string} has {int} statement accounts and {int} system accounts') do |fund_name, accounts, system_accounts|
+  fund = fl_named_fund(fund_name)
+  expect([FinancialStatementAccount.where(fund_id: fund.id).count, FundLedgerSystemAccount.where(fund_id: fund.id).count]).to eq([accounts, system_accounts])
+end
+
+Then('{string} of {string} is on the {string} statement') do |account_name, fund_name, kind|
+  fund = fl_named_fund(fund_name)
+  account = FinancialStatementAccount.find_by!(fund_id: fund.id, name: account_name)
+  expect(FinancialStatementLayoutRow.joins(:definition)
+                                    .exists?(financial_statement_account_id: account.id, financial_statement_definitions: { kind: })).to be(true)
+end
+
+Then('{string} of {string} settles against {string}') do |account_name, fund_name, target|
+  fund = fl_named_fund(fund_name)
+  setting = FinancialStatementAccount.find_by!(fund_id: fund.id, name: account_name).ledger_setting
+  expect(setting&.settles_against&.name).to eq(target)
+end
+
+Then('the Bank system account of {string} is {string}') do |fund_name, account_name|
+  fund = fl_named_fund(fund_name)
+  expect(FundLedgerSystemAccount.find_by!(fund_id: fund.id, kind: "bank").account.name).to eq(account_name)
+end
+
+Then('{string} has no mapping rules and no journals') do |fund_name|
+  fund = fl_named_fund(fund_name)
+  expect([FinancialStatementMappingRule.where(fund_id: fund.id).count, FundLedgerJournal.where(fund_id: fund.id).count]).to eq([0, 0])
+end
+
+Given('Uma can edit {string} but only read {string}') do |editable, readable|
+  @uma = fl_make_user("Uma", roles: %i[employee])
+  { editable => :update, readable => :read }.each do |name, permission|
+    access = AccessRight.new(entity_id: @fund.entity_id, owner: fl_named_fund(name), user_id: @uma.id)
+    access.permissions.set(:read)
+    access.permissions.set(permission)
+    access.save!
+  end
+end
+
+When('{word} sends a direct request to copy the chart of {string} into {string}') do |name, source, target|
+  @user = name == "Uma" ? @uma : fl_user(name)
+  steps %(
+    And I am signed in as the current user
+  )
+  source_fund = source == "Silver Fund I" ? @silver_fund : fl_named_fund(source)
+  page.driver.submit :post, copy_chart_fund_ledger_setting_path(fund_id: fl_named_fund(target).id), { source_fund_id: source_fund.id }
+end
+
+When('Meera sends a direct request to apply the template {string} to {string}') do |key, fund_name|
+  @user = @meera
+  steps %(
+    And I am signed in as the current user
+  )
+  page.driver.submit :post, apply_template_fund_ledger_setting_path(fund_id: fl_named_fund(fund_name).id), { template: key }
+end
+
+When('Meera sends a direct request to create the {string} account in {string}') do |kind, fund_name|
+  @user = @meera
+  steps %(
+    And I am signed in as the current user
+  )
+  page.driver.submit :post, create_account_fund_ledger_system_account_path(kind, fund_id: fl_named_fund(fund_name).id), { name: "Drawdown receivable" }
+end
+
+### Demo data rake task ##########################################################
+
+When('the ledger demo seeder runs on {string}') do |fund_name|
+  @fl_demo_log = FundLedgerDemoSeeder.new(fl_named_fund(fund_name), out: nil).run
+end
+
+When('the ledger demo seeder plans {string}') do |fund_name|
+  @fl_demo_plan = FundLedgerDemoSeeder.new(fl_named_fund(fund_name), out: nil).plan
+end
+
+Then('the demo plan mentions {string}') do |text|
+  expect(@fl_demo_plan.join(" | ")).to include(text)
+end
+
+Then('{string} has nothing from the ledger demo') do |fund_name|
+  fund = fl_named_fund(fund_name)
+  expect([FundLedgerJournal.where(fund_id: fund.id).count, FundLedgerSetting.where(fund_id: fund.id).count]).to eq([0, 0])
+end
+
+Then('{string} has the ledger on with demo journals {string}') do |fund_name, statuses|
+  fund = fl_named_fund(fund_name)
+  expect(FundLedgerSetting.find_by!(fund_id: fund.id).enabled).to be(true), @fl_demo_log.inspect
+  got = FundLedgerJournal.where(fund_id: fund.id).order(:id).pluck(:status)
+  expect(got.tally).to eq(statuses.split(", ").map(&:split).to_h { |n, st| [st, n.to_i] })
+end
+
+Then('the demo quarter of {string} shows a cash check warning and a balanced Balance Sheet') do |fund_name|
+  fund = fl_named_fund(fund_name)
+  go_live = FundLedgerSetting.find_by!(fund_id: fund.id).go_live_date
+  result = FinancialStatementCalculator.call(fund:, start_date: go_live, end_date: (go_live + 2.months).end_of_month)
+  statuses = result.checks.to_h { |c| [c["key"], c["status"]] }
+  expect(statuses.values_at("balance", "cash")).to eq(%w[passed warning]), result.checks.inspect
+end
+
+### Review findings (E49–E57) #####################################################
+
+When('Meera changes the type of {string} to {string}') do |name, type|
+  account = fl_account(name)
+  @fl_type_saved = account.update(account_type: type)
+  @fl_type_errors = account.errors.full_messages
+end
+
+Then('the type change is refused with {string}') do |text|
+  expect(@fl_type_saved).to be(false)
+  expect(@fl_type_errors.join(" | ")).to include(text)
+end
+
+When('Meera switches the ledger off for {string}') do |fund_name|
+  @fl_switch = FundLedgerSwitch.call(fund: fl_named_fund(fund_name), user: @meera, on: false)
+end
+
+Then('{string} has no ledger settings row') do |fund_name|
+  expect(FundLedgerSetting.exists?(fund_id: fl_named_fund(fund_name).id)).to be(false)
+end
+
+Given('that call is deleted') do
+  CapitalCall.unscoped.where(fund_id: @fund.id).order(:id).last.update_columns(deleted_at: Time.current)
+end
+
+Given('Nina is an approver tagged {string}') do |tags|
+  @nina = fl_make_user("Nina", roles: %i[company_admin approver], tags:)
+end
+
+Then('Nina has no fund ledger notifications') do
+  ledger = Noticed::Notification.where(recipient: @nina).includes(:event).map(&:event).grep(FundLedgerNotifier)
+  expect(ledger.size).to eq(0)
+end
+
+When('the fund\'s journals are deleted with the fund') do
+  @fl_delete_error = nil
+  @fund.fund_ledger_journals.reload.destroy_all
+rescue StandardError => e
+  @fl_delete_error = e
+end
+
+Then('the journals are gone without an error') do
+  expect(@fl_delete_error).to be_nil
+  expect(FundLedgerJournal.where(fund_id: @fund.id).count).to eq(0)
+end
+
+When('I open the journals list as Meera') do
+  @user = @meera
+  steps %(
+    And I am signed in as the current user
+  )
+  visit fund_ledger_journals_path(fund_id: @fund.id)
+end
+
+Then('the journals list shows a size of {string}') do |amount|
+  expect(page).to have_css("#fl_journals_table", text: amount)
+end
+
+### X14 / E58: owner-defined attachment limit ######################################
+
+def fl_document_errors(owner, megabytes)
+  path = Rails.root.join("tmp/fl_attachment_#{SecureRandom.hex(4)}.pdf")
+  File.binwrite(path, "%PDF-1.4\n#{'0' * ((megabytes * 1024 * 1024) - 9)}")
+  document = Document.new(name: "Attachment #{SecureRandom.hex(2)}", entity_id: owner.entity_id, owner:, file: File.open(path))
+  document.valid?
+  document.errors[:file]
+ensure
+  FileUtils.rm_f(path) if path
+end
+
+When('Meera attaches a {int} MB PDF to the journal') do |megabytes|
+  @fl_file_errors = fl_document_errors(@fl_journal.reload, megabytes)
+end
+
+When('a {int} MB PDF is uploaded to the fund\'s documents') do |megabytes|
+  @fl_file_errors = fl_document_errors(@fund, megabytes)
+end
+
+Then('the attachment is refused with {string}') do |text|
+  expect(@fl_file_errors.map { |e| "File #{e}" }.join(" | ")).to include(text)
+end
+
+Then('the attachment is not refused for its size') do
+  expect(@fl_file_errors.grep(/can be up to/)).to be_empty
+end

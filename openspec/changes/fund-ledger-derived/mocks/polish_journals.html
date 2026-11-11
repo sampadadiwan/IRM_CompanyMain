@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual journals — polish mock</title>
+<!-- Hand-made mock (not rendered from code), 2026-11-11, for approval before any view changes.
+     Data: Fund 11 "Fund 1" (Demo Fund), journals #1–#5 as on the dev DB. Markup copied from: capital_calls/_index
+     (h1.h3 header + outline buttons + grid stats), capital_calls/show + _show (actions row, card shadow-sm border-0,
+     Attributes list), FormCard (form), custom/action_summary_modal.scss (popups).
+     Changed / new things are outlined in dashed green. Theme colours only (no warning yellow). -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: #f5f7fb; font-size: .9rem; }
+  .mock-new { outline: 2px dashed #2e7d32; outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .62rem; z-index: 2; }
+  .mock-section { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid #cfd8e3; }
+  .modal-static { position: relative; display: block; background: rgba(0,0,0,.35); padding: 1.5rem 0; border-radius: .5rem; }
+  .modal-static .modal-dialog { margin: 0 auto; max-width: 560px; }
+  .modal-static .modal-content { background: #fff; border-radius: .5rem; }
+  .modal-static .modal-xl { max-width: 1140px; }
+  .action-summary__intro { border-left: 4px solid #2563eb; padding: .25rem 0 .25rem 1rem; margin-bottom: 1rem; }
+  .action-summary__list { display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1rem; }
+  .action-summary__item { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem; border-radius: .75rem; }
+  .action-summary__icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.25rem; }
+  .action-summary__item--blue { background: #eff6ff; } .action-summary__item--blue .action-summary__icon { background: #dbeafe; color: #2563eb; }
+  .action-summary__item--amber { background: #fffbeb; } .action-summary__item--amber .action-summary__icon { background: #fef3c7; color: #d97706; }
+  .action-summary__item--green { background: #f0fdf4; } .action-summary__item--green .action-summary__icon { background: #dcfce7; color: #16a34a; }
+  .action-summary__item--red { background: #fef2f2; } .action-summary__item--red .action-summary__icon { background: #fee2e2; color: #dc2626; }
+  .action-summary__title { font-weight: 600; line-height: 1.25; }
+  .action-summary__desc { color: #6c757d; margin-top: .25rem; }
+  table.action_table thead th { background: #5d87ff; color: #fff; font-weight: 500; }
+  .text-end { text-align: right; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+<div class="alert alert-light border small mb-4">
+  <i class="ti ti-info-circle"></i> <strong>Mock — Manual journals, polished.</strong> Three screens: list, journal page, new journal. Changes outlined in green.
+</div>
+
+<!-- ===================== A. LIST ===================== -->
+<h5 class="text-muted"><i class="ti ti-list"></i> A. Journals list</h5>
+<div class="d-sm-flex align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0"><i class="ti ti-notebook"></i> Manual journals <span class="text-muted fs-5">· Fund 1</span> <i class="ti ti-info-circle text-muted fs-6"></i></h1>
+  <div class="d-flex gap-2"><a class="btn btn-outline-primary"><i class="ti ti-plus"></i> New journal</a><a class="btn btn-outline-secondary"><i class="ti ti-book"></i> Ledger</a></div>
+</div>
+
+<div class="alert alert-info d-flex align-items-start gap-2 mock-new"><span class="badge bg-success mock-tag">NEW</span>
+  <i class="ti ti-bulb fs-5"></i>
+  <div>Journals record what CapHive has no record of — the opening balance, a bill paid, a TDS deposit, an auditor's adjustment.
+    Someone other than the preparer approves each one; <strong>only approved journals count in statements</strong>.</div>
+</div>
+
+<div class="row row-cols-2 row-cols-md-4 g-2 mb-3">
+  <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100"><div class="p-2 bg-secondary-subtle d-flex align-items-center"><h3 class="text-secondary mb-0 fs-6"><i class="ti ti-pencil"></i></h3></div><div class="p-2"><h3 class="text-secondary mb-0 fs-4">2</h3><span class="text-muted small">Draft</span></div></div></div></div>
+  <div class="col mock-new"><span class="badge bg-success mock-tag">CHANGED colour</span><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100"><div class="p-2 bg-info-subtle d-flex align-items-center"><h3 class="text-info mb-0 fs-6"><i class="ti ti-clock"></i></h3></div><div class="p-2"><h3 class="text-info mb-0 fs-4">1</h3><span class="text-muted small">Waiting for approval</span></div></div></div></div>
+  <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100"><div class="p-2 bg-success-subtle d-flex align-items-center"><h3 class="text-success mb-0 fs-6"><i class="ti ti-circle-check"></i></h3></div><div class="p-2"><h3 class="text-success mb-0 fs-4">2</h3><span class="text-muted small">Approved</span></div></div></div></div>
+  <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100"><div class="p-2 bg-info-subtle d-flex align-items-center"><h3 class="text-info mb-0 fs-6"><i class="ti ti-sum"></i></h3></div><div class="p-2"><h3 class="text-info mb-0 fs-4">5</h3><span class="text-muted small">All journals</span></div></div></div></div>
+</div>
+
+<table class="table table-bordered action_table bg-white">
+  <thead><tr><th>#</th><th>Date</th><th class="mock-new"><span class="badge bg-success mock-tag">CHANGED</span>Kind</th><th>Description</th><th class="text-end">Amount <i class="ti ti-info-circle"></i></th><th>Status</th><th>Actions</th></tr></thead>
+  <tbody>
+    <tr><td>3</td><td>08/07/2026</td><td><i class="ti ti-cash text-muted"></i> Payment</td><td>Ledger demo — TDS deposited</td><td class="text-end">₹2,00,000.00</td>
+        <td class="mock-new"><span class="badge bg-success mock-tag">info, not yellow</span><span class="badge bg-info-subtle text-info"><i class="ti ti-clock"></i> Waiting for approval</span></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-eye"></i> View</a></td></tr>
+    <tr><td>4</td><td>30/06/2026</td><td><i class="ti ti-adjustments text-muted"></i> Adjustment</td><td>Ledger demo — auditor's valuation adjustment (draft)</td><td class="text-end">₹1,00,000.00</td>
+        <td><span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-pencil"></i> Draft</span></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-eye"></i> View</a></td></tr>
+    <tr><td>2</td><td>10/06/2026</td><td><i class="ti ti-cash text-muted"></i> Payment</td><td>Ledger demo — management fee paid to manager</td><td class="text-end">₹4,72,000.00</td>
+        <td><span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check"></i> Approved</span></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-eye"></i> View</a></td></tr>
+    <tr><td>5</td><td>11/05/2026</td><td><i class="ti ti-cash text-muted"></i> Payment</td><td>Ledger demo — legal fees paid from the wrong account</td><td class="text-end">₹50,000.00</td>
+        <td><span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-pencil"></i> Draft</span></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-eye"></i> View</a></td></tr>
+    <tr><td>1</td><td>31/03/2026</td><td><i class="ti ti-flag text-muted"></i> Opening balance</td><td>Ledger demo — audited Balance Sheet at 2026-03-31</td><td class="text-end">₹4,80,00,000.00</td>
+        <td><span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check"></i> Approved</span></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-eye"></i> View</a></td></tr>
+  </tbody>
+</table>
+<div class="small text-muted">Kind icons: <i class="ti ti-flag"></i> Opening balance · <i class="ti ti-cash"></i> Payment · <i class="ti ti-adjustments"></i> Adjustment · <i class="ti ti-arrow-back-up"></i> Reversal.
+  Empty list: <span class="mock-new"><span class="badge bg-success mock-tag">NEW</span>"No journals yet" card with a <a class="btn btn-sm btn-outline-primary"><i class="ti ti-flag"></i> Enter opening balance</a> button.</span></div>
+
+<!-- ===================== B. JOURNAL PAGE ===================== -->
+<div class="mock-section">
+<h5 class="text-muted"><i class="ti ti-file-text"></i> B. Journal page — journal #3, waiting for approval, opened by fm1</h5>
+
+<!-- NEW page title (today the page has no title, only buttons) -->
+<div class="d-sm-flex align-items-center justify-content-between mb-3 mock-new"><span class="badge bg-success mock-tag">NEW — page title</span>
+  <h1 class="h3 mb-0"><i class="ti ti-notebook"></i> Journal #3 <span class="text-muted fs-5">· Ledger demo — TDS deposited</span>
+    <span class="badge bg-info-subtle text-info fs-6 align-middle"><i class="ti ti-clock"></i> Waiting for approval</span></h1>
+</div>
+
+<!-- NEW: what happens next, per status -->
+<div class="alert alert-info d-flex align-items-start gap-2 mock-new"><span class="badge bg-success mock-tag">NEW — what happens next</span>
+  <i class="ti ti-user-check fs-5"></i>
+  <div><strong>Waiting for approval.</strong> Prepared by shri test user. An approver who didn't prepare it — you — can approve it now;
+    it then counts in statements from 08/07/2026.</div>
+</div>
+<div class="small text-muted mb-3">The same line for the other states:
+  <span class="d-block"><i class="ti ti-pencil"></i> <strong>Draft</strong> — "Not counted yet. Check the lines, then <em>Submit for approval</em>; approvers tagged Fund accounting are told."</span>
+  <span class="d-block"><i class="ti ti-circle-check text-success"></i> <strong>Approved</strong> — "Counts in statements from 10/06/2026. Approved journals are never edited — use <em>Reverse</em> to undo."</span>
+  <span class="d-block"><i class="ti ti-alert-triangle text-danger"></i> <strong>Rejected (back to draft)</strong> — "Rejected by Ravi: &lt;their reason&gt;. Fix it and submit again." (danger alert, replaces today's yellow box)</span>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-outline-success"><i class="ti ti-check"></i> Approve</a>
+  <a class="btn btn-outline-danger"><i class="ti ti-x"></i> Reject</a>
+  <a class="btn btn-outline-primary"><i class="ti ti-pencil"></i> Edit</a>
+  <a class="btn btn-outline-secondary"><i class="ti ti-list"></i> All journals</a>
+</div>
+
+<div class="row">
+  <div class="col-lg-8">
+    <div class="card shadow-sm border-0 mb-4">
+      <div class="card-header border-bottom py-3 bg-white"><h5 class="mb-0"><i class="ti ti-list-numbers me-2 text-primary"></i>Lines</h5></div>
+      <div class="card-body">
+        <div class="row g-4 mb-3">
+          <div class="col-md-4"><label class="text-muted small mb-1"><i class="ti ti-calendar"></i> Date</label><div class="fs-5">08/07/2026</div></div>
+          <div class="col-md-4"><label class="text-muted small mb-1"><i class="ti ti-cash"></i> Kind</label><div class="fs-5">Payment</div></div>
+          <div class="col-md-4"><label class="text-muted small mb-1"><i class="ti ti-scale"></i> Size</label><div class="fs-5">₹2,00,000.00</div></div>
+        </div>
+        <table class="table table-bordered mb-0 action_table">
+          <thead><tr><th>Account</th><th>Type</th><th class="text-end">Amount <i class="ti ti-info-circle"></i></th></tr></thead>
+          <tbody>
+            <tr><td><i class="ti ti-receipt-tax text-muted"></i> TDS payable <span class="badge bg-secondary-subtle text-secondary">system account</span></td><td>Liability</td><td class="text-end">(₹2,00,000.00)</td></tr>
+            <tr><td><i class="ti ti-building-bank text-muted"></i> Bank <span class="badge bg-secondary-subtle text-secondary">system account</span></td><td>Asset</td><td class="text-end">(₹2,00,000.00)</td></tr>
+          </tbody>
+          <tfoot class="mock-new"><tr><td colspan="2" class="small"><span class="badge bg-success mock-tag">NEW — the working</span>
+            Asset and expense side <strong>(₹2,00,000.00)</strong> = liability, capital and income side <strong>(₹2,00,000.00)</strong></td>
+            <td class="text-end"><span class="badge bg-success-subtle text-success"><i class="ti ti-scale"></i> Balanced</span></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm border-0 mb-4">
+      <div class="card-header border-bottom py-3 px-4 bg-white"><h6 class="mb-0"><i class="ti ti-list me-2 text-primary"></i>Attributes</h6></div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex justify-content-between py-3 px-4"><span class="text-muted"><i class="ti ti-user-edit"></i> Prepared by <i class="ti ti-info-circle"></i></span><span>shri test user</span></li>
+        <li class="list-group-item d-flex justify-content-between py-3 px-4 mock-new"><span class="badge bg-success mock-tag">NEW</span><span class="text-muted"><i class="ti ti-calendar-plus"></i> Created</span><span>11/11/2026</span></li>
+        <li class="list-group-item d-flex justify-content-between py-3 px-4"><span class="text-muted"><i class="ti ti-building"></i> Fund</span><a href="#">Fund 1</a></li>
+        <li class="list-group-item d-flex justify-content-between py-3 px-4 mock-new"><span class="badge bg-success mock-tag">NEW</span><span class="text-muted"><i class="ti ti-history"></i> History</span><a href="#">Audit trail</a></li>
+      </ul>
+    </div>
+  </div>
+</div>
+<div class="card shadow-sm border-0 mb-2"><div class="card-body small text-muted"><i class="ti ti-paperclip"></i> <strong>Attachments</strong> (unchanged documents panel) —
+  <span class="mock-new"><span class="badge bg-success mock-tag">NEW</span>help line: "Add the invoice, challan or auditor's letter — up to 10 MB each."</span></div></div>
+</div>
+
+<!-- ===================== C. NEW JOURNAL ===================== -->
+<div class="mock-section">
+<h5 class="text-muted"><i class="ti ti-plus"></i> C. New journal</h5>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card shadow-sm"><div class="card-header bg-light"><h6 class="mb-0 text-primary">New manual journal</h6></div><div class="card-body">
+      <div class="row g-3 mb-3">
+        <div class="col-md-4"><label class="form-label"><i class="ti ti-calendar"></i> Date <i class="ti ti-info-circle text-muted"></i></label><input class="form-control" value="10/06/2026"></div>
+        <div class="col-md-4"><label class="form-label"><i class="ti ti-category"></i> Kind</label><select class="form-select"><option>Payment</option></select>
+          <div class="form-text mock-new"><span class="badge bg-success mock-tag">NEW</span>A bill or tax paid, e.g. the management fee or a TDS deposit.</div></div>
+        <div class="col-12"><label class="form-label"><i class="ti ti-align-left"></i> Description</label><input class="form-control" value="Management fee Q1 paid to manager"></div>
+      </div>
+      <table class="table table-bordered mb-2 action_table">
+        <thead><tr><th>Account</th><th class="text-end" style="width:30%">Amount <i class="ti ti-info-circle"></i></th><th style="width:1%"></th></tr></thead>
+        <tbody>
+          <tr><td><select class="form-select form-select-sm"><option>Management fee payable (liability)</option></select>
+                <span class="small text-muted mock-new d-inline-block mt-1"><span class="badge bg-success mock-tag">NEW</span><i class="ti ti-arrow-down-right"></i> liability going down → negative</span></td>
+              <td><input class="form-control form-control-sm text-end" value="-472000"></td><td><button class="btn btn-sm btn-outline-danger"><i class="ti ti-trash"></i></button></td></tr>
+          <tr><td><select class="form-select form-select-sm"><option>Bank (asset · Bank)</option></select>
+                <span class="small text-muted d-inline-block mt-1"><i class="ti ti-arrow-down-right"></i> asset going down → negative</span></td>
+              <td><input class="form-control form-control-sm text-end" value="-472000"></td><td><button class="btn btn-sm btn-outline-danger"><i class="ti ti-trash"></i></button></td></tr>
+        </tbody>
+      </table>
+      <button class="btn btn-sm btn-outline-secondary mb-3"><i class="ti ti-plus"></i> Add line</button>
+      <div class="mock-new"><span class="badge bg-success mock-tag">CHANGED — grey until 2 lines, then green / red, with the sums</span>
+        <div class="alert alert-success py-2 small mb-1"><i class="ti ti-scale"></i> Balanced: asset and expense side (4,72,000.00) = liability, capital and income side (4,72,000.00)</div>
+        <div class="alert alert-secondary py-2 small mb-1"><i class="ti ti-info-circle"></i> Add at least two lines — they must add up</div>
+        <div class="alert alert-danger py-2 small mb-3"><i class="ti ti-alert-triangle"></i> Lines don't balance: asset side (4,42,000.00) vs other side (4,72,000.00), difference 30,000.00</div>
+      </div>
+      <button class="btn btn-outline-primary"><i class="ti ti-device-floppy"></i> Save draft</button> <a class="btn btn-link">Cancel</a>
+      <div class="form-text mt-2"><i class="ti ti-paperclip"></i> Attachments (invoice, challan, auditor's letter — up to 10 MB each) are added on the journal's page after saving.</div>
+    </div></div>
+  </div>
+  <!-- NEW: the help card fills today's empty right half -->
+  <div class="col-lg-4">
+    <div class="card shadow-sm mock-new"><span class="badge bg-success mock-tag">NEW — help card</span>
+      <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-bulb me-1 text-primary"></i>How to enter amounts</h6></div>
+      <div class="card-body small">
+        <p class="mb-2">Enter each amount the way the statements show the account:</p>
+        <ul class="list-unstyled mb-3">
+          <li class="mb-1"><i class="ti ti-arrow-down-right text-danger"></i> an asset or liability <strong>going down</strong> → negative</li>
+          <li class="mb-1"><i class="ti ti-arrow-up-right text-success"></i> going up → positive</li>
+          <li class="mb-1"><i class="ti ti-receipt text-muted"></i> an expense → positive; income → positive</li>
+        </ul>
+        <div class="fw-semibold mb-1"><i class="ti ti-math"></i> Example — fee paid to the manager</div>
+        <table class="table table-sm mb-2"><tr><td>Management fee payable</td><td class="text-end">−4,72,000</td></tr><tr><td>Bank</td><td class="text-end">−4,72,000</td></tr></table>
+        <div class="text-muted">Both go down: what was owed is paid, from the bank.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== POPUPS ===================== -->
+<div class="mock-section">
+<h5 class="text-muted"><i class="ti ti-message-2"></i> Popups — Approve, Reject and Reverse already have one (unchanged). Two actions don't yet:</h5>
+<div class="row g-4">
+  <div class="col-lg-6"><div class="modal-static mock-new"><span class="badge bg-success mock-tag">NEW — Submit confirms</span>
+    <div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title mb-0">Submit journal #4 for approval?</h5><button class="btn-close"></button></div>
+      <div class="modal-body">
+        <div class="action-summary__intro"><div class="fw-semibold">Immediate Actions</div><div class="small text-muted">The following will happen when you click Submit</div></div>
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--blue"><span class="action-summary__icon"><i class="ti ti-lock"></i></span><div><div class="action-summary__title">The journal is locked for editing</div><div class="action-summary__desc">Editing it again sends it back to draft</div></div></div>
+          <div class="action-summary__item action-summary__item--amber"><span class="action-summary__icon"><i class="ti ti-bell"></i></span><div><div class="action-summary__title">Approvers are told</div><div class="action-summary__desc">Users tagged Fund accounting with the Approver role get an email and an in-app alert</div></div></div>
+          <div class="action-summary__item action-summary__item--green"><span class="action-summary__icon"><i class="ti ti-user-check"></i></span><div><div class="action-summary__title">You can't approve it yourself</div><div class="action-summary__desc">Someone who didn't prepare it must</div></div></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-link">Cancel</button><button class="btn btn-outline-primary"><i class="ti ti-send"></i> Submit</button></div>
+    </div></div></div></div>
+  <div class="col-lg-6"><div class="modal-static mock-new"><span class="badge bg-success mock-tag">CHANGED — Delete uses the cards</span>
+    <div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title mb-0">Delete draft journal #5?</h5><button class="btn-close"></button></div>
+      <div class="modal-body">
+        <div class="action-summary__intro"><div class="fw-semibold">Immediate Actions</div><div class="small text-muted">The following will happen when you click Delete</div></div>
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--red"><span class="action-summary__icon"><i class="ti ti-trash"></i></span><div><div class="action-summary__title">The draft and its 2 lines are removed</div><div class="action-summary__desc">Its attachments go with it</div></div></div>
+          <div class="action-summary__item action-summary__item--green"><span class="action-summary__icon"><i class="ti ti-shield-check"></i></span><div><div class="action-summary__title">No figure changes</div><div class="action-summary__desc">A draft never counted in statements</div></div></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-link">Cancel</button><button class="btn btn-outline-danger"><i class="ti ti-trash"></i> Delete</button></div>
+    </div></div></div></div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

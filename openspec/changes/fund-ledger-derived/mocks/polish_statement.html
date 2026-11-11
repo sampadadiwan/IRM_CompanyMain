@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statement ledger parts — polish mock</title>
+<!-- Hand-made mock (not rendered from code), 2026-11-11, for approval before any view changes.
+     Only the ledger parts of the statement page change: the drill-down popup, the cash check in the Checks panel and the
+     Income by tax type card. The statement table, tabs and other checks are unchanged (existing FS screens).
+     Data: Fund 11 "Fund 1", Q1 FY27 (01/04/2026 – 30/06/2026), Bank ₹91,43,000 vs bank statement ₹91,38,000. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: #f5f7fb; font-size: .9rem; }
+  .mock-new { outline: 2px dashed #2e7d32; outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .62rem; z-index: 2; }
+  .mock-section { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid #cfd8e3; }
+  .modal-static { position: relative; display: block; background: rgba(0,0,0,.35); padding: 1.5rem 0; border-radius: .5rem; }
+  .modal-static .modal-dialog { margin: 0 auto; max-width: 560px; }
+  .modal-static .modal-content { background: #fff; border-radius: .5rem; }
+  .modal-static .modal-xl { max-width: 1140px; }
+  .src-icon { width: 28px; height: 28px; border-radius: .5rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  table.action_table thead th { background: #5d87ff; color: #fff; font-weight: 500; }
+  .text-end { text-align: right; } .neg { color: #dc3545; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+<div class="alert alert-light border small mb-4">
+  <i class="ti ti-info-circle"></i> <strong>Mock — the statement page's ledger parts, polished.</strong> Changes outlined in green.
+</div>
+
+<!-- ===================== A. DRILL-DOWN POPUP ===================== -->
+<h5 class="text-muted"><i class="ti ti-list-search"></i> A. Drill-down popup — click Bank, Balance column</h5>
+<div class="modal-static">
+  <div class="modal-dialog modal-xl"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-list-search"></i> What's behind this figure</h5><button class="btn-close"></button></div>
+    <div class="modal-body">
+      <!-- NEW: summary row in the standard stats-card style -->
+      <div class="row row-cols-1 row-cols-md-3 g-2 mb-3 mock-new"><span class="badge bg-success mock-tag">NEW — summary</span>
+        <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100"><div class="p-2 bg-info-subtle d-flex align-items-center"><h3 class="text-info mb-0 fs-6"><i class="ti ti-building-bank"></i></h3></div><div class="p-2"><h3 class="text-info mb-0 fs-4">₹91,43,000.00</h3><span class="text-muted small">Bank at 30/06/2026</span></div></div></div></div>
+        <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100"><div class="p-2 bg-secondary-subtle d-flex align-items-center"><h3 class="text-secondary mb-0 fs-6"><i class="ti ti-list-numbers"></i></h3></div><div class="p-2"><h3 class="text-secondary mb-0 fs-4">7</h3><span class="text-muted small">Lines since 31/03/2026</span></div></div></div></div>
+        <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100"><div class="p-2 bg-success-subtle d-flex align-items-center"><h3 class="text-success mb-0 fs-6"><i class="ti ti-scale"></i></h3></div><div class="p-2"><h3 class="text-success mb-0 fs-4">= figure</h3><span class="text-muted small">Lines add up to the statement</span></div></div></div></div>
+      </div>
+      <table class="table table-bordered action_table mb-2">
+        <thead><tr><th>Date</th><th class="mock-new"><span class="badge bg-success mock-tag">CHANGED — source icon</span>What happened</th><th class="text-end">Amount</th></tr></thead>
+        <tbody>
+          <tr><td>31/03/2026</td><td class="d-flex align-items-center gap-2"><span class="src-icon bg-secondary-subtle text-secondary"><i class="ti ti-flag"></i></span><a href="#">Journal #1 — Ledger demo — audited Balance Sheet at 2026-03-31</a></td><td class="text-end">₹50,00,000.00</td></tr>
+          <tr><td>15/04/2026</td><td class="d-flex align-items-center gap-2"><span class="src-icon bg-success-subtle text-success"><i class="ti ti-cash"></i></span><a href="#">Collections — Ledger demo drawdown</a></td><td class="text-end">₹95,00,000.00</td></tr>
+          <tr><td>25/05/2026</td><td class="d-flex align-items-center gap-2"><span class="src-icon bg-danger-subtle text-danger"><i class="ti ti-arrow-back-up"></i></span><a href="#">Distribution — Ledger demo distribution (paid (net))</a></td><td class="text-end neg">(₹48,00,000.00)</td></tr>
+          <tr><td>10/06/2026</td><td class="d-flex align-items-center gap-2"><span class="src-icon bg-secondary-subtle text-secondary"><i class="ti ti-notebook"></i></span><a href="#">Journal #2 — Ledger demo — management fee paid to manager</a></td><td class="text-end neg">(₹4,72,000.00)</td></tr>
+          <tr><td>30/06/2026</td><td class="d-flex align-items-center gap-2"><span class="src-icon bg-info-subtle text-info"><i class="ti ti-file-upload"></i></span>Entry: Ledger Demo · Audit Fees <span class="badge bg-secondary-subtle text-secondary">Professional fees · settles here</span></td><td class="text-end neg">(₹2,00,000.00)</td></tr>
+          <tr><td>30/06/2026</td><td class="d-flex align-items-center gap-2"><span class="src-icon bg-info-subtle text-info"><i class="ti ti-file-upload"></i></span>Entry: Ledger Demo · Bank Charges <span class="badge bg-secondary-subtle text-secondary">Bank and custody charges · settles here</span></td><td class="text-end neg">(₹5,000.00)</td></tr>
+          <tr><td>30/06/2026</td><td class="d-flex align-items-center gap-2"><span class="src-icon bg-info-subtle text-info"><i class="ti ti-file-upload"></i></span>Entry: Ledger Demo · Interest <span class="badge bg-secondary-subtle text-secondary">Interest income · settles here</span></td><td class="text-end">₹1,20,000.00</td></tr>
+        </tbody>
+        <tfoot><tr class="fw-semibold"><td colspan="2">Total (the figure on the statement)</td><td class="text-end">₹91,43,000.00</td></tr></tfoot>
+      </table>
+      <div class="small text-muted mock-new"><span class="badge bg-success mock-tag">NEW — legend</span>
+        <i class="ti ti-flag"></i> opening balance · <i class="ti ti-cash"></i> collection · <i class="ti ti-file-invoice"></i> capital call · <i class="ti ti-arrow-back-up"></i> distribution ·
+        <i class="ti ti-briefcase"></i> trade · <i class="ti ti-notebook"></i> journal · <i class="ti ti-file-upload"></i> uploaded entry · <i class="ti ti-chart-line"></i> valuations and other changes (one line, with a tooltip saying why it isn't itemised)</div>
+    </div>
+  </div></div>
+</div>
+
+<!-- ===================== B. CHECKS PANEL — CASH CHECK ===================== -->
+<div class="mock-section">
+<h5 class="text-muted"><i class="ti ti-checks"></i> B. Checks panel — the cash check (other checks unchanged)</h5>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between"><h6 class="mb-0">Checks</h6><a href="#" class="small"><i class="ti ti-help-circle"></i> How checks work</a></div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex justify-content-between">Balance <i class="ti ti-info-circle text-muted small"></i><span class="text-success"><i class="ti ti-circle-check"></i> Passed</span></li>
+        <li class="list-group-item d-flex justify-content-between">Roll-forward <i class="ti ti-info-circle text-muted small"></i><span class="text-success"><i class="ti ti-circle-check"></i> Passed</span></li>
+        <!-- CHANGED: the cash check as a small card with both figures and a drill-down button, instead of one long sentence -->
+        <li class="list-group-item mock-new"><span class="badge bg-success mock-tag">CHANGED</span>
+          <div class="d-flex justify-content-between mb-2"><span><i class="ti ti-building-bank"></i> Cash check <i class="ti ti-info-circle text-muted small"></i></span>
+            <span class="badge bg-danger-subtle text-danger"><i class="ti ti-alert-triangle"></i> Differs</span></div>
+          <table class="table table-sm mb-2 small">
+            <tr><td class="text-muted">CapHive's Bank</td><td class="text-end">₹91,43,000.00</td></tr>
+            <tr><td class="text-muted">Bank statement balance</td><td class="text-end">₹91,38,000.00</td></tr>
+            <tr class="fw-semibold"><td>Difference</td><td class="text-end text-danger">₹5,000.00</td></tr>
+          </table>
+          <div class="small text-muted mb-2">Less cash in the bank than CapHive expects: a payment may be missing (bank charges, stamp duty).</div>
+          <a class="btn btn-sm btn-outline-primary"><i class="ti ti-list-search"></i> See Bank's lines</a>
+        </li>
+      </ul>
+      <div class="card-footer bg-white small text-muted">A difference under 1.00 passes.</div>
+    </div>
+  </div>
+
+  <!-- ===================== C. INCOME BY TAX TYPE ===================== -->
+  <div class="col-lg-8">
+    <h6 class="text-muted"><i class="ti ti-receipt-tax"></i> C. Income by tax type (under the statement)</h6>
+    <div class="card shadow-sm mock-new"><span class="badge bg-success mock-tag">CHANGED — icons, total, empty state</span>
+      <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-receipt-tax me-1"></i>Income by tax type <i class="ti ti-info-circle text-muted"></i></h6></div>
+      <table class="table table-bordered mb-0">
+        <thead><tr><th>Tax type</th><th class="text-end">This period</th><th class="text-end">Year to date</th></tr></thead>
+        <tbody>
+          <tr><td><i class="ti ti-percentage text-muted"></i> Interest</td><td class="text-end">₹1,20,000</td><td class="text-end">₹1,20,000</td></tr>
+          <tr><td><i class="ti ti-tag-off text-muted"></i> Not tagged <i class="ti ti-info-circle text-muted" title="Income or gain accounts without a tax type — set one on Mapping › Edit"></i></td><td class="text-end">₹0</td><td class="text-end">₹0</td></tr>
+        </tbody>
+        <tfoot><tr class="fw-semibold"><td>Total income and gains</td><td class="text-end">₹1,20,000</td><td class="text-end">₹1,20,000</td></tr></tfoot>
+      </table>
+      <div class="card-footer bg-white small text-muted"><i class="ti ti-info-circle"></i> AIF pass-through (Forms 64C / 64D). Fund-level totals; set each account's tax type on Mapping › Edit.</div>
+    </div>
+    <div class="small text-muted mt-3">The lock popup with a cash difference already uses the action-summary cards plus a reason box — unchanged.</div>
+  </div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger forms — polish mock</title>
+<!-- Hand-made mock (not rendered from code), 2026-11-11, for approval before any view changes.
+     Data: Fund 11 "Fund 1" (Demo Fund) on the dev DB. Forms stay in FormCard (col-lg-6) exactly as today; the empty
+     right half gets a help card (same card shadow-sm + card-header bg-white as the Ledger tab). Changes outlined in green. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: #f5f7fb; font-size: .9rem; }
+  .mock-new { outline: 2px dashed #2e7d32; outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .62rem; z-index: 2; }
+  .mock-section { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid #cfd8e3; }
+  .modal-static { position: relative; display: block; background: rgba(0,0,0,.35); padding: 1.5rem 0; border-radius: .5rem; }
+  .modal-static .modal-dialog { margin: 0 auto; max-width: 560px; }
+  .modal-static .modal-content { background: #fff; border-radius: .5rem; }
+  .modal-static .modal-xl { max-width: 1140px; }
+  .formcard-head { background: #f6f9fc; color: #5d87ff; font-weight: 600; }
+  .kind-icon { width: 30px; height: 30px; border-radius: .5rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+<div class="alert alert-light border small mb-4">
+  <i class="ti ti-info-circle"></i> <strong>Mock — Ledger forms, polished.</strong> The forms keep their fields and order; labels get an icon and a
+  <i class="ti ti-info-circle"></i> tooltip, each form gets a one-line explainer, and the empty right half gets a help card.
+</div>
+
+<!-- ===================== A. LEDGER SETTINGS ===================== -->
+<h5 class="text-muted"><i class="ti ti-settings"></i> A. Ledger settings</h5>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card shadow-sm"><div class="card-header formcard-head">Ledger settings</div><div class="card-body">
+      <div class="alert alert-info small d-flex gap-2 mock-new"><span class="badge bg-success mock-tag">NEW</span><i class="ti ti-bulb"></i>
+        <div>Three fund-wide choices the ledger needs. Change them before switching on; go-live can't change while the ledger is on.</div></div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold"><i class="ti ti-calendar-event"></i> Go-live <i class="ti ti-info-circle text-muted"></i></label>
+        <div class="input-group"><input class="form-control" value="01/04/2026" disabled><span class="input-group-text"><i class="ti ti-calendar"></i></span></div>
+        <div class="mock-new mt-1"><span class="badge bg-success mock-tag">CHANGED</span>
+          <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-lock"></i> Locked while the ledger is on</span>
+          <span class="small text-muted">— switch the ledger off on the Ledger tab to change it.</span></div>
+        <div class="form-text">The first day of a financial year. The opening balance journal is dated the day before (31/03/2026).</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold"><i class="ti ti-coin-rupee"></i> Fees called with capital <i class="ti ti-info-circle text-muted"></i></label>
+        <select class="form-select"><option>Part of investors' capital</option></select>
+        <div class="form-text">Part of investors' capital: the whole called amount is a contribution. Collected for the manager: the fee part of each call goes to Fee payable instead.</div>
+      </div>
+      <!-- CHANGED: the two bank-statement fields grouped under one heading, so the label no longer wraps -->
+      <div class="border rounded p-3 mb-3 mock-new"><span class="badge bg-success mock-tag">CHANGED — grouped</span>
+        <div class="fw-semibold mb-2"><i class="ti ti-building-bank"></i> Cash check — your bank statement balance <i class="ti ti-info-circle text-muted"></i></div>
+        <div class="row g-2">
+          <div class="col-md-5"><label class="form-label small">Entry type</label><input class="form-control" value="Ledger Demo"></div>
+          <div class="col-md-7"><label class="form-label small">Entry name</label><input class="form-control" value="Bank statement balance"></div>
+        </div>
+        <div class="form-text">The account entry you upload each period with the real bank balance. Leave both blank to skip the cash check.</div>
+      </div>
+      <button class="btn btn-outline-primary"><i class="ti ti-device-floppy"></i> Save settings</button> <a class="btn btn-link">Cancel</a>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm mock-new"><span class="badge bg-success mock-tag">NEW — help card</span>
+      <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-bulb me-1 text-primary"></i>How the ledger uses these</h6></div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex gap-3"><span class="kind-icon bg-info-subtle text-info"><i class="ti ti-calendar-event"></i></span>
+          <div><strong>Go-live 01/04/2026</strong><div class="text-muted">Statements from this date include the other side of every transaction. Earlier ones stay as they are.</div></div></li>
+        <li class="list-group-item d-flex gap-3"><span class="kind-icon bg-info-subtle text-info"><i class="ti ti-coin-rupee"></i></span>
+          <div><strong>Fees called with capital</strong><div class="text-muted">Decides whether a call's fee part lands in Contributions or in Fee payable.</div></div></li>
+        <li class="list-group-item d-flex gap-3"><span class="kind-icon bg-info-subtle text-info"><i class="ti ti-building-bank"></i></span>
+          <div><strong>Cash check</strong><div class="text-muted">On each statement: CapHive's Bank (e.g. ₹91,43,000) against this entry (₹91,38,000). A difference means a payment is missing or doubled; Lock then asks for a reason.</div></div></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== B. SYSTEM ACCOUNT FORM ===================== -->
+<div class="mock-section">
+<h5 class="text-muted"><i class="ti ti-link"></i> B. System account form — Bank</h5>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card shadow-sm"><div class="card-header formcard-head"><i class="ti ti-building-bank"></i> System account: Bank</div><div class="card-body">
+      <div class="alert alert-info small d-flex gap-2 mock-new"><span class="badge bg-success mock-tag">NEW</span><i class="ti ti-bulb"></i>
+        <div>Pick which of the fund's accounts CapHive uses as the <strong>Bank</strong>. CapHive fills it itself — don't map uploaded entries to it.
+          (Not a user's role: this is about accounts, not people.)</div></div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold"><i class="ti ti-list-details"></i> Fund account used as the Bank</label>
+        <select class="form-select"><option>Bank</option></select>
+        <div class="form-text">Only asset accounts are listed.</div>
+      </div>
+      <button class="btn btn-outline-primary"><i class="ti ti-device-floppy"></i> Save</button> <a class="btn btn-link">Cancel</a>
+      <hr>
+      <!-- CHANGED: "Create … as a new account" is a button with a popup, not a text link -->
+      <div class="d-flex align-items-center justify-content-between mock-new"><span class="badge bg-success mock-tag">CHANGED — button + popup, not a link</span>
+        <span class="small text-muted"><i class="ti ti-help-circle"></i> No suitable account?</span>
+        <a class="btn btn-sm btn-outline-secondary"><i class="ti ti-plus"></i> Create "Bank" as a new account</a></div>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm mock-new"><span class="badge bg-success mock-tag">NEW — what CapHive writes here</span>
+      <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-bulb me-1 text-primary"></i>What CapHive writes to the Bank</h6></div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item"><i class="ti ti-cash text-success"></i> Collections from investors <span class="text-muted">(+)</span></li>
+        <li class="list-group-item"><i class="ti ti-arrow-back-up text-danger"></i> Distributions paid, net of tax <span class="text-muted">(−)</span></li>
+        <li class="list-group-item"><i class="ti ti-briefcase text-muted"></i> Portfolio purchases (−) and sales (+)</li>
+        <li class="list-group-item"><i class="ti ti-arrows-exchange text-muted"></i> Every expense or income that <em>settles against</em> the Bank</li>
+        <li class="list-group-item"><i class="ti ti-notebook text-muted"></i> Approved journal lines on it (e.g. fees paid)</li>
+      </ul>
+      <div class="card-footer bg-white small text-muted">The list follows the system account: TDS payable shows "tax withheld from distributions (+), TDS deposited by journal (−)", and so on.</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== C. ACCOUNT FORM — LEDGER BOX ===================== -->
+<div class="mock-section">
+<h5 class="text-muted"><i class="ti ti-arrows-split"></i> C. Account form (Mapping › Edit) — the Ledger box only; the rest of the form is unchanged</h5>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="border rounded p-3 bg-white">
+      <div class="fw-semibold mb-2"><i class="ti ti-book"></i> Ledger</div>
+      <div class="mock-new mb-3"><span class="badge bg-success mock-tag">CHANGED — badge</span>
+        <span class="badge bg-info-subtle text-info"><i class="ti ti-link"></i> Bank system account</span>
+        <span class="small text-muted">filled from CapHive's records and journals</span> <span class="small text-muted">(shown on account 21 "Bank")</span></div>
+      <div class="mb-3">
+        <label class="form-label"><i class="ti ti-arrows-exchange"></i> Settles against (income and expense accounts) <i class="ti ti-info-circle text-muted"></i></label>
+        <select class="form-select"><option>Bank (asset)</option></select>
+        <div class="form-text mock-new"><span class="badge bg-success mock-tag">CHANGED — example</span>
+          Bank = paid straight away. Pick a payable if they're owed and paid later, and record the payment as a manual journal.
+          <span class="d-block mt-1"><i class="ti ti-math"></i> Example: an upload "Bank Charges 5,000" → this account +5,000 and Bank −5,000.</span></div>
+      </div>
+      <div>
+        <label class="form-label"><i class="ti ti-receipt-tax"></i> Tax type (income and gain accounts) <i class="ti ti-info-circle text-muted"></i></label>
+        <select class="form-select" disabled><option>— (expense account)</option></select>
+        <div class="form-text mock-new"><span class="badge bg-success mock-tag">CHANGED</span>Disabled on an expense account, with this line, instead of being refused on save.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+</div>
+</body>
+</html>

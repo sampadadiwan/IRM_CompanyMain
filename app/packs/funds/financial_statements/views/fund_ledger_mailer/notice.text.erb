@@ -1,0 +1,12 @@
+Dear <%= @user.full_name %>,
+
+<%= @message %>
+<% if @journal %>
+Journal: #<%= @journal.id %> · <%= @journal.description %>
+Fund: <%= @journal.fund.name %>
+Date: <%= l(@journal.journal_date) %>
+Prepared by: <%= @journal.preparers.map(&:full_name).to_sentence.presence || "not recorded" %>
+<% end %>
+
+Thank you,
+<%= @entity.name %> System

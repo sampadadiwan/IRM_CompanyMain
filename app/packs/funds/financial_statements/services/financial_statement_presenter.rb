@@ -70,7 +70,10 @@ class FinancialStatementPresenter
     rendered = rows.map do |row|
       row_values = definition.columns.index_with { |c| row_value(row, rows, values, c) }
       values[row.id] = row_values
-      { "row_type" => row.row_type, "label" => row.display_label, "values" => row_values.transform_values { |v| v&.to_s } }
+      rendered_row = { "row_type" => row.row_type, "label" => row.display_label, "values" => row_values.transform_values { |v| v&.to_s } }
+      # Fund ledger drill-down: which account an account row shows (absent in copies frozen before the ledger)
+      rendered_row["account_id"] = row.financial_statement_account_id if row.row_type == "account"
+      rendered_row
     end
     data = { "definition_id" => definition.id, "name" => definition.name, "kind" => definition.kind,
              "column_style" => definition.column_style, "columns" => columns, "rows" => rendered }

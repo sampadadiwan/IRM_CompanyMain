@@ -1,4 +1,4 @@
-<%# Shared header + tab bar of the Financial Statements pages (Statements · Mapping · Layout · Settings).
+<%# Shared header + tab bar of the Financial Statements pages (Statements · Mapping · Layout · Settings · Ledger).
     Plain links (not lazy frames) so every tab is deep-linkable and the browser back button works. %>
 <% setting = FinancialStatementSetting.find_by(fund_id: fund.id) %>
 <div class="d-sm-flex align-items-center justify-content-between mb-3">
@@ -22,6 +22,12 @@
     <% end %>
     <%= link_to edit_financial_statement_setting_path(setting), class: "nav-link #{'active' if active == 'settings'}" do %>
       <i class="ti ti-settings"></i> Settings
+    <% end %>
+    <%# Fund ledger (openspec/changes/fund-ledger-derived): only for entities with the Fund ledger permission %>
+    <% if fund.entity.permissions.enable_fund_ledger? %>
+      <%= link_to fund_ledger_setting_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'ledger'}", id: "fs_ledger_tab" do %>
+        <i class="ti ti-book"></i> Ledger
+      <% end %>
     <% end %>
   </nav>
 <% end %>

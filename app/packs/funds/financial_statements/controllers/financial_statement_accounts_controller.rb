@@ -28,6 +28,8 @@ class FinancialStatementAccountsController < ApplicationController
       saved = @account.save
       # Placed under its section of the Balance Sheet / P&L unless the user opted out
       setup.place_account(@account) if saved && params[:place] != "0"
+      # Fund ledger: settles against / tax type (only when the entity offers the ledger)
+      saved &&= save_ledger_setting
       raise ActiveRecord::Rollback unless saved
     end
     # Back to the tab the form came from (keeps the preview period)
@@ -46,7 +48,12 @@ class FinancialStatementAccountsController < ApplicationController
 
   def update
     # Type / behaviour / sign changes show up in the next preview and the next generation
-    if @account.update(account_params)
+    saved = false
+    ActiveRecord::Base.transaction do
+      saved = @account.update(account_params) && save_ledger_setting
+      raise ActiveRecord::Rollback unless saved
+    end
+    if saved
       redirect_to return_path(financial_statement_mappings_path(fund_id: @fund.id)), notice: "Account #{@account.name} saved."
     else
       fund_breadcrumbs("Edit #{@account.name}")
@@ -70,6 +77,24 @@ class FinancialStatementAccountsController < ApplicationController
     @account = policy_scope(FinancialStatementAccount).find(params[:id])
     @fund = @account.fund
     authorize @account
+  end
+
+  # Fund ledger (openspec/changes/fund-ledger-derived, ①): the account's settles-against account and tax type, saved
+  # with the account. Only when the entity offers the ledger and the form sent the fields; errors land on the account
+  # so the form shows them (X6, E43). Worked examples H3, X6, X7, E43.
+  def save_ledger_setting
+    return true unless @fund.entity.permissions.enable_fund_ledger? && params.key?(:fund_ledger_account_setting)
+
+    attrs = params.expect(fund_ledger_account_setting: %i[settles_against_account_id tax_type])
+    # Nothing chosen and nothing saved before: no empty settings row
+    return true if @account.ledger_setting.nil? && attrs[:settles_against_account_id].blank? && attrs[:tax_type].blank?
+
+    setting = @account.ledger_setting || @account.build_ledger_setting(fund: @fund, entity_id: @fund.entity_id)
+    setting.assign_attributes(settles_against_account_id: attrs[:settles_against_account_id].presence, tax_type: attrs[:tax_type].presence)
+    return true if setting.save
+
+    setting.errors.full_messages.each { |m| @account.errors.add(:base, m) }
+    false
   end
 
   # fund_id, entity_id are set server-side

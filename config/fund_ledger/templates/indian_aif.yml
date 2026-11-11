@@ -1,0 +1,29 @@
+# Fund ledger starter chart — Indian AIF (Indian GAAP / Ind AS). openspec/changes/fund-ledger-derived, design D14.
+# Each account: name, type (asset | liability | capital | income | expense | gain_loss), optional system_account
+# (FundLedgerSystemAccount::KINDS), settles_against (another account's name in this file) and tax_type
+# (FundLedgerAccountSetting::TAX_TYPES). Applying never changes an account the fund already has.
+name: Indian AIF
+description: "Indian GAAP / Ind AS · unit capital · TDS payable · GST inside fees · stamp duty"
+accounts:
+  - { name: "Bank", type: asset, system_account: bank }
+  - { name: "Drawdown receivable", type: asset, system_account: drawdown_receivable }
+  - { name: "Investments – cost", type: asset, system_account: investments_cost }
+  - { name: "Fair value adjustment", type: asset, system_account: fv_adjustment }
+  - { name: "Interest / dividend receivable", type: asset }
+  - { name: "TDS receivable", type: asset }
+  - { name: "Accrued expenses", type: liability }
+  - { name: "Management fee payable", type: liability, system_account: fee_payable }
+  - { name: "TDS payable", type: liability, system_account: tds_payable }
+  - { name: "Unit capital contributed", type: capital, system_account: contributions }
+  - { name: "Distributions to unitholders", type: capital, system_account: distributions }
+  - { name: "Accumulated P&L", type: capital }
+  - { name: "Interest income", type: income, settles_against: "Bank", tax_type: interest }
+  - { name: "Dividend income", type: income, settles_against: "Bank", tax_type: dividend }
+  - { name: "Management fee (incl. GST)", type: expense, settles_against: "Management fee payable" }
+  - { name: "Professional fees", type: expense, settles_against: "Bank" }
+  - { name: "Trustee and administration fees", type: expense, settles_against: "Bank" }
+  - { name: "Bank and custody charges", type: expense, settles_against: "Bank" }
+  - { name: "Stamp duty", type: expense, settles_against: "Bank" }
+  - { name: "Other expenses", type: expense, settles_against: "Bank" }
+  - { name: "Realised gain on investments", type: gain_loss, system_account: realised_gain, tax_type: ltcg }
+  - { name: "Change in unrealised gain", type: gain_loss, system_account: unrealised_gain, tax_type: unrealised }

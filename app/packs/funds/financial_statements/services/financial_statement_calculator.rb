@@ -26,9 +26,12 @@ class FinancialStatementCalculator
   CHECK_KEYS = %w[balance nav capital roll_forward].freeze
   CHECK_LABELS = { "balance" => "Balance", "nav" => "NAV tie-out", "capital" => "Partners' capital tie-out",
                    "roll_forward" => "Roll-forward", "stale_balance" => "Stale balance", "no_entries" => "No entries",
-                   "mixed_cumulative" => "Mixed running total / movements" }.freeze
+                   "mixed_cumulative" => "Mixed running total / movements", "cash" => "Cash check",
+                   "ledger_span" => "Ledger go-live" }.freeze
 
-  Result = Struct.new(:figures, :checks, :unmapped, :warnings, :pairs, :assignments, keyword_init: true)
+  # unruled / ledger: fund ledger only (openspec/changes/fund-ledger-derived) — income / expense accounts with no
+  # settles-against rule, and the ledger context the figures were built with (nil = statements only)
+  Result = Struct.new(:figures, :checks, :unmapped, :warnings, :pairs, :assignments, :unruled, :ledger, keyword_init: true)
   # A draft mapping (AI suggestion) or the fund's saved one, in one shape.
   # accounts: { key => { "name", "account_type", "behaviour", "flip_sign" } }
   # rules:    [{ "entry_type", "name", "account_key", "excluded" }]
@@ -55,17 +58,55 @@ class FinancialStatementCalculator
     @fy_start = @setting.fiscal_year_start(end_date)
     # A draft (AI) mapping, else the fund's saved accounts and rules
     @mapping = mapping || self.class.saved_mapping(fund)
+    # Fund ledger (⑥): only with the fund's saved mapping on the live database; nil keeps today's path exactly (E15)
+    @ledger = ledger_context(saved: mapping.nil?)
   end
 
   def call
-    # 1. Figures per (entry type, name)
+    # 1. Figures per (entry type, name) — measured from the go-live eve for a ledger fund (D4)
     pairs = pair_figures
     # 2. Routed to accounts by the rules; the rest is Unmapped
     figures, unmapped, assignments = map_pairs(pairs)
+    # 2b. Fund ledger: the other side of every income / expense figure, then the recipes' and journals' legs (⑤)
+    unruled = []
+    figures, unruled = ledger_figures(figures) if @ledger
     # 3. Integrity checks over the account figures, then completeness warnings
     checks = self.class.checks(fund:, end_date:, figures:, accounts: mapping.accounts, setting:,
-                               changes_account_keys: self.class.changes_account_keys(fund), base:)
-    Result.new(figures:, unmapped:, warnings: @warnings, pairs:, assignments:, checks: checks + warning_checks(pairs, assignments))
+                               changes_account_keys: self.class.changes_account_keys(fund), base:, unruled:)
+    checks << self.class.cash_check(@ledger, figures:, end_date:, base:) if @ledger
+    checks << warning("ledger_span", @ledger_span) if @ledger_span
+    Result.new(figures:, unmapped:, warnings: @warnings, pairs:, assignments:, checks: checks + warning_checks(pairs, assignments),
+               unruled:, ledger: @ledger)
+  end
+
+  # ⑥ Cash check (D10, D11): the Bank system account's balance at the end date against the fund's bank statement balance entry
+  # (latest value on or before it). Passed under one unit; a warning otherwise (never blocks Lock — the lock asks for a
+  # reason); skipped, with why, when there is no bank statement balance.
+  # Worked examples H7, E48, X18 — openspec/changes/fund-ledger-derived/business-rules.md#2-legs-and-figures--phase-2
+  def self.cash_check(ledger, figures:, end_date:, base: AccountEntry)
+    setting = ledger.setting
+    # E48: nothing to compare with
+    return skipped("cash", "Skipped — no bank statement balance set up") unless setting.bank_statement_configured?
+
+    statement = latest_value(base, ledger.fund, setting.bank_statement_entry_type, setting.bank_statement_entry_name, end_date, folio: false)
+    return skipped("cash", "Skipped — no bank statement balance on or before #{I18n.l(end_date)}") if statement.nil?
+
+    bank = figures.dig(ledger.system_account_id("bank"), "balance").to_d
+    diff = bank - statement
+    # Both sides travel with the result so the Checks panel can show them (polish mock B); cents, like "diff"
+    figures_shown = { "bank" => bank.round(2).to_s, "statement" => statement.to_d.round(2).to_s }
+    return { "key" => "cash", "status" => "passed", "diff" => diff.round(2).to_s }.merge(figures_shown) if diff.abs < TOLERANCE_CENTS
+
+    # X18: less cash than expected → a payment may be missing; more → a receipt may be missing or a payment counted twice
+    hint = if diff.positive?
+             "less cash in the bank than CapHive expects: a payment may be missing (bank charges, stamp duty)"
+           else
+             "more cash in the bank than CapHive expects: a receipt may be missing, or a payment recorded twice"
+           end
+    amount = ->(cents) { FundLedgerFormat.money(cents, ledger.fund.currency) }
+    { "key" => "cash", "status" => "warning", "diff" => diff.round(2).to_s,
+      "note" => "CapHive's Bank #{amount.call(bank)} vs #{setting.bank_statement_entry_name} #{amount.call(statement)} — " \
+                "difference #{amount.call(diff.abs)}: #{hint}", "hint" => hint.upcase_first }.merge(figures_shown)
   end
 
   # Completeness warnings, in the checks' shape with status "warning": they never block Lock, but the
@@ -88,6 +129,8 @@ class FinancialStatementCalculator
     fed = assignments.values.reject { |r| r["excluded"] }.to_set { |r| r["account_key"] }
     placed_account_keys.each do |key|
       next if fed.include?(key) || mapping.accounts[key].nil?
+      # Fund ledger: filled by recipes, settles-against legs or journals, not by entries
+      next if @ledger_fed&.include?(key)
 
       warnings << warning("no_entries", "#{mapping.accounts[key]['name']}: no entries feed this line")
     end
@@ -120,7 +163,7 @@ class FinancialStatementCalculator
   # The four integrity checks over a set of account figures. Used on fresh calculator figures and
   # on figures read back from a run's "Financial Statement" entries (FinancialStatementRefreshJob).
   # Each check: { "key", "status" => passed|failed|skipped, "diff" (cents), "note" }
-  def self.checks(fund:, end_date:, figures:, accounts:, setting:, changes_account_keys:, base: AccountEntry)
+  def self.checks(fund:, end_date:, figures:, accounts:, setting:, changes_account_keys:, base: AccountEntry, unruled: [])
     # Partners' capital at the end, including the P&L result since inception
     capital_total = capital_total(figures, accounts, "balance")
     assets = sum_type(figures, accounts, "asset", "balance")
@@ -128,7 +171,11 @@ class FinancialStatementCalculator
 
     checks = []
     # Balance: assets - liabilities = partners' capital (X10, E4, E5)
-    checks << check("balance", assets - liabilities - capital_total)
+    balance = check("balance", assets - liabilities - capital_total)
+    # Fund ledger X17: name the income / expense accounts whose other side is missing
+    missing = unruled.map { |u| "#{u['name']}: #{FundLedgerFormat.money(u['balance'], fund.currency)} has no 'settles against' rule" }
+    balance["note"] = missing.join("; ") if balance["status"] == "failed" && missing.any?
+    checks << balance
 
     # NAV tie-out: partners' capital = the fund's NAV entry at the end date (E6)
     checks << if setting.nav_configured?
@@ -222,6 +269,39 @@ class FinancialStatementCalculator
     self.class.warning(key, note)
   end
 
+  # The ledger configuration for this period, or nil. A period that straddles go-live can't be built either way: the
+  # preview shows statements-only figures with a warning; Generate refuses it (X8, FinancialStatementGenerate).
+  def ledger_context(saved:)
+    return nil unless saved && base == AccountEntry
+
+    FundLedgerContext.for(fund, start_date:, end_date:)
+  rescue FundLedgerContext::SpansGoLive => e
+    @ledger_span = e.message
+    nil
+  end
+
+  # ⑥ Mirror the income / expense figures to their settles-against accounts, then add the recipes' and journals'
+  # balances at the period's cut-offs as the five figures (design card ⑥)
+  def ledger_figures(figures)
+    figures, unruled = FundLedgerMirror.apply(figures, accounts: mapping.accounts, context: @ledger)
+    cut_offs = { "end" => end_date, "opening" => start_date - 1, "ytd_opening" => fy_start - 1 }
+    balances = FundLedgerLegDeriver.balances(@ledger, cut_offs:)
+    # Accounts the ledger fills (system accounts, settles-against targets, journal lines) are never "fed by no entries"
+    @ledger_fed = (@ledger.system_accounts.values + @ledger.settles.values + balances.keys).to_set
+    balances.each do |account_id, b|
+      # A system account or journal line on an account that is no longer in the mapping can't be shown; skip it
+      next unless mapping.accounts.key?(account_id)
+
+      f = figures[account_id] ||= FIGURE_KEYS.index_with { 0.to_d }
+      f["balance"] += b["end"]
+      f["opening"] += b["opening"]
+      f["ytd_opening"] += b["ytd_opening"]
+      f["period"] += b["end"] - b["opening"]
+      f["ytd"] += b["end"] - b["ytd_opening"]
+    end
+    [figures, unruled]
+  end
+
   def format_amount(cents)
     ActiveSupport::NumberHelper.number_to_delimited((cents.to_d / 100).round(2).to_s("F"))
   end
@@ -253,6 +333,10 @@ class FinancialStatementCalculator
     cum_end = latest_cumulative(end_date)
     cum_open = latest_cumulative(start_date - 1)
     cum_ytd_open = latest_cumulative(fy_start - 1)
+    # Fund ledger D4 / E19: everything is measured from the go-live eve; the opening journal stands in for before
+    eve = @ledger&.base_date
+    before_go_live = eve ? periodic.where(reporting_date: ..eve).group(:entry_type, :name).sum(:amount_cents) : {}
+    cum_eve = eve ? latest_cumulative(eve) : {}
     # When each running total was last reported (stale balance warning, V10)
     @latest_cumulative_dates = scope.where(cumulative: true).where(reporting_date: ..end_date).group(:entry_type, :name).maximum(:reporting_date)
 
@@ -262,14 +346,15 @@ class FinancialStatementCalculator
       figures = if cum_end.key?(key)
                   # H9 / E13: a pair with cumulative rows uses them only; mixing is flagged
                   @warnings << { "type" => "mixed_cumulative", "entry_type" => key[0], "name" => key[1] } if since_inception.key?(key)
-                  balance = cum_end[key].to_d
-                  opening = cum_open[key].to_d
-                  ytd_opening = cum_ytd_open[key].to_d
+                  shift = cum_eve[key].to_d
+                  balance = cum_end[key].to_d - shift
+                  opening = cum_open[key].to_d - shift
+                  ytd_opening = cum_ytd_open[key].to_d - shift
                   { "period" => balance - opening, "ytd" => balance - ytd_opening, "balance" => balance,
                     "opening" => opening, "ytd_opening" => ytd_opening, "cumulative" => true }
                 else
                   # H10: a periodic pair's balance is its sum since inception
-                  balance = since_inception[key].to_d
+                  balance = since_inception[key].to_d - before_go_live[key].to_d
                   p = period[key].to_d
                   y = ytd[key].to_d
                   { "period" => p, "ytd" => y, "balance" => balance, "opening" => balance - p,

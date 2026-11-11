@@ -66,7 +66,7 @@ class DocumentsController < ApplicationController
   DOCUMENT_OWNER_TYPES = %w[AggregatePortfolioInvestment Allocation AmlReport Approval ApprovalResponse
                             CapitalCall CapitalCommitment CapitalDistribution CapitalDistributionPayment
                             CapitalRemittance CustomNotification Deal DealActivity DealInvestor Entity
-                            ExchangeRate ExpressionOfInterest Fund FundRatio IncomingEmail Interest
+                            ExchangeRate ExpressionOfInterest Fund FundLedgerJournal FundRatio IncomingEmail Interest
                             IndividualKyc InvestmentOpportunity Investor InvestorKyc KpiReport
                             NonIndividualKyc Offer OptionPool
                             PortfolioCashflow PortfolioInvestment PortfolioReport PortfolioReportTemplate

@@ -126,9 +126,21 @@ class Document < ApplicationRecord
   # never moves; the owner it is set to must be in the document's firm
   validate :validate_owner_set_once_in_own_firm, if: -> { will_save_change_to_owner_id? || will_save_change_to_owner_type? }
   before_validation :validate_file_presence_on_update, on: :update
+  # Owner-defined upload limit (opt-in): an owner whose model defines #max_document_size (bytes) caps the size of its
+  # documents' files. Owners that don't define it — every owner before the fund ledger's journals — keep today's
+  # behaviour exactly. openspec/changes/fund-ledger-derived (X14)
+  validate :file_within_owner_limit, if: :will_save_change_to_file_data?
 
   def validate_file_presence_on_update
     errors.add(:file, "can't be blank") if file.blank? && file_data.blank?
+  end
+
+  # X14: refused with the owner's limit, e.g. "File can be up to 10 MB"
+  def file_within_owner_limit
+    limit = owner.try(:max_document_size)
+    return if limit.nil? || file.nil? || file.size.to_i <= limit
+
+    errors.add(:file, "can be up to #{ActiveSupport::NumberHelper.number_to_human_size(limit)}")
   end
 
   # M28: owner_id / owner_type were mass-assignable on documents#update, so a document could be

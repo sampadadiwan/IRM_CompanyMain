@@ -1,0 +1,169 @@
+# ④ Manual journals of a ledger fund: list, view, create / edit (draft or submitted), submit, approve, reject, reverse,
+# delete a draft. Records load through policy_scope (entity) and the fund through policy_scope(Fund); every action is
+# authorized by FundLedgerJournalPolicy, so a hidden button is also refused at the action (X10, X22).
+# State changes go through FundLedgerJournalAction (locks, re-checks, notifications after commit).
+# Worked examples H10–H15, E24–E29, X10–X14, X20, X22 — openspec/changes/fund-ledger-derived/business-rules.md#3-manual-journals--phase-1
+class FundLedgerJournalsController < ApplicationController
+  include FinancialStatementFundContext
+
+  before_action :set_journal, only: %i[show edit update destroy submit approve reject reverse]
+  after_action :verify_authorized
+
+  def index
+    set_fund_from_params
+    authorize FundLedgerJournal.new(fund: @fund, entity_id: @fund.entity_id)
+    scope = policy_scope(FundLedgerJournal).where(fund_id: @fund.id)
+    # Stats cards count the same rows as the grid's unfiltered list
+    @counts = scope.group(:status).count
+    # Allowlisted filters only
+    scope = scope.where(status: params[:status]) if FundLedgerJournal::STATUSES.key?(params[:status])
+    scope = scope.where(kind: params[:kind]) if FundLedgerJournal::KINDS.key?(params[:kind])
+    if params[:search].present?
+      term = "%#{FundLedgerJournal.sanitize_sql_like(params[:search].to_s.strip)}%"
+      scope = scope.where("fund_ledger_journals.description LIKE ? OR fund_ledger_journals.id = ?", term, params[:search].to_i)
+    end
+    @pagy, @journals = pagy(scope.order(journal_date: :desc, id: :desc))
+    @sizes = journal_sizes(@journals.map(&:id))
+    fund_breadcrumbs("Manual journals")
+  end
+
+  def show
+    @lines = @journal.lines.includes(:account).order(:id)
+    # account id => system account kind, to badge lines on the Bank, TDS payable… (one pluck)
+    @system_kinds = FundLedgerSystemAccount.where(fund_id: @fund.id).pluck(:financial_statement_account_id, :kind).to_h
+    fund_breadcrumbs("Journal ##{@journal.id}")
+  end
+
+  def new
+    set_fund_from_params
+    kind = FundLedgerJournal::FORM_KINDS.include?(params[:kind]) ? params[:kind] : "payment"
+    @journal = FundLedgerJournal.new(fund: @fund, entity_id: @fund.entity_id, kind:, journal_date: default_date(kind))
+    authorize @journal
+    # Two empty lines to start with (the opening balance gets one per balance-sheet account)
+    prefill_lines
+    load_form
+    fund_breadcrumbs("New journal")
+  end
+
+  def create
+    @fund = policy_scope(Fund).find(params.dig(:fund_ledger_journal, :fund_id))
+    @journal = FundLedgerJournal.new(fund: @fund, entity_id: @fund.entity_id)
+    authorize @journal
+    result = FundLedgerJournalAction.save(@journal, journal_params, user: current_user)
+    if result.ok?
+      redirect_to fund_ledger_journal_path(@journal), notice: "Journal ##{@journal.id} saved as a draft."
+    else
+      load_form
+      fund_breadcrumbs("New journal")
+      render :new, status: :unprocessable_content
+    end
+  end
+
+  def edit
+    load_form
+    fund_breadcrumbs("Edit journal ##{@journal.id}")
+  end
+
+  def update
+    result = FundLedgerJournalAction.save(@journal, journal_params, user: current_user)
+    if result.ok?
+      redirect_to fund_ledger_journal_path(@journal), notice: "Journal ##{@journal.id} saved#{' and back in Draft' if @journal.draft?}."
+    else
+      load_form
+      fund_breadcrumbs("Edit journal ##{@journal.id}")
+      render :edit, status: :unprocessable_content
+    end
+  end
+
+  def destroy
+    @journal.destroy
+    redirect_to fund_ledger_journals_path(fund_id: @fund.id), notice: "Draft journal deleted."
+  end
+
+  # H11
+  def submit
+    respond_with_result(FundLedgerJournalAction.submit(@journal, user: current_user), "Journal ##{@journal.id} sent for approval.")
+  end
+
+  # H12 / X10 / X11
+  def approve
+    respond_with_result(FundLedgerJournalAction.approve(@journal, user: current_user), "Journal ##{@journal.id} approved.")
+  end
+
+  # E26
+  def reject
+    respond_with_result(FundLedgerJournalAction.reject(@journal, user: current_user, reason: params[:reason]),
+                        "Journal ##{@journal.id} rejected and back in Draft.")
+  end
+
+  # H14: opens the new draft reversal
+  def reverse
+    result = FundLedgerJournalAction.reverse(@journal, user: current_user, date: fs_parse_date(params[:date]))
+    if result.ok?
+      redirect_to fund_ledger_journal_path(result.journal), notice: "Reversal ##{result.journal.id} created as a draft. Someone other than you must approve it."
+    else
+      redirect_to fund_ledger_journal_path(@journal), alert: result.error
+    end
+  end
+
+  private
+
+  def set_journal
+    @journal = policy_scope(FundLedgerJournal).find(params[:id])
+    @fund = @journal.fund
+    authorize @journal
+  end
+
+  def respond_with_result(result, notice)
+    if result.ok?
+      redirect_to fund_ledger_journal_path(@journal), notice:
+    else
+      redirect_to fund_ledger_journal_path(@journal), alert: result.error
+    end
+  end
+
+  # X20: status, approved_by, entity, fund and opening_key are never taken from the form
+  def journal_params
+    params.expect(fund_ledger_journal: [:journal_date, :kind, :description,
+                                        { lines_attributes: [%i[id financial_statement_account_id amount_cents _destroy]] }]).tap do |permitted|
+      # A reversal is only ever created by Reverse
+      permitted[:kind] = "payment" if permitted.key?(:kind) && FundLedgerJournal::FORM_KINDS.exclude?(permitted[:kind])
+      # Amounts are typed in currency units (commas allowed); stored in cents. Blank stays blank (the line is skipped)
+      Array(permitted[:lines_attributes]&.values).each do |line|
+        raw = line[:amount_cents].to_s.delete(",").strip
+        line[:amount_cents] = raw.present? ? (BigDecimal(raw) * 100).round(2) : nil
+      rescue ArgumentError
+        line[:amount_cents] = "invalid"
+      end
+    end
+  end
+
+  def load_form
+    @accounts = FinancialStatementAccount.where(fund_id: @fund.id).order(:account_type, :name)
+    @bank_account_id = FundLedgerSystemAccount.where(fund_id: @fund.id, kind: "bank").pick(:financial_statement_account_id)
+  end
+
+  def default_date(kind)
+    kind == "opening" ? @fund.fund_ledger_setting&.go_live_eve : Time.zone.today
+  end
+
+  def prefill_lines
+    if @journal.opening?
+      FinancialStatementAccount.where(fund_id: @fund.id, account_type: FundLedgerJournal::BALANCE_SHEET_TYPES).order(:account_type, :name)
+                               .each { |a| @journal.lines.build(financial_statement_account_id: a.id) }
+    end
+    (2 - @journal.lines.size).times { @journal.lines.build } if @journal.lines.size < 2
+  end
+
+  # The journals' sizes for the grid, by FundLedgerJournal#size_cents's rule (asset lines, else half of all lines),
+  # from one grouped query (review #9)
+  def journal_sizes(ids)
+    return {} if ids.empty?
+
+    FundLedgerJournalLine.joins(:account).where(fund_ledger_journal_id: ids).group(:fund_ledger_journal_id)
+                         .pluck(:fund_ledger_journal_id,
+                                Arel.sql("SUM(CASE WHEN financial_statement_accounts.account_type = 'asset' THEN ABS(fund_ledger_journal_lines.amount_cents) ELSE 0 END)"),
+                                Arel.sql("SUM(ABS(fund_ledger_journal_lines.amount_cents))"))
+                         .to_h { |id, asset, all| [id, asset.to_d.positive? ? asset.to_d : all.to_d / 2] }
+  end
+end

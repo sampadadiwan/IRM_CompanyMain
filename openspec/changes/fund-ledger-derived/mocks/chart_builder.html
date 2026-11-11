@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund ledger — Chart builder mock</title>
+<!-- Hand-made mock (not rendered from code). Markup copied from:
+     financial_statement_layout_rows/new (FormCard in a Bootstrap modal), financial_statement_mappings/index (action_table),
+     flash alerts as in the FS pages. New things outlined in dashed green. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: #f5f7fb; }
+  .mock-new { outline: 2px dashed #2e7d32; outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 2; }
+  .mock-note { font-size: .8rem; }
+  .mock-state { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid #cfd8e3; }
+  .modal-static { position: relative; display: block; background: rgba(0,0,0,.35); padding: 1.5rem 0; border-radius: .5rem; }
+  .modal-static .modal-dialog { margin: 0 auto; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+  <div class="alert alert-info mock-note">
+    <i class="ti ti-info-circle"></i> Mock for <strong>fund-ledger-derived</strong> — building a fund's chart of accounts quickly (phase 4).
+    A: <strong>Start from template</strong> on Gamma AIF II (a new fund with no accounts) · B: the result · C: <strong>Copy from fund</strong> into Alpha AIF II · D: <strong>Create account</strong> from a switch-on gap.
+    Nothing existing is ever changed: names that already exist are skipped, and system accounts already set are kept.
+  </div>
+
+  <!-- ================= A ================= -->
+  <h5 class="mb-3">A. Start from template</h5>
+  <div class="modal-static mock-new"><span class="badge bg-success mock-tag">NEW</span>
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-template"></i> Start Gamma AIF II from a template</h5><button class="btn-close"></button></div>
+      <div class="modal-body">
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="card p-3 h-100 border-primary">
+              <span><input class="form-check-input me-2" type="radio" checked> <strong>Indian AIF</strong></span>
+              <span class="small text-muted mt-1">Indian GAAP / Ind AS · unit capital · TDS payable · GST inside fees · stamp duty</span>
+            </label>
+          </div>
+          <div class="col-md-6">
+            <label class="card p-3 h-100">
+              <span><input class="form-check-input me-2" type="radio"> <strong>VC / PE (US GAAP)</strong></span>
+              <span class="small text-muted mt-1">ASC 946 · partners' capital · organisation costs · due to general partner</span>
+            </label>
+          </div>
+        </div>
+        <div class="small text-muted mb-2">22 accounts will be created (preview):</div>
+        <table class="table table-sm table-bordered small mb-0">
+          <thead><tr><th>Account</th><th>Type</th><th>System account</th><th>Settles against</th></tr></thead>
+          <tbody>
+            <tr><td>Bank</td><td>Asset</td><td><span class="badge bg-info-subtle text-info">Bank</span></td><td>—</td></tr>
+            <tr><td>Drawdown receivable</td><td>Asset</td><td><span class="badge bg-info-subtle text-info">Drawdown receivable</span></td><td>—</td></tr>
+            <tr><td>Investments – cost</td><td>Asset</td><td><span class="badge bg-info-subtle text-info">Investments at cost</span></td><td>—</td></tr>
+            <tr><td>TDS payable</td><td>Liability</td><td><span class="badge bg-info-subtle text-info">TDS payable</span></td><td>—</td></tr>
+            <tr><td>Unit capital contributed</td><td>Capital</td><td><span class="badge bg-info-subtle text-info">Contributions</span></td><td>—</td></tr>
+            <tr><td>Management fee (incl. GST)</td><td>Expense</td><td>—</td><td>Management fee payable</td></tr>
+            <tr><td>Professional fees</td><td>Expense</td><td>—</td><td>Bank</td></tr>
+            <tr><td>Stamp duty</td><td>Expense</td><td>—</td><td>Bank</td></tr>
+            <tr><td class="text-muted" colspan="4">… 14 more</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer"><button class="btn btn-link">Cancel</button><button class="btn btn-outline-primary"><i class="ti ti-template"></i> Create accounts</button></div>
+    </div></div>
+  </div>
+
+  <!-- ================= B ================= -->
+  <div class="mock-state">
+    <h5 class="mb-3">B. Result</h5>
+    <div class="alert alert-success mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <i class="ti ti-circle-check"></i> 22 accounts created, 0 skipped · 10 system accounts set. Each account was added to the Balance Sheet or Profit &amp; Loss under its section. Rename or hide any you don't need on the Mapping tab.
+    </div>
+    <div class="alert alert-success">
+      <i class="ti ti-circle-check"></i> Same template on <strong>Alpha AIF II</strong>, which already had "Professional fees": 21 accounts created, 1 skipped (already exists) · 10 system accounts set.
+    </div>
+  </div>
+
+  <!-- ================= C ================= -->
+  <div class="mock-state">
+    <h5 class="mb-3">C. Copy from another fund</h5>
+    <div class="modal-static mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-copy"></i> Copy accounts into Alpha AIF II</h5><button class="btn-close"></button></div>
+        <div class="modal-body">
+          <label class="form-label">Copy from</label>
+          <select class="form-select mb-2"><option>Alpha AIF I (22 accounts)</option><option>Beta Fund (14 accounts)</option></select>
+          <div class="form-text mb-3">Only funds of Golden Capital you can edit are listed.</div>
+          <div class="row small">
+            <div class="col-6"><div class="fw-semibold text-success mb-1"><i class="ti ti-check"></i> Copied</div>
+              <ul class="ps-3 mb-0"><li>Accounts and their types</li><li>System accounts</li><li>Settles-against rules</li><li>Tax types</li></ul></div>
+            <div class="col-6"><div class="fw-semibold text-secondary mb-1"><i class="ti ti-x"></i> Not copied</div>
+              <ul class="ps-3 mb-0"><li>Mapping rules (entry names differ per fund)</li><li>Journals and opening balance</li><li>Go-live and the ledger switch</li></ul></div>
+          </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-link">Cancel</button><button class="btn btn-outline-primary"><i class="ti ti-copy"></i> Copy</button></div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- ================= D ================= -->
+  <div class="mock-state">
+    <h5 class="mb-3">D. Create account from a switch-on gap</h5>
+    <div class="card shadow-sm border-danger mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <div class="card-header bg-white"><h6 class="mb-0 text-danger"><i class="ti ti-link-off me-1"></i>System accounts without an account</h6></div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <span><strong>Drawdown receivable</strong> <span class="small text-muted">— money investors have been asked for but haven't sent (asset)</span></span>
+          <span class="d-flex gap-2 align-items-center">
+            <input class="form-control form-control-sm" style="width:14rem" value="Drawdown receivable">
+            <button class="btn btn-sm btn-outline-primary"><i class="ti ti-plus"></i> Create account</button>
+            <button class="btn btn-sm btn-outline-secondary">Use existing</button>
+          </span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <span><strong>TDS payable</strong> <span class="small text-muted">— tax withheld on distributions, owed to the government (liability)</span></span>
+          <span class="d-flex gap-2 align-items-center">
+            <input class="form-control form-control-sm" style="width:14rem" value="TDS payable">
+            <button class="btn btn-sm btn-outline-primary"><i class="ti ti-plus"></i> Create account</button>
+            <button class="btn btn-sm btn-outline-secondary">Use existing</button>
+          </span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

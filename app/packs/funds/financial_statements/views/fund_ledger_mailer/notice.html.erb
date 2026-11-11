@@ -1,0 +1,42 @@
+<%# Fund-ledger notice (openspec/changes/fund-ledger-derived, design "Notifications"): what happened, why this person
+    got it, what to do. Dates through bare l(...) → "Mon dd, yyyy" (EmailDateLocalization). %>
+<p>Dear <%= @user.full_name %>,</p>
+
+<p><strong><%= @message %></strong></p>
+
+<% if @journal %>
+  <ul>
+    <li>Journal: #<%= @journal.id %> · <%= @journal.description %></li>
+    <li>Fund: <%= @journal.fund.name %></li>
+    <li>Kind: <%= @journal.kind_label %></li>
+    <li>Date: <%= l(@journal.journal_date) %></li>
+    <li>Prepared by: <%= @journal.preparers.map(&:full_name).to_sentence.presence || "not recorded" %></li>
+  </ul>
+<% end %>
+
+<% case @kind %>
+<% when "journal_submitted" %>
+  <p><strong>Why you got this:</strong> manual journals change the fund's ledger figures, so a second person must approve
+  each one. You have the Approver role, access to this fund and the Fund accounting tag, and you did not prepare it.</p>
+  <p><strong>What to do:</strong> open the journal, check its lines and attachment, then click <strong>Approve</strong> or
+  <strong>Reject</strong> (with a reason). Nothing is sent to investors.</p>
+<% when "journal_approved" %>
+  <p><strong>Why you got this:</strong> you prepared this journal. It now counts in the fund's statements from its date.</p>
+  <p><strong>What to do:</strong> nothing. Regenerate any draft statements that cover its date to see it.</p>
+<% when "journal_rejected" %>
+  <p><strong>Why you got this:</strong> you prepared this journal. It is back in Draft and doesn't count in statements.</p>
+  <p><strong>What to do:</strong> fix it as the reason says and submit it again, or delete it.</p>
+<% when "switched_on", "switched_off" %>
+  <p><strong>Why you got this:</strong> you are tagged Fund accounting and can see this fund. CapHive tells the fund's
+  accounting team whenever the ledger is switched on or off, because it changes how the Balance Sheet is built.</p>
+  <p><strong>What to do:</strong> regenerate any draft statements of this fund to see the change. Locked statements keep
+  their frozen figures.</p>
+<% end %>
+
+<% if @journal %>
+  <p><%= link_to "Open journal", fund_ledger_journal_url(@journal, subdomain: @entity.sub_domain), class: "btn btn-outline-primary" %></p>
+<% elsif @fund %>
+  <p><%= link_to "Open the Ledger tab", fund_ledger_setting_url(fund_id: @fund.id, subdomain: @entity.sub_domain), class: "btn btn-outline-primary" %></p>
+<% end %>
+
+<p>Thank you,<br><%= @entity.name %> System</p>

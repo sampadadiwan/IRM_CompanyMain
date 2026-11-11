@@ -1,0 +1,62 @@
+<%# ⑤ → ⑧ Drill-down (H18, E40, E41): every leg behind one figure, in the popup's frame. The total is the figure. %>
+<%= turbo_frame_tag "fl_legs_frame" do %>
+ <div class="modal fade" id="fl_legs_modal" data-controller="modal tooltip" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+   <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-list-search"></i> What's behind this figure</h5>
+     <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+   <div class="modal-body">
+  <div id="fl_legs">
+    <% when_label = { "period" => "this period", "ytd" => "year to date", "balance" => "at #{l(@financial_statement.end_date)}" }[@column] %>
+    <% since = @legs[:legs].first&.date || @financial_statement.start_date %>
+    <% kind = FundLedgerSystemAccount.where(fund_id: @fund.id, financial_statement_account_id: @account.id).pick(:kind) %>
+    <% opening_id = FundLedgerJournal.where(fund_id: @fund.id, kind: "opening").pick(:id) %>
+    <%# Summary in the standard stats-card look (polish mock A) %>
+    <div class="row row-cols-1 row-cols-md-3 g-2 mb-3" id="fl_legs_summary">
+      <div class="col"><%= render "fund_ledger_settings/stat_card", value: fs_amount(@legs[:total_cents], @fund, decimals: 2), label: "#{@account.name} #{when_label}",
+                                 icon: kind ? FundLedgerHelper::SYSTEM_ACCOUNT_ICONS.dig(kind, 0) : "ti-list", tint: "info" %></div>
+      <div class="col"><%= render "fund_ledger_settings/stat_card", value: @legs[:count], label: "Lines since #{l(since)}", icon: "ti-list-numbers", tint: "secondary" %></div>
+      <div class="col"><%= render "fund_ledger_settings/stat_card", value: "= figure", label: "The lines add up to the statement", icon: "ti-scale", tint: "success" %></div>
+    </div>
+    <table class="table table-bordered dataTable action_table hover mb-2" id="fl_legs_table">
+      <thead><tr><th>Date</th><th>What happened</th><th class="text-end">Amount</th></tr></thead>
+      <tbody>
+        <% @legs[:legs].each do |leg| %>
+          <tr>
+            <td class="text-nowrap"><%= l(leg.date) %></td>
+            <td><span class="d-flex align-items-center gap-2">
+              <%= fl_icon_square(*fl_leg_icon(leg, opening_id)) %>
+              <% source = leg.source&.first %>
+              <% if source == :capital_call %><%= link_to leg.label, capital_call_path(leg.source.last), target: "_top" %>
+              <% elsif source == :capital_distribution %><%= link_to leg.label, capital_distribution_path(leg.source.last), target: "_top" %>
+              <% elsif source == :portfolio_investment %><%= link_to leg.label, portfolio_investment_path(leg.source.last), target: "_top" %>
+              <% elsif source == :journal %><%= link_to leg.label, fund_ledger_journal_path(leg.source.last), target: "_top" %>
+              <% elsif source.nil? %><%= leg.label %>
+                <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Holding values and running-total entries aren't itemised: this one line is whatever makes the lines add up to the statement's figure."></i>
+              <% else %><%= leg.label %>
+              <% end %>
+            </span></td>
+            <td class="text-end <%= 'fs-negative' if leg.amount_cents.negative? %>"><%= fs_amount(leg.amount_cents, @fund, decimals: 2) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <tfoot><tr class="fw-semibold"><td colspan="2">Total (the figure on the statement)</td>
+        <td class="text-end" id="fl_legs_total"><%= fs_amount(@legs[:total_cents], @fund, decimals: 2) %></td></tr></tfoot>
+    </table>
+    <%# What the icons mean (polish mock A) %>
+    <div class="small text-muted mb-2" id="fl_legs_legend">
+      <i class="ti ti-flag"></i> opening balance · <i class="ti ti-file-invoice"></i> capital call · <i class="ti ti-cash"></i> collection ·
+      <i class="ti ti-arrow-back-up"></i> distribution · <i class="ti ti-briefcase"></i> trade · <i class="ti ti-notebook"></i> journal ·
+      <i class="ti ti-file-upload"></i> uploaded entry · <i class="ti ti-chart-line"></i> valuations and other changes
+    </div>
+    <% if @legs[:pages] > 1 %>
+      <nav class="d-flex gap-2 align-items-center small" id="fl_legs_pager">
+        <% if @legs[:page] > 1 %><%= link_to "← Previous", legs_financial_statement_path(@financial_statement, account_id: @account.id, column: @column, page: @legs[:page] - 1) %><% end %>
+        <span>Page <%= @legs[:page] %> of <%= @legs[:pages] %></span>
+        <% if @legs[:page] < @legs[:pages] %><%= link_to "Next →", legs_financial_statement_path(@financial_statement, account_id: @account.id, column: @column, page: @legs[:page] + 1) %><% end %>
+      </nav>
+    <% end %>
+  </div>
+   </div>
+  </div></div>
+ </div>
+<% end %>

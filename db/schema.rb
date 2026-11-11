@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_10_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_11_150000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2726,6 +2726,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_10_090000) do
     t.json "frozen_data"
     t.datetime "locked_at"
     t.bigint "locked_by_id"
+    t.text "lock_reason"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["accounting_allocation_run_id"], name: "index_financial_statements_on_accounting_allocation_run_id"
@@ -2879,6 +2880,84 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_10_090000) do
     t.index ["deleted_at"], name: "index_fund_formulas_on_deleted_at"
     t.index ["entity_id"], name: "index_fund_formulas_on_entity_id"
     t.index ["fund_id"], name: "index_fund_formulas_on_fund_id"
+  end
+
+  create_table "fund_ledger_account_settings", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "financial_statement_account_id", null: false
+    t.bigint "settles_against_account_id"
+    t.string "tax_type", limit: 20
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_fund_ledger_account_settings_on_entity_id"
+    t.index ["financial_statement_account_id"], name: "idx_fl_account_settings_on_account", unique: true
+    t.index ["fund_id"], name: "index_fund_ledger_account_settings_on_fund_id"
+    t.index ["settles_against_account_id"], name: "idx_fl_account_settings_on_settles_against"
+  end
+
+  create_table "fund_ledger_journal_lines", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "fund_ledger_journal_id", null: false
+    t.bigint "financial_statement_account_id", null: false
+    t.decimal "amount_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_fund_ledger_journal_lines_on_entity_id"
+    t.index ["financial_statement_account_id"], name: "idx_fl_journal_lines_on_account"
+    t.index ["fund_id"], name: "index_fund_ledger_journal_lines_on_fund_id"
+    t.index ["fund_ledger_journal_id"], name: "index_fund_ledger_journal_lines_on_fund_ledger_journal_id"
+  end
+
+  create_table "fund_ledger_journals", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.string "kind", limit: 12, default: "payment", null: false
+    t.date "journal_date", null: false
+    t.string "description", limit: 250, null: false
+    t.string "status", limit: 10, default: "draft", null: false
+    t.bigint "approved_by_id"
+    t.datetime "approved_at"
+    t.text "rejection_reason"
+    t.bigint "reversal_of_id"
+    t.bigint "document_folder_id"
+    t.string "opening_key", limit: 30
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_by_id"], name: "index_fund_ledger_journals_on_approved_by_id"
+    t.index ["document_folder_id"], name: "index_fund_ledger_journals_on_document_folder_id"
+    t.index ["entity_id"], name: "index_fund_ledger_journals_on_entity_id"
+    t.index ["fund_id", "status", "journal_date"], name: "idx_fl_journals_on_fund_status_date"
+    t.index ["fund_id"], name: "index_fund_ledger_journals_on_fund_id"
+    t.index ["opening_key"], name: "index_fund_ledger_journals_on_opening_key", unique: true
+    t.index ["reversal_of_id"], name: "index_fund_ledger_journals_on_reversal_of_id"
+  end
+
+  create_table "fund_ledger_settings", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.boolean "enabled", default: false, null: false
+    t.date "go_live_date"
+    t.string "drawdown_fee_treatment", limit: 10, default: "capital", null: false
+    t.string "bank_statement_entry_type", limit: 60
+    t.string "bank_statement_entry_name", limit: 125
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_fund_ledger_settings_on_entity_id"
+    t.index ["fund_id"], name: "index_fund_ledger_settings_on_fund_id", unique: true
+  end
+
+  create_table "fund_ledger_system_accounts", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.string "kind", limit: 30, null: false
+    t.bigint "financial_statement_account_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_fund_ledger_system_accounts_on_entity_id"
+    t.index ["financial_statement_account_id"], name: "idx_fl_system_accounts_on_account"
+    t.index ["fund_id", "kind"], name: "index_fund_ledger_system_accounts_on_fund_id_and_kind", unique: true
   end
 
   create_table "fund_navs", force: :cascade do |t|
@@ -6050,6 +6129,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_10_090000) do
   add_foreign_key "fund_compliance_packs", "funds"
   add_foreign_key "fund_formulas", "entities"
   add_foreign_key "fund_formulas", "funds"
+  add_foreign_key "fund_ledger_account_settings", "entities"
+  add_foreign_key "fund_ledger_account_settings", "financial_statement_accounts", column: "settles_against_account_id"
+  add_foreign_key "fund_ledger_account_settings", "financial_statement_accounts", on_delete: :cascade
+  add_foreign_key "fund_ledger_account_settings", "funds"
+  add_foreign_key "fund_ledger_journal_lines", "entities"
+  add_foreign_key "fund_ledger_journal_lines", "financial_statement_accounts"
+  add_foreign_key "fund_ledger_journal_lines", "fund_ledger_journals", on_delete: :cascade
+  add_foreign_key "fund_ledger_journal_lines", "funds"
+  add_foreign_key "fund_ledger_journals", "entities"
+  add_foreign_key "fund_ledger_journals", "folders", column: "document_folder_id"
+  add_foreign_key "fund_ledger_journals", "fund_ledger_journals", column: "reversal_of_id"
+  add_foreign_key "fund_ledger_journals", "funds"
+  add_foreign_key "fund_ledger_journals", "users", column: "approved_by_id"
+  add_foreign_key "fund_ledger_settings", "entities"
+  add_foreign_key "fund_ledger_settings", "funds"
+  add_foreign_key "fund_ledger_system_accounts", "entities"
+  add_foreign_key "fund_ledger_system_accounts", "financial_statement_accounts"
+  add_foreign_key "fund_ledger_system_accounts", "funds"
   add_foreign_key "fund_navs", "entities"
   add_foreign_key "fund_navs", "funds"
   add_foreign_key "fund_navs", "users", column: "approved_by_id"

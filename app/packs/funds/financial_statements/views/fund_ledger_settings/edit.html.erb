@@ -1,0 +1,63 @@
+<%# ① Ledger settings: go-live, fees inside drawdowns, the bank statement balance entry (FormCard, as the FS forms), with a help
+    card in the right half (polish mock A). %>
+<%= render "financial_statements/tabs", fund: @fund, active: "ledger" %>
+<div class="row" data-controller="tooltip">
+  <div class="col-lg-6 mb-4">
+    <%= render FormCard.new(title: "Ledger settings") do %>
+      <%= form_with(model: @setting, url: fund_ledger_setting_path(fund_id: @fund.id), method: :patch, id: "fl_setting_form") do |form| %>
+        <%= render "financial_statement_accounts/errors", record: @setting %>
+        <div class="alert alert-info small d-flex gap-2"><i class="ti ti-bulb"></i>
+          <div>Three fund-wide choices the ledger needs. Change them before switching on; go-live can't change while the ledger is on.</div></div>
+        <div class="form-group mb-3">
+          <%= form.label :go_live_date do %><i class="ti ti-calendar-event"></i> Go-live
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Statements from this date include the other side of every transaction. Earlier statements stay as they are."></i><% end %>
+          <%= form.date_field :go_live_date, disabled: @setting.enabled %>
+          <% if @setting.enabled %>
+            <div class="mt-1"><span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-lock"></i> Locked while the ledger is on</span>
+              <span class="small text-muted">— switch the ledger off on the Ledger tab to change it.</span></div>
+          <% end %>
+          <div class="form-text">The first day of a financial year. The opening balance journal is dated the day before<%= " (#{l(@setting.go_live_eve)})" if @setting.go_live_eve %>.</div>
+        </div>
+        <div class="form-group mb-3">
+          <%= form.label :drawdown_fee_treatment do %><i class="ti ti-coin"></i> Fees called with capital
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Decides whether a capital call's fee part lands in Contributions or in Fee payable."></i><% end %>
+          <%= form.select :drawdown_fee_treatment, FundLedgerSetting::FEE_TREATMENTS.invert, {}, class: "form-select" %>
+          <div class="form-text">Part of investors' capital: the whole called amount is a contribution. Collected for the manager:
+            the fee part of each call goes to Fee payable instead.</div>
+        </div>
+        <%# The two bank-statement fields under one heading (polish mock A) %>
+        <div class="border rounded p-3 mb-3" id="fl_cash_check_fields">
+          <div class="mb-2"><i class="ti ti-building-bank"></i> Cash check — your bank statement balance
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="On each statement, CapHive's Bank is compared with this entry. A difference means a payment is missing or recorded twice; Lock then asks for a reason."></i></div>
+          <div class="row g-2">
+            <div class="col-md-5">
+              <%= form.label :bank_statement_entry_type, "Entry type", class: "small" %>
+              <%= form.text_field :bank_statement_entry_type, class: "form-control", maxlength: 60, placeholder: "e.g. Cash In Hand" %>
+            </div>
+            <div class="col-md-7">
+              <%= form.label :bank_statement_entry_name, "Entry name", class: "small" %>
+              <%= form.text_field :bank_statement_entry_name, class: "form-control", maxlength: 125, placeholder: "e.g. HDFC Current A/c" %>
+            </div>
+          </div>
+          <div class="form-text">The account entry you upload each period with the real bank balance. Leave both blank to skip the cash check.</div>
+        </div>
+        <%= form.button type: "submit", class: "btn btn-outline-primary" do %><i class="ti ti-device-floppy"></i> Save settings<% end %>
+        <%= link_to "Cancel", fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-link" %>
+      <% end %>
+    <% end %>
+  </div>
+  <%# How the ledger uses these (polish mock A): fills the right half %>
+  <div class="col-lg-6 mb-4">
+    <div class="card shadow-sm" id="fl_settings_help">
+      <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-bulb me-1 text-primary"></i>How the ledger uses these</h6></div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex gap-3"><%= fl_icon_square("ti-calendar-event", "info") %>
+          <div><strong>Go-live</strong><div class="text-muted">Statements from this date include the other side of every transaction. Earlier ones stay as they are.</div></div></li>
+        <li class="list-group-item d-flex gap-3"><%= fl_icon_square("ti-coin", "info") %>
+          <div><strong>Fees called with capital</strong><div class="text-muted">Decides whether a call's fee part lands in Contributions or in Fee payable.</div></div></li>
+        <li class="list-group-item d-flex gap-3"><%= fl_icon_square("ti-building-bank", "info") %>
+          <div><strong>Cash check</strong><div class="text-muted">On each statement: CapHive's Bank against this entry. A difference means a payment is missing or recorded twice; Lock then asks for a reason.</div></div></li>
+      </ul>
+    </div>
+  </div>
+</div>

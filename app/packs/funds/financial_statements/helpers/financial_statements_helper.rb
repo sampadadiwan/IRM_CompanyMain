@@ -41,7 +41,10 @@ module FinancialStatementsHelper
     },
     "stale_balance" => { short: "A running-total entry has nothing dated in the period, so its last value is used" },
     "no_entries" => { short: "An account on a statement that no entry feeds — it prints 0" },
-    "mixed_cumulative" => { short: "An entry is stored both as a running total and as movements; the running total is used" }
+    "mixed_cumulative" => { short: "An entry is stored both as a running total and as movements; the running total is used" },
+    # Fund ledger (openspec/changes/fund-ledger-derived)
+    "cash" => { short: "CapHive's bank balance compared with your bank statement balance entry. A difference means a transaction is missing from CapHive or recorded twice" },
+    "ledger_span" => { short: "The period starts before the ledger's go-live, so it is shown from mapped entries only" }
   }.freeze
 
   def fs_check_help(check)
