@@ -23,12 +23,19 @@ class FinancialStatementAccount < ApplicationRecord
   attr_readonly :fund_id # never moves to another fund (funds_api_security_policy_plan.md, B)
   has_many :mapping_rules, class_name: "FinancialStatementMappingRule", inverse_of: :account
   has_many :layout_rows, class_name: "FinancialStatementLayoutRow", inverse_of: :account
+  # Fund ledger (openspec/changes/fund-ledger-derived): per-account settles-against / tax type, the roles it plays and
+  # the journal lines posted to it. Deleting the account is refused while a role or a journal line uses it.
+  has_one :ledger_setting, class_name: "FundLedgerAccountSetting", inverse_of: :account, dependent: :destroy
+  has_many :ledger_roles, class_name: "FundLedgerRole", inverse_of: :account
+  has_many :ledger_journal_lines, class_name: "FundLedgerJournalLine", inverse_of: :account
 
   validates :name, presence: true, length: { maximum: 100 }, uniqueness: { scope: :fund_id }
   validates :account_type, inclusion: { in: ACCOUNT_TYPES }
   validates :behaviour, inclusion: { in: BEHAVIOURS }
   normalizes :name, with: ->(name) { name.strip.squeeze(" ") }
   validate :name_without_statement_prefix
+  # Fund ledger (review #2): a role or settles-against rule depends on the account's type
+  validate :type_fits_ledger_use, if: :will_save_change_to_account_type?
   before_validation :default_behaviour
   # X6: an account still used by a rule or a statement row cannot be deleted
   before_destroy :refuse_destroy_in_use
@@ -71,6 +78,20 @@ class FinancialStatementAccount < ApplicationRecord
     self.behaviour = self.class.default_behaviour_for(account_type) if behaviour.blank? && account_type.present?
   end
 
+  def type_fits_ledger_use
+    return unless persisted?
+
+    ledger_roles.each do |role|
+      next if FundLedgerRole.required_type(role.role) == account_type
+
+      errors.add(:account_type, "can't change: #{name} plays the #{role.label} role, which needs a #{TYPE_LABELS[FundLedgerRole.required_type(role.role)].downcase} account")
+    end
+    errors.add(:account_type, "can't change: other accounts settle against #{name}, so it must stay an asset or liability") if FundLedgerAccountSetting.exists?(settles_against_account_id: id) && FundLedgerAccountSetting::TARGET_TYPES.exclude?(account_type)
+    return unless ledger_setting&.settles_against_account_id && FundLedgerAccountSetting::SETTLING_TYPES.exclude?(account_type)
+
+    errors.add(:account_type, "can't change: #{name} has a settles-against rule, which only income and expense accounts take")
+  end
+
   def refuse_destroy_in_use
     # Deleting the fund removes everything; its rules and rows are already gone by then
     return if destroyed_by_association
@@ -81,9 +102,27 @@ class FinancialStatementAccount < ApplicationRecord
       errors.add(:base, "#{name} is used by #{rules.size == 1 ? 'rule' : 'rules'} #{rules.map(&:key_label).to_sentence}. Change or remove #{rules.size == 1 ? 'it' : 'them'} first.")
       throw(:abort)
     end
-    return unless layout_rows.exists?
+    if layout_rows.exists?
+      errors.add(:base, "#{name} is placed on a statement. Remove it from the layout first.")
+      throw(:abort)
+    end
+    refuse_destroy_used_by_ledger
+  end
 
-    errors.add(:base, "#{name} is placed on a statement. Remove it from the layout first.")
+  # Fund ledger: an account playing a role, taking other accounts' settles-against legs or carrying journal lines
+  # can't go (the ledger's figures would silently lose a side)
+  def refuse_destroy_used_by_ledger
+    if ledger_roles.exists?
+      errors.add(:base, "#{name} plays the #{ledger_roles.map(&:label).to_sentence} ledger role. Assign the role to another account first.")
+      throw(:abort)
+    end
+    if FundLedgerAccountSetting.exists?(settles_against_account_id: id)
+      errors.add(:base, "#{name} is where other accounts settle. Change their settles-against rule first.")
+      throw(:abort)
+    end
+    return unless ledger_journal_lines.exists?
+
+    errors.add(:base, "#{name} has manual journal lines. It can't be deleted.")
     throw(:abort)
   end
 end

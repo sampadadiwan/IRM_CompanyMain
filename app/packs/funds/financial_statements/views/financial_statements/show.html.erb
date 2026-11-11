@@ -19,6 +19,7 @@
           <% end %>
           <% if statement.statements_allocation_run_id %> · Statements run #<%= statement.statements_allocation_run_id %><% end %>
           <% if statement.locked? %> · <span id="fs_locked_by">Locked on <%= l(statement.locked_at.to_date) %> by <%= statement.locked_by&.name %></span><% end %>
+          <% if statement.locked? && statement.lock_reason.present? %> · <span id="fs_lock_reason"><i class="ti ti-message"></i> Reason: <%= statement.lock_reason %></span><% end %>
         </div>
       </div>
       <div class="d-flex gap-2 mt-2 mt-sm-0">
@@ -29,7 +30,10 @@
             <i class="ti ti-refresh"></i> Regenerate
           <% end %>
           <% lockable, reason = statement.lockable_with_reason %>
-          <% if lockable %>
+          <% if lockable && statement.cash_warning? %>
+            <%# Fund ledger D11: the cash check warns — Lock opens a popup that asks why (fs_lock_reason_modal below) %>
+            <button type="button" class="btn btn-outline-success" id="fs_lock_btn" data-bs-toggle="modal" data-bs-target="#fs_lock_reason_modal"><i class="ti ti-lock"></i> Lock</button>
+          <% elsif lockable %>
             <%= button_to lock_financial_statement_path(statement, definition_id: @definition_id), method: :patch, class: "btn btn-outline-success", id: "fs_lock_btn",
                           data: { action: "click->confirm#popup", turbo: false, method: :patch, title: "Lock these statements?",
                                   msg: fs_lock_action_summary(statement) } do %>
@@ -115,7 +119,9 @@
                         class: "nav-link #{'active' if s['definition_id'].to_i == @current['definition_id'].to_i}" %>
           <% end %>
         </nav>
-        <%= render "financial_statements/statement_table", statement_data: @current, fund: @fund %>
+        <%= render "financial_statements/statement_table", statement_data: @current, fund: @fund, drill_statement: (@ledger ? statement : nil) %>
+        <%# Fund ledger: income by tax type (AIF pass-through) %>
+        <%= render "financial_statements/tax_summary", statement:, fund: @fund if @ledger %>
       </div>
       <div class="col-lg-3 mb-3">
         <%= render "financial_statements/checks", checks: statement.checks_list, fund: @fund %>
@@ -123,4 +129,28 @@
     </div>
   <% end %>
 </div>
+<% end %>
+
+<%# Fund ledger drill-down (H18): a figure's legs load into this frame as a popup (the remote_modal pattern of
+    kpi_reports — the response's modal opens itself through the modal controller) %>
+<%= turbo_frame_tag "fl_legs_frame" if @ledger %>
+
+<%# Fund ledger D11 / H17 / X18: Lock with a cash difference asks for a reason, kept with the frozen copy %>
+<% if statement.draft? && statement.cash_warning? && can_edit %>
+  <div class="modal fade" id="fs_lock_reason_modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+      <%= form_with url: lock_financial_statement_path(statement, definition_id: @definition_id), method: :patch, data: { turbo: false } do %>
+        <div class="modal-header"><h5 class="modal-title mb-0">Lock these statements?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <%= fs_lock_action_summary(statement) %>
+          <div class="alert alert-warning small"><i class="ti ti-building-bank"></i> <%= statement.cash_check&.dig("note") %></div>
+          <%= label_tag :lock_reason, "Why lock with a cash difference?", class: "form-label" %>
+          <%= text_area_tag :lock_reason, nil, class: "form-control", rows: 2, maxlength: 500, minlength: 10, required: true, id: "fs_lock_reason_input" %>
+          <div class="form-text">10–500 characters. Shown on the locked statement and kept with its frozen figures.</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-link" data-bs-dismiss="modal">Cancel</button>
+          <%= submit_tag "Lock", class: "btn btn-outline-success", id: "fs_lock_reason_confirm" %></div>
+      <% end %>
+    </div></div>
+  </div>
 <% end %>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund ledger — Mapping tab and account form mock</title>
+<!-- Hand-made mock (not rendered from code). Markup copied from:
+     financial_statement_mappings/index.html.erb (Statement accounts card, action_table),
+     financial_statement_accounts/_form.html.erb (FormCard fields). New things outlined in dashed green. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: #f5f7fb; }
+  .mock-new { outline: 2px dashed #2e7d32; outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 2; }
+  .mock-note { font-size: .8rem; }
+  .mock-state { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid #cfd8e3; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+  <div class="alert alert-info mock-note">
+    <i class="ti ti-info-circle"></i> Mock for <strong>fund-ledger-derived</strong>. The <strong>Mapping</strong> tab's Statement accounts card gains two columns,
+    and the account form gains two fields — only for clients with the Fund ledger feature. Fund: Alpha AIF I, preview period Q1 FY27 (₹).
+  </div>
+
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800">Financial Statements <span class="text-muted fs-5">· <a href="#">Alpha AIF I</a></span></h1>
+  </div>
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row">
+    <a href="#" class="nav-link"><i class="ti ti-file-spreadsheet"></i> Statements</a>
+    <a href="#" class="nav-link active"><i class="ti ti-arrows-split"></i> Mapping</a>
+    <a href="#" class="nav-link"><i class="ti ti-layout-list"></i> Layout</a>
+    <a href="#" class="nav-link"><i class="ti ti-settings"></i> Settings</a>
+    <a href="#" class="nav-link"><i class="ti ti-book"></i> Ledger</a>
+  </nav>
+
+  <h5 class="mb-3">A. Statement accounts card (Mapping tab)</h5>
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+      <h6 class="mb-0">Statement accounts</h6>
+      <a href="#" class="btn btn-sm btn-outline-primary">+ Add account</a>
+    </div>
+    <div class="card-body">
+      <table class="table table-bordered dataTable action_table hover mb-0">
+        <thead><tr>
+          <th>Account</th><th>Type</th><th>Behaviour</th>
+          <th class="mock-new"><span class="badge bg-success mock-tag">NEW</span>Settles against <i class="ti ti-info-circle text-muted" title="Where the other side of this account's entries goes. Bank = paid straight away; a payable = owed, paid later by a manual journal."></i></th>
+          <th class="mock-new"><span class="badge bg-success mock-tag">NEW</span>Tax type <i class="ti ti-info-circle text-muted" title="Optional, for AIF pass-through reporting. Only on income and gain accounts."></i></th>
+          <th class="text-end">This period</th><th class="text-end">Balance</th><th>Actions</th>
+        </tr></thead>
+        <tbody>
+          <tr><td>HDFC Current A/c 0123 <span class="badge bg-info-subtle text-info"><i class="ti ti-link"></i> Bank</span></td><td>Asset</td><td>Balance</td><td class="text-muted">—</td><td class="text-muted">—</td><td class="text-end">(19,77,000)</td><td class="text-end">30,23,000</td><td><a class="btn btn-sm btn-outline-primary" href="#">Edit</a></td></tr>
+          <tr><td>Drawdown receivable <span class="badge bg-info-subtle text-info"><i class="ti ti-link"></i> Drawdown receivable</span></td><td>Asset</td><td>Balance</td><td class="text-muted">—</td><td class="text-muted">—</td><td class="text-end">5,00,000</td><td class="text-end">5,00,000</td><td><a class="btn btn-sm btn-outline-primary" href="#">Edit</a></td></tr>
+          <tr><td>Management fee payable <span class="badge bg-info-subtle text-info"><i class="ti ti-link"></i> Fee payable</span></td><td>Liability</td><td>Balance</td><td class="text-muted">—</td><td class="text-muted">—</td><td class="text-end">0</td><td class="text-end">0</td><td><a class="btn btn-sm btn-outline-primary" href="#">Edit</a></td></tr>
+          <tr><td>Professional fees</td><td>Expense</td><td>Movement</td><td>HDFC Current A/c 0123</td><td class="text-muted">—</td><td class="text-end">2,00,000</td><td class="text-end">2,00,000</td><td><a class="btn btn-sm btn-outline-primary" href="#">Edit</a></td></tr>
+          <tr><td>Bank and custody charges</td><td>Expense</td><td>Movement</td><td>HDFC Current A/c 0123</td><td class="text-muted">—</td><td class="text-end">5,000</td><td class="text-end">5,000</td><td><a class="btn btn-sm btn-outline-primary" href="#">Edit</a></td></tr>
+          <tr><td>Management fee (incl. GST)</td><td>Expense</td><td>Movement</td><td>Management fee payable</td><td class="text-muted">—</td><td class="text-end">4,72,000</td><td class="text-end">4,72,000</td><td><a class="btn btn-sm btn-outline-primary" href="#">Edit</a></td></tr>
+          <tr class="table-danger-subtle"><td>Directors' fees</td><td>Expense</td><td>Movement</td><td class="text-danger"><i class="ti ti-alert-triangle"></i> Not set</td><td class="text-muted">—</td><td class="text-end">80,000</td><td class="text-end">80,000</td><td><a class="btn btn-sm btn-outline-primary" href="#">Edit</a></td></tr>
+          <tr><td>Interest income</td><td>Income</td><td>Movement</td><td>HDFC Current A/c 0123</td><td><span class="badge bg-secondary-subtle text-secondary">Not tagged</span></td><td class="text-end">1,20,000</td><td class="text-end">1,20,000</td><td><a class="btn btn-sm btn-outline-primary" href="#">Edit</a></td></tr>
+          <tr><td>Realised gain on investments <span class="badge bg-info-subtle text-info"><i class="ti ti-link"></i> Realised gain</span></td><td>Gain / Loss</td><td>Movement</td><td class="text-muted small">from sales</td><td><span class="badge bg-info-subtle text-info">LTCG</span></td><td class="text-end">20,00,000</td><td class="text-end">20,00,000</td><td><a class="btn btn-sm btn-outline-primary" href="#">Edit</a></td></tr>
+        </tbody>
+      </table>
+      <div class="small text-muted mt-2 mock-new"><span class="badge bg-success mock-tag">NEW</span><i class="ti ti-link"></i> badges show the account's ledger role. Accounts with a role are filled by CapHive's records and journals, so they take no uploaded entries while the ledger is on.</div>
+    </div>
+  </div>
+
+  <div class="mock-state">
+    <h5 class="mb-3">B. Account form (Edit Professional fees)</h5>
+    <div class="row">
+      <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm">
+          <div class="card-header bg-white"><h5 class="mb-0">Account: Professional fees</h5></div>
+          <div class="card-body">
+            <div class="form-group mb-3"><label class="form-label">Account name</label><input class="form-control" value="Professional fees"></div>
+            <div class="form-group mb-3"><label class="form-label">Type</label><select class="form-select"><option>Expense</option></select></div>
+            <div class="form-group mb-3"><label class="form-label">Behaviour</label><select class="form-select"><option>Default for the type</option></select></div>
+            <div class="form-check mb-3"><input class="form-check-input" type="checkbox"><label class="form-check-label">Flip the sign of the entries</label></div>
+            <div class="border rounded p-3 mb-3 mock-new">
+              <span class="badge bg-success mock-tag">NEW</span>
+              <div class="fw-semibold mb-2"><i class="ti ti-book"></i> Ledger</div>
+              <div class="form-group mb-3">
+                <label class="form-label">Settles against <i class="ti ti-info-circle text-muted" title="Every entry mapped here gets an equal and opposite leg on this account."></i></label>
+                <select class="form-select"><option selected>HDFC Current A/c 0123 (Bank)</option><option>Management fee payable</option><option>Payables</option><option>Drawdown receivable</option></select>
+                <div class="form-text">Bank = these bills are paid straight away. Pick a payable if they're owed and paid later; record the payment as a manual journal.</div>
+              </div>
+              <div class="small text-muted">Example: <em>Audit Fees ₹2,00,000</em> → Professional fees +2,00,000 and HDFC Current A/c −2,00,000.</div>
+            </div>
+            <button class="btn btn-outline-primary">Save account</button> <a href="#" class="btn btn-link">Cancel</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 mb-4">
+        <div class="card shadow-sm">
+          <div class="card-header bg-white"><h5 class="mb-0">Account: Realised gain on investments</h5></div>
+          <div class="card-body">
+            <div class="form-group mb-3"><label class="form-label">Type</label><select class="form-select"><option>Gain / Loss</option></select></div>
+            <div class="border rounded p-3 mb-3 mock-new">
+              <span class="badge bg-success mock-tag">NEW</span>
+              <div class="fw-semibold mb-2"><i class="ti ti-book"></i> Ledger</div>
+              <div class="small text-muted mb-3"><i class="ti ti-link"></i> Plays the <strong>Realised gain</strong> role: filled from portfolio sales (proceeds − cost). No settles-against rule needed.</div>
+              <div class="form-group">
+                <label class="form-label">Tax type <i class="ti ti-info-circle text-muted" title="Used for the Income by tax type summary (AIF pass-through, Forms 64C / 64D)."></i></label>
+                <select class="form-select"><option>—</option><option>Interest</option><option>Dividend</option><option>STCG</option><option selected>LTCG</option><option>Business income</option><option>Not taxable until realised</option></select>
+              </div>
+            </div>
+            <button class="btn btn-outline-primary">Save account</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

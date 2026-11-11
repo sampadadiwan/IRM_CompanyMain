@@ -1,0 +1,49 @@
+<%# ④ Journal form (mocks/manual_journals.html B) in a FormCard. Lines are a nested form; the fund-ledger-journal
+    Stimulus controller adds / removes lines and shows the live "balanced?" line (Save disabled while unbalanced). %>
+<% account_types = @accounts.to_h { |a| [a.id, a.account_type] } %>
+<div class="row"><div class="col-lg-9 mb-4">
+  <%= render FormCard.new(title: journal.new_record? ? "New manual journal" : "Edit journal ##{journal.id}") do %>
+    <%= form_with(model: journal, id: "fl_journal_form", data: { controller: "fund-ledger-journal", fund_ledger_journal_types_value: account_types.to_json }) do |form| %>
+      <%= render "financial_statement_accounts/errors", record: journal %>
+      <%= form.hidden_field :fund_id if journal.new_record? %>
+      <div class="row g-3 mb-3">
+        <div class="col-md-4"><%= form.label :journal_date, "Date" %><%= form.date_field :journal_date %></div>
+        <div class="col-md-4"><%= form.label :kind %>
+          <%= form.select :kind, FundLedgerJournal::FORM_KINDS.map { |k| [FundLedgerJournal::KINDS[k], k] }, {}, class: "form-select", disabled: journal.kind == "reversal" %></div>
+        <div class="col-md-12"><%= form.label :description %><%= form.text_field :description, class: "form-control", maxlength: 250, placeholder: "e.g. Management fee Q1 paid to manager" %></div>
+      </div>
+      <table class="table table-bordered mb-2" id="fl_lines">
+        <thead><tr><th>Account</th>
+          <th style="width:30%" class="text-end">Amount <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+             data-bs-title="Enter each amount the way the statements show the account: an asset or liability going down is negative, an expense is positive."></i></th>
+          <th style="width:1%"></th></tr></thead>
+        <tbody data-fund-ledger-journal-target="lines">
+          <%= form.fields_for :lines do |lf| %>
+            <tr data-fund-ledger-journal-target="line">
+              <td><%= lf.select :financial_statement_account_id, @accounts.map { |a| ["#{a.name} (#{a.type_label.downcase}#{' · Bank' if a.id == @bank_account_id})", a.id] },
+                                { include_blank: "Choose an account" }, class: "form-select form-select-sm", data: { action: "change->fund-ledger-journal#recalc" } %></td>
+              <td><%= lf.text_field :amount_cents, value: (lf.object.amount_cents.present? && !(lf.object.new_record? && lf.object.amount_cents.zero?) ? (lf.object.amount_cents.to_d / 100).to_s("F") : nil),
+                                    class: "form-control form-control-sm text-end", data: { action: "input->fund-ledger-journal#recalc" } %></td>
+              <td><%= lf.hidden_field :_destroy, data: { fund_ledger_journal_target: "destroy" } %>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-action="fund-ledger-journal#remove"><i class="ti ti-trash"></i></button></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <template data-fund-ledger-journal-target="template">
+        <tr data-fund-ledger-journal-target="line">
+          <td><%= select_tag "fund_ledger_journal[lines_attributes][NEW_LINE][financial_statement_account_id]",
+                             options_for_select(@accounts.map { |a| ["#{a.name} (#{a.type_label.downcase}#{' · Bank' if a.id == @bank_account_id})", a.id] }),
+                             include_blank: "Choose an account", class: "form-select form-select-sm", data: { action: "change->fund-ledger-journal#recalc" } %></td>
+          <td><%= text_field_tag "fund_ledger_journal[lines_attributes][NEW_LINE][amount_cents]", nil, class: "form-control form-control-sm text-end", data: { action: "input->fund-ledger-journal#recalc" } %></td>
+          <td><button type="button" class="btn btn-sm btn-outline-danger" data-action="fund-ledger-journal#remove"><i class="ti ti-trash"></i></button></td>
+        </tr>
+      </template>
+      <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-action="fund-ledger-journal#add" id="fl_add_line"><i class="ti ti-plus"></i> Add line</button>
+      <div class="alert py-2 small" data-fund-ledger-journal-target="status" id="fl_balance_line"></div>
+      <%= form.submit "Save draft", class: "btn btn-outline-primary", id: "fl_save_journal", data: { fund_ledger_journal_target: "submit" } %>
+      <%= link_to "Cancel", journal.new_record? ? fund_ledger_journals_path(fund_id: @fund.id) : fund_ledger_journal_path(journal), class: "btn btn-link" %>
+      <div class="form-text mt-2">Attachments (invoice, challan, auditor's letter) are added on the journal's page after saving.</div>
+    <% end %>
+  <% end %>
+</div></div>

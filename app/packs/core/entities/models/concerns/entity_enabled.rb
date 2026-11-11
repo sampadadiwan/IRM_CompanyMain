@@ -19,7 +19,10 @@ module EntityEnabled
     #   enable_derivatives gate fund-market-data (openspec/changes/fund-market-data, design card ①).
     # @note enable_embedded_esign lets logged-in signers sign Digio requests inside the platform; off by default
     #   (openspec/changes/embedded-esign-digio).
-    flag :permissions, %i[enable_documents enable_deals enable_investments enable_unused enable_secondary_sale enable_funds enable_inv_opportunities enable_options enable_captable enable_investors enable_account_entries enable_units enable_fund_portfolios enable_kpis enable_kycs enable_support enable_approvals enable_reports enable_whatsapp enable_kanban enable_import_uploads enable_investor_advisors enable_form_types enable_user_llm_chat enable_doc_llm_validation enable_compliance enable_sebi_fields enable_ai_chat enable_snapshots enable_data_rooms enable_ckyc enable_kra enable_tracking_currency enable_mcp enable_workflow_templates enable_evergreen_funds enable_market_rates enable_market_prices enable_derivatives enable_embedded_esign]
+    # @note enable_fund_ledger offers the optional derived fund ledger on Financial Statements (Ledger tab, manual
+    #   journals, cash check); off by default, switched on by CapHive support (openspec/changes/fund-ledger-derived, ①).
+    #   Appended last so no existing flag's bit moves.
+    flag :permissions, %i[enable_documents enable_deals enable_investments enable_unused enable_secondary_sale enable_funds enable_inv_opportunities enable_options enable_captable enable_investors enable_account_entries enable_units enable_fund_portfolios enable_kpis enable_kycs enable_support enable_approvals enable_reports enable_whatsapp enable_kanban enable_import_uploads enable_investor_advisors enable_form_types enable_user_llm_chat enable_doc_llm_validation enable_compliance enable_sebi_fields enable_ai_chat enable_snapshots enable_data_rooms enable_ckyc enable_kra enable_tracking_currency enable_mcp enable_workflow_templates enable_evergreen_funds enable_market_rates enable_market_prices enable_derivatives enable_embedded_esign enable_fund_ledger]
 
     flag :customization_flags, %i[investor_kyc_custom_cols capital_commitment_custom_cols capital_remittance_custom_cols capital_distribution_payment_custom_cols investor_custom_cols enable_exchange_rate_commitment_adjustment]
 

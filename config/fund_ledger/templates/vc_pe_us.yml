@@ -1,0 +1,26 @@
+# Fund ledger starter chart — VC / PE (US GAAP, ASC 946). openspec/changes/fund-ledger-derived, design D14.
+# Same shape as indian_aif.yml. No TDS payable: US funds rarely withhold on distributions.
+name: VC / PE (US GAAP)
+description: "ASC 946 · partners' capital · organisation costs · due to general partner"
+accounts:
+  - { name: "Cash", type: asset, role: bank }
+  - { name: "Capital contributions receivable", type: asset, role: drawdown_receivable }
+  - { name: "Investments – cost", type: asset, role: investments_cost }
+  - { name: "Unrealised appreciation on investments", type: asset, role: fv_adjustment }
+  - { name: "Interest and dividends receivable", type: asset }
+  - { name: "Accrued expenses", type: liability }
+  - { name: "Management fee payable", type: liability, role: fee_payable }
+  - { name: "Due to general partner", type: liability }
+  - { name: "Partners' capital – contributions", type: capital, role: contributions }
+  - { name: "Partners' capital – distributions", type: capital, role: distributions }
+  - { name: "Accumulated net increase in partners' capital", type: capital }
+  - { name: "Interest income", type: income, settles_against: "Cash", tax_type: interest }
+  - { name: "Dividend income", type: income, settles_against: "Cash", tax_type: dividend }
+  - { name: "Management fees", type: expense, settles_against: "Management fee payable" }
+  - { name: "Professional fees", type: expense, settles_against: "Cash" }
+  - { name: "Organisation costs", type: expense, settles_against: "Cash" }
+  - { name: "Fund administration fees", type: expense, settles_against: "Cash" }
+  - { name: "Bank and custody charges", type: expense, settles_against: "Cash" }
+  - { name: "Other expenses", type: expense, settles_against: "Cash" }
+  - { name: "Net realised gain on investments", type: gain_loss, role: realised_gain }
+  - { name: "Net change in unrealised appreciation", type: gain_loss, role: unrealised_gain }

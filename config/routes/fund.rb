@@ -23,6 +23,8 @@ resources :financial_statements, only: %i[index show create] do
   post 'setup', on: :collection
   post 'regenerate', on: :member
   patch 'lock', on: :member
+  # Fund ledger drill-down (openspec/changes/fund-ledger-derived, ⑤ → ⑧)
+  get 'legs', on: :member
 end
 resources :financial_statement_mappings, only: %i[index] do
   # Statements preview, opened in its own browser tab from the Mapping tab
@@ -35,6 +37,23 @@ resources :financial_statement_layout_rows, only: %i[new create edit update dest
   post 'sort', on: :collection
 end
 resources :financial_statement_settings, only: %i[edit update]
+# Fund ledger (derived) — openspec/changes/fund-ledger-derived. fund_id travels as a query param, as for the FS pages.
+resource :fund_ledger_setting, only: %i[show edit update] do
+  post 'switch_on'
+  post 'switch_off'
+  post 'resolve_conflict'
+  post 'apply_template'
+  post 'copy_chart'
+end
+resources :fund_ledger_roles, only: %i[edit update], param: :role do
+  post 'create_account', on: :member
+end
+resources :fund_ledger_journals do
+  post 'submit', on: :member
+  post 'approve', on: :member
+  post 'reject', on: :member
+  post 'reverse', on: :member
+end
 resources :financial_statement_mapping_suggestions, only: %i[new create show] do
   patch 'approve', on: :member
   patch 'discard', on: :member

@@ -17,6 +17,8 @@
         </div>
         <% if check["status"] == "failed" %>
           <div class="small text-danger">Difference <%= fs_amount(check["diff"], fund, decimals: 2) %></div>
+          <%# Fund ledger X17: which accounts have no settles-against rule %>
+          <% if check["note"].present? %><div class="small text-danger" id="fs_check_<%= check['key'] %>_note"><%= check["note"] %></div><% end %>
         <% elsif check["note"].present? %>
           <div class="small text-muted"><%= check["note"] %></div>
         <% end %>

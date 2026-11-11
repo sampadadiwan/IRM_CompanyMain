@@ -25,6 +25,12 @@ class FinancialStatementXlsx
       end
     end
     workbook.add_worksheet(name: "Checks") { |sheet| write_checks(sheet, styles) }
+    # Fund ledger (E44): the legs behind each figure, and income by tax type
+    ledger = ledger_context
+    if ledger
+      workbook.add_worksheet(name: "Ledger") { |sheet| write_ledger(sheet, styles, ledger) }
+      workbook.add_worksheet(name: "Income by tax type") { |sheet| write_tax_summary(sheet, styles) }
+    end
     package.to_stream
   end
 
@@ -82,6 +88,37 @@ class FinancialStatementXlsx
                     style: [nil, nil, styles[:amount], nil]
     end
     sheet.column_widths 30, 12, 18, 90
+  end
+
+  def ledger_context
+    FundLedgerContext.for(@fund, start_date: @statement.start_date, end_date: @statement.end_date)
+  rescue FundLedgerContext::SpansGoLive
+    nil
+  end
+
+  # Every account with a balance, then its legs since go-live (date, what happened, amount)
+  def write_ledger(sheet, styles, ledger)
+    sheet.add_row ["Ledger — #{@statement.period_label}"], style: styles[:title]
+    sheet.add_row ["Account", "Date", "What happened", "Amount"], style: styles[:heading]
+    accounts = FinancialStatementAccount.where(fund_id: @fund.id).order(:account_type, :name).to_a
+    accounts.each do |account|
+      figure = @statement.figures.dig(account.id, "balance").to_d
+      next if figure.zero?
+
+      FundLedgerLegs.new(ledger, account:, from: ledger.base_date, to: @statement.end_date, figure_cents: figure).legs.each do |leg|
+        sheet.add_row [account.name, leg.date, leg.label, (leg.amount_cents / 100).to_f], style: [nil, nil, nil, styles[:amount]]
+      end
+    end
+    sheet.column_widths 30, 12, 70, 18
+  end
+
+  def write_tax_summary(sheet, styles)
+    sheet.add_row ["Income by tax type — #{@statement.period_label}"], style: styles[:title]
+    sheet.add_row ["Tax type", "This period", "Year to date"], style: styles[:heading]
+    FundLedgerTaxSummary.new(@statement).rows.each do |row|
+      sheet.add_row [row[:label], (row[:period] / 100).to_f, (row[:ytd] / 100).to_f], style: [nil, styles[:amount], styles[:amount]]
+    end
+    sheet.column_widths 30, 18, 18
   end
 
   # Excel sheet names: 31 characters, no []:*?/\ and unique

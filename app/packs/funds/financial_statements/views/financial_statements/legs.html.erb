@@ -1,0 +1,44 @@
+<%# ⑤ → ⑧ Drill-down (H18, E40, E41): every leg behind one figure, in the popup's frame. The total is the figure. %>
+<%= turbo_frame_tag "fl_legs_frame" do %>
+ <div class="modal fade" id="fl_legs_modal" data-controller="modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+   <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-list-search"></i> What's behind this figure</h5>
+     <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+   <div class="modal-body">
+  <div id="fl_legs">
+    <div class="fw-semibold mb-1"><%= @account.name %> · <%= { "period" => "this period", "ytd" => "year to date", "balance" => "at #{l(@financial_statement.end_date)}" }[@column] %></div>
+    <div class="small text-muted mb-2">Every transaction behind this figure since <%= l(@legs[:legs].first&.date || @financial_statement.start_date) %>. <%= pluralize(@legs[:count], "line") %>.</div>
+    <table class="table table-bordered dataTable action_table hover mb-2" id="fl_legs_table">
+      <thead><tr><th>Date</th><th>What happened</th><th class="text-end">Amount</th></tr></thead>
+      <tbody>
+        <% @legs[:legs].each do |leg| %>
+          <tr>
+            <td class="text-nowrap"><%= l(leg.date) %></td>
+            <td>
+              <% kind = leg.source&.first %>
+              <% if kind == :capital_call %><%= link_to leg.label, capital_call_path(leg.source.last), target: "_top" %>
+              <% elsif kind == :capital_distribution %><%= link_to leg.label, capital_distribution_path(leg.source.last), target: "_top" %>
+              <% elsif kind == :portfolio_investment %><%= link_to leg.label, portfolio_investment_path(leg.source.last), target: "_top" %>
+              <% elsif kind == :journal %><%= link_to leg.label, fund_ledger_journal_path(leg.source.last), target: "_top" %>
+              <% else %><%= leg.label %>
+              <% end %>
+            </td>
+            <td class="text-end <%= 'fs-negative' if leg.amount_cents.negative? %>"><%= fs_amount(leg.amount_cents, @fund, decimals: 2) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+      <tfoot><tr class="fw-semibold"><td colspan="2">Total (the figure on the statement)</td>
+        <td class="text-end" id="fl_legs_total"><%= fs_amount(@legs[:total_cents], @fund, decimals: 2) %></td></tr></tfoot>
+    </table>
+    <% if @legs[:pages] > 1 %>
+      <nav class="d-flex gap-2 align-items-center small" id="fl_legs_pager">
+        <% if @legs[:page] > 1 %><%= link_to "← Previous", legs_financial_statement_path(@financial_statement, account_id: @account.id, column: @column, page: @legs[:page] - 1) %><% end %>
+        <span>Page <%= @legs[:page] %> of <%= @legs[:pages] %></span>
+        <% if @legs[:page] < @legs[:pages] %><%= link_to "Next →", legs_financial_statement_path(@financial_statement, account_id: @account.id, column: @column, page: @legs[:page] + 1) %><% end %>
+      </nav>
+    <% end %>
+  </div>
+   </div>
+  </div></div>
+ </div>
+<% end %>

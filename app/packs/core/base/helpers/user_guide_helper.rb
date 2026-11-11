@@ -4,6 +4,11 @@ module UserGuideHelper
     'investment_opportunities' => 'investment_opportunity_user_guide.md',
     'expression_of_interests' => 'investment_opportunity_user_guide.md',
 
+    # Fund ledger (openspec/changes/fund-ledger-derived)
+    'fund_ledger_settings' => 'fund_ledger_user_guide.md',
+    'fund_ledger_roles' => 'fund_ledger_user_guide.md',
+    'fund_ledger_journals' => 'fund_ledger_user_guide.md',
+
     'deals' => 'deals_management_user_guide.md',
     'deal_activities' => 'deals_management_user_guide.md',
     'deal_investors' => 'deals_management_user_guide.md',

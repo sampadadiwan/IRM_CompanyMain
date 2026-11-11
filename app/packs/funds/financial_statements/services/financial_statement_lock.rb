@@ -5,11 +5,19 @@
 class FinancialStatementLock
   class Refused < StandardError; end
 
-  def self.call(statement, user:)
+  # Fund ledger (openspec/changes/fund-ledger-derived, D11): when the cash check warns, a reason of 10–500 characters
+  # is required and kept with the lock (H17, X18).
+  LOCK_REASON_LENGTH = (10..500)
+
+  def self.call(statement, user:, reason: nil)
     statement.with_lock do
       # Checked again under the row lock: a Regenerate may have started since the page loaded
-      lockable, reason = statement.lockable_with_reason
-      raise Refused, reason unless lockable
+      lockable, refusal = statement.lockable_with_reason
+      raise Refused, refusal unless lockable
+
+      # X18: locking with a cash difference needs a reason
+      reason = reason.to_s.strip.presence
+      raise Refused, "Give a reason (10–500 characters) for locking with a cash difference." if statement.cash_warning? && !LOCK_REASON_LENGTH.cover?(reason.to_s.length)
 
       # H15: the published truth (E26: re-locking after an unlock overwrites the previous copy): figures for comparatives/drift, rendered statements for the locked view
       # and downloads, the mapping and checks as they were
@@ -19,9 +27,11 @@ class FinancialStatementLock
         "mapping" => FinancialStatementMappingRule.where(fund_id: statement.fund_id).includes(:account)
                                                   .map { |r| { "rule" => r.key_label, "target" => r.target_label } },
         "checks" => statement.checks_list,
-        "locked_at" => Time.current.iso8601
+        "locked_at" => Time.current.iso8601,
+        # H17: the reason given for a cash difference travels with the frozen copy
+        "lock_reason" => reason
       }
-      statement.update!(status: "locked", frozen_data: frozen, locked_at: Time.current, locked_by: user)
+      statement.update!(status: "locked", frozen_data: frozen, locked_at: Time.current, locked_by: user, lock_reason: reason)
       # Locking the statements run makes an unlock of the period go through the warning (⑦). Only the
       # flag is set (no validations): the default rule "allocation_run_already_locked" blocks any save
       # of a run whose locked is true, which would refuse the lock itself

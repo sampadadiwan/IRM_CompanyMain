@@ -1,0 +1,20 @@
+<%# Fund ledger (H19, E42): income and gains of the period and year to date, by the tax type set on each account
+    (AIF pass-through). Figures are the statement's own (frozen copy when locked); untagged accounts are "Not tagged". %>
+<% summary = FundLedgerTaxSummary.new(statement).rows %>
+<% if summary.any? %>
+  <div class="card shadow-sm mt-3" id="fl_tax_summary" data-controller="tooltip">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+      <h6 class="mb-0"><i class="ti ti-receipt-tax me-1"></i>Income by tax type
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Income and gain accounts, by the tax type set on each account (Mapping tab → Edit). Fund-level totals."></i></h6>
+    </div>
+    <table class="table table-bordered mb-0">
+      <thead><tr><th>Tax type</th><th class="text-end">This period</th><th class="text-end">Year to date</th></tr></thead>
+      <tbody>
+        <% summary.each do |row| %>
+          <tr id="fl_tax_<%= row[:key] %>"><td><%= row[:label] %></td>
+            <td class="text-end"><%= fs_amount(row[:period], fund) %></td><td class="text-end"><%= fs_amount(row[:ytd], fund) %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

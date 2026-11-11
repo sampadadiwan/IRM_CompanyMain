@@ -224,3 +224,6 @@ table.fs-statement tfoot tr.fs-row-equality td {
 
 
 
+
+// Fund ledger drill-down: a statement figure that opens the legs behind it (openspec/changes/fund-ledger-derived)
+table.fs-statement a.fs-drill { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }

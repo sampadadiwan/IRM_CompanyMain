@@ -1,0 +1,2 @@
+<% css, icon = { "draft" => %w[secondary ti-pencil], "submitted" => %w[warning ti-clock], "approved" => %w[success ti-circle-check] }.fetch(journal.status) %>
+<span class="badge bg-<%= css %>-subtle text-<%= css %>"><i class="ti <%= icon %>"></i> <%= journal.status_label %></span>

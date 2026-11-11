@@ -6,7 +6,7 @@ class FinancialStatementsController < ApplicationController
   include FinancialStatementFundContext
 
   before_action :set_fund_from_params, only: %i[index create setup]
-  before_action :set_financial_statement, only: %i[show regenerate lock]
+  before_action :set_financial_statement, only: %i[show regenerate lock legs]
   after_action :verify_authorized
 
   # GET /financial_statements?fund_id= — the Statements tab, or the set-up screen for a new fund
@@ -41,6 +41,8 @@ class FinancialStatementsController < ApplicationController
     # The statement switcher: the chosen statement, else the first (Balance Sheet)
     @definition_id = (params[:definition_id].presence || @statements.first&.dig("definition_id")).to_i
     @current = @statements.find { |s| s["definition_id"].to_i == @definition_id } || @statements.first
+    # Fund ledger (⑧): figures are clickable when the ledger built this statement (H18), and the tax-type summary
+    @ledger = ledger_context_for(@financial_statement)
     fund_breadcrumbs(@financial_statement.period_label)
     respond_to do |format|
       format.html
@@ -84,14 +86,45 @@ class FinancialStatementsController < ApplicationController
   # PATCH /financial_statements/:id/lock (X8, X9 refused)
   def lock
     # Refuses unless ready, nothing unmapped and every check passed or skipped
-    FinancialStatementLock.call(@financial_statement, user: current_user)
+    # Fund ledger D11: a reason is required when the cash check warns (FinancialStatementLock refuses otherwise)
+    FinancialStatementLock.call(@financial_statement, user: current_user, reason: params[:lock_reason])
     redirect_to financial_statement_path(@financial_statement, definition_id: params[:definition_id]),
                 notice: "Statements for #{@financial_statement.period_label} are locked."
   rescue FinancialStatementLock::Refused => e
     redirect_to financial_statement_path(@financial_statement, definition_id: params[:definition_id]), alert: e.message
   end
 
+  # Fund ledger drill-down (H18, E40, E41): every leg behind one figure, in a turbo frame inside a popup. Only the
+  # figures the ledger derives (this period, year to date, balance) for an account of this fund.
+  DRILL_COLUMNS = %w[period ytd balance].freeze
+
+  def legs
+    authorize @financial_statement, :legs?
+    statement = @financial_statement
+    @account = FinancialStatementAccount.where(fund_id: statement.fund_id).find(params[:account_id])
+    @column = DRILL_COLUMNS.include?(params[:column]) ? params[:column] : "balance"
+    context = FundLedgerContext.for(statement.fund, start_date: statement.start_date, end_date: statement.end_date)
+    raise ActiveRecord::RecordNotFound unless context
+
+    from = { "balance" => context.base_date, "period" => statement.start_date, "ytd" => statement.fy_start }.fetch(@column)
+    figure = statement.figures.dig(@account.id, @column).to_d
+    @legs = FundLedgerLegs.new(context, account: @account, from:, to: statement.end_date, figure_cents: figure).page(params[:page])
+    @fund = statement.fund
+    render layout: false
+  rescue FundLedgerContext::SpansGoLive
+    raise ActiveRecord::RecordNotFound
+  end
+
   private
+
+  # The fund ledger context for a statement set, or nil (ledger off, before go-live, permission off)
+  def ledger_context_for(statement)
+    return nil unless policy(statement).legs?
+
+    FundLedgerContext.for(statement.fund, start_date: statement.start_date, end_date: statement.end_date)
+  rescue FundLedgerContext::SpansGoLive
+    nil
+  end
 
   # X14: another entity's statement is not found
   def set_financial_statement

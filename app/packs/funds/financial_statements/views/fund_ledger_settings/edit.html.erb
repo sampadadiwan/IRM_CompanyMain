@@ -1,0 +1,37 @@
+<%# ① Ledger settings: go-live, fees inside drawdowns, the bank statement balance entry (FormCard, as the FS forms). %>
+<%= render "financial_statements/tabs", fund: @fund, active: "ledger" %>
+<div class="row">
+  <div class="col-lg-6 mb-4">
+    <%= render FormCard.new(title: "Ledger settings") do %>
+      <%= form_with(model: @setting, url: fund_ledger_setting_path(fund_id: @fund.id), method: :patch, id: "fl_setting_form") do |form| %>
+        <%= render "financial_statement_accounts/errors", record: @setting %>
+        <div class="form-group mb-3">
+          <%= form.label :go_live_date, "Go-live" %>
+          <%= form.date_field :go_live_date, disabled: @setting.enabled %>
+          <div class="form-text">The first day of a financial year. Statements from this date include the other side of every
+            transaction; the opening balance journal is dated the day before.<%= " Switch the ledger off to change it." if @setting.enabled %></div>
+        </div>
+        <div class="form-group mb-3">
+          <%= form.label :drawdown_fee_treatment, "Fees called with capital" %>
+          <%= form.select :drawdown_fee_treatment, FundLedgerSetting::FEE_TREATMENTS.invert, {}, class: "form-select" %>
+          <div class="form-text">Part of investors' capital: the whole called amount is a contribution. Collected for the manager:
+            the fee part of each call goes to Fee payable instead.</div>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-5">
+            <%= form.label :bank_statement_entry_type, "Bank statement balance: entry type" %>
+            <%= form.text_field :bank_statement_entry_type, class: "form-control", maxlength: 60, placeholder: "e.g. Cash In Hand" %>
+          </div>
+          <div class="col-md-7">
+            <%= form.label :bank_statement_entry_name, "Entry name" %>
+            <%= form.text_field :bank_statement_entry_name, class: "form-control", maxlength: 125, placeholder: "e.g. HDFC Current A/c" %>
+          </div>
+          <div class="form-text">The account entry you upload each period with the real bank balance. The cash check compares it with
+            CapHive's Bank figure. Leave blank to skip the cash check.</div>
+        </div>
+        <%= form.submit "Save settings", class: "btn btn-outline-primary" %>
+        <%= link_to "Cancel", fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-link" %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

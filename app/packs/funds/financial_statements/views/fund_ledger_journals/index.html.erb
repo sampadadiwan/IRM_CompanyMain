@@ -1,0 +1,74 @@
+<%# ④ Manual journals of a ledger fund (mocks/manual_journals.html A). Header + outline buttons, stats cards (= grid counts),
+    filter + search, standard action table — copies capital_calls/_index and dashboard_widgets/_stats. %>
+<% can_create = policy(FundLedgerJournal.new(fund: @fund, entity_id: @fund.entity_id)).create? %>
+<div class="d-sm-flex align-items-center justify-content-between mb-3" data-controller="tooltip">
+  <h1 class="h3 mb-0 text-gray-800"><i class="ti ti-notebook"></i> Manual journals <span class="text-muted fs-5">· <%= link_to @fund.name, fund_ledger_setting_path(fund_id: @fund.id) %></span>
+    <i class="ti ti-info-circle text-muted fs-6" data-bs-toggle="tooltip" data-bs-title="Journals for transactions CapHive has no record of: the opening balance, paying a bill, a TDS deposit, an auditor's adjustment. Only approved journals count in statements."></i></h1>
+  <div class="d-flex gap-2">
+    <% if can_create %>
+      <%= link_to new_fund_ledger_journal_path(fund_id: @fund.id), class: "btn btn-outline-primary", id: "fl_new_journal" do %><i class="ti ti-plus"></i> New journal<% end %>
+    <% end %>
+    <%= link_to fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-outline-secondary" do %><i class="ti ti-book"></i> Ledger<% end %>
+  </div>
+</div>
+
+<% cards = [["draft", "secondary", "ti-pencil", "Draft"], ["submitted", "warning", "ti-clock", "Waiting for approval"], ["approved", "success", "ti-circle-check", "Approved"]] %>
+<div class="row row-cols-2 row-cols-md-4 g-2 mb-3" id="fl_journal_stats">
+  <% cards.each do |status, color, icon, label| %>
+    <div class="col">
+      <%= link_to fund_ledger_journals_path(fund_id: @fund.id, status:), class: "text-decoration-none" do %>
+        <div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+          <div class="p-2 bg-<%= color %>-subtle d-flex align-items-center"><h3 class="text-<%= color %> mb-0 fs-6"><i class="ti <%= icon %>"></i></h3></div>
+          <div class="p-2 text-truncate"><h3 class="text-<%= color %> mb-0 fs-4" id="fl_count_<%= status %>"><%= @counts[status].to_i %></h3>
+            <span class="text-muted small d-block"><%= label %></span></div>
+        </div></div>
+      <% end %>
+    </div>
+  <% end %>
+  <div class="col">
+    <%= link_to fund_ledger_journals_path(fund_id: @fund.id), class: "text-decoration-none" do %>
+      <div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+        <div class="p-2 bg-info-subtle d-flex align-items-center"><h3 class="text-info mb-0 fs-6"><i class="ti ti-sum"></i></h3></div>
+        <div class="p-2 text-truncate"><h3 class="text-info mb-0 fs-4"><%= @counts.values.sum %></h3><span class="text-muted small d-block">All journals</span></div>
+      </div></div>
+    <% end %>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3"><div class="card-body py-2">
+  <%= form_with url: fund_ledger_journals_path, method: :get, class: "row g-2 align-items-end", id: "fl_journal_filter" do %>
+    <%= hidden_field_tag :fund_id, @fund.id %>
+    <div class="col-auto"><label class="form-label small mb-0">Status</label>
+      <%= select_tag :status, options_for_select([["All", ""]] + FundLedgerJournal::STATUSES.invert.to_a, params[:status]), class: "form-select form-select-sm" %></div>
+    <div class="col-auto"><label class="form-label small mb-0">Kind</label>
+      <%= select_tag :kind, options_for_select([["All", ""]] + FundLedgerJournal::KINDS.invert.to_a, params[:kind]), class: "form-select form-select-sm" %></div>
+    <div class="col"><label class="form-label small mb-0">Search</label><%= text_field_tag :search, params[:search], class: "form-control form-control-sm", placeholder: "Description or #" %></div>
+    <div class="col-auto"><%= submit_tag "Filter", class: "btn btn-sm btn-outline-primary", name: nil %></div>
+  <% end %>
+</div></div>
+
+<% if @journals.empty? %>
+  <div class="card shadow-sm"><div class="card-body text-muted" id="fl_journals_empty">
+    No journals yet — start with the opening balance on the <%= link_to "Ledger tab", fund_ledger_setting_path(fund_id: @fund.id) %>.
+  </div></div>
+<% else %>
+  <table class="table table-bordered dataTable action_table hover" id="fl_journals_table">
+    <thead><tr><th>#</th><th>Date</th><th>Kind</th><th>Description</th>
+      <th class="text-end">Amount <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Total of the journal's asset lines (its size)."></i></th>
+      <th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      <% @journals.each do |journal| %>
+        <tr id="<%= dom_id(journal) %>">
+          <td><%= journal.id %></td>
+          <td><%= l(journal.journal_date) %></td>
+          <td><%= journal.kind_label %></td>
+          <td><%= journal.description %></td>
+          <td class="text-end"><%= fs_amount(@sizes[journal.id], @fund, decimals: 2) %></td>
+          <td><%= render "fund_ledger_journals/status_badge", journal: %></td>
+          <td><%= link_to "View", fund_ledger_journal_path(journal), class: "btn btn-sm btn-outline-primary" %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <%== pagy_nav(@pagy) if @pagy.pages > 1 %>
+<% end %>

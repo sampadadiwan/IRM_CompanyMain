@@ -1,0 +1,315 @@
+# Fund Ledger (derived) — Business Rules (H/E/X)
+
+> **Audience:** Product, QA, developers. Every row becomes exactly one Cucumber scenario.
+> **Companions:** [Proposal](proposal.md) · [Design](design.md) · [Specs](specs/)
+
+---
+
+## Contents
+
+- [How to read this](#how-to-read-this)
+- [Shared setup](#shared-setup)
+- [1. Availability, mode and switch-on — Phase 1](#1-availability-mode-and-switch-on--phase-1)
+- [2. Legs and figures — Phase 2 (drill-down and tax rows: Phase 3)](#2-legs-and-figures--phase-2)
+- [3. Manual journals — Phase 1](#3-manual-journals--phase-1)
+- [4. Chart builder — Phase 4](#4-chart-builder--phase-4)
+- [5. Security — all phases](#5-security--all-phases)
+- [Coverage](#coverage)
+
+---
+
+## How to read this
+
+```mermaid
+flowchart LR
+    subgraph P1["Phase 1"]
+        G1["1 Availability, mode,<br/>switch-on"]
+        G3["3 Manual journals"]
+    end
+    subgraph P2["Phase 2"]
+        G2["2 Legs and figures"]
+    end
+    subgraph P3["Phase 3"]
+        G2b["2 Drill-down,<br/>tax summary"]
+    end
+    subgraph P4["Phase 4"]
+        G4["4 Chart builder"]
+    end
+    G5["5 Security<br/>(every phase)"]
+    G1 --> FL["FL fund-ledger"]
+    G2 --> FL
+    G2 --> GEN["GEN financial-statement-generation"]
+    G2b --> FL
+    G3 --> MJ["MJ manual-journals"]
+    G4 --> COA["COA chart-of-accounts"]
+    G5 --> FL
+    G5 --> MJ
+    G5 --> COA
+```
+
+- **ID legend:** **H** = happy path · **E** = edge case · **X** = error (exception) case. IDs run across the file.
+- **Spec scenario** column: `<short name>: <scenario>`. Short names: **FL** = funds/fund-ledger, **MJ** = funds/fund-ledger-manual-journals, **COA** = funds/fund-ledger-chart-of-accounts, **GEN** = funds/financial-statement-generation.
+- **Feature** column (under `features/funds/fund_ledger/` unless it says `security/`): `setup`, `legs`, `drilldown`, `journals`, `chart`, `security/fund_ledger_security`.
+- Every scenario carries a comment above it: `# E12 — Edge case: …`.
+- Figures are ₹ lakh in fund currency (INR), compared as displayed to 2 decimals. Dates are IST.
+
+---
+
+## Shared setup
+
+| Record | Name | Key data |
+|---|---|---|
+| Tenant | Golden Capital | Fund ledger permission **on** |
+| Tenant (isolation) | Silver Partners | Fund ledger on; fund **Silver Fund I**; admin **Omar** |
+| Users (Golden) | Meera | update access to all funds |
+| | Ravi | update access, `:approver`, tag FundAccounting |
+| | Kiran | update access, `:approver`, no FundAccounting tag |
+| | Priya | read-only access |
+| | Sam | CapHive support |
+| Fund | **Alpha AIF I** | INR, FY starts April; go-live **1 Apr 2026** (when "ledger on") |
+| FS accounts (Alpha) | assets | HDFC Current A/c 0123 · Drawdown receivable · Investments – cost · Fair value adjustment |
+| | liabilities | Payables · Management fee payable · TDS payable u/s 194LBB |
+| | capital | Unit capital contributed · Distributions to unitholders · Accumulated P&L |
+| | P&L | Professional fees · Bank and custody charges · Management fee (expense) · Interest income (income) · Realised gain on investments · Change in unrealised gain (gain/loss) |
+| Roles (Alpha) | | Bank → HDFC Current A/c 0123 · Drawdown receivable · Investments at cost · FV adjustment · Contributions → Unit capital contributed · Distributions → Distributions to unitholders · Realised gain · Change in unrealised gain · TDS payable · Fee payable → Management fee payable |
+| Settles against (Alpha) | | Professional fees → Bank · Bank and custody charges → Bank · Management fee → Fee payable · Interest income → Bank |
+| Mapping rules (Alpha) | | Non Deal Expense·Audit Fees → Professional fees · Non Deal Expense·Bank Charges → Bank and custody charges · Fees·(any) → Management fee · Interest·(any) → Interest income · Portfolio Allocation·(any) → Excluded · Cash In Hand·(any) → **Excluded**, set as bank statement balance |
+| Opening journal #12 (approved) | 31 Mar 2026 | Bank 50 · Investments – cost 400 · FV adj 30 · Payables 5 · Unit capital 450 · Accumulated P&L 25 |
+| Call | Drawdown 3 | due 1 Apr 2026; called 100.00 (no fee unless stated) |
+| Collection | | 95.00 paid 15 Apr 2026 |
+| Holdings | PortCo A | bought 120.00 on 2 May 2026; FMV 135.00 on 30 Jun 2026 |
+| | PortCo B | cost 40.00; FMV 50.00 on 31 Mar 2026; sold 20 May 2026 for 60.00 |
+| | Others | cost 360.00; FMV 380.00 on 31 Mar and 30 Jun 2026 |
+| Distribution | Distribution 2 | paid 25 May 2026: gross 50.00, tax 2.00, net 48.00 |
+| Entries | | Fees·Management Fee 4.00 + Fees·GST on Mgmt Fee 0.72 (30 Jun) · Non Deal Expense·Audit Fees 2.00 (30 Jun) · Cash In Hand 30.23 (30 Jun) |
+| Journal #14 (approved) | 10 Jun 2026 | Management fee payable −4.72 · Bank −4.72 |
+| Statement set | Q1 FY27 | 1 Apr – 30 Jun 2026 |
+| Fund (ledger off) | **Beta Fund** | Golden Capital; FS set up; ledger off |
+| Fund (empty) | **Gamma AIF II** | Golden Capital; no FS accounts |
+| Fund (sister) | **Alpha AIF II** | Golden Capital; has "Professional fees" only |
+
+---
+
+## 1. Availability, mode and switch-on — Phase 1
+
+### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H1 | Support enables the permission | Golden Capital permission off | Sam ticks Fund ledger | Alpha shows Ledger pill "Off"; Q4 FY26 figures unchanged | FL: Permission switched on | setup |
+| H2 | Assign a role | Bank role unassigned | Meera assigns Bank → HDFC Current A/c 0123 | Roles card "10 of 10"; row refreshed without reload | FL: Successful switch on | setup |
+| H3 | Set settles against | Professional fees has no rule | Meera sets Bank | account row shows "Settles against: HDFC Current A/c 0123" | FL: Expense paid from the bank | setup |
+| H4 | Set fee treatment | default | Meera chooses "collected for the manager" | setting saved; Ledger pill shows it | FL: Fees collected for the manager | setup |
+| H5 | Switch on | all preconditions hold | Meera clicks Switch on, confirms | "Ledger: On from 1 Apr 2026"; Ravi gets one in-app + email; audit row | FL: Successful switch on | setup |
+| H6 | Resolve cash conflict | rule Cash In Hand → Bank (not excluded) | Meera clicks "Use as bank statement balance" | rule excluded; setting bank statement = Cash In Hand; conflict gone | FL: Conflict with uploaded cash | setup |
+
+### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E1 | Permission off hides ledger | Silver-like tenant without permission | Meera opens Financial Statements | no Ledger pill | FL: Client without the permission | setup |
+| E2 | Permission turned off while on | Alpha ledger on | Sam unticks Fund ledger, Q1 FY27 regenerated | figures computed statements-only; `enabled` still true; re-tick restores ledger figures | FL: Statements-only fund unchanged | legs |
+| E3 | Go-live not FY start | FY April | Meera picks 1 Oct 2026 | refused "Go-live must be the first day of a financial year (1 Apr)" | FL: Go-live not at a financial-year start | setup |
+| E4 | Go-live on FY start of a January fund | Beta FY January | picks 1 Jan 2027 | accepted | FL: Go-live not at a financial-year start | setup |
+| E5 | Locked set after go-live | Q1 FY27 locked | Switch on, go-live 1 Apr 2026 | refused "Unlock Q1 FY27 first" | FL: Locked statement after go-live | setup |
+| E6 | Locked set ending the day before go-live | Q4 FY26 (to 31 Mar 2026) locked | Switch on | allowed | FL: Statement before go-live | setup |
+| E7 | TDS role required only with tax | no distribution with tax since go-live; TDS payable unassigned | Switch on | not listed as a gap | FL: Missing role | setup |
+| E8 | TDS role needed | Distribution 2 has tax 2.00; TDS payable unassigned | Switch on | gap list "TDS payable" with Create account / Use existing | FL: Missing role | setup |
+| E9 | Investment roles needed only with holdings | fund with no portfolio investments | Switch on without investment roles | allowed | FL: Missing role | setup |
+| E10 | Conflict: rule into a liability | rule Expense·Accrued Audit → Payables | Switch on | listed as conflict with Exclude | FL: Conflict with uploaded cash | setup |
+| E11 | Conflict: uploaded gain | rule Gain·Realised Gain → Realised gain on investments | Switch on | listed as conflict | FL: Conflict with an uploaded gain | setup |
+| E12 | Excluded rule into an asset | rule Portfolio Allocation → Excluded | Switch on | not a conflict | FL: Excluded entries | setup |
+| E13 | Switch on twice (double click) | ledger already on | second Switch on request | no change, no second notification | FL: Successful switch on | setup |
+| E14 | Switch off with a locked quarter | Q1 FY27 locked, Q2 FY27 draft | Switch off | Q1 keeps frozen figures; Q2 regenerates statements-only; roles/journals kept | FL: Switch off with a locked quarter | legs |
+
+### Error cases
+
+| # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| X1 | Role on wrong type | — | assign Bank → Professional fees | "Bank must be an asset account" | FL: Wrong account type | setup |
+| X2 | Missing settles-against at switch-on | Directors' fees has no rule | Switch on | refused; list "Directors' fees" | FL: Missing rule | setup |
+| X3 | No opening balance | opening journal draft only | Switch on | refused "Approve the opening balance first" | FL: Successful switch on | setup |
+| X4 | Conflict blocks switch-on | rule Cash In Hand → Bank | Switch on | refused "Cash In Hand is mapped to Bank, which the ledger now works out" | FL: Conflict with uploaded cash | setup |
+| X5 | Role pointing at another fund's account | — | request role → Silver Fund I account id | refused (not same fund) | FL: Account of another fund | security/fund_ledger_security |
+| X6 | Settles against an expense account | — | Professional fees → Management fee | "Settles against must be an asset or liability account" | FL: Expense paid from the bank | setup |
+| X7 | Settles against on an asset account | — | set rule on HDFC Current A/c | field not shown; direct request refused | FL: Expense paid from the bank | setup |
+| X8 | Generate spanning go-live | ledger on, go-live 1 Apr 2026 | generate 1 Jan – 30 Jun 2026 | refused with the go-live message | FL: Period spanning go-live | legs |
+| X9 | Change go-live while on | ledger on | edit go-live | field disabled; direct request refused "Switch the ledger off to change go-live" | FL: Successful switch on | setup |
+
+---
+
+## 2. Legs and figures — Phase 2
+
+> Drill-down and tax rows (H18, H19, E40–E44) are **Phase 3**. E2, E14, E20 and E21 (rows from groups 1 and 3 that need statement figures) also run in the phase 2 `legs` feature.
+
+### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H7 | Full Q1 FY27 Balance Sheet | shared setup + "Bank Charges 0.05" (30 Jun) | generate Q1 FY27 | Bank 30.23; Drawdown receivable 5.00; Investments at FV 515.00; liabilities 7.00; capital 543.23; Balance ✓; cash ✓ | GEN: Ledger fund includes derived legs | legs |
+| H8 | Expense paid from bank | shared setup | generate | Professional fees 2.00; Bank includes −2.00 | FL: Expense paid from the bank | legs |
+| H9 | Expense owed then paid | shared setup | generate | Management fee 4.72; Fee payable 0.00 (4.72 − journal 4.72) | FL: Expense owed | legs |
+| H16 | Call and collection | shared setup | generate | Drawdown receivable 5.00; Unit capital +100.00; Bank +95.00 | FL: Partly collected call | legs |
+| H17 | Lock with cash difference and reason | no bank charges uploaded (cash ⚠ 0.05) | Ravi locks with "Bank charges awaited from bank" | locked; reason shown on the statement and in frozen copy | GEN: Lock with a cash difference needs a reason | legs |
+| H18 | Bank drill-down (Phase 3) | H7 state | Priya clicks Bank 30.23 | 9 legs (opening, collection, purchase, sale, distribution, journal #14, audit fee, bank charges) totalling 30.23; no edit buttons | FL: Bank drill-down | drilldown |
+| H19 | Tax summary (Phase 3) | Realised gain tagged LTCG | generate | Income by tax type: LTCG 20.00 | FL: Realised gain tagged LTCG | drilldown |
+
+### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E15 | Ledger-off fund unchanged | Beta Fund | generate Q1 FY27 with and without the capability | identical "Financial Statement" entries; no cash check row | GEN: Statements-only fund unchanged | legs |
+| E16 | Statement before go-live | Alpha ledger on | regenerate Q4 FY26 | computed statements-only | FL: Statement before go-live | legs |
+| E17 | Flipped sign | Professional fees flip sign on; Audit Fees uploaded as −2.00 | generate | Professional fees 2.00; Bank −2.00 | FL: Flipped sign | legs |
+| E18 | Income settles against bank | Interest 1.20 on 30 Jun | generate | Interest income 1.20; Bank +1.20 | FL: Expense paid from the bank | legs |
+| E19 | Entry before go-live ignored | Audit Fees 3.00 dated 15 Mar 2026 | generate Q1 FY27 | not in Professional fees; no Bank leg | FL: Entry dated before go-live | legs |
+| E35 | Payment after quarter end | call 20.00 due 25 Jun, paid 3 Jul | generate Q1 FY27 | Drawdown receivable includes 20.00; Bank unchanged by it | FL: Payment in a later quarter | legs |
+| E36 | Fees part of capital | call 100.00 incl. fee 4.00, treatment "capital" | generate | Unit capital +100.00 | FL: Fees part of capital | legs |
+| E37 | Fees for the manager | same call, treatment "manager" | generate | Unit capital +96.00; Fee payable +4.00 | FL: Fees collected for the manager | legs |
+| E38 | Distribution with TDS | shared setup | generate | Distributions −50.00; Bank −48.00; TDS payable 2.00 | FL: Distribution with TDS | legs |
+| E39 | Reinvested distribution | payment gross 10.00, reinvested 3.00, tax 0 | generate | Distributions −10.00; Bank −7.00; Unit capital +3.00 | FL: Reinvested distribution | legs |
+| E40 | Drill-down paging (Phase 3) | 450 audit-fee entries in Q1 | open Professional fees drill-down | first 200 legs, pager, total shown 450 entries' sum | FL: Bank drill-down | drilldown |
+| E41 | Drill-down of a period column (Phase 3) | — | click YTD Professional fees | legs from FY start (= go-live) to 30 Jun | FL: Bank drill-down | drilldown |
+| E42 | Untagged income (Phase 3) | Interest income untagged, 1.20 | generate | "Not tagged 1.20" | FL: Untagged account | drilldown |
+| E43 | Tax type on an expense refused (Phase 3) | — | set tax type on Professional fees | field not shown; direct request refused | FL: Realised gain tagged LTCG | drilldown |
+| E44 | Ledger Excel sheet (Phase 3) | H7 | download Excel | sheets include "Ledger" and "Income by tax type" | FL: Bank drill-down | drilldown |
+| E45 | Purchase | shared setup | generate | Investments – cost 480.00 (400 + 120 − 40); Bank −120 leg | FL: Purchase | legs |
+| E46 | Exit reverses paper gain once | shared setup | generate | Realised gain 20.00; FV adj 35.00 (30 − 10 + 15); Change in unrealised 5.00 | FL: Exit with an earlier paper gain | legs |
+| E47 | Valuation only | no trades; others FMV 380 → 395 | generate | FV adj +15; Change in unrealised 15.00 | FL: Valuation | legs |
+| E48 | Cash check skipped | no Cash In Hand on/before 30 Jun | generate | "Skipped — no bank statement balance on or before 30 Jun 2026" | GEN: No bank statement balance | legs |
+
+### Error cases
+
+| # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| X17 | Missing rule fails Balance | new account Directors' fees, no rule, entry 0.80 | generate | Balance ✗ with note "Directors' fees: 0.80 has no 'settles against' rule" | FL: Missing rule | legs |
+| X18 | Cash difference warns | no bank charges uploaded | generate | cash ⚠ "difference 0.05 — less cash in the bank than CapHive expects"; Lock asks reason; blank reason refused | GEN: Cash difference | legs |
+
+---
+
+## 3. Manual journals — Phase 1
+
+### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H10 | Save balanced payment | — | Meera enters Fee payable −4.72, Bank −4.72, 10 Jun | saved as draft; balance line ✓ | MJ: Balanced payment | journals |
+| H11 | Submit notifies approvers | H10 | Meera submits | Ravi gets one email + one bell; Kiran (no tag) gets none | MJ: Waiting for approval | journals |
+| H12 | Approve | H11 | Ravi approves | "Approved by Ravi"; lines count in Q1 FY27; Meera notified | MJ: Approver approves | journals |
+| H13 | Opening balance | ledger off, go-live 1 Apr 2026 | Meera enters opening #12 dated 31 Mar 2026; Ravi approves | approved; setup row ✓ | MJ: Balanced payment | journals |
+| H14 | Reverse | #14 approved | Ravi reverses, date 30 Jun | draft Reversal dated 30 Jun with +4.72/+4.72 linked to #14; #14 unchanged | MJ: Reverse a payment | journals |
+| H15 | Attachments panel | journal saved | Meera opens it | Attachments panel shown (existing documents flow) | MJ: Attachments panel | journals |
+
+### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E20 | Draft excluded | draft dated 20 Jun | generate Q1 FY27 | no effect on any figure | MJ: Draft journal excluded | legs |
+| E21 | Submitted but not approved excluded | submitted dated 20 Jun | generate | no effect | MJ: Draft journal excluded | legs |
+| E22 | Rounding tolerance | lines −4.72 and −4.72000004 lakh (0.4 paisa apart) | save | accepted (difference under one paisa) | MJ: Unbalanced journal | journals |
+| E23 | Exactly one paisa off | lines −4.72 and −4.7200001 lakh | save | refused "Lines don't balance: difference ₹0.01" | MJ: Unbalanced journal | journals |
+| E24 | Edit after submit | submitted #15 | Meera edits a line | back to draft; Meera is still a preparer | MJ: Preparer cannot approve | journals |
+| E25 | Second editor becomes preparer | Kiran edits Meera's draft | Kiran tries to approve | refused (Kiran is a preparer) | MJ: Preparer cannot approve | journals |
+| E26 | Reject | submitted #15 | Ravi rejects "Wrong bank account" | draft with reason; Meera notified once | MJ: Rejected | journals |
+| E27 | Support as Meera prepares | Sam signed in as Meera saves | Meera approves | refused: Meera recorded as preparer (support acting as her) | MJ: Preparer cannot approve | journals |
+| E28 | Journal on go-live eve not opening | payment dated 31 Mar 2026 | save | refused "Only the opening balance can be dated before go-live" | MJ: Wrong date | journals |
+| E29 | Approve into a just-unlocked quarter | Q1 FY27 unlocked | Ravi approves a 20 Jun journal | allowed | MJ: Approve into a locked quarter | journals |
+
+### Error cases
+
+| # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| X10 | Preparer approves by URL | Meera prepared #14 | POST approve as Meera | refused "You prepared this journal, so someone else must approve it" | MJ: Preparer cannot approve | journals |
+| X11 | Approve into locked quarter | Q1 FY27 locked | Ravi approves a 20 Jun journal | refused "Q1 FY27 statements are locked. Unlock them first." | MJ: Approve into a locked quarter | journals |
+| X12 | Unbalanced | Fee payable −4.72, Bank −4.42 | save | refused "Lines don't balance: difference 0.30" | MJ: Unbalanced journal | journals |
+| X13 | One line / second opening / P&L line / wrong opening date | (four sub-cases as Scenario Outline rows) | save | "A journal needs at least two lines" · "This fund already has an opening balance" · "An opening balance holds balance-sheet accounts only" · "The opening balance must be dated 31 Mar 2026" | MJ: One line; MJ: Second opening balance; MJ: P&L line in an opening balance; MJ: Wrong date | journals |
+
+---
+
+## 4. Chart builder — Phase 4
+
+### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H20 | Template on empty fund | Gamma AIF II | apply Indian AIF | 22 accounts; every role assigned; each placed under its heading | COA: Template on an empty fund | chart |
+| H21 | Copy from sister fund | Alpha AIF I set up | copy into Alpha AIF II | Alpha AIF II gets accounts, roles, rules; no mapping rules or journals | COA: Copy from a sister fund | chart |
+| H22 | Create missing role account | gap "Drawdown receivable" | Create account | asset account created under Assets; role assigned | COA: Create Drawdown receivable | chart |
+
+### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E30 | Template skips existing names | Alpha AIF II has "Professional fees" | apply Indian AIF | "21 created, 1 skipped"; existing unchanged | COA: Template on a fund with accounts | chart |
+| E31 | Template twice | H20 done | apply again | "0 created, 22 skipped" | COA: Template on a fund with accounts | chart |
+| E32 | Existing role kept | Bank already assigned to "Cash at SVB" | apply template | Bank role still "Cash at SVB" | COA: Template on a fund with accounts | chart |
+| E33 | Unknown template key | — | request template "foo" | refused (not in allowlist) | COA: Template on an empty fund | chart |
+| E34 | Name differs only in case/spaces | "professional  fees" exists | apply | skipped as existing | COA: Template on a fund with accounts | chart |
+
+### Error cases
+
+| # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| X15 | Copy from fund without update access | Priya-level access on source | copy | source not listed; direct request refused | COA: Copy from a sister fund | chart |
+| X16 | Copy from another tenant's fund | Silver Fund I id | copy into Alpha AIF II | refused | COA: Fund of another entity | security/fund_ledger_security |
+
+---
+
+### Found in code review (E49–E57)
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E49 | Go-live fixed after an approved opening | opening approved for 31 Mar 2026 | set go-live 1 Apr 2027 | refused "An approved opening balance is dated 31/03/2026, so go-live stays 01/04/2026" | FL: Successful switch on | setup |
+| E50 | Role account type change | Bank role on HDFC Current A/c | change it to liability | refused "…plays the Bank role…" | FL: Wrong account type | setup |
+| E51 | Journal before a locked quarter | Q2 FY27 locked | approve a 20 Jun journal | refused naming 01/07/2026 – 30/09/2026 | MJ: Approve into a locked quarter | journals |
+| E52 | Switch off a never-on fund | no ledger row | Switch off | nothing created, nobody notified | FL: Switch off with a locked quarter | setup |
+| E53 | Deleted call | call 20 paid 26 Jun, then deleted | preview Q1 | receivable 5, Bank 30.28 | FL: Partly collected call | legs |
+| E54 | Go-live-eve entry in drill-down | Interest 1 on 31 Mar 2026 | drill Interest income | 0 lines | FL: Bank drill-down | drilldown |
+| E55 | Delete journals with a reversal | #14 and its reversal | delete the fund's journals | no foreign-key error | MJ: Reverse a payment | journals |
+| E56 | Look-alike tag | Nina tagged "NotFundAccounting" | submit a journal | Nina not told; Ravi told | MJ: Waiting for approval | journals |
+| E57 | Accrual journal size | Management fee 4.72 / Fee payable 4.72 | open the list | ₹4,72,000.00 | MJ: Balanced payment | journals |
+
+## 5. Security — all phases
+
+### Happy path
+
+N/A — the allowed paths are covered in sections 1–4.
+
+### Edge cases
+
+N/A — covered by E1, E2, E25, E27.
+
+### Error cases
+
+| # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| X19 | Read-only user changes a role | Priya | PATCH role | refused; no buttons on the pill | FL: Read-only user | security/fund_ledger_security |
+| X20 | Mass assignment of status | Meera | PATCH journal with `status=approved, approved_by_id=Ravi` | ignored; journal stays draft | MJ: Preparer cannot approve | security/fund_ledger_security |
+| X21 | Other firm's user | Omar | GET Alpha's ledger page, journals, drill-down | each refused | FL: Other firm's user | security/fund_ledger_security |
+| X22 | Read-only user on journals | Priya | GET journals; POST new / approve | list visible; writes refused | MJ: Read-only user | security/fund_ledger_security |
+
+---
+
+## Coverage
+
+> **Changed during the build:** X14 (10 MB attachment limit) was dropped — journal attachments use the existing
+> documents flow, which has no size limit of its own; adding one would change the core `Document` model and needs the
+> product owner's approval first (see design "Changed during the build", log 8). The demo-data rake task
+> (task 4.4a) is covered by `features/funds/fund_ledger/demo_seed.feature` (two scenarios, no H/E/X ID: tooling).
+
+| Spec | Scenarios | Covered by |
+|---|---|---|
+| FL | 34 | every FL scenario appears in at least one row above |
+| MJ | 16 | every MJ scenario appears (X13 covers four) |
+| COA | 5 | H20–H22, E30, X16 |
+| GEN | 9 | "Lines written as account entries", "Stale balance", "Account with no entries" stay covered by the existing `features/funds/financial_statements/*.feature` scenarios (unchanged behaviour); the six new ones by H7, H17, E15, E48, X18 and E15 (no cash check row) |
+
+| Group | H | E | X | Total |
+|---|---|---|---|---|
+| 1 Availability, mode, switch-on | 6 | 14 | 9 | 29 |
+| 2 Legs and figures | 7 | 19 | 2 | 28 |
+| 3 Manual journals | 6 | 10 | 4 | 20 |
+| 4 Chart builder | 3 | 5 | 2 | 10 |
+| 5 Security | 0 | 0 | 4 | 4 |
+| Found in review | 0 | 9 | 0 | 9 |
+| **Total** | **22** | **57** | **21** | **100** |

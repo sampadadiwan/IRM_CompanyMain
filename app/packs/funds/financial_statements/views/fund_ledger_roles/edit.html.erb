@@ -1,0 +1,21 @@
+<%# ① Assign a ledger role to one of the fund's accounts of the role's type. %>
+<%= render "financial_statements/tabs", fund: @fund, active: "ledger" %>
+<div class="row">
+  <div class="col-lg-6 mb-4">
+    <%= render FormCard.new(title: "Role: #{@role.label}") do %>
+      <%= form_with(model: @role, url: fund_ledger_role_path(@role.role, fund_id: @fund.id), method: :patch, id: "fl_role_form") do |form| %>
+        <%= render "financial_statement_accounts/errors", record: @role %>
+        <div class="form-group mb-3">
+          <%= form.label :financial_statement_account_id, "Account that plays this role" %>
+          <%= form.select :financial_statement_account_id, @accounts.map { |a| [a.name, a.id] }, { include_blank: "Choose an account" }, class: "form-select" %>
+          <div class="form-text"><%= FundLedgerRole::ROLES.dig(@role.role, 2) %>. Only <%= FinancialStatementAccount::TYPE_LABELS[FundLedgerRole.required_type(@role.role)].downcase %> accounts are listed.</div>
+        </div>
+        <%= form.submit "Save", class: "btn btn-outline-primary" %>
+        <%= link_to "Cancel", fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-link" %>
+      <% end %>
+      <div class="small text-muted mt-3">No suitable account?
+        <%= button_to "Create \"#{@role.label}\" as a new account", create_account_fund_ledger_role_path(@role.role, fund_id: @fund.id, name: @role.label),
+                      method: :post, class: "btn btn-link btn-sm p-0", form_class: "d-inline", data: { turbo: false } %></div>
+    <% end %>
+  </div>
+</div>
