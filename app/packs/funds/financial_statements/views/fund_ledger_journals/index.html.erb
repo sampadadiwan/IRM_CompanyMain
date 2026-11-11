@@ -12,7 +12,14 @@
   </div>
 </div>
 
-<% cards = [["draft", "secondary", "ti-pencil", "Draft"], ["submitted", "warning", "ti-clock", "Waiting for approval"], ["approved", "success", "ti-circle-check", "Approved"]] %>
+<%# One-line explainer (polish mock A) %>
+<div class="alert alert-info d-flex align-items-start gap-2" id="fl_journals_explainer">
+  <i class="ti ti-bulb fs-5"></i>
+  <div>Journals record what CapHive has no record of — the opening balance, a bill paid, a TDS deposit, an auditor's adjustment.
+    Someone other than the preparer approves each one; <strong>only approved journals count in statements</strong>.</div>
+</div>
+
+<% cards = [["draft", "secondary", "ti-pencil", "Draft"], ["submitted", "info", "ti-clock", "Waiting for approval"], ["approved", "success", "ti-circle-check", "Approved"]] %>
 <div class="row row-cols-2 row-cols-md-4 g-2 mb-3" id="fl_journal_stats">
   <% cards.each do |status, color, icon, label| %>
     <div class="col">
@@ -49,7 +56,12 @@
 
 <% if @journals.empty? %>
   <div class="card shadow-sm"><div class="card-body text-muted" id="fl_journals_empty">
-    No journals yet — start with the opening balance on the <%= link_to "Ledger tab", fund_ledger_setting_path(fund_id: @fund.id) %>.
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <span><i class="ti ti-notebook"></i> No journals yet. Start with the opening balance — the audited Balance Sheet on the day before go-live.</span>
+      <% if can_create %>
+        <%= link_to new_fund_ledger_journal_path(fund_id: @fund.id, kind: "opening"), class: "btn btn-outline-primary" do %><i class="ti ti-flag"></i> Enter opening balance<% end %>
+      <% end %>
+    </div>
   </div></div>
 <% else %>
   <table class="table table-bordered dataTable action_table hover" id="fl_journals_table">
@@ -61,11 +73,11 @@
         <tr id="<%= dom_id(journal) %>">
           <td><%= journal.id %></td>
           <td><%= l(journal.journal_date) %></td>
-          <td><%= journal.kind_label %></td>
+          <td class="text-nowrap"><%= fl_journal_kind(journal) %></td>
           <td><%= journal.description %></td>
           <td class="text-end"><%= fs_amount(@sizes[journal.id], @fund, decimals: 2) %></td>
           <td><%= render "fund_ledger_journals/status_badge", journal: %></td>
-          <td><%= link_to "View", fund_ledger_journal_path(journal), class: "btn btn-sm btn-outline-primary" %></td>
+          <td><%= link_to fund_ledger_journal_path(journal), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-eye"></i> View<% end %></td>
         </tr>
       <% end %>
     </tbody>

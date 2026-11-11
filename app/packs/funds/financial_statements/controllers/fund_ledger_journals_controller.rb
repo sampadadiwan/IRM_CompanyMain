@@ -29,6 +29,8 @@ class FundLedgerJournalsController < ApplicationController
 
   def show
     @lines = @journal.lines.includes(:account).order(:id)
+    # account id => system account kind, to badge lines on the Bank, TDS payable… (one pluck)
+    @system_kinds = FundLedgerSystemAccount.where(fund_id: @fund.id).pluck(:financial_statement_account_id, :kind).to_h
     fund_breadcrumbs("Journal ##{@journal.id}")
   end
 

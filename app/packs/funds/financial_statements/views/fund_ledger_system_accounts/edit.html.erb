@@ -1,21 +1,49 @@
-<%# ① Set one of the fund's accounts, of the kind's type, as a system account (Bank, TDS payable…). %>
+<%# ① Set one of the fund's accounts, of the kind's type, as a system account (Bank, TDS payable…), with what CapHive writes to
+    it in the right half (polish mock B). %>
+<% kind = @system_account.kind %>
+<% label = @system_account.label %>
+<% type = FundLedgerSystemAccount.required_type(kind) %>
 <%= render "financial_statements/tabs", fund: @fund, active: "ledger" %>
 <div class="row">
   <div class="col-lg-6 mb-4">
-    <%= render FormCard.new(title: "System account: #{@system_account.label}") do %>
-      <%= form_with(model: @system_account, url: fund_ledger_system_account_path(@system_account.kind, fund_id: @fund.id), method: :patch, id: "fl_system_account_form") do |form| %>
+    <%= render FormCard.new(title: "System account: #{label}") do %>
+      <div class="alert alert-info small d-flex gap-2"><i class="ti ti-bulb"></i>
+        <div>Pick which of the fund's accounts CapHive uses as the <strong><%= label %></strong>. CapHive fills it itself — don't map uploaded
+          entries to it. (Not a user's role: this is about accounts, not people.)</div></div>
+      <%= form_with(model: @system_account, url: fund_ledger_system_account_path(kind, fund_id: @fund.id), method: :patch, id: "fl_system_account_form") do |form| %>
         <%= render "financial_statement_accounts/errors", record: @system_account %>
         <div class="form-group mb-3">
-          <%= form.label :financial_statement_account_id, "Fund account used as the #{@system_account.label}" %>
+          <%= form.label :financial_statement_account_id do %><i class="ti ti-list-details"></i> Fund account used as the <%= label %><% end %>
           <%= form.select :financial_statement_account_id, @accounts.map { |a| [a.name, a.id] }, { include_blank: "Choose an account" }, class: "form-select" %>
-          <div class="form-text"><%= FundLedgerSystemAccount::KINDS.dig(@system_account.kind, 2) %>. Only <%= FinancialStatementAccount::TYPE_LABELS[FundLedgerSystemAccount.required_type(@system_account.kind)].downcase %> accounts are listed.</div>
+          <div class="form-text">Only <%= FinancialStatementAccount::TYPE_LABELS[type].downcase %> accounts are listed.</div>
         </div>
-        <%= form.submit "Save", class: "btn btn-outline-primary" %>
+        <%= form.button type: "submit", class: "btn btn-outline-primary" do %><i class="ti ti-device-floppy"></i> Save<% end %>
         <%= link_to "Cancel", fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-link" %>
       <% end %>
-      <div class="small text-muted mt-3">No suitable account?
-        <%= button_to "Create \"#{@system_account.label}\" as a new account", create_account_fund_ledger_system_account_path(@system_account.kind, fund_id: @fund.id, name: @system_account.label),
-                      method: :post, class: "btn btn-link btn-sm p-0", form_class: "d-inline", data: { turbo: false } %></div>
+      <hr>
+      <%# A button with a popup, not a text link: it creates an account (polish mock B) %>
+      <div class="d-flex align-items-center justify-content-between gap-2">
+        <span class="small text-muted"><i class="ti ti-help-circle"></i> No suitable account?</span>
+        <%= button_to create_account_fund_ledger_system_account_path(kind, fund_id: @fund.id, name: label), method: :post,
+                      class: "btn btn-sm btn-outline-secondary", form_class: "d-inline", id: "fl_create_system_account",
+                      data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Create \"#{label}\" as a new account?",
+                              msg: fl_create_account_summary(kind, label, type) } do %>
+          <i class="ti ti-plus"></i> Create "<%= label %>" as a new account
+        <% end %>
+      </div>
     <% end %>
+  </div>
+  <%# What CapHive writes to this system account (polish mock B) %>
+  <div class="col-lg-6 mb-4">
+    <div class="card shadow-sm" id="fl_system_account_help">
+      <div class="card-header bg-white d-flex align-items-center gap-2"><%= fl_system_account_icon(kind) %>
+        <h6 class="mb-0">What CapHive writes to the <%= label %></h6></div>
+      <ul class="list-group list-group-flush small">
+        <% FundLedgerHelper::SYSTEM_ACCOUNT_WRITES.fetch(kind, []).each do |icon, text| %>
+          <li class="list-group-item"><i class="ti <%= icon %>"></i> <%= text %></li>
+        <% end %>
+      </ul>
+      <div class="card-footer bg-white small text-muted"><%= FundLedgerSystemAccount::KINDS.dig(kind, 2) %>.</div>
+    </div>
   </div>
 </div>

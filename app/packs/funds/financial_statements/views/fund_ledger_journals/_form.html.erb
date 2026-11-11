@@ -1,16 +1,19 @@
 <%# ④ Journal form (mocks/manual_journals.html B) in a FormCard. Lines are a nested form; the fund-ledger-journal
     Stimulus controller adds / removes lines and shows the live "balanced?" line (Save disabled while unbalanced). %>
 <% account_types = @accounts.to_h { |a| [a.id, a.account_type] } %>
-<div class="row"><div class="col-lg-9 mb-4">
+<div class="row"><div class="col-lg-8 mb-4">
   <%= render FormCard.new(title: journal.new_record? ? "New manual journal" : "Edit journal ##{journal.id}") do %>
-    <%= form_with(model: journal, id: "fl_journal_form", data: { controller: "fund-ledger-journal", fund_ledger_journal_types_value: account_types.to_json }) do |form| %>
+    <%= form_with(model: journal, id: "fl_journal_form", data: { controller: "fund-ledger-journal tooltip", fund_ledger_journal_types_value: account_types.to_json }) do |form| %>
       <%= render "financial_statement_accounts/errors", record: journal %>
       <%= form.hidden_field :fund_id if journal.new_record? %>
       <div class="row g-3 mb-3">
-        <div class="col-md-4"><%= form.label :journal_date, "Date" %><%= form.date_field :journal_date %></div>
-        <div class="col-md-4"><%= form.label :kind %>
-          <%= form.select :kind, FundLedgerJournal::FORM_KINDS.map { |k| [FundLedgerJournal::KINDS[k], k] }, {}, class: "form-select", disabled: journal.kind == "reversal" %></div>
-        <div class="col-md-12"><%= form.label :description %><%= form.text_field :description, class: "form-control", maxlength: 250, placeholder: "e.g. Management fee Q1 paid to manager" %></div>
+        <div class="col-md-4"><%= form.label :journal_date do %><i class="ti ti-calendar"></i> Date
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="The day the money moved. Only the opening balance may be dated before go-live — the day before it."></i><% end %>
+          <%= form.date_field :journal_date %></div>
+        <div class="col-md-8"><%= form.label :kind do %><i class="ti ti-category"></i> Kind<% end %>
+          <%= form.select :kind, FundLedgerJournal::FORM_KINDS.map { |k| [FundLedgerJournal::KINDS[k], k] }, {}, class: "form-select", disabled: journal.kind == "reversal" %>
+          <div class="form-text"><%= FundLedgerHelper::JOURNAL_KIND_HELP %></div></div>
+        <div class="col-md-12"><%= form.label :description do %><i class="ti ti-align-left"></i> Description<% end %><%= form.text_field :description, class: "form-control", maxlength: 250, placeholder: "e.g. Management fee Q1 paid to manager" %></div>
       </div>
       <table class="table table-bordered mb-2" id="fl_lines">
         <thead><tr><th>Account</th>
@@ -21,7 +24,8 @@
           <%= form.fields_for :lines do |lf| %>
             <tr data-fund-ledger-journal-target="line">
               <td><%= lf.select :financial_statement_account_id, @accounts.map { |a| ["#{a.name} (#{a.type_label.downcase}#{' · Bank' if a.id == @bank_account_id})", a.id] },
-                                { include_blank: "Choose an account" }, class: "form-select form-select-sm", data: { action: "change->fund-ledger-journal#recalc" } %></td>
+                                { include_blank: "Choose an account" }, class: "form-select form-select-sm", data: { action: "change->fund-ledger-journal#recalc" } %>
+                <div class="small text-muted mt-1" data-fl-hint></div></td>
               <td><%= lf.text_field :amount_cents, value: (lf.object.amount_cents.present? && !(lf.object.new_record? && lf.object.amount_cents.zero?) ? (lf.object.amount_cents.to_d / 100).to_s("F") : nil),
                                     class: "form-control form-control-sm text-end", data: { action: "input->fund-ledger-journal#recalc" } %></td>
               <td><%= lf.hidden_field :_destroy, data: { fund_ledger_journal_target: "destroy" } %>
@@ -34,16 +38,35 @@
         <tr data-fund-ledger-journal-target="line">
           <td><%= select_tag "fund_ledger_journal[lines_attributes][NEW_LINE][financial_statement_account_id]",
                              options_for_select(@accounts.map { |a| ["#{a.name} (#{a.type_label.downcase}#{' · Bank' if a.id == @bank_account_id})", a.id] }),
-                             include_blank: "Choose an account", class: "form-select form-select-sm", data: { action: "change->fund-ledger-journal#recalc" } %></td>
+                             include_blank: "Choose an account", class: "form-select form-select-sm", data: { action: "change->fund-ledger-journal#recalc" } %>
+            <div class="small text-muted mt-1" data-fl-hint></div></td>
           <td><%= text_field_tag "fund_ledger_journal[lines_attributes][NEW_LINE][amount_cents]", nil, class: "form-control form-control-sm text-end", data: { action: "input->fund-ledger-journal#recalc" } %></td>
           <td><button type="button" class="btn btn-sm btn-outline-danger" data-action="fund-ledger-journal#remove"><i class="ti ti-trash"></i></button></td>
         </tr>
       </template>
       <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-action="fund-ledger-journal#add" id="fl_add_line"><i class="ti ti-plus"></i> Add line</button>
       <div class="alert py-2 small" data-fund-ledger-journal-target="status" id="fl_balance_line"></div>
-      <%= form.submit "Save draft", class: "btn btn-outline-primary", id: "fl_save_journal", data: { fund_ledger_journal_target: "submit" } %>
+      <%= form.button type: "submit", class: "btn btn-outline-primary", id: "fl_save_journal", data: { fund_ledger_journal_target: "submit" } do %><i class="ti ti-device-floppy"></i> Save draft<% end %>
       <%= link_to "Cancel", journal.new_record? ? fund_ledger_journals_path(fund_id: @fund.id) : fund_ledger_journal_path(journal), class: "btn btn-link" %>
-      <div class="form-text mt-2">Attachments (invoice, challan, auditor's letter) are added on the journal's page after saving.</div>
+      <div class="form-text mt-2"><i class="ti ti-paperclip"></i> Attachments (invoice, challan, auditor's letter — up to 10 MB each) are added on the journal's page after saving.</div>
     <% end %>
   <% end %>
-</div></div>
+</div>
+<%# How to enter amounts (polish mock C): fills the right half %>
+<div class="col-lg-4 mb-4">
+  <div class="card shadow-sm" id="fl_journal_help">
+    <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-bulb me-1 text-primary"></i>How to enter amounts</h6></div>
+    <div class="card-body small">
+      <p class="mb-2">Enter each amount the way the statements show the account:</p>
+      <ul class="list-unstyled mb-3">
+        <li class="mb-1"><i class="ti ti-arrow-down-right text-danger"></i> an asset or liability <strong>going down</strong> → negative</li>
+        <li class="mb-1"><i class="ti ti-arrow-up-right text-success"></i> going up → positive</li>
+        <li class="mb-1"><i class="ti ti-receipt text-muted"></i> an expense → positive; income → positive</li>
+      </ul>
+      <div class="fw-semibold mb-1"><i class="ti ti-math"></i> Example — fee paid to the manager</div>
+      <table class="table table-sm mb-2"><tr><td>Management fee payable</td><td class="text-end">−4,72,000</td></tr><tr><td>Bank</td><td class="text-end">−4,72,000</td></tr></table>
+      <div class="text-muted">Both go down: what was owed is paid, from the bank. The line under the lines turns green when both sides match.</div>
+    </div>
+  </div>
+</div>
+</div>

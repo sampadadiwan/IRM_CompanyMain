@@ -1,6 +1,9 @@
 <%# Fund ledger (H19, E42): income and gains of the period and year to date, by the tax type set on each account
-    (AIF pass-through). Figures are the statement's own (frozen copy when locked); untagged accounts are "Not tagged". %>
+    (AIF pass-through). Figures are the statement's own (frozen copy when locked); untagged accounts are "Not tagged".
+    Polish mock C: an icon per tax type, a total row and a footnote. %>
 <% summary = FundLedgerTaxSummary.new(statement).rows %>
+<% icons = { "interest" => "ti-percentage", "dividend" => "ti-coin", "stcg" => "ti-trending-up", "ltcg" => "ti-trending-up",
+             "business" => "ti-briefcase", "unrealised" => "ti-chart-arrows", "untagged" => "ti-tag-off" } %>
 <% if summary.any? %>
   <div class="card shadow-sm mt-3" id="fl_tax_summary" data-controller="tooltip">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
@@ -11,10 +14,14 @@
       <thead><tr><th>Tax type</th><th class="text-end">This period</th><th class="text-end">Year to date</th></tr></thead>
       <tbody>
         <% summary.each do |row| %>
-          <tr id="fl_tax_<%= row[:key] %>"><td><%= row[:label] %></td>
+          <tr id="fl_tax_<%= row[:key] %>"><td><i class="ti <%= icons.fetch(row[:key], 'ti-receipt') %> text-muted"></i> <%= row[:label] %>
+            <% if row[:key] == "untagged" %><i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Income or gain accounts without a tax type — set one on Mapping › Edit."></i><% end %></td>
             <td class="text-end"><%= fs_amount(row[:period], fund) %></td><td class="text-end"><%= fs_amount(row[:ytd], fund) %></td></tr>
         <% end %>
       </tbody>
+      <tfoot><tr class="fw-semibold"><td>Total income and gains</td>
+        <td class="text-end"><%= fs_amount(summary.sum { |r| r[:period] }, fund) %></td><td class="text-end"><%= fs_amount(summary.sum { |r| r[:ytd] }, fund) %></td></tr></tfoot>
     </table>
+    <div class="card-footer bg-white small text-muted"><i class="ti ti-info-circle"></i> AIF pass-through (Forms 64C / 64D). Fund-level totals; set each account's tax type on Mapping › Edit.</div>
   </div>
 <% end %>

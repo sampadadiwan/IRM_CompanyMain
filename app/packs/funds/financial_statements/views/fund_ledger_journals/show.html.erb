@@ -3,13 +3,24 @@
 <% policy = policy(@journal) %>
 <% refusal = policy.approve_refusal %>
 <div class="container-fluid mw-100 p-3" data-controller="tooltip">
-  <% if @journal.rejection_reason.present? && @journal.draft? %>
-    <div class="alert alert-warning" id="fl_rejection"><i class="ti ti-alert-triangle"></i> <strong>Rejected:</strong> <%= @journal.rejection_reason %></div>
-  <% end %>
+  <%# Page title with the status (polish mock B) %>
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0"><i class="ti ti-notebook"></i> Journal #<%= @journal.id %> <span class="text-muted fs-5">· <%= @journal.description %></span>
+      <%= render "fund_ledger_journals/status_badge", journal: @journal %></h1>
+  </div>
+  <%# What happens next, per status; a rejected draft shows the approver's reason (danger) %>
+  <% css, icon, message = fl_journal_next_step(@journal, refusal) %>
+  <div class="alert <%= css %> d-flex align-items-start gap-2" id="<%= @journal.rejection_reason.present? && @journal.draft? ? 'fl_rejection' : 'fl_next_step' %>">
+    <i class="ti <%= icon %> fs-5"></i><div><%= message %></div>
+  </div>
 
   <div class="d-flex flex-wrap gap-2 align-items-center mb-3" id="fl_journal_actions">
     <% if policy.submit? %>
-      <%= button_to submit_fund_ledger_journal_path(@journal), method: :post, class: "btn btn-outline-primary", id: "fl_submit", data: { turbo: false } do %><i class="ti ti-send"></i> Submit for approval<% end %>
+      <%= button_to submit_fund_ledger_journal_path(@journal), method: :post, class: "btn btn-outline-primary", id: "fl_submit",
+                    data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Submit journal ##{@journal.id} for approval?",
+                            msg: fs_action_summary([["blue", "ti-lock", "The journal is locked for editing", "Editing it again sends it back to draft"],
+                                                    ["amber", "ti-bell", "Approvers are told", "Users tagged Fund accounting with the Approver role get an email and an in-app alert"],
+                                                    ["green", "ti-user-check", "You can't approve it yourself", "Someone who didn't prepare it must"]], intro_action: "Submit") } do %><i class="ti ti-send"></i> Submit for approval<% end %>
     <% end %>
     <% if @journal.submitted? %>
       <% if policy.approve? %>
@@ -24,7 +35,6 @@
         <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="<%= refusal %>" id="fl_approve_disabled">
           <button type="button" class="btn btn-outline-success" disabled><i class="ti ti-check"></i> Approve</button>
         </span>
-        <span class="small text-muted"><%= refusal %></span>
       <% end %>
     <% end %>
     <% if policy.reverse? %>
@@ -35,7 +45,9 @@
     <% end %>
     <% if policy.destroy? %>
       <%= button_to fund_ledger_journal_path(@journal), method: :delete, class: "btn btn-outline-danger", id: "fl_delete",
-                    data: { turbo: false, action: "click->confirm#popup", method: :delete, title: "Delete draft journal ##{@journal.id}?", msg: "The draft and its lines are removed. Nothing else changes." } do %>
+                    data: { turbo: false, action: "click->confirm#popup", method: :delete, title: "Delete draft journal ##{@journal.id}?",
+                            msg: fs_action_summary([["red", "ti-trash", "The draft and its #{pluralize(@lines.size, 'line')} are removed", "Its attachments go with it"],
+                                                    ["green", "ti-shield-check", "No figure changes", "A draft never counted in statements"]], intro_action: "Delete") } do %>
         <i class="ti ti-trash"></i> Delete
       <% end %>
     <% end %>
@@ -46,22 +58,32 @@
     <div class="col-lg-8">
       <div class="card shadow-sm border-0 mb-4">
         <div class="card-header border-bottom py-3">
-          <h5 class="mb-0 fw-bold"><i class="ti ti-notebook me-2 text-primary"></i>Journal #<%= @journal.id %> · <%= @journal.description %></h5>
+          <h5 class="mb-0 fw-bold"><i class="ti ti-list-numbers me-2 text-primary"></i>Lines</h5>
         </div>
         <div class="card-body">
           <div class="row g-4 mb-3">
-            <div class="col-md-4"><label class="text-muted small mb-1">Date</label><div class="fs-5" id="fl_journal_date"><%= l(@journal.journal_date) %></div></div>
-            <div class="col-md-4"><label class="text-muted small mb-1">Kind</label><div class="fs-5"><%= @journal.kind_label %></div></div>
-            <div class="col-md-4"><label class="text-muted small mb-1">Status</label><div id="fl_journal_status"><%= render "fund_ledger_journals/status_badge", journal: @journal %></div></div>
+            <% asset_side, other_side = fl_journal_sides(@lines) %>
+            <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti ti-calendar"></i> Date</label><div class="fs-5" id="fl_journal_date"><%= l(@journal.journal_date) %></div></div>
+            <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti <%= FundLedgerHelper::JOURNAL_KIND_ICONS.fetch(@journal.kind, 'ti-notebook') %>"></i> Kind</label><div class="fs-5"><%= @journal.kind_label %></div></div>
+            <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti ti-scale"></i> Size</label><div class="fs-5"><%= fs_amount(asset_side.abs, @fund, decimals: 2) %></div></div>
+            <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti ti-progress"></i> Status</label><div id="fl_journal_status"><%= render "fund_ledger_journals/status_badge", journal: @journal %></div></div>
           </div>
           <table class="table table-bordered mb-0" id="fl_journal_lines">
             <thead><tr><th>Account</th><th>Type</th>
               <th class="text-end">Amount <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="In each account's natural sign, as the statements show it: an asset or liability going down is negative; an expense is positive."></i></th></tr></thead>
             <tbody>
               <% @lines.each do |line| %>
-                <tr><td><%= line.account.name %></td><td><%= line.account.type_label %></td><td class="text-end"><%= fs_amount(line.amount_cents, @fund, decimals: 2) %></td></tr>
+                <tr><td><%= line.account.name %>
+                  <% if (kind = @system_kinds[line.financial_statement_account_id]) %><span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-link"></i> <%= FundLedgerSystemAccount.label(kind) %> system account</span><% end %></td>
+                  <td><%= line.account.type_label %></td><td class="text-end"><%= fs_amount(line.amount_cents, @fund, decimals: 2) %></td></tr>
               <% end %>
             </tbody>
+            <%# The working: both sides add up (polish mock B) %>
+            <tfoot><tr><td colspan="2" class="small">Asset and expense side <strong><%= fs_amount(asset_side, @fund, decimals: 2) %></strong>
+              = liability, capital and income side <strong><%= fs_amount(other_side, @fund, decimals: 2) %></strong></td>
+              <td class="text-end"><% if (asset_side - other_side).abs < FundLedgerJournal::TOLERANCE_CENTS %>
+                <span class="badge bg-success-subtle text-success"><i class="ti ti-scale"></i> Balanced</span>
+              <% else %><span class="badge bg-danger-subtle text-danger"><i class="ti ti-alert-triangle"></i> Doesn't balance</span><% end %></td></tr></tfoot>
           </table>
         </div>
       </div>
@@ -71,21 +93,28 @@
         <div class="card-header border-bottom py-3 px-4"><h6 class="mb-0 fw-bold d-flex align-items-center"><i class="ti ti-list me-2 text-warning"></i>Attributes</h6></div>
         <ul class="list-group list-group-flush">
           <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
-            <span class="text-muted">Prepared by <i class="ti ti-info-circle" data-bs-toggle="tooltip" data-bs-title="Created or changed this journal. None of these people can approve it."></i></span>
+            <span class="text-muted"><i class="ti ti-user-edit"></i> Prepared by <i class="ti ti-info-circle" data-bs-toggle="tooltip" data-bs-title="Created or changed this journal. None of these people can approve it."></i></span>
             <span class="fw-bold" id="fl_prepared_by"><%= @journal.preparers.map(&:full_name).to_sentence.presence || "—" %></span>
           </li>
           <% if @journal.approved? %>
             <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
-              <span class="text-muted">Approved by</span><span class="fw-bold" id="fl_approved_by"><%= @journal.approved_by&.full_name %> · <%= l(@journal.approved_at.to_date) %></span>
+              <span class="text-muted"><i class="ti ti-user-check"></i> Approved by</span><span class="fw-bold" id="fl_approved_by"><%= @journal.approved_by&.full_name %> · <%= l(@journal.approved_at.to_date) %></span>
             </li>
           <% end %>
           <% if @journal.reversal_of %>
             <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
-              <span class="text-muted">Reverses</span><span class="fw-bold"><%= link_to "Journal ##{@journal.reversal_of_id}", fund_ledger_journal_path(@journal.reversal_of) %></span>
+              <span class="text-muted"><i class="ti ti-arrow-back-up"></i> Reverses</span><span class="fw-bold"><%= link_to "Journal ##{@journal.reversal_of_id}", fund_ledger_journal_path(@journal.reversal_of) %></span>
             </li>
           <% end %>
           <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
-            <span class="text-muted">Fund</span><span class="fw-bold"><%= link_to @fund.name, fund_ledger_setting_path(fund_id: @fund.id) %></span>
+            <span class="text-muted"><i class="ti ti-building"></i> Fund</span><span class="fw-bold"><%= link_to @fund.name, fund_ledger_setting_path(fund_id: @fund.id) %></span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+            <span class="text-muted"><i class="ti ti-calendar-plus"></i> Created</span><span class="fw-bold"><%= l(@journal.created_at.to_date) %></span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+            <span class="text-muted"><i class="ti ti-history"></i> History</span>
+            <span class="fw-bold"><%= link_to "Audit trail", audits_path(auditable_type: "FundLedgerJournal", auditable_id: @journal.id), target: "_blank", rel: "noopener" %></span>
           </li>
         </ul>
       </div>
@@ -94,6 +123,7 @@
 
   <div class="card shadow-sm border-0 mb-4" id="fl_attachments">
     <div class="card-body">
+      <div class="small text-muted mb-2"><i class="ti ti-paperclip"></i> Add the invoice, challan or auditor's letter — up to 10 MB each.</div>
       <%= render "documents/index", documents: @journal.documents, owner: @journal, title: "Attachments" %>
     </div>
   </div>

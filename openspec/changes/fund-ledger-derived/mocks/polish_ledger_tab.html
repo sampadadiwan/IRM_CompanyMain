@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger tab — polish mock</title>
+<!-- Hand-made mock (not rendered from code), 2026-11-11, for approval before any view changes.
+     Data: Fund 11 "Fund 1" (Demo Fund) on the dev DB. Markup copied from: financial_statements/_tabs (tab bar),
+     dashboard_widgets/_stats (icon-strip stats cards), capital_calls/_index (h1.h3 header + outline ti buttons),
+     financial_statements/_checks (list-group rows), custom/action_summary_modal.scss (popups).
+     Changed / new things are outlined in dashed green with a CHANGED or NEW tag. Theme colours only. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: #f5f7fb; font-size: .9rem; }
+  .mock-new { outline: 2px dashed #2e7d32; outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .62rem; z-index: 2; }
+  .mock-section { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid #cfd8e3; }
+  .tooltip-static { background: #212529; color: #fff; font-size: .78rem; border-radius: .375rem; padding: .35rem .6rem; max-width: 320px; display: inline-block; }
+  .modal-static { position: relative; display: block; background: rgba(0,0,0,.35); padding: 1.5rem 0; border-radius: .5rem; }
+  .modal-static .modal-dialog { margin: 0 auto; max-width: 560px; }
+  .modal-static .modal-content { background: #fff; border-radius: .5rem; }
+  .modal-static .modal-xl { max-width: 1140px; }
+  .action-summary__intro { border-left: 4px solid #2563eb; padding: .25rem 0 .25rem 1rem; margin-bottom: 1rem; }
+  .action-summary__list { display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1rem; }
+  .action-summary__item { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem; border-radius: .75rem; }
+  .action-summary__icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.25rem; }
+  .action-summary__item--blue { background: #eff6ff; } .action-summary__item--blue .action-summary__icon { background: #dbeafe; color: #2563eb; }
+  .action-summary__item--amber { background: #fffbeb; } .action-summary__item--amber .action-summary__icon { background: #fef3c7; color: #d97706; }
+  .action-summary__item--green { background: #f0fdf4; } .action-summary__item--green .action-summary__icon { background: #dcfce7; color: #16a34a; }
+  .action-summary__title { font-weight: 600; line-height: 1.25; }
+  .action-summary__desc { color: #6c757d; margin-top: .25rem; }
+  .step-n { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; flex-shrink: 0; }
+  .kind-icon { width: 30px; height: 30px; border-radius: .5rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  table.action_table thead th { background: #5d87ff; color: #fff; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+<div class="alert alert-light border small mb-4">
+  <i class="ti ti-info-circle"></i> <strong>Mock — Ledger tab, polished.</strong> What changes is outlined in green.
+  Nothing moves or disappears: same cards, same buttons, same order. Data: Fund 11 "Fund 1", dev DB, 11 Nov 2026.
+</div>
+
+<!-- Header + tab bar (unchanged) -->
+<div class="d-sm-flex align-items-center justify-content-between mb-3">
+  <h1 class="h3 mb-0">Financial Statements <span class="fs-5">· Fund 1</span></h1>
+  <a class="btn btn-outline-primary"><i class="ti ti-file-search"></i> Suggest mapping from statements</a>
+</div>
+<nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row">
+  <a class="nav-link"><i class="ti ti-file"></i> Statements</a>
+  <a class="nav-link"><i class="ti ti-arrows-split"></i> Mapping</a>
+  <a class="nav-link"><i class="ti ti-layout-rows"></i> Layout</a>
+  <a class="nav-link"><i class="ti ti-settings"></i> Settings</a>
+  <a class="nav-link active"><i class="ti ti-book"></i> Ledger</a>
+</nav>
+
+<!-- ① NEW: one-line explainer for the page -->
+<div class="alert alert-info d-flex align-items-start gap-2 mock-new">
+  <span class="badge bg-success mock-tag">NEW</span>
+  <i class="ti ti-bulb fs-5"></i>
+  <div>With the ledger on, CapHive works out the <strong>other side</strong> of every transaction — bank, money investors owe,
+    tax and fees owed — from calls, collections, distributions, trades and approved journals.
+    Set it up once (<strong>Setup</strong>, left), then use <strong>Manual journals</strong> for payments CapHive has no record of.
+    <a href="#" class="alert-link text-nowrap"><i class="ti ti-book-2"></i> User guide</a></div>
+</div>
+
+<!-- Status card (unchanged layout; badge + buttons already have icons and popups) -->
+<div class="card shadow-sm mb-3">
+  <div class="card-body d-sm-flex align-items-center justify-content-between">
+    <div>
+      <h4 class="mb-1">Ledger <span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check"></i> On from 01/04/2026</span>
+        <i class="ti ti-info-circle text-muted fs-6"></i></h4>
+      <div class="text-muted small">Statements from 01/04/2026 include the other side of every transaction and approved manual journals.</div>
+    </div>
+    <div class="d-flex gap-2 mt-2 mt-sm-0">
+      <a class="btn btn-outline-primary"><i class="ti ti-notebook"></i> Manual journals</a>
+      <a class="btn btn-outline-danger"><i class="ti ti-player-stop"></i> Switch off</a>
+    </div>
+  </div>
+</div>
+
+<!-- ② CHANGED: stats cards → the standard icon-strip cards (dashboard_widgets/_stats), each a link -->
+<div class="row row-cols-2 row-cols-md-4 g-2 mb-3 mock-new">
+  <span class="badge bg-success mock-tag">CHANGED — standard stats cards, clickable</span>
+  <div class="col"><a class="text-decoration-none" href="#"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+    <div class="p-2 bg-secondary-subtle d-flex align-items-center"><h3 class="text-secondary mb-0 fs-6"><i class="ti ti-list-details"></i></h3></div>
+    <div class="p-2"><h3 class="text-secondary mb-0 fs-4">22</h3><span class="text-muted small d-block">Accounts <i class="ti ti-arrow-right"></i> Mapping</span></div></div></div></a></div>
+  <div class="col"><a class="text-decoration-none" href="#"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+    <div class="p-2 bg-success-subtle d-flex align-items-center"><h3 class="text-success mb-0 fs-6"><i class="ti ti-link"></i></h3></div>
+    <div class="p-2"><h3 class="text-success mb-0 fs-4">9 of 9</h3><span class="text-muted small d-block">System accounts set</span></div></div></div></a></div>
+  <div class="col"><a class="text-decoration-none" href="#"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+    <div class="p-2 bg-success-subtle d-flex align-items-center"><h3 class="text-success mb-0 fs-6"><i class="ti ti-circle-check"></i></h3></div>
+    <div class="p-2"><h3 class="text-success mb-0 fs-4">2</h3><span class="text-muted small d-block">Journals approved</span></div></div></div></a></div>
+  <div class="col"><a class="text-decoration-none" href="#"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+    <div class="p-2 bg-info-subtle d-flex align-items-center"><h3 class="text-info mb-0 fs-6"><i class="ti ti-clock"></i></h3></div>
+    <div class="p-2"><h3 class="text-info mb-0 fs-4">1</h3><span class="text-muted small d-block">Journals waiting for approval</span></div></div></div></a></div>
+</div>
+
+<div class="row g-3">
+  <!-- ③ CHANGED: Setup card → numbered steps, one main button per row, extras in a "More" menu (no wrapping) -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm mb-3 mock-new">
+      <span class="badge bg-success mock-tag">CHANGED — numbered steps, one button per row</span>
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="ti ti-checklist me-1 text-primary"></i>Setup <i class="ti ti-info-circle text-muted small"></i></h6>
+        <span class="small text-muted"><i class="ti ti-circle-check text-success"></i> 5 of 5 done · once per fund</span>
+      </div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex align-items-center gap-3 py-3">
+          <span class="step-n bg-success-subtle text-success"><i class="ti ti-check"></i></span>
+          <div class="flex-grow-1"><div><i class="ti ti-list-details text-muted"></i> Chart of accounts</div>
+            <div class="small text-muted">22 accounts on the statements</div></div>
+          <div class="btn-group">
+            <a class="btn btn-sm btn-outline-primary"><i class="ti ti-template"></i> Start from template</a>
+            <button class="btn btn-sm btn-outline-primary dropdown-toggle dropdown-toggle-split"></button>
+          </div>
+          <div class="dropdown"><button class="btn btn-sm btn-outline-secondary dropdown-toggle"><i class="ti ti-dots"></i> More</button></div>
+        </li>
+        <li class="list-group-item d-flex align-items-center gap-3 py-3">
+          <span class="step-n bg-success-subtle text-success"><i class="ti ti-check"></i></span>
+          <div class="flex-grow-1"><div><i class="ti ti-link text-muted"></i> System accounts <i class="ti ti-info-circle text-muted small"></i></div>
+            <div class="small text-muted">Every system account this fund needs is set — see the card on the right</div></div>
+        </li>
+        <li class="list-group-item d-flex align-items-center gap-3 py-3">
+          <span class="step-n bg-success-subtle text-success"><i class="ti ti-check"></i></span>
+          <div class="flex-grow-1"><div><i class="ti ti-arrows-exchange text-muted"></i> Settles against <i class="ti ti-info-circle text-muted small"></i></div>
+            <div class="small text-muted">Every income and expense account has one</div></div>
+          <a class="btn btn-sm btn-outline-secondary"><i class="ti ti-arrows-split"></i> View on Mapping</a>
+        </li>
+        <li class="list-group-item d-flex align-items-center gap-3 py-3">
+          <span class="step-n bg-success-subtle text-success"><i class="ti ti-check"></i></span>
+          <div class="flex-grow-1"><div><i class="ti ti-calendar-event text-muted"></i> Go-live and cash check</div>
+            <div class="small text-muted">01/04/2026 · drawdown fees: part of investors' capital · bank statement balance: Ledger Demo · Bank statement balance</div></div>
+          <a class="btn btn-sm btn-outline-primary"><i class="ti ti-pencil"></i> Edit</a>
+        </li>
+        <li class="list-group-item d-flex align-items-center gap-3 py-3">
+          <span class="step-n bg-success-subtle text-success"><i class="ti ti-check"></i></span>
+          <div class="flex-grow-1"><div><i class="ti ti-flag text-muted"></i> Opening balance <i class="ti ti-info-circle text-muted small"></i></div>
+            <div class="small text-muted">Journal #1 · <span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check"></i> Approved</span> by fm1 · 31/03/2026</div></div>
+          <a class="btn btn-sm btn-outline-primary"><i class="ti ti-eye"></i> View</a>
+        </li>
+      </ul>
+      <div class="card-footer bg-white small text-muted">
+        <span class="mock-new"><span class="badge bg-success mock-tag">NEW</span>
+        A step not done shows a grey number (<span class="step-n bg-secondary-subtle text-secondary" style="width:20px;height:20px;font-size:.7rem">4</span>) and a red line saying what's missing, e.g. "Not set — choose the go-live date".</span>
+      </div>
+    </div>
+    <div class="small text-muted mb-4"><i class="ti ti-dots"></i> <strong>More</strong> menu on Chart of accounts: <i class="ti ti-copy"></i> Copy from fund · <i class="ti ti-arrows-split"></i> View on Mapping.</div>
+  </div>
+
+  <!-- ④ CHANGED: System accounts card → an icon per kind, account links to its edit page, status badges -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm mb-3 mock-new">
+      <span class="badge bg-success mock-tag">CHANGED — icon per system account, badges</span>
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0"><i class="ti ti-link me-1 text-primary"></i>System accounts <i class="ti ti-info-circle text-muted small"></i></h6>
+        <span class="small text-muted">9 of 9 needed</span>
+      </div>
+      <table class="table table-bordered action_table mb-0 small">
+        <thead><tr><th>System account</th><th>Fund's account</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr><td><span class="d-flex align-items-center gap-2"><span class="kind-icon bg-info-subtle text-info"><i class="ti ti-building-bank"></i></span>Bank <i class="ti ti-info-circle text-muted"></i></span></td>
+              <td><a href="#">Bank</a></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-pencil"></i> Change</a></td></tr>
+          <tr><td><span class="d-flex align-items-center gap-2"><span class="kind-icon bg-info-subtle text-info"><i class="ti ti-receipt"></i></span>Drawdown receivable</span></td>
+              <td><a href="#">Drawdown receivable</a></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-pencil"></i> Change</a></td></tr>
+          <tr><td><span class="d-flex align-items-center gap-2"><span class="kind-icon bg-info-subtle text-info"><i class="ti ti-briefcase"></i></span>Investments at cost</span></td>
+              <td><a href="#">Investments – cost</a></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-pencil"></i> Change</a></td></tr>
+          <tr><td><span class="d-flex align-items-center gap-2"><span class="kind-icon bg-info-subtle text-info"><i class="ti ti-chart-line"></i></span>FV adjustment</span></td>
+              <td><a href="#">Fair value adjustment</a></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-pencil"></i> Change</a></td></tr>
+          <tr><td><span class="d-flex align-items-center gap-2"><span class="kind-icon bg-success-subtle text-success"><i class="ti ti-user-plus"></i></span>Contributions</span></td>
+              <td><a href="#">Unit capital contributed</a></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-pencil"></i> Change</a></td></tr>
+          <tr><td><span class="d-flex align-items-center gap-2"><span class="kind-icon bg-success-subtle text-success"><i class="ti ti-arrow-back-up"></i></span>Distributions</span></td>
+              <td><a href="#">Distributions to unitholders</a></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-pencil"></i> Change</a></td></tr>
+          <tr><td><span class="d-flex align-items-center gap-2"><span class="kind-icon bg-secondary-subtle text-secondary"><i class="ti ti-receipt-tax"></i></span>TDS payable</span></td>
+              <td><a href="#">TDS payable</a></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-pencil"></i> Change</a></td></tr>
+          <tr class="table-danger"><td><span class="d-flex align-items-center gap-2"><span class="kind-icon bg-secondary-subtle text-secondary"><i class="ti ti-file-invoice"></i></span>Fee payable</span></td>
+              <td><span class="badge bg-danger-subtle text-danger"><i class="ti ti-circle-x"></i> Not set</span></td>
+              <td class="text-nowrap"><a class="btn btn-sm btn-outline-primary"><i class="ti ti-link"></i> Set</a> <a class="btn btn-sm btn-outline-secondary"><i class="ti ti-plus"></i> Create account</a></td></tr>
+          <tr><td><span class="d-flex align-items-center gap-2"><span class="kind-icon bg-secondary-subtle text-secondary"><i class="ti ti-trending-up"></i></span>Realised gain</span></td>
+              <td><a href="#">Realised gain on investments</a></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-pencil"></i> Change</a></td></tr>
+          <tr><td><span class="d-flex align-items-center gap-2"><span class="kind-icon bg-secondary-subtle text-secondary"><i class="ti ti-chart-arrows"></i></span>Change in unrealised gain</span></td>
+              <td><a href="#">Change in unrealised gain</a></td><td><a class="btn btn-sm btn-outline-primary"><i class="ti ti-pencil"></i> Change</a></td></tr>
+          <tr><td colspan="3" class="text-muted">A system account the fund doesn't need yet shows <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-circle-dashed"></i> Not needed yet</span></td></tr>
+        </tbody>
+      </table>
+      <div class="card-footer bg-white small text-muted">Icons: <span class="text-info">assets</span> · <span class="text-success">partners' capital</span> · <span class="text-secondary">liabilities and gains</span>. The "Fee payable — Not set" row shows how a gap looks (illustration; Fund 11 has none).</div>
+    </div>
+  </div>
+</div>
+
+<!-- ⑤ NEW popup: Create account (it has a side effect, so it confirms first) -->
+<div class="mock-section">
+  <h5><i class="ti ti-message-2"></i> Popups</h5>
+  <p class="small text-muted">Switch on, Switch off and Start from template already open these popups (unchanged). <strong>Create account</strong> is the one
+    action on this tab that writes without asking — it gets the same popup.</p>
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="modal-static mock-new"><span class="badge bg-success mock-tag">NEW — Create account confirms first</span>
+        <div class="modal-dialog"><div class="modal-content">
+          <div class="modal-header"><h5 class="modal-title mb-0">Create "Fee payable" as a new account?</h5><button class="btn-close"></button></div>
+          <div class="modal-body">
+            <div class="action-summary__intro"><div class="fw-semibold">Immediate Actions</div><div class="small text-muted">The following will happen when you click Create account</div></div>
+            <div class="action-summary__list">
+              <div class="action-summary__item action-summary__item--blue"><span class="action-summary__icon"><i class="ti ti-plus"></i></span>
+                <div><div class="action-summary__title">A liability account "Fee payable" is added</div><div class="action-summary__desc">Placed under Liabilities on the Balance Sheet; you can rename it later</div></div></div>
+              <div class="action-summary__item action-summary__item--green"><span class="action-summary__icon"><i class="ti ti-link"></i></span>
+                <div><div class="action-summary__title">It becomes the Fee payable system account</div><div class="action-summary__desc">CapHive writes fees owed to the manager here</div></div></div>
+              <div class="action-summary__item action-summary__item--amber"><span class="action-summary__icon"><i class="ti ti-refresh"></i></span>
+                <div><div class="action-summary__title">Draft statements change after Regenerate</div><div class="action-summary__desc">Locked statements keep their figures</div></div></div>
+            </div>
+          </div>
+          <div class="modal-footer"><button class="btn btn-link">Cancel</button><button class="btn btn-outline-primary"><i class="ti ti-plus"></i> Create account</button></div>
+        </div></div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="small text-muted mb-2">Tooltip on the <i class="ti ti-info-circle"></i> next to <strong>Setup</strong> (NEW):</div>
+      <div class="tooltip-static mb-3">Five things, once per fund. When all five are ticked, Switch on works and the ledger starts at go-live.</div>
+      <div class="small text-muted mb-2">Tooltip on the <i class="ti ti-info-circle"></i> next to <strong>System accounts</strong> (NEW):</div>
+      <div class="tooltip-static mb-3">Which of the fund's accounts CapHive uses as the Bank, the money investors owe, the tax owed… It fills them itself.
+        Not to be confused with a user's role (Approver, Company admin).</div>
+      <div class="small text-muted mb-2">Tooltip on the <i class="ti ti-info-circle"></i> next to <strong>Opening balance</strong> (unchanged):</div>
+      <div class="tooltip-static">The fund's Balance Sheet on the day before go-live, from the audited accounts. Everything before go-live comes from here.</div>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>

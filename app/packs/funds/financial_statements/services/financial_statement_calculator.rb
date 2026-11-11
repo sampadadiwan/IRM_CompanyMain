@@ -93,7 +93,9 @@ class FinancialStatementCalculator
 
     bank = figures.dig(ledger.system_account_id("bank"), "balance").to_d
     diff = bank - statement
-    return { "key" => "cash", "status" => "passed", "diff" => diff.round(2).to_s } if diff.abs < TOLERANCE_CENTS
+    # Both sides travel with the result so the Checks panel can show them (polish mock B); cents, like "diff"
+    figures_shown = { "bank" => bank.round(2).to_s, "statement" => statement.to_d.round(2).to_s }
+    return { "key" => "cash", "status" => "passed", "diff" => diff.round(2).to_s }.merge(figures_shown) if diff.abs < TOLERANCE_CENTS
 
     # X18: less cash than expected → a payment may be missing; more → a receipt may be missing or a payment counted twice
     hint = if diff.positive?
@@ -104,7 +106,7 @@ class FinancialStatementCalculator
     amount = ->(cents) { FundLedgerFormat.money(cents, ledger.fund.currency) }
     { "key" => "cash", "status" => "warning", "diff" => diff.round(2).to_s,
       "note" => "CapHive's Bank #{amount.call(bank)} vs #{setting.bank_statement_entry_name} #{amount.call(statement)} — " \
-                "difference #{amount.call(diff.abs)}: #{hint}" }
+                "difference #{amount.call(diff.abs)}: #{hint}", "hint" => hint.upcase_first }.merge(figures_shown)
   end
 
   # Completeness warnings, in the checks' shape with status "warning": they never block Lock, but the

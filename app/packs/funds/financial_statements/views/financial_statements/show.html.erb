@@ -124,7 +124,10 @@
         <%= render "financial_statements/tax_summary", statement:, fund: @fund if @ledger %>
       </div>
       <div class="col-lg-3 mb-3">
-        <%= render "financial_statements/checks", checks: statement.checks_list, fund: @fund %>
+        <%# Ledger: the cash check's "See Bank's lines" opens the Bank's drill-down (polish mock B) %>
+        <% bank_id = @ledger&.system_account_id("bank") %>
+        <%= render "financial_statements/checks", checks: statement.checks_list, fund: @fund,
+                   cash_drill_path: (bank_id && legs_financial_statement_path(statement, account_id: bank_id, column: "balance")) %>
       </div>
     </div>
   <% end %>

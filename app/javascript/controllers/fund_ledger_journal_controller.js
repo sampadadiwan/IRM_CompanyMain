@@ -33,29 +33,46 @@ export default class extends Controller {
   }
 
   recalc() {
-    let imbalance = 0
+    // asset and expense lines on one side; liability, capital, income and gain on the other
+    let assetSide = 0
+    let otherSide = 0
     let lines = 0
     this.lineTargets.forEach((row) => {
       if (row.hidden) return
       const select = row.querySelector("select")
       const input = row.querySelector("input[type='text']")
-      const amount = parseFloat((input?.value || "").replace(/,/g, ""))
+      const hint = row.querySelector("[data-fl-hint]")
       const type = this.typesValue[select?.value]
+      // The sign hint for the chosen account's type (polish mock C)
+      if (hint) hint.textContent = this.hintFor(type)
+      const amount = parseFloat((input?.value || "").replace(/,/g, ""))
       if (!type || Number.isNaN(amount)) return
       lines += 1
-      // asset and expense lines on one side; liability, capital, income and gain on the other
-      imbalance += ["asset", "expense"].includes(type) ? amount : -amount
+      if (["asset", "expense"].includes(type)) { assetSide += amount } else { otherSide += amount }
     })
+    const imbalance = assetSide - otherSide
     const balanced = lines >= 2 && Math.abs(imbalance) < 0.01
+    const money = (n) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    const sides = `asset and expense side ${money(assetSide)} · other side ${money(otherSide)}`
+    // Grey until there are two lines, then green when both sides match, red when they don't
+    this.statusTarget.classList.toggle("alert-secondary", lines < 2)
     this.statusTarget.classList.toggle("alert-success", balanced)
-    this.statusTarget.classList.toggle("alert-danger", !balanced)
+    this.statusTarget.classList.toggle("alert-danger", lines >= 2 && !balanced)
     if (lines < 2) {
-      this.statusTarget.textContent = "A journal needs at least two lines"
+      this.statusTarget.textContent = "A journal needs at least two lines — they must add up"
     } else if (balanced) {
-      this.statusTarget.textContent = "Balanced: assets = liabilities + capital"
+      this.statusTarget.textContent = `Balanced: assets = liabilities + capital — ${sides}`
     } else {
-      this.statusTarget.textContent = `Lines don't balance: difference ${Math.abs(imbalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      this.statusTarget.textContent = `Lines don't balance: difference ${money(Math.abs(imbalance))} — ${sides}`
     }
     if (this.hasSubmitTarget) this.submitTarget.disabled = !balanced
+  }
+
+  // How to sign an amount on an account of this type
+  hintFor(type) {
+    if (["asset", "liability", "capital"].includes(type)) return "↘ going down → negative · ↗ going up → positive"
+    if (type === "expense") return "an expense → positive"
+    if (["income", "gain_loss"].includes(type)) return "income or a gain → positive"
+    return ""
   }
 }

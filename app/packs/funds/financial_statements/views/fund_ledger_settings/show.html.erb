@@ -9,6 +9,15 @@
 <% system_accounts = @check.system_accounts %>
 <%= render "financial_statements/tabs", fund: @fund, active: "ledger" %>
 
+<%# One-line explainer for the page (polish mock ①) %>
+<div class="alert alert-info d-flex align-items-start gap-2" id="fl_explainer">
+  <i class="ti ti-bulb fs-5"></i>
+  <div>With the ledger on, CapHive works out the <strong>other side</strong> of every transaction — bank, money investors owe, tax and fees
+    owed — from calls, collections, distributions, trades and approved journals. Set it up once (<strong>Setup</strong>), then use
+    <strong>Manual journals</strong> for payments CapHive has no record of.
+    <% if (guide = current_user_guide_path) %><%= link_to guide, class: "alert-link text-nowrap", target: "_blank", rel: "noopener" do %><i class="ti ti-book-2"></i> User guide<% end %><% end %></div>
+</div>
+
 <div class="card shadow-sm mb-3" id="fl_status" data-controller="tooltip">
   <div class="card-body d-sm-flex align-items-center justify-content-between">
     <div>
@@ -64,12 +73,16 @@
   </div>
 </div>
 
-<div class="row mb-3 g-3">
-  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Accounts</div><div class="h4 mb-0"><%= @accounts.size %></div></div></div></div>
-  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">System accounts set</div>
-    <div class="h4 mb-0 <%= gaps.any? ? 'text-danger' : 'text-success' %>" id="fl_system_accounts_count"><%= @check.required_kinds.size - gaps.size %> of <%= @check.required_kinds.size %></div></div></div></div>
-  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Journals approved</div><div class="h4 mb-0"><%= @journal_counts["approved"].to_i %></div></div></div></div>
-  <div class="col-6 col-md-3"><div class="card shadow-sm"><div class="card-body py-2"><div class="small text-muted">Journals waiting</div><div class="h4 mb-0"><%= @journal_counts["submitted"].to_i %></div></div></div></div>
+<%# Stats cards (polish mock ②): the standard icon-strip cards, each opening what it counts %>
+<div class="row row-cols-2 row-cols-md-4 g-2 mb-3" id="fl_stats">
+  <div class="col"><%= render "fund_ledger_settings/stat_card", value: @accounts.size, label: "Accounts · see Mapping", icon: "ti-list-details", tint: "secondary",
+                             path: financial_statement_mappings_path(fund_id: @fund.id) %></div>
+  <div class="col"><%= render "fund_ledger_settings/stat_card", value: "#{@check.required_kinds.size - gaps.size} of #{@check.required_kinds.size}", label: "System accounts set",
+                             icon: "ti-link", tint: gaps.any? ? "danger" : "success", id: "fl_system_accounts_count", path: "#fl_system_accounts" %></div>
+  <div class="col"><%= render "fund_ledger_settings/stat_card", value: @journal_counts["approved"].to_i, label: "Journals approved", icon: "ti-circle-check", tint: "success",
+                             path: fund_ledger_journals_path(fund_id: @fund.id, status: "approved") %></div>
+  <div class="col"><%= render "fund_ledger_settings/stat_card", value: @journal_counts["submitted"].to_i, label: "Journals waiting for approval", icon: "ti-clock", tint: "info",
+                             path: fund_ledger_journals_path(fund_id: @fund.id, status: "submitted") %></div>
 </div>
 
 <% if conflicts.any? || unruled.any? %>
@@ -128,69 +141,88 @@
   </div>
 <% end %>
 
+<% opening = FundLedgerJournal.where(fund_id: @fund.id, kind: "opening").first %>
+<% steps_done = [@accounts.any?, gaps.empty?, unruled.empty?, @setting.go_live_date.present?, opening&.approved?].count(true) %>
 <div class="row">
   <div class="col-lg-7">
+    <%# Setup (polish mock ③): five numbered steps, one main button per row, extras in a More menu %>
     <div class="card shadow-sm mb-3" id="fl_setup">
       <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h6 class="mb-0"><i class="ti ti-checklist me-1 text-primary"></i>Setup</h6>
-        <span class="small text-muted">Once per fund</span>
+        <h6 class="mb-0"><i class="ti ti-checklist me-1 text-primary"></i>Setup
+          <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="Five things, once per fund. When all five are ticked, Switch on works and the ledger starts at go-live."></i></h6>
+        <span class="small text-muted"><i class="ti ti-circle-check <%= steps_done == 5 ? 'text-success' : 'text-muted' %>"></i> <%= steps_done %> of 5 done · once per fund</span>
       </div>
       <ul class="list-group list-group-flush">
-        <li class="list-group-item d-flex justify-content-between align-items-center" id="fl_setup_chart">
-          <span><i class="ti <%= @accounts.any? ? 'ti-circle-check text-success' : 'ti-circle-x text-danger' %>"></i> <strong>Chart of accounts</strong>
-            <span class="small text-muted d-block ms-4"><%= pluralize(@accounts.size, "account") %> on the statements</span></span>
-          <span class="d-flex gap-2">
-            <% if policy(@setting).update? %>
-              <div class="dropdown">
-                <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" id="fl_template_btn"><i class="ti ti-template"></i> Start from template</button>
-                <div class="dropdown-menu">
-                  <% FundLedgerChartBuilder.templates.each do |key, template| %>
-                    <%= button_to apply_template_fund_ledger_setting_path(fund_id: @fund.id, template: key), class: "dropdown-item", id: "fl_template_#{key}",
-                                  data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Start from the #{template[:name]} template?",
-                                          msg: fs_action_summary([["blue", "ti-template", "#{template[:accounts].size} accounts in the template", template[:description]],
-                                                                  ["green", "ti-shield-check", "Nothing you have is changed", "Accounts you already have are skipped; system accounts already set are kept"]],
-                                                                 intro_action: "Proceed") } do %>
-                      <%= template[:name] %>
-                    <% end %>
+        <li class="list-group-item d-flex align-items-center gap-3 py-3" id="fl_setup_chart">
+          <%= fl_step_badge(1, done: @accounts.any?) %>
+          <div class="flex-grow-1"><div><i class="ti ti-list-details text-muted"></i> Chart of accounts</div>
+            <div class="small <%= @accounts.any? ? 'text-muted' : 'text-danger' %>"><%= @accounts.any? ? "#{pluralize(@accounts.size, 'account')} on the statements" : "No accounts yet — start from a template or copy from another fund" %></div></div>
+          <% if can_edit %>
+            <div class="dropdown">
+              <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" id="fl_template_btn"><i class="ti ti-template"></i> Start from template</button>
+              <div class="dropdown-menu">
+                <% FundLedgerChartBuilder.templates.each do |key, template| %>
+                  <%= button_to apply_template_fund_ledger_setting_path(fund_id: @fund.id, template: key), class: "dropdown-item", id: "fl_template_#{key}",
+                                data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Start from the #{template[:name]} template?",
+                                        msg: fs_action_summary([["blue", "ti-template", "#{template[:accounts].size} accounts in the template", template[:description]],
+                                                                ["green", "ti-shield-check", "Nothing you have is changed", "Accounts you already have are skipped; system accounts already set are kept"]],
+                                                               intro_action: "Proceed") } do %>
+                    <%= template[:name] %>
                   <% end %>
-                </div>
+                <% end %>
               </div>
-              <% if @copy_sources.any? %>
-                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#fl_copy_modal" id="fl_copy_btn"><i class="ti ti-copy"></i> Copy from fund</button>
+            </div>
+          <% end %>
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" id="fl_chart_more"><i class="ti ti-dots"></i> More</button>
+            <div class="dropdown-menu dropdown-menu-end">
+              <% if can_edit && @copy_sources.any? %>
+                <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#fl_copy_modal" id="fl_copy_btn"><i class="ti ti-copy"></i> Copy from fund</button>
               <% end %>
+              <%= link_to financial_statement_mappings_path(fund_id: @fund.id), class: "dropdown-item" do %><i class="ti ti-arrows-split"></i> View on Mapping<% end %>
+            </div>
+          </div>
+        </li>
+        <li class="list-group-item d-flex align-items-center gap-3 py-3" id="fl_setup_system_accounts">
+          <%= fl_step_badge(2, done: gaps.empty?) %>
+          <div class="flex-grow-1"><div><i class="ti ti-link text-muted"></i> System accounts
+            <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="Which of this fund's accounts CapHive uses as the Bank, the money investors owe, the tax owed… It fills them itself. Not to be confused with a user's role (Approver, Company admin)."></i></div>
+            <div class="small <%= gaps.empty? ? 'text-muted' : 'text-danger' %>">
+              <%= gaps.empty? ? "Every system account this fund needs is set" : "#{gaps.map { |g| g[:label] }.to_sentence} not set" %></div></div>
+          <% if gaps.any? && can_edit %>
+            <%= link_to edit_fund_ledger_system_account_path(gaps.first[:kind], fund_id: @fund.id), class: "btn btn-sm btn-outline-primary", id: "fl_setup_system_accounts_btn" do %>
+              <i class="ti ti-link"></i> Set "<%= gaps.first[:label] %>"
             <% end %>
-            <%= link_to financial_statement_mappings_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-arrows-split"></i> View on Mapping<% end %>
-          </span>
+          <% else %>
+            <%= link_to "#fl_system_accounts", class: "btn btn-sm btn-outline-primary", id: "fl_setup_system_accounts_btn" do %><i class="ti ti-eye"></i> View<% end %>
+          <% end %>
         </li>
-        <li class="list-group-item d-flex justify-content-between align-items-center" id="fl_setup_system_accounts">
-          <span><i class="ti <%= gaps.empty? ? 'ti-circle-check text-success' : 'ti-circle-x text-danger' %>"></i> <strong>System accounts</strong>
-            <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="Which of this fund's accounts CapHive uses as the bank, money investors owe, tax owed, and so on."></i>
-            <span class="small d-block ms-4 <%= gaps.empty? ? 'text-muted' : 'text-danger' %>">
-              <%= gaps.empty? ? "Every system account this fund needs is set" : "#{gaps.map { |g| g[:label] }.to_sentence} not set" %></span></span>
-        </li>
-        <li class="list-group-item d-flex justify-content-between align-items-center" id="fl_setup_rules">
-          <span><i class="ti <%= unruled.empty? ? 'ti-circle-check text-success' : 'ti-circle-x text-danger' %>"></i> <strong>Settles against</strong>
-            <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="For each expense and income account: where the other side goes — the bank (paid straight away) or a payable (owed, paid later)."></i>
-            <span class="small d-block ms-4 <%= unruled.empty? ? 'text-muted' : 'text-danger' %>">
-              <%= unruled.empty? ? "Every income and expense account has one" : "#{pluralize(unruled.size, 'account')} without one" %></span></span>
+        <li class="list-group-item d-flex align-items-center gap-3 py-3" id="fl_setup_rules">
+          <%= fl_step_badge(3, done: unruled.empty?) %>
+          <div class="flex-grow-1"><div><i class="ti ti-arrows-exchange text-muted"></i> Settles against
+            <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="For each expense and income account: where the other side goes — the bank (paid straight away) or a payable (owed, paid later)."></i></div>
+            <div class="small <%= unruled.empty? ? 'text-muted' : 'text-danger' %>">
+              <%= unruled.empty? ? "Every income and expense account has one" : "#{pluralize(unruled.size, 'account')} without one" %></div></div>
           <%= link_to financial_statement_mappings_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-arrows-split"></i> View on Mapping<% end %>
         </li>
-        <li class="list-group-item d-flex justify-content-between align-items-center" id="fl_setup_go_live">
-          <span><i class="ti <%= @setting.go_live_date ? 'ti-circle-check text-success' : 'ti-circle-x text-danger' %>"></i> <strong>Go-live</strong>
-            <span class="small text-muted d-block ms-4">
-              <%= @setting.go_live_date ? l(@setting.go_live_date) : "Not set" %> ·
+        <li class="list-group-item d-flex align-items-center gap-3 py-3" id="fl_setup_go_live">
+          <%= fl_step_badge(4, done: @setting.go_live_date.present?) %>
+          <div class="flex-grow-1"><div><i class="ti ti-calendar-event text-muted"></i> Go-live and cash check</div>
+            <div class="small <%= @setting.go_live_date ? 'text-muted' : 'text-danger' %>">
+              <%= @setting.go_live_date ? l(@setting.go_live_date) : "Not set — choose the go-live date" %> ·
               drawdown fees: <%= @setting.fee_treatment_label.downcase %> ·
-              bank statement balance: <%= @setting.bank_statement_configured? ? "#{@setting.bank_statement_entry_type} · #{@setting.bank_statement_entry_name}" : "not set" %></span></span>
+              bank statement balance: <%= @setting.bank_statement_configured? ? "#{@setting.bank_statement_entry_type} · #{@setting.bank_statement_entry_name}" : "not set" %></div></div>
           <% if can_edit %>
             <%= link_to edit_fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-primary", id: "fl_edit_settings" do %><i class="ti ti-pencil"></i> Edit<% end %>
           <% end %>
         </li>
-        <li class="list-group-item d-flex justify-content-between align-items-center" id="fl_setup_opening">
-          <% opening = FundLedgerJournal.where(fund_id: @fund.id, kind: "opening").first %>
-          <span><i class="ti <%= opening&.approved? ? 'ti-circle-check text-success' : (opening ? 'ti-clock text-warning' : 'ti-circle-x text-danger') %>"></i> <strong>Opening balance</strong>
-            <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="The fund's Balance Sheet on the day before go-live, from the audited accounts. Everything before go-live comes from here."></i>
-            <span class="small d-block ms-4 <%= opening&.approved? ? 'text-muted' : 'text-warning' %>">
-              <% if opening.nil? %>Not entered<% else %>Journal #<%= opening.id %> · <%= opening.status_label.downcase %><% end %></span></span>
+        <li class="list-group-item d-flex align-items-center gap-3 py-3" id="fl_setup_opening">
+          <%= fl_step_badge(5, done: opening&.approved?) %>
+          <div class="flex-grow-1"><div><i class="ti ti-flag text-muted"></i> Opening balance
+            <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="The fund's Balance Sheet on the day before go-live, from the audited accounts. Everything before go-live comes from here."></i></div>
+            <div class="small <%= opening&.approved? ? 'text-muted' : 'text-danger' %>">
+              <% if opening.nil? %>Not entered — enter the audited Balance Sheet as the opening balance journal
+              <% else %>Journal #<%= opening.id %> · <%= render "fund_ledger_journals/status_badge", journal: opening %><%= " by #{opening.approved_by&.full_name}" if opening.approved? %> · <%= l(opening.journal_date) %><% end %></div></div>
           <% if opening %>
             <%= link_to fund_ledger_journal_path(opening), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-eye"></i> View<% end %>
           <% elsif can_edit && @setting.go_live_date %>
@@ -201,26 +233,44 @@
     </div>
   </div>
   <div class="col-lg-5">
+    <%# System accounts (polish mock ④): an icon per system account, the account links to its page, badges for gaps %>
     <div class="card shadow-sm mb-3" id="fl_system_accounts">
       <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h6 class="mb-0"><i class="ti ti-link me-1 text-primary"></i>System accounts</h6>
+        <h6 class="mb-0"><i class="ti ti-link me-1 text-primary"></i>System accounts
+          <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="Which of the fund's accounts CapHive uses as the Bank, the money investors owe, the tax owed… It fills them itself. Not to be confused with a user's role (Approver, Company admin)."></i></h6>
         <span class="small text-muted"><%= @check.required_kinds.size - gaps.size %> of <%= @check.required_kinds.size %> needed</span>
       </div>
       <table class="table table-bordered dataTable action_table hover mb-0 small">
         <thead><tr><th>System account</th><th>Fund's account</th><% if can_edit %><th>Actions</th><% end %></tr></thead>
         <tbody>
-          <% FundLedgerSystemAccount::KINDS.each do |kind, (_type, label, help)| %>
+          <% FundLedgerSystemAccount::KINDS.each do |kind, (type, label, help)| %>
             <% assigned = system_accounts[kind] %>
             <% needed = @check.required_kinds.include?(kind) %>
             <tr id="fl_system_account_<%= kind %>" class="<%= 'table-danger' if needed && assigned.nil? %>">
-              <td><%= label %> <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="<%= help %>"></i></td>
-              <td><%= assigned ? assigned.account.name : (needed ? tag.span("Not set", class: "text-danger") : tag.span("Not needed yet", class: "text-muted")) %></td>
+              <td><span class="d-flex align-items-center gap-2"><%= fl_system_account_icon(kind) %><%= label %>
+                <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="<%= help %>"></i></span></td>
+              <td>
+                <% if assigned %>
+                  <%= can_edit ? link_to(assigned.account.name, edit_financial_statement_account_path(assigned.account, return_to: request.fullpath)) : assigned.account.name %>
+                <% elsif needed %>
+                  <span class="badge bg-danger-subtle text-danger"><i class="ti ti-circle-x"></i> Not set</span>
+                <% else %>
+                  <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-circle-dashed"></i> Not needed yet</span>
+                <% end %>
+              </td>
               <% if can_edit %>
                 <td class="text-nowrap">
-                  <%= link_to assigned ? "Change" : "Set", edit_fund_ledger_system_account_path(kind, fund_id: @fund.id), class: "btn btn-sm btn-outline-primary" %>
+                  <%= link_to edit_fund_ledger_system_account_path(kind, fund_id: @fund.id), class: "btn btn-sm btn-outline-primary" do %>
+                    <i class="ti <%= assigned ? 'ti-pencil' : 'ti-link' %>"></i> <%= assigned ? "Change" : "Set" %>
+                  <% end %>
                   <% if assigned.nil? %>
-                    <%= button_to "Create account", create_account_fund_ledger_system_account_path(kind, fund_id: @fund.id, name: label), method: :post,
-                                  class: "btn btn-sm btn-outline-secondary", form_class: "d-inline", id: "fl_create_account_#{kind}", data: { turbo: false } %>
+                    <%# Create account writes, so it confirms first (polish mock ⑤) %>
+                    <%= button_to create_account_fund_ledger_system_account_path(kind, fund_id: @fund.id, name: label), method: :post,
+                                  class: "btn btn-sm btn-outline-secondary", form_class: "d-inline", id: "fl_create_account_#{kind}",
+                                  data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Create \"#{label}\" as a new account?",
+                                          msg: fl_create_account_summary(kind, label, type) } do %>
+                      <i class="ti ti-plus"></i> Create account
+                    <% end %>
                   <% end %>
                 </td>
               <% end %>
