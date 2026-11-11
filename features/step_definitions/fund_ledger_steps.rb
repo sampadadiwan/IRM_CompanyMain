@@ -791,14 +791,56 @@ Given('{int} interest entries of {string} each in Q1 FY27') do |count, lakh|
   AccountEntry.insert_all!(rows)
 end
 
+# One account's drill-down for Q1 FY27, as the popup builds it (shared: nil) or as the Excel sheet does (shared: a Hash).
+# The statement figures (@fl_preview) must be worked out first.
+def fl_drilldown(account, column, shared: nil)
+  context = FundLedgerContext.for(@fund, start_date: Date.new(2026, 4, 1), end_date: Date.new(2026, 6, 30))
+  from = { "balance" => context.base_date, "period" => Date.new(2026, 4, 1), "ytd" => Date.new(2026, 4, 1) }.fetch(column)
+  FundLedgerLegs.new(context, account:, from:, to: Date.new(2026, 6, 30), figure_cents: @fl_preview.figures.dig(account.id, column), shared:)
+end
+
 When('I open the drill-down of {string} for the {word} column, page {int}') do |account_name, column, page|
   @fl_preview = nil
   fl_preview
-  context = FundLedgerContext.for(@fund, start_date: Date.new(2026, 4, 1), end_date: Date.new(2026, 6, 30))
-  from = { "balance" => context.base_date, "period" => Date.new(2026, 4, 1), "ytd" => Date.new(2026, 4, 1) }.fetch(column)
-  account = fl_account(account_name)
-  @fl_legs = FundLedgerLegs.new(context, account:, from:, to: Date.new(2026, 6, 30),
-                                         figure_cents: @fl_preview.figures.dig(account.id, column)).page(page)
+  @fl_legs = fl_drilldown(fl_account(account_name), column).page(page)
+end
+
+# E59: the SQL the popup itself runs against account_entries (the figures preview above it is left out)
+When('I open the drill-down of {string} for the balance column, counting the account_entries queries') do |account_name|
+  @fl_preview = nil
+  fl_preview
+  legs = fl_drilldown(fl_account(account_name), "balance")
+  @fl_entry_sql = []
+  counter = lambda do |_name, _start, _finish, _id, payload|
+    next if payload[:name] == "SCHEMA" || !payload[:sql].match?(/\baccount_entries\b/i)
+
+    # SQLite sends values as binds ("entry_type" = ?), MySQL inline: keep both with the statement
+    @fl_entry_sql << "#{payload[:sql]} #{Array(payload[:type_casted_binds]).inspect}"
+  end
+  ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { @fl_legs = legs.page(1) }
+end
+
+Then('the drill-down ran {int} account_entries queries') do |count|
+  expect(@fl_entry_sql.size).to eq(count), @fl_entry_sql.join("\n")
+end
+
+# The unfiltered query names no entry type except the excluded "Financial Statement", so naming this one means it filters
+Then('each of them reads only entry type {string}') do |entry_type|
+  @fl_entry_sql.each do |sql|
+    expect(sql).to include(entry_type)
+    expect(sql).not_to include("Non Deal Expense")
+  end
+end
+
+# E59: the Excel sheet's shared queries give every account exactly the legs its own popup shows
+Then('every account\'s Excel legs match its drill-down for the balance column') do
+  @fl_preview = nil
+  fl_preview
+  shared = {}
+  FinancialStatementAccount.where(fund_id: @fund.id).order(:name).each do |account|
+    alone = fl_drilldown(account, "balance").legs.map(&:to_h)
+    expect(fl_drilldown(account, "balance", shared:).legs.map(&:to_h)).to eq(alone), account.name
+  end
 end
 
 Then('the drill-down shows {int} lines of {int}, {int} pages') do |shown, count, pages|

@@ -7,7 +7,8 @@
 #
 #   FundLedgerLegs.new(context, account:, from:, to:, figure_cents:).page(1)
 #   shared: a Hash several instances pass around (the Excel Ledger sheet, one per account) so each source query runs
-#   once for all accounts instead of once per account
+#   once, unfiltered, for all accounts instead of once per account. Without it (the drill-down popup, one account) the
+#   entry and journal queries are narrowed to this account, and skipped when nothing feeds it (E59).
 #     → { legs: [{ date:, label:, source:, amount_cents: }], total_cents:, count:, pages: }
 # Worked examples H18, E40, E41 — openspec/changes/fund-ledger-derived/business-rules.md#2-legs-and-figures--phase-2
 class FundLedgerLegs
@@ -19,8 +20,10 @@ class FundLedgerLegs
   Leg = Struct.new(:date, :label, :source, :amount_cents, keyword_init: true)
 
   # from: the first date whose legs count (go-live eve for a balance, the period / year start for a movement)
-  def initialize(context, account:, from:, to:, figure_cents:, shared: {})
-    @shared = shared
+  def initialize(context, account:, from:, to:, figure_cents:, shared: nil)
+    # Sharing only when the caller passes a Hash for several accounts; one account alone keeps its narrow queries
+    @sharing = !shared.nil?
+    @shared = shared || {}
     @context = context
     @fund = context.fund
     @account = account
@@ -90,8 +93,19 @@ class FundLedgerLegs
       rules = FinancialStatementMappingRule.where(fund_id: @fund.id).to_a
       [rules.reject { |r| r.name.blank? }.index_by { |r| [r.entry_type, r.name] }, rules.select { |r| r.name.blank? }.index_by(&:entry_type)]
     end
-    # Fund-level entries grouped by type, name and date — one query for every account
-    groups = memo(:entry_groups) { entries.group(:entry_type, :name, :reporting_date).sum(:amount_cents) }
+    groups = if @sharing
+               # Excel sheet: the fund-level entries of every type, grouped once and read by every account
+               memo(:entry_groups) { entries.group(:entry_type, :name, :reporting_date).sum(:amount_cents) }
+             else
+               # E59 — drill-down popup, one account: only the entry types whose rules feed it (directly or through a
+               # settles-against mirror); none feed it (a recipe-only account like Drawdown receivable) → no
+               # account_entries query at all
+               types = (exact.values + any_name.values)
+                       .select { |r| !r.excluded && sources.key?(r.financial_statement_account_id) }.map(&:entry_type).uniq
+               return [] if types.empty?
+
+               entries.where(entry_type: types).group(:entry_type, :name, :reporting_date).sum(:amount_cents)
+             end
     groups.filter_map do |(type, name, date), cents|
       rule = exact[[type, name]] || any_name[type]
       next if rule.nil? || rule.excluded || !sources.key?(rule.financial_statement_account_id)
@@ -193,15 +207,19 @@ class FundLedgerLegs
   end
 
   def journal_legs
-    # Every approved line of the period, for all accounts at once
-    lines = memo(:journal_lines) do
-      FundLedgerJournalLine.joins(:journal)
-                           .where(fund_ledger_journals: { fund_id: @fund.id, status: "approved", journal_date: [@from, @context.base_date].max..@to })
-                           .pluck(:financial_statement_account_id, Arel.sql("fund_ledger_journals.id"), Arel.sql("fund_ledger_journals.journal_date"),
-                                  Arel.sql("fund_ledger_journals.description"), Arel.sql("fund_ledger_journal_lines.amount_cents"))
-                           .group_by(&:first)
-    end
-    Array(lines[@account.id]).map do |_account_id, id, date, description, cents|
+    approved = FundLedgerJournalLine.joins(:journal)
+                                    .where(fund_ledger_journals: { fund_id: @fund.id, status: "approved",
+                                                                   journal_date: [@from, @context.base_date].max..@to })
+    columns = [:financial_statement_account_id, Arel.sql("fund_ledger_journals.id"), Arel.sql("fund_ledger_journals.journal_date"),
+               Arel.sql("fund_ledger_journals.description"), Arel.sql("fund_ledger_journal_lines.amount_cents")]
+    lines = if @sharing
+              # Excel sheet: every approved line of the period, for all accounts at once
+              Array(memo(:journal_lines) { approved.pluck(*columns).group_by(&:first) }[@account.id])
+            else
+              # E59 — drill-down popup: this account's lines only
+              approved.where(financial_statement_account_id: @account.id).pluck(*columns)
+            end
+    lines.map do |_account_id, id, date, description, cents|
       Leg.new(date:, label: "Journal ##{id} — #{description}", source: [:journal, id], amount_cents: cents.to_d)
     end
   end

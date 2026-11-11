@@ -269,6 +269,7 @@ flowchart LR
 | E55 | Delete journals with a reversal | #14 and its reversal | delete the fund's journals | no foreign-key error | MJ: Reverse a payment | journals |
 | E56 | Look-alike tag | Nina tagged "NotFundAccounting" | submit a journal | Nina not told; Ravi told | MJ: Waiting for approval | journals |
 | E58 | Other owners keep today's uploads | a fund document | 12 MB PDF | not refused for size | MJ: Other owners unchanged | journals |
+| E59 | Drill-down queries narrowed to the account | Interest 1.20, Bank Charges 0.05 | open Drawdown receivable, then Interest income | 0 `account_entries` queries, then 1 reading only Interest; Excel legs = popup legs for every account | FL: Drill-down queries narrowed | drilldown |
 | E57 | Accrual journal size | Management fee 4.72 / Fee payable 4.72 | open the list | ₹4,72,000.00 | MJ: Balanced payment | journals |
 
 ## 5. Security — all phases
@@ -312,5 +313,5 @@ N/A — covered by E1, E2, E25, E27.
 | 3 Manual journals | 6 | 10 | 5 | 21 |
 | 4 Chart builder | 3 | 5 | 2 | 10 |
 | 5 Security | 0 | 0 | 4 | 4 |
-| Found in review | 0 | 10 | 0 | 10 |
-| **Total** | **22** | **58** | **22** | **102** |
+| Found in review | 0 | 11 | 0 | 11 |
+| **Total** | **22** | **59** | **22** | **103** |

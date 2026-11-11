@@ -64,3 +64,17 @@ Feature: Fund ledger — drill-down, income by tax type and Excel
     Given an account entry "Interest" "Bank Interest" of "1" on "2026-03-31"
     When I open the drill-down of "Interest income" for the balance column, page 1
     Then the drill-down shows 0 lines of 0, 1 pages
+
+  # E59 — Edge case: a one-account drill-down reads only what feeds that account. Drawdown receivable is fed by the
+  #       drawdown recipe alone (no mapping rule, no settles-against mirror), so its popup runs no account_entries
+  #       query; Interest income reads only the Interest entries. The Excel sheet's shared, unfiltered queries give
+  #       every account the same legs.
+  Scenario: E59 Drill-down queries are narrowed to the account
+    Given an account entry "Interest" "Bank Interest" of "1.20" on "2026-06-30"
+    And an account entry "Non Deal Expense" "Bank Charges" of "0.05" on "2026-06-30"
+    When I open the drill-down of "Drawdown receivable" for the balance column, counting the account_entries queries
+    Then the drill-down ran 0 account_entries queries
+    When I open the drill-down of "Interest income" for the balance column, counting the account_entries queries
+    Then the drill-down ran 1 account_entries queries
+    And each of them reads only entry type "Interest"
+    And every account's Excel legs match its drill-down for the balance column
