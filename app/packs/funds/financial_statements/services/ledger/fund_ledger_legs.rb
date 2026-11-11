@@ -6,6 +6,8 @@
 # valuation side of D13 — and running-total entries) is one more line saying so (H18, E40, E41).
 #
 #   FundLedgerLegs.new(context, account:, from:, to:, figure_cents:).page(1)
+#   shared: a Hash several instances pass around (the Excel Ledger sheet, one per account) so each source query runs
+#   once for all accounts instead of once per account
 #     → { legs: [{ date:, label:, source:, amount_cents: }], total_cents:, count:, pages: }
 # Worked examples H18, E40, E41 — openspec/changes/fund-ledger-derived/business-rules.md#2-legs-and-figures--phase-2
 class FundLedgerLegs
@@ -17,7 +19,8 @@ class FundLedgerLegs
   Leg = Struct.new(:date, :label, :source, :amount_cents, keyword_init: true)
 
   # from: the first date whose legs count (go-live eve for a balance, the period / year start for a movement)
-  def initialize(context, account:, from:, to:, figure_cents:)
+  def initialize(context, account:, from:, to:, figure_cents:, shared: {})
+    @shared = shared
     @context = context
     @fund = context.fund
     @account = account
@@ -57,16 +60,23 @@ class FundLedgerLegs
 
   def range = (@from..@to)
 
+  # One query per source and date range, shared between instances (see shared:)
+  def memo(key)
+    @shared.fetch([key, @from, @to]) { @shared[[key, @from, @to]] = yield }
+  end
+
+  def start = [@from, @context.go_live_date].max
+
   def entries
     # Review #3: entries on or before the go-live eve never count (the opening journal stands in), as in the calculator
     AccountEntry.where(fund_id: @fund.id, capital_commitment_id: nil, deleted_at: nil, cumulative: [false, nil],
-                       reporting_date: [@from, @context.go_live_date].max..@to)
+                       reporting_date: start..@to)
                 .where.not(entry_type: FinancialStatementCalculator::FS_ENTRY_TYPE)
   end
 
   # Mapped entries on this account itself, and the settles-against mirrors of the accounts that settle here
   def entry_legs
-    accounts = FinancialStatementAccount.where(fund_id: @fund.id).index_by(&:id)
+    accounts = memo(:accounts) { FinancialStatementAccount.where(fund_id: @fund.id).index_by(&:id) }
     sources = { @account.id => 1 }
     @context.settles.each do |source_id, target_id|
       next unless target_id == @account.id && accounts[source_id]
@@ -75,15 +85,14 @@ class FundLedgerLegs
       effect = accounts[source_id].account_type == "income" ? 1 : -1
       sources[source_id] = (@account.account_type == "asset" ? 1 : -1) * effect
     end
-    # Every rule of the fund (exact name beats any name, as in the calculator), then one grouped query for the entry
-    # types that feed this account
-    all_rules = FinancialStatementMappingRule.where(fund_id: @fund.id).to_a
-    exact = all_rules.reject { |r| r.name.blank? }.index_by { |r| [r.entry_type, r.name] }
-    any_name = all_rules.select { |r| r.name.blank? }.index_by(&:entry_type)
-    types = all_rules.select { |r| !r.excluded && sources.key?(r.financial_statement_account_id) }.map(&:entry_type).uniq
-    return [] if types.empty?
-
-    entries.where(entry_type: types).group(:entry_type, :name, :reporting_date).sum(:amount_cents).filter_map do |(type, name, date), cents|
+    # Every rule of the fund (exact name beats any name, as in the calculator)
+    exact, any_name = memo(:rules) do
+      rules = FinancialStatementMappingRule.where(fund_id: @fund.id).to_a
+      [rules.reject { |r| r.name.blank? }.index_by { |r| [r.entry_type, r.name] }, rules.select { |r| r.name.blank? }.index_by(&:entry_type)]
+    end
+    # Fund-level entries grouped by type, name and date — one query for every account
+    groups = memo(:entry_groups) { entries.group(:entry_type, :name, :reporting_date).sum(:amount_cents) }
+    groups.filter_map do |(type, name, date), cents|
       rule = exact[[type, name]] || any_name[type]
       next if rule.nil? || rule.excluded || !sources.key?(rule.financial_statement_account_id)
 
@@ -113,12 +122,14 @@ class FundLedgerLegs
   def calls(part, sign)
     return [] if part == :fee && @context.fee_treatment != "manager"
 
-    CapitalRemittance.joins(:capital_call)
-                     .where(fund_id: @fund.id, capital_calls: { deleted_at: nil, due_date: [@from, @context.go_live_date].max..@to })
-                     .group("capital_calls.id", "capital_calls.name", "capital_calls.due_date")
-                     .pluck(Arel.sql("capital_calls.id"), Arel.sql("capital_calls.name"), Arel.sql("capital_calls.due_date"),
-                            Arel.sql("SUM(capital_remittances.call_amount_cents)"), Arel.sql("SUM(capital_remittances.capital_fee_cents)"))
-                     .map do |id, name, due, called, fee|
+    rows = memo(:calls) do
+      CapitalRemittance.joins(:capital_call)
+                       .where(fund_id: @fund.id, capital_calls: { deleted_at: nil, due_date: start..@to })
+                       .group("capital_calls.id", "capital_calls.name", "capital_calls.due_date")
+                       .pluck(Arel.sql("capital_calls.id"), Arel.sql("capital_calls.name"), Arel.sql("capital_calls.due_date"),
+                              Arel.sql("SUM(capital_remittances.call_amount_cents)"), Arel.sql("SUM(capital_remittances.capital_fee_cents)"))
+    end
+    rows.map do |id, name, due, called, fee|
       amount = case part
                when :called then called.to_d
                when :fee then fee.to_d
@@ -129,27 +140,30 @@ class FundLedgerLegs
   end
 
   def collections(sign)
-    CapitalRemittancePayment.joins(capital_remittance: :capital_call)
-                            .where(fund_id: @fund.id, payment_date: [@from, @context.go_live_date].max..@to,
-                                   capital_remittances: { deleted_at: nil }, capital_calls: { deleted_at: nil })
-                            .group("capital_calls.id", "capital_calls.name", "capital_remittance_payments.payment_date")
-                            .pluck(Arel.sql("capital_calls.id"), Arel.sql("capital_calls.name"), Arel.sql("capital_remittance_payments.payment_date"),
-                                   Arel.sql("SUM(capital_remittance_payments.amount_cents)"))
-                            .map do |id, name, date, cents|
+    rows = memo(:collections) do
+      CapitalRemittancePayment.joins(capital_remittance: :capital_call)
+                              .where(fund_id: @fund.id, payment_date: start..@to,
+                                     capital_remittances: { deleted_at: nil }, capital_calls: { deleted_at: nil })
+                              .group("capital_calls.id", "capital_calls.name", "capital_remittance_payments.payment_date")
+                              .pluck(Arel.sql("capital_calls.id"), Arel.sql("capital_calls.name"), Arel.sql("capital_remittance_payments.payment_date"),
+                                     Arel.sql("SUM(capital_remittance_payments.amount_cents)"))
+    end
+    rows.map do |id, name, date, cents|
       Leg.new(date:, label: "Collections — #{name}", source: [:capital_call, id], amount_cents: sign * cents.to_d)
     end
   end
 
   def distributions(part, sign)
-    CapitalDistributionPayment.joins(:capital_distribution)
-                              .where(fund_id: @fund.id, completed: true, payment_date: [@from, @context.go_live_date].max..@to,
-                                     capital_distributions: { deleted_at: nil })
-                              .group("capital_distributions.id", "capital_distributions.title", "capital_distribution_payments.payment_date")
-                              .pluck(Arel.sql("capital_distributions.id"), Arel.sql("capital_distributions.title"),
-                                     Arel.sql("capital_distribution_payments.payment_date"),
-                                     *%w[gross_payable_cents net_payable_cents tax_with_fees_cents reinvestment_with_fees_cents]
-                                       .map { |c| Arel.sql("SUM(capital_distribution_payments.#{c})") })
-                              .filter_map do |id, title, date, gross, net, tax, reinvested|
+    rows = memo(:distributions) do
+      CapitalDistributionPayment.joins(:capital_distribution)
+                                .where(fund_id: @fund.id, completed: true, payment_date: start..@to, capital_distributions: { deleted_at: nil })
+                                .group("capital_distributions.id", "capital_distributions.title", "capital_distribution_payments.payment_date")
+                                .pluck(Arel.sql("capital_distributions.id"), Arel.sql("capital_distributions.title"),
+                                       Arel.sql("capital_distribution_payments.payment_date"),
+                                       *%w[gross_payable_cents net_payable_cents tax_with_fees_cents reinvestment_with_fees_cents]
+                                         .map { |c| Arel.sql("SUM(capital_distribution_payments.#{c})") })
+    end
+    rows.filter_map do |id, title, date, gross, net, tax, reinvested|
       amount = { gross: gross, net: net, tax: tax, reinvested: reinvested,
                  deductions: gross.to_d - net.to_d - tax.to_d - reinvested.to_d }.fetch(part).to_d
       next if amount.zero?
@@ -159,9 +173,10 @@ class FundLedgerLegs
   end
 
   def trades(part)
-    PortfolioInvestment.where(fund_id: @fund.id, investment_date: [@from, @context.go_live_date].max..@to)
-                       .where.not(quantity: 0).includes(:portfolio_company)
-                       .filter_map do |pi|
+    trades = memo(:trades) do
+      PortfolioInvestment.where(fund_id: @fund.id, investment_date: start..@to).where.not(quantity: 0).includes(:portfolio_company).to_a
+    end
+    trades.filter_map do |pi|
       buy = pi.quantity.positive?
       amount = pi.amount_cents.to_d
       cost = pi.cost_of_sold_cents.to_d.abs
@@ -178,12 +193,15 @@ class FundLedgerLegs
   end
 
   def journal_legs
-    FundLedgerJournalLine.joins(:journal)
-                         .where(financial_statement_account_id: @account.id,
-                                fund_ledger_journals: { fund_id: @fund.id, status: "approved", journal_date: [@from, @context.base_date].max..@to })
-                         .pluck(Arel.sql("fund_ledger_journals.id"), Arel.sql("fund_ledger_journals.journal_date"),
-                                Arel.sql("fund_ledger_journals.description"), Arel.sql("fund_ledger_journal_lines.amount_cents"))
-                         .map do |id, date, description, cents|
+    # Every approved line of the period, for all accounts at once
+    lines = memo(:journal_lines) do
+      FundLedgerJournalLine.joins(:journal)
+                           .where(fund_ledger_journals: { fund_id: @fund.id, status: "approved", journal_date: [@from, @context.base_date].max..@to })
+                           .pluck(:financial_statement_account_id, Arel.sql("fund_ledger_journals.id"), Arel.sql("fund_ledger_journals.journal_date"),
+                                  Arel.sql("fund_ledger_journals.description"), Arel.sql("fund_ledger_journal_lines.amount_cents"))
+                           .group_by(&:first)
+    end
+    Array(lines[@account.id]).map do |_account_id, id, date, description, cents|
       Leg.new(date:, label: "Journal ##{id} — #{description}", source: [:journal, id], amount_cents: cents.to_d)
     end
   end

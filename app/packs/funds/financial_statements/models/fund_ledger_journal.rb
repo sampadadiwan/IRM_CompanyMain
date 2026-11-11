@@ -17,6 +17,8 @@ class FundLedgerJournal < ApplicationRecord
   # E22 / E23: lines balance when the difference is under one cent
   TOLERANCE_CENTS = 1
   BALANCE_SHEET_TYPES = %w[asset liability capital].freeze
+  # X14: attachments (invoice, challan, auditor's letter) are capped through Document's owner-defined limit
+  MAX_DOCUMENT_SIZE = 10.megabytes
 
   audited associated_with: :fund
   has_associated_audits
@@ -69,6 +71,9 @@ class FundLedgerJournal < ApplicationRecord
   def to_s
     "Journal ##{id} · #{description}"
   end
+
+  # Read by Document#file_within_owner_limit (X14)
+  def max_document_size = MAX_DOCUMENT_SIZE
 
   def folder_path
     "#{fund.folder_path}/Ledger Journals/#{id_or_random_int}"

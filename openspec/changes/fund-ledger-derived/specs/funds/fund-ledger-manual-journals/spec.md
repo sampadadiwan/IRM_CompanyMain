@@ -85,12 +85,21 @@ journal would change that set's figures.
 
 ### Requirement: Attachments
 A journal's page SHALL offer an Attachments panel for supporting documents (invoice, challan,
-auditor's letter), uploaded and viewed through the existing documents flow and its rules, visible to
-users with read access to the fund.
+auditor's letter), uploaded and viewed through the existing documents flow, visible to users with read
+access to the fund. A journal's attachments SHALL be at most 10 MB each, through a limit the document's
+owner defines; documents of every other owner SHALL keep their current behaviour.
 
 #### Scenario: Attachments panel
 - **WHEN** Meera opens a saved journal
 - **THEN** its page shows an Attachments panel where documents can be added
+
+#### Scenario: Oversized attachment
+- **WHEN** Meera attaches a 12 MB PDF to a journal
+- **THEN** the upload is refused with "File can be up to 10 MB"
+
+#### Scenario: Other owners unchanged
+- **WHEN** a 12 MB PDF is uploaded to a fund's documents
+- **THEN** it is not refused for its size
 
 ### Requirement: Journal notifications
 The system SHALL notify (email and in-app) the fund's approvers tagged Fund accounting when a

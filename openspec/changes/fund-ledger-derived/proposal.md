@@ -568,7 +568,7 @@ flowchart TD
 | Drawdown fees | "Part of investors' capital" or "Collected for the manager" | Part of investors' capital |
 | Manual journal lines | ≥ 2 lines; each account belongs to the fund; lines add up to zero (difference under 0.01) | — |
 | Manual journal date | On or after go-live − 1 day; opening balance exactly go-live − 1 day | Today |
-| Manual journal attachment | Through the existing documents upload (its rules apply) | None |
+| Manual journal attachment | Existing documents upload; up to 10 MB each (a limit the journal sets as the document's owner) | None |
 | Lock reason (cash difference) | Required when the cash check shows a difference; 10–500 characters | — |
 
 ---

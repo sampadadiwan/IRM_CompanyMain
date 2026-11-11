@@ -233,3 +233,16 @@ Feature: Fund ledger — manual journals
       | Management fee payable | 4.72 |
     And I open the journals list as Meera
     Then the journals list shows a size of "₹4,72,000.00"
+
+  # X14 — Error case: a journal's attachments are capped at 10 MB (owner-defined limit on documents)
+  Scenario: X14 Oversized attachment
+    When Meera saves a payment journal dated "2026-06-10" with lines:
+      | Management fee payable | -4.72 |
+      | HDFC Current A/c 0123  | -4.72 |
+    And Meera attaches a 12 MB PDF to the journal
+    Then the attachment is refused with "File can be up to 10 MB"
+
+  # E58 — Edge case: owners without a limit (a fund) keep today's uploads
+  Scenario: E58 A fund's documents are not capped
+    When a 12 MB PDF is uploaded to the fund's documents
+    Then the attachment is not refused for its size

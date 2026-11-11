@@ -222,6 +222,7 @@ flowchart LR
 | X10 | Preparer approves by URL | Meera prepared #14 | POST approve as Meera | refused "You prepared this journal, so someone else must approve it" | MJ: Preparer cannot approve | journals |
 | X11 | Approve into locked quarter | Q1 FY27 locked | Ravi approves a 20 Jun journal | refused "Q1 FY27 statements are locked. Unlock them first." | MJ: Approve into a locked quarter | journals |
 | X12 | Unbalanced | Fee payable −4.72, Bank −4.42 | save | refused "Lines don't balance: difference 0.30" | MJ: Unbalanced journal | journals |
+| X14 | Oversized attachment | journal saved | attach a 12 MB PDF | refused "File can be up to 10 MB" | MJ: Oversized attachment | journals |
 | X13 | One line / second opening / P&L line / wrong opening date | (four sub-cases as Scenario Outline rows) | save | "A journal needs at least two lines" · "This fund already has an opening balance" · "An opening balance holds balance-sheet accounts only" · "The opening balance must be dated 31 Mar 2026" | MJ: One line; MJ: Second opening balance; MJ: P&L line in an opening balance; MJ: Wrong date | journals |
 
 ---
@@ -267,6 +268,7 @@ flowchart LR
 | E54 | Go-live-eve entry in drill-down | Interest 1 on 31 Mar 2026 | drill Interest income | 0 lines | FL: Bank drill-down | drilldown |
 | E55 | Delete journals with a reversal | #14 and its reversal | delete the fund's journals | no foreign-key error | MJ: Reverse a payment | journals |
 | E56 | Look-alike tag | Nina tagged "NotFundAccounting" | submit a journal | Nina not told; Ravi told | MJ: Waiting for approval | journals |
+| E58 | Other owners keep today's uploads | a fund document | 12 MB PDF | not refused for size | MJ: Other owners unchanged | journals |
 | E57 | Accrual journal size | Management fee 4.72 / Fee payable 4.72 | open the list | ₹4,72,000.00 | MJ: Balanced payment | journals |
 
 ## 5. Security — all phases
@@ -292,9 +294,8 @@ N/A — covered by E1, E2, E25, E27.
 
 ## Coverage
 
-> **Changed during the build:** X14 (10 MB attachment limit) was dropped — journal attachments use the existing
-> documents flow, which has no size limit of its own; adding one would change the core `Document` model and needs the
-> product owner's approval first (see design "Changed during the build", log 8). The demo-data rake task
+> **Changed during the build:** X14's 10 MB limit is an owner-defined limit on `Document` (opt-in: only owners that
+> define `max_document_size` are capped; E58 proves a fund's documents are unchanged). The demo-data rake task
 > (task 4.4a) is covered by `features/funds/fund_ledger/demo_seed.feature` (two scenarios, no H/E/X ID: tooling).
 
 | Spec | Scenarios | Covered by |
@@ -308,8 +309,8 @@ N/A — covered by E1, E2, E25, E27.
 |---|---|---|---|---|
 | 1 Availability, mode, switch-on | 6 | 14 | 9 | 29 |
 | 2 Legs and figures | 7 | 19 | 2 | 28 |
-| 3 Manual journals | 6 | 10 | 4 | 20 |
+| 3 Manual journals | 6 | 10 | 5 | 21 |
 | 4 Chart builder | 3 | 5 | 2 | 10 |
 | 5 Security | 0 | 0 | 4 | 4 |
-| Found in review | 0 | 9 | 0 | 9 |
-| **Total** | **22** | **57** | **21** | **100** |
+| Found in review | 0 | 10 | 0 | 10 |
+| **Total** | **22** | **58** | **22** | **102** |

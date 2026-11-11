@@ -1029,3 +1029,31 @@ end
 Then('the journals list shows a size of {string}') do |amount|
   expect(page).to have_css("#fl_journals_table", text: amount)
 end
+
+### X14 / E58: owner-defined attachment limit ######################################
+
+def fl_document_errors(owner, megabytes)
+  path = Rails.root.join("tmp/fl_attachment_#{SecureRandom.hex(4)}.pdf")
+  File.binwrite(path, "%PDF-1.4\n#{'0' * ((megabytes * 1024 * 1024) - 9)}")
+  document = Document.new(name: "Attachment #{SecureRandom.hex(2)}", entity_id: owner.entity_id, owner:, file: File.open(path))
+  document.valid?
+  document.errors[:file]
+ensure
+  FileUtils.rm_f(path) if path
+end
+
+When('Meera attaches a {int} MB PDF to the journal') do |megabytes|
+  @fl_file_errors = fl_document_errors(@fl_journal.reload, megabytes)
+end
+
+When('a {int} MB PDF is uploaded to the fund\'s documents') do |megabytes|
+  @fl_file_errors = fl_document_errors(@fund, megabytes)
+end
+
+Then('the attachment is refused with {string}') do |text|
+  expect(@fl_file_errors.map { |e| "File #{e}" }.join(" | ")).to include(text)
+end
+
+Then('the attachment is not refused for its size') do
+  expect(@fl_file_errors.grep(/can be up to/)).to be_empty
+end

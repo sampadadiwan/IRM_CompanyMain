@@ -132,6 +132,7 @@
 | ☐ | X11 | Approve into locked | Q1 locked | Ravi approves 20/06 journal | "Q1 FY27 statements are locked. Unlock them first." | | |
 | ☐ | X12 | Unbalanced | −4.72 / −4.42 | Save | "Lines don't balance: difference 0.30" | | |
 | ☐ | X13 | Journal shape errors | — | one line · second opening · P&L line in opening · opening dated 30/03 | "A journal needs at least two lines" · "This fund already has an opening balance" · "An opening balance holds balance-sheet accounts only" · "The opening balance must be dated 31 Mar 2026" | | |
+| ☐ | X14 | Big attachment | journal saved | attach a 12 MB PDF to the journal | "File can be up to 10 MB" | | |
 | ☐ | X15 | Copy without access | Priya-level on source | Copy from fund | source not listed | | |
 | ☐ | X16 | Copy other tenant | — | developer requests copy from Silver Fund I | refused | | |
 | ☐ | X17 | Missing rule fails Balance | Directors' fees 0.80, no rule | Generate | Balance ✗ "Directors' fees: 0.80 has no 'settles against' rule" | | |

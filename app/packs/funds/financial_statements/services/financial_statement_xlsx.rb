@@ -101,11 +101,13 @@ class FinancialStatementXlsx
     sheet.add_row ["Ledger — #{@statement.period_label}"], style: styles[:title]
     sheet.add_row ["Account", "Date", "What happened", "Amount"], style: styles[:heading]
     accounts = FinancialStatementAccount.where(fund_id: @fund.id).order(:account_type, :name).to_a
+    # One shared cache: every source query runs once for all accounts, not once per account
+    shared = {}
     accounts.each do |account|
       figure = @statement.figures.dig(account.id, "balance").to_d
       next if figure.zero?
 
-      FundLedgerLegs.new(ledger, account:, from: ledger.base_date, to: @statement.end_date, figure_cents: figure).legs.each do |leg|
+      FundLedgerLegs.new(ledger, account:, from: ledger.base_date, to: @statement.end_date, figure_cents: figure, shared:).legs.each do |leg|
         sheet.add_row [account.name, leg.date, leg.label, (leg.amount_cents / 100).to_f], style: [nil, nil, nil, styles[:amount]]
       end
     end

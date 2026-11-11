@@ -172,6 +172,8 @@ class FinancialStatementMappingSuggestion < ApplicationRecord
       setup.ensure!
       accounts = upsert_accounts
       definitions = upsert_definitions
+      # Every statement's rows (and their accounts) in one query, for replace_layout
+      ActiveRecord::Associations::Preloader.new(records: definitions.values.uniq, associations: { layout_rows: :account }).call
       definitions.each { |title, definition| replace_layout(definition, lines.select { |l| l["statement_title"] == title }, accounts) }
       upsert_rules(accounts)
       update!(status: "approved")
@@ -202,10 +204,13 @@ class FinancialStatementMappingSuggestion < ApplicationRecord
 
   # name => account; an existing account with the same name is updated, not duplicated
   def upsert_accounts
+    # The fund's accounts in one query (not one find per line)
+    existing = FinancialStatementAccount.where(fund_id:).index_by(&:name)
     account_lines.uniq { |l| l["label"] }.to_h do |line|
       # E20: an existing account with the same name is updated, not duplicated
-      account = FinancialStatementAccount.find_or_initialize_by(fund_id:, name: line["label"])
-      account.assign_attributes(entity_id:, account_type: line["account_type"], behaviour: line["behaviour"], flip_sign: line["flip_sign"])
+      # Loaded fund / firm records, not ids, so each save doesn't load them again
+      account = existing[line["label"]] || FinancialStatementAccount.new(fund:, name: line["label"])
+      account.assign_attributes(entity:, account_type: line["account_type"], behaviour: line["behaviour"], flip_sign: line["flip_sign"])
       account.save!
       [line["label"], account]
     end
@@ -213,19 +218,26 @@ class FinancialStatementMappingSuggestion < ApplicationRecord
 
   # statement title => definition
   def upsert_definitions
+    # The fund's statements in one query; names and positions are tracked in memory as statements are added / renamed
+    definitions = FinancialStatementDefinition.where(fund_id:).to_a
+    by_kind = definitions.select(&:core?).index_by(&:kind)
+    by_name = definitions.index_by(&:name)
+    last_position = definitions.map(&:position).max || 0
     statements_found.to_h do |s|
       definition = if FinancialStatementDefinition::CORE_KINDS.include?(s["kind"])
-                     FinancialStatementDefinition.find_by!(fund_id:, kind: s["kind"]).tap do |d|
-                       title_free = !FinancialStatementDefinition.where(fund_id:, name: s["title"]).where.not(id: d.id).exists?
-                       d.update!(name: s["title"]) if title_free
+                     d = by_kind.fetch(s["kind"]) { raise ActiveRecord::RecordNotFound, "No #{s['kind']} statement" }
+                     taken = by_name[s["title"]]
+                     # The title is free (checked above, in memory) and fits: renamed without re-running the model's
+                     # name / one-per-kind queries for each statement
+                     if (taken.nil? || taken.id == d.id) && s["title"].to_s.length.between?(1, 100) && d.name != s["title"]
+                       by_name.delete(d.name)
+                       d.update_columns(name: s["title"], updated_at: Time.current)
+                       by_name[d.name] = d
                      end
+                     d
                    else
-                     FinancialStatementDefinition.find_or_create_by!(fund_id:, name: s["title"]) do |d|
-                       d.entity_id = entity_id
-                       d.kind = "schedule"
-                       d.column_style = s["column_style"]
-                       d.position = (FinancialStatementDefinition.where(fund_id:).maximum(:position) || 0) + 1
-                     end
+                     by_name[s["title"]] ||= FinancialStatementDefinition.create!(fund:, entity:, name: s["title"], kind: "schedule",
+                                                                                  column_style: s["column_style"], position: last_position += 1)
                    end
       [s["title"], definition]
     end
@@ -236,8 +248,10 @@ class FinancialStatementMappingSuggestion < ApplicationRecord
   def replace_layout(definition, statement_lines, accounts)
     return if statement_lines.empty?
 
-    # The printed layout replaces this statement's rows
+    # The printed layout replaces this statement's rows; the (now empty) association stays loaded so each new row is
+    # appended in memory and the row validations read it instead of the database
     definition.layout_rows.destroy_all
+    definition.association(:layout_rows).loaded!
     # line key => row id, so subtotals can point at the rows they add up
     row_ids = {}
     section = nil
@@ -245,12 +259,13 @@ class FinancialStatementMappingSuggestion < ApplicationRecord
     statement_lines.each do |line|
       if line["section"].present? && line["section"] != section
         section = line["section"]
-        definition.layout_rows.create!(fund_id:, entity_id:, row_type: "heading", label: section, position: position += 1)
+        definition.layout_rows.create!(fund:, entity:, row_type: "heading", label: section, position: position += 1)
       end
-      attrs = { fund_id:, entity_id:, position: position += 1, label: line["label"] }
+      # Loaded records, not ids, so the row's checks don't load them again per row
+      attrs = { fund:, entity:, position: position += 1, label: line["label"] }
       case line["role"]
       when "account"
-        attrs.merge!(row_type: "account", label: nil, financial_statement_account_id: accounts[line["label"]]&.id)
+        attrs.merge!(row_type: "account", label: nil, account: accounts[line["label"]])
       when "subtotal"
         ids = line["subtotal_of"].filter_map { |key| row_ids[key] }
         next if ids.empty?
@@ -267,16 +282,17 @@ class FinancialStatementMappingSuggestion < ApplicationRecord
   # One rule per (entry type, name); existing rules with the same key are repointed
   def upsert_rules(accounts)
     label_for = account_lines.to_h { |l| [l["key"], l["label"]] }
+    # The fund's rules in one query (not one find per proposed rule)
+    existing = FinancialStatementMappingRule.where(fund_id:).index_by { |r| [r.entry_type, r.name.to_s] }
+    rule_for = ->(r) { existing[[r["entry_type"], r["name"].to_s]] ||= FinancialStatementMappingRule.new(fund:, entry_type: r["entry_type"], name: r["name"].to_s) }
     Array(proposal_data["rules"]).each do |r|
       account = accounts[label_for[r["line"]]]
       next unless account
 
-      rule = FinancialStatementMappingRule.find_or_initialize_by(fund_id:, entry_type: r["entry_type"], name: r["name"].to_s)
-      rule.update!(entity_id:, account:, excluded: false)
+      rule_for.call(r).update!(entity:, account:, excluded: false)
     end
     Array(proposal_data["excluded"]).each do |r|
-      rule = FinancialStatementMappingRule.find_or_initialize_by(fund_id:, entry_type: r["entry_type"], name: r["name"].to_s)
-      rule.update!(entity_id:, account: nil, excluded: true)
+      rule_for.call(r).update!(entity:, account: nil, excluded: true)
     end
   end
 
