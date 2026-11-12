@@ -43,6 +43,13 @@ module FinancialStatementsHelper
     "no_entries" => { short: "An account on a statement that no entry feeds — it prints 0" },
     "mixed_cumulative" => { short: "An entry is stored both as a running total and as movements; the running total is used" },
     # Fund ledger (openspec/changes/fund-ledger-derived)
+    "continuity" => {
+      short: "Every balance-sheet account's opening must equal its closing in the previous locked statements — the books roll from one closed period to the next",
+      question: "Does this period start where the last locked period ended?",
+      how: "For every asset, liability and partners' capital account: this period's opening − its closing in the locked statements that end the day before.",
+      skipped: "When no locked statements end the day before this period starts (the first period, or the previous one is still a draft). Fund ledger only.",
+      fails: "Something dated in the locked period changed after it was locked (the earlier set shows Changed since locked). Unlock, regenerate and relock that period if the change belongs there; or reverse it and book an adjustment journal in this period."
+    },
     "cash" => { short: "CapHive's bank balance compared with your bank statement balance entry. A difference means a transaction is missing from CapHive or recorded twice" },
     "ledger_span" => { short: "The period starts before the ledger's go-live, so it is shown from mapped entries only" },
     "fl_unexplained_deductions" => { short: "Money kept back from distributions that no Expense fee or split explains — it is in Fee payable as one amount. Locking asks for a reason" },

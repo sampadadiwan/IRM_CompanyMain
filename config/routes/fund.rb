@@ -25,6 +25,8 @@ resources :financial_statements, only: %i[index show create] do
   patch 'lock', on: :member
   # Fund ledger drill-down (openspec/changes/fund-ledger-derived, ⑤ → ⑧)
   get 'legs', on: :member
+  # Review A3: the ledger support filed at lock
+  get 'support', on: :member
 end
 resources :financial_statement_mappings, only: %i[index] do
   # Statements preview, opened in its own browser tab from the Mapping tab

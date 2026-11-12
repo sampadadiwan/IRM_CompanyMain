@@ -29,6 +29,11 @@ class FinancialStatementRefreshJob < ApplicationJob
                                                  unruled: result.unruled || [])
     # Fund ledger: the cash check over the figures the run wrote (passed / skipped / warning)
     checks << FinancialStatementCalculator.cash_check(result.ledger, figures: written, end_date: statement.end_date) if result.ledger
+    # Fund ledger E86 / E87: the openings the run wrote against the previous locked set's closings
+    if result.ledger
+      checks << FinancialStatementCalculator.continuity_check(fund:, start_date: statement.start_date, figures: written,
+                                                              accounts: FinancialStatementCalculator.saved_mapping(fund).accounts)
+    end
     # Completeness warnings (stale balance, no entries, mixed) come from the fresh calculation
     checks += result.checks.select { |c| c["status"] == "warning" && c["key"] != "cash" }
     statement.update!(checks:, unmapped_count: result.unmapped.size, refreshed_at: Time.current)

@@ -62,28 +62,35 @@
         </div>
         <div class="card-body">
           <div class="row g-4 mb-3">
-            <% asset_side, other_side = fl_journal_sides(@lines) %>
+            <%# H37 (review C2): each line as a Debit or a Credit, as on the form, the Transactions page and the import %>
+            <% sided = @lines.map { |line| [line, FundLedgerLegs.debit?(line.account.account_type, line.amount_cents.to_d)] } %>
+            <% debits = sided.select(&:last).sum { |line, _| line.amount_cents.to_d.abs } %>
+            <% credits = sided.reject(&:last).sum { |line, _| line.amount_cents.to_d.abs } %>
             <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti ti-calendar"></i> Date</label><div class="fs-5" id="fl_journal_date"><%= l(@journal.journal_date) %></div></div>
             <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti <%= FundLedgerHelper::JOURNAL_KIND_ICONS.fetch(@journal.kind, 'ti-notebook') %>"></i> Kind</label><div class="fs-5"><%= @journal.kind_label %></div></div>
-            <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti ti-scale"></i> Size</label><div class="fs-5"><%= fs_amount(asset_side.abs, @fund, decimals: 2) %></div></div>
+            <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti ti-scale"></i> Size</label><div class="fs-5"><%= fs_amount(debits, @fund, decimals: 2) %></div></div>
             <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti ti-progress"></i> Status</label><div id="fl_journal_status"><%= render "fund_ledger_journals/status_badge", journal: @journal %></div></div>
           </div>
           <table class="table table-bordered mb-0" id="fl_journal_lines">
             <thead><tr><th>Account</th><th>Type</th>
-              <th class="text-end">Amount <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="In each account's natural sign, as the statements show it: an asset or liability going down is negative; an expense is positive."></i></th></tr></thead>
+              <th class="text-end">Debit <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="A debit raises an asset or an expense, and lowers a liability, partners' capital, income or a gain."></i></th>
+              <th class="text-end">Credit <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="A credit lowers an asset or an expense, and raises a liability, partners' capital, income or a gain."></i></th></tr></thead>
             <tbody>
-              <% @lines.each do |line| %>
+              <% sided.each do |line, debit| %>
                 <tr><td><%= line.account.name %>
                   <% if (kind = @system_kinds[line.financial_statement_account_id]) %><span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-link"></i> <%= FundLedgerSystemAccount.label(kind) %> system account</span><% end %></td>
-                  <td><%= line.account.type_label %></td><td class="text-end"><%= fs_amount(line.amount_cents, @fund, decimals: 2) %></td></tr>
+                  <td><%= line.account.type_label %></td>
+                  <td class="text-end"><%= fs_amount(line.amount_cents.to_d.abs, @fund, decimals: 2) if debit %></td>
+                  <td class="text-end"><%= fs_amount(line.amount_cents.to_d.abs, @fund, decimals: 2) unless debit %></td></tr>
               <% end %>
             </tbody>
             <%# The working: both sides add up (polish mock B) %>
-            <tfoot><tr><td colspan="2" class="small">Asset and expense side <strong><%= fs_amount(asset_side, @fund, decimals: 2) %></strong>
-              = liability, capital and income side <strong><%= fs_amount(other_side, @fund, decimals: 2) %></strong></td>
-              <td class="text-end"><% if (asset_side - other_side).abs < FundLedgerJournal::TOLERANCE_CENTS %>
-                <span class="badge bg-success-subtle text-success"><i class="ti ti-scale"></i> Balanced</span>
-              <% else %><span class="badge bg-danger-subtle text-danger"><i class="ti ti-alert-triangle"></i> Doesn't balance</span><% end %></td></tr></tfoot>
+            <tfoot><tr><td colspan="2" class="small">
+                <% if (debits - credits).abs < FundLedgerJournal::TOLERANCE_CENTS %>
+                  <span class="badge bg-success-subtle text-success"><i class="ti ti-scale"></i> Balanced</span>
+                <% else %><span class="badge bg-danger-subtle text-danger"><i class="ti ti-alert-triangle"></i> Doesn't balance</span><% end %></td>
+              <td class="text-end fw-semibold" id="fl_journal_debits"><%= fs_amount(debits, @fund, decimals: 2) %></td>
+              <td class="text-end fw-semibold" id="fl_journal_credits"><%= fs_amount(credits, @fund, decimals: 2) %></td></tr></tfoot>
           </table>
         </div>
       </div>

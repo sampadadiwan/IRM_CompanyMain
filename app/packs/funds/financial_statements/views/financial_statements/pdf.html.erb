@@ -60,6 +60,11 @@
           <td class="num"><%= fs_amount(check["diff"], @fund, decimals: 2) if check["diff"] %></td><td><%= check["note"] %></td></tr>
       <% end %>
     </table>
+    <%# Review D1: why it was locked with a warning, where the auditor reads it %>
+    <% if @financial_statement.locked? && @financial_statement.lock_reason.present? %>
+      <p id="fs_pdf_lock_reason"><strong>Locked <%= l(@financial_statement.locked_at.to_date) %> by <%= @financial_statement.locked_by&.full_name %> — reason:</strong>
+        <%= @financial_statement.lock_reason %></p>
+    <% end %>
   </div>
 </body>
 </html>

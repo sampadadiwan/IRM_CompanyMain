@@ -6,7 +6,7 @@ class FinancialStatementsController < ApplicationController
   include FinancialStatementFundContext
 
   before_action :set_fund_from_params, only: %i[index create setup]
-  before_action :set_financial_statement, only: %i[show regenerate lock legs]
+  before_action :set_financial_statement, only: %i[show regenerate lock legs support]
   after_action :verify_authorized
 
   # GET /financial_statements?fund_id= — the Statements tab, or the set-up screen for a new fund
@@ -92,6 +92,18 @@ class FinancialStatementsController < ApplicationController
                 notice: "Statements for #{@financial_statement.period_label} are locked."
   rescue FinancialStatementLock::Refused => e
     redirect_to financial_statement_path(@financial_statement, definition_id: params[:definition_id]), alert: e.message
+  end
+
+  # Review A3 / E90: the "Ledger support as locked" file — a short-lived link to it, after the statement is authorized
+  # (the file itself sits in a private folder no one else can list)
+  def support
+    authorize @financial_statement, :support?
+    document = FundLedgerLockSupportJob.document_for(@financial_statement)
+    if document
+      redirect_to document.file.url(expires_in: 5.minutes), allow_other_host: true
+    else
+      redirect_to financial_statement_path(@financial_statement), alert: "The ledger support is still being prepared. Try again in a minute."
+    end
   end
 
   # Fund ledger drill-down (H18, E40, E41): every leg behind one figure, in a turbo frame inside a popup. Only the

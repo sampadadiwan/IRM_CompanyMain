@@ -125,12 +125,6 @@ module FundLedgerHelper
     end
   end
 
-  # The two sides of a journal, in cents: assets and expenses vs liabilities, capital, income and gains
-  def fl_journal_sides(lines)
-    asset_side, other_side = lines.partition { |line| %w[asset expense].include?(line.account.account_type) }
-    [asset_side.sum(&:amount_cents), other_side.sum(&:amount_cents)]
-  end
-
   # A drill-down leg's [icon, theme colour], from its source; opening_id is the fund's opening-balance journal
   def fl_leg_icon(leg, opening_id)
     kind, id = leg.source

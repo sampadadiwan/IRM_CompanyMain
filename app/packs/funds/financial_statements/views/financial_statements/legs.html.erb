@@ -10,6 +10,15 @@
     <% since = @legs[:legs].first&.date || @financial_statement.start_date %>
     <% kind = FundLedgerSystemAccount.where(fund_id: @fund.id, financial_statement_account_id: @account.id).pick(:kind) %>
     <% opening_id = FundLedgerJournal.where(fund_id: @fund.id, kind: "opening").pick(:id) %>
+    <%# Review A3 / E90: on a locked set that changed since, these lines are today's — the support as locked is the signed one %>
+    <% if @financial_statement.locked? && @financial_statement.drifted? %>
+      <div class="alert alert-warning small" id="fl_legs_live_note"><i class="ti ti-alert-triangle"></i>
+        These lines are worked out from today's records, which changed after these statements were locked, so one line makes up the difference.
+        <% if FundLedgerLockSupportJob.document_for(@financial_statement) %>
+          The lines as locked are in <%= link_to "Ledger support as locked", support_financial_statement_path(@financial_statement), target: "_blank", rel: "noopener", data: { turbo: false } %>.
+        <% end %>
+      </div>
+    <% end %>
     <%# Summary in the standard stats-card look (polish mock A) %>
     <div class="row row-cols-1 row-cols-md-3 g-2 mb-3" id="fl_legs_summary">
       <div class="col"><%= render "fund_ledger_settings/stat_card", value: fs_amount(@legs[:total_cents], @fund, decimals: 2), label: "#{@account.name} #{when_label}",

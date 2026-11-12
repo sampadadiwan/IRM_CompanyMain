@@ -53,11 +53,11 @@ Feature: Fund ledger — drill-down, income by tax type and Excel
     Given "Professional fees" has tax type "ltcg"
     Then the tax type is refused with "Tax type is only for income and gain accounts"
 
-  # E44 — Edge case: the Excel download carries the Ledger and Income by tax type sheets
+  # E44 — Edge case: the Excel download carries the Trial balance (H36), Ledger and Income by tax type sheets
   Scenario: E44 Excel sheets
     Given a successful accounting run from "2026-04-01" to "2026-06-30"
     And statements are generated for "2026-04-01" to "2026-06-30"
-    Then the Excel download has the sheets "Balance Sheet | Profit & Loss | Statement of Changes in Partner | Checks | Ledger | Income by tax type"
+    Then the Excel download has the sheets "Balance Sheet | Profit & Loss | Statement of Changes in Partner | Checks | Trial balance | Ledger | Income by tax type"
 
   # E54 — Edge case: an entry dated on the go-live eve isn't in the figure, so it isn't in the drill-down either
   Scenario: E54 Go-live-eve entry left out of the drill-down

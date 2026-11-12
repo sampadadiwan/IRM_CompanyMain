@@ -6,10 +6,14 @@ class FinancialStatementXlsx
   TOTAL_ROW_TYPES = %w[subtotal net_result opening closing].freeze
   # Parts of the Balance Sheet's "Assets = Liabilities + Partners' capital" line
   BALANCE_LINE_KEYS = %w[assets liabilities capital].freeze
+  # The trial balance's amount columns (FundLedgerTrialBalance::Row), in sheet order
+  TB_COLUMNS = %i[opening_dr opening_cr debits credits closing_dr closing_cr other_cents].freeze
 
-  def initialize(statement)
+  # support: true — the "Ledger support as locked" file (FundLedgerLockSupportJob): adds every transaction since go-live
+  def initialize(statement, support: false)
     @statement = statement
     @fund = statement.fund
+    @support = support
   end
 
   # @return [StringIO]
@@ -28,8 +32,12 @@ class FinancialStatementXlsx
     # Fund ledger (E44): the legs behind each figure, and income by tax type
     ledger = ledger_context
     if ledger
+      # H36: the trial balance (opening, debits, credits, closing per account) — the auditor's first request
+      workbook.add_worksheet(name: "Trial balance") { |sheet| write_trial_balance(sheet, styles, ledger) }
       workbook.add_worksheet(name: "Ledger") { |sheet| write_ledger(sheet, styles, ledger) }
       workbook.add_worksheet(name: "Income by tax type") { |sheet| write_tax_summary(sheet, styles) }
+      # E89: the support as locked also holds every transaction since go-live, both sides
+      workbook.add_worksheet(name: "Transactions") { |sheet| write_transactions(sheet, styles, ledger) } if @support
     end
     package.to_stream
   end
@@ -39,6 +47,9 @@ class FinancialStatementXlsx
   def build_styles(workbook)
     {
       title: workbook.styles.add_style(b: true, sz: 14),
+      # Real dates in the locale's format (as the Transactions Excel)
+      date: workbook.styles.add_style(format_code: I18n.t("date.formats.default").gsub("%d", "dd").gsub("%m", "mm").gsub("%Y", "yyyy"),
+                                      alignment: { horizontal: :left }),
       header: workbook.styles.add_style(b: true, alignment: { horizontal: :right }, border: { style: :thin, color: "CCCCCC", edges: [:bottom] }),
       heading: workbook.styles.add_style(b: true),
       amount: workbook.styles.add_style(format_code: "#,##0.00;(#,##0.00)"),
@@ -87,7 +98,46 @@ class FinancialStatementXlsx
       sheet.add_row [FinancialStatementCalculator::CHECK_LABELS.fetch(check["key"], check["key"]), check["status"].capitalize, diff, check["note"].to_s],
                     style: [nil, nil, styles[:amount], nil]
     end
+    # Review D1: why it was locked with a warning, where the auditor reads it
+    if @statement.locked? && @statement.lock_reason.present?
+      sheet.add_row []
+      sheet.add_row ["Locked #{I18n.l(@statement.locked_at.to_date)} by #{@statement.locked_by&.full_name} — reason: #{@statement.lock_reason}"], style: styles[:heading]
+    end
     sheet.column_widths 30, 12, 18, 90
+  end
+
+  # H36: one row per account — opening, debits and credits of the period, closing — and what the transactions don't
+  # itemise, so each row reconciles to the statements (FundLedgerTrialBalance)
+  def write_trial_balance(sheet, styles, ledger)
+    tb = FundLedgerTrialBalance.new(@statement, ledger)
+    sheet.add_row ["Trial balance — #{@statement.period_label} · #{@fund.currency}"], style: styles[:title]
+    sheet.add_row ["Balances since the ledger's go-live; P&L accounts carry their result since then. Not itemised: uploaded running-total entries."]
+    sheet.add_row ["Account", "Type", "Opening Dr", "Opening Cr", "Debits", "Credits", "Closing Dr", "Closing Cr", "Not itemised"], style: styles[:heading]
+    units = ->(cents) { cents.to_d.zero? ? nil : (cents.to_d / 100).to_f }
+    row_style = [nil, nil] + Array.new(7, styles[:amount])
+    tb.rows.each do |row|
+      sheet.add_row [row.account.name, FinancialStatementAccount::TYPE_LABELS[row.account.account_type], *TB_COLUMNS.map { |a| units.call(row[a]) }],
+                    style: row_style
+    end
+    total = tb.totals
+    sheet.add_row ["Total", nil, *TB_COLUMNS.first(6).map { |a| (total[a] / 100).to_f }, nil],
+                  style: [styles[:heading], nil] + Array.new(7, styles[:total])
+    sheet.column_widths 38, 18, 16, 16, 16, 16, 16, 16, 16
+  end
+
+  # E89: every transaction since the go-live eve, one row per line (debits first), as the Transactions page shows it
+  def write_transactions(sheet, styles, ledger)
+    sheet.add_row ["Transactions — #{I18n.l(ledger.base_date)} to #{I18n.l(@statement.end_date)} · as locked"], style: styles[:title]
+    sheet.add_row ["Date", "What happened", "Account", "Debit", "Credit", "Note"], style: styles[:heading]
+    line_style = [styles[:date], nil, nil, styles[:amount], styles[:amount], nil]
+    FundLedgerDayBook.new(ledger, from: ledger.base_date, to: @statement.end_date).rows.each do |row|
+      row.lines.each do |entry|
+        amount = (entry.amount_cents / 100).to_f
+        sheet.add_row [row.txn.date, row.txn.label, entry.account.name, (amount if entry.debit), (amount unless entry.debit), entry.note.to_s],
+                      style: line_style
+      end
+    end
+    sheet.column_widths 12, 60, 34, 18, 18, 30
   end
 
   def ledger_context

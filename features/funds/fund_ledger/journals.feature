@@ -8,15 +8,20 @@ Feature: Fund ledger — manual journals
     Given Alpha AIF I is set up for the ledger
     And the ledger system accounts are set
 
-  # H10 — Happy path: the form shows a live "balanced" line and saves a draft
+  # H10 — Happy path: the form shows a live "balanced" line and saves a draft; H37 — the lines are typed as Debit /
+  #       Credit (as on the Transactions page and in the import) and stored in each account's natural sign
   @javascript
   Scenario: H10 Meera saves a balanced payment journal from the form
     Given I am logged in as Meera for the ledger
-    When I fill a new journal with "Management fee payable (liability)" "-472000" and "HDFC Current A/c 0123 (asset · Bank)" "-472000"
-    Then the balance line says "Balanced: assets = liabilities + capital"
+    When I fill a new journal debiting "Management fee payable (liability)" "472000" and crediting "HDFC Current A/c 0123 (asset · Bank)" "472000"
+    Then the balance line says "Balanced: debits 472,000.00 = credits 472,000.00"
     And Save draft is enabled
     When I save the draft
     Then the journal is "Draft"
+    And the journal's lines are:
+      | Management fee payable | -4.72 |
+      | HDFC Current A/c 0123  | -4.72 |
+    And the journal page shows "Management fee payable" as a debit of "4,72,000.00"
 
   # H11 — Happy path: submitting tells approvers tagged Fund accounting who didn't prepare it
   Scenario: H11 Submit notifies Ravi, not Kiran

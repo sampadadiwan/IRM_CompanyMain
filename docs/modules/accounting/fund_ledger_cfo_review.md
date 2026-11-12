@@ -14,6 +14,20 @@ close the books every quarter and sign them off for the auditor, the trustee and
   April–March, go-live 1 Apr 2026, opening balance on 31 Mar 2026 (Bank 50, Investments – cost 400,
   FV adjustment 30, Payables 5, Unit capital 450, Accumulated P&L 25).
 
+## Status (2026-11-12)
+
+Built: the pilot minimum (A1, A3, C1) plus C2 and D1 — `openspec/changes/fund-ledger-derived/business-rules.md` section
+8 (H36, H37, E86–E90, X29), `features/funds/fund_ledger/cfo_review.feature`.
+
+| Item | Status | Where the user sees it |
+|---|---|---|
+| A1 Continuity | **Built** — check `continuity`: every asset, liability and capital account's opening vs the previous locked set's frozen closing; failed blocks Lock; skipped with no locked set the day before. Computed both in the calculator and in the refresh job (the figures the run wrote) | Statements → Checks → **Continuity** (tooltip; **How checks work** card) |
+| A3 Support as locked | **Built** — `FundLedgerLockSupportJob` after lock: the statements Excel with a **Transactions** sheet, filed as a Document owned by the set in the firm's private "Ledger support" folder; downloaded through `financial_statements/:id/support` after authorising the set | Locked set → **Ledger support as locked** button; drill-down of a drifted locked set says its lines are live and links the file |
+| C1 Trial balance | **Built** — `FundLedgerTrialBalance`: opening and closing from the set's figures, period Dr / Cr from the Transactions page's lines, a **Not itemised** column so every row reconciles | Statements Excel → **Trial balance** sheet (and in the support file). Not an on-screen tab yet |
+| C2 Dr / Cr on the journal form | **Built** — Debit / Credit columns, converted to the natural sign on save (as the import); journal page shows Debit / Credit and totals | Journal form and journal page |
+| D1 Lock reason in downloads | **Built** — printed under the checks in the PDF and the Excel | PDF, Excel Checks sheet |
+| A2, A4, B1–B4, C3, C4, D2, D3, E1–E3 | Not built | — |
+
 ## Table of contents
 
 1. [Verdict in one screen](#1-verdict-in-one-screen)

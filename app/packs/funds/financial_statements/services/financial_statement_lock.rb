@@ -41,6 +41,8 @@ class FinancialStatementLock
       # of a run whose locked is true, which would refuse the lock itself
       statement.statements_allocation_run&.update_column(:locked, true)
     end
+    # Review A3 / E89: the ledger support as locked, built once in the background (after the lock has committed)
+    FundLedgerLockSupportJob.perform_later(statement.id) if statement.fund.entity.permissions.enable_fund_ledger?
     statement
   end
 end

@@ -95,7 +95,7 @@ Once on, regenerate any draft statements to see the derived figures. Users tagge
 
 Open **Manual journals** from the Ledger tab.
 
-- **New journal**: pick the date, kind (Payment, Adjustment, Opening balance) and description, then the lines. Enter each amount the way the statements show the account: an asset or liability going down is negative; an expense is positive. The line under the table shows whether the lines balance; **Save draft** is disabled until they do.
+- **New journal**: pick the date, kind (Payment, Adjustment, Opening balance) and description, then the lines. Put each line's amount in **Debit** or **Credit**: a debit raises an asset or expense and lowers a liability, partners' capital or income; a credit does the opposite. Under each account the form says which way it moves. The line under the table compares the debits with the credits; **Save draft** is disabled until they are equal. The journal's page shows the same Debit and Credit columns.
 - **Submit for approval**: approvers tagged Fund accounting are told.
 - **Approve** / **Reject**: only someone with the Approver role who did not create or edit the journal. Rejecting needs a reason and returns it to Draft.
 - **Reverse**: an approved journal is never edited. Reverse creates a new draft with every line the other way round, which also needs approval.
@@ -133,7 +133,11 @@ With a bank statement balance set up (Ledger tab → Go-live → Edit), every st
 - **Warning**: they differ. The message says whether there is more or less cash than CapHive expects. Click the bank line to see every transaction behind it.
 - **Skipped**: no bank statement balance is set up, or none was uploaded for the period.
 
-A warning doesn't stop you locking, but **Lock** asks why (10–500 characters). The reason is shown on the locked statement and kept with its frozen figures.
+A warning doesn't stop you locking, but **Lock** asks why (10–500 characters). The reason is shown on the locked statement, printed with the checks in the PDF and the Excel, and kept with its frozen figures.
+
+- **Continuity:** every balance-sheet account's opening must equal its closing in the locked statements that end the day before. If something dated in a locked period is corrected after the lock, the next period's **Continuity** check fails, names the accounts with both figures, and Lock stays disabled until you decide where the difference belongs: unlock, regenerate and relock the earlier period, or reverse the correction and book an adjustment journal in the current one. It is skipped for the first period, or when the previous one isn't locked.
+- **Ledger support as locked:** locking files an Excel of the statements as they stood — the statements, checks with the lock reason, the trial balance, every figure's ledger lines and every transaction since go-live — with the locked set. Open it with **Ledger support as locked** on the statement page. It never changes, even if records are corrected later; the drill-down of a locked set that changed since says its lines are worked out from today's records and links the file.
+- **Trial balance:** the statements Excel has a **Trial balance** sheet: for every account its opening, this period's debits and credits, and its closing, with totals that balance. A **Not itemised** column holds anything the transactions don't list one by one (uploaded running totals), so each row agrees with the statements.
 
 The statements also warn about what the ledger can't get right on its own (Checks panel → **Warnings**; each has a tooltip, and **How checks work** explains them):
 
@@ -257,13 +261,19 @@ Open the fund's Financial Statements, go to the **Ledger** tab and scroll to **H
 **Where do Other Fees charged on a capital call (stamp duty, setup fees) go in the ledger?**
 To the **Other fees collected** system account: the investor owes them with the call from its due date, and paying them clears what is owed. Set which of your accounts is Other fees collected under **System accounts** on the **Ledger** tab; it is needed only when a call since go-live charged Other Fees.
 
+**Where is the trial balance of a ledger fund?**
+Download the statements as Excel from the statement set's page: the **Trial balance** sheet lists every account with its opening, this period's debits and credits, and its closing. A locked set's **Ledger support as locked** file has the same sheet as it stood at the lock.
+
+**Where is the support for locked statements?**
+On a locked statement set's page, click **Ledger support as locked**. It opens the Excel filed when the set was locked: statements, checks with the lock reason, trial balance, the ledger lines behind every figure and every transaction since go-live.
+
 ### Creating, updating and managing the ledger
 
 **How do I correct an approved journal?**
 Click **Reverse** to create the opposite journal, get it approved, then enter the correct one. Approved journals are never edited.
 
 **Why won't Save draft enable?**
-The lines don't balance yet. The message under the lines shows the difference; check the signs — an asset or liability going down is negative.
+The debits don't equal the credits yet, or there are fewer than two lines. The message under the lines shows both totals and the difference; check that each amount is in the right column — paying a bill is a debit on the payable and a credit on the bank.
 
 **What does Start from template change?**
 It only adds the template's accounts the fund doesn't have yet (names compared ignoring case and extra spaces), with their system accounts, settles-against rules and tax types. Nothing you already have is changed.
@@ -368,6 +378,9 @@ Nothing is recorded: the converted shares carry the cost already paid for the or
 **What happens when I lock statements that show a ledger warning?**
 Lock opens a popup listing each warning (Distribution deductions, Negative distribution deductions, Splits that didn't fit) and asks why, in 10 to 500 characters, as for a cash difference. The reason is shown on the locked statement and kept with its frozen figures. The Portfolio income reminder doesn't need a reason.
 
+**What happens when I lock ledger statements?**
+Besides freezing the figures, CapHive files an Excel of the statements as they stood — with the trial balance and every transaction — in a private folder, and the statement page offers it as **Ledger support as locked**. Investors and advisors never see it. The next period's **Continuity** check compares its openings with this set's closings.
+
 ### Troubleshooting and edge cases
 
 **Why can't I approve a journal I entered?**
@@ -432,6 +445,18 @@ A capital call since go-live charged Other Fees, so the ledger needs an account 
 
 **Why can't I add a split?**
 Adding, changing and deleting splits needs edit access to the fund; with read access you see the splits but not the **Add split** button.
+
+**Why does the Continuity check fail?**
+Something dated in the previous, locked period changed after it was locked, so this period no longer starts where that one ended; the note names each account with both figures. Unlock, regenerate and relock the earlier period if the change belongs there, or reverse it and book an adjustment journal in this period.
+
+**Why does the drill-down of a locked statement say its lines are worked out from today's records?**
+Records in its period were corrected after the lock, so today's lines no longer add up to the locked figure and one line makes up the difference. The lines as locked are in **Ledger support as locked** on the statement page.
+
+**Why is the Ledger support as locked button greyed out?**
+The file is built in the background just after locking; it is usually ready within a minute. Refresh the page.
+
+**Why does the trial balance have a Not itemised amount?**
+Some of that account's figure comes from uploaded running-total entries, which aren't listed one by one. The Not itemised column holds that part so the row still agrees with the statements.
 
 ## Related Guides
 

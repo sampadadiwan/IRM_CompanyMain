@@ -32,8 +32,9 @@ A click-by-click tour of the **Fund ledger (derived)** feature on your own machi
 9. [Part D — switching the ledger off and on](#part-d--switching-the-ledger-off-and-on)
 10. [Part E — Transactions page: both sides of every transaction](#part-e--transactions-page-both-sides-of-every-transaction)
 11. [Part F — how each event is recorded, Other Fees and splits](#part-f--how-each-event-is-recorded-other-fees-and-splits)
-12. [All URLs on one page](#all-urls-on-one-page)
-13. [If something doesn't match](#if-something-doesnt-match)
+12. [Part G — across periods: continuity, support as locked, trial balance, Debit / Credit](#part-g--across-periods-continuity-support-as-locked-trial-balance-debit--credit)
+13. [All URLs on one page](#all-urls-on-one-page)
+14. [If something doesn't match](#if-something-doesnt-match)
 
 ---
 
@@ -826,6 +827,21 @@ flowchart LR
 | F4 | F3 form | Choose *A fee, by name*, type a fee name, pick an account (e.g. Payables), **Save** | Back on the Ledger tab; the split listed under its line with ✎ and 🗑 | H35 |
 | F5 | [Statements preview](http://localhost:3001/financial_statement_mappings/preview?fund_id=11&period_start=2026-04-01&period_end=2026-06-30) ([dev](https://dev.altconnects.com/financial_statement_mappings/preview?fund_id=11&period_start=2026-04-01&period_end=2026-06-30)) | Checks panel → **How checks work** | A *Ledger warnings* section explaining Distribution deductions, Negative distribution deductions, Splits that didn't fit, Portfolio income | Where the user learns what each warning means |
 | F6 | F4's split → 🗑 | Confirm | The split is gone; the amount goes back to its line on the next regenerate | Undo is one click |
+
+---
+
+## Part G — across periods: continuity, support as locked, trial balance, Debit / Credit
+
+> Added 2026-11-12 from the CFO review ([fund_ledger_cfo_review.md](fund_ledger_cfo_review.md) A1, A3, C1, C2, D1;
+> business-rules.md section 8).
+
+| # | Where | Do | You should see | Why it matters |
+|---|---|---|---|---|
+| G1 | [New journal](http://localhost:3001/fund_ledger_journals/new?fund_id=11) ([dev](https://dev.altconnects.com/fund_ledger_journals/new?fund_id=11)) | Pick an account; type 1000 in **Debit** on one line and **Credit** on another | Under each account: "debit → goes up · credit → goes down" (or the reverse); the line turns green "Balanced: debits 1,000.00 = credits 1,000.00"; right-hand card **Debit or credit?** | One convention on every screen (H37) |
+| G2 | [A journal page](http://localhost:3001/fund_ledger_journals/1?fund_id=11) ([dev](https://dev.altconnects.com/fund_ledger_journals/1?fund_id=11)) | Read the lines | **Debit** and **Credit** columns with their totals and **Balanced** | Same as G1 |
+| G3 | A generated Q1 statement set → **Excel** | Open the **Trial balance** sheet | One row per account: Opening Dr / Cr, Debits, Credits, Closing Dr / Cr, Not itemised; totals equal | The auditor's first request (H36) |
+| G4 | Lock that set (with a reason if asked) | Refresh after a minute | **Ledger support as locked** button; its Excel has the Transactions sheet and the reason under Checks | The support of a locked figure never moves (E89) |
+| G5 | Generate the next quarter | Read the Checks | **Continuity** passed — or failed naming each account, if anything in the locked quarter changed | The books roll from one closed period to the next (E86, E87) |
 
 ---
 

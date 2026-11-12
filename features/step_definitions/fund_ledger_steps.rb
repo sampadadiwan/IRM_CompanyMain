@@ -441,14 +441,28 @@ Then('the rule {string} is excluded') do |rule_label|
   expect(rule.excluded).to be(true)
 end
 
-When('I fill a new journal with {string} {string} and {string} {string}') do |a1, v1, a2, v2|
+# H37: one line debited, the other credited (the form's Debit / Credit boxes)
+When('I fill a new journal debiting {string} {string} and crediting {string} {string}') do |a1, v1, a2, v2|
   visit new_fund_ledger_journal_path(fund_id: @fund.id)
   fill_in "fund_ledger_journal[description]", with: "Management fee Q1 paid to manager"
   rows = all("[data-fund-ledger-journal-target='line']")
   rows[0].find("select").select(a1, match: :first)
-  rows[0].find("input[type='text']").fill_in(with: v1)
+  rows[0].find("input[data-fl-side='debit']").fill_in(with: v1)
   rows[1].find("select").select(a2, match: :first)
-  rows[1].find("input[type='text']").fill_in(with: v2)
+  rows[1].find("input[data-fl-side='credit']").fill_in(with: v2)
+end
+
+# | account | lakh | — the saved lines in each account's natural sign
+Then('the journal\'s lines are:') do |table|
+  lines = @fl_journal.reload.lines.includes(:account).map { |line| [line.account.name, fl_lakh(line.amount_cents)] }
+  expect(lines).to match_array(table.raw.map { |name, lakh| [name, lakh.to_d] })
+end
+
+Then('the journal page shows {string} as a debit of {string}') do |account, amount|
+  visit fund_ledger_journal_path(@fl_journal)
+  row = find("#fl_journal_lines tbody tr", text: account)
+  expect(row.all("td")[2].text).to include(amount)
+  expect(row.all("td")[3].text).to eq("")
 end
 
 Then('the balance line says {string}') do |text|
@@ -489,6 +503,7 @@ When('I send a direct {word} to {string}') do |verb, target|
          when "the Transactions page" then fund_ledger_transactions_path(fund_id: @fund.id)
          when "download the Transactions" then download_fund_ledger_transactions_path(fund_id: @fund.id)
          when "new split" then fund_ledger_splits_path
+         when "the ledger support" then support_financial_statement_path(@fs_statement)
          else raise "Unknown target #{target}"
          end
   params = case target
@@ -1601,4 +1616,116 @@ end
 
 Then('the fund has no splits') do
   expect(FundLedgerSplit.where(fund_id: @fund.id).count).to eq(0)
+end
+
+### CFO review: continuity, support as locked, trial balance, Dr / Cr form (features/funds/fund_ledger/cfo_review.feature) ###
+
+module FundLedgerReviewWorld
+  def fl_trial_balance
+    statement = @fs_statement.reload
+    context = FundLedgerContext.for(@fund, start_date: statement.start_date, end_date: statement.end_date)
+    FundLedgerTrialBalance.new(statement, context)
+  end
+
+  def fl_support
+    FundLedgerLockSupportJob.document_for(@fs_statement.reload)
+  end
+
+  # The support file's workbook (downloaded from storage to a temp file)
+  def fl_support_book
+    @fl_support_book ||= begin
+      file = Tempfile.new(["support", ".xlsx"], binmode: true)
+      file.write(fl_support.file.read)
+      file.flush
+      Roo::Excelx.new(file.path)
+    end
+  end
+
+  def fl_sheet_text(book, sheet)
+    book.sheet(sheet).to_a.flatten.compact.map(&:to_s).join(" | ")
+  end
+end
+World(FundLedgerReviewWorld)
+
+# The Q1 records' April collection (95 on 15 Apr) is keyed in again, after Q1 was locked
+When('the April collection is corrected to {string}') do |lakh|
+  CapitalRemittancePayment.find_by!(capital_remittance_id: @fl_drawdown.id, payment_date: Date.new(2026, 4, 15))
+                          .update_columns(amount_cents: fl_cents(lakh))
+end
+
+Then('the statement set check {string} says {string}') do |key, text|
+  check = @fs_statement.reload.checks_list.find { |c| c["key"] == key }
+  expect(check&.dig("note").to_s).to include(text), check.inspect
+end
+
+Then('the trial balance row {string} is opening {word} {string}, debits {string}, credits {string}, closing {word} {string}') do |name, opening_side, opening, debits, credits, closing_side, closing|
+  row = fl_trial_balance.rows.find { |r| r.account.name == name }
+  expect(row).not_to be_nil
+  expect(fl_lakh(opening_side == "Dr" ? row.opening_dr : row.opening_cr)).to eq(opening.to_d)
+  expect([fl_lakh(row.debits), fl_lakh(row.credits)]).to eq([debits.to_d, credits.to_d])
+  expect(fl_lakh(closing_side == "Dr" ? row.closing_dr : row.closing_cr)).to eq(closing.to_d)
+end
+
+Then('every trial balance row reconciles with nothing not itemised') do
+  rows = fl_trial_balance.rows
+  expect(rows).not_to be_empty
+  expect(rows.reject { |r| r.other_cents.abs < 1 }.map { |r| [r.account.name, fl_lakh(r.other_cents)] }).to eq([])
+end
+
+Then('the trial balance totals balance') do
+  total = fl_trial_balance.totals
+  expect([total.opening_dr, total.debits, total.closing_dr].map { |c| c.round(0) }).to eq([total.opening_cr, total.credits, total.closing_cr].map { |c| c.round(0) })
+end
+
+Then('the statements Excel has the sheets {string}') do |names|
+  file = Tempfile.new(["fs", ".xlsx"], binmode: true)
+  file.write(FinancialStatementXlsx.new(@fs_statement.reload).to_stream.read)
+  file.flush
+  sheets = Roo::Excelx.new(file.path).sheets
+  expect(sheets).to include(*names.split(", "))
+  expect(sheets).not_to include("Transactions")
+end
+
+Then('the statement set has its ledger support as locked') do
+  expect(fl_support).not_to be_nil
+  expect(fl_support.name).to start_with("Ledger support as locked — Alpha AIF I — 01/04/2026 – 30/06/2026")
+end
+
+Then('the ledger support has the sheets {string}') do |names|
+  expect(fl_support_book.sheets).to include(*names.split(", "))
+end
+
+Then('the ledger support\'s {word} sheet says {string}') do |sheet, text|
+  expect(fl_sheet_text(fl_support_book, sheet)).to include(text)
+end
+
+Then('the ledger support\'s {word} sheet lists {string}') do |sheet, text|
+  expect(fl_sheet_text(fl_support_book, sheet)).to include(text)
+end
+
+Then('the ledger support is in a folder with no access rights') do
+  folder = fl_support.folder
+  expect(folder.name).to eq("Ledger support")
+  expect(folder.access_rights.count).to eq(0)
+  expect(fl_support.access_rights.count).to eq(0)
+end
+
+Then('I see the Ledger support as locked button') do
+  expect(page).to have_css("a#fs_support_btn:not(.disabled)", text: "Ledger support as locked")
+end
+
+Then('the drill-down says its lines are today\'s') do
+  expect(page).to have_css("#fl_legs_live_note", text: "worked out from today's records")
+  expect(page).to have_css("#fl_legs_live_note a", text: "Ledger support as locked")
+end
+
+# A non-JS post of the journal form: | account | debit | credit | (rupees, as typed)
+When('I post a new journal with lines:') do |table|
+  lines = table.hashes.each_with_index.to_h do |row, i|
+    [i.to_s, { financial_statement_account_id: fl_account(row["account"]).id, debit: row["debit"], credit: row["credit"] }]
+  end
+  page.driver.submit :post, fund_ledger_journals_path,
+                     { fund_ledger_journal: { fund_id: @fund.id, journal_date: "2026-06-10", kind: "payment", description: "Fee paid", lines_attributes: lines } }
+  @fl_journal = FundLedgerJournal.where(fund_id: @fund.id).order(:id).last
+  expect(@fl_journal).not_to be_nil
 end

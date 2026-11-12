@@ -23,6 +23,14 @@
         </div>
       </div>
       <div class="d-flex gap-2 mt-2 mt-sm-0">
+        <%# Review A3 / E90: the Excel as it stood when locked — statements, trial balance, every transaction %>
+        <% if statement.locked? && @ledger && policy(statement).support? %>
+          <% support = FundLedgerLockSupportJob.document_for(statement) %>
+          <span data-bs-toggle="tooltip" data-bs-title="<%= support ? 'The Excel as it stood when these statements were locked: statements, checks, trial balance, the ledger lines behind every figure and every transaction since go-live. It never changes, even if records are corrected later.' : 'Being prepared after the lock — refresh in a minute.' %>">
+            <%= link_to support_financial_statement_path(statement), class: "btn btn-outline-secondary #{'disabled' unless support}", id: "fs_support_btn",
+                        target: "_blank", rel: "noopener" do %><i class="ti ti-file-certificate"></i> Ledger support as locked<% end %>
+          </span>
+        <% end %>
         <% if can_edit && statement.draft? %>
           <%= button_to regenerate_financial_statement_path(statement, definition_id: @definition_id), class: "btn btn-outline-secondary", id: "fs_regenerate_btn",
                         data: { action: "click->confirm#popup", turbo: false, method: :post, title: "Regenerate statements?",

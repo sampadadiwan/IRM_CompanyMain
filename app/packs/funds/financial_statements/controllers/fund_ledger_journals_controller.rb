@@ -131,17 +131,36 @@ class FundLedgerJournalsController < ApplicationController
   # X20: status, approved_by, entity, fund and opening_key are never taken from the form
   def journal_params
     params.expect(fund_ledger_journal: [:journal_date, :kind, :description,
-                                        { lines_attributes: [%i[id financial_statement_account_id amount_cents _destroy]] }]).tap do |permitted|
+                                        { lines_attributes: [%i[id financial_statement_account_id amount_cents debit credit _destroy]] }]).tap do |permitted|
       # A reversal is only ever created by Reverse
       permitted[:kind] = "payment" if permitted.key?(:kind) && FundLedgerJournal::FORM_KINDS.exclude?(permitted[:kind])
-      # Amounts are typed in currency units (commas allowed); stored in cents. Blank stays blank (the line is skipped)
-      Array(permitted[:lines_attributes]&.values).each do |line|
-        raw = line[:amount_cents].to_s.delete(",").strip
-        line[:amount_cents] = raw.present? ? (BigDecimal(raw) * 100).round(2) : nil
-      rescue ArgumentError
-        line[:amount_cents] = "invalid"
-      end
+      types = FinancialStatementAccount.where(fund_id: @fund.id).pluck(:id, :account_type).to_h
+      Array(permitted[:lines_attributes]&.values).each { |line| line[:amount_cents] = line_amount(line, types) }
     end
+  end
+
+  # One line's amount in cents, in the account's natural sign (what the journal stores). Amounts are typed in currency
+  # units, commas allowed. H37 (review C2): the form types Debit / Credit — a debit raises an asset or expense and lowers
+  # a liability, capital, income or gain (the import's rule, FundLedgerLegs.debit? inverted); both on one line are netted.
+  # A signed amount (amount_cents) is still read when no Debit / Credit is given. Blank stays blank (the line is skipped);
+  # text that isn't a number is refused by the model.
+  def line_amount(line, types)
+    debit = units(line.delete(:debit))
+    credit = units(line.delete(:credit))
+    return units(line[:amount_cents]) if debit.nil? && credit.nil?
+    return "invalid" if [debit, credit].include?("invalid")
+
+    net_debit = (debit || 0) - (credit || 0)
+    # No account chosen yet: the model refuses the line for that, whatever the sign
+    FundLedgerLegs::DEBIT_TYPES.include?(types[line[:financial_statement_account_id].to_i]) ? net_debit : -net_debit
+  end
+
+  # "4,72,000.50" → 47200050 (cents); nil for blank; "invalid" for text
+  def units(raw)
+    text = raw.to_s.delete(",").strip
+    text.present? ? (BigDecimal(text) * 100).round(2) : nil
+  rescue ArgumentError
+    "invalid"
   end
 
   def load_form

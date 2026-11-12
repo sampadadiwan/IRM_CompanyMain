@@ -16,4 +16,9 @@ class FinancialStatementPolicy < FinancialStatementBasePolicy
   def legs?
     show? && record.fund.entity.permissions.enable_fund_ledger?
   end
+
+  # E90: the ledger support filed at lock — whoever may read the statements and their ledger lines
+  def support?
+    legs?
+  end
 end

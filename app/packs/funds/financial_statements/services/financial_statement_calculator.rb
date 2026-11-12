@@ -27,7 +27,7 @@ class FinancialStatementCalculator
   CHECK_LABELS = { "balance" => "Balance", "nav" => "NAV tie-out", "capital" => "Partners' capital tie-out",
                    "roll_forward" => "Roll-forward", "stale_balance" => "Stale balance", "no_entries" => "No entries",
                    "mixed_cumulative" => "Mixed running total / movements", "cash" => "Cash check",
-                   "ledger_span" => "Ledger go-live", "fl_unexplained_deductions" => "Distribution deductions",
+                   "ledger_span" => "Ledger go-live", "continuity" => "Continuity", "fl_unexplained_deductions" => "Distribution deductions",
                    "fl_negative_deductions" => "Negative distribution deductions", "fl_split_misfit" => "Splits that didn't fit",
                    "fl_portfolio_income" => "Portfolio income" }.freeze
 
@@ -76,6 +76,8 @@ class FinancialStatementCalculator
     checks = self.class.checks(fund:, end_date:, figures:, accounts: mapping.accounts, setting:,
                                changes_account_keys: self.class.changes_account_keys(fund), base:, unruled:)
     checks << self.class.cash_check(@ledger, figures:, end_date:, base:) if @ledger
+    # Fund ledger E86 / E87 (review A1): this period's openings = the previous locked set's closings
+    checks << self.class.continuity_check(fund:, start_date:, figures:, accounts: mapping.accounts) if @ledger
     # Fund ledger E82–E85: what the fixed recipes can't get right on their own (FundLedgerWarnings)
     checks.concat(FundLedgerWarnings.new(@ledger, start_date:, end_date:).checks) if @ledger
     checks << warning("ledger_span", @ledger_span) if @ledger_span
@@ -224,6 +226,36 @@ class FinancialStatementCalculator
 
   def self.sum_type(figures, accounts, account_type, key)
     accounts.sum(0.to_d) { |akey, a| a["account_type"] == account_type ? figures.dig(akey, key).to_d : 0.to_d }
+  end
+
+  # Fund ledger (docs/modules/accounting/fund_ledger_cfo_review.md A1): the books must roll from one closed period to
+  # the next — every balance-sheet account's opening here must equal its closing in the locked set ending the day
+  # before. A correction to a locked period after its lock (drift) breaks it, and Lock stays refused until the
+  # accountant decides where the difference belongs: unlock, regenerate and relock the earlier period, or reverse the
+  # correction and book an adjustment journal now. Skipped when no locked set ends the day before (the first period,
+  # or the previous one still a draft). One query.
+  # Worked examples E86, E87 — openspec/changes/fund-ledger-derived/business-rules.md#8-cfo-review--phase-7
+  CONTINUITY_TYPES = %w[asset liability capital].freeze
+
+  def self.continuity_check(fund:, start_date:, figures:, accounts:)
+    previous = FinancialStatement.locked.where(fund_id: fund.id, end_date: start_date - 1).order(:start_date).first
+    return skipped("continuity", "Skipped — no locked statements end on #{I18n.l(start_date - 1)}") unless previous
+
+    # The previous set's closings as published (a locked set's figures are its frozen copy)
+    closed = previous.figures
+    breaks = accounts.filter_map do |id, account|
+      next unless CONTINUITY_TYPES.include?(account["account_type"])
+
+      opening = figures.dig(id, "opening").to_d
+      closing = closed.dig(id.to_i, "balance").to_d
+      [account["name"], opening, closing] if (opening - closing).abs >= TOLERANCE_CENTS
+    end
+    return { "key" => "continuity", "status" => "passed", "diff" => "0.0", "note" => "Openings agree with #{previous.period_label}, locked" } if breaks.empty?
+
+    money = ->(cents) { FundLedgerFormat.money(cents, fund.currency) }
+    note = breaks.map { |name, opening, closing| "#{name}: opening #{money.call(opening)}, but #{previous.period_label} was locked with closing #{money.call(closing)}" }
+    { "key" => "continuity", "status" => "failed", "diff" => breaks.sum { |_n, o, c| o - c }.round(2).to_s,
+      "note" => "#{note.join('; ')}. Unlock and relock #{previous.period_label} if the change belongs there, or reverse it and book an adjustment journal in this period." }
   end
 
   def self.check(key, diff)

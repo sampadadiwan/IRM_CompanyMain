@@ -1,6 +1,14 @@
 <%# ④ Journal form (mocks/manual_journals.html B) in a FormCard. Lines are a nested form; the fund-ledger-journal
-    Stimulus controller adds / removes lines and shows the live "balanced?" line (Save disabled while unbalanced). %>
+    Stimulus controller adds / removes lines and shows the live "debits = credits?" line (Save disabled while unbalanced).
+    H37 (review C2): each line is a Debit or a Credit, as on the Transactions page and in the Excel import; the controller
+    turns it into the account's natural sign on save. A saved line shows in its own column again. %>
 <% account_types = @accounts.to_h { |a| [a.id, a.account_type] } %>
+<%# A saved line's amount in currency units, in its Debit or Credit column %>
+<% side_value = ->(line, side) do
+     next nil if line.amount_cents.blank? || (line.new_record? && line.amount_cents.to_d.zero?) || line.amount_cents.to_s == "invalid"
+     debit = FundLedgerLegs.debit?(account_types[line.financial_statement_account_id].to_s, line.amount_cents.to_d)
+     (line.amount_cents.to_d.abs / 100).to_s("F") if (side == :debit) == debit
+   end %>
 <div class="row"><div class="col-lg-8 mb-4">
   <%= render FormCard.new(title: journal.new_record? ? "New manual journal" : "Edit journal ##{journal.id}") do %>
     <%= form_with(model: journal, id: "fl_journal_form", data: { controller: "fund-ledger-journal tooltip", fund_ledger_journal_types_value: account_types.to_json }) do |form| %>
@@ -17,8 +25,10 @@
       </div>
       <table class="table table-bordered mb-2" id="fl_lines">
         <thead><tr><th>Account</th>
-          <th style="width:30%" class="text-end">Amount <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
-             data-bs-title="Enter each amount the way the statements show the account: an asset or liability going down is negative, an expense is positive."></i></th>
+          <th style="width:20%" class="text-end">Debit <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+             data-bs-title="A debit raises an asset or an expense, and lowers a liability, partners' capital, income or a gain."></i></th>
+          <th style="width:20%" class="text-end">Credit <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+             data-bs-title="A credit lowers an asset or an expense, and raises a liability, partners' capital, income or a gain."></i></th>
           <th style="width:1%"></th></tr></thead>
         <tbody data-fund-ledger-journal-target="lines">
           <%= form.fields_for :lines do |lf| %>
@@ -26,8 +36,10 @@
               <td><%= lf.select :financial_statement_account_id, @accounts.map { |a| ["#{a.name} (#{a.type_label.downcase}#{' · Bank' if a.id == @bank_account_id})", a.id] },
                                 { include_blank: "Choose an account" }, class: "form-select form-select-sm", data: { action: "change->fund-ledger-journal#recalc" } %>
                 <div class="small text-muted mt-1" data-fl-hint></div></td>
-              <td><%= lf.text_field :amount_cents, value: (lf.object.amount_cents.present? && !(lf.object.new_record? && lf.object.amount_cents.zero?) ? (lf.object.amount_cents.to_d / 100).to_s("F") : nil),
-                                    class: "form-control form-control-sm text-end", data: { action: "input->fund-ledger-journal#recalc" } %></td>
+              <td><%= text_field_tag "#{lf.object_name}[debit]", side_value.(lf.object, :debit), id: nil, class: "form-control form-control-sm text-end",
+                                     data: { fl_side: "debit", action: "input->fund-ledger-journal#recalc" } %></td>
+              <td><%= text_field_tag "#{lf.object_name}[credit]", side_value.(lf.object, :credit), id: nil, class: "form-control form-control-sm text-end",
+                                     data: { fl_side: "credit", action: "input->fund-ledger-journal#recalc" } %></td>
               <td><%= lf.hidden_field :_destroy, data: { fund_ledger_journal_target: "destroy" } %>
                 <button type="button" class="btn btn-sm btn-outline-danger" data-action="fund-ledger-journal#remove"><i class="ti ti-trash"></i></button></td>
             </tr>
@@ -40,7 +52,10 @@
                              options_for_select(@accounts.map { |a| ["#{a.name} (#{a.type_label.downcase}#{' · Bank' if a.id == @bank_account_id})", a.id] }),
                              include_blank: "Choose an account", class: "form-select form-select-sm", data: { action: "change->fund-ledger-journal#recalc" } %>
             <div class="small text-muted mt-1" data-fl-hint></div></td>
-          <td><%= text_field_tag "fund_ledger_journal[lines_attributes][NEW_LINE][amount_cents]", nil, class: "form-control form-control-sm text-end", data: { action: "input->fund-ledger-journal#recalc" } %></td>
+          <td><%= text_field_tag "fund_ledger_journal[lines_attributes][NEW_LINE][debit]", nil, id: nil, class: "form-control form-control-sm text-end",
+                                 data: { fl_side: "debit", action: "input->fund-ledger-journal#recalc" } %></td>
+          <td><%= text_field_tag "fund_ledger_journal[lines_attributes][NEW_LINE][credit]", nil, id: nil, class: "form-control form-control-sm text-end",
+                                 data: { fl_side: "credit", action: "input->fund-ledger-journal#recalc" } %></td>
           <td><button type="button" class="btn btn-sm btn-outline-danger" data-action="fund-ledger-journal#remove"><i class="ti ti-trash"></i></button></td>
         </tr>
       </template>
@@ -55,17 +70,23 @@
 <%# How to enter amounts (polish mock C): fills the right half %>
 <div class="col-lg-4 mb-4">
   <div class="card shadow-sm" id="fl_journal_help">
-    <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-bulb me-1 text-primary"></i>How to enter amounts</h6></div>
+    <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-bulb me-1 text-primary"></i>Debit or credit?</h6></div>
     <div class="card-body small">
-      <p class="mb-2">Enter each amount the way the statements show the account:</p>
-      <ul class="list-unstyled mb-3">
-        <li class="mb-1"><i class="ti ti-arrow-down-right text-danger"></i> an asset or liability <strong>going down</strong> → negative</li>
-        <li class="mb-1"><i class="ti ti-arrow-up-right text-success"></i> going up → positive</li>
-        <li class="mb-1"><i class="ti ti-receipt text-muted"></i> an expense → positive; income → positive</li>
-      </ul>
+      <table class="table table-sm mb-3">
+        <thead><tr><th>Account</th><th>Debit</th><th>Credit</th></tr></thead>
+        <tbody>
+          <tr><td>Asset (Bank, receivable, investments)</td><td class="text-success">goes up</td><td class="text-danger">goes down</td></tr>
+          <tr><td>Expense</td><td class="text-success">goes up</td><td class="text-danger">goes down</td></tr>
+          <tr><td>Liability (payables, TDS)</td><td class="text-danger">goes down</td><td class="text-success">goes up</td></tr>
+          <tr><td>Partners' capital, income, gain</td><td class="text-danger">goes down</td><td class="text-success">goes up</td></tr>
+        </tbody>
+      </table>
       <div class="fw-semibold mb-1"><i class="ti ti-math"></i> Example — fee paid to the manager</div>
-      <table class="table table-sm mb-2"><tr><td>Management fee payable</td><td class="text-end">−4,72,000</td></tr><tr><td>Bank</td><td class="text-end">−4,72,000</td></tr></table>
-      <div class="text-muted">Both go down: what was owed is paid, from the bank. The line under the lines turns green when both sides match.</div>
+      <table class="table table-sm mb-2"><thead><tr><th></th><th class="text-end">Debit</th><th class="text-end">Credit</th></tr></thead>
+        <tr><td>Management fee payable</td><td class="text-end"><%= fs_amount_rupees(4_72_000) %></td><td></td></tr>
+        <tr><td>Bank</td><td></td><td class="text-end"><%= fs_amount_rupees(4_72_000) %></td></tr></table>
+      <div class="text-muted">What was owed goes down (a debit on a liability) and the bank goes down (a credit on an asset). The line under the
+        lines turns green when the debits equal the credits — the same Debit and Credit as on the Transactions page and in the Excel import.</div>
     </div>
   </div>
 </div>

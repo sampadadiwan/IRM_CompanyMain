@@ -410,6 +410,47 @@ flowchart LR
 
 ---
 
+## 8. CFO review — Phase 7
+
+> Added 2026-11-12 from `docs/modules/accounting/fund_ledger_cfo_review.md` (items A1, A3, C1, C2, D1 — the pilot
+> minimum plus the two cheapest). The user: "The screens from this feature are not used by anyone, so changes if it
+> makes sense are welcome" and "Important to get this feature right". No new tables: the support file is a Document of
+> the statement set; the trial balance reads the set's figures and the Transactions page's lines.
+
+```mermaid
+flowchart LR
+  Q1[Q1 locked<br/>frozen figures] -->|E86 / E87 continuity| Q2[Q2 opening]
+  Q1 -->|E89 at lock| S[Ledger support as locked<br/>Excel: statements · checks · TB · ledger · transactions]
+  S -->|E90| P[Statement page button<br/>drill-down note when drifted]
+  F[Statement figures] --> TB[H36 Trial balance<br/>opening · Dr · Cr · closing · not itemised]
+  J[Journal form] -->|H37 Debit / Credit| N[natural sign stored]
+```
+
+### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H36 | Trial balance | Q1 FY27 generated | read the trial balance (statements Excel → **Trial balance**) | Bank: opening Dr 50, debits 155, credits 174.72, closing Dr 30.28; Unit capital: opening Cr 450, credits 100, closing Cr 550; nothing not itemised; opening, period and closing totals each Dr = Cr | — (added after the build) | cfo_review |
+| H37 | Debit / Credit on the journal form | — | post: Management fee payable Debit 4,72,000; Bank Debit 100 and Credit 4,72,100 | stored −4.72 and −4.72 (natural sign; a line with both is netted); the journal page shows Debit / Credit columns and totals; the JS form says "Balanced: debits 472,000.00 = credits 472,000.00" (H10) | — | cfo_review, journals |
+
+### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E86 | Continuity breaks | Q1 locked (Bank 30.28, receivable 5); then the April collection corrected 95 → 90 | generate Q2 | check **Continuity** failed: "HDFC Current A/c 0123: opening ₹25,28,000.00, but 01/04/2026 – 30/06/2026 was locked with closing ₹30,28,000.00; Drawdown receivable: opening ₹10,00,000.00 …"; Lock refused "Checks must pass before locking: Continuity failed." | — | cfo_review |
+| E87 | Continuity passes / skipped | Q1 generated (no locked set before) → skipped; Q1 locked, nothing changed | generate Q2 | passed ("Openings agree with … locked") | — | cfo_review |
+| E88 | Not itemised | an account fed by an uploaded running-total entry | trial balance | its row's **Not itemised** column holds the difference, so the row still reconciles to the statements (FundLedgerTrialBalance) | — | (unit of H36) |
+| E89 | Support filed at lock | Q1 generated | lock with a reason | a Document "Ledger support as locked — Alpha AIF I — 01/04/2026 – 30/06/2026 (locked …)" owned by the set, in the firm's private **Ledger support** folder (no access rights); sheets: the statements, Checks (with the lock reason — D1), Trial balance, Ledger, Income by tax type, Transactions (every transaction since go-live); the PDF prints the reason too | — | cfo_review |
+| E90 | Support on the page; drifted drill-down | E89, then the April collection corrected | open the locked set; click Bank | **Ledger support as locked** button; the drill-down says its lines are worked out from today's records and links the support | — | cfo_review |
+
+### Error cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| X29 | Another firm's user fetches the support | Omar (Silver Partners) | direct GET of the support link | refused (the set isn't found in his firm) | — | cfo_review |
+
+---
+
 ## Coverage
 
 > **Changed during the build:** X14's 10 MB limit is an owner-defined limit on `Document` (opt-in: only owners that
@@ -433,4 +474,5 @@ flowchart LR
 | Found in review | 0 | 11 | 0 | 11 |
 | 6 Transactions page, journal import, help | 6 | 19 | 5 | 30 |
 | 7 Splits and event checks | 6 | 7 | 1 | 14 |
-| **Total** | **34** | **85** | **28** | **147** |
+| 8 CFO review | 2 | 5 | 1 | 8 |
+| **Total** | **36** | **90** | **29** | **155** |

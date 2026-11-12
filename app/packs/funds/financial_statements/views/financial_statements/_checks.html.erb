@@ -74,6 +74,8 @@
 <%# "How checks work": the full explanation of each check, opened from the panel header %>
 <% help_cards = { "balance" => ["", "ti-scale"], "nav" => ["fs-accent-green", "ti-chart-line"],
                   "capital" => ["fs-accent-purple", "ti-users"], "roll_forward" => ["fs-accent-amber", "ti-arrows-right-left"] } %>
+<%# Fund ledger: the continuity check (E86 / E87) is explained only where the ledger is on %>
+<% help_cards = help_cards.merge("continuity" => ["fs-accent-green", "ti-link"]) if local_assigns[:ledger] %>
 <div class="modal fade" id="fs_checks_help" tabindex="-1" aria-labelledby="fs_checks_help_title" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
