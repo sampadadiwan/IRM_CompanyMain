@@ -1,4 +1,4 @@
-# Fund Ledger — hands-on walkthrough (local dev, port 3001)
+# Fund Ledger — hands-on walkthrough (local dev on port 3001, or dev.altconnects.com)
 
 A click-by-click tour of the **Fund ledger (derived)** feature on your own machine. Every screen gets four things:
 
@@ -40,7 +40,7 @@ A click-by-click tour of the **Fund ledger (derived)** feature on your own machi
 
 | What | Value | Why it matters |
 |---|---|---|
-| App address | **http://localhost:3001** | Your local server's port. Start it with `bin/dev` (or however you normally run it on 3001). |
+| App address | **http://localhost:3001** (your machine) or **https://dev.altconnects.com** (the dev server) | Every link below is given for both. Locally, start the app with `bin/dev` (or however you normally run it on 3001). The ids in the links (fund 11, journal 1, account 21…) are the local dev database's; on dev.altconnects.com they match only if it runs the same data. |
 | Demo fund | **Fund 11 — "Fund 1"**, firm **Demo Fund** (entity 157) | Already filled by the demo seeder (`bin/rails fund_ledger:seed_demo`): chart of accounts, system accounts, rules, go-live, opening balance, a quarter of transactions and journals in every state. |
 | Firm switch | `enable_fund_ledger` is **on** for Demo Fund | Without it the **Ledger** tab doesn't exist. CapHive support turns it on per firm. |
 | Main login | **fm1@demofund.com** | Company admin **and** Approver — can see, edit and approve everything below. |
@@ -221,7 +221,7 @@ stateDiagram-v2
 
 ### A1. Fund page — the way in
 
-**URL:** http://localhost:3001/funds/11
+**URL:** http://localhost:3001/funds/11 · https://dev.altconnects.com/funds/11
 
 - **What it is for:** the fund's home page. Two ways into Financial Statements:
   - **Financials ▾ → Statements** (tab bar): the Financial Statements pages **inside** the fund page, with their own
@@ -236,7 +236,7 @@ stateDiagram-v2
 
 ### A2. Financial Statements — Statements tab
 
-**URL:** http://localhost:3001/financial_statements?fund_id=11
+**URL:** http://localhost:3001/financial_statements?fund_id=11 · https://dev.altconnects.com/financial_statements?fund_id=11
 
 - **What it is for:** generating statement sets for a period and listing the ones already made.
 - **What is on it:**
@@ -252,7 +252,7 @@ stateDiagram-v2
 
 ### A3. Ledger tab — the home of the feature
 
-**URL:** http://localhost:3001/fund_ledger_setting?fund_id=11
+**URL:** http://localhost:3001/fund_ledger_setting?fund_id=11 · https://dev.altconnects.com/fund_ledger_setting?fund_id=11
 
 - **What it is for:** one page showing whether the ledger is on, whether setup is complete, which account is each
   system account, and (when switching on was refused) what to fix.
@@ -337,7 +337,7 @@ opening balance, go-live and the ledger switch.
 
 ### A4. Ledger settings form
 
-**URL:** http://localhost:3001/fund_ledger_setting/edit?fund_id=11 (from **Go-live → Edit**)
+**URL:** http://localhost:3001/fund_ledger_setting/edit?fund_id=11 · https://dev.altconnects.com/fund_ledger_setting/edit?fund_id=11 (from **Go-live → Edit**)
 
 - **What it is for:** the three fund-level choices the recipes need.
 - **Fields:**
@@ -353,7 +353,7 @@ opening balance, go-live and the ledger switch.
 
 ### A5. System account form
 
-**URL:** http://localhost:3001/fund_ledger_system_accounts/bank/edit?fund_id=11 (any system account: replace `bank` with e.g. `tds_payable`)
+**URL:** http://localhost:3001/fund_ledger_system_accounts/bank/edit?fund_id=11 · https://dev.altconnects.com/fund_ledger_system_accounts/bank/edit?fund_id=11 (any system account: replace `bank` with e.g. `tds_payable`)
 
 - **What it is for:** choosing which account is a system account.
 - **Fields:** **Fund account used as the Bank** (the system account's name fills in) — only accounts of its type are listed (Bank: only Asset accounts).
@@ -364,9 +364,9 @@ opening balance, go-live and the ledger switch.
 ### A6. Account form — settles against and tax type
 
 **URLs:**
-- Expense: http://localhost:3001/financial_statement_accounts/38/edit?fund_id=11 — *Bank and custody charges*
-- Income: http://localhost:3001/financial_statement_accounts/33/edit?fund_id=11 — *Interest income*
-- An account that is a system account: http://localhost:3001/financial_statement_accounts/21/edit?fund_id=11 — *Bank*
+- Expense: http://localhost:3001/financial_statement_accounts/38/edit?fund_id=11 · https://dev.altconnects.com/financial_statement_accounts/38/edit?fund_id=11 — *Bank and custody charges*
+- Income: http://localhost:3001/financial_statement_accounts/33/edit?fund_id=11 · https://dev.altconnects.com/financial_statement_accounts/33/edit?fund_id=11 — *Interest income*
+- An account that is a system account: http://localhost:3001/financial_statement_accounts/21/edit?fund_id=11 · https://dev.altconnects.com/financial_statement_accounts/21/edit?fund_id=11 — *Bank*
 
 - **What it is for:** one statement account's settings. The **Ledger** box at the bottom is new.
 - **Fields:**
@@ -388,7 +388,7 @@ opening balance, go-live and the ledger switch.
 
 ### A7. Mapping tab
 
-**URL:** http://localhost:3001/financial_statement_mappings?fund_id=11
+**URL:** http://localhost:3001/financial_statement_mappings?fund_id=11 · https://dev.altconnects.com/financial_statement_mappings?fund_id=11
 
 - **What it is for:** which uploaded entries feed which account (existed before the ledger); it is also where you reach
   each account's **Edit** (A6).
@@ -408,7 +408,7 @@ opening balance, go-live and the ledger switch.
 
 ### B1. Manual journals list
 
-**URL:** http://localhost:3001/fund_ledger_journals?fund_id=11
+**URL:** http://localhost:3001/fund_ledger_journals?fund_id=11 · https://dev.altconnects.com/fund_ledger_journals?fund_id=11
 
 - **What it is for:** every journal of the fund, by status. Tooltip on the title: "Journals for transactions CapHive has
   no record of: the opening balance, paying a bill, a TDS deposit, an auditor's adjustment. Only approved journals count
@@ -427,7 +427,7 @@ opening balance, go-live and the ledger switch.
 
 ### B2. Journal page
 
-**URLs:** http://localhost:3001/fund_ledger_journals/1?fund_id=11 (change the number for #2–#5)
+**URLs:** http://localhost:3001/fund_ledger_journals/1?fund_id=11 · https://dev.altconnects.com/fund_ledger_journals/1?fund_id=11 (change the number for #2–#5)
 
 - **What it is for:** one journal — its lines, who prepared and approved it, its attachments, and the actions its status
   allows.
@@ -446,16 +446,16 @@ opening balance, go-live and the ledger switch.
 
 | # | Journal | Action | What you should see | Why |
 |---|---|---|---|---|
-| B2-1 | [#1](http://localhost:3001/fund_ledger_journals/1?fund_id=11) Opening balance | Read the lines and the Attributes card | Bank 50,00,000 · Investments – cost 4,00,00,000 · Fair value adjustment 30,00,000 · Accrued expenses 5,00,000 · Unit capital contributed 4,50,00,000 · Accumulated P&L 25,00,000. **Prepared by** shri · **Approved by** fm1. No Edit (approved journals are never edited). | Assets 4,80,00,000 = liabilities 5,00,000 + capital 4,75,00,000: it balances. Everything starts here. |
-| B2-2 | [#3](http://localhost:3001/fund_ledger_journals/3?fund_id=11) TDS deposited (waiting) | First sign in as **shri** and open it; then as **fm1** click **Approve** → read the popup → confirm | As shri: **Approve** greyed out, "You prepared this journal, so someone else must approve it". As fm1: status **Approved**, Approved by fm1; the popup said "The journal counts in statements — From 08/07/2026; regenerate draft statements covering that date to see it". | Maker–checker on a real example. It is dated 8 Jul (Q2), so Q1 figures don't change. |
-| B2-3 | [#4](http://localhost:3001/fund_ledger_journals/4?fund_id=11) Valuation adjustment (draft) | As fm1: **Submit for approval**, then **Approve** | Draft → Waiting for approval → Approved. Re-open the [preview](#c1-statements-preview--see-the-figures-without-generating): Fair value adjustment falls from 30,00,000 to **29,00,000** (and Change in unrealised gain by the same 1,00,000). | Dated 30 Jun, so it lands in Q1. Submitting doesn't make fm1 a preparer, so fm1 may approve it (shri prepared it). |
-| B2-4 | [#5](http://localhost:3001/fund_ledger_journals/5?fund_id=11) Legal fees "paid from the wrong account" (draft) | As fm1: **Submit**, then **Reject** with a reason (5–500 characters), e.g. "Paid from the custody account — re-enter against it" | Goes back to **Draft** with a yellow **Rejected: …** banner. It never counted in statements. | Reject is for "this is wrong, fix it": the preparer (shri) sees the reason. |
-| B2-5 | [#2](http://localhost:3001/fund_ledger_journals/2?fund_id=11) Fee paid (approved) | **Reverse** → pick a date → **Create reversal** | A **new draft** journal with every line the other way round (Management fee payable +4,72,000 · Bank +4,72,000), linked "Reverses Journal #2". #2 itself never changes. | Approved journals are never edited; you undo one with a reversal, which needs its own approval. Delete the reversal draft afterwards to keep the demo intact. |
+| B2-1 | [#1](http://localhost:3001/fund_ledger_journals/1?fund_id=11) ([dev](https://dev.altconnects.com/fund_ledger_journals/1?fund_id=11)) Opening balance | Read the lines and the Attributes card | Bank 50,00,000 · Investments – cost 4,00,00,000 · Fair value adjustment 30,00,000 · Accrued expenses 5,00,000 · Unit capital contributed 4,50,00,000 · Accumulated P&L 25,00,000. **Prepared by** shri · **Approved by** fm1. No Edit (approved journals are never edited). | Assets 4,80,00,000 = liabilities 5,00,000 + capital 4,75,00,000: it balances. Everything starts here. |
+| B2-2 | [#3](http://localhost:3001/fund_ledger_journals/3?fund_id=11) ([dev](https://dev.altconnects.com/fund_ledger_journals/3?fund_id=11)) TDS deposited (waiting) | First sign in as **shri** and open it; then as **fm1** click **Approve** → read the popup → confirm | As shri: **Approve** greyed out, "You prepared this journal, so someone else must approve it". As fm1: status **Approved**, Approved by fm1; the popup said "The journal counts in statements — From 08/07/2026; regenerate draft statements covering that date to see it". | Maker–checker on a real example. It is dated 8 Jul (Q2), so Q1 figures don't change. |
+| B2-3 | [#4](http://localhost:3001/fund_ledger_journals/4?fund_id=11) ([dev](https://dev.altconnects.com/fund_ledger_journals/4?fund_id=11)) Valuation adjustment (draft) | As fm1: **Submit for approval**, then **Approve** | Draft → Waiting for approval → Approved. Re-open the [preview](#c1-statements-preview--see-the-figures-without-generating): Fair value adjustment falls from 30,00,000 to **29,00,000** (and Change in unrealised gain by the same 1,00,000). | Dated 30 Jun, so it lands in Q1. Submitting doesn't make fm1 a preparer, so fm1 may approve it (shri prepared it). |
+| B2-4 | [#5](http://localhost:3001/fund_ledger_journals/5?fund_id=11) ([dev](https://dev.altconnects.com/fund_ledger_journals/5?fund_id=11)) Legal fees "paid from the wrong account" (draft) | As fm1: **Submit**, then **Reject** with a reason (5–500 characters), e.g. "Paid from the custody account — re-enter against it" | Goes back to **Draft** with a yellow **Rejected: …** banner. It never counted in statements. | Reject is for "this is wrong, fix it": the preparer (shri) sees the reason. |
+| B2-5 | [#2](http://localhost:3001/fund_ledger_journals/2?fund_id=11) ([dev](https://dev.altconnects.com/fund_ledger_journals/2?fund_id=11)) Fee paid (approved) | **Reverse** → pick a date → **Create reversal** | A **new draft** journal with every line the other way round (Management fee payable +4,72,000 · Bank +4,72,000), linked "Reverses Journal #2". #2 itself never changes. | Approved journals are never edited; you undo one with a reversal, which needs its own approval. Delete the reversal draft afterwards to keep the demo intact. |
 | B2-6 | any journal → Attachments | Upload a PDF **over 10 MB** | Refused: "File can be up to 10 MB". The same file on the fund's own documents is **not** refused. | The journal sets the limit as the document's owner; other owners are unchanged. |
 
 ### B3. New journal form
 
-**URL:** http://localhost:3001/fund_ledger_journals/new?fund_id=11
+**URL:** http://localhost:3001/fund_ledger_journals/new?fund_id=11 · https://dev.altconnects.com/fund_ledger_journals/new?fund_id=11
 
 - **What it is for:** entering a transaction CapHive has no record of.
 - **Fields:**
@@ -522,7 +522,7 @@ card and a **Sample upload format** link (`/sample_uploads/fund_ledger_journals.
 
 ### C1. Statements preview — see the figures without generating
 
-**URL:** http://localhost:3001/financial_statement_mappings/preview?fund_id=11&period_start=2026-04-01&period_end=2026-06-30
+**URL:** http://localhost:3001/financial_statement_mappings/preview?fund_id=11&period_start=2026-04-01&period_end=2026-06-30 · https://dev.altconnects.com/financial_statement_mappings/preview?fund_id=11&period_start=2026-04-01&period_end=2026-06-30
 
 (Without the two dates it opens on the last finished quarter — Jul–Sep 2026 — which has no demo data.)
 
@@ -539,7 +539,7 @@ card and a **Sample upload format** link (`/sample_uploads/fund_ledger_journals.
 
 ### C2. Run the accounting allocation for the quarter
 
-**URL:** http://localhost:3001/funds/11 → **Actions → Allocate Account Entries**
+**URL:** http://localhost:3001/funds/11 · https://dev.altconnects.com/funds/11 → **Actions → Allocate Account Entries**
 
 - **What it is for:** the fund's existing allocation process. Generating statements requires a completed accounting run
   covering the period.
@@ -548,7 +548,7 @@ card and a **Sample upload format** link (`/sample_uploads/fund_ledger_journals.
 
 ### C3. Generate statements
 
-**URL:** http://localhost:3001/financial_statements?fund_id=11 → **Generate statements** card
+**URL:** http://localhost:3001/financial_statements?fund_id=11 · https://dev.altconnects.com/financial_statements?fund_id=11 → **Generate statements** card
 
 - **Fields:** **From** 01/04/2026, **To** 30/06/2026 → **Generate statements** → read the popup → confirm.
 - **What you should see:** a new row in **Statement sets** showing *Generating*; the page refreshes itself every few
@@ -557,7 +557,7 @@ card and a **Sample upload format** link (`/sample_uploads/fund_ledger_journals.
 
 ### C4. Statement set page
 
-**URL:** http://localhost:3001/financial_statements/&lt;id&gt;?fund_id=11
+**URL:** http://localhost:3001/financial_statements/&lt;id&gt;?fund_id=11 · https://dev.altconnects.com/financial_statements/&lt;id&gt;?fund_id=11
 
 - **What it is for:** reviewing one generated set, then downloading or locking it.
 - **What is on it:**
@@ -626,7 +626,7 @@ The checks, in plain words:
 
 ### C6. Excel download
 
-**URL:** http://localhost:3001/financial_statements/&lt;id&gt;.xlsx?fund_id=11 (or the **Excel** button)
+**URL:** http://localhost:3001/financial_statements/&lt;id&gt;.xlsx?fund_id=11 · https://dev.altconnects.com/financial_statements/&lt;id&gt;.xlsx?fund_id=11 (or the **Excel** button)
 
 - **What you should see:** sheets **Balance Sheet**, **Profit & Loss**, **Statement of Changes in Partners' Capital**,
   **Checks**, plus two ledger sheets:
@@ -652,7 +652,7 @@ The checks, in plain words:
 
 ### D1. Switch off, then on again
 
-**URL:** http://localhost:3001/fund_ledger_setting?fund_id=11
+**URL:** http://localhost:3001/fund_ledger_setting?fund_id=11 · https://dev.altconnects.com/fund_ledger_setting?fund_id=11
 
 - **Switch off** popup — three cards: "Drafts go back to statements only — Regenerate a draft to see it built from mapped
   account entries only" · "Locked statements keep their figures — Nothing frozen changes" · "Setup and journals are kept —
@@ -685,7 +685,7 @@ flowchart LR
 
 ### E1. Transactions page — every transaction with both sides
 
-**URL (Q1 FY27):** http://localhost:3001/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30
+**URL (Q1 FY27):** http://localhost:3001/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30 · https://dev.altconnects.com/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30
 (without the dates: from the day before go-live to today)
 
 - **How to get here:** Ledger tab → **Transactions** button or the **Every transaction** card.
@@ -721,7 +721,7 @@ flowchart LR
   The bank statement balance entry isn't listed: its rule is **Excluded** (it feeds only the cash check). Journals #3–#5
   aren't either: only approved journals count.
 
-- **Try this:** open it **without dates** (http://localhost:3001/fund_ledger_transactions?fund_id=11).
+- **Try this:** open it **without dates** (http://localhost:3001/fund_ledger_transactions?fund_id=11 · https://dev.altconnects.com/fund_ledger_transactions?fund_id=11).
 - **What you should see:** **19** transactions to today — the ten above plus four capital calls in October (Call with
   Workflow 18,87,71,692.55; Call updates RT 1, 2 and 3, 3,77,54,338.51 each — no payments yet, so only Drawdown receivable
   / Unit capital), four purchases of AX on 01/10/2026 (Investments – cost / Bank), and **Valuation change since
@@ -730,7 +730,7 @@ flowchart LR
 
 ### E2. One account's ledger
 
-**URL:** http://localhost:3001/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30&account_id=21 (Bank)
+**URL:** http://localhost:3001/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30&account_id=21 · https://dev.altconnects.com/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30&account_id=21 (Bank)
 
 - **How to get here:** click an account name in any card on E1, or pick it in **Account**.
 - **What is on it:** four cards — **Balance before** *From* · **Debits** · **Credits** · *Account* **at** *To*; a table
@@ -754,7 +754,7 @@ flowchart LR
 
 ### E3. One transaction — Both sides
 
-**URL:** http://localhost:3001/fund_ledger_transactions?fund_id=11&txn=distribution:555:2026-05-25&from=2026-05-25&to=2026-05-25
+**URL:** http://localhost:3001/fund_ledger_transactions?fund_id=11&txn=distribution:555:2026-05-25&from=2026-05-25&to=2026-05-25 · https://dev.altconnects.com/fund_ledger_transactions?fund_id=11&txn=distribution:555:2026-05-25&from=2026-05-25&to=2026-05-25
 
 - **How to get here:** **Both sides** on any E2 row, or on a drill-down line ([C5](#c5-drill-down-popup)).
 - **What you should see:** a grey bar "Showing one transaction." with **Show all transactions**, and the one card:
@@ -800,24 +800,24 @@ the same dates, source, account, search or single transaction — **every page**
 
 | # | URL | Screen |
 |---|---|---|
-| A1 | http://localhost:3001/funds/11 | Fund page (Actions → Account Entries → Financial Statements) |
-| A2 | http://localhost:3001/financial_statements?fund_id=11 | Statements tab: generate + list |
-| A3 | http://localhost:3001/fund_ledger_setting?fund_id=11 | **Ledger tab** |
-| A4 | http://localhost:3001/fund_ledger_setting/edit?fund_id=11 | Ledger settings |
-| A5 | http://localhost:3001/fund_ledger_system_accounts/bank/edit?fund_id=11 | System account form (replace `bank`) |
-| A6 | http://localhost:3001/financial_statement_accounts/38/edit?fund_id=11 | Account form (38 expense · 33 income · 21 Bank) |
-| A7 | http://localhost:3001/financial_statement_mappings?fund_id=11 | Mapping tab |
-| B1 | http://localhost:3001/fund_ledger_journals?fund_id=11 | Journals list |
-| B2 | http://localhost:3001/fund_ledger_journals/1?fund_id=11 | Journal page (1–5) |
-| B3 | http://localhost:3001/fund_ledger_journals/new?fund_id=11 | New journal |
-| B4 | http://localhost:3001/import_uploads/new?import_upload%5Bowner_id%5D=11&import_upload%5Bowner_type%5D=Fund&import_upload%5Bimport_type%5D=FundLedgerJournal&sample_upload=FUND_LEDGER_JOURNAL_SAMPLE | Import journals from Excel |
-| C1 | http://localhost:3001/financial_statement_mappings/preview?fund_id=11&period_start=2026-04-01&period_end=2026-06-30 | Statements preview, Q1 FY27 |
-| C2 | http://localhost:3001/funds/11 → Actions → Allocate Account Entries | Accounting run for 01/04–30/06/2026 |
-| C4 | http://localhost:3001/financial_statements/&lt;id&gt;?fund_id=11 | Statement set (id after generating) |
-| C6 | http://localhost:3001/financial_statements/&lt;id&gt;.xlsx?fund_id=11 | Excel |
-| E1 | http://localhost:3001/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30 | **Transactions page**, Q1 FY27 (drop the dates for go-live → today) |
-| E2 | http://localhost:3001/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30&account_id=21 | One account's ledger (21 Bank · 22 Drawdown receivable · 29 TDS payable · 33 Interest income) |
-| E3 | http://localhost:3001/fund_ledger_transactions?fund_id=11&txn=distribution:555:2026-05-25&from=2026-05-25&to=2026-05-25 | One transaction (the distribution) |
+| A1 | http://localhost:3001/funds/11 · https://dev.altconnects.com/funds/11 | Fund page (Actions → Account Entries → Financial Statements) |
+| A2 | http://localhost:3001/financial_statements?fund_id=11 · https://dev.altconnects.com/financial_statements?fund_id=11 | Statements tab: generate + list |
+| A3 | http://localhost:3001/fund_ledger_setting?fund_id=11 · https://dev.altconnects.com/fund_ledger_setting?fund_id=11 | **Ledger tab** |
+| A4 | http://localhost:3001/fund_ledger_setting/edit?fund_id=11 · https://dev.altconnects.com/fund_ledger_setting/edit?fund_id=11 | Ledger settings |
+| A5 | http://localhost:3001/fund_ledger_system_accounts/bank/edit?fund_id=11 · https://dev.altconnects.com/fund_ledger_system_accounts/bank/edit?fund_id=11 | System account form (replace `bank`) |
+| A6 | http://localhost:3001/financial_statement_accounts/38/edit?fund_id=11 · https://dev.altconnects.com/financial_statement_accounts/38/edit?fund_id=11 | Account form (38 expense · 33 income · 21 Bank) |
+| A7 | http://localhost:3001/financial_statement_mappings?fund_id=11 · https://dev.altconnects.com/financial_statement_mappings?fund_id=11 | Mapping tab |
+| B1 | http://localhost:3001/fund_ledger_journals?fund_id=11 · https://dev.altconnects.com/fund_ledger_journals?fund_id=11 | Journals list |
+| B2 | http://localhost:3001/fund_ledger_journals/1?fund_id=11 · https://dev.altconnects.com/fund_ledger_journals/1?fund_id=11 | Journal page (1–5) |
+| B3 | http://localhost:3001/fund_ledger_journals/new?fund_id=11 · https://dev.altconnects.com/fund_ledger_journals/new?fund_id=11 | New journal |
+| B4 | http://localhost:3001/import_uploads/new?import_upload%5Bowner_id%5D=11&import_upload%5Bowner_type%5D=Fund&import_upload%5Bimport_type%5D=FundLedgerJournal&sample_upload=FUND_LEDGER_JOURNAL_SAMPLE · https://dev.altconnects.com/import_uploads/new?import_upload%5Bowner_id%5D=11&import_upload%5Bowner_type%5D=Fund&import_upload%5Bimport_type%5D=FundLedgerJournal&sample_upload=FUND_LEDGER_JOURNAL_SAMPLE | Import journals from Excel |
+| C1 | http://localhost:3001/financial_statement_mappings/preview?fund_id=11&period_start=2026-04-01&period_end=2026-06-30 · https://dev.altconnects.com/financial_statement_mappings/preview?fund_id=11&period_start=2026-04-01&period_end=2026-06-30 | Statements preview, Q1 FY27 |
+| C2 | http://localhost:3001/funds/11 · https://dev.altconnects.com/funds/11 → Actions → Allocate Account Entries | Accounting run for 01/04–30/06/2026 |
+| C4 | http://localhost:3001/financial_statements/&lt;id&gt;?fund_id=11 · https://dev.altconnects.com/financial_statements/&lt;id&gt;?fund_id=11 | Statement set (id after generating) |
+| C6 | http://localhost:3001/financial_statements/&lt;id&gt;.xlsx?fund_id=11 · https://dev.altconnects.com/financial_statements/&lt;id&gt;.xlsx?fund_id=11 | Excel |
+| E1 | http://localhost:3001/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30 · https://dev.altconnects.com/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30 | **Transactions page**, Q1 FY27 (drop the dates for go-live → today) |
+| E2 | http://localhost:3001/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30&account_id=21 · https://dev.altconnects.com/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30&account_id=21 | One account's ledger (21 Bank · 22 Drawdown receivable · 29 TDS payable · 33 Interest income) |
+| E3 | http://localhost:3001/fund_ledger_transactions?fund_id=11&txn=distribution:555:2026-05-25&from=2026-05-25&to=2026-05-25 · https://dev.altconnects.com/fund_ledger_transactions?fund_id=11&txn=distribution:555:2026-05-25&from=2026-05-25&to=2026-05-25 | One transaction (the distribution) |
 | E5 | E1 or E2 → **Download Excel** | Background job → alert link + email |
 
 ---
