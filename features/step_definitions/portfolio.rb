@@ -561,6 +561,85 @@ Then('the portfolio investment report email should have an attachment') do
   expect(current_email.attachments).not_to be_empty
 end
 
+# ---------------------------------------------------------------------------
+# Mixed-currency Portfolio Company tab (PortfolioInvestmentAsOfReport#build_company_row).
+# A company held by an INR fund and a USD fund used to die with Money::Bank::UnknownRate:
+# cost_of_sold / gain / unrealized_gain were summed as raw Money, so INR + USD fell through
+# to the Money gem's empty default bank instead of the entity's rates.
+# ---------------------------------------------------------------------------
+
+# The entity's only USD<->INR rates, dated today. Test entities are seeded with older default
+# rates, so those are removed first - the report must use exactly this rate.
+Given('the entity reports in INR with a USD to INR rate of {string} as of today') do |rate|
+  @entity.update!(currency: "INR")
+  ExchangeRate.where(entity_id: @entity.id, from: %w[USD INR], to: %w[USD INR]).delete_all
+  ExchangeRate.create!(entity_id: @entity.id, from: "USD", to: "INR", rate: BigDecimal(rate), as_of: Time.zone.today)
+  ExchangeRate.create!(entity_id: @entity.id, from: "INR", to: "USD", rate: BigDecimal(1) / BigDecimal(rate), as_of: Time.zone.today)
+end
+
+# One portfolio company with one aggregate portfolio investment in an INR fund and one in a USD
+# fund. Amounts are written straight onto the APIs (no PIs): the report reads the stored columns
+# when as_of is today, so this pins the exact figures the Portfolio Company row must total.
+Given('a portfolio company is held by an INR fund and a USD fund') do
+  inr_fund = FactoryBot.create(:fund, entity: @entity, name: "INR Holding Fund", currency: "INR")
+  usd_fund = FactoryBot.create(:fund, entity: @entity, name: "USD Holding Fund", currency: "USD")
+
+  # Same bare-bones portfolio company setup as "there is a portfolio investment record for the fund"
+  pc_entity = Entity.create!(name: "Mixed Currency Co #{SecureRandom.hex(4)}", entity_type: "Investor",
+                             primary_email: "pc#{SecureRandom.hex(4)}@example.com")
+  @portfolio_company = Investor.new(entity: @entity, investor_entity: pc_entity,
+                                    investor_name: pc_entity.name, category: "Portfolio Company")
+  @portfolio_company.save!(validate: false)
+  instrument = FactoryBot.create(:investment_instrument, entity: @entity, portfolio_company: @portfolio_company)
+
+  # INR fund first, so the old code summed an INR Money and then tried to add a USD Money to it
+  { inr_fund => 100, usd_fund => 1 }.each do |fund, scale|
+    AggregatePortfolioInvestment.new(
+      fund:, entity: @entity, portfolio_company: @portfolio_company, investment_instrument: instrument,
+      bought_quantity: 10, quantity: 10,
+      bought_amount_cents: 10_000_00 * scale, cost_of_sold_cents: 1_000_00 * scale,
+      gain_cents: 500_00 * scale, unrealized_gain_cents: 200_00 * scale,
+      fmv_cents: 12_000_00 * scale, cost_of_remaining_cents: 9_000_00 * scale
+    ).save!(validate: false)
+  end
+end
+
+When('I run the portfolio investment report job for the portfolio company') do
+  PortfolioInvestmentsXlReportJob.perform_now(Time.zone.today.strftime('%Y-%m-%d'), @user.id, portfolio_company_id: @portfolio_company.id)
+end
+
+When('I run the portfolio investment report job for all portfolio companies') do
+  PortfolioInvestmentsXlReportJob.perform_now(Time.zone.today.strftime('%Y-%m-%d'), @user.id)
+end
+
+# Reads the saved report's "Portfolio Company" tab. Expected INR figures = INR fund amount +
+# USD fund amount x rate, e.g. FIFO cost = 100,000 + 1,000 x 80 = 180,000.
+Then('the portfolio company row of the saved report should be in INR converted at {string}') do |rate|
+  rate = BigDecimal(rate)
+  doc = @portfolio_company.documents.where("name LIKE ?", "Portfolio Investments Report%").last
+  expect(doc).to be_present, "No portfolio investment report saved for #{@portfolio_company.investor_name}"
+  sheet = Roo::Spreadsheet.open(doc.file.download.path).sheet("Portfolio Company")
+  headers = sheet.row(1)
+  row = headers.zip(sheet.row(2)).to_h
+
+  expect(row["Portfolio Company"]).to eq(@portfolio_company.investor_name)
+  # Labelled with the report currency, not the currency of the last fund in the loop (USD)
+  expect(row["Currency"]).to eq("INR")
+  { "Bought Amount" => 10_000, "FIFO Cost" => 1_000, "Realized Gain" => 500,
+    "Unrealized Gain" => 200, "FMV" => 12_000, "Cost of Remaining" => 9_000 }.each do |col, usd_amount|
+    expected = (usd_amount * 100) + (usd_amount * rate)
+    expect(row[col].to_d).to be_within(BigDecimal("0.01")).of(expected), "#{col}: got #{row[col]}, expected #{expected}"
+  end
+end
+
+# The "all companies" branch used to call an undefined `folder` and raise NameError.
+Then('the all-companies portfolio investment report should be saved in the entity Reports folder') do
+  doc = @entity.documents.where("name LIKE ?", "Portfolio Investments Report - All%").last
+  expect(doc).to be_present, "No all-companies portfolio investment report saved for the entity"
+  expect(doc.folder.name).to eq("Reports")
+  expect(doc.file).to be_present
+end
+
 Then('the portfolio as of report should be generated for the date {string} with expected data') do |string|
   @report = Document.last
   file = @report.file.download
