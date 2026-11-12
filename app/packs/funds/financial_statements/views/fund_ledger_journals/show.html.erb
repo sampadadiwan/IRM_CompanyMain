@@ -101,6 +101,13 @@
               <span class="text-muted"><i class="ti ti-user-check"></i> Approved by</span><span class="fw-bold" id="fl_approved_by"><%= @journal.approved_by&.full_name %> · <%= l(@journal.approved_at.to_date) %></span>
             </li>
           <% end %>
+          <% if @journal.import_ref %>
+            <%# H26: made by an Excel import %>
+            <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4" id="fl_imported_from">
+              <span class="text-muted"><i class="ti ti-file-upload"></i> Imported from</span>
+              <span class="fw-bold"><%= @journal.import_upload ? link_to(@journal.import_upload.name, import_upload_path(@journal.import_upload)) : "an Excel import" %> · ref <%= @journal.import_ref %></span>
+            </li>
+          <% end %>
           <% if @journal.reversal_of %>
             <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
               <span class="text-muted"><i class="ti ti-arrow-back-up"></i> Reverses</span><span class="fw-bold"><%= link_to "Journal ##{@journal.reversal_of_id}", fund_ledger_journal_path(@journal.reversal_of) %></span>

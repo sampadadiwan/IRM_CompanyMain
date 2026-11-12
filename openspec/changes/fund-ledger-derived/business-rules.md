@@ -318,6 +318,9 @@ flowchart LR
 | H23 | Every transaction with both sides | shared setup, Q1 FY27 records | Meera opens Transactions from the Ledger tab, 31 Mar – 30 Jun 2026 | 11 transactions (opening, call, collection, purchase, sale, distribution, journal, three entries, valuation); e.g. Distribution: Dr Distributions 50 / Cr Bank 48 (paid, net), Cr TDS payable 2; totals 921.44 = 921.44, Balanced; cards 11 · 6 records · 3 entries · 2 journals | — (added after the build) | day_book |
 | H24 | One account's ledger | H23 | filter Account = Bank | 7 rows; running balance 50 → 145 → 25 → 85 → 37 → 32.28 → 30.28 = the Balance Sheet figure (as E53); collection's other side "Drawdown receivable" | — | day_book |
 | H25 | Drill-down names the other side | statements generated for Q1 FY27 | open the Bank figure's drill-down | each line names its other side (sale: "Investments – cost, Realised gain on investments"; audit fee: "Professional fees"); Both sides opens that one transaction | — | day_book |
+| H26 | Import journals from Excel | ledger set up | Meera uploads 4 rows: J-1 (Payables Dr 2,00,000 / Bank Cr 2,00,000) and J-2 (TDS payable Dr / Bank Cr) | 2 journals **Waiting for approval**, lines in natural sign (Payables −2, Bank −2); Results file "Success" per row; Ravi (approver, FundAccounting) gets **one** alert "2 journals imported by Meera Golden for Alpha AIF I are waiting for your approval"; Kiran (no tag) none | — | journal_import |
+| H27 | Uploader can't approve | H26 | Meera approves J-1; then Ravi | Meera refused "You prepared this journal, so someone else must approve it"; Ravi → Approved | — | journal_import |
+| H28 | Ledger tab help | — | open the Ledger tab | **How CapHive fills your accounts**: the fixed recipes in the fund's own account names (e.g. "An investor pays the call: Drawdown receivable → HDFC Current A/c 0123") and what is yours; **Rename** beside **Change**; the system account form says "Currently: … · Rename it" | — | journal_import |
 
 ### Edge cases
 
@@ -330,6 +333,18 @@ flowchart LR
 | E64 | One transaction | Bank's ledger | Both sides on the distribution row | only that transaction, with its three lines | — | day_book |
 | E65 | Valuation change | holdings 30 at 31 Mar, 35 at 30 Jun | open Q1 FY27; then 31 Mar – 31 Mar | one transaction Dr Fair value adjustment 5 / Cr Change in unrealised gain 5 on 30 Jun; none when the range ends on the go-live eve | — | day_book |
 | E66 | Ledger off | ledger not on | open Transactions | "The ledger is off for this fund"; no Transactions button on the Ledger tab | — | day_book |
+| E67 | Download Excel | H23 | click Download Excel | "Your Excel download is being prepared…"; a background job (never the web request) saves the file as a Document and sends the "ready" alert with a 24-hour link and an email copy; sheet "Transactions": one row per line, a blank row between transactions, Total "11 transactions" with 921.44 = 921.44 | — | day_book |
+| E68 | Download one account's ledger | H24 (Account = Bank) | click Download Excel | sheet "Account ledger": balance before, 7 rows with their running balance, closing 30.28 | — | day_book |
+| E69 | No download while the ledger is off | ledger not on | POST download directly | "The ledger is off for this fund, so there are no transactions to download."; no file | — | day_book |
+| E70 | Filtered account ledger keeps true balances | Bank's ledger | Source = Trades | 2 rows showing Bank after each (25, 85), not a balance of the trades alone; closing still 30.28 | — | day_book |
+| E71 | Whole journal or nothing | J-2 credits 1,99,999.70 against 2,00,000 | upload | J-2 not saved; both its rows "Journal J-2 not imported: Lines don't balance…"; J-1 imported | — | journal_import |
+| E72 | Rows of one journal disagree | J-3 rows dated 15 and 16 Jul | upload | "its rows have different dates" (same for kind and description) | — | journal_import |
+| E73 | Account names | "payables", "hdfc current  a/c 0123"; and "HDFC bank" | upload | names match ignoring capitals and spaces; "account 'HDFC bank' isn't one of this fund's accounts" | — | journal_import |
+| E74 | Debit and Credit on one line | Payables Dr and Cr 2,00,000 | upload | "each line needs an amount in Debit or in Credit, not both" | — | journal_import |
+| E75 | Same file twice | J-1 imported | upload it again | "This Journal Ref was already imported (journal #…)"; still one J-1 (unique per fund) | — | journal_import |
+| E76 | Opening balance from Excel | no opening yet | 4-line opening dated 31 Mar 2026 | imported, waiting for approval, under the form's opening rules | — | journal_import |
+| E77 | Import screens | Meera may upload files | Import from Excel on the journals list | standard upload page "Upload : FundLedgerJournal" with "How the journal import works" and the sample file; the list filtered to the upload, each journal "Imported · J-…" | — | journal_import |
+| E78 | Unknown upload in the journals filter | a typed journal | open the journals list for upload 999999 | no journals (never the typed ones, whose upload is empty) | — | journal_import |
 
 ### Error cases
 
@@ -337,6 +352,9 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | X23 | Other firm's user | Omar | GET Alpha's Transactions page | refused | — | security/fund_ledger_security |
 | X24 | No Fund ledger permission | Golden Capital without the permission | Meera GETs the page | refused; read-only Priya (permission on) can open it | — | security/fund_ledger_security |
+| X25 | Download by another firm's user | Omar | POST download; and the job run for Omar | the request is refused; the job checks access again when it runs and makes no file | — | security/fund_ledger_security |
+| X26 | Read-only user's upload | Priya (read access) | upload | nothing created; every row "You can't create manual journals for this fund" (checked when the job runs) | — | journal_import |
+| X27 | Delete an upload's data | J-1 approved, J-2 waiting | Delete Imported Data | J-2 removed; J-1 stays Approved (an approved journal is final — only a reversal undoes it) | — | journal_import |
 
 ---
 
@@ -361,5 +379,5 @@ flowchart LR
 | 4 Chart builder | 3 | 5 | 2 | 10 |
 | 5 Security | 0 | 0 | 4 | 4 |
 | Found in review | 0 | 11 | 0 | 11 |
-| 6 Transactions page | 3 | 7 | 2 | 12 |
-| **Total** | **25** | **66** | **24** | **115** |
+| 6 Transactions page, journal import, help | 6 | 19 | 5 | 30 |
+| **Total** | **28** | **78** | **27** | **133** |

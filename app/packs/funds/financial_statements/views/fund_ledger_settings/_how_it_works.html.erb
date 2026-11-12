@@ -1,0 +1,96 @@
+<%# "How CapHive fills your accounts" (Ledger tab, H28): in plain words, what is FIXED — the ten system accounts and the
+    recipes that fill them from CapHive's own records — and what is YOURS — every other account, filled by your uploads
+    (mapping rule + settles against) and manual journals. The fund's own account names are used throughout, as pills.
+    Locals: names — { system account kind => the fund account's name (or the system account's label when not set) },
+            fee_to_manager — the drawdown fee treatment is "collected for the manager" %>
+<% pill = ->(text) { tag.span(text, class: "fl-chip") } %>
+<% n = ->(kind) { pill.(names.fetch(kind)) } %>
+<% arrow = tag.i(class: "ti ti-arrow-narrow-right text-muted") %>
+<% plus = tag.span("+", class: "text-muted") %>
+<%# [icon, tint, when this happens, from (pills), to (pills), note] %>
+<% recipes = [
+     ["ti-file-invoice", "success", "A capital call is due", [n.("contributions")], [n.("drawdown_receivable")], "investors now owe it"],
+     ["ti-cash", "success", "An investor pays the call", [n.("drawdown_receivable")], [n.("bank")], nil],
+     ["ti-arrow-back-up", "danger", "A distribution is paid", [n.("bank"), n.("tds_payable")], [n.("distributions")], "net paid + tax kept back = the gross"],
+     ["ti-briefcase", "info", "An investment is bought", [n.("bank")], [n.("investments_cost")], nil],
+     ["ti-briefcase", "info", "An investment is sold", [n.("investments_cost"), n.("realised_gain")], [n.("bank")], "its cost + the profit"],
+     ["ti-chart-line", "secondary", "Holdings are revalued", [n.("unrealised_gain")], [n.("fv_adjustment")], nil]
+   ] %>
+<style>
+  /* An account name as a pill (this popup only) */
+  #fl_how_modal .fl-chip { display: inline-block; padding: .1rem .55rem; border: 1px solid var(--bs-border-color);
+                           border-radius: 50rem; background: var(--bs-tertiary-bg); white-space: nowrap; }
+  #fl_how_modal .fl-recipe + .fl-recipe { border-top: 1px solid var(--bs-border-color-translucent); }
+</style>
+<div class="modal fade" id="fl_how_modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-bulb"></i> How CapHive fills your accounts</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body small" id="fl_how_it_works">
+      <p class="text-muted mb-3">Every transaction takes money out of one account and puts it into another, for the same total — that is why the
+        Balance Sheet balances. CapHive fills some accounts itself; the rest are yours.</p>
+
+      <div class="row g-3">
+        <%# Fixed: the recipes, one row per event %>
+        <div class="col-lg-7">
+          <div class="card h-100 border shadow-none mb-0" id="fl_how_fixed">
+            <div class="card-body pb-2">
+              <h6 class="mb-1"><i class="ti ti-lock text-secondary"></i> Fixed — CapHive fills these itself</h6>
+              <p class="text-muted mb-2">From its own records. You choose which of your accounts is each system account, and what it's called; the rules don't change.</p>
+              <% recipes.each do |icon, tint, event, from, to, note| %>
+                <div class="fl-recipe d-flex align-items-center gap-3 py-2">
+                  <%= fl_icon_square(icon, tint) %>
+                  <div class="flex-grow-1">
+                    <div class="text-muted mb-1"><%= event %><%= " — #{note}" if note %></div>
+                    <div class="d-flex flex-wrap align-items-center gap-1"><%= safe_join(from, plus) %> <%= arrow %> <%= safe_join(to, plus) %></div>
+                  </div>
+                </div>
+              <% end %>
+              <% if fee_to_manager %>
+                <div class="text-muted pt-2"><i class="ti ti-info-circle"></i> The fee part of a call goes to <%= n.("fee_payable") %> instead of <%= n.("contributions") %>.</div>
+              <% end %>
+            </div>
+          </div>
+        </div>
+
+        <%# Yours: why, how they are filled, what happens to them %>
+        <div class="col-lg-5">
+          <div class="card h-100 border shadow-none mb-0" id="fl_how_yours">
+            <div class="card-body">
+              <h6 class="mb-1"><i class="ti ti-user text-primary"></i> Yours — every other account</h6>
+              <p class="text-muted mb-3">Add, rename, place on the statements, or delete when unused — on the Mapping tab.</p>
+
+              <div class="d-flex gap-2 mb-3">
+                <%= fl_icon_square("ti-help", "secondary") %>
+                <div><div class="fw-semibold">Why you need them</div>
+                  <div class="text-muted">A line for everything CapHive has no record of: audit and legal fees, interest and dividends, bills still owed, last year's profit.</div></div>
+              </div>
+
+              <div class="d-flex gap-2 mb-3">
+                <%= fl_icon_square("ti-file-upload", "info") %>
+                <div><div class="fw-semibold">How they are filled</div>
+                  <div class="text-muted mb-1">An upload goes to one of your accounts by its mapping rule; its <em>settles against</em> account
+                    gives the other side. An uploaded audit fee of 2,00,000:</div>
+                  <div class="d-flex flex-wrap align-items-center gap-1 mb-2"><%= n.("bank") %> <%= arrow %> <%= pill.("Professional fees") %></div>
+                  <div class="text-muted">Or a manual journal — typed or imported from Excel — for a bill paid, TDS deposited, an adjustment.</div></div>
+              </div>
+
+              <div class="d-flex gap-2">
+                <%= fl_icon_square("ti-eye", "success") %>
+                <div><div class="fw-semibold">What happens to them</div>
+                  <div class="text-muted">A line on the Balance Sheet or Profit &amp; Loss, on the Transactions page and in the Excel — clickable like any figure.
+                    Nothing goes in except through your rules and journals.</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer justify-content-start">
+      <%= link_to financial_statement_mappings_path(fund_id: fund.id), class: "btn btn-sm btn-outline-primary", target: "_top" do %><i class="ti ti-arrows-split"></i> Your accounts and rules (Mapping)<% end %>
+      <% if fund.fund_ledger_setting&.active? %>
+        <%= link_to fund_ledger_transactions_path(fund_id: fund.id), class: "btn btn-sm btn-outline-primary", target: "_top" do %><i class="ti ti-arrows-exchange"></i> See it on real transactions<% end %>
+      <% end %>
+    </div>
+  </div></div>
+</div>

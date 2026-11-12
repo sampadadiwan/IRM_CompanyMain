@@ -249,10 +249,21 @@
       <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <h6 class="mb-0"><i class="ti ti-link me-1 text-primary"></i>System accounts
           <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="Which of the fund's accounts CapHive uses as the Bank, the money investors owe, the tax owed… It fills them itself. Not to be confused with a user's role (Approver, Company admin)."></i></h6>
-        <span class="small text-muted"><%= @check.required_kinds.size - gaps.size %> of <%= @check.required_kinds.size %> needed</span>
+        <span class="d-flex align-items-center gap-2">
+          <%# H28: what is fixed (these system accounts and their recipes) and what is the user's own %>
+          <%# A bulb, not a big button: the tooltip names it; the modal opens on click %>
+          <span data-bs-toggle="tooltip" data-bs-title="How CapHive fills your accounts: what is fixed, what is yours">
+            <button type="button" class="btn btn-sm btn-link text-info p-0 lh-1" data-bs-toggle="modal" data-bs-target="#fl_how_modal"
+                    id="fl_how_btn" aria-label="How CapHive fills your accounts"><i class="ti ti-bulb fs-5"></i></button>
+          </span>
+          <span class="small text-muted"><%= @check.required_kinds.size - gaps.size %> of <%= @check.required_kinds.size %> needed</span>
+        </span>
       </div>
       <table class="table table-bordered dataTable action_table hover mb-0 small">
-        <thead><tr><th>System account</th><th>Fund's account</th><% if can_edit %><th>Actions</th><% end %></tr></thead>
+        <thead><tr><th>System account</th>
+          <th>Fund's account <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+             data-bs-title="Your own account used as this system account, with your name for it (as on the statements). Rename it any time: it stays the system account."></i></th>
+          <% if can_edit %><th>Actions</th><% end %></tr></thead>
         <tbody>
           <% FundLedgerSystemAccount::KINDS.each do |kind, (type, label, help)| %>
             <% assigned = system_accounts[kind] %>
@@ -270,9 +281,18 @@
                 <% end %>
               </td>
               <% if can_edit %>
-                <td class="text-nowrap">
-                  <%= link_to edit_fund_ledger_system_account_path(kind, fund_id: @fund.id), class: "btn btn-sm btn-outline-primary" do %>
-                    <i class="ti <%= assigned ? 'ti-pencil' : 'ti-link' %>"></i> <%= assigned ? "Change" : "Set" %>
+                <%# The buttons stack when the column is narrow (the card sits in the page's narrow right column) %>
+                <td><div class="d-flex flex-wrap gap-1">
+                  <%# Change = a different account becomes the system account; Rename = same account, new name (H28) %>
+                  <%= link_to edit_fund_ledger_system_account_path(kind, fund_id: @fund.id), class: "btn btn-sm btn-outline-primary",
+                              data: { bs_toggle: "tooltip" }, title: assigned ? "Use a different account as the #{label}" : "Choose the account to use as the #{label}" do %>
+                    <i class="ti <%= assigned ? 'ti-arrows-exchange' : 'ti-link' %>"></i> <%= assigned ? "Change" : "Set" %>
+                  <% end %>
+                  <% if assigned %>
+                    <%= link_to edit_financial_statement_account_path(assigned.account, return_to: request.fullpath), class: "btn btn-sm btn-outline-secondary",
+                                id: "fl_rename_#{kind}", data: { bs_toggle: "tooltip" }, title: "Keep #{assigned.account.name} as the #{label}; give it a new name" do %>
+                      <i class="ti ti-pencil"></i> Rename
+                    <% end %>
                   <% end %>
                   <% if assigned.nil? %>
                     <%# Create account writes, so it confirms first (polish mock ⑤) %>
@@ -283,7 +303,7 @@
                       <i class="ti ti-plus"></i> Create account
                     <% end %>
                   <% end %>
-                </td>
+                </div></td>
               <% end %>
             </tr>
           <% end %>
@@ -292,6 +312,10 @@
     </div>
   </div>
 </div>
+
+<%# H28: what is fixed and what is yours, with this fund's own account names %>
+<%= render "fund_ledger_settings/how_it_works", fund: @fund, fee_to_manager: @setting.drawdown_fee_treatment == "manager",
+           names: FundLedgerSystemAccount::KINDS.to_h { |kind, (_type, label)| [kind, system_accounts[kind]&.account&.name || label] } %>
 
 <%# ② Copy from fund (H21): accounts, system accounts, settles-against and tax types from a sister fund %>
 <% if @copy_sources.any? %>

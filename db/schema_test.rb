@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_11_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_12_120000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2924,11 +2924,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_150000) do
     t.string "opening_key", limit: 30
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "import_ref", limit: 40
+    t.bigint "import_upload_id"
     t.index ["approved_by_id"], name: "index_fund_ledger_journals_on_approved_by_id"
     t.index ["document_folder_id"], name: "index_fund_ledger_journals_on_document_folder_id"
     t.index ["entity_id"], name: "index_fund_ledger_journals_on_entity_id"
     t.index ["fund_id", "status", "journal_date"], name: "idx_fl_journals_on_fund_status_date"
+    t.index ["fund_id", "import_ref"], name: "index_fund_ledger_journals_on_fund_id_and_import_ref", unique: true
     t.index ["fund_id"], name: "index_fund_ledger_journals_on_fund_id"
+    t.index ["import_upload_id"], name: "index_fund_ledger_journals_on_import_upload_id"
     t.index ["opening_key"], name: "index_fund_ledger_journals_on_opening_key", unique: true
     t.index ["reversal_of_id"], name: "index_fund_ledger_journals_on_reversal_of_id"
   end

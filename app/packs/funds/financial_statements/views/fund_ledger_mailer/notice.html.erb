@@ -20,6 +20,12 @@
   each one. You have the Approver role, access to this fund and the Fund accounting tag, and you did not prepare it.</p>
   <p><strong>What to do:</strong> open the journal, check its lines and attachment, then click <strong>Approve</strong> or
   <strong>Reject</strong> (with a reason). Nothing is sent to investors.</p>
+<% when "journals_imported" %>
+  <p><strong>Why you got this:</strong> manual journals change the fund's ledger figures, so a second person must approve
+  each one. These were imported from an Excel file; you have the Approver role, access to this fund and the Fund
+  accounting tag, and you did not prepare them.</p>
+  <p><strong>What to do:</strong> open the list, check each journal's lines, then <strong>Approve</strong> or
+  <strong>Reject</strong> it (with a reason). Nothing counts in statements until approved.</p>
 <% when "journal_approved" %>
   <p><strong>Why you got this:</strong> you prepared this journal. It now counts in the fund's statements from its date.</p>
   <p><strong>What to do:</strong> nothing. Regenerate any draft statements that cover its date to see it.</p>
@@ -35,6 +41,8 @@
 
 <% if @journal %>
   <p><%= link_to "Open journal", fund_ledger_journal_url(@journal, subdomain: @entity.sub_domain), class: "btn btn-outline-primary" %></p>
+<% elsif @fund && @import_upload_id %>
+  <p><%= link_to "Open the imported journals", fund_ledger_journals_url(fund_id: @fund.id, import_upload_id: @import_upload_id, subdomain: @entity.sub_domain), class: "btn btn-outline-primary" %></p>
 <% elsif @fund %>
   <p><%= link_to "Open the Ledger tab", fund_ledger_setting_url(fund_id: @fund.id, subdomain: @entity.sub_domain), class: "btn btn-outline-primary" %></p>
 <% end %>

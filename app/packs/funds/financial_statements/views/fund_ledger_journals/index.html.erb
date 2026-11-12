@@ -7,6 +7,15 @@
   <div class="d-flex gap-2">
     <% if can_create %>
       <%= link_to new_fund_ledger_journal_path(fund_id: @fund.id), class: "btn btn-outline-primary", id: "fl_new_journal" do %><i class="ti ti-plus"></i> New journal<% end %>
+      <%# H26: many journals at once from a spreadsheet, through the standard upload page %>
+      <% if current_user.enable_import_uploads %>
+        <%= link_to new_import_upload_path("import_upload[owner_id]": @fund.id, "import_upload[owner_type]": "Fund",
+                                           "import_upload[import_type]": "FundLedgerJournal", sample_upload: "FUND_LEDGER_JOURNAL_SAMPLE"),
+                    class: "btn btn-outline-primary", id: "fl_import_journals", data: { bs_toggle: "tooltip" },
+                    title: "Many journals at once from a spreadsheet: one row per line, Debit and Credit columns" do %>
+          <i class="ti ti-file-upload"></i> Import from Excel
+        <% end %>
+      <% end %>
     <% end %>
     <%= link_to fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-outline-secondary" do %><i class="ti ti-book"></i> Ledger<% end %>
   </div>
@@ -18,6 +27,20 @@
   <div>Journals record what CapHive has no record of — the opening balance, a bill paid, a TDS deposit, an auditor's adjustment.
     Someone other than the preparer approves each one; <strong>only approved journals count in statements</strong>.</div>
 </div>
+
+<% if params[:import_upload_id].present? && @import_upload.nil? %>
+  <%# E78: a link to an import that isn't this firm's, or was deleted — say so rather than "no journals yet" %>
+  <div class="alert alert-secondary d-flex align-items-center justify-content-between gap-2 py-2" id="fl_journals_import_missing">
+    <span><i class="ti ti-file-off"></i> That import wasn't found — it may have been deleted.</span>
+    <%= link_to fund_ledger_journals_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-list"></i> Show all journals<% end %>
+  </div>
+<% elsif @import_upload %>
+  <%# H26: showing one Excel import's journals %>
+  <div class="alert alert-secondary d-flex align-items-center justify-content-between gap-2 py-2" id="fl_journals_import_filter">
+    <span><i class="ti ti-file-upload"></i> Journals imported from <strong><%= @import_upload.name %></strong>.</span>
+    <%= link_to fund_ledger_journals_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-x"></i> All journals<% end %>
+  </div>
+<% end %>
 
 <% cards = [["draft", "secondary", "ti-pencil", "Draft"], ["submitted", "info", "ti-clock", "Waiting for approval"], ["approved", "success", "ti-circle-check", "Approved"]] %>
 <div class="row row-cols-2 row-cols-md-4 g-2 mb-3" id="fl_journal_stats">
@@ -57,8 +80,12 @@
 <% if @journals.empty? %>
   <div class="card shadow-sm"><div class="card-body text-muted" id="fl_journals_empty">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-      <span><i class="ti ti-notebook"></i> No journals yet. Start with the opening balance — the audited Balance Sheet on the day before go-live.</span>
-      <% if can_create %>
+      <% if params[:import_upload_id].present? %>
+        <span><i class="ti ti-notebook"></i> No journals from this import.</span>
+      <% else %>
+        <span><i class="ti ti-notebook"></i> No journals yet. Start with the opening balance — the audited Balance Sheet on the day before go-live.</span>
+      <% end %>
+      <% if can_create && params[:import_upload_id].blank? %>
         <%= link_to new_fund_ledger_journal_path(fund_id: @fund.id, kind: "opening"), class: "btn btn-outline-primary" do %><i class="ti ti-flag"></i> Enter opening balance<% end %>
       <% end %>
     </div>
@@ -74,7 +101,8 @@
           <td><%= journal.id %></td>
           <td><%= l(journal.journal_date) %></td>
           <td class="text-nowrap"><%= fl_journal_kind(journal) %></td>
-          <td><%= journal.description %></td>
+          <td><%= journal.description %>
+            <% if journal.import_ref %><span class="badge bg-secondary-subtle text-secondary" title="Imported from Excel, Journal Ref <%= journal.import_ref %>"><i class="ti ti-file-upload"></i> Imported · <%= journal.import_ref %></span><% end %></td>
           <td class="text-end"><%= fs_amount(@sizes[journal.id], @fund, decimals: 2) %></td>
           <td><%= render "fund_ledger_journals/status_badge", journal: %></td>
           <td><%= link_to fund_ledger_journal_path(journal), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-eye"></i> View<% end %></td>

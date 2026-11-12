@@ -55,7 +55,10 @@ resources :fund_ledger_journals do
   post 'reverse', on: :member
 end
 # ⑨ Transactions page (day book): every transaction with its debit and credit lines, read only
-resources :fund_ledger_transactions, only: %i[index]
+resources :fund_ledger_transactions, only: %i[index] do
+  # Excel of the page's filters, built in a background job
+  post 'download', on: :collection
+end
 resources :financial_statement_mapping_suggestions, only: %i[new create show] do
   patch 'approve', on: :member
   patch 'discard', on: :member

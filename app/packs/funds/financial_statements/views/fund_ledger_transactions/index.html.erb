@@ -9,6 +9,14 @@
   <h1 class="h3 mb-0 text-gray-800"><i class="ti ti-arrows-exchange"></i> Transactions <span class="text-muted fs-5">· <%= link_to @fund.name, fund_ledger_setting_path(fund_id: @fund.id) %></span>
     <i class="ti ti-info-circle text-muted fs-6" data-bs-toggle="tooltip" data-bs-title="Every transaction the ledger counts, with the accounts it debits and credits. Worked out from CapHive's records each time you open the page — nothing here is typed in or stored."></i></h1>
   <div class="d-flex gap-2">
+    <%# E67: the Excel of exactly these filters (every page), built in the background — a link arrives when ready %>
+    <% if @setting.active? %>
+      <%= button_to download_fund_ledger_transactions_path, params: base.except(:fund_id).compact.merge(fund_id: @fund.id), method: :post,
+                    class: "btn btn-outline-primary", id: "fl_txn_download", form_class: "d-inline",
+                    title: "Built in the background: you'll get a link here when it's ready, and a copy by email" do %>
+        <i class="ti ti-file-spreadsheet"></i> Download Excel
+      <% end %>
+    <% end %>
     <%= link_to fund_ledger_journals_path(fund_id: @fund.id), class: "btn btn-outline-primary" do %><i class="ti ti-notebook"></i> Manual journals<% end %>
     <%= link_to fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-outline-secondary" do %><i class="ti ti-book"></i> Ledger<% end %>
   </div>

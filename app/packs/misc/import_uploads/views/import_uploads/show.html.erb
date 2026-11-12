@@ -30,6 +30,12 @@
     <% elsif model_class == "doc_checks" %>
       <%# Document Checks have no list of rows: they are read on the setup page %>
       <%= link_to "View Document Checks", doc_checks_path, class: "btn btn-outline-primary mt-2", id: "import_upload_doc_checks_link" %>
+    <% elsif model_class == "fund_ledger_journals" %>
+      <%# Journal import (H26): the journals list is a page of its own, filtered to this upload %>
+      <%= link_to fund_ledger_journals_path(fund_id: @import_upload.owner_id, import_upload_id: @import_upload.id),
+                  class: "btn btn-outline-primary mt-2", id: "import_upload_journals_link" do %>
+        <i class="ti ti-notebook"></i> View the imported journals
+      <% end %>
     <% elsif model_class == "ratio_formulas" %>
       <%= link_to "View Ratio Formulas for #{@import_upload.owner}",
             fund_ratio_formulas_path(@import_upload.owner),

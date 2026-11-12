@@ -2,6 +2,7 @@
 # recipients are always users of the record's own firm, never investors or advisors. Every notice is an email + a
 # bell row (FundLedgerNotifier), sent only after the change commits (callers call these after their transaction).
 #   journal_submitted — approvers with edit access to the fund, tagged FundAccounting, who did not prepare it (H11)
+#   journals_imported — the same approvers, once per Excel import (H26)
 #   journal_approved / journal_rejected — the journal's preparers who still have access (H12, E26)
 #   switched_on / switched_off — FundAccounting-tagged users who can see the fund (H5)
 # Recipient helpers are reused from maker–checker (MakerCheckerNotices), so access is decided the same way.
@@ -20,6 +21,25 @@ module FundLedgerNotices
     amount = FundLedgerFormat.money(journal.size_cents, journal.fund.currency)
     deliver(recipients, journal, "journal_submitted",
             "#{journal} (#{journal.fund.name}, #{amount}) is waiting for your approval", actor:)
+  end
+
+  # H26: an Excel import submits many journals at once — the same approvers as H11 hear once, with the count and a link
+  # to the upload's journals, not once per journal
+  def journals_imported(journals, actor, import_upload)
+    return 0 if journals.empty?
+
+    first = journals.first
+    preparers = journals.flat_map(&:preparer_ids).uniq
+    recipients = MakerCheckerNotices.approvers_with_access(first)
+                                    .select { |user| tagged?(user) && user.entity_id == first.entity_id }
+                                    .reject { |user| preparers.include?(user.id) }
+    message = "#{journals.size} #{'journal'.pluralize(journals.size)} imported by #{actor&.full_name} for #{first.fund.name} " \
+              "#{journals.size == 1 ? 'is' : 'are'} waiting for your approval"
+    recipients.each do |user|
+      FundLedgerNotifier.with(record: user, entity_id: first.entity_id, kind: "journals_imported", message:, fund_id: first.fund_id,
+                              import_upload_id: import_upload.id, actor_id: actor&.id).deliver(user)
+    end
+    recipients.size
   end
 
   # H12 / E26: the decision goes back to whoever prepared it

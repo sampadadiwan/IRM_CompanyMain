@@ -99,6 +99,18 @@ Feature: Fund ledger — security
     When I send a direct GET to "the Transactions page"
     Then the Transactions page says the ledger is off
 
+  # X25 — Error case: another firm's admin can't start the Excel download; and the job itself checks access again when
+  #       it runs, so someone who can't see the fund by then gets no file
+  @security @rack_test
+  Scenario: X25 Omar is refused the Transactions download
+    Given Omar is an admin of Silver Partners with fund Silver Fund I
+    And I am logged in as Omar for the ledger
+    When I send a direct POST to "download the Transactions"
+    Then the ledger request is refused
+    When the Transactions download job runs for Omar
+    Then the download job refused it
+    And no Transactions download was made
+
   # X16 — Error case: another firm's fund can't be the source of a copy
   @security @rack_test
   Scenario: X16 Copying from Silver Fund I is refused

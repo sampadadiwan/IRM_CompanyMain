@@ -153,3 +153,43 @@ Feature: Fund ledger — Transactions page (day book)
     When I open the Transactions page with no filters
     Then the Transactions page says the ledger is off
     And the Ledger tab has no Transactions button
+
+  # E67 — Happy path: Download Excel builds the file in the background, for the page's filters — every transaction
+  #       the page lists, one row per line, the same totals
+  @rack_test
+  Scenario: E67 Download Excel
+    When I open the Transactions page from "2026-03-31" to "2026-06-30"
+    And I click Download Excel on the Transactions page
+    Then the Transactions download lists 11 transactions with "921.44" on both sides
+    And the Transactions download has the lines of "Distribution — Distribution 2026-05-25":
+      | account                      | debit | credit |
+      | Distributions to unitholders | 50    |        |
+      | HDFC Current A/c 0123        |       | 48     |
+      | TDS payable u/s 194LBB       |       | 2      |
+
+  # E68 — Edge case: with an account chosen the file is that account's ledger, closing on its statement figure
+  @rack_test
+  Scenario: E68 Download one account's ledger
+    When I open the Transactions page from "2026-03-31" to "2026-06-30"
+    And I filter the Transactions page by account_id "HDFC Current A/c 0123"
+    And I click Download Excel on the Transactions page
+    Then the account download of "HDFC Current A/c 0123" has 7 transactions closing at "30.28"
+
+  # E69 — Edge case: with the ledger off there is nothing to download, even by a direct request
+  @rack_test
+  Scenario: E69 No download while the ledger is off
+    Given the ledger is not on
+    When I send a direct POST to "download the Transactions"
+    Then I see "The ledger is off for this fund, so there are no transactions to download."
+    And no Transactions download was made
+
+  # E70 — Edge case: a Source filter on one account's ledger hides rows but keeps each row's true balance and the
+  #       account's closing balance
+  @rack_test
+  Scenario: E70 Filtered account ledger keeps true balances
+    When I open the Transactions page from "2026-03-31" to "2026-06-30"
+    And I filter the Transactions page by account_id "HDFC Current A/c 0123"
+    And I filter the Transactions page by source "trade"
+    Then the account ledger lists 2 transactions
+    And the account ledger balances run "25, 85"
+    And the account ledger of "HDFC Current A/c 0123" closes on its statement figure for "2026-04-01" to "2026-06-30"

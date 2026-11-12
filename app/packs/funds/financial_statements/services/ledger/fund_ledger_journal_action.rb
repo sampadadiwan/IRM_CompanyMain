@@ -5,7 +5,7 @@
 #
 #   save    — create or edit (draft / submitted). Editing a submitted journal returns it to draft (E24); the person
 #             saving is added to the preparer log (E25, E27).
-#   submit  — draft → submitted; approvers are told (H11)
+#   submit  — draft → submitted; approvers are told (H11) — once per upload for imported journals (H26)
 #   approve — submitted → approved by someone who is not a preparer (H12, X10, X11)
 #   reject  — submitted → draft with a reason (E26)
 #   reverse — approved → a new draft Reversal with every line negated (H14)
@@ -32,12 +32,13 @@ module FundLedgerJournalAction
     Result.new(ok: saved, journal:, error: saved ? nil : journal.errors.full_messages.to_sentence)
   end
 
-  def submit(journal, user:)
+  # notify: false — the Excel import submits many journals and tells the approvers once for all of them (H26)
+  def submit(journal, user:, notify: true)
     changed = transition(journal, from: "draft") { journal.update!(status: "submitted", rejection_reason: nil) }
     return changed unless changed.ok?
 
     # H11: after commit
-    FundLedgerNotices.journal_submitted(journal, user)
+    FundLedgerNotices.journal_submitted(journal, user) if notify
     changed
   end
 

@@ -27,6 +27,8 @@ class FundLedgerJournal < ApplicationRecord
   belongs_to :fund
   belongs_to :approved_by, class_name: "User", optional: true
   belongs_to :reversal_of, class_name: "FundLedgerJournal", optional: true
+  # Journal import from Excel (H26): the upload that made it, and its Journal Ref there (both empty when typed in)
+  belongs_to :import_upload, optional: true
   has_many :lines, class_name: "FundLedgerJournalLine", inverse_of: :journal, dependent: :delete_all
   accepts_nested_attributes_for :lines, allow_destroy: true, reject_if: ->(a) { a[:id].blank? && (a[:financial_statement_account_id].blank? || a[:amount_cents].blank?) }
   attr_readonly :entity_id, :fund_id
@@ -41,6 +43,11 @@ class FundLedgerJournal < ApplicationRecord
   validate :opening_rules
   validate :date_not_before_go_live
   validates :opening_key, uniqueness: { message: "This fund already has an opening balance" }, allow_nil: true
+  validates :import_ref, length: { maximum: 40 }
+  validate :import_ref_not_used
+
+  # The Excel import's Journal Ref, never changed once saved (it is what blocks a second import of the same journal)
+  attr_readonly :import_ref
 
   # One opening balance per fund (unique index on opening_key; MySQL has no partial indexes)
   before_validation { self.opening_key = kind == "opening" ? "opening-#{fund_id}" : nil }
@@ -155,6 +162,14 @@ class FundLedgerJournal < ApplicationRecord
     elsif journal_date != eve
       errors.add(:base, "The opening balance must be dated #{I18n.l(eve)}")
     end
+  end
+
+  # E75: a Journal Ref already imported for this fund (the unique index backs this up under a race)
+  def import_ref_not_used
+    return if import_ref.blank? || fund_id.nil?
+
+    used = FundLedgerJournal.where(fund_id:, import_ref:).where.not(id:).pick(:id)
+    errors.add(:base, "This Journal Ref was already imported (journal ##{used})") if used
   end
 
   # E28: only the opening balance may be dated before go-live

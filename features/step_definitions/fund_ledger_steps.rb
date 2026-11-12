@@ -487,6 +487,7 @@ When('I send a direct {word} to {string}') do |verb, target|
          when "approve the journal" then approve_fund_ledger_journal_path(@fl_journal)
          when "the journal" then fund_ledger_journal_path(@fl_journal)
          when "the Transactions page" then fund_ledger_transactions_path(fund_id: @fund.id)
+         when "download the Transactions" then download_fund_ledger_transactions_path(fund_id: @fund.id)
          else raise "Unknown target #{target}"
          end
   params = case target
@@ -1239,4 +1240,246 @@ end
 
 When('I click Both sides on the drill-down line {string}') do |label|
   find("#fl_legs_table tbody tr", text: label, match: :first).click_link("Both sides")
+end
+
+# ⑨ Download Excel (E67–E70, X25): the button queues FundLedgerDayBookDownloadJob. As the account-entries download
+# steps do, jobs go to the test queue while clicking, then only the download job is run (the Document's post-create
+# job is not what is under test), and the queue goes back to inline.
+module FundLedgerDownloadWorld
+  def fl_run_day_book_download_jobs
+    jobs = ActiveJob::Base.queue_adapter.enqueued_jobs.select { |job| job[:job] == FundLedgerDayBookDownloadJob }
+    ActiveJob::Base.queue_adapter.enqueued_jobs.clear
+    jobs.each do |job|
+      args = deep_strip_aj_keys(job[:kwargs] || job[:args].find { |a| a.is_a?(Hash) } || {}).symbolize_keys
+      FundLedgerDayBookDownloadJob.new.perform(**args)
+    end
+    jobs.size
+  ensure
+    ActiveJob::Base.queue_adapter = :inline
+  end
+
+  # The newest generated Transactions file, read back with Roo: [sheet names, every row]
+  def fl_day_book_download
+    doc = Document.where(owner_tag: "Generated").where("name LIKE ?", "%-transactions-%").order(:id).last
+    expect(doc).not_to be_nil, "no Transactions download was saved"
+    path = Rails.root.join("tmp/fl_day_book_#{SecureRandom.hex(4)}.xlsx")
+    File.binwrite(path, doc.file.open(&:read))
+    sheet = Roo::Spreadsheet.open(path.to_s)
+    [sheet.sheets, (sheet.first_row..sheet.last_row).map { |r| sheet.row(r) }]
+  ensure
+    FileUtils.rm_f(path) if path
+  end
+end
+World(FundLedgerDownloadWorld)
+
+When('I click Download Excel on the Transactions page') do
+  @fl_docs = Document.count
+  ActiveJob::Base.queue_adapter = :test
+  click_button "Download Excel"
+  expect(page).to have_text("Your Excel download is being prepared")
+  expect(fl_run_day_book_download_jobs).to eq(1)
+end
+
+# E67: the file holds every transaction the page lists, with the same totals
+Then('the Transactions download lists {int} transaction(s) with {string} on both sides') do |count, lakh|
+  sheets, rows = fl_day_book_download
+  expect(sheets).to eq(["Transactions"])
+  total = rows.find { |r| r[0] == "Total" }
+  expect(total[1]).to eq("#{count} #{'transaction'.pluralize(count)}")
+  expect([total[4], total[5]].map { |v| v.to_d.round(2) }).to eq([fl_cents(lakh) / 100] * 2)
+end
+
+Then('the Transactions download has the lines of {string}:') do |label, table|
+  _sheets, rows = fl_day_book_download
+  lines = rows.select { |r| r[1].to_s.include?(label) }.map { |r| [r[3], r[4] && (r[4].to_d * 100), r[5] && (r[5].to_d * 100)] }
+  expected = table.raw.drop(1).map { |account, debit, credit| [account, debit.presence && fl_cents(debit), credit.presence && fl_cents(credit)] }
+  expect(lines).to eq(expected)
+end
+
+# E68: one account's ledger: its rows, and the closing balance (the last row)
+Then('the account download of {string} has {int} transaction(s) closing at {string}') do |account_name, count, lakh|
+  sheets, rows = fl_day_book_download
+  expect(sheets).to eq(["Account ledger"])
+  closing = rows.last
+  expect(closing[1]).to eq("#{account_name} at #{I18n.l(Date.parse('2026-06-30'))} (#{count} #{'transaction'.pluralize(count)})")
+  expect((closing[6].to_d * 100).round(2)).to eq(fl_cents(lakh))
+end
+
+Then('no Transactions download was made') do
+  expect(Document.where(owner_tag: "Generated").where("name LIKE ?", "%-transactions-%")).to be_empty
+end
+
+# X25: the job checks access again when it runs — a user who can't see the fund then gets nothing
+When('the Transactions download job runs for {word}') do |name|
+  @fl_job_error = nil
+  begin
+    FundLedgerDayBookDownloadJob.new.perform(fund_id: @fund.id, filters: { "from" => "2026-03-31", "to" => "2026-06-30" }, user_id: fl_user(name).id)
+  rescue StandardError => e
+    @fl_job_error = e
+  end
+end
+
+Then('the download job refused it') do
+  expect(@fl_job_error).to be_a(ActiveRecord::RecordNotFound).or be_a(Pundit::NotAuthorizedError)
+end
+
+### Journal import from Excel (H26, H27, E71–E76, X26, X27) and the Ledger tab help (H28, E77) #############
+# The file is built from the scenario's table (amounts in RUPEES, as a user types them in Excel) and run through the
+# real pipeline: ImportUpload + ImportUploadJob (the model does not enqueue in test), as the other import features.
+
+module FundLedgerImportWorld
+  def fl_import_journals(name, table)
+    tmp = Tempfile.new(["fl_journals", ".xlsx"])
+    package = Axlsx::Package.new
+    package.workbook.add_worksheet(name: "Journals") do |sheet|
+      sheet.add_row ["Journal Ref*", "Date*", "Kind*", "Description*", "Account*", "Debit", "Credit"]
+      table.hashes.each do |row|
+        # Dates as real dates, amounts as numbers — what a user's sheet holds
+        sheet.add_row [row["ref"], Date.parse(row["date"]), row["kind"], row["description"], row["account"],
+                       row["debit"].presence&.to_d, row["credit"].presence&.to_d]
+      end
+    end
+    package.serialize(tmp.path)
+    user = fl_user(name)
+    ApprovalMakerCache.reset
+    @fl_upload = ImportUpload.create!(entity: @fund.entity, owner: @fund, import_type: "FundLedgerJournal", name: "Journals import",
+                                      user_id: user.id, import_file: File.open(tmp.path))
+    ImportUploadJob.perform_now(@fl_upload.id)
+    @fl_upload.reload
+  ensure
+    tmp&.close
+    tmp&.unlink
+  end
+
+  def fl_imported(ref)
+    FundLedgerJournal.find_by(fund_id: @fund.id, import_ref: ref)
+  end
+
+  # The Results file's rows: { ref => [status texts] }
+  def fl_import_results
+    path = Rails.root.join("tmp/fl_import_results_#{SecureRandom.hex(4)}.xlsx")
+    File.binwrite(path, @fl_upload.import_results.open(&:read))
+    sheet = Roo::Spreadsheet.open(path.to_s)
+    status_col = sheet.row(1).compact.size
+    ((sheet.first_row + 1)..sheet.last_row).map { |r| sheet.row(r) }.group_by(&:first).transform_values { |rows| rows.map { |r| r[status_col].to_s } }
+  ensure
+    FileUtils.rm_f(path) if path
+  end
+end
+World(FundLedgerImportWorld)
+
+When('{word} imports journals:') do |name, table|
+  fl_import_journals(name, table)
+end
+
+Then('the import has {int} failed row(s) of {int}') do |failed, total|
+  expect([@fl_upload.failed_row_count, @fl_upload.total_rows_count]).to eq([failed, total]), @fl_upload.row_errors.inspect
+end
+
+# Lines in each account's natural sign, in lakh (as the other ledger steps)
+Then('journal {string} was imported waiting for approval with lines:') do |ref, table|
+  journal = fl_imported(ref)
+  expect(journal).not_to be_nil, "no journal #{ref}: #{@fl_upload.row_errors.inspect}"
+  expect(journal.status).to eq("submitted")
+  expect(journal.import_upload_id).to eq(@fl_upload.id)
+  lines = journal.lines.includes(:account).order(:id).map { |l| [l.account.name, fl_lakh(l.amount_cents)] }
+  expect(lines).to eq(table.raw.drop(1).map { |account, lakh| [account, lakh.to_d] })
+end
+
+Then('journal {string} was not imported') do |ref|
+  expect(fl_imported(ref)).to be_nil
+end
+
+# (A loop, not RSpec's all(): inside a step, all() is Capybara's element finder)
+Then('every row of {string} in the Results file says {string}') do |ref, text|
+  statuses = fl_import_results.fetch(ref)
+  expect(statuses).not_to be_empty
+  statuses.each { |status| expect(status).to include(text) }
+end
+
+Then('every row of {string} in the Results file says Success') do |ref|
+  statuses = fl_import_results.fetch(ref)
+  expect(statuses).not_to be_empty
+  statuses.each { |status| expect(status).to eq("Success") }
+end
+
+Then('{word} is the preparer of journal {string}') do |name, ref|
+  expect(fl_imported(ref).preparer_ids).to include(fl_user(name).id)
+end
+
+When('{word} approves journal {string}') do |name, ref|
+  @fl_journal = fl_imported(ref)
+  @fl_result = fl_request { FundLedgerJournalAction.approve(@fl_journal.reload, user: fl_user(name)) }
+end
+
+Then('approving was refused with {string}') do |text|
+  expect(@fl_result.ok?).to be(false)
+  expect(@fl_result.error).to include(text)
+end
+
+Then('journal {string} is {string}') do |ref, status|
+  expect(fl_imported(ref)&.status_label).to eq(status)
+end
+
+# X27: the upload's "Delete Imported Data" (normally behind ?debug) takes back only what isn't approved
+When('the imported data of the upload is deleted') do
+  ImportUploadDeleteAllJob.perform_now(@fl_upload.id, @meera.id)
+end
+
+Given('{word} may upload files') do |name|
+  user = fl_user(name)
+  user.permissions.set(:enable_import_uploads)
+  user.save!
+end
+
+# E77: the button opens the standard upload page for this import type, with its help card and sample file
+When('I click Import from Excel on the journals list') do
+  visit fund_ledger_journals_path(fund_id: @fund.id)
+  click_link "Import from Excel"
+end
+
+Then('I see the journal upload page with its help') do
+  expect(page).to have_text("Upload : FundLedgerJournal")
+  expect(page).to have_css("#fl_import_help", text: "Rows with the same Journal Ref become one journal")
+  expect(page).to have_link("Sample upload format", href: "/sample_uploads/fund_ledger_journals.xlsx")
+end
+
+When('I open the journals of the upload') do
+  visit fund_ledger_journals_path(fund_id: @fund.id, import_upload_id: @fl_upload.id)
+end
+
+Then('the journals list shows only the upload\'s {int} journal(s), marked Imported') do |count|
+  expect(page).to have_css("#fl_journals_import_filter", text: "Journals imported from Journals import")
+  expect(page).to have_css("#fl_journals_table tbody tr", count:)
+  expect(page).to have_css("#fl_journals_table tbody tr .badge", text: "Imported", count:)
+end
+
+# H28: the Ledger tab's help — the fixed recipes in the fund's own account names, and Rename beside Change
+Then('the Ledger tab explains how CapHive fills {string}') do |account_name|
+  expect(page).to have_css("#fl_how_btn[aria-label='How CapHive fills your accounts']")
+  expect(page).to have_css("#fl_how_fixed", text: "An investor pays the call", visible: :all)
+  expect(page).to have_css("#fl_how_fixed .fl-chip", text: account_name, visible: :all)
+  expect(page).to have_css("#fl_how_yours", text: "Why you need them", visible: :all)
+end
+
+Then('the {string} system account can be renamed from the Ledger tab') do |kind|
+  rename = find("#fl_rename_#{kind}")
+  account = FundLedgerSystemAccount.find_by!(fund_id: @fund.id, kind:).account
+  expect(rename[:href]).to start_with(edit_financial_statement_account_path(account))
+end
+
+Then('the {string} system account form says it currently uses {string}') do |kind, account_name|
+  visit edit_fund_ledger_system_account_path(kind, fund_id: @fund.id)
+  expect(page).to have_css("#fl_system_account_current", text: "Currently: #{account_name}")
+  expect(page).to have_css("#fl_system_account_current a", text: "Rename it")
+end
+
+When('I open the journals of an upload that isn\'t the firm\'s') do
+  visit fund_ledger_journals_path(fund_id: @fund.id, import_upload_id: 999_999)
+end
+
+Then('the journals list shows no journals') do
+  expect(page).to have_css("#fl_journals_import_missing", text: "That import wasn't found")
+  expect(page).to have_css("#fl_journals_empty", text: "No journals from this import")
+  expect(page).to have_no_css("#fl_journals_table")
 end

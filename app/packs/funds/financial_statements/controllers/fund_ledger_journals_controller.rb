@@ -18,6 +18,12 @@ class FundLedgerJournalsController < ApplicationController
     # Allowlisted filters only
     scope = scope.where(status: params[:status]) if FundLedgerJournal::STATUSES.key?(params[:status])
     scope = scope.where(kind: params[:kind]) if FundLedgerJournal::KINDS.key?(params[:kind])
+    # H26: the journals of one Excel import (the import's alert and upload page link here)
+    if params[:import_upload_id].present?
+      @import_upload = ImportUpload.where(entity_id: @fund.entity_id).find_by(id: params[:import_upload_id])
+      # An upload of another firm (or none) shows nothing — never the typed journals, whose upload id is empty
+      scope = @import_upload ? scope.where(import_upload_id: @import_upload.id) : scope.none
+    end
     if params[:search].present?
       term = "%#{FundLedgerJournal.sanitize_sql_like(params[:search].to_s.strip)}%"
       scope = scope.where("fund_ledger_journals.description LIKE ? OR fund_ledger_journals.id = ?", term, params[:search].to_i)

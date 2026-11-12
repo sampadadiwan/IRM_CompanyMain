@@ -1,0 +1,21 @@
+<%# Journal import from Excel (openspec/changes/fund-ledger-derived, H26–H27, E71–E77): how the upload is read, beside the
+    standard upload form. Same card look as the Templates card on this page. %>
+<%= render NewCard.new(col_md: "col-lg-5") do %>
+  <%= render FormCard.new(title: "How the journal import works") do %>
+    <ul class="list-group list-group-flush small" id="fl_import_help">
+      <li class="list-group-item"><i class="ti ti-table"></i> One row per <strong>line</strong>: Journal Ref · Date · Kind · Description · Account · Debit · Credit.
+        Each line has an amount in <strong>Debit</strong> or in <strong>Credit</strong>, not both.</li>
+      <li class="list-group-item"><i class="ti ti-stack-2"></i> Rows with the same <strong>Journal Ref</strong> become one journal, so they share its date, kind
+        and description. Its debits must equal its credits.</li>
+      <li class="list-group-item"><i class="ti ti-circle-check"></i> A journal is imported <strong>whole or not at all</strong>: one wrong row keeps the whole
+        journal out, and every one of its rows says why in the Results file. Other journals still import.</li>
+      <li class="list-group-item"><i class="ti ti-user-check"></i> Imported journals <strong>wait for approval</strong>. You are their preparer, so someone else
+        approves them; nothing counts in statements until then. Approvers get one alert for the whole file.</li>
+      <li class="list-group-item"><i class="ti ti-copy-off"></i> A Journal Ref already imported for this fund is refused, so uploading the same file twice can't
+        double anything.</li>
+      <li class="list-group-item"><i class="ti ti-list-details"></i> <strong>Kind</strong>: Payment, Adjustment or Opening balance (once per fund, dated the day
+        before go-live, balance-sheet accounts only). <strong>Account</strong>: the account's name as on the Mapping tab.</li>
+      <li class="list-group-item"><i class="ti ti-paperclip"></i> Attach invoices or challans on each journal's page afterwards.</li>
+    </ul>
+  <% end %>
+<% end %>

@@ -46,9 +46,10 @@ class ImportUpload < ApplicationRecord
               "RATIO_FORMULA_SAMPLE" => "/sample_uploads/ratio_formulas.xlsx",
               "DEAL_ACTIVITY_TEMPLATES_SAMPLE" => "/sample_uploads/deal_activity_templates.xlsx",
               "SHAREHOLDER_POSITION_SAMPLE" => "/sample_uploads/shareholder_positions.xlsx",
-              "DOC_CHECK_SAMPLE" => "/sample_uploads/doc_checks.xlsx" }.freeze
+              "DOC_CHECK_SAMPLE" => "/sample_uploads/doc_checks.xlsx",
+              "FUND_LEDGER_JOURNAL_SAMPLE" => "/sample_uploads/fund_ledger_journals.xlsx" }.freeze
 
-  TYPES = %w[InvestorAccess Investor CapitalCommitment CapitalCall CapitalRemittance CapitalRemittancePayment CapitalDistribution CapitalDistributionPayment Documents PortfolioInvestment PortfolioIncome Valuation FundDocs FundUnitSetting FundUnit AccountEntry InvestorKyc InvestorAdvisor Offer OfferDocs Kpi KycDocs Fund ExchangeRate Allocation FundRatio InvestmentInstrument Investment InvestorKpiMapping FormCustomField DashboardWidget AgentChart Task DealInvestor RatioFormula DealActivityTemplate ShareholderPosition DocCheck].sort.freeze
+  TYPES = %w[InvestorAccess Investor CapitalCommitment CapitalCall CapitalRemittance CapitalRemittancePayment CapitalDistribution CapitalDistributionPayment Documents PortfolioInvestment PortfolioIncome Valuation FundDocs FundUnitSetting FundUnit AccountEntry InvestorKyc InvestorAdvisor Offer OfferDocs Kpi KycDocs Fund ExchangeRate Allocation FundRatio InvestmentInstrument Investment InvestorKpiMapping FormCustomField DashboardWidget AgentChart Task DealInvestor RatioFormula DealActivityTemplate ShareholderPosition DocCheck FundLedgerJournal].sort.freeze
 
   DOC_TYPES = %w[Documents FundDocs KycDocs OfferDocs].freeze
 
@@ -134,11 +135,18 @@ class ImportUpload < ApplicationRecord
     "InvestmentInstrument" => [:portfolio_company]
   }.freeze
 
+  # Imported records that are not the upload's to take back. Fund ledger journals: an approved journal is final (only a
+  # reversal undoes it), so Delete Imported Data removes only the imported journals still in draft or waiting (X27)
+  IMPORTED_DATA_SCOPES = {
+    "FundLedgerJournal" => ->(records) { records.where.not(status: "approved") }
+  }.freeze
+
   def imported_data
     # A retired type (DocQuestion) has no model any more: its old uploads still open, with nothing to list
     return ImportUpload.none if model_class.nil?
 
     records = model_class.where(import_upload_id: id)
+    records = IMPORTED_DATA_SCOPES[import_type].call(records) if IMPORTED_DATA_SCOPES.key?(import_type)
     assocs = IMPORTED_DATA_INCLUDES[import_type]
     assocs ? records.includes(*assocs) : records
   end

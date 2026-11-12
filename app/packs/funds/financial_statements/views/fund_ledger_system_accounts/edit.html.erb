@@ -10,6 +10,14 @@
       <div class="alert alert-info small d-flex gap-2"><i class="ti ti-bulb"></i>
         <div>Pick which of the fund's accounts CapHive uses as the <strong><%= label %></strong>. CapHive fills it itself — don't map uploaded
           entries to it. (Not a user's role: this is about accounts, not people.)</div></div>
+      <%# H28: the account in use now, and how to rename it (renaming keeps it the system account; the list below picks a different account) %>
+      <% if (current = @system_account.account) %>
+        <div class="border rounded p-2 mb-3 small" id="fl_system_account_current">
+          <%= fl_system_account_icon(kind) %> Currently: <strong><%= current.name %></strong> ·
+          <%= link_to edit_financial_statement_account_path(current, return_to: request.fullpath) do %><i class="ti ti-pencil"></i> Rename it<% end %>
+          <span class="text-muted">— or pick a different account below</span>
+        </div>
+      <% end %>
       <%= form_with(model: @system_account, url: fund_ledger_system_account_path(kind, fund_id: @fund.id), method: :patch, id: "fl_system_account_form") do |form| %>
         <%= render "financial_statement_accounts/errors", record: @system_account %>
         <div class="form-group mb-3">
