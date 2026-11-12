@@ -2,14 +2,15 @@
 
 Feature: KYC Onboarding Agent — Improvements
   As a fund administrator
-  I want the KYC onboarding agent to validate only PAN/Tax ID documents,
+  I want the KYC onboarding agent to validate documents based on setup table config,
   respect entity-level AML settings, and support the new config format
   So that validation is scoped correctly and AML charges are controlled per entity
 
-  # Tests for improvements introduced in feature/kyc-onboarding-agent-improvements:
-  #   Phase 3 — PAN/Tax ID document filter (check_document_validity)
+  # Tests for improvements introduced across feature branches:
+  #   Phase 3 — Setup-table-driven document validity (check_document_validity)
   #   Phase 4 — AML entity setting guard (trigger_aml_if_complete)
   #   Phase 6 — Dual-format document mapping parser (parse_field_document_mappings)
+  #   v2      — Validate checkbox opt-in/out, custom validation prompts
 
   Background:
     Given there is a user "" for an entity "entity_type=Investment Fund"
@@ -17,44 +18,59 @@ Feature: KYC Onboarding Agent — Improvements
     And the entity has an active employee
     And there is a completed KYC for the investor
 
-  # ── Phase 3: PAN / Tax ID document filter ──────────────────────────────
+  # ── Phase 3 (v2): Setup-table-driven document validity ─────────────────
 
-  Scenario: Non-PAN document is skipped during document validity check
+  Scenario: Document with validate=true in setup rules is sent for LLM validation
     Given the KYC onboarding agent is fully enabled
+    And the agent has doc verification rules with "Upload PAN" validate=true
+    And the KYC has an uploaded document labeled "Upload PAN"
+    And the LLM will confirm the document matches its label
+    When I run the KYC onboarding agent
+    Then the report should have a document validity issue for "Upload PAN"
+
+  Scenario: Document with validate=false in setup rules is skipped
+    Given the KYC onboarding agent is fully enabled
+    And the agent has doc verification rules with "Upload Photo" validate=false
+    And the KYC has an uploaded document labeled "Upload Photo"
+    When I run the KYC onboarding agent
+    Then the report should have no document validity issue for "Upload Photo"
+
+  Scenario: Document not in setup rules is skipped during validity check
+    Given the KYC onboarding agent is fully enabled
+    And the agent has doc verification rules with "Upload PAN" validate=true
     And the KYC has an uploaded document labeled "Bank Statement"
     When I run the KYC onboarding agent
     Then the report should have no document validity issue for "Bank Statement"
 
-  Scenario: PAN document is sent for LLM validation
+  Scenario: Multiple documents — only validate=true docs are checked
     Given the KYC onboarding agent is fully enabled
+    And the agent has doc verification rules with "Upload PAN" validate=true
+    And the agent has doc verification rules with "Address Proof" validate=true
+    And the agent has doc verification rules with "Upload Photo" validate=false
+    And the KYC has an uploaded document labeled "Upload PAN"
+    And the KYC has an uploaded document labeled "Address Proof"
+    And the KYC has an uploaded document labeled "Upload Photo"
+    And the LLM will confirm the document matches its label
+    When I run the KYC onboarding agent
+    Then the report should have a document validity issue for "Upload PAN"
+    And the report should have a document validity issue for "Address Proof"
+    And the report should have no document validity issue for "Upload Photo"
+
+  Scenario: Custom validation prompt is used when provided in setup rules
+    Given the KYC onboarding agent is fully enabled
+    And the agent has doc verification rules with "Upload PAN" validate=true and validation_prompt="Verify this is a government-issued PAN card"
     And the KYC has an uploaded document labeled "Upload PAN"
     And the LLM will confirm the document matches its label
     When I run the KYC onboarding agent
     Then the report should have a document validity issue for "Upload PAN"
 
-  Scenario: Tax ID document with different label is sent for LLM validation
+  Scenario: Existing rules without validate key default to checked (backward compat)
     Given the KYC onboarding agent is fully enabled
-    And the KYC has an uploaded document labeled "Upload Tax ID"
-    And the LLM will confirm the document matches its label
-    When I run the KYC onboarding agent
-    Then the report should have a document validity issue for "Upload Tax ID"
-
-  Scenario: Address Proof document is skipped during validity check
-    Given the KYC onboarding agent is fully enabled
-    And the KYC has an uploaded document labeled "Address Proof"
-    When I run the KYC onboarding agent
-    Then the report should have no document validity issue for "Address Proof"
-
-  Scenario: Multiple documents — only PAN is validated, others skipped
-    Given the KYC onboarding agent is fully enabled
+    And the agent has legacy doc verification rules with "Upload PAN" and no validate key
     And the KYC has an uploaded document labeled "Upload PAN"
-    And the KYC has an uploaded document labeled "Bank Statement"
-    And the KYC has an uploaded document labeled "Address Proof"
     And the LLM will confirm the document matches its label
     When I run the KYC onboarding agent
     Then the report should have a document validity issue for "Upload PAN"
-    And the report should have no document validity issue for "Bank Statement"
-    And the report should have no document validity issue for "Address Proof"
 
   # ── Phase 4: AML entity setting guard ──────────────────────────────────
 

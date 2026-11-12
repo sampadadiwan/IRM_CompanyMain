@@ -230,6 +230,28 @@ When("I load filtered KYC records with search {string}") do |search_term|
   _pagy, @filtered_records = query.kyc_filtered_records(q: search_term)
 end
 
+When("I load filtered KYC records with status {string}") do |status|
+  query = AgentReportsQuery.new(@support_agent)
+  _pagy, @filtered_records = query.kyc_filtered_records(status: status)
+end
+
+# Creates a named individual KYC with a report and an expired expiry_date.
+Given("there is an individual KYC for {string} with a {string} agent report and expired KYC") do |investor_name, final_status|
+  investor = create_dashboard_investor(name: investor_name)
+  kyc = create_dashboard_kyc(investor: investor, type: "IndividualKyc", expiry_date: Time.zone.today - 30.days)
+  fields = case final_status
+           when "ready" then ready_report_fields
+           when "blocked" then blocked_no_success_fields
+           end
+  create_dashboard_report(kyc, fields)
+end
+
+# Creates a named individual KYC with no agent report (pending).
+Given("there is an individual KYC for {string} with no agent report") do |investor_name|
+  investor = create_dashboard_investor(name: investor_name)
+  create_dashboard_kyc(investor: investor, type: "IndividualKyc")
+end
+
 Then("the filtered records should include {string}") do |investor_name|
   names = @filtered_records.map { |r| r.investor&.investor_name }
   expect(names).to include(investor_name),

@@ -162,19 +162,23 @@ module SupportAgentHelper
       Rails.logger.info { "[SupportAgent][FieldConsistency] Comparing #{attribute_name} — extracted=#{extracted_val.inspect}, form_value=#{model_val.inspect}" }
 
       # Perform type-specific comparisons to reduce false mismatches.
-      matched = case model_val
-                when String
-                  extracted_val.gsub(/\s+/, "").casecmp?(model_val.gsub(/\s+/, ""))
-                when Date, Time, DateTime, ActiveSupport::TimeWithZone
-                  begin
-                    Date.local_parse(extracted_val.to_s) == model_val.to_date
-                  rescue ArgumentError, TypeError
-                    false
-                  end
-                when Numeric, Integer, Float, BigDecimal
-                  extracted_val.to_d == model_val.to_d
+      matched = if extracted_val.nil?
+                  false
                 else
-                  extracted_val.to_s == model_val.to_s
+                  case model_val
+                  when String
+                    extracted_val.to_s.gsub(/\s+/, "").casecmp?(model_val.gsub(/\s+/, ""))
+                  when Date, Time, DateTime, ActiveSupport::TimeWithZone
+                    begin
+                      Date.local_parse(extracted_val.to_s) == model_val.to_date
+                    rescue ArgumentError, TypeError
+                      false
+                    end
+                  when Numeric, Integer, Float, BigDecimal
+                    extracted_val.to_d == model_val.to_d
+                  else
+                    extracted_val.to_s == model_val.to_s
+                  end
                 end
 
       if matched
