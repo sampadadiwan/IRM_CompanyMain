@@ -165,6 +165,13 @@ function linkTabFrame(el) {
     return el && el.matches && el.matches('turbo-frame[data-link-tab-frame]') ? el : null;
 }
 
+// Embedded in another page's Bootstrap tab pane (the fund page's Financials ▾ Statements): that page's
+// own tab bar is the one at the top (the shown.bs.tab handler put it there), so the embedded bar is
+// left where it is - scrolling it up would push the page's tab bar out of view
+function linkTabFrameEmbedded(frame) {
+    return !!frame.closest('.tab-pane');
+}
+
 // Height the content needs so the tab bar can sit at the top with the window filled below it -
 // measured from where the content starts under the bar, as the show.bs.tab handler above does
 function linkTabPaneMinHeight(nav, pane) {
@@ -238,7 +245,7 @@ document.documentElement.addEventListener('turbo:before-fetch-request', function
     });
     showLinkTabLoading(frame, clicked ? clicked.getAttribute('href') : null);
 
-    scrollTabBarToTop(nav);
+    if (!linkTabFrameEmbedded(frame)) scrollTabBarToTop(nav);
 });
 
 // 2. The response is in and about to replace the frame's content
@@ -262,7 +269,7 @@ document.documentElement.addEventListener('turbo:frame-load', function (e) {
     var nav = frame.querySelector('[data-link-tabs]');
     var pane = frame.querySelector('[data-link-tab-pane]');
     // Normally a no-op (step 1 already put the bar there); 'auto' if it drifted, as the Bootstrap path
-    if (nav) {
+    if (nav && !linkTabFrameEmbedded(frame)) {
         scrollTabBarToTop(nav, 'auto');
         // Lazy frames inside the new tab still loading can grow the page - re-align on their loads
         pendingTabScroll = { nav: nav, pane: frame, deadline: Date.now() + 8000 };

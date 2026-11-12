@@ -965,3 +965,60 @@ Then('the draft page compares no amounts') do
   expect(page).to have_no_content("CapHive figure")
   expect(page).to have_content("amounts aren't compared")
 end
+
+### Fund page: Financials ▾ Statements (financial_statement_fund_tab.feature) ##
+
+When('I visit the fund page') do
+  visit fund_path(@fund)
+  expect(page).to have_css(".associated_entity nav.nav-pills")
+end
+
+# Opens the dropdown and its Statements item, then waits for the embedded pages (lazy frame)
+When('I open Financials ▾ Statements on the fund page') do
+  steps %(When I visit the fund page)
+  open_tab_pane("financial-statements-tab")
+  expect(page).to have_css("#financial-statements-tab turbo-frame#fs_tab_content[complete]")
+end
+
+Then('the embedded {string} tab is active') do |label|
+  expect(page).to have_css("#financial-statements-tab #fs_tabs .nav-link.active", text: label)
+end
+
+When('I click the embedded {string} tab') do |label|
+  within("#financial-statements-tab #fs_tabs") { click_link(label) }
+end
+
+Then('the embedded pages show {string}') do |text|
+  expect(page).to have_css("#financial-statements-tab", text:)
+end
+
+Then('the embedded pages have no {string} heading') do |text|
+  expect(page).to have_no_css("#financial-statements-tab h1", text:)
+end
+
+Then('the embedded statements list shows the statement set') do
+  expect(page).to have_css("#financial-statements-tab #financial_statement_#{@fs_statement.id}", text: @fs_statement.period_label)
+end
+
+When('I open the statement set from the embedded list') do
+  within("#financial-statements-tab #financial_statement_#{@fs_statement.id}") { click_link("Open") }
+end
+
+# The embedded tabs never move the fund page's URL (no turbo-action advance when embedded)
+Then('I am still on the fund page') do
+  expect(page).to have_current_path(fund_path(@fund))
+  expect(page).to have_css(".associated_entity nav.nav-pills")
+end
+
+Then('I am on the statement set') do
+  expect(page).to have_current_path(financial_statement_path(@fs_statement))
+  expect(page).to have_css("#fs_period")
+end
+
+# "Ratios, Statements" — the labels of the dropdown's items, in order
+Then('the fund page\'s {string} menu lists {string}') do |menu, labels|
+  toggle = find(".associated_entity nav.nav-pills a.dropdown-toggle", text: menu)
+  toggle.click
+  menu_list = toggle.find(:xpath, "following-sibling::ul[contains(@class, 'dropdown-menu')]")
+  expect(menu_list.all("a[data-tab-label]").map { |a| a["data-tab-label"] }).to eq(labels.split(",").map(&:strip))
+end

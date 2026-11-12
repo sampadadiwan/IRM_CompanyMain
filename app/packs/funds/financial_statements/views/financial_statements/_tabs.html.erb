@@ -14,16 +14,30 @@
         Favorites button follow the tab.
       - data-link-tabs / data-link-tab-pane: controllers/index.js scrolls the tab bar to the top as the
         tab is clicked, keeps the page from shrinking during the swap, and fades the new tab's content
-        in - the same motion as the fund page's tabs ("Link tab bars"). %>
+        in - the same motion as the fund page's tabs ("Link tab bars").
+
+    Embedded: the fund page's Financials ▾ Statements pane loads these pages into its own
+    "fs_tab_content" frame with embedded=1 (funds/_owner_fund_details). Only for that frame request:
+      - the tab links carry embedded=1 and don't advance the URL - the fund page keeps its own URL and
+        history (a refresh shows the fund page, not a Financial Statements page)
+      - the fund page's breadcrumbs are left alone, and the "Financial Statements · fund" heading is
+        dropped (the fund page already says which fund; the pane's tab says what this is)
+    Opened as a full page (embedded=1 in a return_to link, say) it renders as the normal page. %>
 <% setting = FinancialStatementSetting.find_by(fund_id: fund.id) %>
+<% embedded = turbo_frame_request? && params[:embedded].present? %>
+<%# Tab hrefs keep the mode they were rendered in %>
+<% tab_params = embedded ? { embedded: 1 } : {} %>
 <%# overflow-anchor: none — the swap removes the old tab and inserts the new one, and the browser's scroll
     anchoring re-pinned the view to a node in it, nudging the window ~55px up then back (the bounce).
     The tab bar's position is managed in controllers/index.js instead. %>
 <%= turbo_frame_tag "fs_tab_content", target: "_top", data: { link_tab_frame: true }, style: "overflow-anchor: none" do %>
-  <%# Frame request only: refresh the layout's breadcrumbs for the tab now shown (a full page render already has them) %>
-  <%= turbo_stream.replace("page_breadcrumbs", partial: "/layouts/breadcrumbs") if turbo_frame_request? %>
-  <div class="d-sm-flex align-items-center justify-content-between mb-3">
-    <h1 class="h3 mb-0 text-gray-800">Financial Statements <span class="text-muted fs-5">· <%= link_to fund.name, fund_path(fund) %></span></h1>
+  <%# Frame request only: refresh the layout's breadcrumbs for the tab now shown (a full page render already
+      has them) - except embedded, where the breadcrumbs are the fund page's %>
+  <%= turbo_stream.replace("page_breadcrumbs", partial: "/layouts/breadcrumbs") if turbo_frame_request? && !embedded %>
+  <div class="d-sm-flex align-items-center <%= embedded ? 'justify-content-end' : 'justify-content-between' %> mb-3">
+    <% unless embedded %>
+      <h1 class="h3 mb-0 text-gray-800">Financial Statements <span class="text-muted fs-5">· <%= link_to fund.name, fund_path(fund) %></span></h1>
+    <% end %>
     <% if setting && policy(FinancialStatementMappingSuggestion.new(fund:, entity_id: fund.entity_id)).create? %>
       <%= link_to new_financial_statement_mapping_suggestion_path(fund_id: fund.id), class: "btn btn-outline-info" do %>
         <i class="ti ti-robot-face"></i> Suggest mapping from statements
@@ -31,24 +45,25 @@
     <% end %>
   </div>
   <% if setting %>
-    <%# Tab links load into the frame and advance the URL; everything else in the frame goes to _top %>
-    <% tab_data = { turbo_frame: "fs_tab_content", turbo_action: "advance" } %>
+    <%# Tab links load into the frame and advance the URL (not when embedded - the fund page keeps its URL);
+        everything else in the frame goes to _top %>
+    <% tab_data = embedded ? { turbo_frame: "fs_tab_content" } : { turbo_frame: "fs_tab_content", turbo_action: "advance" } %>
     <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist" id="fs_tabs" data-link-tabs>
-      <%= link_to financial_statements_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'statements'}", data: tab_data do %>
+      <%= link_to financial_statements_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if active == 'statements'}", data: tab_data do %>
         <i class="ti ti-file-spreadsheet"></i> Statements
       <% end %>
-      <%= link_to financial_statement_mappings_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'mapping'}", data: tab_data do %>
+      <%= link_to financial_statement_mappings_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if active == 'mapping'}", data: tab_data do %>
         <i class="ti ti-arrows-split"></i> Mapping
       <% end %>
-      <%= link_to financial_statement_definitions_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'layout'}", data: tab_data do %>
+      <%= link_to financial_statement_definitions_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if active == 'layout'}", data: tab_data do %>
         <i class="ti ti-layout-list"></i> Layout
       <% end %>
-      <%= link_to edit_financial_statement_setting_path(setting), class: "nav-link #{'active' if active == 'settings'}", data: tab_data do %>
+      <%= link_to edit_financial_statement_setting_path(setting, **tab_params), class: "nav-link #{'active' if active == 'settings'}", data: tab_data do %>
         <i class="ti ti-settings"></i> Settings
       <% end %>
       <%# Fund ledger (openspec/changes/fund-ledger-derived): only for entities with the Fund ledger permission %>
       <% if fund.entity.permissions.enable_fund_ledger? %>
-        <%= link_to fund_ledger_setting_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'ledger'}", id: "fs_ledger_tab", data: tab_data do %>
+        <%= link_to fund_ledger_setting_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if active == 'ledger'}", id: "fs_ledger_tab", data: tab_data do %>
           <i class="ti ti-book"></i> Ledger
         <% end %>
       <% end %>

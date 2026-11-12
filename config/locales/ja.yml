@@ -152,7 +152,11 @@ ja:
       cash_flows: キャッシュフロー
       manage: 管理
       notifications: 通知
+      financials: 財務
+      statements: 財務諸表
       hints:
+        ratios: 算出されたパフォーマンス指標
+        statements: 会計仕訳から作成する貸借対照表と損益計算書
         access: このファンドを閲覧できるユーザー
         calls: キャピタルコールと回収額
         distributions: 投資家への分配

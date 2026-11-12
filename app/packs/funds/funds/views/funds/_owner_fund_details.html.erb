@@ -8,6 +8,14 @@
         { pane: "capital-calls-tab", icon: "ti-arrow-down-left", label: fd.(:calls), hint: hint.(:calls), id: "capital_calls_tab" },
         { pane: "capital-distributions-tab", icon: "ti-arrow-up-right", label: fd.(:distributions), hint: hint.(:distributions) }
       ]
+      # Financials: the fund's ratios, and its financial statements for users who may see them (same test
+      # as the Statements tab itself) on entities that keep account entries - statements are built from them
+      show_statements = fund.entity.permissions.enable_account_entries? &&
+                        policy(FinancialStatement.new(fund:, entity_id: fund.entity_id)).index?
+      financials_tabs = [
+        { pane: "fund-ratios-tab", icon: "ti-percentage", label: fd.(:ratios), hint: hint.(:ratios) },
+        (show_statements ? { pane: "financial-statements-tab", icon: "ti-file-spreadsheet", label: fd.(:statements), hint: hint.(:statements), id: "financial_statements_tab" } : nil)
+      ].compact
       manage_tabs = [
         { pane: "tasks-tab", icon: "ti-list-check", label: fd.(:tasks), hint: hint.(:tasks) },
         { pane: "access-rights-tab", icon: "ti-lock", label: fd.(:access), hint: hint.(:access) },
@@ -22,9 +30,8 @@
 
       <%= render "layouts/dropdown_tab", icon: "ti-cash", label: fd.(:cash_flows), items: cash_flow_tabs %>
 
-      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#fund-ratios-tab">
-        <i class="ti ti-percentage me-1"></i><%= fd.(:ratios) %>
-      </a>
+      <%# Ratios + Statements; with Statements hidden it is a plain Ratios tab (layouts/_dropdown_tab, single item) %>
+      <%= render "layouts/dropdown_tab", icon: "ti-report-analytics", label: fd.(:financials), items: financials_tabs %>
 
       <%# Portfolio is a tab of its own (not grouped), shown when fund portfolios are enabled %>
       <% if fund.entity.permissions.enable_fund_portfolios? %>
@@ -146,6 +153,19 @@
               <% end %>
           </div>
         </div>
+
+        <%# Financials ▾ Statements: the Financial Statements pages themselves, embedded. Same frame id as the
+            pages' own (financial_statements/_tabs), so their Statements / Mapping / Layout / Settings / Ledger
+            tabs swap inside this pane; embedded=1 keeps those swaps off the fund page's URL and breadcrumbs.
+            Anything else in them (open a set, edit a rule, generate) opens the full page, as in the other tabs %>
+        <% if show_statements %>
+          <div id="financial-statements-tab" class="tab-pane fade in">
+            <%= turbo_frame_tag "fs_tab_content", target: "_top", loading: :lazy, src: financial_statements_path(fund_id: fund.id, embedded: 1),
+                                data: { link_tab_frame: true }, style: "overflow-anchor: none" do %>
+              <%= render "/layouts/loading" %>
+            <% end %>
+          </div>
+        <% end %>
 
         <% if fund.entity.permissions.enable_units? %>
         <div id="fund-units-tab" class="tab-pane fade">

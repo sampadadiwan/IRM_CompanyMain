@@ -29,6 +29,12 @@ document.addEventListener('click', (event) => {
   // Only intervene for links inside lazy-loaded frames (has loading attribute)
   if (!insideFrame || !insideFrame.hasAttribute('loading')) return;
 
+  // Link tab bars (controllers/index.js "Link tab bars", e.g. the Financial Statements pages embedded in
+  // the fund page's lazy Financials ▾ Statements pane) need Turbo's own frame navigation: the instant
+  // active tab, the spinner and the fade-in hang off its turbo:before-fetch-request / before-frame-render
+  // events, which this manual fetch never fires - the tab just sat there until the content appeared
+  if (insideFrame.hasAttribute('data-link-tab-frame')) return;
+
   const targetFrame = document.getElementById(targetFrameId);
   if (!targetFrame) return;
 

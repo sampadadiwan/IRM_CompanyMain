@@ -159,7 +159,11 @@ en:
       cash_flows: Cash Flows
       manage: Manage
       notifications: Notifications
+      financials: Financials
+      statements: Statements
       hints:
+        ratios: Computed performance ratios
+        statements: Balance Sheet and P&L built from account entries
         access: Who can see this fund
         calls: Capital calls and amounts collected
         distributions: Payouts made to investors
