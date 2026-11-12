@@ -228,7 +228,8 @@ class AgentReportsQuery
         successful: row["successful"].to_i,
         failed: row["failed"].to_i,
         partial: row["partial"].to_i,
-        expired: row["expired"].to_i
+        expired: row["expired"].to_i,
+        needs_attention: row["failed"].to_i + row["partial"].to_i + row["expired"].to_i
       }
     end
     result
@@ -452,6 +453,21 @@ class AgentReportsQuery
   def apply_kyc_status_filter(scope, status)
     return scope.where("investor_kycs.expiry_date < CURDATE()") if status == "expired"
 
+    # needs_attention includes expired, so it joins before the not-expired exclusion
+    if status == "needs_attention"
+      joined = scope.joins(
+        "LEFT JOIN support_agent_reports AS sar " \
+        "ON sar.owner_type = 'InvestorKyc' " \
+        "AND sar.owner_id = investor_kycs.id " \
+        "AND sar.latest = true " \
+        "AND sar.support_agent_id = #{ActiveRecord::Base.connection.quote(@support_agent.id)}"
+      )
+      return joined.where(
+        "(sar.id IS NOT NULL AND JSON_UNQUOTE(JSON_EXTRACT(sar.json_fields, '$.final_status')) != 'ready') " \
+        "OR investor_kycs.expiry_date < CURDATE()"
+      )
+    end
+
     # All non-expired statuses exclude expired KYCs
     scope = scope.where(KYC_NOT_EXPIRED)
 
@@ -501,6 +517,6 @@ class AgentReportsQuery
   #
   # @return [Hash]
   def empty_type_stats
-    { validated: 0, pending: 0, successful: 0, failed: 0, partial: 0, expired: 0 }
+    { validated: 0, pending: 0, successful: 0, failed: 0, partial: 0, expired: 0, needs_attention: 0 }
   end
 end

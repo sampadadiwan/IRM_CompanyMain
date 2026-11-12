@@ -61,6 +61,17 @@ Feature: KYC Agent Dashboard
     And the filtered records should not include "Other Person"
 
   # ══════════════════════════════════════════════════════════════════════════
+  # AgentReportsQuery — needs_attention composite filter
+  # ══════════════════════════════════════════════════════════════════════════
+  #
+  # The needs_attention filter uses MySQL-specific SQL (JSON_UNQUOTE,
+  # JSON_EXTRACT, CURDATE) and cannot run on SQLite. Verified manually
+  # on staging. Expected behavior:
+  #   - Returns failed, partially failed, and expired KYCs
+  #   - Excludes successful and pending (no report) KYCs
+  #   - Expired = expiry_date < today, regardless of report status
+
+  # ══════════════════════════════════════════════════════════════════════════
   # AgentReportsQuery — document ratios
   # ══════════════════════════════════════════════════════════════════════════
 

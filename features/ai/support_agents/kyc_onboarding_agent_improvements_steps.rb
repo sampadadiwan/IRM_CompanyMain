@@ -7,7 +7,7 @@
 # agent config, agent execution, report assertions) and
 # investor_kyc_journey_steps.rb (AML entity setting toggles).
 
-# ── PAN / Tax ID filter steps ────────────────────────────────────────────
+# ── Setup-table-driven document validity steps ───────────────────────────
 
 # Stubs LlmService.ruby_llm_chat so the agent sees matches:true.
 # Mirrors the inverse stub in kyc_onboarding_agent_steps.rb ("LLM will flag").
@@ -15,6 +15,44 @@ Given("the LLM will confirm the document matches its label") do
   match_json = '{"matches": true, "explanation": "Document matches the specified label."}'
   mock_chat = double("chat", ask: match_json)
   allow(LlmService).to receive(:ruby_llm_chat).and_return(mock_chat)
+end
+
+# Adds a doc_verification_rules entry with an explicit validate boolean.
+# Uses "standard" key to mirror the setup UI's standard documents section.
+Given("the agent has doc verification rules with {string} validate={word}") do |doc_label, validate_str|
+  validate = validate_str == "true"
+  rules = @support_agent.json_fields["doc_verification_rules"] || {}
+  rules["standard"] ||= []
+  rules["standard"] << { "doc_label" => doc_label, "validate" => validate }
+  @support_agent.update!(
+    json_fields: @support_agent.json_fields.merge("doc_verification_rules" => rules)
+  )
+end
+
+# Adds a doc_verification_rules entry with validate=true and a custom validation prompt.
+Given("the agent has doc verification rules with {string} validate={word} and validation_prompt={string}") do |doc_label, validate_str, prompt|
+  validate = validate_str == "true"
+  rules = @support_agent.json_fields["doc_verification_rules"] || {}
+  rules["standard"] ||= []
+  rules["standard"] << {
+    "doc_label" => doc_label,
+    "validate" => validate,
+    "validation_prompt" => prompt
+  }
+  @support_agent.update!(
+    json_fields: @support_agent.json_fields.merge("doc_verification_rules" => rules)
+  )
+end
+
+# Adds a legacy doc_verification_rules entry without the validate key.
+# Tests backward compatibility — entries without validate should default to checked.
+Given("the agent has legacy doc verification rules with {string} and no validate key") do |doc_label|
+  rules = @support_agent.json_fields["doc_verification_rules"] || {}
+  rules["standard"] ||= []
+  rules["standard"] << { "doc_label" => doc_label, "prompt" => "Extract PAN", "target_field" => "PAN" }
+  @support_agent.update!(
+    json_fields: @support_agent.json_fields.merge("doc_verification_rules" => rules)
+  )
 end
 
 # Asserts that the document validity step produced an entry for this doc.
@@ -30,7 +68,7 @@ Then("the report should have a document validity issue for {string}") do |doc_na
 end
 
 # Asserts that the document validity step produced NO entry for this doc.
-# A skipped (non-PAN) document should have zero validity-related issues.
+# A skipped document (validate=false or not in rules) should have zero validity issues.
 Then("the report should have no document validity issue for {string}") do |doc_name|
   document_issues = @report.json_fields["document_issues"] || []
   validity_types = %w[info mismatched_document llm_parse_error document_unavailable]

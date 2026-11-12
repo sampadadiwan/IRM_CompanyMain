@@ -123,10 +123,14 @@ class KycOnboardingAgent < SupportAgentService
     issues
   end
 
-  # Normalized name patterns that identify PAN or Tax ID documents.
-  # Used by pan_or_tax_id_document? to filter which documents get
-  # AI label validation (product decision: only PAN/Tax ID for now).
-  PAN_TAX_ID_PATTERNS = (%w[pan tax_id taxid] + ["tax id"]).freeze
+  # Generic prompt used by check_document_validity when no custom
+  # validation_prompt is configured for a document in the setup table.
+  DEFAULT_VALIDITY_PROMPT = <<~PROMPT.freeze
+    The document is labeled as "%{label}".
+    Based on its contents, does it match this label?
+    Reply strictly in JSON with the format:
+    {"matches": true/false, "explanation": "<short reason>"}
+  PROMPT
 
   private
 
@@ -251,10 +255,11 @@ class KycOnboardingAgent < SupportAgentService
     true
   end
 
-  # Uses LLM to validate PAN/Tax ID documents against their labels.
-  # Non-PAN/Tax ID documents are skipped (product decision: reduces
-  # AI cost and avoids false positives on ambiguous document types).
-  # Records mismatched or unparsable responses as issues.
+  # Uses LLM to validate uploaded documents against their expected labels.
+  # Iterates over documents configured in doc_verification_rules where
+  # validate: true (or validate key absent, for backward compatibility).
+  # Uses the custom validation_prompt if configured, otherwise falls back
+  # to the generic "does this match its label?" prompt.
   # Returns true in all branches so Trailblazer continues to the next step.
   def check_document_validity(ctx, investor_kyc:, **)
     report = ctx[:support_agent_report]
@@ -262,62 +267,31 @@ class KycOnboardingAgent < SupportAgentService
 
     if enabled?("validate_documents")
       llm = ctx[:llm]
+      docs_to_validate = validity_rules_from_setup
+      Rails.logger.info { "[KycOnboardingAgent][DocValidity] Rules from setup: #{docs_to_validate.map { |r| r[:doc_label] }.join(', ')}" }
 
-      investor_kyc.documents.each do |doc|
-        unless pan_or_tax_id_document?(doc)
-          Rails.logger.debug { "[KycOnboardingAgent] Skipping document validity for non-PAN/Tax ID document: #{doc.name}" }
-          next
-        end
-        Rails.logger.debug { "[KycOnboardingAgent] Starting document #{doc.name} consistency check for InvestorKyc ID=#{investor_kyc.id}" }
-
-        label = doc.name
-        prompt = <<~PROMPT
-          The document is labeled as "#{label}".
-          Based on its contents, does it match this label?
-          Reply strictly in JSON with the format:
-          {"matches": true/false, "explanation": "<short reason>"}
-        PROMPT
-
-        begin
-          raw = llm.ask(prompt, with: [doc.file.url])
-          content = if raw.is_a?(RubyLLM::Message)
-                      raw.content
-                    else
-                      raw.to_s
-                    end
-
-          content = content.sub(/\A```(?:json)?/i, "").sub(/```$/, "").strip
-          result = JSON.parse(content)
-          if result["matches"]
-            ctx[:issues][:document_issues] << { type: :info, name: doc.name, message: "Valid #{label}", severity: :success, step: :document_validity }
-            Rails.logger.debug { "[KycOnboardingAgent] Document validated successfully: #{label}" }
-          else
-            ctx[:issues][:document_issues] << { type: :mismatched_document, name: doc.name, message: "Invalid #{label}", severity: :blocking, explanation: result["explanation"], step: :document_validity }
-            Rails.logger.debug { "[KycOnboardingAgent] Document mismatch detected: #{label}, explanation=#{result['explanation']}" }
-          end
-        rescue JSON::ParserError
-          ctx[:issues][:document_issues] << { type: :llm_parse_error, name: doc.name, message: "Could not ascertain #{label}", severity: :warning, raw: raw, step: :document_validity }
-          Rails.logger.warn("[KycOnboardingAgent] LLM parse error for document #{label}, raw=#{raw.inspect}")
-        rescue Faraday::ResourceNotFound, Faraday::Error => e
-          ctx[:issues][:document_issues] << { type: :document_unavailable, name: doc.name, message: "Document file not accessible (#{e.class})", severity: :warning, step: :document_validity }
-          Rails.logger.warn("[KycOnboardingAgent] Document file unavailable for #{label}: #{e.message.lines.first.chomp}")
-        rescue Errno::ENOENT => e
-          # doc.file.url returns a web-relative path (/uploads/...) in local/test storage.
-          # RubyLLM treats it as an absolute filesystem path and raises ENOENT when the
-          # file doesn't exist there (the file lives at Rails.root/public/uploads/...).
-          # Log a warning and skip validity checking rather than crashing the pipeline.
-          ctx[:issues][:document_issues] << { type: :document_unavailable, name: doc.name, message: "Document file not accessible locally (#{e.class})", severity: :warning, step: :document_validity }
-          Rails.logger.warn("[KycOnboardingAgent] Document file not found on filesystem for #{label}: #{e.message.lines.first.chomp}")
-        end
+      if docs_to_validate.empty?
+        Rails.logger.debug { "[KycOnboardingAgent] No documents configured for validity check." }
+        mark_step_success(report, :check_document_validity, message: "No documents configured") if report
+        return true
       end
 
-      Rails.logger.debug { "[KycOnboardingAgent] Document label consistency check finished. Issues found: #{ctx[:issues][:document_issues].count}" }
+      docs_to_validate.each do |rule|
+        doc = investor_kyc.documents.find { |d| d.name.to_s.downcase == rule[:doc_label].downcase }
+        unless doc
+          Rails.logger.debug { "[KycOnboardingAgent] Document '#{rule[:doc_label]}' not found on KYC ID=#{investor_kyc.id}, skipping validity check" }
+          next
+        end
+
+        Rails.logger.debug { "[KycOnboardingAgent] Starting document validity check for #{doc.name} on InvestorKyc ID=#{investor_kyc.id}" }
+        validate_single_document(ctx, llm, doc, rule[:validation_prompt])
+      end
+
+      Rails.logger.debug { "[KycOnboardingAgent] Document validity check finished. Issues found: #{ctx[:issues][:document_issues].count}" }
     else
       Rails.logger.debug { "[KycOnboardingAgent] Document validation is disabled, skipping check." }
       mark_step_skipped(report, :check_document_validity, message: "Disabled") if report
     end
-    # Explicit true so Trailblazer does not route to the failure track.
-    # Document issues are collected above; the step itself always succeeds.
     mark_step_success(report, :check_document_validity, message: "Document validity checked") if report
     true
   end
@@ -583,16 +557,77 @@ class KycOnboardingAgent < SupportAgentService
     true
   end
 
-  # Checks whether a document is a PAN or Tax ID type by normalizing
-  # the name (stripping common upload prefixes) and matching against
-  # known patterns. Used to filter which documents get AI label validation.
+  # Collects document labels that should be validated from the setup table.
+  # Reads doc_verification_rules across all form types (and the "standard"
+  # section), returning entries where validate is true or absent (default on).
   #
-  # @param doc [Document] the document record to check
-  # @return [Boolean] true if the document is a PAN or Tax ID type
-  def pan_or_tax_id_document?(doc)
-    normalized = doc.name.to_s
-                    .sub(/\A(Upload|Attach your|Attach)\s*/i, "")
-                    .downcase.strip
-    PAN_TAX_ID_PATTERNS.any? { |pattern| normalized.include?(pattern) }
+  # @return [Array<Hash>] [{ doc_label:, validation_prompt: }]
+  def validity_rules_from_setup
+    rules = @support_agent.json_fields["doc_verification_rules"]
+    return [] unless rules.is_a?(Hash)
+
+    rules.each_value.flat_map do |entries|
+      next [] unless entries.is_a?(Array)
+
+      entries.filter_map do |entry|
+        doc_label = entry["doc_label"].to_s.strip
+        next if doc_label.blank?
+
+        validate = entry.fetch("validate", true)
+        next unless [true, "true"].include?(validate)
+
+        { doc_label: doc_label, validation_prompt: entry["validation_prompt"].to_s.strip.presence }
+      end
+    end.uniq { |r| r[:doc_label] }
+  end
+
+  # Sends a single document to the LLM for label validation.
+  # Uses the custom validation_prompt if provided, otherwise the generic prompt.
+  #
+  # @param ctx [Hash] execution context with :issues
+  # @param llm [RubyLLM::Client] language model instance
+  # @param doc [Document] the uploaded document to validate
+  # @param custom_prompt [String, nil] optional custom validation prompt from setup
+  def validate_single_document(ctx, llm, doc, custom_prompt)
+    label = doc.name
+    prompt = if custom_prompt
+               <<~PROMPT
+                 The document is labeled as "#{label}".
+                 #{custom_prompt}
+                 Reply strictly in JSON with the format:
+                 {"matches": true/false, "explanation": "<short reason>"}
+               PROMPT
+             else
+               format(DEFAULT_VALIDITY_PROMPT, label: label)
+             end
+
+    file_url = doc.file.url
+    Rails.logger.info { "[KycOnboardingAgent][DocValidity] Sending to LLM — doc=#{label}, file_url=#{file_url}" }
+    Rails.logger.info { "[KycOnboardingAgent][DocValidity] Prompt:\n#{prompt}" }
+
+    raw = llm.ask(prompt, with: [file_url])
+    content = raw.is_a?(RubyLLM::Message) ? raw.content : raw.to_s
+
+    Rails.logger.info { "[KycOnboardingAgent][DocValidity] LLM response for #{label}: #{content}" }
+
+    content = content.sub(/\A```(?:json)?/i, "").sub(/```$/, "").strip
+    result = JSON.parse(content)
+
+    if result["matches"]
+      ctx[:issues][:document_issues] << { type: :info, name: doc.name, message: "Valid #{label}", severity: :success, step: :document_validity }
+      Rails.logger.info { "[KycOnboardingAgent][DocValidity] PASS — #{label}" }
+    else
+      ctx[:issues][:document_issues] << { type: :mismatched_document, name: doc.name, message: "Invalid #{label}", severity: :blocking, explanation: result["explanation"], step: :document_validity }
+      Rails.logger.info { "[KycOnboardingAgent][DocValidity] FAIL — #{label}, explanation=#{result['explanation']}" }
+    end
+  rescue JSON::ParserError
+    ctx[:issues][:document_issues] << { type: :llm_parse_error, name: doc.name, message: "Could not ascertain #{label}", severity: :warning, raw: raw, step: :document_validity }
+    Rails.logger.warn("[KycOnboardingAgent] LLM parse error for document #{label}, raw=#{raw.inspect}")
+  rescue Faraday::ResourceNotFound, Faraday::Error => e
+    ctx[:issues][:document_issues] << { type: :document_unavailable, name: doc.name, message: "Document file not accessible (#{e.class})", severity: :warning, step: :document_validity }
+    Rails.logger.warn("[KycOnboardingAgent] Document file unavailable for #{label}: #{e.message.lines.first.chomp}")
+  rescue Errno::ENOENT => e
+    ctx[:issues][:document_issues] << { type: :document_unavailable, name: doc.name, message: "Document file not accessible locally (#{e.class})", severity: :warning, step: :document_validity }
+    Rails.logger.warn("[KycOnboardingAgent] Document file not found on filesystem for #{label}: #{e.message.lines.first.chomp}")
   end
 end
