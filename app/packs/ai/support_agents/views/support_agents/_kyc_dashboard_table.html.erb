@@ -30,9 +30,8 @@
       <div class="col-md-2">
         <label class="form-label small mb-0">Status</label>
         <%= select_tag :status,
-              options_for_select([["All", ""], ["Pending", "pending"], ["Successful", "successful"],
-                                  ["Needs attention", "needs_attention"],
-                                  ["Failed", "failed"], ["Partially Failed", "partial"], ["Expired", "expired"]], params[:status]),
+              options_for_select([["All", ""], ["Complete", "validated"], ["Pending agent run", "pending"],
+                                  ["All checks passed", "successful"], ["Needs attention", "needs_attention"]], params[:status]),
               class: "form-select form-select-sm" %>
       </div>
 
