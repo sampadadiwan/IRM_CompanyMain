@@ -87,7 +87,7 @@ module SupportAgentHelper
         next if doc_label.blank? || target_field.blank?
 
         document_field_map[doc_label] ||= {}
-        document_field_map[doc_label][target_field] = prompt
+        document_field_map[doc_label][target_field] = prompt.presence || target_field.humanize
       end
     end
 
@@ -114,7 +114,11 @@ module SupportAgentHelper
     PROMPT
 
     # Send prompt along with the document URL
-    raw = llm.ask(prompt, with: [doc.file.url])
+    file_url = doc.file.url
+    Rails.logger.info { "[SupportAgent][FieldConsistency] Sending to LLM — doc=#{doc.name}, file_url=#{file_url}" }
+    Rails.logger.info { "[SupportAgent][FieldConsistency] Prompt:\n#{prompt}" }
+
+    raw = llm.ask(prompt, with: [file_url])
 
     # Clean and normalize the LLM response
     content = if raw.is_a?(RubyLLM::Message)
@@ -122,6 +126,9 @@ module SupportAgentHelper
               else
                 raw.to_s
               end
+
+    Rails.logger.info { "[SupportAgent][FieldConsistency] LLM response for #{doc.name}: #{content}" }
+
     # Strip potential ```json fences from content
     if content.is_a?(String)
       content = content.strip
@@ -151,6 +158,8 @@ module SupportAgentHelper
       extracted_val = extracted[attribute_name]
       # DB column first; fall back to json_fields for custom form fields
       model_val = model[attribute_name] || model.try(:json_fields)&.dig(attribute_name)
+
+      Rails.logger.info { "[SupportAgent][FieldConsistency] Comparing #{attribute_name} — extracted=#{extracted_val.inspect}, form_value=#{model_val.inspect}" }
 
       # Perform type-specific comparisons to reduce false mismatches.
       matched = case model_val
