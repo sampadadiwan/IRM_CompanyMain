@@ -54,6 +54,8 @@ resources :fund_ledger_journals do
   post 'reject', on: :member
   post 'reverse', on: :member
 end
+# ⑩ Splits: part of a recipe line to an account the fund picks (listed on the Ledger tab)
+resources :fund_ledger_splits, only: %i[new create edit update destroy]
 # ⑨ Transactions page (day book): every transaction with its debit and credit lines, read only
 resources :fund_ledger_transactions, only: %i[index] do
   # Excel of the page's filters, built in a background job

@@ -159,7 +159,7 @@
   </div>
 
   <div class="col-lg-4">
-    <div class="mb-3"><%= render "financial_statements/checks", checks: @result.checks, fund: @fund %></div>
+    <div class="mb-3"><%= render "financial_statements/checks", checks: @result.checks, fund: @fund, ledger: @result.ledger.present? %></div>
     <div class="card shadow-sm mb-3">
       <div class="card-header bg-white"><h6 class="mb-0">How the mapping works</h6></div>
       <div class="card-body small">

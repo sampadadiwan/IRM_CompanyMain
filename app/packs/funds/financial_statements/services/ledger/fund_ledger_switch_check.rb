@@ -34,6 +34,8 @@ class FundLedgerSwitchCheck
       required << "tds_payable" if taxed_distributions?
       # Fee payable when fees are collected for the manager, or a distribution deducted something else (LLD spike)
       required << "fee_payable" if setting.drawdown_fee_treatment == "manager" || distribution_deductions?
+      # E79 / E81: Other fees collected only when a call since go-live charged Other Fees
+      required << "other_fees" if other_fees_charged?
       required
     end
   end
@@ -123,6 +125,12 @@ class FundLedgerSwitchCheck
   end
 
   # Something other than tax and reinvestment was taken off a payment (LLD spike: ~7% of payments)
+  def other_fees_charged?
+    scope = CapitalRemittance.joins(:capital_call).where(fund_id: fund.id, capital_calls: { deleted_at: nil }).where.not(other_fee_cents: 0)
+    scope = scope.where(capital_calls: { due_date: setting.go_live_date.. }) if setting.go_live_date
+    scope.exists?
+  end
+
   def distribution_deductions?
     distributions_since_go_live
       .exists?(["ABS(gross_payable_cents - net_payable_cents - tax_with_fees_cents - reinvestment_with_fees_cents) >= 1"])

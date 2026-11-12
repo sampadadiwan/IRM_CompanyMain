@@ -26,9 +26,13 @@ class FundLedgerLegs
   # A distribution's parts: part → [system account, sign] (Distributions −gross, Bank −net, TDS payable +tax, …)
   DISTRIBUTION_LINES = { gross: ["distributions", -1], net: ["bank", -1], tax: ["tds_payable", 1], reinvested: ["contributions", 1],
                          deductions: ["fee_payable", 1] }.freeze
+  # How each split part's line is named on a transaction (the line a carve shrinks); trades' bank line has no note
+  SPLIT_LINE_NOTES = { "call_other_fees" => "other fees", "distribution_gross" => DISTRIBUTION_PARTS[:gross],
+                       "distribution_tax" => DISTRIBUTION_PARTS[:tax], "distribution_deductions" => DISTRIBUTION_PARTS[:deductions] }.freeze
+
   # The system accounts each recipe writes to: an account's popup runs a recipe's query only when it is one of them
   RECIPE_KINDS = {
-    calls: %w[drawdown_receivable contributions fee_payable],
+    calls: %w[drawdown_receivable contributions fee_payable other_fees],
     collections: %w[bank drawdown_receivable],
     distributions: %w[distributions bank tds_payable contributions fee_payable],
     trades: %w[bank investments_cost realised_gain]
@@ -66,6 +70,11 @@ class FundLedgerLegs
     @figure = figure_cents.to_d
     # The system accounts this account is (e.g. ["bank"]): they decide which recipes explain its figure
     @kinds = account ? context.system_accounts.select { |_kind, id| id == account.id }.keys : []
+    # H30: an account a split moves money to is explained by the recipe of the line it splits
+    return unless account
+
+    @kinds |= FundLedgerSplit.where(fund_id: @fund.id, financial_statement_account_id: account.id).distinct.pluck(:part)
+                             .map { |part| FundLedgerSplit.part_info(part)[:kind] }
   end
 
   def legs
@@ -204,7 +213,29 @@ class FundLedgerLegs
 
   # The recipes that can write to this account (all of them for every account / the Excel sheet)
   def recipe_transactions
-    RECIPE_KINDS.filter_map { |recipe, kinds| send(:"#{recipe}_transactions") if @sharing || @kinds.intersect?(kinds) }.flatten
+    txns = RECIPE_KINDS.filter_map { |recipe, kinds| send(:"#{recipe}_transactions") if @sharing || @kinds.intersect?(kinds) }.flatten
+    apply_splits(txns)
+  end
+
+  # H30–H33: the fund's splits — the split line shrinks, the split's account gets a line of its own (same
+  # FundLedgerSplitter list as the statements' balances). A line a split empties is dropped
+  def apply_splits(txns)
+    carves = memo(:split_carves) { FundLedgerSplitter.new(@context, from: start, to: @to).carves }
+    return txns if carves.empty?
+
+    by_key = txns.index_by(&:key)
+    carves.each do |carve|
+      txn = by_key[carve.key]
+      next unless txn
+
+      parent_id = system(carve.parent_kind)
+      note = SPLIT_LINE_NOTES[carve.split.part]
+      parent = txn.lines.find { |line| line.account_id == parent_id && line.note == note }
+      parent.amount_cents += carve.parent_delta if parent
+      txn.lines << Line.new(account_id: carve.account_id, amount_cents: carve.amount_cents, note: "split: #{carve.split.rule_label}",
+                            leg_label: "#{txn.label} (#{carve.split.rule_label})")
+    end
+    txns.each { |txn| txn.lines.reject! { |line| line.amount_cents.zero? } }
   end
 
   # H16 / E36 / E37: a call is owed from its due date — Drawdown receivable +called, Contributions +called (or
@@ -215,15 +246,19 @@ class FundLedgerLegs
                        .where(fund_id: @fund.id, capital_calls: { deleted_at: nil, due_date: start..@to })
                        .group("capital_calls.id", "capital_calls.name", "capital_calls.due_date")
                        .pluck(Arel.sql("capital_calls.id"), Arel.sql("capital_calls.name"), Arel.sql("capital_calls.due_date"),
-                              Arel.sql("SUM(capital_remittances.call_amount_cents)"), Arel.sql("SUM(capital_remittances.capital_fee_cents)"))
+                              Arel.sql("SUM(capital_remittances.call_amount_cents)"), Arel.sql("SUM(capital_remittances.capital_fee_cents)"),
+                              Arel.sql("SUM(capital_remittances.other_fee_cents)"))
     end
     manager = @context.fee_treatment == "manager"
-    rows.map do |id, name, due, called, fee|
+    rows.map do |id, name, due, called, fee, other|
       called = called.to_d
       fee = fee.to_d
-      lines = [Line.new(account_id: system("drawdown_receivable"), amount_cents: called),
+      other = other.to_d
+      # E79: Other Fees are owed on top of the call — the receivable takes both, Other fees collected the fees
+      lines = [Line.new(account_id: system("drawdown_receivable"), amount_cents: called + other),
                Line.new(account_id: system("contributions"), amount_cents: manager ? called - fee : called)]
       lines << Line.new(account_id: system("fee_payable"), amount_cents: fee, note: "fee") if manager
+      lines << Line.new(account_id: system("other_fees"), amount_cents: other, note: "other fees") unless other.zero?
       Txn.new(key: "capital_call:#{id}", date: due, label: "Capital call — #{name}", source: [:capital_call, id], kind: "capital_call", lines:)
     end
   end
@@ -275,7 +310,9 @@ class FundLedgerLegs
   # +proceeds, Investments at cost −cost sold, Realised gain +(proceeds − cost) (D12: computed, never read)
   def trades_transactions
     trades = memo(:trades) do
-      PortfolioInvestment.where(fund_id: @fund.id, investment_date: start..@to).where.not(quantity: 0).includes(:portfolio_company).to_a
+      # E80: a stock conversion's new row is not a trade (the converted cost was paid with the original purchase)
+      PortfolioInvestment.where(fund_id: @fund.id, investment_date: start..@to, conversion_date: nil).where.not(quantity: 0)
+                         .includes(:portfolio_company).to_a
     end
     trades.map do |pi|
       buy = pi.quantity.positive?

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2950,6 +2950,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_120000) do
     t.datetime "updated_at", null: false
     t.index ["entity_id"], name: "index_fund_ledger_settings_on_entity_id"
     t.index ["fund_id"], name: "index_fund_ledger_settings_on_fund_id", unique: true
+  end
+
+  create_table "fund_ledger_splits", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.string "part", limit: 30, null: false
+    t.string "basis", limit: 20, null: false
+    t.string "name", limit: 100, null: false
+    t.string "value", limit: 100
+    t.bigint "financial_statement_account_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_fund_ledger_splits_on_entity_id"
+    t.index ["financial_statement_account_id"], name: "idx_fl_splits_on_account"
+    t.index ["fund_id", "part", "basis", "name", "value"], name: "idx_fl_splits_unique", unique: true
   end
 
   create_table "fund_ledger_system_accounts", force: :cascade do |t|

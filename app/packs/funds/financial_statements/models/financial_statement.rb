@@ -99,6 +99,14 @@ class FinancialStatement < ApplicationRecord
     checks_list.any? { |c| c["key"] == "cash" && c["status"] == "warning" }
   end
 
+  # Q3 (fund ledger): the warnings that make Lock ask for a reason — a cash difference, and the ledger warnings
+  # FundLedgerWarnings::REASON_KEYS (E84, E83, E82 — H34)
+  def reason_warnings
+    checks_list.select { |c| c["status"] == "warning" && FundLedgerWarnings::REASON_KEYS.include?(c["key"]) }
+  end
+
+  def reason_required? = reason_warnings.any?
+
   def cash_check
     checks_list.find { |c| c["key"] == "cash" }
   end

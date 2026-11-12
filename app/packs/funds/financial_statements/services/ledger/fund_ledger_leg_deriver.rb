@@ -8,13 +8,15 @@
 #
 # Recipes (natural sign; every recipe balances by construction):
 #   Calls         Drawdown receivable +call · Contributions +call (or +(call − fee) · Fee payable +fee)    H16, E36, E37
+#                 Other Fees: Drawdown receivable +other · Other fees collected +other                       E79
 #   Collections   Bank +paid · Drawdown receivable −paid                                                     H16, E35
 #   Distributions Distributions −gross · Bank −net · TDS payable +tax · Contributions +reinvested ·
 #                 Fee payable +(gross − net − tax − reinvested)                                              E38, E39
-#   Trades        buy: Investments at cost +amount · Bank −amount
+#   Trades        buy: Investments at cost +amount · Bank −amount (a stock conversion's new row is not a buy, E80)
 #                 sale: Bank +proceeds · Investments at cost −cost sold · Realised gain +(proceeds − cost) (D12) E45, E46
 #   Holdings      FV adjustment and Change in unrealised gain both move by Δ(fair value − remaining cost)   (D13) E46, E47
 #   Journals      approved lines as typed (the opening journal on the go-live eve included)                  H9
+#   Splits        part of a recipe line moves to the account the fund picked (FundLedgerSplitter)            H30–H33
 # Worked examples H7–H9, H16, E35–E39, E45–E47 — openspec/changes/fund-ledger-derived/business-rules.md#2-legs-and-figures--phase-2
 class FundLedgerLegDeriver
   # Raised with the recipe's name so a failed statements run says which part of the ledger broke
@@ -41,6 +43,7 @@ class FundLedgerLegDeriver
     recipe(:trades) { trades }
     recipe(:holdings) { holdings }
     recipe(:journals) { journals }
+    recipe(:splits) { splits }
     @balances.to_h
   end
 
@@ -116,10 +119,16 @@ class FundLedgerLegDeriver
   def calls
     scope = CapitalRemittance.joins(:capital_call)
                              .where(fund_id: @fund.id, capital_calls: { deleted_at: nil, due_date: go_live..last_date })
-    s = sums(scope, "capital_calls.due_date", %w[capital_remittances.call_amount_cents capital_remittances.capital_fee_cents])
+    s = sums(scope, "capital_calls.due_date",
+             %w[capital_remittances.call_amount_cents capital_remittances.capital_fee_cents capital_remittances.other_fee_cents])
     called = s["capital_remittances.call_amount_cents"]
     fee = s["capital_remittances.capital_fee_cents"]
+    other = s["capital_remittances.other_fee_cents"]
     add("drawdown_receivable", called)
+    # E79: Other Fees are charged on top of the call — owed by investors from the due date, held in Other fees
+    # collected until paid onward (or split to the fund's own income account, H30)
+    add("drawdown_receivable", other)
+    add("other_fees", other)
     if @context.fee_treatment == "manager"
       # E37: the fee part was collected for the manager — owed to them, not investors' capital
       add("contributions", combine(called, fee) { |c, f| c - f })
@@ -159,7 +168,8 @@ class FundLedgerLegDeriver
 
   # E45 / E46: buys and sales on the investment date; realised gain is computed, never read (D12)
   def trades
-    base = PortfolioInvestment.where(fund_id: @fund.id, investment_date: go_live..last_date)
+    # E80: a stock conversion's new row carries the converted cost, not new money — never a second purchase
+    base = PortfolioInvestment.where(fund_id: @fund.id, investment_date: go_live..last_date, conversion_date: nil)
     bought = sums(base.where("portfolio_investments.quantity > 0"), "portfolio_investments.investment_date",
                   %w[portfolio_investments.amount_cents]).values.first
     sold = sums(base.where("portfolio_investments.quantity < 0"), "portfolio_investments.investment_date",
@@ -189,6 +199,20 @@ class FundLedgerLegDeriver
   def holdings_version
     @holdings_version ||= [PortfolioInvestment.unscoped.where(fund_id: @fund.id).maximum(:updated_at),
                            Valuation.unscoped.where(entity_id: @fund.entity_id).maximum(:updated_at)].map { |t| t&.to_i }.join("-")
+  end
+
+  # H30–H33: the fund's splits move part of a recipe line to the account the fund picked — the line's system account
+  # gives up exactly what the split's account takes (FundLedgerSplitter), from the transaction's date on
+  def splits
+    FundLedgerSplitter.new(@context, from: go_live, to: last_date).carves.each do |carve|
+      parent_id = @context.system_account_id(carve.parent_kind)
+      @cut_offs.each do |key, date|
+        next if carve.date > date
+
+        @balances[parent_id][key] += carve.parent_delta if parent_id
+        @balances[carve.account_id][key] += carve.amount_cents
+      end
+    end
   end
 
   # H9: approved lines only, from the go-live eve (the opening balance) to the last cut-off

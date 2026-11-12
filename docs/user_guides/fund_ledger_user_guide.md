@@ -17,15 +17,16 @@ The fund ledger is an optional add-on to Financial Statements. When it is on, Ca
 7. [Manual journals](#manual-journals)
 8. [How the figures are worked out](#how-the-figures-are-worked-out)
 9. [The cash check and locking](#the-cash-check-and-locking)
-10. [Drill-down and income by tax type](#drill-down-and-income-by-tax-type)
-11. [The Transactions page: both sides of every transaction](#the-transactions-page-both-sides-of-every-transaction)
-12. [Importing journals from Excel](#importing-journals-from-excel)
-13. [Switching the ledger off](#switching-the-ledger-off)
-14. [Worked example: Alpha AIF I goes live](#worked-example-alpha-aif-i-goes-live)
-15. [Who can do what](#who-can-do-what)
-16. [Notifications](#notifications)
-17. [Frequently Asked Questions](#frequently-asked-questions)
-18. [Related Guides](#related-guides)
+10. [Splits: more detail than the fixed rules](#splits-more-detail-than-the-fixed-rules)
+11. [Drill-down and income by tax type](#drill-down-and-income-by-tax-type)
+12. [The Transactions page: both sides of every transaction](#the-transactions-page-both-sides-of-every-transaction)
+13. [Importing journals from Excel](#importing-journals-from-excel)
+14. [Switching the ledger off](#switching-the-ledger-off)
+15. [Worked example: Alpha AIF I goes live](#worked-example-alpha-aif-i-goes-live)
+16. [Who can do what](#who-can-do-what)
+17. [Notifications](#notifications)
+18. [Frequently Asked Questions](#frequently-asked-questions)
+19. [Related Guides](#related-guides)
 
 ---
 
@@ -53,8 +54,9 @@ The ledger never stores these sides: it works them out every time statements are
 |---|---|
 | **Ledger mode** | A fund either builds statements from mapped entries only (off) or adds the ledger from a go-live date (on) |
 | **Go-live** | The first day of a financial year from which the ledger counts. Everything before it comes from the opening balance |
-| **System account** | Which of the fund's own accounts plays a fixed part: Bank, Drawdown receivable, Contributions, TDS payable and so on. CapHive fills these accounts itself from its records and journals. There are ten, and the list is fixed: you choose which account is each one and what it is called. Not to be confused with a user's role (Approver, Company admin), which controls what a person may do |
-| **Your accounts** | Every other statement account — expenses, income, payables, extra assets, capital lines. They hold what CapHive has no record of, and are filled only by your uploads (mapping rule + settles against) and manual journals |
+| **System account** | Which of the fund's own accounts plays a fixed part: Bank, Drawdown receivable, Contributions, TDS payable and so on. CapHive fills these accounts itself from its records and journals. There are eleven (Other fees collected was added for fees charged on top of calls), and the list is fixed: you choose which account is each one and what it is called. Not to be confused with a user's role (Approver, Company admin), which controls what a person may do |
+| **Your accounts** | Every other statement account — expenses, income, payables, extra assets, capital lines. They hold what CapHive has no record of, and are filled only by your uploads (mapping rule + settles against), manual journals and your splits |
+| **Split** | Your rule that moves part of one line CapHive records (e.g. the carry kept back from a distribution) to an account you pick (Carry payable). The line gives up exactly what the split takes, so the transaction still balances |
 | **Transaction** | One event with all its lines: a collection, a distribution, a trade, one uploaded entry with its other side, one journal. Its debits always equal its credits |
 | **Debit / Credit** | The two sides of a transaction. A debit is an asset or expense going up, or a liability, capital or income going down; a credit is the opposite. The Transactions page and the journal import use them; statements and the journal form show signed amounts instead |
 | **Settles against** | For an income or expense account: where its other side goes — the bank (paid straight away) or a payable (paid later) |
@@ -109,13 +111,17 @@ When statements are generated for a period on or after go-live, CapHive adds to 
 | Record | Other side |
 |---|---|
 | Expense or income entry | Its account's settles-against account (Bank, or a payable) |
-| Capital call (due date) | Drawdown receivable up, Contributions up |
+| Capital call (due date) | Drawdown receivable up by the call and any **Other Fees** charged with it, Contributions up by the call, **Other fees collected** up by the Other Fees |
 | Collection (payment date) | Bank up, Drawdown receivable down |
-| Distribution payment (completed, payment date) | Distributions down by the gross amount, Bank down by the net paid, TDS payable up by the tax withheld, Contributions up by any amount reinvested |
+| Distribution payment (completed, payment date) | Distributions down by the gross amount, Bank down by the net paid, TDS payable up by the tax withheld, Contributions up by any amount reinvested, Fee payable up by any other deductions (Expense fees) |
 | Purchase | Investments at cost up, Bank down |
 | Sale | Bank up by the proceeds, Investments at cost down by the cost sold, Realised gain for the difference |
 | Valuation | Fair value adjustment and Change in unrealised gain move together |
 | Approved manual journal | As typed |
+| Stock conversion | Nothing: the converted shares carry the cost already paid for the original ones |
+| Dividends or interest from portfolio companies | Nothing: upload them as account entries or enter a journal (the statements warn when there are any) |
+
+The Ledger tab shows the same table for your fund, in its own account names: **How each event is recorded**.
 
 Entries and records dated before go-live don't count; the opening balance stands in for them. A period that starts before go-live and ends after it can't be generated: generate up to the day before go-live, or from go-live.
 
@@ -128,6 +134,28 @@ With a bank statement balance set up (Ledger tab → Go-live → Edit), every st
 - **Skipped**: no bank statement balance is set up, or none was uploaded for the period.
 
 A warning doesn't stop you locking, but **Lock** asks why (10–500 characters). The reason is shown on the locked statement and kept with its frozen figures.
+
+The statements also warn about what the ledger can't get right on its own (Checks panel → **Warnings**; each has a tooltip, and **How checks work** explains them):
+
+| Warning | What it means | What to do |
+|---|---|---|
+| **Distribution deductions** | Money kept back from distributions that no Expense fee or split explains sits in Fee payable as one amount | Set the deduction up as a fee on the distribution, or add a [split](#splits-more-detail-than-the-fixed-rules) |
+| **Negative distribution deductions** | A payment paid more than gross after tax, so Fee payable went down | Check the sign of the Expense fees' account entries |
+| **Splits that didn't fit** | A split asked to move more than its line had; the rest stayed where it was | Check the values in the split's field |
+| **Portfolio income** | Dividends or interest received from portfolio companies, which the ledger doesn't read | Make sure each is uploaded as an account entry or entered as a journal |
+
+Lock asks for a reason with any of the first three, exactly as for a cash difference; **Portfolio income** is a reminder only.
+
+## Splits: more detail than the fixed rules
+
+Ledger tab → **How each event is recorded**. Every event CapHive records is listed with its lines in your account names. Under the lines you can split, **Add split** moves part of that line to an account you pick.
+
+- **Lines you can split:** a capital call's **Other Fees**; a distribution's **Gross**, **Tax withheld** or **Other deductions (Expense fees)**; a purchase's or a sale's bank amount.
+- **How much moves:** **A fee, by name** — that fee's amount on each remittance or payment (Other Fees, Tax and Expense fees only); **A number custom field** — the field's value on each record (e.g. an exit cost on a sale); **A choice custom field, by value** — the whole line of every record with that value (e.g. Distribution Type = Return of capital).
+- **It always balances:** the line gives up exactly what the split takes, on the same debit or credit side, so the Bank doesn't change. A split never takes more than its line has; the rest stays and the statements warn (**Splits that didn't fit**).
+- **When it applies:** to every event of that kind from go-live, once draft statements are regenerated. Locked statements don't change. Edit or delete a split from the same card.
+- **Example:** carry kept back from a distribution is an Expense fee "Carry Paid in distribution". Without a split it goes to Fee payable with the manager's fees. Split **Other deductions** by that fee to **Carry payable**: Carry payable shows what is owed to the GP; when it is paid, a manual journal clears it.
+- **Other Fees on calls** (stamp duty, setup fees, default interest) go to the **Other fees collected** system account — passed on, not income. Split the ones that are the fund's own income (default interest) to an income account by name.
 
 ## Drill-down and income by tax type
 
@@ -186,6 +214,7 @@ Alpha AIF I (financial year April–March) goes live on 01/04/2026.
 | Approve, reject, reverse journals | — | — | ✓ (not your own) |
 | See the Transactions page; Download Excel | ✓ | ✓ | ✓ |
 | Import journals from Excel | — | ✓ (with **Enable Import Uploads** on your user) | ✓ |
+| Add, change or delete splits | — | ✓ | ✓ |
 
 ## Notifications
 
@@ -196,6 +225,7 @@ Alpha AIF I (financial year April–March) goes live on 01/04/2026.
 | The ledger is switched on or off | Users tagged Fund accounting who can see the fund |
 | Journals imported from Excel are waiting for approval | The same approvers as a single journal, once for the whole file (email and in-app alert) |
 | A Transactions Excel download is ready | The person who clicked **Download Excel** (in-app alert with the link, and email) |
+| A split is added, changed or deleted | No one; draft statements show it once regenerated |
 
 Investors are never notified.
 
@@ -220,6 +250,12 @@ You need update access to the fund (as for **New journal**) and the **Enable Imp
 
 **Where is the explanation of what CapHive fills itself and what is mine?**
 On the Ledger tab, click the bulb icon in the **System accounts** card's header. **How CapHive fills your accounts** is a 13-step slideshow following one quarter, in your fund's own account names, showing what each event changes and why, and the Balance Sheet after each step.
+
+**Where can I see how each CapHive event (capital call, distribution, trade) is recorded in the ledger?**
+Open the fund's Financial Statements, go to the **Ledger** tab and scroll to **How each event is recorded**. Each event is listed with the lines CapHive records for it, in your fund's own account names, the splits you have set up, and the events the ledger doesn't record (such as stock conversions).
+
+**Where do Other Fees charged on a capital call (stamp duty, setup fees) go in the ledger?**
+To the **Other fees collected** system account: the investor owes them with the call from its due date, and paying them clears what is owed. Set which of your accounts is Other fees collected under **System accounts** on the **Ledger** tab; it is needed only when a call since go-live charged Other Fees.
 
 ### Creating, updating and managing the ledger
 
@@ -259,6 +295,18 @@ Set the filters on the Transactions page, then click **Download Excel**. The fil
 **How do I see a whole transaction from a statement figure?**
 Click the figure on the statement to open what's behind it, then click **Both sides** on a line. The Transactions page opens in a new browser tab showing only that transaction.
 
+**How do I send carry kept back from a distribution to Carry payable instead of Fee payable?**
+On the **Ledger** tab, under **How each event is recorded**, click **Add split** below the distribution's **Other deductions** line. Choose **A fee, by name**, type the Expense fee's name (for example Carry Paid in distribution), choose **Carry payable** and save. Regenerate draft statements to see it.
+
+**How do I split a distribution by a custom field, such as TDS recorded in a field?**
+Click **Add split** below the line the amount is part of (for TDS kept back, **Other deductions**), choose **A number custom field**, type the field's name as listed on the form's right-hand card, choose the account (TDS payable) and save. The field must hold numbers; a value bigger than the line is capped and the statements warn.
+
+**How do I split distributions by a choice field such as Distribution Type?**
+Click **Add split** below the distribution's **Gross** line, choose **A choice custom field, by value**, type the field's name and the value (for example Return of capital), and choose a partners' capital account. Every payment with that value moves whole to that account; the others stay in Distributions.
+
+**How do I change or delete a split?**
+On the **Ledger** tab, under **How each event is recorded**, use the pencil next to the split to change it, or the bin to delete it after confirming. Deleting puts the amount back on the line it came from once draft statements are regenerated; locked statements don't change.
+
 ### Why use the ledger
 
 **Do I have to use the ledger to get financial statements?**
@@ -271,7 +319,7 @@ Year-to-date columns start at the financial year start. Going live mid-year woul
 No. A system account says which of the fund's accounts CapHive uses as the Bank, the Drawdown receivable, the TDS payable and so on, so it knows where to write the other side of each transaction. A user's role (Approver, Company admin) decides what a person may do. They were called "roles" before 2026-11-11 and were renamed so the two are never confused.
 
 **Why can't I add more system accounts?**
-Each of the ten exists because CapHive's own records fill it, for example collections always go to the Bank system account. A new one would never be filled. For anything else, add your own account on the Mapping tab.
+Each of the eleven exists because CapHive's own records fill it, for example collections always go to the Bank system account. A new one would never be filled. For anything else, add your own account on the Mapping tab.
 
 **Why do I need my own accounts as well as the system accounts?**
 The statements need a line for everything CapHive has no record of — audit and legal fees, interest, dividends, bills still owed, last year's profit. Your uploads and manual journals fill them.
@@ -281,6 +329,12 @@ The drill-down shows one account's lines behind one figure. The Transactions pag
 
 **Why import journals instead of typing them?**
 A long opening balance or a quarter's payments from your accounting system can be uploaded in one go, with the same checks and the same approval as typed journals.
+
+**Why use a split instead of a manual journal to move an amount?**
+A split applies to every event of that kind automatically, past and future, from what CapHive already records, and is never approved one by one. A journal is for one-off amounts CapHive has no record of. Use a split when the same kind of amount (carry, default interest, TDS in a field) recurs.
+
+**Why are Other Fees on calls a liability (Other fees collected) and not income?**
+Most of them are passed on: stamp duty to the government, setup and management fees to the manager, transaction fees to the bank. Counting them as income would overstate the fund's profit. Split the ones that are the fund's own income, such as default interest, to an income account by name.
 
 ### What happens when I …
 
@@ -304,6 +358,15 @@ You see "Your Excel download is being prepared". The file is built in the backgr
 
 **What happens to the Transactions page when I approve a journal?**
 The journal appears on the Transactions page from its date, with all its lines. Draft and waiting journals never appear there, as they don't count in statements.
+
+**What happens when I add a split?**
+From go-live on, every event of that kind moves the split's amount from its line to the account you chose, on the same debit or credit side, so each transaction still balances and the Bank doesn't change. Draft statements show it once regenerated, and so do the Transactions page and drill-downs; locked statements don't change. No one is notified.
+
+**What happens to a stock conversion in the ledger?**
+Nothing is recorded: the converted shares carry the cost already paid for the original ones, so there is no second purchase and no bank movement. Their value still counts through the valuations.
+
+**What happens when I lock statements that show a ledger warning?**
+Lock opens a popup listing each warning (Distribution deductions, Negative distribution deductions, Splits that didn't fit) and asks why, in 10 to 500 characters, as for a cash difference. The reason is shown on the locked statement and kept with its frozen figures. The Portfolio income reminder doesn't need a reason.
 
 ### Troubleshooting and edge cases
 
@@ -348,6 +411,27 @@ The name in the Account column doesn't match any account on the fund's Mapping t
 
 **Why did the journal import refuse rows with "its rows have different dates"?**
 All rows with the same Journal Ref make one journal, so they must share one date, kind and description. Fix the rows, or give them different Journal Refs if they are separate journals.
+
+**Why do the statements warn about Distribution deductions?**
+Money was kept back from distributions that no Expense fee or split explains, so it sits in Fee payable as one amount. This happens when the net payable was uploaded without a breakdown, or tax was kept in a custom field. Set the deduction up as a fee on the distribution, or add a split from the **Ledger** tab.
+
+**Why do the statements warn about Negative distribution deductions?**
+A payment paid more than its gross after tax, so Fee payable goes down instead of up. It usually means an Expense fee picked up account entries stored with the opposite sign. Check the distribution's fees and their entries; splits don't apply to such a payment.
+
+**Why does the warning Splits that didn't fit appear?**
+A split asked to move more than its line had on some payment or trade, for example a custom field holding a value larger than the deductions. The split took what the line had and the rest stayed where it was; the warning names the split. Check the values in that field.
+
+**Why do the statements warn about Portfolio income when I already uploaded the dividends?**
+The warning is a reminder: the ledger doesn't read dividends or interest received from portfolio companies, so it can't tell whether you uploaded them as account entries or entered a journal. If you did, nothing is missing and Lock doesn't ask for a reason.
+
+**Why didn't my split change the statements?**
+Draft statements change only when regenerated, and locked ones never change. Also check the name: a fee split needs the fee's name as on the call or distribution, and a field split the field's name (not its label), holding numbers. Splits apply only to events on or after go-live.
+
+**Why does Other fees collected show as needed on the Ledger tab?**
+A capital call since go-live charged Other Fees, so the ledger needs an account to hold them; until it is set the Balance check fails by those fees. Click **Set** to choose an account or **Create account** to make one.
+
+**Why can't I add a split?**
+Adding, changing and deleting splits needs edit access to the fund; with read access you see the splits but not the **Add split** button.
 
 ## Related Guides
 

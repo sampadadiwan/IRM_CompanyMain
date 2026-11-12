@@ -31,8 +31,9 @@ A click-by-click tour of the **Fund ledger (derived)** feature on your own machi
 8. [Part C — statements, drill-down, Excel and lock](#part-c--statements-drill-down-excel-and-lock)
 9. [Part D — switching the ledger off and on](#part-d--switching-the-ledger-off-and-on)
 10. [Part E — Transactions page: both sides of every transaction](#part-e--transactions-page-both-sides-of-every-transaction)
-11. [All URLs on one page](#all-urls-on-one-page)
-12. [If something doesn't match](#if-something-doesnt-match)
+11. [Part F — how each event is recorded, Other Fees and splits](#part-f--how-each-event-is-recorded-other-fees-and-splits)
+12. [All URLs on one page](#all-urls-on-one-page)
+13. [If something doesn't match](#if-something-doesnt-match)
 
 ---
 
@@ -125,6 +126,10 @@ disagree.
   receivables and payables had to be uploaded too, or the Balance Sheet didn't balance.
 - **With the ledger**: the other paths fill those accounts automatically; you only upload what CapHive can't know (bills,
   income, the bank statement balance) and enter journals for payments CapHive has no record of.
+
+For every CapHive event and the exact entries it makes — what each recipe reads, what it ignores, the gaps found in
+the production data and how custom fields could add detail — see
+[fund_ledger_event_mapping.md](fund_ledger_event_mapping.md).
 
 ---
 
@@ -798,6 +803,32 @@ the same dates, source, account, search or single transaction — **every page**
 
 ---
 
+## Part F — how each event is recorded, Other Fees and splits
+
+> Added 2026-11-12 (business-rules.md section 7, H30–H35, E79–E85, X28). The full event-by-event mapping, the gaps it
+> fixes and the production-data review: [fund_ledger_event_mapping.md](fund_ledger_event_mapping.md).
+
+```mermaid
+flowchart LR
+  T[Ledger tab] --> EV[How each event is recorded<br/>events · lines in your names]
+  EV --> AS[Add split under a line]
+  AS --> F[Split form<br/>fee / number field / choice field → account]
+  F --> EV
+  EV --> P[Preview / statements<br/>figures move · warnings]
+  P --> L[Lock asks a reason<br/>with a ledger warning]
+```
+
+| # | Where | Do | You should see | Why it matters |
+|---|---|---|---|---|
+| F1 | [Ledger tab](http://localhost:3001/fund_ledger_setting?fund_id=11#fl_events) ([dev](https://dev.altconnects.com/fund_ledger_setting?fund_id=11#fl_events)) → **How each event is recorded** | Read the card; hover the ⓘ icons | 8 events (Capital call … Manual journal) with their lines in Fund 1's own account names; **Add split** under 6 lines; *Not recorded by the ledger*: stock conversion, portfolio income, commitment changes, Display Only fees | The in-app copy of the event mapping — what CapHive writes for each event |
+| F2 | Same tab → **System accounts** → **Other fees collected** | Look at the row | **Not set** (red): Fund 1 has 9 remittances since go-live with Other Fees (₹5,62,294.71) | E79 / E81: fees on top of a call are owed and collected; the ledger needs an account to hold them. Until it is set, the Balance check fails by those fees — click **Create account** to fix it |
+| F3 | F1 → **Add split** under *Distribution — Other deductions* | Read the right-hand cards | Help card with the carry example in the fund's currency; **Your custom fields on these records** lists the firm's fields with their names | How a split works before you make one |
+| F4 | F3 form | Choose *A fee, by name*, type a fee name, pick an account (e.g. Payables), **Save** | Back on the Ledger tab; the split listed under its line with ✎ and 🗑 | H35 |
+| F5 | [Statements preview](http://localhost:3001/financial_statement_mappings/preview?fund_id=11&period_start=2026-04-01&period_end=2026-06-30) ([dev](https://dev.altconnects.com/financial_statement_mappings/preview?fund_id=11&period_start=2026-04-01&period_end=2026-06-30)) | Checks panel → **How checks work** | A *Ledger warnings* section explaining Distribution deductions, Negative distribution deductions, Splits that didn't fit, Portfolio income | Where the user learns what each warning means |
+| F6 | F4's split → 🗑 | Confirm | The split is gone; the amount goes back to its line on the next regenerate | Undo is one click |
+
+---
+
 ## All URLs on one page
 
 | # | URL | Screen |
@@ -821,6 +852,8 @@ the same dates, source, account, search or single transaction — **every page**
 | E2 | http://localhost:3001/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30&account_id=21 · https://dev.altconnects.com/fund_ledger_transactions?fund_id=11&from=2026-03-31&to=2026-06-30&account_id=21 | One account's ledger (21 Bank · 22 Drawdown receivable · 29 TDS payable · 33 Interest income) |
 | E3 | http://localhost:3001/fund_ledger_transactions?fund_id=11&txn=distribution:555:2026-05-25&from=2026-05-25&to=2026-05-25 · https://dev.altconnects.com/fund_ledger_transactions?fund_id=11&txn=distribution:555:2026-05-25&from=2026-05-25&to=2026-05-25 | One transaction (the distribution) |
 | E5 | E1 or E2 → **Download Excel** | Background job → alert link + email |
+| F1 | http://localhost:3001/fund_ledger_setting?fund_id=11#fl_events · https://dev.altconnects.com/fund_ledger_setting?fund_id=11#fl_events | **How each event is recorded** (Ledger tab) |
+| F3 | http://localhost:3001/fund_ledger_splits/new?fund_id=11&part=distribution_deductions · https://dev.altconnects.com/fund_ledger_splits/new?fund_id=11&part=distribution_deductions | New split (change `part`: call_other_fees, distribution_gross, distribution_tax, purchase_bank, sale_bank) |
 
 ---
 

@@ -15,7 +15,8 @@ class FundLedgerSystemAccount < ApplicationRecord
     "realised_gain" => ["gain_loss", "Realised gain", "Sale proceeds minus the cost of what was sold"],
     "unrealised_gain" => ["gain_loss", "Change in unrealised gain", "Change in fair value minus cost of the holdings"],
     "tds_payable" => ["liability", "TDS payable", "Tax withheld from distributions, owed to the government until deposited"],
-    "fee_payable" => ["liability", "Fee payable", "Fees owed to the manager (and other deductions from distributions)"]
+    "fee_payable" => ["liability", "Fee payable", "Fees owed to the manager (and other deductions from distributions)"],
+    "other_fees" => ["liability", "Other fees collected", "Fees charged on top of capital calls (stamp duty, setup fees, default interest…), held until paid onward"]
   }.freeze
 
   audited associated_with: :fund

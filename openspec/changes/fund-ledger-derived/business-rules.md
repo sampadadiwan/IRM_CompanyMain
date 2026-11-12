@@ -234,7 +234,7 @@ flowchart LR
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| H20 | Template on empty fund | Gamma AIF II | apply Indian AIF | 22 accounts; every system account set; each placed under its heading | COA: Template on an empty fund | chart |
+| H20 | Template on empty fund | Gamma AIF II | apply Indian AIF | 24 accounts (Other fees collected and Carry payable added 2026-11-12); every system account set; each placed under its heading | COA: Template on an empty fund | chart |
 | H21 | Copy from sister fund | Alpha AIF I set up | copy into Alpha AIF II | Alpha AIF II gets accounts, system accounts, rules; no mapping rules or journals | COA: Copy from a sister fund | chart |
 | H22 | Create missing system account | gap "Drawdown receivable" | Create account | asset account created under Assets; system account set | COA: Create Drawdown receivable | chart |
 
@@ -358,6 +358,58 @@ flowchart LR
 
 ---
 
+## 7. Splits and event checks — Phase 6
+
+> Added 2026-11-12 from `docs/modules/accounting/fund_ledger_event_mapping.md` (the event-by-event review of every
+> recipe against the production copy) and the user's acceptance of its recommendations (Q1 carry → a payable, Q2 Other
+> Fees → passed through by default, Q3 → warnings, Lock asks for a reason). Two fixes to the recipes (G1 Other Fees, G2
+> stock conversions), **splits** (`fund_ledger_splits`: part of a recipe line to an account the fund picks — by a fee's
+> name, a number custom field or a choice custom field's value), and ledger warnings on the statements. The Ledger tab
+> shows every event and its lines in the fund's own account names ("How each event is recorded"), with the splits under
+> the lines they split. No existing model changes: fee amounts are read from the fee audit CapHive already keeps on
+> each remittance and payment. Figures are the shared setup's Q1 FY27 (₹ lakh).
+
+```mermaid
+flowchart LR
+  R[Recipe line<br/>e.g. distribution deductions → Fee payable 1] --> S{Split?}
+  S -->|fee / number field / choice| C[Carve: line −x,<br/>split's account +x, same Dr/Cr side]
+  S -->|none| K[Line unchanged]
+  C --> B[Balances FundLedgerLegDeriver]
+  C --> T[Transactions FundLedgerLegs]
+  W[FundLedgerWarnings] --> L[Lock asks for a reason]
+```
+
+### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H30 | Expense fee split to Carry payable | Q1 FY27; payment 5 Jun gross 10, net 9, Expense fee "Carry Paid in distribution" 1 | split *Distribution — Other deductions* by that fee to Carry payable | Carry payable 1, Management fee payable 0, Bank 21.28; the distribution's lines: Distributions −10, Bank −9, Carry payable 1; balanced; no unexplained-deductions warning | — (added after the build) | splits |
+| H31 | Other Fee split to income | Other fees collected set; Drawdown 3 Other Fees "Default Interest" 0.5, paid | split *Capital call — Other Fees* by that fee to Interest income | Interest income 0.5, Other fees collected 0, Drawdown receivable 5; balanced | — | splits |
+| H32 | Split by a number custom field | payment gross 10, net 9.8, custom field `tds` "20,000", no Tax fee | preview; then split *Other deductions* by amount `tds` to TDS payable | before: Management fee payable 0.2 and warning "₹20,000.00 deducted from distributions … isn't explained"; after: TDS payable 2.2, Management fee payable 0, no warning | — | splits |
+| H33 | Split by a choice custom field | capital account "Return of capital"; payment gross 10 with `distribution_type` = "Return of capital" | split *Distribution — Gross* by `distribution_type` = "return of capital" (any case) | Return of capital −10, Distributions to unitholders −50 (unchanged from Q1); balanced | — | splits |
+| H34 | Lock with a ledger warning (Q3) | H32's payment, no bank statement balance, statements generated | lock with no reason; then with one | refused "Give a reason (10–500 characters) for locking with these ledger warnings."; then locked with the reason kept in the frozen copy | — | splits |
+| H35 | How each event is recorded | Carry payable exists | open the Ledger tab; Add split on *Other deductions*, fee "Carry Paid in distribution" → Carry payable | the Distribution event lists Management fee payable and TDS payable u/s 194LBB (the fund's names); "Stock conversion" under *Not recorded*; the split listed under its line | — | splits |
+
+### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E79 | Other Fees on a call (G1) | Other fees collected set; Drawdown 3 (100, paid 95) also charged Other Fees 0.5, paid with the call | preview Q1 | Drawdown receivable 5 (not 4.5), Other fees collected 0.5, Bank 30.78; balanced | — | splits |
+| E80 | Stock conversion is not a purchase (G2) | PortCo A's purchase (120, 2 May) converted on 1 Jun: new row 200 shares, cost 120, dated 2 May | preview Q1 | Bank 30.28 (unchanged); one "Purchase — PortCo A" transaction | — | splits |
+| E81 | Other fees collected needed only with Other Fees | Q1 FY27 | gap list; then Drawdown 3 charges Other Fees | not named; then named | — | splits |
+| E82 | A split bigger than its line | payment's deductions 0.2; `tds` = "5,00,000" split to TDS payable | preview | TDS payable 2.2 (takes only 0.2), Management fee payable 0; warning "₹4,80,000.00 from splits didn't fit"; balanced | — | splits |
+| E83 | Negative deductions | payment gross 10, net 10.5 (deductions −0.5), `tds` "10,000" split | preview | no split applied (TDS payable 2); warning "1 distribution payment paid more than gross after tax" | — | splits |
+| E84 | Deductions no fee or split explains | H32 before the split | preview | warning *Distribution deductions* naming the amount and Management fee payable (H32) | — | splits |
+| E85 | Portfolio income received | PortCo A dividend 1.5 on 20 Jun (portfolio cashflow, Actual) | preview | informational warning "1 portfolio income receipt (₹1,50,000.00)…" (Lock doesn't ask for a reason) | — | splits |
+
+### Error cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| X28 | Read-only user adds a split | Priya (read access) | direct POST to create a split | refused; no split saved | — | splits |
+
+---
+
 ## Coverage
 
 > **Changed during the build:** X14's 10 MB limit is an owner-defined limit on `Document` (opt-in: only owners that
@@ -380,4 +432,5 @@ flowchart LR
 | 5 Security | 0 | 0 | 4 | 4 |
 | Found in review | 0 | 11 | 0 | 11 |
 | 6 Transactions page, journal import, help | 6 | 19 | 5 | 30 |
-| **Total** | **28** | **78** | **27** | **133** |
+| 7 Splits and event checks | 6 | 7 | 1 | 14 |
+| **Total** | **34** | **85** | **28** | **147** |

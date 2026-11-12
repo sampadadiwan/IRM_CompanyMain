@@ -14,6 +14,8 @@ accounts:
   - { name: "Accrued expenses", type: liability }
   - { name: "Management fee payable", type: liability, system_account: fee_payable }
   - { name: "TDS payable", type: liability, system_account: tds_payable }
+  - { name: "Other fees collected", type: liability, system_account: other_fees }
+  - { name: "Carry payable", type: liability }
   - { name: "Unit capital contributed", type: capital, system_account: contributions }
   - { name: "Distributions to unitholders", type: capital, system_account: distributions }
   - { name: "Accumulated P&L", type: capital }

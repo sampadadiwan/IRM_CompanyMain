@@ -7,12 +7,12 @@ Feature: Fund ledger — building a chart of accounts
     Given Alpha AIF I is set up for the ledger
     And the ledger system accounts are set
 
-  # H20 — Happy path: the Indian AIF template on an empty fund creates 22 accounts with every system account
+  # H20 — Happy path: the Indian AIF template on an empty fund creates 24 accounts with every system account
   Scenario: H20 Template on an empty fund
     Given Golden Capital has a fund "Gamma AIF II" with no statement accounts
     When Meera applies the "indian_aif" template to "Gamma AIF II"
-    Then the chart result is 22 created, 0 skipped, 10 system accounts set
-    And "Gamma AIF II" has 22 statement accounts and 10 system accounts
+    Then the chart result is 24 created, 0 skipped, 11 system accounts set
+    And "Gamma AIF II" has 24 statement accounts and 11 system accounts
     And "Bank" of "Gamma AIF II" is on the "balance_sheet" statement
     And "Professional fees" of "Gamma AIF II" settles against "Bank"
 
@@ -39,14 +39,14 @@ Feature: Fund ledger — building a chart of accounts
     Given Golden Capital has a fund "Alpha AIF II" with no statement accounts
     And "Alpha AIF II" already has the expense account "Professional fees"
     When Meera applies the "indian_aif" template to "Alpha AIF II"
-    Then the chart result is 21 created, 1 skipped, 10 system accounts set
+    Then the chart result is 23 created, 1 skipped, 11 system accounts set
 
   # E31 — Edge case: applying the same template twice creates nothing the second time
   Scenario: E31 Template twice
     Given Golden Capital has a fund "Gamma AIF II" with no statement accounts
     When Meera applies the "indian_aif" template to "Gamma AIF II"
     And Meera applies the "indian_aif" template to "Gamma AIF II"
-    Then the chart result is 0 created, 22 skipped, 0 system accounts set
+    Then the chart result is 0 created, 24 skipped, 0 system accounts set
 
   # E32 — Edge case: a system account already set is kept
   Scenario: E32 Existing Bank system account kept
@@ -68,7 +68,7 @@ Feature: Fund ledger — building a chart of accounts
     Given Golden Capital has a fund "Alpha AIF II" with no statement accounts
     And "Alpha AIF II" already has the expense account "professional  fees"
     When Meera applies the "indian_aif" template to "Alpha AIF II"
-    Then the chart result is 21 created, 1 skipped, 10 system accounts set
+    Then the chart result is 23 created, 1 skipped, 11 system accounts set
 
   # X15 — Error case: copying from a fund the user can only read is refused
   @rack_test

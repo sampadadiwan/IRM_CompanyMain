@@ -7,7 +7,8 @@ module FundLedgerHelper
     "investments_cost" => %w[ti-briefcase info], "fv_adjustment" => %w[ti-chart-line info],
     "contributions" => %w[ti-user-plus success], "distributions" => %w[ti-arrow-back-up success],
     "tds_payable" => %w[ti-receipt-tax secondary], "fee_payable" => %w[ti-file-invoice secondary],
-    "realised_gain" => %w[ti-trending-up secondary], "unrealised_gain" => %w[ti-chart-arrows secondary]
+    "realised_gain" => %w[ti-trending-up secondary], "unrealised_gain" => %w[ti-chart-arrows secondary],
+    "other_fees" => %w[ti-receipt-2 secondary]
   }.freeze
 
   # kind => what CapHive writes to that system account: [[icon, text], …] (system account form's help card)
@@ -16,7 +17,8 @@ module FundLedgerHelper
                ["ti-briefcase text-muted", "Portfolio purchases (−) and sales (+)"],
                ["ti-arrows-exchange text-muted", "Every expense or income that settles against the Bank"],
                ["ti-notebook text-muted", "Approved journal lines on it (e.g. fees paid)"]],
-    "drawdown_receivable" => [["ti-file-invoice text-success", "Capital called from investors (+)"], ["ti-cash text-danger", "Collections against those calls (−)"]],
+    "drawdown_receivable" => [["ti-file-invoice text-success", "Capital called from investors, and Other Fees charged with the call (+)"],
+                              ["ti-cash text-danger", "Collections against those calls (−)"]],
     "investments_cost" => [["ti-shopping-cart text-success", "Cost of portfolio purchases (+)"], ["ti-tag text-danger", "Cost of what was sold (−)"]],
     "fv_adjustment" => [["ti-chart-line text-muted", "Fair value of the holdings minus their cost, from valuations"],
                         ["ti-tag text-danger", "The paper gain of holdings sold, moved out (−)"]],
@@ -25,9 +27,43 @@ module FundLedgerHelper
     "tds_payable" => [["ti-receipt-tax text-success", "Tax withheld from distributions (+)"], ["ti-notebook text-danger", "TDS deposited, by manual journal (−)"]],
     "fee_payable" => [["ti-file-invoice text-success", "Fees owed to the manager, and other deductions from distributions (+)"],
                       ["ti-notebook text-danger", "Fees paid, by manual journal (−)"]],
+    "other_fees" => [["ti-file-invoice text-success", "Other Fees charged with capital calls — stamp duty, setup fees, default interest (+)"],
+                     ["ti-notebook text-danger", "Paid onward, by manual journal (−)"]],
     "realised_gain" => [["ti-trending-up text-success", "Sale proceeds minus the cost of what was sold"]],
     "unrealised_gain" => [["ti-chart-arrows text-muted", "Change in fair value minus cost of the holdings still held"]]
   }.freeze
+
+  # ⑩ "How each event is recorded" (Ledger tab): every CapHive event and the lines CapHive records for it — the
+  # in-app copy of docs/modules/accounting/fund_ledger_event_mapping.md section 3. A line: [system account kind or
+  # nil, how it moves, split part or nil, text for a line with no system account]
+  LEDGER_EVENTS = [
+    { key: "call", icon: "ti-file-invoice", event: "Capital call", from: "capital call (due date)",
+      lines: [["drawdown_receivable", "+ called, and Other Fees", nil], ["contributions", "+ called (less the fee, when the fee goes to the manager)", nil],
+              ["fee_payable", "+ fee, when the fee is collected for the manager", nil], ["other_fees", "+ Other Fees (stamp duty, setup fees…)", "call_other_fees"]] },
+    { key: "collection", icon: "ti-cash", event: "Investor pays", from: "remittance payment (payment date)",
+      lines: [["bank", "+ paid", nil], ["drawdown_receivable", "− paid", nil]] },
+    { key: "distribution", icon: "ti-arrow-back-up", event: "Distribution", from: "completed distribution payment (payment date)",
+      lines: [["distributions", "− gross", "distribution_gross"], ["bank", "− paid (net)", nil], ["tds_payable", "+ tax withheld (Tax fees)", "distribution_tax"],
+              ["contributions", "+ reinvested", nil], ["fee_payable", "+ other deductions (Expense fees, the rest)", "distribution_deductions"]] },
+    { key: "purchase", icon: "ti-shopping-cart", event: "Investment bought", from: "portfolio investment (investment date)",
+      lines: [["investments_cost", "+ cost", nil], ["bank", "− cost", "purchase_bank"]] },
+    { key: "sale", icon: "ti-tag", event: "Investment sold", from: "portfolio investment sale (investment date)",
+      lines: [["bank", "+ proceeds", "sale_bank"], ["investments_cost", "− cost of what was sold", nil], ["realised_gain", "+ proceeds − cost", nil]] },
+    { key: "valuation", icon: "ti-chart-line", event: "Valuation", from: "valuations, at each statement date",
+      lines: [["fv_adjustment", "± change in fair value − cost", nil], ["unrealised_gain", "± the same change", nil]] },
+    { key: "entry", icon: "ti-file-upload", event: "Uploaded bill or income", from: "account entry, through your mapping rules",
+      lines: [[nil, "± your expense or income account", nil, "Your account"], [nil, "the other side, from its settles-against rule", nil, "Bank / a payable"]] },
+    { key: "journal", icon: "ti-notebook", event: "Manual journal", from: "approved journal (journal date)",
+      lines: [[nil, "every line as typed — e.g. a fee paid, TDS deposited, carry paid to the GP", nil, "Any account"]] }
+  ].freeze
+
+  # Events CapHive deliberately doesn't record, and why (same card)
+  LEDGER_NON_EVENTS = [
+    ["ti-arrows-exchange", "Stock conversion", "No entry: the converted shares carry the cost already paid for the original ones."],
+    ["ti-building-store", "Dividends or interest from portfolio companies", "Not read by the ledger: upload them as account entries or enter a journal. The statements warn when there are any."],
+    ["ti-adjustments", "Commitment top-up, arrear, exchange-rate adjustment, transfer between investors", "No entry: no money moves for the fund."],
+    ["ti-eye", "Display Only distribution fees", "No entry: they are shown on the notice only."]
+  ].freeze
 
   JOURNAL_KIND_ICONS = { "opening" => "ti-flag", "payment" => "ti-cash", "adjustment" => "ti-adjustments", "reversal" => "ti-arrow-back-up" }.freeze
 

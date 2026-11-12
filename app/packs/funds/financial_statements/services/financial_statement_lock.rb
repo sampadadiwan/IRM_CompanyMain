@@ -17,7 +17,11 @@ class FinancialStatementLock
 
       # X18: locking with a cash difference needs a reason
       reason = reason.to_s.strip.presence
-      raise Refused, "Give a reason (10–500 characters) for locking with a cash difference." if statement.cash_warning? && !LOCK_REASON_LENGTH.cover?(reason.to_s.length)
+      # H34 / Q3: so do the ledger warnings (E84, E83, E82)
+      if statement.reason_required? && !LOCK_REASON_LENGTH.cover?(reason.to_s.length)
+        only_cash = statement.reason_warnings.all? { |c| c["key"] == "cash" }
+        raise Refused, "Give a reason (10–500 characters) for locking with #{only_cash ? 'a cash difference' : 'these ledger warnings'}."
+      end
 
       # H15: the published truth (E26: re-locking after an unlock overwrites the previous copy): figures for comparatives/drift, rendered statements for the locked view
       # and downloads, the mapping and checks as they were

@@ -71,7 +71,7 @@
     </div>
   </div>
   <div class="col-xl-3 mb-3">
-    <%= render "financial_statements/checks", checks: @result.checks, fund: @fund %>
+    <%= render "financial_statements/checks", checks: @result.checks, fund: @fund, ledger: @result.ledger.present? %>
     <% if @result.unmapped.any? %>
       <div class="alert alert-warning mt-3 small" id="fs_preview_unmapped">
         <strong><%= pluralize(@result.unmapped.size, "entry") %> not mapped</strong> — not on any statement above.

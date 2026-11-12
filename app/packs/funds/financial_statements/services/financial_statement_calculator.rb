@@ -27,7 +27,9 @@ class FinancialStatementCalculator
   CHECK_LABELS = { "balance" => "Balance", "nav" => "NAV tie-out", "capital" => "Partners' capital tie-out",
                    "roll_forward" => "Roll-forward", "stale_balance" => "Stale balance", "no_entries" => "No entries",
                    "mixed_cumulative" => "Mixed running total / movements", "cash" => "Cash check",
-                   "ledger_span" => "Ledger go-live" }.freeze
+                   "ledger_span" => "Ledger go-live", "fl_unexplained_deductions" => "Distribution deductions",
+                   "fl_negative_deductions" => "Negative distribution deductions", "fl_split_misfit" => "Splits that didn't fit",
+                   "fl_portfolio_income" => "Portfolio income" }.freeze
 
   # unruled / ledger: fund ledger only (openspec/changes/fund-ledger-derived) — income / expense accounts with no
   # settles-against rule, and the ledger context the figures were built with (nil = statements only)
@@ -74,6 +76,8 @@ class FinancialStatementCalculator
     checks = self.class.checks(fund:, end_date:, figures:, accounts: mapping.accounts, setting:,
                                changes_account_keys: self.class.changes_account_keys(fund), base:, unruled:)
     checks << self.class.cash_check(@ledger, figures:, end_date:, base:) if @ledger
+    # Fund ledger E82–E85: what the fixed recipes can't get right on their own (FundLedgerWarnings)
+    checks.concat(FundLedgerWarnings.new(@ledger, start_date:, end_date:).checks) if @ledger
     checks << warning("ledger_span", @ledger_span) if @ledger_span
     Result.new(figures:, unmapped:, warnings: @warnings, pairs:, assignments:, checks: checks + warning_checks(pairs, assignments),
                unruled:, ledger: @ledger)

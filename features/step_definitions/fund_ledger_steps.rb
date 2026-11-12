@@ -488,12 +488,15 @@ When('I send a direct {word} to {string}') do |verb, target|
          when "the journal" then fund_ledger_journal_path(@fl_journal)
          when "the Transactions page" then fund_ledger_transactions_path(fund_id: @fund.id)
          when "download the Transactions" then download_fund_ledger_transactions_path(fund_id: @fund.id)
+         when "new split" then fund_ledger_splits_path
          else raise "Unknown target #{target}"
          end
   params = case target
            when "the Bank system account" then { fund_ledger_system_account: { financial_statement_account_id: @fl_target_account_id || fl_account('HDFC Current A/c 0123').id } }
            when "new journal" then { fund_ledger_journal: { fund_id: @fund.id, journal_date: "2026-06-10", description: "x", kind: "payment" } }
            when "the journal" then { fund_ledger_journal: { description: "Changed", status: "approved", approved_by_id: @ravi.id } }
+           when "new split" then { fund_ledger_split: { fund_id: @fund.id, part: "distribution_deductions", basis: "fee", name: "Carry",
+                                                        financial_statement_account_id: fl_account("Payables").id } }
            else {}
            end
   if verb == "GET"
@@ -1486,4 +1489,116 @@ Then('the journals list shows no journals') do
   expect(page).to have_css("#fl_journals_import_missing", text: "That import wasn't found")
   expect(page).to have_css("#fl_journals_empty", text: "No journals from this import")
   expect(page).to have_no_css("#fl_journals_table")
+end
+
+### Splits and event warnings (features/funds/fund_ledger/splits.feature — H30–H35, E79–E85, X28) ###########
+
+module FundLedgerSplitWorld
+  def fl_new_account(name, type)
+    FinancialStatementAccount.find_by(fund_id: @fund.id, name:) || begin
+      account = FinancialStatementAccount.create!(fund: @fund, entity_id: @fund.entity_id, name:, account_type: type)
+      FinancialStatementSetup.new(@fund).place_account(account)
+      account
+    end
+  end
+
+  # A completed payment with its own net, Expense fees and JSON (fee audit, custom fields)
+  def fl_payment(date, gross:, net:, expense: "0", json: {})
+    payment = fl_distribution_payment(date, gross:)
+    payment.update_columns(net_payable_cents: fl_cents(net), expense_with_fees_cents: fl_cents(expense), json_fields: json)
+    payment
+  end
+
+  def fl_split(part, basis, name, account, value: nil)
+    FundLedgerSplit.create!(fund: @fund, entity_id: @fund.entity_id, part:, basis:, name:, value:, account: fl_account(account))
+  end
+
+  def fl_ledger_transactions
+    FundLedgerLegs.new(FundLedgerContext.new(@fund, fl_setting), account: nil, from: Date.new(2026, 4, 1), to: Date.new(2026, 6, 30)).transactions
+  end
+end
+World(FundLedgerSplitWorld)
+
+Given('the fund has an Other fees collected system account') do
+  FundLedgerSystemAccount.create!(fund: @fund, entity_id: @fund.entity_id, kind: "other_fees", account: fl_new_account("Other fees collected", "liability"))
+end
+
+# The fee is kept as CapHive keeps it: other_fee on the remittance and its audit row; the investor pays it with the call
+Given('Drawdown 3 also charged Other Fees {string} of {string}, paid with the call') do |fee_name, lakh|
+  @fl_drawdown.update_columns(other_fee_cents: fl_cents(lakh), json_fields: { "other_fees_audit" => [[[fee_name, "2026-04-01", fl_cents(lakh).to_f]]] })
+  fl_insert(CapitalRemittancePayment, entity_id: @fund.entity_id, fund_id: @fund.id, capital_remittance_id: @fl_drawdown.id,
+                                      amount_cents: fl_cents(lakh), payment_date: Date.new(2026, 4, 15))
+end
+
+# StockConverter's new row: the converted cost, dated on the original purchase, with a conversion date
+Given('PortCo A\'s purchase is converted into {int} shares on {string}') do |quantity, date|
+  original = PortfolioInvestment.find_by!(fund_id: @fund.id, investment_date: Date.new(2026, 5, 2))
+  fl_insert(PortfolioInvestment, entity_id: @fund.entity_id, fund_id: @fund.id, portfolio_company_id: original.portfolio_company_id,
+                                 aggregate_portfolio_investment_id: original.aggregate_portfolio_investment_id, investment_date: original.investment_date,
+                                 quantity:, amount_cents: original.amount_cents, conversion_date: Date.parse(date), excused_folio_ids: [])
+  original.update_columns(transfer_quantity: original.quantity)
+end
+
+Given('{string} is a {word} account of the fund') do |name, type|
+  fl_new_account(name, type)
+end
+
+Given('a completed distribution payment on {string} of gross {string}, net {string}, keeping back {string} for the Expense fee {string}') do |date, gross, net, fee, fee_name|
+  fl_payment(date, gross:, net:, expense: fee, json: { "ae_audit" => [[[fee_name, date, fl_cents(fee).to_f, "Expense"]]] })
+end
+
+Given('a completed distribution payment on {string} of gross {string}, net {string}, with {string} = {string}') do |date, gross, net, field, value|
+  fl_payment(date, gross:, net:, json: { field => value })
+end
+
+Given('PortCo A paid a dividend of {string} on {string}') do |lakh, date|
+  portco, aggregate = fl_portco("PortCo A")
+  instrument = fl_insert(InvestmentInstrument, entity_id: @fund.entity_id, portfolio_company_id: portco.id, name: "Equity")
+  fl_insert(PortfolioCashflow, entity_id: @fund.entity_id, fund_id: @fund.id, portfolio_company_id: portco.id, aggregate_portfolio_investment_id: aggregate.id,
+                               investment_instrument_id: instrument.id, amount_cents: fl_cents(lakh), payment_date: Date.parse(date), tag: "Actual")
+end
+
+When('Meera adds the split {string} by {word} {string} to {string}') do |part, basis, name, account|
+  fl_split(part, basis, name, account)
+end
+
+When('Meera adds the split {string} by {string} = {string} to {string}') do |part, name, value, account|
+  fl_split(part, "category", name, account, value:)
+end
+
+Then('the ledger transaction {string} appears once') do |label|
+  expect(fl_ledger_transactions.count { |t| t.label == label }).to eq(1)
+end
+
+# | account | lakh | — every line of the transaction, in its natural sign
+Then('the ledger transaction {string} has the lines:') do |label, table|
+  txn = fl_ledger_transactions.find { |t| t.label == label }
+  names = FinancialStatementAccount.where(fund_id: @fund.id).pluck(:id, :name).to_h
+  shown = txn.lines.map { |line| [names[line.account_id], fl_lakh(line.amount_cents)] }
+  expect(shown).to match_array(table.hashes.map { |row| [row["account"], row["lakh"].to_d] })
+end
+
+Then('the event {string} records {string}') do |event, account_name|
+  expect(find("#fl_event_#{event}")).to have_text(account_name)
+end
+
+Then('the Ledger tab lists {string} as not recorded') do |text|
+  expect(find("#fl_non_events")).to have_text(text)
+end
+
+When('I add a split on {string} by fee {string} to {string}') do |part, name, account|
+  click_link_or_button "fl_add_split_#{part}"
+  expect(page).to have_css("#fl_split_help", text: "How a split works")
+  select "A fee, by name", from: "fund_ledger_split_basis"
+  fill_in "fund_ledger_split_name", with: name
+  select account, from: "fund_ledger_split_financial_statement_account_id"
+  click_on "fl_split_save"
+end
+
+Then('the line {string} lists the split {string}') do |part, text|
+  expect(find("#fl_event_part_#{part}")).to have_text(text)
+end
+
+Then('the fund has no splits') do
+  expect(FundLedgerSplit.where(fund_id: @fund.id).count).to eq(0)
 end

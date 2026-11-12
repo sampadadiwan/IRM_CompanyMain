@@ -30,8 +30,8 @@
             <i class="ti ti-refresh"></i> Regenerate
           <% end %>
           <% lockable, reason = statement.lockable_with_reason %>
-          <% if lockable && statement.cash_warning? %>
-            <%# Fund ledger D11: the cash check warns — Lock opens a popup that asks why (fs_lock_reason_modal below) %>
+          <% if lockable && statement.reason_required? %>
+            <%# Fund ledger D11 / Q3: a cash difference or a ledger warning — Lock opens a popup that asks why (fs_lock_reason_modal below) %>
             <button type="button" class="btn btn-outline-success" id="fs_lock_btn" data-bs-toggle="modal" data-bs-target="#fs_lock_reason_modal"><i class="ti ti-lock"></i> Lock</button>
           <% elsif lockable %>
             <%= button_to lock_financial_statement_path(statement, definition_id: @definition_id), method: :patch, class: "btn btn-outline-success", id: "fs_lock_btn",
@@ -126,7 +126,7 @@
       <div class="col-lg-3 mb-3">
         <%# Ledger: the cash check's "See Bank's lines" opens the Bank's drill-down (polish mock B) %>
         <% bank_id = @ledger&.system_account_id("bank") %>
-        <%= render "financial_statements/checks", checks: statement.checks_list, fund: @fund,
+        <%= render "financial_statements/checks", checks: statement.checks_list, fund: @fund, ledger: @ledger.present?,
                    cash_drill_path: (bank_id && legs_financial_statement_path(statement, account_id: bank_id, column: "balance")) %>
       </div>
     </div>
@@ -138,16 +138,23 @@
     kpi_reports — the response's modal opens itself through the modal controller) %>
 <%= turbo_frame_tag "fl_legs_frame" if @ledger %>
 
-<%# Fund ledger D11 / H17 / X18: Lock with a cash difference asks for a reason, kept with the frozen copy %>
-<% if statement.draft? && statement.cash_warning? && can_edit %>
+<%# Fund ledger D11 / H17 / X18 / Q3: Lock with a cash difference or a ledger warning asks for a reason, kept with the frozen copy %>
+<% if statement.draft? && statement.reason_required? && can_edit %>
+  <% only_cash = statement.reason_warnings.all? { |c| c["key"] == "cash" } %>
   <div class="modal fade" id="fs_lock_reason_modal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg"><div class="modal-content">
       <%= form_with url: lock_financial_statement_path(statement, definition_id: @definition_id), method: :patch, data: { turbo: false } do %>
         <div class="modal-header"><h5 class="modal-title mb-0">Lock these statements?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
         <div class="modal-body">
           <%= fs_lock_action_summary(statement) %>
-          <div class="alert alert-warning small"><i class="ti ti-building-bank"></i> <%= statement.cash_check&.dig("note") %></div>
-          <%= label_tag :lock_reason, "Why lock with a cash difference?", class: "form-label" %>
+          <%# Each warning that asks for a reason, in its own words %>
+          <% statement.reason_warnings.each do |warning| %>
+            <div class="alert alert-warning small" id="fs_lock_reason_<%= warning['key'] %>">
+              <i class="ti <%= warning['key'] == 'cash' ? 'ti-building-bank' : 'ti-alert-triangle' %>"></i>
+              <% unless warning["key"] == "cash" %><strong><%= fs_check_label(warning) %>:</strong><% end %> <%= warning["note"] %>
+            </div>
+          <% end %>
+          <%= label_tag :lock_reason, only_cash ? "Why lock with a cash difference?" : "Why lock with these warnings?", class: "form-label" %>
           <%= text_area_tag :lock_reason, nil, class: "form-control", rows: 2, maxlength: 500, minlength: 10, required: true, id: "fs_lock_reason_input" %>
           <div class="form-text">10–500 characters. Shown on the locked statement and kept with its frozen figures.</div>
         </div>

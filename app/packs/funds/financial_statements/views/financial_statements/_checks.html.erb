@@ -116,6 +116,16 @@
               <span><strong><%= FinancialStatementCalculator::CHECK_LABELS[key] %></strong> — <%= FinancialStatementsHelper::CHECK_HELP[key][:short] %></span></li>
           <% end %>
         </ul>
+        <%# Fund ledger only: what the fixed recipes can't get right on their own (FundLedgerWarnings) %>
+        <% if local_assigns[:ledger] %>
+          <div class="fs-help-section-title">Ledger warnings — Lock asks for a reason for the first three, as for a cash difference</div>
+          <ul class="fs-help-list" id="fs_ledger_warnings_help">
+            <% %w[fl_unexplained_deductions fl_negative_deductions fl_split_misfit fl_portfolio_income].each do |key| %>
+              <li><i class="ti ti-alert-triangle text-warning"></i>
+                <span><strong><%= FinancialStatementCalculator::CHECK_LABELS[key] %></strong> — <%= FinancialStatementsHelper::CHECK_HELP[key][:short] %></span></li>
+            <% end %>
+          </ul>
+        <% end %>
 
         <div class="fs-help-section-title">Reading a failed check's difference</div>
         <ul class="fs-help-list">

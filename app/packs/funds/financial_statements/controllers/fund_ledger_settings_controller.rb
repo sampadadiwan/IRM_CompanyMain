@@ -24,6 +24,8 @@ class FundLedgerSettingsController < ApplicationController
     end
     # ② Copy from fund: the entity's other funds this user can edit
     @copy_sources = policy(@setting).update? ? copy_sources : []
+    # ⑩ "How each event is recorded": the fund's splits under the lines they split (one query)
+    @splits = FundLedgerSplit.where(fund_id: @fund.id).includes(:account).order(:id).group_by(&:part)
     fund_breadcrumbs("Ledger")
   end
 

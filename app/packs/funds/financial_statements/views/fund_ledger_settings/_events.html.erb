@@ -1,0 +1,68 @@
+<%# ⑩ "How each event is recorded" (H30–H33): every CapHive event, the lines CapHive records for it in this fund's own
+    account names, and the fund's splits under the lines they split (with Add split). The in-app copy of
+    docs/modules/accounting/fund_ledger_event_mapping.md section 3.
+    Locals: names — { system account kind => the fund's account name, or the system account's label }; splits — { part => [split] };
+            can_edit %>
+<div class="card shadow-sm mb-3" id="fl_events">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center">
+    <h6 class="mb-0"><i class="ti ti-route me-1 text-primary"></i>How each event is recorded
+      <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip"
+         data-bs-title="What CapHive writes to your accounts for every capital call, payment, distribution, trade and valuation — every event balances. A split moves part of one line to an account you pick, e.g. carry kept back from a distribution to Carry payable."></i></h6>
+    <span class="small text-muted"><%= splits.values.sum(&:size) %> <%= "split".pluralize(splits.values.sum(&:size)) %></span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-bordered mb-0 small align-top">
+      <thead><tr><th style="width: 22%">Event</th><th>What CapHive records</th>
+        <th style="width: 34%">Splits <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+          data-bs-title="Part of a line moved to an account you pick — by a fee's name, a number custom field, or a choice custom field's value. The line gives up exactly what the split takes."></i></th></tr></thead>
+      <tbody>
+        <% FundLedgerHelper::LEDGER_EVENTS.each do |event| %>
+          <% event_parts = event[:lines].filter_map { |line| line[2] } %>
+          <tr id="fl_event_<%= event[:key] %>">
+            <td><span class="d-flex align-items-start gap-2"><i class="ti <%= event[:icon] %> text-primary"></i>
+              <span><strong><%= event[:event] %></strong><div class="text-muted">from the <%= event[:from] %></div></span></span></td>
+            <td>
+              <% event[:lines].each do |kind, how, _part, text| %>
+                <div class="mb-1"><span class="fl-event-account"><%= kind ? names[kind] : text %></span> <span class="text-muted"><%= how %></span></div>
+              <% end %>
+            </td>
+            <td>
+              <% event_parts.each do |part| %>
+                <% part_info = FundLedgerSplit.part_info(part) %>
+                <div class="mb-2" id="fl_event_part_<%= part %>">
+                  <div class="text-muted"><%= part_info[:label] %> <span class="text-nowrap">(<%= names[part_info[:kind]] %>)</span></div>
+                  <% Array(splits[part]).each do |split| %>
+                    <div class="d-flex align-items-center gap-2 flex-wrap ms-2" id="fl_split_<%= split.id %>">
+                      <i class="ti ti-corner-down-right text-muted"></i>
+                      <span><%= split.rule_label %> → <strong><%= split.account.name %></strong></span>
+                      <% if can_edit %>
+                        <%= link_to edit_fund_ledger_split_path(split), class: "btn btn-sm btn-link p-0", data: { bs_toggle: "tooltip" }, title: "Change this split" do %><i class="ti ti-pencil"></i><% end %>
+                        <%= button_to fund_ledger_split_path(split), method: :delete, class: "btn btn-sm btn-link text-danger p-0", form_class: "d-inline",
+                                      id: "fl_split_delete_#{split.id}",
+                                      data: { turbo: false, action: "click->confirm#popup", method: :delete, title: "Delete this split?",
+                                              msg: "The amount goes back to #{names[part_info[:kind]]}. Draft statements change when regenerated; locked ones don't." } do %><i class="ti ti-trash"></i><% end %>
+                      <% end %>
+                    </div>
+                  <% end %>
+                  <% if can_edit %>
+                    <%= link_to new_fund_ledger_split_path(fund_id: @fund.id, part:), class: "btn btn-sm btn-outline-primary mt-1", id: "fl_add_split_#{part}",
+                                data: { bs_toggle: "tooltip" }, title: "Move part of \"#{part_info[:label].downcase}\" to an account you pick" do %><i class="ti ti-plus"></i> Add split<% end %>
+                  <% end %>
+                </div>
+              <% end %>
+              <% if event_parts.empty? %><span class="text-muted">—</span><% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-white small">
+    <div class="text-muted mb-1"><i class="ti ti-circle-minus"></i> Not recorded by the ledger:</div>
+    <ul class="list-unstyled mb-0" id="fl_non_events">
+      <% FundLedgerHelper::LEDGER_NON_EVENTS.each do |icon, title, why| %>
+        <li class="mb-1"><i class="ti <%= icon %> text-muted"></i> <strong><%= title %></strong> <span class="text-muted">— <%= why %></span></li>
+      <% end %>
+    </ul>
+  </div>
+</div>

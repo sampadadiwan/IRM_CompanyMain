@@ -313,6 +313,12 @@
   </div>
 </div>
 
+<%# ⑩ Every CapHive event, its lines in this fund's account names, and the fund's splits %>
+<div data-controller="tooltip">
+  <%= render "fund_ledger_settings/events", names: FundLedgerSystemAccount::KINDS.to_h { |kind, (_type, label)| [kind, system_accounts[kind]&.account&.name || label] },
+             splits: @splits, can_edit: %>
+</div>
+
 <%# H28: what is fixed and what is yours, with this fund's own account names %>
 <%= render "fund_ledger_settings/how_it_works", fund: @fund, fee_to_manager: @setting.drawdown_fee_treatment == "manager",
            names: FundLedgerSystemAccount::KINDS.to_h { |kind, (_type, label)| [kind, system_accounts[kind]&.account&.name || label] } %>

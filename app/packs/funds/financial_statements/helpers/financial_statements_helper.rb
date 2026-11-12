@@ -44,7 +44,11 @@ module FinancialStatementsHelper
     "mixed_cumulative" => { short: "An entry is stored both as a running total and as movements; the running total is used" },
     # Fund ledger (openspec/changes/fund-ledger-derived)
     "cash" => { short: "CapHive's bank balance compared with your bank statement balance entry. A difference means a transaction is missing from CapHive or recorded twice" },
-    "ledger_span" => { short: "The period starts before the ledger's go-live, so it is shown from mapped entries only" }
+    "ledger_span" => { short: "The period starts before the ledger's go-live, so it is shown from mapped entries only" },
+    "fl_unexplained_deductions" => { short: "Money kept back from distributions that no Expense fee or split explains — it is in Fee payable as one amount. Locking asks for a reason" },
+    "fl_negative_deductions" => { short: "A distribution paid more than gross after tax, so Fee payable went down — usually an Expense fee picking up entries with the wrong sign. Locking asks for a reason" },
+    "fl_split_misfit" => { short: "A split asked to move more than its line had; the rest stayed where it was. Locking asks for a reason" },
+    "fl_portfolio_income" => { short: "Dividends or interest received from portfolio companies: the ledger only sees them as account entries or journals" }
   }.freeze
 
   def fs_check_help(check)

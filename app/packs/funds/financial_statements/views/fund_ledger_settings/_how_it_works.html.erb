@@ -54,7 +54,7 @@
                 <div class="row g-3 mt-1">
                   <div class="col-lg-6" id="fl_how_fixed">
                     <h6><i class="ti ti-lock text-secondary"></i> Filled by CapHive — the system accounts</h6>
-                    <p class="text-muted">Ten accounts CapHive fills itself from what it already records. The rules are fixed. You choose which of your
+                    <p class="text-muted">Eleven accounts CapHive fills itself from what it already records. The rules are fixed. You choose which of your
                       accounts is each one, and what it's called — <strong>Change</strong> and <strong>Rename</strong> on the System accounts card.</p>
                     <ul class="list-unstyled mb-0">
                       <li class="mb-1"><%= pill.(names["bank"]) %> <span class="text-muted">collections, distributions paid, purchases and sales, and every bill or income that settles against it</span></li>
@@ -64,6 +64,7 @@
                       <li class="mb-1"><%= pill.(names["investments_cost"]) %> · <%= pill.(names["fv_adjustment"]) %> <span class="text-muted">the holdings, at cost and their value above it</span></li>
                       <li class="mb-1"><%= pill.(names["realised_gain"]) %> · <%= pill.(names["unrealised_gain"]) %> <span class="text-muted">profit on sales, and on paper</span></li>
                       <li class="mb-1"><%= pill.(names["tds_payable"]) %> · <%= pill.(names["fee_payable"]) %> <span class="text-muted">tax kept back; fees and deductions owed</span></li>
+                      <li class="mb-1"><%= pill.(names["other_fees"]) %> <span class="text-muted">fees charged on top of a call (stamp duty, setup fees), until paid onward</span></li>
                     </ul>
                     <% if fee_to_manager %>
                       <p class="text-muted mt-2 mb-0"><i class="ti ti-info-circle"></i> In this fund the manager's fee inside a capital call goes to <%= pill.(names["fee_payable"]) %>, not to <%= pill.(names["contributions"]) %>.</p>
@@ -77,6 +78,9 @@
                       <li class="mb-2"><i class="ti ti-file-upload text-info"></i> <strong>Uploads</strong> <span class="text-muted">— a mapping rule sends each account entry to one of your accounts, and that account's
                         <em>settles against</em> rule gives the other side (the bank if paid at once, a payable if owed).</span></li>
                       <li class="mb-2"><i class="ti ti-notebook text-secondary"></i> <strong>Manual journals</strong> <span class="text-muted">— both sides typed in or imported from Excel, approved by someone else.</span></li>
+                      <li class="mb-2" id="fl_how_splits"><i class="ti ti-arrows-split text-primary"></i> <strong>Splits</strong> <span class="text-muted">— move part of a line CapHive fills into one of
+                        your accounts, e.g. carry kept back from a distribution to Carry payable instead of <%= names["fee_payable"] %>. Set them under
+                        <strong>How each event is recorded</strong> on this tab.</span></li>
                       <li><i class="ti ti-eye text-success"></i> <strong>Then</strong> <span class="text-muted">— they show on the statements, the Transactions page and the Excel, and any figure can be
                         clicked to see what's behind it, like the system accounts.</span></li>
                     </ul>
