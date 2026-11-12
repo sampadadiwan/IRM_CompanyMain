@@ -54,6 +54,7 @@ Feature: KYC Onboarding Agent
 
   Scenario: LLM reports mismatch for a PAN document and blocks AML
     Given the KYC onboarding agent is fully enabled
+    And the agent has a PAN Card document validity rule
     And the KYC has an uploaded document labeled "PAN Card"
     And the LLM will flag the document as not matching its label
     When I run the KYC onboarding agent
