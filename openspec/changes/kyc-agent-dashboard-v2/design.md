@@ -94,7 +94,24 @@ Try Option 1 first (interactive donut). If donut click-to-filter is not technica
 - `agent_reports_query.rb` — add `needs_attention` computed column in `kyc_type_stats`, add `needs_attention` case in `apply_kyc_status_filter` (includes failed + partial + expired)
 - `charts_handler.js` — extend global Highcharts point-click handler to detect `kycDonutType` and dispatch `kyc:donut-filter` event
 - `kyc_donut_click_controller.js` — new Stimulus controller, listens for `kyc:donut-filter` event and reloads the table Turbo Frame
-- `_kyc_dashboard_table.html.erb` — add "Needs attention" option to the Status filter dropdown
+- `_kyc_dashboard_table.html.erb` — simplify Status dropdown to 4 options matching stat cards/donut
+- `support_agent_helper.rb` — nil guard in `compare_extracted_with_model` when LLM returns nil extracted value
+
+**Status dropdown (simplified to match stat cards + donut):**
+
+| Label | Value | What it filters |
+|-------|-------|----------------|
+| All | _(empty)_ | No filter — all completed KYCs |
+| Complete | `validated` | All completed KYCs (same as All — the table already scopes to completed) |
+| Pending agent run | `pending` | KYCs with no agent report |
+| All checks passed | `successful` | Agent ran, final_status = ready |
+| Needs attention | `needs_attention` | Failed + Partially Failed + Expired combined |
+
+---
+
+### Bug fix: nil guard in field comparison
+
+`compare_extracted_with_model` in `SupportAgentHelper` crashed with `NoMethodError: undefined method 'gsub' for nil` when the LLM returned a nil extracted value. Added a nil guard that treats nil as a mismatch (returns false).
 
 ---
 
@@ -105,3 +122,4 @@ Try Option 1 first (interactive donut). If donut click-to-filter is not technica
 3. **"Needs attention" filter** — Shows all three (failed + partially failed + expired) together as one combined filter
 4. **Validity scope** — Both standard AND custom documents, controlled from the same setup table
 5. **Default checkbox state** — Checked by default for standard documents; admin can uncheck to skip
+6. **Status dropdown labels** — Simplified from 6 granular statuses to 4 labels matching the stat cards and donut segments
