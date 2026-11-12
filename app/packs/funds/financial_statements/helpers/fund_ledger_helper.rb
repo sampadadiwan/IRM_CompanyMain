@@ -152,4 +152,83 @@ module FundLedgerHelper
       end
     end
   end
+
+  # The "How CapHive fills your accounts" slideshow (Ledger tab, H28): one fund's quarter as a story, for people who aren't
+  # accountants. Each slide: what happens, the accounts it changes ([name, signed amount in rupees as the statements show
+  # it, type, why]), and who records it in CapHive. Types place an amount in the running Balance Sheet strip (income and
+  # gains add to what belongs to investors, expenses take from it). names: system account kind => the fund's account name.
+  # The example amounts are made up; every slide balances by construction.
+  def fl_ledger_story(names)
+    n = ->(kind) { names.fetch(kind) }
+    [
+      { key: "boxes", icon: "ti-box", tint: "secondary", title: "Every amount lives in an account",
+        story: ["Think of each account as a box with a running total. The Balance Sheet and the Profit & Loss are just the boxes' totals.",
+                "Every event changes two or more boxes at once, for the same total: when an investor pays, the bank box goes up and the box of " \
+                "money investors owe goes down. That is double entry, and it is why the Balance Sheet always balances:",
+                "Follow one quarter of a fund through the next slides. The strip at the bottom of each one is its Balance Sheet after that event."],
+        callout: "What the fund owns = what it owes + what belongs to its investors",
+        effects: [], who: nil },
+      { key: "opening", icon: "ti-flag", tint: "secondary", title: "The fund opens its books",
+        story: ["On the day before the ledger goes live, the fund's audited Balance Sheet becomes its starting point: cash in the bank, " \
+                "investments at what they cost and their extra value, bills still owed, the capital investors put in and last year's profit."],
+        effects: [[n.("bank"), 50_00_000, :asset, "cash in the bank"], [n.("investments_cost"), 4_00_00_000, :asset, "investments, at what they cost"],
+                  [n.("fv_adjustment"), 30_00_000, :asset, "what they are worth above cost"], ["Accrued expenses", 5_00_000, :liability, "bills still owed"],
+                  [n.("contributions"), 4_50_00_000, :capital, "capital investors have put in"], ["Accumulated P&L", 25_00_000, :capital, "profit made in earlier years"]],
+        who: ["ti-notebook", "You enter this once, as the opening balance journal, from the audited Balance Sheet. Someone else approves it."] },
+      { key: "call", icon: "ti-file-invoice", tint: "success", title: "The fund calls capital",
+        story: ["The fund needs money for a new investment and calls #{fs_amount_rupees(1_00_00_000)} from its investors, due on 1 April. " \
+                "Nobody has paid yet — but from the due date the investors owe it, and it counts as capital they have put in."],
+        effects: [[n.("drawdown_receivable"), 1_00_00_000, :asset, "investors now owe it"], [n.("contributions"), 1_00_00_000, :capital, "their capital in the fund grows"]],
+        who: ["ti-robot", "CapHive does this itself from the capital call — nothing for you to enter."] },
+      { key: "collection", icon: "ti-cash", tint: "success", title: "Investors pay",
+        story: ["By 15 April investors have paid #{fs_amount_rupees(95_00_000)}. The money moves from \"owed to us\" to \"in the bank\": " \
+                "what the fund owns doesn't change, only its form. #{fs_amount_rupees(5_00_000)} is still owed."],
+        effects: [[n.("bank"), 95_00_000, :asset, "the cash arrived"], [n.("drawdown_receivable"), -95_00_000, :asset, "investors owe that much less"]],
+        who: ["ti-robot", "CapHive does this itself from the remittance payments."] },
+      { key: "buy", icon: "ti-briefcase", tint: "info", title: "The fund buys an investment",
+        story: ["On 2 May the fund buys shares in PortCo A for #{fs_amount_rupees(1_20_00_000)}. Cash turns into an investment, recorded at what it cost."],
+        effects: [[n.("investments_cost"), 1_20_00_000, :asset, "the fund now owns it, at cost"], [n.("bank"), -1_20_00_000, :asset, "the cash paid"]],
+        who: ["ti-robot", "CapHive does this itself from the portfolio investment."] },
+      { key: "sell", icon: "ti-briefcase", tint: "info", title: "It sells another at a profit",
+        story: ["On 20 May it sells PortCo B for #{fs_amount_rupees(60_00_000)}; those shares had cost #{fs_amount_rupees(40_00_000)}. " \
+                "The #{fs_amount_rupees(20_00_000)} difference is profit — and profit belongs to the investors, so their side of the Balance Sheet grows."],
+        effects: [[n.("bank"), 60_00_000, :asset, "the cash received"], [n.("investments_cost"), -40_00_000, :asset, "the fund no longer owns them"],
+                  [n.("realised_gain"), 20_00_000, :income, "the profit, in the Profit & Loss"]],
+        who: ["ti-robot", "CapHive does this itself from the sale; it works out the profit too."] },
+      { key: "distribution", icon: "ti-arrow-back-up", tint: "danger", title: "It pays a distribution — and keeps the tax back",
+        story: ["On 25 May the fund returns #{fs_amount_rupees(50_00_000)} to investors. The law makes it keep #{fs_amount_rupees(2_00_000)} of tax back, " \
+                "so only #{fs_amount_rupees(48_00_000)} leaves the bank. The tax isn't the fund's: it is owed to the government until it is deposited."],
+        effects: [[n.("distributions"), -50_00_000, :capital, "the total given back — investors' capital goes down"],
+                  [n.("bank"), -48_00_000, :asset, "the cash actually paid out"], [n.("tds_payable"), 2_00_000, :liability, "tax kept back, owed to the government"]],
+        who: ["ti-robot", "CapHive does this itself from the completed distribution payments."] },
+      { key: "audit", icon: "ti-file-upload", tint: "info", title: "A bill CapHive can't know about",
+        story: ["The auditor charges #{fs_amount_rupees(2_00_000)}, paid straight from the bank. CapHive has no record of this bill, so you upload it " \
+                "as an account entry. Its mapping rule sends it to Professional fees — one of your own accounts — and because Professional fees " \
+                "settles against the bank, CapHive adds the other side for you."],
+        effects: [["Professional fees", 2_00_000, :expense, "the expense, in the Profit & Loss"], [n.("bank"), -2_00_000, :asset, "the other side, added by CapHive"]],
+        who: ["ti-file-upload", "You upload the entry; CapHive adds the bank side because of the account's settles-against rule."] },
+      { key: "fee_owed", icon: "ti-receipt", tint: "secondary", title: "A bill that is owed, not yet paid",
+        story: ["The manager bills the quarter's fee of #{fs_amount_rupees(4_72_000)} on 5 June, and you upload it. It isn't paid yet, so Management fee " \
+                "settles against #{n.("fee_payable")} instead of the bank: the expense is recorded, and so is the debt."],
+        effects: [["Management fee", 4_72_000, :expense, "the expense"], [n.("fee_payable"), 4_72_000, :liability, "owed to the manager"]],
+        who: ["ti-file-upload", "You upload the entry; CapHive adds the payable side."] },
+      { key: "fee_paid", icon: "ti-notebook", tint: "secondary", title: "Paying it — with a manual journal",
+        story: ["On 10 June the fee is paid. No CapHive record shows this payment, so you enter a manual journal with both sides: the debt goes, " \
+                "and so does the cash. Someone else approves it before it counts."],
+        effects: [[n.("fee_payable"), -4_72_000, :liability, "nothing owed to the manager any more"], [n.("bank"), -4_72_000, :asset, "the cash paid"]],
+        who: ["ti-notebook", "You type the journal (or import many from Excel); an approver approves it."] },
+      { key: "valuation", icon: "ti-chart-line", tint: "secondary", title: "The holdings are revalued",
+        story: ["At quarter end the holdings are valued #{fs_amount_rupees(5_00_000)} higher than before. Nothing was sold, so it is a paper profit — " \
+                "but it still belongs to the investors, and the Balance Sheet shows the holdings at what they are worth."],
+        effects: [[n.("fv_adjustment"), 5_00_000, :asset, "the holdings are worth more"], [n.("unrealised_gain"), 5_00_000, :income, "the paper profit, in the Profit & Loss"]],
+        who: ["ti-robot", "CapHive does this itself from the valuations."] },
+      { key: "fixed_yours", icon: "ti-lock", tint: "secondary", title: "What CapHive fills, and what is yours", story: [], effects: [], who: nil },
+      { key: "quarter", icon: "ti-list-check", tint: "success", title: "Your quarter, step by step", story: [], effects: [], who: nil }
+    ]
+  end
+
+  # A whole-rupee example amount in the fund's currency (the slideshow's made-up figures)
+  def fs_amount_rupees(rupees)
+    fs_amount(rupees.to_d * 100, @fund)
+  end
 end

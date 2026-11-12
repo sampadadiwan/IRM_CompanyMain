@@ -1457,9 +1457,13 @@ end
 # H28: the Ledger tab's help — the fixed recipes in the fund's own account names, and Rename beside Change
 Then('the Ledger tab explains how CapHive fills {string}') do |account_name|
   expect(page).to have_css("#fl_how_btn[aria-label='How CapHive fills your accounts']")
-  expect(page).to have_css("#fl_how_fixed", text: "An investor pays the call", visible: :all)
-  expect(page).to have_css("#fl_how_fixed .fl-chip", text: account_name, visible: :all)
-  expect(page).to have_css("#fl_how_yours", text: "Why you need them", visible: :all)
+  # The slideshow: one quarter in 13 steps, in the fund's own account names, each story step ending on a balanced strip
+  expect(page).to have_css("#fl_story .carousel-item", count: 13, visible: :all)
+  expect(page).to have_css("#fl_story_collection", text: "Investors pay", visible: :all)
+  expect(page).to have_css("#fl_story_collection .fl-chip", text: account_name, visible: :all)
+  expect(page).to have_css("#fl_story_valuation [data-balance-strip]", text: "Balanced", visible: :all)
+  expect(page).to have_css("#fl_how_fixed", text: "Filled by CapHive", visible: :all)
+  expect(page).to have_css("#fl_how_yours", text: "every other account", visible: :all)
 end
 
 Then('the {string} system account can be renamed from the Ledger tab') do |kind|

@@ -319,13 +319,15 @@ and, when not set, **Create account** (makes a new account with the system accou
 account** column's (i): "Your own account used as this system account, with your name for it… Rename it any time: it stays
 the system account."
 
-**⑦ How CapHive fills your accounts** (button in the System accounts card's header) — a popup in plain words:
+**⑦ How CapHive fills your accounts** (bulb icon on the System accounts card's header) — a slideshow, **Previous** /
+**Next** or the dots, following one fund through a quarter in your fund's own account names:
 
-| Half | What it shows |
+| Steps | What they show |
 |---|---|
-| **Fixed — the system accounts and their recipes** | "When this happens in CapHive… it moves money from … to …", using the fund's **own account names**: a call is due (Unit capital contributed → Drawdown receivable), an investor pays (Drawdown receivable → HDFC Bank A123456), a distribution is paid (HDFC Bank A123456 + TDS payable → Distributions to unitholders), a buy, a sale, a revaluation. |
-| **Yours — every other account** | Why you need them (a line for everything CapHive has no record of), how they are filled (uploads via mapping rule + settles against; manual journals), what happens to them (statement lines, Transactions page, Excel, drill-down). Buttons: **Your accounts and rules (Mapping)** · **See it on real transactions**. | A needed system account that isn't set shows red "Not set"; one the fund
-doesn't need yet shows "Not needed yet".
+| 1 | Accounts as boxes with running totals; "What the fund owns = what it owes + what belongs to its investors" |
+| 2–11 | Opening balance, a capital call, investors paying, a purchase, a sale at a profit, a distribution with tax kept back, an uploaded audit fee, a fee owed, the fee paid by a manual journal, a revaluation — each with the accounts it changes (↑/↓, amount, why), who records it (CapHive itself, your upload, or your journal), and the **Balance Sheet now** strip, **Balanced** every time |
+| 12 | What CapHive fills (the ten system accounts) and what is yours |
+| 13 | Your quarter step by step, and how to check (Balance check, cash check — the story's bank ends at ₹30,28,000 — drill-down, Transactions) |
 
 **⑥ Copy from fund popup** (from the Chart of accounts row) — **Copy from** (funds of the same firm you can edit).
 Copied: accounts and their types, system accounts, settles-against rules, tax types. Not copied: mapping rules, journals and

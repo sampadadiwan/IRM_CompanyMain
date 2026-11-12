@@ -74,7 +74,7 @@ The ledger never stores these sides: it works them out every time statements are
 The **Setup** card on the Ledger tab lists five steps; each shows ✓ when done.
 
 1. **Chart of accounts** — the fund's statement accounts, as on the Mapping tab. To start quickly, use **Start from template** (Indian AIF, or VC / PE US GAAP) or **Copy from fund** (another fund of your firm you can edit). Accounts the fund already has are skipped, system accounts already assigned are kept, and mapping rules and journals are never copied.
-2. **System accounts** — on the **System accounts** card, click **Set** next to each system account and pick one of the fund's accounts of the right type (Bank must be an asset account, TDS payable a liability). **Create account** makes a new account with the standard name if none fits. System accounts the fund doesn't need yet show "Not needed yet". Once set, **Change** uses a different account as that system account, and **Rename** keeps the account and gives it a new name (for example "HDFC Bank A123456"). The bulb icon on the card's header opens **How CapHive fills your accounts**: what CapHive fills itself from each kind of record, and what is yours.
+2. **System accounts** — on the **System accounts** card, click **Set** next to each system account and pick one of the fund's accounts of the right type (Bank must be an asset account, TDS payable a liability). **Create account** makes a new account with the standard name if none fits. System accounts the fund doesn't need yet show "Not needed yet". Once set, **Change** uses a different account as that system account, and **Rename** keeps the account and gives it a new name (for example "HDFC Bank A123456"). The bulb icon on the card's header opens **How CapHive fills your accounts**: a step-by-step slideshow that follows one fund through a quarter — a call, payments, a purchase, a sale, a distribution, bills, a journal, a revaluation — showing which accounts each event changes and why, with the Balance Sheet after every step, then what is fixed and what is yours.
 3. **Settles against** — open each income and expense account on the Mapping tab (**Edit**) and choose, in the **Ledger** box, where its other side goes. Bank for bills paid straight away; a payable for bills paid later.
 4. **Go-live** — **Edit** on the Go-live row: the first day of a financial year, how fees called with capital are treated, and which account entry is the bank statement balance.
 5. **Opening balance** — **Enter opening balance**: one line per balance-sheet account from the audited Balance Sheet, dated the day before go-live. Submit it; another approver approves it.
@@ -219,7 +219,7 @@ On the **Manual journals** list (Ledger tab → **Manual journals**), click **Im
 You need update access to the fund (as for **New journal**) and the **Enable Import Uploads** permission on your user, which a company admin turns on in the user's edit form.
 
 **Where is the explanation of what CapHive fills itself and what is mine?**
-On the Ledger tab, click the bulb icon in the **System accounts** card's header. **How CapHive fills your accounts** shows each kind of record and which accounts it moves money between, using your fund's own account names.
+On the Ledger tab, click the bulb icon in the **System accounts** card's header. **How CapHive fills your accounts** is a 13-step slideshow following one quarter, in your fund's own account names, showing what each event changes and why, and the Balance Sheet after each step.
 
 ### Creating, updating and managing the ledger
 
