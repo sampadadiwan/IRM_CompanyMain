@@ -12,7 +12,14 @@
       <div class="col-auto"><label class="form-label mb-0 small">Preview from</label><%= date_field_tag :period_start, @period_start %></div>
       <div class="col-auto"><label class="form-label mb-0 small">to</label><%= date_field_tag :period_end, @period_end %></div>
       <div class="col-auto"><%= submit_tag "Preview", class: "btn btn-outline-primary", name: nil, id: "fs_preview_btn" %></div>
-      <div class="col text-end">
+      <div class="col-auto ms-auto d-flex flex-wrap gap-2 justify-content-end">
+        <%# The AI draft of the mapping from the fund's existing statements (moved here from the shared tab header:
+            it only ever changes this tab) %>
+        <% if policy(FinancialStatementMappingSuggestion.new(fund: @fund, entity_id: @fund.entity_id)).create? %>
+          <%= link_to new_financial_statement_mapping_suggestion_path(fund_id: @fund.id), class: "btn btn-outline-info", id: "fs_suggest_mapping", target: "_top" do %>
+            <i class="ti ti-robot-face"></i> Suggest mapping from statements
+          <% end %>
+        <% end %>
         <%# Opens the statements preview in its own browser tab, for this period %>
         <%= link_to preview_financial_statement_mappings_path(fund_id: @fund.id, period_start: @period_start, period_end: @period_end),
                     class: "btn btn-outline-secondary", id: "fs_preview_statements", target: "_blank", rel: "noopener" do %>

@@ -14,6 +14,7 @@
 - [3. Manual journals — Phase 1](#3-manual-journals--phase-1)
 - [4. Chart builder — Phase 4](#4-chart-builder--phase-4)
 - [5. Security — all phases](#5-security--all-phases)
+- [6. Transactions page — Phase 5](#6-transactions-page--phase-5)
 - [Coverage](#coverage)
 
 ---
@@ -291,6 +292,52 @@ N/A — covered by E1, E2, E25, E27.
 | X21 | Other firm's user | Omar | GET Alpha's ledger page, journals, drill-down | each refused | FL: Other firm's user | security/fund_ledger_security |
 | X22 | Read-only user on journals | Priya | GET journals; POST new / approve | list visible; writes refused | MJ: Read-only user | security/fund_ledger_security |
 
+## 6. Transactions page — Phase 5
+
+> Added 2026-11-12 after the build, from the approved mock `mocks/day_book.html`: the ledger's statements only ever
+> showed one account's side of a transaction (the drill-down popup). The Transactions page lists every transaction with
+> **both** sides as Debit / Credit columns (chosen over the journal page's signed amounts). It reads the same
+> transactions `FundLedgerLegs` builds for the drill-down and the Excel sheet — one place defines each recipe's lines, so
+> the three can't disagree. Read only; nothing stored. Figures below are the shared setup's Q1 FY27 (₹ lakh).
+
+```mermaid
+flowchart LR
+  R[CapHive records<br/>calls · payments · distributions · trades] --> T[FundLedgerLegs<br/>transactions, every line]
+  E[Mapped account entries<br/>+ settles-against mirror] --> T
+  J[Approved journals] --> T
+  T --> P[Drill-down popup<br/>one account's lines + other side]
+  T --> X[Excel Ledger sheet]
+  T --> D[Transactions page<br/>Debit / Credit per transaction]
+  V[Holding values D13] --> D
+```
+
+### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H23 | Every transaction with both sides | shared setup, Q1 FY27 records | Meera opens Transactions from the Ledger tab, 31 Mar – 30 Jun 2026 | 11 transactions (opening, call, collection, purchase, sale, distribution, journal, three entries, valuation); e.g. Distribution: Dr Distributions 50 / Cr Bank 48 (paid, net), Cr TDS payable 2; totals 921.44 = 921.44, Balanced; cards 11 · 6 records · 3 entries · 2 journals | — (added after the build) | day_book |
+| H24 | One account's ledger | H23 | filter Account = Bank | 7 rows; running balance 50 → 145 → 25 → 85 → 37 → 32.28 → 30.28 = the Balance Sheet figure (as E53); collection's other side "Drawdown receivable" | — | day_book |
+| H25 | Drill-down names the other side | statements generated for Q1 FY27 | open the Bank figure's drill-down | each line names its other side (sale: "Investments – cost, Realised gain on investments"; audit fee: "Professional fees"); Both sides opens that one transaction | — | day_book |
+
+### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E60 | A sale's three lines | PortCo B sale 60, cost 40 | open Q1 FY27 | Dr Bank 60 / Cr Investments – cost 40, Cr Realised gain 20 | — | day_book |
+| E61 | Source and search | H23 | Source = Distributions; then CapHive records; then search "portco" | 1, then 6, then 2 transactions; the stats cards still count every source (11 · 6 · 3 · 2) | — | day_book |
+| E62 | Dates before go-live, bad filters | — | From 1 Jan 2025; Source "bogus"; From "not-a-date" | starts on the go-live eve 31 Mar 2026 (the opening balance); unknown values are ignored, never an error | — | day_book |
+| E63 | Entry with no other side | rule Cash · Bank Interest → Bank (no settles-against), entry 1 on 30 Jun | open Q1 FY27 | that entry shows "One side only"; debits 922.44, credits 921.44, footer "Differ by" | — | day_book |
+| E64 | One transaction | Bank's ledger | Both sides on the distribution row | only that transaction, with its three lines | — | day_book |
+| E65 | Valuation change | holdings 30 at 31 Mar, 35 at 30 Jun | open Q1 FY27; then 31 Mar – 31 Mar | one transaction Dr Fair value adjustment 5 / Cr Change in unrealised gain 5 on 30 Jun; none when the range ends on the go-live eve | — | day_book |
+| E66 | Ledger off | ledger not on | open Transactions | "The ledger is off for this fund"; no Transactions button on the Ledger tab | — | day_book |
+
+### Error cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| X23 | Other firm's user | Omar | GET Alpha's Transactions page | refused | — | security/fund_ledger_security |
+| X24 | No Fund ledger permission | Golden Capital without the permission | Meera GETs the page | refused; read-only Priya (permission on) can open it | — | security/fund_ledger_security |
+
 ---
 
 ## Coverage
@@ -314,4 +361,5 @@ N/A — covered by E1, E2, E25, E27.
 | 4 Chart builder | 3 | 5 | 2 | 10 |
 | 5 Security | 0 | 0 | 4 | 4 |
 | Found in review | 0 | 11 | 0 | 11 |
-| **Total** | **22** | **59** | **22** | **103** |
+| 6 Transactions page | 3 | 7 | 2 | 12 |
+| **Total** | **25** | **66** | **24** | **115** |

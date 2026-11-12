@@ -13,6 +13,11 @@ class FundLedgerSettingPolicy < FinancialStatementBasePolicy
     ledger_available? && super
   end
 
+  # ⑨ Transactions page (H23, X23, X24): read only, so whoever can see the Ledger tab
+  def transactions?
+    show?
+  end
+
   # Switch on / off: update access (the checks themselves decide whether switching on is possible)
   def switch?
     update?

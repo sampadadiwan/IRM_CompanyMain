@@ -34,16 +34,13 @@
   <%# Frame request only: refresh the layout's breadcrumbs for the tab now shown (a full page render already
       has them) - except embedded, where the breadcrumbs are the fund page's %>
   <%= turbo_stream.replace("page_breadcrumbs", partial: "/layouts/breadcrumbs") if turbo_frame_request? && !embedded %>
-  <div class="d-sm-flex align-items-center <%= embedded ? 'justify-content-end' : 'justify-content-between' %> mb-3">
-    <% unless embedded %>
+  <%# Page heading (the fund page already names the fund, so not when embedded). "Suggest mapping from statements"
+      lives on the Mapping tab, the tab it changes %>
+  <% unless embedded %>
+    <div class="d-sm-flex align-items-center justify-content-between mb-3">
       <h1 class="h3 mb-0 text-gray-800">Financial Statements <span class="text-muted fs-5">· <%= link_to fund.name, fund_path(fund) %></span></h1>
-    <% end %>
-    <% if setting && policy(FinancialStatementMappingSuggestion.new(fund:, entity_id: fund.entity_id)).create? %>
-      <%= link_to new_financial_statement_mapping_suggestion_path(fund_id: fund.id), class: "btn btn-outline-info" do %>
-        <i class="ti ti-robot-face"></i> Suggest mapping from statements
-      <% end %>
-    <% end %>
-  </div>
+    </div>
+  <% end %>
   <% if setting %>
     <%# Tab links load into the frame and advance the URL (not when embedded - the fund page keeps its URL);
         everything else in the frame goes to _top %>

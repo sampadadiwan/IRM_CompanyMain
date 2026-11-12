@@ -1,28 +1,62 @@
-# ⑤ → ⑧ Drill-down: every leg behind one statement figure of a ledger fund, itemised by its source record (design card
-# ⑤ "Drill-down"). The same recipes as FundLedgerLegDeriver, grouped one level finer (per call, per payment date, per
-# distribution, per trade, per entry name and date, per journal line). Read only, grouped SQL, 200 legs a page.
+# ⑤ → ⑧ Drill-down and Transactions page: the transactions behind a ledger fund's statement figures, each with every
+# line it puts on the fund's accounts (design card ⑤ "Drill-down"). The same recipes as FundLedgerLegDeriver, grouped
+# one level finer (per call, per payment date, per distribution, per trade, per entry name and date, per journal).
+# Read only, grouped SQL.
+#
+# One transaction = one Txn with all its Lines in the accounts' natural signs, so its debits equal its credits by
+# construction. An account's legs are simply its lines in those transactions — the drill-down popup, the Excel Ledger
+# sheet and the Transactions page (FundLedgerDayBook) all read the same Txns, so they can never disagree.
 #
 # The legs always add up to the figure shown: whatever the itemised recipes don't explain (holding values — the
 # valuation side of D13 — and running-total entries) is one more line saying so (H18, E40, E41).
 #
 #   FundLedgerLegs.new(context, account:, from:, to:, figure_cents:).page(1)
+#     → { legs: [{ date:, label:, source:, amount_cents:, key: }], total_cents:, count:, pages: }
+#   FundLedgerLegs.new(context, account: nil, from:, to:).transactions   — every transaction (Transactions page)
 #   shared: a Hash several instances pass around (the Excel Ledger sheet, one per account) so each source query runs
 #   once, unfiltered, for all accounts instead of once per account. Without it (the drill-down popup, one account) the
-#   entry and journal queries are narrowed to this account, and skipped when nothing feeds it (E59).
-#     → { legs: [{ date:, label:, source:, amount_cents: }], total_cents:, count:, pages: }
-# Worked examples H18, E40, E41 — openspec/changes/fund-ledger-derived/business-rules.md#2-legs-and-figures--phase-2
+#   recipe, entry and journal queries are narrowed to what feeds this account, and skipped when nothing does (E59).
+#   account: nil (the Transactions page) reads everything, unfiltered, as when sharing.
+# Worked examples H18, E40, E41, E59, H23–H25 — openspec/changes/fund-ledger-derived/business-rules.md#2-legs-and-figures--phase-2
 class FundLedgerLegs
   PER_PAGE = 200
-  # How each distribution part is named in a leg's label
+  # How each distribution part is named in a leg's label and on a Transactions page line
   DISTRIBUTION_PARTS = { gross: "gross", net: "paid (net)", tax: "tax withheld", reinvested: "reinvested",
                          deductions: "deducted from distribution" }.freeze
+  # A distribution's parts: part → [system account, sign] (Distributions −gross, Bank −net, TDS payable +tax, …)
+  DISTRIBUTION_LINES = { gross: ["distributions", -1], net: ["bank", -1], tax: ["tds_payable", 1], reinvested: ["contributions", 1],
+                         deductions: ["fee_payable", 1] }.freeze
+  # The system accounts each recipe writes to: an account's popup runs a recipe's query only when it is one of them
+  RECIPE_KINDS = {
+    calls: %w[drawdown_receivable contributions fee_payable],
+    collections: %w[bank drawdown_receivable],
+    distributions: %w[distributions bank tds_payable contributions fee_payable],
+    trades: %w[bank investments_cost realised_gain]
+  }.freeze
+  # Asset and expense accounts go up with a debit; liability, capital, income and gain accounts with a credit
+  DEBIT_TYPES = %w[asset expense].freeze
 
-  Leg = Struct.new(:date, :label, :source, :amount_cents, keyword_init: true)
+  # One account's line of a transaction, as the drill-down lists it. key: the transaction it belongs to (Txn#key)
+  Leg = Struct.new(:date, :label, :source, :amount_cents, :key, keyword_init: true)
+  # One transaction. key: its identity ("collection:1384:2026-04-15") — the Transactions page's txn filter and the
+  # popup's "Both sides" button use it. kind: capital_call | collection | distribution | trade | entries | journal |
+  # valuation (the Transactions page's Source filter). lines: [Line]
+  Txn = Struct.new(:key, :date, :label, :source, :kind, :lines, keyword_init: true)
+  # One line of a transaction: an account (nil when the system account isn't set) and an amount in its natural sign.
+  # note: the part, shown next to the account ("paid (net)", "settles against"); leg_label: how this account's own
+  # drill-down names the line (defaults to the transaction's label)
+  Line = Struct.new(:account_id, :amount_cents, :note, :leg_label, keyword_init: true)
+
+  # Debit or credit, from the account's type and the line's natural sign (H23)
+  def self.debit?(account_type, cents)
+    DEBIT_TYPES.include?(account_type) ? cents.positive? : cents.negative?
+  end
 
   # from: the first date whose legs count (go-live eve for a balance, the period / year start for a movement)
-  def initialize(context, account:, from:, to:, figure_cents:, shared: nil)
-    # Sharing only when the caller passes a Hash for several accounts; one account alone keeps its narrow queries
-    @sharing = !shared.nil?
+  def initialize(context, account:, from:, to:, figure_cents: 0, shared: nil)
+    # Sharing only when the caller passes a Hash for several accounts, or for every account (account: nil); one
+    # account alone keeps its narrow queries
+    @sharing = !shared.nil? || account.nil?
     @shared = shared || {}
     @context = context
     @fund = context.fund
@@ -31,12 +65,13 @@ class FundLedgerLegs
     @to = to
     @figure = figure_cents.to_d
     # The system accounts this account is (e.g. ["bank"]): they decide which recipes explain its figure
-    @kinds = context.system_accounts.select { |_kind, id| id == account.id }.keys
+    @kinds = account ? context.system_accounts.select { |_kind, id| id == account.id }.keys : []
   end
 
   def legs
     @legs ||= begin
-      legs = entry_legs + recipe_legs + journal_legs
+      # This account's lines in every transaction that touches it
+      legs = transactions.flat_map { |txn| account_legs(txn) }
       explained = legs.sum(&:amount_cents)
       # Valuations and running totals: one line so the total is the figure on the statement
       rest = @figure - explained
@@ -52,6 +87,36 @@ class FundLedgerLegs
       pages: [(list.size.to_f / PER_PAGE).ceil, 1].max, page: number }
   end
 
+  # Every transaction in the range: uploaded entries, the recipes, approved journals (H23). For one account, only the
+  # sources that can feed it are read (E59)
+  def transactions
+    @transactions ||= entry_transactions + recipe_transactions + journal_transactions
+  end
+
+  # H25: the other side of each of this account's legs — the accounts on the opposite side (debit vs credit) of the
+  # same transaction, by transaction key. Read from the transactions already built: no extra query
+  def other_sides
+    mine_type = @account.account_type
+    transactions.each_with_object({}) do |txn, sides|
+      mine = txn.lines.select { |line| line.account_id == @account.id }
+      next if mine.empty?
+
+      # This account's side of the transaction, then every line on the other side
+      debit = self.class.debit?(mine_type, mine.sum(&:amount_cents))
+      sides[txn.key] = txn.lines.filter_map do |line|
+        other = accounts[line.account_id]
+        next if other.nil? || other.id == @account.id || line.amount_cents.zero?
+
+        other.name if self.class.debit?(other.account_type, line.amount_cents) != debit
+      end.uniq
+    end
+  end
+
+  # The fund's accounts by id (one query, shared)
+  def accounts
+    memo(:accounts) { FinancialStatementAccount.where(fund_id: @fund.id).index_by(&:id) }
+  end
+
   private
 
   def other_label
@@ -62,7 +127,14 @@ class FundLedgerLegs
     end
   end
 
-  def range = (@from..@to)
+  # This account's lines of one transaction, as drill-down legs
+  def account_legs(txn)
+    txn.lines.filter_map do |line|
+      next unless line.account_id == @account.id
+
+      Leg.new(date: txn.date, label: line.leg_label || txn.label, source: txn.source, amount_cents: line.amount_cents, key: txn.key)
+    end
+  end
 
   # One query per source and date range, shared between instances (see shared:)
   def memo(key)
@@ -71,6 +143,9 @@ class FundLedgerLegs
 
   def start = [@from, @context.go_live_date].max
 
+  # A system account's account id ("bank" → the fund's Bank), nil when not set
+  def system(kind) = @context.system_account_id(kind)
+
   def entries
     # Review #3: entries on or before the go-live eve never count (the opening journal stands in), as in the calculator
     AccountEntry.where(fund_id: @fund.id, capital_commitment_id: nil, deleted_at: nil, cumulative: [false, nil],
@@ -78,65 +153,63 @@ class FundLedgerLegs
                 .where.not(entry_type: FinancialStatementCalculator::FS_ENTRY_TYPE)
   end
 
-  # Mapped entries on this account itself, and the settles-against mirrors of the accounts that settle here
-  def entry_legs
-    accounts = memo(:accounts) { FinancialStatementAccount.where(fund_id: @fund.id).index_by(&:id) }
-    sources = { @account.id => 1 }
-    @context.settles.each do |source_id, target_id|
-      next unless target_id == @account.id && accounts[source_id]
-
-      # Same rule as FundLedgerMirror: asset target += capital effect, liability target −= capital effect
-      effect = accounts[source_id].account_type == "income" ? 1 : -1
-      sources[source_id] = (@account.account_type == "asset" ? 1 : -1) * effect
-    end
-    # Every rule of the fund (exact name beats any name, as in the calculator)
-    exact, any_name = memo(:rules) do
+  # Every rule of the fund (exact name beats any name, as in the calculator)
+  def rules
+    memo(:rules) do
       rules = FinancialStatementMappingRule.where(fund_id: @fund.id).to_a
       [rules.reject { |r| r.name.blank? }.index_by { |r| [r.entry_type, r.name] }, rules.select { |r| r.name.blank? }.index_by(&:entry_type)]
     end
+  end
+
+  # Mapped entries, one transaction per entry type, name and date: the mapped account, and — when that account settles
+  # against another (Professional fees → Bank) — the mirror line on it (same rule as FundLedgerMirror: asset target +=
+  # capital effect, liability target −= capital effect)
+  def entry_transactions
+    exact, any_name = rules
     groups = if @sharing
-               # Excel sheet: the fund-level entries of every type, grouped once and read by every account
+               # Excel sheet / Transactions page: the fund-level entries of every type, grouped once
                memo(:entry_groups) { entries.group(:entry_type, :name, :reporting_date).sum(:amount_cents) }
              else
                # E59 — drill-down popup, one account: only the entry types whose rules feed it (directly or through a
                # settles-against mirror); none feed it (a recipe-only account like Drawdown receivable) → no
                # account_entries query at all
+               feeding = [@account.id] + @context.settles.select { |_source, target| target == @account.id }.keys
                types = (exact.values + any_name.values)
-                       .select { |r| !r.excluded && sources.key?(r.financial_statement_account_id) }.map(&:entry_type).uniq
+                       .select { |r| !r.excluded && feeding.include?(r.financial_statement_account_id) }.map(&:entry_type).uniq
                return [] if types.empty?
 
                entries.where(entry_type: types).group(:entry_type, :name, :reporting_date).sum(:amount_cents)
              end
     groups.filter_map do |(type, name, date), cents|
       rule = exact[[type, name]] || any_name[type]
-      next if rule.nil? || rule.excluded || !sources.key?(rule.financial_statement_account_id)
+      next if rule.nil? || rule.excluded
 
       account = accounts[rule.financial_statement_account_id]
-      sign = sources[account.id] * (account.flip_sign ? -1 : 1)
-      via = account.id == @account.id ? "" : " (#{account.name}, settles here)"
-      Leg.new(date:, label: "Entry: #{type} · #{name}#{via}", source: [:entries, type, name], amount_cents: sign * cents.to_d)
-    end
-  end
+      next if account.nil?
 
-  def recipe_legs
-    @kinds.flat_map do |kind|
-      case kind
-      when "bank" then collections(1) + distributions(:net, -1) + trades(:bank)
-      when "drawdown_receivable" then calls(:called, 1) + collections(-1)
-      when "contributions" then calls(:contribution, 1) + distributions(:reinvested, 1)
-      when "distributions" then distributions(:gross, -1)
-      when "tds_payable" then distributions(:tax, 1)
-      when "fee_payable" then calls(:fee, 1) + distributions(:deductions, 1)
-      when "investments_cost" then trades(:cost)
-      when "realised_gain" then trades(:gain)
-      else []
+      label = "Entry: #{type} · #{name}"
+      amount = cents.to_d * (account.flip_sign ? -1 : 1)
+      lines = [Line.new(account_id: account.id, amount_cents: amount)]
+      target = accounts[@context.settles_against(account.id)]
+      if target
+        # Income adds to capital, an expense reduces it; the target moves with (asset) or against (liability) it
+        effect = account.account_type == "income" ? 1 : -1
+        mirror = (target.account_type == "asset" ? 1 : -1) * effect
+        lines << Line.new(account_id: target.id, amount_cents: mirror * amount, note: "settles against",
+                          leg_label: "#{label} (#{account.name}, settles here)")
       end
+      Txn.new(key: "entry:#{type}:#{name}:#{date.iso8601}", date:, label:, source: [:entries, type, name], kind: "entries", lines:)
     end
   end
 
-  def calls(part, sign)
-    return [] if part == :fee && @context.fee_treatment != "manager"
+  # The recipes that can write to this account (all of them for every account / the Excel sheet)
+  def recipe_transactions
+    RECIPE_KINDS.filter_map { |recipe, kinds| send(:"#{recipe}_transactions") if @sharing || @kinds.intersect?(kinds) }.flatten
+  end
 
+  # H16 / E36 / E37: a call is owed from its due date — Drawdown receivable +called, Contributions +called (or
+  # +(called − fee) and Fee payable +fee when the fee goes to the manager)
+  def calls_transactions
     rows = memo(:calls) do
       CapitalRemittance.joins(:capital_call)
                        .where(fund_id: @fund.id, capital_calls: { deleted_at: nil, due_date: start..@to })
@@ -144,17 +217,19 @@ class FundLedgerLegs
                        .pluck(Arel.sql("capital_calls.id"), Arel.sql("capital_calls.name"), Arel.sql("capital_calls.due_date"),
                               Arel.sql("SUM(capital_remittances.call_amount_cents)"), Arel.sql("SUM(capital_remittances.capital_fee_cents)"))
     end
+    manager = @context.fee_treatment == "manager"
     rows.map do |id, name, due, called, fee|
-      amount = case part
-               when :called then called.to_d
-               when :fee then fee.to_d
-               else @context.fee_treatment == "manager" ? called.to_d - fee.to_d : called.to_d
-               end
-      Leg.new(date: due, label: "Capital call — #{name}", source: [:capital_call, id], amount_cents: sign * amount)
+      called = called.to_d
+      fee = fee.to_d
+      lines = [Line.new(account_id: system("drawdown_receivable"), amount_cents: called),
+               Line.new(account_id: system("contributions"), amount_cents: manager ? called - fee : called)]
+      lines << Line.new(account_id: system("fee_payable"), amount_cents: fee, note: "fee") if manager
+      Txn.new(key: "capital_call:#{id}", date: due, label: "Capital call — #{name}", source: [:capital_call, id], kind: "capital_call", lines:)
     end
   end
 
-  def collections(sign)
+  # H16 / E35: cash arrives on the payment date — Bank +paid, Drawdown receivable −paid
+  def collections_transactions
     rows = memo(:collections) do
       CapitalRemittancePayment.joins(capital_remittance: :capital_call)
                               .where(fund_id: @fund.id, payment_date: start..@to,
@@ -164,11 +239,15 @@ class FundLedgerLegs
                                      Arel.sql("SUM(capital_remittance_payments.amount_cents)"))
     end
     rows.map do |id, name, date, cents|
-      Leg.new(date:, label: "Collections — #{name}", source: [:capital_call, id], amount_cents: sign * cents.to_d)
+      lines = [Line.new(account_id: system("bank"), amount_cents: cents.to_d),
+               Line.new(account_id: system("drawdown_receivable"), amount_cents: -cents.to_d)]
+      Txn.new(key: "collection:#{id}:#{date.iso8601}", date:, label: "Collections — #{name}", source: [:capital_call, id], kind: "collection", lines:)
     end
   end
 
-  def distributions(part, sign)
+  # E38 / E39: completed payments, per distribution and payment date — Distributions −gross, Bank −net, TDS payable
+  # +tax, Contributions +reinvested, Fee payable +(gross − net − tax − reinvested); a part that is zero has no line
+  def distributions_transactions
     rows = memo(:distributions) do
       CapitalDistributionPayment.joins(:capital_distribution)
                                 .where(fund_id: @fund.id, completed: true, payment_date: start..@to, capital_distributions: { deleted_at: nil })
@@ -178,50 +257,63 @@ class FundLedgerLegs
                                        *%w[gross_payable_cents net_payable_cents tax_with_fees_cents reinvestment_with_fees_cents]
                                          .map { |c| Arel.sql("SUM(capital_distribution_payments.#{c})") })
     end
-    rows.filter_map do |id, title, date, gross, net, tax, reinvested|
-      amount = { gross: gross, net: net, tax: tax, reinvested: reinvested,
-                 deductions: gross.to_d - net.to_d - tax.to_d - reinvested.to_d }.fetch(part).to_d
-      next if amount.zero?
+    rows.map do |id, title, date, gross, net, tax, reinvested|
+      parts = { gross: gross.to_d, net: net.to_d, tax: tax.to_d, reinvested: reinvested.to_d }
+      parts[:deductions] = parts[:gross] - parts[:net] - parts[:tax] - parts[:reinvested]
+      label = "Distribution — #{title}"
+      lines = DISTRIBUTION_LINES.filter_map do |part, (kind, sign)|
+        next if parts[part].zero?
 
-      Leg.new(date:, label: "Distribution — #{title} (#{DISTRIBUTION_PARTS.fetch(part)})", source: [:capital_distribution, id], amount_cents: sign * amount)
+        Line.new(account_id: system(kind), amount_cents: sign * parts[part], note: DISTRIBUTION_PARTS.fetch(part),
+                 leg_label: "#{label} (#{DISTRIBUTION_PARTS.fetch(part)})")
+      end
+      Txn.new(key: "distribution:#{id}:#{date.iso8601}", date:, label:, source: [:capital_distribution, id], kind: "distribution", lines:)
     end
   end
 
-  def trades(part)
+  # E45 / E46: buys and sales on the investment date — buy: Investments at cost +amount, Bank −amount; sale: Bank
+  # +proceeds, Investments at cost −cost sold, Realised gain +(proceeds − cost) (D12: computed, never read)
+  def trades_transactions
     trades = memo(:trades) do
       PortfolioInvestment.where(fund_id: @fund.id, investment_date: start..@to).where.not(quantity: 0).includes(:portfolio_company).to_a
     end
-    trades.filter_map do |pi|
+    trades.map do |pi|
       buy = pi.quantity.positive?
       amount = pi.amount_cents.to_d
+      # cost_of_sold_cents is stored negative (LLD spike)
       cost = pi.cost_of_sold_cents.to_d.abs
-      cents = case part
-              when :bank then buy ? -amount : amount
-              when :cost then buy ? amount : -cost
-              when :gain then buy ? nil : amount - cost
+      lines = if buy
+                [Line.new(account_id: system("investments_cost"), amount_cents: amount),
+                 Line.new(account_id: system("bank"), amount_cents: -amount)]
+              else
+                [Line.new(account_id: system("bank"), amount_cents: amount),
+                 Line.new(account_id: system("investments_cost"), amount_cents: -cost),
+                 Line.new(account_id: system("realised_gain"), amount_cents: amount - cost)]
               end
-      next if cents.nil?
-
-      Leg.new(date: pi.investment_date, label: "#{buy ? 'Purchase' : 'Sale'} — #{pi.portfolio_company&.investor_name}",
-              source: [:portfolio_investment, pi.id], amount_cents: cents)
+      Txn.new(key: "trade:#{pi.id}", date: pi.investment_date, label: "#{buy ? 'Purchase' : 'Sale'} — #{pi.portfolio_company&.investor_name}",
+              source: [:portfolio_investment, pi.id], kind: "trade", lines:)
     end
   end
 
-  def journal_legs
+  # H9: approved journals from the go-live eve (the opening balance) — every line as typed, one transaction per journal
+  def journal_transactions
     approved = FundLedgerJournalLine.joins(:journal)
                                     .where(fund_ledger_journals: { fund_id: @fund.id, status: "approved",
                                                                    journal_date: [@from, @context.base_date].max..@to })
-    columns = [:financial_statement_account_id, Arel.sql("fund_ledger_journals.id"), Arel.sql("fund_ledger_journals.journal_date"),
-               Arel.sql("fund_ledger_journals.description"), Arel.sql("fund_ledger_journal_lines.amount_cents")]
-    lines = if @sharing
-              # Excel sheet: every approved line of the period, for all accounts at once
-              Array(memo(:journal_lines) { approved.pluck(*columns).group_by(&:first) }[@account.id])
-            else
-              # E59 — drill-down popup: this account's lines only
-              approved.where(financial_statement_account_id: @account.id).pluck(*columns)
-            end
-    lines.map do |_account_id, id, date, description, cents|
-      Leg.new(date:, label: "Journal ##{id} — #{description}", source: [:journal, id], amount_cents: cents.to_d)
+    columns = [Arel.sql("fund_ledger_journals.id"), Arel.sql("fund_ledger_journals.journal_date"), Arel.sql("fund_ledger_journals.description"),
+               :financial_statement_account_id, Arel.sql("fund_ledger_journal_lines.amount_cents")]
+    rows = if @sharing
+             # Excel sheet / Transactions page: every approved line of the period, for all accounts at once
+             memo(:journal_lines) { approved.unscope(:order).order(Arel.sql("fund_ledger_journal_lines.id")).pluck(*columns) }
+           else
+             # E59 — drill-down popup: only the journals with a line on this account (all their lines, for the other side)
+             mine = FundLedgerJournalLine.where(financial_statement_account_id: @account.id).select(:fund_ledger_journal_id)
+             approved.where(fund_ledger_journal_id: mine).unscope(:order).order(Arel.sql("fund_ledger_journal_lines.id")).pluck(*columns)
+           end
+    rows.group_by(&:first).map do |id, journal_rows|
+      _id, date, description = journal_rows.first
+      lines = journal_rows.map { |*, account_id, cents| Line.new(account_id:, amount_cents: cents.to_d) }
+      Txn.new(key: "journal:#{id}", date:, label: "Journal ##{id} — #{description}", source: [:journal, id], kind: "journal", lines:)
     end
   end
 end

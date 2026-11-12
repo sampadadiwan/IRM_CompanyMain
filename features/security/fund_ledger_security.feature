@@ -75,6 +75,30 @@ Feature: Fund ledger — security
     When I send a direct GET to the drill-down of "HDFC Current A/c 0123"
     Then the ledger request is refused
 
+  # X23 — Error case: another firm's admin can't open the Transactions page
+  @security @rack_test
+  Scenario: X23 Omar is refused the Transactions page
+    Given Omar is an admin of Silver Partners with fund Silver Fund I
+    And I am logged in as Omar for the ledger
+    When I send a direct GET to "the Transactions page"
+    Then the ledger request is refused
+
+  # X24 — Error case: an entity without the Fund ledger permission can't open the Transactions page
+  @security @rack_test
+  Scenario: X24 No Fund ledger permission
+    Given the entity does not offer the fund ledger
+    And I am logged in as Meera for the ledger
+    When I send a direct GET to "the Transactions page"
+    Then the ledger request is refused
+
+  # X24 — Happy pair: read-only access to the fund is enough to open it (it changes nothing)
+  @security @rack_test
+  Scenario: X24-H Priya can open the Transactions page
+    Given Priya has read-only access to Alpha AIF I
+    And I am logged in as Priya for the ledger
+    When I send a direct GET to "the Transactions page"
+    Then the Transactions page says the ledger is off
+
   # X16 — Error case: another firm's fund can't be the source of a copy
   @security @rack_test
   Scenario: X16 Copying from Silver Fund I is refused

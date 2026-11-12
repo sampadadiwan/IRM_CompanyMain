@@ -44,6 +44,25 @@ class FundLedgerLegDeriver
     @balances.to_h
   end
 
+  # Transactions page (H23 / E65): the holdings' change in fair value minus cost between two dates — the valuation
+  # transaction (Fair value adjustment ↔ Change in unrealised gain) the ledger works out as one change (D13)
+  def self.unrealised_change(context, from:, to:)
+    deriver = new(context, {})
+    deriver.unrealised_at(to) - deriver.unrealised_at(from)
+  end
+
+  # Σ (fair value − remaining cost) of the fund's holdings at a date (public for unrealised_change)
+  def unrealised_at(date)
+    Rails.cache.fetch(["fund_ledger_unrealised", @fund.id, date.iso8601, holdings_version], expires_in: HOLDINGS_CACHE_TTL) do
+      AggregatePortfolioInvestment.where(fund_id: @fund.id).sum do |holding|
+        # Holdings with nothing bought by the date have no value yet
+        next 0.to_d unless holding.portfolio_investments.exists?(investment_date: ..date)
+
+        holding.as_of(date).unrealized_gain_cents.to_d
+      end
+    end
+  end
+
   private
 
   def recipe(name)
@@ -164,17 +183,6 @@ class FundLedgerLegDeriver
     change = @cut_offs.transform_values { |date| unrealised_at(date) - base_value }
     add("fv_adjustment", change)
     add("unrealised_gain", change)
-  end
-
-  def unrealised_at(date)
-    Rails.cache.fetch(["fund_ledger_unrealised", @fund.id, date.iso8601, holdings_version], expires_in: HOLDINGS_CACHE_TTL) do
-      AggregatePortfolioInvestment.where(fund_id: @fund.id).sum do |holding|
-        # Holdings with nothing bought by the date have no value yet
-        next 0.to_d unless holding.portfolio_investments.exists?(investment_date: ..date)
-
-        holding.as_of(date).unrealized_gain_cents.to_d
-      end
-    end
   end
 
   # Changes to holdings or their valuations bump the cache key

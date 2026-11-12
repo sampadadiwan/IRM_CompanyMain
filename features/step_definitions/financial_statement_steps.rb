@@ -1022,3 +1022,18 @@ Then('the fund page\'s {string} menu lists {string}') do |menu, labels|
   menu_list = toggle.find(:xpath, "following-sibling::ul[contains(@class, 'dropdown-menu')]")
   expect(menu_list.all("a[data-tab-label]").map { |a| a["data-tab-label"] }).to eq(labels.split(",").map(&:strip))
 end
+
+### Suggest mapping from statements: on the Mapping tab only ######################
+
+When('I open the Statements tab') do
+  visit financial_statements_path(fund_id: @fund.id)
+  expect(page).to have_css("#fs_tabs")
+end
+
+Then('I see the Suggest mapping button') do
+  expect(page).to have_css("#fs_suggest_mapping", text: "Suggest mapping from statements")
+end
+
+Then('I don\'t see the Suggest mapping button') do
+  expect(page).to have_no_link("Suggest mapping from statements")
+end

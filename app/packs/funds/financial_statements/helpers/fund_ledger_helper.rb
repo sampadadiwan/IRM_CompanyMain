@@ -107,4 +107,49 @@ module FundLedgerHelper
     else %w[ti-chart-line secondary]
     end
   end
+
+  # ⑨ Transactions page: a transaction's [icon, theme colour] — the drill-down's icons (fl_leg_icon), keyed by its kind
+  def fl_txn_icon(txn, opening_id)
+    case txn.kind
+    when "journal" then txn.source.last == opening_id ? %w[ti-flag secondary] : %w[ti-notebook secondary]
+    when "capital_call" then %w[ti-file-invoice success]
+    when "collection" then %w[ti-cash success]
+    when "distribution" then %w[ti-arrow-back-up danger]
+    when "trade" then %w[ti-briefcase info]
+    when "entries" then %w[ti-file-upload info]
+    else %w[ti-chart-line secondary]
+    end
+  end
+
+  # What a transaction (or a drill-down leg) came from, linked to its record in the whole window (uploaded entries and
+  # valuations have no single record: plain text)
+  def fl_source_link(label, source)
+    kind, id = source
+    path = case kind
+           when :capital_call then capital_call_path(id)
+           when :capital_distribution then capital_distribution_path(id)
+           when :portfolio_investment then portfolio_investment_path(id)
+           when :journal then fund_ledger_journal_path(id)
+           end
+    path ? link_to(label, path, target: "_top") : label
+  end
+
+  # ⑨ A transaction's one-line explanation under its label (the Transactions page)
+  def fl_txn_hint(row, opening_id)
+    txn = row.txn
+    case txn.kind
+    when "capital_call" then "Called from investors, owed from the due date"
+    when "collection" then "Remittance payments received on this date"
+    when "distribution" then "Completed payments on this date"
+    when "trade" then "Portfolio investment ##{txn.source.last}"
+    when "journal" then txn.source.last == opening_id ? "Opening balance · #{row.lines.size} lines" : "Manual journal · approved"
+    when "valuation" then "Holdings' fair value minus cost, on the last date shown"
+    else
+      mirror = row.lines.find { |e| e.note == "settles against" }
+      mapped = row.lines.find { |e| e.note != "settles against" }
+      if mirror && mapped then "Mapped to #{mapped.account.name}, which settles against #{mirror.account.name}"
+      elsif mapped then "Mapped to #{mapped.account.name}"
+      end
+    end
+  end
 end

@@ -39,6 +39,12 @@
       </div>
     </div>
     <div class="d-flex gap-2 mt-2 mt-sm-0">
+      <%# ⑨ Every transaction with both sides (only while the ledger is on: off, there are none to list) %>
+      <% if @setting.active? %>
+        <%= link_to fund_ledger_transactions_path(fund_id: @fund.id), class: "btn btn-outline-primary", id: "fl_transactions_btn" do %>
+          <i class="ti ti-arrows-exchange"></i> Transactions
+        <% end %>
+      <% end %>
       <%= link_to fund_ledger_journals_path(fund_id: @fund.id), class: "btn btn-outline-primary", id: "fl_journals_btn" do %>
         <i class="ti ti-notebook"></i> Manual journals
       <% end %>
@@ -74,11 +80,16 @@
 </div>
 
 <%# Stats cards (polish mock ②): the standard icon-strip cards, each opening what it counts %>
-<div class="row row-cols-2 row-cols-md-4 g-2 mb-3" id="fl_stats">
+<div class="row row-cols-2 row-cols-md-<%= @setting.active? ? 5 : 4 %> g-2 mb-3" id="fl_stats">
   <div class="col"><%= render "fund_ledger_settings/stat_card", value: @accounts.size, label: "Accounts · see Mapping", icon: "ti-list-details", tint: "secondary",
                              path: financial_statement_mappings_path(fund_id: @fund.id) %></div>
   <div class="col"><%= render "fund_ledger_settings/stat_card", value: "#{@check.required_kinds.size - gaps.size} of #{@check.required_kinds.size}", label: "System accounts set",
                              icon: "ti-link", tint: gaps.any? ? "danger" : "success", id: "fl_system_accounts_count", path: "#fl_system_accounts" %></div>
+  <%# ⑨ No count here: counting means working out every transaction and the holdings' values, too slow for this tab %>
+  <% if @setting.active? %>
+    <div class="col"><%= render "fund_ledger_settings/stat_card", value: "Both sides", label: "Every transaction", icon: "ti-arrows-exchange", tint: "info",
+                               path: fund_ledger_transactions_path(fund_id: @fund.id) %></div>
+  <% end %>
   <div class="col"><%= render "fund_ledger_settings/stat_card", value: @journal_counts["approved"].to_i, label: "Journals approved", icon: "ti-circle-check", tint: "success",
                              path: fund_ledger_journals_path(fund_id: @fund.id, status: "approved") %></div>
   <div class="col"><%= render "fund_ledger_settings/stat_card", value: @journal_counts["submitted"].to_i, label: "Journals waiting for approval", icon: "ti-clock", tint: "info",

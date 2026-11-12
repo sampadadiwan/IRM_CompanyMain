@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund ledger — Transactions (day book) mock</title>
+<!-- Hand-made mock (not rendered from code). Markup copied from:
+     fund_ledger_journals/index (header + outline buttons, explainer, stats cards, filter card, action_table),
+     fund_ledger_settings/show (status card), financial_statements/legs (the "What's behind this figure" popup).
+     Figures are the real derived legs of Fund 1 (fund 11, dev DB) from 31/03/2026 to 12/11/2026, worked out by
+     FundLedgerLegs for every account and joined back into transactions. New things outlined in dashed green. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: #f5f7fb; }
+  .mock-new { outline: 2px dashed #2e7d32; outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 2; }
+  .mock-note { font-size: .8rem; }
+  .mock-state { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid #cfd8e3; }
+  .modal-static { position: relative; display: block; background: rgba(0,0,0,.35); padding: 1.5rem 0; border-radius: .5rem; }
+  .modal-static .modal-dialog { margin: 0 auto; }
+  .sq { width: 28px; height: 28px; }
+  /* One transaction = one row group; a heavier line where the next transaction starts */
+  .daybook tbody.txn { border-top: 2px solid var(--bs-border-color); }
+  .daybook td.cr-acct { padding-left: 2rem; }
+  .daybook tbody.txn:hover { background: var(--bs-tertiary-bg); }
+  .daybook tbody.txn.mock-focus { background: var(--bs-info-bg-subtle); }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+  <div class="alert alert-info mock-note">
+    <i class="ti ti-info-circle"></i> Mock for <strong>fund-ledger-derived</strong> — seeing <strong>both sides of every transaction</strong>.
+    Today the only place ledger lines appear is the <em>What's behind this figure</em> popup, which lists one account's side.
+    A: the Ledger tab gets a <strong>Transactions</strong> button · B: the <strong>Transactions</strong> page (day book), every transaction with its debit and credit lines ·
+    C: the same page filtered to one account (an account ledger with a running balance) · D: the popup gains an <strong>Other side</strong> column.
+    The figures are Fund 1's real ledger in the dev DB (31/03/2026 – 12/11/2026). Nothing is stored: the page reads the same legs the statements are built from.
+  </div>
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-list-check me-1 text-primary"></i>Key changes users will see</h6></div>
+    <ol class="list-group list-group-numbered list-group-flush small">
+      <li class="list-group-item">A <strong>Transactions</strong> page for a ledger fund: every transaction since go-live with its debit and credit lines — calls, collections, distributions, trades, uploaded entries, manual journals and the valuation change.</li>
+      <li class="list-group-item">Each transaction shows that it balances (debits = credits) and links to what it came from: the capital call, the distribution, the trade, the journal.</li>
+      <li class="list-group-item">Filter by dates, source and <strong>account</strong>; one account shows its own ledger with a running balance that ends on the Balance Sheet figure.</li>
+      <li class="list-group-item">The <em>What's behind this figure</em> popup shows each line's <strong>other side</strong>, with a button to open that transaction.</li>
+      <li class="list-group-item">Read only: nothing new is stored, no setting changes, statements are unchanged. Funds with the ledger off see no change.</li>
+    </ol>
+  </div>
+
+  <!-- ================= A ================= -->
+  <h5 class="mb-3">A. Ledger tab — a Transactions button and stats card</h5>
+  <div class="card shadow-sm mb-3">
+    <div class="card-body d-sm-flex align-items-center justify-content-between">
+      <div>
+        <h4 class="mb-1">Ledger <span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check"></i> On from 01/04/2026</span>
+          <i class="ti ti-info-circle text-muted fs-6"></i></h4>
+        <div class="text-muted small">Statements from 01/04/2026 include the other side of every transaction and approved manual journals.</div>
+      </div>
+      <div class="d-flex gap-2 mt-2 mt-sm-0">
+        <span class="mock-new"><span class="badge bg-success mock-tag">NEW</span>
+          <button class="btn btn-outline-primary"><i class="ti ti-arrows-exchange"></i> Transactions</button></span>
+        <button class="btn btn-outline-primary"><i class="ti ti-notebook"></i> Manual journals</button>
+        <button class="btn btn-outline-danger"><i class="ti ti-player-stop"></i> Switch off</button>
+      </div>
+    </div>
+  </div>
+  <div class="row row-cols-2 row-cols-md-5 g-2 mb-2">
+    <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-secondary-subtle d-flex align-items-center"><h3 class="text-secondary mb-0 fs-6"><i class="ti ti-list-details"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-secondary mb-0 fs-4">22</h3><span class="text-muted small d-block">Accounts · see Mapping</span></div></div></div></div>
+    <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-success-subtle d-flex align-items-center"><h3 class="text-success mb-0 fs-6"><i class="ti ti-link"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-success mb-0 fs-4">9 of 9</h3><span class="text-muted small d-block">System accounts set</span></div></div></div></div>
+    <div class="col mock-new"><span class="badge bg-success mock-tag">NEW</span><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-info-subtle d-flex align-items-center"><h3 class="text-info mb-0 fs-6"><i class="ti ti-arrows-exchange"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-info mb-0 fs-4">19</h3><span class="text-muted small d-block">Transactions since go-live</span></div></div></div></div>
+    <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-success-subtle d-flex align-items-center"><h3 class="text-success mb-0 fs-6"><i class="ti ti-circle-check"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-success mb-0 fs-4">2</h3><span class="text-muted small d-block">Journals approved</span></div></div></div></div>
+    <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-info-subtle d-flex align-items-center"><h3 class="text-info mb-0 fs-6"><i class="ti ti-clock"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-info mb-0 fs-4">0</h3><span class="text-muted small d-block">Journals waiting for approval</span></div></div></div></div>
+  </div>
+  <div class="small text-muted mb-3">Both open B. Shown only while the ledger is on (with it off there are no ledger transactions to list).</div>
+
+  <!-- ================= B ================= -->
+  <div class="mock-state">
+  <h5 class="mb-3">B. Transactions — every transaction with both sides <span class="badge bg-success">NEW</span></h5>
+
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800"><i class="ti ti-arrows-exchange"></i> Transactions <span class="text-muted fs-5">· <a href="#">Fund 1</a></span>
+      <i class="ti ti-info-circle text-muted fs-6" title="Every transaction the ledger counts, with the accounts it debits and credits. Worked out from CapHive's records each time you open the page — nothing here is typed in or stored."></i></h1>
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-primary"><i class="ti ti-notebook"></i> Manual journals</button>
+      <button class="btn btn-outline-secondary"><i class="ti ti-book"></i> Ledger</button>
+    </div>
+  </div>
+
+  <div class="alert alert-info d-flex align-items-start gap-2">
+    <i class="ti ti-bulb fs-5"></i>
+    <div>Every transaction has two sides: what it <strong>debits</strong> and what it <strong>credits</strong>, always for the same total.
+      Calls, collections, distributions and trades come from CapHive's own records; uploaded entries from their mapping rule and the account they settle against;
+      the rest from approved manual journals. These are the same lines the statements add up — click an account to see its own ledger.</div>
+  </div>
+
+  <!-- Stats cards = the grid's counts for the current filter -->
+  <div class="row row-cols-2 row-cols-md-4 g-2 mb-3">
+    <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0 border-info"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-info-subtle d-flex align-items-center"><h3 class="text-info mb-0 fs-6"><i class="ti ti-sum"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-info mb-0 fs-4">19</h3><span class="text-muted small d-block">All transactions</span></div></div></div></div>
+    <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-success-subtle d-flex align-items-center"><h3 class="text-success mb-0 fs-6"><i class="ti ti-database"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-success mb-0 fs-4">12</h3><span class="text-muted small d-block">From CapHive records</span></div></div></div></div>
+    <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-info-subtle d-flex align-items-center"><h3 class="text-info mb-0 fs-6"><i class="ti ti-file-upload"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-info mb-0 fs-4">5</h3><span class="text-muted small d-block">Uploaded entries</span></div></div></div></div>
+    <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-secondary-subtle d-flex align-items-center"><h3 class="text-secondary mb-0 fs-6"><i class="ti ti-notebook"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-secondary mb-0 fs-4">2</h3><span class="text-muted small d-block">Manual journals</span></div></div></div></div>
+  </div>
+
+  <div class="card shadow-sm mb-3"><div class="card-body py-2">
+    <form class="row g-2 align-items-end">
+      <div class="col-auto"><label class="form-label small mb-0">From <i class="ti ti-info-circle text-muted" title="Starts on the day before go-live, so the opening balance is the first transaction."></i></label>
+        <input class="form-control form-control-sm" value="31/03/2026"></div>
+      <div class="col-auto"><label class="form-label small mb-0">To</label><input class="form-control form-control-sm" value="12/11/2026"></div>
+      <div class="col-auto"><label class="form-label small mb-0">Source</label>
+        <select class="form-select form-select-sm"><option>All</option><option>Capital calls</option><option>Collections</option><option>Distributions</option>
+          <option>Trades</option><option>Valuations</option><option>Uploaded entries</option><option>Manual journals</option></select></div>
+      <div class="col-auto"><label class="form-label small mb-0">Account</label>
+        <select class="form-select form-select-sm"><option>All accounts</option><option>Bank</option><option>Drawdown receivable</option><option>…</option></select></div>
+      <div class="col"><label class="form-label small mb-0">Search</label><input class="form-control form-control-sm" placeholder="Call, distribution, company, journal or entry name"></div>
+      <div class="col-auto"><button type="button" class="btn btn-sm btn-outline-primary">Filter</button></div>
+    </form>
+  </div></div>
+
+  <table class="table table-bordered dataTable action_table hover daybook bg-white">
+    <thead><tr>
+      <th style="width: 7rem">Date</th>
+      <th>What happened <i class="ti ti-info-circle text-muted" title="The record the transaction comes from; click it to open the call, distribution, trade or journal."></i></th>
+      <th>Account <i class="ti ti-info-circle text-muted" title="Debited accounts first, credited accounts indented below them. Click an account to see only its transactions, with a running balance."></i></th>
+      <th class="text-end" style="width: 11rem">Debit <i class="ti ti-info-circle text-muted" title="An asset or expense going up, or a liability, capital or income going down."></i></th>
+      <th class="text-end" style="width: 11rem">Credit <i class="ti ti-info-circle text-muted" title="An asset or expense going down, or a liability, capital or income going up."></i></th>
+    </tr></thead>
+
+    <!-- 1 Opening balance -->
+    <tbody class="txn">
+      <tr><td rowspan="6" class="text-nowrap">31/03/2026</td>
+        <td rowspan="6"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-secondary-subtle text-secondary sq"><i class="ti ti-flag"></i></span>
+          <span><a href="#">Journal #1 — Ledger demo — audited Balance Sheet at 31/03/2026</a><br><span class="small text-muted">Opening balance · 6 lines</span><br>
+          <span class="badge bg-success-subtle text-success"><i class="ti ti-scale"></i> Balanced</span></span></span></td>
+        <td><a href="#C">Bank</a></td><td class="text-end">₹50,00,000.00</td><td></td></tr>
+      <tr><td><a href="#">Fair value adjustment</a></td><td class="text-end">₹30,00,000.00</td><td></td></tr>
+      <tr><td><a href="#">Investments – cost</a></td><td class="text-end">₹4,00,00,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#">Accrued expenses</a></td><td></td><td class="text-end">₹5,00,000.00</td></tr>
+      <tr><td class="cr-acct"><a href="#">Accumulated P&amp;L</a></td><td></td><td class="text-end">₹25,00,000.00</td></tr>
+      <tr><td class="cr-acct"><a href="#">Unit capital contributed</a></td><td></td><td class="text-end">₹4,50,00,000.00</td></tr>
+    </tbody>
+
+    <!-- 2 Capital call -->
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">01/04/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-success-subtle text-success sq"><i class="ti ti-file-invoice"></i></span>
+          <span><a href="#">Capital call — Ledger demo drawdown</a><br><span class="small text-muted">Called from investors, owed from the due date</span></span></span></td>
+        <td><a href="#">Drawdown receivable</a></td><td class="text-end">₹1,00,00,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#">Unit capital contributed</a></td><td></td><td class="text-end">₹1,00,00,000.00</td></tr>
+    </tbody>
+
+    <!-- 3 Collection -->
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">15/04/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-success-subtle text-success sq"><i class="ti ti-cash"></i></span>
+          <span><a href="#">Collections — Ledger demo drawdown</a><br><span class="small text-muted">Remittance payments received on this date</span></span></span></td>
+        <td><a href="#C">Bank</a></td><td class="text-end">₹95,00,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#">Drawdown receivable</a></td><td></td><td class="text-end">₹95,00,000.00</td></tr>
+    </tbody>
+
+    <!-- 4 Distribution -->
+    <tbody class="txn">
+      <tr><td rowspan="3" class="text-nowrap">25/05/2026</td>
+        <td rowspan="3"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-danger-subtle text-danger sq"><i class="ti ti-arrow-back-up"></i></span>
+          <span><a href="#">Distribution — Ledger demo distribution</a><br><span class="small text-muted">Completed payments: gross split into paid (net) and tax withheld</span></span></span></td>
+        <td><a href="#">Distributions to unitholders</a> <span class="small text-muted">gross</span></td><td class="text-end">₹50,00,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#C">Bank</a> <span class="small text-muted">paid (net)</span></td><td></td><td class="text-end">₹48,00,000.00</td></tr>
+      <tr><td class="cr-acct"><a href="#">TDS payable</a> <span class="small text-muted">tax withheld</span></td><td></td><td class="text-end">₹2,00,000.00</td></tr>
+    </tbody>
+
+    <!-- 5 Journal #2 -->
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">10/06/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-secondary-subtle text-secondary sq"><i class="ti ti-notebook"></i></span>
+          <span><a href="#">Journal #2 — Ledger demo — management fee paid to manager</a><br><span class="small text-muted">Manual journal · approved</span></span></span></td>
+        <td><a href="#">Management fee payable</a></td><td class="text-end">₹4,72,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#C">Bank</a></td><td></td><td class="text-end">₹4,72,000.00</td></tr>
+    </tbody>
+
+    <!-- 6–10 Uploaded entries -->
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">30/06/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-info-subtle text-info sq"><i class="ti ti-file-upload"></i></span>
+          <span>Entry: Ledger Demo · Audit Fees<br><span class="small text-muted">Mapped to Professional fees, which settles against Bank</span></span></span></td>
+        <td><a href="#">Professional fees</a></td><td class="text-end">₹2,00,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#C">Bank</a> <span class="small text-muted">settles against</span></td><td></td><td class="text-end">₹2,00,000.00</td></tr>
+    </tbody>
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">30/06/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-info-subtle text-info sq"><i class="ti ti-file-upload"></i></span>
+          <span>Entry: Ledger Demo · Bank Charges<br><span class="small text-muted">Mapped to Bank and custody charges, which settles against Bank</span></span></span></td>
+        <td><a href="#">Bank and custody charges</a></td><td class="text-end">₹5,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#C">Bank</a> <span class="small text-muted">settles against</span></td><td></td><td class="text-end">₹5,000.00</td></tr>
+    </tbody>
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">30/06/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-info-subtle text-info sq"><i class="ti ti-file-upload"></i></span>
+          <span>Entry: Ledger Demo · GST on Mgmt Fee<br><span class="small text-muted">Mapped to Management fee (incl. GST), which settles against Management fee payable</span></span></span></td>
+        <td><a href="#">Management fee (incl. GST)</a></td><td class="text-end">₹72,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#">Management fee payable</a> <span class="small text-muted">settles against</span></td><td></td><td class="text-end">₹72,000.00</td></tr>
+    </tbody>
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">30/06/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-info-subtle text-info sq"><i class="ti ti-file-upload"></i></span>
+          <span>Entry: Ledger Demo · Interest<br><span class="small text-muted">Mapped to Interest income, which settles against Bank</span></span></span></td>
+        <td><a href="#C">Bank</a> <span class="small text-muted">settles against</span></td><td class="text-end">₹1,20,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#">Interest income</a></td><td></td><td class="text-end">₹1,20,000.00</td></tr>
+    </tbody>
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">30/06/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-info-subtle text-info sq"><i class="ti ti-file-upload"></i></span>
+          <span>Entry: Ledger Demo · Management Fee<br><span class="small text-muted">Mapped to Management fee (incl. GST), which settles against Management fee payable</span></span></span></td>
+        <td><a href="#">Management fee (incl. GST)</a></td><td class="text-end">₹4,00,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#">Management fee payable</a> <span class="small text-muted">settles against</span></td><td></td><td class="text-end">₹4,00,000.00</td></tr>
+    </tbody>
+
+    <!-- 11–14 Purchases -->
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">01/10/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-info-subtle text-info sq"><i class="ti ti-briefcase"></i></span>
+          <span><a href="#">Purchase — AX</a><br><span class="small text-muted">Portfolio investment #2559</span></span></span></td>
+        <td><a href="#">Investments – cost</a></td><td class="text-end">₹98,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#C">Bank</a></td><td></td><td class="text-end">₹98,000.00</td></tr>
+    </tbody>
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">01/10/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-info-subtle text-info sq"><i class="ti ti-briefcase"></i></span>
+          <span><a href="#">Purchase — AX</a><br><span class="small text-muted">Portfolio investment #2560</span></span></span></td>
+        <td><a href="#">Investments – cost</a></td><td class="text-end">₹57,500.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#C">Bank</a></td><td></td><td class="text-end">₹57,500.00</td></tr>
+    </tbody>
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">01/10/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-info-subtle text-info sq"><i class="ti ti-briefcase"></i></span>
+          <span><a href="#">Purchase — AX</a><br><span class="small text-muted">Portfolio investment #2561</span></span></span></td>
+        <td><a href="#">Investments – cost</a></td><td class="text-end">₹42,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#C">Bank</a></td><td></td><td class="text-end">₹42,000.00</td></tr>
+    </tbody>
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">01/10/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-info-subtle text-info sq"><i class="ti ti-briefcase"></i></span>
+          <span><a href="#">Purchase — AX</a><br><span class="small text-muted">Portfolio investment #2562</span></span></span></td>
+        <td><a href="#">Investments – cost</a></td><td class="text-end">₹28,000.00</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#C">Bank</a></td><td></td><td class="text-end">₹28,000.00</td></tr>
+    </tbody>
+
+    <!-- 15–18 Capital calls with no payments yet -->
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">16/10/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-success-subtle text-success sq"><i class="ti ti-file-invoice"></i></span>
+          <span><a href="#">Capital call — Call with Workflow</a><br><span class="small text-muted">Called from investors, owed from the due date</span></span></span></td>
+        <td><a href="#">Drawdown receivable</a></td><td class="text-end">₹18,87,71,692.55</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#">Unit capital contributed</a></td><td></td><td class="text-end">₹18,87,71,692.55</td></tr>
+    </tbody>
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">18/10/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-success-subtle text-success sq"><i class="ti ti-file-invoice"></i></span>
+          <span><a href="#">Capital call — Call updates RT 1</a><br><span class="small text-muted">Called from investors, owed from the due date</span></span></span></td>
+        <td><a href="#">Drawdown receivable</a></td><td class="text-end">₹3,77,54,338.51</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#">Unit capital contributed</a></td><td></td><td class="text-end">₹3,77,54,338.51</td></tr>
+    </tbody>
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">18/10/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-success-subtle text-success sq"><i class="ti ti-file-invoice"></i></span>
+          <span><a href="#">Capital call — Call updates RT 2</a><br><span class="small text-muted">Called from investors, owed from the due date</span></span></span></td>
+        <td><a href="#">Drawdown receivable</a></td><td class="text-end">₹3,77,54,338.51</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#">Unit capital contributed</a></td><td></td><td class="text-end">₹3,77,54,338.51</td></tr>
+    </tbody>
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">18/10/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-success-subtle text-success sq"><i class="ti ti-file-invoice"></i></span>
+          <span><a href="#">Capital call — Call updates RT 3</a><br><span class="small text-muted">Called from investors, owed from the due date</span></span></span></td>
+        <td><a href="#">Drawdown receivable</a></td><td class="text-end">₹3,77,54,338.51</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#">Unit capital contributed</a></td><td></td><td class="text-end">₹3,77,54,338.51</td></tr>
+    </tbody>
+
+    <!-- 19 Valuation change -->
+    <tbody class="txn">
+      <tr><td rowspan="2" class="text-nowrap">12/11/2026</td>
+        <td rowspan="2"><span class="d-flex align-items-start gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-secondary-subtle text-secondary sq"><i class="ti ti-chart-line"></i></span>
+          <span>Valuation change since 31/03/2026
+            <i class="ti ti-info-circle text-muted" title="Holdings' fair value minus their remaining cost, now compared with the opening balance. Valuations aren't itemised one by one: this is one line on the last date shown."></i><br>
+            <span class="small text-muted">Holdings' fair value minus cost, on the last date shown</span></span></span></td>
+        <td><a href="#">Fair value adjustment</a></td><td class="text-end">₹7,549.50</td><td></td></tr>
+      <tr><td class="cr-acct"><a href="#">Change in unrealised gain</a></td><td></td><td class="text-end">₹7,549.50</td></tr>
+    </tbody>
+
+    <tfoot><tr class="fw-semibold"><td colspan="3">19 transactions · debits = credits <span class="badge bg-success-subtle text-success ms-1"><i class="ti ti-scale"></i> Balanced</span></td>
+      <td class="text-end">₹37,60,36,757.58</td><td class="text-end">₹37,60,36,757.58</td></tr></tfoot>
+  </table>
+  <div class="small text-muted">
+    <i class="ti ti-flag"></i> opening balance · <i class="ti ti-file-invoice"></i> capital call · <i class="ti ti-cash"></i> collection ·
+    <i class="ti ti-arrow-back-up"></i> distribution · <i class="ti ti-briefcase"></i> trade · <i class="ti ti-notebook"></i> journal ·
+    <i class="ti ti-file-upload"></i> uploaded entry · <i class="ti ti-chart-line"></i> valuation change
+    — 50 transactions a page (the pager appears when there are more).
+  </div>
+  </div>
+
+  <!-- ================= C ================= -->
+  <div class="mock-state" id="C">
+  <h5 class="mb-3">C. Filtered to one account — Bank <span class="badge bg-success">NEW</span></h5>
+  <div class="small text-muted mb-2">Picking an account (or clicking one in B) turns the page into that account's ledger: one row per transaction that touches it, the <strong>other side</strong> named, and a running balance that ends on the Balance Sheet figure.</div>
+
+  <div class="card shadow-sm mb-3"><div class="card-body py-2">
+    <form class="row g-2 align-items-end">
+      <div class="col-auto"><label class="form-label small mb-0">From</label><input class="form-control form-control-sm" value="31/03/2026"></div>
+      <div class="col-auto"><label class="form-label small mb-0">To</label><input class="form-control form-control-sm" value="12/11/2026"></div>
+      <div class="col-auto"><label class="form-label small mb-0">Source</label><select class="form-select form-select-sm"><option>All</option></select></div>
+      <div class="col-auto"><label class="form-label small mb-0">Account</label><select class="form-select form-select-sm border-primary"><option>Bank</option></select></div>
+      <div class="col"><label class="form-label small mb-0">Search</label><input class="form-control form-control-sm" placeholder="Call, distribution, company, journal or entry name"></div>
+      <div class="col-auto"><button type="button" class="btn btn-sm btn-outline-primary">Filter</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary"><i class="ti ti-x"></i> All accounts</button></div>
+    </form>
+  </div></div>
+
+  <div class="row row-cols-1 row-cols-md-4 g-2 mb-3">
+    <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-secondary-subtle d-flex align-items-center"><h3 class="text-secondary mb-0 fs-6"><i class="ti ti-flag"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-secondary mb-0 fs-4">₹0.00</h3><span class="text-muted small d-block">Balance before 31/03/2026</span></div></div></div></div>
+    <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-success-subtle d-flex align-items-center"><h3 class="text-success mb-0 fs-6"><i class="ti ti-arrow-down-left"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-success mb-0 fs-4">₹1,46,20,000.00</h3><span class="text-muted small d-block">Debits (money in)</span></div></div></div></div>
+    <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-danger-subtle d-flex align-items-center"><h3 class="text-danger mb-0 fs-6"><i class="ti ti-arrow-up-right"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-danger mb-0 fs-4">₹57,02,500.00</h3><span class="text-muted small d-block">Credits (money out)</span></div></div></div></div>
+    <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+      <div class="p-2 bg-info-subtle d-flex align-items-center"><h3 class="text-info mb-0 fs-6"><i class="ti ti-building-bank"></i></h3></div>
+      <div class="p-2 text-truncate"><h3 class="text-info mb-0 fs-4">₹89,17,500.00</h3><span class="text-muted small d-block">Bank at 12/11/2026</span></div></div></div></div>
+  </div>
+
+  <table class="table table-bordered dataTable action_table hover bg-white">
+    <thead><tr><th style="width: 7rem">Date</th><th>What happened</th>
+      <th>Other side <i class="ti ti-info-circle text-muted" title="The accounts on the opposite side of the same transaction. Both sides opens the whole transaction."></i></th>
+      <th class="text-end">Debit</th><th class="text-end">Credit</th>
+      <th class="text-end">Balance <i class="ti ti-info-circle text-muted" title="Bank after this transaction, in its natural sign."></i></th><th></th></tr></thead>
+    <tbody>
+      <tr><td>31/03/2026</td><td><i class="ti ti-flag text-secondary"></i> <a href="#">Journal #1 — opening balance</a></td><td class="small">Unit capital contributed, Accumulated P&amp;L, Accrued expenses</td>
+        <td class="text-end">₹50,00,000.00</td><td></td><td class="text-end">₹50,00,000.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+      <tr><td>15/04/2026</td><td><i class="ti ti-cash text-success"></i> <a href="#">Collections — Ledger demo drawdown</a></td><td class="small">Drawdown receivable</td>
+        <td class="text-end">₹95,00,000.00</td><td></td><td class="text-end">₹1,45,00,000.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+      <tr><td>25/05/2026</td><td><i class="ti ti-arrow-back-up text-danger"></i> <a href="#">Distribution — Ledger demo distribution</a></td><td class="small">Distributions to unitholders</td>
+        <td></td><td class="text-end">₹48,00,000.00</td><td class="text-end">₹97,00,000.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+      <tr><td>10/06/2026</td><td><i class="ti ti-notebook text-secondary"></i> <a href="#">Journal #2 — management fee paid to manager</a></td><td class="small">Management fee payable</td>
+        <td></td><td class="text-end">₹4,72,000.00</td><td class="text-end">₹92,28,000.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+      <tr><td>30/06/2026</td><td><i class="ti ti-file-upload text-info"></i> Entry: Ledger Demo · Audit Fees</td><td class="small">Professional fees</td>
+        <td></td><td class="text-end">₹2,00,000.00</td><td class="text-end">₹90,28,000.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+      <tr><td>30/06/2026</td><td><i class="ti ti-file-upload text-info"></i> Entry: Ledger Demo · Bank Charges</td><td class="small">Bank and custody charges</td>
+        <td></td><td class="text-end">₹5,000.00</td><td class="text-end">₹90,23,000.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+      <tr><td>30/06/2026</td><td><i class="ti ti-file-upload text-info"></i> Entry: Ledger Demo · Interest</td><td class="small">Interest income</td>
+        <td class="text-end">₹1,20,000.00</td><td></td><td class="text-end">₹91,43,000.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+      <tr><td>01/10/2026</td><td><i class="ti ti-briefcase text-info"></i> <a href="#">Purchase — AX</a> <span class="small text-muted">#2559</span></td><td class="small">Investments – cost</td>
+        <td></td><td class="text-end">₹98,000.00</td><td class="text-end">₹90,45,000.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+      <tr><td>01/10/2026</td><td><i class="ti ti-briefcase text-info"></i> <a href="#">Purchase — AX</a> <span class="small text-muted">#2560</span></td><td class="small">Investments – cost</td>
+        <td></td><td class="text-end">₹57,500.00</td><td class="text-end">₹89,87,500.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+      <tr><td>01/10/2026</td><td><i class="ti ti-briefcase text-info"></i> <a href="#">Purchase — AX</a> <span class="small text-muted">#2561</span></td><td class="small">Investments – cost</td>
+        <td></td><td class="text-end">₹42,000.00</td><td class="text-end">₹89,45,500.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+      <tr><td>01/10/2026</td><td><i class="ti ti-briefcase text-info"></i> <a href="#">Purchase — AX</a> <span class="small text-muted">#2562</span></td><td class="small">Investments – cost</td>
+        <td></td><td class="text-end">₹28,000.00</td><td class="text-end">₹89,17,500.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+    </tbody>
+    <tfoot><tr class="fw-semibold"><td colspan="3">11 transactions · Bank at 12/11/2026</td>
+      <td class="text-end">₹1,46,20,000.00</td><td class="text-end">₹57,02,500.00</td><td class="text-end">₹89,17,500.00</td><td></td></tr></tfoot>
+  </table>
+  <div class="small text-muted">Both sides opens B with just that transaction (the other lines of a 3-line distribution, say). Choosing <em>All accounts</em> goes back to B.</div>
+  </div>
+
+  <!-- ================= D ================= -->
+  <div class="mock-state">
+  <h5 class="mb-3">D. "What's behind this figure" — each line names its other side</h5>
+  <div class="small text-muted mb-2">Clicking Bank on a Balance Sheet at 30/06/2026. Same popup as today, with one new column and a button per line.</div>
+  <div class="modal-static">
+    <div class="modal-dialog modal-xl"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-list-search"></i> What's behind this figure</h5><button class="btn-close ms-auto"></button></div>
+      <div class="modal-body">
+        <div class="row row-cols-1 row-cols-md-3 g-2 mb-3">
+          <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+            <div class="p-2 bg-info-subtle d-flex align-items-center"><h3 class="text-info mb-0 fs-6"><i class="ti ti-building-bank"></i></h3></div>
+            <div class="p-2 text-truncate"><h3 class="text-info mb-0 fs-4">₹91,43,000.00</h3><span class="text-muted small d-block">Bank at 30/06/2026</span></div></div></div></div>
+          <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+            <div class="p-2 bg-secondary-subtle d-flex align-items-center"><h3 class="text-secondary mb-0 fs-6"><i class="ti ti-list-numbers"></i></h3></div>
+            <div class="p-2 text-truncate"><h3 class="text-secondary mb-0 fs-4">7</h3><span class="text-muted small d-block">Lines since 31/03/2026</span></div></div></div></div>
+          <div class="col"><div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
+            <div class="p-2 bg-success-subtle d-flex align-items-center"><h3 class="text-success mb-0 fs-6"><i class="ti ti-scale"></i></h3></div>
+            <div class="p-2 text-truncate"><h3 class="text-success mb-0 fs-4">= figure</h3><span class="text-muted small d-block">The lines add up to the statement</span></div></div></div></div>
+        </div>
+        <table class="table table-bordered dataTable action_table hover mb-2">
+          <thead><tr><th>Date</th><th>What happened</th>
+            <th class="mock-new"><span class="badge bg-success mock-tag">NEW</span>Other side <i class="ti ti-info-circle text-muted" title="The accounts on the opposite side of the same transaction."></i></th>
+            <th class="text-end">Amount</th><th class="mock-new"><span class="badge bg-success mock-tag">NEW</span></th></tr></thead>
+          <tbody>
+            <tr><td>31/03/2026</td><td><span class="d-flex align-items-center gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-secondary-subtle text-secondary sq"><i class="ti ti-flag"></i></span><a href="#">Journal #1 — Ledger demo — audited Balance Sheet at 31/03/2026</a></span></td>
+              <td class="small">Unit capital contributed, Accumulated P&amp;L, Accrued expenses</td><td class="text-end">₹50,00,000.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+            <tr><td>15/04/2026</td><td><span class="d-flex align-items-center gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-success-subtle text-success sq"><i class="ti ti-cash"></i></span><a href="#">Collections — Ledger demo drawdown</a></span></td>
+              <td class="small">Drawdown receivable</td><td class="text-end">₹95,00,000.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+            <tr><td>25/05/2026</td><td><span class="d-flex align-items-center gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-danger-subtle text-danger sq"><i class="ti ti-arrow-back-up"></i></span><a href="#">Distribution — Ledger demo distribution (paid (net))</a></span></td>
+              <td class="small">Distributions to unitholders</td><td class="text-end fs-negative">(₹48,00,000.00)</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+            <tr><td>10/06/2026</td><td><span class="d-flex align-items-center gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-secondary-subtle text-secondary sq"><i class="ti ti-notebook"></i></span><a href="#">Journal #2 — Ledger demo — management fee paid to manager</a></span></td>
+              <td class="small">Management fee payable</td><td class="text-end">(₹4,72,000.00)</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+            <tr><td>30/06/2026</td><td><span class="d-flex align-items-center gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-info-subtle text-info sq"><i class="ti ti-file-upload"></i></span>Entry: Ledger Demo · Audit Fees (Professional fees, settles here)</span></td>
+              <td class="small">Professional fees</td><td class="text-end">(₹2,00,000.00)</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+            <tr><td>30/06/2026</td><td><span class="d-flex align-items-center gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-info-subtle text-info sq"><i class="ti ti-file-upload"></i></span>Entry: Ledger Demo · Bank Charges (Bank and custody charges, settles here)</span></td>
+              <td class="small">Bank and custody charges</td><td class="text-end">(₹5,000.00)</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+            <tr><td>30/06/2026</td><td><span class="d-flex align-items-center gap-2"><span class="d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-info-subtle text-info sq"><i class="ti ti-file-upload"></i></span>Entry: Ledger Demo · Interest (Interest income, settles here)</span></td>
+              <td class="small">Interest income</td><td class="text-end">₹1,20,000.00</td><td><button class="btn btn-sm btn-outline-primary text-nowrap"><i class="ti ti-arrows-exchange"></i> Both sides</button></td></tr>
+          </tbody>
+          <tfoot><tr class="fw-semibold"><td colspan="3">Total (the figure on the statement)</td><td class="text-end">₹91,43,000.00</td><td></td></tr></tfoot>
+        </table>
+        <div class="small text-muted">Both sides opens the Transactions page (B) in a new browser tab, showing just that transaction. The "valuations and other changes" line, when there is one, has no button — it isn't one transaction.</div>
+      </div>
+    </div></div>
+  </div>
+  </div>
+
+  <!-- ================= Notes ================= -->
+  <div class="mock-state">
+  <div class="card shadow-sm">
+    <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-clipboard-list me-1 text-primary"></i>How it works, and what was chosen</h6></div>
+    <ul class="list-group list-group-flush small">
+      <li class="list-group-item"><strong>Same lines as the statements.</strong> The page joins the legs <code>FundLedgerLegs</code> already works out per account back into transactions (same call, payment date, distribution, trade, entry or journal). So a figure in D, a row in C and a transaction in B can never disagree.</li>
+      <li class="list-group-item"><strong>Debit / Credit columns</strong> (B and C), not the signed amounts the journal page uses — two columns are how both sides of a transaction are normally read; the totals line proves they balance. The popup (D) keeps its signed amounts, as the statements show them.</li>
+      <li class="list-group-item"><strong>Valuations</strong> are one transaction on the last date shown (fair value adjustment ↔ change in unrealised gain), because the ledger works them out as one change, not per valuation.</li>
+      <li class="list-group-item"><strong>Who sees it:</strong> whoever can see the Ledger tab and the drill-down (the fund's financial statements read access). Read only — no buttons that change anything.</li>
+      <li class="list-group-item"><strong>Cost:</strong> the same grouped queries as the Excel Ledger sheet (one per source for the whole range, shared across accounts — no per-row queries); 50 transactions a page.</li>
+      <li class="list-group-item"><strong>Not in this change:</strong> an Excel download of the day book (the statements' Excel already has a per-account Ledger sheet).</li>
+    </ul>
+  </div>
+  </div>
+
+</div>
+</body>
+</html>

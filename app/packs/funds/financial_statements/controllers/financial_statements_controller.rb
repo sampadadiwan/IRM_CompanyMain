@@ -108,7 +108,10 @@ class FinancialStatementsController < ApplicationController
 
     from = { "balance" => context.base_date, "period" => statement.start_date, "ytd" => statement.fy_start }.fetch(@column)
     figure = statement.figures.dig(@account.id, @column).to_d
-    @legs = FundLedgerLegs.new(context, account: @account, from:, to: statement.end_date, figure_cents: figure).page(params[:page])
+    legs = FundLedgerLegs.new(context, account: @account, from:, to: statement.end_date, figure_cents: figure)
+    @legs = legs.page(params[:page])
+    # H25: each line's other side (transaction key → account names), from the transactions just built — no extra query
+    @other_sides = legs.other_sides
     @fund = statement.fund
     render layout: false
   rescue FundLedgerContext::SpansGoLive

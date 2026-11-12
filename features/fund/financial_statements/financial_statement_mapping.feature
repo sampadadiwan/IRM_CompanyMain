@@ -259,3 +259,13 @@ Feature: Financial statement mapping — accounts, rules, layout and the Unmappe
       | Non Deal Expense | Misc Fee | 2026-09-15 | -700   |
     When I preview from "2026-07-01" to "2026-09-30"
     Then nothing is unmapped
+
+  # Suggest mapping from statements lives on the Mapping tab only (it was in the header shared by every tab)
+  @rack_test
+  Scenario: Suggest mapping button on the Mapping tab only
+    Given Alpha Fund I is set up for financial statements
+    And I am logged in as Meera
+    When I open the Mapping tab for "2026-04-01" to "2026-06-30"
+    Then I see the Suggest mapping button
+    When I open the Statements tab
+    Then I don't see the Suggest mapping button

@@ -486,6 +486,7 @@ When('I send a direct {word} to {string}') do |verb, target|
          when "new journal" then fund_ledger_journals_path
          when "approve the journal" then approve_fund_ledger_journal_path(@fl_journal)
          when "the journal" then fund_ledger_journal_path(@fl_journal)
+         when "the Transactions page" then fund_ledger_transactions_path(fund_id: @fund.id)
          else raise "Unknown target #{target}"
          end
   params = case target
@@ -1098,4 +1099,144 @@ end
 
 Then('the attachment is not refused for its size') do
   expect(@fl_file_errors.grep(/can be up to/)).to be_empty
+end
+
+### ⑨ Transactions page (day book) ###############################################
+# business-rules.md#6-transactions-page--phase-5 (H23–H25, E60–E66, X23, X24). Amounts in steps are ₹ lakh; the page
+# shows rupees, so expectations go through the page's own formatter (fs_amount).
+
+module FundLedgerDayBookWorld
+  # A lakh amount as the page prints it ("50" → "₹50,00,000.00"); blank stays blank
+  def fl_rupees(lakh)
+    return "" if lakh.to_s.strip.empty?
+
+    ApplicationController.helpers.fs_amount(fl_cents(lakh), @fund, decimals: 2)
+  end
+
+  def fl_day_book_visit(params = {})
+    @fl_day_book_params = { fund_id: @fund.id }.merge(params)
+    visit fund_ledger_transactions_path(@fl_day_book_params)
+  end
+
+  # The block (tbody) of the transaction whose label contains the text
+  def fl_txn_block(label)
+    find("#fl_txn_list .fl-txn", text: label, match: :first)
+  end
+end
+World(FundLedgerDayBookWorld)
+
+Given('the ledger is not on') do
+  fl_setting.update!(enabled: false)
+end
+
+When('I open the Transactions page from {string} to {string}') do |from, to|
+  fl_day_book_visit(from:, to:)
+end
+
+When('I open the Transactions page with no filters') do
+  fl_day_book_visit
+end
+
+# source / search / account (an account name, turned into its id) / from with a bad value, on top of the dates above
+When('I filter the Transactions page by {word} {string}') do |filter, value|
+  value = fl_account(value).id if filter == "account_id"
+  fl_day_book_visit((@fl_day_book_params || {}).except(:fund_id).merge(filter.to_sym => value))
+end
+
+When('I open the Transactions page from the Ledger tab') do
+  visit fund_ledger_setting_path(fund_id: @fund.id)
+  click_link "Transactions", match: :first
+  expect(page).to have_css("#fl_txn_explainer")
+end
+
+Then('the Transactions page lists {int} transaction(s)') do |count|
+  expect(page).to have_css("#fl_txn_list .fl-txn", count:)
+end
+
+Then('the account ledger lists {int} transaction(s)') do |count|
+  expect(page).to have_css("#fl_txn_account_table tbody tr", count:)
+end
+
+# Every line of the block, in order: | account | debit | credit | (lakh; debits first)
+Then('the transaction {string} has the lines:') do |label, table|
+  rows = fl_txn_block(label).all("table.fl-txn-lines tbody tr").map do |tr|
+    cells = tr.all("td").last(3).map { |td| td.text.strip }
+    [cells[0].sub(/\s+(gross|paid \(net\)|tax withheld|reinvested|deducted from distribution|settles against|fee)\z/, ""), cells[1], cells[2]]
+  end
+  expected = table.raw.drop(1).map { |account, debit, credit| [account, fl_rupees(debit), fl_rupees(credit)] }
+  expect(rows).to eq(expected)
+end
+
+Then('the transaction {string} shows {string}') do |label, text|
+  expect(fl_txn_block(label)).to have_text(text)
+end
+
+Then('the transaction {string} is not listed') do |label|
+  expect(page).to have_no_css("#fl_txn_list .fl-txn", text: label)
+end
+
+Then('the Transactions totals are {string} on both sides and {string}') do |lakh, status|
+  expect(find("#fl_txn_debit_total").text).to eq(fl_rupees(lakh))
+  expect(find("#fl_txn_credit_total").text).to eq(fl_rupees(lakh))
+  expect(page).to have_css("#fl_txn_balanced", text: status)
+end
+
+Then('the Transactions debits are {string} and the credits {string}') do |debit, credit|
+  expect(find("#fl_txn_debit_total").text).to eq(fl_rupees(debit))
+  expect(find("#fl_txn_credit_total").text).to eq(fl_rupees(credit))
+end
+
+Then('the Transactions stats cards count {int} all, {int} from records, {int} entries and {int} journals') do |all, records, entries, journals|
+  expect([all, records, entries, journals].map(&:to_s)).to eq(%w[all records entries journal].map { |k| find("#fl_txn_count_#{k}").text })
+end
+
+Then('the first transaction is dated {string}') do |date|
+  expect(first("#fl_txn_list .fl-txn [data-date]").text).to eq(I18n.l(Date.parse(date)))
+end
+
+# H24: the running balance after each transaction, and the closing balance = the statement figure for the period
+Then('the account ledger balances run {string}') do |lakhs|
+  shown = all("#fl_txn_account_table tbody td[data-balance]").map(&:text)
+  expect(shown).to eq(lakhs.split(",").map { |l| fl_rupees(l.strip) })
+end
+
+Then('the account ledger of {string} closes on its statement figure for {string} to {string}') do |account_name, from, to|
+  @fl_preview = nil
+  fl_preview(from, to)
+  figure = @fl_preview.figures.dig(fl_account(account_name).id, "balance").to_d
+  expect(find("#fl_txn_account_closing").text).to eq(ApplicationController.helpers.fs_amount(figure, @fund, decimals: 2))
+end
+
+Then('the {string} row of the account ledger has the other side {string}') do |label, other|
+  expect(find("#fl_txn_account_table tbody tr", text: label, match: :first)).to have_css("td", text: /\A#{Regexp.escape(other)}\z/)
+end
+
+When('I click Both sides on the {string} row of the account ledger') do |label|
+  find("#fl_txn_account_table tbody tr", text: label, match: :first).click_link("Both sides")
+end
+
+Then('the Transactions page shows only that one transaction') do
+  expect(page).to have_css("#fl_txn_one", text: "Showing one transaction")
+  expect(page).to have_css("#fl_txn_list .fl-txn", count: 1)
+end
+
+Then('the Transactions page says the ledger is off') do
+  expect(page).to have_css("#fl_txn_off", text: "The ledger is off for this fund")
+  expect(page).to have_no_css("#fl_txn_list")
+end
+
+Then('the Ledger tab has no Transactions button') do
+  visit fund_ledger_setting_path(fund_id: @fund.id)
+  expect(page).to have_css("#fl_status")
+  expect(page).to have_no_css("#fl_transactions_btn")
+end
+
+# H25: the popup (rack_test renders its markup) — one line's other side, and its Both sides button
+Then('the drill-down line {string} has the other side {string}') do |label, other|
+  row = find("#fl_legs_table tbody tr", text: label, match: :first)
+  expect(row.find("td[data-other-side]").text).to eq(other)
+end
+
+When('I click Both sides on the drill-down line {string}') do |label|
+  find("#fl_legs_table tbody tr", text: label, match: :first).click_link("Both sides")
 end
