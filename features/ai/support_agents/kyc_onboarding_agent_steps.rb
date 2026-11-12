@@ -50,13 +50,23 @@ end
 
 # ── Agent configuration steps ─────────────────────────────────────────────
 
+# v2 change: document validity is now setup-table-driven via doc_verification_rules.
+# A PAN Card rule is included so the LLM mismatch scenario (line 55) exercises the check.
 Given("the KYC onboarding agent is fully enabled") do
   @support_agent = build_kyc_onboarding_agent(@entity,
     "validate_fields"    => "true",
     "validate_documents" => "true",
     "check_expiry"       => "true",
     "send_reminder"      => "true",
-    "trigger_aml"        => "true"
+    "trigger_aml"        => "true",
+    "doc_verification_rules" => {
+      "standard" => [
+        { "doc_label" => "PAN Card", "field" => "PAN",
+          "extraction_prompt" => "Extract PAN number",
+          "validate" => true,
+          "validation_prompt" => "Verify this is a valid PAN card" }
+      ]
+    }
   )
 end
 
