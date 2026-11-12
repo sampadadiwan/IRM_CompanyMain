@@ -1,4 +1,4 @@
-<%= render "financial_statements/tabs", fund: @fund, active: "statements" %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "statements" } do %>
 
 <% if @setting.nil? %>
   <%= render "financial_statements/setup", fund: @fund %>
@@ -13,4 +13,5 @@
       <%= render "financial_statements/list", fund: @fund, financial_statements: @financial_statements %>
     </div>
   </div>
+<% end %>
 <% end %>

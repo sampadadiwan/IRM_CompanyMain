@@ -1,5 +1,5 @@
 <%# Suggest from statements (journey step A3, route 1): upload last year's statements for an AI draft. %>
-<%= render "financial_statements/tabs", fund: @fund, active: "mapping" %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "mapping" } do %>
 <div class="row">
   <div class="col-lg-6 mb-4">
     <%= render FormCard.new(title: "Suggest the mapping from existing statements") do %>
@@ -32,3 +32,4 @@
     </div>
   </div>
 </div>
+<% end %>

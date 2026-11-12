@@ -1,33 +1,63 @@
-<%# Shared header + tab bar of the Financial Statements pages (Statements · Mapping · Layout · Settings · Ledger).
-    Plain links (not lazy frames) so every tab is deep-linkable and the browser back button works. %>
+<%# Shared header + tab bar of the Financial Statements pages (Statements · Mapping · Layout · Settings · Ledger),
+    used as a layout around the page:  render layout: "financial_statements/tabs", locals: { fund:, active: } do … end
+
+    Each tab is still its own page (deep-linkable, back button works), but a tab click swaps only this
+    frame instead of the whole page, the way the fund page's tabs swap their pane:
+      - the tab links target the "fs_tab_content" frame with turbo-action "advance" → the URL and the
+        history update as if it were a page visit, but the layout, sidebar and topbar stay put.
+      - the frame is target="_top", so every other link and form inside a tab (Edit rule, Add account,
+        Preview, Save settings…) still does a normal full-page visit, exactly as before.
+      - the header and the tab bar are inside the frame, so the active tab and the header are always
+        rendered by the server for the page being shown — nothing is patched up in JS.
+      - the breadcrumbs live in the layout, outside the frame; on a frame request a Turbo Stream below
+        replaces them (it runs as soon as Turbo inserts the frame), so the last crumb and the
+        Favorites button follow the tab.
+      - data-link-tabs / data-link-tab-pane: controllers/index.js scrolls the tab bar to the top as the
+        tab is clicked, keeps the page from shrinking during the swap, and fades the new tab's content
+        in - the same motion as the fund page's tabs ("Link tab bars"). %>
 <% setting = FinancialStatementSetting.find_by(fund_id: fund.id) %>
-<div class="d-sm-flex align-items-center justify-content-between mb-3">
-  <h1 class="h3 mb-0 text-gray-800">Financial Statements <span class="text-muted fs-5">· <%= link_to fund.name, fund_path(fund) %></span></h1>
-  <% if setting && policy(FinancialStatementMappingSuggestion.new(fund:, entity_id: fund.entity_id)).create? %>
-    <%= link_to new_financial_statement_mapping_suggestion_path(fund_id: fund.id), class: "btn btn-outline-info" do %>
-      <i class="ti ti-robot-face"></i> Suggest mapping from statements
-    <% end %>
-  <% end %>
-</div>
-<% if setting %>
-  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist" id="fs_tabs">
-    <%= link_to financial_statements_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'statements'}" do %>
-      <i class="ti ti-file-spreadsheet"></i> Statements
-    <% end %>
-    <%= link_to financial_statement_mappings_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'mapping'}" do %>
-      <i class="ti ti-arrows-split"></i> Mapping
-    <% end %>
-    <%= link_to financial_statement_definitions_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'layout'}" do %>
-      <i class="ti ti-layout-list"></i> Layout
-    <% end %>
-    <%= link_to edit_financial_statement_setting_path(setting), class: "nav-link #{'active' if active == 'settings'}" do %>
-      <i class="ti ti-settings"></i> Settings
-    <% end %>
-    <%# Fund ledger (openspec/changes/fund-ledger-derived): only for entities with the Fund ledger permission %>
-    <% if fund.entity.permissions.enable_fund_ledger? %>
-      <%= link_to fund_ledger_setting_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'ledger'}", id: "fs_ledger_tab" do %>
-        <i class="ti ti-book"></i> Ledger
+<%# overflow-anchor: none — the swap removes the old tab and inserts the new one, and the browser's scroll
+    anchoring re-pinned the view to a node in it, nudging the window ~55px up then back (the bounce).
+    The tab bar's position is managed in controllers/index.js instead. %>
+<%= turbo_frame_tag "fs_tab_content", target: "_top", data: { link_tab_frame: true }, style: "overflow-anchor: none" do %>
+  <%# Frame request only: refresh the layout's breadcrumbs for the tab now shown (a full page render already has them) %>
+  <%= turbo_stream.replace("page_breadcrumbs", partial: "/layouts/breadcrumbs") if turbo_frame_request? %>
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800">Financial Statements <span class="text-muted fs-5">· <%= link_to fund.name, fund_path(fund) %></span></h1>
+    <% if setting && policy(FinancialStatementMappingSuggestion.new(fund:, entity_id: fund.entity_id)).create? %>
+      <%= link_to new_financial_statement_mapping_suggestion_path(fund_id: fund.id), class: "btn btn-outline-info" do %>
+        <i class="ti ti-robot-face"></i> Suggest mapping from statements
       <% end %>
     <% end %>
-  </nav>
+  </div>
+  <% if setting %>
+    <%# Tab links load into the frame and advance the URL; everything else in the frame goes to _top %>
+    <% tab_data = { turbo_frame: "fs_tab_content", turbo_action: "advance" } %>
+    <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist" id="fs_tabs" data-link-tabs>
+      <%= link_to financial_statements_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'statements'}", data: tab_data do %>
+        <i class="ti ti-file-spreadsheet"></i> Statements
+      <% end %>
+      <%= link_to financial_statement_mappings_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'mapping'}", data: tab_data do %>
+        <i class="ti ti-arrows-split"></i> Mapping
+      <% end %>
+      <%= link_to financial_statement_definitions_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'layout'}", data: tab_data do %>
+        <i class="ti ti-layout-list"></i> Layout
+      <% end %>
+      <%= link_to edit_financial_statement_setting_path(setting), class: "nav-link #{'active' if active == 'settings'}", data: tab_data do %>
+        <i class="ti ti-settings"></i> Settings
+      <% end %>
+      <%# Fund ledger (openspec/changes/fund-ledger-derived): only for entities with the Fund ledger permission %>
+      <% if fund.entity.permissions.enable_fund_ledger? %>
+        <%= link_to fund_ledger_setting_path(fund_id: fund.id), class: "nav-link #{'active' if active == 'ledger'}", id: "fs_ledger_tab", data: tab_data do %>
+          <i class="ti ti-book"></i> Ledger
+        <% end %>
+      <% end %>
+    </nav>
+  <% end %>
+  <%# The tab's own content. data-link-tab-pane: controllers/index.js shows a spinner here the moment a
+      tab is clicked, holds its height during the swap (no bounce) and fades the new tab in
+      (frame-fade-in, as the fund page's tab panes) - the header and tab bar above it stay still %>
+  <div class="frame-fade-in" data-link-tab-pane>
+    <%= yield %>
+  </div>
 <% end %>

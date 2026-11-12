@@ -1,2 +1,3 @@
-<%= render "financial_statements/tabs", fund: @fund, active: "ledger" %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "ledger" } do %>
 <%= render "fund_ledger_journals/form", journal: @journal %>
+<% end %>

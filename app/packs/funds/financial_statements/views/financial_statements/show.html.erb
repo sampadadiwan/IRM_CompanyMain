@@ -3,7 +3,7 @@
 <% statement = @financial_statement %>
 <% state = statement.state %>
 <% can_edit = policy(statement).update? %>
-<%= render "financial_statements/tabs", fund: @fund, active: "statements" %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "statements" } do %>
 
 <%= turbo_frame_tag "financial_statement_body" do %>
 <div data-controller="auto-refresh" data-auto-refresh-url-value="<%= financial_statement_path(statement, definition_id: @definition_id) %>"
@@ -156,4 +156,5 @@
       <% end %>
     </div></div>
   </div>
+<% end %>
 <% end %>

@@ -145,6 +145,138 @@ function realignPendingTabScroll(e) {
 
 document.documentElement.addEventListener('turbo:frame-load', realignPendingTabScroll);
 
+// ── Link tab bars get the same motion as Bootstrap tab bars ──
+// Some tab bars are links, so each tab is its own deep-linkable page and the back button works -
+// e.g. Financial Statements (financial_statements/_tabs). The links load into a turbo-frame
+// (data-link-tab-frame) holding the header, the tab bar (data-link-tabs) and the tab's content
+// (data-link-tab-pane), with turbo-action "advance", so only that frame is swapped. These three
+// steps give it the fund page's motion, in the same order as the Bootstrap handlers above:
+//   1. the request starts  → the clicked tab looks active and a spinner replaces the content
+//                            (instant feedback - the response can take seconds); hold the page
+//                            height and scroll the tab bar to the top straight away
+//   2. before the swap     → the new content gets the same min-height (so the swap can't shrink the
+//                            page, clamp the scroll and bounce it) and starts hidden (--entering)
+//   3. the frame has loaded → fade the content in, and re-align if anything drifted
+// The bounce had two causes: scrolling only after the swap (the page shrank and the scroll clamped)
+// and the browser's scroll anchoring re-pinning the view during the swap - the frame turns the
+// latter off with overflow-anchor: none (financial_statements/_tabs).
+
+function linkTabFrame(el) {
+    return el && el.matches && el.matches('turbo-frame[data-link-tab-frame]') ? el : null;
+}
+
+// Height the content needs so the tab bar can sit at the top with the window filled below it -
+// measured from where the content starts under the bar, as the show.bs.tab handler above does
+function linkTabPaneMinHeight(nav, pane) {
+    var gap = pane.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+    return Math.max(window.innerHeight - topbarOffset() - gap, 0);
+}
+
+// While a tab loads, the clicked tab looks active and the old content gives way to a spinner. That
+// state lives in one <style> element at the end of <body>, never in the frame itself: Turbo caches
+// the page for Back from two copies - the page as it was when the link was clicked, and the frame as
+// it is just before the new tab renders (FrameController.previousFrameElement). Changing the frame
+// (moving .active, swapping in a spinner) was caught by the second copy, so Back showed the spinner.
+// The style element is outside the frame and was added after the click copy, so neither has it.
+var LINK_TAB_LOADING_STYLE_ID = 'link-tab-loading-style';
+
+function clearLinkTabLoading() {
+    var style = document.getElementById(LINK_TAB_LOADING_STYLE_ID);
+    if (style) style.remove();
+}
+
+function showLinkTabLoading(frame, clickedHref) {
+    var style = document.getElementById(LINK_TAB_LOADING_STYLE_ID);
+    if (!style) {
+        style = document.createElement('style');
+        style.id = LINK_TAB_LOADING_STYLE_ID;
+        document.body.appendChild(style);
+    }
+    var f = '#' + CSS.escape(frame.id);
+    var css =
+        // The old tab's content is hidden and Bootstrap's spinner (.spinner-border, same size and
+        // animation as layouts/_loading) is drawn in its place
+        f + ' [data-link-tab-pane] > * { display: none !important; }' +
+        f + ' [data-link-tab-pane]::before { content: ""; display: block; width: 2rem; height: 2rem;' +
+        ' margin: 3rem auto; border: .25em solid currentcolor; border-right-color: transparent;' +
+        ' border-radius: 50%; animation: .75s linear infinite spinner-border; }';
+    if (clickedHref) {
+        // The clicked tab looks active and the current one doesn't - the bar's own pill colours.
+        // Same specificity, so the clicked rule (last) wins when it is the active tab already.
+        css += f + ' [data-link-tabs] .nav-link.active { color: var(--bs-nav-link-color); background-color: transparent; }' +
+            f + ' [data-link-tabs] .nav-link[href="' + CSS.escape(clickedHref) + '"] {' +
+            ' color: var(--bs-nav-pills-link-active-color); background-color: var(--bs-nav-pills-link-active-bg); }';
+    }
+    style.textContent = css;
+}
+
+// A tab request that fails ends in turbo_frame_error_handler's retry card instead of a render -
+// drop the loading state there too, so nothing stays hidden behind the spinner
+['turbo:frame-missing', 'turbo:fetch-request-error'].forEach(function (evt) {
+    document.documentElement.addEventListener(evt, function (e) {
+        if (linkTabFrame(e.target)) clearLinkTabLoading();
+    });
+});
+
+// 1. A tab was clicked and its request is starting (frame navigations fire this on the frame;
+//    lazy frames inside it fire on themselves and are skipped)
+document.documentElement.addEventListener('turbo:before-fetch-request', function (e) {
+    var frame = linkTabFrame(e.target);
+    if (!frame) return;
+    var nav = frame.querySelector('[data-link-tabs]');
+    var pane = frame.querySelector('[data-link-tab-pane]');
+    if (!nav || !pane) return;
+    // Tall enough for the scroll to reach the bar even if the current tab is short - measured before
+    // the content is hidden for the spinner, and it keeps the page from shrinking when it is.
+    // (Harmless in the cached copy: the tab is simply at least a window tall.)
+    pane.style.minHeight = linkTabPaneMinHeight(nav, pane) + 'px';
+
+    // Which tab was clicked: the request URL is that tab's href, resolved the way Turbo resolves it
+    var url = e.detail && e.detail.url ? String(e.detail.url) : null;
+    var clicked = url && Array.prototype.find.call(nav.querySelectorAll('a.nav-link'), function (a) {
+        return a.href === url;
+    });
+    showLinkTabLoading(frame, clicked ? clicked.getAttribute('href') : null);
+
+    scrollTabBarToTop(nav);
+});
+
+// 2. The response is in and about to replace the frame's content
+document.documentElement.addEventListener('turbo:before-frame-render', function (e) {
+    var frame = linkTabFrame(e.target);
+    if (!frame || !e.detail || !e.detail.newFrame) return;
+    var nav = frame.querySelector('[data-link-tabs]');
+    var oldPane = frame.querySelector('[data-link-tab-pane]');
+    var newPane = e.detail.newFrame.querySelector('[data-link-tab-pane]');
+    if (!newPane) return;
+    // Same layout above the content in both tabs, so the old tab's measurements hold for the new one
+    if (nav && oldPane) newPane.style.minHeight = linkTabPaneMinHeight(nav, oldPane) + 'px';
+    // Hidden and offset before it is painted (a jump - frame_fade_in.scss), revealed in step 3
+    newPane.classList.add('frame-fade-in--entering');
+});
+
+// 3. The new tab is in the page
+document.documentElement.addEventListener('turbo:frame-load', function (e) {
+    var frame = linkTabFrame(e.target);
+    if (!frame) return;
+    var nav = frame.querySelector('[data-link-tabs]');
+    var pane = frame.querySelector('[data-link-tab-pane]');
+    // Normally a no-op (step 1 already put the bar there); 'auto' if it drifted, as the Bootstrap path
+    if (nav) {
+        scrollTabBarToTop(nav, 'auto');
+        // Lazy frames inside the new tab still loading can grow the page - re-align on their loads
+        pendingTabScroll = { nav: nav, pane: frame, deadline: Date.now() + 8000 };
+    }
+    // The new tab is in and still hidden (--entering), so the spinner/active override can go now
+    // without the old content ever showing again
+    clearLinkTabLoading();
+    if (pane && pane.classList.contains('frame-fade-in--entering')) {
+        // Make sure the hidden state is applied, then release it so the transition plays
+        void pane.offsetWidth;
+        pane.classList.remove('frame-fade-in--entering');
+    }
+});
+
 // app/javascript/application.js
 // addEventListener("turbo:before-frame-render", (event) => {
 //     if (document.startViewTransition) {

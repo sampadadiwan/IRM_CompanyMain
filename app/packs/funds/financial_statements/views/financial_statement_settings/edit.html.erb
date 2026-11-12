@@ -1,6 +1,6 @@
 <%# Settings tab: what each setting is for, what to enter, what the current values find, and
     candidate entries from the fund's own data ("Use" pre-fills; nothing is saved until Save settings). %>
-<%= render "financial_statements/tabs", fund: @fund, active: "settings" %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "settings" } do %>
 <% types = AccountEntry.where(fund_id: @fund.id, deleted_at: nil).where.not(entry_type: FinancialStatementCalculator::FS_ENTRY_TYPE).distinct.order(:entry_type).limit(200).pluck(:entry_type) %>
 <div class="row">
   <div class="col-lg-7 mb-4">
@@ -117,3 +117,4 @@
     </div>
   </div>
 </div>
+<% end %>

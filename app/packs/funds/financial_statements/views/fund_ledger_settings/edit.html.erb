@@ -1,6 +1,6 @@
 <%# ① Ledger settings: go-live, fees inside drawdowns, the bank statement balance entry (FormCard, as the FS forms), with a help
     card in the right half (polish mock A). %>
-<%= render "financial_statements/tabs", fund: @fund, active: "ledger" %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "ledger" } do %>
 <div class="row" data-controller="tooltip">
   <div class="col-lg-6 mb-4">
     <%= render FormCard.new(title: "Ledger settings") do %>
@@ -61,3 +61,4 @@
     </div>
   </div>
 </div>
+<% end %>

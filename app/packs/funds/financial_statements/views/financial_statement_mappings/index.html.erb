@@ -2,7 +2,7 @@
     Unmapped, and a live preview of every figure and check for the chosen period. Nothing here runs or saves. %>
 <% can_edit = policy(FinancialStatementMappingRule.new(fund: @fund, entity_id: @fund.entity_id)).create? %>
 <% here = request.fullpath %>
-<%= render "financial_statements/tabs", fund: @fund, active: "mapping" %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "mapping" } do %>
 
 <%# ---- Preview period ---- %>
 <div class="card shadow-sm mb-3">
@@ -169,4 +169,4 @@
     </div>
   </div>
 </div>
-
+<% end %>

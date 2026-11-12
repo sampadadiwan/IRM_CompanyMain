@@ -7,7 +7,7 @@
 <% conflicts = @check.conflicts %>
 <% blockers = @check.blockers %>
 <% system_accounts = @check.system_accounts %>
-<%= render "financial_statements/tabs", fund: @fund, active: "ledger" %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "ledger" } do %>
 
 <%# One-line explainer for the page (polish mock ①) %>
 <div class="alert alert-info d-flex align-items-start gap-2" id="fl_explainer">
@@ -304,4 +304,5 @@
       <% end %>
     </div></div>
   </div>
+<% end %>
 <% end %>
