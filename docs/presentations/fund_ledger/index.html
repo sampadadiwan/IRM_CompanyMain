@@ -158,6 +158,17 @@ h1.title { font-size: var(--t-title); line-height: 1.2; margin: 0 0 8px; font-we
 .eq .box { flex: 1; padding: 18px 22px; border-radius: 14px; background: var(--card); border: 2px solid var(--line); text-align: center; }
 .eq .box small { display: block; font-size: var(--t-small); color: var(--muted); font-weight: 500; margin-top: 4px; }
 .eq .box.owns { border-color: #c9d8ff; } .eq .box.owes { border-color: #ffd9a0; } .eq .box.inv { border-color: #a8efe0; }
+.later { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.later h4 { margin: 0 0 8px; font-size: var(--t-small); font-weight: 600; color: var(--muted); }
+.card.after { margin-top: 16px; padding: 14px 22px; font-size: var(--t-small); line-height: 1.45; color: var(--muted); }
+.card.after b { color: var(--ink); }
+.later .ex { display: block; color: var(--muted); margin-top: 2px; }
+.tip { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; margin-left: 4px; vertical-align: 1px;
+  background: var(--primary-soft); color: var(--primary); font-size: 13px; font-weight: 700; cursor: help; position: relative; }
+.tip:hover::after, .tip:focus::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  width: 340px; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 400;
+  line-height: 1.45; text-align: left; z-index: 20; box-shadow: 0 8px 22px rgba(42, 53, 71, 0.25); }
+.g3 > .card:last-child .tip:hover::after, .g3 > .card:last-child .tip:focus::after { left: auto; right: -12px; transform: none; }
 /* Lists with a mark in front */
 ul.marks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: var(--t-small); line-height: 1.45; }
 ul.marks li { padding-left: 28px; position: relative; }
@@ -371,19 +382,23 @@ body.overview #overview { display: grid; }
 <section class="slide" data-chapter="2 · Ideas">
   <div class="chapter"><span class="dot"></span>Part 2 · Four ideas · 1 of 4</div>
   <h1 class="title">Idea 1: what a fund owns = what it owes + what belongs to investors</h1>
-  <p class="lead" style="margin-bottom:26px">That's the Balance Sheet. Everything the fund owns is either owed to someone or belongs to its investors.</p>
-  <div class="eq" style="margin-bottom:26px">
+  <p class="lead" style="margin-bottom:20px">That's the Balance Sheet. Everything the fund owns is either owed to someone or belongs to its investors.</p>
+  <div class="eq" style="margin-bottom:20px">
     <div class="box owns">480 L<small>What Alpha AIF I owns on 31 Mar 2026</small></div><span>=</span>
     <div class="box owes">5 L<small>What it owes</small></div><span>+</span>
     <div class="box inv">475 L<small>What belongs to its investors</small></div>
   </div>
-  <div class="g3 grow roomy">
-    <div class="card"><h3>Owns (assets)</h3><ul class="marks dot"><li>Bank: <b>50 L</b></li><li>Investments at what they cost: <b>400 L</b></li><li>Their value above cost: <b>30 L</b></li></ul></div>
-    <div class="card"><h3>Owes (liabilities)</h3><ul class="marks dot"><li>Bills not yet paid (Payables): <b>5 L</b></li><li>Later: tax withheld not yet deposited, fees not yet paid</li></ul></div>
-    <div class="card"><h3>Belongs to investors (partners' capital)</h3><ul class="marks dot"><li>Capital they put in: <b>450 L</b></li><li>Profit made in earlier years: <b>25 L</b></li><li>Later: this quarter's result, less distributions</li></ul></div>
+  <div class="g3 grow">
+    <div class="card"><h3>Owns (assets)</h3><ul class="marks dot"><li>Bank: <b>50 L</b></li><li>Investments at what they cost: <b>400 L</b></li><li>Their value above cost: <b>30 L</b></li></ul>
+      <div class="later"><h4>Starts at 0, appears as the quarter's events happen</h4><ul class="marks dot"><li>Money investors still owe on a call <span class="tip" tabindex="0" data-tip="Drawdown receivable. From the day a call is due until investors pay, the unpaid part is money owed to the fund, so it is something the fund owns.">i</span><span class="ex">Called 100 L − paid 95 L = <b>5 L still owed</b></span></li></ul></div></div>
+    <div class="card"><h3>Owes (liabilities)</h3><ul class="marks dot"><li>Bills not yet paid (Payables): <b>5 L</b></li></ul>
+      <div class="later"><h4>Starts at 0, appears as the quarter's events happen</h4><ul class="marks dot"><li>Tax held back from a payout <span class="tip" tabindex="0" data-tip="TDS payable. The tax stays in the fund's bank, but it is the government's money until the fund deposits it.">i</span><span class="ex">Payout 50 L − paid to investors 48 L = <b>2 L owed as tax</b></span></li><li>Fees billed but not yet paid <span class="tip" tabindex="0" data-tip="Fee payable. In this story the manager's fee is billed and paid on the same day, so nothing is left owing.">i</span><span class="ex">Billed 4.72 L − paid 4.72 L = <b>0 L owed</b></span></li></ul></div></div>
+    <div class="card"><h3>Belongs to investors (partners' capital)</h3><ul class="marks dot"><li>Capital they put in: <b>450 L</b></li><li>Profit made in earlier years: <b>25 L</b></li></ul>
+      <div class="later"><h4>Starts at 0, appears as the quarter's events happen</h4><ul class="marks dot"><li>This quarter's profit adds to it <span class="tip" tabindex="0" data-tip="Gains: 20 L on a sale + 5 L rise in value. Costs: 4.72 L fee + 2 L audit + 0.05 L bank charge. Profit belongs to the investors, so their share grows.">i</span><span class="ex">Gains 25 L − costs 6.77 L = <b>+18.23 L</b></span></li><li>Payouts take from it <span class="tip" tabindex="0" data-tip="A payout is the investors' own money going back to them. It is not an expense, so it never touches the profit.">i</span><span class="ex">Paid out to investors = <b>−50 L</b></span></li></ul></div></div>
   </div>
+  <div class="card after"><b>Every event keeps the two sides equal.</b> The 50 L payout: what it owns <b>−48 L</b> (cash out) = what it owes <b>+2 L</b> (tax held back) + investors' share <b>−50 L</b>. <span class="tip" tabindex="0" data-tip="After all eight events of the quarter (Part 4), on 30 Jun: what it owns 550.23 L = what it owes 7 L + investors' share 543.23 L.">i</span></div>
   <div class="value"><b>Why it matters</b><span>If the two sides don't match, something is missing or counted twice. The ledger keeps them equal, and the <b>Balance</b> check proves it on every statement.</span></div>
-  <aside class="notes">These are Alpha AIF I's audited figures on 31 Mar 2026, the day before go-live. Every event slide later has this equation at the bottom of its Balance Sheet panel, with a tick.</aside>
+  <aside class="notes">These are Alpha AIF I's audited figures on 31 Mar 2026, the day before go-live. Every event slide later has this equation at the bottom of its Balance Sheet panel, with a tick. The "Starts at 0" lines are zero on 31 Mar and appear as the quarter's events happen; each shows its own sum, and the i gives the reason. The figures come from the quarter told in Part 4. If asked for the 30 Jun totals: owned 30.23 bank + 5 still owed on the call + 480 investments at cost + 35 above cost = 550.23; owed 5 bills + 2 tax = 7; investors 450 + 100 called − 50 paid out + 25 earlier profit + 18.23 this quarter = 543.23.</aside>
 </section>
 
 <!-- ============================================================================================

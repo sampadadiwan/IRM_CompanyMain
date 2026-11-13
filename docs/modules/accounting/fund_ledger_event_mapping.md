@@ -9,6 +9,7 @@ future.
   `fund_ledger_mirror.rb` (settles-against), `fund_ledger_legs.rb` (the transactions the screens show).
 - **Design:** `openspec/changes/fund-ledger-derived/` (business-rules.md has the worked examples H/E/X named below).
 - **Hands-on:** [fund_ledger_local_walkthrough.md](fund_ledger_local_walkthrough.md).
+- **How it runs (no callbacks, no jobs on save; SQL on read):** [fund_ledger_technical_mechanism.md](fund_ledger_technical_mechanism.md).
 - **Data:** the counts in sections 5 and 6 come from the production copy (`mysql-restored`, port 33066,
   read-only, 2026-11-12). Funds and clients are not named; only counts are given. The ledger is not live there yet
   (its tables don't exist in the copy), so the gaps are what *would* happen when a fund switches it on.
@@ -24,6 +25,7 @@ The recommended order (section 8) is built; see `openspec/changes/fund-ledger-de
 | G2 Stock conversions | **Fixed**: the converted row is not a purchase | How each event is recorded → *Not recorded by the ledger* |
 | Options A + B + C | **Built as one rule, a split** (`fund_ledger_splits`): part of a recipe line → an account, by a fee's name (A), a number custom field (B) or a choice field's value (C). No new fee table: fee amounts come from the fee audit CapHive already keeps; no existing model changed | Ledger tab → **How each event is recorded** → **Add split** under the line; split form (help card with a worked example in the fund's currency, the firm's custom fields listed) |
 | G3 / G4 / G7 checks | **Built** as statement warnings: *Distribution deductions*, *Negative distribution deductions*, *Splits that didn't fit*, *Portfolio income* | Statements → Checks panel → Warnings (tooltip each); **How checks work** popup; Lock popup |
+| G8 Asset / liability entries | **Not built** (known gap): settles against is only for income and expense accounts, so TDS receivable, liquid funds, prepaid expenses and deposits need a manual journal per entry; fix proposed in CFO review B1 | Ledger tab → Switch on (conflict); Statements → Balance check; Journals |
 | Q3 Lock | **Built**: Lock asks for a reason with any ledger warning (not for *Portfolio income*), as for a cash difference | Lock popup lists each warning and asks "Why lock with these warnings?" |
 | Q1 / Q2 defaults | Templates now include **Other fees collected** (system account) and, in the Indian AIF template, **Carry payable** | Ledger tab → Apply template |
 
@@ -42,19 +44,25 @@ The recommended order (section 8) is built; see `openspec/changes/fund-ledger-de
 
 ## 1. Key concepts
 
-| Term | Meaning |
-|---|---|
-| **Account** | A box with a running total: Bank, Drawdown receivable, Contributions, Management fee… The fund's chart of accounts lives in Financial Statements → Mapping. |
-| **System account** | An account the ledger fills itself. The fund picks which of its accounts plays each part: **Bank**, **Drawdown receivable**, **Contributions**, **Distributions**, **TDS payable**, **Fee payable**, **Investments at cost**, **FV adjustment**, **Realised gain**, **Change in unrealised gain**. |
-| **Ordinary account** | Every other account (expenses, income, other payables). Filled by uploaded account entries through mapping rules, or by manual journals. |
-| **Recipe** | A fixed rule in code that reads one kind of CapHive record and writes amounts to system accounts. Six recipes: calls, collections, distributions, trades, holdings, journals. |
-| **Leg** | One side of a transaction: an amount on one account. Every transaction has two or more legs that balance. |
-| **Natural sign** | How a figure shows on the statements: assets and expenses positive when they grow; liabilities, capital and income positive when they grow. "Balances" means: what the fund owns = what it owes + what belongs to investors. |
-| **Settles against** | A rule on an expense or income account: "this account's other side is Bank" (paid at once) or "… is Fee payable" (owed). The ledger adds that other side for every uploaded entry (`FundLedgerMirror`). |
-| **Call fee** | A row on a capital call that adds fees to each remittance. Three types: **Fees Part Of Capital** (→ `capital_fee`), **Investment Amount** (→ `investment_amount`), **Other Fees** (→ `other_fee`, charged on top of the call). |
-| **Distribution fee** | A row on a distribution that picks up account entries and adds them to each payment. Six types: **Income**, **FV For Redemption** (raise gross and net), **Tax**, **Expense**, **Reinvestment** (lower net, not gross), **Display Only** (shown, no effect). |
-| **Custom field** | An extra field a fund adds to a CapHive record type (section 6). Its values live in the record's `json_fields`. |
-| **Carve-out** (proposed) | A part of one leg moved to a more specific account, the rest staying where it was — the safe way to add detail (section 7). |
+Read the rows in order: each builds on the one before. Every row gives the idea in plain words, an everyday comparison,
+a worked example on **Alpha AIF I** (the fund in the deck `docs/presentations/fund_ledger/`, amounts in ₹ lakh
+unless shown in ₹), and what goes wrong without it.
+
+| Term | The idea, in plain words | Everyday comparison | Worked example | Why it matters / what goes wrong without it |
+|---|---|---|---|---|
+| **Two sides of every event** | Money never appears from nowhere. Every event changes **at least two accounts by the same amount**: if one goes up, another goes down, or two go up on opposite sides of the equation (see *Balances*). | Moving ₹500 from your wallet to a savings jar: wallet −500, jar +500. You are no richer; the money only moved. | 15 Apr: investors pay 95 of the call.<br>• Bank **+95** (cash in)<br>• Drawdown receivable **−95** (they owe 95 less) | If only Bank +95 were recorded, the fund would look 95 richer than it is, and the books would no longer balance. |
+| **Account** | A named box holding a running total of one kind of thing the fund **owns**, **owes**, holds **for investors**, **earns** or **spends**. The fund's list of boxes (its chart of accounts) is in Financial Statements → Mapping. | The labelled envelopes of a household budget: *Rent*, *Groceries*, *Savings*. | Alpha's *Bank* box holds 50 on 31 Mar and 30.23 on 30 Jun.<br>• Its *Audit fees* box holds 2 for the quarter. | A Balance Sheet or P&L is just these boxes' totals, arranged in order. |
+| **System account** | One of the 11 boxes the ledger **fills by itself** from CapHive events. The fund says once which of its own boxes plays each part:<br>• Bank · Drawdown receivable · Investments at cost · FV adjustment<br>• Contributions · Distributions<br>• Realised gain · Change in unrealised gain<br>• TDS payable · Fee payable · Other fees collected | Telling your banking app which account is your *salary account*. From then on salary credits land there without anyone asking each month. | Alpha says its *Bank* is **HDFC Current A/c 0123**. When investors pay 95, the collections rule puts +95 into that box automatically. | Without the choice, the rules don't know where to write. **Switch on** stays disabled until every part the fund needs has a box. |
+| **Ordinary account** | Any other box: expenses (audit, legal), income (bank interest), other payables. **No CapHive event fills it.** It gets its figures from:<br>• **uploaded lines** (account entries), through mapping rules<br>• **manual journals** | Envelopes you fill by hand from receipts, unlike your salary account, which fills itself. | *Audit fees* is filled by the uploaded line **"Audit fee, 2, 30 Jun"**.<br>• Its other side comes from *Settles against* (below). | Tells you which figures are automatic (system accounts) and which depend on someone uploading or typing them. If the audit fee is never uploaded, *Audit fees* stays 0. |
+| **Recipe** | A **fixed rule in code** for one kind of CapHive event: which numbers to read from the record, and which boxes to change by how much. There are six: calls, collections, distributions, trades, holdings (valuations) and journals.<br>• Recipes run **whenever figures are needed**; nothing they produce is saved. | A spreadsheet formula such as `=SUM(B2:B9)`. It reads cells and shows the answer whenever you look; nobody types the answer in. | The distribution recipe on the 25 May payout (gross 50, tax 2, paid 48):<br>• Distributions **−50**<br>• Bank **−48**<br>• TDS payable **+2** | The same event is always booked the same way, nobody re-types events, and the ledger can't fall out of step with the records.<br>• **Limit:** a recipe reads only fixed totals, so detail inside them (e.g. carry inside the deductions) needs a *Split*. |
+| **Leg** | **One line of a transaction**: an amount on one box. A transaction has two or more legs, and together they always balance. | A bank transfer shows up twice: as money out on the sender's statement and money in on the receiver's. Each showing is a leg. | The 25 May payout has **3 legs**: Distributions −50, Bank −48, TDS payable +2.<br>• Clicking *Bank* on the statement lists Bank's legs: +50 opening, +95, −120, +60, **−48**, −4.72, −2, −0.05 = **30.23** | Every figure on a statement can be traced back to the legs that made it, down to the record each came from. |
+| **Natural sign** | Each box shows a **positive** number when it holds **more of its own kind of thing**:<br>• more cash: *Bank* positive<br>• more owed: *TDS payable* positive<br>• more cost: *Audit fees* positive<br>• Debit or credit is worked out from the box's type only when a screen needs it. | A list titled *Loans* shows ₹5,000 owed as **5,000**, not −5,000. You know it is a debt because of the list it is in. | The payout:<br>• Bank **−48** (less cash)<br>• TDS payable **+2** (more owed)<br>• Distributions **−50** (investors' share paid back)<br>• As debits and credits: Distributions **debit** 50 = Bank **credit** 48 + TDS payable **credit** 2 | Every rule is written as simple additions, and one fixed rule turns any line into a debit or a credit. That means no sign mistakes from rule to rule. |
+| **Balances (the equation)** | **What the fund owns = what it owes + what belongs to investors.** Because every event moves both sides by the same amount, this stays true after every event. | A house worth 80 = home loan 50 + your share 30. Pay 10 of the loan from the house fund: you own 70 = owe 40 + your share 30. Still equal. | 31 Mar: **480 = 5 + 475**.<br>• The payout: owns −48 (cash), owes +2 (tax), investors' share −50, so −48 = +2 − 50 ✓<br>• 30 Jun: **550.23 = 7 + 543.23** | If the two sides differ, something is missing or counted twice. The **Balance** check on every statement tests exactly this. |
+| **Settles against** | An uploaded line says **what** money was for ("Audit fee, 2"), but not **where it went**: did it leave the bank, or is it still owed?<br>• *Settles against* is the fund's standing answer, set **once per income or expense account**: "paid from **Bank**" or "owed until paid, in **Fee payable** (or another payable)"<br>• Every uploaded line on that account then gets its missing second leg automatically. | An expense notebook says "Dinner ₹2,000". Your bank balance or your credit-card bill must also change, but the note doesn't say which. If dinners always go on the card, you decide once (*dinners → credit card*), and every dinner note also adds ₹2,000 to what you owe the card. | **Paid at once.** *Audit fees* settles against **Bank**:<br>• uploaded Audit fees **+2**, plus the added Bank **−2**<br>• Owns −2 = investors' share −2 (less profit) ✓<br><br>**Billed now, paid later.** *Management fee* settles against **Fee payable**:<br>• 10 Jun bill: Management fee **+4.72**, plus the added Fee payable **+4.72** (owed to the manager; bank unchanged)<br>• 10 Jun payment, journal #7: Fee payable **−4.72** · Bank **−4.72**, so nothing is owed any more<br><br>**Income** works the same way: Interest income +1.2 settling against Bank gives Bank **+1.2**. | **What if an account has no rule?**<br>• **Before switch-on it can't happen.** *Switch on* stays disabled with "Set 'settles against' on Legal fees" until every income and expense account has one.<br>• **Afterwards** (say a new *Legal fees* account gets an uploaded 3 L bill and nobody sets the rule): only Legal fees **+3** is recorded. Profit falls by 3 but no other box moves, so the sides are 3 apart. The **Balance** check fails with the note *"Legal fees: ₹3,00,000 has no 'settles against' rule"*, and **Lock stays disabled**.<br>• **The fix:** set the rule (e.g. Bank) and Regenerate. Because the ledger is worked out, not saved, every past bill on that account gets its second leg at once, with nothing to repost.<br>• An account with no rule and a 0 balance fails nothing.<br><br>**Related cases:**<br>• An entry with **no mapping rule at all** goes to the *Unmapped* list, not to any account. Lock stays disabled until it is mapped or excluded.<br>• An entry for an **asset or liability** (e.g. TDS receivable, a prepaid expense) can't use settles against, which is only for income and expense accounts. Today it needs a manual journal ([CFO review B1](fund_ledger_cfo_review.md) proposes allowing it).<br><br>**How to choose:**<br>• **Bank** if lines are uploaded only once paid<br>• **a payable** if bills are uploaded when they arrive and paid later by a journal<br>• **Never both**, or the bank is reduced twice<br><br>Set on the Ledger tab → account form (`FundLedgerMirror`). |
+| **Call fee** | An amount added to each investor's share of a capital call. Its type decides where it goes:<br>• **Fees Part Of Capital**: inside the call amount (`capital_fee`)<br>• **Investment Amount**: inside the call amount (`investment_amount`)<br>• **Other Fees**: charged **on top** of the call (`other_fee`) | A concert ticket: the price may *include* a booking fee, or a convenience fee may be *added on top* at checkout. | One investor's call of ₹1,00,000, plus *Management Fees* ₹4,000 (Fees Part Of Capital) and *Stamp Duty Expenses* ₹50 (Other Fees). The investor owes **₹1,04,050**:<br>• Drawdown receivable **+1,04,050**<br>• Contributions **+1,04,000**<br>• Other fees collected **+50**<br>• If the fund's drawdown fees are *collected for the manager*: Contributions **+1,00,000** and Fee payable **+4,000** instead | The type decides whether the fee is investors' capital, owed to the manager, or held to pay onward (stamp duty to the government). |
+| **Distribution fee** | An amount added to or taken from each investor's distribution payment, picked up from account entries. Six types:<br>• **Income**, **FV For Redemption**: raise gross and net<br>• **Tax**, **Expense**: lower net, not gross<br>• **Reinvestment**: lowers net; the money stays in the fund as capital<br>• **Display Only**: shown, no effect | A payslip: gross pay, minus tax deducted at source and other deductions, equals take-home pay. | Gross **10 L**; Tax **0.3 L**; Expense fees *Carry Paid in distribution* **0.5 L** and *Fund admin charge* **0.05 L**; net paid **9.15 L**:<br>• Distributions **−10**<br>• Bank **−9.15**<br>• TDS payable **+0.3**<br>• Fee payable **+0.55** (all the Expense fees together) | The ledger reads only the totals: tax goes to TDS payable, every other deduction to Fee payable. To send the carry to its own account, add a *Split*. |
+| **Custom field** | An extra field a fund adds to a CapHive record type, such as:<br>• a number *exit_cost* on a sale<br>• a choice *Distribution Type* = Income / Return of capital<br>• Values are kept in the record's `json_fields` (section 6). | Adding your own column to a shared spreadsheet. | Alpha adds *Distribution Type* to distributions and marks D1 as **Income**. | The recipes ignore custom fields. A *Split* can use one to move part of a line (a number field) or a whole line (a choice field) to another account. |
+| **Split** (section 7 calls it *carve-out*; built) | Moves **part of one recipe line** into a more specific account. The line shrinks by exactly that amount, so the transaction still balances. What moves is matched by:<br>• a fee's name<br>• a number custom field<br>• a choice custom field's value | Splitting a bill line *Food and drinks ₹3,000* into *Food ₹2,200* and *Drinks ₹800*: the same total, with more detail. | The distribution above, with the split *fee "Carry Paid in distribution" → Carry payable*:<br>• Fee payable **+0.55** becomes **+0.05**<br>• Carry payable **+0.5**<br>• Distributions, Bank and TDS payable are unchanged | Adds detail without ever adding or losing money (*carve out, never add*). Without it, carry owed to the GP is lumped with admin charges in Fee payable. |
 
 ---
 
@@ -316,6 +324,60 @@ fix direction. None is fixed yet.
   reads them. They reach the ledger only if also uploaded as account entries — and if both ever happen, it's double.
 - **Fix direction.** A Portfolio income recipe: Bank +amount · Portfolio income +amount (one more system account),
   with a check that refuses the same income also uploaded as an account entry.
+
+### G8 — Uploaded entries for an asset or liability have no way to get their other side ✗
+
+**The idea.** *Settles against* (section 1) gives an uploaded line its missing second leg, but only for **income
+and expense** accounts. Many everyday entries are neither. Some examples:
+
+- tax deducted at source *by an investee* (TDS receivable, an asset);
+- money parked in a liquid fund or fixed deposit;
+- a prepaid expense or a security deposit;
+- GST input credit, or advance tax paid.
+
+The accountant already uploads these as account entries, but the ledger cannot place them.
+
+**What happens today.**
+
+| When | What CapHive does | Code |
+|---|---|---|
+| Before switch-on | A mapping rule into any asset, liability or capital account counts as a **conflict**, and *Switch on* stays disabled until it is excluded | `FundLedgerSwitchCheck#conflicts` (`LEDGER_FILLED_TYPES`) |
+| After switch-on | Nothing refuses such a rule if one is added. The entry lands with **one leg only**, so the **Balance** check fails and Lock stays disabled | `FundLedgerMirror` mirrors income and expense only (`SETTLING_TYPES`) |
+| The only route | A **manual journal** for every such entry, prepared by one person and approved by another | `FundLedgerJournal` |
+
+**Worked example (a debt fund, every month).** An NCD pays interest of **1.20 L**. The investee deducts TDS of
+**0.12 L**, so the bank receives **1.08 L**. The accountant uploads two lines: *Interest income 1.20* and *TDS
+receivable 0.12*.
+
+| Line | What the fund needs | What the ledger can do today |
+|---|---|---|
+| Interest income 1.20 (settles against Bank) | Interest income +1.20 | Interest income +1.20 ✓ |
+| | Bank +1.08 | Bank **+1.20** ✗ (0.12 too much, because the whole income settles against Bank) |
+| TDS receivable 0.12 | TDS receivable +0.12 · Bank −0.12 | Can't be mapped. Needs a journal: TDS receivable +0.12 · Bank −0.12 |
+
+- **Without the journal:** Bank is 0.12 too high, and the **cash check** against the bank statement (when
+  configured) shows the difference.
+- **With the journal:** the figures are right, but someone types and someone approves a journal **every month,
+  for every such receipt**.
+
+**Why it matters.** Manual journals are meant for events that have no record. These *have* a record: the uploaded
+entry. For a debt fund, or a fund holding undeployed cash in liquid funds, these are the most frequent entries of
+all. Forcing a journal for each makes the ledger more work than the spreadsheet it replaces.
+
+**Fix direction** ([CFO review B1](fund_ledger_cfo_review.md), size S–M, not built):
+
+- Allow *settles against* on a plain **asset** account, with Bank (or another asset) as the target. The mirror rule
+  is *asset +x → target −x*.
+- Exempt such ruled accounts from the switch-on conflict check. System accounts stay ledger-only.
+- **The same case afterwards:** TDS receivable +0.12 settles against Bank, giving Bank +1.20 − 0.12 = **+1.08**. The
+  books balance and Bank agrees with the bank statement.
+
+**Workarounds until then:**
+
+- **Liquid funds and fixed deposits:** record them as portfolio investments of an "instrument" company. The Trades
+  and Holdings recipes then handle the purchase, redemption and valuation, with no journal needed.
+- **TDS receivable, prepaid expenses, deposits, advance tax:** a manual journal per entry. A batch can be imported
+  from Excel (Manual journals list → **Import from Excel**).
 
 ### What is correct and stays as it is
 
