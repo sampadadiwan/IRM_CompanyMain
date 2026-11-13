@@ -21,6 +21,41 @@
           <% if statement.locked? %> · <span id="fs_locked_by">Locked on <%= l(statement.locked_at.to_date) %> by <%= statement.locked_by&.name %></span><% end %>
           <% if statement.locked? && statement.lock_reason.present? %> · <span id="fs_lock_reason"><i class="ti ti-message"></i> Reason: <%= statement.lock_reason %></span><% end %>
         </div>
+        <%# "Unchanged since locked" (E9, E10): the result FinancialStatementDriftJob stored — nightly, or on Check now. A line
+            in this card, not a band of its own; a drift ("Changed since locked") is still a full warning banner below %>
+        <% if statement.locked? && !statement.drifted? %>
+          <% checked = statement.drift_checked_at %>
+          <div class="text-muted small mt-1 d-flex align-items-center flex-wrap gap-2" id="fs_drift_status">
+            <span>
+              <% if checked %>
+                <i class="ti ti-circle-check text-success"></i> Unchanged since locked: today's records still give the locked
+                figures (compared <%= l(checked) %>; CapHive compares again every night).
+              <% else %>
+                <i class="ti ti-clock"></i> Not compared with today's records yet; CapHive compares every locked statement every night.
+              <% end %>
+            </span>
+            <%= fs_check_drift_button(statement, definition_id: @definition_id) if policy(statement).check_drift? %>
+          </div>
+        <% end %>
+        <%# Where the statement lines live as account entries, and why their names carry "FS · " %>
+        <% if %w[ready locked].include?(state) %>
+          <% prefix = FinancialStatementCalculator::FS_NAME_PREFIX %>
+          <div class="text-muted small mt-1 d-flex align-items-center flex-wrap gap-2" id="fs_entries_note">
+            <span>
+              <i class="ti ti-info-circle"></i> Also saved as <strong><%= FinancialStatementCalculator::FS_ENTRY_TYPE %></strong> account
+              entries named "<%= prefix %><em>line</em>" (e.g. "<%= prefix %>Professional fees") — use those names in document templates.
+            </span>
+            <% if statement.statements_allocation_run_id %>
+              <%= link_to "View statement lines",
+                          account_entries_path(fund_id: @fund.id, filter: true,
+                                               q: ransack_query_params_multiple([["allocation_run_id", :eq, statement.statements_allocation_run_id],
+                                                                                 # ISO: a ransack filter value, not display text
+                                                                                 ["reporting_date", :eq, statement.end_date.to_fs(:db)],
+                                                                                 [:entry_type, :eq, FinancialStatementCalculator::FS_ENTRY_TYPE]])),
+                          class: "btn btn-sm btn-outline-secondary text-nowrap", target: "_top", id: "fs_view_lines" %>
+            <% end %>
+          </div>
+        <% end %>
       </div>
       <div class="d-flex gap-2 mt-2 mt-sm-0">
         <%# Review A3 / E90: the Excel as it stood when locked — statements, trial balance, every transaction %>
@@ -85,63 +120,29 @@
   <% end %>
 
   <%# "Changed since locked" (E9, E10): the result FinancialStatementDriftJob stored — nightly, or on Check now. The page
-      never recalculates; it says when the comparison was made %>
-  <% if statement.locked? %>
+      never recalculates; it says when the comparison was made. Unchanged is a line in the header card above %>
+  <% if statement.locked? && statement.drifted? %>
     <% checked = statement.drift_checked_at %>
     <% check_now = policy(statement).check_drift? ? fs_check_drift_button(statement, definition_id: @definition_id) : nil %>
-    <% if statement.drifted? %>
-      <div class="alert alert-warning" id="fs_drift_banner">
-        <div class="d-flex justify-content-between align-items-start gap-3">
-          <div>
-            <strong><i class="ti ti-alert-triangle"></i> Changed since locked.</strong>
-            Records behind these statements changed after they were locked. The statements and downloads still show the
-            locked figures; today's records give:
-            <ul class="mb-1 mt-1">
-              <% statement.drift.each do |d| %>
-                <li><%= d["account"] %> <%= fs_amount(d["locked"], @fund) %> → <%= fs_amount(d["current"], @fund) %></li>
-              <% end %>
-            </ul>
-            <div class="small" id="fs_drift_status">Compared with today's records on <%= l(checked) %>.</div>
-          </div>
-          <%= check_now %>
+    <div class="alert alert-warning" id="fs_drift_banner">
+      <div class="d-flex justify-content-between align-items-start gap-3">
+        <div>
+          <strong><i class="ti ti-alert-triangle"></i> Changed since locked.</strong>
+          Records behind these statements changed after they were locked. The statements and downloads still show the
+          locked figures; today's records give:
+          <ul class="mb-1 mt-1">
+            <% statement.drift.each do |d| %>
+              <li><%= d["account"] %> <%= fs_amount(d["locked"], @fund) %> → <%= fs_amount(d["current"], @fund) %></li>
+            <% end %>
+          </ul>
+          <div class="small" id="fs_drift_status">Compared with today's records on <%= l(checked) %>.</div>
         </div>
-      </div>
-    <% else %>
-      <div class="alert alert-light border small d-flex justify-content-between align-items-center gap-3" id="fs_drift_status">
-        <span>
-          <% if checked %>
-            <i class="ti ti-circle-check text-success"></i> <strong>Unchanged since locked:</strong> today's records still give the
-            locked figures. Compared on <%= l(checked) %>; CapHive compares again every night.
-          <% else %>
-            <i class="ti ti-clock text-muted"></i> <strong>Not compared with today's records yet.</strong> CapHive compares every
-            locked statement every night.
-          <% end %>
-        </span>
         <%= check_now %>
       </div>
-    <% end %>
+    </div>
   <% end %>
 
   <% if %w[ready locked].include?(state) %>
-    <%# Where the statement lines live as account entries, and why their names carry "FS · " %>
-    <% prefix = FinancialStatementCalculator::FS_NAME_PREFIX %>
-    <div class="alert alert-light border small d-flex justify-content-between align-items-center" id="fs_entries_note">
-      <span>
-        <i class="ti ti-info-circle"></i>
-        These figures are also saved as account entries of type <strong><%= FinancialStatementCalculator::FS_ENTRY_TYPE %></strong>, named
-        <strong>"<%= prefix %><em>line</em>"</strong> (e.g. "<%= prefix %>Professional fees", "<%= prefix %>YTD Professional fees") so they never clash
-        with the fund's own entries. The statements, Excel and PDF show the plain line names. Use the <%= prefix.strip %> names in document templates.
-      </span>
-      <% if statement.statements_allocation_run_id %>
-        <%= link_to "View statement lines",
-                    account_entries_path(fund_id: @fund.id, filter: true,
-                                         q: ransack_query_params_multiple([["allocation_run_id", :eq, statement.statements_allocation_run_id],
-                                                                           # ISO: a ransack filter value, not display text
-                                                                           ["reporting_date", :eq, statement.end_date.to_fs(:db)],
-                                                                           [:entry_type, :eq, FinancialStatementCalculator::FS_ENTRY_TYPE]])),
-                    class: "btn btn-sm btn-outline-secondary ms-2 text-nowrap", target: "_top", id: "fs_view_lines" %>
-      <% end %>
-    </div>
     <div class="row">
       <div class="col-lg-9 mb-3">
         <%# ---- Statement switcher ---- %>

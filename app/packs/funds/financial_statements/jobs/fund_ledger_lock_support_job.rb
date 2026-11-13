@@ -22,13 +22,18 @@ class FundLedgerLockSupportJob < ApplicationJob
     return unless statement.locked? && ledger?(statement)
 
     stream = FinancialStatementXlsx.new(statement, support: true).to_stream
-    Tempfile.create(["ledger-support", ".xlsx"], binmode: true) do |file|
-      file.write(stream.read)
-      file.rewind
-      document = Document.new(name: document_name(statement), folder: folder(statement), entity: statement.entity, owner: statement,
-                              owner_tag: OWNER_TAG, orignal: true, user: statement.locked_by, send_email: false)
-      document.file = file
-      document.save!
+    # The document and the "Ledger support" folder (created on the first lock) are search-indexed; outside a web request
+    # there is no default Chewy strategy, so a job must name one (as DocumentDownloadJob does) — without it the first
+    # indexed save raises Chewy::UndefinedUpdateStrategy and no support file is ever filed
+    Chewy.strategy(:sidekiq) do
+      Tempfile.create(["ledger-support", ".xlsx"], binmode: true) do |file|
+        file.write(stream.read)
+        file.rewind
+        document = Document.new(name: document_name(statement), folder: folder(statement), entity: statement.entity, owner: statement,
+                                owner_tag: OWNER_TAG, orignal: true, user: statement.locked_by, send_email: false)
+        document.file = file
+        document.save!
+      end
     end
   end
 

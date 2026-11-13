@@ -102,3 +102,12 @@
     width: 100%;
   }
 }
+
+/* Light alerts: the Modernize theme (public/modernize/css/styles.css, loaded after this file) sets
+   --bs-light-text-emphasis to #f6f9fc — the same colour as the alert's background — so the text of every
+   .alert-light was invisible (only icons and buttons showed, leaving an empty band). Two classes outrank the
+   theme's one; the text takes the body colour, so it also reads in dark mode. */
+.alert.alert-light {
+  --bs-alert-color: var(--bs-body-color);
+  --bs-alert-link-color: var(--bs-body-color);
+}

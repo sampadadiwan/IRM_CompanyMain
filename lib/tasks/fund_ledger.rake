@@ -24,4 +24,37 @@ namespace :fund_ledger do
 
     seeder.run
   end
+
+  # A brand-new fund, built from scratch, with the ledger on and generated statements — the demo fund for the fund
+  # ledger and financial statements. Logic and what it builds: lib/tasks/support/fund_ledger_demo_fund.rb
+  #
+  #   bin/rails fund_ledger:demo_fund ENTITY_ID=12                       # dry run: prints the plan
+  #   bin/rails fund_ledger:demo_fund ENTITY_ID=12 EXECUTE=1             # clean INR fund, every check ✓
+  #   bin/rails fund_ledger:demo_fund ENTITY_ID=12 CURR=USD EXECUTE=1    # USD fund, January year, VC/PE chart
+  #   bin/rails fund_ledger:demo_fund ENTITY_ID=12 WITH_ISSUES=1 EXECUTE=1  # + issues on the last quarter
+  # Optional: USER_ID (the maker; default the entity's first active user), APPROVER_ID (default the next one),
+  # FUND_NAME (default "Ledger Demo Fund <date time>").
+  desc "Create a new demo fund with the fund ledger on and generated statements (ENTITY_ID=…, CURR=INR|USD, WITH_ISSUES=1; dry run unless EXECUTE=1; never in production)"
+  task demo_fund: :environment do
+    abort "fund_ledger:demo_fund never runs in production." if Rails.env.production?
+
+    require Rails.root.join("lib/tasks/support/fund_ledger_demo_fund")
+    entity = Entity.find_by(id: ENV.fetch("ENTITY_ID") { abort "Give the entity: ENTITY_ID=<id>" }) || abort("No entity #{ENV.fetch('ENTITY_ID', nil)}")
+    # Maker and approver: two different users of the entity when it has them (maker–checker on the journals)
+    users = User.where(entity_id: entity.id, active: true).order(:id)
+    maker = ENV["USER_ID"].present? ? users.find(ENV["USER_ID"]) : users.first
+    abort "No active user in entity #{entity.id}: pass USER_ID" unless maker
+    approver = ENV["APPROVER_ID"].present? ? users.find(ENV["APPROVER_ID"]) : users.where.not(id: maker.id).first || maker
+
+    builder = FundLedgerDemoFund.new(entity:, maker:, approver:, currency: ENV.fetch("CURR", "INR").upcase, fund_name: ENV.fetch("FUND_NAME", nil),
+                                     with_issues: ENV["WITH_ISSUES"] == "1")
+    unless ENV["EXECUTE"] == "1"
+      puts "DRY RUN — nothing written. Would:"
+      builder.plan.each { |line| puts "  · #{line}" }
+      puts "Run again with EXECUTE=1 to build it."
+      next
+    end
+
+    builder.run
+  end
 end
