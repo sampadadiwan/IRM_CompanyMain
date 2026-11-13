@@ -9,9 +9,11 @@ require "time"
 # Each change that needs any writes one file, post_deploy_steps/<change-name>.md, with a section per environment
 # (see post_deploy_steps/README.md for the format). After every deploy, Capistrano's post_deploy:checklist
 # (lib/capistrano/tasks/post_deploy.rake) works out which of the deployed release's steps this environment has not
-# yet done, prints them one by one and makes the deployer answer each: "done", or "skip <reason>". Answers are
-# appended to a log on the environment's primary server; a skipped or unanswered step is shown again on the next
-# deploy to that environment, so nothing is lost when a release is skipped or a deploy fails half-way.
+# yet answered, prints them one by one and makes the deployer answer each: "done", or "skip <reason>". Answers are
+# appended to a log on the environment's primary server. An unanswered step is shown again on the next deploy to that
+# environment, so nothing is lost when a release is skipped or a deploy fails half-way. A skipped step is not asked
+# again on deploys: cap <env> post_deploy:skipped lists it (ALL=1 lists every step with its status), and
+# cap <env> post_deploy:checklist SKIPPED=1 asks the skipped steps again so they can be answered "done".
 #
 # Plain Ruby on purpose: Capistrano loads it on the deployer's machine, outside Rails.
 module PostDeploySteps
@@ -128,12 +130,113 @@ module PostDeploySteps
     end
   end
 
-  # The steps this environment still has to do: every step in the deployed files that applies to `env`, minus the
-  # ones the log already records as done for `env`. A skipped step stays pending, so it is asked again next time.
+  # The latest answer for each step on `env`, keyed by step key. Later lines win, so a step skipped and later
+  # answered "done" (checklist SKIPPED=1) counts as done.
+  # @return [Hash{String => Hash}]
+  def latest_answers(log_text, env)
+    # The log is append-only and in answer order, so a plain overwrite keeps the last answer per step
+    parse_log(log_text).each_with_object({}) do |entry, latest|
+      # A line that is valid JSON but not an object (e.g. a stray "[1]") is ignored, like a malformed one
+      next unless entry.is_a?(Hash)
+
+      latest[entry["step"]] = entry if entry["env"] == env
+    end
+  end
+
+  # Every step in the deployed files that applies to `env`, in file order
+  def steps_for(files, env)
+    parse_all(files).flat_map(&:steps).select { |step| step.envs.include?(env) }
+  end
+
+  # H1/H2/H3 — The steps a deploy asks: those that apply to `env` and that nobody has answered on `env` yet. Both
+  # "done" and "skip" close a step for deploys; a skipped step is listed by `skipped` (cap post_deploy:skipped) and
+  # answered later with cap post_deploy:checklist SKIPPED=1.
   def pending(files, env, log_text)
-    done = parse_log(log_text).select { |entry| entry["env"] == env && entry["answer"] == "done" }.to_set { |entry| entry["step"] }
-    # Plain Ruby (no ActiveSupport in Capistrano), so no #exclude?
-    parse_all(files).flat_map(&:steps).select { |step| step.envs.include?(env) && !done.include?(step.key) } # rubocop:disable Rails/NegateInclude
+    answered = latest_answers(log_text, env)
+    # No answer at all on this env: still open
+    steps_for(files, env).reject { |step| answered.key?(step.key) }
+  end
+
+  # H5/H7 — The steps whose latest answer on `env` is "skip", each with that log entry (reason, who, when, ref)
+  # @return [Array(Step, Hash)]
+  def skipped(files, env, log_text)
+    answered = latest_answers(log_text, env)
+    steps_for(files, env).filter_map do |step|
+      entry = answered[step.key]
+      # A later "done" replaces the skip, so only a latest answer of "skip" counts
+      [step, entry] if entry && entry["answer"] == "skip"
+    end
+  end
+
+  # H6 — Every step that applies to `env` with its status: "done", "skipped" or "open" (not answered yet), and the
+  # latest log entry (nil when open)
+  # @return [Array(Step, String, Hash|nil)]
+  def statuses(files, env, log_text)
+    answered = latest_answers(log_text, env)
+    steps_for(files, env).map do |step|
+      entry = answered[step.key]
+      status = if entry.nil? then "open"
+               elsif entry["answer"] == "done" then "done"
+               else "skipped"
+               end
+      [step, status, entry]
+    end
+  end
+
+  # H5/H6/E6 — The report printed by cap post_deploy:skipped: the skipped steps, or with `all:` every step with its
+  # status, grouped by change file. Skipped and open steps show their instructions so the deployer can act on them.
+  # @return [String]
+  def report(files, env, log_text, all: false)
+    rows = statuses(files, env, log_text)
+    # Without ALL=1 only the skipped steps are listed
+    rows = rows.select { |_, status, _| status == "skipped" } unless all
+
+    # E6 — nothing to list: say so in one line
+    if rows.empty?
+      return all ? "No post-deploy steps apply to #{env}." : "No skipped post-deploy steps for #{env}."
+    end
+
+    lines = []
+    if all
+      # Plain Ruby (no ActiveSupport in Capistrano): tally, with 0 for a status no step has
+      counts = rows.map { |_, status, _| status }.tally
+      lines << "All post-deploy steps · #{env} · #{counts.fetch('done', 0)} done, #{counts.fetch('skipped', 0)} skipped, " \
+               "#{counts.fetch('open', 0)} open"
+    else
+      lines << "Skipped post-deploy steps · #{env} · #{rows.size}"
+    end
+
+    # One block per change file, in file order (rows are already in file order)
+    rows.group_by { |step, _, _| step.file }.each do |file, file_rows|
+      lines << "" << file
+      file_rows.each do |step, status, entry|
+        lines << ""
+        # The status tag only matters when statuses are mixed (ALL=1)
+        lines << (all ? "  [#{status}] #{step.id} — #{step.title}" : "  #{step.id} — #{step.title}")
+        lines << "      Reason:  #{entry['reason']}" if status == "skipped"
+        lines << "      #{status == 'done' ? 'Done' : 'Skipped'} by #{answer_details(entry)}" if entry
+        lines << "      Not answered yet — asked on the next deploy" if status == "open"
+        # Done steps need no instructions; skipped and open ones do
+        next if status == "done" || step.body.empty?
+
+        lines << "      Instructions:"
+        step.body.each_line { |body_line| lines << "        #{body_line.chomp}".rstrip }
+      end
+    end
+
+    # How to close a skipped step once it has been done
+    lines << "" << "Answer skipped steps once done: bundle exec cap #{env} post_deploy:checklist SKIPPED=1" if rows.any? { |_, s, _| s == "skipped" }
+    lines.join("\n")
+  end
+
+  # "thimmaiah · Nov 13, 2026 01:29 UTC · V9.3.14" from a log entry; a malformed time is shown as logged
+  def answer_details(entry)
+    at = begin
+      Time.iso8601(entry["at"].to_s).utc.strftime("%b %d, %Y %H:%M UTC")
+    rescue ArgumentError
+      entry["at"].to_s
+    end
+    [entry["by"], at, entry["ref"]].compact.reject { |part| part.to_s.empty? }.join(" · ")
   end
 
   # One log line for an answer
@@ -179,11 +282,17 @@ module PostDeploySteps
       text = line.strip
       return ["done", nil] if text.casecmp?("done")
 
-      if (match = text.match(/\Askip\s+(.+)\z/i))
-        return ["skip", match[1].strip]
+      if (match = text.match(/\Askip(?:\s+(.*))?\z/i))
+        # E5 — "skip - do later" records "do later": a leading dash or em dash is separator, not reason
+        reason = match[1].to_s.strip.sub(/\A[-–—]+\s*/, "")
+        return ["skip", reason] unless reason.empty?
+
+        # E1/E5 — "skip" or "skip -" alone has no reason: ask again
+        output.puts "A skip needs a reason, e.g. \"skip waiting for the firm admin\"."
+        next
       end
 
-      output.puts text.match?(/\Askip\z/i) ? "A skip needs a reason, e.g. \"skip waiting for the firm admin\"." : "Not understood."
+      output.puts "Not understood."
     end
   end
 

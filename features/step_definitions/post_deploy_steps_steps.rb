@@ -14,6 +14,22 @@ module PostDeployStepsWorld
   def pds_log
     @pds_log ||= +""
   end
+
+  # The deployer typing each answer into the checklist for `steps`, as post_deploy:checklist does
+  def pds_answer(env, steps, table)
+    input = StringIO.new(table.hashes.map { |row| "#{row['answer']}\n" }.join)
+    @pds_output = StringIO.new
+    @pds_asked = steps.size
+    begin
+      PostDeploySteps.ask_each(steps, env:, input:, output: @pds_output) do |step, answer, reason|
+        # As the Capistrano task does: append each answer as it is given
+        pds_log << PostDeploySteps.log_line(step, env:, answer:, reason:, by: "Test Deployer", ref: "V9.9.9", revision: "abc123") << "\n"
+      end
+      @pds_stopped = false
+    rescue Interrupt
+      @pds_stopped = true
+    end
+  end
 end
 World(PostDeployStepsWorld)
 
@@ -38,18 +54,34 @@ Then("the post-deploy step {string} has the instructions {string}") do |key, tex
 end
 
 When("the deployer answers the {string} checklist with:") do |env, table|
-  input = StringIO.new(table.hashes.map { |row| "#{row['answer']}\n" }.join)
-  @pds_output = StringIO.new
-  steps = PostDeploySteps.pending(pds_files, env, pds_log)
-  begin
-    PostDeploySteps.ask_each(steps, env:, input:, output: @pds_output) do |step, answer, reason|
-      # As the Capistrano task does: append each answer as it is given
-      pds_log << PostDeploySteps.log_line(step, env:, answer:, reason:, by: "Test Deployer", ref: "V9.9.9", revision: "abc123") << "\n"
-    end
-    @pds_stopped = false
-  rescue Interrupt
-    @pds_stopped = true
-  end
+  pds_answer(env, PostDeploySteps.pending(pds_files, env, pds_log), table)
+end
+
+# H7 — post_deploy:checklist SKIPPED=1
+When("the deployer answers the {string} skipped steps with:") do |env, table|
+  pds_answer(env, PostDeploySteps.skipped(pds_files, env, pds_log).map(&:first), table)
+end
+
+Then("the checklist asked {int} step(s)") do |count|
+  expect(@pds_asked).to eq(count)
+end
+
+Then("the skipped post-deploy steps for {string} are {string}") do |env, keys|
+  expected = keys.split(",").map(&:strip).reject(&:empty?)
+  expect(PostDeploySteps.skipped(pds_files, env, pds_log).map { |step, _| step.key }).to eq(expected)
+end
+
+# H5/H6/E6 — cap post_deploy:skipped, without and with ALL=1
+Then("the skipped report for {string} says {string}") do |env, text|
+  expect(PostDeploySteps.report(pds_files, env, pds_log)).to include(text)
+end
+
+Then("the skipped report for {string} does not say {string}") do |env, text|
+  expect(PostDeploySteps.report(pds_files, env, pds_log)).not_to include(text)
+end
+
+Then("the full report for {string} says {string}") do |env, text|
+  expect(PostDeploySteps.report(pds_files, env, pds_log, all: true)).to include(text)
 end
 
 Then("the post-deploy log records {string} as {string} for {string}") do |key, answer, env|
