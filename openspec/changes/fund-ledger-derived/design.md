@@ -1290,6 +1290,11 @@ erDiagram
 | Drill-down frame | ≤ 200 legs | ≤ 8 | one grouped query per recipe | per-leg source lookup → labels built from grouped row |
 | Statements run (per fund) | all records of the fund | ≤ 12 + holdings | conditional SUMs per recipe; journals grouped | per-record loops |
 | Switch-on check | rules, system accounts | ≤ 8 | rules `includes(:account)`; distribution tax `exists?` once | per-rule account |
+| Transactions page, one transaction ("Both sides") | 1 | ≤ 25 incl. layout (QB1) | only that transaction's kind is built (`FundLedgerDayBook only:`) | every other source and the holdings' valuation |
+| Transactions page, one account | its lines | ≤ 45 incl. layout (QB2) | every source but the valuation unless the account is FV adjustment / unrealised gain | per-holding valuation |
+| Transactions page, whole range | all transactions | sources: one grouped query each; valuation: ~13 per holding per date (existing `AggregatePortfolioInvestment#as_of`), cached 1 h per fund and holdings version | `holdings_version` scoped to this fund's holdings and instruments | — (batching `as_of` is open: shared valuation code) |
+| Statements list | locked sets | ≤ 35 incl. layout (QB3), flat in the number of locked sets | "Changed since locked" read from `drift_lines` | a full recalculation per locked row |
+| `FinancialStatementDriftJob` (nightly + Check now) | every locked set, one at a time | one statement calculation per set | `find_each` | — |
 
 Each phase gate runs its features under `PROSOPITE=1` and fixes every N+1 in the change's code.
 

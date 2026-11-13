@@ -189,6 +189,9 @@ Sidekiq.configure_server do |config|
     Sidekiq::Cron::Job.create(name: 'SecurityEventWeeklyPackJob', cron: in_region ? '30 1 * * 1' : '0 12 * * 1', class: 'SecurityEventWeeklyPackJob')
     # Nightly retention purge (13 months), off-peak LOCAL: in -> 21:15 UTC (02:45 IST); us -> 07:15 UTC
     Sidekiq::Cron::Job.create(name: 'SecurityEventPurgeJob', cron: in_region ? '15 21 * * *' : '15 7 * * *', class: 'SecurityEventPurgeJob')
+    # Fund financial statements: "Changed since locked" for every locked statement, one at a time, off-peak LOCAL
+    # 02:15: in -> 20:45 UTC (day before); us -> 06:45 UTC. Screens only read the stored result (FinancialStatementDriftJob).
+    Sidekiq::Cron::Job.create(name: 'FinancialStatementDriftJob', cron: in_region ? '45 20 * * *' : '45 6 * * *', class: 'FinancialStatementDriftJob')
 
     Sidekiq::Cron::Job.create(name: 'RecurringTaskGeneratorJob', cron: recurring_task_cron, class: 'RecurringTaskGeneratorJob')
     # Weekly task digest — Friday (docs/modules/tasks/weekly_task_digest_prd.md). Server

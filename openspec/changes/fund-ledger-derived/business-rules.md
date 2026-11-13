@@ -401,6 +401,7 @@ flowchart LR
 | E83 | Negative deductions | payment gross 10, net 10.5 (deductions −0.5), `tds` "10,000" split | preview | no split applied (TDS payable 2); warning "1 distribution payment paid more than gross after tax" | — | splits |
 | E84 | Deductions no fee or split explains | H32 before the split | preview | warning *Distribution deductions* naming the amount and Management fee payable (H32) | — | splits |
 | E85 | Portfolio income received | PortCo A dividend 1.5 on 20 Jun (portfolio cashflow, Actual) | preview | informational warning "1 portfolio income receipt (₹1,50,000.00)…" (Lock doesn't ask for a reason) | — | splits |
+| E91 | Holding bought, not valued yet | PortCo A bought 2 May (120), first valued 30 Jun; preview 1 Apr – 31 May | preview | no error: PortCo A at cost, adding no paper gain (FV adjustment 20 = opening 30 − the 10 paper gain of the shares sold 20 May); informational warning *Holdings at cost* "PortCo A (Equity) has no valuation on or before 31/05/2026…" (Lock doesn't ask for a reason). Before: "No valuation found for PortCo A, Equity prior to …" broke the preview, statements run and Transactions page | — | splits |
 
 ### Error cases
 

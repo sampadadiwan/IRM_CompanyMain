@@ -323,7 +323,7 @@
 <%= render "fund_ledger_settings/how_it_works", fund: @fund, fee_to_manager: @setting.drawdown_fee_treatment == "manager",
            names: FundLedgerSystemAccount::KINDS.to_h { |kind, (_type, label)| [kind, system_accounts[kind]&.account&.name || label] } %>
 
-<%# ② Copy from fund (H21): accounts, system accounts, settles-against and tax types from a sister fund %>
+<%# ② Copy from fund (H21): accounts, system accounts, settles-against, tax types and mapping rules from a sister fund %>
 <% if @copy_sources.any? %>
   <div class="modal fade" id="fl_copy_modal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog"><div class="modal-content">
@@ -335,9 +335,10 @@
           <div class="form-text mb-3">Only funds of <%= @fund.entity.name %> you can edit are listed.</div>
           <div class="row small">
             <div class="col-6"><div class="fw-semibold text-success mb-1"><i class="ti ti-check"></i> Copied</div>
-              <ul class="ps-3 mb-0"><li>Accounts and their types</li><li>System accounts</li><li>Settles-against rules</li><li>Tax types</li></ul></div>
+              <ul class="ps-3 mb-0"><li>Accounts and their types</li><li>System accounts</li><li>Settles-against rules</li><li>Tax types</li>
+                <li>Mapping rules <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Matched to this fund's accounts by name. A rule this fund already has for the same entry type and name is kept as it is."></i></li></ul></div>
             <div class="col-6"><div class="fw-semibold text-secondary mb-1"><i class="ti ti-x"></i> Not copied</div>
-              <ul class="ps-3 mb-0"><li>Mapping rules</li><li>Journals and opening balance</li><li>Go-live and the ledger switch</li></ul></div>
+              <ul class="ps-3 mb-0"><li>Journals and opening balance</li><li>Go-live and the ledger switch</li></ul></div>
           </div>
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-link" data-bs-dismiss="modal">Cancel</button>

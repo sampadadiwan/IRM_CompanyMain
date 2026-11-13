@@ -37,6 +37,8 @@ class FundLedgerLegs
     distributions: %w[distributions bank tds_payable contributions fee_payable],
     trades: %w[bank investments_cost realised_gain]
   }.freeze
+  # The transaction kind each recipe makes (FundLedgerDayBook's Source filter / a transaction key's prefix)
+  RECIPE_TXN_KINDS = { calls: "capital_call", collections: "collection", distributions: "distribution", trades: "trade" }.freeze
   # Asset and expense accounts go up with a debit; liability, capital, income and gain accounts with a credit
   DEBIT_TYPES = %w[asset expense].freeze
 
@@ -57,7 +59,9 @@ class FundLedgerLegs
   end
 
   # from: the first date whose legs count (go-live eve for a balance, the period / year start for a movement)
-  def initialize(context, account:, from:, to:, figure_cents: 0, shared: nil)
+  # only: transaction kinds to build (e.g. ["entries"] for one uploaded entry's "Both sides"); nil builds every kind.
+  # A source that isn't asked for runs no query at all
+  def initialize(context, account:, from:, to:, figure_cents: 0, shared: nil, only: nil)
     # Sharing only when the caller passes a Hash for several accounts, or for every account (account: nil); one
     # account alone keeps its narrow queries
     @sharing = !shared.nil? || account.nil?
@@ -68,6 +72,7 @@ class FundLedgerLegs
     @from = from
     @to = to
     @figure = figure_cents.to_d
+    @only = only
     # The system accounts this account is (e.g. ["bank"]): they decide which recipes explain its figure
     @kinds = account ? context.system_accounts.select { |_kind, id| id == account.id }.keys : []
     # H30: an account a split moves money to is explained by the recipe of the line it splits
@@ -99,7 +104,7 @@ class FundLedgerLegs
   # Every transaction in the range: uploaded entries, the recipes, approved journals (H23). For one account, only the
   # sources that can feed it are read (E59)
   def transactions
-    @transactions ||= entry_transactions + recipe_transactions + journal_transactions
+    @transactions ||= (wants?("entries") ? entry_transactions : []) + recipe_transactions + (wants?("journal") ? journal_transactions : [])
   end
 
   # H25: the other side of each of this account's legs — the accounts on the opposite side (debit vs credit) of the
@@ -127,6 +132,9 @@ class FundLedgerLegs
   end
 
   private
+
+  # Is this kind of transaction asked for (only: nil asks for all)?
+  def wants?(kind) = @only.nil? || @only.include?(kind)
 
   def other_label
     if @kinds.intersect?(%w[fv_adjustment unrealised_gain])
@@ -213,7 +221,11 @@ class FundLedgerLegs
 
   # The recipes that can write to this account (all of them for every account / the Excel sheet)
   def recipe_transactions
-    txns = RECIPE_KINDS.filter_map { |recipe, kinds| send(:"#{recipe}_transactions") if @sharing || @kinds.intersect?(kinds) }.flatten
+    txns = RECIPE_KINDS.filter_map do |recipe, kinds|
+      next unless wants?(RECIPE_TXN_KINDS[recipe])
+
+      send(:"#{recipe}_transactions") if @sharing || @kinds.intersect?(kinds)
+    end.flatten
     apply_splits(txns)
   end
 

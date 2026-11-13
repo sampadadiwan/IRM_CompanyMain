@@ -34,28 +34,56 @@ module FundLedgerHelper
   }.freeze
 
   # ⑩ "How each event is recorded" (Ledger tab): every CapHive event and the lines CapHive records for it — the
-  # in-app copy of docs/modules/accounting/fund_ledger_event_mapping.md section 3. A line: [system account kind or
-  # nil, how it moves, split part or nil, text for a line with no system account]
+  # in-app copy of docs/modules/accounting/fund_ledger_event_mapping.md section 3.
+  # An event: key (the row id), source (the Transactions page's Source filter, for "See them"), and its lines.
+  # A line: [system account kind or nil, which way the account moves (:up / :down / :either / nil for "as typed"),
+  #          by how much, split part or nil, the account's text for a line with no system account]
   LEDGER_EVENTS = [
-    { key: "call", icon: "ti-file-invoice", event: "Capital call", from: "capital call (due date)",
-      lines: [["drawdown_receivable", "+ called, and Other Fees", nil], ["contributions", "+ called (less the fee, when the fee goes to the manager)", nil],
-              ["fee_payable", "+ fee, when the fee is collected for the manager", nil], ["other_fees", "+ Other Fees (stamp duty, setup fees…)", "call_other_fees"]] },
-    { key: "collection", icon: "ti-cash", event: "Investor pays", from: "remittance payment (payment date)",
-      lines: [["bank", "+ paid", nil], ["drawdown_receivable", "− paid", nil]] },
-    { key: "distribution", icon: "ti-arrow-back-up", event: "Distribution", from: "completed distribution payment (payment date)",
-      lines: [["distributions", "− gross", "distribution_gross"], ["bank", "− paid (net)", nil], ["tds_payable", "+ tax withheld (Tax fees)", "distribution_tax"],
-              ["contributions", "+ reinvested", nil], ["fee_payable", "+ other deductions (Expense fees, the rest)", "distribution_deductions"]] },
-    { key: "purchase", icon: "ti-shopping-cart", event: "Investment bought", from: "portfolio investment (investment date)",
-      lines: [["investments_cost", "+ cost", nil], ["bank", "− cost", "purchase_bank"]] },
-    { key: "sale", icon: "ti-tag", event: "Investment sold", from: "portfolio investment sale (investment date)",
-      lines: [["bank", "+ proceeds", "sale_bank"], ["investments_cost", "− cost of what was sold", nil], ["realised_gain", "+ proceeds − cost", nil]] },
-    { key: "valuation", icon: "ti-chart-line", event: "Valuation", from: "valuations, at each statement date",
-      lines: [["fv_adjustment", "± change in fair value − cost", nil], ["unrealised_gain", "± the same change", nil]] },
-    { key: "entry", icon: "ti-file-upload", event: "Uploaded bill or income", from: "account entry, through your mapping rules",
-      lines: [[nil, "± your expense or income account", nil, "Your account"], [nil, "the other side, from its settles-against rule", nil, "Bank / a payable"]] },
-    { key: "journal", icon: "ti-notebook", event: "Manual journal", from: "approved journal (journal date)",
-      lines: [[nil, "every line as typed — e.g. a fee paid, TDS deposited, carry paid to the GP", nil, "Any account"]] }
+    { key: "call", source: "capital_call", icon: "ti-file-invoice", event: "Capital call", from: "capital call (due date)",
+      lines: [["drawdown_receivable", :up, "the amount called, and Other Fees", nil],
+              ["contributions", :up, "the amount called (less the fee, when the fee goes to the manager)", nil],
+              ["fee_payable", :up, "the fee, when it is collected for the manager", nil],
+              ["other_fees", :up, "Other Fees (stamp duty, setup fees…)", "call_other_fees"]] },
+    { key: "collection", source: "collection", icon: "ti-cash", event: "Investor pays", from: "remittance payment (payment date)",
+      lines: [["bank", :up, "the amount paid", nil], ["drawdown_receivable", :down, "the amount paid", nil]] },
+    { key: "distribution", source: "distribution", icon: "ti-arrow-back-up", event: "Distribution", from: "completed distribution payment (payment date)",
+      lines: [["distributions", :down, "the gross amount", "distribution_gross"], ["bank", :down, "the amount paid (net)", nil],
+              ["tds_payable", :up, "the tax withheld (Tax fees)", "distribution_tax"], ["contributions", :up, "the amount reinvested", nil],
+              ["fee_payable", :up, "everything else deducted (Expense fees)", "distribution_deductions"]] },
+    { key: "purchase", source: "trade", icon: "ti-shopping-cart", event: "Investment bought", from: "portfolio investment (investment date)",
+      lines: [["investments_cost", :up, "the cost", nil], ["bank", :down, "the cost", "purchase_bank"]] },
+    { key: "sale", source: "trade", icon: "ti-tag", event: "Investment sold", from: "portfolio investment sale (investment date)",
+      lines: [["bank", :up, "the proceeds", "sale_bank"], ["investments_cost", :down, "the cost of what was sold", nil],
+              ["realised_gain", :up, "proceeds minus cost", nil]] },
+    { key: "valuation", source: "valuation", icon: "ti-chart-line", event: "Valuation", from: "valuations, at each statement date",
+      lines: [["fv_adjustment", :either, "the change in fair value over cost", nil], ["unrealised_gain", :either, "the same change", nil]] },
+    { key: "entry", source: "entries", icon: "ti-file-upload", event: "Uploaded bill or income", from: "account entry, through your mapping rules",
+      lines: [[nil, :either, "the entry's amount", nil, "Your expense or income account"],
+              [nil, :either, "the same amount, by its settles-against rule", nil, "Bank, or a payable"]] },
+    { key: "journal", source: "journal", icon: "ti-notebook", event: "Manual journal", from: "approved journal (journal date)",
+      lines: [[nil, nil, "every line as typed, e.g. a fee paid, TDS deposited, carry paid to the GP", nil, "Any account"]] }
   ].freeze
+
+  # How a line's direction reads on the card: [icon, words, theme colour]
+  LEDGER_DIRECTIONS = { up: ["ti-arrow-up", "goes up", "success"], down: ["ti-arrow-down", "goes down", "danger"],
+                        either: ["ti-arrows-up-down", "up or down", "secondary"], nil => ["ti-pencil", "as typed", "secondary"] }.freeze
+
+  # A line's direction as a soft pill, e.g. "↑ goes up" in green
+  def fl_event_direction(direction)
+    icon, text, tint = LEDGER_DIRECTIONS.fetch(direction)
+    tag.span(safe_join([tag.i(class: "ti #{icon}"), text], " "), class: "badge rounded-pill fw-normal bg-#{tint}-subtle text-#{tint} text-nowrap")
+  end
+
+  # The account cell of an event line: the system account's icon and the fund's name for it, with a tooltip saying
+  # what that account holds (a line with no system account gets a neutral icon and its own text)
+  def fl_event_account(kind, names, text)
+    return safe_join([fl_icon_square("ti-list-details", "secondary", size: 22), tag.span(text, class: "fl-event-account fw-semibold")], " ") unless kind
+
+    label, about = FundLedgerSystemAccount::KINDS.fetch(kind).values_at(1, 2)
+    safe_join([fl_icon_square(*SYSTEM_ACCOUNT_ICONS.fetch(kind), size: 22),
+               tag.span(names[kind], class: "fl-event-account fw-semibold", data: { bs_toggle: "tooltip" },
+                                     title: "The #{label} system account: #{about.downcase_first}")], " ")
+  end
 
   # Events CapHive deliberately doesn't record, and why (same card)
   LEDGER_NON_EVENTS = [
@@ -71,10 +99,10 @@ module FundLedgerHelper
   JOURNAL_KIND_HELP = "Payment: a bill or tax paid (the management fee, a TDS deposit) · Adjustment: a correction, e.g. the " \
                       "auditor's · Opening balance: once per fund, the audited Balance Sheet on the day before go-live".freeze
 
-  # An icon in a small tinted square (theme colours only: success | info | danger | secondary)
-  def fl_icon_square(icon, tint)
+  # An icon in a small tinted square (theme colours only: success | info | danger | secondary); size in px
+  def fl_icon_square(icon, tint, size: 28)
     tag.span(tag.i(class: "ti #{icon}"), class: "d-inline-flex align-items-center justify-content-center rounded-2 flex-shrink-0 bg-#{tint}-subtle text-#{tint}",
-                                         style: "width: 28px; height: 28px;")
+                                         style: "width: #{size}px; height: #{size}px;")
   end
 
   # A system account's icon, e.g. the Bank's building on light blue
@@ -93,6 +121,33 @@ module FundLedgerHelper
                         ["green", "ti-link", "It becomes the #{label} system account", what.presence || "CapHive fills it from its own records"],
                         ["amber", "ti-refresh", "Draft statements change after Regenerate", "Locked statements keep their figures"]
                       ], intro_action: "Create account")
+  end
+
+  # Mapping tab: an account's "other side" — the account its uploaded entries settle against — with a link to set or
+  # change it on the account's form (and back). settles: { account id => target account id }; accounts: { id => account }
+  #   income / expense, set      "HDFC Current A/c 0123 ✎"
+  #   income / expense, not set  "⚠ Not set — Balance check fails  [Set]"
+  #   any other type             "—" (entries into it need a manual journal for their other side)
+  def fs_other_side(account, settles:, accounts:, return_to:, can_edit:)
+    unless FundLedgerAccountSetting::SETTLING_TYPES.include?(account.account_type)
+      return tag.span("—", class: "text-muted", data: { bs_toggle: "tooltip" },
+                           title: "Only income and expense accounts take a settles-against rule. An entry into a #{account.type_label.downcase} account needs a manual journal for its other side.")
+    end
+
+    edit = can_edit ? edit_financial_statement_account_path(account, return_to:, anchor: "fl_settles_against") : nil
+    target = accounts[settles[account.id]]
+    if target
+      parts = [tag.span(target.name, data: { bs_toggle: "tooltip" }, title: "Each entry into #{account.name} is matched by the same amount on #{target.name}")]
+      parts << link_to(tag.i(class: "ti ti-pencil"), edit, class: "btn btn-sm btn-link p-0 ms-1", title: "Change", data: { bs_toggle: "tooltip" }) if edit
+      return safe_join(parts)
+    end
+
+    why = "Entries into #{account.name} have no other side, so the Balance check fails and Lock is blocked. " \
+          "Set it to the Bank (paid at once) or a payable (owed)."
+    parts = [tag.span(safe_join([tag.i(class: "ti ti-alert-triangle"), " Not set"]), class: "badge bg-danger-subtle text-danger",
+                                                                                     data: { bs_toggle: "tooltip" }, title: why)]
+    parts << link_to("Set", edit, class: "btn btn-sm btn-outline-danger ms-2") if edit
+    safe_join(parts)
   end
 
   # A journal's kind with its icon, e.g. "⚑ Opening balance"

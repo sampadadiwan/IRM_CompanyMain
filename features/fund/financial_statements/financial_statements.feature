@@ -88,6 +88,10 @@ Feature: Financial statement sets — view, lock, drift, comparatives and downlo
     When the "Non Deal Expense" "Audit Fees" entry of "2026-05-15" is changed to "32,700"
     And I am logged in as Meera
     And I open the statement set on "Profit & Loss"
+    # The page never recalculates: until the change check runs it still says unchanged
+    Then there is no drift banner
+    When the nightly change check runs
+    And I open the statement set on "Profit & Loss"
     Then the drift banner lists "Professional fees ($45,200) → ($47,900)"
     And the statement set's PDF shows "($45,200)"
 

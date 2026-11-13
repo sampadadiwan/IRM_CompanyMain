@@ -26,10 +26,11 @@ class FinancialStatementCalculator
   CHECK_KEYS = %w[balance nav capital roll_forward].freeze
   CHECK_LABELS = { "balance" => "Balance", "nav" => "NAV tie-out", "capital" => "Partners' capital tie-out",
                    "roll_forward" => "Roll-forward", "stale_balance" => "Stale balance", "no_entries" => "No entries",
-                   "mixed_cumulative" => "Mixed running total / movements", "cash" => "Cash check",
+                   "mixed_cumulative" => "Mixed running total / movements", "new_excluded_names" => "New names excluded", "cash" => "Cash check",
                    "ledger_span" => "Ledger go-live", "continuity" => "Continuity", "fl_unexplained_deductions" => "Distribution deductions",
                    "fl_negative_deductions" => "Negative distribution deductions", "fl_split_misfit" => "Splits that didn't fit",
-                   "fl_portfolio_income" => "Portfolio income" }.freeze
+                   "fl_portfolio_income" => "Portfolio income",
+                   "fl_unvalued_holdings" => "Holdings at cost" }.freeze
 
   # unruled / ledger: fund ledger only (openspec/changes/fund-ledger-derived) — income / expense accounts with no
   # settles-against rule, and the ledger context the figures were built with (nil = statements only)
@@ -144,7 +145,31 @@ class FinancialStatementCalculator
     @warnings.select { |w| w["type"] == "mixed_cumulative" }.each do |w|
       warnings << warning("mixed_cumulative", "#{w['entry_type']} · #{w['name']}: stored both as a running total and as movements; the running total is used")
     end
-    warnings
+    warnings.concat(new_excluded_names_warnings)
+  end
+
+  # V13: names an any-name Excluded rule caught that first appeared after the fund's last locked statement (dated
+  # after its end, up to this period's end). A new name in an excluded type is usually another working number, but a
+  # real cost or income would be dropped silently — say which, so someone checks. Nothing before a first locked
+  # statement (every name is new then, and was decided when the rules were made). One grouped query, only when the
+  # fund has an any-name Excluded rule.
+  def new_excluded_names_warnings
+    types = mapping.rules.select { |r| r["excluded"] && r["name"].blank? }.pluck("entry_type")
+    return [] if types.empty?
+
+    last_locked_end = FinancialStatement.locked.where(fund_id: fund.id, end_date: ...start_date).maximum(:end_date)
+    return [] unless last_locked_end
+
+    # An exact-name rule beats the any-name one: those names are decided already
+    exact = mapping.rules.reject { |r| r["name"].blank? }.to_set { |r| [r["entry_type"], r["name"]] }
+    firsts = base.where(fund_id: fund.id, capital_commitment_id: nil, deleted_at: nil, entry_type: types, reporting_date: ..end_date)
+                 .unscope(:order).group(:entry_type, :name).having("MIN(reporting_date) > ?", last_locked_end).pluck(:entry_type, :name)
+    firsts.reject { |pair| exact.include?(pair) }.group_by(&:first).map do |type, pairs|
+      names = pairs.map(&:last).sort
+      shown = names.first(5).join(", ") + (names.size > 5 ? " and #{names.size - 5} more" : "")
+      warning("new_excluded_names", "#{type} · (any name) → Excluded caught #{names.size} new #{'name'.pluralize(names.size)} " \
+                                    "since the statement locked for #{I18n.l(last_locked_end)}: #{shown}. Check each is a working number; a real cost or income needs its own rule")
+    end
   end
 
   # The fund's saved accounts and rules as a Mapping (keys are account ids)

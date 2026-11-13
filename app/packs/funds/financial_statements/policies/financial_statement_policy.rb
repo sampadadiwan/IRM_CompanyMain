@@ -8,6 +8,11 @@ class FinancialStatementPolicy < FinancialStatementBasePolicy
     update?
   end
 
+  # "Check now" on a locked statement: queues the comparison with today's records (it stores its result on the record)
+  def check_drift?
+    update? && record.locked?
+  end
+
   def setup?
     update?
   end

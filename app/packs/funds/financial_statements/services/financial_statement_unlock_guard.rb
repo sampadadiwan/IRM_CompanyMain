@@ -21,7 +21,7 @@ class FinancialStatementUnlockGuard
     return 0 if statements.empty?
 
     # Back to Draft; frozen_data is kept (it is what was published)
-    FinancialStatement.where(id: statements.map(&:id)).update_all(status: "draft", locked_at: nil, locked_by_id: nil, updated_at: Time.current)
+    FinancialStatement.where(id: statements.map(&:id)).update_all(status: "draft", locked_at: nil, locked_by_id: nil, drift_lines: nil, drift_checked_at: nil, updated_at: Time.current)
     # Their statements runs too (Unlock all already did; Unlock may not reach a one-day run)
     statements.filter_map(&:statements_allocation_run).each { |run| run.update_column(:locked, false) }
     notify(statements, user)

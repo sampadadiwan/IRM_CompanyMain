@@ -3,7 +3,7 @@ Feature: Fund ledger — every event recorded right: Other Fees, stock conversio
   fee's name, a number custom field or a choice custom field's value) and never unbalances the transaction. Warnings on
   the statements say what the recipes can't get right on their own; locking with one of them asks for a reason.
   Worked examples: openspec/changes/fund-ledger-derived/business-rules.md#7-splits-and-event-checks--phase-6 (H30–H35,
-  E79–E85, X28); the event-by-event mapping: docs/modules/accounting/fund_ledger_event_mapping.md
+  E79–E85, E91, X28); the event-by-event mapping: docs/modules/accounting/fund_ledger_event_mapping.md
   Amounts are in ₹ lakh.
 
   Background:
@@ -111,6 +111,13 @@ Feature: Fund ledger — every event recorded right: Other Fees, stock conversio
     Given PortCo A paid a dividend of "1.5" on "2026-06-20"
     When I preview Q1 FY27
     Then the preview check "fl_portfolio_income" says "1 portfolio income receipt (₹1,50,000.00)"
+
+  # E91 — Edge case: a holding bought this quarter has no valuation until the quarter end — the ledger carries it at
+  #       cost instead of failing, and the statements say so (before: "No valuation found for PortCo A…")
+  Scenario: E91 Holding bought but not valued yet
+    When I preview the ledger from "2026-04-01" to "2026-05-31"
+    Then the ledger figure "Fair value adjustment" is "20"
+    And the preview check "fl_unvalued_holdings" says "PortCo A (Equity) has no valuation on or before"
 
   # H34 — Happy path (Q3): locking statements with a ledger warning asks for a reason, kept with the frozen copy
   Scenario: H34 Lock with a ledger warning

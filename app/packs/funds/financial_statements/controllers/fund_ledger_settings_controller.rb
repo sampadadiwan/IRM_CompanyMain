@@ -112,7 +112,8 @@ class FundLedgerSettingsController < ApplicationController
   end
 
   def chart_notice(result)
-    "#{result[:created]} accounts created, #{result[:skipped]} skipped (already there) · #{result[:system_accounts_set]} system accounts set."
+    rules = result.key?(:rules_copied) ? " · #{result[:rules_copied]} mapping rules copied, #{result[:rules_skipped]} skipped (already there, or no matching account)" : ""
+    "#{result[:created]} accounts created, #{result[:skipped]} skipped (already there) · #{result[:system_accounts_set]} system accounts set#{rules}."
   end
 
   def set_setting

@@ -25,7 +25,7 @@
               <% financial_statements.each do |statement| %>
                 <tr id="financial_statement_<%= statement.id %>">
                   <td><%= statement.period_label %></td>
-                  <td><%= fs_state_badge(statement, drifted: statement.drifted_cached?) %></td>
+                  <td><%= fs_state_badge(statement, drifted: statement.drifted?) %></td>
                   <td><%= fs_checks_summary(statement) %></td>
                   <td>
                     <% if statement.state == "ready" && statement.unmapped_count.positive? %>

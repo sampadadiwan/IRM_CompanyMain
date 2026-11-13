@@ -16,14 +16,15 @@ Feature: Fund ledger — building a chart of accounts
     And "Bank" of "Gamma AIF II" is on the "balance_sheet" statement
     And "Professional fees" of "Gamma AIF II" settles against "Bank"
 
-  # H21 — Happy path: copying from a sister fund brings accounts, system accounts and rules, not mappings or journals
+  # H21 — Happy path: copying from a sister fund brings accounts, system accounts, settles-against and mapping rules
+  #       (matched to the new fund's accounts by name), not journals
   Scenario: H21 Copy from Alpha AIF I
     Given Golden Capital has a fund "Alpha AIF II" with no statement accounts
     And "Alpha AIF II" already has the expense account "Professional fees"
     When Meera copies the chart of "Alpha AIF I" into "Alpha AIF II"
     Then the chart result is 15 created, 1 skipped, 10 system accounts set
     And "Management fee" of "Alpha AIF II" settles against "Management fee payable"
-    And "Alpha AIF II" has no mapping rules and no journals
+    And "Alpha AIF II" has the mapping rules of "Alpha AIF I" and no journals
 
   # H22 — Happy path: a missing system account is created from the gap list and set
   @rack_test

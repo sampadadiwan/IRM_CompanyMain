@@ -113,7 +113,7 @@
 
         <div class="fs-help-section-title">Warnings — they don't block Lock, the Lock popup asks you to confirm them</div>
         <ul class="fs-help-list">
-          <% %w[stale_balance no_entries mixed_cumulative].each do |key| %>
+          <% %w[stale_balance no_entries mixed_cumulative new_excluded_names].each do |key| %>
             <li><i class="ti ti-alert-triangle text-warning"></i>
               <span><strong><%= FinancialStatementCalculator::CHECK_LABELS[key] %></strong> — <%= FinancialStatementsHelper::CHECK_HELP[key][:short] %></span></li>
           <% end %>
@@ -122,7 +122,7 @@
         <% if local_assigns[:ledger] %>
           <div class="fs-help-section-title">Ledger warnings — Lock asks for a reason for the first three, as for a cash difference</div>
           <ul class="fs-help-list" id="fs_ledger_warnings_help">
-            <% %w[fl_unexplained_deductions fl_negative_deductions fl_split_misfit fl_portfolio_income].each do |key| %>
+            <% %w[fl_unexplained_deductions fl_negative_deductions fl_split_misfit fl_portfolio_income fl_unvalued_holdings].each do |key| %>
               <li><i class="ti ti-alert-triangle text-warning"></i>
                 <span><strong><%= FinancialStatementCalculator::CHECK_LABELS[key] %></strong> — <%= FinancialStatementsHelper::CHECK_HELP[key][:short] %></span></li>
             <% end %>

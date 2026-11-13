@@ -5,7 +5,9 @@
 #   fl_negative_deductions     E83 — payments whose deductions are negative: Fee payable goes down, not up
 #   fl_split_misfit            E82 — split amounts larger than what is left of their line (capped)
 #   fl_portfolio_income        E85 — portfolio income received, which no recipe reads (informational)
-# Queries: two grouped sums on the period's payments, one on portfolio cashflows, and the splitter's (only with splits).
+#   fl_unvalued_holdings       E91 — holdings with no valuation by the period end, carried at cost (informational)
+# Queries: two grouped sums on the period's payments, one on portfolio cashflows, the splitter's (only with splits), and
+# one valuation lookup per holding the fund has bought by the period end (only with an FV adjustment system account).
 # Worked examples E82–E85, H34 — openspec/changes/fund-ledger-derived/business-rules.md#7-splits-and-event-checks--phase-6
 class FundLedgerWarnings
   REASON_KEYS = %w[cash fl_unexplained_deductions fl_negative_deductions fl_split_misfit].freeze
@@ -25,7 +27,7 @@ class FundLedgerWarnings
 
   def checks
     splitter = FundLedgerSplitter.new(@context, from: @from, to: @to)
-    [deductions_checks(splitter), misfit_check(splitter), portfolio_income_check].flatten.compact
+    [deductions_checks(splitter), misfit_check(splitter), portfolio_income_check, unvalued_holdings_check].flatten.compact
   end
 
   private
@@ -88,5 +90,25 @@ class FundLedgerWarnings
                                          "#{count} portfolio income #{'receipt'.pluralize(count)} (#{money(total.to_d)}) — dividends or interest " \
                                          "from portfolio companies — in this period. The ledger doesn't read them: make sure each is " \
                                          "uploaded as an account entry (an income account that settles against the Bank) or entered as a journal.")
+  end
+
+  # E91: holdings still held at the period end with no valuation on or before it — the ledger carries them at cost
+  # (FundLedgerLegDeriver#unrealised_at), so their paper gain or loss is 0 until a valuation is entered
+  def unvalued_holdings_check
+    return unless @context.system_account_id("fv_adjustment")
+
+    # Only holdings bought by the period end (one query), and still held then
+    bought = PortfolioInvestment.where(fund_id: @fund.id, investment_date: ..@to).distinct.pluck(:aggregate_portfolio_investment_id)
+    names = AggregatePortfolioInvestment.where(id: bought).includes(:fund, :portfolio_company, :investment_instrument).filter_map do |holding|
+      next if holding.net_quantity_on(@to).zero? || holding.accepted_valuation_on(@to)
+
+      "#{holding.portfolio_company.investor_name} (#{holding.investment_instrument.name})"
+    end
+    return if names.empty?
+
+    FinancialStatementCalculator.warning("fl_unvalued_holdings",
+                                         "#{names.to_sentence} #{names.one? ? 'has' : 'have'} no valuation on or before #{I18n.l(@to)}, " \
+                                         "so the ledger carries #{names.one? ? 'it' : 'them'} at cost (no paper gain or loss). Add a " \
+                                         "valuation if the value has changed.")
   end
 end

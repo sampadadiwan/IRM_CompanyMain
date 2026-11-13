@@ -49,12 +49,21 @@ class FundLedgerDayBook
       "entries" => rows.count { |r| r.txn.kind == "entries" }, "journal" => rows.count { |r| r.txn.kind == "journal" } }
   end
 
-  def initialize(context, from:, to:)
+  # The kind of transaction a key names ("entry:Fees:…" → "entries"), so one transaction's page builds only its kind
+  KEY_KINDS = { "entry" => "entries", "capital_call" => "capital_call", "collection" => "collection", "distribution" => "distribution",
+                "trade" => "trade", "journal" => "journal", "valuation" => "valuation" }.freeze
+
+  def self.kind_for_key(key) = KEY_KINDS[key.to_s.split(":").first]
+
+  # only: transaction kinds to build (nil: every kind). The valuation — the costly part, a value per holding — is
+  # worked out only when "valuation" is asked for
+  def initialize(context, from:, to:, only: nil)
     @context = context
     @from = from
     @to = to
+    @only = only
     # account: nil — every account, every source, unfiltered
-    @legs = FundLedgerLegs.new(context, account: nil, from:, to:)
+    @legs = FundLedgerLegs.new(context, account: nil, from:, to:, only:)
   end
 
   # The fund's accounts by id
@@ -62,7 +71,7 @@ class FundLedgerDayBook
 
   # Every transaction in date order (then label), as rows
   def rows
-    @rows ||= (@legs.transactions + [valuation].compact).sort_by { |txn| [txn.date, txn.label, txn.key] }.map { |txn| row(txn) }
+    @rows ||= (@legs.transactions + [(valuation if @only.nil? || @only.include?("valuation"))].compact).sort_by { |txn| [txn.date, txn.label, txn.key] }.map { |txn| row(txn) }
   end
 
   # H23 / E61 / E64: rows matching every filter given (nil = no filter)

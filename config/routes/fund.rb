@@ -23,6 +23,8 @@ resources :financial_statements, only: %i[index show create] do
   post 'setup', on: :collection
   post 'regenerate', on: :member
   patch 'lock', on: :member
+  # "Changed since locked": compare a locked statement with today's records now (FinancialStatementDriftJob)
+  post 'check_drift', on: :member
   # Fund ledger drill-down (openspec/changes/fund-ledger-derived, ⑤ → ⑧)
   get 'legs', on: :member
   # Review A3: the ledger support filed at lock

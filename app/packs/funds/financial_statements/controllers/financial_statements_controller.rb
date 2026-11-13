@@ -6,7 +6,7 @@ class FinancialStatementsController < ApplicationController
   include FinancialStatementFundContext
 
   before_action :set_fund_from_params, only: %i[index create setup]
-  before_action :set_financial_statement, only: %i[show regenerate lock legs support]
+  before_action :set_financial_statement, only: %i[show regenerate lock check_drift legs support]
   after_action :verify_authorized
 
   # GET /financial_statements?fund_id= — the Statements tab, or the set-up screen for a new fund
@@ -92,6 +92,14 @@ class FinancialStatementsController < ApplicationController
                 notice: "Statements for #{@financial_statement.period_label} are locked."
   rescue FinancialStatementLock::Refused => e
     redirect_to financial_statement_path(@financial_statement, definition_id: params[:definition_id]), alert: e.message
+  end
+
+  # POST /financial_statements/:id/check_drift — "Check now": compares the locked figures with today's records in the
+  # background (a full recalculation); the page shows the stored result and when it was checked
+  def check_drift
+    FinancialStatementDriftJob.perform_later(@financial_statement.id)
+    redirect_to financial_statement_path(@financial_statement, definition_id: params[:definition_id]),
+                notice: "Comparing #{@financial_statement.period_label} with today's records. Refresh in a minute to see the result."
   end
 
   # Review A3 / E90: the "Ledger support as locked" file — a short-lived link to it, after the statement is authorized

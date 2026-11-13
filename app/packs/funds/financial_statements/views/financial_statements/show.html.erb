@@ -84,17 +84,42 @@
     </div>
   <% end %>
 
-  <% if statement.locked? && statement.drifted? %>
-    <div class="alert alert-warning" id="fs_drift_banner">
-      <strong><i class="ti ti-alert-triangle"></i> Changed since locked.</strong>
-      The account entries behind these statements were edited after they were locked. The statements and downloads
-      still show the locked figures; current figures differ for:
-      <ul class="mb-0 mt-1">
-        <% statement.drift.each do |d| %>
-          <li><%= d["account"] %> <%= fs_amount(d["locked"], @fund) %> → <%= fs_amount(d["current"], @fund) %></li>
-        <% end %>
-      </ul>
-    </div>
+  <%# "Changed since locked" (E9, E10): the result FinancialStatementDriftJob stored — nightly, or on Check now. The page
+      never recalculates; it says when the comparison was made %>
+  <% if statement.locked? %>
+    <% checked = statement.drift_checked_at %>
+    <% check_now = policy(statement).check_drift? ? fs_check_drift_button(statement, definition_id: @definition_id) : nil %>
+    <% if statement.drifted? %>
+      <div class="alert alert-warning" id="fs_drift_banner">
+        <div class="d-flex justify-content-between align-items-start gap-3">
+          <div>
+            <strong><i class="ti ti-alert-triangle"></i> Changed since locked.</strong>
+            Records behind these statements changed after they were locked. The statements and downloads still show the
+            locked figures; today's records give:
+            <ul class="mb-1 mt-1">
+              <% statement.drift.each do |d| %>
+                <li><%= d["account"] %> <%= fs_amount(d["locked"], @fund) %> → <%= fs_amount(d["current"], @fund) %></li>
+              <% end %>
+            </ul>
+            <div class="small" id="fs_drift_status">Compared with today's records on <%= l(checked) %>.</div>
+          </div>
+          <%= check_now %>
+        </div>
+      </div>
+    <% else %>
+      <div class="alert alert-light border small d-flex justify-content-between align-items-center gap-3" id="fs_drift_status">
+        <span>
+          <% if checked %>
+            <i class="ti ti-circle-check text-success"></i> <strong>Unchanged since locked:</strong> today's records still give the
+            locked figures. Compared on <%= l(checked) %>; CapHive compares again every night.
+          <% else %>
+            <i class="ti ti-clock text-muted"></i> <strong>Not compared with today's records yet.</strong> CapHive compares every
+            locked statement every night.
+          <% end %>
+        </span>
+        <%= check_now %>
+      </div>
+    <% end %>
   <% end %>
 
   <% if %w[ready locked].include?(state) %>

@@ -960,6 +960,14 @@ Then('the Bank system account of {string} is {string}') do |fund_name, account_n
   expect(FundLedgerSystemAccount.find_by!(fund_id: fund.id, kind: "bank").account.name).to eq(account_name)
 end
 
+# Copy from fund: the same rules (entry type, name), each going to the account of the same name, or Excluded
+Then('{string} has the mapping rules of {string} and no journals') do |fund_name, source_name|
+  fund = fl_named_fund(fund_name)
+  rules = ->(f) { FinancialStatementMappingRule.where(fund_id: f.id).includes(:account).map { |r| [r.entry_type, r.name.to_s, r.excluded ? "Excluded" : r.account.name] }.sort }
+  expect(rules.call(fund)).to eq(rules.call(fl_named_fund(source_name)))
+  expect(FundLedgerJournal.where(fund_id: fund.id).count).to eq(0)
+end
+
 Then('{string} has no mapping rules and no journals') do |fund_name|
   fund = fl_named_fund(fund_name)
   expect([FinancialStatementMappingRule.where(fund_id: fund.id).count, FundLedgerJournal.where(fund_id: fund.id).count]).to eq([0, 0])
@@ -1728,4 +1736,32 @@ When('I post a new journal with lines:') do |table|
                      { fund_ledger_journal: { fund_id: @fund.id, journal_date: "2026-06-10", kind: "payment", description: "Fee paid", lines_attributes: lines } }
   @fl_journal = FundLedgerJournal.where(fund_id: @fund.id).order(:id).last
   expect(@fl_journal).not_to be_nil
+end
+
+# Query budget (features/funds/fund_ledger/query_budget.feature): the SQL a page runs — cache hits and schema lookups
+# excluded — must stay within the budget, whatever the fund's size
+def fl_budget_path(name)
+  case name
+  when "Both sides of the first uploaded entry"
+    entry = AccountEntry.where(fund_id: @fund.id, capital_commitment_id: nil).where.not(entry_type: FinancialStatementCalculator::FS_ENTRY_TYPE)
+                        .order(:reporting_date, :id).first
+    key = "entry:#{entry.entry_type}:#{entry.name}:#{entry.reporting_date.iso8601}"
+    fund_ledger_transactions_path(fund_id: @fund.id, from: entry.reporting_date.iso8601, to: entry.reporting_date.iso8601, txn: key)
+  when "the Transactions page for Professional fees"
+    account = FinancialStatementAccount.find_by!(fund_id: @fund.id, name: "Professional fees")
+    fund_ledger_transactions_path(fund_id: @fund.id, account_id: account.id, from: "2026-04-01", to: "2026-06-30")
+  when "the Statements list"
+    financial_statements_path(fund_id: @fund.id)
+  else
+    raise "No budget page named #{name}"
+  end
+end
+
+Then('opening {string} runs at most {int} database queries') do |name, budget|
+  path = fl_budget_path(name)
+  count = 0
+  counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" || payload[:cached] }
+  ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { visit path }
+  expect(page.status_code).to eq(200)
+  expect(count).to be <= budget, "#{name}: #{count} queries, budget #{budget}"
 end

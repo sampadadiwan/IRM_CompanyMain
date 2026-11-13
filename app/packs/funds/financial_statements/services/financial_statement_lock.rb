@@ -35,7 +35,9 @@ class FinancialStatementLock
         # H17: the reason given for a cash difference travels with the frozen copy
         "lock_reason" => reason
       }
-      statement.update!(status: "locked", frozen_data: frozen, locked_at: Time.current, locked_by: user, lock_reason: reason)
+      statement.update!(status: "locked", frozen_data: frozen, locked_at: Time.current, locked_by: user, lock_reason: reason,
+                        # Just locked from today's records: unchanged, as of now (FinancialStatementDriftJob compares later)
+                        drift_lines: [], drift_checked_at: Time.current)
       # Locking the statements run makes an unlock of the period go through the warning (⑦). Only the
       # flag is set (no validations): the default rule "allocation_run_already_locked" blocks any save
       # of a run whose locked is true, which would refuse the lock itself

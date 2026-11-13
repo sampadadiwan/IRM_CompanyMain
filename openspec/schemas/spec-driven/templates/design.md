@@ -421,7 +421,14 @@ erDiagram
      - Counts shown in nav bars / cards are grouped SQL counts, memoised per request.
      - Jobs that loop over funds/records batch their lookups the same way.
      - Each phase's gate runs its features under Prosopite (`PROSOPITE=1`, see
-       config/initializers/prosopite.rb) and fixes every N+1 whose stack is in the change's code. -->
+       config/initializers/prosopite.rb) and fixes every N+1 whose stack is in the change's code,
+       or in existing code the change's pages and jobs call.
+     - Every page, frame, popup and job is a row, list pages with a per-row badge included; no open
+       "+ N" terms. Each row's budget is asserted by a Cucumber step ("runs at most N database
+       queries", see features/funds/fund_ledger/query_budget.feature) on data with many holdings /
+       events / locked sets.
+     - A page builds only what it shows; anything heavy per view or per row runs in a job that stores
+       its result (with when it was worked out), and the page reads it. -->
 
 **Query budget**
 

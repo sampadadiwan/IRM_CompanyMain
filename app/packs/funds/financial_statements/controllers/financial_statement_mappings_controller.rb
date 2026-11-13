@@ -23,6 +23,21 @@ class FinancialStatementMappingsController < ApplicationController
     @rules = FinancialStatementMappingRule.where(fund_id: @fund.id).includes(:account).order(:entry_type, :name)
     # Per-rule "what did this rule pick up" column
     @rule_previews = rule_previews
+    # Fund ledger: each account's "other side" (settles against), shown beside the rules and accounts so an uploaded
+    # entry's whole transaction reads on one screen (one query; nothing when the ledger is off)
+    ledger_setting = FundLedgerSetting.find_by(fund_id: @fund.id)
+    @ledger_on = ledger_setting&.active?
+    # The bank statement balance entry the cash check reads (the 💡 story says so on the rule that excludes it)
+    @bank_statement = ledger_setting&.bank_statement_configured? ? [ledger_setting.bank_statement_entry_type, ledger_setting.bank_statement_entry_name] : nil
+    @settles = {}
+    if @ledger_on
+      @settles = FundLedgerAccountSetting.where(fund_id: @fund.id).where.not(settles_against_account_id: nil)
+                                         .pluck(:financial_statement_account_id, :settles_against_account_id).to_h
+    end
+    # The 💡 "How this rule works" story: which statements each account is placed on (one query)
+    @placements = FinancialStatementLayoutRow.joins(:definition).where(fund_id: @fund.id, row_type: "account")
+                                             .pluck(:financial_statement_account_id, Arel.sql("financial_statement_definitions.name"))
+                                             .group_by(&:first).transform_values { |rows| rows.map(&:last).uniq }
     fund_breadcrumbs("Mapping")
   end
 
@@ -55,15 +70,17 @@ class FinancialStatementMappingsController < ApplicationController
 
   private
 
-  # [entry_type, rule name] => { "count", "period", "balance" } of the entries each rule took
+  # [entry_type, rule name] => { "count", "period", "balance", "names" } of the entries each rule took; "names" =
+  # [[name, period amount]] for the rule's story (from the calculation already made: no query)
   def rule_previews
-    previews = Hash.new { |h, k| h[k] = { "count" => 0, "period" => 0.to_d, "balance" => 0.to_d } }
+    previews = Hash.new { |h, k| h[k] = { "count" => 0, "period" => 0.to_d, "balance" => 0.to_d, "names" => [] } }
     @result.assignments.each do |pair, rule|
       # Rules are keyed by entry type + rule name ("" = any name)
       preview = previews[[rule["entry_type"], rule["name"].to_s]]
       preview["count"] += 1
       preview["period"] += @result.pairs[pair]["period"]
       preview["balance"] += @result.pairs[pair]["balance"]
+      preview["names"] << [pair.last, @result.pairs[pair]["period"]]
     end
     previews
   end

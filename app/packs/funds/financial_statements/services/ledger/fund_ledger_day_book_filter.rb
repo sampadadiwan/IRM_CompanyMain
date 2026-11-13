@@ -66,10 +66,10 @@ class FundLedgerDayBookFilter
     eve = @setting.go_live_eve
     # The context's own period starts on go-live (it refuses one straddling it) and ends no earlier
     @context = FundLedgerContext.for(@fund, start_date: @setting.go_live_date, end_date: [@to, @setting.go_live_date].max)
-    @book = FundLedgerDayBook.new(@context, from: @from, to: @to)
+    @book = FundLedgerDayBook.new(@context, from: @from, to: @to, only: kinds_needed)
     @accounts = @book.accounts.values.sort_by(&:name)
     # C: the account's balance before From (only when From is after the go-live eve; nothing counts before it)
-    @before = @account && @from > eve ? FundLedgerDayBook.new(@context, from: eve, to: @from - 1).balance(@account.id) : 0
+    @before = @account && @from > eve ? FundLedgerDayBook.new(@context, from: eve, to: @from - 1, only: kinds_needed).balance(@account.id) : 0
     filter
   end
 
@@ -89,6 +89,17 @@ class FundLedgerDayBookFilter
     running = @before
     @balances = @book.filter(account_id: @account.id).to_h { |row| [row.txn.key, running += row.natural_for(@account.id)] }
     @closing = running
+  end
+
+  # The transaction kinds the page can show (nil: all), so nothing else is worked out:
+  #   one transaction ("Both sides")             → only its kind; an uploaded entry's popup never values the holdings
+  #   an account the valuation doesn't touch     → every kind but the valuation (the costly part: a value per holding)
+  def kinds_needed
+    return (kind = FundLedgerDayBook.kind_for_key(@txn)) && [kind] if @txn
+    return nil unless @account
+
+    valued = %w[fv_adjustment unrealised_gain].map { |k| @context.system_account_id(k) }
+    valued.include?(@account.id) ? nil : FundLedgerDayBook::KEY_KINDS.values - ["valuation"]
   end
 
   # A date from the form or query string; nil for blank or unreadable input (no error on garbage)

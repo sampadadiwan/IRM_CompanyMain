@@ -38,7 +38,10 @@ class FundLedgerChartBuilder
       { "name" => account.name, "type" => account.account_type, "behaviour" => account.behaviour, "flip_sign" => account.flip_sign,
         "system_account" => kinds[account.id], "settles_against" => by_id[setting&.settles_against_account_id]&.name, "tax_type" => setting&.tax_type }
     end
-    new(target).build(specs)
+    ActiveRecord::Base.transaction do
+      builder = new(target)
+      builder.build(specs).merge(builder.copy_rules(FinancialStatementMappingRule.where(fund_id: source.id).includes(:account).to_a))
+    end
   end
 
   def self.normalise(name)
@@ -74,6 +77,26 @@ class FundLedgerChartBuilder
       write_settings(specs, created, existing)
     end
     result
+  end
+
+  # Copy from fund: the sister fund's mapping rules, matched to this fund's accounts by name. A rule this fund already
+  # has (same entry type and name) is kept as it is; a rule whose account this fund doesn't have is skipped.
+  # Returns { rules_copied:, rules_skipped: }
+  def copy_rules(rules)
+    accounts = FinancialStatementAccount.where(fund_id: @fund.id).to_a.index_by { |a| self.class.normalise(a.name) }
+    taken = FinancialStatementMappingRule.where(fund_id: @fund.id).pluck(:entry_type, :name).to_set { |type, name| [type, name.to_s] }
+    copied = rules.count do |rule|
+      next false if taken.include?([rule.entry_type, rule.name.to_s])
+
+      account = accounts[self.class.normalise(rule.account&.name)] unless rule.excluded
+      next false unless rule.excluded || account
+
+      FinancialStatementMappingRule.create!(fund: @fund, entity_id: @fund.entity_id, entry_type: rule.entry_type, name: rule.name,
+                                            excluded: rule.excluded, account:)
+      taken << [rule.entry_type, rule.name.to_s]
+      true
+    end
+    { rules_copied: copied, rules_skipped: rules.size - copied }
   end
 
   private

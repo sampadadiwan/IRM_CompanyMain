@@ -557,6 +557,11 @@ When('the {string} {string} entry of {string} is changed to {string}') do |entry
   AccountEntry.find_by!(fund_id: @fund.id, entry_type:, name:, reporting_date: fs_date(date)).update!(amount_cents: fs_cents(amount))
 end
 
+# "Changed since locked" is compared by FinancialStatementDriftJob (nightly / Check now), never on page view
+When('the nightly change check runs') do
+  FinancialStatementDriftJob.perform_now
+end
+
 Then('there is no drift banner') do
   expect(page).to have_no_css("#fs_drift_banner")
 end

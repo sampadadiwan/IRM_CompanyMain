@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_13_120000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2729,6 +2729,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_130000) do
     t.text "lock_reason"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "drift_lines"
+    t.datetime "drift_checked_at"
     t.index ["accounting_allocation_run_id"], name: "index_financial_statements_on_accounting_allocation_run_id"
     t.index ["entity_id"], name: "index_financial_statements_on_entity_id"
     t.index ["fund_id", "start_date", "end_date"], name: "idx_financial_statements_on_fund_period", unique: true

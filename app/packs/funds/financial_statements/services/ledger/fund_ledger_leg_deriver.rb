@@ -57,9 +57,12 @@ class FundLedgerLegDeriver
   # Σ (fair value − remaining cost) of the fund's holdings at a date (public for unrealised_change)
   def unrealised_at(date)
     Rails.cache.fetch(["fund_ledger_unrealised", @fund.id, date.iso8601, holdings_version], expires_in: HOLDINGS_CACHE_TTL) do
-      AggregatePortfolioInvestment.where(fund_id: @fund.id).sum do |holding|
-        # Holdings with nothing bought by the date have no value yet
-        next 0.to_d unless holding.portfolio_investments.exists?(investment_date: ..date)
+      # Holdings with something bought by the date, in one query (not one exists? per holding); the others have no value yet
+      bought = PortfolioInvestment.where(fund_id: @fund.id, investment_date: ..date).distinct.pluck(:aggregate_portfolio_investment_id)
+      AggregatePortfolioInvestment.where(id: bought).includes(:fund, :portfolio_company, :investment_instrument).sum do |holding|
+        # E91: bought but not valued yet (e.g. bought mid-quarter, first valued at quarter end) — carried at cost, so no
+        # paper gain or loss; the statements warn (FundLedgerWarnings fl_unvalued_holdings)
+        next 0.to_d unless holding.accepted_valuation_on(date)
 
         holding.as_of(date).unrealized_gain_cents.to_d
       end
@@ -195,10 +198,14 @@ class FundLedgerLegDeriver
     add("unrealised_gain", change)
   end
 
-  # Changes to holdings or their valuations bump the cache key
+  # Changes to this fund's holdings or to the valuations of the instruments it holds bump the cache key — not a
+  # valuation anywhere else in the company (before: any valuation of the entity reset every fund's cache)
   def holdings_version
-    @holdings_version ||= [PortfolioInvestment.unscoped.where(fund_id: @fund.id).maximum(:updated_at),
-                           Valuation.unscoped.where(entity_id: @fund.entity_id).maximum(:updated_at)].map { |t| t&.to_i }.join("-")
+    @holdings_version ||= begin
+      instruments = AggregatePortfolioInvestment.where(fund_id: @fund.id).select(:investment_instrument_id)
+      [PortfolioInvestment.unscoped.where(fund_id: @fund.id).maximum(:updated_at),
+       Valuation.unscoped.where(investment_instrument_id: instruments).maximum(:updated_at)].map { |t| t&.to_i }.join("-")
+    end
   end
 
   # H30–H33: the fund's splits move part of a recipe line to the account the fund picked — the line's system account
