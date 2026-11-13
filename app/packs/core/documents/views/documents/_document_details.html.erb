@@ -83,7 +83,6 @@
         <% end %>
 
         <div id="tasks-tab" class="tab-pane fade">
-          <p class="text-muted small mb-2"><i class="ti ti-info-circle"></i> Tasks raised against this document.</p>
           <div id="tasks" class="associated_entity">
             <% investor = Investor.for(current_user, document.entity).first if !policy(document).update? %>
 

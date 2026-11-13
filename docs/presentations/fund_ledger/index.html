@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund Ledger Story</title>
+<!-- Same face as the app (Modernize theme); system fonts take over when offline -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ================================================================================================
+   Fund ledger — the story of Alpha AIF I's first quarter on the ledger.
+   One file: slides are <section class="slide">; the engine at the bottom scales the 1600×900 canvas
+   to the window, handles keys, the overview, speaker notes, print, and draws every event slide's
+   running Balance Sheet from STORY (so the figures can't drift from one slide to the next).
+   Screens are real screenshots of the seeded dev fund (screens/*.png).
+   ================================================================================================ */
+:root {
+  /* The app's own colours (Modernize theme), so slides and screenshots read as one product */
+  --primary: #5d87ff;   --primary-soft: #ecf2ff;
+  --success: #13deb9;   --success-ink: #0b9e83;  --success-soft: #e6fffa;
+  --warning: #ffae1f;   --warning-ink: #b97700;  --warning-soft: #fef5e5;
+  --danger:  #fa896b;   --danger-ink: #d9532f;   --danger-soft: #fdede8;
+  --ink: #2a3547;       --muted: #5a6a85;        --line: #e5eaef;
+  --page: #f6f9fc;      --card: #ffffff;         --brand: #f37a2b;
+  /* One type scale for every slide */
+  --t-hero: 64px; --t-title: 40px; --t-lead: 26px; --t-body: 21px; --t-small: 17px; --t-tiny: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #1d2433; color: var(--ink);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+/* ---------- the stage: a 1600×900 canvas scaled to fit ---------- */
+#stage { position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden; }
+#deck { width: 1600px; height: 900px; position: relative; transform-origin: center center; }
+.slide { position: absolute; inset: 0; background: var(--page); border-radius: 6px; overflow: hidden;
+  display: none; padding: 56px 72px 64px; flex-direction: column; }
+.slide.active { display: flex; }
+
+/* ---------- shared slide furniture ---------- */
+.chapter { font-size: var(--t-small); color: var(--primary); font-weight: 600; margin-bottom: 10px; display: flex; gap: 10px; align-items: center; }
+.chapter .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+h1.title { font-size: var(--t-title); line-height: 1.2; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.01em; }
+.lead { font-size: var(--t-lead); color: var(--muted); line-height: 1.4; margin: 0; }
+.body { font-size: var(--t-body); line-height: 1.5; }
+.small { font-size: var(--t-small); line-height: 1.45; }
+.muted { color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; }
+.card h3 { margin: 0 0 12px; font-size: var(--t-body); font-weight: 600; }
+.grow { flex: 1; min-height: 0; }
+.row { display: flex; gap: 28px; }
+.col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; font-size: var(--t-small); font-weight: 600; }
+.pill.ok { background: var(--success-soft); color: var(--success-ink); }
+.pill.warn { background: var(--warning-soft); color: var(--warning-ink); }
+.pill.bad { background: var(--danger-soft); color: var(--danger-ink); }
+.pill.info { background: var(--primary-soft); color: var(--primary); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* The "why it matters" strip at the foot of a slide */
+.value { margin-top: 20px; display: flex; gap: 16px; align-items: flex-start; background: var(--card);
+  border: 1px solid var(--line); border-left: 5px solid var(--success); border-radius: 12px; padding: 16px 22px; font-size: var(--t-body); line-height: 1.45; }
+.value b { color: var(--success-ink); white-space: nowrap; }
+
+/* ---------- title slide ---------- */
+.s-title { background: linear-gradient(135deg, #ffffff 0%, var(--primary-soft) 100%); justify-content: center; }
+.s-title .kicker { color: var(--brand); font-weight: 700; font-size: var(--t-lead); margin-bottom: 18px; }
+.s-title h1 { font-size: var(--t-hero); line-height: 1.08; margin: 0 0 22px; letter-spacing: -0.02em; max-width: 1100px; }
+.s-title .lead { max-width: 1050px; }
+.cast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 48px; }
+.cast .card { padding: 18px 22px; }
+.cast .who { font-weight: 700; font-size: var(--t-body); }
+.cast .role { color: var(--muted); font-size: var(--t-small); margin-top: 4px; line-height: 1.4; }
+.readme { margin-top: 26px; font-size: var(--t-small); color: var(--muted); display: flex; gap: 10px; align-items: center; }
+
+/* ---------- event slides: what happened · the two sides · Balance Sheet after ---------- */
+.timeline { display: flex; gap: 6px; margin: 4px 0 22px; }
+.timeline span { flex: 1; font-size: var(--t-tiny); color: var(--muted); border-top: 4px solid var(--line); padding-top: 6px; }
+.timeline span.done { border-color: #b8c9ff; }
+.timeline span.now { border-color: var(--primary); color: var(--primary); font-weight: 700; }
+/* what · sides · Balance Sheet on top; the real screen under the first two; the Balance Sheet runs down the right */
+.ev-grid { display: grid; grid-template-columns: 1fr 1fr 1.08fr; grid-template-rows: auto auto; grid-template-areas: "what sides bs" "shot shot bs";
+  gap: 20px 24px; min-height: 0; align-content: start; }
+.where { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; }
+.where .crop { border: 1px solid var(--line); border-radius: 8px; }
+.sides .side { display: grid; grid-template-columns: 34px 1fr auto; gap: 4px 12px; align-items: baseline; padding: 14px 0; border-bottom: 1px dashed var(--line); }
+.sides .side:last-of-type { border-bottom: 0; }
+.arrow { font-size: 26px; font-weight: 700; line-height: 1; }
+.arrow.up { color: var(--success-ink); } .arrow.down { color: var(--danger-ink); }
+.acct { font-weight: 600; font-size: var(--t-body); }
+.why { grid-column: 2 / 4; color: var(--muted); font-size: var(--t-small); }
+.amt { font-weight: 700; font-size: var(--t-body); }
+.amt.up { color: var(--success-ink); } .amt.down { color: var(--danger-ink); }
+.drcr { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--t-small); color: var(--muted); }
+
+/* The running Balance Sheet (drawn by renderBalanceSheet) */
+.bs h3 { display: flex; justify-content: space-between; align-items: center; }
+.bs table { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
+.bs td { padding: 4px 6px; }
+.bs td.v { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bs tr.grp td { font-weight: 700; padding-top: 10px; color: var(--ink); }
+.bs tr.grp td.v { color: var(--ink); }
+.bs tr.line td:first-child { padding-left: 18px; color: var(--muted); }
+.bs tr.changed td { background: var(--primary-soft); color: var(--ink) !important; font-weight: 600; }
+.bs tr.changed td:first-child { border-radius: 6px 0 0 6px; } .bs tr.changed td:last-child { border-radius: 0 6px 6px 0; }
+.bs .was { color: var(--muted); font-weight: 400; font-size: var(--t-tiny); margin-right: 8px; }
+.bs .equation { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: var(--t-small); display: flex; flex-direction: column; gap: 2px; }
+.bs .equation.ok { background: var(--success-soft); color: var(--success-ink); }
+.bs .equation.bad { background: var(--danger-soft); color: var(--danger-ink); }
+
+/* ---------- screen slides: a real screenshot, numbered markers, numbered callouts ---------- */
+.sc-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 36px; min-height: 0; }
+.shot { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  box-shadow: 0 12px 30px rgba(42, 53, 71, 0.10); }
+.shot .bar { height: 30px; background: #eef2f7; display: flex; align-items: center; gap: 7px; padding: 0 12px; }
+.shot .bar i { width: 10px; height: 10px; border-radius: 50%; background: #d5dbe4; }
+.shot .bar span { margin-left: 10px; font-size: var(--t-tiny); color: var(--muted); }
+/* A crop window onto a screenshot: data-crop="x y w h" in image pixels (see cropShots) */
+.crop { position: relative; overflow: hidden; }
+.crop img { position: absolute; display: block; max-width: none; }
+.marker { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: var(--primary);
+  color: #fff; font-weight: 700; font-size: 17px; display: grid; place-items: center; box-shadow: 0 0 0 5px rgba(93, 135, 255, 0.25); }
+.callouts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.callouts li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start; }
+.callouts li > span { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 17px; }
+.callouts b { display: block; font-size: var(--t-body); margin-bottom: 2px; }
+.callouts p { margin: 0; color: var(--muted); font-size: var(--t-small); line-height: 1.45; }
+.then { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+.then .crop { border: 1px solid var(--line); border-radius: 10px; }
+
+/* ---------- engine chrome ---------- */
+#progress { position: fixed; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,0.08); z-index: 5; }
+#progress div { height: 100%; background: var(--primary); transition: width .2s; }
+#counter { position: fixed; right: 16px; bottom: 12px; color: #c9d3e3; font-size: 13px; z-index: 5; }
+#help { position: fixed; left: 16px; bottom: 12px; color: #8b97ab; font-size: 13px; z-index: 5; }
+.notes { display: none; }
+body.show-notes #notes { display: block; }
+#notes { display: none; position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto; background: #0f1522; color: #e6ecf5;
+  padding: 16px 24px 28px; font-size: 16px; line-height: 1.5; z-index: 6; border-top: 2px solid var(--primary); }
+body.overview #stage { display: none; }
+#overview { display: none; padding: 24px; gap: 18px; grid-template-columns: repeat(4, 1fr); overflow: auto; height: 100%; }
+body.overview #overview { display: grid; }
+#overview .thumb { cursor: pointer; background: #fff; border-radius: 8px; overflow: hidden; position: relative; aspect-ratio: 16 / 9; outline: 3px solid transparent; }
+#overview .thumb.current { outline-color: var(--primary); }
+#overview .thumb > div { width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+#overview .thumb .slide { display: flex; }
+
+/* ---------- print: one slide per page ---------- */
+@media print {
+  @page { size: 1600px 900px; margin: 0; }
+  html, body { background: #fff; }
+  #stage { position: static; display: block; }
+  #deck { transform: none !important; width: auto; height: auto; }
+  .slide { position: relative; display: flex !important; width: 1600px; height: 900px; page-break-after: always; border-radius: 0; }
+  #progress, #counter, #help, #notes, #overview { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="stage"><div id="deck">
+
+<!-- ============================================================================================
+     1 · Title
+     ============================================================================================ -->
+<section class="slide s-title" data-chapter="Start">
+  <div class="kicker">CapHive · Fund ledger</div>
+  <h1>A Balance Sheet that balances itself</h1>
+  <p class="lead">We follow one fund, Alpha AIF I, through its first quarter with the ledger switched on — every screen it uses, every figure it produces, and the work it takes off the team.</p>
+  <div class="cast">
+    <div class="card"><div class="who">Alpha AIF I</div><div class="role">Category II AIF, in ₹. Financial year April–March. Our quarter: <b>1 Apr – 30 Jun 2026</b> (Q1 FY27).</div></div>
+    <div class="card"><div class="who">Golden Capital</div><div class="role">The fund manager. Runs Alpha AIF I on CapHive.</div></div>
+    <div class="card"><div class="who">Meera Iyer</div><div class="role">Fund accountant. Sets the ledger up and <b>prepares</b> journals.</div></div>
+    <div class="card"><div class="who">Ravi Menon</div><div class="role">CFO. <b>Approves</b> what Meera prepares — never his own work.</div></div>
+  </div>
+  <div class="readme"><span class="pill info">How to read the amounts</span> L = lakh = ₹1,00,000 · 100 L = ₹1 crore. The screens print full rupees: 95 L appears as ₹95,00,000.</div>
+  <aside class="notes">Open on the promise, then introduce the four "characters". Everything in this deck is real: the screens are from a CapHive fund seeded with exactly these figures, so what the audience sees is what the product does today.</aside>
+</section>
+
+<!-- ============================================================================================
+     Event slide sample · the investor pays (STORY step "collection")
+     ============================================================================================ -->
+<section class="slide" data-chapter="The quarter" data-step="collection">
+  <div class="chapter"><span class="dot"></span>The quarter happens · event 2 of 9</div>
+  <h1 class="title">15 Apr — The investor pays ₹95 L of the ₹100 L called</h1>
+  <div class="timeline" data-timeline></div>
+  <div class="ev-grid grow">
+    <div class="card" style="grid-area: what">
+      <h3>What happened</h3>
+      <p class="body" style="margin:0 0 12px">Sunrise Family Trust sends <b>₹95 L</b> against <b>Drawdown 3</b>. The other <b>₹5 L</b> hasn't arrived yet.</p>
+      <p class="small muted" style="margin:0 0 12px">CapHive already has this payment — it's recorded on the capital call when the money lands. <b>Nobody types anything for the ledger.</b></p>
+      <p class="small" style="margin:0"><b>Think of it as</b> money moving from one pocket to another: the fund was <b>owed</b> ₹95 L, now it <b>has</b> ₹95 L. It is no richer or poorer.</p>
+    </div>
+    <div class="card sides" style="grid-area: sides">
+      <h3>The two sides — CapHive writes both</h3>
+      <div class="side"><span class="arrow up">↑</span><span class="acct">HDFC Current A/c 0123</span><span class="amt up num">+95 L</span><span class="why">The Bank system account: cash arrived.</span></div>
+      <div class="side"><span class="arrow down">↓</span><span class="acct">Drawdown receivable</span><span class="amt down num">−95 L</span><span class="why">Investors now owe 95 L less on the call.</span></div>
+      <div class="drcr"><b>In accountants' words:</b> Debit Bank 95 L · Credit Drawdown receivable 95 L. Debits = credits, so the books stay balanced.</div>
+    </div>
+    <div class="card where" style="grid-area: shot">
+      <div class="small muted"><b style="color:var(--ink)">Where you see it</b> · Ledger › Transactions — the same two lines, as CapHive shows them</div>
+      <!-- s5_transactions.png: the "Collections — Drawdown 3" card, accounts and amounts -->
+      <div class="crop" data-src="screens/s5_transactions.png" data-size="3360 4754" data-crop="1720 1950 1640 200" data-width="870"></div>
+    </div>
+    <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
+  </div>
+  <div class="value"><b>Why it matters</b><span>The bank line is worked out from payments CapHive already holds — no cash figure uploaded by hand, no missed payment waiting for a reconciliation to surface.</span></div>
+  <aside class="notes">Point at the right-hand panel: only two lines change, and the total of what the fund owns (580 L) does not. That is the whole idea of double entry in one picture. The audience never has to say "debit" — the arrows carry it.</aside>
+</section>
+
+<!-- ============================================================================================
+     Screen slide sample · the cash check (screens/s4_checks.png, s5_checks.png)
+     ============================================================================================ -->
+<section class="slide" data-chapter="Closing the quarter">
+  <div class="chapter"><span class="dot"></span>Closing the quarter · the checks</div>
+  <h1 class="title">The cash check finds a ₹5,000 bank charge nobody uploaded</h1>
+  <p class="lead" style="margin-bottom:22px">Meera generates the Q1 statements. Next to them, CapHive compares its own bank figure with the bank statement.</p>
+  <div class="sc-grid grow" style="grid-template-columns: 430px 1fr">
+    <div class="shot" style="align-self:start">
+      <div class="bar"><i></i><i></i><i></i><span>Statements › Checks</span></div>
+      <!-- s4_checks.png: the Checks panel of the Q1 set before the bank charge was uploaded (cash check part only) -->
+      <div class="crop" data-src="screens/s4_checks.png" data-size="658 1916" data-crop="10 715 648 805" data-width="428">
+        <div class="marker" data-at="40 888">1</div>
+        <div class="marker" data-at="40 1075">2</div>
+        <div class="marker" data-at="40 1241">3</div>
+        <div class="marker" data-at="330 1475">4</div>
+      </div>
+    </div>
+    <div class="col">
+      <ol class="callouts">
+        <li><span>1</span><div><b>CapHive's Bank: ₹30,28,000</b><p>Worked out from every transaction since go-live — collections, purchases, the sale, the distribution, journals, bills paid. Nobody uploaded it.</p></div></li>
+        <li><span>2</span><div><b>Bank statement balance: ₹30,23,000</b><p>What the bank says, uploaded as the usual "Cash In Hand" entry. It is only compared, never counted as cash.</p></div></li>
+        <li><span>3</span><div><b>Difference: ₹5,000 — "Differs"</b><p>Less cash in the bank than CapHive expects: something paid out isn't in CapHive yet.</p></div></li>
+        <li><span>4</span><div><b>See Bank's lines</b><p>Opens every line behind the bank figure, each with its other side, to spot what's absent. The Warnings panel also says "Bank and custody charges: no entries feed this line".</p></div></li>
+      </ol>
+      <div class="card then">
+        <span class="pill ok">Matches</span>
+        <div class="small"><b>Meera uploads the ₹5,000 bank charge (30 Jun) and regenerates.</b> <span class="muted">CapHive's Bank and the bank statement now both read ₹30,23,000.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="value"><b>Why it matters</b><span>The gap is found the day the quarter is closed, with the lines to explain it — not months later by the auditor.</span></div>
+  <aside class="notes">Walk the numbers 1 → 5 on the screen. The key line: CapHive's bank figure is not uploaded — it is derived. That is what makes a comparison with the real bank meaningful. Lock is still allowed with a difference, but it asks for a written reason (next slide).</aside>
+</section>
+
+</div></div>
+
+<div id="overview"></div>
+<div id="notes"></div>
+<div id="progress"><div></div></div>
+<div id="counter"></div>
+<div id="help">← → move · O overview · N notes · F full screen</div>
+
+<script>
+/* =================================================================================================
+   STORY — every transaction of Alpha AIF I from the opening balance to 30 Jun 2026, in ₹ lakh.
+   Each line is signed the natural way (+ = the line goes up): assets, liabilities and investors'
+   capital up are +; an expense is a minus on "This quarter's result", income a plus.
+   Figures: openspec/changes/fund-ledger-derived/business-rules.md#shared-setup, and the seeded fund.
+   ================================================================================================= */
+const STORY = [
+  { key: "opening", label: "Opening", lines: { bank: 50, invCost: 400, fvAdj: 30, payables: 5, unitCapital: 450, accPL: 25 } },
+  { key: "call", label: "1 Apr call", lines: { drawdown: 100, unitCapital: 100 } },
+  { key: "collection", label: "15 Apr paid", lines: { bank: 95, drawdown: -95 } },
+  { key: "purchase", label: "2 May buy", lines: { invCost: 120, bank: -120 } },
+  { key: "sale", label: "20 May sale", lines: { bank: 60, invCost: -40, result: 20 } },
+  { key: "distribution", label: "25 May payout", lines: { distributions: -50, bank: -48, tds: 2 } },
+  { key: "fee", label: "10 Jun fee", lines: { feePayable: 0, result: -4.72, bank: -4.72 } },
+  { key: "audit", label: "30 Jun bills", lines: { result: -2.05, bank: -2.05 } },
+  { key: "valuation", label: "30 Jun value", lines: { fvAdj: 5, result: 5 } },
+  { key: "close", label: "Close", lines: {} }
+];
+// How each line is shown, grouped as the Balance Sheet groups them
+const LAYOUT = [
+  { group: "What the fund owns", lines: [["bank", "HDFC Current A/c 0123 (Bank)"], ["drawdown", "Drawdown receivable"], ["invCost", "Investments – cost"], ["fvAdj", "Fair value adjustment"]] },
+  { group: "What it owes", lines: [["payables", "Payables"], ["feePayable", "Management fee payable"], ["tds", "TDS payable"]] },
+  { group: "What belongs to investors", lines: [["unitCapital", "Unit capital contributed"], ["distributions", "Distributions to unitholders"], ["accPL", "Accumulated P&L"], ["result", "This quarter's result"]] }
+];
+
+// Balances after the step with this key (cumulative), and after the step before it
+function balancesThrough(key) {
+  const totals = {}; let before = {};
+  for (const step of STORY) {
+    before = { ...totals };
+    for (const [line, value] of Object.entries(step.lines)) totals[line] = round2((totals[line] || 0) + value);
+    if (step.key === key) break;
+  }
+  return { now: totals, before };
+}
+function round2(n) { return Math.round(n * 100) / 100; }
+// "95 L", "4.72 L", "−50 L"
+function lakh(n) { const s = Math.abs(n).toLocaleString("en-IN", { maximumFractionDigits: 2 }); return (n < 0 ? "−" : "") + s + " L"; }
+
+// Draws the running Balance Sheet into a [data-balance-sheet] card, highlighting lines this step changed,
+// and checks the equation itself — a slide with wrong figures shows a red ✗ rather than hiding it
+function renderBalanceSheet(el, key) {
+  const { now, before } = balancesThrough(key);
+  let html = `<h3>Balance Sheet after this step <span class="pill info">live</span></h3><table>`;
+  const groupTotals = [];
+  for (const g of LAYOUT) {
+    const total = round2(g.lines.reduce((s, [k]) => s + (now[k] || 0), 0));
+    groupTotals.push(total);
+    html += `<tr class="grp"><td>${g.group}</td><td class="v">${lakh(total)}</td></tr>`;
+    for (const [k, label] of g.lines) {
+      const v = now[k] || 0, was = before[k] || 0;
+      if (v === 0 && was === 0) continue; // a line with nothing yet stays off the panel
+      const changed = v !== was;
+      html += `<tr class="line${changed ? " changed" : ""}"><td>${label}</td><td class="v">${changed ? `<span class="was">was ${lakh(was)}</span>` : ""}${lakh(v)}</td></tr>`;
+    }
+  }
+  html += `</table>`;
+  const [owns, owes, investors] = groupTotals;
+  const ok = Math.abs(owns - (owes + investors)) < 0.005;
+  html += `<div class="equation ${ok ? "ok" : "bad"}"><span>Owns ${lakh(owns)} = owes ${lakh(owes)} + investors ${lakh(investors)}</span><b>${ok ? "✓ Balanced" : "✗ Not balanced"}</b></div>`;
+  el.innerHTML = html;
+  if (!ok) console.error(`Balance Sheet does not balance after ${key}`, now);
+}
+
+// The event strip across the top of an event slide: done · now · to come
+function renderTimeline(el, key) {
+  const steps = STORY.filter(s => s.key !== "opening" && s.key !== "close");
+  const at = steps.findIndex(s => s.key === key);
+  el.innerHTML = steps.map((s, i) => `<span class="${i < at ? "done" : i === at ? "now" : ""}">${s.label}</span>`).join("");
+}
+
+// Crop windows onto screenshots: data-crop="x y w h" (image px), data-size="W H", data-width = display px.
+// Markers are placed by data-at="x y" in the same image pixels.
+function cropShots(root) {
+  root.querySelectorAll(".crop").forEach(c => {
+    if (c.dataset.done) return;
+    const [W, H] = c.dataset.size.split(" ").map(Number);
+    const [x, y, w, h] = (c.dataset.crop || `0 0 ${W} ${H}`).split(" ").map(Number);
+    const width = Number(c.dataset.width || w);
+    const scale = width / w;
+    c.style.width = width + "px"; c.style.height = Math.round(h * scale) + "px";
+    const img = document.createElement("img");
+    img.src = c.dataset.src; img.alt = "";
+    img.style.width = W * scale + "px"; img.style.left = -x * scale + "px"; img.style.top = -y * scale + "px";
+    c.prepend(img);
+    c.querySelectorAll(".marker").forEach(m => {
+      const [mx, my] = m.dataset.at.split(" ").map(Number);
+      m.style.left = (mx - x) * scale + "px"; m.style.top = (my - y) * scale + "px";
+    });
+    c.dataset.done = "1";
+  });
+}
+
+/* ---------------------------------------- engine ---------------------------------------- */
+const slides = [...document.querySelectorAll("#deck > .slide")];
+let current = 0;
+
+// Fill the computed parts of every slide once
+slides.forEach(s => {
+  const key = s.dataset.step;
+  s.querySelectorAll("[data-balance-sheet]").forEach(el => renderBalanceSheet(el, key));
+  s.querySelectorAll("[data-timeline]").forEach(el => renderTimeline(el, key));
+  cropShots(s);
+});
+
+// Scale the 1600×900 canvas to the window, keeping its shape
+function fit() {
+  const scale = Math.min(window.innerWidth / 1600, (window.innerHeight - 8) / 900);
+  document.getElementById("deck").style.transform = `scale(${scale})`;
+}
+
+function show(i) {
+  current = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, n) => s.classList.toggle("active", n === current));
+  document.querySelector("#progress div").style.width = ((current + 1) / slides.length * 100) + "%";
+  document.getElementById("counter").textContent = `${current + 1} / ${slides.length} · ${slides[current].dataset.chapter || ""}`;
+  const notes = slides[current].querySelector(".notes");
+  document.getElementById("notes").innerHTML = notes ? `<b>Notes</b><br>${notes.innerHTML}` : "<i>No notes</i>";
+  history.replaceState(null, "", `#${current + 1}`);
+}
+
+// Overview: a grid of live thumbnails; click one to go there
+function buildOverview() {
+  const ov = document.getElementById("overview");
+  ov.innerHTML = "";
+  slides.forEach((s, i) => {
+    const t = document.createElement("div");
+    t.className = "thumb" + (i === current ? " current" : "");
+    const inner = document.createElement("div");
+    inner.appendChild(s.cloneNode(true));
+    t.appendChild(inner);
+    t.onclick = () => { document.body.classList.remove("overview"); show(i); };
+    ov.appendChild(t);
+    requestAnimationFrame(() => { inner.style.transform = `scale(${t.clientWidth / 1600})`; });
+  });
+}
+
+document.addEventListener("keydown", e => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(current + 1); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(current - 1); }
+  else if (e.key === "Home") show(0);
+  else if (e.key === "End") show(slides.length - 1);
+  else if (e.key.toLowerCase() === "o") { document.body.classList.toggle("overview"); if (document.body.classList.contains("overview")) buildOverview(); }
+  else if (e.key.toLowerCase() === "n") document.body.classList.toggle("show-notes");
+  else if (e.key.toLowerCase() === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  else if (e.key === "Escape") document.body.classList.remove("overview");
+});
+document.getElementById("stage").addEventListener("click", e => { if (!e.target.closest("a")) show(current + (e.clientX > window.innerWidth / 3 ? 1 : -1)); });
+window.addEventListener("resize", fit);
+fit();
+show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+</script>
+</body>
+</html>
