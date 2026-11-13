@@ -281,6 +281,28 @@
 })();
 </script>
 
+<style>
+/* page-local diagram styles (same set as data-lake-vs-system-of-record) */
+.dgm{margin:34px 0}
+.dgm > div{background:#FFFFFF;border:1px solid var(--line);border-radius:14px;padding:22px;overflow-x:auto}
+.dgm svg{display:block;width:100%;height:auto;min-width:640px}
+.dgm figcaption{margin-top:14px;font-size:14px;line-height:1.6;color:var(--mut);max-width:720px}
+.dgm text{font-family:var(--font)}
+.d-box{fill:#FFFFFF;stroke:var(--fg);stroke-width:1.3}
+.d-box-soft{fill:var(--cream);stroke:var(--line);stroke-width:1.3}
+.d-box-hot{fill:#FFF3ED;stroke:var(--orange);stroke-width:1.3}
+.d-hub{fill:#FFFFFF;stroke:var(--orange);stroke-width:2}
+.d-t{font-size:13px;font-weight:600;fill:var(--fg)}
+.d-s{font-family:var(--mono);font-size:10.5px;fill:var(--mut);letter-spacing:.02em}
+.d-hdr{font-family:var(--mono);font-size:10px;fill:var(--mut);letter-spacing:.14em}
+.d-tag{font-size:12px;font-weight:600;fill:var(--orange-2)}
+.d-hot{fill:var(--orange-2)}
+.d-n{fill:var(--orange)}
+.d-line{stroke:var(--fg);stroke-width:1.3;fill:none}
+.d-line-hot{stroke:var(--orange);stroke-width:1.6;fill:none}
+.d-line-soft{stroke:var(--mut);stroke-width:1.1;fill:none;opacity:.7}
+</style>
+
 
 <article>
   <header class="page-hero article-hero hero-tinted tint-cream">
@@ -402,6 +424,53 @@
           <li><strong>Pro-rata decisions.</strong> Exercising, partially exercising or waiving a right changes the position and the ownership path from that point on. The decision needs to be recorded as a decision, with its reasoning, not inferred later from the resulting numbers.</li>
           <li><strong>Secondary transfers and structured holdings.</strong> A position bought or sold outside a financing round, or held through a vehicle alongside the main fund, has to reconcile to both the company's register and the fund's own books.</li>
         </ul>
+        <figure class="dgm">
+          <div>
+<svg viewBox="0 0 860 300" role="img" aria-label="Five events in order, each changing the fund's ownership: a priced round dilutes on pre-money, size and secondaries; a SAFE converts on caps, discounts and pre- or post-money terms; an option pool expands, and pre- or post-money decides who pays; a pro-rata decision to exercise, partially exercise or waive, recorded with its reasoning; a secondary transfer outside a round, reconciled to the register and the fund's books. All feed the ownership ledger, position by position, instrument by instrument, event by event. A SAFE sits off the ledger until it converts; leaving it out overstates ownership. The result is the fund's fully diluted stake.">
+<defs>
+  <marker id="tv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#101010"/></marker>
+  <marker id="tvh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#FF4D00"/></marker>
+</defs>
+<text class="d-hdr" x="6" y="22">EVENTS, IN ORDER</text>
+<rect class="d-box" x="6" y="34" width="160" height="80" rx="10"/>
+<text class="d-t" x="86" y="63" text-anchor="middle">Priced round</text>
+<text class="d-s" x="86" y="81" text-anchor="middle">dilutes on pre-money,</text>
+<text class="d-s" x="86" y="96" text-anchor="middle">size and secondaries</text>
+<path class="d-line" d="M86 114 L86 150" marker-end="url(#tv)"/>
+<rect class="d-box-hot" x="178" y="34" width="160" height="80" rx="10"/>
+<text class="d-t" x="258" y="63" text-anchor="middle">SAFE converts</text>
+<text class="d-s" x="258" y="81" text-anchor="middle">on caps, discounts,</text>
+<text class="d-s" x="258" y="96" text-anchor="middle">pre- or post-money</text>
+<path class="d-line" d="M258 114 L258 150" marker-end="url(#tv)"/>
+<rect class="d-box" x="350" y="34" width="160" height="80" rx="10"/>
+<text class="d-t" x="430" y="63" text-anchor="middle">Option pool expands</text>
+<text class="d-s" x="430" y="81" text-anchor="middle">pre- or post-money</text>
+<text class="d-s" x="430" y="96" text-anchor="middle">decides who pays</text>
+<path class="d-line" d="M430 114 L430 150" marker-end="url(#tv)"/>
+<rect class="d-box" x="522" y="34" width="160" height="80" rx="10"/>
+<text class="d-t" x="602" y="63" text-anchor="middle">Pro-rata decision</text>
+<text class="d-s" x="602" y="81" text-anchor="middle">exercise, partial or</text>
+<text class="d-s" x="602" y="96" text-anchor="middle">waive: record why</text>
+<path class="d-line" d="M602 114 L602 150" marker-end="url(#tv)"/>
+<rect class="d-box" x="694" y="34" width="160" height="80" rx="10"/>
+<text class="d-t" x="774" y="63" text-anchor="middle">Secondary transfer</text>
+<text class="d-s" x="774" y="81" text-anchor="middle">outside a round:</text>
+<text class="d-s" x="774" y="96" text-anchor="middle">register and books</text>
+<path class="d-line" d="M774 114 L774 150" marker-end="url(#tv)"/>
+<rect class="d-hub" x="6" y="154" width="848" height="54" rx="14"/>
+<text class="d-t" x="430" y="177" text-anchor="middle">The ownership ledger</text>
+<text class="d-s" x="430" y="195" text-anchor="middle">position by position, instrument by instrument, event by event</text>
+<text class="d-s d-hot" x="258" y="236" text-anchor="middle">a SAFE sits off the ledger until it converts:</text>
+<text class="d-s d-hot" x="258" y="252" text-anchor="middle">leave it out and ownership is overstated</text>
+<path class="d-line" d="M727 208 L727 238" marker-end="url(#tv)"/>
+<rect class="d-box" x="600" y="242" width="254" height="50" rx="10"/>
+<text class="d-t" x="727" y="263.5" text-anchor="middle">Fund's fully diluted stake</text>
+<text class="d-s" x="727" y="281.5" text-anchor="middle">the result of the whole chain</text>
+</svg>
+          </div>
+          <figcaption>Each event is simple to record once; together they compound. The fund's stake is the output of the whole chain, which is why the headline percentage from the last round is not the record.</figcaption>
+        </figure>
+
         <p>
           Each of these is easy to record once. The difficulty is that they compound: an
           instrument mis-modelled at conversion silently corrupts every ownership figure and

@@ -280,6 +280,28 @@
 })();
 </script>
 
+<style>
+/* page-local diagram styles (same set as data-lake-vs-system-of-record) */
+.dgm{margin:34px 0}
+.dgm > div{background:#FFFFFF;border:1px solid var(--line);border-radius:14px;padding:22px;overflow-x:auto}
+.dgm svg{display:block;width:100%;height:auto;min-width:640px}
+.dgm figcaption{margin-top:14px;font-size:14px;line-height:1.6;color:var(--mut);max-width:720px}
+.dgm text{font-family:var(--font)}
+.d-box{fill:#FFFFFF;stroke:var(--fg);stroke-width:1.3}
+.d-box-soft{fill:var(--cream);stroke:var(--line);stroke-width:1.3}
+.d-box-hot{fill:#FFF3ED;stroke:var(--orange);stroke-width:1.3}
+.d-hub{fill:#FFFFFF;stroke:var(--orange);stroke-width:2}
+.d-t{font-size:13px;font-weight:600;fill:var(--fg)}
+.d-s{font-family:var(--mono);font-size:10.5px;fill:var(--mut);letter-spacing:.02em}
+.d-hdr{font-family:var(--mono);font-size:10px;fill:var(--mut);letter-spacing:.14em}
+.d-tag{font-size:12px;font-weight:600;fill:var(--orange-2)}
+.d-hot{fill:var(--orange-2)}
+.d-n{fill:var(--orange)}
+.d-line{stroke:var(--fg);stroke-width:1.3;fill:none}
+.d-line-hot{stroke:var(--orange);stroke-width:1.6;fill:none}
+.d-line-soft{stroke:var(--mut);stroke-width:1.1;fill:none;opacity:.7}
+</style>
+
 
 <article>
   <header class="page-hero article-hero hero-tinted tint-cream">
@@ -339,6 +361,66 @@
 
         <h2>Stitching it all together</h2>
         <p>The point that matters most is the one that is easiest to skip: these five are interdependent. Investor allocations depend on capital events. Capital events depend on verified investor records. Portfolio reporting depends on KPI data arriving in a shape the ledger can use. Solve them in five separate systems and you have simply moved the reconciliation problem to the seams.</p>
+        <figure class="dgm">
+          <div>
+<svg viewBox="0 0 860 320" role="img" aria-label="Left, five separate systems: investor records feed capital events, which feed allocations, and KPI data feeds portfolio reporting; every hand-off between systems needs a reconciliation. Right, one system: the same five areas and dependencies inside one system of record, with no reconciliation at the seams.">
+<defs>
+  <marker id="sv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#101010"/></marker>
+  <marker id="svh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#FF4D00"/></marker>
+</defs>
+<text class="d-hdr" x="200" y="22" text-anchor="middle">FIVE SEPARATE SYSTEMS</text>
+<rect class="d-box" x="10" y="40" width="180" height="50" rx="10"/>
+<text class="d-t" x="100" y="61.5" text-anchor="middle">Investor records</text>
+<text class="d-s" x="100" y="79.5" text-anchor="middle">verified</text>
+<rect class="d-box" x="10" y="130" width="180" height="50" rx="10"/>
+<text class="d-t" x="100" y="151.5" text-anchor="middle">Capital events</text>
+<text class="d-s" x="100" y="169.5" text-anchor="middle">calls, distributions</text>
+<rect class="d-box" x="10" y="220" width="180" height="50" rx="10"/>
+<text class="d-t" x="100" y="241.5" text-anchor="middle">Allocations</text>
+<text class="d-s" x="100" y="259.5" text-anchor="middle">per investor</text>
+<rect class="d-box" x="210" y="40" width="180" height="50" rx="10"/>
+<text class="d-t" x="300" y="61.5" text-anchor="middle">KPI data</text>
+<text class="d-s" x="300" y="79.5" text-anchor="middle">from companies</text>
+<rect class="d-box" x="210" y="130" width="180" height="50" rx="10"/>
+<text class="d-t" x="300" y="151.5" text-anchor="middle">Portfolio reporting</text>
+<text class="d-s" x="300" y="169.5" text-anchor="middle">in the ledger's shape</text>
+<path class="d-line-hot" d="M100 90 L100 126" marker-end="url(#svh)"/>
+<rect class="d-box-hot" x="62" y="98" width="76" height="20" rx="10"/>
+<text class="d-s d-hot" x="100" y="112" text-anchor="middle">reconcile</text>
+<path class="d-line-hot" d="M100 180 L100 216" marker-end="url(#svh)"/>
+<rect class="d-box-hot" x="62" y="188" width="76" height="20" rx="10"/>
+<text class="d-s d-hot" x="100" y="202" text-anchor="middle">reconcile</text>
+<path class="d-line-hot" d="M300 90 L300 126" marker-end="url(#svh)"/>
+<rect class="d-box-hot" x="262" y="98" width="76" height="20" rx="10"/>
+<text class="d-s d-hot" x="300" y="112" text-anchor="middle">reconcile</text>
+<text class="d-s d-hot" x="200" y="304" text-anchor="middle">every arrow crosses a seam</text>
+<line x1="425" y1="14" x2="425" y2="310" stroke="#E5E2DC" stroke-width="1"/>
+<text class="d-hdr" x="650" y="22" text-anchor="middle">ONE SYSTEM</text>
+<rect class="d-hub" x="450" y="30" width="400" height="252" rx="16" style="fill:none"/>
+<rect class="d-box-soft" x="460" y="40" width="180" height="50" rx="10"/>
+<text class="d-t" x="550" y="61.5" text-anchor="middle">Investor records</text>
+<text class="d-s" x="550" y="79.5" text-anchor="middle">verified</text>
+<rect class="d-box-soft" x="460" y="130" width="180" height="50" rx="10"/>
+<text class="d-t" x="550" y="151.5" text-anchor="middle">Capital events</text>
+<text class="d-s" x="550" y="169.5" text-anchor="middle">calls, distributions</text>
+<rect class="d-box-soft" x="460" y="220" width="180" height="50" rx="10"/>
+<text class="d-t" x="550" y="241.5" text-anchor="middle">Allocations</text>
+<text class="d-s" x="550" y="259.5" text-anchor="middle">per investor</text>
+<rect class="d-box-soft" x="660" y="40" width="180" height="50" rx="10"/>
+<text class="d-t" x="750" y="61.5" text-anchor="middle">KPI data</text>
+<text class="d-s" x="750" y="79.5" text-anchor="middle">from companies</text>
+<rect class="d-box-soft" x="660" y="130" width="180" height="50" rx="10"/>
+<text class="d-t" x="750" y="151.5" text-anchor="middle">Portfolio reporting</text>
+<text class="d-s" x="750" y="169.5" text-anchor="middle">in the ledger's shape</text>
+<path class="d-line" d="M550 90 L550 126" marker-end="url(#sv)"/>
+<path class="d-line" d="M550 180 L550 216" marker-end="url(#sv)"/>
+<path class="d-line" d="M750 90 L750 126" marker-end="url(#sv)"/>
+<text class="d-s" x="650" y="304" text-anchor="middle">every arrow reads the same record</text>
+</svg>
+          </div>
+          <figcaption>The dependencies the post names. Allocations need capital events, which need verified investor records; portfolio reporting needs KPI data in a usable shape. Split across five systems, each arrow becomes an export and a reconciliation.</figcaption>
+        </figure>
+
         <p>In a competitive market, adopting this kind of infrastructure has stopped being a luxury and become a condition of scaling. When we set out to build <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>'s platform, that interdependence was the design constraint — one holistic system across each of these areas, so a fund can pursue the growth ahead of it without its operations becoming the limiting factor.</p>
 
         <h2>What to take from this</h2>
@@ -541,7 +623,7 @@
   },
   "mainEntityOfPage": "https://caphive.com/supercharging-vc-pe-with-new-age-tech.html",
   "image": "https://caphive.com/og.png",
-  "dateModified": "2026-08-15"
+  "dateModified": "2026-11-13"
 }
 </script>
 <script type="application/ld+json">
