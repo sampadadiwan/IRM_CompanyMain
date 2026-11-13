@@ -48,8 +48,7 @@ resource :fund_ledger_setting, only: %i[show edit update] do
   post 'resolve_conflict'
   post 'apply_template'
   post 'copy_chart'
-  # Setup: every missing system account at once, and offset accounts for several accounts at once
-  post 'create_system_accounts'
+  # Setup wizard step 3 (and the Overview before it): offset accounts for several accounts at once
   post 'set_offsets'
 end
 resources :fund_ledger_system_accounts, only: %i[edit update], param: :kind do
@@ -60,6 +59,10 @@ resources :fund_ledger_journals do
   post 'approve', on: :member
   post 'reject', on: :member
   post 'reverse', on: :member
+end
+# The ledger Setup wizard (mocks/setup_wizard.html): ?step=accounts|system_accounts|offsets|start_date|opening|review
+resource :fund_ledger_setup, only: %i[show update] do
+  post 'remind'
 end
 # ⑩ Splits: part of a recipe line to an account the fund picks (listed on the Ledger tab)
 resources :fund_ledger_splits, only: %i[new create edit update destroy]

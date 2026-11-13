@@ -1,0 +1,59 @@
+<%# Step 2 — System accounts (W2, W3): one row per system account this fund needs, prefilled with the account already set
+    or the suggestion (FundLedgerSystemAccountSuggester) and a badge saying how sure it is. "+ Create new" makes the
+    account (or uses the fund's account of that exact name). The ones not needed yet are listed folded, with why. %>
+<% content_for :fl_setup_title, "Which account does what?" %>
+<% bank = @system_accounts["bank"]&.account || @suggestions.dig("bank", 0) %>
+<%# Each badge: [colour, icon, words, what it means — the tooltip] %>
+<% badges = { set: ["success", "ti-check", "set", "Already set as this system account. Change it here if it is the wrong account."],
+              same: ["success", "ti-check", "same name", "Your account has exactly this system account's name, so it is very likely the one."],
+              similar: ["success", "ti-check", "similar name", "Your account's name has the usual words for it (e.g. \"current a/c\" for the Bank). Check it is the right one."],
+              only: ["warning", "ti-help", "only one — check", "The only account of the right type left, so it was picked — but the name doesn't say so. Please check."],
+              new: ["secondary", "ti-plus", "new", "No account of yours looks like it: saving creates a new one with this name (or uses one already named exactly so)."] } %>
+<% not_needed = FundLedgerSystemAccount::KINDS.keys - @check.required_kinds %>
+<%= render "fund_ledger_setups/help", guide: "key-terms", guide_label: "What a system account is",
+           title: "CapHive fills these accounts itself, from its own records",
+           body: "Tell it which of your accounts is the #{FundLedgerSystemAccount.label('bank')}, the money investors owe, the tax withheld… We matched them by name; check each and change any that's wrong.",
+           example: "Example: when an investor pays #{fs_amount_rupees(95_00_000)}, CapHive adds it to #{bank&.name || FundLedgerSystemAccount.label('bank')} and takes it off #{@suggestions.dig('drawdown_receivable', 0)&.name || FundLedgerSystemAccount.label('drawdown_receivable')}." %>
+<%= form_with url: fund_ledger_setup_path(fund_id: @fund.id, step: "system_accounts"), method: :patch, data: { turbo: false }, id: "fl_setup_system_accounts_form" do %>
+  <div class="wizard-panel-card">
+    <div class="wizard-panel-card-header d-flex align-items-center justify-content-between">
+      <h6 class="mb-0 d-flex align-items-center gap-2"><span class="wizard-card-icon"><i class="ti ti-link"></i></span>Needed by this fund</h6>
+      <span class="wizard-header-badge"><%= @check.required_kinds.size %> needed · <%= @suggestions.count { |_k, (a, _r)| a } %> matched</span>
+    </div>
+    <div class="p-4 d-flex flex-column gap-3">
+      <% @check.required_kinds.each do |kind| %>
+        <% account, reason = @suggestions[kind] %>
+        <% eligible = @accounts.select { |a| a.account_type == FundLedgerSystemAccount.required_type(kind) } %>
+        <%# A stacked row card (Report Builder look): icon, name, badge on top; the choice under it. What the account holds
+            and what CapHive writes to it (FundLedgerHelper::SYSTEM_ACCOUNT_WRITES) are the name's tooltip %>
+        <% writes = FundLedgerHelper::SYSTEM_ACCOUNT_WRITES.fetch(kind, []).map { |_icon, text| "• #{fl_fill(text)}" }.join("\n") %>
+        <% tip = [FundLedgerSystemAccount.help(kind), ("What CapHive writes here:\n#{writes}" if writes.present?)].compact.join("\n\n") %>
+        <% badge = badges[reason || :new] %>
+        <div class="wizard-row-card fl-row" id="fl_setup_sa_<%= kind %>">
+          <%# Left: what it is — icon, name, badge, and the one-line description; right: the choice %>
+          <div class="fl-row-main">
+            <div class="fl-row-top">
+              <%= fl_system_account_icon(kind) %>
+              <span class="fl-row-title"><%= FundLedgerSystemAccount.label(kind) %>
+                <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-custom-class="fl-tooltip-wide" data-bs-title="<%= tip %>"></i></span>
+              <span class="badge bg-<%= badge[0] %>-subtle text-<%= badge[0] %>-emphasis text-nowrap" id="fl_setup_sa_badge_<%= kind %>"
+                    data-bs-toggle="tooltip" data-bs-title="<%= badge[3] %>"><i class="ti <%= badge[1] %>"></i> <%= badge[2] %></span>
+            </div>
+            <div class="fl-row-help small text-muted"><%= FundLedgerSystemAccount.help(kind) %></div>
+          </div>
+          <%# The choice: one of the fund's accounts of the right type, or a new one ("new") %>
+          <%= select_tag "system_accounts[#{kind}]",
+                         options_for_select(eligible.map { |a| ["#{a.name} (#{a.type_label.downcase})", a.id] } +
+                                            [["+ Create new \"#{FundLedgerSystemAccount.label(kind)}\"", "new"]], account&.id || "new"),
+                         class: "form-select", id: "fl_setup_sa_select_#{kind}" %>
+        </div>
+      <% end %>
+      <% if not_needed.any? %>
+        <details class="small px-1" id="fl_setup_sa_not_needed"><summary class="text-muted">Not needed yet (<%= not_needed.size %>): <%= not_needed.map { |k| FundLedgerSystemAccount.label(k) }.join(", ") %></summary>
+          <div class="text-muted mt-1">These are needed only when the fund does something that uses them — fees collected for the manager, Other Fees on a call,
+            tax withheld from a distribution, or a portfolio investment. Setup will ask for them then.</div></details>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+<%= render "fund_ledger_setups/footer", back: "accounts", next_label: "Save and continue", form: "fl_setup_system_accounts_form" %>

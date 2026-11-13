@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund ledger — Setup wizard mock</title>
+<!-- Hand-made mock (not rendered from code). Look copied from the Report Builder guided setup:
+     report_builder/wizard/_header, _progress, _help_box, _footer_nav and custom/report_builder_wizard.scss
+     (wizard-shell, wizard-progress-*, wizard-help-box, wizard-panel-card, btn-wizard-accent).
+     Data: fund 383 Alpha AIF I (Golden Capital, INR, financial year April–March) as on the dev database, India site
+     words (Journal voucher, Bank, TDS payable). New things are outlined in dashed green with a NEW tag. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  :root { --bs-primary: #5d87ff; --bs-primary-rgb: 93, 135, 255; --bs-body-font-family: "Plus Jakarta Sans", sans-serif; }
+  body { background: #f5f7fb; font-family: var(--bs-body-font-family); color: #2a3547; }
+  .btn-outline-primary { --bs-btn-color: #5d87ff; --bs-btn-border-color: #5d87ff; --bs-btn-hover-bg: #5d87ff; --bs-btn-hover-border-color: #5d87ff; }
+  .text-primary { color: #5d87ff !important; }
+  .nav-pills .nav-link.active { background: #5d87ff; }
+  /* mock furniture */
+  .mock-new { outline: 2px dashed #2e7d32; outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 2; }
+  .mock-screen { margin-top: 3rem; padding-top: 1rem; border-top: 3px solid #cfd8e3; }
+  .mock-screen > .mock-title { font-size: .85rem; color: #6c757d; margin-bottom: 1rem; }
+  .mock-note { font-size: .8rem; }
+  /* copied from custom/report_builder_wizard.scss */
+  .wizard-shell { max-width: 1120px; margin: 0 auto; --wizard-accent: var(--bs-primary); --wizard-accent-rgb: var(--bs-primary-rgb); --wizard-accent-2: #7c3aed; }
+  .wizard-help-box { background: linear-gradient(120deg, rgba(var(--wizard-accent-rgb), .08) 0%, rgba(var(--wizard-accent-rgb), .02) 100%);
+    border: 1px solid rgba(var(--wizard-accent-rgb), .18); border-left: 3px solid var(--wizard-accent); border-radius: 0 .85rem .85rem 0; padding: 1.25rem 1.5rem; }
+  .wizard-help-icon { width: 38px; height: 38px; border-radius: 50%; background: rgba(var(--wizard-accent-rgb), .16); color: var(--wizard-accent); font-size: 1.1rem; }
+  .wizard-help-example { background: rgba(25, 135, 84, .08); border: 1px dashed rgba(25, 135, 84, .35); border-radius: .5rem; padding: .5rem .75rem; color: #0f5132; }
+  .wizard-progress-step { color: #6c757d; }
+  .wizard-progress-dot { width: 42px; height: 42px; border-radius: 50%; border: 2px solid #e2e5ec; background: #fff; font-size: 1.05rem; }
+  .wizard-progress-step.is-current .wizard-progress-dot { border-color: var(--wizard-accent); background: var(--wizard-accent); color: #fff;
+    box-shadow: 0 0 0 5px rgba(var(--wizard-accent-rgb), .16), 0 .3rem .75rem rgba(var(--wizard-accent-rgb), .35); transform: scale(1.08); }
+  .wizard-progress-step.is-done .wizard-progress-dot { border-color: #13deb9; background: #13deb9; color: #fff; }
+  .wizard-progress-step.is-current .wizard-progress-label { font-weight: 800; color: var(--wizard-accent); }
+  .wizard-progress-line { height: 3px; border-radius: 2px; background: #e2e5ec; margin: 21px .25rem 0; align-self: flex-start; }
+  .wizard-progress-line.is-done { background: #13deb9; }
+  .wizard-panel-card { border-radius: .9rem; overflow: hidden; border: 1px solid rgba(var(--wizard-accent-rgb), .14);
+    box-shadow: 0 .5rem 1.25rem rgba(var(--wizard-accent-rgb), .09), 0 .125rem .35rem rgba(0, 0, 0, .03); background: #fff; }
+  .wizard-panel-card-header { padding: .9rem 1.25rem; background: linear-gradient(135deg, var(--wizard-accent) 0%, var(--wizard-accent-2) 100%); color: #fff; }
+  .wizard-panel-card-header h6 { color: #fff; }
+  .wizard-card-icon { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(var(--wizard-accent-rgb), .16); color: var(--wizard-accent); font-size: .95rem; flex-shrink: 0; }
+  .wizard-panel-card-header .wizard-card-icon { background: rgba(255, 255, 255, .22); color: #fff; }
+  .wizard-header-badge { background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .32); color: #fff; border-radius: 2rem; padding: .3rem .75rem; font-weight: 600; font-size: .8rem; }
+  .btn-wizard-accent { background: linear-gradient(135deg, var(--wizard-accent) 0%, var(--wizard-accent-2) 100%); color: #fff; border: 0; }
+  .btn-wizard-accent:hover { color: #fff; filter: brightness(1.05); }
+  .btn-outline-wizard-accent { border: 1px solid var(--wizard-accent); color: var(--wizard-accent); background: #fff; }
+  .wizard-choice { border: 1px solid #e2e5ec; border-radius: .9rem; padding: 1.25rem; background: #fff; height: 100%; }
+  .wizard-choice.is-chosen { border: 2px solid var(--wizard-accent); box-shadow: 0 0 0 4px rgba(var(--wizard-accent-rgb), .12); }
+  .wizard-row-card { border: 1px solid #e2e5ec; border-radius: .7rem; padding: .75rem 1rem; background: #fff; }
+  .seg { display: inline-flex; border: 1px solid #dfe5ef; border-radius: 2rem; overflow: hidden; }
+  .seg span { padding: .3rem .85rem; font-size: .82rem; color: #5a6a85; }
+  .seg span.on { background: var(--wizard-accent); color: #fff; }
+  .amt { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+  <div class="alert alert-info mock-note">
+    <i class="ti ti-info-circle"></i> Mock for <strong>fund-ledger-derived</strong> — a <strong>Setup wizard</strong> for the ledger, in the
+    Report Builder's guided-setup look. Fund: <strong>Alpha AIF I</strong> (Golden Capital, INR, financial year April–March), data as on the dev
+    database. Users: Meera (fund admin), Ravi (approver, Fund accounting). India site words; the US site shows its own (Journal entry, Cash…).
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="card shadow-sm h-100"><div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-list-check me-1"></i>Key changes users will see</h6></div>
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item"><strong>Set up the ledger</strong> becomes a 6-step wizard, one question per screen: Accounts → System accounts → Offset accounts → Start date &amp; bank → Opening balance → Review &amp; switch on.</li>
+          <li class="list-group-item">Every step has a help box with <strong>one worked example</strong> in this fund's own figures, and Back / Continue at the bottom.</li>
+          <li class="list-group-item">Each step <strong>saves on Continue</strong>. Leave any time; the Overview shows <strong>Continue setup — step 3 of 6</strong> and reopens where you stopped (worked out from the fund's data, nothing extra stored).</li>
+          <li class="list-group-item">Step 2 <strong>suggests</strong> each system account by name (e.g. "TDS payable u/s 194LBB" for TDS payable); you confirm or change, or pick <em>Create new</em>.</li>
+          <li class="list-group-item">Step 3 asks per bill account <strong>"Paid from the bank, or owed?"</strong> as a two-way switch, with <em>All paid from the bank</em>.</li>
+          <li class="list-group-item">Step 5 shows the opening balance as a Balance Sheet (Assets | Liabilities and capital) that must balance, then <strong>sends it to Ravi</strong> for approval.</li>
+          <li class="list-group-item">Step 6 lists anything still missing with a link back to its step; <strong>Switch on</strong> is the last button of the wizard.</li>
+          <li class="list-group-item">The Overview's <strong>Setup card stays open</strong>; each row's button opens that wizard step. Settings, System accounts and the Mapping tab still work for later changes.</li>
+        </ul></div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card shadow-sm h-100"><div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-help me-1"></i>Decisions for you</h6></div>
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item"><strong>A.</strong> Keep the old Setup buttons (Start from template, Set, the offset popup) on the Overview as well, or only the wizard? <em>Recommended: only the wizard; the Overview rows open its steps.</em></li>
+          <li class="list-group-item"><strong>B.</strong> Step 5 while the opening balance waits for approval: let Meera go on to step 6 (Switch on stays off until Ravi approves)? <em>Recommended: yes.</em></li>
+          <li class="list-group-item"><strong>C.</strong> Show the wizard again after switch-on (to review setup), or only the Overview? <em>Recommended: Overview only; each row still opens its step for edits.</em></li>
+        </ul></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ 0. OVERVIEW: CONTINUE SETUP ═══════════════════════════════ -->
+  <div class="mock-screen">
+    <div class="mock-title"><strong>Screen 0 — Overview while setup isn't finished</strong> · Financial Statements → Ledger → Overview · the ledger is Off, 2 of 6 steps done</div>
+
+    <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row shadow-sm">
+      <a class="nav-link"><i class="ti ti-file-spreadsheet"></i> Statements</a><a class="nav-link"><i class="ti ti-arrows-split"></i> Mapping</a>
+      <a class="nav-link"><i class="ti ti-layout-list"></i> Layout</a><a class="nav-link"><i class="ti ti-settings"></i> Settings</a>
+      <a class="nav-link active"><i class="ti ti-book"></i> Ledger</a>
+    </nav>
+    <nav class="nav nav-pills mb-3">
+      <a class="nav-link active"><i class="ti ti-layout-dashboard"></i> Overview</a><a class="nav-link disabled"><i class="ti ti-arrows-exchange"></i> Day book</a>
+      <a class="nav-link"><i class="ti ti-notebook"></i> Journal vouchers</a><a class="nav-link"><i class="ti ti-adjustments"></i> Settings</a>
+    </nav>
+
+    <div class="card shadow-sm mb-3 mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <div class="card-body d-md-flex align-items-center justify-content-between gap-4">
+        <div class="d-flex align-items-center gap-3">
+          <span class="wizard-help-icon d-flex align-items-center justify-content-center" style="width:52px;height:52px;font-size:1.5rem"><i class="ti ti-wand"></i></span>
+          <div><h5 class="mb-1">Set up the ledger — step 3 of 6: Offset accounts</h5>
+            <div class="text-muted small">Accounts ✓ · System accounts ✓ · about 10 minutes left. Your answers so far are saved.</div>
+            <div class="progress mt-2" style="height:6px;width:320px"><div class="progress-bar" style="width:33%;background:#5d87ff"></div></div></div>
+        </div>
+        <a class="btn btn-wizard-accent px-4 mt-3 mt-md-0">Continue setup <i class="ti ti-arrow-right"></i></a>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white d-flex justify-content-between"><h6 class="mb-0"><i class="ti ti-checklist me-1 text-primary"></i>Setup</h6>
+        <span class="small text-muted">2 of 6 done · once per fund</span></div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex align-items-center gap-3"><span class="badge rounded-circle bg-success-subtle text-success p-2"><i class="ti ti-check"></i></span>
+          <div class="flex-grow-1">Accounts <span class="text-muted">· 15 accounts on the statements</span></div><a class="btn btn-sm btn-outline-secondary mock-new">Open step 1<span class="badge bg-success mock-tag">NEW</span></a></li>
+        <li class="list-group-item d-flex align-items-center gap-3"><span class="badge rounded-circle bg-success-subtle text-success p-2"><i class="ti ti-check"></i></span>
+          <div class="flex-grow-1">System accounts <span class="text-muted">· all 9 this fund needs are set</span></div><a class="btn btn-sm btn-outline-secondary">Open step 2</a></li>
+        <li class="list-group-item d-flex align-items-center gap-3"><span class="badge rounded-circle bg-secondary-subtle text-secondary p-2">3</span>
+          <div class="flex-grow-1">Offset accounts <span class="text-danger">· 3 accounts without one</span></div><a class="btn btn-sm btn-outline-primary">Open step 3</a></li>
+        <li class="list-group-item d-flex align-items-center gap-3"><span class="badge rounded-circle bg-secondary-subtle text-secondary p-2">4</span>
+          <div class="flex-grow-1">Ledger start date and bank reconciliation <span class="text-danger">· not set</span></div><a class="btn btn-sm btn-outline-secondary">Open step 4</a></li>
+        <li class="list-group-item d-flex align-items-center gap-3"><span class="badge rounded-circle bg-secondary-subtle text-secondary p-2">5</span>
+          <div class="flex-grow-1">Opening balance <span class="text-danger">· not entered</span></div><a class="btn btn-sm btn-outline-secondary">Open step 5</a></li>
+        <li class="list-group-item d-flex align-items-center gap-3"><span class="badge rounded-circle bg-secondary-subtle text-secondary p-2">6</span>
+          <div class="flex-grow-1">Review and switch on</div><a class="btn btn-sm btn-outline-secondary">Open step 6</a></li>
+      </ul>
+    </div>
+    <div class="small text-muted"><i class="ti ti-arrow-down"></i> Below, unchanged: System accounts card, Posting rules.</div>
+  </div>
+
+  <!-- ═══════════════════════════════ 1. ACCOUNTS ═══════════════════════════════ -->
+  <div class="mock-screen">
+    <div class="mock-title"><strong>Screen 1 — Step 1: Accounts</strong> · the statement accounts the ledger will fill</div>
+    <div class="wizard-shell mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <!-- _header -->
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <div><div class="text-muted small mb-1"><i class="ti ti-wand me-1"></i>Set up the ledger</div><h4 class="mb-0 fw-bolder">Alpha AIF I</h4></div>
+        <div class="d-flex gap-2"><a class="btn btn-link btn-sm text-muted">Save and exit</a></div>
+      </div>
+      <!-- _progress -->
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <div class="wizard-progress-step is-current d-flex flex-column align-items-center flex-fill"><span class="wizard-progress-dot d-flex align-items-center justify-content-center"><i class="ti ti-list-details"></i></span><span class="wizard-progress-label small mt-1">Accounts</span></div>
+        <div class="wizard-progress-line flex-fill"></div>
+        <div class="wizard-progress-step d-flex flex-column align-items-center flex-fill"><span class="wizard-progress-dot d-flex align-items-center justify-content-center"><i class="ti ti-link"></i></span><span class="wizard-progress-label small mt-1">System accounts</span></div>
+        <div class="wizard-progress-line flex-fill"></div>
+        <div class="wizard-progress-step d-flex flex-column align-items-center flex-fill"><span class="wizard-progress-dot d-flex align-items-center justify-content-center"><i class="ti ti-arrows-exchange"></i></span><span class="wizard-progress-label small mt-1">Offset accounts</span></div>
+        <div class="wizard-progress-line flex-fill"></div>
+        <div class="wizard-progress-step d-flex flex-column align-items-center flex-fill"><span class="wizard-progress-dot d-flex align-items-center justify-content-center"><i class="ti ti-calendar-event"></i></span><span class="wizard-progress-label small mt-1">Start date &amp; bank</span></div>
+        <div class="wizard-progress-line flex-fill"></div>
+        <div class="wizard-progress-step d-flex flex-column align-items-center flex-fill"><span class="wizard-progress-dot d-flex align-items-center justify-content-center"><i class="ti ti-flag"></i></span><span class="wizard-progress-label small mt-1">Opening balance</span></div>
+        <div class="wizard-progress-line flex-fill"></div>
+        <div class="wizard-progress-step d-flex flex-column align-items-center flex-fill"><span class="wizard-progress-dot d-flex align-items-center justify-content-center"><i class="ti ti-player-play"></i></span><span class="wizard-progress-label small mt-1">Review &amp; switch on</span></div>
+      </div>
+      <!-- _help_box -->
+      <div class="wizard-help-box d-flex gap-3 align-items-start mb-4">
+        <div class="wizard-help-icon flex-shrink-0 d-flex align-items-center justify-content-center"><i class="ti ti-bulb"></i></div>
+        <div><div class="fw-bold mb-1">Which accounts will the statements show?</div>
+          <div class="text-muted small">The ledger fills your statement accounts. Start from a ready-made chart, copy a sister fund's, or keep the accounts you already have. Nothing you already have is changed or deleted.</div>
+          <div class="wizard-help-example mt-2 small"><i class="ti ti-sparkles me-1"></i>Example: the Indian AIF chart adds 23 accounts such as Bank, Drawdown receivable, TDS payable and Management fee — and already knows which is the Bank, so step 2 is mostly done for you.</div></div>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-4"><div class="wizard-choice">
+          <div class="wizard-card-icon mb-2"><i class="ti ti-template"></i></div><div class="fw-bold">Start from a template</div>
+          <div class="small text-muted mb-2">A full chart for this kind of fund.</div>
+          <select class="form-select form-select-sm"><option>Indian AIF — 23 accounts</option><option>VC / PE (US GAAP) — 22 accounts</option></select></div></div>
+        <div class="col-md-4"><div class="wizard-choice">
+          <div class="wizard-card-icon mb-2"><i class="ti ti-copy"></i></div><div class="fw-bold">Copy from another fund</div>
+          <div class="small text-muted mb-2">Accounts, system accounts, offset accounts, tax types and mapping rules of a Golden Capital fund you can edit.</div>
+          <select class="form-select form-select-sm" disabled><option>No other fund you can edit</option></select></div></div>
+        <div class="col-md-4"><div class="wizard-choice is-chosen">
+          <div class="wizard-card-icon mb-2"><i class="ti ti-check"></i></div><div class="fw-bold">Use the accounts I have</div>
+          <div class="small text-muted mb-2">15 accounts on the statements today:</div>
+          <div class="small">4 assets · 3 liabilities · 3 capital · 3 expenses · 2 gains</div>
+          <a class="small">See them on the Mapping tab <i class="ti ti-external-link"></i></a></div></div>
+      </div>
+      <!-- _footer_nav -->
+      <div class="d-flex align-items-center justify-content-between mt-4 pt-3 border-top">
+        <span></span>
+        <a class="btn btn-wizard-accent d-flex align-items-center gap-1 px-4 shadow-sm">Continue <i class="ti ti-arrow-right"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ 2. SYSTEM ACCOUNTS ═══════════════════════════════ -->
+  <div class="mock-screen">
+    <div class="mock-title"><strong>Screen 2 — Step 2: System accounts</strong> · suggestions matched by name, confirm or change</div>
+    <div class="wizard-shell mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <div><div class="text-muted small mb-1"><i class="ti ti-wand me-1"></i>Set up the ledger · step 2 of 6</div><h4 class="mb-0 fw-bolder">Which account does what?</h4></div>
+        <a class="btn btn-link btn-sm text-muted">Save and exit</a>
+      </div>
+      <div class="wizard-help-box d-flex gap-3 align-items-start mb-4">
+        <div class="wizard-help-icon flex-shrink-0 d-flex align-items-center justify-content-center"><i class="ti ti-bulb"></i></div>
+        <div><div class="fw-bold mb-1">CapHive fills these accounts itself, from its own records</div>
+          <div class="text-muted small">Tell it which of your accounts is the Bank, the money investors owe, the tax withheld… We matched them by name; check each and change any that's wrong.</div>
+          <div class="wizard-help-example mt-2 small"><i class="ti ti-sparkles me-1"></i>Example: when an investor pays ₹95,00,000, CapHive adds it to <strong>HDFC Current A/c 0123</strong> (your Bank) and takes it off <strong>Drawdown receivable</strong>.</div></div>
+      </div>
+      <div class="wizard-panel-card">
+        <div class="wizard-panel-card-header d-flex align-items-center justify-content-between">
+          <h6 class="mb-0 d-flex align-items-center gap-2"><span class="wizard-card-icon"><i class="ti ti-link"></i></span>Needed by this fund</h6>
+          <span class="wizard-header-badge">9 needed · 9 matched</span></div>
+        <div class="p-3 d-flex flex-column gap-2">
+          <div class="wizard-row-card d-flex align-items-center gap-3"><i class="ti ti-building-bank text-info fs-4"></i>
+            <div style="width:32%"><div class="fw-semibold">Bank</div><div class="small text-muted">Collections in, distributions and purchases out</div></div>
+            <select class="form-select form-select-sm"><option>HDFC Current A/c 0123 (asset)</option><option>+ Create new "Bank"</option></select>
+            <span class="badge bg-warning-subtle text-warning-emphasis text-nowrap"><i class="ti ti-help"></i> only asset — check</span></div>
+          <div class="wizard-row-card d-flex align-items-center gap-3"><i class="ti ti-receipt text-info fs-4"></i>
+            <div style="width:32%"><div class="fw-semibold">Drawdown receivable</div><div class="small text-muted">Called from investors, not yet paid</div></div>
+            <select class="form-select form-select-sm"><option>Drawdown receivable (asset)</option></select>
+            <span class="badge bg-success-subtle text-success text-nowrap"><i class="ti ti-check"></i> same name</span></div>
+          <div class="wizard-row-card d-flex align-items-center gap-3"><i class="ti ti-user-plus text-success fs-4"></i>
+            <div style="width:32%"><div class="fw-semibold">Contributions</div><div class="small text-muted">Capital called from investors</div></div>
+            <select class="form-select form-select-sm"><option>Unit capital contributed (capital)</option></select>
+            <span class="badge bg-success-subtle text-success text-nowrap"><i class="ti ti-check"></i> similar name</span></div>
+          <div class="wizard-row-card d-flex align-items-center gap-3"><i class="ti ti-arrow-back-up text-success fs-4"></i>
+            <div style="width:32%"><div class="fw-semibold">Distributions</div><div class="small text-muted">Paid back to investors, gross of tax</div></div>
+            <select class="form-select form-select-sm"><option>Distributions to unitholders (capital)</option></select>
+            <span class="badge bg-success-subtle text-success text-nowrap"><i class="ti ti-check"></i> similar name</span></div>
+          <div class="wizard-row-card d-flex align-items-center gap-3"><i class="ti ti-receipt-tax text-secondary fs-4"></i>
+            <div style="width:32%"><div class="fw-semibold">TDS payable</div><div class="small text-muted">Tax withheld, owed to the government</div></div>
+            <select class="form-select form-select-sm"><option>TDS payable u/s 194LBB (liability)</option></select>
+            <span class="badge bg-success-subtle text-success text-nowrap"><i class="ti ti-check"></i> similar name</span></div>
+          <div class="small text-muted px-1"><i class="ti ti-dots"></i> and 4 more: Investments at cost, Fair value adjustment, Realised gain, Change in unrealised gain — all matched by name.</div>
+          <details class="small px-1"><summary class="text-muted">Not needed yet (2): Fee payable, Other fees collected</summary>
+            <div class="text-muted mt-1">Needed only when fees are collected for the manager, or a call charges Other Fees. You'll be asked if that happens.</div></details>
+        </div>
+      </div>
+      <div class="d-flex align-items-center justify-content-between mt-4 pt-3 border-top">
+        <a class="btn btn-outline-wizard-accent d-flex align-items-center gap-1"><i class="ti ti-arrow-left"></i> Back</a>
+        <a class="btn btn-wizard-accent d-flex align-items-center gap-1 px-4 shadow-sm">Save and continue <i class="ti ti-arrow-right"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ 3. OFFSET ACCOUNTS ═══════════════════════════════ -->
+  <div class="mock-screen">
+    <div class="mock-title"><strong>Screen 3 — Step 3: Offset accounts</strong> · "paid from the bank, or owed?" per bill and income account</div>
+    <div class="wizard-shell mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <div><div class="text-muted small mb-1"><i class="ti ti-wand me-1"></i>Set up the ledger · step 3 of 6</div><h4 class="mb-0 fw-bolder">When you upload a bill, how is it settled?</h4></div>
+        <a class="btn btn-link btn-sm text-muted">Save and exit</a>
+      </div>
+      <div class="wizard-help-box d-flex gap-3 align-items-start mb-4">
+        <div class="wizard-help-icon flex-shrink-0 d-flex align-items-center justify-content-center"><i class="ti ti-bulb"></i></div>
+        <div><div class="fw-bold mb-1">Every uploaded bill or income needs its other side</div>
+          <div class="text-muted small">Paid straight away → the Bank. Owed and paid later → a payable (you then record the payment as a journal voucher).</div>
+          <div class="wizard-help-example mt-2 small"><i class="ti ti-sparkles me-1"></i>Example: an upload "Audit fee ₹2,00,000" on Professional fees, paid from the bank → Professional fees +₹2,00,000 and HDFC Current A/c 0123 −₹2,00,000.</div></div>
+      </div>
+      <div class="wizard-panel-card">
+        <div class="wizard-panel-card-header d-flex align-items-center justify-content-between">
+          <h6 class="mb-0 d-flex align-items-center gap-2"><span class="wizard-card-icon"><i class="ti ti-arrows-exchange"></i></span>Bills and income</h6>
+          <a class="btn btn-sm btn-light">All paid from the bank</a></div>
+        <div class="p-3 d-flex flex-column gap-2">
+          <div class="wizard-row-card d-flex align-items-center gap-3">
+            <div style="width:34%"><div class="fw-semibold">Bank and custody charges</div><div class="small text-muted">expense</div></div>
+            <div class="seg"><span class="on">Paid from the bank</span><span>Owed</span></div>
+            <span class="small text-muted ms-auto">→ HDFC Current A/c 0123</span></div>
+          <div class="wizard-row-card d-flex align-items-center gap-3">
+            <div style="width:34%"><div class="fw-semibold">Management fee</div><div class="small text-muted">expense · billed quarterly, paid later</div></div>
+            <div class="seg"><span>Paid from the bank</span><span class="on">Owed</span></div>
+            <select class="form-select form-select-sm ms-auto" style="width:16rem"><option>Management fee payable</option><option>Payables</option></select></div>
+          <div class="wizard-row-card d-flex align-items-center gap-3">
+            <div style="width:34%"><div class="fw-semibold">Professional fees</div><div class="small text-muted">expense</div></div>
+            <div class="seg"><span class="on">Paid from the bank</span><span>Owed</span></div>
+            <span class="small text-muted ms-auto">→ HDFC Current A/c 0123</span></div>
+        </div>
+      </div>
+      <div class="small text-muted mt-2"><i class="ti ti-info-circle"></i> Gains (Realised gain, Change in unrealised gain) need no offset account: CapHive records both sides of trades and valuations.</div>
+      <div class="d-flex align-items-center justify-content-between mt-4 pt-3 border-top">
+        <a class="btn btn-outline-wizard-accent d-flex align-items-center gap-1"><i class="ti ti-arrow-left"></i> Back</a>
+        <a class="btn btn-wizard-accent d-flex align-items-center gap-1 px-4 shadow-sm">Save and continue <i class="ti ti-arrow-right"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ 4. START DATE & BANK ═══════════════════════════════ -->
+  <div class="mock-screen">
+    <div class="mock-title"><strong>Screen 4 — Step 4: Start date &amp; bank</strong> · three fund-wide choices, each with its own card</div>
+    <div class="wizard-shell mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <div><div class="text-muted small mb-1"><i class="ti ti-wand me-1"></i>Set up the ledger · step 4 of 6</div><h4 class="mb-0 fw-bolder">From when, and how do we check the bank?</h4></div>
+        <a class="btn btn-link btn-sm text-muted">Save and exit</a>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-4"><div class="wizard-choice">
+          <div class="wizard-card-icon mb-2"><i class="ti ti-calendar-event"></i></div><div class="fw-bold mb-1">Ledger start date</div>
+          <div class="small text-muted mb-2">The first day of a financial year. Statements from this date include the other side of every transaction; earlier ones stay as they are.</div>
+          <div class="d-flex flex-wrap gap-1 mb-2"><span class="badge rounded-pill text-bg-primary">01/04/2026 · FY 2026-27</span><span class="badge rounded-pill bg-light text-dark border">01/04/2025 · FY 2025-26</span></div>
+          <div class="wizard-help-example small"><i class="ti ti-sparkles me-1"></i>The opening balance will be dated 31/03/2026 — use the audited Balance Sheet for FY 2025-26.</div></div></div>
+        <div class="col-lg-4"><div class="wizard-choice">
+          <div class="wizard-card-icon mb-2"><i class="ti ti-coin"></i></div><div class="fw-bold mb-1">Fees called with capital</div>
+          <div class="form-check mt-2"><input class="form-check-input" type="radio" checked><label class="form-check-label small"><strong>Part of investors' capital</strong> — the whole call is a contribution</label></div>
+          <div class="form-check mt-1"><input class="form-check-input" type="radio"><label class="form-check-label small"><strong>Collected for the manager</strong> — the fee part goes to Fee payable</label></div>
+          <div class="wizard-help-example small mt-2"><i class="ti ti-sparkles me-1"></i>Call ₹1,00,00,000 incl. ₹2,00,000 fee → Contributions +₹1,00,00,000 (first choice) or +₹98,00,000 and Fee payable +₹2,00,000 (second).</div></div></div>
+        <div class="col-lg-4"><div class="wizard-choice">
+          <div class="wizard-card-icon mb-2"><i class="ti ti-building-bank"></i></div><div class="fw-bold mb-1">Bank reconciliation <span class="badge bg-light text-muted border fw-normal">optional</span></div>
+          <div class="small text-muted mb-2">Which uploaded entry holds the real bank balance each period? We'll compare it with CapHive's Bank.</div>
+          <label class="small">Entry (from this fund's uploads)</label>
+          <select class="form-select form-select-sm"><option>Cash In Hand · Cash In Hand</option><option>— skip for now —</option></select>
+          <div class="small text-success mt-2"><i class="ti ti-check"></i> Uploaded for 4 periods, last 30/09/2026</div></div></div>
+      </div>
+      <div class="d-flex align-items-center justify-content-between mt-4 pt-3 border-top">
+        <a class="btn btn-outline-wizard-accent d-flex align-items-center gap-1"><i class="ti ti-arrow-left"></i> Back</a>
+        <a class="btn btn-wizard-accent d-flex align-items-center gap-1 px-4 shadow-sm">Save and continue <i class="ti ti-arrow-right"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ 5. OPENING BALANCE ═══════════════════════════════ -->
+  <div class="mock-screen">
+    <div class="mock-title"><strong>Screen 5 — Step 5: Opening balance</strong> · the audited Balance Sheet at 31/03/2026, laid out as a Balance Sheet</div>
+    <div class="wizard-shell mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <div><div class="text-muted small mb-1"><i class="ti ti-wand me-1"></i>Set up the ledger · step 5 of 6</div><h4 class="mb-0 fw-bolder">Where did the fund stand on 31/03/2026?</h4></div>
+        <div class="d-flex gap-2"><a class="btn btn-outline-secondary btn-sm"><i class="ti ti-file-upload"></i> Import from Excel</a><a class="btn btn-link btn-sm text-muted">Save and exit</a></div>
+      </div>
+      <div class="wizard-help-box d-flex gap-3 align-items-start mb-4">
+        <div class="wizard-help-icon flex-shrink-0 d-flex align-items-center justify-content-center"><i class="ti ti-bulb"></i></div>
+        <div><div class="fw-bold mb-1">Copy the figures from the audited Balance Sheet</div>
+          <div class="text-muted small">Everything before the ledger start date comes from here. Type each balance as a positive number; the two sides must be equal. A second person approves it before the ledger can start.</div></div>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-6"><div class="wizard-panel-card h-100">
+          <div class="wizard-panel-card-header"><h6 class="mb-0 d-flex align-items-center gap-2"><span class="wizard-card-icon"><i class="ti ti-building-bank"></i></span>What the fund owns (assets)</h6></div>
+          <table class="table mb-0 small align-middle"><tbody>
+            <tr><td>HDFC Current A/c 0123</td><td style="width:42%"><input class="form-control form-control-sm text-end amt" value="50,00,000"></td></tr>
+            <tr><td>Investments – cost</td><td><input class="form-control form-control-sm text-end amt" value="4,00,00,000"></td></tr>
+            <tr><td>Fair value adjustment</td><td><input class="form-control form-control-sm text-end amt" value="30,00,000"></td></tr>
+            <tr><td>Drawdown receivable</td><td><input class="form-control form-control-sm text-end amt" placeholder="0"></td></tr>
+            <tr class="fw-bold"><td>Total</td><td class="text-end amt">₹4,80,00,000</td></tr>
+          </tbody></table></div></div>
+        <div class="col-lg-6"><div class="wizard-panel-card h-100">
+          <div class="wizard-panel-card-header"><h6 class="mb-0 d-flex align-items-center gap-2"><span class="wizard-card-icon"><i class="ti ti-scale"></i></span>What it owes, and investors' capital</h6></div>
+          <table class="table mb-0 small align-middle"><tbody>
+            <tr><td>Payables</td><td style="width:42%"><input class="form-control form-control-sm text-end amt" value="5,00,000"></td></tr>
+            <tr><td>Management fee payable</td><td><input class="form-control form-control-sm text-end amt" placeholder="0"></td></tr>
+            <tr><td>TDS payable u/s 194LBB</td><td><input class="form-control form-control-sm text-end amt" placeholder="0"></td></tr>
+            <tr><td>Unit capital contributed</td><td><input class="form-control form-control-sm text-end amt" value="4,50,00,000"></td></tr>
+            <tr><td>Accumulated P&amp;L</td><td><input class="form-control form-control-sm text-end amt" value="25,00,000"></td></tr>
+            <tr><td class="text-muted">Distributions to unitholders</td><td><input class="form-control form-control-sm text-end amt" placeholder="0"></td></tr>
+            <tr class="fw-bold"><td>Total</td><td class="text-end amt">₹4,80,00,000</td></tr>
+          </tbody></table></div></div>
+      </div>
+      <div class="alert alert-success py-2 small mt-3 mb-0"><i class="ti ti-circle-check"></i> Balanced: what the fund owns ₹4,80,00,000 = what it owes and investors' capital ₹4,80,00,000.</div>
+      <div class="d-flex align-items-center justify-content-between mt-4 pt-3 border-top">
+        <a class="btn btn-outline-wizard-accent d-flex align-items-center gap-1"><i class="ti ti-arrow-left"></i> Back</a>
+        <div class="d-flex gap-2 align-items-center"><span class="small text-muted">Ravi (approver, Fund accounting) gets an email and an alert</span>
+          <a class="btn btn-wizard-accent d-flex align-items-center gap-1 px-4 shadow-sm">Send for approval and continue <i class="ti ti-arrow-right"></i></a></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ 6. REVIEW & SWITCH ON ═══════════════════════════════ -->
+  <div class="mock-screen">
+    <div class="mock-title"><strong>Screen 6 — Step 6: Review &amp; switch on</strong> · shown while Ravi hasn't approved the opening balance yet</div>
+    <div class="wizard-shell mock-new"><span class="badge bg-success mock-tag">NEW</span>
+      <div class="d-flex align-items-center justify-content-between mb-4">
+        <div><div class="text-muted small mb-1"><i class="ti ti-wand me-1"></i>Set up the ledger · step 6 of 6</div><h4 class="mb-0 fw-bolder">Ready to start the ledger?</h4></div>
+        <a class="btn btn-link btn-sm text-muted">Save and exit</a>
+      </div>
+      <div class="wizard-panel-card mb-3">
+        <div class="wizard-panel-card-header d-flex align-items-center justify-content-between">
+          <h6 class="mb-0 d-flex align-items-center gap-2"><span class="wizard-card-icon"><i class="ti ti-checklist"></i></span>Your answers</h6>
+          <span class="wizard-header-badge">5 of 6 ready</span></div>
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item d-flex align-items-center gap-3"><i class="ti ti-circle-check text-success fs-5"></i><div class="flex-grow-1"><strong>Accounts</strong> — your 15 accounts</div><a class="small">Change</a></li>
+          <li class="list-group-item d-flex align-items-center gap-3"><i class="ti ti-circle-check text-success fs-5"></i><div class="flex-grow-1"><strong>System accounts</strong> — Bank is HDFC Current A/c 0123, TDS payable is TDS payable u/s 194LBB, and 7 more</div><a class="small">Change</a></li>
+          <li class="list-group-item d-flex align-items-center gap-3"><i class="ti ti-circle-check text-success fs-5"></i><div class="flex-grow-1"><strong>Offset accounts</strong> — 2 paid from the bank, Management fee owed (Management fee payable)</div><a class="small">Change</a></li>
+          <li class="list-group-item d-flex align-items-center gap-3"><i class="ti ti-circle-check text-success fs-5"></i><div class="flex-grow-1"><strong>Start date &amp; bank</strong> — 01/04/2026 · fees part of capital · bank balance from Cash In Hand</div><a class="small">Change</a></li>
+          <li class="list-group-item d-flex align-items-center gap-3"><i class="ti ti-clock text-info fs-5"></i><div class="flex-grow-1"><strong>Opening balance</strong> — ₹4,80,00,000 each side · <span class="text-info">waiting for Ravi's approval</span> (sent today 14:52)</div><a class="small">Open JV #6</a></li>
+        </ul>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-7"><div class="wizard-choice">
+          <div class="fw-bold mb-2"><i class="ti ti-player-play text-primary"></i> When you switch on</div>
+          <ul class="small mb-0 ps-3">
+            <li>Statements from 01/04/2026 include the other side of every transaction — the Balance Sheet balances on its own.</li>
+            <li>Statements before 01/04/2026 and locked ones don't change.</li>
+            <li>Users tagged Fund accounting get an email and an alert. You can switch off any time; nothing is lost.</li>
+          </ul></div></div>
+        <div class="col-lg-5"><div class="wizard-choice">
+          <div class="fw-bold mb-2"><i class="ti ti-hourglass text-info"></i> One thing left</div>
+          <div class="small text-muted mb-2">Ravi must approve the opening balance. We'll show this step again when he has; you don't need to stay.</div>
+          <a class="btn btn-sm btn-outline-secondary"><i class="ti ti-bell"></i> Remind Ravi</a></div></div>
+      </div>
+      <div class="d-flex align-items-center justify-content-between mt-4 pt-3 border-top">
+        <a class="btn btn-outline-wizard-accent d-flex align-items-center gap-1"><i class="ti ti-arrow-left"></i> Back</a>
+        <div class="d-flex gap-2 align-items-center"><a class="btn btn-link text-muted">Finish later</a>
+          <button class="btn btn-wizard-accent px-4 shadow-sm" disabled><i class="ti ti-player-play"></i> Switch on the ledger</button></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -8,6 +8,7 @@ module UserGuideHelper
     'fund_ledger_settings' => 'fund_ledger_user_guide.md',
     'fund_ledger_system_accounts' => 'fund_ledger_user_guide.md',
     'fund_ledger_journals' => 'fund_ledger_user_guide.md',
+    'fund_ledger_setups' => 'fund_ledger_user_guide.md',
 
     'deals' => 'deals_management_user_guide.md',
     'deal_activities' => 'deals_management_user_guide.md',

@@ -213,6 +213,14 @@ module FundLedgerHelper
      ["all", "Since #{fl_t(:ledger_start).downcase}", floor, today]].reject { |_key, _label, from, to| to < from }
   end
 
+  # A link to a section of the fund ledger user guide, opened in a new tab (the Setup wizard's help boxes and header).
+  # anchor: the section's heading id, e.g. "setting-up-a-fund-once"
+  def fl_guide_link(anchor, label = "Read more in the user guide", **)
+    link_to(user_guide_path("fund_ledger_user_guide", anchor:), target: "_blank", rel: "noopener", **) do
+      safe_join([tag.i(class: "ti ti-book-2"), " ", label, " ", tag.i(class: "ti ti-external-link small")])
+    end
+  end
+
   # A setup step's number: a green tick when done, else the grey number
   def fl_step_badge(number, done:)
     tint = done ? "success" : "secondary"

@@ -1,0 +1,46 @@
+<%# The ledger Setup wizard (mocks/setup_wizard.html), in the Report Builder guided setup's look: the same shell, header,
+    progress dots, help box and footer (report_builder/wizard/_header, _progress, _help_box, _footer_nav;
+    custom/report_builder_wizard.scss). One step per screen; the step partial holds its own form and footer. %>
+<% step_number = @progress.number(@step) %>
+<%# The step first: it sets the title (content_for :fl_setup_title) the header shows %>
+<% step_body = render("fund_ledger_setups/#{@step}") %>
+<div class="wizard-shell container-fluid px-3 px-lg-5 py-4" data-controller="tooltip" id="fl_setup_wizard" data-step="<%= @step %>">
+  <%# Header: where you are, and a way out that keeps everything saved so far %>
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+      <div class="text-muted small mb-1"><i class="ti ti-wand me-1"></i>Set up the ledger · <%= @fund.name %> · step <%= step_number %> of <%= FundLedgerSetupProgress::KEYS.size %></div>
+      <h4 class="mb-0 fw-bolder" id="fl_setup_title"><%= yield(:fl_setup_title) %></h4>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+      <%# The whole guide, for anyone who wants the full picture before answering %>
+      <%= fl_guide_link("setting-up-a-fund-once", "User guide", class: "btn btn-link btn-sm text-muted", id: "fl_setup_guide") %>
+      <%= link_to fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-link btn-sm text-muted", id: "fl_setup_exit",
+                  data: { bs_toggle: "tooltip" }, title: "Everything you saved is kept; Continue setup on the Overview brings you back here" do %>Save and exit<% end %>
+    </div>
+  </div>
+
+  <%# Progress: a dot per step — done ✓, the one shown highlighted; every dot opens its step, and its tooltip says what
+      the step asks and whether it is done %>
+  <% hints = { "accounts" => "Which statement accounts the ledger fills: a template, a sister fund's, or yours",
+               "system_accounts" => "Which of your accounts CapHive uses as the #{FundLedgerSystemAccount.label('bank')}, the money investors owe, the tax withheld…",
+               "offsets" => "For each bill and income account: paid from the bank, or owed",
+               "start_date" => "From when the ledger counts, how call fees are counted, and how the bank is checked",
+               "opening" => "The audited Balance Sheet on the day before the start date, approved by someone else",
+               "review" => "Your answers in one place, what's left, and Switch on" } %>
+  <div class="wizard-progress d-flex align-items-center justify-content-between mb-4" id="fl_setup_progress">
+    <% FundLedgerSetupProgress::STEPS.each_with_index do |(key, label, icon), i| %>
+      <% done = @progress.done?(key) %>
+      <%= link_to fund_ledger_setup_path(fund_id: @fund.id, step: key), id: "fl_setup_dot_#{key}",
+                  data: { bs_toggle: "tooltip" }, title: "#{hints[key]}#{done ? ' — done' : ''}",
+                  class: "wizard-progress-step text-decoration-none d-flex flex-column align-items-center flex-fill #{'is-current' if key == @step} #{'is-done' if done && key != @step}" do %>
+        <span class="wizard-progress-dot d-flex align-items-center justify-content-center"><i class="ti <%= done && key != @step ? 'ti-check' : icon %>"></i></span>
+        <span class="wizard-progress-label small text-center mt-1"><%= label %></span>
+      <% end %>
+      <% unless i == FundLedgerSetupProgress::STEPS.size - 1 %>
+        <div class="wizard-progress-line flex-fill <%= 'is-done' if done %>"></div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%= step_body %>
+</div>

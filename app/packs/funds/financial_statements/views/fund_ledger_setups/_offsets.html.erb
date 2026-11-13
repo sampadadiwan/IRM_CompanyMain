@@ -1,0 +1,72 @@
+<%# Step 3 — Offset accounts (W4, W5): every income and expense account, as "Paid from the bank / Owed" (Bootstrap
+    btn-check radios — no JS) and, when owed, which payable. Posts to the Overview's set_offsets (rows of
+    { mode, payable }; "All paid from the bank" = apply_all) and comes back to step 4. A row with neither picked is left
+    as it is. Gains need none: CapHive records both sides of trades and valuations. %>
+<% content_for :fl_setup_title, "When you upload a bill, how is it settled?" %>
+<% bank = @system_accounts["bank"]&.account %>
+<% bank_name = bank&.name || FundLedgerSystemAccount.label("bank") %>
+<% here = fund_ledger_setup_path(fund_id: @fund.id, step: "offsets") %>
+<%= render "fund_ledger_setups/help", guide: "how-the-figures-are-worked-out", guide_label: "How the other side is worked out",
+           title: "Every uploaded bill or income needs its other side",
+           body: "Paid straight away → the #{FundLedgerSystemAccount.label('bank')}. Owed and paid later → a payable (you then record the payment as a #{fl_t(:journal).downcase}).",
+           example: "Example: an upload \"Audit fee #{fs_amount_rupees(2_00_000)}\" on Professional fees, paid from the bank → Professional fees +#{fs_amount_rupees(2_00_000)} and #{bank_name} −#{fs_amount_rupees(2_00_000)}." %>
+<% if bank.nil? %>
+  <%# The bank side needs the Bank system account (step 2) %>
+  <div class="alert alert-warning" id="fl_setup_offsets_no_bank"><i class="ti ti-alert-triangle"></i>
+    Choose the <%= FundLedgerSystemAccount.label("bank") %> system account first —
+    <%= link_to "step 2", fund_ledger_setup_path(fund_id: @fund.id, step: "system_accounts") %>.</div>
+<% elsif @settling.empty? %>
+  <div class="alert alert-info" id="fl_setup_offsets_none"><i class="ti ti-info-circle"></i> This fund has no income or expense accounts yet, so there is nothing to settle.</div>
+<% else %>
+  <%= form_with url: set_offsets_fund_ledger_setting_path(fund_id: @fund.id, return_to: fund_ledger_setup_path(fund_id: @fund.id, step: "start_date"), back_to: here),
+                method: :post, data: { turbo: false }, id: "fl_setup_offsets_form" do %>
+    <div class="wizard-panel-card">
+      <div class="wizard-panel-card-header d-flex align-items-center justify-content-between">
+        <h6 class="mb-0 d-flex align-items-center gap-2"><span class="wizard-card-icon"><i class="ti ti-arrows-exchange"></i></span>Bills and income</h6>
+        <%= button_tag type: "submit", name: "apply_all", value: bank.id, class: "btn btn-sm btn-light", id: "fl_setup_offsets_all_bank",
+                       data: { bs_toggle: "tooltip" }, title: "Sets every account below to #{bank_name} and saves — the usual answer for a fund that pays its bills as they come" do %>
+          <i class="ti ti-building-bank"></i> All paid from the bank
+        <% end %>
+      </div>
+      <div class="p-4 d-flex flex-column gap-3">
+        <% @settling.each do |account| %>
+          <% target = @settles[account.id] %>
+          <% mode = if target.nil? then nil elsif target == bank.id then "bank" else "owed" end %>
+          <%# A stacked row card: the account and where its other side goes now on top; the switch and payable under it %>
+          <div class="wizard-row-card fl-row" id="fl_setup_offset_<%= account.id %>">
+            <div class="fl-row-top">
+              <span class="wizard-row-icon"><i class="ti <%= account.account_type == 'income' ? 'ti-coin' : 'ti-receipt' %>"></i></span>
+              <span class="fl-row-title"><%= account.name %> <span class="text-muted fw-normal small">· <%= account.type_label.downcase %></span></span>
+              <% if mode.nil? %>
+                <span class="badge bg-warning-subtle text-warning-emphasis">not set yet</span>
+              <% else %>
+                <span class="small text-muted text-nowrap">→ <%= mode == "owed" ? @accounts.find { |a| a.id == target }&.name : bank_name %></span>
+              <% end %>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="btn-group" role="group">
+              <%= radio_button_tag "offsets[#{account.id}][mode]", "bank", mode == "bank", class: "btn-check", id: "fl_offset_bank_#{account.id}", autocomplete: "off" %>
+              <label class="btn btn-outline-primary" for="fl_offset_bank_<%= account.id %>" data-bs-toggle="tooltip"
+                     data-bs-title="<%= "Each upload into #{account.name} is matched by the same amount on #{bank_name}: the bill is paid when it is booked." %>">Paid from the bank</label>
+              <%= radio_button_tag "offsets[#{account.id}][mode]", "owed", mode == "owed", class: "btn-check", id: "fl_offset_owed_#{account.id}", autocomplete: "off" %>
+              <label class="btn btn-outline-primary" for="fl_offset_owed_<%= account.id %>" data-bs-toggle="tooltip"
+                     data-bs-title="<%= "Each upload into #{account.name} is matched on a payable: it is owed until you pay it with a #{fl_t(:journal).downcase} (Quick fill on the journal form)." %>">Owed</label>
+            </div>
+            <%# When owed: which payable (used only with Owed) %>
+            <%= select_tag "offsets[#{account.id}][payable]",
+                           options_for_select(@payables.map { |p| [p.name, p.id] }, (target unless mode == "bank")),
+                           include_blank: "Payable, when owed", class: "form-select flex-grow-1", style: "max-width: 20rem",
+                           id: "fl_offset_payable_#{account.id}",
+                           data: { bs_toggle: "tooltip" }, title: "Which liability holds what is owed — e.g. Management fee payable. Used only when Owed is picked." %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+  <div class="small text-muted mt-2"><i class="ti ti-info-circle"></i> Gains need no offset account: CapHive records both sides of trades and valuations.
+    Change one later on the Mapping tab (Edit → Ledger box).</div>
+<% end %>
+<%= render "fund_ledger_setups/footer", back: "system_accounts", next_label: "Save and continue",
+           form: ("fl_setup_offsets_form" if bank && @settling.any?),
+           next_path: (fund_ledger_setup_path(fund_id: @fund.id, step: "start_date") if bank && @settling.empty?) %>

@@ -2,7 +2,7 @@
 
 The fund ledger is an optional add-on to Financial Statements. When it is on, CapHive works out the other side of every transaction it already records — cash in the bank, money investors owe, fees owed to the manager, tax withheld — so a fund's Balance Sheet balances without uploading those figures by hand. Things CapHive has no record of (the opening balance, paying a bill, depositing TDS) are entered as journal vouchers (journal entries on US sites) that a second person approves.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Financials ▾ → Statements** (or **Actions → Account Entries → Financial Statements**) → **Ledger** tab. The row of buttons under the tab bar switches between the ledger's pages: **Overview** (setup, switch on/off, this period's close, posting rules), **Day book** (every transaction with both sides, **Download Excel** — **Journal report** on US sites), **Journal vouchers** (**New journal voucher**, **Import from Excel** — **Journal entries** on US sites) and **Settings**. The tab appears only when CapHive support has switched on **Fund ledger** for your firm. Viewing needs read access to the fund; changing settings, system accounts and journals needs update access; approving journals also needs the **Approver** role.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Financials ▾ → Statements** (or **Actions → Account Entries → Financial Statements**) → **Ledger** tab. The row of buttons under the tab bar switches between the ledger's pages: **Overview** (switch on/off, this period's close, posting rules, and **Start setup** / **Continue setup**, which opens the six-step setup wizard), **Day book** (every transaction with both sides, **Download Excel** — **Journal report** on US sites), **Journal vouchers** (**New journal voucher**, **Import from Excel** — **Journal entries** on US sites) and **Settings**. The tab appears only when CapHive support has switched on **Fund ledger** for your firm. Viewing needs read access to the fund; changing settings, system accounts and journals needs update access; approving journals also needs the **Approver** role.
 
 ---
 
@@ -99,17 +99,23 @@ Both sites use the same **Ledger start date**, **Offset account**, **Posting rul
 
 ## Setting up a fund (once)
 
-The **Setup** card on the ledger's **Overview** lists five steps; each shows ✓ when done. New to the ledger? Click **2-minute tour** in the blue box at the top of the Overview first.
+Setup is a six-step wizard, one question per screen. Open it with **Start setup** (or **Continue setup — step N of 6**) at the top of the ledger's **Overview**; each row of the Overview's **Setup** card also has **Open step N**. Each step saves when you click its main button, so **Save and exit** loses nothing. **Start setup** opens step 1; **Continue setup** opens the step you stopped at. Every step has a help box with one worked example, and **Back**. New to the ledger? Click **2-minute tour** in the blue box on the Overview first.
 
-1. **Chart of accounts** — the fund's statement accounts, as on the Mapping tab. To start quickly, use **Start from template** (Indian AIF, or VC / PE US GAAP) or **Copy from fund** (another fund of your firm you can edit). Accounts the fund already has are skipped, system accounts already assigned are kept, and mapping rules and journals are never copied.
-2. **System accounts** — on the **System accounts** card, click **Set** next to each system account and pick one of the fund's accounts of the right type (Bank must be an asset account, TDS payable a liability). **Create account** makes a new account with the standard name if none fits, and **Create all** on the Setup step sets every missing system account at once — using your account of that name when you have one, else creating it (after a popup listing them). System accounts the fund doesn't need yet show "Not needed yet". Once set, **Change** uses a different account as that system account, and **Rename** keeps the account and gives it a new name (for example "HDFC Bank A123456"). The **2-minute tour** button (and the bulb icon on the card's header) opens **How CapHive fills your accounts**: a step-by-step slideshow that follows one fund through a quarter — a call, payments, a purchase, a sale, a distribution, bills, a journal, a revaluation — showing which accounts each event changes and why, with the Balance Sheet after every step, then what is fixed and what is yours.
-3. **Offset accounts** — for each income and expense account, where the other side of its uploads goes: Bank for bills paid straight away, a payable for bills paid later. Click **Set** on the step to choose them all in one popup (one row per account, or **All to** your bank account, e.g. **All to HDFC Current A/c 0123**), or set one at a time on the Mapping tab (**Edit** → **Ledger** box).
-4. **Ledger start date and bank reconciliation** — **Edit** on that row (or the **Settings** button under the tab bar): the first day of a financial year, how fees called with capital are treated, and which account entry is the bank statement balance.
-5. **Opening balance** — **Enter opening balance**: the form starts with one line per balance-sheet account; type the audited figures. It is dated the day before the ledger start date, so the button stays greyed out until step 4 is done. Submit it; another approver approves it.
+```mermaid
+flowchart LR
+  A["1 Accounts"] --> B["2 System accounts"] --> C["3 Offset accounts"] --> D["4 Start date & bank"] --> E["5 Opening balance"] --> F["6 Review & switch on"]
+```
+
+1. **Accounts** — the fund's statement accounts. **Use this template** (Indian AIF, or VC / PE US GAAP), **Copy** another fund of your firm you can edit, or **Continue with these accounts**. Accounts the fund already has are skipped, system accounts already set are kept, and journals are never copied.
+2. **System accounts** — one row per system account this fund needs, each with a suggested account and a badge: **same name**, **similar name**, or **only one — check**. Change any that's wrong, or pick **+ Create new**, which uses your account of exactly that name if you have one and otherwise creates it. The ones the fund doesn't need yet are listed folded, with why. Later, the Overview's **System accounts** card still has **Change** (a different account) and **Rename** (same account, new name, e.g. "HDFC Bank A123456").
+3. **Offset accounts** — for each income and expense account, **Paid from the bank** or **Owed** (then pick the payable). **All paid from the bank** sets every row to the Bank. A row with neither picked is left as it is; change one later on the Mapping tab (**Edit** → **Ledger** box).
+4. **Start date & bank** — the ledger start date, picked from the fund's financial years (it can't change while the ledger is on); how fees called with capital are treated; and which uploaded entry is the bank statement balance (or **skip for now**). Settings under the tab bar changes them later.
+5. **Opening balance** — the audited Balance Sheet on the day before the start date, laid out as one: what the fund owns beside what it owes and investors' capital, with a line that turns green when they balance. **Send for approval and continue** sends it to approvers tagged Fund accounting; **Save draft** keeps it. Once sent it is shown read only with a link to the voucher.
+6. **Review & switch on** — your answers with **Change** links, anything still missing with a **Fix** link, and **Switch on the ledger**. While the opening balance waits for approval, Switch on stays off and **Remind approvers** tells them again.
 
 ## Switching the ledger on
 
-Click **Switch on** on the Overview. It stays disabled until every setup step is done; under it, **Before you can switch on** lists each thing left with a **Fix** link to the step that fixes it. The page also lists:
+Click **Switch on the ledger** on the wizard's last step, or **Switch on** on the Overview. Both stay disabled until every setup step is done; the Overview's **Before you can switch on** and the wizard's review list each thing left with a **Fix** link to the wizard step that fixes it. The page also lists:
 
 - **Conflicts** — a mapping rule feeding a balance-sheet account or the realised / unrealised gain accounts. Click **Exclude**, or for a rule feeding Bank (for example Cash In Hand) **Use as bank statement balance**, which keeps the entry for the cash comparison instead of counting it as cash.
 - **Accounts without an offset account** — click **Set**.
@@ -251,7 +257,7 @@ Alpha AIF I (financial year April–March) goes live on 01/04/2026.
 |---|---|---|
 | 1 | CapHive support | Switches on Fund ledger for the firm |
 | 2 | Meera | Sets Bank → HDFC Current A/c 0123 and the other system accounts |
-| 3 | Meera | **Set 2** on Setup step 3: Professional fees → Bank; Management fee → Management fee payable (offset accounts) |
+| 3 | Meera | Setup wizard step 3: Professional fees **Paid from the bank**; Management fee **Owed** → Management fee payable |
 | 4 | Meera | Ledger start date 01/04/2026; opening balance dated 31/03/2026: Bank 50, Investments – cost 400, Fair value adjustment 30, Payables 5, Unit capital 450, Accumulated P&L 25 (₹ lakh) |
 | 5 | Ravi | Approves the opening balance |
 | 6 | Meera | Switch on — refused: Cash In Hand is mapped to Bank. **Use as bank statement balance**, then Switch on again |
@@ -336,7 +342,7 @@ Click **Reverse** to create the opposite journal, get it approved, then enter th
 **Why won't Save draft enable?**
 The debits don't equal the credits yet, or there are fewer than two lines. The message under the lines shows both totals and the difference; check that each amount is in the right column — paying a bill is a debit on the payable and a credit on the bank.
 
-**What does Start from template change?**
+**What does Use this template (start from a template) change?**
 It only adds the template's accounts the fund doesn't have yet (names compared ignoring case and extra spaces), with their system accounts, offset accounts and tax types. Nothing you already have is changed.
 
 **How do I rename the Bank account (or another system account's account)?**
@@ -378,11 +384,14 @@ Click **Split** on the distribution's **Gross** line, choose **A choice custom f
 **How do I change or delete a split?**
 On the **Ledger** tab's Overview, under **Posting rules**, use the pencil next to the split to change it, or the bin to delete it after confirming. Deleting puts the amount back on the line it came from once draft statements are regenerated; locked statements don't change.
 
-**How do I create every missing system account at once?**
-On the Overview's **Setup** card, step 2, click **Create all** (it shows how many). A popup lists them; confirming sets each one to your account already named that way (for example Drawdown receivable), or creates it under its Balance Sheet heading. Rename any of them later with **Rename**.
+**How do I set up the ledger step by step (the setup wizard)?**
+On the Ledger tab's **Overview**, click **Start setup** (or **Continue setup**). Six short screens follow: Accounts, System accounts, Offset accounts, Start date & bank, Opening balance, Review & switch on. Each saves when you click its main button, so you can leave and come back where you stopped.
+
+**How do I create a missing system account?**
+In the setup wizard's step 2, pick **+ Create new** in that system account's row and click **Save and continue**. If the fund already has an account of exactly that name and the right type it is used; otherwise a new one is created under its Balance Sheet heading. Rename it later with **Rename** on the Overview.
 
 **How do I set the offset account (settles against) for many accounts at once?**
-On the Overview's **Setup** card, step 3, click **Set**. The popup has one row per income or expense account without one; pick the Bank or a payable for each and click **Save**, or click **All to** followed by your bank account's name to set every row to the Bank. Rows left at "—" stay as they are.
+Open the setup wizard's step 3 (Overview → Setup → **Open step 3**). Each income or expense account has **Paid from the bank** or **Owed** with a payable; click **Save and continue**, or **All paid from the bank** to set every row to the Bank. A row with neither picked is left as it is.
 
 **How do I enter a management fee payment or a TDS deposit quickly?**
 Click **New journal voucher**, then a **Quick fill** button such as **Management fee paid** or **TDS deposited**. It fills the payable on the first line, the Bank on the second and the description; type the amount in the first **Debit** and it is copied to the second line's **Credit**. Check **What this does** under the lines, then **Save draft**.
@@ -454,10 +463,10 @@ Lock opens a popup listing each warning (Distribution deductions, Negative distr
 **What happens when I lock ledger statements?**
 Besides freezing the figures, CapHive files an Excel of the statements as they stood — with the trial balance and every transaction — in a private folder, and the statement page offers it as **Audit support as locked**. Investors and advisors never see it. The next period's **Continuity** check compares its openings with this set's closings.
 
-**What happens when I click Create all for system accounts?**
-For each system account the fund still needs, CapHive uses your account of the right type already named with its standard label (for example TDS payable), or creates it under its Balance Sheet heading. A name taken by an account of another type is reported and skipped; the others are still set. Draft statements change when regenerated; no one is notified.
+**What happens when I pick + Create new for a system account?**
+CapHive uses your account of the right type already named with that system account's label (for example TDS payable), or creates it under its Balance Sheet heading. A name taken by an account of another type is reported and nothing is created for that row; the other rows are still saved. Draft statements change when regenerated; no one is notified.
 
-**What happens when I set offset accounts in the Set popup?**
+**What happens when I save offset accounts in the setup wizard?**
 Each chosen account's uploaded entries get their other side on the account you picked, from the next regeneration of draft statements. All the rows are saved together: if one can't be saved, none is, and the message says why. Locked statements don't change and no one is notified.
 
 ### Troubleshooting and edge cases
@@ -472,7 +481,7 @@ Uploading makes you their preparer, exactly as typing them would. Someone else w
 With the ledger on, CapHive works out the bank balance itself. If uploaded cash were still mapped to Bank it would be counted twice. Use it as the bank statement balance instead, so it is compared with CapHive's figure.
 
 **Why does the Balance check name an account?**
-That income or expense account has no offset account, so its other side is missing. Set it on the Overview (Setup step 3, **Set**) or edit the account on the Mapping tab, choose where it settles, and regenerate.
+That income or expense account has no offset account, so its other side is missing. Set it in the setup wizard's step 3 or edit the account on the Mapping tab, choose where it settles, and regenerate.
 
 **Why is the bank reconciliation (cash check) a warning?**
 CapHive's bank balance differs from your bank statement balance. Usually a bank charge or stamp duty wasn't uploaded, or a payment was recorded twice. Upload or fix it and regenerate, or lock with a reason.
@@ -538,10 +547,13 @@ The file is built in the background just after locking; it is usually ready with
 Some of that account's figure comes from uploaded running-total entries, which aren't listed one by one. The Not itemised column holds that part so the row still agrees with the statements.
 
 **Why is Switch on greyed out?**
-Something in setup is still missing. Under the button, **Before you can switch on** lists each thing left — the ledger start date, a system account, an offset account, the approved opening balance, a conflict or a locked statement — each with a **Fix** link to the place that fixes it.
+Something in setup is still missing. Under the button, **Before you can switch on** lists each thing left — the ledger start date, a system account, an offset account, the approved opening balance, a conflict or a locked statement — each with a **Fix** link to the setup wizard step (or page) that fixes it.
 
-**Why is Enter opening balance greyed out?**
-The opening balance is dated the day before the ledger start date, so it waits until that date is set. Set it with **Edit** on Setup step 4 (or **Settings**), then the button works.
+**Why does the opening balance step say to choose the start date first?**
+The opening balance is dated the day before the ledger start date, so it waits until that date is set. Choose it in the setup wizard's step 4, then come back to step 5.
+
+**Why is Switch on the ledger greyed out on the wizard's last step?**
+Something is still missing, usually the opening balance waiting for approval. The step lists each thing left with a **Fix** link; for the opening balance click **Remind approvers**, and come back when it is approved — the Overview's **Continue setup** brings you to this step.
 
 **Why don't I see the Quick fill buttons on the journal form?**
 They show only on a new Payment or Adjustment voucher, not on the opening balance or when editing, and each one only when the fund has the system accounts it uses (for example **TDS deposited** needs TDS payable and Bank).

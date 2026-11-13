@@ -27,50 +27,11 @@ Then("the system account row {string} shows {string}") do |kind, text|
   expect(page).to have_css("#fl_system_account_#{kind}", text:)
 end
 
-# U3
-Then("the blocker list names {string} with a Fix link to {string}") do |text, href|
+# U3: the Fix link opens that step of the Setup wizard
+Then("the blocker list names {string} with a Fix link to wizard step {string}") do |text, step|
   item = find("#fl_blockers li", text:)
-  expect(item).to have_link("Fix", href:)
+  expect(item).to have_link("Fix", href: fund_ledger_setup_path(fund_id: @fund.id, step:))
   expect(page).to have_css("#fl_switch_on_disabled button[disabled]")
-end
-
-# U4
-When("I click Create all system accounts") do
-  find("#fl_create_all_system_accounts").click
-end
-
-Then("the {string} system account is the existing account {string}") do |kind, name|
-  expect(FundLedgerSystemAccount.find_by!(fund_id: @fund.id, kind:).account).to eq(fl_account(name))
-  expect(FinancialStatementAccount.where(fund_id: @fund.id, name:).count).to eq(1)
-end
-
-Then("the {string} system account is a new {string} account {string}") do |kind, type, name|
-  account = FundLedgerSystemAccount.find_by!(fund_id: @fund.id, kind:).account
-  expect([account.name, account.account_type]).to eq([name, type])
-end
-
-# U5 / U6: the popup's form is in the page (rack_test doesn't need the modal opened)
-When("I click {string} in the offset accounts popup") do |button|
-  within("#fl_offsets_form") { click_button button }
-end
-
-When("I choose {string} as the offset account of {string} and save") do |target, account_name|
-  within("#fl_offsets_form") do
-    # Options read "Name (type)"
-    find("select#fl_offset_#{fl_account(account_name).id}").find("option", text: /\A#{Regexp.escape(target)} \(/).select_option
-    click_button "Save"
-  end
-end
-
-Then("{string} of {string} has no offset account") do |account_name, fund_name|
-  account = FinancialStatementAccount.find_by!(fund_id: fl_named_fund(fund_name).id, name: account_name)
-  expect(account.ledger_setting&.settles_against_account_id).to be_nil
-end
-
-# U7
-Then("Enter opening balance is greyed out") do
-  expect(page).to have_css("#fl_new_opening_disabled button[disabled]", text: "Enter opening balance")
-  expect(page).to have_no_css("a#fl_new_opening")
 end
 
 # U8

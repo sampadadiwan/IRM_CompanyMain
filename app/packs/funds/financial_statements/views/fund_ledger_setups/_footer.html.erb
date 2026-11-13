@@ -1,0 +1,21 @@
+<%# The wizard footer (report_builder/wizard/_footer_nav): Back on the left; on the right an optional hint and the step's
+    main action — a submit button inside the step's form (form: the form's id), or a link when the step saves nothing.
+    Locals: back (step key or nil), next_label, form (form id) or next_path, hint (optional), next_disabled (optional) %>
+<div class="d-flex align-items-center justify-content-between mt-4 pt-3 border-top" id="fl_setup_footer">
+  <% if local_assigns[:back] %>
+    <%= link_to fund_ledger_setup_path(fund_id: @fund.id, step: back), class: "btn btn-outline-wizard-accent d-flex align-items-center gap-1", id: "fl_setup_back" do %>
+      <i class="ti ti-arrow-left"></i> Back
+    <% end %>
+  <% else %>
+    <span></span>
+  <% end %>
+  <div class="d-flex gap-2 align-items-center">
+    <% if local_assigns[:hint] %><span class="small text-muted"><%= hint %></span><% end %>
+    <% if local_assigns[:form] %>
+      <%= button_tag type: "submit", form:, class: "btn btn-wizard-accent d-flex align-items-center gap-1 px-4 shadow-sm", id: "fl_setup_next",
+                     disabled: local_assigns[:next_disabled] do %><%= next_label %> <i class="ti ti-arrow-right"></i><% end %>
+    <% elsif local_assigns[:next_path] %>
+      <%= link_to next_path, class: "btn btn-wizard-accent d-flex align-items-center gap-1 px-4 shadow-sm", id: "fl_setup_next" do %><%= next_label %> <i class="ti ti-arrow-right"></i><% end %>
+    <% end %>
+  </div>
+</div>

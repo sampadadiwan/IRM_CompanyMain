@@ -22,13 +22,13 @@ class FundLedgerSettingsController < ApplicationController
                           .unscope(:order).distinct.limit(50).pluck(:name)
       [c[:rule].id, names.sort]
     end
-    # ② Copy from fund: the entity's other funds this user can edit
-    @copy_sources = policy(@setting).update? ? copy_sources : []
     # ⑩ "How each event is recorded": the fund's splits under the lines they split (one query)
     @splits = FundLedgerSplit.where(fund_id: @fund.id).includes(:account).order(:id).group_by(&:part)
     # "This period" card (ledger on): the newest statement set since the ledger start date, with the checks
     # FinancialStatementRefreshJob stored — nothing is worked out here
     @latest_statement = latest_statement if @setting.active?
+    # The Setup wizard's progress: the Setup card's rows and "Continue setup — step N of 6"
+    @progress = FundLedgerSetupProgress.new(@fund, @setting, @check)
     fund_breadcrumbs(FundLedgerTerms.t(:ledger))
   end
 
@@ -88,37 +88,24 @@ class FundLedgerSettingsController < ApplicationController
     redirect_to fund_ledger_setting_path(fund_id: @fund.id), alert: e.record.errors.full_messages.to_sentence
   end
 
-  # U4 — Setup step 2 ("Create all"): every system account the fund still needs, each by the market's label — the fund's own
-  # account of that name and type when it has one, else a new account (FundLedgerSystemAccountCreate, reuse: true).
-  # One that fails (the name taken by an account of another type) is reported and the rest kept.
-  def create_system_accounts
-    authorize @setting, :update?
-    check = FundLedgerSwitchCheck.new(@fund, @setting)
-    results = check.gaps.map { |gap| [gap[:label], FundLedgerSystemAccountCreate.call(fund: @fund, kind: gap[:kind], reuse: true)] }
-    created, failed = results.partition { |_label, result| result.ok? }
-    reused, made = created.partition { |_label, result| result.reused }
-    notice = [("Created #{made.map { |_label, result| result.account.name }.to_sentence}" if made.any?),
-              ("used your existing #{reused.map { |_label, result| result.account.name }.to_sentence}" if reused.any?)].compact
-    notice = notice.any? ? "#{notice.join('; ').upcase_first} as system accounts." : nil
-    alert = failed.any? ? failed.map { |label, result| "#{label}: #{result.errors.to_sentence}" }.join(" · ") : nil
-    redirect_to fund_ledger_setting_path(fund_id: @fund.id), notice:, alert:
-  end
-
-  # U5 / U6 — Setup step 3: the offset account of several income / expense accounts at once. Each row sends offsets[account id]
-  # = target id; "All to <Bank>" sends apply_all = the Bank's id for every row sent. A blank row is left as it is;
-  # a target that isn't one of the fund's asset or liability accounts is ignored. All or nothing.
+  # Setup wizard step 3: the offset account of several income / expense accounts at once. Each row sends
+  # offsets[account id] = target id, or { mode: "bank" | "owed", payable: id } (the wizard's "Paid from the bank / Owed"
+  # switch); "All paid from the bank" sends apply_all = the Bank's id for every row sent. A blank row is left as it is;
+  # a target that isn't one of the fund's asset or liability accounts is ignored. All or nothing. W4, W5
   def set_offsets
     authorize @setting, :update?
-    offsets = params.permit(offsets: {})[:offsets].to_h
+    bank_id = FundLedgerSystemAccount.where(fund_id: @fund.id, kind: "bank").pick(:financial_statement_account_id)
+    offsets = offset_rows.transform_values { |row| offset_target(row, bank_id) }
     apply_all = params[:apply_all].presence
     targets = FinancialStatementAccount.where(fund_id: @fund.id, account_type: FundLedgerAccountSetting::TARGET_TYPES).pluck(:id).to_set
     accounts = FinancialStatementAccount.where(fund_id: @fund.id, account_type: FundLedgerAccountSetting::SETTLING_TYPES, id: offsets.keys)
                                         .includes(:ledger_setting)
     set, errors = save_offsets(accounts, ->(account) { (apply_all || offsets[account.id.to_s]).to_i }, targets)
     if errors.any?
-      redirect_to fund_ledger_setting_path(fund_id: @fund.id), alert: errors.uniq.to_sentence
+      # Back to the same screen (the wizard step, or the Overview) with the reason
+      redirect_to params[:back_to].present? ? return_path_from(params[:back_to]) : fund_ledger_setting_path(fund_id: @fund.id), alert: errors.uniq.to_sentence
     else
-      redirect_to fund_ledger_setting_path(fund_id: @fund.id),
+      redirect_to return_path(fund_ledger_setting_path(fund_id: @fund.id)),
                   notice: "#{FundLedgerTerms.t(:offset_account)} set on #{ActionController::Base.helpers.pluralize(set, 'account')}."
     end
   end
@@ -127,7 +114,8 @@ class FundLedgerSettingsController < ApplicationController
   def apply_template
     authorize @setting, :update?
     result = FundLedgerChartBuilder.apply_template(fund: @fund, key: params[:template])
-    redirect_to fund_ledger_setting_path(fund_id: @fund.id), notice: chart_notice(result)
+    # The Setup wizard's step 1 posts here and goes on to step 2 (return_to)
+    redirect_to return_path(fund_ledger_setting_path(fund_id: @fund.id)), notice: chart_notice(result)
   rescue ArgumentError
     # E33: only the known templates
     raise ActiveRecord::RecordNotFound
@@ -139,10 +127,36 @@ class FundLedgerSettingsController < ApplicationController
     source = policy_scope(Fund).where(entity_id: @fund.entity_id).find(params[:source_fund_id])
     authorize source, :update?
     result = FundLedgerChartBuilder.copy_from(source:, target: @fund)
-    redirect_to fund_ledger_setting_path(fund_id: @fund.id), notice: "Copied from #{source.name}: #{chart_notice(result)}"
+    redirect_to return_path(fund_ledger_setting_path(fund_id: @fund.id)), notice: "Copied from #{source.name}: #{chart_notice(result)}"
   end
 
   private
+
+  # offsets[account id] from the form: each a plain id, or { mode, payable } — only those two keys are read
+  def offset_rows
+    raw = params[:offsets]
+    return {} unless raw.respond_to?(:each_pair)
+
+    raw.each_pair.to_h do |account_id, row|
+      [account_id.to_s, row.respond_to?(:each_pair) ? { "mode" => row[:mode].to_s, "payable" => row[:payable].to_s } : row.to_s]
+    end
+  end
+
+  # A wizard row { mode:, payable: } as a target id: "bank" → the Bank, "owed" → the chosen payable; a plain id as it is
+  def offset_target(row, bank_id)
+    return row unless row.is_a?(Hash)
+
+    case row["mode"]
+    when "bank" then bank_id
+    when "owed" then row["payable"]
+    end
+  end
+
+  # A local path from a param (the same rule as return_path), else the Overview
+  def return_path_from(path)
+    local = path.to_s.start_with?("/") && !path.to_s.start_with?("//") && !path.to_s.start_with?("/\\")
+    local ? path.to_s : fund_ledger_setting_path(fund_id: @fund.id)
+  end
 
   # The newest statement set ending on or after the ledger start date (the "This period" card)
   def latest_statement
@@ -166,11 +180,6 @@ class FundLedgerSettingsController < ApplicationController
       raise ActiveRecord::Rollback if errors.any?
     end
     [set, errors]
-  end
-
-  # X15: only funds of the same entity the user can update
-  def copy_sources
-    policy_scope(Fund).where(entity_id: @fund.entity_id).where.not(id: @fund.id).order(:name).select { |fund| policy(fund).update? }
   end
 
   def chart_notice(result)

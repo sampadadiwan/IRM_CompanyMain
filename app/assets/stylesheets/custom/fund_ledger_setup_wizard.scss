@@ -1,0 +1,198 @@
+// The ledger Setup wizard (fund_ledger_setups/show) reuses the Report Builder wizard's look
+// (custom/report_builder_wizard.scss). Its accent buttons lose their colour there because the theme's styles.css loads
+// after the app stylesheet and resets .btn backgrounds, so the wizard's own id raises them above it. Theme colours only
+// (the wizard accent is var(--bs-primary)).
+#fl_setup_wizard {
+  .btn-wizard-accent {
+    background: var(--wizard-accent);
+    border-color: var(--wizard-accent);
+    color: #fff;
+  }
+
+  .btn-wizard-accent:hover,
+  .btn-wizard-accent:focus {
+    background: var(--wizard-accent);
+    border-color: var(--wizard-accent);
+    color: #fff;
+    filter: brightness(0.92);
+  }
+
+  .btn-wizard-accent:disabled {
+    opacity: 0.55;
+  }
+
+  .btn-outline-wizard-accent {
+    border: 1px solid var(--wizard-accent);
+    color: var(--wizard-accent);
+    background: transparent;
+  }
+
+  .btn-outline-wizard-accent:hover {
+    background: var(--wizard-accent);
+    color: #fff;
+  }
+
+  // Step 3's "Paid from the bank / Owed" switch stays on one line
+  .btn-group .btn {
+    white-space: nowrap;
+  }
+}
+
+// Comfortable spacing (user feedback 2026-11-13: "a bit cramped", then "too narrow, and still cramped"): wide like
+// the Report Builder's steps (which use the page width), with generous padding, larger text and air between rows,
+// cards and sections; each row is two columns on wide screens — what it is on the left, the choice on the right
+#fl_setup_wizard {
+  max-width: 1320px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-top: 2rem !important;
+  padding-bottom: 2.5rem !important;
+  line-height: 1.65;
+  font-size: 1rem;
+
+  #fl_setup_title {
+    font-size: 1.6rem;
+  }
+
+  .small {
+    font-size: 0.92rem;
+  }
+
+  .form-select,
+  .form-control {
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+
+  // Progress dots further from the header and the first card
+  .wizard-progress {
+    margin-top: 1.25rem;
+    margin-bottom: 2.75rem !important;
+  }
+
+  .wizard-help-box {
+    padding: 1.75rem 2rem;
+    margin-bottom: 2.5rem !important;
+  }
+
+  .wizard-panel-card {
+    margin-bottom: 2rem;
+  }
+
+  .wizard-panel-card-header {
+    padding: 1.15rem 1.75rem;
+  }
+
+  .wizard-panel-card-header h6 {
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  // Card bodies (p-4) a little roomier, and more space between the rows inside
+  .wizard-panel-card > .p-4 {
+    padding: 1.75rem 2rem !important;
+  }
+
+  .wizard-panel-card > .p-4.gap-3 {
+    gap: 1.1rem !important;
+  }
+
+  .list-group-item {
+    padding: 1.1rem 1.75rem;
+  }
+
+  .table > :not(caption) > * > * {
+    padding: 0.85rem 1.5rem;
+  }
+
+  // The review's two cards
+  .wizard-panel-card.p-3 {
+    padding: 1.75rem !important;
+  }
+
+  ul li {
+    margin-bottom: 0.4rem;
+  }
+
+  // Step rows (system accounts, offset accounts, the step 1 choices): the Report Builder's row card, roomier. On wide
+  // screens two columns — the name (and what it is) on the left, the choice on the right; stacked on narrow ones
+  .wizard-row-card.fl-row {
+    padding: 1.35rem 1.75rem;
+    border-radius: 0.9rem;
+  }
+
+  .fl-row {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    column-gap: 2.5rem;
+    row-gap: 0.75rem;
+    align-items: center;
+  }
+
+  .fl-row > .fl-row-top,
+  .fl-row > .fl-row-main {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  .fl-row > :not(.fl-row-top):not(.fl-row-main) {
+    grid-column: 2;
+  }
+
+  .fl-row-top {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .fl-row-title {
+    font-weight: 600;
+    font-size: 1.02rem;
+    flex-grow: 1;
+  }
+
+  .fl-row-help {
+    margin: 0.35rem 0 0 calc(30px + 0.85rem);
+  }
+
+  @media (max-width: 991.98px) {
+    .fl-row {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+
+  // The intro on step 1 (custom notifications' "What to expect"): tinted cards with an icon each
+  .fl-expect {
+    border-radius: 0.9rem;
+    padding: 1.35rem 1.5rem;
+    height: 100%;
+  }
+
+  .fl-expect-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--bs-body-bg, #fff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.25rem;
+  }
+
+  // Footer further from the content
+  #fl_setup_footer {
+    margin-top: 3rem !important;
+    padding-top: 1.75rem !important;
+  }
+}
+
+// Setup wizard tooltips with several lines (e.g. what CapHive writes to a system account). Bootstrap appends tooltips to
+// <body>, outside #fl_setup_wizard, so this sits at the top level, keyed by the tooltip's own custom class.
+.fl-tooltip-wide .tooltip-inner {
+  max-width: 22rem;
+  text-align: left;
+  white-space: pre-line;
+}

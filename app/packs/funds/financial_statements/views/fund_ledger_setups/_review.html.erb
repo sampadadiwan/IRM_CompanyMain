@@ -1,0 +1,119 @@
+<%# Step 6 — Review & switch on (W8): every answer in one list with a Change link to its step, what is still missing
+    (FundLedgerSwitchCheck#blocker_items, each linked to where it is fixed), and Switch on — the Overview's own action and
+    confirm popup. While the opening balance waits for approval (decision B) the step says so and offers "Remind
+    approvers"; Switch on stays off until it is approved. %>
+<% content_for :fl_setup_title, @setting.enabled ? "The ledger is on" : "Ready to start the ledger?" %>
+<% opening = @progress.opening %>
+<% sa = @system_accounts %>
+<% blockers = @check.blocker_items %>
+<% step = ->(key) { fund_ledger_setup_path(fund_id: @fund.id, step: key) } %>
+<% fix = { ledger_start: step.("start_date"), locked: financial_statements_path(fund_id: @fund.id), system_accounts: step.("system_accounts"),
+           offsets: step.("offsets"), opening: step.("opening"), conflicts: fund_ledger_setting_path(fund_id: @fund.id, anchor: "fl_conflicts") } %>
+<% settles = FundLedgerAccountSetting.where(fund_id: @fund.id).where.not(settles_against_account_id: nil).count %>
+<% rows = [
+     ["accounts", @accounts.any?, "Accounts", "#{pluralize(@accounts.size, 'account')} on the statements"],
+     ["system_accounts", @check.gaps.empty?, "System accounts",
+      [("#{FundLedgerSystemAccount.label('bank')} is #{sa['bank'].account.name}" if sa["bank"]),
+       ("#{@check.required_kinds.size - @check.gaps.size} of #{@check.required_kinds.size} set")].compact.join(" · ")],
+     ["offsets", @check.unruled.empty?, fl_t(:offset_account).pluralize,
+      @check.unruled.empty? ? "#{pluralize(settles, 'account')} with one" : "#{pluralize(@check.unruled.size, 'account')} without one"],
+     ["start_date", @setting.go_live_date.present?, "Start date & bank",
+      @setting.go_live_date ? "#{l(@setting.go_live_date)} · fees #{@setting.fee_treatment_label.downcase} · #{fl_t(:bank_rec).downcase}: " \
+                              "#{@setting.bank_statement_configured? ? "#{@setting.bank_statement_entry_type} · #{@setting.bank_statement_entry_name}" : 'skipped'}" : "not set"]
+   ] %>
+<%= render "fund_ledger_setups/help", guide: "switching-the-ledger-on", guide_label: "What switching on does",
+           title: @setting.enabled ? "Everything is in place" : "Check your answers, then switch on",
+           body: "Each answer links back to its step. Switching on changes draft statements from the #{fl_t(:ledger_start).downcase} only — earlier and locked statements keep their figures — and it can be undone with Switch off." %>
+<div class="wizard-panel-card mb-3" id="fl_setup_review">
+  <div class="wizard-panel-card-header d-flex align-items-center justify-content-between">
+    <h6 class="mb-0 d-flex align-items-center gap-2"><span class="wizard-card-icon"><i class="ti ti-checklist"></i></span>Your answers</h6>
+    <span class="wizard-header-badge"><%= [*rows.map(&:second), @check.opening_approved?].count(true) %> of 5 ready</span>
+  </div>
+  <ul class="list-group list-group-flush small">
+    <% rows.each do |key, ok, title, summary| %>
+      <li class="list-group-item d-flex align-items-center gap-3" id="fl_setup_review_<%= key %>">
+        <i class="ti <%= ok ? 'ti-circle-check text-success' : 'ti-circle-x text-danger' %> fs-5"></i>
+        <div class="flex-grow-1"><strong><%= title %></strong> — <%= summary %></div>
+        <%= link_to "Change", step.(key), class: "small" %>
+      </li>
+    <% end %>
+    <%# The opening balance: approved, waiting, draft or missing %>
+    <li class="list-group-item d-flex align-items-center gap-3" id="fl_setup_review_opening">
+      <% if opening&.approved? %>
+        <i class="ti ti-circle-check text-success fs-5"></i>
+        <div class="flex-grow-1"><strong>Opening balance</strong> — <%= fs_amount(opening.size_cents, @fund, decimals: 2) %> each side · approved<%= " by #{opening.approved_by.full_name}" if opening.approved_by %></div>
+      <% elsif opening&.submitted? %>
+        <i class="ti ti-clock text-info fs-5"></i>
+        <div class="flex-grow-1"><strong>Opening balance</strong> — <%= fs_amount(opening.size_cents, @fund, decimals: 2) %> each side ·
+          <span class="text-info">waiting for approval</span><%= " (sent #{l(opening.updated_at, format: :abbr_date_time)})" if opening.updated_at %></div>
+      <% else %>
+        <i class="ti ti-circle-x text-danger fs-5"></i>
+        <div class="flex-grow-1"><strong>Opening balance</strong> — <%= opening ? "a draft, not sent for approval yet" : "not entered" %></div>
+      <% end %>
+      <%= opening ? link_to("Open #{fl_t(:journal_abbr)} ##{opening.id}", fund_ledger_journal_path(opening), class: "small") : link_to("Change", step.("opening"), class: "small") %>
+    </li>
+  </ul>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="wizard-panel-card h-100 p-3" id="fl_setup_review_effect">
+      <div class="fw-bold mb-2"><i class="ti ti-player-play text-primary"></i> When you switch on</div>
+      <ul class="small mb-0 ps-3">
+        <li>Statements from <%= @setting.go_live_date ? l(@setting.go_live_date) : "the #{fl_t(:ledger_start).downcase}" %> include the other side of every transaction — the Balance Sheet balances on its own.</li>
+        <li>Earlier statements and locked ones don't change.</li>
+        <li>Users tagged Fund accounting get an email and an alert. You can switch off any time; nothing is lost.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="wizard-panel-card h-100 p-3" id="fl_setup_review_left">
+      <% if @setting.enabled %>
+        <div class="fw-bold mb-2"><i class="ti ti-circle-check text-success"></i> Done</div>
+        <div class="small text-muted">The ledger is on from <%= l(@setting.go_live_date) %>. Close each period from the Overview's This period card.</div>
+      <% elsif blockers.empty? %>
+        <div class="fw-bold mb-2"><i class="ti ti-circle-check text-success"></i> Nothing left</div>
+        <div class="small text-muted">Everything is in place. Switch on when you're ready.</div>
+      <% else %>
+        <div class="fw-bold mb-2"><i class="ti ti-hourglass text-info"></i> <%= blockers.size == 1 ? "One thing left" : "#{blockers.size} things left" %></div>
+        <ul class="list-unstyled small mb-2" id="fl_setup_blockers">
+          <% blockers.each do |text, key| %>
+            <li class="py-1" id="fl_setup_blocker_<%= key %>"><i class="ti ti-circle-x text-danger"></i> <%= text %>
+              <%= link_to "Fix", fix[key], class: "ms-1" if fix[key] && !(key == :opening && opening&.submitted?) %></li>
+          <% end %>
+        </ul>
+        <% if opening&.submitted? %>
+          <div class="small text-muted mb-2">Someone other than you approves the opening balance. You don't need to stay: Continue setup on the Overview brings you back here.</div>
+          <%= button_to remind_fund_ledger_setup_path(fund_id: @fund.id), method: :post, class: "btn btn-sm btn-outline-secondary", form_class: "d-inline",
+                        id: "fl_setup_remind", data: { turbo: false, bs_toggle: "tooltip" },
+                        title: "Sends the approvers tagged Fund accounting the same email and alert again" do %><i class="ti ti-bell"></i> Remind approvers<% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex align-items-center justify-content-between mt-4 pt-3 border-top" id="fl_setup_footer">
+  <%= link_to step.("opening"), class: "btn btn-outline-wizard-accent d-flex align-items-center gap-1", id: "fl_setup_back" do %><i class="ti ti-arrow-left"></i> Back<% end %>
+  <div class="d-flex gap-2 align-items-center">
+    <%# Only while there is something left to finish %>
+    <%= link_to "Finish later", fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-link text-muted", id: "fl_setup_finish_later" unless @setting.enabled %>
+    <% if @setting.enabled %>
+      <%= link_to fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-wizard-accent px-4 shadow-sm", id: "fl_setup_done" do %>Go to the Overview <i class="ti ti-arrow-right"></i><% end %>
+    <% elsif blockers.empty? %>
+      <%# The Overview's Switch on, with its confirm popup (what happens next) %>
+      <%= button_to switch_on_fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-wizard-accent px-4 shadow-sm", id: "fl_setup_switch_on", form_class: "d-inline",
+                    data: { action: "click->confirm#popup", turbo: false, method: :post, title: "Switch on the ledger for #{@fund.name}?",
+                            msg: fs_action_summary([
+                              ["blue", "ti-scale", "Statements from #{l(@setting.go_live_date)} include the other side of every transaction", "Regenerate a draft to see it; the Balance Sheet should balance on its own"],
+                              ["green", "ti-lock", "Statements before #{l(@setting.go_live_date)} are not touched", "Locked statements keep their frozen figures"],
+                              ["amber", "ti-bell", "Fund accounting is notified", "Users tagged FundAccounting get an email and an in-app alert"]
+                            ], intro_action: "Switch on") } do %><i class="ti ti-player-play"></i> Switch on the ledger<% end %>
+    <% else %>
+      <%# A disabled button shows no tooltip, so the span carries it %>
+      <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="<%= "Not yet: #{blockers.map(&:first).to_sentence}" %>">
+        <button type="button" class="btn btn-wizard-accent px-4 shadow-sm" disabled id="fl_setup_switch_on_disabled"><i class="ti ti-player-play"></i> Switch on the ledger</button>
+      </span>
+    <% end %>
+  </div>
+</div>
