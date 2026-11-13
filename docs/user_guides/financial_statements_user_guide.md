@@ -4,6 +4,8 @@ Financial Statements produces a fund's Balance Sheet, Profit & Loss and Statemen
 
 > **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Account Entries → Financial Statements**. Viewing and downloading need read access to the fund; setting up, editing the mapping or layout, generating and locking need update access.
 
+> **Concepts, with examples and screens:** [Financial statements, mapping and the fund ledger — the concepts, one at a time](/guides/fund_ledger_concepts/index.html?v=20261113) (a slide deck: why each concept is needed, how it's set up and used, what it results in, and how it links to the others).
+
 ---
 
 ## Table of Contents

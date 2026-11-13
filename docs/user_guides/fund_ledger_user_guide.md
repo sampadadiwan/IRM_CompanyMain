@@ -4,6 +4,8 @@ The fund ledger is an optional add-on to Financial Statements. When it is on, Ca
 
 > **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Financials ▾ → Statements** (or **Actions → Account Entries → Financial Statements**) → **Ledger** tab. The row of buttons under the tab bar switches between the ledger's pages: **Overview** (switch on/off, this period's close, posting rules, and **Start setup** / **Continue setup**, which opens the six-step setup wizard), **Day book** (every transaction with both sides, **Download Excel** — **Journal report** on US sites), **Journal vouchers** (**New journal voucher**, **Import from Excel** — **Journal entries** on US sites) and **Settings**. The tab appears only when CapHive support has switched on **Fund ledger** for your firm. Viewing needs read access to the fund; changing settings, system accounts and journals needs update access; approving journals also needs the **Approver** role.
 
+> **Concepts, with examples and screens:** [Financial statements, mapping and the fund ledger — the concepts, one at a time](/guides/fund_ledger_concepts/index.html?v=20261113) (a slide deck: why each concept is needed, how it's set up and used, what it results in, and how it links to the others).
+
 ---
 
 ## Table of Contents
