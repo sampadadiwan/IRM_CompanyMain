@@ -50,7 +50,7 @@ class FundLedgerSetting < ApplicationRecord
     return if start == go_live_date
 
     # E3: the message suggests the next financial-year start in the user's date format
-    errors.add(:base, "Go-live must be the first day of a financial year (e.g. #{I18n.l(start.next_year)})")
+    errors.add(:base, "#{FundLedgerTerms.t(:ledger_start)} must be the first day of a financial year (e.g. #{I18n.l(start.next_year)})")
   end
 
   # X9: changing go-live while the ledger is on would silently move every figure; switch off first.
@@ -60,13 +60,13 @@ class FundLedgerSetting < ApplicationRecord
     return unless persisted? && will_save_change_to_go_live_date?
 
     if enabled_was
-      errors.add(:base, "Switch the ledger off to change go-live")
+      errors.add(:base, "Switch the ledger off to change the #{FundLedgerTerms.t(:ledger_start).downcase}")
     elsif go_live_date_was && FundLedgerJournal.approved.exists?(fund_id:, kind: "opening")
-      errors.add(:base, "An approved opening balance is dated #{I18n.l(go_live_date_was - 1)}, so go-live stays #{I18n.l(go_live_date_was)}")
+      errors.add(:base, "An approved opening balance is dated #{I18n.l(go_live_date_was - 1)}, so the #{FundLedgerTerms.t(:ledger_start).downcase} stays #{I18n.l(go_live_date_was)}")
     end
   end
 
   def enabled_needs_go_live
-    errors.add(:base, "Choose a go-live date before switching the ledger on") if enabled && go_live_date.blank?
+    errors.add(:base, "Choose the #{FundLedgerTerms.t(:ledger_start).downcase} before switching the ledger on") if enabled && go_live_date.blank?
   end
 end

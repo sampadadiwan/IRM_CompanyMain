@@ -4,7 +4,8 @@
 # user's permission (Approver, Company admin) everywhere else in the app.
 # Worked examples H2, X1, X5 — openspec/changes/fund-ledger-derived/business-rules.md#1-availability-mode-and-switch-on--phase-1
 class FundLedgerSystemAccount < ApplicationRecord
-  # kind => [account type it must have, label, one-line help]
+  # kind => [account type it must have, label, one-line help]. The label and help shown are the market's
+  # (FundLedgerTerms: config/locales/fund_ledger.*.yml — "Bank" in India, "Cash" in the US); these are the fallback.
   KINDS = {
     "bank" => ["asset", "Bank", "Collections, payments, purchases, sales, distributions and every expense or income that settles against the bank"],
     "drawdown_receivable" => ["asset", "Drawdown receivable", "Money investors have been asked for but haven't sent"],
@@ -31,7 +32,11 @@ class FundLedgerSystemAccount < ApplicationRecord
   validate :account_of_kind_type
 
   def self.label(kind)
-    KINDS.dig(kind.to_s, 1) || kind.to_s.humanize
+    FundLedgerTerms.account_label(kind)
+  end
+
+  def self.help(kind)
+    FundLedgerTerms.account_help(kind)
   end
 
   def self.required_type(kind)

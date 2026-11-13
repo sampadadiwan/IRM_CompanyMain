@@ -94,8 +94,8 @@
           <% account_index = @accounts.index_by(&:id) %>
           <table class="table table-bordered dataTable action_table hover mb-0" id="fs_accounts_table">
             <thead><tr><th>Account</th><th>Type</th><th>Behaviour</th>
-              <% if @ledger_on %><th>Settles against <i class="ti ti-info-circle" data-bs-toggle="tooltip"
-                title="The other side of every uploaded entry into this account: the Bank when it is paid at once, a payable when it is owed"></i></th><% end %>
+              <% if @ledger_on %><th><%= fl_t(:offset_account) %> <i class="ti ti-info-circle" data-bs-toggle="tooltip"
+                title="The other side of every uploaded entry into this account: the <%= FundLedgerSystemAccount.label("bank") %> when it is paid at once, a payable when it is owed"></i></th><% end %>
               <th class="text-end">This period</th><th class="text-end">Balance</th><% if can_edit %><th>Actions</th><% end %></tr></thead>
             <tbody>
               <% @accounts.each do |account| %>
@@ -142,7 +142,7 @@
             <% period_label = "#{l(@period_start)} – #{l(@period_end)}" %>
             <thead><tr><th style="width: 1%"></th><th>Entry type</th><th>Name</th><th>Goes to</th>
               <% if @ledger_on %><th>Other side <i class="ti ti-info-circle" data-bs-toggle="tooltip"
-                title="Where the other half of each entry goes: the account's settles-against rule. Goes to + Other side = the two lines the ledger shows"></i></th><% end %>
+                title="Where the other half of each entry goes: the account's offset account. Goes to + Other side = the two lines the ledger shows"></i></th><% end %>
               <th class="text-end">Names <i class="ti ti-info-circle" data-bs-toggle="tooltip"
                 title="How many different entry names this rule catches in the preview period (not how many rows)"></i></th>
               <th class="text-end"><%= l(@period_start) %> – <%= l(@period_end) %> <i class="ti ti-info-circle" data-bs-toggle="tooltip"

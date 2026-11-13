@@ -10,7 +10,7 @@ class FundLedgerContext
 
     def initialize(go_live_date)
       @go_live_date = go_live_date
-      super("This period starts before the ledger's go-live (#{I18n.l(go_live_date)}). " \
+      super("This period starts before the #{FundLedgerTerms.t(:ledger_start).downcase} (#{I18n.l(go_live_date)}). " \
             "Generate up to #{I18n.l(go_live_date - 1)}, or from #{I18n.l(go_live_date)}.")
     end
   end

@@ -109,12 +109,12 @@ class FundLedgerDayBookXlsx
 
   # Capital calls, Collections, … (the page's Source filter names)
   def source_label(row)
-    FundLedgerDayBook::SOURCES.fetch(row.txn.kind, row.txn.kind.to_s.humanize)
+    FundLedgerDayBook.source_label(row.txn.kind)
   end
 
   # The part ("paid (net)", "settles against"); "One side only" on a transaction whose debits and credits differ (E63)
   def note(row, entry)
-    [entry.note, ("One side only" unless row.balanced?)].compact.join(" · ").presence
+    [entry.note, (FundLedgerTerms.t(:single_sided) unless row.balanced?)].compact.join(" · ").presence
   end
 
   # Cents → currency units (nil stays an empty cell)

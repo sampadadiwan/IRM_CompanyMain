@@ -13,6 +13,14 @@ class FundLedgerDayBook
   # Source filter: transaction kind → label
   SOURCES = { "capital_call" => "Capital calls", "collection" => "Collections", "distribution" => "Distributions", "trade" => "Trades",
               "valuation" => "Valuations", "entries" => "Uploaded entries", "journal" => "Manual journals" }.freeze
+
+  # A source's name for the Source filter and the Excel; Manual journals in the market's word (Journal vouchers / entries)
+  def self.source_label(key)
+    key == "journal" ? FundLedgerTerms.t(:journals) : SOURCES.fetch(key, key.to_s.humanize)
+  end
+
+  # [[label, key]] for the Source filter
+  def self.source_options = SOURCES.keys.map { |key| [source_label(key), key] }
   # "From CapHive records": everything CapHive works out itself (not uploaded, not typed in)
   RECORD_KINDS = %w[capital_call collection distribution trade valuation].freeze
 

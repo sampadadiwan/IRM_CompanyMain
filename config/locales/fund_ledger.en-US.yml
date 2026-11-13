@@ -1,0 +1,44 @@
+# Fund ledger vocabulary — US (APP_LOCALE "en-US"). Overrides only: every key missing here falls back to
+# fund_ledger.en.yml (config/initializers/i18n.rb maps en-US → en). US GAAP / ASC 946 wording, US spelling.
+en-US:
+  fund_ledger:
+    terms:
+      # QuickBooks / Xero: the "Journal" report lists every transaction with its debits and credits
+      day_book: "Journal report"
+      account_ledger: "Account transactions"
+      journal: "Journal entry"
+      journals: "Journal entries"
+      journal_abbr: "JE"
+      bank_rec: "Cash reconciliation"
+      audit_support: "Close package as locked"
+      tax_withheld: "Withholding tax"
+      tax_withheld_long: "withholding tax"
+      tax_deposit: "withholding tax payment"
+      tax_summary_hint: "pass-through to partners, Schedule K-1"
+      realised: "realized"
+      unrealised: "unrealized"
+    system_accounts:
+      bank:
+        label: "Cash"
+        help: "Collections, payments, purchases, sales, distributions and every expense or income whose offset account is cash"
+      drawdown_receivable:
+        label: "Capital contributions receivable"
+        help: "Capital called from investors but not yet received"
+      fv_adjustment:
+        label: "Unrealized appreciation on investments"
+        help: "Fair value of the holdings minus their cost"
+      realised_gain:
+        label: "Net realized gain"
+      unrealised_gain:
+        label: "Net change in unrealized appreciation"
+      tds_payable:
+        label: "Withholding tax payable"
+        help: "Tax withheld from distributions, owed to the tax authority until paid over"
+    tax_types:
+      stcg: "Short-term capital gain"
+      ltcg: "Long-term capital gain"
+      business: "Ordinary business income"
+      unrealised: "Not taxable until realized"
+    presets:
+      tax_deposited: "Withholding tax paid over"
+      bill_paid: "Bill paid in cash"

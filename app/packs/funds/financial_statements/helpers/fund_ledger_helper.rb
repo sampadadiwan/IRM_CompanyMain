@@ -1,6 +1,24 @@
 # Presentation for the fund ledger screens (openspec/changes/fund-ledger-derived, mocks/polish_*.html, 2026-11-11):
 # icons, help text and "what happens next" lines. Pure view helpers — no queries except where noted.
 module FundLedgerHelper
+  # A market term (India / US, config/locales/fund_ledger.*.yml), e.g. fl_t(:day_book) → "Day book" or "Journal report"
+  def fl_t(key, **) = FundLedgerTerms.t(key, **)
+
+  # The fixed sentences below name market terms as {tokens}: {journal} → "Journal voucher" / "Journal entry",
+  # {journal_lc} → the same in lower case (abbreviations kept), {bank} → the Bank system account's label ("Bank" / "Cash").
+  # Pure string work, usable outside views as FundLedgerHelper.fill(text).
+  def self.fill(text)
+    text.to_s.gsub(/\{(\w+)\}/) do
+      key = Regexp.last_match(1)
+      lower = key.end_with?("_lc")
+      key = key.delete_suffix("_lc")
+      term = key == "bank" ? FundLedgerSystemAccount.label("bank") : FundLedgerTerms.t(key)
+      lower ? term.sub(/\A\p{Lu}(?!\p{Lu})/, &:downcase) : term
+    end
+  end
+
+  def fl_fill(text) = FundLedgerHelper.fill(text)
+
   # kind => [icon, theme colour]: assets info, partners' capital success, liabilities and gains secondary
   SYSTEM_ACCOUNT_ICONS = {
     "bank" => %w[ti-building-bank info], "drawdown_receivable" => %w[ti-receipt info],
@@ -15,7 +33,7 @@ module FundLedgerHelper
   SYSTEM_ACCOUNT_WRITES = {
     "bank" => [["ti-cash text-success", "Collections from investors (+)"], ["ti-arrow-back-up text-danger", "Distributions paid, net of tax (−)"],
                ["ti-briefcase text-muted", "Portfolio purchases (−) and sales (+)"],
-               ["ti-arrows-exchange text-muted", "Every expense or income that settles against the Bank"],
+               ["ti-arrows-exchange text-muted", "Every expense or income whose offset account is the {bank_lc}"],
                ["ti-notebook text-muted", "Approved journal lines on it (e.g. fees paid)"]],
     "drawdown_receivable" => [["ti-file-invoice text-success", "Capital called from investors, and Other Fees charged with the call (+)"],
                               ["ti-cash text-danger", "Collections against those calls (−)"]],
@@ -24,11 +42,11 @@ module FundLedgerHelper
                         ["ti-tag text-danger", "The paper gain of holdings sold, moved out (−)"]],
     "contributions" => [["ti-file-invoice text-success", "Capital called from investors (+)"], ["ti-refresh text-success", "Reinvested distributions (+)"]],
     "distributions" => [["ti-arrow-back-up text-danger", "Distributions to investors, gross of tax withheld (−)"]],
-    "tds_payable" => [["ti-receipt-tax text-success", "Tax withheld from distributions (+)"], ["ti-notebook text-danger", "TDS deposited, by manual journal (−)"]],
+    "tds_payable" => [["ti-receipt-tax text-success", "Tax withheld from distributions (+)"], ["ti-notebook text-danger", "Paid over to the tax authority, by {journal_lc} (−)"]],
     "fee_payable" => [["ti-file-invoice text-success", "Fees owed to the manager, and other deductions from distributions (+)"],
-                      ["ti-notebook text-danger", "Fees paid, by manual journal (−)"]],
+                      ["ti-notebook text-danger", "Fees paid, by {journal_lc} (−)"]],
     "other_fees" => [["ti-file-invoice text-success", "Other Fees charged with capital calls — stamp duty, setup fees, default interest (+)"],
-                     ["ti-notebook text-danger", "Paid onward, by manual journal (−)"]],
+                     ["ti-notebook text-danger", "Paid onward, by {journal_lc} (−)"]],
     "realised_gain" => [["ti-trending-up text-success", "Sale proceeds minus the cost of what was sold"]],
     "unrealised_gain" => [["ti-chart-arrows text-muted", "Change in fair value minus cost of the holdings still held"]]
   }.freeze
@@ -59,9 +77,9 @@ module FundLedgerHelper
       lines: [["fv_adjustment", :either, "the change in fair value over cost", nil], ["unrealised_gain", :either, "the same change", nil]] },
     { key: "entry", source: "entries", icon: "ti-file-upload", event: "Uploaded bill or income", from: "account entry, through your mapping rules",
       lines: [[nil, :either, "the entry's amount", nil, "Your expense or income account"],
-              [nil, :either, "the same amount, by its settles-against rule", nil, "Bank, or a payable"]] },
-    { key: "journal", source: "journal", icon: "ti-notebook", event: "Manual journal", from: "approved journal (journal date)",
-      lines: [[nil, nil, "every line as typed, e.g. a fee paid, TDS deposited, carry paid to the GP", nil, "Any account"]] }
+              [nil, :either, "the same amount, on its offset account", nil, "{bank}, or a payable"]] },
+    { key: "journal", source: "journal", icon: "ti-notebook", event: "{journal}", from: "approved journal (journal date)",
+      lines: [[nil, nil, "every line as typed, e.g. a fee paid, a {tax_deposit}, carry paid to the GP", nil, "Any account"]] }
   ].freeze
 
   # How a line's direction reads on the card: [icon, words, theme colour]
@@ -79,7 +97,8 @@ module FundLedgerHelper
   def fl_event_account(kind, names, text)
     return safe_join([fl_icon_square("ti-list-details", "secondary", size: 22), tag.span(text, class: "fl-event-account fw-semibold")], " ") unless kind
 
-    label, about = FundLedgerSystemAccount::KINDS.fetch(kind).values_at(1, 2)
+    label = FundLedgerSystemAccount.label(kind)
+    about = FundLedgerSystemAccount.help(kind)
     safe_join([fl_icon_square(*SYSTEM_ACCOUNT_ICONS.fetch(kind), size: 22),
                tag.span(names[kind], class: "fl-event-account fw-semibold", data: { bs_toggle: "tooltip" },
                                      title: "The #{label} system account: #{about.downcase_first}")], " ")
@@ -93,11 +112,31 @@ module FundLedgerHelper
     ["ti-eye", "Display Only distribution fees", "No entry: they are shown on the notice only."]
   ].freeze
 
+  # U8 — journal form quick-fill buttons (new payment / adjustment journals): [key, icon, debit system account, credit
+  # system account, description]. A nil side is left for the user to pick (e.g. which expense a bill was for). The
+  # label is the market's (fund_ledger.presets: "TDS deposited" / "Withholding tax paid over").
+  #   Management fee paid → Dr Fee payable, Cr Bank — the debt goes and so does the cash
+  JOURNAL_PRESETS = [
+    ["fee_paid", "ti-file-invoice", "fee_payable", "bank", "Management fee paid to the manager"],
+    ["tax_deposited", "ti-receipt-tax", "tds_payable", "bank", "{tax_deposit}"],
+    ["other_fees_paid", "ti-receipt-2", "other_fees", "bank", "Other fees paid onward"],
+    ["bill_paid", "ti-cash", nil, "bank", "Bill paid"]
+  ].freeze
+
+  # The presets this fund can use (both named system accounts set): [[key, icon, label, debit id, credit id, description]]
+  def fl_journal_presets(system_ids)
+    JOURNAL_PRESETS.filter_map do |key, icon, debit, credit, description|
+      next if (debit && system_ids[debit].nil?) || system_ids[credit].nil?
+
+      [key, icon, FundLedgerTerms.preset(key), debit && system_ids[debit], system_ids[credit], fl_fill(description).upcase_first]
+    end
+  end
+
   JOURNAL_KIND_ICONS = { "opening" => "ti-flag", "payment" => "ti-cash", "adjustment" => "ti-adjustments", "reversal" => "ti-arrow-back-up" }.freeze
 
   # The help line under the journal form's Kind field
-  JOURNAL_KIND_HELP = "Payment: a bill or tax paid (the management fee, a TDS deposit) · Adjustment: a correction, e.g. the " \
-                      "auditor's · Opening balance: once per fund, the audited Balance Sheet on the day before go-live".freeze
+  JOURNAL_KIND_HELP = "Payment: a bill or tax paid (the management fee, a {tax_deposit}) · Adjustment: a correction, e.g. the " \
+                      "auditor's · Opening balance: once per fund, the audited Balance Sheet on the day before the {ledger_start_lc}".freeze
 
   # An icon in a small tinted square (theme colours only: success | info | danger | secondary); size in px
   def fl_icon_square(icon, tint, size: 28)
@@ -114,7 +153,7 @@ module FundLedgerHelper
   def fl_create_account_summary(kind, label, type)
     type_label = FinancialStatementAccount::TYPE_LABELS[type].to_s
     section = { "asset" => "Assets", "liability" => "Liabilities", "capital" => "Partners' capital" }.fetch(type, "its heading")
-    what = SYSTEM_ACCOUNT_WRITES.fetch(kind.to_s, []).first&.last.to_s.sub(/\s*\([+−]\)\z/, "")
+    what = fl_fill(SYSTEM_ACCOUNT_WRITES.fetch(kind.to_s, []).first&.last).to_s.sub(/\s*\([+−]\)\z/, "")
     fs_action_summary([
                         ["blue", "ti-plus", "A#{'n' if type_label.match?(/\A[AEIOU]/i)} #{type_label.downcase} account \"#{label}\" is added",
                          "Placed under #{section}; you can rename it later"],
@@ -131,7 +170,7 @@ module FundLedgerHelper
   def fs_other_side(account, settles:, accounts:, return_to:, can_edit:)
     unless FundLedgerAccountSetting::SETTLING_TYPES.include?(account.account_type)
       return tag.span("—", class: "text-muted", data: { bs_toggle: "tooltip" },
-                           title: "Only income and expense accounts take a settles-against rule. An entry into a #{account.type_label.downcase} account needs a manual journal for its other side.")
+                           title: fl_fill("Only income and expense accounts take an {offset_account_lc}. An entry into a #{account.type_label.downcase} account needs a {journal_lc} for its other side."))
     end
 
     edit = can_edit ? edit_financial_statement_account_path(account, return_to:, anchor: "fl_settles_against") : nil
@@ -143,7 +182,7 @@ module FundLedgerHelper
     end
 
     why = "Entries into #{account.name} have no other side, so the Balance check fails and Lock is blocked. " \
-          "Set it to the Bank (paid at once) or a payable (owed)."
+          "Set its #{fl_t(:offset_account).downcase} to the #{FundLedgerSystemAccount.label('bank')} (paid at once) or a payable (owed)."
     parts = [tag.span(safe_join([tag.i(class: "ti ti-alert-triangle"), " Not set"]), class: "badge bg-danger-subtle text-danger",
                                                                                      data: { bs_toggle: "tooltip" }, title: why)]
     parts << link_to("Set", edit, class: "btn btn-sm btn-outline-danger ms-2") if edit
@@ -153,6 +192,25 @@ module FundLedgerHelper
   # A journal's kind with its icon, e.g. "⚑ Opening balance"
   def fl_journal_kind(journal)
     safe_join([tag.i(class: "ti #{JOURNAL_KIND_ICONS.fetch(journal.kind, 'ti-notebook')} text-muted"), journal.kind_label], " ")
+  end
+
+  # ⑨ U9 — the day book's date presets, in the fund's financial year: [[key, label, from, to]]. "To" never runs past today;
+  # "From" never before the day before the ledger start date (the filter clamps it there too).
+  #   fiscal year from April, today 2026-11-13 → this quarter 2026-10-01..2026-11-13, last quarter 2026-07-01..2026-09-30,
+  #   this financial year 2026-04-01..2026-11-13, since start <go-live eve>..2026-11-13
+  def fl_date_presets(fund, setting)
+    today = Time.zone.today
+    fs_setting = FinancialStatementSetting.find_by(fund_id: fund.id) || FinancialStatementSetup.default_setting(fund)
+    year_start = fs_setting.fiscal_year_start(today)
+    # Whole quarters since the year's start, so quarters follow the fund's year (Apr–Jun, … for an April year)
+    months = ((today.year * 12) + today.month) - ((year_start.year * 12) + year_start.month)
+    quarter_start = year_start >> ((months / 3) * 3)
+    floor = setting.go_live_eve
+    clamp = ->(date) { [date, floor].max }
+    [["quarter", "This quarter", clamp.call(quarter_start), today],
+     ["last_quarter", "Last quarter", clamp.call(quarter_start << 3), quarter_start - 1],
+     ["year", "This financial year", clamp.call(year_start), today],
+     ["all", "Since #{fl_t(:ledger_start).downcase}", floor, today]].reject { |_key, _label, from, to| to < from }
   end
 
   # A setup step's number: a green tick when done, else the grey number
@@ -227,12 +285,12 @@ module FundLedgerHelper
     when "collection" then "Remittance payments received on this date"
     when "distribution" then "Completed payments on this date"
     when "trade" then "Portfolio investment ##{txn.source.last}"
-    when "journal" then txn.source.last == opening_id ? "Opening balance · #{row.lines.size} lines" : "Manual journal · approved"
+    when "journal" then txn.source.last == opening_id ? "Opening balance · #{row.lines.size} lines" : "#{fl_t(:journal)} · approved"
     when "valuation" then "Holdings' fair value minus cost, on the last date shown"
     else
-      mirror = row.lines.find { |e| e.note == "settles against" }
-      mapped = row.lines.find { |e| e.note != "settles against" }
-      if mirror && mapped then "Mapped to #{mapped.account.name}, which settles against #{mirror.account.name}"
+      mirror = row.lines.find { |e| e.note == "offset account" }
+      mapped = row.lines.find { |e| e.note != "offset account" }
+      if mirror && mapped then "Mapped to #{mapped.account.name}, offset by #{mirror.account.name}"
       elsif mapped then "Mapped to #{mapped.account.name}"
       end
     end
@@ -284,21 +342,21 @@ module FundLedgerHelper
         story: ["On 25 May the fund returns #{fs_amount_rupees(50_00_000)} to investors. The law makes it keep #{fs_amount_rupees(2_00_000)} of tax back, " \
                 "so only #{fs_amount_rupees(48_00_000)} leaves the bank. The tax isn't the fund's: it is owed to the government until it is deposited."],
         effects: [[n.("distributions"), -50_00_000, :capital, "the total given back — investors' capital goes down"],
-                  [n.("bank"), -48_00_000, :asset, "the cash actually paid out"], [n.("tds_payable"), 2_00_000, :liability, "tax kept back, owed to the government"]],
+                  [n.("bank"), -48_00_000, :asset, "the cash actually paid out"], [n.("tds_payable"), 2_00_000, :liability, "#{fl_t(:tax_withheld_long)} kept back, owed to the tax authority"]],
         who: ["ti-robot", "CapHive does this itself from the completed distribution payments."] },
       { key: "audit", icon: "ti-file-upload", tint: "info", title: "A bill CapHive can't know about",
         story: ["The auditor charges #{fs_amount_rupees(2_00_000)}, paid straight from the bank. CapHive has no record of this bill, so you upload it " \
-                "as an account entry. Its mapping rule sends it to Professional fees — one of your own accounts — and because Professional fees " \
-                "settles against the bank, CapHive adds the other side for you."],
+                "as an account entry. Its mapping rule sends it to Professional fees — one of your own accounts — and because Professional fees' " \
+                "offset account is the bank, CapHive adds the other side for you."],
         effects: [["Professional fees", 2_00_000, :expense, "the expense, in the Profit & Loss"], [n.("bank"), -2_00_000, :asset, "the other side, added by CapHive"]],
-        who: ["ti-file-upload", "You upload the entry; CapHive adds the bank side because of the account's settles-against rule."] },
+        who: ["ti-file-upload", "You upload the entry; CapHive adds the bank side because of the account's offset account."] },
       { key: "fee_owed", icon: "ti-receipt", tint: "secondary", title: "A bill that is owed, not yet paid",
         story: ["The manager bills the quarter's fee of #{fs_amount_rupees(4_72_000)} on 5 June, and you upload it. It isn't paid yet, so Management fee " \
-                "settles against #{n.("fee_payable")} instead of the bank: the expense is recorded, and so is the debt."],
+                "has #{n.('fee_payable')} as its offset account instead of the bank: the expense is recorded, and so is the debt."],
         effects: [["Management fee", 4_72_000, :expense, "the expense"], [n.("fee_payable"), 4_72_000, :liability, "owed to the manager"]],
         who: ["ti-file-upload", "You upload the entry; CapHive adds the payable side."] },
-      { key: "fee_paid", icon: "ti-notebook", tint: "secondary", title: "Paying it — with a manual journal",
-        story: ["On 10 June the fee is paid. No CapHive record shows this payment, so you enter a manual journal with both sides: the debt goes, " \
+      { key: "fee_paid", icon: "ti-notebook", tint: "secondary", title: "Paying it — with a #{fl_t(:journal).downcase}",
+        story: ["On 10 June the fee is paid. No CapHive record shows this payment, so you enter a #{fl_t(:journal).downcase} with both sides: the debt goes, " \
                 "and so does the cash. Someone else approves it before it counts."],
         effects: [[n.("fee_payable"), -4_72_000, :liability, "nothing owed to the manager any more"], [n.("bank"), -4_72_000, :asset, "the cash paid"]],
         who: ["ti-notebook", "You type the journal (or import many from Excel); an approver approves it."] },

@@ -56,7 +56,7 @@ class FundLedgerWarnings
         FinancialStatementCalculator.warning("fl_unexplained_deductions",
                                              "#{money(unexplained)} deducted from distributions in this period isn't explained by an Expense fee " \
                                              "or a split, so it sits in #{fee_payable_name} as one amount. Set the deduction up as a fee on the " \
-                                             "distribution, or add a split on the Ledger tab (How each event is recorded).")
+                                             "distribution, or add a split under #{FundLedgerTerms.t(:posting_rules)} on the Ledger tab.")
       end,
       if negative.positive?
         FinancialStatementCalculator.warning("fl_negative_deductions",
@@ -89,7 +89,7 @@ class FundLedgerWarnings
     FinancialStatementCalculator.warning("fl_portfolio_income",
                                          "#{count} portfolio income #{'receipt'.pluralize(count)} (#{money(total.to_d)}) — dividends or interest " \
                                          "from portfolio companies — in this period. The ledger doesn't read them: make sure each is " \
-                                         "uploaded as an account entry (an income account that settles against the Bank) or entered as a journal.")
+                                         "uploaded as an account entry (an income account whose offset account is the #{FundLedgerSystemAccount.label('bank')}) or entered as a journal.")
   end
 
   # E91: holdings still held at the period end with no valuation on or before it — the ledger carries them at cost

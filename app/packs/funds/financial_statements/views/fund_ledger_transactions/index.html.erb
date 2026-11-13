@@ -5,30 +5,27 @@
 <%# A link back to this page with the current filters, changing some (nil drops one) %>
 <% base = { fund_id: @fund.id, from: @from&.iso8601, to: @to&.iso8601, source: @source, account_id: @account&.id, search: @search, txn: @txn } %>
 <% here = ->(changes = {}) { fund_ledger_transactions_path(base.merge(changes).compact) } %>
-<div class="d-sm-flex align-items-center justify-content-between mb-3" data-controller="tooltip">
-  <h1 class="h3 mb-0 text-gray-800"><i class="ti ti-arrows-exchange"></i> Transactions <span class="text-muted fs-5">· <%= link_to @fund.name, fund_ledger_setting_path(fund_id: @fund.id) %></span>
-    <i class="ti ti-info-circle text-muted fs-6" data-bs-toggle="tooltip" data-bs-title="Every transaction the ledger counts, with the accounts it debits and credits. Worked out from CapHive's records each time you open the page — nothing here is typed in or stored."></i></h1>
-  <div class="d-flex gap-2">
-    <%# E67: the Excel of exactly these filters (every page), built in the background — a link arrives when ready %>
-    <% if @setting.active? %>
-      <%= button_to download_fund_ledger_transactions_path, params: base.except(:fund_id).compact.merge(fund_id: @fund.id), method: :post,
-                    class: "btn btn-outline-primary", id: "fl_txn_download", form_class: "d-inline",
-                    title: "Built in the background: you'll get a link here when it's ready, and a copy by email" do %>
-        <i class="ti ti-file-spreadsheet"></i> Download Excel
-      <% end %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "ledger" } do %>
+<%# The ledger's pages (Overview · Day book · Journals · Settings), this page's buttons on the right %>
+<%= render layout: "fund_ledger_settings/subnav", locals: { fund: @fund, setting: @setting, active: "day_book" } do %>
+  <%# E67: the Excel of exactly these filters (every page), built in the background — a link arrives when ready %>
+  <% if @setting.active? %>
+    <%= button_to download_fund_ledger_transactions_path, params: base.except(:fund_id).compact.merge(fund_id: @fund.id), method: :post,
+                  class: "btn btn-outline-primary", id: "fl_txn_download", form_class: "d-inline",
+                  title: "Built in the background: you'll get a link here when it's ready, and a copy by email" do %>
+      <i class="ti ti-file-spreadsheet"></i> Download Excel
     <% end %>
-    <%= link_to fund_ledger_journals_path(fund_id: @fund.id), class: "btn btn-outline-primary" do %><i class="ti ti-notebook"></i> Manual journals<% end %>
-    <%= link_to fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-outline-secondary" do %><i class="ti ti-book"></i> Ledger<% end %>
-  </div>
-</div>
+  <% end %>
+<% end %>
 
 <%# One-line explainer %>
 <div class="alert alert-info d-flex align-items-start gap-2" id="fl_txn_explainer">
   <i class="ti ti-bulb fs-5"></i>
-  <div>Every transaction has two sides: what it <strong>debits</strong> and what it <strong>credits</strong>, always for the same total.
+  <div><strong><%= fl_t(:day_book) %></strong> — every transaction with its two sides: what it <strong>debits</strong> and what it <strong>credits</strong>, always for the same total.
     Calls, collections, distributions and trades come from CapHive's own records; uploaded entries from their mapping rule and the
-    account they settle against; the rest from approved manual journals. These are the same lines the statements add up — click an
-    account to see its own ledger.</div>
+    account's <%= fl_t(:offset_account).downcase %>; the rest from approved <%= fl_t(:journals).downcase %>. These are the same lines the statements add up — click an
+    account to see its <%= fl_t(:account_ledger).downcase %>.
+    <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Worked out from CapHive's records each time you open the page — nothing here is typed in or stored."></i></div>
 </div>
 
 <% unless @setting.active? %>
@@ -37,7 +34,7 @@
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
       <span><i class="ti ti-circle-dashed"></i> The ledger is off for this fund, so there are no ledger transactions to list.
         Switch it on from the Ledger tab to see both sides of every transaction.</span>
-      <%= link_to fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-outline-primary" do %><i class="ti ti-book"></i> Ledger<% end %>
+      <%= link_to fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-outline-primary" do %><i class="ti ti-layout-dashboard"></i> <%= fl_t(:overview) %><% end %>
     </div>
   </div></div>
 <% else %>
@@ -67,19 +64,27 @@
       <div class="col"><%= render "fund_ledger_settings/stat_card", value: @counts["all"], label: "All transactions", icon: "ti-sum", tint: "info", id: "fl_txn_count_all", path: here.call(source: nil, page: nil) %></div>
       <div class="col"><%= render "fund_ledger_settings/stat_card", value: @counts["records"], label: "From CapHive records", icon: "ti-database", tint: "success", id: "fl_txn_count_records", path: here.call(source: "records", page: nil) %></div>
       <div class="col"><%= render "fund_ledger_settings/stat_card", value: @counts["entries"], label: "Uploaded entries", icon: "ti-file-upload", tint: "info", id: "fl_txn_count_entries", path: here.call(source: "entries", page: nil) %></div>
-      <div class="col"><%= render "fund_ledger_settings/stat_card", value: @counts["journal"], label: "Manual journals", icon: "ti-notebook", tint: "secondary", id: "fl_txn_count_journal", path: here.call(source: "journal", page: nil) %></div>
+      <div class="col"><%= render "fund_ledger_settings/stat_card", value: @counts["journal"], label: fl_t(:journals), icon: "ti-notebook", tint: "secondary", id: "fl_txn_count_journal", path: here.call(source: "journal", page: nil) %></div>
     </div>
   <% end %>
 
   <div class="card shadow-sm mb-3" data-controller="tooltip"><div class="card-body py-2">
+    <%# Date presets in the fund's own financial year (fl_date_presets); the one matching From–To is highlighted %>
+    <div class="d-flex flex-wrap align-items-center gap-1 mb-2 small" id="fl_txn_presets">
+      <span class="text-muted me-1"><i class="ti ti-calendar"></i> Period:</span>
+      <% fl_date_presets(@fund, @setting).each do |key, label, from, to| %>
+        <%= link_to label, here.call(from: from.iso8601, to: to.iso8601, page: nil), id: "fl_txn_preset_#{key}",
+                    class: "btn btn-sm #{from == @from && to == @to ? 'btn-primary' : 'btn-outline-secondary'}" %>
+      <% end %>
+    </div>
     <%= form_with url: fund_ledger_transactions_path, method: :get, class: "row g-2 align-items-end", id: "fl_txn_filter" do %>
       <%= hidden_field_tag :fund_id, @fund.id %>
       <div class="col-auto"><label class="form-label small mb-0">From
-        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Starts no earlier than the day before go-live (<%= l(@setting.go_live_eve) %>), so the opening balance is the first transaction."></i></label>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Starts no earlier than the day before the <%= fl_t(:ledger_start).downcase %> (<%= l(@setting.go_live_eve) %>), so the opening balance is the first transaction."></i></label>
         <%= date_field_tag :from, @from %></div>
       <div class="col-auto"><label class="form-label small mb-0">To</label><%= date_field_tag :to, @to %></div>
       <div class="col-auto"><label class="form-label small mb-0">Source</label>
-        <%= select_tag :source, options_for_select([["All", ""], ["CapHive records", "records"]] + FundLedgerDayBook::SOURCES.invert.to_a, @source),
+        <%= select_tag :source, options_for_select([["All", ""], ["CapHive records", "records"]] + FundLedgerDayBook.source_options, @source),
                        class: "form-select form-select-sm", id: "fl_txn_source" %></div>
       <div class="col-auto"><label class="form-label small mb-0">Account</label>
         <%= select_tag :account_id, options_for_select([["All accounts", ""]] + @accounts.map { |a| [a.name, a.id] }, @account&.id),
@@ -172,7 +177,7 @@
                 <% unless row.balanced? %>
                   <%# E63: an uploaded entry on an account with no settles-against account has one side here %>
                   <span class="badge bg-secondary-subtle text-secondary mt-1" data-bs-toggle="tooltip"
-                        data-bs-title="This line's account has no settles-against account, so its other side is another uploaded entry (or none). Set one on the Mapping tab to have CapHive write the other side."><i class="ti ti-alert-circle"></i> One side only</span>
+                        data-bs-title="This line's account has no offset account, so its other side is another uploaded entry (or none). Set one on the Mapping tab to have CapHive write the other side."><i class="ti ti-alert-circle"></i> <%= fl_t(:single_sided) %></span>
                 <% end %>
               </div>
             </div>
@@ -233,4 +238,5 @@
     <i class="ti ti-arrow-back-up"></i> distribution · <i class="ti ti-briefcase"></i> trade · <i class="ti ti-notebook"></i> journal ·
     <i class="ti ti-file-upload"></i> uploaded entry · <i class="ti ti-chart-line"></i> valuation change
   </div>
+<% end %>
 <% end %>

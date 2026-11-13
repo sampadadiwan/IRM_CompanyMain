@@ -1,0 +1,93 @@
+# Fund ledger vocabulary — India (APP_LOCALE "en", the default). Read through FundLedgerTerms.t / fl_t, which force the
+# deployment's APP_LOCALE (as sys_t does for KYC terms): IN and US are separate deployments, so a market's accounting
+# words follow the deployment, not the browser. US overrides live in fund_ledger.en-US.yml; anything missing there
+# falls back to this file.
+#
+# Only the vocabulary differs between markets (Day book vs Journal report, TDS vs withholding tax, realised vs
+# realized). Sentences stay in code and interpolate these terms. A fund's own account names are never translated:
+# they are the fund's, and the starter templates (config/fund_ledger/templates) already name them per market.
+en:
+  fund_ledger:
+    terms:
+      ledger: "Ledger"
+      overview: "Overview"
+      # The page of every transaction with its debit and credit lines (Tally's "Day Book")
+      day_book: "Day book"
+      # One account's lines with a running balance (Tally's "Ledger")
+      account_ledger: "Account ledger"
+      # A manual journal: what CapHive has no record of (Indian practice: journal voucher, "JV")
+      journal: "Journal voucher"
+      journals: "Journal vouchers"
+      journal_abbr: "JV"
+      # The go-live date (Xero calls it the conversion date)
+      ledger_start: "Ledger start date"
+      # For an income or expense account: where the other side of its uploaded entries goes (was "settles against")
+      offset_account: "Offset account"
+      # The CapHive event → lines table on the Overview (was "How each event is recorded")
+      posting_rules: "Posting rules"
+      # CapHive's Bank against the uploaded bank statement balance (was "Cash check")
+      bank_rec: "Bank reconciliation"
+      # An uploaded entry with no offset account (was "One side only")
+      single_sided: "Single-sided entry"
+      # The Excel filed when a statement set is locked (was "Ledger support as locked")
+      audit_support: "Audit support as locked"
+      # Tax withheld from distributions
+      tax_withheld: "TDS"
+      tax_withheld_long: "tax withheld at source (TDS)"
+      tax_deposit: "TDS deposit"
+      tax_summary_hint: "AIF pass-through, Forms 64C / 64D"
+      realised: "realised"
+      unrealised: "unrealised"
+    # Labels and one-line help of the system accounts (FundLedgerSystemAccount::KINDS keeps the account type)
+    system_accounts:
+      bank:
+        label: "Bank"
+        help: "Collections, payments, purchases, sales, distributions and every expense or income whose offset account is the bank"
+      drawdown_receivable:
+        label: "Drawdown receivable"
+        help: "Money investors have been asked for but haven't sent"
+      investments_cost:
+        label: "Investments at cost"
+        help: "What the fund paid for the holdings it still has"
+      fv_adjustment:
+        label: "Fair value adjustment"
+        help: "Fair value of the holdings minus their cost"
+      contributions:
+        label: "Contributions"
+        help: "Capital called from investors (and reinvested distributions)"
+      distributions:
+        label: "Distributions"
+        help: "Money paid back to investors, gross of tax withheld"
+      realised_gain:
+        label: "Realised gain"
+        help: "Sale proceeds minus the cost of what was sold"
+      unrealised_gain:
+        label: "Change in unrealised gain"
+        help: "Change in fair value minus cost of the holdings"
+      tds_payable:
+        label: "TDS payable"
+        help: "Tax withheld from distributions, owed to the government until deposited"
+      fee_payable:
+        label: "Fee payable"
+        help: "Fees owed to the manager (and other deductions from distributions)"
+      other_fees:
+        label: "Other fees collected"
+        help: "Fees charged on top of capital calls (stamp duty, setup fees, default interest…), held until paid onward"
+    # Quick-fill buttons on the journal form: [debit system account, credit system account]
+    # Income by tax type (FundLedgerAccountSetting::TAX_TYPES keys)
+    tax_types:
+      interest: "Interest"
+      dividend: "Dividend"
+      stcg: "STCG"
+      ltcg: "LTCG"
+      business: "Business income"
+      unrealised: "Not taxable until realised"
+    presets:
+      fee_paid: "Management fee paid"
+      tax_deposited: "TDS deposited"
+      other_fees_paid: "Other fees paid onward"
+      bill_paid: "Bill paid from the bank"
+  activerecord:
+    attributes:
+      fund_ledger_setting:
+        go_live_date: "Ledger start date"

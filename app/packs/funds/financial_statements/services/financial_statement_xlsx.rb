@@ -95,7 +95,7 @@ class FinancialStatementXlsx
     sheet.add_row %w[Check Result Difference Note], style: styles[:heading]
     @statement.checks_list.each do |check|
       diff = check["diff"].nil? ? nil : (check["diff"].to_d / 100).to_f
-      sheet.add_row [FinancialStatementCalculator::CHECK_LABELS.fetch(check["key"], check["key"]), check["status"].capitalize, diff, check["note"].to_s],
+      sheet.add_row [FinancialStatementCalculator.check_label(check["key"]), check["status"].capitalize, diff, check["note"].to_s],
                     style: [nil, nil, styles[:amount], nil]
     end
     # Review D1: why it was locked with a warning, where the auditor reads it
@@ -111,7 +111,7 @@ class FinancialStatementXlsx
   def write_trial_balance(sheet, styles, ledger)
     tb = FundLedgerTrialBalance.new(@statement, ledger)
     sheet.add_row ["Trial balance — #{@statement.period_label} · #{@fund.currency}"], style: styles[:title]
-    sheet.add_row ["Balances since the ledger's go-live; P&L accounts carry their result since then. Not itemised: uploaded running-total entries."]
+    sheet.add_row ["Balances since the #{FundLedgerTerms.t(:ledger_start).downcase}; P&L accounts carry their result since then. Not itemised: uploaded running-total entries."]
     sheet.add_row ["Account", "Type", "Opening Dr", "Opening Cr", "Debits", "Credits", "Closing Dr", "Closing Cr", "Not itemised"], style: styles[:heading]
     units = ->(cents) { cents.to_d.zero? ? nil : (cents.to_d / 100).to_f }
     row_style = [nil, nil] + Array.new(7, styles[:amount])

@@ -1,0 +1,45 @@
+<%# The Ledger tab's own pages, one pill each — Overview · Day book · Journal vouchers · Settings — on every ledger page,
+    so each is one click from the others (copies the Layout tab's second-level pills, financial_statement_definitions/index).
+    Pill names are the market's (FundLedgerTerms: Day book / Journal report, Journal vouchers / Journal entries) — U1, U2.
+    The page's own buttons go in the block, on the right of the pills.
+    Locals: fund, setting (FundLedgerSetting, may be unsaved), active — overview | day_book | journals | settings %>
+<% can_edit = policy(setting).update? %>
+<%# The pills load into the Financial Statements tab frame as the tabs do (financial_statements/_tabs): only the frame
+    swaps, the URL advances. Embedded in the fund page (embedded=1 frame request) they keep embedded=1 and leave the
+    fund page's URL alone. %>
+<% embedded = turbo_frame_request? && params[:embedded].present? %>
+<% pill_params = embedded ? { embedded: 1 } : {} %>
+<% pill_data = embedded ? { turbo_frame: "fs_tab_content" } : { turbo_frame: "fs_tab_content", turbo_action: "advance" } %>
+<%# Journals waiting for approval, as a badge on the Journals pill (one count query) %>
+<% waiting = FundLedgerJournal.where(fund_id: fund.id, status: "submitted").count %>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3" id="fl_subnav" data-controller="tooltip">
+  <nav class="nav nav-pills">
+    <%= link_to fund_ledger_setting_path(fund_id: fund.id, **pill_params), class: "nav-link d-inline-flex align-items-center justify-content-center gap-1 #{'active' if active == 'overview'}", id: "fl_nav_overview", data: pill_data do %>
+      <i class="ti ti-layout-dashboard"></i> <%= fl_t(:overview) %>
+    <% end %>
+    <%# The day book lists the ledger's transactions: there are none while the ledger is off %>
+    <% if setting.active? %>
+      <%= link_to fund_ledger_transactions_path(fund_id: fund.id, **pill_params), class: "nav-link d-inline-flex align-items-center justify-content-center gap-1 #{'active' if active == 'day_book'}", id: "fl_nav_day_book", data: pill_data do %>
+        <i class="ti ti-arrows-exchange"></i> <%= fl_t(:day_book) %>
+      <% end %>
+    <% else %>
+      <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="Every transaction with both sides — available once the ledger is switched on">
+        <span class="nav-link disabled d-inline-flex align-items-center justify-content-center gap-1" id="fl_nav_day_book"><i class="ti ti-arrows-exchange"></i> <%= fl_t(:day_book) %></span>
+      </span>
+    <% end %>
+    <%= link_to fund_ledger_journals_path(fund_id: fund.id, **pill_params), class: "nav-link d-inline-flex align-items-center justify-content-center gap-1 #{'active' if active == 'journals'}", id: "fl_nav_journals", data: pill_data do %>
+      <i class="ti ti-notebook"></i> <%= fl_t(:journals) %>
+      <% if waiting.positive? %>
+        <%# lh-1 + small padding: the badge is no taller than the label, so this pill lines up with the others %>
+        <span class="badge rounded-pill bg-info-subtle text-info lh-1 px-2 py-1" id="fl_nav_waiting" data-bs-toggle="tooltip"
+              data-bs-title="<%= pluralize(waiting, fl_t(:journal).downcase) %> waiting for approval"><%= waiting %></span>
+      <% end %>
+    <% end %>
+    <% if can_edit %>
+      <%= link_to edit_fund_ledger_setting_path(fund_id: fund.id, **pill_params), class: "nav-link d-inline-flex align-items-center justify-content-center gap-1 #{'active' if active == 'settings'}", id: "fl_nav_settings", data: pill_data do %>
+        <i class="ti ti-adjustments"></i> Settings
+      <% end %>
+    <% end %>
+  </nav>
+  <div class="d-flex flex-wrap gap-2"><%= yield %></div>
+</div>

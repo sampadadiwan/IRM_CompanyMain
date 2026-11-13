@@ -17,7 +17,7 @@ class FundLedgerTransactionsController < ApplicationController
   def index
     # X23 / X24: another firm's fund is not found; no Fund ledger permission or no read access is refused
     authorize @setting, :transactions?
-    fund_breadcrumbs("Transactions")
+    fund_breadcrumbs(FundLedgerTerms.t(:day_book))
     # E66: the ledger is off — the page says so and reads nothing
     return unless @setting.active?
 

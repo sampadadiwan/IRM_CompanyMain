@@ -28,7 +28,7 @@
           <% support = FundLedgerLockSupportJob.document_for(statement) %>
           <span data-bs-toggle="tooltip" data-bs-title="<%= support ? 'The Excel as it stood when these statements were locked: statements, checks, trial balance, the ledger lines behind every figure and every transaction since go-live. It never changes, even if records are corrected later.' : 'Being prepared after the lock — refresh in a minute.' %>">
             <%= link_to support_financial_statement_path(statement), class: "btn btn-outline-secondary #{'disabled' unless support}", id: "fs_support_btn",
-                        target: "_blank", rel: "noopener" do %><i class="ti ti-file-certificate"></i> Ledger support as locked<% end %>
+                        target: "_blank", rel: "noopener" do %><i class="ti ti-file-certificate"></i> <%= fl_t(:audit_support) %><% end %>
           </span>
         <% end %>
         <% if can_edit && statement.draft? %>

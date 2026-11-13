@@ -48,6 +48,9 @@ resource :fund_ledger_setting, only: %i[show edit update] do
   post 'resolve_conflict'
   post 'apply_template'
   post 'copy_chart'
+  # Setup: every missing system account at once, and offset accounts for several accounts at once
+  post 'create_system_accounts'
+  post 'set_offsets'
 end
 resources :fund_ledger_system_accounts, only: %i[edit update], param: :kind do
   post 'create_account', on: :member

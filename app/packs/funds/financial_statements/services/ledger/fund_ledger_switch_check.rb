@@ -4,6 +4,7 @@
 #   conflicts   — mapping rules feeding an account the ledger fills itself (D6: balance-sheet accounts and the
 #                 realised / unrealised gain system accounts) (X4, E10–E12)
 #   blockers    — every reason Switch on is refused, as sentences (incl. go-live, locked sets, opening balance)
+#   blocker_items — the same, each with the setup step that fixes it
 # Read only; a handful of exists?/pluck queries (Query budget: ≤ 8).
 # Worked examples E5–E12, X2–X4 — openspec/changes/fund-ledger-derived/business-rules.md#1-availability-mode-and-switch-on--phase-1
 class FundLedgerSwitchCheck
@@ -43,8 +44,8 @@ class FundLedgerSwitchCheck
   # [{ kind:, label:, help:, type: }]
   def gaps
     required_kinds.reject { |kind| system_accounts.key?(kind) }.map do |kind|
-      type, label, help = FundLedgerSystemAccount::KINDS.fetch(kind)
-      { kind:, label:, help:, type: }
+      type = FundLedgerSystemAccount.required_type(kind)
+      { kind:, label: FundLedgerSystemAccount.label(kind), help: FundLedgerSystemAccount.help(kind), type: }
     end
   end
 
@@ -97,15 +98,23 @@ class FundLedgerSwitchCheck
 
   # Every reason Switch on is refused, in the order the user should fix them
   def blockers
-    reasons = []
-    reasons << "Choose a go-live date" if setting.go_live_date.blank?
-    locked = locked_after_go_live.to_a
-    reasons << "Unlock #{locked.map(&:period_label).to_sentence} first" if locked.any?
-    reasons << "Set the #{gaps.pluck(:label).to_sentence} system account#{'s' if gaps.size > 1}" if gaps.any?
-    reasons << "Set 'settles against' on #{unruled.map(&:name).to_sentence}" if unruled.any?
-    reasons << "Approve the opening balance first" unless opening_approved?
-    reasons << "Resolve #{conflicts.size} mapping #{conflicts.size == 1 ? 'conflict' : 'conflicts'}" if conflicts.any?
-    reasons
+    blocker_items.map(&:first)
+  end
+
+  # Each reason with the setup step that fixes it (the Overview lists them as links):
+  # [[sentence, :ledger_start | :locked | :system_accounts | :offsets | :opening | :conflicts]]
+  def blocker_items
+    @blocker_items ||= begin
+      items = []
+      items << ["Choose the #{FundLedgerTerms.t(:ledger_start).downcase}", :ledger_start] if setting.go_live_date.blank?
+      locked = locked_after_go_live.to_a
+      items << ["Unlock #{locked.map(&:period_label).to_sentence} first", :locked] if locked.any?
+      items << ["Set the #{gaps.pluck(:label).to_sentence} system account#{'s' if gaps.size > 1}", :system_accounts] if gaps.any?
+      items << ["Set the #{FundLedgerTerms.t(:offset_account).downcase} of #{unruled.map(&:name).to_sentence}", :offsets] if unruled.any?
+      items << ["Approve the opening balance first", :opening] unless opening_approved?
+      items << ["Resolve #{conflicts.size} mapping #{conflicts.size == 1 ? 'conflict' : 'conflicts'}", :conflicts] if conflicts.any?
+      items
+    end
   end
 
   def ready?

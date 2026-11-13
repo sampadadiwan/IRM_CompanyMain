@@ -10,7 +10,7 @@
      (line.amount_cents.to_d.abs / 100).to_s("F") if (side == :debit) == debit
    end %>
 <div class="row"><div class="col-lg-8 mb-4">
-  <%= render FormCard.new(title: journal.new_record? ? "New manual journal" : "Edit journal ##{journal.id}") do %>
+  <%= render FormCard.new(title: journal.new_record? ? "New #{fl_t(:journal).downcase}" : "Edit #{fl_t(:journal_abbr)} ##{journal.id}") do %>
     <%= form_with(model: journal, id: "fl_journal_form", data: { controller: "fund-ledger-journal tooltip", fund_ledger_journal_types_value: account_types.to_json }) do |form| %>
       <%= render "financial_statement_accounts/errors", record: journal %>
       <%= form.hidden_field :fund_id if journal.new_record? %>
@@ -20,9 +20,22 @@
           <%= form.date_field :journal_date %></div>
         <div class="col-md-8"><%= form.label :kind do %><i class="ti ti-category"></i> Kind<% end %>
           <%= form.select :kind, FundLedgerJournal::FORM_KINDS.map { |k| [FundLedgerJournal::KINDS[k], k] }, {}, class: "form-select", disabled: journal.kind == "reversal" %>
-          <div class="form-text"><%= FundLedgerHelper::JOURNAL_KIND_HELP %></div></div>
-        <div class="col-md-12"><%= form.label :description do %><i class="ti ti-align-left"></i> Description<% end %><%= form.text_field :description, class: "form-control", maxlength: 250, placeholder: "e.g. Management fee Q1 paid to manager" %></div>
+          <div class="form-text"><%= fl_fill(FundLedgerHelper::JOURNAL_KIND_HELP) %></div></div>
+        <div class="col-md-12"><%= form.label :description do %><i class="ti ti-align-left"></i> Description<% end %><%= form.text_field :description, class: "form-control", maxlength: 250, data: { fund_ledger_journal_target: "description" }, placeholder: "e.g. Management fee Q1 paid to manager" %></div>
       </div>
+      <%# Quick fill (new payments and adjustments): the two accounts of a common payment, debit first; the amount typed
+          in the first line's Debit is copied to the second line's Credit until that one is typed in itself %>
+      <% presets = journal.new_record? && !journal.opening? ? fl_journal_presets(@system_ids) : [] %>
+      <% if presets.any? %>
+        <div class="d-flex flex-wrap align-items-center gap-1 mb-2 small" id="fl_presets">
+          <span class="text-muted me-1"><i class="ti ti-bolt"></i> Quick fill:</span>
+          <% presets.each do |key, icon, label, debit, credit, description| %>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="fl_preset_<%= key %>" data-action="fund-ledger-journal#preset"
+                    data-fund-ledger-journal-debit-param="<%= debit %>" data-fund-ledger-journal-credit-param="<%= credit %>"
+                    data-fund-ledger-journal-description-param="<%= description %>"><i class="ti <%= icon %>"></i> <%= label %></button>
+          <% end %>
+        </div>
+      <% end %>
       <table class="table table-bordered mb-2" id="fl_lines">
         <thead><tr><th>Account</th>
           <th style="width:20%" class="text-end">Debit <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
@@ -33,7 +46,7 @@
         <tbody data-fund-ledger-journal-target="lines">
           <%= form.fields_for :lines do |lf| %>
             <tr data-fund-ledger-journal-target="line">
-              <td><%= lf.select :financial_statement_account_id, @accounts.map { |a| ["#{a.name} (#{a.type_label.downcase}#{' · Bank' if a.id == @bank_account_id})", a.id] },
+              <td><%= lf.select :financial_statement_account_id, @accounts.map { |a| ["#{a.name} (#{a.type_label.downcase}#{" · #{FundLedgerSystemAccount.label('bank')}" if a.id == @bank_account_id})", a.id] },
                                 { include_blank: "Choose an account" }, class: "form-select form-select-sm", data: { action: "change->fund-ledger-journal#recalc" } %>
                 <div class="small text-muted mt-1" data-fl-hint></div></td>
               <td><%= text_field_tag "#{lf.object_name}[debit]", side_value.(lf.object, :debit), id: nil, class: "form-control form-control-sm text-end",
@@ -49,7 +62,7 @@
       <template data-fund-ledger-journal-target="template">
         <tr data-fund-ledger-journal-target="line">
           <td><%= select_tag "fund_ledger_journal[lines_attributes][NEW_LINE][financial_statement_account_id]",
-                             options_for_select(@accounts.map { |a| ["#{a.name} (#{a.type_label.downcase}#{' · Bank' if a.id == @bank_account_id})", a.id] }),
+                             options_for_select(@accounts.map { |a| ["#{a.name} (#{a.type_label.downcase}#{" · #{FundLedgerSystemAccount.label('bank')}" if a.id == @bank_account_id})", a.id] }),
                              include_blank: "Choose an account", class: "form-select form-select-sm", data: { action: "change->fund-ledger-journal#recalc" } %>
             <div class="small text-muted mt-1" data-fl-hint></div></td>
           <td><%= text_field_tag "fund_ledger_journal[lines_attributes][NEW_LINE][debit]", nil, id: nil, class: "form-control form-control-sm text-end",
@@ -61,6 +74,8 @@
       </template>
       <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-action="fund-ledger-journal#add" id="fl_add_line"><i class="ti ti-plus"></i> Add line</button>
       <div class="alert py-2 small" data-fund-ledger-journal-target="status" id="fl_balance_line"></div>
+      <%# What the journal does, in words: "Fee payable goes down 4,72,000.00 · Bank goes down 4,72,000.00" %>
+      <div class="small text-muted mb-3" data-fund-ledger-journal-target="effect" id="fl_effect_line"></div>
       <%= form.button type: "submit", class: "btn btn-outline-primary", id: "fl_save_journal", data: { fund_ledger_journal_target: "submit" } do %><i class="ti ti-device-floppy"></i> Save draft<% end %>
       <%= link_to "Cancel", journal.new_record? ? fund_ledger_journals_path(fund_id: @fund.id) : fund_ledger_journal_path(journal), class: "btn btn-link" %>
       <div class="form-text mt-2"><i class="ti ti-paperclip"></i> Attachments (invoice, challan, auditor's letter — up to 10 MB each) are added on the journal's page after saving.</div>

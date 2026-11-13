@@ -31,6 +31,16 @@ class FinancialStatementCalculator
                    "fl_negative_deductions" => "Negative distribution deductions", "fl_split_misfit" => "Splits that didn't fit",
                    "fl_portfolio_income" => "Portfolio income",
                    "fl_unvalued_holdings" => "Holdings at cost" }.freeze
+  # Ledger checks named in the market's words (FundLedgerTerms): "Bank reconciliation" in India, "Cash reconciliation" in the US
+  LEDGER_TERM_LABELS = { "cash" => :bank_rec, "ledger_span" => :ledger_start }.freeze
+
+  # A check's label, for screens, the PDF and the Excel
+  def self.check_label(key)
+    term = LEDGER_TERM_LABELS[key.to_s]
+    return FundLedgerTerms.t(term) if term
+
+    CHECK_LABELS.fetch(key.to_s, key.to_s.humanize)
+  end
 
   # unruled / ledger: fund ledger only (openspec/changes/fund-ledger-derived) — income / expense accounts with no
   # settles-against rule, and the ledger context the figures were built with (nil = statements only)
@@ -204,7 +214,7 @@ class FinancialStatementCalculator
     # Balance: assets - liabilities = partners' capital (X10, E4, E5)
     balance = check("balance", assets - liabilities - capital_total)
     # Fund ledger X17: name the income / expense accounts whose other side is missing
-    missing = unruled.map { |u| "#{u['name']}: #{FundLedgerFormat.money(u['balance'], fund.currency)} has no 'settles against' rule" }
+    missing = unruled.map { |u| "#{u['name']}: #{FundLedgerFormat.money(u['balance'], fund.currency)} has no #{FundLedgerTerms.t(:offset_account).downcase}" }
     balance["note"] = missing.join("; ") if balance["status"] == "failed" && missing.any?
     checks << balance
 

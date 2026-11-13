@@ -29,23 +29,11 @@ class FundLedgerSystemAccountsController < ApplicationController
   # H22: creates an account of the kind's type (standard name, editable) on the right statement and sets it
   def create_account
     authorize @system_account, :update?
-    name = params[:name].to_s.strip.presence || @system_account.label
-    account = FinancialStatementAccount.new(fund: @fund, entity_id: @fund.entity_id, name:,
-                                            account_type: FundLedgerSystemAccount.required_type(@system_account.kind))
-    saved = false
-    ActiveRecord::Base.transaction do
-      setup = FinancialStatementSetup.new(@fund)
-      setup.ensure!
-      saved = account.save
-      # Placed under its section of the Balance Sheet, as when an account is added by hand
-      setup.place_account(account) if saved
-      saved &&= @system_account.update(account:)
-      raise ActiveRecord::Rollback unless saved
-    end
-    if saved
-      redirect_to fund_ledger_setting_path(fund_id: @fund.id), notice: "#{account.name} created and set as the #{@system_account.label} system account."
+    result = FundLedgerSystemAccountCreate.call(fund: @fund, kind: @system_account.kind, name: params[:name])
+    if result.ok?
+      redirect_to fund_ledger_setting_path(fund_id: @fund.id), notice: "#{result.account.name} created and set as the #{@system_account.label} system account."
     else
-      redirect_to fund_ledger_setting_path(fund_id: @fund.id), alert: (account.errors.full_messages + @system_account.errors.full_messages).to_sentence
+      redirect_to fund_ledger_setting_path(fund_id: @fund.id), alert: result.errors.to_sentence
     end
   end
 

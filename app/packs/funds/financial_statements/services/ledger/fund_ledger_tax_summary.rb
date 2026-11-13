@@ -22,7 +22,7 @@ class FundLedgerTaxSummary
     (FundLedgerAccountSetting::TAX_TYPES.keys + ["untagged"]).filter_map do |key|
       next unless totals.key?(key)
 
-      { key:, label: FundLedgerAccountSetting::TAX_TYPES.fetch(key, "Not tagged"), **totals[key] }
+      { key:, label: FundLedgerAccountSetting.tax_type_label(key == "untagged" ? nil : key) || "Not tagged", **totals[key] }
     end
   end
 end

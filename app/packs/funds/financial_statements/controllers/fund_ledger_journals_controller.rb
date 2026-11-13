@@ -30,14 +30,16 @@ class FundLedgerJournalsController < ApplicationController
     end
     @pagy, @journals = pagy(scope.order(journal_date: :desc, id: :desc))
     @sizes = journal_sizes(@journals.map(&:id))
-    fund_breadcrumbs("Manual journals")
+    # The ledger's sub-nav (Overview · Day book · Journals · Settings) reads the fund's ledger setting
+    @setting = FundLedgerSetting.find_or_initialize_by(fund_id: @fund.id) { |s| s.entity_id = @fund.entity_id }
+    fund_breadcrumbs(FundLedgerTerms.t(:journals))
   end
 
   def show
     @lines = @journal.lines.includes(:account).order(:id)
     # account id => system account kind, to badge lines on the Bank, TDS payable… (one pluck)
     @system_kinds = FundLedgerSystemAccount.where(fund_id: @fund.id).pluck(:financial_statement_account_id, :kind).to_h
-    fund_breadcrumbs("Journal ##{@journal.id}")
+    fund_breadcrumbs("#{FundLedgerTerms.t(:journal_abbr)} ##{@journal.id}")
   end
 
   def new
@@ -48,7 +50,7 @@ class FundLedgerJournalsController < ApplicationController
     # Two empty lines to start with (the opening balance gets one per balance-sheet account)
     prefill_lines
     load_form
-    fund_breadcrumbs("New journal")
+    fund_breadcrumbs("New #{FundLedgerTerms.t(:journal).downcase}")
   end
 
   def create
@@ -57,10 +59,10 @@ class FundLedgerJournalsController < ApplicationController
     authorize @journal
     result = FundLedgerJournalAction.save(@journal, journal_params, user: current_user)
     if result.ok?
-      redirect_to fund_ledger_journal_path(@journal), notice: "Journal ##{@journal.id} saved as a draft."
+      redirect_to fund_ledger_journal_path(@journal), notice: "#{FundLedgerTerms.t(:journal_abbr)} ##{@journal.id} saved as a draft."
     else
       load_form
-      fund_breadcrumbs("New journal")
+      fund_breadcrumbs("New #{FundLedgerTerms.t(:journal).downcase}")
       render :new, status: :unprocessable_content
     end
   end
@@ -73,7 +75,7 @@ class FundLedgerJournalsController < ApplicationController
   def update
     result = FundLedgerJournalAction.save(@journal, journal_params, user: current_user)
     if result.ok?
-      redirect_to fund_ledger_journal_path(@journal), notice: "Journal ##{@journal.id} saved#{' and back in Draft' if @journal.draft?}."
+      redirect_to fund_ledger_journal_path(@journal), notice: "#{FundLedgerTerms.t(:journal_abbr)} ##{@journal.id} saved#{' and back in Draft' if @journal.draft?}."
     else
       load_form
       fund_breadcrumbs("Edit journal ##{@journal.id}")
@@ -83,23 +85,23 @@ class FundLedgerJournalsController < ApplicationController
 
   def destroy
     @journal.destroy
-    redirect_to fund_ledger_journals_path(fund_id: @fund.id), notice: "Draft journal deleted."
+    redirect_to fund_ledger_journals_path(fund_id: @fund.id), notice: "Draft #{FundLedgerTerms.t(:journal).downcase} deleted."
   end
 
   # H11
   def submit
-    respond_with_result(FundLedgerJournalAction.submit(@journal, user: current_user), "Journal ##{@journal.id} sent for approval.")
+    respond_with_result(FundLedgerJournalAction.submit(@journal, user: current_user), "#{FundLedgerTerms.t(:journal_abbr)} ##{@journal.id} sent for approval.")
   end
 
   # H12 / X10 / X11
   def approve
-    respond_with_result(FundLedgerJournalAction.approve(@journal, user: current_user), "Journal ##{@journal.id} approved.")
+    respond_with_result(FundLedgerJournalAction.approve(@journal, user: current_user), "#{FundLedgerTerms.t(:journal_abbr)} ##{@journal.id} approved.")
   end
 
   # E26
   def reject
     respond_with_result(FundLedgerJournalAction.reject(@journal, user: current_user, reason: params[:reason]),
-                        "Journal ##{@journal.id} rejected and back in Draft.")
+                        "#{FundLedgerTerms.t(:journal_abbr)} ##{@journal.id} rejected and back in Draft.")
   end
 
   # H14: opens the new draft reversal
@@ -165,7 +167,9 @@ class FundLedgerJournalsController < ApplicationController
 
   def load_form
     @accounts = FinancialStatementAccount.where(fund_id: @fund.id).order(:account_type, :name)
-    @bank_account_id = FundLedgerSystemAccount.where(fund_id: @fund.id, kind: "bank").pick(:financial_statement_account_id)
+    # kind => account id of the fund's system accounts: the Bank badge in the account list, and the quick-fill presets
+    @system_ids = FundLedgerSystemAccount.where(fund_id: @fund.id).pluck(:kind, :financial_statement_account_id).to_h
+    @bank_account_id = @system_ids["bank"]
   end
 
   def default_date(kind)

@@ -124,7 +124,7 @@ class FinancialStatementAccount < ApplicationRecord
     end
     return unless ledger_journal_lines.exists?
 
-    errors.add(:base, "#{name} has manual journal lines. It can't be deleted.")
+    errors.add(:base, "#{name} has #{FundLedgerTerms.t(:journal).downcase} lines. It can't be deleted.")
     throw(:abort)
   end
 end

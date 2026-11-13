@@ -32,7 +32,7 @@ class ImportFundLedgerJournal < ImportUtil
     user = import_upload.user
     # X26: today's access for the uploader (only a Fund owns a journal import)
     unless fund.is_a?(Fund) && Pundit.policy(user, FundLedgerJournal.new(fund:, entity_id: fund.entity_id)).create?
-      @refusal = "You can't create manual journals for this fund"
+      @refusal = "You can't create #{FundLedgerTerms.t(:journals).downcase} for this fund"
       return true
     end
 

@@ -15,7 +15,7 @@
       <div class="alert alert-warning small" id="fl_legs_live_note"><i class="ti ti-alert-triangle"></i>
         These lines are worked out from today's records, which changed after these statements were locked, so one line makes up the difference.
         <% if FundLedgerLockSupportJob.document_for(@financial_statement) %>
-          The lines as locked are in <%= link_to "Ledger support as locked", support_financial_statement_path(@financial_statement), target: "_blank", rel: "noopener", data: { turbo: false } %>.
+          The lines as locked are in <%= link_to fl_t(:audit_support), support_financial_statement_path(@financial_statement), target: "_blank", rel: "noopener", data: { turbo: false } %>.
         <% end %>
       </div>
     <% end %>

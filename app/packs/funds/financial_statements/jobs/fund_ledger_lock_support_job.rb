@@ -47,7 +47,7 @@ class FundLedgerLockSupportJob < ApplicationJob
 
   # e.g. "Ledger support as locked — Alpha AIF I — 01/04/2026 – 30/06/2026 (locked 15/07/2026)"
   def document_name(statement)
-    "Ledger support as locked — #{statement.fund.name} — #{statement.period_label} (locked #{I18n.l(statement.locked_at.to_date)})"
+    "#{FundLedgerTerms.t(:audit_support)} — #{statement.fund.name} — #{statement.period_label} (locked #{I18n.l(statement.locked_at.to_date)})"
   end
 
   # The firm's private folder for these files, next to the downloads' tmp folder (as ModelDownload)

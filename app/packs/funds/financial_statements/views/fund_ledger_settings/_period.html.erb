@@ -1,0 +1,89 @@
+<%# U10 — "This period" (Overview, ledger on): the period close as five steps, each ticked from what is already stored — the
+    newest statement set since the ledger start date, the checks FinancialStatementRefreshJob saved on it, and the journal
+    counts. Nothing is worked out here (no figures, no ledger lines). Same rows as the Setup card (fl_step_badge).
+      1 Bank reconciliation — the stored cash check: passed / warning (differs) / skipped (no bank balance for the period)
+      2 Journals approved   — none waiting for approval
+      3 Statements generated — the set's run finished (ready or locked)
+      4 Checks reviewed     — no failed check (warnings are reviewed at Lock, which asks for a reason)
+      5 Locked
+    Locals: fund, setting, statement (FinancialStatement or nil), journal_counts ({ status => count }) %>
+<% waiting = journal_counts["submitted"].to_i %>
+<% drafts = journal_counts["draft"].to_i %>
+<% state = statement&.state %>
+<% generated = %w[ready locked].include?(state) %>
+<% cash = statement&.cash_check %>
+<% failed = generated ? statement.failed_checks.size : 0 %>
+<% warnings = generated ? statement.warning_checks.reject { |c| c["key"] == "cash" }.size : 0 %>
+<div class="card shadow-sm mb-3" id="fl_period" data-controller="tooltip">
+  <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <%# One line: title and period on the same text baseline; the buttons stay on the right %>
+    <h6 class="mb-0 d-flex flex-wrap align-items-baseline gap-1"><i class="ti ti-calendar-check text-primary"></i>This period
+      <% if statement %><span class="text-muted fw-normal">· <%= statement.period_label %></span><% end %>
+      <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip"
+         data-bs-title="Closing a period, step by step, for the newest statements since the <%= fl_t(:ledger_start).downcase %>. Ticks come from what the statements last stored: regenerate after a change to refresh them."></i></h6>
+    <div class="d-flex gap-2 flex-shrink-0 ms-auto">
+      <% if statement %>
+        <%= link_to financial_statement_path(statement), class: "btn btn-sm btn-outline-primary", id: "fl_period_open" do %><i class="ti ti-file-spreadsheet"></i> Open statements<% end %>
+        <% if generated %>
+          <%= link_to financial_statement_path(statement, format: :xlsx), class: "btn btn-sm btn-outline-secondary", id: "fl_period_excel", data: { turbo: false, bs_toggle: "tooltip" },
+                      title: "The statements Excel: statements, checks, the trial balance and every figure's ledger lines" do %><i class="ti ti-table"></i> Trial balance (Excel)<% end %>
+        <% end %>
+      <% else %>
+        <%= link_to financial_statements_path(fund_id: fund.id), class: "btn btn-sm btn-outline-primary", id: "fl_period_open" do %><i class="ti ti-file-spreadsheet"></i> Statements<% end %>
+      <% end %>
+    </div>
+  </div>
+  <ul class="list-group list-group-flush">
+    <%# 1 Bank reconciliation, from the stored cash check %>
+    <li class="list-group-item d-flex align-items-center gap-3 py-2" id="fl_period_bank">
+      <%= fl_step_badge(1, done: cash&.dig("status") == "passed") %>
+      <div class="flex-grow-1"><div><i class="ti ti-building-bank text-muted"></i> <%= fl_t(:bank_rec) %></div>
+        <div class="small <%= cash&.dig('status') == 'warning' ? 'text-danger' : 'text-muted' %>">
+          <% if !setting.bank_statement_configured? %>Not set up — say which uploaded entry holds the bank statement balance
+          <% elsif cash.nil? %>Shown once the statements are generated
+          <% elsif cash["status"] == "passed" %>CapHive's <%= FundLedgerSystemAccount.label("bank") %> agrees with the bank statement balance
+          <% elsif cash["status"] == "warning" %><%= cash["note"].presence || "CapHive's figure and the bank statement balance differ" %>
+          <% else %>No bank statement balance uploaded for this period — upload it with the period's entries<% end %></div></div>
+      <% if !setting.bank_statement_configured? && policy(setting).update? %>
+        <%= link_to edit_fund_ledger_setting_path(fund_id: fund.id), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-pencil"></i> Set up<% end %>
+      <% end %>
+    </li>
+    <%# 2 Journals: none waiting %>
+    <li class="list-group-item d-flex align-items-center gap-3 py-2" id="fl_period_journals">
+      <%= fl_step_badge(2, done: waiting.zero?) %>
+      <div class="flex-grow-1"><div><i class="ti ti-notebook text-muted"></i> <%= fl_t(:journals) %> approved</div>
+        <div class="small <%= waiting.positive? ? 'text-danger' : 'text-muted' %>">
+          <%= waiting.positive? ? "#{waiting} waiting for approval — they don't count until approved" : "None waiting for approval" %><%= " · #{drafts} still in draft" if drafts.positive? %></div></div>
+      <% if waiting.positive? || drafts.positive? %>
+        <%= link_to fund_ledger_journals_path(fund_id: fund.id, status: waiting.positive? ? "submitted" : "draft"), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-eye"></i> View<% end %>
+      <% end %>
+    </li>
+    <%# 3 Statements generated %>
+    <li class="list-group-item d-flex align-items-center gap-3 py-2" id="fl_period_generated">
+      <%= fl_step_badge(3, done: generated) %>
+      <div class="flex-grow-1"><div><i class="ti ti-refresh text-muted"></i> Statements generated</div>
+        <div class="small <%= state == 'failed' ? 'text-danger' : 'text-muted' %>">
+          <% if statement.nil? %>No statements since <%= l(setting.go_live_date) %> yet — create them on the Statements tab
+          <% elsif state == "generating" %>Generating…
+          <% elsif state == "failed" %>The last run failed — open the statements to see why
+          <% else %>Regenerate after uploading entries or approving <%= fl_t(:journals).downcase %>, so the figures include them<% end %></div></div>
+    </li>
+    <%# 4 Checks: failed ones block Lock; warnings make Lock ask for a reason %>
+    <li class="list-group-item d-flex align-items-center gap-3 py-2" id="fl_period_checks">
+      <%= fl_step_badge(4, done: generated && failed.zero?) %>
+      <div class="flex-grow-1"><div><i class="ti ti-shield-check text-muted"></i> Checks</div>
+        <div class="small <%= failed.positive? ? 'text-danger' : 'text-muted' %>">
+          <% if !generated %>Shown once the statements are generated
+          <% elsif failed.zero? && warnings.zero? %>Every check passed
+          <% else %><%= pluralize(failed, "failed check") %> (Lock stays off until fixed) · <%= pluralize(warnings, "warning") %> (Lock asks why)<% end %></div></div>
+    </li>
+    <%# 5 Locked %>
+    <li class="list-group-item d-flex align-items-center gap-3 py-2" id="fl_period_locked">
+      <%= fl_step_badge(5, done: statement&.locked?) %>
+      <div class="flex-grow-1"><div><i class="ti ti-lock text-muted"></i> Locked</div>
+        <div class="small text-muted">
+          <% if statement&.locked? %>Locked<%= " by #{statement.locked_by.full_name}" if statement.locked_by %><%= " on #{l(statement.locked_at.to_date)}" if statement.locked_at %> — the figures are frozen
+          <% else %>Lock the statements once the checks are reviewed: it freezes the figures and files the <%= fl_t(:audit_support).downcase %><% end %></div></div>
+    </li>
+  </ul>
+</div>

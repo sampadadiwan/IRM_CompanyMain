@@ -26,7 +26,10 @@ class FundLedgerSettingsController < ApplicationController
     @copy_sources = policy(@setting).update? ? copy_sources : []
     # ⑩ "How each event is recorded": the fund's splits under the lines they split (one query)
     @splits = FundLedgerSplit.where(fund_id: @fund.id).includes(:account).order(:id).group_by(&:part)
-    fund_breadcrumbs("Ledger")
+    # "This period" card (ledger on): the newest statement set since the ledger start date, with the checks
+    # FinancialStatementRefreshJob stored — nothing is worked out here
+    @latest_statement = latest_statement if @setting.active?
+    fund_breadcrumbs(FundLedgerTerms.t(:ledger))
   end
 
   def edit
@@ -85,6 +88,41 @@ class FundLedgerSettingsController < ApplicationController
     redirect_to fund_ledger_setting_path(fund_id: @fund.id), alert: e.record.errors.full_messages.to_sentence
   end
 
+  # U4 — Setup step 2 ("Create all"): every system account the fund still needs, each by the market's label — the fund's own
+  # account of that name and type when it has one, else a new account (FundLedgerSystemAccountCreate, reuse: true).
+  # One that fails (the name taken by an account of another type) is reported and the rest kept.
+  def create_system_accounts
+    authorize @setting, :update?
+    check = FundLedgerSwitchCheck.new(@fund, @setting)
+    results = check.gaps.map { |gap| [gap[:label], FundLedgerSystemAccountCreate.call(fund: @fund, kind: gap[:kind], reuse: true)] }
+    created, failed = results.partition { |_label, result| result.ok? }
+    reused, made = created.partition { |_label, result| result.reused }
+    notice = [("Created #{made.map { |_label, result| result.account.name }.to_sentence}" if made.any?),
+              ("used your existing #{reused.map { |_label, result| result.account.name }.to_sentence}" if reused.any?)].compact
+    notice = notice.any? ? "#{notice.join('; ').upcase_first} as system accounts." : nil
+    alert = failed.any? ? failed.map { |label, result| "#{label}: #{result.errors.to_sentence}" }.join(" · ") : nil
+    redirect_to fund_ledger_setting_path(fund_id: @fund.id), notice:, alert:
+  end
+
+  # U5 / U6 — Setup step 3: the offset account of several income / expense accounts at once. Each row sends offsets[account id]
+  # = target id; "All to <Bank>" sends apply_all = the Bank's id for every row sent. A blank row is left as it is;
+  # a target that isn't one of the fund's asset or liability accounts is ignored. All or nothing.
+  def set_offsets
+    authorize @setting, :update?
+    offsets = params.permit(offsets: {})[:offsets].to_h
+    apply_all = params[:apply_all].presence
+    targets = FinancialStatementAccount.where(fund_id: @fund.id, account_type: FundLedgerAccountSetting::TARGET_TYPES).pluck(:id).to_set
+    accounts = FinancialStatementAccount.where(fund_id: @fund.id, account_type: FundLedgerAccountSetting::SETTLING_TYPES, id: offsets.keys)
+                                        .includes(:ledger_setting)
+    set, errors = save_offsets(accounts, ->(account) { (apply_all || offsets[account.id.to_s]).to_i }, targets)
+    if errors.any?
+      redirect_to fund_ledger_setting_path(fund_id: @fund.id), alert: errors.uniq.to_sentence
+    else
+      redirect_to fund_ledger_setting_path(fund_id: @fund.id),
+                  notice: "#{FundLedgerTerms.t(:offset_account)} set on #{ActionController::Base.helpers.pluralize(set, 'account')}."
+    end
+  end
+
   # ② H20 / E30–E33: create the template's accounts the fund doesn't have yet, with system accounts and rules
   def apply_template
     authorize @setting, :update?
@@ -105,6 +143,30 @@ class FundLedgerSettingsController < ApplicationController
   end
 
   private
+
+  # The newest statement set ending on or after the ledger start date (the "This period" card)
+  def latest_statement
+    FinancialStatement.where(fund_id: @fund.id, end_date: @setting.go_live_date..).order(end_date: :desc, start_date: :desc).first
+  end
+
+  # Saves each account's offset account (target_for → the chosen account id); a choice that isn't an allowed target is
+  # skipped. Rolls everything back on the first invalid row. → [number set, error messages]
+  def save_offsets(accounts, target_for, targets)
+    set = 0
+    errors = []
+    ActiveRecord::Base.transaction do
+      accounts.each do |account|
+        target = target_for.call(account)
+        next unless targets.include?(target)
+
+        row = account.ledger_setting || account.build_ledger_setting(fund: @fund, entity_id: @fund.entity_id)
+        row.settles_against_account_id = target
+        row.save ? set += 1 : errors.concat(row.errors.full_messages)
+      end
+      raise ActiveRecord::Rollback if errors.any?
+    end
+    [set, errors]
+  end
 
   # X15: only funds of the same entity the user can update
   def copy_sources

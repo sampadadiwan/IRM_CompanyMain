@@ -16,12 +16,12 @@
 
 <% case @kind %>
 <% when "journal_submitted" %>
-  <p><strong>Why you got this:</strong> manual journals change the fund's ledger figures, so a second person must approve
+  <p><strong>Why you got this:</strong> <%= FundLedgerTerms.t(:journals).downcase %> change the fund's ledger figures, so a second person must approve
   each one. You have the Approver role, access to this fund and the Fund accounting tag, and you did not prepare it.</p>
   <p><strong>What to do:</strong> open the journal, check its lines and attachment, then click <strong>Approve</strong> or
   <strong>Reject</strong> (with a reason). Nothing is sent to investors.</p>
 <% when "journals_imported" %>
-  <p><strong>Why you got this:</strong> manual journals change the fund's ledger figures, so a second person must approve
+  <p><strong>Why you got this:</strong> <%= FundLedgerTerms.t(:journals).downcase %> change the fund's ledger figures, so a second person must approve
   each one. These were imported from an Excel file; you have the Approver role, access to this fund and the Fund
   accounting tag, and you did not prepare them.</p>
   <p><strong>What to do:</strong> open the list, check each journal's lines, then <strong>Approve</strong> or

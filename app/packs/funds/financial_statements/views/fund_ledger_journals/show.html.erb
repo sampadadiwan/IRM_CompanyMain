@@ -5,7 +5,7 @@
 <div class="container-fluid mw-100 p-3" data-controller="tooltip">
   <%# Page title with the status (polish mock B) %>
   <div class="d-sm-flex align-items-center justify-content-between mb-3">
-    <h1 class="h3 mb-0"><i class="ti ti-notebook"></i> Journal #<%= @journal.id %> <span class="text-muted fs-5">· <%= @journal.description %></span>
+    <h1 class="h3 mb-0"><i class="ti ti-notebook"></i> <%= fl_t(:journal_abbr) %> #<%= @journal.id %> <span class="text-muted fs-5">· <%= @journal.description %></span>
       <%= render "fund_ledger_journals/status_badge", journal: @journal %></h1>
   </div>
   <%# What happens next, per status; a rejected draft shows the approver's reason (danger) %>
@@ -17,7 +17,7 @@
   <div class="d-flex flex-wrap gap-2 align-items-center mb-3" id="fl_journal_actions">
     <% if policy.submit? %>
       <%= button_to submit_fund_ledger_journal_path(@journal), method: :post, class: "btn btn-outline-primary", id: "fl_submit",
-                    data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Submit journal ##{@journal.id} for approval?",
+                    data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Submit #{fl_t(:journal_abbr)} ##{@journal.id} for approval?",
                             msg: fs_action_summary([["blue", "ti-lock", "The journal is locked for editing", "Editing it again sends it back to draft"],
                                                     ["amber", "ti-bell", "Approvers are told", "Users tagged Fund accounting with the Approver role get an email and an in-app alert"],
                                                     ["green", "ti-user-check", "You can't approve it yourself", "Someone who didn't prepare it must"]], intro_action: "Submit") } do %><i class="ti ti-send"></i> Submit for approval<% end %>
@@ -25,7 +25,7 @@
     <% if @journal.submitted? %>
       <% if policy.approve? %>
         <%= button_to approve_fund_ledger_journal_path(@journal), method: :post, class: "btn btn-outline-success", id: "fl_approve",
-                      data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Approve journal ##{@journal.id}?",
+                      data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Approve #{fl_t(:journal_abbr)} ##{@journal.id}?",
                               msg: fs_action_summary([["green", "ti-check", "The journal counts in statements", "From #{l(@journal.journal_date)}; regenerate draft statements covering that date to see it"],
                                                       ["blue", "ti-bell", "#{@journal.preparers.map(&:full_name).to_sentence.presence || 'The preparer'} is told", "Email and in-app alert"]], intro_action: "Approve") } do %>
           <i class="ti ti-check"></i> Approve
@@ -45,13 +45,13 @@
     <% end %>
     <% if policy.destroy? %>
       <%= button_to fund_ledger_journal_path(@journal), method: :delete, class: "btn btn-outline-danger", id: "fl_delete",
-                    data: { turbo: false, action: "click->confirm#popup", method: :delete, title: "Delete draft journal ##{@journal.id}?",
+                    data: { turbo: false, action: "click->confirm#popup", method: :delete, title: "Delete draft #{fl_t(:journal_abbr)} ##{@journal.id}?",
                             msg: fs_action_summary([["red", "ti-trash", "The draft and its #{pluralize(@lines.size, 'line')} are removed", "Its attachments go with it"],
                                                     ["green", "ti-shield-check", "No figure changes", "A draft never counted in statements"]], intro_action: "Delete") } do %>
         <i class="ti ti-trash"></i> Delete
       <% end %>
     <% end %>
-    <%= link_to fund_ledger_journals_path(fund_id: @fund.id), class: "btn btn-outline-secondary" do %><i class="ti ti-list"></i> All journals<% end %>
+    <%= link_to fund_ledger_journals_path(fund_id: @fund.id), class: "btn btn-outline-secondary" do %><i class="ti ti-list"></i> All <%= fl_t(:journals).downcase %><% end %>
   </div>
 
   <div class="row">
@@ -117,7 +117,7 @@
           <% end %>
           <% if @journal.reversal_of %>
             <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
-              <span class="text-muted"><i class="ti ti-arrow-back-up"></i> Reverses</span><span class="fw-bold"><%= link_to "Journal ##{@journal.reversal_of_id}", fund_ledger_journal_path(@journal.reversal_of) %></span>
+              <span class="text-muted"><i class="ti ti-arrow-back-up"></i> Reverses</span><span class="fw-bold"><%= link_to "#{fl_t(:journal_abbr)} ##{@journal.reversal_of_id}", fund_ledger_journal_path(@journal.reversal_of) %></span>
             </li>
           <% end %>
           <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
@@ -165,7 +165,7 @@
       <%= form_with url: reverse_fund_ledger_journal_path(@journal), method: :post, data: { turbo: false } do %>
         <div class="modal-header"><h5 class="modal-title mb-0">Reverse journal #<%= @journal.id %>?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
         <div class="modal-body">
-          <p class="small">Creates a new <strong>draft</strong> with every line the other way round. Journal #<%= @journal.id %> itself never changes.
+          <p class="small">Creates a new <strong>draft</strong> with every line the other way round. <%= fl_t(:journal_abbr) %> #<%= @journal.id %> itself never changes.
             The reversal still needs approval by someone who didn't prepare it.</p>
           <%= label_tag :date, "Date of the reversal", class: "form-label" %>
           <%= date_field_tag :date, @journal.journal_date %>

@@ -25,7 +25,7 @@ Feature: Fund ledger — manual journals from Excel, and the Ledger tab's help
       | HDFC Current A/c 0123 | -2   |
     And every row of "J-1" in the Results file says Success
     And Ravi has 1 fund ledger notification
-    And Ravi's fund ledger notification says "2 journals imported by Meera Golden for Alpha AIF I are waiting for your approval"
+    And Ravi's fund ledger notification says "2 journal vouchers imported by Meera Golden for Alpha AIF I are waiting for your approval"
     And Kiran has 0 fund ledger notifications
 
   # H27 — Happy path: the uploader is the preparer, so someone else approves (maker–checker, as typed journals)
@@ -124,7 +124,7 @@ Feature: Fund ledger — manual journals from Excel, and the Ledger tab's help
       | J-1 | 2026-07-15 | Payment | Audit fee paid | HDFC Current A/c 0123 |        | 200000 |
     Then the import has 2 failed rows of 2
     And journal "J-1" was not imported
-    And every row of "J-1" in the Results file says "You can't create manual journals for this fund"
+    And every row of "J-1" in the Results file says "You can't create journal vouchers for this fund"
 
   # X27 — Error case: "Delete Imported Data" takes back only what isn't approved — an approved journal is final
   Scenario: X27 Deleting an upload's data keeps approved journals

@@ -27,7 +27,7 @@ class FundLedgerDayBookDownloadJob < ApplicationJob
     raise StandardError, result[:errors] || "Unknown error generating the download" unless result.success?
   rescue StandardError => e
     Rails.logger.error { "FundLedgerDayBookDownloadJob error: #{e.message}" }
-    send_notification("Error generating the Transactions download: #{e.message}", user_id, "danger")
+    send_notification("Error generating the #{FundLedgerTerms.t(:day_book)} download: #{e.message}", user_id, "danger")
     raise e
   end
 

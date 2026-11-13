@@ -76,7 +76,7 @@ class FundLedgerJournal < ApplicationRecord
   end
 
   def to_s
-    "Journal ##{id} · #{description}"
+    "#{FundLedgerTerms.t(:journal_abbr)} ##{id} · #{description}"
   end
 
   # Read by Document#file_within_owner_limit (X14)
@@ -158,7 +158,7 @@ class FundLedgerJournal < ApplicationRecord
     end
     eve = fund&.fund_ledger_setting&.go_live_eve
     if eve.nil?
-      errors.add(:base, "Choose the ledger's go-live date before entering the opening balance")
+      errors.add(:base, "Choose the #{FundLedgerTerms.t(:ledger_start).downcase} before entering the opening balance")
     elsif journal_date != eve
       errors.add(:base, "The opening balance must be dated #{I18n.l(eve)}")
     end
@@ -177,6 +177,6 @@ class FundLedgerJournal < ApplicationRecord
     return if opening? || journal_date.nil?
 
     go_live = fund&.fund_ledger_setting&.go_live_date
-    errors.add(:base, "Only the opening balance can be dated before go-live") if go_live && journal_date < go_live
+    errors.add(:base, "Only the opening balance can be dated before the #{FundLedgerTerms.t(:ledger_start).downcase}") if go_live && journal_date < go_live
   end
 end

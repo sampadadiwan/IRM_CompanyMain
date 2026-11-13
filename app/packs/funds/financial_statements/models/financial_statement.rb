@@ -124,7 +124,7 @@ class FinancialStatement < ApplicationRecord
     # X9: any failed check refuses the lock (a direct request too); skipped checks don't
     failed = failed_checks
     if failed.any?
-      labels = failed.map { |c| FinancialStatementCalculator::CHECK_LABELS[c["key"]] }
+      labels = failed.map { |c| FinancialStatementCalculator.check_label(c["key"]) }
       return [false, "Checks must pass before locking: #{labels.to_sentence} failed."]
     end
     [true, nil]

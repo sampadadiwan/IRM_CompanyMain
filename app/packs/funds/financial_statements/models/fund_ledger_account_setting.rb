@@ -29,9 +29,19 @@ class FundLedgerAccountSetting < ApplicationRecord
 
   before_validation { self.tax_type = nil if tax_type.blank? }
 
+  # The market's label (fund_ledger.tax_types: STCG / LTCG in India, short- / long-term capital gain in the US)
   def tax_type_label
-    TAX_TYPES[tax_type]
+    self.class.tax_type_label(tax_type)
   end
+
+  def self.tax_type_label(key)
+    return if key.blank?
+
+    I18n.t("fund_ledger.tax_types.#{key}", locale: FundLedgerTerms.locale, default: TAX_TYPES[key])
+  end
+
+  # [[label, key]] for a select, in the market's words
+  def self.tax_type_options = TAX_TYPES.keys.map { |key| [tax_type_label(key), key] }
 
   private
 
@@ -44,10 +54,10 @@ class FundLedgerAccountSetting < ApplicationRecord
   def settles_against_allowed
     return if settles_against.nil?
 
-    errors.add(:base, "Settles against is only for income and expense accounts") unless SETTLING_TYPES.include?(account&.account_type)
+    errors.add(:base, "Offset account is only for income and expense accounts") unless SETTLING_TYPES.include?(account&.account_type)
     return if TARGET_TYPES.include?(settles_against.account_type)
 
-    errors.add(:base, "Settles against must be an asset or liability account")
+    errors.add(:base, "Offset account must be an asset or liability account")
   end
 
   # E43: a tax type on an expense (or a balance-sheet account) is refused

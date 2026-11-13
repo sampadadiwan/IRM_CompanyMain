@@ -589,7 +589,10 @@ module FundLedgerRecordsWorld
     @fl_portcos[name] ||= begin
       company_entity = FactoryBot.create(:entity, name:, entity_type: "Company")
       company = fl_insert(Investor, entity_id: @fund.entity_id, investor_entity_id: company_entity.id, investor_name: name, category: "Portfolio Company")
-      aggregate = fl_insert(AggregatePortfolioInvestment, entity_id: @fund.entity_id, fund_id: @fund.id, portfolio_company_id: company.id)
+      # Every holding is of an instrument, as in real data: the "Holdings at cost" check (E91) looks up its valuation
+      instrument = fl_insert(InvestmentInstrument, entity_id: @fund.entity_id, portfolio_company_id: company.id, name: "Equity")
+      aggregate = fl_insert(AggregatePortfolioInvestment, entity_id: @fund.entity_id, fund_id: @fund.id, portfolio_company_id: company.id,
+                                                          investment_instrument_id: instrument.id)
       [company, aggregate]
     end
   end
@@ -619,7 +622,8 @@ module FundLedgerRecordsWorld
   def fl_trade(company, date, quantity:, amount:, cost_of_sold: "0")
     portco, aggregate = fl_portco(company)
     fl_insert(PortfolioInvestment, entity_id: @fund.entity_id, fund_id: @fund.id, portfolio_company_id: portco.id,
-                                   aggregate_portfolio_investment_id: aggregate.id, investment_date: Date.parse(date), quantity:,
+                                   aggregate_portfolio_investment_id: aggregate.id, investment_instrument_id: aggregate.investment_instrument_id,
+                                   investment_date: Date.parse(date), quantity:,
                                    amount_cents: fl_cents(amount), cost_of_sold_cents: -fl_cents(cost_of_sold), excused_folio_ids: [])
   end
 
@@ -1172,7 +1176,8 @@ end
 
 When('I open the Transactions page from the Ledger tab') do
   visit fund_ledger_setting_path(fund_id: @fund.id)
-  click_link "Transactions", match: :first
+  # The ledger's sub-nav: Day book (Transactions until 2026-11-13)
+  find("a#fl_nav_day_book").click
   expect(page).to have_css("#fl_txn_explainer")
 end
 
@@ -1188,7 +1193,7 @@ end
 Then('the transaction {string} has the lines:') do |label, table|
   rows = fl_txn_block(label).all("table.fl-txn-lines tbody tr").map do |tr|
     cells = tr.all("td").last(3).map { |td| td.text.strip }
-    [cells[0].sub(/\s+(gross|paid \(net\)|tax withheld|reinvested|deducted from distribution|settles against|fee)\z/, ""), cells[1], cells[2]]
+    [cells[0].sub(/\s+(gross|paid \(net\)|tax withheld|reinvested|deducted from distribution|offset account|fee)\z/, ""), cells[1], cells[2]]
   end
   expected = table.raw.drop(1).map { |account, debit, credit| [account, fl_rupees(debit), fl_rupees(credit)] }
   expect(rows).to eq(expected)
@@ -1255,7 +1260,8 @@ end
 Then('the Ledger tab has no Transactions button') do
   visit fund_ledger_setting_path(fund_id: @fund.id)
   expect(page).to have_css("#fl_status")
-  expect(page).to have_no_css("#fl_transactions_btn")
+  # The sub-nav's Day book pill is disabled (no link) while the ledger is off
+  expect(page).to have_no_css("a#fl_nav_day_book")
 end
 
 # H25: the popup (rack_test renders its markup) — one line's other side, and its Both sides button
@@ -1576,9 +1582,9 @@ end
 
 Given('PortCo A paid a dividend of {string} on {string}') do |lakh, date|
   portco, aggregate = fl_portco("PortCo A")
-  instrument = fl_insert(InvestmentInstrument, entity_id: @fund.entity_id, portfolio_company_id: portco.id, name: "Equity")
+  # The holding's own instrument (fl_portco)
   fl_insert(PortfolioCashflow, entity_id: @fund.entity_id, fund_id: @fund.id, portfolio_company_id: portco.id, aggregate_portfolio_investment_id: aggregate.id,
-                               investment_instrument_id: instrument.id, amount_cents: fl_cents(lakh), payment_date: Date.parse(date), tag: "Actual")
+                               investment_instrument_id: aggregate.investment_instrument_id, amount_cents: fl_cents(lakh), payment_date: Date.parse(date), tag: "Actual")
 end
 
 When('Meera adds the split {string} by {word} {string} to {string}') do |part, basis, name, account|
@@ -1696,7 +1702,7 @@ end
 
 Then('the statement set has its ledger support as locked') do
   expect(fl_support).not_to be_nil
-  expect(fl_support.name).to start_with("Ledger support as locked — Alpha AIF I — 01/04/2026 – 30/06/2026")
+  expect(fl_support.name).to start_with("Audit support as locked — Alpha AIF I — 01/04/2026 – 30/06/2026")
 end
 
 Then('the ledger support has the sheets {string}') do |names|
@@ -1719,12 +1725,12 @@ Then('the ledger support is in a folder with no access rights') do
 end
 
 Then('I see the Ledger support as locked button') do
-  expect(page).to have_css("a#fs_support_btn:not(.disabled)", text: "Ledger support as locked")
+  expect(page).to have_css("a#fs_support_btn:not(.disabled)", text: "Audit support as locked")
 end
 
 Then('the drill-down says its lines are today\'s') do
   expect(page).to have_css("#fl_legs_live_note", text: "worked out from today's records")
-  expect(page).to have_css("#fl_legs_live_note a", text: "Ledger support as locked")
+  expect(page).to have_css("#fl_legs_live_note a", text: "Audit support as locked")
 end
 
 # A non-JS post of the journal form: | account | debit | credit | (rupees, as typed)

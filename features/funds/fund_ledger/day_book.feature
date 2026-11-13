@@ -117,7 +117,7 @@ Feature: Fund ledger — Transactions page (day book)
     Given the mapping rule "Cash" "Bank Interest" sends entries to "HDFC Current A/c 0123"
     And an account entry "Cash" "Bank Interest" of "1" on "2026-06-30"
     When I open the Transactions page from "2026-03-31" to "2026-06-30"
-    Then the transaction "Entry: Cash · Bank Interest" shows "One side only"
+    Then the transaction "Entry: Cash · Bank Interest" shows "Single-sided entry"
     And the Transactions debits are "922.44" and the credits "921.44"
 
   # E64 — Edge case: Both sides from an account's ledger opens just that transaction

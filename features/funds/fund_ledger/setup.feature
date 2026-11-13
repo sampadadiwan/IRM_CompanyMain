@@ -72,7 +72,7 @@ Feature: Fund ledger — availability, settings, system accounts and switching o
   # E3 — Edge case: go-live in the middle of an April financial year is refused, naming the next year start
   Scenario: E3 Go-live must be a financial-year start
     When Meera sets go-live of "Alpha AIF I" to "2026-10-01"
-    Then go-live is refused with "Go-live must be the first day of a financial year (e.g. 01/04/2027)"
+    Then go-live is refused with "Ledger start date must be the first day of a financial year (e.g. 01/04/2027)"
 
   # E4 — Edge case: a January-year fund can go live on 1 January
   Scenario: E4 A January financial year goes live on 1 January
@@ -152,7 +152,7 @@ Feature: Fund ledger — availability, settings, system accounts and switching o
     And the opening balance is approved
     And the account "Directors' fees" of type "expense" has no settles-against rule
     When Meera switches the ledger on
-    Then switching on is refused with "Set 'settles against' on Directors' fees"
+    Then switching on is refused with "Set the offset account of Directors' fees"
 
   # X3 — Error case: the opening balance must be approved first
   Scenario: X3 An unapproved opening balance blocks switching on
@@ -173,12 +173,12 @@ Feature: Fund ledger — availability, settings, system accounts and switching o
   # X6 — Error case: settles against must be an asset or liability
   Scenario: X6 Settling against an expense account is refused
     When Meera sets "Professional fees" to settle against "Management fee"
-    Then the rule is refused with "Settles against must be an asset or liability account"
+    Then the rule is refused with "Offset account must be an asset or liability account"
 
   # X7 — Error case: only income and expense accounts settle
   Scenario: X7 A balance-sheet account can't have a settles-against rule
     When Meera sets "HDFC Current A/c 0123" to settle against "Payables"
-    Then the rule is refused with "Settles against is only for income and expense accounts"
+    Then the rule is refused with "Offset account is only for income and expense accounts"
 
   # X9 — Error case: go-live can't move while the ledger is on
   Scenario: X9 Changing go-live while on is refused
@@ -186,14 +186,14 @@ Feature: Fund ledger — availability, settings, system accounts and switching o
     And the opening balance is approved
     And Meera switches the ledger on
     When Meera sets go-live of "Alpha AIF I" to "2027-04-01"
-    Then go-live is refused with "Switch the ledger off to change go-live"
+    Then go-live is refused with "Switch the ledger off to change the ledger start date"
 
   # E49 — Edge case: go-live stays put once an opening balance is approved (it is dated on that go-live's eve)
   Scenario: E49 Go-live fixed after an approved opening balance
     Given the ledger system accounts are set
     And the opening balance is approved
     When Meera sets go-live of "Alpha AIF I" to "2027-04-01"
-    Then go-live is refused with "An approved opening balance is dated 31/03/2026, so go-live stays 01/04/2026"
+    Then go-live is refused with "An approved opening balance is dated 31/03/2026, so the ledger start date stays 01/04/2026"
 
   # E50 — Edge case: a system account can't change to a type its kind doesn't allow
   Scenario: E50 Bank account can't become a liability

@@ -22,6 +22,6 @@
       <tfoot><tr class="fw-semibold"><td>Total income and gains</td>
         <td class="text-end"><%= fs_amount(summary.sum { |r| r[:period] }, fund) %></td><td class="text-end"><%= fs_amount(summary.sum { |r| r[:ytd] }, fund) %></td></tr></tfoot>
     </table>
-    <div class="card-footer bg-white small text-muted"><i class="ti ti-info-circle"></i> AIF pass-through (Forms 64C / 64D). Fund-level totals; set each account's tax type on Mapping › Edit.</div>
+    <div class="card-footer bg-white small text-muted"><i class="ti ti-info-circle"></i> <%= fl_t(:tax_summary_hint).upcase_first %>. Fund-level totals; set each account's tax type on Mapping › Edit.</div>
   </div>
 <% end %>

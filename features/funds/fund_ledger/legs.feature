@@ -181,14 +181,14 @@ Feature: Fund ledger — legs and figures
   Scenario: X8 Generate across go-live is refused
     Given a successful accounting run from "2026-01-01" to "2026-06-30"
     When statements are generated for "2026-01-01" to "2026-06-30"
-    Then generation is refused with "This period starts before the ledger's go-live (01/04/2026). Generate up to 31/03/2026, or from 01/04/2026."
+    Then generation is refused with "This period starts before the ledger start date (01/04/2026). Generate up to 31/03/2026, or from 01/04/2026."
 
   # X17 — Error case: an expense account with no rule leaves the Balance check failing, naming it
   Scenario: X17 Directors' fees without a rule
     Given Directors' fees is added after go-live with no rule and "0.80" mapped to it
     When I preview Q1 FY27
     Then the preview check "balance" is "failed"
-    And the preview check "balance" says "Directors' fees: ₹80,000.00 has no 'settles against' rule"
+    And the preview check "balance" says "Directors' fees: ₹80,000.00 has no offset account"
 
   # X18 — Error case: a cash difference warns; locking without a reason is refused
   Scenario: X18 Cash difference warns and needs a reason

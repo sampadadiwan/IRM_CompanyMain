@@ -212,7 +212,7 @@ class FundLedgerLegs
         # Income adds to capital, an expense reduces it; the target moves with (asset) or against (liability) it
         effect = account.account_type == "income" ? 1 : -1
         mirror = (target.account_type == "asset" ? 1 : -1) * effect
-        lines << Line.new(account_id: target.id, amount_cents: mirror * amount, note: "settles against",
+        lines << Line.new(account_id: target.id, amount_cents: mirror * amount, note: "offset account",
                           leg_label: "#{label} (#{account.name}, settles here)")
       end
       Txn.new(key: "entry:#{type}:#{name}:#{date.iso8601}", date:, label:, source: [:entries, type, name], kind: "entries", lines:)
@@ -362,7 +362,7 @@ class FundLedgerLegs
     rows.group_by(&:first).map do |id, journal_rows|
       _id, date, description = journal_rows.first
       lines = journal_rows.map { |*, account_id, cents| Line.new(account_id:, amount_cents: cents.to_d) }
-      Txn.new(key: "journal:#{id}", date:, label: "Journal ##{id} — #{description}", source: [:journal, id], kind: "journal", lines:)
+      Txn.new(key: "journal:#{id}", date:, label: "#{FundLedgerTerms.t(:journal_abbr)} ##{id} — #{description}", source: [:journal, id], kind: "journal", lines:)
     end
   end
 end

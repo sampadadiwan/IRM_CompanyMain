@@ -41,7 +41,7 @@ class FundLedgerDayBookFilter
   private
 
   def source_name
-    @source == "records" ? "CapHive records" : FundLedgerDayBook::SOURCES[@source]
+    @source == "records" ? "CapHive records" : FundLedgerDayBook.source_label(@source)
   end
 
   # E62: From is never before the go-live eve (the opening balance's date); To defaults to today and is never before

@@ -142,7 +142,7 @@ Feature: Fund ledger — manual journals
     When Meera saves a payment journal dated "2026-03-31" with lines:
       | Management fee payable | -4.72 |
       | HDFC Current A/c 0123  | -4.72 |
-    Then the journal is refused with "Only the opening balance can be dated before go-live"
+    Then the journal is refused with "Only the opening balance can be dated before the ledger start date"
 
   # E29 — Edge case: a draft (unlocked) statement for the period doesn't block approval
   Scenario: E29 Approve into an unlocked quarter

@@ -33,7 +33,7 @@ module FundLedgerNotices
     recipients = MakerCheckerNotices.approvers_with_access(first)
                                     .select { |user| tagged?(user) && user.entity_id == first.entity_id }
                                     .reject { |user| preparers.include?(user.id) }
-    message = "#{journals.size} #{'journal'.pluralize(journals.size)} imported by #{actor&.full_name} for #{first.fund.name} " \
+    message = "#{journals.size} #{(journals.size == 1 ? FundLedgerTerms.t(:journal) : FundLedgerTerms.t(:journals)).downcase} imported by #{actor&.full_name} for #{first.fund.name} " \
               "#{journals.size == 1 ? 'is' : 'are'} waiting for your approval"
     recipients.each do |user|
       FundLedgerNotifier.with(record: user, entity_id: first.entity_id, kind: "journals_imported", message:, fund_id: first.fund_id,

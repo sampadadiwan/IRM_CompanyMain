@@ -122,7 +122,7 @@ module FinancialStatementsHelper
       flow[:out] << "Nothing."
       # The fund's bank statement balance is read by the cash check directly, not through a rule
       if bank_statement && bank_statement[0] == rule.entry_type && (rule.any_name? || rule.name == bank_statement[1])
-        flow[:out] << "\"#{bank_statement.join(' · ')}\" is the fund's bank statement balance: the cash check reads it directly and " \
+        flow[:out] << "\"#{bank_statement.join(' · ')}\" is the fund's bank statement balance: the #{FundLedgerTerms.t(:bank_rec).downcase} reads it directly and " \
                       "compares it with the Bank account. Excluding it here keeps it from being counted as a cost."
       end
       flow[:out] << "A new name under \"#{rule.entry_type}\" after a locked statement raises the warning \"New names excluded\"." if rule.any_name?
@@ -145,13 +145,13 @@ module FinancialStatementsHelper
       flow[:does] << "The ledger is off for this fund: only the statements use this, with no other side."
     elsif FundLedgerAccountSetting::SETTLING_TYPES.exclude?(account.account_type)
       flow[:does] << "#{account.name} is #{account.type_label.downcase.match?(/\A[aeiou]/) ? 'an' : 'a'} #{account.type_label.downcase} account, which takes no " \
-                     "settles-against rule: the other side of each entry needs a manual journal."
-      flow[:warn] = "One side only until a manual journal adds the other."
+                     "#{FundLedgerTerms.t(:offset_account).downcase}: the other side of each entry needs a #{FundLedgerTerms.t(:journal).downcase}."
+      flow[:warn] = "#{FundLedgerTerms.t(:single_sided)} until a #{FundLedgerTerms.t(:journal).downcase} adds the other."
     elsif target
       how = if target.account_type == "asset"
               account.account_type == "income" ? "received into #{target.name}" : "paid from #{target.name}"
             else
-              "owed in #{target.name} until paid (the payment is a manual journal)"
+              "owed in #{target.name} until paid (the payment is a #{FundLedgerTerms.t(:journal).downcase})"
             end
       flow[:does] << "Adds the same amount to #{target.name}, its settles-against account: #{how}."
     else
@@ -188,7 +188,7 @@ module FinancialStatementsHelper
   end
 
   def fs_check_label(check)
-    FinancialStatementCalculator::CHECK_LABELS.fetch(check["key"], check["key"].to_s.humanize)
+    FinancialStatementCalculator.check_label(check["key"])
   end
 
   # "3/4 ✓" for the list: passed out of the checks that ran (skipped ones don't count against)

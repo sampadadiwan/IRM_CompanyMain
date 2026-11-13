@@ -76,8 +76,8 @@
                       Add, rename, place on the statements or remove them on the <strong>Mapping</strong> tab.</p>
                     <ul class="list-unstyled mb-0">
                       <li class="mb-2"><i class="ti ti-file-upload text-info"></i> <strong>Uploads</strong> <span class="text-muted">— a mapping rule sends each account entry to one of your accounts, and that account's
-                        <em>settles against</em> rule gives the other side (the bank if paid at once, a payable if owed).</span></li>
-                      <li class="mb-2"><i class="ti ti-notebook text-secondary"></i> <strong>Manual journals</strong> <span class="text-muted">— both sides typed in or imported from Excel, approved by someone else.</span></li>
+                        <em><%= fl_t(:offset_account).downcase %></em> gives the other side (the bank if paid at once, a payable if owed).</span></li>
+                      <li class="mb-2"><i class="ti ti-notebook text-secondary"></i> <strong><%= fl_t(:journals) %></strong> <span class="text-muted">— both sides typed in or imported from Excel, approved by someone else.</span></li>
                       <li class="mb-2" id="fl_how_splits"><i class="ti ti-arrows-split text-primary"></i> <strong>Splits</strong> <span class="text-muted">— move part of a line CapHive fills into one of
                         your accounts, e.g. carry kept back from a distribution to Carry payable instead of <%= names["fee_payable"] %>. Set them under
                         <strong>How each event is recorded</strong> on this tab.</span></li>
@@ -94,7 +94,7 @@
                     <h6>Each quarter</h6>
                     <ol class="ps-3 mb-0">
                       <li class="mb-1">Upload the account entries: bills, income and the bank statement balance.</li>
-                      <li class="mb-1">Enter or import manual journals for payments CapHive has no record of — fees paid, tax withheld deposited.</li>
+                      <li class="mb-1">Enter or import <%= fl_t(:journals).downcase %> for payments CapHive has no record of — fees paid, tax withheld deposited.</li>
                       <li class="mb-1">Have someone else approve them.</li>
                       <li class="mb-1">Generate the statements.</li>
                       <li class="mb-1">Check them (right), then lock.</li>
@@ -104,7 +104,7 @@
                     <h6>How to check</h6>
                     <ul class="list-unstyled mb-0">
                       <li class="mb-2"><i class="ti ti-scale text-success"></i> <strong>Balance check</strong> <span class="text-muted">— owns = owes + investors' share. An account named here is missing its settles-against rule.</span></li>
-                      <li class="mb-2"><i class="ti ti-building-bank text-info"></i> <strong>Cash check</strong> <span class="text-muted">— CapHive's bank against your bank statement. In this story the bank ends at
+                      <li class="mb-2"><i class="ti ti-building-bank text-info"></i> <strong><%= fl_t(:bank_rec) %></strong> <span class="text-muted">— CapHive's bank against your bank statement. In this story the bank ends at
                         <%= fs_amount_rupees(30_28_000) %>; a different statement balance means something is missing or doubled.</span></li>
                       <li class="mb-2"><i class="ti ti-list-search text-secondary"></i> <strong>Click any figure</strong> <span class="text-muted">— every transaction behind it, and its other side.</span></li>
                       <li><i class="ti ti-arrows-exchange text-primary"></i> <strong>Transactions</strong> <span class="text-muted">— the whole quarter, both sides of everything, and its Excel.</span></li>
