@@ -23,6 +23,7 @@ Feature: Fund ledger — building a chart of accounts
     And "Alpha AIF II" already has the expense account "Professional fees"
     When Meera copies the chart of "Alpha AIF I" into "Alpha AIF II"
     Then the chart result is 15 created, 1 skipped, 10 system accounts set
+    And the copy result is 5 mapping rules copied and 0 skipped
     And "Management fee" of "Alpha AIF II" settles against "Management fee payable"
     And "Alpha AIF II" has the mapping rules of "Alpha AIF I" and no journals
 

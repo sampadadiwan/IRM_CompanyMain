@@ -720,6 +720,14 @@ When('I preview the ledger from {string} to {string}') do |from, to|
   fl_preview(from, to)
 end
 
+# E91: the test FundLedgerLegDeriver#unrealised_at uses to carry a holding at cost — no accepted valuation by the date
+Then('{string} has no valuation on {string}, so it is carried at cost') do |company, date|
+  _portco, holding = fl_portco(company)
+  holding = AggregatePortfolioInvestment.find(holding.id)
+  expect(holding.net_quantity_on(Date.parse(date))).not_to be_zero
+  expect(holding.accepted_valuation_on(Date.parse(date))).to be_nil
+end
+
 When('I preview Q1 FY27') do
   @fl_preview = nil
   fl_preview
@@ -937,8 +945,13 @@ When('Meera copies the chart of {string} into {string}') do |source, target|
   @fl_chart = FundLedgerChartBuilder.copy_from(source: fl_named_fund(source), target: fl_named_fund(target))
 end
 
+# Template and copy both report these three; Copy from fund also reports its mapping rules (next step)
 Then('the chart result is {int} created, {int} skipped, {int} system accounts set') do |created, skipped, set|
-  expect(@fl_chart).to eq(created:, skipped:, system_accounts_set: set)
+  expect(@fl_chart.slice(:created, :skipped, :system_accounts_set)).to eq(created:, skipped:, system_accounts_set: set)
+end
+
+Then('the copy result is {int} mapping rules copied and {int} skipped') do |copied, skipped|
+  expect(@fl_chart.slice(:rules_copied, :rules_skipped)).to eq(rules_copied: copied, rules_skipped: skipped)
 end
 
 Then('{string} has {int} statement accounts and {int} system accounts') do |fund_name, accounts, system_accounts|

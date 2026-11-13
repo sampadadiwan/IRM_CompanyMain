@@ -102,6 +102,8 @@ Feature: Financial statement sets — view, lock, drift, comparatives and downlo
     And statements are generated for "2025-07-01" to "2025-09-30"
     And the statement set is locked by Meera
     When the "Non Deal Expense" "Audit Fees" entry of "2025-05-15" is changed to "61,000"
+    # The flag is stored by the change check (nightly / Check now), never worked out on page view — as in E10
+    And the nightly change check runs
     And a successful accounting run from "2026-07-01" to "2026-09-30"
     And statements are generated for "2026-07-01" to "2026-09-30"
     Then the "prior_ytd" column of "Profit & Loss" reads "-88,400" for "Professional fees"

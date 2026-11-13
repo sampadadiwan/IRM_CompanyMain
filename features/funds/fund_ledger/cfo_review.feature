@@ -62,6 +62,8 @@ Feature: Fund ledger — the books across periods: continuity, support as locked
     When statements are generated for "2026-04-01" to "2026-06-30"
     And Meera locks the statement set with reason "Bank charges booked next quarter"
     And the April collection is corrected to "90"
+    # "Changed since locked" is stored by the change check (nightly / Check now), never worked out on page view
+    And the nightly change check runs
     And I am logged in as Meera for the ledger
     When I open the statement set as Meera
     Then I see the Ledger support as locked button

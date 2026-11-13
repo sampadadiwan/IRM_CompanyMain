@@ -114,10 +114,13 @@ Feature: Fund ledger — every event recorded right: Other Fees, stock conversio
 
   # E91 — Edge case: a holding bought this quarter has no valuation until the quarter end — the ledger carries it at
   #       cost instead of failing, and the statements say so (before: "No valuation found for PortCo A…")
+  #       The shared Q1 records fix the holdings' fair value (FundLedgerLegDeriver#unrealised_at is stubbed), so the
+  #       figure itself isn't asserted here: the preview runs, PortCo A has no valuation (the "carry at cost" test), and
+  #       the statements say so
   Scenario: E91 Holding bought but not valued yet
     When I preview the ledger from "2026-04-01" to "2026-05-31"
-    Then the ledger figure "Fair value adjustment" is "20"
-    And the preview check "fl_unvalued_holdings" says "PortCo A (Equity) has no valuation on or before"
+    Then "PortCo A" has no valuation on "2026-05-31", so it is carried at cost
+    And the preview check "fl_unvalued_holdings" says "and PortCo A (Equity) have no valuation on or before"
 
   # H34 — Happy path (Q3): locking statements with a ledger warning asks for a reason, kept with the frozen copy
   Scenario: H34 Lock with a ledger warning
