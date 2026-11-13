@@ -64,12 +64,13 @@ Feature: Fund ledger — usability: market terms, the Overview, quick fill and d
     And I click the Day book period "This financial year"
     Then the Day book shows from the financial year start to today
 
-  # U10 — Edge case: with the ledger on and setup done, Setup stays open and This period says no statements exist yet
+  # U10 — Edge case: with the ledger on, the Overview has no Setup card — its Setup button opens the wizard — and This
+  #       period says no statements exist yet
   @rack_test
   Scenario: U10 This period card before any statements
     Given the ledger system accounts are set
     And the opening balance is approved
     And the ledger is on
     When I open the Ledger tab
-    Then the setup card is open
+    Then the Overview has no Setup card and a Setup button to the wizard
     And the period card says "No statements since 01/04/2026 yet"

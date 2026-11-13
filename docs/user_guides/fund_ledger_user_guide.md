@@ -99,7 +99,7 @@ Both sites use the same **Ledger start date**, **Offset account**, **Posting rul
 
 ## Setting up a fund (once)
 
-Setup is a six-step wizard, one question per screen. Open it with **Start setup** (or **Continue setup — step N of 6**) at the top of the ledger's **Overview**; each row of the Overview's **Setup** card also has **Open step N**. Each step saves when you click its main button, so **Save and exit** loses nothing. **Start setup** opens step 1; **Continue setup** opens the step you stopped at. Every step has a help box with one worked example, and **Back**. New to the ledger? Click **2-minute tour** in the blue box on the Overview first.
+Setup is a six-step wizard, one question per screen. Open it with **Start setup** (or **Continue setup — step N of 6**) at the top of the ledger's **Overview**; once the ledger is on, **Setup** beside **Switch off** opens its last step, where every answer has a **Change** link. Each step saves when you click its main button, so **Save and exit** loses nothing. **Start setup** opens step 1; **Continue setup** opens the step you stopped at. Every step has a help box with one worked example, and **Back**. New to the ledger? Click **2-minute tour** in the blue box on the Overview first.
 
 ```mermaid
 flowchart LR
@@ -184,7 +184,7 @@ Lock asks for a reason with any of the first three, exactly as for a bank reconc
 
 ## The Overview and closing a period
 
-The **Overview** (first button under the Ledger tab bar) is where the ledger starts. While the ledger is off it leads with **Setup** and what Switch on still needs. Once it is on, a **This period** card walks the close of the newest statements since the ledger start date, ticking each step from what the statements last stored:
+The **Overview** (first button under the Ledger tab bar) is where the ledger starts. While the ledger is off it leads with **Start setup** / **Continue setup** (the setup wizard) and what Switch on still needs. Once it is on, a **This period** card walks the close of the newest statements since the ledger start date, ticking each step from what the statements last stored:
 
 ```mermaid
 flowchart LR
@@ -391,7 +391,7 @@ On the Ledger tab's **Overview**, click **Start setup** (or **Continue setup**).
 In the setup wizard's step 2, pick **+ Create new** in that system account's row and click **Save and continue**. If the fund already has an account of exactly that name and the right type it is used; otherwise a new one is created under its Balance Sheet heading. Rename it later with **Rename** on the Overview.
 
 **How do I set the offset account (settles against) for many accounts at once?**
-Open the setup wizard's step 3 (Overview → Setup → **Open step 3**). Each income or expense account has **Paid from the bank** or **Owed** with a payable; click **Save and continue**, or **All paid from the bank** to set every row to the Bank. A row with neither picked is left as it is.
+Open the setup wizard's step 3 (**Continue setup** on the Overview, or click the third dot in the wizard's progress bar). Each income or expense account has **Paid from the bank** or **Owed** with a payable; click **Save and continue**, or **All paid from the bank** to set every row to the Bank. A row with neither picked is left as it is.
 
 **How do I enter a management fee payment or a TDS deposit quickly?**
 Click **New journal voucher**, then a **Quick fill** button such as **Management fee paid** or **TDS deposited**. It fills the payable on the first line, the Bank on the second and the description; type the amount in the first **Debit** and it is copied to the second line's **Credit**. Check **What this does** under the lines, then **Save draft**.

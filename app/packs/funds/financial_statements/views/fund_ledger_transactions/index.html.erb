@@ -77,22 +77,24 @@
                     class: "btn btn-sm #{from == @from && to == @to ? 'btn-primary' : 'btn-outline-secondary'}" %>
       <% end %>
     </div>
-    <%= form_with url: fund_ledger_transactions_path, method: :get, class: "row g-2 align-items-end", id: "fl_txn_filter" do %>
+    <%= form_with url: fund_ledger_transactions_path, method: :get, class: "row g-3 align-items-end", id: "fl_txn_filter" do %>
+      <%# One control size throughout: the date fields (date_field_tag, a full-size input group) set it, so the selects,
+          search and buttons are full size too, and every label has the same spacing %>
       <%= hidden_field_tag :fund_id, @fund.id %>
-      <div class="col-auto"><label class="form-label small mb-0">From
+      <div class="col-auto"><label class="form-label small mb-1">From
         <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Starts no earlier than the day before the <%= fl_t(:ledger_start).downcase %> (<%= l(@setting.go_live_eve) %>), so the opening balance is the first transaction."></i></label>
         <%= date_field_tag :from, @from %></div>
-      <div class="col-auto"><label class="form-label small mb-0">To</label><%= date_field_tag :to, @to %></div>
-      <div class="col-auto"><label class="form-label small mb-0">Source</label>
+      <div class="col-auto"><label class="form-label small mb-1">To</label><%= date_field_tag :to, @to %></div>
+      <div class="col-auto"><label class="form-label small mb-1" for="fl_txn_source">Source</label>
         <%= select_tag :source, options_for_select([["All", ""], ["CapHive records", "records"]] + FundLedgerDayBook.source_options, @source),
-                       class: "form-select form-select-sm", id: "fl_txn_source" %></div>
-      <div class="col-auto"><label class="form-label small mb-0">Account</label>
+                       class: "form-select", id: "fl_txn_source" %></div>
+      <div class="col-auto"><label class="form-label small mb-1" for="fl_txn_account">Account</label>
         <%= select_tag :account_id, options_for_select([["All accounts", ""]] + @accounts.map { |a| [a.name, a.id] }, @account&.id),
-                       class: "form-select form-select-sm", id: "fl_txn_account" %></div>
-      <div class="col" style="min-width: 16rem"><label class="form-label small mb-0">Search</label>
-        <%= text_field_tag :search, @search, class: "form-control form-control-sm", placeholder: "Call, distribution, company, journal or entry name" %></div>
-      <div class="col-auto d-flex gap-2"><%= submit_tag "Filter", class: "btn btn-sm btn-outline-primary", name: nil %>
-        <% if @account %><%= link_to here.call(account_id: nil, page: nil), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-x"></i> All accounts<% end %><% end %></div>
+                       class: "form-select", id: "fl_txn_account" %></div>
+      <div class="col" style="min-width: 16rem"><label class="form-label small mb-1" for="fl_txn_search">Search</label>
+        <%= text_field_tag :search, @search, class: "form-control", id: "fl_txn_search", placeholder: "Call, distribution, company, journal or entry name" %></div>
+      <div class="col-auto d-flex gap-2"><%= submit_tag "Filter", class: "btn btn-outline-primary", name: nil %>
+        <% if @account %><%= link_to here.call(account_id: nil, page: nil), class: "btn btn-outline-secondary text-nowrap" do %><i class="ti ti-x"></i> All accounts<% end %><% end %></div>
     <% end %>
   </div></div>
 

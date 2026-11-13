@@ -77,11 +77,10 @@ Then("the Day book shows from the financial year start to today") do
 end
 
 # U10
-# Setup never folds, even when done (user decision 2026-11-13)
-Then("the setup card is open") do
-  expect(page).to have_css("#fl_setup_steps #fl_setup_opening")
-  expect(page).to have_no_css("#fl_setup_steps.collapse", visible: :all)
-  expect(page).to have_no_css("#fl_setup_toggle")
+# The Setup card was dropped for the wizard (2026-11-13); with the ledger on, the status card's Setup opens its review
+Then("the Overview has no Setup card and a Setup button to the wizard") do
+  expect(page).to have_no_css("#fl_setup")
+  expect(page).to have_link("Setup", href: fund_ledger_setup_path(fund_id: @fund.id, step: "review"))
 end
 
 Then("the period card says {string}") do |text|

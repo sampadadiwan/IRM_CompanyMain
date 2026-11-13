@@ -70,6 +70,11 @@
     </div>
     <div class="d-flex gap-2 mt-2 mt-sm-0">
       <% if can_edit %>
+        <%# The Setup wizard once the ledger is on (no Setup card): its review step lists every answer with a Change link %>
+        <% if @setting.enabled %>
+          <%= link_to fund_ledger_setup_path(fund_id: @fund.id, step: "review"), class: "btn btn-outline-secondary", id: "fl_open_setup",
+                      data: { bs_toggle: "tooltip" }, title: "Open the setup wizard: your answers, each with a Change link" do %><i class="ti ti-wand"></i> Setup<% end %>
+        <% end %>
         <% if @setting.enabled %>
           <%= button_to switch_off_fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-outline-danger", id: "fl_switch_off",
                         data: { action: "click->confirm#popup", turbo: false, method: :post, title: "Switch off the ledger for #{@fund.name}?",
@@ -189,45 +194,10 @@
   </div>
 <% end %>
 
+<%# No Setup card (2026-11-13): the Setup wizard shows the six steps and their ticks, and "Start / Continue setup"
+    above opens it while the ledger is off; once on, the wizard is reached from the status card %>
 <div class="row">
-  <div class="col-lg-7">
-    <%# Setup: the wizard's six steps (FundLedgerSetupProgress), each row opening its step — the wizard does the work
-        (decision A, mocks/setup_wizard.html). The card always stays open. %>
-    <% labels = { "accounts" => ["ti-list-details", "Accounts", @accounts.any? ? "#{pluralize(@accounts.size, 'account')} on the statements" : "No accounts yet"],
-                  "system_accounts" => ["ti-link", "System accounts", gaps.empty? ? "All #{@check.required_kinds.size} this fund needs are set" : "#{gaps.map { |g| g[:label] }.to_sentence} not set"],
-                  "offsets" => ["ti-arrows-exchange", fl_t(:offset_account).pluralize, unruled.empty? ? "Every income and expense account has one" : "#{pluralize(unruled.size, 'account')} without one"],
-                  "start_date" => ["ti-calendar-event", "#{fl_t(:ledger_start)} and #{fl_t(:bank_rec).downcase}",
-                                   @setting.go_live_date ? "#{l(@setting.go_live_date)} · #{fl_t(:bank_rec).downcase}: #{@setting.bank_statement_configured? ? "#{@setting.bank_statement_entry_type} · #{@setting.bank_statement_entry_name}" : 'not set'}" : "Not set"],
-                  "opening" => ["ti-flag", "Opening balance",
-                                opening.nil? ? "Not entered" : "#{fl_t(:journal_abbr)} ##{opening.id} · #{opening.status_label.downcase}#{" by #{opening.approved_by&.full_name}" if opening.approved?}"],
-                  "review" => ["ti-player-play", "Review and switch on", @setting.enabled ? "On from #{l(@setting.go_live_date)}" : "Off"] } %>
-    <div class="card shadow-sm mb-3" id="fl_setup">
-      <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h6 class="mb-0"><i class="ti ti-checklist me-1 text-primary"></i>Setup
-          <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="Six steps, once per fund, in a guided wizard. When they are done, Switch on works and the ledger starts on the <%= fl_t(:ledger_start).downcase %>."></i></h6>
-        <span class="small text-muted"><i class="ti ti-circle-check <%= @progress.done_count == 6 ? 'text-success' : 'text-muted' %>"></i> <%= @progress.done_count %> of 6 done · once per fund</span>
-      </div>
-      <ul class="list-group list-group-flush" id="fl_setup_steps">
-        <% FundLedgerSetupProgress::KEYS.each_with_index do |key, i| %>
-          <% icon, title, summary = labels[key] %>
-          <% done = @progress.done?(key) %>
-          <li class="list-group-item d-flex align-items-center gap-3 py-3" id="fl_setup_<%= key %>">
-            <%= fl_step_badge(i + 1, done:) %>
-            <div class="flex-grow-1"><div><i class="ti <%= icon %> text-muted"></i> <%= title %></div>
-              <div class="small <%= done ? 'text-muted' : 'text-danger' %>"><%= summary %></div></div>
-            <% if key == "opening" && opening %>
-              <%= link_to fund_ledger_journal_path(opening), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-eye"></i> View<% end %>
-            <% end %>
-            <% if can_edit %>
-              <%= link_to fund_ledger_setup_path(fund_id: @fund.id, step: key), id: "fl_setup_open_#{key}",
-                          class: "btn btn-sm #{key == @progress.current && !@setting.enabled ? 'btn-outline-primary' : 'btn-outline-secondary'}" do %>Open step <%= i + 1 %><% end %>
-            <% end %>
-          </li>
-        <% end %>
-      </ul>
-    </div>
-  </div>
-  <div class="col-lg-5">
+  <div class="col-12">
     <%# System accounts (polish mock ④): an icon per system account, the account links to its page, badges for gaps %>
     <div class="card shadow-sm mb-3" id="fl_system_accounts">
       <div class="card-header bg-white d-flex justify-content-between align-items-center">
