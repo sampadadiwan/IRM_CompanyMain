@@ -107,6 +107,8 @@ app/packs/ai/support_agents/views/deals_report_mailer/send_report.html.erb | "<s
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 ? 'app/packs/ai/support_agents/views/rta_reconciliation_mailer/reconciliation_report.html.erb | pending.map { |p| "Folio #{h p[:folio_number]}: #{h p[:detail]}" }.join("<br>").html_safe'
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
+? 'app/packs/ai/support_agents/views/support_agents/_kyc_dashboard_table.html.erb | raw(pagy_bootstrap_nav(pagy, anchor_string: %(data-turbo-frame="kyc-dashboard-table")))'
+: Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/ai/support_agents/views/support_agents/_presentation_report_detail.html.erb | "<span class=\"badge #{cls}\" style=\"font-size:0.72rem;\">#{h cat}</span>".html_safe'
 : Developer-built markup; the interpolated values pass through h() (escaped) — fixed 2026-11-05.
 ? 'app/packs/ai/support_agents/views/support_agents/_presentation_report_detail.html.erb | "<span class=\"badge #{cls}\" style=\"font-size:0.72rem;\">#{h label}</span>".html_safe'
