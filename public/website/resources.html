@@ -63,16 +63,6 @@
   };
 }());
 </script>
-<!-- Google tag (gtag.js) — GA4 property for caphive.com.
-     Rendered into the <head> of every page by _layout.html.erb, so the
-     measurement ID lives here and nowhere else.
-
-     Consent Mode v2: analytics_storage starts DENIED, so gtag.js loads and
-     sends cookieless pings but sets no _ga cookie until the visitor accepts in
-     the banner (_partials/consent_banner.html). The stored choice is replayed
-     below — synchronously, before config — so a returning visitor who already
-     accepted is measured properly on their very first pageview rather than
-     from the second one onwards. -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -159,7 +149,6 @@
 </head>
 <body data-page="resources">
 
-<!-- ================= NAV ================= -->
 <header class="nav" id="nav">
   <a class="brand" href="index.html" aria-label="CapHive home"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
   <nav class="nav-links" aria-label="Primary">
@@ -199,17 +188,11 @@
         Login
         <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <!-- Pinned per region, same as the footer's "Login — IND" / "Login — USA"
-           links. The trigger above is a non-navigating button — only these two
-           actually go anywhere. -->
       <div class="nav-menu">
         <a href="https://app.caphive.com/">Login — IND</a>
         <a href="https://app.caphive.us/">Login — USA</a>
       </div>
     </div>
-    <!-- caphive.js rewrites this href to window.CAPHIVE.bookingUrl when that is set, so the
-         header CTA, the contact page and the outbound email signature all carry the same
-         link. Falls back to the contact form while no booking url is configured. -->
     <a class="btn btn-primary btn-nav" href="contact.html" data-booking-cta>Setup a Demo</a>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
@@ -218,10 +201,6 @@
 </header>
 
 <div class="mobile-menu" id="mobileMenu">
-  <!-- Mirrors the desktop .login-menu dropdown in nav.html.erb, which is
-       hidden on mobile along with the rest of .nav-cta. Trigger is a plain
-       button (there's no login landing page to link to), so unlike the
-       Products/Resources groups below the whole row is the toggle. -->
   <div class="mm-group">
     <div class="mm-row">
       <button type="button" class="mm-toggle mm-toggle-label" aria-expanded="false" aria-controls="mmLogin" aria-label="Show Login options">
@@ -239,10 +218,6 @@
 
   <a href="index.html">Home</a>
 
-  <!-- Products / Resources mirror the two desktop dropdowns in nav.html.erb.
-       The label stays a plain link so the parent page is still reachable; the
-       chevron beside it is a separate button that expands the children. Keep
-       both lists in step with the .nav-menu blocks in nav.html.erb. -->
   <div class="mm-group">
     <div class="mm-row">
       <a href="products.html">Products</a>
@@ -281,7 +256,6 @@
   <a href="about.html">About</a>
   <a href="contact.html">Contact</a>
 
-  <!-- Same booking-url swap as the desktop header CTA. -->
   <a class="btn btn-primary" href="contact.html" data-booking-cta>Setup a Demo</a>
 </div>
 <script>
@@ -307,7 +281,6 @@
 </script>
 
 
-<!-- ================= HERO ================= -->
 <section class="page-hero hero-tinted tint-white">
   <div class="wrap">
     <div class="hero-panel">
@@ -333,7 +306,6 @@
   </div>
 </section>
 
-<!-- ================= INSIGHTS ================= -->
 <section class="section" id="insights">
   <div class="wrap">
     <div class="section-head reveal">
@@ -341,7 +313,6 @@
       <h2>What we write about, and <em>why it matters.</em></h2>
       <p>Operations, accounting and AI in private markets — written for the people who run the back office, not for the conference stage.</p>
     </div>
-    <!-- Curated order matches the homepage index: strongest institutional pieces first -->
     <div class="articles reveal" data-delay="1">
       <a class="article" href="how-we-onboard-a-fund.html">
         <time datetime="2026-11-03">Nov 3, 2026</time>
@@ -402,7 +373,6 @@
   </div>
 </section>
 
-<!-- ================= CASE STUDIES TEASER ================= -->
 <section class="section" id="case-studies" style="padding-top:0">
   <div class="wrap">
     <div class="section-head reveal">
@@ -410,7 +380,6 @@
       <h2>Built on real <em>fund operations.</em></h2>
       <p>Each one is a single workflow — onboarding, reporting, a transaction — measured before and after it moved onto <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>.</p>
     </div>
-    <!-- TODO: outcome figures below are illustrative — replace with your real case-study numbers -->
     <div class="case-grid reveal" data-delay="1">
       <a class="case" href="case-studies.html">
         <div><span class="case-tag">Funds</span><h3>Investor onboarding</h3>
@@ -437,7 +406,6 @@
   </div>
 </section>
 
-<!-- ================= EVALUATING ================= -->
 <section class="section" id="evaluating" style="padding-top:0">
   <div class="wrap">
     <div class="section-head reveal">
@@ -474,9 +442,6 @@
   </div>
 </section>
 
-<!-- ================= BY EMAIL ================= -->
-<!-- TODO: there is no mailing list wired up — this block only opens an email to the shared inbox.
-     Replace the mailto with a real signup endpoint before promoting it anywhere. -->
 <section class="section-sm">
   <div class="band-dark reveal">
     <span class="chip-label">By email</span>
@@ -492,7 +457,6 @@
   </div>
 </section>
 
-<!-- ================= CTA ================= -->
 <section class="cta">
   <div class="cta-card reveal">
     <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
@@ -508,7 +472,6 @@
   </div>
 </section>
 
-<!-- ================= FOOTER ================= -->
 <footer>
   <div class="wrap">
     <div class="foot-grid">
@@ -581,16 +544,7 @@
     </div>
   </div>
   <div class="foot-mark" aria-hidden="true">CapHive</div>
-</footer><!-- ================= COOKIE CONSENT ================= -->
-<!-- Small bottom-left card, not a full-width bar and not a modal: it never
-     covers the page content or blocks reading. Ships hidden and is revealed by
-     the script below only when no choice is stored yet, so returning visitors
-     never see it again.
-
-     The script is inline rather than in assets/js/caphive.js on purpose — the
-     homepage runs _partials/index_scripts.html and does not load caphive.js, so
-     anything living there would be dead on the busiest page of the site. -->
-<div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
+</footer><div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
   <p class="consent-text">
     We use analytics cookies to see which pages are useful. Nothing is set until you accept.
     <a href="cookies.html">Cookie Policy</a>
@@ -651,5 +605,25 @@
 
 
 <script src="assets/js/caphive.js?v=de00c116"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://caphive.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Resources",
+      "item": "https://caphive.com/resources.html"
+    }
+  ]
+}
+</script>
 </body>
 </html>

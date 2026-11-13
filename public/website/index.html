@@ -63,16 +63,6 @@
   };
 }());
 </script>
-<!-- Google tag (gtag.js) — GA4 property for caphive.com.
-     Rendered into the <head> of every page by _layout.html.erb, so the
-     measurement ID lives here and nowhere else.
-
-     Consent Mode v2: analytics_storage starts DENIED, so gtag.js loads and
-     sends cookieless pings but sets no _ga cookie until the visitor accepts in
-     the banner (_partials/consent_banner.html). The stored choice is replayed
-     below — synchronously, before config — so a returning visitor who already
-     accepted is measured properly on their very first pageview rather than
-     from the second one onwards. -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -726,7 +716,6 @@
 </head>
 <body>
 
-<!-- ================= NAV ================= -->
 <header class="nav" id="nav">
   <a class="brand" href="index.html" aria-label="CapHive home"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
   <nav class="nav-links" aria-label="Primary">
@@ -766,17 +755,11 @@
         Login
         <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <!-- Pinned per region, same as the footer's "Login — IND" / "Login — USA"
-           links. The trigger above is a non-navigating button — only these two
-           actually go anywhere. -->
       <div class="nav-menu">
         <a href="https://app.caphive.com/">Login — IND</a>
         <a href="https://app.caphive.us/">Login — USA</a>
       </div>
     </div>
-    <!-- caphive.js rewrites this href to window.CAPHIVE.bookingUrl when that is set, so the
-         header CTA, the contact page and the outbound email signature all carry the same
-         link. Falls back to the contact form while no booking url is configured. -->
     <a class="btn btn-primary btn-nav" href="contact.html" data-booking-cta>Setup a Demo</a>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
@@ -785,10 +768,6 @@
 </header>
 
 <div class="mobile-menu" id="mobileMenu">
-  <!-- Mirrors the desktop .login-menu dropdown in nav.html.erb, which is
-       hidden on mobile along with the rest of .nav-cta. Trigger is a plain
-       button (there's no login landing page to link to), so unlike the
-       Products/Resources groups below the whole row is the toggle. -->
   <div class="mm-group">
     <div class="mm-row">
       <button type="button" class="mm-toggle mm-toggle-label" aria-expanded="false" aria-controls="mmLogin" aria-label="Show Login options">
@@ -806,10 +785,6 @@
 
   <a href="index.html">Home</a>
 
-  <!-- Products / Resources mirror the two desktop dropdowns in nav.html.erb.
-       The label stays a plain link so the parent page is still reachable; the
-       chevron beside it is a separate button that expands the children. Keep
-       both lists in step with the .nav-menu blocks in nav.html.erb. -->
   <div class="mm-group">
     <div class="mm-row">
       <a href="products.html">Products</a>
@@ -848,7 +823,6 @@
   <a href="about.html">About</a>
   <a href="contact.html">Contact</a>
 
-  <!-- Same booking-url swap as the desktop header CTA. -->
   <a class="btn btn-primary" href="contact.html" data-booking-cta>Setup a Demo</a>
 </div>
 <script>
@@ -874,7 +848,6 @@
 </script>
 
 
-<!-- ================= HERO ================= -->
 <section class="hero">
   <div class="wrap">
     <h1>
@@ -892,9 +865,6 @@
       from disparate systems and spreadsheets — creating a single source of truth and enabling agentic applications at scale, with full auditability.
     </p>
     <div class="hero-cta">
-      <!-- Straight to the one demo form on contact.html, anchored to the form
-           itself. It used to scroll to #contact on this page, which was where
-           the homepage's own shortened copy of the form lived. -->
       <a class="btn btn-primary" href="contact.html#demo-request">
         Setup a Demo
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -903,7 +873,6 @@
     </div>
   </div>
 
-  <!-- live product frame (illustrative data) -->
   <div class="shot" aria-hidden="true">
     <div class="frame">
       <div class="frame-bar"><i></i><i></i><i></i></div>
@@ -937,7 +906,6 @@
     </div>
   </div>
 
-  <!-- ops ticker -->
   <div class="ticker" aria-hidden="true">
     <div class="ticker-track" id="tickerTrack">
       <span class="tick"><span class="st">✓</span><b>NAV computed</b> — Fund III</span>
@@ -952,7 +920,6 @@
   </div>
 </section>
 
-<!-- ================= CLIENTS ================= -->
 <section class="clients">
   <p class="clients-label">Trusted by leading funds</p>
   <div class="marquee" aria-label="Client logos">
@@ -965,7 +932,6 @@
   </div>
 </section>
 
-<!-- ================= PRODUCTS (BENTO) ================= -->
 <section class="section" id="products">
   <div class="wrap">
     <div class="section-head reveal">
@@ -1094,7 +1060,6 @@
   </div>
 </section>
 
-<!-- ================= AI AGENTS ================= -->
 <section class="section agents" id="about" style="padding-top:0">
   <div class="wrap">
     <div class="section-head reveal">
@@ -1122,7 +1087,6 @@
   </div>
 </section>
 
-<!-- ================= METRICS ================= -->
 <section class="metrics">
   <div class="wrap">
     <div class="metrics-grid">
@@ -1146,8 +1110,6 @@
   </div>
 </section>
 
-<!-- ================= TRUST ================= -->
-<!-- TODO: verify every claim below against your actual certifications & security posture before launch -->
 <section class="trust" aria-label="Security and compliance">
   <div class="wrap">
     <div class="trust-row">
@@ -1159,7 +1121,6 @@
   </div>
 </section>
 
-<!-- ================= CASE STUDIES ================= -->
 <section class="section cases">
   <div class="wrap">
     <div class="section-head reveal">
@@ -1173,7 +1134,6 @@
       </a>
     </div>
   </div>
-  <!-- TODO: outcome figures below are illustrative — replace with your real case-study numbers -->
   <div class="case-marquee">
     <div class="case-track" id="caseTrack">
       <a class="case" href="case-studies.html">
@@ -1210,7 +1170,6 @@
   </div>
 </section>
 
-<!-- ================= INSIGHTS ================= -->
 <section class="section" id="insights" style="padding-top:0">
   <div class="wrap">
     <div class="section-head reveal">
@@ -1224,9 +1183,6 @@
         <a class="tag" href="pricing.html">Pricing</a>
       </div>
     </div>
-    <!-- Curated order: strongest institutional pieces first -->
-    <!-- TODO: article pages are not built yet — each link below is href="#".
-         Point them at blog/<slug>.html once the blog exists. -->
     <div class="articles reveal" data-delay="1">
       <a class="article" href="how-we-onboard-a-fund.html">
         <time datetime="2026-11-03">Nov 3, 2026</time>
@@ -1277,33 +1233,22 @@
   </div>
 </section>
 
-<!-- ================= CTA ================= -->
-<!-- There is exactly ONE demo form on the site, on contact.html. The homepage used
-     to carry a shortened copy of it (name / firm / email only) with its own handler
-     in _partials/index_scripts.html; both are gone. Two forms meant two field sets,
-     two handlers and two things to keep in step — and the short one collected less
-     about the prospect than the reply needs. This CTA now sends the visitor to the
-     real form, anchored so it is the first thing they land on.
-     See docs/modules/website/website_lead_capture.md. -->
 <section class="cta" id="contact">
   <div class="cta-card reveal">
     <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
     <p style="max-width:720px;margin-inline:auto">Book a walkthrough with our team — funds, portfolios, deals &amp; secondaries, end to end.</p>
     <div class="hero-cta">
-      <!-- #demo-request is the form's own id on contact.html. -->
       <a class="btn btn-white" href="contact.html#demo-request">
         Book my demo
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </a>
       <a class="btn btn-ghost" href="contact.html">All ways to reach us</a>
     </div>
-    <!-- Cycled by the CTA_STATS rotator in _partials/index_scripts.html. -->
     <div class="cta-stats" id="ctaStat" style="justify-content:center">US$ 10bn+ AUM managed — and counting</div>
     <a class="cta-mail" href="mailto:hello@caphive.com">or write to hello@CapHive.com</a>
   </div>
 </section>
 
-<!-- ================= FOOTER ================= -->
 <footer>
   <div class="wrap">
     <div class="foot-grid">
@@ -1376,16 +1321,7 @@
     </div>
   </div>
   <div class="foot-mark" aria-hidden="true">CapHive</div>
-</footer><!-- ================= COOKIE CONSENT ================= -->
-<!-- Small bottom-left card, not a full-width bar and not a modal: it never
-     covers the page content or blocks reading. Ships hidden and is revealed by
-     the script below only when no choice is stored yet, so returning visitors
-     never see it again.
-
-     The script is inline rather than in assets/js/caphive.js on purpose — the
-     homepage runs _partials/index_scripts.html and does not load caphive.js, so
-     anything living there would be dead on the busiest page of the site. -->
-<div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
+</footer><div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
   <p class="consent-text">
     We use analytics cookies to see which pages are useful. Nothing is set until you accept.
     <a href="cookies.html">Cookie Policy</a>

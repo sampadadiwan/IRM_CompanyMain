@@ -63,16 +63,6 @@
   };
 }());
 </script>
-<!-- Google tag (gtag.js) — GA4 property for caphive.com.
-     Rendered into the <head> of every page by _layout.html.erb, so the
-     measurement ID lives here and nowhere else.
-
-     Consent Mode v2: analytics_storage starts DENIED, so gtag.js loads and
-     sends cookieless pings but sets no _ga cookie until the visitor accepts in
-     the banner (_partials/consent_banner.html). The stored choice is replayed
-     below — synchronously, before config — so a returning visitor who already
-     accepted is measured properly on their very first pageview rather than
-     from the second one onwards. -->
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -112,8 +102,8 @@
   };
 </script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-JR4ZT29M06"></script>
-<title>Side letter obligations | CapHive</title>
-<meta name="description" content="Every side letter you sign creates work that outlives the person who negotiated it. How to turn that from institutional memory into a tracked, owned, auditable list.">
+<title>Side letter obligation tracking for funds | CapHive</title>
+<meta name="description" content="Every side letter creates work that outlives the person who negotiated it. How to turn those obligations into a tracked, owned, auditable list.">
 <meta name="theme-color" content="#FBFAF7">
 <link rel="canonical" href="https://caphive.com/side-letter-obligations.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 34'%3E%3Cpath d='M15 1L29 9v16L15 33 1 25V9L15 1z' fill='none' stroke='%23FF4D00' stroke-width='3'/%3E%3Cpath d='M15 9l7 4v8l-7 4-7-4v-8l7-4z' fill='%23FF4D00'/%3E%3C/svg%3E">
@@ -159,7 +149,6 @@
 </head>
 <body data-page="resources">
 
-<!-- ================= NAV ================= -->
 <header class="nav" id="nav">
   <a class="brand" href="index.html" aria-label="CapHive home"><img class="logo" src="assets/img/caphive-logo-original.png?v=04e7b692" alt="CapHive" width="89" height="34"></a>
   <nav class="nav-links" aria-label="Primary">
@@ -199,17 +188,11 @@
         Login
         <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <!-- Pinned per region, same as the footer's "Login — IND" / "Login — USA"
-           links. The trigger above is a non-navigating button — only these two
-           actually go anywhere. -->
       <div class="nav-menu">
         <a href="https://app.caphive.com/">Login — IND</a>
         <a href="https://app.caphive.us/">Login — USA</a>
       </div>
     </div>
-    <!-- caphive.js rewrites this href to window.CAPHIVE.bookingUrl when that is set, so the
-         header CTA, the contact page and the outbound email signature all carry the same
-         link. Falls back to the contact form while no booking url is configured. -->
     <a class="btn btn-primary btn-nav" href="contact.html" data-booking-cta>Setup a Demo</a>
     <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
       <span></span><span></span><span></span>
@@ -218,10 +201,6 @@
 </header>
 
 <div class="mobile-menu" id="mobileMenu">
-  <!-- Mirrors the desktop .login-menu dropdown in nav.html.erb, which is
-       hidden on mobile along with the rest of .nav-cta. Trigger is a plain
-       button (there's no login landing page to link to), so unlike the
-       Products/Resources groups below the whole row is the toggle. -->
   <div class="mm-group">
     <div class="mm-row">
       <button type="button" class="mm-toggle mm-toggle-label" aria-expanded="false" aria-controls="mmLogin" aria-label="Show Login options">
@@ -239,10 +218,6 @@
 
   <a href="index.html">Home</a>
 
-  <!-- Products / Resources mirror the two desktop dropdowns in nav.html.erb.
-       The label stays a plain link so the parent page is still reachable; the
-       chevron beside it is a separate button that expands the children. Keep
-       both lists in step with the .nav-menu blocks in nav.html.erb. -->
   <div class="mm-group">
     <div class="mm-row">
       <a href="products.html">Products</a>
@@ -281,7 +256,6 @@
   <a href="about.html">About</a>
   <a href="contact.html">Contact</a>
 
-  <!-- Same booking-url swap as the desktop header CTA. -->
   <a class="btn btn-primary" href="contact.html" data-booking-cta>Setup a Demo</a>
 </div>
 <script>
@@ -308,7 +282,6 @@
 
 
 <article>
-  <!-- ================= ARTICLE HERO ================= -->
   <header class="page-hero article-hero hero-tinted tint-orange tint-deep">
     <div class="wrap">
       <div class="hero-panel">
@@ -331,7 +304,6 @@
     </div>
   </header>
 
-  <!-- ================= ARTICLE BODY ================= -->
   <div class="article-body">
     <div class="wrap">
       <div class="article-card">
@@ -362,7 +334,7 @@
         <ol><li><strong>Calendar event</strong> — recurs on a schedule (quarterly, annually), carrying a standard iCal RRULE</li><li><strong>One-time</strong> — a single dated deadline</li><li><strong>Fund event</strong> — fires when something happens at the fund</li><li><strong>Deal event</strong> — fires on a new investment</li><li><strong>Status change</strong> — fires on a state transition</li><li><strong>Ongoing</strong> — a standing condition with no discrete trigger</li></ol>
         <p>Dated obligations project straight onto the task board with reminders attached. The other four stay <strong>Armed</strong> — visible in the matrix, owned, waiting. When the key person actually leaves, you fire the obligation, give it a deadline, and a task exists that second.</p>
         <div class="pull"><p>An obligation without a due date is not less important. It's more dangerous — because nothing reminds you it exists.</p></div>
-        <h2>⚙️ Under the hood: the constraint that makes it usable</h2>
+        <h2>Under the hood: the constraint that makes it usable</h2>
         <p>Here is the design decision that took the longest and matters the most.</p>
         <p>An AI-extracted obligation <strong>cannot be saved without a clause citation.</strong> Not "we prompt for one" — the model refuses the write:</p>
         <div class="pull"><p><code>validates :source_clause, presence: true, if: :extracted_by_ai?</code></p></div>
@@ -378,21 +350,34 @@
         <ul><li><strong>Ahead of the due date</strong> — to the owner, using that obligation's lead time (7 days by default; set it to zero to suppress the early nudge)</li><li><strong>On the due date</strong> — to the owner</li><li><strong>After</strong> — repeated on your configured escalation cadence, copied to the team you nominated</li></ul>
         <p>Each person gets <strong>one consolidated email per day</strong>, worst first — not one email per obligation. That distinction is the difference between a system people read and a system people filter.</p>
         <p>Completing the task records a fulfilment: who satisfied the obligation, when, and how. Over a fund's life that becomes the answer to the question that started this article — asked by an LP's counsel, three years later, about a report someone else was supposed to send.</p>
-        <h2>📊 The impact</h2>
+        <h2>The impact</h2>
         <p>Before: executed side letters filed by commitment, obligations tracked in a spreadsheet and a partner's memory, and no way to answer "what's due this quarter across all LPs" without reading documents.</p>
         <p>After: <strong>one filterable matrix</strong> across every investor in the fund — by obligation type, owning team, due-date range, review status, or MFN relevance — with <strong>a named owner on every approved row</strong> and <strong>a fulfilment record behind every completed one</strong>.</p>
         <p>The number that matters isn't hours saved. It's this: <strong>the count of obligations your team can currently name, without opening a document, is the count you're actually managing.</strong> For most funds that number is well below what they've signed.</p>
         <div class="pull"><p>You don't have a side letter problem until you have a re-up. Then you have one, in front of the person deciding whether to re-up.</p></div>
         <h2>What to take from this</h2><div class="callout"><ol><li><strong>Inventory before you automate.</strong> Pull every executed side letter for one fund and list the obligations by hand. The length of that list is the business case — and you can do it this week without buying anything.</li><li><strong>Give every obligation a name, not a department.</strong> "IR handles it" is how things get missed at handover. One person, on the record.</li><li><strong>Track the undated ones hardest.</strong> Event-driven obligations — key person, MFN, co-invest rights — carry the most legal weight and have the least natural reminder. They need a home even when nothing is due.</li><li><strong>Demand a citation from any AI touching legal documents.</strong> If an extraction tool can't tell you which section an obligation came from, you haven't saved review time — you've moved it, and added a verification job that didn't exist before.</li><li><strong>Keep the human gate, permanently.</strong> Not as a training-wheels phase. Extraction proposes; counsel decides. Re-running should always be safe.</li></ol></div>
-        <h2>See it on your own structure</h2><p>If you're running twenty or more LPs with negotiated letters, the interesting exercise isn't a demo of ours — it's the inventory in takeaway #1. Do that first.</p><p>If the list surprises you, DM me and I'll walk you through how we model it, including the trigger shapes that don't have due dates.</p><div class="callout"><p>Question for the fund ops and IR people here: how does your team currently track an obligation that has no due date — the MFN clause, the co-invest right, the key person notice? I've yet to hear two firms answer this the same way.</p></div>
+        <h2>See it on your own structure</h2><p>If you're running twenty or more LPs with negotiated letters, the interesting exercise isn't a demo of ours — it's the inventory in takeaway #1. Do that first.</p><p>If the list surprises you, write to us at <a href="mailto:hello@caphive.com">hello@caphive.com</a> and we'll walk you through how we model it, including the trigger shapes that don't have due dates.</p>
           </div>
         </div>
       </div>
     </div>
   </div>
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="article-measure">
+      <aside class="callout" aria-label="About CapHive">
+        <p><strong>About CapHive</strong> — CapHive is a private markets operating platform for
+        venture capital, private equity and alternative investment funds (AIFs), family offices
+        and fund administrators in India and the United States. One system of record covers
+        investor onboarding and KYC, capital calls and distributions, fee, carry and waterfall
+        computations, LP reporting and portal, portfolio monitoring, deals and SPVs, with AI
+        agents that act under human approval.</p>
+      </aside>
+    </div>
+  </div>
+</section>
 </article>
 
-<!-- ================= CTA ================= -->
 <section class="cta">
   <div class="cta-card reveal">
     <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
@@ -408,7 +393,6 @@
   </div>
 </section>
 
-<!-- ================= FOOTER ================= -->
 <footer>
   <div class="wrap">
     <div class="foot-grid">
@@ -481,16 +465,7 @@
     </div>
   </div>
   <div class="foot-mark" aria-hidden="true">CapHive</div>
-</footer><!-- ================= COOKIE CONSENT ================= -->
-<!-- Small bottom-left card, not a full-width bar and not a modal: it never
-     covers the page content or blocks reading. Ships hidden and is revealed by
-     the script below only when no choice is stored yet, so returning visitors
-     never see it again.
-
-     The script is inline rather than in assets/js/caphive.js on purpose — the
-     homepage runs _partials/index_scripts.html and does not load caphive.js, so
-     anything living there would be dead on the busiest page of the site. -->
-<div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
+</footer><div class="consent" id="consent" role="region" aria-label="Cookie consent" hidden>
   <p class="consent-text">
     We use analytics cookies to see which pages are useful. Nothing is set until you accept.
     <a href="cookies.html">Cookie Policy</a>
@@ -558,9 +533,45 @@
   "headline": "Side letter obligations",
   "description": "Every side letter you sign creates work that outlives the person who negotiated it. How to turn that from institutional memory into a tracked, owned, auditable list.",
   "datePublished": "2026-08-09",
-  "author": { "@type": "Organization", "name": "CapHive" },
-  "publisher": { "@type": "Organization", "name": "CapHive" },
-  "mainEntityOfPage": "https://caphive.com/side-letter-obligations.html"
+  "author": {
+    "@type": "Organization",
+    "@id": "https://caphive.com/#organization",
+    "name": "CapHive"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://caphive.com/#organization",
+    "name": "CapHive"
+  },
+  "mainEntityOfPage": "https://caphive.com/side-letter-obligations.html",
+  "image": "https://caphive.com/og.png",
+  "dateModified": "2026-11-13"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://caphive.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Insights",
+      "item": "https://caphive.com/blog.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Side letter obligations",
+      "item": "https://caphive.com/side-letter-obligations.html"
+    }
+  ]
 }
 </script>
 </body>
