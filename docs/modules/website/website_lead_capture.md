@@ -22,10 +22,10 @@ Origins, from each deployment's `.env`:
 |---|---|---|
 | Production IN | `caphive.com`, `www.caphive.com` | `https://app.caphive.com/website_leads` |
 | Production US | `caphive.us`, `www.caphive.us` | `https://app.caphive.us/website_leads` |
-| Staging IN | `altconnects.com`, `www.altconnects.com` | `https://dev.altconnects.com/website_leads` |
+| Staging IN / US | unset — no website on staging, so no CORS origin is allowed | — |
 | Development | `caphive.localhost` | `http://localhost:3001/website_leads` |
 
-Staging is deliberately not a `caphive.*` domain, which is why nothing hardcodes `caphive.com`: the controller derives its allowlist from `WEBSITE_HOSTS`, the same variable the middleware reads.
+Nothing hardcodes `caphive.com`: the controller derives its allowlist from `WEBSITE_HOSTS`, the same variable the middleware reads. With it unset (staging) the allowlist is empty and no `Access-Control-Allow-Origin` header is ever sent.
 
 ---
 
