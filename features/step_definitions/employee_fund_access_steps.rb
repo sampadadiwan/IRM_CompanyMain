@@ -80,10 +80,6 @@ Then('I should see the notice {string}') do |text|
   expect(page).to have_content(text)
 end
 
-Then('I should see the alert {string}') do |text|
-  expect(page).to have_content(text)
-end
-
 Then('the employee {string} has fund access to {string} with {string}') do |first_name, names, perms|
   employee = efa_employee(first_name)
   names.split(",").map(&:strip).each do |name|
@@ -104,12 +100,21 @@ Then('I should see the Fund Access note that company admins already see every fu
   expect(page).to have_no_css("#fund_access_form")
 end
 
-# Posts straight to the endpoint, as a hand-crafted request would: the screen never offers
-# another company's fund, so the controller itself has to refuse it.
+# Posts straight to the endpoint through a signed-in session, as a hand-crafted request would: the
+# screen never offers another company's fund, so the controller itself has to refuse it.
 When('I submit Fund Access for the employee {string} with the funds {string}') do |first_name, names|
   employee = efa_employee(first_name)
   fund_ids = names.split(",").map { |name| Fund.find_by!(name: name.strip).id }
-  page.driver.submit(:patch, user_fund_access_path(employee), { fund_ids: })
+  session = ActionDispatch::Integration::Session.new(Rails.application)
+  session.post "/users/sign_in", params: { user: { email: @user.email, password: "password" } }
+  session.follow_redirect!
+  session.patch user_fund_access_path(employee), params: { fund_ids: }
+  expect(session.response).to be_redirect
+  @efa_alert = session.flash[:alert]
+end
+
+Then('Fund Access answers with the alert {string}') do |text|
+  expect(@efa_alert).to include(text)
 end
 
 Then('the employee {string} has no fund access to {string}') do |first_name, fund_name|
@@ -157,11 +162,6 @@ Then('I should see the Fund Access screen for an advisor') do
   expect(page).to have_css("#fund_access_table")
 end
 
-When('I submit Fund Access for the advisor {string} with the funds {string}') do |first_name, names|
-  fund_ids = names.split(",").map { |name| Fund.find_by!(name: name.strip).id }
-  page.driver.submit(:patch, investor_advisor_fund_access_path(efa_advisor_grant(first_name)), { fund_ids: })
-end
-
 Then('the advisor {string} has fund access to {string} in my firm') do |first_name, names|
   grant = efa_advisor_grant(first_name)
   names.split(",").map(&:strip).each do |name|
@@ -170,5 +170,6 @@ Then('the advisor {string} has fund access to {string} in my firm') do |first_na
     # Recorded in the fund company, like an employee's - not as an investor-side advisor grant
     expect(access_right.entity_id).to eq(@user.entity_id)
     expect(access_right.metadata).to be_nil
+    expect(access_right.permissions.to_a.map(&:to_s).sort).to eq(%w[read update])
   end
 end

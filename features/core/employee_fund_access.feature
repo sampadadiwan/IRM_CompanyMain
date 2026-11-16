@@ -33,13 +33,14 @@ Scenario: A fund from another company cannot be granted
   Given there is a fund "Other Co Fund" in another company
   When I submit Fund Access for the employee "Ravi" with the funds "Other Co Fund"
   Then the employee "Ravi" has no fund access to "Other Co Fund"
-  And I should see the alert "Nothing was granted"
+  And Fund Access answers with the alert "Nothing was granted"
 
 Scenario: An employee of another company cannot be managed
   Given there is an employee "Outsider" in another company
   When I open the Fund Access screen for the employee "Outsider"
   Then I should not be on the Fund Access screen
 
+@javascript
 Scenario: Grant a fund advisor several funds in one go
   Given the entity has the investor advisors feature enabled
   Given my firm has the fund advisor "Sirius" with the allowed roles "employee"
@@ -47,8 +48,13 @@ Scenario: Grant a fund advisor several funds in one go
   Then I should see the Fund Access button
   When I open the Fund Access screen for the advisor "Sirius"
   Then I should see the Fund Access screen for an advisor
-  When I submit Fund Access for the advisor "Sirius" with the funds "Beta Fund,Gamma Fund"
-  Then the advisor "Sirius" has fund access to "Beta Fund,Gamma Fund" in my firm
+  When I tick the funds "Beta Fund,Gamma Fund" on the Fund Access screen
+  And I tick the fund access permission "Update"
+  And I click "Grant access" on the Fund Access screen
+  Then the grant popup lists the funds "Beta Fund,Gamma Fund"
+  When I confirm the grant in the fund access popup
+  Then I should see the notice "now has access to 2 more funds"
+  And the advisor "Sirius" has fund access to "Beta Fund,Gamma Fund" in my firm
 
 Scenario: An advisor who acts only as an investor gets no Fund Access screen
   Given the entity has the investor advisors feature enabled
