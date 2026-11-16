@@ -2,8 +2,24 @@
     openspec/changes/grid-columns-inline-settings — D21 %>
 <tr id="user_<%= user.id %>">
   <%= render RansackTableRow.new(model: user, columns:) %>
-  <td class="action-col">
-    <%= link_to  t_common(:show), user, {class: "btn btn-outline-primary ti ti-eye" } if policy(user).show? %>
-    <%= link_to  t_common(:edit), edit_user_path(user), {class: "btn btn-outline-success ti ti-pencil" } if policy(user).edit? %>
+  <td class="action-col text-nowrap">
+    <% if policy(user).show? %>
+      <%= link_to user, class: "btn btn-sm btn-outline-primary", data: { bs_toggle: "tooltip" }, title: "Open #{user.full_name}'s details" do %>
+        <i class="ti ti-eye"></i> <%= t_common(:show) %>
+      <% end %>
+    <% end %>
+    <% if policy(user).edit? %>
+      <%= link_to edit_user_path(user), class: "btn btn-sm btn-outline-success", data: { bs_toggle: "tooltip" },
+                  title: "Edit #{user.full_name}'s name, roles and feature toggles" do %>
+        <i class="ti ti-pencil"></i> <%= t_common(:edit) %>
+      <% end %>
+    <% end %>
+    <%# Grant many funds at once (Users::FundAccessesController) - company admins, on their own employees %>
+    <% if policy(user).manage_fund_access? %>
+      <%= link_to edit_user_fund_access_path(user), class: "btn btn-sm btn-outline-info", id: "user_fund_access_link_#{user.id}",
+                  data: { bs_toggle: "tooltip" }, title: "Give #{user.full_name} access to several funds in one go" do %>
+        <i class="ti ti-lock-open"></i> Fund Access
+      <% end %>
+    <% end %>
   </td>
 </tr>

@@ -1,11 +1,42 @@
+<% advisor_user = investor_advisor.user %>
 <tr id="<%= dom_id investor_advisor %>">
   <td>
-    <%= investor_advisor.user.full_name %>
+    <div class="d-flex align-items-center gap-2">
+      <span class="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center fw-bold small flex-shrink-0"
+            style="width: 32px; height: 32px;"><%= advisor_user&.full_name.to_s.split.map { |part| part[0] }.first(2).join.upcase %></span>
+      <%= link_to advisor_user&.full_name, investor_advisor, class: "fw-semibold" %>
+    </div>
   </td>
   <td>
-    <%= investor_advisor.email %>
+    <i class="ti ti-mail text-muted me-1"></i><%= investor_advisor.email %>
   </td>
   <td>
-    <%= link_to  t_common(:show), investor_advisor , {class: "btn btn-outline-primary"}%>
+    <% if advisor_user&.advisor_entity %>
+      <i class="ti ti-briefcase text-muted me-1"></i><%= advisor_user.advisor_entity.name %>
+    <% else %>
+      <span class="text-muted">&mdash;</span>
+    <% end %>
+  </td>
+  <td>
+    <%= role_badges(investor_advisor.allowed_roles) %>
+  </td>
+  <td class="text-end text-nowrap">
+    <%= link_to investor_advisor, class: "btn btn-sm btn-outline-primary", data: { bs_toggle: "tooltip" },
+                title: "Open the advisor's roles, permissions and access" do %>
+      <i class="ti ti-eye"></i> <%= t_common(:show) %>
+    <% end %>
+    <% if policy(investor_advisor).edit? %>
+      <%= link_to edit_investor_advisor_path(investor_advisor), class: "btn btn-sm btn-outline-success", data: { bs_toggle: "tooltip" },
+                  title: "Change the advisor's allowed roles and permissions" do %>
+        <i class="ti ti-pencil"></i> <%= t_common(:edit) %>
+      <% end %>
+    <% end %>
+    <%# Grant many funds at once (InvestorAdvisors::FundAccessesController) - fund advisors only %>
+    <% if policy(investor_advisor).manage_fund_access? %>
+      <%= link_to edit_investor_advisor_fund_access_path(investor_advisor), class: "btn btn-sm btn-outline-info", id: "investor_advisor_fund_access_link_#{investor_advisor.id}",
+                  data: { bs_toggle: "tooltip" }, title: "Give #{advisor_user.full_name} access to several funds in one go" do %>
+        <i class="ti ti-lock-open"></i> Fund Access
+      <% end %>
+    <% end %>
   </td>
 </tr>

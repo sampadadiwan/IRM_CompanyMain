@@ -60,6 +60,17 @@ class UserPolicy < ApplicationPolicy
     update?
   end
 
+  # The "Fund Access" screen (Users::FundAccessesController): a company admin grants one of their
+  # own employees access to many funds at once. Advisors are excluded - their fund access also
+  # needs an InvestorAccess / advisor grant and goes through their own flows. Each AccessRight the
+  # screen creates is still authorized on its own (AccessRightPolicy#create? -> FundPolicy#update?).
+  def manage_fund_access?
+    return false unless record.is_a?(User) && user.enable_funds
+    return false if record.advisor_entity_id.present? || record.has_cached_role?(:investor_advisor)
+
+    record.entity_id == user.entity_id && (user.company_admin? || support?)
+  end
+
   def destroy?
     # Only make user flag inactive, never destroy the user, else we loose associated data.
     false

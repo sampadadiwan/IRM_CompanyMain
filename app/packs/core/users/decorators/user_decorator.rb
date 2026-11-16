@@ -7,8 +7,9 @@ class UserDecorator < ApplicationDecorator
     h.policy(object).show? ? h.link_to(object.first_name, h.user_path(object.id)) : object.first_name
   end
 
-  # The role names, printed as the list printed them (e.g. ["company_admin", "employee"])
+  # The roles as badges with an icon and a tooltip (RoleBadgesHelper); the plain names stay searchable
+  # in the grid because the badge text is the role's label.
   def role_names
-    object.roles.collect(&:name)
+    h.role_badges(object.roles.collect(&:name))
   end
 end

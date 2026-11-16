@@ -1,0 +1,91 @@
+<%#
+  "Grant fund access" confirmation, in the shared "Immediate Actions" layout
+  (custom/action_summary_modal.scss - same look as the API token revoke and 2FA reset popups).
+  Filled in by fund_access_controller.js#review from what is ticked on the screen; the Grant
+  button submits #fund_access_form.
+%>
+<div class="modal fade" id="fundAccessModal" tabindex="-1" aria-labelledby="fundAccessModalLabel" aria-hidden="true"
+     data-fund-access-target="modal">
+  <div class="modal-dialog modal-dialog-scrollable" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="fundAccessModalLabel">
+          <i class="ti ti-lock-open me-1"></i> Grant fund access to <%= user.full_name %>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen immediately when you click <strong>Grant access</strong>:</div>
+        </div>
+
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--blue">
+            <span class="action-summary__icon"><i class="ti ti-building-bank"></i></span>
+            <div class="flex-grow-1">
+              <div class="action-summary__title" data-fund-access-target="fundsTitle"></div>
+              <ul class="action-summary__desc mb-0 ps-3" style="max-height: 160px; overflow-y: auto;"
+                  data-fund-access-target="fundsList" id="fund_access_modal_funds"></ul>
+            </div>
+          </div>
+
+          <div class="action-summary__item action-summary__item--green">
+            <span class="action-summary__icon"><i class="ti ti-key"></i></span>
+            <div>
+              <div class="action-summary__title" data-fund-access-target="permsTitle"></div>
+              <div class="action-summary__desc">
+                The same access the fund's <strong>Access</strong> tab &rarr; <strong>Grant Access</strong> &rarr;
+                <strong><%= local_assigns.fetch(:grant_option, "Employee") %></strong> gives, including each fund's data room.
+              </div>
+            </div>
+          </div>
+
+          <div class="action-summary__item action-summary__item--red d-none" data-fund-access-target="deleteWarning">
+            <span class="action-summary__icon"><i class="ti ti-trash"></i></span>
+            <div>
+              <div class="action-summary__title">Includes Delete</div>
+              <div class="action-summary__desc"><%= user.first_name %> will be able to delete records in these funds, such as commitments, calls and distributions.</div>
+            </div>
+          </div>
+
+          <div class="action-summary__item action-summary__item--amber d-none" data-fund-access-target="notifyOn">
+            <span class="action-summary__icon"><i class="ti ti-bell-ringing"></i></span>
+            <div>
+              <div class="action-summary__title"><%= user.first_name %> is emailed once per fund</div>
+              <div class="action-summary__desc">Each email says they have been granted access to that fund.</div>
+            </div>
+          </div>
+
+          <div class="action-summary__item action-summary__item--grey d-none" data-fund-access-target="notifyOff">
+            <span class="action-summary__icon"><i class="ti ti-bell-off"></i></span>
+            <div>
+              <div class="action-summary__title">No email is sent</div>
+              <div class="action-summary__desc">Turn on <strong>Email <%= user.first_name %> about each fund added</strong> on the screen if they should be told.</div>
+            </div>
+          </div>
+
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-info-circle"></i></span>
+            <div>
+              <div class="action-summary__title">Funds <%= user.first_name %> already has are not changed</div>
+              <div class="action-summary__desc">
+                Their permissions stay as they are. To remove a fund or change its permissions later, use
+                that fund's <strong>Access</strong> tab. If any fund here cannot be granted, nothing is granted
+                and you'll see why.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <button type="submit" form="fund_access_form" class="btn btn-outline-primary" id="fund_access_confirm">
+          <i class="ti ti-lock-open"></i> Grant access
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

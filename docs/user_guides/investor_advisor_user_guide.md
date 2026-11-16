@@ -35,6 +35,8 @@ There are two kinds of advisor record, and one person can hold both:
 | **Advisor for an investor** | the investor's commitment → **Actions → Add Investor Advisor**, or the fund's advisor import | the investor's (client's) entity | acts as that investor, for the funds shared with them |
 | **Advisor for your organisation** | Company menu → **Advisors** → **New Investor Advisor** | your own entity | works as a member of your team, with the record's **Allowed Roles** and permissions |
 
+**Giving each kind access to funds is different.** An *advisor for your organisation* needs only your company's say-so: grant them a fund on its **Access** tab (**Grant Access → Advisor**), or many funds at once from the advisor's page → **Fund Access**. An *advisor for an investor* needs two things: the advisor record on the investor's entity (the investor lets them act for it) **and** access to each fund recorded for that investor, plus a Stakeholder User link to the investor. The commitment's **Add Investor Advisor** sets up all three, one fund at a time; **Fund Access** does not apply to them.
+
 An advisor's own firm can also be one of your investors — a family office that invests, for example. For that investment they are simply one of the investor's users, like their colleagues; see [When the advisor's own firm is also your investor](#when-the-advisors-own-firm-is-also-your-investor).
 
 ---
@@ -183,6 +185,12 @@ Open the stakeholder → **Users** tab; advisors are marked **Advisor** in the t
 **How does an advisor switch into a client's view?**
 After logging in, the advisor picks the client from the persona dropdown in the top bar (tooltip "Choose Persona"); choosing **Self** switches back to their own firm. The dropdown only lists active entities that have set them up as an advisor.
 
+**Where do I give an advisor of my organisation access to several funds at once?**
+Company menu → [**Advisors**](/investor_advisors) → **Show** on the advisor → **Fund Access**. Tick the funds, pick the permissions and click **Grant access**. It works like the employee screen: it only adds access, and funds the advisor already has are left as they are. You need the company admin role and funds enabled.
+
+**Why don't I see Fund Access on an advisor?**
+It shows only for advisors of your own organisation whose **Allowed Roles** include *employee* or *company_admin*, and only to company admins with funds enabled. Advisors added for an investor from a commitment don't get it, because their access also has to be recorded for that investor; use **Add Investor Advisor** on each commitment instead.
+
 ### Creating, updating and managing advisors
 
 **How do I add an advisor for an investor's fund commitment?**
@@ -221,6 +229,12 @@ Fund operations or IR teams add advisors when an LP asks for their wealth manage
 The **New Users** form on a stakeholder refuses anyone who holds the Investor Advisor role, unless that stakeholder is the advisor's own firm, and a regular investor login can belong to only one investor firm. People acting for several investors must be set up as advisors from the commitment, which also shares the fund with them.
 
 ### What happens when I …
+
+**What happens when I grant an advisor funds from Fund Access?**
+One access entry per ticked fund is created in your company, naming the advisor, with **Read** plus the permissions you ticked. When the advisor next switches into your company they see those funds, like an employee would. An email per fund goes out only if the email toggle is on.
+
+**Can an advisor for an investor be given funds from Fund Access?**
+No. Their access has to be recorded for the investor they act for, not for your company, and they also need to be a Stakeholder User of that investor. **Actions → Add Investor Advisor** on the investor's commitment in each fund does all of that.
 
 **Does an advisor get our KYC emails while switched into another company?**
 Yes. The **KYC Submitted**, **KYC Updated** and **Updates Requested** emails follow the advisor's grant on your organisation, not the company they are in. If the grant can see the KYC, the email reaches them whether they are in your organisation, another client's or their own firm. See [KYCs and KYC Emails for Advisors](#kycs-and-kyc-emails-for-advisors).

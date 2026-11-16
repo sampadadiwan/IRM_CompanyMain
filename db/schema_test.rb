@@ -1348,10 +1348,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "deleted_at"
+    t.index ["deleted_at"], name: "index_compliance_duties_on_deleted_at"
     t.index ["entity_id"], name: "index_compliance_duties_on_entity_id"
     t.index ["fund_compliance_pack_id", "duty_key", "period_key", "subject_type", "subject_id"], name: "idx_cduty_unique", unique: true
     t.index ["fund_compliance_pack_id"], name: "index_compliance_duties_on_fund_compliance_pack_id"
-    t.index ["deleted_at"], name: "index_compliance_duties_on_deleted_at"
   end
 
   create_table "compliance_entity_setups", force: :cascade do |t|
@@ -1365,12 +1365,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_120000) do
     t.string "time_zone", limit: 50, default: "Asia/Kolkata", null: false
     t.date "last_digest_on"
     t.json "digest_notes"
-    t.json "onboarding"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "onboarding"
     t.datetime "deleted_at"
-    t.index ["entity_id"], name: "index_compliance_entity_setups_on_entity_id", unique: true
     t.index ["deleted_at"], name: "index_compliance_entity_setups_on_deleted_at"
+    t.index ["entity_id"], name: "index_compliance_entity_setups_on_entity_id", unique: true
   end
 
   create_table "compliance_pack_versions", force: :cascade do |t|
@@ -1428,12 +1428,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "deleted_at"
+    t.index ["deleted_at"], name: "index_compliance_register_items_on_deleted_at"
     t.index ["entity_id", "status"], name: "idx_creg_entity_status"
     t.index ["entity_id"], name: "index_compliance_register_items_on_entity_id"
     t.index ["fund_compliance_pack_id", "check_key", "open_key"], name: "idx_creg_open_item", unique: true
     t.index ["fund_compliance_pack_id"], name: "index_compliance_register_items_on_fund_compliance_pack_id"
     t.index ["fund_id"], name: "index_compliance_register_items_on_fund_id"
-    t.index ["deleted_at"], name: "index_compliance_register_items_on_deleted_at"
   end
 
   create_table "compliance_requests", force: :cascade do |t|
@@ -1453,9 +1453,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "deleted_at"
+    t.index ["deleted_at"], name: "index_compliance_requests_on_deleted_at"
     t.index ["entity_id"], name: "index_compliance_requests_on_entity_id"
     t.index ["target_type", "target_id", "status"], name: "idx_creq_target_status"
-    t.index ["deleted_at"], name: "index_compliance_requests_on_deleted_at"
   end
 
   create_table "compliance_results", force: :cascade do |t|
@@ -2070,9 +2070,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_120000) do
     t.datetime "updated_at", null: false
     t.datetime "deleted_at"
     t.index ["confirmed_by_id"], name: "index_document_facts_on_confirmed_by_id"
+    t.index ["deleted_at"], name: "index_document_facts_on_deleted_at"
     t.index ["document_reading_id", "fact_key"], name: "idx_doc_facts_unique", unique: true
     t.index ["entity_id"], name: "index_document_facts_on_entity_id"
-    t.index ["deleted_at"], name: "index_document_facts_on_deleted_at"
   end
 
   create_table "document_readings", force: :cascade do |t|
@@ -2102,9 +2102,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "deleted_at"
+    t.index ["deleted_at"], name: "index_document_signoffs_on_deleted_at"
     t.index ["document_id"], name: "index_document_signoffs_on_document_id", unique: true
     t.index ["entity_id"], name: "index_document_signoffs_on_entity_id"
-    t.index ["deleted_at"], name: "index_document_signoffs_on_deleted_at"
   end
 
   create_table "documents", force: :cascade do |t|
@@ -2725,9 +2725,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_120000) do
     t.json "frozen_data"
     t.datetime "locked_at"
     t.bigint "locked_by_id"
-    t.text "lock_reason"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "lock_reason"
     t.json "drift_lines"
     t.datetime "drift_checked_at"
     t.index ["accounting_allocation_run_id"], name: "index_financial_statements_on_accounting_allocation_run_id"
@@ -2931,8 +2931,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_120000) do
     t.index ["approved_by_id"], name: "index_fund_ledger_journals_on_approved_by_id"
     t.index ["document_folder_id"], name: "index_fund_ledger_journals_on_document_folder_id"
     t.index ["entity_id"], name: "index_fund_ledger_journals_on_entity_id"
-    t.index ["fund_id", "status", "journal_date"], name: "idx_fl_journals_on_fund_status_date"
     t.index ["fund_id", "import_ref"], name: "index_fund_ledger_journals_on_fund_id_and_import_ref", unique: true
+    t.index ["fund_id", "status", "journal_date"], name: "idx_fl_journals_on_fund_status_date"
     t.index ["fund_id"], name: "index_fund_ledger_journals_on_fund_id"
     t.index ["import_upload_id"], name: "index_fund_ledger_journals_on_import_upload_id"
     t.index ["opening_key"], name: "index_fund_ledger_journals_on_opening_key", unique: true
