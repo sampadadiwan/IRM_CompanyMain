@@ -2,7 +2,7 @@
 
 Users are the login accounts — staff and investors — who access CapHive and act within it. Every user belongs to an entity, and their **role** decides what they can do. This guide covers creating users, the role system, advisor dual-access, and impersonation for support.
 
-> **Where to find it:** Company menu (the **house icon** at the top right, tooltip "Company menu") → [**User / Company Employees**](/users) → **New User** creates a staff login; **Edit** on a user sets **Roles**, feature toggles and extended permissions. Needs the company admin role; your own account is under your avatar → **My Profile**.
+> **Where to find it:** Company menu (the **house icon** at the top right, tooltip "Company menu") → [**User / Company Employees**](/users) → **New User** creates a staff login; **Edit** on a user sets **Roles**, feature toggles and extended permissions. To give an employee access to several funds at once, open the user (**Show**) → **Fund Access**. Needs the company admin role; your own account is under your avatar → **My Profile**.
 
 It's written for administrators.
 
@@ -20,13 +20,14 @@ It's written for administrators.
 8. [The Relationship Manager (RM) Role](#the-relationship-manager-rm-role)
 9. [Support and Super Roles](#support-and-super-roles)
 10. [Per-User Feature Access](#per-user-feature-access)
-11. [Joining and Password Setup](#joining-and-password-setup)
-12. [Impersonation (Support)](#impersonation-support)
-13. [Active and Inactive Users](#active-and-inactive-users)
-14. [WhatsApp Notifications](#whatsapp-notifications)
-15. [Worked Example](#worked-example)
-16. [Frequently Asked Questions](#frequently-asked-questions)
-17. [Related Guides](#related-guides)
+11. [Giving an Employee Access to Funds](#giving-an-employee-access-to-funds)
+12. [Joining and Password Setup](#joining-and-password-setup)
+13. [Impersonation (Support)](#impersonation-support)
+14. [Active and Inactive Users](#active-and-inactive-users)
+15. [WhatsApp Notifications](#whatsapp-notifications)
+16. [Worked Example](#worked-example)
+17. [Frequently Asked Questions](#frequently-asked-questions)
+18. [Related Guides](#related-guides)
 
 ---
 
@@ -115,7 +116,7 @@ On creation, the system assigns the right role, activates the account, and links
 
 ## Staff (Employee) Roles
 
-Employees are staff of a Company, Fund, or Holding entity, with back-office access to all the entity's investors, funds, calls, commitments, distributions, documents, tasks, reports, and approvals.
+Employees are staff of a Company, Fund, or Holding entity, with back-office access to the entity's investors, calls, commitments, distributions, documents, tasks, reports, and approvals. Company admins see every fund; other employees see only the funds they have been given access to — see [Giving an Employee Access to Funds](#giving-an-employee-access-to-funds).
 
 Within the employee role, a company admin can add or remove these roles in the **Roles** box on an existing user's **Edit** page (these three are the only roles editable there):
 
@@ -191,6 +192,26 @@ Without **Investor Kyc Read** or **Investor Kyc Update**, an employee sees only 
 
 ---
 
+## Giving an Employee Access to Funds
+
+An employee who is not a company admin sees a fund only after they are given access to it. There are two ways to do that:
+
+- **One fund, many people:** the fund's **Access** tab → **Grant Access** → **Employee**, then pick the employees.
+- **One person, many funds:** Company menu → [**User / Company Employees**](/users) → **Show** on the employee → **Fund Access**.
+
+The **Fund Access** screen lists every fund in your entity with a checkbox:
+
+1. **Choose funds.** Tick the funds to add. Use the filter box to narrow the list by name, and **Select all shown** to tick every fund the filter is showing. Each row shows the fund's status, when and by whom access was granted, and its permissions. Funds the employee already has are ticked and locked, with a **Manage on fund** button in the **Actions** column. Funds you can't edit are greyed out.
+2. **Permissions for the funds you add.** **Read** is always included. Add **Create**, **Update** or **Delete** as needed. These apply only to the funds you are adding now.
+3. **Notify.** Turn on the **Email … about each fund added** toggle to send one "you have been granted access" email per fund. It is off by default.
+4. Click **Grant access**. A popup lists what will happen: the funds, the permissions (with a warning if **Delete** is included), whether an email goes out, and that existing funds are left alone. Click **Grant access** in the popup to grant them.
+
+> **This screen only adds access.** It never removes a fund and never changes the permissions of a fund the employee already has. To do either, use **Manage on fund**, which opens that fund's **Access** tab.
+
+The access granted here is exactly the same as granting the employee on the fund's **Access** tab, so it also covers the fund's data room. The button appears only for company admins, only on employees of your own entity (not advisors), and only when funds are enabled for you. Company admins don't need it: the screen just notes that they already see every fund.
+
+---
+
 ## Joining and Password Setup
 
 - **New users** receive no confirmation or invitation email, and there is no account-confirmation step; they can log in as soon as they are created.
@@ -254,10 +275,22 @@ Company menu → [**User / Company Employees**](/users) → **Edit** on the user
 **Where do I add investor logins and advisors?**
 Investor logins are added as Stakeholder Users on the stakeholder's **Users** tab (see the [Investor Access guide](investor_access_tutorial)). Advisors are managed from Company menu → [**Advisors / External Company Advisors**](/investor_advisors) (see the [Investor Advisor guide](investor_advisor_user_guide)).
 
+**Where do I give an employee access to several funds at once?**
+Company menu → [**User / Company Employees**](/users) → **Show** on the employee → **Fund Access**. Tick the funds, choose the permissions and click **Grant access**. You must be a company admin, and funds must be enabled for you.
+
+**Why don't I see the Fund Access button on a user?**
+It shows only to company admins with funds enabled, and only on employees of your own entity. Investor advisors don't get it: their fund access is set up from the fund's **Access** tab or the commitment's **Add Investor Advisor**.
+
 **Where do I switch between my company view and my investments?**
 If your account holds both the employee and investor roles, a persona dropdown in the top bar offers **My Company** and **My Investments**. Investor advisors get their own persona dropdown listing the investors they act for.
 
 ### Creating, updating and managing users
+
+**How do I give an employee access to multiple funds in one go?**
+Open the employee (Company menu → **User / Company Employees** → **Show**) and click **Fund Access**. Tick every fund they need, add **Create**, **Update** or **Delete** if required (**Read** is always included), then **Grant access**, check the summary popup and click **Grant access** again. Each fund gets the same access the fund's **Access** tab would give.
+
+**How do I remove an employee's access to a fund, or change its permissions?**
+Use the fund's **Access** tab; the **Fund Access** screen only adds access. On **Fund Access**, the **Manage on fund** button next to an already-granted fund takes you straight there.
 
 **How do I let a user see KYCs in every fund?**
 Company menu → [**User / Company Employees**](/users) → the user → **Edit**, then switch on **Enable Kycs** and **Investor Kyc Read** (or **Investor Kyc Update** if they should also edit). They then see every KYC in your organisation and get its emails. Only company admins see these toggles. See [KYC toggles on a user](#kyc-toggles-on-a-user).
@@ -302,6 +335,12 @@ A company admin at the fund or company (often operations or compliance) creates 
 
 ### What happens when I …
 
+**What happens when I grant fund access from the Fund Access screen?**
+One access entry is created per ticked fund, recorded as granted by you, with **Read** plus any permissions you ticked. The employee sees those funds, and their data rooms, at once. They get an email per fund only if you turned on the email toggle. Nothing changes for funds they already had.
+
+**What happens to funds the employee already has when I use Fund Access?**
+Nothing. They are shown ticked and locked, and their permissions are left as they are, even if you pick different permissions for the new funds. Change them on the fund's **Access** tab.
+
 **What happens when I turn on Investor Kyc Read for a user?**
 They see every KYC in your organisation on the KYCs list and can open each one, whatever the fund and even without fund access. They also start getting the **KYC Submitted**, **KYC Updated** and **Updates Requested** emails for all of them. It does not let them change a KYC; that needs **Investor Kyc Update**.
 
@@ -324,6 +363,12 @@ They can no longer sign in; their records, notes, tasks and audit history are ke
 The support user sees exactly what that user sees. It is only possible when the client has an enabled support mapping that whitelists that support user, and the audit trail records the real support user behind every action. See [Impersonation (Support)](#impersonation-support).
 
 ### Troubleshooting and edge cases
+
+**Why is a fund greyed out on the Fund Access screen?**
+Either the employee already has it (ticked, with **Has access** and their permissions shown) or you can't edit that fund yourself (**You can't edit this fund**). You can only grant funds you have update access to; ask a company admin to grant the rest.
+
+**Why did Fund Access say "Nothing was granted"?**
+If any selected fund can't be granted, nothing is granted, so you never end up with half the list. The message names the fund and the reason. Refresh the screen, untick that fund and try again.
 
 **Why does a user see only some KYCs?**
 They have neither **Investor Kyc Read** nor **Investor Kyc Update**, so they see only KYCs committed to funds they have access to — not KYCs with no commitment yet (common during onboarding). Turn one of those toggles on from their **Edit** page, or add them on the fund's **Access** tab. If they see no KYCs at all, check **Enable Kycs**.

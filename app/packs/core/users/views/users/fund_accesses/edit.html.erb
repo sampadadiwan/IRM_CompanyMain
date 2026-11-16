@@ -1,0 +1,358 @@
+<%
+  # One place for each permission's label, icon, tint and meaning - used by the permission cards,
+  # the "Has access" chips in the table and (via data-label) the summary popup.
+  permission_meta = {
+    "read" => { label: "Read", icon: "ti-eye", tint: "info",
+                help: "See the fund and everything in it: commitments, calls, distributions, documents and reports." },
+    "create" => { label: "Create", icon: "ti-circle-plus", tint: "success",
+                  help: "Add new records in the fund, such as commitments, capital calls and distributions." },
+    "update" => { label: "Update", icon: "ti-pencil", tint: "primary",
+                  help: "Edit the fund and its records, and run fund actions such as allocations and generating documents." },
+    "destroy" => { label: "Delete", icon: "ti-trash", tint: "danger",
+                   help: "Delete records in the fund. Give this only to people who should be able to remove data." }
+  }
+  addable = @grantable_funds.reject { |fund| @granted.key?(fund.id) }
+  locked_count = @funds.size - @granted.size - addable.size
+  first_name = @user.first_name.presence || @user.full_name
+%>
+
+<div data-controller="fund-access">
+<%= render FormCard.new(title: "<i class='ti ti-lock-open me-1'></i> Fund Access : #{ERB::Util.html_escape(@user.full_name)}",
+                        note: "Give #{ERB::Util.html_escape(@user.full_name)} access to several funds in one go.") do %>
+
+  <%# Who this is for %>
+  <div class="d-flex align-items-center gap-3 mb-4" id="fund_access_employee">
+    <span class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold"
+          style="width: 44px; height: 44px;"><%= @user.full_name.to_s.split.map { |part| part[0] }.first(2).join.upcase %></span>
+    <div>
+      <div class="fw-semibold"><%= link_to @user.full_name, user_path(@user), class: "text-dark" %></div>
+      <div class="text-muted small"><i class="ti ti-mail me-1"></i><%= @user.email %></div>
+    </div>
+    <% if @user.company_admin? %>
+      <span class="badge bg-warning-subtle text-warning ms-1"><i class="ti ti-crown me-1"></i>Company admin</span>
+    <% else %>
+      <span class="badge bg-info-subtle text-info ms-1" data-bs-toggle="tooltip"
+            title="Employees see only the funds they have been given access to. Company admins see every fund.">
+        <i class="ti ti-user me-1"></i>Employee
+      </span>
+    <% end %>
+  </div>
+
+  <% if @user.company_admin? %>
+    <div class="action-summary__item action-summary__item--amber mb-0" id="fund_access_company_admin">
+      <span class="action-summary__icon"><i class="ti ti-crown"></i></span>
+      <div>
+        <div class="action-summary__title"><%= @user.full_name %> is a company admin, so they already see every fund.</div>
+        <div class="action-summary__desc">Company admins don't need fund-by-fund access, so there is nothing to grant here.
+          Remove the <strong>Company Admin</strong> role on their <strong>Edit</strong> page first if they should see only some funds.</div>
+      </div>
+    </div>
+
+  <% elsif @funds.empty? %>
+    <div class="action-summary__item action-summary__item--grey mb-0" id="fund_access_no_funds">
+      <span class="action-summary__icon"><i class="ti ti-building-bank"></i></span>
+      <div>
+        <div class="action-summary__title">There are no funds yet</div>
+        <div class="action-summary__desc">Once a fund is created you can grant access to it here.</div>
+      </div>
+    </div>
+
+  <% else %>
+    <%# At a glance %>
+    <div class="row g-3 mb-4" id="fund_access_stats">
+      <div class="col-6 col-lg-3" data-bs-toggle="tooltip" title="Every fund in your company (snapshots are not listed)">
+        <%= render "fund_ledger_settings/stat_card", value: @funds.size, label: "Funds in your company", icon: "ti-building-bank", tint: "secondary" %>
+      </div>
+      <div class="col-6 col-lg-3" data-bs-toggle="tooltip" title="Funds <%= first_name %> can already see. Shown ticked and locked below.">
+        <%= render "fund_ledger_settings/stat_card", value: @granted.size, label: "Already has access", icon: "ti-circle-check", tint: "success" %>
+      </div>
+      <div class="col-6 col-lg-3" data-bs-toggle="tooltip" title="Funds you can add now. Funds you can't edit yourself are not counted.">
+        <%= render "fund_ledger_settings/stat_card", value: addable.size, label: "Can be added", icon: "ti-circle-plus", tint: "info" %>
+      </div>
+      <div class="col-6 col-lg-3" data-bs-toggle="tooltip" title="Funds ticked below, ready to be granted">
+        <%= render "fund_ledger_settings/stat_card", value: tag.span("0", data: { fund_access_target: "count" }, id: "fund_access_count"),
+                                                     label: "Selected to add", icon: "ti-checks", tint: "primary" %>
+      </div>
+    </div>
+
+    <%# How it works, in the same tinted-card look as the confirmation popup %>
+    <div class="row g-2 mb-4" id="fund_access_how_it_works">
+      <div class="col-md-6">
+        <div class="action-summary__item action-summary__item--blue h-100 py-2">
+          <span class="action-summary__icon"><i class="ti ti-hand-click"></i></span>
+          <div>
+            <div class="action-summary__title">Tick the funds to add</div>
+            <div class="action-summary__desc small">Each gets the same access as the fund's <strong>Access</strong> tab &rarr; <strong>Grant Access</strong> &rarr; <strong>Employee</strong>, data room included.</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="action-summary__item action-summary__item--green h-100 py-2">
+          <span class="action-summary__icon"><i class="ti ti-shield-check"></i></span>
+          <div>
+            <div class="action-summary__title">This screen only adds access</div>
+            <div class="action-summary__desc small">It never removes a fund. Funds <%= first_name %> already has are ticked and locked.</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="action-summary__item action-summary__item--amber h-100 py-2">
+          <span class="action-summary__icon"><i class="ti ti-lock"></i></span>
+          <div>
+            <div class="action-summary__title">Existing permissions are not changed</div>
+            <div class="action-summary__desc small">The permissions you pick apply only to the funds you add now.</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="action-summary__item action-summary__item--grey h-100 py-2">
+          <span class="action-summary__icon"><i class="ti ti-external-link"></i></span>
+          <div>
+            <div class="action-summary__title">Remove or change on the fund</div>
+            <div class="action-summary__desc small">Use <strong>Manage on fund</strong> next to a fund to open its Access tab.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <%= form_with(url: user_fund_access_path(@user), method: :patch, id: "fund_access_form") do |form| %>
+
+      <%# Step 1 %>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge rounded-pill bg-primary">1</span>
+        <h6 class="mb-0"><i class="ti ti-building-bank me-1"></i>Choose funds</h6>
+      </div>
+      <p class="text-muted small mb-2 ms-4">Tick every fund <%= first_name %> should be able to see. Use <i class="ti ti-external-link"></i> to open a fund in a new tab.</p>
+
+      <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+        <div class="input-group" style="max-width: 340px;">
+          <span class="input-group-text"><i class="ti ti-search"></i></span>
+          <input type="search" class="form-control" placeholder="Filter funds by name" aria-label="Filter funds by name"
+                 id="fund_access_filter" data-fund-access-target="filter" data-action="input->fund-access#filter">
+        </div>
+        <div class="form-check mb-0">
+          <input type="checkbox" class="form-check-input" id="fund_access_select_all"
+                 data-fund-access-target="selectAll" data-action="change->fund-access#toggleAll"
+                 <%= "disabled" if addable.empty? %>>
+          <label class="form-check-label" for="fund_access_select_all">
+            Select all shown
+            <i class="ti ti-help-circle text-muted" data-bs-toggle="tooltip"
+               title="Ticks every fund the filter is showing that can still be added. Locked funds and funds hidden by the filter are not affected."></i>
+          </label>
+        </div>
+        <div class="ms-auto d-flex flex-wrap gap-2 small text-muted" id="fund_access_legend">
+          <span><i class="ti ti-circle-check text-success"></i> Has access</span>
+          <span><i class="ti ti-circle-plus text-info"></i> Can be added</span>
+          <span><i class="ti ti-lock text-secondary"></i> You can't edit it</span>
+        </div>
+      </div>
+
+      <div class="table-responsive mb-4 border rounded">
+        <table class="table table-hover align-middle mb-0" id="fund_access_table">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 48px;"></th>
+              <th>Fund</th>
+              <th>Status</th>
+              <th>
+                Granted
+                <i class="ti ti-help-circle text-muted" data-bs-toggle="tooltip" title="When the access was given, and by whom"></i>
+              </th>
+              <th>
+                Permissions
+                <i class="ti ti-help-circle text-muted" data-bs-toggle="tooltip"
+                   title="What <%= first_name %> can do in the fund. For funds being added, the permissions picked in step 2."></i>
+              </th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @funds.each do |fund| %>
+              <% granted = @granted[fund.id] %>
+              <% grantable = @grantable_funds.include?(fund) %>
+              <tr data-fund-access-target="row" data-name="<%= fund.name.downcase %>" id="fund_access_row_<%= fund.id %>"
+                  class="<%= 'opacity-75' if !granted && !grantable %>">
+                <%# Select %>
+                <td class="text-center">
+                  <% if granted %>
+                    <span data-bs-toggle="tooltip" title="<%= first_name %> already has access to this fund. Its permissions are not changed here.">
+                      <input type="checkbox" class="form-check-input" checked disabled aria-label="<%= fund.name %> (already granted)">
+                    </span>
+                  <% elsif grantable %>
+                    <input type="checkbox" class="form-check-input" name="fund_ids[]" value="<%= fund.id %>"
+                           id="fund_access_fund_<%= fund.id %>" data-fund-access-target="fund" data-name="<%= fund.name %>"
+                           data-action="change->fund-access#update">
+                  <% else %>
+                    <span data-bs-toggle="tooltip" title="You can't edit this fund, so you can't grant access to it. Ask a company admin.">
+                      <input type="checkbox" class="form-check-input" disabled aria-label="<%= fund.name %> (you cannot grant this fund)">
+                    </span>
+                  <% end %>
+                </td>
+
+                <%# Fund %>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="rounded bg-light d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 30px; height: 30px;">
+                      <i class="ti ti-building-bank text-muted"></i>
+                    </span>
+                    <label for="fund_access_fund_<%= fund.id %>" class="mb-0 fw-semibold" style="cursor: pointer;"><%= fund.name %></label>
+                  </div>
+                </td>
+
+                <%# Status %>
+                <td>
+                  <% if granted %>
+                    <span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check me-1"></i>Has access</span>
+                  <% elsif grantable %>
+                    <span class="badge bg-info-subtle text-info" data-fund-access-status>
+                      <i class="ti ti-circle-plus me-1"></i>Can be added
+                    </span>
+                    <span class="badge bg-primary d-none" data-fund-access-will-add>
+                      <i class="ti ti-arrow-right me-1"></i>Will be added
+                    </span>
+                  <% else %>
+                    <span class="badge bg-light text-secondary border" data-bs-toggle="tooltip"
+                          title="Granting needs update access on the fund. Ask a company admin, or have them grant it.">
+                      <i class="ti ti-lock me-1"></i>You can't edit it
+                    </span>
+                  <% end %>
+                </td>
+
+                <%# Granted %>
+                <td class="small">
+                  <% if granted %>
+                    <div><i class="ti ti-calendar text-muted me-1"></i><%= l(granted.created_at.to_date) %></div>
+                    <% if granted.granted_by %>
+                      <div class="text-muted"><i class="ti ti-user text-muted me-1"></i><%= granted.granted_by.full_name %></div>
+                    <% end %>
+                  <% else %>
+                    <span class="text-muted">&mdash;</span>
+                  <% end %>
+                </td>
+
+                <%# Permissions (2nd last) %>
+                <td>
+                  <% if granted %>
+                    <div class="d-flex flex-wrap gap-1">
+                      <% permission_meta.each do |perm, meta| %>
+                        <% next unless perm == "read" || granted.permissions.set?(perm.to_sym) %>
+                        <span class="badge bg-<%= meta[:tint] %>-subtle text-<%= meta[:tint] %>" data-bs-toggle="tooltip" title="<%= meta[:help] %>">
+                          <i class="ti <%= meta[:icon] %>"></i> <%= meta[:label] %>
+                        </span>
+                      <% end %>
+                    </div>
+                  <% elsif grantable %>
+                    <%# Filled by fund_access_controller.js with the step-2 choice while the row is ticked %>
+                    <div class="d-flex flex-wrap gap-1" data-fund-access-perms><span class="text-muted">&mdash;</span></div>
+                  <% else %>
+                    <span class="text-muted">&mdash;</span>
+                  <% end %>
+                </td>
+
+                <%# Actions (last) %>
+                <td class="text-end text-nowrap">
+                  <% if granted %>
+                    <%= link_to fund_path(fund, tab: "access-rights-tab"), class: "btn btn-sm btn-outline-primary", target: "_blank", rel: "noopener",
+                                id: "fund_access_manage_#{fund.id}", data: { bs_toggle: "tooltip" },
+                                title: "Remove this fund or change its permissions on the fund's Access tab (opens in a new tab)" do %>
+                      <i class="ti ti-settings"></i> Manage on fund
+                    <% end %>
+                  <% end %>
+                  <%= link_to fund_path(fund), class: "btn btn-sm btn-outline-secondary", target: "_blank", rel: "noopener",
+                              data: { bs_toggle: "tooltip" }, title: "Open the fund in a new tab", "aria-label": "Open #{fund.name}" do %>
+                    <i class="ti ti-external-link"></i>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+            <tr class="d-none" data-fund-access-target="noResults">
+              <td colspan="6" class="text-muted text-center py-4"><i class="ti ti-search-off me-1"></i>No funds match the filter.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <%# Step 2 %>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge rounded-pill bg-primary">2</span>
+        <h6 class="mb-0"><i class="ti ti-key me-1"></i>Permissions for the funds you add</h6>
+      </div>
+      <p class="text-muted small mb-2 ms-4">
+        <i class="ti ti-info-circle"></i>
+        These apply only to the funds ticked above. Funds <%= first_name %> already has keep their current permissions.
+      </p>
+      <div class="row g-2 mb-4" id="fund_access_permissions">
+        <% permission_meta.each do |perm, meta| %>
+          <div class="col-sm-6 col-xl-3">
+            <label class="border rounded p-3 h-100 d-flex gap-2 mb-0 <%= 'bg-light' if perm == 'read' %>" for="fund_access_permission_<%= perm %>" style="cursor: pointer;">
+              <% if perm == "read" %>
+                <input type="checkbox" class="form-check-input mt-1" id="fund_access_permission_read" checked disabled>
+              <% else %>
+                <input type="checkbox" class="form-check-input mt-1" name="permissions[]" value="<%= perm %>"
+                       id="fund_access_permission_<%= perm %>" data-fund-access-target="permission" data-label="<%= meta[:label] %>" data-icon="<%= meta[:icon] %>" data-tint="<%= meta[:tint] %>"
+                       data-action="change->fund-access#update">
+              <% end %>
+              <div>
+                <div class="fw-semibold">
+                  <i class="ti <%= meta[:icon] %> text-<%= meta[:tint] %> me-1"></i><%= meta[:label] %>
+                  <% if perm == "read" %>
+                    <span class="badge bg-secondary-subtle text-secondary ms-1">Always included</span>
+                  <% end %>
+                </div>
+                <div class="text-muted small"><%= meta[:help] %></div>
+              </div>
+            </label>
+          </div>
+        <% end %>
+      </div>
+
+      <%# Step 3 %>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge rounded-pill bg-primary">3</span>
+        <h6 class="mb-0"><i class="ti ti-bell me-1"></i>Notify</h6>
+      </div>
+      <%# Same iOS-style toggle as the user form (custom/scaffolds.scss .ios-toggle) %>
+      <div class="toggle-row border rounded p-3 mb-4">
+        <div>
+          <label for="fund_access_notify" class="toggle-row-label mb-0">
+            <i class="ti ti-mail me-1 text-muted"></i>Email <%= first_name %> about each fund added
+          </label>
+          <small class="form-text text-muted d-block">Sends one "You have been granted access" email per fund, the same email the fund's Grant Access form sends. Off by default.</small>
+        </div>
+        <label class="ios-toggle">
+          <input type="checkbox" class="ios-toggle-input" name="notify" value="1" id="fund_access_notify"
+                 data-fund-access-target="notify" data-action="change->fund-access#update">
+          <span class="ios-toggle-slider"></span>
+        </label>
+      </div>
+
+      <%# Action bar - stays in view while scrolling a long fund list %>
+      <div class="d-flex flex-wrap align-items-center gap-2 border-top pt-3 pb-2 bg-body"
+           style="position: sticky; bottom: 0; z-index: 2;" id="fund_access_action_bar">
+        <div class="me-auto small" id="fund_access_summary" data-fund-access-target="summary">
+          <i class="ti ti-info-circle text-muted"></i> Tick at least one fund to grant access.
+        </div>
+        <%= link_to user_path(@user), class: "btn btn-outline-secondary" do %>
+          <i class="ti ti-arrow-left"></i> Cancel
+        <% end %>
+        <%# Opens the summary popup (_confirm_modal); its Grant access button submits the form %>
+        <button type="button" class="btn btn-primary" id="fund_access_submit" disabled
+                data-fund-access-target="submit" data-action="click->fund-access#review">
+          <i class="ti ti-lock-open"></i> Grant access
+        </button>
+      </div>
+      <% if addable.empty? %>
+        <p class="text-muted small mt-2 mb-0" id="fund_access_nothing_to_grant">
+          <i class="ti ti-circle-check text-success"></i>
+          There is nothing left to add: <%= first_name %> already has every fund you can grant<%= " (#{locked_count} more need a company admin)" if locked_count.positive? %>.
+        </p>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<%# Outside the card (Bootstrap modal rule), inside the controller so its targets resolve %>
+<% if @funds.any? && !@user.company_admin? %>
+  <%= render "users/fund_accesses/confirm_modal", user: @user %>
+<% end %>
+</div>
