@@ -1,4 +1,6 @@
 class UsersController < ApplicationController
+  # Roles column badges (UserDecorator#role_names) - named here so it never depends on helper :all
+  helper RoleBadgesHelper
   # Shared 2FA mode dispatch, also used by Users::SessionsController for password login.
   include TwoFactorDispatch
 

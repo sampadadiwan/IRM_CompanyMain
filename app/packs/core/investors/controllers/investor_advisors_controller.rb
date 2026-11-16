@@ -1,4 +1,6 @@
 class InvestorAdvisorsController < ApplicationController
+  # Allowed Roles badges on the list - named here so it never depends on helper :all
+  helper RoleBadgesHelper
   before_action :set_investor_advisor, only: %i[show edit update destroy]
   after_action :verify_authorized, except: %i[index switch]
 
@@ -6,7 +8,7 @@ class InvestorAdvisorsController < ApplicationController
   def index
     authorize(InvestorAdvisor)
     @bread_crumbs = { 'Investor Advisors': investor_advisors_path }
-    @investor_advisors = policy_scope(InvestorAdvisor).includes(:entity, user: :entity)
+    @investor_advisors = policy_scope(InvestorAdvisor).includes(:entity, user: %i[entity advisor_entity])
     @investor_advisors = @investor_advisors.where(import_upload_id: params[:import_upload_id]) if params[:import_upload_id].present?
   end
 

@@ -195,10 +195,18 @@
             Roles
           </td>
           <td>
-            <ul class="a11y-stacked-list" aria-label="Roles">
-              <li>Role Enabled: <%= @user.roles.collect(&:name) %></li>
-              <li>Current Role: <%= @user.curr_role %></li>
-            </ul>
+            <%# Same badges as the Users list (RoleBadgesHelper) %>
+            <div class="d-flex flex-wrap align-items-center" id="user_roles" aria-label="Roles">
+              <%= role_badges(@user.roles.collect(&:name)) %>
+            </div>
+            <% if @user.curr_role.present? %>
+              <div class="small text-muted mt-1" id="user_current_role">
+                <i class="ti ti-user-check me-1"></i>Currently using
+                <strong class="text-body"><%= RoleBadgesHelper::ROLE_BADGES.dig(@user.curr_role.to_s, :label) || @user.curr_role.to_s.humanize.titleize %></strong>
+                <i class="ti ti-help-circle" data-bs-toggle="tooltip"
+                   title="The role this account is working in right now. Someone who is both staff and an investor switches between them with the My Company / My Investments switch."></i>
+              </div>
+            <% end %>
           </td>
         </tr>
 

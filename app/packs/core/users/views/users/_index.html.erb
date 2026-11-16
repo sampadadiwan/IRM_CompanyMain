@@ -1,7 +1,20 @@
-<div class="d-sm-flex align-items-center justify-content-between mb-4">
-  <h1 class="h3 mb-0 text-gray-800">Users</h1>
-  <%= link_to "New User" , new_user_path(entity_id: current_user.entity_id),
-      {class: "btn btn-outline-primary" } if policy(User).new? %>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3" id="users_header">
+  <div class="d-flex align-items-center gap-3">
+    <span class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0"
+          style="width: 48px; height: 48px;"><i class="ti ti-users fs-5"></i></span>
+    <div>
+      <h1 class="h4 mb-0 text-gray-800">Users</h1>
+      <div class="text-muted small">Everyone who signs in to <%= current_user.entity.name %>, and their roles</div>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <% if policy(User).new? %>
+      <%= link_to new_user_path(entity_id: current_user.entity_id), class: "btn btn-primary text-nowrap", id: "new_user_btn",
+                  data: { bs_toggle: "tooltip" }, title: "Create a login for a new member of your team. No invitation email is sent." do %>
+        <i class="ti ti-user-plus me-1"></i>New User
+      <% end %>
+    <% end %>
+  </div>
 </div>
 <%# D21 — the firm's chosen columns (or the list's own, User::LIST_COLUMNS), sorted, searched and paged in the page
     by jQuery DataTables (the datatable controller sits on users/index). openspec/changes/grid-columns-inline-settings %>

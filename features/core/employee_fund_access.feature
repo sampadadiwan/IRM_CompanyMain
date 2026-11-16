@@ -13,7 +13,8 @@ Background:
 
 @javascript
 Scenario: Grant an employee several funds in one go
-  When I open the Fund Access screen for the employee "Ravi"
+  When I go to the users list
+  And I click Fund Access for "Ravi" on the users list
   Then the fund "Alpha Fund" is shown as already granted and locked
   When I tick the funds "Beta Fund,Gamma Fund" on the Fund Access screen
   And I tick the fund access permission "Update"
@@ -46,7 +47,8 @@ Scenario: Grant a fund advisor several funds in one go
   Given my firm has the fund advisor "Sirius" with the allowed roles "employee"
   When I open the advisor page for "Sirius"
   Then I should see the Fund Access button
-  When I open the Fund Access screen for the advisor "Sirius"
+  When I go to the advisors list
+  And I click Fund Access for "Sirius" on the advisors list
   Then I should see the Fund Access screen for an advisor
   When I tick the funds "Beta Fund,Gamma Fund" on the Fund Access screen
   And I tick the fund access permission "Update"
@@ -61,3 +63,5 @@ Scenario: An advisor who acts only as an investor gets no Fund Access screen
   Given my firm has the fund advisor "Lena" with the allowed roles "investor"
   When I open the advisor page for "Lena"
   Then I should not see the Fund Access button
+  When I go to the advisors list
+  Then "Lena" has no Fund Access button on the advisors list

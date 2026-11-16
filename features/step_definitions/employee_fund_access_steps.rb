@@ -173,3 +173,29 @@ Then('the advisor {string} has fund access to {string} in my firm') do |first_na
     expect(access_right.permissions.to_a.map(&:to_s).sort).to eq(%w[read update])
   end
 end
+
+# --- List views -----------------------------------------------------------------------------------
+
+When('I go to the users list') do
+  visit(users_path)
+end
+
+When('I click Fund Access for {string} on the users list') do |first_name|
+  find("#user_fund_access_link_#{User.find_by!(first_name:).id}").click
+  expect(page).to have_css("#fund_access_form")
+end
+
+When('I go to the advisors list') do
+  visit(investor_advisors_path)
+end
+
+When('I click Fund Access for {string} on the advisors list') do |first_name|
+  find("#investor_advisor_fund_access_link_#{efa_advisor_grant(first_name).id}").click
+  expect(page).to have_css("#fund_access_form")
+end
+
+Then('{string} has no Fund Access button on the advisors list') do |first_name|
+  grant = efa_advisor_grant(first_name)
+  expect(page).to have_css("#investor_advisor_#{grant.id}")
+  expect(page).to have_no_css("#investor_advisor_fund_access_link_#{grant.id}")
+end
