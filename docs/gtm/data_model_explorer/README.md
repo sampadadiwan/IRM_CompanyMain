@@ -16,6 +16,9 @@ polish: a prospect's data team will check it against the database dump they are 
 | `domains.py` | hand-written | Groups tables into 11 domains, tiers (core / supporting / internal), plain-English blurbs, and the US-neutral filtering (see below). |
 | `build.py` | hand-written | Runs the three above and writes the outputs. |
 | `caphive_data_model.html` | **generated** | Standalone page (email it, open it offline). Committed. |
+| `caphive_data_model.pdf` | **generated** | Static full-colour print of the page without the "Will my data fit?" tab; core tables expanded, every engine and API resource laid out in turn. Built by `build_pdf.sh` (headless Chrome) from the HTML plus `print_overrides.html`. Committed. |
+| `print_overrides.html` | hand-written | Print CSS + JS injected before `</body>` by `build_pdf.sh`. Print media queries evaluate against a Letter-width page, so it restores the desktop grid rules explicitly. |
+| `build_pdf.sh` | hand-written | Rebuilds the PDF. Run after `build.py`. |
 | `caphive_data_dictionary.csv` | **generated** | One row per column, business tables only. Committed. |
 | `../../../website_src/_holding/data-model.html` | **generated** | Parked copy in the website source. `rake website:build` reads only `website_src/pages/`, so this is never published. Committed. |
 | `caphive_data_model.artifact.html` | **generated** | Body-only variant for the claude.ai Artifact. Gitignored. |

@@ -1,0 +1,76 @@
+<style id="print-css">
+@page{size:1400px 1980px;margin:56px 0}
+@page:first{margin:0}
+#hero{min-height:1980px;display:flex;flex-direction:column;justify-content:center}
+#hero .wrap{width:100%}
+.pipe{grid-template-columns:minmax(0,1fr) 40px minmax(0,1.3fr) 40px minmax(0,1fr)!important}
+.pipe .arrow{transform:none!important}
+#v-overview>.sec:nth-of-type(2){break-before:page}
+/* print media queries evaluate against a Letter-width page, so restore the desktop layout explicitly */
+.sec-head{grid-template-columns:minmax(0,5fr) minmax(0,6fr)!important}
+.sec-head>.lede{grid-column:2!important;grid-row:1 / span 3!important;align-self:end}
+.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+.flow{grid-template-columns:minmax(0,1fr) 44px minmax(0,1.5fr) 44px minmax(0,1fr)!important}
+.flow .arrow{transform:none!important;height:auto!important}
+#flex{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.stats{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.top,#v-fit,#scrim,#side,.eng-nav,.ex,.api,button.q,button.more,.form-row,#exInt,.search{display:none!important}
+main{padding-block:64px 48px}
+.view{gap:64px}
+.view+.view{break-before:page}
+#hero{break-after:page}
+.band .wrap{padding-block:96px 0}
+.card,.sec-head,tr,.panel,.ep,pre.snip,.pipe .box,.dn{break-inside:avoid}
+.sec-head{break-after:avoid}
+.p-tbl{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:28px 32px;display:flex;flex-direction:column;gap:22px;margin-top:28px}
+.p-tbl h2{font-family:var(--mono);font-size:22px;font-weight:600}
+.p-api{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:28px 32px;display:grid;gap:22px;margin-top:24px}
+.p-eng{margin-top:40px}
+.p-eng+.p-eng{break-before:page}
+details{display:none}
+pre.snip{white-space:pre-wrap;word-break:break-word}
+.diagram{overflow:visible}
+</style>
+<script id="print-js">
+(async function(){
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const $=s=>document.querySelector(s);
+  const D=JSON.parse(document.getElementById("data").textContent);
+  await wait(200);
+  // Schema: expand the core tables into static detail blocks
+  location.hash="#schema"; await wait(150);
+  const core=Object.keys(D.tables).filter(n=>D.tables[n].tier==="core").sort();
+  const sch=document.createElement("div");
+  for(const n of core){
+    const b=$(`#exItems button[data-t="${n}"]`); if(!b) continue;
+    b.click(); await wait(10);
+    const d=document.createElement("div"); d.className="p-tbl"; d.innerHTML=$("#exDetail").innerHTML; sch.appendChild(d);
+  }
+  const lede=$("#v-schema .sec-head .lede");
+  if(lede) lede.innerHTML=`The ${core.length} core tables in full, column by column. Money columns are stored in cents and exposed in major units over the API. <span class="pill acc">json</span> columns hold custom fields and structured settings. The supporting tables are grouped by domain on the overview; every column of every business table is in the accompanying data dictionary (CSV).`;
+  $("#v-schema").appendChild(sch);
+  // Engines: one after another
+  location.hash="#engines"; await wait(150);
+  const eng=document.createElement("div");
+  for(const b of [...document.querySelectorAll("#engNav button")]){
+    $(`#engNav button[data-e="${b.dataset.e}"]`).click(); await wait(30);
+    const d=document.createElement("div"); d.className="p-eng sec"; d.innerHTML=$("#engBody").innerHTML; eng.appendChild(d);
+  }
+  $("#engBody").replaceWith(eng);
+  // API: every resource
+  location.hash="#api"; await wait(150);
+  const api=document.createElement("div");
+  for(const r of [...document.querySelectorAll("#apiRes button")].map(b=>b.dataset.r)){
+    $(`#apiRes button[data-r="${r}"]`).click(); await wait(10);
+    const d=document.createElement("div"); d.className="p-api"; d.innerHTML=$("#apiMain").innerHTML; api.appendChild(d);
+  }
+  $("#v-api").appendChild(api);
+  // Show everything except the fit check (replaceState fires no hashchange, so route() won't re-hide views)
+  history.replaceState(null,"","#print");
+  document.querySelectorAll(".view").forEach(v=>v.hidden=v.dataset.view==="fit");
+  $("#hero").hidden=false;
+  document.querySelectorAll('input,select,textarea').forEach(i=>i.setAttribute("tabindex","-1"));
+  await document.fonts.ready;
+})();
+</script>
