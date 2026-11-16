@@ -37,7 +37,7 @@
               <div class="action-summary__title" data-fund-access-target="permsTitle"></div>
               <div class="action-summary__desc">
                 The same access the fund's <strong>Access</strong> tab &rarr; <strong>Grant Access</strong> &rarr;
-                <strong>Employee</strong> gives, including each fund's data room.
+                <strong><%= local_assigns.fetch(:grant_option, "Employee") %></strong> gives, including each fund's data room.
               </div>
             </div>
           </div>

@@ -89,6 +89,8 @@ resources :investor_advisors do
   post 'switch', on: :collection
   get 'new_for_investor', on: :collection
   post 'create_for_investor', on: :collection
+  # Grant an advisor of this company access to many funds at once (InvestorAdvisors::FundAccessesController)
+  resource :fund_access, only: %i[edit update], module: :investor_advisors
 end
 
 # LP Company Dashboard — one page per portfolio company for LPs, and the fund team's preview (lp-folio-portfolio-dashboard)

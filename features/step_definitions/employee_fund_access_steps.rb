@@ -120,3 +120,55 @@ Then('I should not be on the Fund Access screen') do
   expect(page).to have_no_css("#fund_access_form")
   expect(page).to have_no_current_path(/fund_access/)
 end
+
+# --- Fund advisors: advisors linked to this company (Company menu -> Advisors) ---------------------
+
+def efa_advisor_grant(first_name)
+  InvestorAdvisor.find_by!(user_id: User.find_by!(first_name:).id, entity_id: @user.entity_id)
+end
+
+Given('my firm has the fund advisor {string} with the allowed roles {string}') do |first_name, roles|
+  advisor_firm = FactoryBot.create(:entity, entity_type: "Investor Advisor")
+  advisor = FactoryBot.create(:user, entity: advisor_firm, first_name:)
+  advisor.add_role(:investor_advisor)
+  InvestorAdvisor.create!(entity_id: @user.entity_id, email: advisor.email, allowed_roles: roles.split(",").map(&:strip),
+                          permissions: @user.entity.permissions, created_by: @user)
+end
+
+When('I open the advisor page for {string}') do |first_name|
+  visit(investor_advisor_path(efa_advisor_grant(first_name)))
+end
+
+Then('I should see the Fund Access button') do
+  expect(page).to have_css("#investor_advisor_fund_access_link", text: "Fund Access")
+end
+
+Then('I should not see the Fund Access button') do
+  expect(page).to have_no_css("#investor_advisor_fund_access_link")
+end
+
+When('I open the Fund Access screen for the advisor {string}') do |first_name|
+  visit(edit_investor_advisor_fund_access_path(efa_advisor_grant(first_name)))
+end
+
+Then('I should see the Fund Access screen for an advisor') do
+  expect(page).to have_css("#fund_access_form")
+  expect(page).to have_content("Advisor")
+  expect(page).to have_css("#fund_access_table")
+end
+
+When('I submit Fund Access for the advisor {string} with the funds {string}') do |first_name, names|
+  fund_ids = names.split(",").map { |name| Fund.find_by!(name: name.strip).id }
+  page.driver.submit(:patch, investor_advisor_fund_access_path(efa_advisor_grant(first_name)), { fund_ids: })
+end
+
+Then('the advisor {string} has fund access to {string} in my firm') do |first_name, names|
+  grant = efa_advisor_grant(first_name)
+  names.split(",").map(&:strip).each do |name|
+    access_right = AccessRight.find_by(owner: Fund.find_by!(name:), user_id: grant.user_id)
+    expect(access_right).to be_present
+    # Recorded in the fund company, like an employee's - not as an investor-side advisor grant
+    expect(access_right.entity_id).to eq(@user.entity_id)
+    expect(access_right.metadata).to be_nil
+  end
+end

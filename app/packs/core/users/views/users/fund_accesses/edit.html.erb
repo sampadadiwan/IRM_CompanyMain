@@ -14,6 +14,9 @@
   addable = @grantable_funds.reject { |fund| @granted.key?(fund.id) }
   locked_count = @funds.size - @granted.size - addable.size
   first_name = @user.first_name.presence || @user.full_name
+  advisor = @kind == "advisor"
+  # The fund Access tab's Grant Access option that gives the same row
+  grant_option = advisor ? "Advisor" : "Employee"
 %>
 
 <div data-controller="fund-access">
@@ -25,12 +28,23 @@
     <span class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold"
           style="width: 44px; height: 44px;"><%= @user.full_name.to_s.split.map { |part| part[0] }.first(2).join.upcase %></span>
     <div>
-      <div class="fw-semibold"><%= link_to @user.full_name, user_path(@user), class: "text-dark" %></div>
-      <div class="text-muted small"><i class="ti ti-mail me-1"></i><%= @user.email %></div>
+      <div class="fw-semibold"><%= link_to @user.full_name, @back_path, class: "text-dark" %></div>
+      <div class="text-muted small">
+        <i class="ti ti-mail me-1"></i><%= @user.email %>
+        <% if advisor && @user.advisor_entity %>
+          <span class="ms-2"><i class="ti ti-briefcase me-1"></i><%= @user.advisor_entity.name %></span>
+        <% end %>
+      </div>
     </div>
-    <% if @user.company_admin? %>
+    <% if @sees_every_fund %>
       <span class="badge bg-warning-subtle text-warning ms-1"><i class="ti ti-crown me-1"></i>Company admin</span>
-    <% else %>
+    <% end %>
+    <% if advisor %>
+      <span class="badge ms-1" style="background: #f3e8ff; color: #9333ea;" data-bs-toggle="tooltip"
+            title="An advisor from another firm. When they switch into your company they see only the funds granted here, like an employee.">
+        <i class="ti ti-user-star me-1"></i>Advisor
+      </span>
+    <% elsif !@sees_every_fund %>
       <span class="badge bg-info-subtle text-info ms-1" data-bs-toggle="tooltip"
             title="Employees see only the funds they have been given access to. Company admins see every fund.">
         <i class="ti ti-user me-1"></i>Employee
@@ -38,13 +52,17 @@
     <% end %>
   </div>
 
-  <% if @user.company_admin? %>
+  <% if @sees_every_fund %>
     <div class="action-summary__item action-summary__item--amber mb-0" id="fund_access_company_admin">
       <span class="action-summary__icon"><i class="ti ti-crown"></i></span>
       <div>
-        <div class="action-summary__title"><%= @user.full_name %> is a company admin, so they already see every fund.</div>
+        <div class="action-summary__title"><%= @user.full_name %> <%= advisor ? "has the Company Admin role here" : "is a company admin" %>, so they already see every fund.</div>
         <div class="action-summary__desc">Company admins don't need fund-by-fund access, so there is nothing to grant here.
-          Remove the <strong>Company Admin</strong> role on their <strong>Edit</strong> page first if they should see only some funds.</div>
+          <% if advisor %>
+            Untick <strong>Company Admin</strong> in the advisor's <strong>Allowed Roles</strong> (<strong>Edit</strong>) first if they should see only some funds.
+          <% else %>
+            Remove the <strong>Company Admin</strong> role on their <strong>Edit</strong> page first if they should see only some funds.
+          <% end %></div>
       </div>
     </div>
 
@@ -82,7 +100,7 @@
           <span class="action-summary__icon"><i class="ti ti-hand-click"></i></span>
           <div>
             <div class="action-summary__title">Tick the funds to add</div>
-            <div class="action-summary__desc small">Each gets the same access as the fund's <strong>Access</strong> tab &rarr; <strong>Grant Access</strong> &rarr; <strong>Employee</strong>, data room included.</div>
+            <div class="action-summary__desc small">Each gets the same access as the fund's <strong>Access</strong> tab &rarr; <strong>Grant Access</strong> &rarr; <strong><%= grant_option %></strong>, data room included.</div>
           </div>
         </div>
       </div>
@@ -115,7 +133,7 @@
       </div>
     </div>
 
-    <%= form_with(url: user_fund_access_path(@user), method: :patch, id: "fund_access_form") do |form| %>
+    <%= form_with(url: @form_path, method: :patch, id: "fund_access_form") do |form| %>
 
       <%# Step 1 %>
       <div class="d-flex align-items-center gap-2 mb-1">
@@ -332,7 +350,7 @@
         <div class="me-auto small" id="fund_access_summary" data-fund-access-target="summary">
           <i class="ti ti-info-circle text-muted"></i> Tick at least one fund to grant access.
         </div>
-        <%= link_to user_path(@user), class: "btn btn-outline-secondary" do %>
+        <%= link_to @back_path, class: "btn btn-outline-secondary" do %>
           <i class="ti ti-arrow-left"></i> Cancel
         <% end %>
         <%# Opens the summary popup (_confirm_modal); its Grant access button submits the form %>
@@ -352,7 +370,7 @@
 <% end %>
 
 <%# Outside the card (Bootstrap modal rule), inside the controller so its targets resolve %>
-<% if @funds.any? && !@user.company_admin? %>
-  <%= render "users/fund_accesses/confirm_modal", user: @user %>
+<% if @funds.any? && !@sees_every_fund %>
+  <%= render "users/fund_accesses/confirm_modal", user: @user, grant_option: grant_option %>
 <% end %>
 </div>

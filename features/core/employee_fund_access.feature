@@ -39,3 +39,19 @@ Scenario: An employee of another company cannot be managed
   Given there is an employee "Outsider" in another company
   When I open the Fund Access screen for the employee "Outsider"
   Then I should not be on the Fund Access screen
+
+Scenario: Grant a fund advisor several funds in one go
+  Given the entity has the investor advisors feature enabled
+  Given my firm has the fund advisor "Sirius" with the allowed roles "employee"
+  When I open the advisor page for "Sirius"
+  Then I should see the Fund Access button
+  When I open the Fund Access screen for the advisor "Sirius"
+  Then I should see the Fund Access screen for an advisor
+  When I submit Fund Access for the advisor "Sirius" with the funds "Beta Fund,Gamma Fund"
+  Then the advisor "Sirius" has fund access to "Beta Fund,Gamma Fund" in my firm
+
+Scenario: An advisor who acts only as an investor gets no Fund Access screen
+  Given the entity has the investor advisors feature enabled
+  Given my firm has the fund advisor "Lena" with the allowed roles "investor"
+  When I open the advisor page for "Lena"
+  Then I should not see the Fund Access button

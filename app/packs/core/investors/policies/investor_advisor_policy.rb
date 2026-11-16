@@ -63,6 +63,14 @@ class InvestorAdvisorPolicy < ApplicationPolicy
     create?
   end
 
+  # The "Fund Access" screen for an advisor linked to this company: the same AccessRight rows an
+  # employee gets, granted by a company admin of the grant's company (update?) with funds enabled
+  # for them and the company (user.enable_funds). Only grants that act as staff once switched in -
+  # employee or company_admin roles; an investor-only grant sees funds as an LP and is not offered.
+  def manage_fund_access?
+    user.enable_funds && update? && record.user.present? && (record.is_employee? || record.is_company_admin?)
+  end
+
   def edit?
     update?
   end
