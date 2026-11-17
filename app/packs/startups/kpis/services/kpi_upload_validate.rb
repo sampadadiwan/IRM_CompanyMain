@@ -5,17 +5,28 @@
 # (docs/modules/portfolio/kpis/kpi_portco_upload_validation_review.md §3.1 A/C).
 #
 # Resolves the workbook from either:
-#   - `file_data`  : the Shrine cached-file JSON Uppy hands the form after upload (nothing is
-#                    persisted yet — we open the cached object directly), or
-#   - `file`       : a raw uploaded file (multipart) — used by tests and as a fallback, or
-#   - the report's existing "KPIs" Document.
+#   - `file_data`    : the Shrine cached-file JSON Uppy hands the form after upload (nothing is
+#                      persisted yet — we open the cached object directly), or
+#   - `file`         : a raw uploaded file (multipart) — used by tests and as a fallback, or
+#   - `document_id`  : a specific persisted Document to validate (multi-file: validate one file), or
+#   - the report's existing "KPIs" Document (single-file backward compat).
 #
-# Runs KpiWorkbookReader#validate (writes nothing) and stores the verdict on the report
-# (validation_result / validated_at) for display; the gate always recomputes.
+# Multi-file modes (added for kpi-multi-file-upload):
+#   - `validate_all: true` : loops over kpi_report.kpi_files, validates each, returns merged verdict
+#   - `document_id: <id>`  : validates a specific document, merges into existing verdict
+#   - Neither              : single-file backward compat (unchanged behavior)
+#
+# Merged verdict shape: { 'files' => { doc_id => per_file_verdict }, 'aggregate' => { 'ok' => bool, ... } }
+#
+# @see openspec/changes/kpi-multi-file-upload/lld.md#method-contracts
 #
 # Usage:
 #   result = KpiUploadValidate.call(kpi_report:, user:, file_data: params[:file_data])
 #   result.success? → result[:verdict] (Hash: ok/errors/warnings/summary/cells)
+#
+#   # Multi-file: validate all attached files
+#   result = KpiUploadValidate.call(kpi_report:, user:, validate_all: true)
+#   result[:verdict] → { 'files' => { '123' => verdict, '456' => verdict }, 'aggregate' => { 'ok' => true, ... } }
 class KpiUploadValidate < Trailblazer::Operation
   step :resolve_source
   left :handle_no_file, Output(:failure) => End(:failure)
@@ -24,7 +35,16 @@ class KpiUploadValidate < Trailblazer::Operation
 
   # Works out where the workbook bytes come from and yields a local path + filename.
   # Sets ctx[:file_path], ctx[:file_name], ctx[:document] and a cleanup proc.
-  def resolve_source(ctx, kpi_report:, file_data: nil, file: nil, **)
+  # Changed: added document_id: param to load a specific document for multi-file validation.
+  # @param document_id [Integer, nil] specific Document id to validate (multi-file per-file mode)
+  # @param validate_all [Boolean] when true, skips single-file resolution (run_reader handles the loop)
+  def resolve_source(ctx, kpi_report:, file_data: nil, file: nil, document_id: nil, validate_all: false, **)
+    # Changed: validate_all mode skips single-file resolution — run_all_readers handles its own documents
+    if validate_all
+      ctx[:source] = 'validate_all'
+      return true
+    end
+
     if file_data.present?
       data = file_data.is_a?(String) ? JSON.parse(file_data) : file_data.to_h
       # Only the Uppy cache is a legitimate source here — never let the client name another storage
@@ -53,6 +73,12 @@ class KpiUploadValidate < Trailblazer::Operation
       ctx[:file_name] = file.original_filename
       ctx[:tempfile] = tempfile
       ctx[:source] = 'upload'
+    elsif document_id.present?
+      # Changed: load a specific document for multi-file per-file validation
+      ctx[:document] = kpi_report.documents.where(name: "KPIs").find(document_id)
+      ctx[:file_path] = nil
+      ctx[:file_name] = ctx[:document].file&.original_filename.presence || ctx[:document].name
+      ctx[:source] = 'document'
     else
       ctx[:document] = kpi_report.documents.where(name: "KPIs").first
       ctx[:file_path] = nil
@@ -79,7 +105,12 @@ class KpiUploadValidate < Trailblazer::Operation
   end
 
   # Runs the reader in dry-run mode against the portco's non-computed mappings.
-  def run_reader(ctx, kpi_report:, user:, **)
+  # Changed: delegates to run_all_readers when validate_all mode is active.
+  # H5 submit gate; X1 one file error blocks; X2 corrupt file
+  def run_reader(ctx, kpi_report:, user:, validate_all: false, **)
+    # Changed: multi-file validate_all delegates to run_all_readers
+    return run_all_readers(ctx, kpi_report:, user:) if validate_all
+
     portfolio_company = kpi_report.portfolio_company
     if portfolio_company.blank?
       ctx[:verdict] = {
@@ -111,6 +142,70 @@ class KpiUploadValidate < Trailblazer::Operation
     return true unless kpi_report.persisted?
 
     kpi_report.store_verdict!(verdict)
+    true
+  end
+
+  private
+
+  # Loops over all KPI workbook files attached to the report, validates each, and builds a merged
+  # verdict with per-file results and an aggregate summary. KPI mappings are loaded once before the
+  # loop (not per-file) to avoid N+1 queries.
+  # @see openspec/changes/kpi-multi-file-upload/lld.md#method-contracts
+  # @return [Boolean] true (always succeeds; per-file errors are captured in the verdict)
+  def run_all_readers(ctx, kpi_report:, user:)
+    portfolio_company = kpi_report.portfolio_company
+    if portfolio_company.blank?
+      ctx[:verdict] = {
+        'ok' => false,
+        'errors' => [{ 'severity' => 'error', 'code' => 'no_portfolio_company', 'message' => 'This KPI report is not linked to a portfolio company.' }],
+        'warnings' => [], 'summary' => {}, 'cells' => [], 'generated_at' => Time.current.iso8601
+      }
+      return true
+    end
+
+    kpi_files = kpi_report.kpi_files
+    if kpi_files.empty?
+      ctx[:verdict] = {
+        'ok' => false,
+        'errors' => [{ 'severity' => 'error', 'code' => 'no_file', 'message' => 'No KPI workbook has been uploaded yet.' }],
+        'warnings' => [], 'summary' => {}, 'cells' => [], 'generated_at' => Time.current.iso8601
+      }
+      return true
+    end
+
+    # Changed: load mappings once before the file loop — not per-file (avoids N+1)
+    kpi_mappings = portfolio_company.investor_kpi_mappings.not_compute
+    file_verdicts = {}
+    total_errors = 0
+    total_warnings = 0
+    all_ok = true
+
+    # Changed: validate each file independently, accumulate per-file verdicts
+    kpi_files.each do |document|
+      reader = KpiWorkbookReader.new(kpi_report, document, kpi_mappings, user, portfolio_company,
+                                     dry_run: true, file_path: nil, file_name: document.file&.original_filename.presence || document.name)
+      file_verdict = reader.validate
+      file_verdict['source'] = 'document'
+      file_verdict['document_id'] = document.id
+      file_verdict['file_name'] = document.file&.original_filename.presence || document.name
+      file_verdicts[document.id.to_s] = file_verdict
+
+      all_ok = false unless file_verdict['ok']
+      total_errors += Array(file_verdict['errors']).count { |e| e['severity'] == 'error' }
+      total_warnings += Array(file_verdict['warnings']).size
+    end
+
+    # Changed: build merged verdict with per-file results and aggregate summary
+    ctx[:verdict] = {
+      'files' => file_verdicts,
+      'aggregate' => {
+        'ok' => all_ok,
+        'file_count' => kpi_files.size,
+        'errors_count' => total_errors,
+        'warnings_count' => total_warnings
+      },
+      'generated_at' => Time.current.iso8601
+    }
     true
   end
 end

@@ -145,6 +145,8 @@ sequenceDiagram
 
 #### Phase 1 — Upload files
 
+> **Note:** This walkthrough shows the edit-page flow (persisted report). On the New page, file collection happens client-side — files are uploaded to S3 cache and their references are stored in hidden fields. Documents are created when the form is saved. The user experience is identical: file rows appear in the list, validation runs, dedup warnings show.
+
 | # | When | What happens | Behind the scenes | Result |
 |---|---|---|---|---|
 | 1 | Portco CFO opens magic link | KPI report form loads at Step 1 | — | Step&nbsp;1:&nbsp;What&nbsp;to&nbsp;Expect |
@@ -292,6 +294,36 @@ sequenceDiagram
     J-->>S: KPIs staged
 ```
 
+**New page variant (report not yet saved):**
+
+```mermaid
+sequenceDiagram
+    actor U as Portco user
+    participant W as ① Widget
+    participant S3 as S3 Cache
+    participant S as Server
+    participant V as ③ Validate
+    participant P as ⑤ Panel
+    U->>W: Upload File 1
+    W->>S3: Uppy direct upload
+    S3-->>W: Shrine cache JSON
+    W->>W: Add to hidden fields array + render file row
+    W->>S: POST validate_upload(file_data)
+    S->>V: KpiUploadValidate.call(file_data)
+    V-->>S: verdict_1
+    S-->>P: Turbo Stream: replace panel
+    U->>W: Upload File 2
+    W->>S3: Uppy direct upload
+    S3-->>W: Shrine cache JSON
+    W->>W: Add to hidden fields array + render file row
+    W->>S: POST validate_upload(file_data)
+    S->>V: KpiUploadValidate.call(file_data)
+    V-->>S: verdict_2
+    S-->>P: Turbo Stream: replace panel
+    U->>S: Save (form submit)
+    S->>S: Create report + Documents from cache JSON array
+```
+
 ### Lifecycles
 
 N/A — no new status columns or lifecycles introduced. The existing `KpiReport.status` and `import_status` lifecycles are unchanged.
@@ -426,6 +458,17 @@ N/A — no new status columns or lifecycles introduced. The existing `KpiReport.
 - **Not chosen:** Unlimited — because a runaway upload (macro, bot) could create hundreds of Documents and a multi-hour import job.
 - **Where:** `kpi_multi_upload_controller.js` (client-side cap), `KpiReportsController` (server-side cap)
 
+#### D7. Client-side file collection on the New page
+
+- **Problem:** On the New KPI Report page, the report has no id — the server can't create Documents for a report that doesn't exist yet. But users need to attach multiple files before saving.
+- **Decision:** The Stimulus controller collects Shrine cache JSON references client-side in hidden fields (`kpi_report[kpi_file_data][]`). On form submission (create action), the controller creates Documents from the array in position order.
+- **Why:**
+  - Uppy already uploads to S3 cache before the form is saved — the cached-file JSON is the reference
+  - The same pattern already works for single-file upload: `file_fields` stores cache JSON in a nested attribute, the model's `after_commit` picks it up
+  - On the edit page (persisted report), `add_kpi_file` creates Documents immediately — both paths produce the same result
+- **Not chosen:** Auto-save the report on first upload (creates a shell record) — because it would change the report lifecycle and could leave orphan reports if the user abandons the page.
+- **Where:** `kpi_multi_upload_controller.js` (client-side state), `KpiReportsController#create` (Document creation from array)
+
 **FAQ**
 
 | Question | Answer |
@@ -459,6 +502,10 @@ The Stimulus controller that manages multi-file upload: Uppy instances per file,
 - Drag-to-reorder via Stimulus `sortable` (SortableJS, already used in the app for mapping reorder)
 - "Add another file" is hidden when file count reaches 10
 - When zero files are attached, the UI shows the original single-file upload prompt (progressive disclosure)
+
+**Two modes:**
+- **New page (unpersisted report):** Files upload to S3 cache; Stimulus controller adds Shrine cache JSON to hidden fields array; file rows rendered client-side; Documents created on form save (create action)
+- **Edit page (persisted report):** Files upload to S3 cache; `add_kpi_file` creates Documents immediately; file rows appended via Turbo Stream; validation triggered per-file
 
 **Worked examples:** H1, H2, H3, E1, E2, X1
 
@@ -860,6 +907,7 @@ No new notifications. The existing `notify_fund_of_submission!` fires once after
 
 - **Risk: validation_result format change** — existing code that reads `kpi_report.validation_result` as a flat Hash will break if it encounters the new `{ files: ... }` format → **Mitigation:** Check for `files` key; fall back to flat format for old data. Migration not needed — old verdicts are overwritten on next validation.
 - **Risk: file ordering race condition** — two concurrent uploads could get the same position → **Mitigation:** Position assigned server-side in a transaction after checking max existing position. The window is small (one user uploading files sequentially) and the worst case is two files at the same position, which the import job handles by falling back to `created_at` order.
+- **Risk: S3 cache expiry before save** — Shrine cache entries expire (typically 24 hours). If a user uploads files on the New page but doesn't save for a long time, the cache references become stale → **Mitigation:** Shrine's default cache expiry is well beyond a form session. The existing single-file upload has the same risk and it's never been an issue.
 
 | # | Open question | Current thinking | Status |
 |---|---|---|---|
@@ -875,3 +923,4 @@ None — no env flags, rake tasks, or per-entity switches. Multi-file upload is 
 |---|---|
 | Where do I start reviewing? | Start with the import job changes (⑥) — that's where last-file-wins happens. Then the validation loop (③). The UI (①⑤) is straightforward Stimulus + Turbo. |
 | What's the riskiest part? | The `validation_result` format change — make sure all readers handle both old and new format. |
+| What happens on the New page (before save)? | Files upload to S3 cache; the Stimulus controller tracks cache JSON in hidden fields; on save, the create action creates Documents from the array. The UI looks the same — file rows, validation, dedup all work. |

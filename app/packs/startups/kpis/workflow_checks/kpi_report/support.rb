@@ -54,9 +54,10 @@ module WorkflowChecks
         report.portfolio_company&.investor_name || "the portfolio company"
       end
 
-      # The report's current KPI workbook (a re-upload replaces it), or nil
+      # The report's current KPI workbook (a re-upload replaces it), or nil.
+      # Changed: use kpi_files scope for multi-file upload support — returns the last file by position
       def current_workbook(report)
-        report.documents.where(name: "KPIs").order(created_at: :desc).first
+        report.kpi_files.last
       end
     end
   end
