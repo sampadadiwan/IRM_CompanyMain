@@ -6,12 +6,18 @@
   turbo_stream response into #kpi_validation_panel. See docs/modules/portfolio/kpis/kpi_portco_upload_validation_review.md.
 %>
 <%
-  kpi_document = kpi_report.persisted? ? kpi_report.documents.where(name: "KPIs").first : nil
+  # Changed: use kpi_files scope for multi-file upload support (was documents.where(...).first)
+  kpi_document = kpi_report.persisted? ? kpi_report.kpi_files.first : nil
   # A stored verdict is only shown when it describes the document that is actually attached — a
   # verdict from an upload that was checked but never saved must not stand in for it. When a document
   # exists without a matching verdict the JS asks the server to check it on load.
+  # Changed: multi-file verdicts use 'files' key; single-file uses 'document_id' — handle both
   stored_verdict = kpi_report.try(:validation_result)
-  stored_verdict = nil unless kpi_document.present? && stored_verdict.present? && stored_verdict['document_id'] == kpi_document.id
+  if stored_verdict.present? && stored_verdict['files']
+    stored_verdict = nil unless kpi_document.present? && stored_verdict['files'][kpi_document.id.to_s].present?
+  else
+    stored_verdict = nil unless kpi_document.present? && stored_verdict.present? && stored_verdict['document_id'] == kpi_document.id
+  end
   # A verdict computed by this very request (save refused because of blocking errors) takes precedence
   stored_verdict = @verdict if @verdict.present?
   # Saved report → member route (magic-link signed_id preserved); New page → collection route, the JS

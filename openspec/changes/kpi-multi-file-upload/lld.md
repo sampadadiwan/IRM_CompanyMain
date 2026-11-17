@@ -40,6 +40,7 @@
 - Three new controller actions (`add_kpi_file`, `remove_kpi_file`, `reorder_kpi_files`) all call `authorize @kpi_report` using existing `KpiReportPolicy` — no new policy methods needed — see [Controllers](#controllers-params-and-responses)
 - Cross-file dedup runs entirely client-side in Stimulus — no server endpoint — see design.md [card ④](design.md#④-cross-file-dedup)
 - Max 10 files enforced at controller level (server-side), not just in JS — see [Security Review](#security-review)
+- **New page (unpersisted report):** the Stimulus controller collects Shrine cache JSON references client-side in hidden fields (`kpi_report[kpi_file_data][]`); the `create` action creates Documents from these on save — no server-side Document creation before the report exists. On the Edit page (persisted report), the existing `add_kpi_file` / `remove_kpi_file` / `reorder_kpi_files` member routes work as before. See [Controllers: create action](#controllers-params-and-responses)
 
 ---
 
@@ -115,6 +116,17 @@
 - Convenience: `def kpi_files; documents.kpi_files; end`
 - Replaces all `documents.where(name: "KPIs")` calls in the codebase
 
+### `KpiReportsController#create` (Action, modified)
+
+| Method | Arguments | Returns | Raises | Side effects | Idempotent? |
+|---|---|---|---|---|---|
+| `#create` | `kpi_report_params` + `params[:kpi_file_data]` | Redirect or render | — | Creates KpiReport + Documents | No |
+
+- Modified to handle `params[:kpi_file_data]` — an array of Shrine cache JSON strings from the multi-file upload hidden fields (New page only; Edit page uses `add_kpi_file` member route)
+- After creating the KpiReport, loops over the array: creates a Document per entry with `name: "KPIs"`, `position: index + 1`
+- Each Document's file is promoted from Shrine cache to store on save (existing Shrine behavior)
+- Backward compat: if `kpi_file_data` is absent, the existing single-file flow via `documents_attributes` works as before
+
 ### `KpiUploadValidate` (Service)
 
 | Method | Arguments | Returns | Raises | Side effects | Idempotent? |
@@ -159,6 +171,7 @@
 | `KpiReportsController#remove_kpi_file` (DELETE) | `document_id:` (Integer) | `update?` on `@kpi_report` | Turbo Stream: remove file row, replace panel | 404 if document not found |
 | `KpiReportsController#reorder_kpi_files` (PATCH) | `document_ids: []` (Array of Integers) | `update?` on `@kpi_report` | Turbo Stream: replace file list | 422 if ids don't match |
 | `KpiReportsController#validate_upload` (existing, modified) | `file_data:, document_id:, validate_all:` | `update?` on `@kpi_report` | Turbo Stream: replace `kpi_validation_panel` | 422 + verdict with errors |
+| `KpiReportsController#create` (existing, modified) | `kpi_report_params` + `kpi_file_data: []` (Array of Shrine cache JSON strings) | — | Redirect to edit | 422 render new |
 
 **`add_kpi_file` detail:**
 - Validates file count ≤ 10 (server-side) — returns 422 "Maximum 10 files per report" if exceeded
@@ -176,6 +189,14 @@
 - Validates all submitted ids match the report's KPI document ids (guards against id injection)
 - Updates positions in transaction: `Document.transaction { ids.each_with_index { |id, i| Document.where(id: id).update_all(position: i + 1) } }`
 
+**`create` action modification (New page multi-file support):**
+- After `@kpi_report = KpiReport.new(kpi_report_params)` and `@kpi_report.save`, process `params[:kpi_file_data]`:
+- Guard: skip if `kpi_file_data` blank or report not persisted
+- Loop: `params[:kpi_file_data].each_with_index` — parse each JSON, create Document with `name: "KPIs"`, `entity_id: @kpi_report.entity_id`, `user: current_user`, `position: index + 1`, `file` from Shrine cache JSON
+- Max 10 enforcement: `kpi_file_data.first(KpiReport::MAX_KPI_FILES)`
+- Validation: each cache JSON must have `storage: "cache"` (same check as KpiUploadValidate#resolve_source)
+- On the New page, the Stimulus controller collects files client-side and stores each Shrine cache JSON as a hidden `<input name="kpi_file_data[]">` — the create action reads these after save
+
 **Reviewer checks**
 - [ ] All three new actions call `authorize @kpi_report`
 - [ ] Permitted params cannot set `entity_id`, `user_id`, `position` directly
@@ -183,6 +204,9 @@
 - [ ] `remove_kpi_file` scopes the document to the report (not a global `Document.find`)
 - [ ] `reorder_kpi_files` validates id set matches report's documents (no arbitrary document ids)
 - [ ] All turbo_stream responses have an HTML redirect fallback
+- [ ] `create` action processes `kpi_file_data` only after the report is saved (needs an id for owner)
+- [ ] `create` action validates each cache JSON has `storage: "cache"` before creating a Document
+- [ ] `create` action caps at MAX_KPI_FILES
 
 ---
 
@@ -277,6 +301,7 @@ N/A — no external APIs, webhooks, or third-party services. S3 interactions use
 | 1 | Authorization (Pundit) | `add_kpi_file`, `remove_kpi_file`, `reorder_kpi_files` all call `authorize @kpi_report` with existing `KpiReportPolicy#update?`. Signed-id magic-link users use `@signed_id_user` — same as `validate_upload` today | X4 scenario in `kpi_multi_file_security.feature` |
 | 2 | Tenant isolation | Document created with `entity_id: @kpi_report.entity_id` (readonly on Document). `remove_kpi_file` scopes: `@kpi_report.documents.where(name: "KPIs").find(params[:document_id])` — cannot reference another entity's document | X4 scenario |
 | 3 | Mass assignment | `add_kpi_file`: only `file_data` permitted. `reorder_kpi_files`: only `document_ids` (Array of integers). No `entity_id`, `user_id`, `position` in params | Implicit — no `permit` for those fields |
+| 3b | Cache JSON validation on create | `kpi_file_data` array entries validated for `storage: "cache"` — cannot reference another storage or another user's files | KpiReportsController#create | — |
 | 7 | Files and documents | File type: Uppy `allowedFileTypes` (client) + Roo open check (server). Max 10 files: `@kpi_report.kpi_files.count < 10` check in `add_kpi_file` before create. Served via existing authorized Shrine URLs | E2 scenario |
 | 10 | Rate limiting | Existing rack-attack on upload endpoint. 10-file cap prevents bulk abuse | E2 scenario |
 | 14 | File names from data | Filenames from Shrine metadata used only for display (panel labels via `textContent`); never used as filesystem paths or executed | — |

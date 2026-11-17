@@ -8,7 +8,7 @@ class KpiReportsController < ApplicationController
   skip_before_action :authenticate_user!, if: -> { action_name.in?(SIGNED_ID_ACTIONS) && params[:signed_id].present? }
   # validate_upload is called by JS after Uppy finishes; the magic link's signed_id keeps it usable
   # by unauthenticated portco users, and CSRF is enforced by the token the form page carries.
-  before_action :set_kpi_report, only: %i[show edit update destroy recompute_percentage_change recompute_cumulative recompute_fx_conversion analyze refresh_import mark_reviewed reopen journey send_completion_email]
+  before_action :set_kpi_report, only: %i[show edit update destroy recompute_percentage_change recompute_cumulative recompute_fx_conversion analyze refresh_import mark_reviewed reopen journey send_completion_email add_kpi_file remove_kpi_file reorder_kpi_files]
   before_action :set_kpi_report_for_validation, only: %i[validate_upload template]
   # edit.html.erb shows a portfolio company the submitted page instead of the wizard by the same rule
   helper_method :portco_actor?
@@ -128,6 +128,11 @@ class KpiReportsController < ApplicationController
 
     respond_to do |format|
       if @kpi_report.save
+        # Changed: create Documents from client-side file collection on the New page (D7).
+        # The Stimulus controller collected Shrine cache JSON refs in kpi_file_data[] hidden fields;
+        # we create a Document per entry now that the report is persisted and has an id.
+        create_documents_from_kpi_file_data(@kpi_report)
+
         # A report created on the New screen is a request: it gets the KPI report journey (no email)
         # Worked examples H14 — openspec/changes/kpi-report-journey/design.md#worked-examples
         @kpi_report.start_journey!(current_user)
@@ -244,10 +249,17 @@ class KpiReportsController < ApplicationController
   # `file`, or neither (re-check the already-attached KPIs document, e.g. on page load).
   # Member route: an existing report (portco magic link, fund edit page). Collection route: the fund's
   # New page — the report context (portfolio company, as_of, period, tag) is built from the form fields.
+  # Changed: added document_id and validate_all params for multi-file validation.
+  # H1–H5 per-file validation; E1 backward compat (old format); X1 one file has errors; X2 corrupt file
+  # @see openspec/changes/kpi-multi-file-upload/lld.md#controllers-params-and-responses
   def validate_upload
     acting_user = current_user || @signed_id_user
-    result = KpiUploadValidate.call(kpi_report: @kpi_report, user: acting_user,
-                                    file_data: params[:file_data], file: params[:file])
+    # Changed: pass document_id and validate_all params to support multi-file validation
+    result = KpiUploadValidate.call(
+      kpi_report: @kpi_report, user: acting_user,
+      file_data: params[:file_data], file: params[:file],
+      document_id: params[:document_id], validate_all: params[:validate_all] == "true"
+    )
     @verdict = result[:verdict]
 
     respond_to do |format|
@@ -260,6 +272,115 @@ class KpiReportsController < ApplicationController
       end
       format.json { render json: @verdict }
       format.html { redirect_to(@kpi_report.persisted? ? edit_kpi_report_url(@kpi_report, signed_id: params[:signed_id]) : new_kpi_report_url) }
+    end
+  end
+
+  # POST /kpi_reports/:id/add_kpi_file — multi-file upload: attach a new KPI workbook to the report.
+  # Creates a Document with name "KPIs" and auto-assigns the next position. Returns a Turbo Stream
+  # appending the file row to the list. Enforces MAX_KPI_FILES server-side.
+  # @see openspec/changes/kpi-multi-file-upload/lld.md#controllers-params-and-responses
+  # H1–H2 upload; E2 max files; E9 fund admin
+  def add_kpi_file
+    authorize @kpi_report
+
+    if @kpi_report.kpi_files.count >= KpiReport::MAX_KPI_FILES
+      render json: { error: "Maximum #{KpiReport::MAX_KPI_FILES} files per report" }, status: :unprocessable_entity
+      return
+    end
+
+    next_position = (@kpi_report.kpi_files.maximum(:position) || 0) + 1
+    # Changed: create a positioned KPI document for multi-file upload ordering
+    document = @kpi_report.documents.create!(
+      name: "KPIs",
+      entity_id: @kpi_report.entity_id,
+      user: current_user || @signed_id_user,
+      position: next_position
+    )
+
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.append(
+          "kpi_file_list",
+          partial: "kpi_reports/kpi_file_row",
+          locals: { document: document, kpi_report: @kpi_report }
+        )
+      end
+      format.json { render json: { id: document.id, position: document.position }, status: :created }
+    end
+  end
+
+  # DELETE /kpi_reports/:id/remove_kpi_file — multi-file upload: detach and destroy a KPI workbook.
+  # Shrine deletes the S3 file. Remaining files are renumbered to keep positions contiguous.
+  # Removes the document's key from validation_result JSON if present.
+  # @see openspec/changes/kpi-multi-file-upload/lld.md#controllers-params-and-responses
+  # E3 remove middle; E7 remove last
+  def remove_kpi_file
+    authorize @kpi_report
+
+    # Changed: scope document lookup to this report's KPI files (tenant isolation)
+    document = @kpi_report.documents.where(name: "KPIs").find(params[:document_id])
+    document_id = document.id
+    document.destroy!
+
+    # Changed: renumber remaining files to keep positions contiguous after removal
+    @kpi_report.kpi_files.reload.each_with_index do |doc, index|
+      doc.update_column(:position, index + 1) # rubocop:disable Rails/SkipsModelValidations -- bulk positional renumber, no callbacks needed
+    end
+
+    # Changed: remove per-file verdict from validation_result JSON if multi-file format
+    if @kpi_report.validation_result.is_a?(Hash) && @kpi_report.validation_result["files"]
+      @kpi_report.validation_result["files"].delete(document_id.to_s)
+      @kpi_report.update_columns(validation_result: @kpi_report.validation_result) # rubocop:disable Rails/SkipsModelValidations -- remove stale per-file verdict
+    end
+
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: [
+          turbo_stream.remove("kpi_file_row_#{document_id}"),
+          turbo_stream.replace(
+            "kpi_validation_panel",
+            partial: "kpi_reports/validation_panel",
+            locals: { verdict: @kpi_report.validation_result, kpi_report: @kpi_report }
+          )
+        ]
+      end
+      format.json { render json: { removed: document_id }, status: :ok }
+    end
+  end
+
+  # PATCH /kpi_reports/:id/reorder_kpi_files — multi-file upload: update file positions after
+  # drag-to-reorder. Validates that submitted document_ids match the report's actual KPI file ids
+  # (guards against id injection). Updates positions in a transaction.
+  # @see openspec/changes/kpi-multi-file-upload/lld.md#controllers-params-and-responses
+  # H4 reorder changes precedence
+  def reorder_kpi_files
+    authorize @kpi_report
+
+    submitted_ids = Array(params[:document_ids]).map(&:to_i)
+    actual_ids = @kpi_report.kpi_files.pluck(:id).sort
+
+    # Changed: validate submitted ids match the report's actual KPI documents (no id injection)
+    if submitted_ids.sort != actual_ids
+      render json: { error: "File list has changed — please refresh" }, status: :unprocessable_entity
+      return
+    end
+
+    # Changed: update positions in a single transaction for consistency
+    Document.transaction do
+      submitted_ids.each_with_index do |id, index|
+        Document.where(id: id).update_all(position: index + 1) # rubocop:disable Rails/SkipsModelValidations -- bulk positional update
+      end
+    end
+
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.replace(
+          "kpi_file_list",
+          partial: "kpi_reports/kpi_file_list",
+          locals: { kpi_report: @kpi_report.reload }
+        )
+      end
+      format.json { render json: { reordered: submitted_ids }, status: :ok }
     end
   end
 
@@ -534,6 +655,39 @@ class KpiReportsController < ApplicationController
     return false if acting_user.blank? || @kpi_report.blank?
 
     acting_user.entity_id != @kpi_report.entity_id
+  end
+
+  # Changed: creates Documents from the kpi_file_data[] hidden fields submitted by the New page
+  # multi-file upload widget (design.md D7). Each entry is a Shrine cache JSON string; we validate
+  # storage: "cache" and create a Document with name "KPIs" and sequential positions.
+  # Skips gracefully when kpi_file_data is absent (single-file flow or edit page).
+  #
+  # @param kpi_report [KpiReport] the just-saved report (must be persisted)
+  # @return [void]
+  def create_documents_from_kpi_file_data(kpi_report)
+    file_data_array = params[:kpi_file_data]
+    return if file_data_array.blank?
+
+    file_data_array.first(KpiReport::MAX_KPI_FILES).each_with_index do |cache_json, index|
+      next if cache_json.blank?
+
+      # Security: only accept cache storage references (lld.md security row 3b)
+      begin
+        parsed = JSON.parse(cache_json)
+      rescue JSON::ParserError
+        next
+      end
+      next unless parsed.is_a?(Hash) && parsed['storage'] == 'cache'
+
+      kpi_report.documents.create!(
+        name: 'KPIs',
+        file_data: cache_json,
+        entity_id: kpi_report.entity_id,
+        user_id: current_user.id,
+        position: index + 1,
+        orignal: true
+      )
+    end
   end
 
   # Runs the same server-side check the pre-save panel uses, against the workbook this request is

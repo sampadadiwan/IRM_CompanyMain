@@ -184,6 +184,11 @@ class Document < ApplicationRecord
 
   after_create_commit :after_create_commit_callbacks
 
+  # @return [ActiveRecord::Relation] KPI workbook documents ordered by position for multi-file upload.
+  #   Nil-position legacy documents sort by created_at (backward compatible with single-file reports).
+  #   @see openspec/changes/kpi-multi-file-upload/lld.md#method-contracts
+  scope :kpi_files, -> { where(name: "KPIs").order(Arel.sql("documents.position IS NULL, documents.position, documents.created_at")) }
+
   scope :generated, -> { where.not(from_template_id: nil) }
   scope :template, -> { where(template: true) }
   scope :approved, -> { where(approved: true) }

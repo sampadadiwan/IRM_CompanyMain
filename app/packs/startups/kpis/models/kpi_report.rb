@@ -15,6 +15,10 @@ class KpiReport < ApplicationRecord
   # File types the KPI workbook upload accepts (Uppy restriction; the server re-checks via Roo).
   WORKBOOK_FILE_TYPES = %w[.xlsx .xls .csv].freeze
 
+  # Maximum number of KPI workbook files per report (multi-file upload).
+  # @see openspec/changes/kpi-multi-file-upload/lld.md#schema-detail
+  MAX_KPI_FILES = 10
+
   # Outcome of the import that follows a portco submission (import_status column):
   #   pending  → submitted, ImportKpiWorkbookJob not finished yet
   #   imported → data staged (unapproved); the fund has been notified
@@ -77,6 +81,12 @@ class KpiReport < ApplicationRecord
   scope :not_submitted, -> { where.not(status: %w[submitted reviewed]) }
   scope :portco_pending, -> { where(enable_portco_upload: true).not_submitted }
 
+  # @!method kpi_files
+  #   @return [ActiveRecord::Relation<Document>] KPI workbook documents attached to this report,
+  #     ordered by position for multi-file upload. Single-file legacy reports return one document.
+  #   @see openspec/changes/kpi-multi-file-upload/lld.md#method-contracts
+  delegate :kpi_files, to: :documents
+
   def self.custom_fields
     JSON.parse(ENV.fetch("KPIS", nil)).keys.map(&:titleize).sort
   end
@@ -94,8 +104,8 @@ class KpiReport < ApplicationRecord
 
     if %w[1 true].include?(upload_new_kpis)
       self.upload_new_kpis = false
-      kpi_file = documents.where(name: "KPIs").first
-      ImportKpiWorkbookJob.perform_later(id, user_id, update_existing_kpis: update_existing_kpis) if kpi_file.present?
+      # Changed: use kpi_files scope (multi-file upload) instead of single-file .first lookup
+      ImportKpiWorkbookJob.perform_later(id, user_id, update_existing_kpis: update_existing_kpis) if kpi_files.any?
 
       # Delete any prev csv files
       documents.where(name: "KPIs.csv").delete_all
@@ -184,10 +194,12 @@ class KpiReport < ApplicationRecord
     portfolio_company.present? && portfolio_company.investor_kpi_mappings.not_compute.none?
   end
 
+  # Changed: loop over all KPI files for multi-file CSV conversion (was single-file .first)
   def convert_kpis_to_csv
-    kpi_file = documents.where(name: "KPIs").first
-    if kpi_file.present?
-      ConvertKpiToCsvJob.perform_later(id, user_id, kpi_file.id)
+    if kpi_files.any?
+      kpi_files.each do |kpi_file|
+        ConvertKpiToCsvJob.perform_later(id, user_id, kpi_file.id)
+      end
     else
       Rails.logger.warn "No KPIs document found for KpiReport #{id}"
     end

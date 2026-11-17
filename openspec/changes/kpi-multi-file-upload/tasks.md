@@ -68,7 +68,42 @@
       then read `log/prosopite.log`; fix every N+1 whose stack is in this change's code.
 
 - [ ] 2.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/kpi/kpi_multi_file_upload.feature`
-      and confirm all scenarios from this phase pass before starting phase 3.
+      and confirm all scenarios from this phase pass before starting phase 2b.
+
+## 2b. New page — client-side file collection
+
+- [ ] 2b.1 Modify `kpi_multi_upload_controller.js` to support New page (unpersisted report):
+  - When `addUrlValue` is empty (New page): collect Shrine cache JSON in a client-side array
+  - After each Uppy upload: add cache JSON to hidden field (`kpi_report[kpi_file_data][]`), render file row client-side
+  - Remove: remove hidden field + file row from DOM
+  - Reorder: reorder hidden fields to match new DOM order
+  - When `addUrlValue` is present (edit page): existing server-side flow unchanged
+  - Verify: on the New page, upload 2 files — both appear in the file list; hidden fields contain cache JSON.
+  (LLD: Controllers; design.md D7)
+  `# H1 single upload on New; H2 add second file on New`
+
+- [ ] 2b.2 Modify `KpiReportsController#create` to create Documents from `kpi_file_data` array:
+  - After `@kpi_report.save`, process `params[:kpi_file_data]` (Array of Shrine cache JSON strings)
+  - For each entry: validate `storage: "cache"`, create Document with `name: "KPIs"`, `entity_id`, `user`, `position: index + 1`
+  - Cap at `KpiReport::MAX_KPI_FILES`
+  - Backward compat: if `kpi_file_data` absent, existing single-file flow via `documents_attributes` works
+  - Verify: create a new KPI report with 3 files on the New page; after save, `kpi_report.kpi_files.count == 3` with positions 1, 2, 3.
+  (LLD: Controllers; design.md D7)
+  `# H1–H2 upload on New; E2 max 10 enforced`
+
+- [ ] 2b.3 Modify `_kpi_file_list.html.erb` to handle unpersisted reports:
+  - When `kpi_report.new_record?`: don't wire up add/remove/reorder server URLs (they need an id)
+  - File rows on New are rendered client-side by the Stimulus controller after each upload
+  - The upload widget still posts `validate_upload` to the collection route for validation
+  - Verify: on the New page, the file list container renders without errors; upload adds file rows.
+  `# H1 progressive disclosure on New page`
+
+- [ ] 2b.4 UI review: screenshot the New page Step 3 with 0, 1, and 3 files.
+
+- [ ] 2b.5 N+1 check: not applicable (New page has no persisted documents).
+
+- [ ] 2b.6 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/kpi/kpi_multi_file_upload.feature`
+      and confirm scenarios from phases 1-2b pass.
 
 ## 3. Validation — per-file and validate-all
 

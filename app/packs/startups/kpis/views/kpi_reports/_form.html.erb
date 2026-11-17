@@ -258,20 +258,8 @@
         <div class="card-header">3. Upload &amp; Validate KPIs</div>
         <div class="card-body">
 
-          <div class="form-group">
-              <%# Spreadsheets only (§2.1 G) — the server re-checks the file type in KpiWorkbookReader (not_spreadsheet). %>
-              <%= file_fields("KPIs", @kpi_report, form, required: false, meta_data: "KPIs", allowed_types: KpiReport::WORKBOOK_FILE_TYPES) %>
-              <div class="d-flex align-items-center flex-wrap gap-2">
-                <small class="form-text text-muted mb-0">Please upload the KPIs as an Excel or CSV workbook (.xlsx, .xls, .csv).</small>
-                <% if @kpi_report.portfolio_company.present? %>
-                  <%# Pre-filled workbook: this portco's KPI names + the requested period, in a layout the importer reads without guesswork %>
-                  <%= link_to template_download_path, class: "d-inline-block", data: { turbo: false } do %>
-                    <i class="ti ti-download me-1"></i>Download KPI template
-                  <% end %>
-                <% end %>
-              </div>
-              <small class="form-text text-danger">Please ensure the first row indicates the period (eg: January 2025, Q12025,FY2025 etc) and the first column contains the name of the relevant metric.</small>
-          </div>
+          <%# Changed: replaced single file_fields with multi-file upload list partial (kpi-multi-file-upload) %>
+          <%= render "kpi_reports/kpi_file_list", kpi_report: @kpi_report, form: form %>
 
           <% if is_readonly || @kpi_report.new_record? %>
             <%= form.hidden_field :upload_new_kpis, value: true %>
