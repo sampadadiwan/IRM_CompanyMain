@@ -2,6 +2,10 @@
    own_document = @document.entity_id == current_user&.entity_id
    # Download link: the file as stored, when there is no in-page viewer or originals are allowed
    show_download = @document.orignal || ENV['PDF_TRON'] == 'false'
+   # Shown in the PDF viewer (the same test as #document_viewer below) with Download allowed: the
+   # header button drives the viewer's own download, so users need not find it in the viewer's menu
+   viewer_download = !show_download && @document.download && ENV['PDF_TRON'] == 'true' &&
+                     @document.file.present? && !@document.video? && !@document.embed
 %>
 <div class="container-fluid mb-0">
 
@@ -29,6 +33,23 @@
          </div>
 
          <div class="d-flex flex-wrap align-items-center gap-2" id="document_actions">
+            <%# Download leads the actions as the page's one filled button - users could not find it as one
+                more outline button, or (for documents in the viewer) inside the viewer's menu %>
+            <% if show_download %>
+               <%= link_to @document.file.url(response_content_disposition: @document.inline_disposition),
+                           class: "btn btn-primary fw-semibold shadow-sm px-4", target: "_blank", id: "document_download_btn",
+                           data: { bs_title: "Download the file exactly as uploaded" } do %>
+                  <i class="ti ti-download"></i> Download
+               <% end %>
+            <% elsif viewer_download %>
+               <%# Disabled until the viewer has loaded the document; pdf_controller enables it and wires the click %>
+               <button type="button" class="btn btn-primary fw-semibold shadow-sm px-4" id="document_download_btn" disabled
+                       data-bs-title="Download a PDF copy of this document">
+                  <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                  <i class="ti ti-download d-none"></i> Download
+               </button>
+            <% end %>
+
             <% if current_user %>
                <% if policy(@document).update? %>
                   <%= link_to edit_document_path(@document), class: "btn btn-outline-primary" do %>
@@ -86,13 +107,6 @@
                         <% end %>
                      </div>
                   </div>
-               <% end %>
-            <% end %>
-
-            <% if show_download %>
-               <%= link_to @document.file.url(response_content_disposition: @document.inline_disposition), class: "btn btn-outline-primary", target: "_blank",
-                           data: { bs_title: "Download the file" } do %>
-                  <i class="ti ti-download"></i> Download
                <% end %>
             <% end %>
 
