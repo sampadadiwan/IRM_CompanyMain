@@ -50,7 +50,8 @@ class CapitalRemittancesController < ApplicationController
 
   def generate_docs
     CapitalRemittanceDocJob.perform_later(@capital_remittance.capital_call_id, @capital_remittance.id, current_user.id)
-    redirect_to capital_remittance_path(@capital_remittance), notice: "Documentation generation started, please check back in a few mins."
+    job_started_flash("Document generation")
+    redirect_to capital_remittance_path(@capital_remittance)
   end
 
   def send_notification

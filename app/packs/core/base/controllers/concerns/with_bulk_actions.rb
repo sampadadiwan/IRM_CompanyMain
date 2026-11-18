@@ -43,6 +43,7 @@ module WithBulkActions
 
     # and redirect back to the page we came from
     redirect_path = request.referer || root_path
-    redirect_to redirect_path, notice: "Bulk Action started, please check back in a few mins."
+    job_started_flash("Bulk action")
+    redirect_to redirect_path
   end
 end

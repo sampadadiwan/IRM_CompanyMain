@@ -230,7 +230,7 @@ Then('when the capital commitment docs are generated') do
     # ("N documents generated successfully") replaces the async "started" flash
     # before this assertion could catch it. Accept either message.
     expect(page).to have_content(
-      /Documentation generation started|documents? generated/i,
+      /Documentation generation started|Document generation has started|documents? generated/i,
       wait: 20
     )
     # No sleep(8): the only step that follows ("the generated doc must be attached to the capital
@@ -524,7 +524,7 @@ Given('we Generate Investor Statements from commitments index page') do
   # The wait is long because cucumber runs ActiveJob with the :inline adapter, so the allocation and
   # document generation happen synchronously inside this request before the redirect sets the flash.
   # 15s was enough on an idle box but timed out under the CPU contention of a parallel run.
-  expect(page).to have_selector("#notice", text: "Fund account entries allocation in progress. Please wait for a few minutes and refresh the page.", visible: :all, wait: 45)
+  expect(page).to have_selector("#notice", text: "Allocation of fund account entries has started in the background. This can take a few minutes.", visible: :all, wait: 45)
 end
 
 Then('the {string} is successfully generated for all intended commitments') do |template_name|

@@ -74,7 +74,8 @@ class ExpressionOfInterestsController < ApplicationController
 
   def generate_documentation
     EoiDocJob.perform_later(@expression_of_interest.id, current_user.id)
-    redirect_to expression_of_interest_url(@expression_of_interest), notice: "Documentation generation started, please check back in a few mins."
+    job_started_flash("Document generation")
+    redirect_to expression_of_interest_url(@expression_of_interest)
   end
 
   def approve

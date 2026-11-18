@@ -662,7 +662,8 @@ class InvestorKycsController < ApplicationController
         KycDocGenJob.perform_later(@investor_kyc.id, params[:document_template_ids],
                                    params[:start_date], params[:end_date], current_user.id)
 
-        redirect_to investor_kyc_path(@investor_kyc), notice: "Document generation in progress. Please check back in a few minutes."
+        job_started_flash("Document generation")
+        redirect_to investor_kyc_path(@investor_kyc)
       else
         redirect_to request.referer, alert: "Invalid dates or document template."
       end
@@ -679,7 +680,8 @@ class InvestorKycsController < ApplicationController
         # Send the kyc ids, document template ids, start date and end date to the job
         KycDocGenJob.perform_later(@investor_kycs.pluck(:id), params[:document_template_ids], params[:start_date], params[:end_date], current_user.id, entity_id: params[:entity_id])
 
-        redirect_to investor_kycs_url(q: params[:q].to_unsafe_h), notice: "Document generation in progress. Please check back in a few minutes."
+        job_started_flash("Document generation")
+        redirect_to investor_kycs_url(q: params[:q].to_unsafe_h)
       else
         redirect_to generate_all_docs_investor_kycs_url(q: params[:q].to_unsafe_h), alert: "Invalid dates or document template."
       end

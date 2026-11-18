@@ -53,7 +53,7 @@ class AiPortfolioReportsController < ApplicationController
 
     if @report.save
       GenerateSectionContentJob.perform_later(@report.id)
-      redirect_to @report, flash: { ai_notice: 'Report created! AI is generating content for all sections (this may take a minute)...' }
+      redirect_to @report, notice: 'Report created. AI is generating content for all sections - this may take a minute.'
     else
       # Re-render the form with the same options
       load_form_options
@@ -238,7 +238,7 @@ class AiPortfolioReportsController < ApplicationController
 
     if @report.save
       GenerateSectionContentJob.perform_later(@report.id)
-      redirect_to @report, flash: { ai_notice: 'Report created! AI is generating content for all sections (this may take a minute)...' }
+      redirect_to @report, notice: 'Report created. AI is generating content for all sections - this may take a minute.'
     else
       redirect_back_or_to(folder_documents_path(folder_id: folder.id), alert: @report.errors.full_messages.join(', '))
     end

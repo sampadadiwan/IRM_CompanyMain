@@ -15,7 +15,7 @@ module WithTurboFlash
   def append_flash_to_turbo_stream
     # Guard on exactly the keys _alerts.html.erb renders — other keys (e.g. :info)
     # would produce an empty partial and silently clear #page_alerts.
-    return unless flash[:notice].present? || flash[:alert].present?
+    return unless FlashAlertsHelper::ALERT_KEYS.any? { |key| flash[key].present? }
 
     # ── Critical: never steal flash from a redirect ──────────────────────────
     # When the action did a redirect_to (e.g. after a successful create/update),

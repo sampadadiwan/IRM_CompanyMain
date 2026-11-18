@@ -161,7 +161,10 @@ class SecondarySalesController < ApplicationController
                                      params[:allocation_engine], priority:, matching_priority:)
 
       respond_to do |format|
-        format.html { redirect_to secondary_sale_url(@secondary_sale), notice: "Allocation in progress, checkback in a few minutes." }
+        format.html do
+          job_started_flash("Allocation")
+          redirect_to secondary_sale_url(@secondary_sale)
+        end
         format.json { render :show, status: :ok, location: @secondary_sale }
       end
     elsif request.method == "GET"
@@ -180,7 +183,7 @@ class SecondarySalesController < ApplicationController
       notice = "No document generation selected"
     end
 
-    notice ||= "Document generation in progress, checkback in a few minutes."
+    notice ||= "Document generation has started in the background. This can take a few minutes."
 
     respond_to do |format|
       format.html { redirect_to secondary_sale_url(@secondary_sale), notice: }

@@ -79,7 +79,7 @@ class FundRatioRunTemplatesController < ApplicationController
   def trigger_all
     authorize FundRatioRunTemplate, :trigger?
     end_date = parse_end_date(params[:end_date])
-    return redirect_back_or_to(fund_ratio_run_templates_path), alert: "end_date is required" if end_date.nil?
+    return redirect_back_or_to(fund_ratio_run_templates_path), alert: "End date is required." if end_date.nil?
 
     templates  = policy_scope(FundRatioRunTemplate).ordered
     valid_ids  = collect_valid_ids(templates, end_date)
@@ -95,7 +95,7 @@ class FundRatioRunTemplatesController < ApplicationController
     authorize FundRatioRunTemplate, :trigger?
     end_date = parse_end_date(params[:end_date])
     tag      = params[:tag].to_s.strip
-    return redirect_back_or_to(fund_ratio_run_templates_path), alert: "end_date is required" if end_date.nil?
+    return redirect_back_or_to(fund_ratio_run_templates_path), alert: "End date is required." if end_date.nil?
     return redirect_back_or_to(fund_ratio_run_templates_path), alert: "tag is required"      if tag.blank?
 
     templates  = policy_scope(FundRatioRunTemplate).for_tag(tag).ordered
@@ -110,7 +110,7 @@ class FundRatioRunTemplatesController < ApplicationController
   def trigger_one
     authorize @template, :trigger?
     end_date = parse_end_date(params[:end_date])
-    return redirect_back_or_to(fund_ratio_run_templates_path), alert: "end_date is required" if end_date.nil?
+    return redirect_back_or_to(fund_ratio_run_templates_path), alert: "End date is required." if end_date.nil?
 
     @template.trigger_end_date = end_date
     violations = ValidationRuleEvaluator.call(record: @template, entity: current_user.entity)

@@ -20,5 +20,5 @@ Scenario Outline: Generate KYC document
   Given I click on "Generate Docs"
   Given I fill in the kyc doc gen details
   Given I click on "Generate Now"
-  Then I should see the "Document generation in progress. Please check back in a few minutes."
+  Then I should see that document generation has started
   Then the document should be successfully generated for the KYC

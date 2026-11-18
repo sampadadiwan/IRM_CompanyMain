@@ -759,8 +759,8 @@ Then('when the allocations are verified {string}') do |verified|
   mark_page_before_submit
   click_on("Proceed")
   # Was sleep(12). WithBulkActions#bulk_actions runs the job (inline in tests) and redirects back with
-  # "Bulk Action started..." - wait for that redirect (capped at the old 12 s, never fails)
-  wait_up_to(12) { page_replaced? && page.has_content?("Bulk Action started", wait: false) }
+  # "Bulk action has started..." - wait for that redirect (capped at the old 12 s, never fails)
+  wait_up_to(12) { page_replaced? && page.has_content?("Bulk action has started", wait: false) }
   @sale.reload
 end
 

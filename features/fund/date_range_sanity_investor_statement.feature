@@ -16,7 +16,7 @@ Feature: Date range sanity rule for Investor Statements
 
   Scenario: H3: An Investor Statement for in-range dates starts generation
     When I request an Investor Statement from "<1 year ago>" to "<today>"
-    Then I see "Documentation generation started, please check back in a few mins."
+    Then I see "Document generation has started in the background. This can take a few minutes."
     And a "CapitalCommitmentSoaJob" job is enqueued
 
   Scenario: X11: An Investor Statement with an end date 25 years from now is not generated

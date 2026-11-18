@@ -86,17 +86,18 @@ class CapitalDistributionPaymentsController < ApplicationController
     # If skip_doc_gen is set to yes in the folio then notice will not be generated for this dist payment
     # skip_doc_gen is used and not skip_dist notice to keep things simple
     if @capital_distribution_payment.capital_commitment.skip_doc_gen?
-      redirect_to capital_distribution_payment_path(@capital_distribution_payment), alert: "Notice cannot be generated as skip_doc_gen is set to Yes in the Commitment"
+      redirect_to capital_distribution_payment_path(@capital_distribution_payment), alert: "Notice cannot be generated as 'Skip doc gen' is set to Yes on the commitment."
     else
       CapitalDistributionPaymentDocJob.perform_later(@capital_distribution_payment.capital_distribution_id, @capital_distribution_payment.id, current_user.id)
-      redirect_to capital_distribution_payment_path(@capital_distribution_payment), notice: "Documentation generation started, please check back in a few mins."
+      job_started_flash("Document generation")
+      redirect_to capital_distribution_payment_path(@capital_distribution_payment)
     end
   end
 
   def send_notification
     # If dist notice generation is skipped then notification should also be skipped
     if @capital_distribution_payment.capital_commitment.skip_doc_gen?
-      redirect_to capital_distribution_payment_path(@capital_distribution_payment), alert: "Notification cannot be sent as skip_doc_gen is set to Yes in the Commitment"
+      redirect_to capital_distribution_payment_path(@capital_distribution_payment), alert: "Notification cannot be sent as 'Skip doc gen' is set to Yes on the commitment."
     else
       result = CapitalDistributionPaymentSendNotification.call(capital_distribution_payment: @capital_distribution_payment, force_notification: true)
       msg = result[:notification_message]

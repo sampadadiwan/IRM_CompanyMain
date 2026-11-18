@@ -10,6 +10,7 @@ class ApplicationController < ActionController::Base
   include WithLocale
   include WithSetupCustomFields
   include WithTurboFlash
+  include WithFlashMessages
   include ApiPaging
   include UserGuideHelper
   # H4 (OWASP 2026-11): PDF assets load only from our own hosts, never from X-Forwarded-Host
@@ -19,6 +20,7 @@ class ApplicationController < ActionController::Base
   # controllers outside the tasks pack — a side letter, an obligation, an event —
   # so its helper is declared here rather than relying on include_all_helpers.
   helper TaskFiltersHelper
+  helper FlashAlertsHelper
 
   # Folder foreign keys the deleted-records list may need to resolve; see
   # #referenced_folders_for.

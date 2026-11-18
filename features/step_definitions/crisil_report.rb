@@ -15,7 +15,7 @@ Then('the Crisil report should be generated') do
   # ("... generation completed.") replaces the async "will be generated" flash
   # before this assertion could catch it. Accept either message.
   expect(page).to have_content(
-    /Fund report will be generated|generation completed/i,
+    /Fund report generation has started|generation completed/i,
     wait: 20
   )
   # expect(page).to have_content("CRISIL Report generation completed.")

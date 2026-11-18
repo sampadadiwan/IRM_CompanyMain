@@ -191,7 +191,8 @@ class InterestsController < ApplicationController
 
   def generate_docs
     InterestDocJob.perform_later(@interest.secondary_sale_id, @interest.id, current_user.id, template_id: params[:template_id])
-    redirect_to interest_path(@interest), notice: "Documentation generation started, please check back in a few mins."
+    job_started_flash("Document generation")
+    redirect_to interest_path(@interest)
   end
 
   private

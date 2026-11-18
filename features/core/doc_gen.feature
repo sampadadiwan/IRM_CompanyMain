@@ -652,7 +652,7 @@ Scenario: On a page without the owner's Documents list the toast links to the do
   Then without reloading, the toast should link to the generated document
   And the toast should tell me to click the document's name to open it
 
-Scenario: The job's toast replaces the "check back in a few mins" notice
+Scenario: The job's toast replaces the "started in the background" notice
   Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
   Given the user has role "company_admin"
   Given there is an existing investor "entity_type=Family Office"
@@ -661,10 +661,10 @@ Scenario: The job's toast replaces the "check back in a few mins" notice
   And each Investor has an approved Investor Kyc
   Given the fund has a template "Commitment Agreement Template2" of type "Commitment Template"
   And we Generate Commitment Agreement for the first capital commitment
-  Then I should see the "check back in a few mins" notice
+  Then I should see the "started in the background" notice
   When the commitment's document is generated while the page is open
   Then without reloading, the toast should link to the generated document
-  And the "check back in a few mins" notice should be gone
+  And the "started in the background" notice should be gone
 
 @rack_test
 Scenario: Another company's document row cannot be fetched

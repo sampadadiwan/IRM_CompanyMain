@@ -99,7 +99,10 @@ class InvestmentOpportunitiesController < ApplicationController
     InvestmentOpportunityJob.perform_later(@investment_opportunity.id)
 
     respond_to do |format|
-      format.html { redirect_to investment_opportunity_url(@investment_opportunity), notice: "Allocation in progress, checkback in a few minutes." }
+      format.html do
+        job_started_flash("Allocation")
+        redirect_to investment_opportunity_url(@investment_opportunity)
+      end
       format.json { render :show, status: :ok, location: @investment_opportunity }
     end
   end

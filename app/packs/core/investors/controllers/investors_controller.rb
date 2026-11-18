@@ -83,7 +83,8 @@ class InvestorsController < ApplicationController
     if request.post? && params[:as_of].present?
       portfolio_company_id = @investor.id
       PortfolioInvestmentsXlReportJob.perform_later(params[:as_of], current_user.id, portfolio_company_id:)
-      redirect_to investor_path(@investor, tab: 'docs-tab'), notice: "Report generation started, please check back in a few mins"
+      job_started_flash("Report generation")
+      redirect_to investor_path(@investor, tab: 'docs-tab')
     else
       render "portfolio_investments_report"
     end
@@ -106,11 +107,8 @@ class InvestorsController < ApplicationController
       end
 
       PortfolioInvestmentsXlReportJob.perform_later(params[:as_of], current_user.id, fund_id: fund&.id)
-      if fund
-        redirect_to fund_path(fund, tab: 'docs-tab'), notice: "Report generation started, please check back in a few mins"
-      else
-        redirect_to investors_path, notice: "Report generation started, please check back in a few mins"
-      end
+      job_started_flash("Report generation")
+      redirect_to(fund ? fund_path(fund, tab: 'docs-tab') : investors_path)
     else
       render "portfolio_investments_report"
     end
@@ -318,7 +316,8 @@ class InvestorsController < ApplicationController
       authorize(new_investor, :update?)
 
       InvestorMergeJob.perform_later(old_investor.id, new_investor.id, current_user.id)
-      redirect_to investor_url(new_investor), notice: "Stakeholder merge in progress, please check back in a few mins"
+      job_started_flash("Stakeholder merge")
+      redirect_to investor_url(new_investor)
     end
   end
 
