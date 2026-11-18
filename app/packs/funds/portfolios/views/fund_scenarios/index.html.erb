@@ -1,0 +1,105 @@
+<% can_create = @fund && policy(FundScenario.new(fund: @fund, entity_id: @fund.entity_id)).create? %>
+<div class="fs-studio" data-controller="tooltip">
+  <div class="d-sm-flex align-items-start justify-content-between mb-3 gap-2">
+    <div>
+      <h1 class="h3 mb-1"><i class="ti ti-chart-arrows-vertical text-primary"></i> Scenario Studio<%= ": " if @fund %><%= link_to @fund.name, fund_path(@fund, tab: "portfolio-investments-tab") if @fund %></h1>
+      <div class="fs-meta">Ask "what if" about a fund. Combine revaluations, exits, follow-ons, write-offs and payouts, and see every figure next to the actuals.</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-2 mt-sm-0">
+      <% if can_create %>
+        <%= link_to new_fund_scenario_path(fund_id: @fund.id), class: "btn btn-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-plus"></i> New scenario<% end %>
+      <% end %>
+      <% if @fund.nil? %>
+        <% startable = policy_scope(Fund).order(:name).select { |f| policy(FundScenario.new(fund: f, entity_id: f.entity_id)).create? } %>
+        <% if startable.any? %>
+          <%= form_with url: new_fund_scenario_path, method: :get, class: "d-flex gap-2 align-items-center" do %>
+            <label for="new_scenario_fund_id" class="small fw-semibold text-nowrap">Start a scenario for</label>
+            <%= select_tag :fund_id, options_for_select(startable.map { |f| [f.name, f.id] }), id: "new_scenario_fund_id", class: "form-select w-auto" %>
+            <%= button_tag type: "submit", name: nil, class: "btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap" do %><i class="ti ti-plus"></i> New scenario<% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+      <% if @fund %>
+        <%= link_to portfolio_scenarios_path(fund_id: @fund.id), class: "btn btn-outline-secondary d-inline-flex align-items-center gap-1",
+              data: { bs_toggle: "tooltip", bs_title: "The older scenario screens (synthetic trades and the % change summary). Still available." } do %><i class="ti ti-history"></i> Classic scenarios<% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if @fund_scenarios.empty? %>
+    <div class="fs-panel p-4">
+      <div class="row g-4 align-items-center">
+        <div class="col-md-5">
+          <h2 class="h5"><i class="ti ti-bulb text-warning"></i> No scenarios yet</h2>
+          <p class="text-muted small mb-3">A scenario starts from the fund's actual figures on a date and adds your assumptions. Nothing changes in the fund's records; results are only saved as fund ratios if you choose Publish.</p>
+          <% if can_create %>
+            <%= link_to new_fund_scenario_path(fund_id: @fund.id), class: "btn btn-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-plus"></i> Create your first scenario<% end %>
+          <% elsif @fund.nil? %>
+            <p class="small text-muted mb-0">Pick a fund above and choose New scenario, or open a fund and use its Scenario Studio button.</p>
+          <% end %>
+        </div>
+        <div class="col-md-7">
+          <div class="small fw-semibold mb-2">Examples</div>
+          <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
+            <li><%= scenario_kind_badge("exit") %> What if we sell our biggest holding at 3× cost next June?</li>
+            <li><%= scenario_kind_badge("revalue") %> What if two companies are marked down 25%?</li>
+            <li><%= scenario_kind_badge("distribute") %> How does DPI change if we pay the exit money out within 60 days?</li>
+            <li><%= scenario_kind_badge("follow_on") %> What does a capital call for a follow-on do to IRR?</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  <% else %>
+    <%= form_with url: compare_fund_scenarios_path, method: :get do %>
+      <div class="fs-panel">
+        <div class="fs-panel__head">
+          <span><%= pluralize(@fund_scenarios.size, "scenario") %>
+            <span class="fs-sub">· tick 2 to 4 of one fund, then Compare</span></span>
+          <%= button_tag type: "submit", name: nil, class: "btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1",
+                data: { bs_toggle: "tooltip", bs_title: "Show the ticked scenarios side by side, with the actuals as the first column" } do %><i class="ti ti-columns"></i> Compare selected<% end %>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover fs-table mb-0">
+            <thead>
+              <tr>
+                <th class="text-center" style="width: 2.5rem"><span class="visually-hidden">Select</span></th>
+                <th>Scenario</th>
+                <% unless @fund %><th>Fund</th><% end %>
+                <th>Base date <%= scenario_help("The date of the actual figures each scenario starts from") %></th>
+                <th class="text-end">Assumptions</th>
+                <th class="text-end">Fund IRR <%= scenario_help("Base → scenario. " + FundScenariosHelper::SCENARIO_METRIC_HELP["irr"]) %></th>
+                <th class="text-end">TVPI <%= scenario_help("Base → scenario. " + FundRatio::RATIO_HELP["TVPI"]) %></th>
+                <th>Status <%= scenario_help("Draft: not saved as ratios. Published: saved as fund ratios. Changed since publish: edited after publishing; publish again to update the ratios.") %></th>
+                <th>Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @fund_scenarios.each do |s| %>
+                <% r = @last_results[s.id] %>
+                <tr>
+                  <td class="text-center"><%= check_box_tag "ids[]", s.id, false, id: "compare_#{s.id}", class: "form-check-input fs-check", "aria-label": "Select #{s.name} to compare" %></td>
+                  <td><%= link_to s.name, s, class: "fw-semibold" %><% if s.description.present? %><div class="small text-muted text-truncate" style="max-width: 22rem"><%= s.description %></div><% end %></td>
+                  <% unless @fund %><td><%= s.fund.name %></td><% end %>
+                  <td><%= l(s.as_of_date) %></td>
+                  <td class="text-end"><%= s.assumptions.size %></td>
+                  <td class="text-end">
+                    <% if r %><span class="fs-base"><%= scenario_metric("irr", r.base_fund["irr"]) %></span> → <span class="fs-scen"><%= scenario_metric("irr", r.scenario_fund["irr"]) %></span><% else %><span class="text-muted">Not computed</span><% end %>
+                  </td>
+                  <td class="text-end">
+                    <% if r %><span class="fs-base"><%= scenario_metric("tvpi", r.base_fund["tvpi"]) %></span> → <span class="fs-scen"><%= scenario_metric("tvpi", r.scenario_fund["tvpi"]) %></span><% else %>—<% end %>
+                  </td>
+                  <td>
+                    <% if s.changed_since_publish? %><span class="fs-chip fs-chip--warn"><i class="ti ti-alert-triangle"></i> Changed since publish</span>
+                    <% elsif s.published? %><span class="fs-chip fs-chip--pub"><i class="ti ti-upload"></i> Published</span>
+                    <% else %><span class="fs-chip fs-chip--draft"><i class="ti ti-pencil"></i> Draft</span><% end %>
+                  </td>
+                  <td class="small"><%= l(s.updated_at.to_date) %><div class="text-muted"><%= s.user.full_name %></div></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+</div>

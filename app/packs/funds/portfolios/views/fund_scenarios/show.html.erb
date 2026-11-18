@@ -1,0 +1,80 @@
+<%= turbo_stream_from @fund_scenario, "results" %>
+<% can_edit = policy(@fund_scenario).update? %>
+<% first_visit = @fund_scenario.assumptions.none? %>
+<% tabs = {
+     "scenario" => ["ti-adjustments-horizontal", "Scenario", "Assumptions and their effect on the fund"],
+     "flows" => ["ti-list-details", "Cash flows", "Every cash flow behind the IRR, tagged actual, scenario or terminal value"],
+     "sensitivity" => ["ti-grid-dots", "Sensitivity", "How the fund IRR changes across a range of exit prices and dates"],
+     "compare" => ["ti-columns", "Compare", "This scenario side by side with others of the same fund"]
+   } %>
+<div class="fs-studio" data-controller="tooltip">
+  <%= render "fund_scenarios/hero", fund_scenario: @fund_scenario, can_edit: %>
+
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row fs-tabs" role="tablist" data-controller="fund-scenario-tabs">
+    <% tabs.each do |key, (icon, label, help)| %>
+      <a class="nav-link <%= 'active' if @tab == key %>" id="fs-tab-<%= key %>" href="#fs-pane-<%= key %>" role="tab"
+         data-bs-toggle="tab" aria-controls="fs-pane-<%= key %>" aria-selected="<%= @tab == key %>"
+         data-tab="<%= key %>" data-action="shown.bs.tab->fund-scenario-tabs#remember" data-bs-title="<%= help %>">
+        <i class="ti <%= icon %> me-1" aria-hidden="true"></i><%= label %>
+      </a>
+    <% end %>
+  </nav>
+
+  <div class="tab-content">
+    <div class="tab-pane fade <%= 'show active' if @tab == 'scenario' %>" id="fs-pane-scenario" role="tabpanel" aria-labelledby="fs-tab-scenario" tabindex="0">
+      <div class="fs-howto mb-3">
+        <button class="fs-howto__toggle <%= 'collapsed' unless first_visit %>" type="button" data-bs-toggle="collapse" data-bs-target="#fsHowto" aria-expanded="<%= first_visit %>" aria-controls="fsHowto">
+          <i class="ti ti-help-circle"></i> How this works <i class="ti ti-chevron-down fs-howto__chev"></i>
+        </button>
+        <div class="collapse <%= 'show' if first_visit %>" id="fsHowto">
+          <ol class="fs-howto__steps">
+            <li><i class="ti ti-calendar"></i><div><b>Start from actuals</b><span>The base is the fund's real figures on <%= l(@fund_scenario.as_of_date) %>.</span></div></li>
+            <li><i class="ti ti-adjustments-horizontal"></i><div><b>Add assumptions</b><span>Revalue, exit, follow-on, write-off or distribute. They apply top to bottom; switch one off to test without it.</span></div></li>
+            <li><i class="ti ti-chart-bar"></i><div><b>Read the result</b><span>Each figure shows the scenario value, the change and the base. The bar chart shows what each assumption moved. The other tabs show cash flows, sensitivity and comparisons.</span></div></li>
+            <li><i class="ti ti-upload"></i><div><b>Publish if useful</b><span>Saves the figures as fund ratios under this scenario's name. Only your team sees them; investors don't.</span></div></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-lg-4">
+          <%= render "fund_scenarios/assumptions", fund_scenario: @fund_scenario, can_edit: %>
+          <% if can_edit %>
+            <% if @add_kind || params[:add] %>
+              <%= turbo_frame_tag "assumption_form", src: new_fund_scenario_assumption_path(@fund_scenario, kind: @add_kind), class: "d-block mt-3" do %>
+                <div class="fs-panel p-3 text-muted small">Loading the form…</div>
+              <% end %>
+            <% else %>
+              <%= turbo_frame_tag "assumption_form", class: "d-block mt-3" %>
+            <% end %>
+          <% end %>
+        </div>
+        <div class="col-lg-8">
+          <%= render "fund_scenarios/results", fund_scenario: @fund_scenario %>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-pane fade <%= 'show active' if @tab == 'flows' %>" id="fs-pane-flows" role="tabpanel" aria-labelledby="fs-tab-flows" tabindex="0">
+      <%= turbo_frame_tag "scenario_flows", src: flows_fund_scenario_path(@fund_scenario, company_id: params[:company_id]), loading: :lazy do %>
+        <%= render "fund_scenarios/tab_loading", label: "Working out the cash flows…" %>
+      <% end %>
+    </div>
+
+    <div class="tab-pane fade <%= 'show active' if @tab == 'sensitivity' %>" id="fs-pane-sensitivity" role="tabpanel" aria-labelledby="fs-tab-sensitivity" tabindex="0">
+      <%= turbo_frame_tag "scenario_sensitivity", src: sensitivity_fund_scenario_path(@fund_scenario), loading: :lazy do %>
+        <%= render "fund_scenarios/tab_loading", label: "Loading the sensitivity grid…" %>
+      <% end %>
+    </div>
+
+    <div class="tab-pane fade <%= 'show active' if @tab == 'compare' %>" id="fs-pane-compare" role="tabpanel" aria-labelledby="fs-tab-compare" tabindex="0">
+      <%= turbo_frame_tag "scenario_compare", src: compare_fund_scenarios_path(ids: [@fund_scenario.id]), loading: :lazy do %>
+        <%= render "fund_scenarios/tab_loading", label: "Loading the comparison…" %>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<% if can_edit && policy(@fund_scenario).destroy? %>
+  <%= render "fund_scenarios/delete_modal", fund_scenario: @fund_scenario %>
+<% end %>

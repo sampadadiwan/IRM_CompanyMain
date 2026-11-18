@@ -1,0 +1,142 @@
+<% scenario = assumption.fund_scenario %>
+<% fund = scenario.fund %>
+<% cur = fund.currency %>
+<% company_ids = PortfolioInvestment.where(fund_id: fund.id).distinct.pluck(:portfolio_company_id) %>
+<% companies = Investor.where(id: company_ids).order(:investor_name).pluck(:investor_name, :id) %>
+<% instruments = fund.aggregate_portfolio_investments.includes(:investment_instrument).map { |api| [api.portfolio_company_id, api.investment_instrument] }.select { |_, i| i }.uniq { |c, i| [c, i.id] } %>
+<% url = assumption.new_record? ? fund_scenario_assumptions_path(scenario) : fund_scenario_assumption_path(scenario, assumption) %>
+<% kind_hints = { "revalue" => "Change a holding's value", "exit" => "Sell part or all of a holding", "follow_on" => "Invest more in a company",
+                  "write_off" => "Take a holding to zero", "distribute" => "Pay exit money to investors" } %>
+<%= form_with model: assumption, url:, scope: :fund_scenario_assumption, data: { controller: "fund-scenario-form tooltip", fund_scenario_form_back_url_value: fund_scenario_path(scenario) } do |f| %>
+  <% if assumption.errors.any? %>
+    <div class="alert alert-danger py-2 small"><i class="ti ti-alert-circle"></i> <%= assumption.errors.full_messages.to_sentence %></div>
+  <% end %>
+
+  <fieldset class="mb-3">
+    <legend class="form-label small fw-semibold mb-1">1. What do you want to assume?</legend>
+    <div class="fs-kind-picker">
+      <% kind_hints.each do |kind, hint| %>
+        <label class="fs-kind-pick">
+          <%= f.radio_button :kind, kind, data: { fund_scenario_form_target: "kind", action: "change->fund-scenario-form#refresh" } %>
+          <b><%= scenario_kind_icon(kind) %> <%= FundScenarioAssumption::KINDS[kind] %></b><span><%= hint %></span>
+        </label>
+      <% end %>
+    </div>
+    <% FundScenariosHelper::SCENARIO_KIND_HELP.slice(*kind_hints.keys).each do |kind, help| %>
+      <div class="fs-kind-explain" data-fund-scenario-form-target="fieldset" data-kinds="<%= kind %>"><i class="ti ti-info-circle"></i> <%= help %></div>
+    <% end %>
+  </fieldset>
+
+  <div class="form-label small fw-semibold mb-1">2. Details</div>
+  <div class="row g-2" data-fund-scenario-form-target="fieldset" data-kinds="revalue exit follow_on write_off">
+    <div class="col-sm-6">
+      <%= f.label :portfolio_company_id, "Company", class: "form-label small" %>
+      <%= f.select :portfolio_company_id, companies, { include_blank: "Choose a company" }, class: "form-select", data: { fund_scenario_form_target: "company", action: "change->fund-scenario-form#refresh" } %>
+      <div class="form-text">Companies this fund has invested in.</div>
+    </div>
+    <div class="col-sm-6">
+      <label class="form-label small" for="fund_scenario_assumption_investment_instrument_id">Instrument
+        <%= scenario_help("Leave as All instruments to apply it to everything the fund holds in this company. Pick one to limit it, e.g. only the Series B shares.") %></label>
+      <select name="fund_scenario_assumption[investment_instrument_id]" id="fund_scenario_assumption_investment_instrument_id" class="form-select" data-fund-scenario-form-target="instrument">
+        <option value="">All instruments</option>
+        <% instruments.each do |company_id, inst| %>
+          <option value="<%= inst.id %>" data-company="<%= company_id %>" <%= 'selected' if assumption.investment_instrument_id == inst.id %>><%= inst.name %></option>
+        <% end %>
+      </select>
+    </div>
+  </div>
+
+  <div class="row g-2 mt-1">
+    <div class="col-sm-6">
+      <%= f.label :effective_date, "Date", class: "form-label small", data: { fund_scenario_form_target: "dateLabel" } %>
+      <%= f.date_field :effective_date, class: "form-control", required: true %>
+      <div class="form-text"><span data-fund-scenario-form-target="dateHint"></span> On or after <%= l(scenario.as_of_date) %>.</div>
+    </div>
+  </div>
+
+  <%= f.fields_for :params, assumption.params_view do |p| %>
+    <div class="row g-2 mt-1" data-fund-scenario-form-target="fieldset" data-kinds="revalue">
+      <div class="col-sm-6">
+        <%= p.label :mode, "Revalue by", class: "form-label small" %>
+        <%= p.select :mode, [["Percentage change", "percent"], ["Price per share", "price_per_share"]], {}, class: "form-select", data: { fund_scenario_form_target: "revalueMode", action: "change->fund-scenario-form#refresh" } %>
+      </div>
+      <div class="col-sm-6" data-fund-scenario-form-target="revaluePercent">
+        <%= p.label :percent, "Change in value (%)", class: "form-label small" %>
+        <%= p.number_field :percent, step: "any", class: "form-control", placeholder: "-25" %>
+        <div class="form-text">Negative to mark down (−25), positive to mark up (40).</div>
+      </div>
+      <div class="col-sm-6" data-fund-scenario-form-target="revaluePrice">
+        <%= p.label :price_per_share, "New price per share (#{cur})", class: "form-label small" %>
+        <%= p.number_field :price_per_share, step: "any", min: 0, class: "form-control", placeholder: "412.50" %>
+        <div class="form-text">Value = shares held × this price.</div>
+      </div>
+    </div>
+
+    <div class="row g-2 mt-1" data-fund-scenario-form-target="fieldset" data-kinds="exit">
+      <div class="col-sm-4">
+        <%= p.label :portion_pct, "Share of holding sold (%)", class: "form-label small" %>
+        <%= p.number_field :portion_pct, step: "any", min: 0, max: 100, class: "form-control", value: assumption.param(:portion_pct) || 100 %>
+        <div class="form-text">100 for a full exit.</div>
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label small" for="fund_scenario_assumption_params_price_basis">Price set as
+          <%= scenario_help("Multiple of cost: e.g. 3 means three times what the fund paid for the shares sold. Price per share: in #{cur}. Total proceeds: the whole amount received, in #{cur}.") %></label>
+        <%= p.select :price_basis, FundScenarioExitLever::BASES.invert.to_a, {}, class: "form-select", data: { fund_scenario_form_target: "priceBasis", action: "change->fund-scenario-form#refresh" } %>
+      </div>
+      <div class="col-sm-4">
+        <%= p.label :price_value, "Price", class: "form-label small" %>
+        <%= p.number_field :price_value, step: "any", min: 0, class: "form-control" %>
+      </div>
+      <div class="col-12 form-text mt-0" data-fund-scenario-form-target="priceHint"></div>
+    </div>
+
+    <div class="row g-2 mt-1" data-fund-scenario-form-target="fieldset" data-kinds="follow_on">
+      <div class="col-sm-6">
+        <%= p.label :amount, "Amount invested (#{cur})", class: "form-label small" %>
+        <%= p.number_field :amount, step: "any", min: 0, class: "form-control", placeholder: "15000000" %>
+      </div>
+      <div class="col-sm-6">
+        <%= p.label :price_per_share, "Price per share (optional)", class: "form-label small", for: "fund_scenario_assumption_params_follow_on_price_per_share" %>
+        <%= p.number_field :price_per_share, step: "any", min: 0, class: "form-control", id: "fund_scenario_assumption_params_follow_on_price_per_share" %>
+        <div class="form-text">Only used to count the new shares.</div>
+      </div>
+      <div class="col-sm-6">
+        <label class="form-label small" for="fund_scenario_assumption_params_funding">Paid from
+          <%= scenario_help("Fund cash: uses money the fund already holds. Capital call: asks investors for the money on the same date, which adds a capital call to the fund's cash flows.") %></label>
+        <%= p.select :funding, FundScenarioFollowOnLever::FUNDING.invert.to_a, {}, class: "form-select" %>
+      </div>
+      <div class="col-sm-6">
+        <label class="form-label small" for="fund_scenario_assumption_params_markup_pct">Value change by the end (%)
+          <%= scenario_help("How much the new shares are worth at the end compared with what was paid. Leave blank or 0 to value them at cost.") %></label>
+        <%= p.number_field :markup_pct, step: "any", class: "form-control", placeholder: "0" %>
+      </div>
+    </div>
+
+    <div class="row g-2 mt-1" data-fund-scenario-form-target="fieldset" data-kinds="distribute">
+      <div class="col-sm-6">
+        <%= p.label :pct_of_proceeds, "Share of exit money paid out (%)", class: "form-label small" %>
+        <%= p.number_field :pct_of_proceeds, step: "any", min: 0, max: 100, class: "form-control", value: assumption.param(:pct_of_proceeds) || 100 %>
+        <div class="form-text">The rest stays in fund cash.</div>
+      </div>
+      <div class="col-sm-6">
+        <%= p.label :lag_days, "Days after each exit", class: "form-label small" %>
+        <%= p.number_field :lag_days, step: 1, min: 0, class: "form-control", value: assumption.param(:lag_days) || 30 %>
+        <div class="form-text">Time between receiving the money and paying it out.</div>
+      </div>
+      <div class="col-12">
+        <div class="alert alert-info py-2 small mb-0"><i class="ti ti-arrow-bar-to-up"></i> Pays out only exits listed <strong>above</strong> this assumption. Use the arrows on the list to reorder.</div>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="mt-2">
+    <%= f.label :notes, "Notes (optional)", class: "form-label small" %>
+    <%= f.text_area :notes, rows: 2, class: "form-control", placeholder: "Why this assumption, e.g. term sheet received from a strategic buyer" %>
+  </div>
+
+  <div class="d-flex gap-2 mt-3">
+    <%= f.button type: "submit", class: "btn btn-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-check"></i> <%= assumption.new_record? ? "Add assumption" : "Save" %><% end %>
+    <button type="button" class="btn btn-outline-secondary" data-action="fund-scenario-form#cancel"><%= t_common(:cancel) %></button>
+  </div>
+  <div class="form-text mt-2"><i class="ti ti-refresh"></i> The figures update by themselves a few seconds after you save.</div>
+<% end %>

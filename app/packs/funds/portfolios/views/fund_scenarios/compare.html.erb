@@ -1,0 +1,78 @@
+<%= turbo_frame_tag "scenario_compare" do %>
+<div class="fs-studio fs-compare" data-controller="tooltip">
+  <% unless turbo_frame_request? %>
+    <div class="fs-meta mb-1"><%= link_to fund_scenarios_path(fund_id: @fund&.id), class: "d-inline-flex align-items-center gap-1" do %><i class="ti ti-arrow-left"></i> Scenario Studio<% end %> › Compare</div>
+    <h1 class="h3 mb-3">Compare scenarios<%= ": #{@fund.name}" if @fund %></h1>
+  <% end %>
+  <% others = @fund ? policy_scope(FundScenario).where(fund_id: @fund.id).where.not(id: @fund_scenarios.map(&:id)).order(updated_at: :desc).limit(20) : FundScenario.none %>
+  <% if @fund && @fund_scenarios.size < 4 && others.any? %>
+    <%= form_with url: compare_fund_scenarios_path, method: :get, class: "fs-panel p-2 mb-3 d-flex flex-wrap gap-2 align-items-center" do %>
+      <% @fund_scenarios.each do |s| %><%= hidden_field_tag "ids[]", s.id, id: nil %><% end %>
+      <label for="compare_add" class="small fw-semibold"><i class="ti ti-plus"></i> Add a scenario to compare</label>
+      <%= select_tag "ids[]", options_for_select(others.map { |s| [s.name, s.id] }), id: "compare_add", class: "form-select form-select-sm w-auto" %>
+      <%= button_tag "Add", type: "submit", name: nil, class: "btn btn-sm btn-outline-primary" %>
+    <% end %>
+  <% end %>
+  <% if @fund_scenarios.empty? %>
+    <div class="alert alert-info"><i class="ti ti-info-circle"></i> Tick two to four scenarios on the Scenario Studio list, then choose Compare selected.</div>
+  <% else %>
+    <% results = @fund_scenarios.to_h { |s| [s, s.last_ok_result] } %>
+    <% base_result = results.values.compact.first %>
+    <% dates = @fund_scenarios.map(&:as_of_date).uniq %>
+    <% if dates.size > 1 %>
+      <div class="alert alert-warning small">These scenarios use different as-of dates (<%= dates.map { |d| l(d) }.join(", ") %>). Base figures are from <%= l(base_result&.fund_scenario&.as_of_date || dates.first) %>.</div>
+    <% end %>
+    <div class="fs-panel mb-3">
+      <div class="table-responsive">
+        <table class="table fs-table mb-0">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th class="text-end">Base <%= scenario_help("The fund's actual figures on the as-of date, before any assumption") %><br><span class="fw-normal text-lowercase">actuals</span></th>
+              <% @fund_scenarios.each do |s| %>
+                <th class="text-end" style="text-transform:none; letter-spacing:0; color: var(--bs-body-color)"><%= link_to s.name, s, data: { turbo_frame: "_top" } %><br><span class="fw-normal small text-muted"><%= pluralize(s.assumptions.count(&:enabled), "assumption") %></span></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <% FundScenariosHelper::SCENARIO_METRIC_LABELS.each do |key, label| %>
+              <% base = base_result&.base_fund&.dig(key) %>
+              <% vals = @fund_scenarios.map { |s| results[s]&.scenario_fund&.dig(key) } %>
+              <% best = key == "rvpi" ? nil : vals.compact.max %>
+              <tr>
+                <td><%= label %> <%= scenario_help(FundScenariosHelper::SCENARIO_METRIC_HELP[key]) %></td>
+                <td class="text-end fs-base"><%= scenario_metric(key, base) %></td>
+                <% vals.each do |v| %>
+                  <td class="text-end">
+                    <span class="fs-scen <%= 'fs-best' if best && v == best && vals.compact.size > 1 %>"><%= scenario_metric(key, v) %></span><br>
+                    <%= scenario_delta(key, base, v, neutral: key == "rvpi") %>
+                  </td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="small text-muted"><i class="ti ti-square-check text-success"></i> The highest value in each row is outlined in green. RVPI isn't ranked: paying money out lowers it on purpose. Below: what each scenario assumes.</p>
+    <div class="row g-3">
+      <% @fund_scenarios.each do |s| %>
+        <div class="col-md-6 col-xl-3">
+          <div class="fs-panel h-100">
+            <div class="fs-panel__head"><%= s.name %></div>
+            <ul class="small mb-0 py-2 ps-4 pe-2">
+              <% s.assumptions.select(&:enabled).each do |a| %>
+                <li><%= scenario_kind_badge(a.kind) %> <%= a.target_label %>: <%= a.summary %>, <%= l(a.effective_date) %></li>
+              <% end %>
+              <% if s.assumptions.none?(&:enabled) %><li class="text-muted">No assumptions switched on</li><% end %>
+            </ul>
+          </div>
+        </div>
+      <% end %>
+    </div>
+    <% if results.values.any?(&:nil?) %>
+      <p class="small text-muted mt-2">A blank column hasn't finished computing yet. Open that scenario to start it.</p>
+    <% end %>
+  <% end %>
+</div>
+<% end %>

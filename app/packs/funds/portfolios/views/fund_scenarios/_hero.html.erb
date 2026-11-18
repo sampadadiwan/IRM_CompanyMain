@@ -1,0 +1,71 @@
+<%# Scenario page header. Re-rendered by fund_scenario_assumptions/changed.turbo_stream so the status and the
+    assumption count follow switches, adds and removals. %>
+<% assumption_count = fund_scenario.assumptions.size %>
+<% enabled_count = fund_scenario.assumptions.count(&:enabled) %>
+<div class="card fs-hero mb-3" id="<%= dom_id(fund_scenario, :hero) %>" data-controller="tooltip">
+  <div class="fs-hero__body">
+    <div class="fs-hero__icon" aria-hidden="true"><i class="ti ti-chart-arrows-vertical"></i></div>
+    <div class="fs-hero__main">
+      <nav class="fs-hero__crumbs" aria-label="Breadcrumb">
+        <%= link_to "Scenario Studio", fund_scenarios_path(fund_id: fund_scenario.fund_id) %>
+        <i class="ti ti-chevron-right" aria-hidden="true"></i>
+        <%= link_to fund_scenario.fund.name, fund_path(fund_scenario.fund, tab: "portfolio-investments-tab") %>
+      </nav>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <h1 class="fs-hero__title"><%= fund_scenario.name %></h1>
+        <% if fund_scenario.changed_since_publish? %>
+          <span class="fs-chip fs-chip--warn" data-bs-toggle="tooltip" data-bs-title="Edited after publishing. Publish again to update the saved ratios."><i class="ti ti-alert-triangle"></i> Changed since publish</span>
+        <% elsif fund_scenario.published? %>
+          <span class="fs-chip fs-chip--pub" data-bs-toggle="tooltip" data-bs-title="Its figures are saved as fund ratios labelled with this name."><i class="ti ti-upload"></i> Published</span>
+        <% else %>
+          <span class="fs-chip fs-chip--draft" data-bs-toggle="tooltip" data-bs-title="Nothing is saved as fund ratios until you publish."><i class="ti ti-pencil"></i> Draft</span>
+        <% end %>
+      </div>
+      <% if fund_scenario.description.present? %>
+        <p class="fs-hero__desc"><%= fund_scenario.description %></p>
+      <% end %>
+    </div>
+    <% if can_edit %>
+      <div class="fs-hero__actions">
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary dropdown-toggle d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="ti ti-dots"></i> More</button>
+          <div class="dropdown-menu dropdown-menu-end">
+            <%= link_to edit_fund_scenario_path(fund_scenario), class: "dropdown-item" do %><i class="ti ti-pencil me-1"></i> Edit name and date<% end %>
+            <%= button_to duplicate_fund_scenario_path(fund_scenario), method: :post, class: "dropdown-item" do %><i class="ti ti-copy me-1"></i> Duplicate to try a variation<% end %>
+            <%= button_to run_fund_scenario_path(fund_scenario), method: :post, class: "dropdown-item" do %><i class="ti ti-refresh me-1"></i> Recompute with latest fund data<% end %>
+            <% if policy(fund_scenario).destroy? %>
+              <div class="dropdown-divider"></div>
+              <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#deleteFundScenarioModal"><i class="ti ti-trash me-1"></i> Delete</button>
+            <% end %>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#publishFundScenarioModal"
+                data-bs-title="Save these figures as fund ratios labelled with this scenario's name. Reported ratios are not touched."><i class="ti ti-upload"></i> Publish ratios</button>
+      </div>
+    <% end %>
+  </div>
+
+  <dl class="fs-hero__facts">
+    <div class="fs-fact">
+      <dt><i class="ti ti-calendar" aria-hidden="true"></i> Base date
+        <%= scenario_help("The scenario starts from the fund's real figures on this date. Change it under More › Edit name and date.") %></dt>
+      <dd><%= l(fund_scenario.as_of_date) %></dd>
+    </div>
+    <div class="fs-fact">
+      <dt><i class="ti ti-currency" aria-hidden="true"></i> Currency</dt>
+      <dd><%= fund_scenario.fund.currency %></dd>
+    </div>
+    <div class="fs-fact">
+      <dt><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Assumptions</dt>
+      <dd><%= assumption_count %><% if assumption_count != enabled_count %> <span class="fs-fact__sub"><%= enabled_count %> included</span><% end %></dd>
+    </div>
+    <div class="fs-fact">
+      <dt><i class="ti ti-user" aria-hidden="true"></i> Created by</dt>
+      <dd><%= fund_scenario.user.full_name %> <span class="fs-fact__sub"><%= l(fund_scenario.created_at.to_date) %></span></dd>
+    </div>
+    <div class="fs-fact">
+      <dt><i class="ti ti-upload" aria-hidden="true"></i> Published</dt>
+      <dd><%= fund_scenario.published_at ? l(fund_scenario.published_at.to_date) : tag.span("Not yet", class: "fs-fact__sub") %></dd>
+    </div>
+  </dl>
+</div>

@@ -10,6 +10,7 @@
   <div class="d-flex flex-wrap align-items-center gap-2">
     <%= user_guide_info_icon %>
     <%= link_to "New Scenario", new_portfolio_scenario_path(fund_id: params[:fund_id]), {class: "btn btn-outline-primary"}  %>
+    <%= link_to "Scenario Studio", fund_scenarios_path(fund_id: params[:fund_id]), {class: "btn btn-outline-primary", data: { turbo: false } } %>
     <%= link_to "Summary Scenario", simple_scenario_portfolio_scenarios_path(fund_id: params[:fund_id]), {class: "btn btn-outline-success", data: { turbo_frame: 'simple_scenarios' } }  %>
   </div>
 

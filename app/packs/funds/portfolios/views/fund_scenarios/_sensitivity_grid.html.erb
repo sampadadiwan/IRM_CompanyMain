@@ -1,0 +1,52 @@
+<%# Broadcast by FundScenarioSensitivityJob - no current_user or policy calls here. %>
+<% data = fund_scenario.sensitivity || {} %>
+<div id="<%= dom_id(fund_scenario, :sensitivity) %>" data-controller="tooltip">
+  <% if data["pending"] %>
+    <div class="fs-panel p-4 text-center text-muted"><span class="fs-chip fs-chip--busy"><i class="fs-dot"></i> Computing</span><div class="mt-2">25 runs of the fund IRR. This appears here when ready.</div></div>
+  <% elsif data["error"] %>
+    <div class="alert alert-danger">The grid couldn't be computed: <%= data["error"] %></div>
+  <% elsif data["values"].present? %>
+    <% base = data["base_irr"].to_f %>
+    <%# Colour against this scenario as entered (the outlined cell), so red/green show what a different price or date does %>
+    <% cur_r = data["rows"].index { |r| r.to_f == data["current"][0].to_f } %>
+    <% cur_c = data["cols"].index(data["current"][1]) %>
+    <% ref = (cur_r && cur_c && data["values"].dig(cur_r, cur_c)) || base %>
+    <% fund = fund_scenario.fund %>
+    <% row_label = ->(v) { case data["basis"] when "price_per_share" then "#{scenario_money((v.to_f * 100).round, fund)}/sh" when "proceeds" then scenario_money((v.to_f * 100).round, fund) else "#{number_with_precision(v, precision: 2, strip_insignificant_zeros: true)}×" end } %>
+    <% target = fund_scenario.assumptions.find_by(id: data["assumption_id"]) %>
+    <div class="fs-panel">
+      <div class="fs-panel__head">
+        <span><%= target ? "#{target.target_label} exit" : "Exit" %> <span class="fs-sub">· rows: <%= FundScenarioExitLever::BASES[data["basis"]]&.downcase %>, columns: exit date</span></span>
+        <span class="fs-sub">Computed <%= l(Time.zone.parse(data["computed_at"]), format: :abbr_date_time) %></span>
+      </div>
+      <div class="table-responsive p-2">
+        <table class="fs-heat">
+          <thead><tr><th></th><% data["cols"].each do |c| %><th><%= l(Date.parse(c)) %></th><% end %></tr></thead>
+          <tbody>
+            <% data["rows"].each_with_index.to_a.reverse.each do |price, ri| %>
+              <tr>
+                <th class="text-end"><%= row_label.call(price) %></th>
+                <% data["cols"].each_with_index do |col, ci| %>
+                  <% v = data["values"][ri][ci] %>
+                  <% diff = v.nil? ? 0 : v - ref %>
+                  <% pct = [diff.abs * 10, 45].min.round %>
+                  <% color = diff >= 0 ? "var(--bs-success)" : "var(--bs-danger)" %>
+                  <% current = price.to_f == data["current"][0].to_f && col == data["current"][1] %>
+                  <td class="<%= 'is-current' if current %>" data-bs-toggle="tooltip" data-bs-title="<%= current ? "The exit as entered: fund IRR #{scenario_metric('irr', v)}" : "Exit at #{row_label.call(price)} on #{l(Date.parse(col))}: fund IRR #{scenario_metric('irr', v)}#{v.nil? ? '' : format(' (%+.1f pts vs the exit as entered, %+.1f vs actuals)', diff, v - base)}" %>" style="--fs-cell: color-mix(in srgb, <%= color %> <%= pct %>%, var(--bs-body-bg));"><%= scenario_metric("irr", v) %></td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <div class="small text-muted px-3 pb-2 d-flex flex-wrap gap-3">
+        <span><span class="fs-swatch fs-swatch--outline"></span> The exit as you entered it: <%= scenario_metric("irr", ref) %></span>
+        <span><span class="fs-swatch" style="background: var(--bs-success)"></span> Better than that</span>
+        <span><span class="fs-swatch" style="background: var(--bs-danger)"></span> Worse</span>
+        <span>Stronger colour = bigger difference. The fund's actual IRR is <%= scenario_metric("irr", base) %>.</span>
+      </div>
+    </div>
+  <% else %>
+    <div class="fs-panel p-4 text-center text-muted">Choose an exit and compute the grid.</div>
+  <% end %>
+</div>

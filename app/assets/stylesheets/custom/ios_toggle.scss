@@ -1,0 +1,84 @@
+// iOS-style toggle switch - the app's standard on/off control. Use it instead of Bootstrap's
+// .form-switch (the theme restyles .form-check-input and the switch renders as a bare circle).
+//
+//   <label class="ios-toggle" for="x">
+//     <input type="checkbox" role="switch" id="x" checked>
+//     <span class="ios-toggle__track" aria-hidden="true"></span>
+//     <span class="ios-toggle__label">Included</span>
+//   </label>
+//
+// .ios-toggle--sm for dense tables. Off = grey track, on = green track, knob slides right.
+.ios-toggle {
+  --ios-toggle-w: 51px;
+  --ios-toggle-h: 31px;
+  --ios-toggle-pad: 2px;
+  --ios-toggle-off: #e5e5ea;
+  --ios-toggle-on: #34c759;
+  --ios-toggle-knob: #ffffff;
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  cursor: pointer;
+  user-select: none;
+  vertical-align: middle;
+
+  // The theme styles bare checkboxes (a circle); hide the native one completely
+  > input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    appearance: none;
+    pointer-events: none;
+  }
+
+  > .ios-toggle__track {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    flex: none;
+    width: var(--ios-toggle-w);
+    height: var(--ios-toggle-h);
+    border-radius: 999px;
+    background: var(--ios-toggle-off);
+    transition: background-color 0.2s ease;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: var(--ios-toggle-pad);
+      left: var(--ios-toggle-pad);
+      width: calc(var(--ios-toggle-h) - 2 * var(--ios-toggle-pad));
+      height: calc(var(--ios-toggle-h) - 2 * var(--ios-toggle-pad));
+      border-radius: 50%;
+      background: var(--ios-toggle-knob);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
+      transition: transform 0.2s ease;
+    }
+  }
+
+  > input:checked + .ios-toggle__track { background: var(--ios-toggle-on); }
+  > input:checked + .ios-toggle__track::after { transform: translateX(calc(var(--ios-toggle-w) - var(--ios-toggle-h))); }
+  > input:focus-visible + .ios-toggle__track { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+  > input:disabled + .ios-toggle__track { opacity: 0.5; cursor: not-allowed; }
+
+  > .ios-toggle__label { font-size: 0.85rem; font-weight: 600; white-space: nowrap; line-height: 1.2; }
+
+  &--sm {
+    --ios-toggle-w: 40px;
+    --ios-toggle-h: 24px;
+  }
+}
+
+[data-bs-theme="dark"] .ios-toggle { --ios-toggle-off: #39393d; --ios-toggle-on: #30d158; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-toggle .ios-toggle__track,
+  .ios-toggle .ios-toggle__track::after { transition: none; }
+}

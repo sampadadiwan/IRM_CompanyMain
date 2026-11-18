@@ -1,0 +1,91 @@
+<%= turbo_frame_tag "scenario_flows" do %>
+<% fund = @fund_scenario.fund %>
+<% only_changes = params[:only] == "changes" %>
+<% key = @company_id ? @company_id.to_s : nil %>
+<% base_irr = @result&.ok? ? (key ? @result.base_companies.dig(key, "irr") : @result.base_fund["irr"]) : nil %>
+<% scen_irr = @result&.ok? ? (key ? @result.scenario_companies.dig(key, "irr") : @result.scenario_fund["irr"]) : nil %>
+<div class="fs-studio" data-controller="tooltip">
+  <% unless turbo_frame_request? %>
+    <div class="fs-meta mb-1"><%= link_to fund_scenario_path(@fund_scenario, tab: "flows"), class: "d-inline-flex align-items-center gap-1" do %><i class="ti ti-arrow-left"></i> <%= @fund_scenario.name %><% end %> › Cash flows</div>
+  <% end %>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h4 mb-0"><%= @company_id ? "#{@company_name} IRR" : "Fund IRR" %>
+      <% if scen_irr %><span class="fs-scen"><%= scenario_metric("irr", scen_irr) %></span><% end %>
+    </h2>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+    <%= form_with url: flows_fund_scenario_path(@fund_scenario), method: :get, class: "d-flex gap-2 align-items-center", data: { controller: "fund-scenario-switch" } do %>
+      <label for="flows_company_id" class="small fw-semibold text-nowrap"><i class="ti ti-filter"></i> Show flows for</label>
+      <%= select_tag :company_id, options_for_select([["The fund (LP view)", ""]] + (@result ? @result.base_companies.map { |id, c| [c["name"], id.to_i] }.sort_by { |n, _| n.to_s } : []), @company_id),
+            id: "flows_company_id", class: "form-select form-select-sm w-auto", data: { action: "change->fund-scenario-switch#submit" } %>
+      <%= hidden_field_tag :only, params[:only] if params[:only].present? %>
+      <noscript><%= submit_tag "Show", class: "btn btn-sm btn-outline-primary" %></noscript>
+    <% end %>
+    <div class="btn-group" role="group" aria-label="Flows shown">
+      <%= link_to flows_fund_scenario_path(@fund_scenario, company_id: @company_id), class: "btn btn-sm #{only_changes ? 'btn-outline-primary' : 'btn-primary'}" do %><i class="ti ti-list"></i> All flows<% end %>
+      <%= link_to flows_fund_scenario_path(@fund_scenario, company_id: @company_id, only: "changes"), class: "btn btn-sm #{only_changes ? 'btn-primary' : 'btn-outline-primary'}",
+            data: { bs_toggle: "tooltip", bs_title: "Hide the actual flows and show only what this scenario adds or changes" } do %><i class="ti ti-filter"></i> Only changes<% end %>
+    </div>
+    </div>
+  </div>
+  <div class="fs-panel p-3 mb-3 small d-flex flex-column gap-2">
+    <div><i class="ti ti-info-circle text-primary"></i>
+      <%= @company_id ? "These are the fund's flows with this company: money invested is negative; sales and income are positive; the holding's value is added at the end." : "These are the investors' flows with the fund: capital calls are negative, distributions positive, and the fund's remaining value is added at the end as if paid out." %>
+      The IRR is the annual return that makes them add up to zero.</div>
+    <div class="d-flex flex-wrap gap-3 align-items-center">
+      <span class="text-muted">Each flow is tagged:</span>
+      <span><%= scenario_flow_source(:actual) %> from the fund's records</span>
+      <span><%= scenario_flow_source(:scenario) %> added by an assumption</span>
+      <span><%= scenario_flow_source(:terminal) %> held at the end</span>
+    </div>
+  </div>
+
+  <% if @flows.nil? %>
+    <div class="fs-panel p-4 text-center text-muted">
+      <% if @result.nil? %>
+        The scenario hasn't been computed yet. The cash flows appear here once it has.
+      <% elsif @result.flows.nil? %>
+        These results were computed before cash flows were saved. Use More › Recompute with latest fund data to see them.
+      <% else %>
+        No cash flows for this company on <%= l(@fund_scenario.as_of_date) %>.
+      <% end %>
+    </div>
+  <% else %>
+  <% if @out_of_date %>
+    <div class="alert alert-warning py-2 small"><i class="ti ti-clock"></i> These are the cash flows from the last computed result. They update when the scenario finishes recomputing.</div>
+  <% end %>
+  <% scen = @flows[:scenario] %>
+  <% scen = scen.reject { |f| f.source == :actual } if only_changes %>
+  <div class="fs-panel">
+    <div class="table-responsive">
+      <table class="table fs-table mb-0">
+        <thead><tr><th>Date</th><th>Flow</th><th class="text-end">Amount (<%= fund.currency %>)</th><th>Source</th></tr></thead>
+        <tbody>
+          <% hidden_actual = 0 %>
+          <% scen.each_with_index do |f, i| %>
+            <% if !only_changes && f.source == :actual && scen.size > 40 && i >= 15 && scen[i..].any? { |x| x.source == :actual } && i < scen.size - 10 %>
+              <% hidden_actual += 1 %>
+              <% next %>
+            <% end %>
+            <% if hidden_actual.positive? %>
+              <tr><td colspan="4" class="text-muted fst-italic bg-body-tertiary"><%= pluralize(hidden_actual, "more actual flow") %> not shown. Use "Only changes" to see just what this scenario adds.</td></tr>
+              <% hidden_actual = 0 %>
+            <% end %>
+            <tr>
+              <td><%= l(f.date) %></td>
+              <td><%= f.label %><% if f.group_size.to_i > 1 %> <span class="badge text-bg-light" data-bs-toggle="tooltip" data-bs-title="<%= f.group_size %> flows of this type on this date, shown as one total">×<%= f.group_size %></span><% end %></td>
+              <td class="text-end <%= f.amount.negative? ? 'text-danger' : 'text-success' %>"><%= scenario_money(f.amount, fund) %></td>
+              <td><%= scenario_flow_source(f.source) %></td>
+            </tr>
+          <% end %>
+          <% if scen.empty? %><tr><td colspan="4" class="text-muted">No flows.</td></tr><% end %>
+        </tbody>
+      </table>
+    </div>
+    <div class="d-flex flex-wrap gap-3 small px-3 py-2 border-top bg-body-tertiary">
+      <span>Scenario: <strong class="fs-scen"><%= scenario_metric("irr", scen_irr) %></strong> over <%= pluralize(@flows[:scenario].sum { |f| f.group_size || 1 }, "flow") %></span>
+      <span>Base: <strong class="fs-base"><%= scenario_metric("irr", base_irr) %></strong> over <%= pluralize(@flows[:base].sum { |f| f.group_size || 1 }, "flow") %></span>
+    </div>
+  </div>
+  <% end %>
+</div>
+<% end %>

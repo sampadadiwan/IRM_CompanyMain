@@ -1,0 +1,29 @@
+<%= turbo_frame_tag "scenario_sensitivity" do %>
+<%= turbo_stream_from @fund_scenario, "sensitivity" %>
+<div class="fs-studio" data-controller="tooltip">
+  <% unless turbo_frame_request? %>
+    <div class="fs-meta mb-1"><%= link_to fund_scenario_path(@fund_scenario, tab: "sensitivity"), class: "d-inline-flex align-items-center gap-1" do %><i class="ti ti-arrow-left"></i> <%= @fund_scenario.name %><% end %> › Sensitivity</div>
+  <% end %>
+  <h2 class="h4 mb-1"><i class="ti ti-grid-dots text-primary"></i> Sensitivity grid</h2>
+  <div class="fs-panel p-3 mb-3 small">
+    <div class="fw-semibold mb-1">How much do the exit price and timing matter?</div>
+    <div class="text-muted">Pick one exit. The grid works out the fund IRR for five prices (half to one and a half times the price you entered) and five sale dates (the date you entered, then every 6 months for 2 years). Every other assumption that is switched on stays as it is.
+      Read across a row to see the cost of waiting; read up a column to see the effect of a better price.</div>
+  </div>
+  <% if @exits.empty? %>
+    <div class="alert alert-info"><i class="ti ti-info-circle"></i> This needs an Exit assumption. <%= link_to "Add one", fund_scenario_path(@fund_scenario, add: 1, kind: "exit"), data: { turbo_frame: "_top" } %>, then come back here.</div>
+  <% else %>
+    <% if policy(@fund_scenario).compute_sensitivity? %>
+      <%= form_with url: sensitivity_fund_scenario_path(@fund_scenario), method: :post, class: "d-flex flex-wrap gap-2 align-items-end mb-3" do %>
+        <div>
+          <%= label_tag :assumption_id, "Exit to sweep", class: "form-label small mb-1" %>
+          <%= select_tag :assumption_id, options_for_select(@exits.map { |a| ["#{a.target_label}: #{a.summary}, #{l(a.effective_date)}", a.id] }, @fund_scenario.sensitivity&.dig("assumption_id")), class: "form-select" %>
+        </div>
+        <%= button_tag type: "submit", name: nil, class: "btn btn-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-player-play"></i> Compute grid<% end %>
+        <span class="form-text m-0">Takes a few seconds; the grid appears below by itself.</span>
+      <% end %>
+    <% end %>
+    <%= render "fund_scenarios/sensitivity_grid", fund_scenario: @fund_scenario %>
+  <% end %>
+</div>
+<% end %>
