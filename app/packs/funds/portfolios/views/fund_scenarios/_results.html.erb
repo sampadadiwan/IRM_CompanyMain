@@ -39,11 +39,18 @@
     <div class="fs-kpis">
       <% FundScenariosHelper::SCENARIO_METRIC_LABELS.each do |key, label| %>
         <% b = shown.base_fund[key]; s = shown.scenario_fund[key] %>
-        <div class="fs-kpi">
-          <span class="fs-kpi__label"><%= label %> <%= scenario_help(FundScenariosHelper::SCENARIO_METRIC_HELP[key]) %></span>
+        <%# Colour follows good/bad (RVPI is neutral); the arrow always shows the real direction %>
+        <% dir = scenario_delta_dir(key, b, s, neutral: key == "rvpi") %>
+        <div class="card border-top stat-card-accent border-<%= FundScenariosHelper::SCENARIO_DIR_COLORS[dir] %> shadow-sm fs-kpi fs-kpi--<%= dir %>">
+          <div class="fs-kpi__head">
+            <span class="fs-kpi__label"><%= label %> <%= scenario_help(FundScenariosHelper::SCENARIO_METRIC_HELP[key]) %></span>
+            <span class="fs-kpi__icon" aria-hidden="true"><i class="ti <%= FundScenariosHelper::SCENARIO_METRIC_ICONS[key] %>"></i></span>
+          </div>
           <span class="fs-kpi__value"><%= scenario_metric(key, s) %></span>
-          <%= scenario_delta(key, b, s, neutral: key == "rvpi") %>
-          <span class="fs-kpi__base">Base <%= scenario_metric(key, b) %></span>
+          <div class="fs-kpi__foot">
+            <span class="fs-kpi__change"><% unless b.nil? || s.nil? %><i class="ti <%= FundScenariosHelper::SCENARIO_DIR_ICONS[scenario_delta_dir(key, b, s)] %>" aria-hidden="true"></i><% end %><%= scenario_delta(key, b, s, neutral: key == "rvpi") %></span>
+            <span class="fs-kpi__base">from <%= scenario_metric(key, b) %></span>
+          </div>
         </div>
       <% end %>
     </div>

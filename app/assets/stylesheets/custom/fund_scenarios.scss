@@ -102,12 +102,23 @@
 .fs-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; }
 @media (max-width: 992px) { .fs-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .fs-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+// Results stats cards: stat-card-accent top border coloured by direction of change. Three lines only:
+// label + icon, the scenario value, then the change and the actual figure it moved from.
 .fs-kpi {
-  border: 1px solid var(--bs-border-color); border-radius: 0.6rem; padding: 0.7rem; display: flex; flex-direction: column; gap: 0.15rem; min-width: 0;
-  .fs-kpi__label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--bs-secondary-color); }
-  .fs-kpi__value { font-size: 1.45rem; font-weight: 600; color: var(--fs-scen); line-height: 1.15; }
-  .fs-kpi__base { font-size: 0.75rem; color: var(--fs-base); }
+  padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; margin: 0 !important;
+  --fs-kpi-tone: var(--bs-secondary-color);
+  &--up { --fs-kpi-tone: var(--bs-success); }
+  &--down { --fs-kpi-tone: var(--bs-danger); }
+  .fs-kpi__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .fs-kpi__label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--bs-secondary-color); white-space: nowrap; }
+  .fs-kpi__icon { flex: none; color: var(--bs-secondary-color); font-size: 1.15rem; line-height: 1; opacity: 0.7; }
+  .fs-kpi__value { font-size: 1.75rem; font-weight: 600; color: var(--fs-scen); line-height: 1; }
+  .fs-kpi__foot { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; font-size: 0.78rem; }
+  .fs-kpi__change { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--fs-kpi-tone); font-weight: 700; white-space: nowrap;
+    .ti { font-size: 0.95rem; } .fs-delta { color: inherit; font-size: inherit; } }
+  .fs-kpi__base { color: var(--fs-base); white-space: nowrap; }
 }
+.card.fs-kpi { border-left-width: 0; border-right-width: 0; border-bottom-width: 0; }
 
 .fs-delta { font-size: 0.78rem; font-weight: 700; white-space: nowrap;
   &--up { color: var(--fs-up); } &--down { color: var(--fs-down); } &--flat { color: var(--bs-secondary-color); } }
@@ -223,3 +234,64 @@ table.fs-heat {
   .fs-hero .fs-fact:nth-child(even) { border-left: 1px solid var(--bs-border-color) !important; }
   .fs-hero .fs-hero__actions { margin-left: 0; }
 }
+
+// Empty Scenario Studio: what it is, the 4 steps, then clickable example questions
+.fs-empty {
+  overflow: hidden;
+  .fs-empty__intro {
+    display: flex; gap: 1rem; align-items: flex-start; padding: 1.5rem 1.5rem 1.25rem;
+    background: linear-gradient(135deg, var(--bs-primary-bg-subtle) 0%, var(--bs-body-bg) 60%);
+  }
+  .fs-empty__icon {
+    flex: none; width: 3rem; height: 3rem; border-radius: 0.75rem; display: grid; place-items: center;
+    background: var(--bs-primary); color: #fff; font-size: 1.5rem; box-shadow: 0 6px 16px -8px var(--bs-primary);
+  }
+  .fs-empty__title { font-size: 1.3rem; font-weight: 600; margin: 0 0 0.3rem; text-wrap: balance; }
+  .fs-empty__lead { margin: 0 0 0.6rem; color: var(--bs-secondary-color); max-width: 68ch; }
+  .fs-empty__start { padding: 1.25rem 1.5rem 1.5rem; }
+  .fs-empty__label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--bs-secondary-color); margin-bottom: 0.6rem; }
+  .fs-empty__cta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+}
+
+.fs-steps {
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--bs-border-color); border-bottom: 1px solid var(--bs-border-color);
+  li { display: flex; gap: 0.65rem; padding: 1rem 1.25rem; min-width: 0; font-size: 0.83rem; position: relative; }
+  li + li { border-left: 1px solid var(--bs-border-color); }
+  li.is-optional { background: var(--bs-tertiary-bg); }
+  b { display: flex; align-items: center; gap: 0.3rem; font-size: 0.9rem; margin-bottom: 0.2rem; }
+  b i { color: var(--bs-primary); }
+  em { font-weight: 400; font-style: normal; color: var(--bs-secondary-color); font-size: 0.78rem; }
+  li > div > span:not(.fs-steps__kinds) { color: var(--bs-secondary-color); }
+  .fs-steps__num {
+    flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center;
+    background: var(--bs-primary-bg-subtle); color: var(--bs-primary-text-emphasis); font-weight: 700; font-size: 0.78rem;
+  }
+  .fs-steps__kinds { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.15rem; }
+}
+@media (max-width: 992px) {
+  .fs-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fs-steps li:nth-child(3) { border-left: 0; }
+  .fs-steps li:nth-child(n + 3) { border-top: 1px solid var(--bs-border-color); }
+}
+@media (max-width: 576px) {
+  .fs-steps { grid-template-columns: minmax(0, 1fr); }
+  .fs-steps li { border-left: 0 !important; }
+  .fs-steps li + li { border-top: 1px solid var(--bs-border-color); }
+  .fs-empty .fs-empty__intro { flex-direction: column; }
+}
+
+.fs-starters { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; }
+.fs-starter {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.45rem; padding: 0.85rem 0.95rem;
+  border: 1px solid var(--bs-border-color); border-radius: 0.6rem; background: var(--bs-body-bg);
+  color: var(--bs-body-color); text-decoration: none; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  .fs-starter__q { font-weight: 600; font-size: 0.9rem; line-height: 1.35; flex: 1; }
+  .fs-starter__foot { width: 100%; display: flex; align-items: center; font-size: 0.75rem; color: var(--bs-secondary-color); }
+  .fs-starter__go { margin-left: auto; color: var(--bs-primary); font-size: 1rem; transition: transform 0.15s; }
+  .fs-kind { cursor: inherit; }
+  &:not(.is-static):hover { border-color: var(--bs-primary); box-shadow: 0 6px 18px -12px var(--bs-primary); transform: translateY(-1px); color: var(--bs-body-color); }
+  &:not(.is-static):hover .fs-starter__go { transform: translateX(3px); }
+  &:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .fs-starter, .fs-starter .fs-starter__go { transition: none; } .fs-starter:hover { transform: none; } }

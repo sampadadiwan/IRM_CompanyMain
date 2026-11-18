@@ -3,6 +3,12 @@
     <div class="alert alert-danger"><i class="ti ti-alert-circle"></i> <%= fund_scenario.errors.full_messages.to_sentence %></div>
   <% end %>
   <%= f.hidden_field :fund_id %>
+  <% if fund_scenario.new_record? && (starter = @starter || FundScenariosHelper::SCENARIO_STARTERS.values.find { |st| st[:kind] == params[:start_kind] }) %>
+    <%= hidden_field_tag :start_kind, starter[:kind] %>
+    <div class="alert alert-light border d-flex align-items-center gap-2 small py-2">
+      <%= scenario_kind_badge(starter[:kind]) %> <span>“<%= starter[:question] %>” Next you'll fill in the <%= FundScenarioAssumption::KINDS[starter[:kind]].downcase %> details.</span>
+    </div>
+  <% end %>
   <div class="row g-3">
     <div class="col-md-7">
       <%= f.label :name, class: "form-label" %>
