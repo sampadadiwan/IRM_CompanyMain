@@ -82,6 +82,8 @@ export default class ValidationController extends Controller {
 
         let validators = clientSideValidations.settings.validators;
         let isValid = true;
+        // Every input that failed, so callers can name them and scroll to the first one.
+        this.invalidInputs = [];
 
         for (var i = 0; i < curInputs.length; i++) {
             let input_id = $(curInputs[i]).attr("id");
@@ -111,7 +113,9 @@ export default class ValidationController extends Controller {
                     }
                     else {
                         console.log(`Not valid 1: ${input_id} ${input_type}`);
-                        isValid = false;
+                        // Must mark the input itself invalid too - otherwise the UI update below
+                        // *removes* field_with_errors and the form shows no error at all.
+                        isInputValid = false;
                     }
                 }
                 // Scenario 2: File inputs or Custom fields that fail initial validation check
@@ -136,6 +140,7 @@ export default class ValidationController extends Controller {
                 if(!isInputValid) {
                     console.log(`Not valid: ${input_id} ${input_type}`);
                     isValid = false;
+                    this.invalidInputs.push(curInputs[i]);
                     $(jq_input_id).closest(".form-group").addClass("field_with_errors");
                 } else if (input_id) {
                     $(jq_input_id).closest(".form-group").removeClass("field_with_errors");
@@ -146,5 +151,33 @@ export default class ValidationController extends Controller {
         }
 
         return isValid;
+    }
+
+    // Human label for an input: its <label for>, else its form-group's label, else the id.
+    labelFor(input) {
+        let label = $(`label[for='${input.id}']`).first();
+        if (!label.length) label = $(input).closest(".form-group").find("label").first();
+        const text = label.length ? label.text().trim() : "";
+        return text || input.id;
+    }
+
+    // Modal text naming the failing fields; a field the user can't see is flagged as hidden,
+    // so the popup never claims errors that the form gives no trace of.
+    invalidFieldsMessage(prefix) {
+        const inputs = this.invalidInputs || [];
+        if (inputs.length === 0) return prefix;
+        const items = inputs.map((input) => {
+            const hidden = $(input).is(":visible") ? "" : " <small class=\"text-muted\">(hidden field)</small>";
+            return `<li>${$("<div>").text(this.labelFor(input)).html()}${hidden}</li>`;
+        }).join("");
+        return `${prefix}<ul class="mt-2 mb-0">${items}</ul>`;
+    }
+
+    // Bring the first visible failing field into view.
+    revealFirstInvalid() {
+        const first = (this.invalidInputs || []).find((input) => $(input).is(":visible"));
+        if (!first) return;
+        first.scrollIntoView({ block: "center" });
+        first.focus({ preventScroll: true });
     }
 }
