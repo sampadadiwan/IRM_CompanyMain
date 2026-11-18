@@ -150,21 +150,32 @@ export default class BaseAgGrid extends Controller {
         // setup the grid after the page has finished loading
         let gridDiv = document.querySelector(tableName);
         this.gridElement = gridDiv;
+        // A page restored from Turbo's cache (Back button, or the preview shown
+        // before a revisit renders) can still hold the markup of the previous
+        // grid instance. That markup has no event listeners, so group rows
+        // won't expand, sorting does nothing, etc. Clear it before building
+        // the live grid, otherwise the dead copy sits on top of the new one.
+        gridDiv.querySelectorAll(':scope > .ag-root-wrapper').forEach(el => el.remove());
         this.grid = new agGrid.Grid(gridDiv, this.gridOptions);
 
         this.loadData();
 
         // We need to destroy the grid when we leave the page, but skip
         // destruction for hash-only navigations (Turbo snapshots the page
-        // for hash changes but no re-render will follow). This mirrors the
-        // Select2 fix which keeps instances alive for hash-only navigation.
+        // for hash changes but no re-render will follow).
+        //
+        // By the time turbo:before-cache fires, Turbo has already pushed the
+        // new URL into history, so compare against the URL the grid was built
+        // on. (Comparing location.href with document.location.href — the same
+        // object — was always "hash-only", so the grid was never destroyed.)
         var api = this.gridOptions.api;
+        const gridUrl = new URL(location.href);
 
+        if (this._beforeCacheHandler) document.removeEventListener('turbo:before-cache', this._beforeCacheHandler);
         this._beforeCacheHandler = function () {
             try {
                 const current = new URL(location.href);
-                const cached = new URL(document.location.href);
-                const isHashOnly = current.pathname === cached.pathname && current.search === cached.search;
+                const isHashOnly = current.pathname === gridUrl.pathname && current.search === gridUrl.search;
                 if (isHashOnly) return;
             } catch (err) {
                 // If URL parsing fails, fall back to destroying to be safe
