@@ -1,0 +1,9 @@
+<% unless turbo_frame_request? %>
+  <div class="fs-meta mb-1"><%= link_to @fund_scenario, class: "d-inline-flex align-items-center gap-1" do %><i class="ti ti-arrow-left"></i> <%= @fund_scenario.name %><% end %> › Edit assumption</div>
+<% end %>
+<%= turbo_frame_tag "assumption_form", class: "d-block" do %>
+  <div class="fs-studio fs-panel <%= 'col-lg-7' unless turbo_frame_request? %>" id="edit-assumption" data-controller="tooltip">
+    <div class="fs-panel__head"><span><i class="ti ti-pencil"></i> Edit <%= @assumption.kind_label.downcase %>: <%= @assumption.target_label %></span></div>
+    <div class="p-3"><%= render "fund_scenario_assumptions/form", assumption: @assumption %></div>
+  </div>
+<% end %>

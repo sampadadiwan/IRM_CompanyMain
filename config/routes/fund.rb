@@ -18,6 +18,21 @@ resources :portfolio_scenarios do
   post 'finalize', on: :member
 end
 
+# Scenario Studio - lives alongside portfolio_scenarios; see app/packs/funds/portfolios/models/fund_scenario.rb
+resources :fund_scenarios do
+  get 'compare', on: :collection
+  post 'run', on: :member
+  post 'publish', on: :member
+  post 'duplicate', on: :member
+  get 'flows', on: :member
+  get 'sensitivity', on: :member
+  post 'sensitivity', on: :member, action: :compute_sensitivity
+  resources :assumptions, controller: 'fund_scenario_assumptions', except: %i[index show] do
+    patch 'toggle', on: :member
+    patch 'move', on: :member
+  end
+end
+
 # Fund financial statements from account entries — see openspec/changes/fund-financial-statements
 resources :financial_statements, only: %i[index show create] do
   post 'setup', on: :collection

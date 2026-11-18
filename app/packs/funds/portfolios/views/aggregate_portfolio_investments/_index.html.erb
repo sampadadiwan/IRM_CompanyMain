@@ -39,6 +39,11 @@
                   data: { turbo: false } do %>
         <i class="ti ti-sort-ascending-2"></i> Scenarios
       <% end %>
+      <%= link_to fund_scenarios_path(fund_id: fund.id),
+                  class: "btn btn-outline-primary d-inline-flex align-items-center",
+                  data: { turbo: false } do %>
+        <i class="ti ti-chart-arrows-vertical"></i> Scenario Studio
+      <% end %>
       <%= link_to stock_conversions_path(fund_id: fund.id),
                   class: "btn btn-outline-success d-inline-flex align-items-center",
                   data: { turbo: false } do %>

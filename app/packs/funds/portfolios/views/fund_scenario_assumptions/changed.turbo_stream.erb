@@ -1,0 +1,7 @@
+<%# An assumption was added, edited, switched, moved or removed: refresh the list and the results,
+    close the form, refresh the Cash flows tab if it has been opened, and confirm. %>
+<%= turbo_stream.replace dom_id(@fund_scenario, :assumptions), partial: "fund_scenarios/assumptions", locals: { fund_scenario: @fund_scenario, can_edit: true } %>
+<%= turbo_stream.replace dom_id(@fund_scenario, :results), partial: "fund_scenarios/results", locals: { fund_scenario: @fund_scenario } %>
+<%= turbo_stream.update "assumption_form", "" %>
+<%= turbo_stream.action :reload_frame, "scenario_flows" %>
+<%= turbo_stream.update "user_alert", partial: "layouts/alerts", locals: { notice: @notice } %>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_13_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_18_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -3120,6 +3120,66 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_120000) do
     t.index ["fund_id"], name: "index_fund_reports_on_fund_id"
   end
 
+  create_table "fund_scenario_assumptions", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "fund_scenario_id", null: false
+    t.string "kind", limit: 20, null: false
+    t.integer "position", default: 0, null: false
+    t.boolean "enabled", default: true, null: false
+    t.bigint "portfolio_company_id"
+    t.bigint "investment_instrument_id"
+    t.date "effective_date", null: false
+    t.json "params"
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_fund_scenario_assumptions_on_entity_id"
+    t.index ["fund_id"], name: "index_fund_scenario_assumptions_on_fund_id"
+    t.index ["fund_scenario_id"], name: "index_fund_scenario_assumptions_on_fund_scenario_id"
+    t.index ["portfolio_company_id"], name: "index_fund_scenario_assumptions_on_portfolio_company_id"
+  end
+
+  create_table "fund_scenario_results", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "fund_scenario_id", null: false
+    t.string "inputs_digest", limit: 64, null: false
+    t.integer "engine_version", default: 1, null: false
+    t.string "status", limit: 20, default: "queued", null: false
+    t.text "error_message"
+    t.date "horizon_date"
+    t.json "base_metrics"
+    t.json "scenario_metrics"
+    t.json "steps"
+    t.json "warnings"
+    t.datetime "computed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_fund_scenario_results_on_entity_id"
+    t.index ["fund_id"], name: "index_fund_scenario_results_on_fund_id"
+    t.index ["fund_scenario_id", "inputs_digest"], name: "idx_on_fund_scenario_id_inputs_digest_f1639d9ca9"
+    t.index ["fund_scenario_id"], name: "index_fund_scenario_results_on_fund_scenario_id"
+  end
+
+  create_table "fund_scenarios", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "user_id", null: false
+    t.string "name", limit: 100, null: false
+    t.text "description"
+    t.date "as_of_date", null: false
+    t.string "status", limit: 20, default: "draft", null: false
+    t.datetime "published_at"
+    t.string "published_digest", limit: 64
+    t.json "sensitivity"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_fund_scenarios_on_entity_id"
+    t.index ["fund_id"], name: "index_fund_scenarios_on_fund_id"
+    t.index ["user_id"], name: "index_fund_scenarios_on_user_id"
+  end
+
   create_table "fund_unit_settings", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "fund_id", null: false
@@ -6187,6 +6247,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_120000) do
   add_foreign_key "fund_reports", "entities"
   add_foreign_key "fund_reports", "form_types"
   add_foreign_key "fund_reports", "funds"
+  add_foreign_key "fund_scenario_assumptions", "entities"
+  add_foreign_key "fund_scenario_assumptions", "fund_scenarios"
+  add_foreign_key "fund_scenario_assumptions", "funds"
+  add_foreign_key "fund_scenario_results", "entities"
+  add_foreign_key "fund_scenario_results", "fund_scenarios"
+  add_foreign_key "fund_scenario_results", "funds"
+  add_foreign_key "fund_scenarios", "entities"
+  add_foreign_key "fund_scenarios", "funds"
+  add_foreign_key "fund_scenarios", "users"
   add_foreign_key "fund_unit_settings", "entities"
   add_foreign_key "fund_unit_settings", "form_types"
   add_foreign_key "fund_unit_settings", "funds"
