@@ -8,53 +8,17 @@
      "compare" => ["ti-columns", "Compare", "This scenario side by side with others of the same fund"]
    } %>
 <div class="fs-studio" data-controller="tooltip">
-  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-    <div>
-      <div class="fs-meta mb-1">
-        <%= link_to fund_scenarios_path(fund_id: @fund_scenario.fund_id) do %><i class="ti ti-chart-arrows-vertical"></i> Scenario Studio<% end %> ›
-        <%= link_to @fund_scenario.fund.name, fund_path(@fund_scenario.fund, tab: "portfolio-investments-tab") %>
-      </div>
-      <h1 class="h3 mb-1"><%= @fund_scenario.name %></h1>
-      <div class="fs-meta">
-        <span><i class="ti ti-calendar" aria-hidden="true"></i> Base: actuals as of <strong><%= l(@fund_scenario.as_of_date) %></strong>
-          <%= scenario_help("The starting point: the fund's real figures on this date. Every assumption changes them from here. Change it under More › Edit name and date.") %></span>
-        <span><i class="ti ti-currency" aria-hidden="true"></i> <%= @fund_scenario.fund.currency %></span>
-        <span><i class="ti ti-user" aria-hidden="true"></i> <%= @fund_scenario.user.full_name %></span>
-        <% if @fund_scenario.published_at %><span><i class="ti ti-upload" aria-hidden="true"></i> Published <%= l(@fund_scenario.published_at.to_date) %></span><% end %>
-      </div>
-      <% if @fund_scenario.description.present? %><div class="mt-1 small"><%= @fund_scenario.description %></div><% end %>
-    </div>
-    <% if can_edit %>
-      <div class="d-flex flex-wrap gap-2">
-        <div class="dropdown">
-          <button class="btn btn-outline-secondary dropdown-toggle d-inline-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="ti ti-dots"></i> More</button>
-          <div class="dropdown-menu dropdown-menu-end">
-            <%= link_to edit_fund_scenario_path(@fund_scenario), class: "dropdown-item" do %><i class="ti ti-pencil me-1"></i> Edit name and date<% end %>
-            <%= button_to duplicate_fund_scenario_path(@fund_scenario), method: :post, class: "dropdown-item" do %><i class="ti ti-copy me-1"></i> Duplicate to try a variation<% end %>
-            <%= button_to run_fund_scenario_path(@fund_scenario), method: :post, class: "dropdown-item" do %><i class="ti ti-refresh me-1"></i> Recompute with latest fund data<% end %>
-            <% if policy(@fund_scenario).destroy? %>
-              <div class="dropdown-divider"></div>
-              <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#deleteFundScenarioModal"><i class="ti ti-trash me-1"></i> Delete</button>
-            <% end %>
-          </div>
-        </div>
-        <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#publishFundScenarioModal"
-                data-bs-title="Save these figures as fund ratios labelled with this scenario's name. Reported ratios are not touched."><i class="ti ti-upload"></i> Publish ratios</button>
-      </div>
-    <% end %>
-  </div>
+  <%= render "fund_scenarios/hero", fund_scenario: @fund_scenario, can_edit: %>
 
-  <ul class="nav nav-tabs fs-tabs mb-3" role="tablist" data-controller="fund-scenario-tabs">
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row fs-tabs" role="tablist" data-controller="fund-scenario-tabs">
     <% tabs.each do |key, (icon, label, help)| %>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link d-inline-flex align-items-center gap-1 <%= 'active' if @tab == key %>" id="fs-tab-<%= key %>" type="button" role="tab"
-                data-bs-toggle="tab" data-bs-target="#fs-pane-<%= key %>" aria-controls="fs-pane-<%= key %>" aria-selected="<%= @tab == key %>"
-                data-tab="<%= key %>" data-action="shown.bs.tab->fund-scenario-tabs#remember" data-bs-title="<%= help %>">
-          <i class="ti <%= icon %>" aria-hidden="true"></i> <%= label %>
-        </button>
-      </li>
+      <a class="nav-link <%= 'active' if @tab == key %>" id="fs-tab-<%= key %>" href="#fs-pane-<%= key %>" role="tab"
+         data-bs-toggle="tab" aria-controls="fs-pane-<%= key %>" aria-selected="<%= @tab == key %>"
+         data-tab="<%= key %>" data-action="shown.bs.tab->fund-scenario-tabs#remember" data-bs-title="<%= help %>">
+        <i class="ti <%= icon %> me-1" aria-hidden="true"></i><%= label %>
+      </a>
     <% end %>
-  </ul>
+  </nav>
 
   <div class="tab-content">
     <div class="tab-pane fade <%= 'show active' if @tab == 'scenario' %>" id="fs-pane-scenario" role="tabpanel" aria-labelledby="fs-tab-scenario" tabindex="0">
