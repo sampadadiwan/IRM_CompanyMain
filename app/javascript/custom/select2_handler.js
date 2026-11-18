@@ -89,28 +89,12 @@ document.addEventListener('turbo:frame-load', (e) => {
 //   }
 // });
 
-// Important: tear down Select2 before Turbo caches the page on a real navigation
-// (not hash/anchor changes which fire before-cache without a subsequent render).
-// We only destroy if the new URL differs in path/search, not just hash.
-//
-// By the time turbo:before-cache fires Turbo has already pushed the new URL, so
-// compare against the URL the page was loaded on. (Comparing location.href with
-// document.location.href — the same object — was always "hash-only", so Select2
-// was never destroyed.)
-let select2PageUrl = new URL(location.href);
-document.addEventListener('turbo:load', () => { select2PageUrl = new URL(location.href); });
-
-document.addEventListener('turbo:before-cache', () => {
-  const current = new URL(location.href);
-  const isHashOnly = current.pathname === select2PageUrl.pathname && current.search === select2PageUrl.search;
-  if (isHashOnly) return;
-
-  // Destroy all select2 instances generically
-  $('select.select2').each(function () {
-    if ($(this).data('select2')) $(this).select2('destroy');
-  });
-
-});
+// No turbo:before-cache teardown. Turbo also fires before-cache for frame visits
+// with data-turbo-action="advance" (security events filter, dashboards,
+// financial statement tabs) while the page stays on screen, so destroying there
+// reverted live selects outside the frame to plain <select>s. The cached
+// snapshot is a clone, so it carries Select2 markup with no instance behind it;
+// initSelect2 (on turbo:load) strips that and initializes the select again.
 
 $(document).on('turbo:load', function () {
 
