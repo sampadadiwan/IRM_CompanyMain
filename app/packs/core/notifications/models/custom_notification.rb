@@ -224,37 +224,51 @@ class CustomNotification < ApplicationRecord
 
   PLACEHOLDER_REGEXP = /\{\{\s*(\w+)\s*\}\}/
 
-  # The caption Trix writes under a pasted image: its file name and size ("logo.png 16.46 KB").
-  # Only on image (attachment--preview) figures - a file attachment's name is all it shows - and only
-  # the default caption: one the user typed is a plain <figcaption class="... --edited"> and is kept.
-  IMAGE_FILE_CAPTION_REGEXP = %r{
-    (<figure\b[^>]*\battachment--preview\b[^>]*>(?:(?!</figure>).)*?)
-    <figcaption\ class="attachment__caption">\s*(?:<span\ class="attachment__(?:name|size)">[^<]*</span>\s*)+</figcaption>
-  }mx
-
-  # A whole pasted-image figure, and the attachment JSON Trix stores on it (HTML-escaped)
+  # A whole pasted-image figure, and the attachment JSON Trix stores on it (HTML-escaped). Only image
+  # (attachment--preview) figures - a file attachment is just its name.
   IMAGE_FIGURE_REGEXP = %r{<figure\b[^>]*\battachment--preview\b[^>]*>(?:(?!</figure>).)*</figure>}m
   TRIX_ATTACHMENT_REGEXP = /\bdata-trix-attachment="([^"]*)"/
   IMAGE_ALIGNMENTS = %w[left center right].freeze
 
-  # The body as sent and shown: the stored rich-text HTML without the file name + size caption under
-  # pasted images (new pastes no longer get one, see application.js; this covers bodies saved before),
-  # and with each image aligned as set in the editor (notification_image_controller.js)
+  # The body as sent and shown: the stored rich-text HTML with each pasted image as email-safe markup
+  # (see email_image)
   def body_html
-    body.to_s.gsub(IMAGE_FILE_CAPTION_REGEXP, '\1').gsub(IMAGE_FIGURE_REGEXP) { |figure| aligned_image(figure) }
+    body.to_s.gsub(IMAGE_FIGURE_REGEXP) { |figure| email_image(figure) }
   end
 
-  # The figure wrapped in a block aligned as its "align" attachment attribute says; unchanged when it
-  # has none. Both align= and text-align: Outlook's renderer honours the attribute more reliably than
-  # CSS. The figure's own margin (40px each side by default) would push it off the alignment.
-  def aligned_image(figure)
+  # A pasted image as mail clients reliably show it: Trix stores it as a <figure>, which the email
+  # layout doesn't style, so each client falls back to its own idea of one - Yahoo shows it inline,
+  # with the text that follows it running alongside the image's bottom edge. Instead:
+  # - a plain <div>, a block in every client, aligned as set in the editor
+  #   (notification_image_controller.js) by both align= and text-align (Outlook's renderer honours the
+  #   attribute more reliably than CSS)
+  # - the <img> with its width/height (the size set in the editor; Outlook ignores CSS sizes), no
+  #   border, and shrinking to fit narrow screens
+  # - no caption unless the user typed one: Trix's default is the file name and size
+  #   ("logo.png 16.46 KB"), a plain <figcaption class="attachment__caption"> with spans; a typed one
+  #   is marked --edited. New pastes get no default caption (application.js); bodies saved before do.
+  def email_image(figure)
+    fragment = Nokogiri::HTML5.fragment(figure)
+    img = fragment.at_css("img")
+    return figure unless img
+
+    caption = fragment.at_css("figcaption.attachment__caption--edited")
+    align = image_alignment(figure)
+    sizes = %w[width height].filter_map { |size| %( #{size}="#{img[size].to_i}") if img[size].to_i.positive? }.join
+    image = %(<img src="#{ERB::Util.html_escape(img['src'])}"#{sizes} alt="" style="border: 0; max-width: 100%; height: auto;">)
+    caption_html = %(<div style="font-size: 13px; color: #555; margin-top: 4px;">#{caption.inner_html}</div>) if caption
+    block_style = "margin: 8px 0;#{" text-align: #{align};" if align}"
+
+    %(<div#{%( align="#{align}") if align} style="#{block_style}">#{image}#{caption_html}</div>)
+  end
+
+  # The "align" attribute the editor stores in the figure's attachment JSON, if it is one we support
+  def image_alignment(figure)
     attachment = JSON.parse(CGI.unescapeHTML(figure[TRIX_ATTACHMENT_REGEXP, 1].to_s))
     align = attachment["align"] if attachment.is_a?(Hash)
-    return figure unless IMAGE_ALIGNMENTS.include?(align)
-
-    %(<div align="#{align}" style="text-align: #{align};">#{figure.sub('<figure', '<figure style="margin: 0;"')}</div>)
+    align if IMAGE_ALIGNMENTS.include?(align)
   rescue JSON::ParserError
-    figure
+    nil
   end
 
   # An ERB tag in an is_erb body: <%= code %>, <% code %>, <%# comment %>, with optional -%> trim

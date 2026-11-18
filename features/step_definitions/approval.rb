@@ -342,11 +342,13 @@ Then('the investor gets the approval custom notification with the image centred'
     open_email(email)
     html = current_email.body
 
-    expect(html).to include(%(<div align="center" style="text-align: center;"><figure style="margin: 0;"))
-    expect(html).to match(/<img src="[^"]*logo\.png" width="300" height="120">/)
-    # Only the aligned image is wrapped
-    expect(html.scan('<div align="center"').size).to eq(1)
-    expect(html).to match(%r{<div>Our logo <div align="center".*</figure></div><figure data-trix-attachment}m)
+    # Each image is a plain block holding a borderless <img> at the size set in the editor - no <figure>,
+    # which some clients (Yahoo) show inline, with the text after it alongside the image
+    expect(html).not_to include("<figure")
+    expect(html).to match(%r{<div align="center" style="margin: 8px 0; text-align: center;"><img src="[^"]*logo\.png" width="300" height="120" alt="" style="border: 0;[^"]*"></div>})
+    # The image never aligned is a block too, without an alignment
+    expect(html).to match(/<div style="margin: 8px 0;"><img src="[^"]*office\.png" width="200" height="80"/)
+    expect(html.scan("align=").size).to eq(1)
   end
 
   clear_emails
