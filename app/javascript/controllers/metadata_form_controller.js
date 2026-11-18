@@ -20,7 +20,7 @@ export default class extends Controller {
   // the turbo:load / turbo:frame-load hooks, so initialise here. select2 fires jQuery change events, which a
   // data-action never hears, so listen through jQuery.
   connectMultiple(field) {
-    if (!field.classList.contains("select2-hidden-accessible")) initSelect2(field.parentElement)
+    if (!$(field).data("select2")) initSelect2(field.parentElement)
     $(field).off("change.metadataForm").on("change.metadataForm", () => this.debounceUpdate())
   }
 

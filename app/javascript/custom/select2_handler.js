@@ -11,8 +11,17 @@
  */
 export function initSelect2(root = document) {
   $(root).find('select.select2').each(function () {
-    // Skip if already initialized by Select2
-    if ($(this).hasClass('select2-hidden-accessible')) return;
+    // Skip if Select2 is live on this element
+    if ($(this).data('select2')) return;
+
+    // A page restored from Turbo's cache can carry the markup of a previous
+    // Select2 instance (hidden-accessible class + container) with no instance
+    // or listeners behind it — the dropdown looks fine but won't open.
+    // Strip the dead markup so it is initialized again below.
+    if ($(this).hasClass('select2-hidden-accessible')) {
+      $(this).next('.select2-container').remove();
+      $(this).removeClass('select2-hidden-accessible').removeAttr('aria-hidden tabindex');
+    }
 
     // If used in a Bootstrap modal, ensure the dropdown renders inside it
     const $parentModal = $(this).closest('.modal');
@@ -83,10 +92,17 @@ document.addEventListener('turbo:frame-load', (e) => {
 // Important: tear down Select2 before Turbo caches the page on a real navigation
 // (not hash/anchor changes which fire before-cache without a subsequent render).
 // We only destroy if the new URL differs in path/search, not just hash.
+//
+// By the time turbo:before-cache fires Turbo has already pushed the new URL, so
+// compare against the URL the page was loaded on. (Comparing location.href with
+// document.location.href — the same object — was always "hash-only", so Select2
+// was never destroyed.)
+let select2PageUrl = new URL(location.href);
+document.addEventListener('turbo:load', () => { select2PageUrl = new URL(location.href); });
+
 document.addEventListener('turbo:before-cache', () => {
   const current = new URL(location.href);
-  const cached = new URL(document.location.href);
-  const isHashOnly = current.pathname === cached.pathname && current.search === cached.search;
+  const isHashOnly = current.pathname === select2PageUrl.pathname && current.search === select2PageUrl.search;
   if (isHashOnly) return;
 
   // Destroy all select2 instances generically
