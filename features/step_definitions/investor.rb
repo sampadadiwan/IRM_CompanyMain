@@ -1001,7 +1001,7 @@ Then('the {string} is successfully generated') do |name|
   # ("N document(s) generated successfully") replaces the async "started" flash
   # before this assertion could catch it. Accept either message, singular or plural.
   expect(page).to have_content(
-    /Documentation generation started|documents? generated/i,
+    /Documentation generation started|Document generation has started|documents? generated/i,
     wait: 20
   )
   # current_url is racy here: the completion banner is delivered live over

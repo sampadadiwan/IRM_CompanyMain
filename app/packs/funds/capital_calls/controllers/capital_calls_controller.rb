@@ -57,7 +57,8 @@ class CapitalCallsController < ApplicationController
   def generate_docs
     # custom field value can be kyc or folio
     CapitalRemittanceDocJob.perform_later(@capital_call.id, nil, current_user.id)
-    redirect_to capital_call_path(@capital_call), notice: "Documentation generation started, please check back in a few mins. Each remittance will have the customized document attached"
+    job_started_flash("Document generation", detail: "Each remittance will have its customised document attached.")
+    redirect_to capital_call_path(@capital_call)
   end
 
   def allocate_units
@@ -65,7 +66,8 @@ class CapitalCallsController < ApplicationController
     # G18: a bearer-token caller gets 202 JSON (read units_job_finished_at to see it finish); the website keeps its redirect
     return render(json: { id: @capital_call.id, status: "queued" }, status: :accepted) if api_request?
 
-    redirect_to capital_call_path(@capital_call), notice: "Allocation process started, please check back in a few mins."
+    job_started_flash("Allocation")
+    redirect_to capital_call_path(@capital_call)
   end
 
   # GET /capital_calls/new
@@ -203,7 +205,8 @@ class CapitalCallsController < ApplicationController
     # whoever pressed this, not only an email. The work itself is queued, so the verdict arrives
     # as a UserAlert broadcast rather than a flash.
     @capital_call.send_notification(current_user.id)
-    redirect_to capital_call_url(@capital_call), notice: "Notification sending process started, please check back in a few mins."
+    job_started_flash("Sending notifications")
+    redirect_to capital_call_url(@capital_call)
   end
 
   # Manually confirms a Probable/Needs review deposit from a RemittanceReconciliationAgent

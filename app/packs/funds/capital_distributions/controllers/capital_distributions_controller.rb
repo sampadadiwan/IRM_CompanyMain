@@ -53,7 +53,8 @@ class CapitalDistributionsController < ApplicationController
     # G18: a bearer-token caller gets 202 JSON (read units_job_finished_at to see it finish); the website keeps its redirect
     return render(json: { id: @capital_distribution.id, status: "queued" }, status: :accepted) if api_request?
 
-    redirect_to capital_distribution_path(@capital_distribution), notice: "Redemption process started, please check back in a few mins."
+    job_started_flash("Redemption")
+    redirect_to capital_distribution_path(@capital_distribution)
   end
 
   # GET /capital_distributions/new
@@ -110,12 +111,14 @@ class CapitalDistributionsController < ApplicationController
   # This action is used to generate the documentation for the payments of the capital distribution
   def generate_docs
     CapitalDistributionPaymentDocJob.perform_later(@capital_distribution.id, nil, current_user.id)
-    redirect_to capital_distribution_path(@capital_distribution), notice: "Documentation generation started, please check back in a few mins. Each distribution payment will have the customized document attached"
+    job_started_flash("Document generation", detail: "Each distribution payment will have its customised document attached.")
+    redirect_to capital_distribution_path(@capital_distribution)
   end
 
   def send_payment_notifications
     CapitalDistributionPaymentNotificationJob.perform_later(@capital_distribution.id, current_user.id)
-    redirect_to capital_distribution_path(@capital_distribution), notice: "Notification sending process started, please check back in a few mins."
+    job_started_flash("Sending notifications")
+    redirect_to capital_distribution_path(@capital_distribution)
   end
 
   # DELETE /capital_distributions/1 or /capital_distributions/1.json
@@ -185,7 +188,8 @@ class CapitalDistributionsController < ApplicationController
 
   def recompute_fees
     CapitalDistributionPaymentRecomputeFeesJob.perform_later(@capital_distribution.id, current_user.id)
-    redirect_to capital_distribution_path(@capital_distribution), notice: "Recomputation of distribution fees started, please check back in a few mins."
+    job_started_flash("Recomputation of distribution fees")
+    redirect_to capital_distribution_path(@capital_distribution)
   end
 
   private

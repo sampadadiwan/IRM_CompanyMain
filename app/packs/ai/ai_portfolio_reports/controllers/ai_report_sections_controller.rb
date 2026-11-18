@@ -24,7 +24,7 @@ class AiReportSectionsController < ApplicationController
     @section.reviewed = true
 
     if @section.save
-      redirect_to ai_portfolio_report_path(@report, section_id: @section.id), flash: { ai_notice: 'Section saved and marked as reviewed.' }
+      redirect_to ai_portfolio_report_path(@report, section_id: @section.id), success: 'Section saved and marked as reviewed.'
     else
       redirect_to ai_portfolio_report_path(@report, section_id: @section.id), alert: 'Failed to save section.'
     end

@@ -135,7 +135,8 @@ class CapitalCommitmentsController < ApplicationController
   def generate_documentation
     CapitalCommitmentDocJob.perform_later(@capital_commitment.fund_id, @capital_commitment.id, current_user.id, template_id: params[:template_id])
 
-    redirect_to capital_commitment_url(@capital_commitment), notice: "Documentation generation started, please check back in a few mins."
+    job_started_flash("Document generation")
+    redirect_to capital_commitment_url(@capital_commitment)
   end
 
   # Only for generating Investor Statement form for the selected commitment
@@ -160,7 +161,8 @@ class CapitalCommitmentsController < ApplicationController
       end
 
       # All done, redirect back to the capital commitment
-      redirect_to capital_commitment_url(@capital_commitment), notice: "Documentation generation started, please check back in a few mins."
+      job_started_flash("Document generation")
+      redirect_to capital_commitment_url(@capital_commitment)
     else
       redirect_to request.referer, alert: "Please provide valid start and end dates"
     end

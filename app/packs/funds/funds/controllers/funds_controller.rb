@@ -90,7 +90,8 @@ class FundsController < ApplicationController
   def report
     if params[:report].present? && params[:report] == "generate_reports"
       XlReportJob.perform_later(@fund.id, current_user.id)
-      redirect_to fund_path(@fund), notice: "Report generation started, please check back in a few mins. Your report will be generated in the 'Fund Reports' folder."
+      job_started_flash("Report generation", detail: "The report will be saved in the 'Fund Reports' folder.")
+      redirect_to fund_path(@fund)
     else
       # SECURITY (finding M8): confine params[:report] to a safe template name so a crafted value
       # cannot traverse out of funds/ or render an unintended template.
@@ -103,7 +104,8 @@ class FundsController < ApplicationController
   def check_access_rights
     if params[:create_missing] == "true"
       FundAccessRightsJob.perform_later(@fund.id, true, current_user.id)
-      redirect_to fund_path(@fund), notice: "AccessRights creation started, please check back in a few mins"
+      job_started_flash("Access rights creation")
+      redirect_to fund_path(@fund)
     else
       cars = @fund.check_access_rights
       redirect_to fund_path(@fund), notice: "Missing Access Rights #{cars.length} : #{cars}"
@@ -215,7 +217,8 @@ class FundsController < ApplicationController
   def delete_all
     delete_class_name = params[:type]
     FundDeleteAllJob.perform_later(@fund.id, delete_class_name, current_user.id)
-    redirect_to fund_path(@fund), notice: "Deletion of #{delete_class_name} started, please check back in a few mins"
+    job_started_flash("Deletion of #{delete_class_name}")
+    redirect_to fund_path(@fund)
   end
 
   def generate_fund_ratios
@@ -263,7 +266,7 @@ class FundsController < ApplicationController
         notice = "Invalid type specified for fund ratios generation."
       end
 
-      notice ||= "Fund ratios calculations in progress, please check back in a few mins."
+      notice ||= "Fund ratio calculation has started in the background. This can take a few minutes."
       redirect_to fund_path(@fund, tab: "fund-ratios-tab"), notice: notice
     else
       render "generate_fund_ratios"
@@ -272,7 +275,8 @@ class FundsController < ApplicationController
 
   def generate_documentation
     CapitalCommitmentDocJob.perform_later(@fund.id, nil, current_user.id, template_id: params[:template_id])
-    redirect_to fund_path(@fund), notice: "Documentation generation started, please check back in a few mins."
+    job_started_flash("Document generation")
+    redirect_to fund_path(@fund)
   end
 
   # DELETE /funds/1 or /funds/1.json
@@ -374,15 +378,16 @@ class FundsController < ApplicationController
     rescue StandardError => e
       Rails.logger.debug { "allocate: Errors #{e.message}" }
       Rails.logger.debug "allocate: Dates not sent properly"
-      redirect_back_or_to(root_path, alert: "Please specify the start_date and end_date for allocation.")
+      redirect_back_or_to(root_path, alert: "Please specify the start date and end date for the allocation.")
       return
     end
 
     if start_date.present? && end_date.present?
       AccountEntryAllocationJob.perform_later(@fund.id, start_date, end_date, rule_for:, tag_list:, run_allocations:, explain:, user_id:, generate_soa:, statement_for:, template_id:, fund_ratios:, sample:, allocation_run_id: allocation_run.id)
-      redirect_to(@fund, notice: "Fund account entries allocation in progress. Please wait for a few minutes and refresh the page.")
+      job_started_flash("Allocation of fund account entries")
+      redirect_to(@fund)
     else
-      redirect_back_or_to(root_path, alert: "Please specify the start_date and end_date for allocation.")
+      redirect_back_or_to(root_path, alert: "Please specify the start date and end date for the allocation.")
     end
   end
 
@@ -416,7 +421,8 @@ class FundsController < ApplicationController
     end
 
     TrackingCurrencyJob.perform_later(fund_id: @fund.id, user_id: current_user.id, force: force)
-    redirect_to fund_path(@fund), notice: "Tracking currency update started, please check back in a few mins."
+    job_started_flash("Tracking currency update")
+    redirect_to fund_path(@fund)
   end
 
   # GET  - the change form (current value, target currency, consequences, typed confirmation).

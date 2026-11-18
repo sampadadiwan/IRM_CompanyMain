@@ -112,7 +112,8 @@ class AllocationsController < ApplicationController
 
   def generate_docs
     AllocationSpaJob.perform_later(@allocation.secondary_sale_id, @allocation.id, current_user.id, template_id: params[:template_id])
-    redirect_to allocation_path(@allocation), notice: "Documentation generation started, please check back in a few mins."
+    job_started_flash("Document generation")
+    redirect_to allocation_path(@allocation)
   end
 
   # DELETE /allocations/1

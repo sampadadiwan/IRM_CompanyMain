@@ -1147,7 +1147,7 @@ Then('call notice is generated for the remittances') do
   # ("N documents generated successfully") replaces the async "started" flash
   # before any fixed sleep could catch it.  Accept either message.
   expect(page).to have_content(
-    /Documentation generation started|documents? generated/i,
+    /Documentation generation started|Document generation has started|documents? generated/i,
     wait: 20
   )
 end

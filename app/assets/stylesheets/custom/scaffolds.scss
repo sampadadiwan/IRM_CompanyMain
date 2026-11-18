@@ -1813,3 +1813,45 @@ button:disabled {
 
 
 
+
+// Page alerts (layouts/_alerts.html.erb): icon + tinted card with a coloured left edge.
+.page_alerts .flash-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  border-left: 4px solid var(--flash-accent, currentColor) !important;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  &.alert-success { --flash-accent: var(--bs-success); }
+  &.alert-info    { --flash-accent: var(--bs-info); }
+  &.alert-warning { --flash-accent: var(--bs-warning); }
+  &.alert-danger  { --flash-accent: var(--bs-danger); }
+
+  .flash-alert-icon {
+    font-size: 1.35em;
+    line-height: 1.2;
+    color: var(--flash-accent);
+    flex-shrink: 0;
+  }
+
+  .flash-alert-body {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .flash-subject {
+    font-weight: 600;
+    color: inherit;
+  }
+
+  a.flash-subject {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .flash-action {
+    vertical-align: baseline;
+  }
+}

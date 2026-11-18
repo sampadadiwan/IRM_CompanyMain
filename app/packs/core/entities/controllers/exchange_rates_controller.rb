@@ -14,7 +14,8 @@ class ExchangeRatesController < ApplicationController
   def generate_tracking_numbers
     force = params[:force].to_s.downcase == "true"
     TrackingCurrencyJob.perform_later(entity_id: @exchange_rate.entity_id, user_id: current_user.id, force: force)
-    redirect_to exchange_rate_path(@exchange_rate), notice: "Tracking currency update started, please check back in a few mins."
+    job_started_flash("Tracking currency update")
+    redirect_to exchange_rate_path(@exchange_rate)
   end
 
   # GET /exchange_rates/1 or /exchange_rates/1.json

@@ -296,7 +296,8 @@ class DocumentsController < ApplicationController
     # Approves only inside the user's firm; the job re-checks the folder's firm (H1-4)
     DocumentApprovalJob.perform_later(current_user.entity_id, params[:start_date], params[:end_date], options)
 
-    redirect_to documents_path, notice: "Document approval started, please check back in a few mins."
+    job_started_flash("Document approval")
+    redirect_to documents_path
   end
 
   # GET /documents/new

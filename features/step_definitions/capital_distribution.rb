@@ -670,7 +670,7 @@ Given('We Generate documents for the capital distribution') do
   # ("N documents generated successfully") replaces the async "started" flash
   # before this assertion could catch it. Accept either message.
   expect(page).to have_content(
-    /Documentation generation started|documents? generated/i,
+    /Documentation generation started|Document generation has started|documents? generated/i,
     wait: 20
   )
 end
@@ -831,7 +831,7 @@ Given('dist notice is generated for the dist payments') do
   # ("N documents generated successfully") replaces the async "started" flash
   # before this assertion could catch it. Accept either message.
   expect(page).to have_content(
-    /Documentation generation started|documents? generated/i,
+    /Documentation generation started|Document generation has started|documents? generated/i,
     wait: 20
   )
 end
@@ -868,7 +868,7 @@ Given('I trigger notification for the distribution') do
   click_on("Proceed")
   # Was sleep(5): the notification job runs inline inside this request, so its redirect flash
   # means the sends are done. Non-raising, like the sleep - the next step checks the sends
-  page.has_content?("Notification sending process started")
+  page.has_content?("Sending notifications has started")
 end
 
 Then('the notification must be sent to the investors where the distribution notice was generated') do

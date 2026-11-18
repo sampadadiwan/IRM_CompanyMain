@@ -292,8 +292,8 @@ Then('the agent job should be queued for {int} companies') do |count|
 end
 
 Then('I should see a success notification') do
-  # Platform uses alert-info for notice messages
-  expect(page).to have_css('.alert-info')
+  # A notice renders as alert-info, or alert-success when it reads as a completed save (FlashAlertsHelper)
+  expect(page).to have_css('#page_alerts .alert-info, #page_alerts .alert-success')
 end
 
 Then('I should see an alert {string}') do |message|

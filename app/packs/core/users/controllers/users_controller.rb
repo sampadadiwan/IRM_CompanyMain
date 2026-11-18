@@ -311,8 +311,9 @@ class UsersController < ApplicationController
       message = policy(@user).login_as_refusal_message
       raise if message.blank?
 
-      # The alerts partial draws a "Set up now" button from this plain flag (the alert text stays escaped)
-      flash[:two_factor_setup] = true
+      # M8 — the alert offers the fix, the same "Set up now" as the banner (drawn by the alerts partial)
+      flash_action("Set up now", start_two_factor_setup_user_path(current_user), method: :post, turbo: false,
+                                                                                 id: "two_factor_setup_alert_button", target: :alert)
       redirect_to root_path, alert: message
       return
     end

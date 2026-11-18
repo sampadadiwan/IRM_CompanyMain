@@ -352,7 +352,7 @@ Given('The user generates all fund reports for the fund') do
     # Was sleep(2): the create redirect's flash (or the inline job's completion flash) means this
     # report's request is done before the loop visits the fund again. Capped at that same 2 s and
     # not asserted, so it is never stricter
-    page.has_content?(/Fund report will be generated|generation completed/i, wait: 2)
+    page.has_content?(/Fund report generation has started|generation completed/i, wait: 2)
   end
 end
 
@@ -361,7 +361,7 @@ Then('There should be {string} reports created') do |string|
   # ("Fund report generation completed...") replaces the async "will be generated"
   # flash before this assertion could catch it. Accept either message.
   expect(page).to have_content(
-    /Fund report will be generated|Fund report generation completed/i,
+    /Fund report generation has started|Fund report generation completed/i,
     wait: 20
   )
   FundReport.where(fund_id: @fund.id).count.should == string.to_i
@@ -517,7 +517,7 @@ Given('I generate a portfolio as of report for {string}') do |string|
   # ("Portfolio Investment Report created") replaces the async "started" flash
   # before this assertion could catch it. Accept either message.
   expect(page).to have_content(
-    /Report generation started|Portfolio Investment Report created/i,
+    /Report generation (has )?started|Portfolio Investment Report created/i,
     wait: 20
   )
 end

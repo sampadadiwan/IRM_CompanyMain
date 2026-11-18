@@ -76,7 +76,7 @@ Feature: JSON the client-onboarding agent needs
     And import data deletion jobs are watched
     And I am signed in as the current user
     When I delete the import upload's data from the website
-    Then I should see "Imported data deletion started"
+    Then I should see "Deletion of the imported data has started"
     And an import data deletion job was started for the upload
 
   # X26 — Error case: another firm's upload cannot have its data deleted; no job starts

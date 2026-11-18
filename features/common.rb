@@ -127,6 +127,15 @@ Then(/^I should see the "([^"]*)"$/) do |arg1|
   expect(page).to have_content(arg1)
 end
 
+# The "has started in the background" flash (WithFlashMessages#job_started_flash), or - once the
+# job's own toast has arrived and stale-notice has removed that flash - the toast itself.
+# The toast is broadcast as the job starts, which can be while the Generate request is still being
+# processed, so also wait for the redirect off the generate form before a later step reads the DB.
+Then("I should see that document generation has started") do
+  expect(page).to have_content(/Document generation has started in the background|Documentation generation started/, wait: 20)
+  expect(page).to have_no_current_path(/generate/, wait: 30)
+end
+
 Given(/^Im a logged in user "([^"]*)"$/) do |arg1|
   steps %(
     Given there is a user "#{arg1}"
@@ -293,9 +302,9 @@ Given('I trigger the bulk action for {string}') do |bulk_action|
   mark_page_before_submit
   click_on("Proceed")
   # Was sleep(5). WithBulkActions#bulk_actions runs the job (inline in tests) and redirects back with
-  # "Bulk Action started..."; wait for that redirect to replace the page - the flash alone can be
+  # "Bulk action has started..."; wait for that redirect to replace the page - the flash alone can be
   # left over from an earlier bulk action. Capped at the old 5 s and never fails, like the sleep.
-  wait_up_to(5) { page_replaced? && page.has_content?("Bulk Action started", wait: false) }
+  wait_up_to(5) { page_replaced? && page.has_content?("Bulk action has started", wait: false) }
 end
 
 
