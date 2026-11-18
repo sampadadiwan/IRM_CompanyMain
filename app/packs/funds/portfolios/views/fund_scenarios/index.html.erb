@@ -3,7 +3,7 @@
   <div class="d-sm-flex align-items-start justify-content-between mb-3 gap-2">
     <div>
       <h1 class="h3 mb-1"><i class="ti ti-chart-arrows-vertical text-primary"></i> Scenario Studio<%= ": " if @fund %><%= link_to @fund.name, fund_path(@fund, tab: "portfolio-investments-tab") if @fund %></h1>
-      <div class="fs-meta">Ask "what if" about a fund. Combine revaluations, exits, follow-ons, write-offs and payouts, and see every figure next to the actuals.</div>
+      <div class="fs-meta">Model exits, revaluations, follow-ons, write-offs and payouts, and see every figure next to the actuals.</div>
     </div>
     <div class="d-flex flex-wrap gap-2 mt-2 mt-sm-0">
       <% if can_create %>
@@ -27,29 +27,67 @@
   </div>
 
   <% if @fund_scenarios.empty? %>
-    <div class="fs-panel p-4">
-      <div class="row g-4 align-items-center">
-        <div class="col-md-5">
-          <h2 class="h5"><i class="ti ti-bulb text-warning"></i> No scenarios yet</h2>
-          <p class="text-muted small mb-3">A scenario starts from the fund's actual figures on a date and adds your assumptions. Nothing changes in the fund's records; results are only saved as fund ratios if you choose Publish.</p>
-          <% if can_create %>
-            <%= link_to new_fund_scenario_path(fund_id: @fund.id), class: "btn btn-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-plus"></i> Create your first scenario<% end %>
-          <% elsif @fund.nil? %>
-            <p class="small text-muted mb-0">Pick a fund above and choose New scenario, or open a fund and use its Scenario Studio button.</p>
+    <div class="fs-panel fs-empty">
+      <div class="fs-empty__intro">
+        <div class="fs-empty__icon" aria-hidden="true"><i class="ti ti-flask"></i></div>
+        <div>
+          <h2 class="fs-empty__title">Try a "what if" without touching the fund</h2>
+          <p class="fs-empty__lead">Pick a date, add the events you're wondering about, and see how IRR, TVPI and DPI would move compared with the actuals.</p>
+          <span class="fs-chip fs-chip--ok"><i class="ti ti-shield-check"></i> Safe to experiment: the fund's records never change</span>
+        </div>
+      </div>
+
+      <ol class="fs-steps" aria-label="How a scenario works">
+        <li>
+          <span class="fs-steps__num">1</span>
+          <div><b><i class="ti ti-calendar"></i> Start from actuals</b>
+            <span>Choose a date. The scenario copies the fund's real figures on that day.</span></div>
+        </li>
+        <li>
+          <span class="fs-steps__num">2</span>
+          <div><b><i class="ti ti-adjustments-horizontal"></i> Add assumptions</b>
+            <span class="fs-steps__kinds"><% %w[revalue exit follow_on write_off distribute].each do |k| %><%= scenario_kind_badge(k) %><% end %></span></div>
+        </li>
+        <li>
+          <span class="fs-steps__num">3</span>
+          <div><b><i class="ti ti-chart-bar"></i> Compare</b>
+            <span>Every figure shows <span class="fs-base">actual</span> → <span class="fs-scen">scenario</span>.</span></div>
+        </li>
+        <li class="is-optional">
+          <span class="fs-steps__num">4</span>
+          <div><b><i class="ti ti-upload"></i> Publish <em>(optional)</em></b>
+            <span>Saves the results as fund ratios for your team. Investors don't see them.</span></div>
+        </li>
+      </ol>
+
+      <div class="fs-empty__start">
+        <div class="fs-empty__label"><%= can_create ? "Start from a question" : "Questions a scenario answers" %></div>
+        <div class="fs-starters">
+          <% FundScenariosHelper::SCENARIO_STARTERS.each do |key, st| %>
+            <% body = capture do %>
+              <%= scenario_kind_badge(st[:kind], tooltip: false) %>
+              <span class="fs-starter__q"><%= st[:question] %></span>
+              <span class="fs-starter__foot">Watch <%= st[:shows] %><% if can_create %><i class="ti ti-arrow-right fs-starter__go" aria-hidden="true"></i><% end %></span>
+            <% end %>
+            <% if can_create %>
+              <%= link_to body, new_fund_scenario_path(fund_id: @fund.id, starter: key), class: "fs-starter" %>
+            <% else %>
+              <div class="fs-starter is-static"><%= body %></div>
+            <% end %>
           <% end %>
         </div>
-        <div class="col-md-7">
-          <div class="small fw-semibold mb-2">Examples</div>
-          <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
-            <li><%= scenario_kind_badge("exit") %> What if we sell our biggest holding at 3× cost next June?</li>
-            <li><%= scenario_kind_badge("revalue") %> What if two companies are marked down 25%?</li>
-            <li><%= scenario_kind_badge("distribute") %> How does DPI change if we pay the exit money out within 60 days?</li>
-            <li><%= scenario_kind_badge("follow_on") %> What does a capital call for a follow-on do to IRR?</li>
-          </ul>
+        <div class="fs-empty__cta">
+          <% if can_create %>
+            <%= link_to new_fund_scenario_path(fund_id: @fund.id), class: "btn btn-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-plus"></i> Start a blank scenario<% end %>
+            <span class="small text-muted">Takes a name and a date. You add assumptions next.</span>
+          <% elsif @fund.nil? %>
+            <span class="small text-muted"><i class="ti ti-arrow-up"></i> Pick a fund above and choose New scenario, or open a fund and use its Scenario Studio button.</span>
+          <% end %>
         </div>
       </div>
     </div>
   <% else %>
+    <% deletable = @fund_scenarios.select { |s| policy(s).destroy? }.to_set(&:id) %>
     <%= form_with url: compare_fund_scenarios_path, method: :get do %>
       <div class="fs-panel">
         <div class="fs-panel__head">
@@ -71,6 +109,7 @@
                 <th class="text-end">TVPI <%= scenario_help("Base → scenario. " + FundRatio::RATIO_HELP["TVPI"]) %></th>
                 <th>Status <%= scenario_help("Draft: not saved as ratios. Published: saved as fund ratios. Changed since publish: edited after publishing; publish again to update the ratios.") %></th>
                 <th>Updated</th>
+                <th style="width: 3rem"><span class="visually-hidden">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -94,12 +133,24 @@
                     <% else %><span class="fs-chip fs-chip--draft"><i class="ti ti-pencil"></i> Draft</span><% end %>
                   </td>
                   <td class="small"><%= l(s.updated_at.to_date) %><div class="text-muted"><%= s.user.full_name %></div></td>
+                  <td class="text-end">
+                    <% if deletable.include?(s.id) %>
+                      <button type="button" class="fs-icon-btn fs-icon-btn--danger" id="delete_fund_scenario_<%= s.id %>" aria-label="Delete <%= s.name %>"
+                              data-bs-toggle="modal" data-bs-target="#deleteFundScenarioModal<%= s.id %>"><i class="ti ti-trash"></i></button>
+                    <% end %>
+                  </td>
                 </tr>
               <% end %>
             </tbody>
           </table>
         </div>
       </div>
+    <% end %>
+    <%# Delete modals sit outside the compare form: their button_to is a form of its own %>
+    <% @fund_scenarios.each do |s| %>
+      <% next unless deletable.include?(s.id) %>
+      <%= render "fund_scenarios/delete_modal", fund_scenario: s, modal_id: "deleteFundScenarioModal#{s.id}",
+                 confirm_id: "confirm_delete_fund_scenario_#{s.id}", ratio_count: @ratio_counts[s.id].to_i %>
     <% end %>
   <% end %>
 </div>

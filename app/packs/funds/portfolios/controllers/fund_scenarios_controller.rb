@@ -18,6 +18,9 @@ class FundScenariosController < ApplicationController
     latest_ids = FundScenarioResult.where(fund_scenario_id: @fund_scenarios.map(&:id), status: "ok")
                                    .group(:fund_scenario_id).select("MAX(id)")
     @last_results = FundScenarioResult.where(id: latest_ids).index_by(&:fund_scenario_id)
+    # Published-ratio counts for the per-row delete confirmations, one grouped query
+    @ratio_counts = FundRatio.where(computation_context_type: "FundScenario", computation_context_id: @fund_scenarios.map(&:id))
+                             .group(:computation_context_id).count
   end
 
   # GETs read from the replica with writes prevented (config/initializers/multi_db.rb), so show never
@@ -29,7 +32,9 @@ class FundScenariosController < ApplicationController
 
   def new
     fund = policy_scope(Fund).find(params[:fund_id])
-    @fund_scenario = FundScenario.new(fund:, entity_id: fund.entity_id, user: current_user, as_of_date: Time.zone.today)
+    @starter = FundScenariosHelper::SCENARIO_STARTERS[params[:starter]]
+    @fund_scenario = FundScenario.new(fund:, entity_id: fund.entity_id, user: current_user, as_of_date: Time.zone.today,
+                                      name: @starter&.dig(:name))
     authorize @fund_scenario
   end
 
@@ -41,7 +46,8 @@ class FundScenariosController < ApplicationController
     authorize @fund_scenario
     if @fund_scenario.save
       @fund_scenario.request_run!(user_id: current_user.id)
-      redirect_to fund_scenario_path(@fund_scenario, add: 1), notice: "Scenario created. Add its first assumption.", status: :see_other
+      start_kind = params[:start_kind].presence_in(FundScenarioAssumption::KINDS.keys)
+      redirect_to fund_scenario_path(@fund_scenario, add: 1, kind: start_kind), notice: "Scenario created. Add its first assumption.", status: :see_other
     else
       render :new, status: :unprocessable_entity
     end

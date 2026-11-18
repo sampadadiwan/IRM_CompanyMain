@@ -21,6 +21,19 @@ module FundScenariosHelper
     "time" => "Values are held flat from the as-of date to the latest date an assumption reaches. The same value received later means a lower IRR."
   }.freeze
 
+  # Example questions on the empty Scenario Studio. Each one starts a new scenario with this name and
+  # opens the matching assumption form once it is created (new -> create -> show?add=1&kind=).
+  SCENARIO_STARTERS = {
+    "exit" => { kind: "exit", question: "What if we sell our biggest holding at 3× cost next June?",
+                name: "Sell biggest holding at 3×", shows: "IRR, TVPI and DPI" },
+    "markdown" => { kind: "revalue", question: "What if two companies are marked down 25%?",
+                    name: "Two companies marked down 25%", shows: "TVPI and RVPI" },
+    "distribute" => { kind: "distribute", question: "How does DPI change if we pay the exit money out within 60 days?",
+                      name: "Distribute exit proceeds", shows: "DPI" },
+    "follow_on" => { kind: "follow_on", question: "What does a capital call for a follow-on do to IRR?",
+                     name: "Follow-on funded by a capital call", shows: "IRR and MOIC" }
+  }.freeze
+
   SCENARIO_METRIC_HELP = {
     "irr" => "Annualised return on the fund's cash flows: capital calls, distributions and what the fund holds at the end. Gross of fees and carry.",
     "moic" => FundRatio::RATIO_HELP["MOIC"],
