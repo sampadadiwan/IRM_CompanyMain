@@ -20,6 +20,11 @@ class PortfolioReportDocGenSilentJob < PortfolioReportDocGenJob
     end
   end
 
+  # No "Document generated" toast either - same reason
+  def notify_generated(_document, _gen, count, label, _user_id)
+    Rails.logger.debug { "#{count}: Generated #{label}" }
+  end
+
   # Skip the per-company error email and danger toast; PortfolioReportJob reports the batch.
   def completed(succeeded, failed, _user_id)
     Rails.logger.info { "#{self.class}: succeeded #{succeeded}, failed #{failed}" }

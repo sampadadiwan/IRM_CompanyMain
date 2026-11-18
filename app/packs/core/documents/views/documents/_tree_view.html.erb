@@ -121,7 +121,9 @@
                         @pagy, documents = pagy(documents) if params[:all].blank?
                     %>
 
-                    <%= render "documents/index", documents: documents, entity: entity, owner: @owner, folder_page: %>
+                    <%# The one folder the list shows, if any - a generated document filed elsewhere is not added to it %>
+                    <%= render "documents/index", documents: documents, entity: entity, owner: @owner, folder_page:,
+                               list_folder_id: params[:latest_first].blank? ? (params[:selected_folder_id].presence || params[:folder_id]) : nil %>
                     <%= raw pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{documents_frame_id}" data-remote="true")) if @pagy %>
                 <% end %>
             </div>

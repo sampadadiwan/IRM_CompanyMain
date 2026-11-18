@@ -1,0 +1,14 @@
+// A document a background job just generated, put at the top of the Documents list by the
+// "Document generated" toast (generated_document_controller.js): fade a tint out so the eye finds it.
+@keyframes generated-document-row-flash {
+  from { background-color: var(--bs-success-bg-subtle, #d1e7dd); }
+  to   { background-color: transparent; }
+}
+
+tr.document-row-new > td {
+  animation: generated-document-row-flash 3s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  tr.document-row-new > td { animation: none; }
+}

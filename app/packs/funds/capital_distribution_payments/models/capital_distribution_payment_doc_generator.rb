@@ -33,7 +33,6 @@ class CapitalDistributionPaymentDocGenerator
         create_working_dir(capital_distribution_payment)
         generate(capital_distribution_payment, tempfile.path, options, fund_doc_template)
         upload(fund_doc_template, capital_distribution_payment, nil, nil, nil, final_file_name(@fund_doc_template_name, capital_distribution_payment), user_id: user_id, as_of: capital_distribution_payment.payment_date)
-        notify(fund_doc_template, capital_distribution_payment, user_id) if user_id
       end
     ensure
       cleanup
@@ -310,14 +309,5 @@ class CapitalDistributionPaymentDocGenerator
   # Builds the temp working directory path
   def working_dir_path(capital_distribution_payment)
     "tmp/fund_doc_generator/capital_distribution_payment/#{rand(1_000_000)}/#{capital_distribution_payment.id}"
-  end
-
-  # Sends a success alert to the user after document generation
-  def notify(fund_doc_template, capital_distribution_payment, user_id)
-    UserAlert.new(
-      user_id: user_id,
-      message: "Document #{fund_doc_template.name} generated for #{capital_distribution_payment.investor_name}. Please refresh the page.",
-      level: "success"
-    ).broadcast
   end
 end

@@ -189,6 +189,11 @@ class DocumentPolicy < ApplicationPolicy
     show?
   end
 
+  # One Documents-list row (DocumentsController#list_row), fetched by the "document generated" toast
+  def list_row?
+    show?
+  end
+
   def show_email_list?
     update?
   end

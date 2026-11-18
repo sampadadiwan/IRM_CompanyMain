@@ -410,6 +410,7 @@ resources :documents do
   get 'show_file', on: :member
   get 'show_email_list', on: :member # New route for showing email list
   get 'row_actions', on: :member # Edit/Delete items of a list row's Actions menu, loaded when it opens
+  get 'list_row', on: :member # One Documents-list row, put at the top of the list when a job generates the document
   put 'restore_deleted', on: :member
   get 'show_deleted', on: :collection
   get 'verify_accessibility', on: :member # New route for verifying PDF accessibility

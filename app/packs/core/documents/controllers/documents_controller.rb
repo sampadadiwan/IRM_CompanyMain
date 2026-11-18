@@ -3,7 +3,7 @@ class DocumentsController < ApplicationController
   include DocumentHelper
 
   skip_before_action :verify_authenticity_token, :authenticate_user!, :set_current_entity, only: %i[signature_progress]
-  before_action :set_document, only: %w[show row_actions update destroy edit send_for_esign fetch_esign_updates force_send_for_esign cancel_esign extend_esign_expiry send_esign_reminder send_document_notification resend_for_esign show_email_list verify_accessibility run_fix]
+  before_action :set_document, only: %w[show row_actions list_row update destroy edit send_for_esign fetch_esign_updates force_send_for_esign cancel_esign extend_esign_expiry send_esign_reminder send_document_notification resend_for_esign show_email_list verify_accessibility run_fix]
   # Changed: Added NDA gate for LP folder access.
   # Why: Module 2 — LPs must accept an NDA before viewing NDA-protected folder contents.
   before_action :ensure_nda_accepted, only: [:folder]
@@ -316,6 +316,13 @@ class DocumentsController < ApplicationController
   # instead of while rendering the list keeps every row of the list free of permission queries.
   def row_actions
     render partial: "documents/row_actions", locals: { document: @document }
+  end
+
+  # GET /documents/1/list_row - this document's row of a Documents list (documents/_document), as the
+  # current user sees it. The "document generated" toast (DocumentGeneratedAlert) fetches it to put a
+  # job's new document at the top of the list already on the page, so the user need not refresh.
+  def list_row
+    render partial: "documents/document", locals: { document: @document, lp_view: current_user.curr_role == "investor" }
   end
 
   # GET /documents/1/edit

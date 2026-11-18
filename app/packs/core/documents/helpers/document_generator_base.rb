@@ -11,6 +11,11 @@ module DocumentGeneratorBase
   # Portfolio report gen needs this to combine all portfolio reports into one
   attr_reader :generated_document
 
+  # Ids of the same-named documents #upload destroyed to make way for generated_document
+  def replaced_document_ids
+    @replaced_document_ids || []
+  end
+
   # soffice --headless locks a single shared user profile (~/.config/libreoffice by
   # default); concurrent conversions racing for that lock silently fail for the
   # loser (non-zero exit, no output, no error message). Sidekiq/Puma run multiple
@@ -322,8 +327,11 @@ module DocumentGeneratorBase
                               end
 
     # Destroy existing docs with the same name for the model
-    # except for signed ones
-    model.documents.where(name: generated_document.name).where.not(owner_tag: "signed").find_each(&:destroy)
+    # except for signed ones. Their ids are kept so the "document generated" alert can take their
+    # rows off a Documents list already open on the page (DocumentGeneratedAlert)
+    replaced = model.documents.where(name: generated_document.name).where.not(owner_tag: "signed")
+    @replaced_document_ids = replaced.pluck(:id)
+    replaced.find_each(&:destroy)
 
     # Upload the generated file
     generated_document.file = File.open(file_name, "rb")

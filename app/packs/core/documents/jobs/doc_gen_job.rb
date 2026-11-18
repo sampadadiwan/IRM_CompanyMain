@@ -79,13 +79,13 @@ class DocGenJob < ApplicationJob
     succeeded = 0
     failed = 0
 
-    send_notification("Documentation generation started", user_id, "info")
+    send_notification("Documentation generation started. Each document will show here as soon as it is ready - no need to refresh.", user_id, "info")
 
     # Loop through each template and model and generate the documents
-    models.each_with_index do |model, midx|
+    models.each do |model|
       templates_to_use = Array(templates(model))
       ActiveRecord::Associations::Preloader.new(records: templates_to_use, associations: %i[e_signatures stamp_papers]).call
-      templates_to_use.each_with_index do |template, tidx|
+      templates_to_use.each do |template|
         # Validate the model before generating the document
         valid, msg = validate(model)
         # Squished HERE, at the single call site, rather than inside generate_doc_name: five
@@ -107,10 +107,11 @@ class DocGenJob < ApplicationJob
           cleanup_previous_docs(model, template)
           # Generate the document
           gen = generator.new(model, template, start_date, end_date, user_id, options:)
-          @generated_documents << gen.generated_document if gen.respond_to?(:generated_document) && gen.generated_document
-          # Send notification if the document is generated successfully
-          count = (midx * templates_to_use.length) + tidx + 1
-          send_notification("#{count}: Generated #{template.name} for #{model}", user_id, "success")
+          generated = gen.generated_document if gen.respond_to?(:generated_document)
+          @generated_documents << generated if generated
+          # Tell the user, naming the document as a link and adding it to the list on their page.
+          # succeeded + 1, not the loop position: skipped and failed pairs are not "generated so far"
+          notify_generated(generated, gen, succeeded + 1, "#{template.name} for #{model}", user_id)
           succeeded += 1
         else
           msg = "Signed document already exists for #{model} with template #{template.name}" if signed_document_already_exists
@@ -143,10 +144,23 @@ class DocGenJob < ApplicationJob
       email_errors
       send_errors_notification("#{generator} Document generation completed with #{@error_msg.length} errors. Error email sent with details.", @error_msg, user_id, "danger")
     else
-      msg = "#{generator} #{pluralize(succeeded, 'document')} generated successfully."
-      logger.info msg
-      send_notification(msg, user_id, "success")
+      msg = "#{pluralize(succeeded, 'document')} generated successfully."
+      logger.info { "#{generator} #{msg}" }
+      # One document: leave its "Document generated: <link>" toast up rather than replace it with this
+      send_notification(msg, user_id, "success") unless succeeded == 1 && @generated_documents.one?
     end
     @error_msg
+  end
+
+  # The toast for one generated document (DocumentGeneratedAlert): its name as a link, and its row put
+  # at the top of the Documents list if the user's page shows one for that owner. This used to be a
+  # "Please refresh the page" message from each generator, which the progress toast here replaced at once.
+  def notify_generated(document, gen, count, label, user_id)
+    if document
+      DocumentGeneratedAlert.broadcast(document, user_id:, position: count,
+                                                 replaced_document_ids: gen.try(:replaced_document_ids))
+    else
+      send_notification("#{count}: Generated #{label}", user_id, "success")
+    end
   end
 end

@@ -1,0 +1,25 @@
+<%# Toast for a document a background job just generated (DocumentGeneratedAlert). Rendered inside a
+    job, so no current_user / policy calls here. The generated-document controller puts the new row
+    at the top of this owner's Documents list when the page shows one, then swaps the hint for a
+    "Show me" link; otherwise the hint stays and the name link opens the document. %>
+<% position ||= nil %>
+<% replaced_document_ids ||= [] %>
+<div id="user_alert" class="page_alerts">
+  <div class="alert alert-success alert-dismissible d-flex align-items-start gap-2 generated-document-alert" role="status"
+       data-controller="generated-document stale-notice"
+       data-generated-document-id-value="<%= document.id %>"
+       data-generated-document-owner-value="<%= "#{document.owner_type}-#{document.owner_id}" %>"
+       data-generated-document-folder-id-value="<%= document.folder_id %>"
+       data-generated-document-row-url-value="<%= list_row_document_path(document) %>"
+       data-generated-document-replaced-ids-value="<%= replaced_document_ids.to_json %>">
+    <i class="ti ti-file-check fs-4 flex-shrink-0" aria-hidden="true"></i>
+    <div>
+      <div>
+        Document generated<%= " (#{position} so far)" if position.to_i > 1 %>:
+        <%= link_to document.name, document_path(document), class: "alert-link", data: { turbo_frame: "_top" } %>
+      </div>
+      <small data-generated-document-target="hint">Click its name to open it.</small>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+</div>

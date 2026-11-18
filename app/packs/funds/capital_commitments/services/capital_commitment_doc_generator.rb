@@ -16,17 +16,12 @@ class CapitalCommitmentDocGenerator
       create_working_dir(capital_commitment)
       generate(capital_commitment, fund_doc_template_path, fund_doc_template)
       upload(fund_doc_template, capital_commitment, user_id: user_id)
-      notify(fund_doc_template, capital_commitment, user_id) if user_id
     ensure
       cleanup
     end
   end
 
   private
-
-  def notify(fund_doc_template, capital_commitment, user_id)
-    UserAlert.new(user_id:, message: "Document #{fund_doc_template.name} generated for #{capital_commitment.investor_name}. Please refresh the page.", level: "success").broadcast
-  end
 
   def generate(capital_commitment, fund_doc_template_path, fund_doc_template)
     template = Sablon.template(File.expand_path(fund_doc_template_path))

@@ -61,17 +61,12 @@ class KycDocGenerator
       else
         upload(doc_template, investor_kyc, user_id: user_id)
       end
-      notify(doc_template, investor_kyc, user_id) if user_id
     ensure
       cleanup
     end
   end
 
   private
-
-  def notify(doc_template, investor_kyc, user_id)
-    send_notification("#{doc_template.name} generated for #{investor_kyc.full_name}. Please refresh the page.", user_id)
-  end
 
   def prepare_context(investor_kyc, start_date, end_date, fund_id)
     # Get the currency of the investor's entity

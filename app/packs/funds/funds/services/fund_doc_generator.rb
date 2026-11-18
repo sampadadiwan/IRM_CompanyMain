@@ -18,7 +18,6 @@ class FundDocGenerator
       create_working_dir(fund)
       generate(fund, start_date, end_date, fund_doc_template_path, fund_doc_template)
       upload(fund_doc_template, fund, user_id: user_id, as_of: end_date&.to_date)
-      notify(fund_doc_template, fund, user_id) if user_id
     ensure
       cleanup
     end
@@ -69,10 +68,6 @@ class FundDocGenerator
   end
 
   private
-
-  def notify(fund_doc_template, fund, user_id)
-    UserAlert.new(user_id:, message: "Document #{fund_doc_template.name} generated for #{fund.investor_name}. Please refresh the page.", level: "success").broadcast
-  end
 
   def generate(fund, start_date, end_date, fund_doc_template_path, fund_doc_template)
     template = Sablon.template(File.expand_path(fund_doc_template_path))

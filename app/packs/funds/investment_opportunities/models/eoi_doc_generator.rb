@@ -16,17 +16,12 @@ class EoiDocGenerator
       create_working_dir(expression_of_interest)
       generate(expression_of_interest, io_doc_template_path, io_doc_template)
       upload(io_doc_template, expression_of_interest, user_id: user_id)
-      notify(io_doc_template, expression_of_interest, user_id) if user_id
     ensure
       cleanup
     end
   end
 
   private
-
-  def notify(io_doc_template, expression_of_interest, user_id)
-    UserAlert.new(user_id:, message: "Document #{io_doc_template.name} generated for #{expression_of_interest.investor.investor_name}. Please refresh the page.", level: "success").broadcast
-  end
 
   def working_dir_path(expression_of_interest)
     "tmp/eoi_doc_generator/#{rand(1_000_000)}/#{expression_of_interest.id}"

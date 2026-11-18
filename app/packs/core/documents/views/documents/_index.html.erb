@@ -230,8 +230,13 @@
   </div>
 <% else %>
   <% lp_view = current_user.curr_role == "investor" %>
+  <%# Lets a "Document generated" toast (generated_document_controller.js) find this owner's list and put
+      the new document at the top. Only on the first page; list_folder_id is set when the list shows one
+      folder (documents/_tree_view), so a document filed elsewhere is not added to it. %>
+  <% list_owner = owner && params[:page].to_i <= 1 ? "#{owner.class.polymorphic_name}-#{owner.id}" : nil %>
   <div class="table-responsive">
-    <table id="documents" class="table table-bordered  dataTable jqDataTable">
+    <table id="documents" class="table table-bordered  dataTable jqDataTable"
+           data-documents-owner="<%= list_owner %>" data-documents-folder-id="<%= local_assigns[:list_folder_id] %>">
       <thead>
         <tr>
           <th class="text-col">

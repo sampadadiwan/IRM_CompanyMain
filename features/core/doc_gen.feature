@@ -603,3 +603,73 @@ Scenario Outline: Bulk Generate Investor Statement for only latest commitments o
     Examples:
       |user	    |entity                         |role       |given  |should	|access | crud |
       |  	        |entity_type=Investment Fund  |investor   |yes   |true   |show,edit,update,destroy     | create,read,update,destroy |
+
+# A generated document shows up on the page without a refresh (DocumentGeneratedAlert,
+# generated_document_controller.js): the toast names it as a link, and an open Documents list for
+# its owner gets the new row at the top. The job runs in the test thread while the page is open.
+Scenario: A generated document appears at the top of the open commitment page's Documents list
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is an existing investor "entity_type=Family Office"
+  Given there is a fund "name=Test fund" for the entity
+  Given the fund has capital commitments from each investor
+  And each Investor has an approved Investor Kyc
+  Given the fund has a template "Commitment Agreement Template2" of type "Commitment Template"
+  And the first capital commitment is ready for document generation
+  When I open the first capital commitment's page
+  And the commitment's document is generated while the page is open
+  Then without reloading, the toast should link to the generated document
+  And without reloading, the generated document should be the first row of the Documents list
+  And the toast should say the document is at the top of the Documents list
+
+Scenario: Regenerating takes the replaced document's row off the open list
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is an existing investor "entity_type=Family Office"
+  Given there is a fund "name=Test fund" for the entity
+  Given the fund has capital commitments from each investor
+  And each Investor has an approved Investor Kyc
+  Given the fund has a template "Commitment Agreement Template2" of type "Commitment Template"
+  And the first capital commitment is ready for document generation
+  And the commitment's document was generated before the page was opened
+  When I open the first capital commitment's page
+  Then the earlier generated document should be listed
+  When the commitment's document is generated while the page is open
+  Then without reloading, the generated document should be the first row of the Documents list
+  And without reloading, the earlier generated document's row should be gone
+
+Scenario: On a page without the owner's Documents list the toast links to the document
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is an existing investor "entity_type=Family Office"
+  Given there is a fund "name=Test fund" for the entity
+  Given the fund has capital commitments from each investor
+  And each Investor has an approved Investor Kyc
+  Given the fund has a template "Commitment Agreement Template2" of type "Commitment Template"
+  And the first capital commitment is ready for document generation
+  When I open the fund's page
+  And the commitment's document is generated while the page is open
+  Then without reloading, the toast should link to the generated document
+  And the toast should tell me to click the document's name to open it
+
+Scenario: The job's toast replaces the "check back in a few mins" notice
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is an existing investor "entity_type=Family Office"
+  Given there is a fund "name=Test fund" for the entity
+  Given the fund has capital commitments from each investor
+  And each Investor has an approved Investor Kyc
+  Given the fund has a template "Commitment Agreement Template2" of type "Commitment Template"
+  And we Generate Commitment Agreement for the first capital commitment
+  Then I should see the "check back in a few mins" notice
+  When the commitment's document is generated while the page is open
+  Then without reloading, the toast should link to the generated document
+  And the "check back in a few mins" notice should be gone
+
+@rack_test
+Scenario: Another company's document row cannot be fetched
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a document belonging to another company
+  When I load that document's list row directly
+  Then I should not see that document's row
