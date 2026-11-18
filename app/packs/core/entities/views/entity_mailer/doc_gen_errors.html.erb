@@ -1,32 +1,38 @@
+<%# Rendered twice: as the doc_gen_errors email, and (with @show_btn) as the in-app toast built by
+    ApplicationJob#send_errors_notification. The toast goes through safe_rich_text, which strips id and
+    data-bs-* attributes, so a Bootstrap collapse button can't work there - <details>/<summary> toggles
+    natively with no attributes or JS. Emails get the list expanded (mail clients don't run collapses). %>
+<% error_list = capture do %>
+    <% @error_msg.each_with_index do |error, idx| %>
+        <div class="card mb-2 mt-2">
+            <div class="card-header fw-bold">
+                Error <%= idx + 1 %>
+            </div>
+            <div class="card-body p-2">
+                <ul class="">
+                    <% error.each do |k, v| %>
+                        <li class="list-group-item d-flex justify-content-between align-items-start">
+                            <span class=""><%= k.to_s.humanize %></span>
+                            <span class=""><%= v %></span>
+                        </li>
+                    <% end %>
+                </ul>
+            </div>
+        </div>
+    <% end %>
+<% end %>
 <div>
     <%= render "entity_mailer/error_context", context: @context %>
-    <%= @main_error || "Errors were detected:" %>
     <% if defined?(@show_btn) && @show_btn %>
-        <a class="btn btn-sm btn-outline-danger" type="button"
-                data-bs-toggle="collapse"
-                data-bs-target="#errorList"
-                aria-expanded="false"
-                aria-controls="errorList">
-            Show/Hide Errors
-        </a>
+        <details class="doc-gen-errors">
+            <summary>
+                <%= @main_error || "Errors were detected:" %>
+                <span class="btn btn-sm btn-outline-danger ms-1">Show/Hide Errors</span>
+            </summary>
+            <%= error_list %>
+        </details>
+    <% else %>
+        <%= @main_error || "Errors were detected:" %>
+        <%= error_list %>
     <% end %>
-    <div class="collapse" id="errorList">
-        <% @error_msg.each_with_index do |error, idx| %>
-            <div class="card mb-2 mt-2">
-                <div class="card-header fw-bold">
-                    Error <%= idx + 1 %>
-                </div>
-                <div class="card-body p-2">
-                    <ul class="">
-                        <% error.each do |k, v| %>
-                            <li class="list-group-item d-flex justify-content-between align-items-start">
-                                <span class=""><%= k.to_s.humanize %></span>
-                                <span class=""><%= v %></span>
-                            </li>
-                        <% end %>
-                    </ul>
-                </div>
-            </div>
-        <% end %>
-    </div>
 </div>

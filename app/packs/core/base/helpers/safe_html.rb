@@ -25,8 +25,10 @@
 module SafeHtml
   module_function
 
-  # Rails' safe-list defaults, plus Trix image attachments and underline/strike.
-  RICH_TEXT_TAGS = (Rails::HTML5::SafeListSanitizer.allowed_tags.to_a + %w[figure figcaption u s]).freeze
+  # Rails' safe-list defaults, plus Trix image attachments, underline/strike, and details/summary
+  # (the job-error toast's "Show/Hide Errors" toggle - entity_mailer/doc_gen_errors - which can't use a
+  # Bootstrap collapse because its id/data-bs-* attributes are stripped here).
+  RICH_TEXT_TAGS = (Rails::HTML5::SafeListSanitizer.allowed_tags.to_a + %w[figure figcaption u s details summary]).freeze
   # Rails' defaults, plus target (help-text links open in a new tab: target="_blank").
   RICH_TEXT_ATTRIBUTES = (Rails::HTML5::SafeListSanitizer.allowed_attributes.to_a + %w[target]).freeze
 

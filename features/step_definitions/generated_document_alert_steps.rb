@@ -118,3 +118,39 @@ Then("I should not see that document's row") do
   expect(page).to have_no_css("tr#document_#{@other_doc.id}")
   expect(page).to have_no_text(@other_doc.name)
 end
+
+# The error toast (entity_mailer/doc_gen_errors with show_btn, via ApplicationJob#send_errors_notification).
+# The error text carries markup to prove the sanitizer still escapes it inside the toggle.
+When("the commitment's document generation finishes with an error while the page is open") do
+  wait_for_user_alert_stream
+  @page_marker = SecureRandom.hex(4)
+  page.execute_script("document.body.dataset.generatedDocMarker = '#{@page_marker}'")
+  @toast_error_text = "Template field missing <b>investor_name</b>"
+  errors = [{ document: "Commitment Agreement", error: @toast_error_text }]
+  CapitalCommitmentDocJob.new.send(:send_errors_notification,
+                                   "CapitalCommitmentDocGenerator Document generation completed with 1 errors. Error email sent with details.",
+                                   errors, @user.id, "danger")
+end
+
+Then("without reloading, the error toast should say {string}") do |text|
+  expect(page).to have_css("#user_alert .alert-danger details.doc-gen-errors", text:, wait: 20)
+  expect_no_reload
+end
+
+When("I click {string} in the error toast") do |label|
+  find("#user_alert details.doc-gen-errors summary", text: label).click
+end
+
+Then("the error toast should hide the error details") do
+  expect(page).to have_css("#user_alert details.doc-gen-errors:not([open])")
+  expect(page).to have_no_text(@toast_error_text)
+end
+
+Then("the error toast should show the error details") do
+  within("#user_alert details.doc-gen-errors[open]") do
+    expect(page).to have_text("Error 1")
+    # Escaped by the view, so the markup shows as text rather than bolding anything
+    expect(page).to have_text(@toast_error_text)
+    expect(page).to have_no_css("b", text: "investor_name")
+  end
+end
