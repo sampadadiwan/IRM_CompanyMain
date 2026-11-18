@@ -1,6 +1,12 @@
 # Formatting for Scenario Studio screens. Metric keys: irr (percent) and moic/dpi/rvpi/tvpi (multiples).
 module FundScenariosHelper
   SCENARIO_METRIC_LABELS = { "irr" => "Fund IRR", "moic" => "MOIC", "dpi" => "DPI", "rvpi" => "RVPI", "tvpi" => "TVPI" }.freeze
+  SCENARIO_METRIC_ICONS = {
+    "irr" => "ti-percentage", "moic" => "ti-coins", "dpi" => "ti-cash-banknote", "rvpi" => "ti-briefcase", "tvpi" => "ti-chart-pie"
+  }.freeze
+  # Stat-card accent colour (Bootstrap theme colour) per direction of change
+  SCENARIO_DIR_COLORS = { "up" => "success", "down" => "danger", "flat" => "secondary" }.freeze
+  SCENARIO_DIR_ICONS = { "up" => "ti-trending-up", "down" => "ti-trending-down", "flat" => "ti-minus" }.freeze
   SCENARIO_KIND_CLASSES = {
     "exit" => "fs-kind--exit", "revalue" => "fs-kind--revalue", "follow_on" => "fs-kind--follow",
     "write_off" => "fs-kind--writeoff", "distribute" => "fs-kind--distribute", "time" => "fs-kind--time"
@@ -64,22 +70,30 @@ module FundScenariosHelper
     scen.to_f - base.to_f
   end
 
+  # "up" / "down" / "flat" for a base -> scenario move. Changes too small to show at display precision are flat;
+  # neutral metrics (RVPI: lower can be good or bad) are always flat-coloured.
+  def scenario_delta_dir(key, base, scen, neutral: false)
+    d = scenario_delta_value(base, scen)
+    return "flat" if d.nil? || neutral || d.abs < scenario_delta_threshold(key)
+
+    d.positive? ? "up" : "down"
+  end
+
+  def scenario_delta_threshold(key)
+    key.to_s == "irr" ? 0.05 : 0.005
+  end
+
   # "+2.0 pts" / "−0.07×" coloured by direction; RVPI moves are neutral (a distribution lowers it)
   def scenario_delta(key, base, scen, neutral: false)
     d = scenario_delta_value(base, scen)
     return tag.span("—", class: "fs-delta fs-delta--flat") if d.nil?
 
-    threshold = key.to_s == "irr" ? 0.05 : 0.005
-    dir = if d.abs < threshold || neutral then "flat"
-          else
-            d.positive? ? "up" : "down"
-          end
-    sign = if d.abs < threshold then "±"
+    sign = if d.abs < scenario_delta_threshold(key) then "±"
            else
              d.positive? ? "+" : "−"
            end
     text = key.to_s == "irr" ? "#{sign}#{number_with_precision(d.abs, precision: 1)} pts" : "#{sign}#{number_with_precision(d.abs, precision: 2)}×"
-    tag.span(text, class: "fs-delta fs-delta--#{dir}")
+    tag.span(text, class: "fs-delta fs-delta--#{scenario_delta_dir(key, base, scen, neutral:)}")
   end
 
   def scenario_kind_badge(kind, label = nil, tooltip: true)
