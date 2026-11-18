@@ -105,7 +105,8 @@ end
 
 Given("there is a document belonging to another company") do
   other = FactoryBot.create(:entity, entity_type: "Investment Fund")
-  @other_doc = FactoryBot.create(:document, entity: other, name: "Other Company Agreement",
+  # A Document must belong to a user - the factory sets none
+  @other_doc = FactoryBot.create(:document, entity: other, user: FactoryBot.create(:user, entity: other), name: "Other Company Agreement",
                                             folder: Folder.where(entity_id: other.id).first || Folder.first)
 end
 
