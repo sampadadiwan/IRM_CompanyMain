@@ -8,14 +8,36 @@
   Attribution quantities are stored negative (the sell side), and cost_of_sold follows
   that sign, so quantities and cost/sale amounts are shown as absolute values. Gain keeps
   its sign: it is computed off quantity.abs and a negative value is a real loss.
+
+  Per-share prices are derived from the amounts stored on the attribution (cost_of_sold /
+  quantity, sale_amount / quantity), not read live off the buy and sell: compute_amounts
+  only runs when the attribution is saved, so a buy edited afterwards would otherwise show
+  a Cost / Share that no longer multiplies out to the Cost of Sold beside it.
+
+  Attributions are keyed on live investment ids, so a snapshot has none of its own - it
+  says so and links to the live investment rather than claiming nothing was matched.
 %>
 <% pi = portfolio_investment %>
+<% if pi.snapshot %>
+  <% live_pi = PortfolioInvestment.find_by(id: pi.orignal_id) %>
+  <div class="card shadow-sm border-0 mb-4" id="portfolio_attributions_card">
+    <div class="card-body text-center text-muted py-5" id="attribution_snapshot_state">
+      <i class="ti ti-info-circle fs-6 d-block mb-2"></i>
+      Attribution is not kept in snapshots.
+      <% if live_pi %>
+        See the <%= link_to "current investment", portfolio_investment_path(live_pi), class: "text-primary" %> for how it is matched today.
+      <% end %>
+    </div>
+  </div>
+<% else %>
 <% fund = pi.fund %>
 <% currency = fund.currency %>
 <% sell_view = pi.sell? %>
 <% counterpart = sell_view ? :bought_pi : :sold_pi %>
 <% attributions = (sell_view ? pi.portfolio_attributions : pi.buys_portfolio_attributions).includes(counterpart, :fund).order(:id).to_a %>
 <% fmt_qty = ->(q) { number_with_precision(q.abs, precision: 8, strip_insignificant_zeros: true, delimiter: ",") } %>
+<%# Stored amount / quantity, falling back to the live price on a zero-quantity row %>
+<% per_share = ->(amount_cents, qty, fallback_cents) { Money.new(qty.to_d.zero? ? fallback_cents : (amount_cents.to_d.abs / qty.to_d.abs), currency) } %>
 <% cost_method = { "FIFO" => "First in, first out (FIFO)", "WTD_AVG" => "Weighted average" }[fund.portfolio_cost_type] %>
 
 <div class="card shadow-sm border-0 mb-4" id="portfolio_attributions_card">
@@ -70,8 +92,8 @@
                 </div>
               </td>
               <td class="text-end"><%= fmt_qty.call(pa.quantity) %></td>
-              <td class="text-end"><%= money_to_currency Money.new(buy.price_per_share_cents, currency), params %></td>
-              <td class="text-end"><%= money_to_currency Money.new(sell.price_per_share_cents, currency), params %></td>
+              <td class="text-end"><%= money_to_currency per_share.call(pa.cost_of_sold_cents, pa.quantity, buy.price_per_share_cents), params %></td>
+              <td class="text-end"><%= money_to_currency per_share.call(pa.sale_amount_cents, pa.quantity, sell.price_per_share_cents), params %></td>
               <td class="text-end"><%= money_to_currency pa.cost_of_sold.abs, params %></td>
               <td class="text-end"><%= money_to_currency pa.sale_amount.abs, params %></td>
               <td class="text-end fw-bold <%= pa.gain_cents.negative? ? 'text-danger' : 'text-success' %>"><%= money_to_currency pa.gain, params %></td>
@@ -94,3 +116,4 @@
     </div>
   <% end %>
 </div>
+<% end %>

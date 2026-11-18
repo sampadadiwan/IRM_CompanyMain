@@ -25,10 +25,8 @@
 module SafeHtml
   module_function
 
-  # Rails' safe-list defaults, plus Trix image attachments, underline/strike, and details/summary
-  # (the job-error toast's "Show/Hide Errors" toggle - entity_mailer/doc_gen_errors - which can't use a
-  # Bootstrap collapse because its id/data-bs-* attributes are stripped here).
-  RICH_TEXT_TAGS = (Rails::HTML5::SafeListSanitizer.allowed_tags.to_a + %w[figure figcaption u s details summary]).freeze
+  # Rails' safe-list defaults, plus Trix image attachments and underline/strike.
+  RICH_TEXT_TAGS = (Rails::HTML5::SafeListSanitizer.allowed_tags.to_a + %w[figure figcaption u s]).freeze
   # Rails' defaults, plus target (help-text links open in a new tab: target="_blank").
   RICH_TEXT_ATTRIBUTES = (Rails::HTML5::SafeListSanitizer.allowed_attributes.to_a + %w[target]).freeze
 
@@ -55,6 +53,18 @@ module SafeHtml
 
     # Step 2: keep the allowed formatting, drop everything that can run
     SANITIZER.sanitize(html.to_s, tags: RICH_TEXT_TAGS, attributes: RICH_TEXT_ATTRIBUTES).html_safe
+  end
+
+  # A job's toast (users/_user_alert). Rich text plus details/summary, for the job-error toast's
+  # "Show/Hide Errors" toggle (entity_mailer/doc_gen_errors): a Bootstrap collapse can't work there,
+  # its id/data-bs-* attributes are stripped. Toast-only, so user-entered rich text elsewhere (notes,
+  # help text) can't hide content behind a collapsed <details>.
+  TOAST_TAGS = (RICH_TEXT_TAGS + %w[details summary]).freeze
+
+  def toast(html)
+    return "" if html.blank?
+
+    SANITIZER.sanitize(html.to_s, tags: TOAST_TAGS, attributes: RICH_TEXT_ATTRIBUTES).html_safe
   end
 
   # A title or header our code builds with HTML around a user's value, e.g. FormCard's

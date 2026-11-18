@@ -667,7 +667,7 @@ Scenario: The job's toast replaces the "started in the background" notice
   And the "started in the background" notice should be gone
 
 # A job that finishes with errors (ApplicationJob#send_errors_notification) toasts the summary with a
-# "Show/Hide Errors" toggle. The toast goes through safe_rich_text, which strips id/data-bs-* - a
+# "Show/Hide Errors" toggle. The toast goes through SafeHtml.toast, which strips id/data-bs-* - a
 # Bootstrap collapse button there did nothing (prod bug, 2026-11-18), so it is a <details> toggle now.
 Scenario: The error toast's Show/Hide Errors toggles the error list
   Given Im logged in as a user "" for an entity "entity_type=Investment Fund"

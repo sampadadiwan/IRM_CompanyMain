@@ -1,5 +1,5 @@
 <%# Rendered twice: as the doc_gen_errors email, and (with @show_btn) as the in-app toast built by
-    ApplicationJob#send_errors_notification. The toast goes through safe_rich_text, which strips id and
+    ApplicationJob#send_errors_notification. The toast goes through SafeHtml.toast, which strips id and
     data-bs-* attributes, so a Bootstrap collapse button can't work there - <details>/<summary> toggles
     natively with no attributes or JS. Emails get the list expanded (mail clients don't run collapses). %>
 <% error_list = capture do %>

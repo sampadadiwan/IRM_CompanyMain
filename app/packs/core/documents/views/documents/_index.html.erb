@@ -293,6 +293,13 @@
         <i class="ti ti-info-circle"></i>
         No documents here yet. Use <strong>Actions &rarr; New Document</strong> to add one<%= folder_id.present? ? ", or Bulk Upload to add many" : "" %>.
       </p>
+    <% elsif params[:latest_first].present? %>
+      <%# Fund-side tree-wide panel (deal, holding, AML...) - lists only what this user can open %>
+      <p class="text-muted text-center mb-0" id="documents_empty">
+        No documents you can open in this folder or its subfolders yet.
+      </p>
+    <% else %>
+      <p class="text-muted text-center mb-0" id="documents_empty">No documents you can open here yet.</p>
     <% end %>
   <% end %>
 <% end %>

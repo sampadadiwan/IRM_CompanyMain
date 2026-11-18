@@ -649,19 +649,16 @@ class DocumentsController < ApplicationController
       # A company admin opens every document of their own firm
       return documents if user.enable_documents && user.has_cached_role?(:company_admin)
 
-      # Cheap SQL prefilter for show?'s staff rules (public, or has an owner and is not in a
-      # private folder), then show? itself for the owner check
-      # (a subquery, not a join: some of the folder lists already join folders)
-      non_private = Folder.where(private: [false, nil]).select(:id)
-      candidates = documents.where(public_visibility: true)
-                            .or(documents.where.not(owner_id: nil).where(folder_id: non_private))
-      Document.where(id: DocumentPolicy.ids_user_can_open(user, candidates))
+      # show? restated in SQL over the whole list (a folder tree can hold thousands of documents);
+      # only the owners are checked in Ruby, once each
+      DocumentPolicy.openable_by_firm_staff(user, documents)
     elsif user.investor_advisor?
       # for_investor already filtered a switched advisor's list through show?
       documents
     elsif user.enable_documents
-      # for_investor + not_pending_approval is exactly show_investor?
-      documents.not_pending_approval
+      # The list is for_investor, so show? reduces to: public (opens regardless of approval), or
+      # show_investor? (for_investor + not pending approval)
+      documents.where(public_visibility: true).or(documents.not_pending_approval)
     else
       Document.where(id: DocumentPolicy.ids_user_can_open(user, documents))
     end
