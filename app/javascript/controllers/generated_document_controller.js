@@ -5,6 +5,10 @@ import { Controller } from "@hotwired/stimulus"
 // data-documents-owner on that table), fetch the row as the viewing user and put it at the top of the
 // list - taking off the rows of the same-named documents the generation replaced - so nobody has to
 // refresh. Then the toast's hint becomes a "Show me" link that scrolls to the row.
+//
+// The row may already be there (e.g. the list was rendered after the job saved it) - then the hint just
+// says where it is. "Show me" first opens the tab the list sits on (e.g. the commitment page's
+// Documents tab while another tab is showing).
 export default class extends Controller {
   static targets = ["hint"]
   static values = { id: Number, owner: String, folderId: String, rowUrl: String, replacedIds: Array }
@@ -13,9 +17,12 @@ export default class extends Controller {
     const table = this.findTable()
     if (!table) return
 
-    let row = document.getElementById(`document_${this.idValue}`)
-    if (!row) row = await this.insertRow(table)
-    if (row) this.showHint()
+    const existing = table.querySelector(`tr#document_${this.idValue}`)
+    const row = existing || await this.insertRow(table)
+    if (!row) return
+
+    this.showHint(existing ? "It's in the Documents list on this page." : "It's at the top of the Documents list on this page.")
+    if (existing && this.isVisible(row)) this.highlight(row)
   }
 
   // The list of this owner's documents - and, where the list shows one folder, that folder
@@ -79,19 +86,45 @@ export default class extends Controller {
     return $(table).DataTable()
   }
 
-  showHint() {
+  // text is one of the fixed strings above - never anything from the server
+  showHint(text) {
     if (!this.hasHintTarget) return
-    this.hintTarget.innerHTML =
-      'It\'s at the top of the Documents list on this page. ' +
-      '<a href="#" class="alert-link" data-action="generated-document#reveal">Show me</a>'
+    this.hintTarget.textContent = `${text} `
+    const link = document.createElement("a")
+    link.href = "#"
+    link.className = "alert-link"
+    link.dataset.action = "generated-document#reveal"
+    link.textContent = "Show me"
+    this.hintTarget.append(link)
   }
 
   reveal(event) {
     event.preventDefault()
     const row = document.getElementById(`document_${this.idValue}`)
     if (!row) return
+
+    const pane = row.closest(".tab-pane")
+    if (pane && !pane.classList.contains("active")) {
+      // Open the list's tab first: a row in a hidden pane can't be scrolled to
+      const trigger = document.querySelector(
+        `[data-bs-toggle="tab"][href="#${pane.id}"], [data-bs-toggle="pill"][href="#${pane.id}"], [data-bs-target="#${pane.id}"]`
+      )
+      if (trigger && window.bootstrap?.Tab) {
+        trigger.addEventListener("shown.bs.tab", () => this.scrollTo(row), { once: true })
+        window.bootstrap.Tab.getOrCreateInstance(trigger).show()
+        return
+      }
+    }
+    this.scrollTo(row)
+  }
+
+  scrollTo(row) {
     row.scrollIntoView({ behavior: "smooth", block: "center" })
     this.highlight(row)
+  }
+
+  isVisible(row) {
+    return row.offsetParent !== null
   }
 
   highlight(row) {

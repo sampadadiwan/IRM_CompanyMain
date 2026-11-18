@@ -6,7 +6,7 @@
 <% replaced_document_ids ||= [] %>
 <div id="user_alert" class="page_alerts">
   <div class="alert alert-success alert-dismissible d-flex align-items-start gap-2 generated-document-alert" role="status"
-       data-controller="generated-document stale-notice"
+       data-controller="generated-document stale-notice" data-turbo-temporary
        data-generated-document-id-value="<%= document.id %>"
        data-generated-document-owner-value="<%= "#{document.owner_type}-#{document.owner_id}" %>"
        data-generated-document-folder-id-value="<%= document.folder_id %>"
