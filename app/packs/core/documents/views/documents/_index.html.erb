@@ -68,7 +68,12 @@
           <small class="text-muted">Matches across all of this fund's folders. Clear the search to see the latest documents.</small>
         <% end %>
       <% elsif params[:latest_first].present? %>
-        <small class="text-muted">Everything shared with you, newest first. Pick a folder on the left to browse it.</small>
+        <%# latest_first is the LP fund panel and the fund-side holding panel - only an LP sees a "shared with you" list %>
+        <% if current_user.curr_role == "investor" %>
+          <small class="text-muted">Everything shared with you, newest first. Pick a folder on the left to browse it.</small>
+        <% else %>
+          <small class="text-muted">Everything in this folder and its subfolders, newest first. Pick a folder on the left to browse it.</small>
+        <% end %>
       <% end %>
     </div>
   <% end %>
@@ -278,7 +283,7 @@
       <p class="text-muted text-center mb-0" id="documents_empty">
         No documents match "<%= params[:search] %>". Try fewer or shorter words, or clear the search.
       </p>
-    <% elsif params[:latest_first].present? %>
+    <% elsif params[:latest_first].present? && lp_view %>
       <p class="text-muted text-center mb-0" id="documents_empty">No documents have been shared with you yet.</p>
     <% elsif lp_view %>
       <p class="text-muted text-center mb-0" id="documents_empty">No documents have been shared with you here yet.</p>
@@ -288,6 +293,13 @@
         <i class="ti ti-info-circle"></i>
         No documents here yet. Use <strong>Actions &rarr; New Document</strong> to add one<%= folder_id.present? ? ", or Bulk Upload to add many" : "" %>.
       </p>
+    <% elsif params[:latest_first].present? %>
+      <%# Fund-side tree-wide panel (deal, holding, AML...) - lists only what this user can open %>
+      <p class="text-muted text-center mb-0" id="documents_empty">
+        No documents you can open in this folder or its subfolders yet.
+      </p>
+    <% else %>
+      <p class="text-muted text-center mb-0" id="documents_empty">No documents you can open here yet.</p>
     <% end %>
   <% end %>
 <% end %>

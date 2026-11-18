@@ -48,7 +48,7 @@
             "documents_tree_frame" rendered by the deal's own bottom tab view,
             which can be present in the DOM at the same time as this offcanvas. %>
         <%= turbo_frame_tag "documents_tree_frame_deal_investor_#{deal_investor.id}",
-                            src: folder_documents_path(entity_id: deal_investor.entity_id, folder_id: deal_investor.document_folder.id, widget_id: "deal_investor_#{deal_investor.id}"),
+                            src: folder_documents_path(entity_id: deal_investor.entity_id, folder_id: deal_investor.document_folder.id, show_root_docs: true, latest_first: true, doc_search: true, widget_id: "deal_investor_#{deal_investor.id}"),
                             target: "_top", loading: :lazy do %>
         <% end %>
       </div>

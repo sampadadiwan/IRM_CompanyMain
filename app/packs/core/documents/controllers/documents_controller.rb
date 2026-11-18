@@ -102,6 +102,8 @@ class DocumentsController < ApplicationController
                      @documents.joins(:folder).merge(Folder.descendants_of(params[:folder_id]))
                      # @documents = @documents.or(Document.where(folder_id: params[:folder_id]))
                    end
+      # The panel lists only what the user could open (DocumentPolicy#show?) - nothing else
+      @documents = only_documents_user_can_open(@documents)
       # Newest docs first
       @documents = @documents.includes(:folder)
       @documents = if params[:documents_as_tags].present?
@@ -636,6 +638,30 @@ class DocumentsController < ApplicationController
     # Newest docs first
     @documents = @documents.includes(:folder).order(id: :desc)
     @documents
+  end
+
+  # Narrows a folder panel's list to the documents DocumentPolicy#show? lets current_user open.
+  # The base lists are wider than show?: fund-side staff get every document of the firm, and an
+  # LP's for_investor list includes generated documents still awaiting approval.
+  def only_documents_user_can_open(documents)
+    user = current_user
+    if @folder.entity_id == user.entity_id
+      # A company admin opens every document of their own firm
+      return documents if user.enable_documents && user.has_cached_role?(:company_admin)
+
+      # show? restated in SQL over the whole list (a folder tree can hold thousands of documents);
+      # only the owners are checked in Ruby, once each
+      DocumentPolicy.openable_by_firm_staff(user, documents)
+    elsif user.investor_advisor?
+      # for_investor already filtered a switched advisor's list through show?
+      documents
+    elsif user.enable_documents
+      # The list is for_investor, so show? reduces to: public (opens regardless of approval), or
+      # show_investor? (for_investor + not pending approval)
+      documents.where(public_visibility: true).or(documents.not_pending_approval)
+    else
+      Document.where(id: DocumentPolicy.ids_user_can_open(user, documents))
+    end
   end
 
   # The Documents list's own visibility rule: a company admin sees every firm document, anyone else

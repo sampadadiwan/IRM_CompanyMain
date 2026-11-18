@@ -55,6 +55,18 @@ module SafeHtml
     SANITIZER.sanitize(html.to_s, tags: RICH_TEXT_TAGS, attributes: RICH_TEXT_ATTRIBUTES).html_safe
   end
 
+  # A job's toast (users/_user_alert). Rich text plus details/summary, for the job-error toast's
+  # "Show/Hide Errors" toggle (entity_mailer/doc_gen_errors): a Bootstrap collapse can't work there,
+  # its id/data-bs-* attributes are stripped. Toast-only, so user-entered rich text elsewhere (notes,
+  # help text) can't hide content behind a collapsed <details>.
+  TOAST_TAGS = (RICH_TEXT_TAGS + %w[details summary]).freeze
+
+  def toast(html)
+    return "" if html.blank?
+
+    SANITIZER.sanitize(html.to_s, tags: TOAST_TAGS, attributes: RICH_TEXT_ATTRIBUTES).html_safe
+  end
+
   # A title or header our code builds with HTML around a user's value, e.g. FormCard's
   # "<i class='ti ti-pencil'></i> Document : #{document.name}". Keeps the icons, links and tooltips;
   # a name like `<img src=x onerror=…>` loses its handler.

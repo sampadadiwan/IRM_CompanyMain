@@ -3,7 +3,8 @@
         data-turbo-temporary: left out of Turbo's page snapshot, so Back doesn't show an old toast again. %>
     <div class="alert alert-<%= user_alert.level %>" data-controller="stale-notice" data-turbo-temporary>
         <%# Some toasts carry a link or <br> (e.g. FinalizePortfolioScenarioJob), others a record name a user
-            typed. safe_rich_text keeps the links and drops any script (stored_and_reflected_xss.feature). %>
-        <%= safe_rich_text(user_alert.message) %>
+            typed. SafeHtml.toast keeps the links (and the error toast's details/summary toggle) and drops any
+            script (stored_and_reflected_xss.feature). %>
+        <%= SafeHtml.toast(user_alert.message) %>
     </div>
 </div>

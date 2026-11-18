@@ -117,6 +117,12 @@ export default class extends Controller {
 
                 $(".document_download_icon").hide();
 
+                // The page header's Download button (documents/show) runs the viewer's own download -
+                // the same file as the viewer menu's Download item, which users could not find
+                if ($("#download_document").val() === "true") {
+                    this.enableHeaderDownload(() => instance.UI.downloadPdf({ filename: viewer_filename }));
+                }
+
                 documentViewer.setWatermark({
                     // Draw diagonal watermark in middle of the document
                     diagonal: {
@@ -140,6 +146,16 @@ export default class extends Controller {
                 });
 
             });
+    }
+
+    // Turns the header's disabled "Download" button (spinner) into a live one running `onClick`.
+    // A no-op on pages without the button (the viewer is also used outside documents/show).
+    enableHeaderDownload(onClick) {
+        const btn = $("#document_download_btn");
+        if (!btn.length || btn.is("a")) return;
+        btn.find(".spinner-border").remove();
+        btn.find(".ti-download").removeClass("d-none");
+        btn.prop("disabled", false).off("click.pdfDownload").on("click.pdfDownload", onClick);
     }
 
     init() {
@@ -166,6 +182,8 @@ export default class extends Controller {
         }).catch(err => {
             console.log('An error was encountered! :(', err);
             $(".document_download_icon").show();
+            // No viewer to download from: fall back to the stored file, as the list's download icon does
+            this.enableHeaderDownload(() => window.open(inputUrl, "_blank"));
             $("#pdf_viewer").remove();
         });
     }

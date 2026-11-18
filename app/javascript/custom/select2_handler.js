@@ -11,8 +11,17 @@
  */
 export function initSelect2(root = document) {
   $(root).find('select.select2').each(function () {
-    // Skip if already initialized by Select2
-    if ($(this).hasClass('select2-hidden-accessible')) return;
+    // Skip if Select2 is live on this element
+    if ($(this).data('select2')) return;
+
+    // A page restored from Turbo's cache can carry the markup of a previous
+    // Select2 instance (hidden-accessible class + container) with no instance
+    // or listeners behind it — the dropdown looks fine but won't open.
+    // Strip the dead markup so it is initialized again below.
+    if ($(this).hasClass('select2-hidden-accessible')) {
+      $(this).next('.select2-container').remove();
+      $(this).removeClass('select2-hidden-accessible').removeAttr('aria-hidden tabindex');
+    }
 
     // If used in a Bootstrap modal, ensure the dropdown renders inside it
     const $parentModal = $(this).closest('.modal');
@@ -80,21 +89,12 @@ document.addEventListener('turbo:frame-load', (e) => {
 //   }
 // });
 
-// Important: tear down Select2 before Turbo caches the page on a real navigation
-// (not hash/anchor changes which fire before-cache without a subsequent render).
-// We only destroy if the new URL differs in path/search, not just hash.
-document.addEventListener('turbo:before-cache', () => {
-  const current = new URL(location.href);
-  const cached = new URL(document.location.href);
-  const isHashOnly = current.pathname === cached.pathname && current.search === cached.search;
-  if (isHashOnly) return;
-
-  // Destroy all select2 instances generically
-  $('select.select2').each(function () {
-    if ($(this).data('select2')) $(this).select2('destroy');
-  });
-
-});
+// No turbo:before-cache teardown. Turbo also fires before-cache for frame visits
+// with data-turbo-action="advance" (security events filter, dashboards,
+// financial statement tabs) while the page stays on screen, so destroying there
+// reverted live selects outside the frame to plain <select>s. The cached
+// snapshot is a clone, so it carries Select2 markup with no instance behind it;
+// initSelect2 (on turbo:load) strips that and initializes the select again.
 
 $(document).on('turbo:load', function () {
 

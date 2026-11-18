@@ -666,6 +666,26 @@ Scenario: The job's toast replaces the "started in the background" notice
   Then without reloading, the toast should link to the generated document
   And the "started in the background" notice should be gone
 
+# A job that finishes with errors (ApplicationJob#send_errors_notification) toasts the summary with a
+# "Show/Hide Errors" toggle. The toast goes through SafeHtml.toast, which strips id/data-bs-* - a
+# Bootstrap collapse button there did nothing (prod bug, 2026-11-18), so it is a <details> toggle now.
+Scenario: The error toast's Show/Hide Errors toggles the error list
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is an existing investor "entity_type=Family Office"
+  Given there is a fund "name=Test fund" for the entity
+  Given the fund has capital commitments from each investor
+  And each Investor has an approved Investor Kyc
+  And the first capital commitment is ready for document generation
+  When I open the first capital commitment's page
+  And the commitment's document generation finishes with an error while the page is open
+  Then without reloading, the error toast should say "Document generation completed with 1 errors."
+  And the error toast should hide the error details
+  When I click "Show/Hide Errors" in the error toast
+  Then the error toast should show the error details
+  When I click "Show/Hide Errors" in the error toast
+  Then the error toast should hide the error details
+
 @rack_test
 Scenario: Another company's document row cannot be fetched
   Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
