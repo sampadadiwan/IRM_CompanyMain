@@ -14,7 +14,7 @@ class DocumentPolicy < ApplicationPolicy
     record.public_visibility ||
       (
         user.enable_documents && belongs_to_entity?(user, record) &&
-        (user.has_cached_role?(:company_admin) || (record.owner.present? && owner_policy.show? && !record.folder.private))
+        (user.has_cached_role?(:company_admin) || (owner_visible? && !record.folder.private))
       ) ||
       # Cheap checks first: show_investor? runs a multi-join query that is discarded for a
       # switched-in advisor anyway.
@@ -46,6 +46,15 @@ class DocumentPolicy < ApplicationPolicy
   # construction. Runs only for switched advisors; the candidate set is one client's documents.
   # Worked examples B3-1, B3-H — openspec/changes/fix-tenant-isolation-batch2/report.md#verification
   def self.ids_a_switched_advisor_can_open(user, relation)
+    ids_user_can_open(user, relation)
+  end
+
+  # The ids, out of `relation`, that show? lets `user` open - the list then shows exactly what a
+  # click would open, by construction. Used for switched advisors (above) and for fund-side staff
+  # who are not company admins (DocumentsController#folder): their base scope is every document
+  # of the firm, while show? needs the owner to be visible to them and the folder not private.
+  # Each owner is checked once per call (owner_visibility memo), not once per document.
+  def self.ids_user_can_open(user, relation)
     candidate_ids = relation.unscope(:order, :select).select("documents.id")
     # Memoised on the user object (current_user lives for one request): a folder page builds this
     # list more than once (the folder gate, then the documents).

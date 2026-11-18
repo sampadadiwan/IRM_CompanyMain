@@ -109,7 +109,9 @@
                                     data-action="documents-search#clear"><i class="ti ti-x"></i></button>
                         </div>
                         <div class="form-text">
-                            Searches document names and tags across <%= search_all_docs ? "all your folders" : "all of this fund's folders" %>. Words can be in any order.
+                            <%# A fund's tree, or another record's (holding, deal): name what is actually searched %>
+                            <% search_scope = if search_all_docs then "all your folders" elsif @folder&.owner_type == "Fund" then "all of this fund's folders" else "this folder and its subfolders" end %>
+                            Searches document names and tags across <%= search_scope %>. Words can be in any order.
                         </div>
                     <% end %>
                 <% end %>

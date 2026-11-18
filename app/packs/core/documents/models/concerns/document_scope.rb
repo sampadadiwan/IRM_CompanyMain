@@ -34,6 +34,14 @@ module DocumentScope
       end
     }
 
+    # SQL twin of DocumentPolicy#not_generated_or_approved: drops generated documents still awaiting
+    # approval (from a template, not a signed copy, not approved). An LP's for_investor list ANDed
+    # with this is exactly what DocumentPolicy#show_investor? lets them open. A NULL owner_tag is
+    # "not Signed", as in Document#subject_to_approval?.
+    scope :not_pending_approval, lambda {
+      where("documents.from_template_id IS NULL OR documents.owner_tag = 'Signed' OR documents.approved = ?", true)
+    }
+
     scope :entity_documents, lambda { |user, entity_id|
       if user.entity_id == entity_id
         where(entity_id:)

@@ -26,8 +26,12 @@
     <div id="docs-tab" class="tab-pane fade">
       <div id="docs" class="associated_entity">
 
+        <%# Same panel as the fund's Documents tab: folder tree, name/tag search box, and the newest
+            documents from the holding's whole folder tree (latest_first) rather than the root folder's
+            own - usually empty - list. %>
         <% src = folder_documents_path(entity_id: @aggregate_portfolio_investment.entity_id,
-                                        folder_id: @aggregate_portfolio_investment.document_folder.id) %>
+                                        folder_id: @aggregate_portfolio_investment.document_folder.id,
+                                        show_root_docs: true, latest_first: true, doc_search: true) %>
 
 
         <%= turbo_frame_tag "documents_tree_frame", target: "_top", loading: :lazy, src: src do %>

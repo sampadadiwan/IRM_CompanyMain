@@ -108,7 +108,7 @@
       <div id="docs" class="associated_entity">
 
         <% src = folder_documents_path(entity_id: secondary_sale.entity_id,
-                                      folder_id: secondary_sale.document_folder.id) %>
+                                      folder_id: secondary_sale.document_folder.id, show_root_docs: true, latest_first: true, doc_search: true) %>
 
         <%= turbo_frame_tag "documents_tree_frame", target: "_top", loading: :lazy, src: src do %>
         <% end %>
