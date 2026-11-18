@@ -32,6 +32,11 @@ commands = @fund.evergreen? ? [
     <% elsif !@fund.snapshot %>
       <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <% if policy(@fund).update? %>
+          <%# Scenario Studio: this fund's what-if scenarios (staff only; FundScenarioPolicy) %>
+          <%= link_to fund_scenarios_path(fund_id: @fund.id), class: "btn btn-outline-primary d-inline-flex align-items-center gap-1",
+                data: { bs_toggle: "tooltip", bs_title: "What-if scenarios for this fund: exits, revaluations, follow-ons and payouts against actuals" } do %>
+            <i class="ti ti-chart-arrows-vertical"></i>Scenario Studio
+          <% end %>
           <div class="btn-group">
             <div class="dropdown">
               <button class="btn btn-outline-secondary dropdown-toggle" type="button"

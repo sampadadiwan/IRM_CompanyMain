@@ -9,6 +9,16 @@
       <% if can_create %>
         <%= link_to new_fund_scenario_path(fund_id: @fund.id), class: "btn btn-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-plus"></i> New scenario<% end %>
       <% end %>
+      <% if @fund.nil? %>
+        <% startable = policy_scope(Fund).order(:name).select { |f| policy(FundScenario.new(fund: f, entity_id: f.entity_id)).create? } %>
+        <% if startable.any? %>
+          <%= form_with url: new_fund_scenario_path, method: :get, class: "d-flex gap-2 align-items-center" do %>
+            <label for="new_scenario_fund_id" class="small fw-semibold text-nowrap">Start a scenario for</label>
+            <%= select_tag :fund_id, options_for_select(startable.map { |f| [f.name, f.id] }), id: "new_scenario_fund_id", class: "form-select w-auto" %>
+            <%= button_tag type: "submit", name: nil, class: "btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap" do %><i class="ti ti-plus"></i> New scenario<% end %>
+          <% end %>
+        <% end %>
+      <% end %>
       <% if @fund %>
         <%= link_to portfolio_scenarios_path(fund_id: @fund.id), class: "btn btn-outline-secondary d-inline-flex align-items-center gap-1",
               data: { bs_toggle: "tooltip", bs_title: "The older scenario screens (synthetic trades and the % change summary). Still available." } do %><i class="ti ti-history"></i> Classic scenarios<% end %>
@@ -25,7 +35,7 @@
           <% if can_create %>
             <%= link_to new_fund_scenario_path(fund_id: @fund.id), class: "btn btn-primary d-inline-flex align-items-center gap-1" do %><i class="ti ti-plus"></i> Create your first scenario<% end %>
           <% elsif @fund.nil? %>
-            <p class="small text-muted mb-0">Open a fund's Portfolio tab and choose Scenario Studio to create one.</p>
+            <p class="small text-muted mb-0">Pick a fund above and choose New scenario, or open a fund and use its Scenario Studio button.</p>
           <% end %>
         </div>
         <div class="col-md-7">
@@ -65,7 +75,7 @@
             </thead>
             <tbody>
               <% @fund_scenarios.each do |s| %>
-                <% r = s.last_ok_result %>
+                <% r = @last_results[s.id] %>
                 <tr>
                   <td class="text-center"><%= check_box_tag "ids[]", s.id, false, id: "compare_#{s.id}", class: "form-check-input fs-check", "aria-label": "Select #{s.name} to compare" %></td>
                   <td><%= link_to s.name, s, class: "fw-semibold" %><% if s.description.present? %><div class="small text-muted text-truncate" style="max-width: 22rem"><%= s.description %></div><% end %></td>

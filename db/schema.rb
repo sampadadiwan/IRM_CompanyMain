@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_18_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_18_110000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -3156,6 +3156,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_18_100000) do
     t.datetime "computed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.json "flows"
     t.index ["entity_id"], name: "index_fund_scenario_results_on_entity_id"
     t.index ["fund_id"], name: "index_fund_scenario_results_on_fund_id"
     t.index ["fund_scenario_id", "inputs_digest"], name: "idx_on_fund_scenario_id_inputs_digest_f1639d9ca9"

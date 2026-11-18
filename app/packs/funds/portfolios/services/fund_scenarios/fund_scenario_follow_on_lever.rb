@@ -18,7 +18,7 @@ class FundScenarioFollowOnLever < FundScenarioLever
       hs.first.cost_cents += amount
       hs.first.quantity += amount / (price * 100) if price.positive?
     else
-      state.holdings << FundScenarioBaseline::Holding.new(company_id:, instrument_id: assumption.investment_instrument_id, name: assumption.target_label,
+      state.add_holding FundScenarioBaseline::Holding.new(company_id:, instrument_id: assumption.investment_instrument_id, name: assumption.target_label,
                                                           quantity: price.positive? ? amount / (price * 100) : 0.0, cost_cents: amount, fmv_cents: value)
     end
 

@@ -10,8 +10,14 @@ class FundScenariosController < ApplicationController
   def index
     authorize FundScenario
     @fund = policy_scope(Fund).find(params[:fund_id]) if params[:fund_id].present?
-    @fund_scenarios = policy_scope(FundScenario).includes(:fund, :user).order(updated_at: :desc)
+    @fund_scenarios = policy_scope(FundScenario).includes(:fund, :user, :assumptions).order(updated_at: :desc)
     @fund_scenarios = @fund_scenarios.where(fund_id: @fund.id) if @fund
+    @fund_scenarios = @fund_scenarios.to_a
+    # Latest successful result per scenario in one query, not one per row
+    # (newest by id - each run adds a row and carries JSON, so never load the history)
+    latest_ids = FundScenarioResult.where(fund_scenario_id: @fund_scenarios.map(&:id), status: "ok")
+                                   .group(:fund_scenario_id).select("MAX(id)")
+    @last_results = FundScenarioResult.where(id: latest_ids).index_by(&:fund_scenario_id)
   end
 
   # GETs read from the replica with writes prevented (config/initializers/multi_db.rb), so show never
@@ -102,13 +108,17 @@ class FundScenariosController < ApplicationController
     @fund = @fund_scenarios.first&.fund
   end
 
-  # Cash flows behind the fund IRR, or one company's IRR (?company_id=). Recomputed here, not stored.
+  # Cash flows behind the fund IRR, or one company's IRR (?company_id=). Read from the result the
+  # background job saved - never rebuilt here, since that means reading the fund's whole ledger.
   def flows
     @company_id = params[:company_id].presence&.to_i
-    engine = FundScenarioEngine.new(@fund_scenario)
-    @flows = engine.flows(@company_id || :fund)
-    @company_name = engine.baseline.companies[@company_id]&.name if @company_id
-    @result = @fund_scenario.current_result
+    current = @fund_scenario.current_result
+    @result = current&.ok? ? current : @fund_scenario.last_ok_result
+    @out_of_date = @result && @result != current
+    stored = @result&.flows || {}
+    part = @company_id ? stored.dig("companies", @company_id.to_s) : stored["fund"]
+    @flows = part ? { base: FundScenarioFlows.load(part["base"]), scenario: FundScenarioFlows.load(part["scenario"]) } : nil
+    @company_name = @result.base_companies.dig(@company_id.to_s, "name") if @company_id && @result
   end
 
   def sensitivity

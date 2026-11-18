@@ -5,9 +5,9 @@
 # holding period as its own step before the assumptions.
 #
 #   FundScenarioEngine.new(scenario).call            # => Hash stored on FundScenarioResult
-#   FundScenarioEngine.new(scenario).flows(:fund)    # => { base: [...], scenario: [...] } for drill-down
+#   result[:flows]                                   # => compact flows for the Cash flows tab (FundScenarioFlows)
 class FundScenarioEngine
-  VERSION = 2
+  VERSION = 3
   METRICS = %w[irr moic dpi rvpi tvpi].freeze
 
   attr_reader :scenario, :baseline
@@ -38,6 +38,7 @@ class FundScenarioEngine
     end
     scenario_fund = steps.last ? steps.last["fund"] : base_fund
 
+    base_state = FundScenarioState.new(baseline)
     cash_after = baseline.terminal[:cash] + state.cash_delta
     state.warnings << "Fund cash ends #{format_cents(cash_after)} below zero; fund the follow-on by capital call or add an exit" if cash_after.negative?
 
@@ -46,7 +47,8 @@ class FundScenarioEngine
       base_metrics: { "fund" => base_fund, "companies" => company_metrics(nil, as_of) },
       scenario_metrics: { "fund" => scenario_fund, "companies" => company_metrics(state, horizon) },
       steps:,
-      warnings: state.warnings.uniq
+      warnings: state.warnings.uniq,
+      flows: stored_flows(base_state, state, as_of, horizon)
     }
   end
 
@@ -55,21 +57,6 @@ class FundScenarioEngine
     state = FundScenarioState.new(baseline)
     @assumptions.each { |a| FundScenarioLevers.for(a).apply(state) }
     fund_metrics(state, horizon_date)
-  end
-
-  # Cash flows behind the fund IRR (scope :fund) or a company's IRR (scope = company id)
-  def flows(scope = :fund)
-    as_of = baseline.as_of
-    horizon = horizon_date
-    base_state = FundScenarioState.new(baseline)
-    state = FundScenarioState.new(baseline)
-    @assumptions.each { |a| FundScenarioLevers.for(a).apply(state) }
-    if scope == :fund
-      { base: fund_flows(base_state, as_of), scenario: fund_flows(state, horizon) }
-    else
-      id = scope.to_i
-      { base: company_flows(nil, id, as_of), scenario: company_flows(state, id, horizon) }
-    end
   end
 
   def horizon_date
@@ -84,6 +71,16 @@ class FundScenarioEngine
   end
 
   private
+
+  # Everything the Cash flows tab shows, built from data the run has already loaded (no extra queries)
+  def stored_flows(base_state, state, as_of, horizon)
+    {
+      "fund" => { "base" => FundScenarioFlows.dump(fund_flows(base_state, as_of)), "scenario" => FundScenarioFlows.dump(fund_flows(state, horizon)) },
+      "companies" => baseline.companies.keys.to_h do |id|
+        [id.to_s, { "base" => FundScenarioFlows.dump(company_flows(nil, id, as_of)), "scenario" => FundScenarioFlows.dump(company_flows(state, id, horizon)) }]
+      end
+    }
+  end
 
   def fund_flows(state, at)
     t = baseline.terminal
@@ -109,7 +106,7 @@ class FundScenarioEngine
   end
 
   def company_flows(state, id, _at)
-    company = baseline.companies[id]
+    company = baseline.company(id)
     return [] unless company
 
     change = state&.company_changes&.[](id)

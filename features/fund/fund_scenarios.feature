@@ -14,6 +14,9 @@ Scenario: Engine parity, assumption effects, publish and investor isolation
   And Given I upload "portfolio_investments.xlsx" file for "Portfolio" of the fund
   Then I should see the "Import in progress"
   Then There should be "8" portfolio investments created
+  # Paid-in capital, so DPI/RVPI/TVPI have a denominator
+  Given there is a capital call "percentage_called=50"
+  And the fund's remittances are paid and verified on its first investment date
   When I create a fund scenario "Studio check" as of the last portfolio investment date
   Then the fund scenario with no assumptions matches the fund's computed ratios
   When I add a fund scenario "revalue" assumption on portfolio company 1 with "mode=percent;percent=-25"
@@ -24,6 +27,7 @@ Scenario: Engine parity, assumption effects, publish and investor isolation
   Then the fund scenario result is ok
   And portfolio companies without assumptions keep their base IRR and MOIC
   And the distribute step raises DPI and leaves TVPI unchanged
+  And the result stores compact cash flows that reproduce its fund IRR
   When I publish the fund scenario
   Then the published ratios carry the scenario name and not "Default"
   And an investor cannot see the fund scenario or its published ratios
