@@ -7,6 +7,11 @@ Given('the entity has a folder {string} outside the company folder with the docu
   @documents_folder = folder
 end
 
+Given('that folder also has the public document {string}') do |document_name|
+  Document.create!(entity_id: @entity.id, name: document_name, user: @user, folder: @documents_folder, public_visibility: true,
+                   file: File.new("public/sample_uploads/SignedDoc.pdf", "r"))
+end
+
 Given('another entity has a folder {string} with the document {string}') do |folder_name, document_name|
   other = FactoryBot.create(:entity)
   other_user = FactoryBot.create(:user, entity: other)
@@ -52,6 +57,10 @@ end
 
 Then('the Documents widget should list {string}') do |name|
   expect(find("#documents_3")).to have_content(name)
+end
+
+Then('the Documents widget should not list {string}') do |name|
+  expect(find("#documents_3")).to have_no_content(name)
 end
 
 Then('the Documents widget should list no documents and not name the folder {string}') do |folder_name|

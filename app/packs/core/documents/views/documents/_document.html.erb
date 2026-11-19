@@ -1,6 +1,8 @@
 <% lp_view ||= false %>
 <% show_folder ||= false %>
 <% display_date = document.as_of.presence || document.created_at %>
+<%# Same test as the name cell's download icon; computed once so the Actions menu offers it too %>
+<% can_download = !lp_view && document.orignal && policy(document).not_generated_or_approved %>
 <tr id="document_<%= document.id %>">
   <td class="text-col">
     <%# File-type icon first, outside the link: the name link stays the cell's first <a> %>
@@ -8,7 +10,7 @@
     <%= link_to document.name, document_path(document.id) %>
     <%# Download sits right after the name, on the same line - before the folder line, whose d-block
         would otherwise push it onto a line of its own %>
-    <% if !lp_view && document.orignal && policy(document).not_generated_or_approved %>
+    <% if can_download %>
       <%= link_to document.file_url(response_content_disposition: document.inline_disposition), class: "document_download_icon ms-1", target: "_blank",
                   "aria-label": "Download the original file", data: { bs_title: "Download the original file" } do %>
         <i class="fas fa-download"></i>
@@ -52,6 +54,13 @@
         <div class="dropdown-menu dropdown-menu-end" aria-labelledby="document_<%= document.id %>_actions">
           <%= link_to document, class: "dropdown-item d-flex align-items-center" do %>
             <i class="ti ti-eye"></i> <%= t_common(:show) %>
+          <% end %>
+          <% if can_download %>
+            <%= link_to document.file_url(response_content_disposition: document.inline_disposition),
+                        class: "dropdown-item d-flex align-items-center", target: "_blank",
+                        id: "document_#{document.id}_download_action" do %>
+              <i class="ti ti-download"></i> <%= t_common(:download) %>
+            <% end %>
           <% end %>
           <%# Per-document CP/CS Agent run — shown when the document belongs to a
               PortfolioInvestment and the CP/CS agent is enabled. Runs the agent for
