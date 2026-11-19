@@ -1,160 +1,224 @@
+# Calendar of events for one record (owner_type/owner_id) or, with no owner, the whole entity.
+#
+# Add / edit / view / delete all happen in a popup: links target the "event_modal" turbo frame,
+# and mutations answer with a turbo_stream that redraws the calendar for the period the user was
+# looking at (sent back as the form's `calendar[...]` fields), shows the flash and closes the popup
+# (event-modal Stimulus controller). Without a turbo frame (a direct URL, a link from an email) the
+# same actions render full pages and redirect as before.
 class EventsController < ApplicationController
-  before_action :set_owner, except: %i[show]
-  before_action :set_event, only: %i[show edit update]
+  # Popups and calendar redraws only need their turbo-frame, not the whole page chrome
+  layout -> { turbo_frame_request? ? false : "modernize" }
+
+  before_action :set_owner, only: %i[index new create]
+  before_action :set_event, only: %i[show edit update destroy move]
 
   def index
-    @view = params[:view] || 'month'
-    @q = Event.ransack(params[:q])
-    case @view
-    when 'week'
-      handle_week_view
-    when 'day'
-      handle_day_view
-    else
-      handle_month_view
+    @calendar = build_calendar(params, @owner)
+
+    respond_to do |format|
+      format.html
+      # The visible period as an .ics file, to import into Outlook / Google / Apple calendars
+      format.ics do
+        send_data EventIcs.new(@calendar.events).to_s, type: "text/calendar",
+                                                       filename: "events-#{@calendar.range_start.iso8601}.ics"
+      end
     end
   end
 
   def new
-    start_time = Time.zone.parse(params[:date])
-
-    start_time = Time.zone.parse("#{params[:date]} #{params[:time_slot]}:00") if params[:time_slot].present?
-
-    @event = Event.new(entity_id: current_user.entity_id)
-    @event.start_time = start_time
-    @event.end_time = start_time + 1.hour
-
+    start_time = default_start_time
+    @event = Event.new(entity_id: current_user.entity_id, owner: @owner, user: current_user,
+                       start_time:, end_time: start_time + 1.hour, all_day: params[:all_day] == "1")
     authorize @event
   end
 
   def create
-    parsed_start_time = Time.zone.parse(event_params[:start_time])
-    parsed_end_time = Time.zone.parse(event_params[:end_time])
-
-    @event = Event.new(event_params.merge(start_time: parsed_start_time, end_time: parsed_end_time))
+    @event = Event.new(event_params)
     @event.owner = @owner
     @event.user = current_user
     @event.entity_id = current_user.entity_id
-
+    @event.attendee_ids = allowed_attendee_ids
     authorize @event
 
     if @event.save
-      redirect_to @event, notice: 'Event was successfully created.'
+      respond_saved(t("events.flash.created"))
     else
-      render :new, status: :unprocessable_entity
+      respond_invalid(:new)
     end
   end
 
-  def update
-    if @event.update(event_params)
-      redirect_to event_path(@event), notice: 'Event was successfully updated.'
-    else
-      render :edit, status: :unprocessable_entity
+  def show
+    respond_to do |format|
+      format.html
+      format.ics do
+        send_data EventIcs.new([@event]).to_s, type: "text/calendar",
+                                               filename: "#{@event.title.parameterize.presence || 'event'}.ics"
+      end
     end
   end
-
-  def show; end
 
   def edit; end
 
+  def update
+    saved = false
+    # attendee_ids= writes straight to the DB on a persisted record; roll it back (and the
+    # invitation emails, which are after_commit) if the event itself does not validate
+    Event.transaction do
+      @event.assign_attributes(event_params)
+      @event.attendee_ids = allowed_attendee_ids if params.dig(:event, :attendee_ids)
+      saved = @event.save
+      raise ActiveRecord::Rollback unless saved
+    end
+
+    if saved
+      respond_saved(t("events.flash.updated"))
+    else
+      respond_invalid(:edit)
+    end
+  end
+
+  def destroy
+    @event.destroy!
+    message = t("events.flash.deleted", title: @event.title)
+
+    if modal_request? && request.format.turbo_stream?
+      @calendar = calendar_from_params
+      @message = message
+      render :destroyed, formats: [:turbo_stream]
+    else
+      redirect_to events_path(owner_type: @event.owner_type, owner_id: @event.owner_id), notice: message, status: :see_other
+    end
+  end
+
+  # Drag and drop on the calendar: PATCH date (+ hour on the week/day grid), duration is kept
+  def move
+    date = parse_date(params[:date])
+    hour = params[:hour].presence&.to_i
+    hour = nil unless hour&.between?(0, 23)
+    @calendar = calendar_from_params
+
+    if date && @event.move_to(date, hour:)
+      @message = t("events.flash.moved", title: @event.title, when: helpers.event_when(@event))
+      render :saved, formats: [:turbo_stream]
+    else
+      @alert = @event.errors.full_messages.to_sentence.presence || t("events.flash.move_failed")
+      render :saved, formats: [:turbo_stream], status: :unprocessable_content
+    end
+  end
+
   private
 
-  def set_date_ranges
-    @current_month = params[:month].present? ? Date.local_parse("#{params[:month]}-01") : Time.zone.today.beginning_of_month
-    @previous_month = @current_month.prev_month
-    @next_month = @current_month.next_month
+  # A form or button inside the popup sends modal=1; anything else gets the full-page flow
+  def modal_request?
+    params[:modal] == "1"
   end
 
-  def view_type
-    params[:view] || 'month' # Default to month if no view type is specified
+  def respond_saved(message)
+    if modal_request? && request.format.turbo_stream?
+      @calendar = calendar_from_params
+      @message = message
+      render :saved, formats: [:turbo_stream]
+    else
+      redirect_to @event, notice: message
+    end
   end
 
-  def handle_month_view
-    @current_month = params[:month].present? ? Date.local_parse("#{params[:month]}-01") : Time.zone.today.beginning_of_month
-    @previous_month = @current_month.prev_month
-    @next_month = @current_month.next_month
-
-    first_day_of_month = @current_month.beginning_of_month
-    first_day_of_week = first_day_of_month.beginning_of_week(:sunday)
-    @start_date = first_day_of_week
-    @end_date = @current_month.end_of_month.end_of_week(:sunday)
-
-    @events = if @owner
-                policy_scope(@q.result).where(owner_id: @owner.id, owner_type: @owner.class.name)
-                                       .where('DATE(events.start_time) BETWEEN ? AND ?', @start_date, @end_date)
-                                       .order(:start_time)
-              else
-                policy_scope(@q.result).where('DATE(events.start_time) BETWEEN ? AND ?', @start_date, @end_date)
-                                       .order(:start_time)
-              end
-    @events_by_day = @events.group_by { |event| event.start_time.to_date }
+  def respond_invalid(template)
+    if modal_request? && request.format.turbo_stream?
+      render turbo_stream: turbo_stream.replace("event_form_fields", partial: "events/form_fields",
+                                                                     locals: { event: @event }),
+             status: :unprocessable_content
+    else
+      render template, status: :unprocessable_content
+    end
   end
 
-  def handle_week_view
-    @current_week = params[:week].present? ? Date.local_parse(params[:week]) : Time.zone.today.beginning_of_week(:sunday)
-    @start_date = @current_week.beginning_of_week(:sunday)
-    @end_date = @current_week.end_of_week(:sunday)
-
-    @events = if @owner
-                policy_scope(@q.result).where(owner_id: @owner.id, owner_type: @owner.class.name)
-                                       .where('DATE(events.start_time) BETWEEN ? AND ?', @start_date, @end_date)
-                                       .order(:start_time)
-              else
-                policy_scope(@q.result).where('DATE(events.start_time) BETWEEN ? AND ?', @start_date, @end_date)
-                                       .order(:start_time)
-              end
-    @events_by_day_and_hour = @events.group_by { |event| [event.start_time.to_date, event.start_time.hour] }
-
-    @previous_week = @current_week - 1.week
-    @next_week = @current_week + 1.week
+  def build_calendar(source, owner)
+    EventCalendar.new(
+      scope: policy_scope(Event), owner:, user: current_user,
+      view: source[:view], date: calendar_date(source),
+      mine: source[:mine] == "1", search: source[:search], owner_type_filter: source[:owner_type_filter]
+    )
   end
 
-  def handle_day_view
-    @current_day = params[:day].present? ? Date.local_parse(params[:day]) : Time.zone.today
-    @start_date = @current_day.beginning_of_day
-    @end_date = @current_day.end_of_day
+  # The calendar the popup was opened from, to redraw after a save; nil when it was opened elsewhere
+  def calendar_from_params
+    source = params[:calendar]
+    return nil if source.blank?
 
-    @events = if @owner
-                policy_scope(@q.result).where(owner_id: @owner.id, owner_type: @owner.class.name)
-                                       .where('DATE(events.start_time) = ?', @current_day)
-                                       .order(:start_time)
-              else
-                policy_scope(@q.result).where('DATE(events.start_time) = ?', @current_day)
-                                       .order(:start_time)
-              end
-    @events_by_hour = @events.group_by { |event| event.start_time.hour }
+    owner = find_owner(source[:owner_type], source[:owner_id])
+    build_calendar(source, owner)
+  rescue ActiveRecord::RecordNotFound, Pundit::NotAuthorizedError
+    nil
+  end
+
+  # ?date=YYYY-MM-DD; the old ?month=YYYY-MM / ?week= / ?day= links still work
+  def calendar_date(source)
+    parse_date(source[:date]) ||
+      (source[:month].present? && parse_date("#{source[:month]}-01")) ||
+      parse_date(source[:week]) || parse_date(source[:day]) ||
+      Time.zone.today
+  end
+
+  def parse_date(value)
+    Date.iso8601(value.to_s) if value.present?
+  rescue Date::Error
+    nil
+  end
+
+  # Clicked hour slot → that hour; clicked month day → 09:00; nothing → the next full hour
+  def default_start_time
+    date = parse_date(params[:date])
+    hour = params[:time_slot].presence&.to_i
+    return date.in_time_zone.change(hour: hour.between?(0, 23) ? hour : 9) if date && hour
+    return date.in_time_zone.change(hour: 9) if date
+
+    Time.zone.now.beginning_of_hour + 1.hour
   end
 
   def set_owner
-    owner_type = params.dig(:event, :owner_type) || params[:owner_type]
-    owner_id = params.dig(:event, :owner_id) || params[:owner_id]
-    owner_type = owner_type&.singularize&.camelize
+    @owner = find_owner(params.dig(:event, :owner_type) || params[:owner_type],
+                        params.dig(:event, :owner_id) || params[:owner_id])
+  end
 
-    if owner_type.blank?
-      @owner = @current_user.entity
-      owner_type = "Entity"
-    else
-      # L14 — any model of the app (the breadcrumb's "Add an event" links from every show page), never an
-      # arbitrary constant; the owner is authorized just below, and a non-model name is a 404 (L14-8)
-      owner_class = ApplicationRecord.model_class_from_param(owner_type)
-      raise ActiveRecord::RecordNotFound, "Unknown owner type" unless owner_class
-
-      @owner = owner_class.find(owner_id)
+  # Any model of the app (the breadcrumb's "Add an event" button is on every show page) - never
+  # an arbitrary constant; a non-model name is a 404 (L14-8). The user must be able to see the
+  # owner. No owner, or the user's own entity, means the entity-wide calendar.
+  def find_owner(owner_type, owner_id)
+    owner_type = owner_type.to_s.singularize.camelize
+    if owner_type.blank? || (owner_type == "Entity" && (owner_id.blank? || owner_id.to_s == current_user.entity_id.to_s))
+      skip_authorization
+      return current_user.entity
     end
 
-    authorize @owner unless owner_type == "Entity"
-  rescue Pundit::AuthorizationNotPerformedError
-    skip_authorization if owner_type == "Entity"
+    owner_class = ApplicationRecord.model_class_from_param(owner_type)
+    raise ActiveRecord::RecordNotFound, "Unknown owner type" unless owner_class
+
+    owner = owner_class.find(owner_id)
+    authorize owner, :show?
+    owner
   end
 
   def set_event
     @event = Event.find(params[:id])
-    owner_path = polymorphic_path(@event.owner_type.to_s.underscore.pluralize.downcase)
-    @bread_crumbs = { "#{@event.owner_type&.to_s&.pluralize}": owner_path, "#{@event.title}": event_path(@event) }
     authorize @event
+    @owner = @event.owner
+    @bread_crumbs = {
+      t("events.calendar.title") => events_path(owner_type: @event.owner_type, owner_id: @event.owner_id),
+      @event.title => event_path(@event)
+    }
   end
 
   def event_params
-    params.require(:event).permit(:owner_type, :owner_id, :title, :description, :start_time, :end_time)
+    params.require(:event).permit(:title, :description, :all_day, :reminder_minutes, :create_follow_up_task,
+                                  :start_date, :start_clock, :end_date, :end_clock, :start_time, :end_time)
+  end
+
+  # Only the entity's own active users can be invited
+  def allowed_attendee_ids
+    ids = Array(params.dig(:event, :attendee_ids)).compact_blank.map(&:to_i)
+    return [] if ids.empty?
+
+    current_user.entity.employees.active.where(id: ids).ids
   end
 end

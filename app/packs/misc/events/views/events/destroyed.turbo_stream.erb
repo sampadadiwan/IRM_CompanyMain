@@ -1,0 +1,4 @@
+<%= turbo_stream.update "user_alert", partial: "layouts/alerts", locals: { notice: @message } %>
+<% if @calendar %>
+  <%= turbo_stream.replace "events_calendar", partial: "events/calendar", locals: { calendar: @calendar } %>
+<% end %>

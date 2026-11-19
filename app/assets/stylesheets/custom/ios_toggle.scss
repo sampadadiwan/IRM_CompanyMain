@@ -76,6 +76,17 @@
   }
 }
 
+// scaffolds.scss has an older `.ios-toggle` (the .ios-toggle-input/.ios-toggle-slider markup used by
+// form types, documents, users...) with a fixed 48x28 inline-block box. It loads after this file and
+// clamped this component to that box, so a text label wrapped under the track or overflowed onto
+// the next element. Undo it wherever this component's markup is in use.
+.ios-toggle:has(> .ios-toggle__track) {
+  display: inline-flex;
+  width: auto;
+  height: auto;
+  flex-shrink: 1;
+}
+
 [data-bs-theme="dark"] .ios-toggle { --ios-toggle-off: #39393d; --ios-toggle-on: #30d158; }
 
 @media (prefers-reduced-motion: reduce) {

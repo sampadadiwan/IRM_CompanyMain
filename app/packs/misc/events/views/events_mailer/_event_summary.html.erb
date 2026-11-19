@@ -1,0 +1,32 @@
+<%# Shared body of the invitation and reminder emails. Bare l(...) renders the email date format. %>
+<table cellpadding="6" style="border-collapse: collapse;">
+  <tr>
+    <td><strong>Event</strong></td>
+    <td><%= event.title %></td>
+  </tr>
+  <tr>
+    <td><strong>When</strong></td>
+    <td>
+      <% if event.all_day %>
+        <%= l(event.start_time.to_date) %><%= " – #{l(event.end_time.to_date)}" if event.multi_day? %> (all day)
+      <% else %>
+        <%= l(event.start_time) %> – <%= event.multi_day? ? l(event.end_time) : l(event.end_time, format: :time_only, locale: :en) %>
+        (<%= event.start_time.zone %>)
+      <% end %>
+    </td>
+  </tr>
+  <tr>
+    <td><strong>For</strong></td>
+    <td><%= event.owner_type.titleize %>: <%= event.owner.respond_to?(:name) ? event.owner.name : event.owner.to_s %></td>
+  </tr>
+  <tr>
+    <td><strong>Organised by</strong></td>
+    <td><%= event.user.full_name %></td>
+  </tr>
+  <% if event.description.present? %>
+    <tr>
+      <td style="vertical-align: top;"><strong>Details</strong></td>
+      <td><%= simple_format(event.description) %></td>
+    </tr>
+  <% end %>
+</table>

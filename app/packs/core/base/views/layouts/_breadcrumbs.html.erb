@@ -41,11 +41,30 @@
             <% end %>
 
             <% owner_id = @owner_id || params[:id] %>
-            <% if owner_id.present? %>
-              <%= link_to events_path(owner_type: @owner_type || controller_name.classify, owner_id: @owner_id || params[:id]), "data-bs-toggle": "tooltip", title: "Add an event", class: "fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center", method: :get  do %>
-                <i class="ti ti-calendar"></i>
-              <% end %>
-
+            <%# Events for this record: add one in a popup (event_modal frame below) or open its calendar.
+                Not on the events pages themselves - an event has no events of its own. %>
+            <% if owner_id.present? && controller_name != "events" %>
+              <% event_owner = { owner_type: @owner_type || controller_name.classify, owner_id: } %>
+              <div class="dropdown d-inline-block">
+                <button type="button" class="fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center"
+                        data-bs-toggle="dropdown" aria-expanded="false" aria-label="Events" title="Events: add one or open the calendar">
+                  <i class="ti ti-calendar-plus"></i>
+                </button>
+                <ul class="dropdown-menu">
+                  <li>
+                    <%= link_to new_event_path(event_owner), class: "dropdown-item", aria: { label: "Add an event" },
+                                data: { turbo_frame: "event_modal" } do %>
+                      <i class="ti ti-calendar-plus me-2"></i>Add an event
+                    <% end %>
+                  </li>
+                  <li>
+                    <%= link_to events_path(event_owner), class: "dropdown-item", aria: { label: "View calendar" } do %>
+                      <i class="ti ti-calendar-month me-2"></i>View calendar
+                    <% end %>
+                  </li>
+                </ul>
+              </div>
+              <%= turbo_frame_tag "event_modal" %>
             <% end %>
 
             <% guide_path = current_user_guide_path %>

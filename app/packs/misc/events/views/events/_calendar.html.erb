@@ -1,0 +1,117 @@
+<% owner = calendar.owner %>
+<% state = calendar.params %>
+<% new_event_params = { owner_type: owner.class.name, owner_id: owner.id, calendar: state } %>
+<%= turbo_frame_tag "events_calendar", class: "events-calendar d-block",
+      data: { turbo_action: "advance",
+              controller: "event-calendar tooltip",
+              event_calendar_state_value: state.to_json,
+              event_calendar_moving_value: t("events.calendar.drag_hint") } do %>
+
+  <div class="events-toolbar">
+    <div class="events-toolbar__heading">
+      <h4 class="mb-0">
+        <i class="ti ti-calendar-event text-primary me-1" aria-hidden="true"></i>
+        <% if calendar.entity_wide? %>
+          <%= t("events.calendar.heading_entity", owner: owner.name) %>
+        <% else %>
+          <%= t("events.calendar.heading_for", owner: event_owner_label(owner)) %>
+        <% end %>
+      </h4>
+      <div class="text-muted small">
+        <%= calendar.entity_wide? ? t("events.calendar.subtitle_entity") : t("events.calendar.subtitle_owner") %>
+      </div>
+    </div>
+    <div class="events-toolbar__actions">
+      <%= link_to events_path(state.merge(format: :ics)), class: "btn btn-outline-secondary",
+                  data: { turbo: false, bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.calendar.export_hint") do %>
+        <i class="ti ti-calendar-down" aria-hidden="true"></i> <span class="d-none d-md-inline"><%= t("events.calendar.export") %></span>
+      <% end %>
+      <%= link_to new_event_path(new_event_params.merge(date: (calendar.includes_today? ? Time.zone.today : calendar.date).iso8601)),
+                  class: "btn btn-primary", id: "new_event_button",
+                  data: { turbo_frame: "event_modal", bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.calendar.new_event_hint") do %>
+        <i class="ti ti-calendar-plus" aria-hidden="true"></i> <%= t("events.calendar.new_event") %>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="events-nav">
+    <div class="events-nav__period">
+      <div class="btn-group" role="group">
+        <%= link_to events_path(state.merge(date: calendar.prev_date.iso8601)), class: "btn btn-outline-secondary",
+                    data: { bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.calendar.previous.#{calendar.view}"),
+                    aria: { label: t("events.calendar.previous.#{calendar.view}") } do %>
+          <i class="ti ti-chevron-left" aria-hidden="true"></i>
+        <% end %>
+        <%= link_to t("events.calendar.today"), events_path(state.merge(date: Time.zone.today.iso8601)),
+                    class: "btn btn-outline-secondary #{'active' if calendar.includes_today?}",
+                    data: { bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.calendar.today_hint") %>
+        <%= link_to events_path(state.merge(date: calendar.next_date.iso8601)), class: "btn btn-outline-secondary",
+                    data: { bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.calendar.next.#{calendar.view}"),
+                    aria: { label: t("events.calendar.next.#{calendar.view}") } do %>
+          <i class="ti ti-chevron-right" aria-hidden="true"></i>
+        <% end %>
+      </div>
+      <h5 class="events-nav__title mb-0"><%= calendar.title %></h5>
+    </div>
+
+    <%= form_with url: events_path, method: :get, class: "events-nav__filters",
+                  data: { action: "change->event-calendar#filter input->event-calendar#search" } do %>
+      <% state.slice(:view, :date, :owner_type, :owner_id).each do |key, value| %>
+        <%= hidden_field_tag key, value, id: nil %>
+      <% end %>
+      <div class="input-group input-group-sm events-nav__search">
+        <span class="input-group-text"><i class="ti ti-search" aria-hidden="true"></i></span>
+        <%= search_field_tag :search, calendar.search, class: "form-control", placeholder: t("events.calendar.search_placeholder"),
+                             aria: { label: t("events.calendar.search_placeholder") }, autocomplete: "off" %>
+      </div>
+      <% if calendar.entity_wide? %>
+        <%= select_tag :owner_type_filter,
+                       options_for_select(calendar.owner_type_options.map { |type| [type.titleize, type] }, calendar.owner_type_filter),
+                       include_blank: t("events.calendar.all_owner_types"), class: "form-select form-select-sm w-auto",
+                       data: { bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.calendar.owner_type_hint"),
+                       aria: { label: t("events.calendar.owner_type_hint") } %>
+      <% end %>
+      <label class="ios-toggle ios-toggle--sm" for="events_mine" data-bs-toggle="tooltip" data-bs-trigger="hover" title="<%= t('events.calendar.mine_hint') %>">
+        <%= check_box_tag :mine, "1", calendar.mine, id: "events_mine", role: "switch" %>
+        <span class="ios-toggle__track" aria-hidden="true"></span>
+        <span class="ios-toggle__label small"><%= t("events.calendar.mine") %></span>
+      </label>
+    <% end %>
+
+    <div class="btn-group events-nav__views" role="group" aria-label="View">
+      <% { "month" => "ti-calendar-month", "week" => "ti-calendar-week", "day" => "ti-calendar-event" }.each do |view, icon| %>
+        <%= link_to events_path(state.merge(view:)), class: "btn btn-outline-primary #{'active' if calendar.view == view}",
+                    aria: { pressed: calendar.view == view }, data: { bs_toggle: "tooltip", bs_trigger: "hover" },
+                    title: t("events.calendar.view_hints.#{view}") do %>
+          <i class="ti <%= icon %>" aria-hidden="true"></i> <span class="d-none d-sm-inline"><%= t("events.calendar.views.#{view}") %></span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if calendar.empty? %>
+    <div class="events-empty" role="status">
+      <i class="ti ti-calendar-off" aria-hidden="true"></i>
+      <% if calendar.search || calendar.mine || calendar.owner_type_filter %>
+        <div>
+          <div class="fw-semibold"><%= t("events.calendar.empty_filtered") %></div>
+          <%= link_to t("events.calendar.clear_filters"), events_path(state.except(:search, :mine, :owner_type_filter)), class: "small" %>
+        </div>
+      <% else %>
+        <div>
+          <div class="fw-semibold"><%= t("events.calendar.empty_title") %></div>
+          <div class="small text-muted"><%= t("events.calendar.empty_body") %></div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="card shadow-sm events-card">
+    <% if calendar.view == "month" %>
+      <%= render "events/month", calendar:, new_event_params: %>
+    <% else %>
+      <%= render "events/time_grid", calendar:, new_event_params:,
+                 days: (calendar.view == "week" ? calendar.days : [calendar.date]) %>
+    <% end %>
+  </div>
+<% end %>

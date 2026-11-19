@@ -79,5 +79,9 @@ resources :grid_columns, only: [] do
   end
 end
 
-resources :events
+resources :events do
+  member do
+    patch :move
+  end
+end
 resources :ticker_feeds

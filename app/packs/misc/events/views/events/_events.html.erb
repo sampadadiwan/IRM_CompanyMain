@@ -1,37 +1,32 @@
-
-
-<div class="d-sm-flex align-items-center justify-content-between mb-4">
-  <h1 class="h3 mb-0 text-gray-800">Upcoming Events</h1>
-</div>
-
-<div class="table-responsive">
-
-  <table class="table table-bordered dataTable table-day-calendar mb-0">
-    <thead>
-      <tr class="text-center bg-light">
-        <th class="time-slot-column-day">Date</th>
-        <th>Events</th>
-      </tr>
-    </thead>
-    <tbody>
-
+<%# Dashboard "Events" widget: upcoming events; each opens the details popup %>
+<% if events.empty? %>
+  <div class="events-empty events-empty--widget">
+    <i class="ti ti-calendar-off" aria-hidden="true"></i>
+    <div>
+      <div class="fw-semibold"><%= t("events.widget.empty") %></div>
+      <div class="small text-muted"><%= t("events.widget.empty_hint") %></div>
+    </div>
+  </div>
+<% else %>
+  <ul class="list-group list-group-flush events-widget" data-controller="tooltip">
     <% events.each do |event| %>
-        <tr>
-          <td class="time-slot-column-day text-center">
-            <%= l event.start_time %>
-          </td>
-          <td class="events-cell-day">
-
-            <div class="events-list-day">
-                <div class="event-item-day">
-                  <%= link_to event_path(event), class: 'event-item', data: { turbo: false } do %>
-                    <%= event.title %> - <%= l(event.start_time, format: :time_only) %>
-                  <% end %>
-                </div>
-            </div>
-          </td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
-</div>
+      <li class="list-group-item px-0">
+        <%= link_to event_path(event), class: "d-flex align-items-start gap-2 text-reset text-decoration-none",
+                    data: { turbo_frame: "event_modal", bs_toggle: "tooltip", bs_trigger: "hover" }, title: event_tooltip(event) do %>
+          <span class="events-widget__date event-chip--<%= event_color(event) %>">
+            <span class="events-widget__month"><%= I18n.t("date.abbr_month_names")[event.start_time.month] %></span>
+            <span class="events-widget__day"><%= event.start_time.day %></span>
+          </span>
+          <span class="flex-grow-1 min-w-0">
+            <span class="d-block fw-semibold text-truncate"><%= event.title %></span>
+            <span class="d-block small text-muted text-truncate">
+              <i class="ti ti-clock" aria-hidden="true"></i> <%= event_time_range(event) %>
+              · <%= event_owner_name(event) %>
+            </span>
+          </span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+<%= turbo_frame_tag "event_modal" %>

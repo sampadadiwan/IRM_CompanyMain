@@ -1,43 +1,97 @@
-<div class="card shadow mb-4">
-  <div class="card-header py-3">
-    <h6 class="m-0 font-weight-bold text-primary">Event Details</h6>
-  </div>
-  <div class="card-body">
-    <table class="table table-bordered dataTable">
-      <tr>
-        <td>Title</td>
-        <td><%= @event.title %></td>
-      </tr>
+<% if turbo_frame_request? %>
+  <%# Details popup, opened from a calendar chip or the dashboard widget %>
+  <% state = event_calendar_state %>
+  <%= render layout: "events/modal" do %>
+    <div data-event-modal-target="details">
+      <div class="modal-header align-items-start">
+        <div>
+          <h5 class="modal-title mb-1">
+            <span class="event-dot event-dot--<%= event_color(@event) %>" aria-hidden="true"></span>
+            <%= @event.title %>
+          </h5>
+          <div class="event-modal__sub small"><i class="ti ti-clock me-1" aria-hidden="true"></i><%= event_when(@event) %></div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<%= t_common(:cancel) %>"></button>
+      </div>
+      <div class="modal-body">
+        <%= render "events/details", event: @event %>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-outline-danger btn-sm" data-action="event-modal#confirmDelete"
+                  data-bs-toggle="tooltip" data-bs-trigger="hover" title="<%= t('events.details.delete_hint') %>">
+            <i class="ti ti-trash" aria-hidden="true"></i> <%= t("events.details.delete") %>
+          </button>
+          <%= link_to event_path(@event, format: :ics), class: "btn btn-outline-secondary btn-sm",
+                      data: { turbo: false, bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.details.download_hint"),
+                      aria: { label: t("events.details.download") } do %>
+            <i class="ti ti-calendar-down" aria-hidden="true"></i>
+          <% end %>
+          <%= link_to event_path(@event), class: "btn btn-outline-secondary btn-sm",
+                      data: { turbo_frame: "_top", bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.details.open_hint"),
+                      aria: { label: t("events.details.open") } do %>
+            <i class="ti ti-external-link" aria-hidden="true"></i>
+          <% end %>
+        </div>
+        <%= link_to edit_event_path(@event, calendar: state), class: "btn btn-primary btn-sm",
+                    title: t("events.details.edit_hint") do %>
+          <i class="ti ti-pencil" aria-hidden="true"></i> <%= t("events.details.edit") %>
+        <% end %>
+      </div>
+    </div>
 
-      <tr>
-        <td>Description</td>
-        <td><%= @event.description %></td>
-      </tr>
-
-      <tr>
-        <td>Date</td>
-        <td><%= l(@event.start_time, format: :long_date_time) %></td>
-      </tr>
-
-      <tr>
-        <td>Owner</td>
-        <td><%= link_to "#{@event.owner_type} - #{@event.owner.respond_to?(:name) ? @event.owner.name : @event.owner.class.to_s}", polymorphic_path(@event.owner) %>
-        </td>
-
-      </tr>
-    </table>
-  </div>
-</div>
-
-<div class="actions">
-  <%= link_to edit_event_path(@event, owner_id: @event.owner_id, owner_type: @event.owner_type), class: "btn btn-outline-primary" do %>
-    <i class="ti ti-edit"></i> Edit
+    <div class="d-none" data-event-modal-target="confirm">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-trash me-1" aria-hidden="true"></i><%= t("events.delete.title", title: @event.title) %></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<%= t_common(:cancel) %>"></button>
+      </div>
+      <div class="modal-body">
+        <%= render "events/delete_confirm", event: @event %>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-action="event-modal#cancelDelete"><%= t_common(:cancel) %></button>
+        <%= button_to event_path(@event), method: :delete, params: { modal: 1, calendar: state },
+                      class: "btn btn-danger", form_class: "d-inline" do %>
+          <i class="ti ti-trash" aria-hidden="true"></i> <%= t("events.delete.confirm") %>
+        <% end %>
+      </div>
+    </div>
   <% end %>
-  <%= link_to events_path(owner_id: @event.owner_id, owner_type: @event.owner_type), class: "btn btn-outline-secondary" do %>
-    <i class="ti ti-arrow-left"></i> Back to Events
-  <% end %>
-</div>
+<% else %>
+  <div data-controller="tooltip">
+    <%= render "events/details_card", event: @event %>
 
-<div class="associated_entity">
-  <%= render "/tasks/index", tasks: @event.tasks, owner: @event, for_entity: @event.entity %>
-</div>
+    <div class="mb-4">
+      <%= link_to events_path(owner_type: @event.owner_type, owner_id: @event.owner_id), class: "btn btn-outline-secondary btn-sm" do %>
+        <i class="ti ti-chevron-left" aria-hidden="true"></i> <%= t("events.details.back") %>
+      <% end %>
+    </div>
+
+    <div class="associated_entity">
+      <%= render "/tasks/index", tasks: @event.tasks, owner: @event, for_entity: @event.entity %>
+    </div>
+  </div>
+
+  <div class="modal fade" id="<%= dom_id(@event, :delete_modal) %>" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="ti ti-trash me-1" aria-hidden="true"></i><%= t("events.delete.title", title: @event.title) %></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<%= t_common(:cancel) %>"></button>
+        </div>
+        <div class="modal-body">
+          <%= render "events/delete_confirm", event: @event %>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%= button_to event_path(@event), method: :delete, class: "btn btn-danger", form_class: "d-inline",
+                        id: "confirm_delete_event_#{@event.id}" do %>
+            <i class="ti ti-trash" aria-hidden="true"></i> <%= t("events.delete.confirm") %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%= turbo_frame_tag "event_modal" %>
+<% end %>
