@@ -8,10 +8,53 @@
 %>
 <%
   verdict ||= nil
-  errors   = verdict.present? ? Array(verdict['errors'])   : []
-  warnings = verdict.present? ? Array(verdict['warnings']) : []
-  summary  = verdict.present? ? (verdict['summary'] || {}) : {}
-  cells    = verdict.present? ? Array(verdict['cells'])    : []
+  # Multi-file consolidated verdict: merge all per-file data into single arrays
+  if verdict.present? && verdict['files'].is_a?(Hash)
+    errors = []
+    warnings = []
+    cells = []
+    merged_found = []
+    merged_missing = []
+    merged_periods = []
+    merged_other_periods = []
+    merged_hidden_sheets = []
+    total_cells_ok = 0; total_cells_changed = 0; total_cells_error = 0
+    first_requested = nil; first_kpis_expected = nil
+
+    verdict['files'].each do |_doc_id, fv|
+      file_name = fv['file_name'] || fv.dig('summary', 'file_name') || 'Unknown file'
+      Array(fv['errors']).each { |e| errors << e.merge('message' => "[#{file_name}] #{e['message']}") }
+      Array(fv['warnings']).each { |w| warnings << w.merge('message' => "[#{file_name}] #{w['message']}") }
+      Array(fv['cells']).each { |c| cells << c.merge('source_file' => file_name) }
+      merged_found |= Array(fv.dig('summary', 'kpis_found'))
+      merged_missing |= Array(fv.dig('summary', 'kpis_missing'))
+      merged_periods |= Array(fv.dig('summary', 'periods_found'))
+      merged_other_periods |= Array(fv.dig('summary', 'other_periods'))
+      merged_hidden_sheets |= Array(fv.dig('summary', 'hidden_sheets'))
+      total_cells_ok += fv.dig('summary', 'cells_ok').to_i
+      total_cells_changed += fv.dig('summary', 'cells_changed').to_i
+      total_cells_error += fv.dig('summary', 'cells_error').to_i
+      first_requested ||= fv.dig('summary', 'requested_period')
+      first_kpis_expected ||= fv.dig('summary', 'kpis_expected')
+    end
+    # KPIs found in ANY file are not missing
+    merged_missing -= merged_found
+    summary = {
+      'kpis_found' => merged_found, 'kpis_missing' => merged_missing,
+      'kpis_expected' => first_kpis_expected,
+      'periods_found' => merged_periods, 'other_periods' => merged_other_periods,
+      'hidden_sheets' => merged_hidden_sheets,
+      'requested_period' => first_requested,
+      'cells_ok' => total_cells_ok, 'cells_changed' => total_cells_changed, 'cells_error' => total_cells_error
+    }
+    is_multi_file = true
+  else
+    errors   = verdict.present? ? Array(verdict['errors'])   : []
+    warnings = verdict.present? ? Array(verdict['warnings']) : []
+    summary  = verdict.present? ? (verdict['summary'] || {}) : {}
+    cells    = verdict.present? ? Array(verdict['cells'])    : []
+    is_multi_file = false
+  end
   requested = summary['requested_period']
   # Sort the cell table by KPI then period so a KPI's periods read left→right like the sheet
   sorted_cells = cells.sort_by { |c| [c['standard_kpi'].to_s, c['parsed_period'].to_s, c['tag'].to_s] }
@@ -201,6 +244,7 @@
             <table class="table table-sm table-bordered mb-0">
               <thead class="table-light">
                 <tr>
+                  <% if is_multi_file %><th>Source File</th><% end %>
                   <th>KPI</th>
                   <th>Period</th>
                   <th>Cell</th>
@@ -219,6 +263,7 @@
                                  else (c['changed'] ? 'table-warning' : (c['is_requested'] ? 'kpi-validation-requested-row' : ''))
                                  end %>
                   <tr class="<%= row_class %>">
+                    <% if is_multi_file %><td class="text-muted text-truncate" style="max-width:140px" title="<%= c['source_file'] %>"><%= c['source_file'] %></td><% end %>
                     <td><%= c['kpi'] %><% if c['standard_kpi'].present? && c['standard_kpi'] != c['kpi'] %> <span class="text-muted">(<%= c['standard_kpi'] %>)</span><% end %></td>
                     <td><%= c['period'] %><% if c['tag'].present? && c['tag'] != 'Actual' %> <span class="badge bg-light text-dark border"><%= c['tag'] %></span><% end %></td>
                     <td class="text-muted"><%= c['ref'] %></td>
