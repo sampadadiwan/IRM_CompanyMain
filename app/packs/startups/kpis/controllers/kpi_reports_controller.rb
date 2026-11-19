@@ -133,6 +133,12 @@ class KpiReportsController < ApplicationController
         # we create a Document per entry now that the report is persisted and has an id.
         create_documents_from_kpi_file_data(@kpi_report)
 
+        # The after_commit :import_kpis callback fired on the save above, but at that point
+        # the multi-file Documents did not exist yet (they were just created on the line above).
+        # The callback consumed upload_new_kpis but found zero kpi_files, so the job was not
+        # enqueued. Enqueue it now that the documents are in place.
+        ImportKpiWorkbookJob.perform_later(@kpi_report.id, current_user.id, update_existing_kpis: @kpi_report.update_existing_kpis) if @kpi_report.kpi_files.reload.any?
+
         # A report created on the New screen is a request: it gets the KPI report journey (no email)
         # Worked examples H14 — openspec/changes/kpi-report-journey/design.md#worked-examples
         @kpi_report.start_journey!(current_user)
