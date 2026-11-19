@@ -91,6 +91,13 @@
   (LLD: Controllers; design.md D7)
   `# H1–H2 upload on New; E2 max 10 enforced`
 
+- [x] 2b.2b Fix `after_commit :import_kpis` timing on New page:
+  - The `after_commit` callback fires on `@kpi_report.save` but Documents from `kpi_file_data[]` don't exist yet — callback finds zero `kpi_files` and skips the job
+  - Fix: explicitly enqueue `ImportKpiWorkbookJob.perform_later` after `create_documents_from_kpi_file_data`, guarded by `@kpi_report.kpi_files.reload.any?`
+  - Safe from double-enqueue: `after_commit` already consumed the `upload_new_kpis` flag
+  - Edit page unaffected (Documents exist before save via `add_kpi_file`)
+  (LLD: `after_commit` timing fix section)
+
 - [ ] 2b.3 Modify `_kpi_file_list.html.erb` to handle unpersisted reports:
   - When `kpi_report.new_record?`: don't wire up add/remove/reorder server URLs (they need an id)
   - File rows on New are rendered client-side by the Stimulus controller after each upload
