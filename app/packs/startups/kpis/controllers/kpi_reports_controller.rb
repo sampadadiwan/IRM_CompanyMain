@@ -260,11 +260,12 @@ class KpiReportsController < ApplicationController
   # @see openspec/changes/kpi-multi-file-upload/lld.md#controllers-params-and-responses
   def validate_upload
     acting_user = current_user || @signed_id_user
-    # Changed: pass document_id and validate_all params to support multi-file validation
+    # Changed: pass document_id, validate_all, and file_data_array params for multi-file validation
     result = KpiUploadValidate.call(
       kpi_report: @kpi_report, user: acting_user,
       file_data: params[:file_data], file: params[:file],
-      document_id: params[:document_id], validate_all: params[:validate_all] == "true"
+      document_id: params[:document_id], validate_all: params[:validate_all] == "true",
+      file_data_array: params[:file_data_array]
     )
     @verdict = result[:verdict]
 
