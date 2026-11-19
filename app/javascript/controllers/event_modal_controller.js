@@ -36,7 +36,9 @@ export default class extends Controller {
     }
   }
 
+  // A form marked data-event-modal-keep-open (e.g. "Reset link") re-renders inside the popup
   submitEnd(event) {
+    if (event.target.dataset.eventModalKeepOpen) return
     if (event.detail.success) this.modal.hide()
   }
 

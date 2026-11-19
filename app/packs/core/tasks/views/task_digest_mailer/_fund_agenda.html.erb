@@ -1,0 +1,31 @@
+<%#
+  "Fund calendar next week": events on the entity's funds plus capital call due dates and
+  distribution dates (FundDeadlines). Rendered only when there is at least one - it never makes
+  the digest send on its own. Bare l(...) for dates (EmailDateLocalization, CLAUDE.md).
+  locals: digest
+%>
+<% neutral = EmailStyleHelper::SA_NEUTRAL %>
+<% week = digest.next_week_range %>
+<% rows = digest.fund_events.map { |e| [e.start_time.to_date, e] } + digest.fund_deadlines.map { |d| [d.date, d] } %>
+<%= sa_light_section(title: "Fund calendar next week", count: rows.size, link_text: "Open calendar",
+                     link_url: events_url(date: week.first.iso8601, view: "week", sub_domain: digest.entity.sub_domain)) %>
+<table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse">
+  <%= sa_light_th("What", ["When", { align: :right, width: "150" }]) %>
+  <tbody>
+    <% rows.sort_by(&:first).each do |_date, item| %>
+      <tr>
+        <% if item.is_a?(Event) %>
+          <%= sa_light_td(link_to(item.title, event_url(item, sub_domain: digest.entity.sub_domain), style: "color:inherit;text-decoration:none") +
+                          tag.div(item.owner&.name, style: "font-size:11.5px;color:#{neutral[:faint]}"), top: true) %>
+          <%= sa_light_td(item.all_day ? l(item.start_time.to_date) : l(item.start_time),
+                          align: :right, color: neutral[:muted], nowrap: true, top: true) %>
+        <% else %>
+          <% url = fund_deadline_url(item, sub_domain: digest.entity.sub_domain) %>
+          <%= sa_light_td(link_to(item.title, url, style: "color:inherit;text-decoration:none") +
+                          tag.div([item.fund&.name, item.detail].compact.join(" · "), style: "font-size:11.5px;color:#{neutral[:faint]}"), top: true) %>
+          <%= sa_light_td(l(item.date), align: :right, color: neutral[:muted], nowrap: true, top: true) %>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

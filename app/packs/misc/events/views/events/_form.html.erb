@@ -9,6 +9,7 @@
   <% if event.new_record? %>
     <%= hidden_field_tag :owner_type, event.owner_type, id: nil %>
     <%= hidden_field_tag :owner_id, event.owner_id, id: nil %>
+    <%= hidden_field_tag "event[source]", event.source, id: nil if event.source %>
   <% end %>
 
   <div class="<%= modal ? 'modal-header' : 'card-header py-3' %> align-items-start">

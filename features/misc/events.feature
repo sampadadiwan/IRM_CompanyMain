@@ -60,3 +60,54 @@ Scenario: An all-day event sits in the week view's all-day strip
   Then I should see "Event was successfully created."
   When I switch the calendar to the week view
   Then the all-day strip should show the event "Offsite"
+
+Scenario: Fund deadlines, the remind-me icon and the calendar subscription
+	Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  And there is a capital call for the entity
+  When I open the fund calendar for the capital call's due date
+  Then the calendar should show the capital call due date as a fund deadline
+  When I switch off fund deadlines
+  Then the calendar should not show the capital call deadline
+  When I open the capital call and click the remind-me icon
+  Then the event popup should be prefilled for the capital call
+  When I save the prefilled reminder
+  Then I should see "Event was successfully created."
+  And the reminder event should be recorded as created from "capital_call"
+  When I open the calendar subscription popup
+  Then my calendar feed should list the reminder and the capital call deadline
+  When I reset my calendar link
+  Then my old calendar feed link should no longer work
+
+Scenario: Side letter obligations show as fund deadlines, overdue in red, filterable and "Only mine"
+	Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  And a fund with a capital commitment exists
+  And there is a side letter obligation support agent
+  And the fund has an approved quarterly obligation "Quarterly ESG report" due in 10 days
+  And the fund has an approved one-off obligation "Annual audit letter" overdue by 5 days owned by me
+  When I open the fund's calendar on the month of the obligation "Quarterly ESG report"
+  Then the calendar should show the obligation "Quarterly ESG report" as a deadline
+  When I open the fund's calendar on the month of the obligation "Annual audit letter"
+  Then the calendar should show the obligation "Annual audit letter" as an overdue deadline
+  When I switch on "Only mine" on the calendar
+  Then the calendar should show the obligation "Annual audit letter" as an overdue deadline
+  When I untick "Obligations (side letters & investments)" under Deadlines
+  Then the calendar should not show the obligation "Annual audit letter"
+
+Scenario: The fund page shows upcoming events on its calendar button and in Manage → Calendar
+	Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  And there is a fund for my company
+  And the fund has the event "IC review" in 3 days
+  When I visit the fund page
+  Then the fund page calendar button should show 1 upcoming item
+  When I open the fund page calendar menu
+  Then the menu should list "IC review" with its date on the next line
+  When I open "IC review" from the fund page calendar menu
+  Then the event popup should show "IC review" and the fund
+  When I close the event popup
+  And I open Manage → Calendar on the fund page
+  Then the fund calendar should load inside the fund page showing "IC review"
+  When I go to the next month inside the fund calendar
+  Then the page should still be the fund page

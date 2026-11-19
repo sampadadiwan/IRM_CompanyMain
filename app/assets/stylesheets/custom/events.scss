@@ -70,6 +70,11 @@ $event-tints: (
   &__period { display: flex; align-items: center; gap: 0.75rem; }
   &__title { font-weight: 600; white-space: nowrap; }
   &__filters {
+    // Lift the filter row (and the Deadlines menu inside it) above the calendar card below:
+    // without its own z-index the open menu was painted under the month grid in Chromium, even
+    // with z-index 99999 on the menu itself (measured in a headless browser).
+    position: relative;
+    z-index: 10;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -400,4 +405,60 @@ $event-tints: (
   .event-month__day { min-height: 4.5rem; }
   .event-month .event-chip__time { display: none; }
   .event-grid { --gutter-w: 3rem; }
+}
+
+// ── fund deadlines (read-only, from capital calls / distributions) ─────────
+.event-chip--deadline {
+  cursor: pointer;
+  background: transparent;
+  border: 1px dashed var(--chip-bar);
+  border-left: 3px solid var(--chip-bar);
+  .event-chip__icon { flex-shrink: 0; }
+}
+
+// Overdue deadline (side letter obligation, compliance duty, register item past its date)
+.event-chip--overdue {
+  --chip-bg: #fee2e2;
+  --chip-fg: #b91c1c;
+  --chip-bar: #dc2626;
+
+  [data-bs-theme=dark] & {
+    --chip-bg: #4c1d1d;
+    --chip-fg: #fecaca;
+  }
+}
+
+// scaffolds.scss sets every .dropdown-menu to z-index 2, which the calendar's own cells and chips
+// (z-index 1-2, later in the page) draw over. Double class so it wins over that later rule.
+.dropdown-menu.events-sources-menu {
+  z-index: 1000;
+  min-width: 17rem;
+  .dropdown-item { cursor: pointer; }
+}
+
+// Calendar icon next to a fund date - quiet until hovered
+.event-remind-link {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.35rem;
+  font-size: 1rem;
+  color: var(--bs-secondary-color, #6b7280);
+  opacity: 0.55;
+  text-decoration: none;
+  vertical-align: middle;
+  transition: opacity 0.1s ease, color 0.1s ease;
+
+  &:hover, &:focus-visible { opacity: 1; color: var(--bs-primary, #2563eb); }
+}
+
+// Breadcrumb calendar button on fund pages: upcoming-count badge and the list in its menu
+.events-badge { font-size: 0.6rem; padding: 0.25em 0.45em; }
+.events-breadcrumb-menu { min-width: 18rem; max-width: 24rem; }
+
+// Upcoming item in that menu: title on the first line, date (and investor) on the second
+.events-menu-item {
+  white-space: normal;
+
+  &__marker { flex-shrink: 0; margin-top: 0.4rem; }
+  &__body { min-width: 0; flex: 1 1 auto; line-height: 1.3; }
 }

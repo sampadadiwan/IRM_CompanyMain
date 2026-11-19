@@ -74,7 +74,7 @@ module EventsHelper
     t("events.form.duration_hours", count: hours)
   end
 
-  CALENDAR_STATE_KEYS = %i[view date owner_type owner_id mine search owner_type_filter].freeze
+  CALENDAR_STATE_KEYS = %i[view date owner_type owner_id mine search owner_type_filter deadlines embedded].freeze
 
   # The calendar a popup was opened from (?calendar[...]), carried through the popup's links and
   # forms so a save redraws that same period. Empty when the popup was opened elsewhere.
@@ -85,6 +85,18 @@ module EventsHelper
 
   def event_calendar_hidden_fields
     safe_join(event_calendar_state.map { |key, value| hidden_field_tag("calendar[#{key}]", value, id: nil) })
+  end
+
+  # A fund's next events and deadlines within `days` (soonest first) - the breadcrumb calendar
+  # button's badge and menu on fund pages. Two bounded queries through the user's own scopes.
+  def fund_upcoming(fund, days: 30, limit: 5)
+    horizon = Time.zone.today + days
+    events = policy_scope(Event).where(owner: fund).upcoming_events
+                                .where(start_time: ...(horizon + 1).in_time_zone)
+                                .order(:start_time).limit(limit).to_a
+    deadlines = FundDeadlines.new(current_user, fund_ids: [fund.id]).between(Time.zone.today, horizon).first(limit)
+    (events.map { |e| [e.start_time, e] } + deadlines.map { |d| [d.date.in_time_zone, d] })
+      .sort_by(&:first).first(limit).map(&:last)
   end
 
   # Users who can be invited: the entity's active employees

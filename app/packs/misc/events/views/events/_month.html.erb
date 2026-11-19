@@ -26,14 +26,19 @@
               <i class="ti ti-plus" aria-hidden="true"></i>
             <% end %>
           </div>
+          <% deadlines = calendar.deadlines_on(day) %>
           <div class="event-month__events">
-            <% events.first(max_shown).each do |event| %>
+            <% deadlines.each do |deadline| %>
+              <%= render "events/deadline_chip", deadline: %>
+            <% end %>
+            <% events.first([max_shown - deadlines.size, 1].max).each do |event| %>
               <%= render "events/chip", event:, calendar:,
                          extra_class: ("event-chip--banner" if event.all_day || event.multi_day?),
                          banner: event.multi_day? && event.start_time.to_date != day %>
             <% end %>
-            <% if events.size > max_shown %>
-              <%= link_to t("events.calendar.more", count: events.size - max_shown),
+            <% hidden = events.size - [max_shown - deadlines.size, 1].max %>
+            <% if hidden.positive? %>
+              <%= link_to t("events.calendar.more", count: hidden),
                           events_path(calendar.params(view: "day", date: day.iso8601)),
                           class: "event-month__more", title: t("events.calendar.more_hint") %>
             <% end %>

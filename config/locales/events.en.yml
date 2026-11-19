@@ -32,6 +32,11 @@ en:
       new_event: "New event"
       new_event_hint: "Add an event to this calendar"
       add_on: "Add an event on %{when}"
+      deadlines: "Deadlines"
+      deadlines_hint: "Choose which fund deadlines to show: capital calls, distributions, obligations, compliance. They come from those records - open one to change its date."
+      deadlines_menu_hint: "Done, fulfilled and closed items are not shown. Overdue ones are red."
+      subscribe: "Subscribe"
+      subscribe_hint: "See fund events and deadlines in Outlook, Google or Apple Calendar"
       export: "Export .ics"
       export_hint: "Download the events shown here as an .ics file for Outlook, Google or Apple Calendar"
       search_placeholder: "Search titles"
@@ -137,3 +142,46 @@ en:
       empty_hint: "Add one from the calendar icon on any deal, fund or investor page."
     owner_types:
       entity: "Company"
+    deadlines:
+      capital_call: "Capital call due: %{name}"
+      distribution: "Distribution: %{name}"
+      obligation: "Obligation: %{name}"
+      compliance_duty: "Compliance: %{name}"
+      register_item: "Fix by: %{name}"
+      overdue: "Overdue"
+      tooltip: "%{title} · %{fund} · %{date}. From the fund's records - open it to change the date."
+    deadline_sources:
+      calls: "Capital calls"
+      distributions: "Distributions"
+      side_letters: "Obligations (side letters & investments)"
+      compliance: "Compliance duties & register"
+    remind_me:
+      hint: "Add a reminder for this date to the fund's calendar"
+    breadcrumb:
+      coming_up: "Coming up in the next 30 days"
+      upcoming_title:
+        one: "1 event or deadline in the next 30 days"
+        other: "%{count} events or deadlines in the next 30 days"
+    bell:
+      title: "Fund calendar"
+      subtitle:
+        zero: "No fund events this week"
+        one: "1 fund event this week"
+        other: "%{count} fund events this week"
+    feed:
+      title: "Subscribe to fund events"
+      subtitle: "Fund events and deadlines in the calendar you already use"
+      calendar_name: "%{entity} · Fund calendar"
+      intro: "Add this link to Outlook, Google Calendar or Apple Calendar to see your fund events, capital call due dates and distribution dates there. It updates on its own - Outlook and Apple Calendar every few hours, Google Calendar within about a day."
+      url_label: "Your private calendar link"
+      copy: "Copy"
+      private_hint: "Anyone with this link can see these events. Don't share it; reset it if it leaks."
+      how_title: "How to add it"
+      how_outlook: "Add calendar → Subscribe from web → paste the link."
+      how_google: "Other calendars (+) → From URL → paste the link."
+      how_apple: "File → New Calendar Subscription → paste the link."
+      contents: "Includes events attached to funds and fund deadlines from 60 days ago to a year ahead. Changes made in your calendar app are not sent back to CapHive."
+      reset: "Reset link"
+      reset_hint: "Make a new link. Calendars using the old one stop updating."
+      reset_done: "New link created. Calendars using the old link no longer update - subscribe again with this one."
+      done: "Done"

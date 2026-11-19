@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_19_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_19_120000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2379,6 +2379,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_19_100000) do
     t.boolean "all_day", default: false, null: false
     t.integer "reminder_minutes"
     t.datetime "reminder_sent_at"
+    t.string "source", limit: 30
     t.index ["entity_id", "start_time"], name: "index_events_on_entity_id_and_start_time"
     t.index ["entity_id"], name: "index_events_on_entity_id"
     t.index ["owner_type", "owner_id", "start_time"], name: "index_events_on_owner_and_start_time"
@@ -5589,6 +5590,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_19_100000) do
     t.string "two_factor_mode"
     t.datetime "two_factor_reset_at"
     t.integer "two_factor_reset_by_id"
+    t.string "calendar_feed_token", limit: 40
+    t.index ["calendar_feed_token"], name: "index_users_on_calendar_feed_token", unique: true
     t.index ["deleted_at"], name: "index_users_on_deleted_at"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["entity_id"], name: "index_users_on_entity_id"

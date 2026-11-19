@@ -44,6 +44,8 @@ class FundAssistant < BaseAssistant
       FundAssistantTools::ListFunds.new(@data_manager),
       FundAssistantTools::GetFundDetails.new(@data_manager),
       FundAssistantTools::ListCapitalCalls.new(@data_manager),
+      FundAssistantTools::ListFundEvents.new(@data_manager),
+      FundAssistantTools::ListFundDeadlines.new(@data_manager),
       FundAssistantTools::ListCapitalCommitments.new(@data_manager),
       FundAssistantTools::ListCapitalRemittances.new(@data_manager),
       FundAssistantTools::ListCapitalDistributions.new(@data_manager),

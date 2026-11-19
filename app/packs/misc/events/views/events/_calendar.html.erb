@@ -1,14 +1,18 @@
 <% owner = calendar.owner %>
 <% state = calendar.params %>
-<% new_event_params = { owner_type: owner.class.name, owner_id: owner.id, calendar: state } %>
-<%= turbo_frame_tag "events_calendar", class: "events-calendar d-block",
-      data: { turbo_action: "advance",
-              controller: "event-calendar tooltip",
-              event_calendar_state_value: state.to_json,
-              event_calendar_moving_value: t("events.calendar.drag_hint") } do %>
+<% new_event_params = { owner_type: owner.class.name, owner_id: owner.id, calendar: state, source: "calendar" } %>
+<%# Controllers sit on the inner div, not the frame: a lazy frame (the fund page's Manage → Calendar)
+    copies only the response frame's children, so attributes on the frame itself would be dropped.
+    Embedded on a fund page the frame must not advance the URL, and the fund page is the heading. %>
+<%= turbo_frame_tag "events_calendar", class: "d-block",
+      data: { turbo_action: (calendar.embedded ? nil : "advance") } do %>
+<div class="events-calendar <%= 'events-calendar--embedded' if calendar.embedded %>"
+     data-controller="event-calendar tooltip"
+     data-event-calendar-state-value="<%= state.to_json %>"
+     data-event-calendar-moving-value="<%= t('events.calendar.drag_hint') %>">
 
   <div class="events-toolbar">
-    <div class="events-toolbar__heading">
+    <div class="events-toolbar__heading <%= 'd-none' if calendar.embedded %>">
       <h4 class="mb-0">
         <i class="ti ti-calendar-event text-primary me-1" aria-hidden="true"></i>
         <% if calendar.entity_wide? %>
@@ -22,10 +26,19 @@
       </div>
     </div>
     <div class="events-toolbar__actions">
-      <%= link_to events_path(state.merge(format: :ics)), class: "btn btn-outline-secondary",
-                  data: { turbo: false, bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.calendar.export_hint") do %>
-        <i class="ti ti-calendar-down" aria-hidden="true"></i> <span class="d-none d-md-inline"><%= t("events.calendar.export") %></span>
-      <% end %>
+      <div class="btn-group">
+        <%= link_to events_path(state.merge(format: :ics)), class: "btn btn-outline-secondary",
+                    data: { turbo: false, bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.calendar.export_hint") do %>
+          <i class="ti ti-calendar-down" aria-hidden="true"></i> <span class="d-none d-md-inline"><%= t("events.calendar.export") %></span>
+        <% end %>
+        <% if calendar.entity_wide? || calendar.owner.is_a?(Fund) %>
+          <%= link_to calendar_feed_path, class: "btn btn-outline-secondary", id: "subscribe_calendar_button",
+                      data: { turbo_frame: "event_modal", bs_toggle: "tooltip", bs_trigger: "hover" },
+                      title: t("events.calendar.subscribe_hint") do %>
+            <i class="ti ti-calendar-share" aria-hidden="true"></i> <span class="d-none d-md-inline"><%= t("events.calendar.subscribe") %></span>
+          <% end %>
+        <% end %>
+      </div>
       <%= link_to new_event_path(new_event_params.merge(date: (calendar.includes_today? ? Time.zone.today : calendar.date).iso8601)),
                   class: "btn btn-primary", id: "new_event_button",
                   data: { turbo_frame: "event_modal", bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.calendar.new_event_hint") do %>
@@ -56,7 +69,7 @@
 
     <%= form_with url: events_path, method: :get, class: "events-nav__filters",
                   data: { action: "change->event-calendar#filter input->event-calendar#search" } do %>
-      <% state.slice(:view, :date, :owner_type, :owner_id).each do |key, value| %>
+      <% state.slice(:view, :date, :owner_type, :owner_id, :embedded).each do |key, value| %>
         <%= hidden_field_tag key, value, id: nil %>
       <% end %>
       <div class="input-group input-group-sm events-nav__search">
@@ -70,6 +83,34 @@
                        include_blank: t("events.calendar.all_owner_types"), class: "form-select form-select-sm w-auto",
                        data: { bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.calendar.owner_type_hint"),
                        aria: { label: t("events.calendar.owner_type_hint") } %>
+      <% end %>
+      <% sources = calendar.available_deadline_sources %>
+      <% if sources.any? %>
+        <%# Which fund deadlines to show; posts deadline_sources[] (the "" marker = none ticked) %>
+        <% selected = calendar.selected_deadline_sources %>
+        <div class="dropdown">
+          <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" id="deadline_sources_menu"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  data-bs-popper-config='{"strategy":"fixed"}'
+                  title="<%= t('events.calendar.deadlines_hint') %>">
+            <i class="ti ti-flag" aria-hidden="true"></i> <%= t("events.calendar.deadlines") %>
+            <span class="badge rounded-pill text-bg-light ms-1"><%= selected.size %>/<%= sources.size %></span>
+          </button>
+          <%# fixed + end-aligned: at the right of a wrapped filter row an absolutely positioned menu
+              opened off the page's clipped edge and looked like it never opened %>
+          <div class="dropdown-menu dropdown-menu-end p-2 events-sources-menu" aria-labelledby="deadline_sources_menu">
+            <%= hidden_field_tag "deadline_sources[]", "", id: nil %>
+            <% sources.each do |source| %>
+              <label class="dropdown-item d-flex align-items-center gap-2 rounded" for="deadline_source_<%= source %>">
+                <%= check_box_tag "deadline_sources[]", source, selected.include?(source), id: "deadline_source_#{source}",
+                                  class: "form-check-input m-0" %>
+                <i class="ti <%= FundDeadlines::ICONS.fetch(FundDeadlines::KINDS_BY_SOURCE[source].first) %> text-muted" aria-hidden="true"></i>
+                <span><%= t("events.deadline_sources.#{source}") %></span>
+              </label>
+            <% end %>
+            <div class="small text-muted px-2 pt-1"><%= t("events.calendar.deadlines_menu_hint") %></div>
+          </div>
+        </div>
       <% end %>
       <label class="ios-toggle ios-toggle--sm" for="events_mine" data-bs-toggle="tooltip" data-bs-trigger="hover" title="<%= t('events.calendar.mine_hint') %>">
         <%= check_box_tag :mine, "1", calendar.mine, id: "events_mine", role: "switch" %>
@@ -89,7 +130,7 @@
     </div>
   </div>
 
-  <% if calendar.empty? %>
+  <% if calendar.nothing_to_show? %>
     <div class="events-empty" role="status">
       <i class="ti ti-calendar-off" aria-hidden="true"></i>
       <% if calendar.search || calendar.mine || calendar.owner_type_filter %>
@@ -114,4 +155,5 @@
                  days: (calendar.view == "week" ? calendar.days : [calendar.date]) %>
     <% end %>
   </div>
+</div>
 <% end %>

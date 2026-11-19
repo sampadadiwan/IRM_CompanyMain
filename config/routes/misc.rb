@@ -84,4 +84,7 @@ resources :events do
     patch :move
   end
 end
+# Personal .ics subscription (fund events + deadlines); the token is the credential for the feed
+resource :calendar_feed, only: %i[show update], controller: "event_feeds"
+get "calendar_feed/:token.:format", to: "event_feeds#feed", as: :calendar_feed_ics, constraints: { format: "ics" }
 resources :ticker_feeds

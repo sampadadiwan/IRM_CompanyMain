@@ -20,6 +20,9 @@
     <% days.each do |day| %>
       <div class="event-grid__allday-cell" data-date="<%= day.iso8601 %>" data-event-calendar-target="dropZone"
            data-action="dragover->event-calendar#dragOver dragleave->event-calendar#dragLeave drop->event-calendar#drop">
+        <% calendar.deadlines_on(day).each do |deadline| %>
+          <%= render "events/deadline_chip", deadline: %>
+        <% end %>
         <% calendar.banner_events_on(day).each do |event| %>
           <%= render "events/chip", event:, calendar:, extra_class: "event-chip--banner", banner: true %>
         <% end %>

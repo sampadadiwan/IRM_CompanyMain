@@ -34,7 +34,9 @@
 
             <div class="col-md-6">
               <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Due Date</label>
-              <div class="fs-4 fw-medium "><%= l capital_call.due_date %></div>
+              <div class="fs-4 fw-medium "><%= l capital_call.due_date %>
+                <%= render "events/remind_me_link", fund: capital_call.fund, date: capital_call.due_date, source: "capital_call",
+                           title: t("events.deadlines.capital_call", name: capital_call.name) %></div>
             </div>
 
             <% if current_user.entity_id == capital_call.entity_id %>

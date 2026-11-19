@@ -1,0 +1,93 @@
+# Ontology for fund deadlines as exposed over MCP (list_fund_deadlines).
+#
+# A deadline is not one table: rows are built by FundDeadlines from capital calls (due date),
+# capital distributions (distribution date), side letter obligations (next due date and later
+# dates of a recurring obligation), compliance duties (due date) and compliance register items
+# (fix-by date). Every field is therefore `virtual` - the tool reads the conditions itself
+# (FundAssistantDataManager#list_fund_deadlines) instead of passing them to Ransack. `model` is
+# the record the rows hang off; the drift guard skips virtual fields when probing it.
+---
+entity: fund_deadline
+label: Fund Deadline
+model: Fund
+description: >-
+  A date a fund must meet, taken from the fund's own records: capital call due dates,
+  distribution dates, obligations under side letters and portfolio investment agreements, compliance duties and
+  compliance register items that must be fixed. Done duties, closed items and fulfilled or
+  waived obligations are not returned. Meetings and reminders on the fund calendar are not
+  deadlines - use list_fund_events for those.
+
+relationships:
+  fund:
+    target: fund
+    cardinality: many_to_one
+    resolve_with: list_funds
+    note: >-
+      Filter by fund with the `fund_ids` parameter. Use list_funds to resolve a fund name to an id first.
+
+fields:
+  date:
+    type: date
+    virtual: true
+    filter: [eq, gt, gteq, lt, lteq]
+    groupable: false
+    description: >-
+      The deadline's date. Without a date condition the tool returns the next 90 days (and
+      anything overdue in the last 30). A range is capped at two years.
+    sortable: true
+  kind:
+    type: enum
+    virtual: true
+    groupable: false
+    values: [capital_call, distribution, obligation, compliance_duty, register_item]
+    description: >-
+      What the deadline is: capital_call (due date), distribution (distribution date),
+      obligation (side letter or portfolio investment obligation), compliance_duty (compliance duty due date),
+      register_item (compliance register item fix-by date).
+    sortable: false
+  state:
+    type: enum
+    virtual: true
+    groupable: false
+    values: [open, overdue]
+    description: >-
+      overdue when the date has passed and the item is still not done; otherwise open.
+    sortable: false
+
+returned_only:
+  title:
+    type: string
+    description: >-
+      Label as shown on the calendar, e.g. "Obligation - Quarterly NAV report".
+  fund:
+    type: string
+    description: Name of the fund.
+  investor:
+    type: string
+    description: >-
+      For an obligation, the counterparty - the investor (side letter) or the portfolio
+      company (portfolio investment).
+  owner:
+    type: string
+    description: The user responsible (obligation owner, duty owner or register item assignee), if any.
+  view_link:
+    type: string
+    description: Relative CapHive URL to open the record. Present it as a link; do not treat it as data.
+
+caveats:
+  - >-
+    Side letter obligations appear only for companies using side letter tracking, and
+    compliance duties / register items only for users with compliance access. An empty answer
+    for those kinds can mean "not used" rather than "nothing due".
+  - >-
+    A recurring side letter obligation returns one row per date inside the range.
+
+tools:
+  list_fund_deadlines:
+    kind: list
+    aggregatable: false
+    summary: >-
+      Use it for "what is due" questions - upcoming or overdue capital calls, distributions,
+      side letter obligations and compliance work for one or more funds.
+    params:
+      fund_ids:

@@ -10,6 +10,7 @@
 class TaskDigestMailer < ApplicationMailer
   helper EmailStyleHelper
   helper TaskDigestHelper
+  helper DeadlineLinksHelper
   helper ApplicationHelper
 
   def weekly_digest

@@ -9,9 +9,12 @@ class EventCalendar
   # Shortest block drawn in the week/day grid, so a 5-minute event is still clickable
   MIN_BLOCK_MINUTES = 30
 
+  # Shown inside a fund page's Manage → Calendar pane: no heading, URL left alone
+  attr_reader :embedded
   attr_reader :view, :date, :owner, :mine, :search, :owner_type_filter
 
-  def initialize(scope:, view:, date:, owner:, user:, mine: false, search: nil, owner_type_filter: nil)
+  def initialize(scope:, view:, date:, owner:, user:, mine: false, search: nil, owner_type_filter: nil,
+                 deadline_sources: nil, embedded: false)
     @view = VIEWS.include?(view) ? view : "month"
     @date = date || Time.zone.today
     @owner = owner
@@ -19,7 +22,46 @@ class EventCalendar
     @mine = mine
     @search = search.presence
     @owner_type_filter = owner_type_filter.presence
+    # nil = every source the user can see; [] = none
+    @deadline_sources = deadline_sources
+    @embedded = embedded
     @scope = scope
+  end
+
+  # Fund deadlines (capital calls, distributions, side letter obligations, compliance duties and
+  # register items - FundDeadlines) only belong on a fund's calendar or the entity-wide one, not on
+  # a deal's or an investor's
+  def deadlines_available?
+    owner.is_a?(Fund) || (entity_wide? && [nil, "Fund"].include?(@owner_type_filter))
+  end
+
+  # Sources this user can switch on here (side letters / compliance only when they use them)
+  def available_deadline_sources
+    return [] unless deadlines_available? && @user
+
+    @available_deadline_sources ||= FundDeadlines.available_sources(@user)
+  end
+
+  def selected_deadline_sources
+    @deadline_sources.nil? ? available_deadline_sources : (Array(@deadline_sources) & available_deadline_sources)
+  end
+
+  # Deadlines are left out while searching titles (they have no title to match);
+  # "Only mine" keeps the ones assigned to the user
+  def show_deadlines?
+    selected_deadline_sources.any? && search.nil?
+  end
+
+  def deadlines
+    return [] unless show_deadlines?
+
+    @deadlines ||= FundDeadlines.new(@user, fund_ids: (owner.is_a?(Fund) ? [owner.id] : nil),
+                                            sources: selected_deadline_sources, mine:)
+                                .between(range_start, range_end)
+  end
+
+  def deadlines_on(day)
+    deadlines.select { |d| d.date == day }
   end
 
   # The entity's own calendar shows every event of the entity, whatever it is attached to
@@ -68,6 +110,10 @@ class EventCalendar
   end
 
   delegate :empty?, to: :events
+
+  def nothing_to_show?
+    events.empty? && deadlines.empty?
+  end
 
   # Open follow-up tasks per event id, in one query (drives the checklist badge on chips)
   def open_task_counts
@@ -153,8 +199,17 @@ class EventCalendar
     {
       view:, date: date.iso8601,
       owner_type: owner.class.name, owner_id: owner.id,
-      mine: (mine ? "1" : nil), search:, owner_type_filter: @owner_type_filter
+      mine: (mine ? "1" : nil), search:, owner_type_filter: @owner_type_filter,
+      deadlines: deadline_sources_param, embedded: (@embedded ? "1" : nil)
     }.merge(overrides).compact
+  end
+
+  # nil when every source is on (the default, kept out of URLs); "none" when all are off
+  def deadline_sources_param
+    return nil if @deadline_sources.nil?
+    return "none" if Array(@deadline_sources).empty?
+
+    Array(@deadline_sources).join(",")
   end
 
   # Owner types that actually have events in this entity - the entity-wide filter's options

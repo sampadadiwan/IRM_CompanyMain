@@ -163,6 +163,8 @@ class McpController < ActionController::API
       ListFundsTool,
       GetFundDetailsTool,
       ListFundRatiosTool,
+      ListFundEventsTool,
+      ListFundDeadlinesTool,
       # Capital tools
       ListCapitalCallsTool,
       ListCapitalCommitmentsTool,

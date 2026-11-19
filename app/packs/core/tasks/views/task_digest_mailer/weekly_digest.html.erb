@@ -53,6 +53,10 @@
            url: digest_completed_url(@digest),
            empty_text: "No tasks closed this week yet." %>
 
+<% if @digest.fund_agenda? %>
+  <%= render "fund_agenda", digest: @digest %>
+<% end %>
+
 <%= sa_light_cta(label: "Open task board", url: digest_board_url(@entity)) %>
 
 <%= sa_light_footer("You receive this every Friday because you are tagged &ldquo;Tasks&rdquo; on #{h @entity.name}. Ask an administrator to remove the tag to stop.".html_safe) %>

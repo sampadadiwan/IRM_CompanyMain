@@ -41,7 +41,9 @@
             <% if @capital_distribution.distribution_date %>
             <div class="col-md-6">
               <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Distribution Date</label>
-              <div class="fs-4 fw-medium "><%= l @capital_distribution.distribution_date %></div>
+              <div class="fs-4 fw-medium "><%= l @capital_distribution.distribution_date %>
+                <%= render "events/remind_me_link", fund: @capital_distribution.fund, date: @capital_distribution.distribution_date,
+                           source: "capital_distribution", title: t("events.deadlines.distribution", name: @capital_distribution.title.presence || "##{@capital_distribution.id}") %></div>
             </div>
             <% end %>
 

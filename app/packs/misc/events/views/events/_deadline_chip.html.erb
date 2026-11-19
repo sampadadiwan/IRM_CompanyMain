@@ -1,0 +1,12 @@
+<%# A fund deadline (FundDeadlines::Deadline): read-only, not draggable, opens its own record.
+    Overdue ones are red; the colour otherwise follows the fund. %>
+<% tip = t("events.deadlines.tooltip", title: deadline.title, fund: [deadline.fund&.name, deadline.detail].compact.join(" · "),
+           date: l(deadline.date, format: :long)) %>
+<% tip = "#{t('events.deadlines.overdue')} · #{tip}" if deadline.overdue? %>
+<%= link_to fund_deadline_path(deadline),
+      class: "event-chip event-chip--deadline event-chip--#{deadline.overdue? ? 'overdue' : event_color('Fund')}",
+      title: tip, aria: { label: tip }, draggable: "false",
+      data: { turbo_frame: "_top", bs_toggle: "tooltip", bs_trigger: "hover", deadline_kind: deadline.kind } do %>
+  <i class="ti <%= deadline.icon %> event-chip__icon" aria-hidden="true"></i>
+  <span class="event-chip__title"><%= deadline.title %></span>
+<% end %>

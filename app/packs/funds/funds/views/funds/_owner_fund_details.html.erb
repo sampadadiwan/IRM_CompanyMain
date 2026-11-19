@@ -18,6 +18,7 @@
       ].compact
       manage_tabs = [
         { pane: "tasks-tab", icon: "ti-list-check", label: fd.(:tasks), hint: hint.(:tasks) },
+        { pane: "calendar-tab", icon: "ti-calendar-event", label: fd.(:calendar), hint: hint.(:calendar), id: "fund_calendar_tab" },
         { pane: "access-rights-tab", icon: "ti-lock", label: fd.(:access), hint: hint.(:access) },
         { pane: "notifications-tab", icon: "ti-bell", label: fd.(:notifications), hint: hint.(:notifications) }
       ]
@@ -190,6 +191,17 @@
 
             </div>
 
+        </div>
+
+        <%# The fund's events calendar, embedded: navigation and saves stay inside this pane and
+            never change the page URL (EventCalendar embedded mode) %>
+        <div id="calendar-tab" class="tab-pane fade in">
+          <div class="associated_entity">
+            <%= turbo_frame_tag "events_calendar", loading: :lazy,
+                  src: events_path(owner_type: "Fund", owner_id: fund.id, embedded: 1) do %>
+              <%= render "/layouts/loading" %>
+            <% end %>
+          </div>
         </div>
 
         <div id="notifications-tab" class="tab-pane fade in">

@@ -19,8 +19,8 @@ class EventsController < ApplicationController
       format.html
       # The visible period as an .ics file, to import into Outlook / Google / Apple calendars
       format.ics do
-        send_data EventIcs.new(@calendar.events).to_s, type: "text/calendar",
-                                                       filename: "events-#{@calendar.range_start.iso8601}.ics"
+        send_data EventIcs.new(@calendar.events, deadlines: @calendar.deadlines).to_s, type: "text/calendar",
+                                                                                       filename: "events-#{@calendar.range_start.iso8601}.ics"
       end
     end
   end
@@ -29,6 +29,10 @@ class EventsController < ApplicationController
     start_time = default_start_time
     @event = Event.new(entity_id: current_user.entity_id, owner: @owner, user: current_user,
                        start_time:, end_time: start_time + 1.hour, all_day: params[:all_day] == "1")
+    # One-click links (e.g. "remind me" next to a capital call's due date) pre-fill the popup
+    @event.title = params[:title].to_s.truncate(100) if params[:title].present?
+    @event.reminder_minutes = params[:reminder_minutes].to_i if Event::REMINDER_MINUTES.include?(params[:reminder_minutes].to_i) && params[:reminder_minutes].present?
+    @event.source = params[:source] if Event::SOURCES.include?(params[:source])
     authorize @event
   end
 
@@ -38,6 +42,7 @@ class EventsController < ApplicationController
     @event.user = current_user
     @event.entity_id = current_user.entity_id
     @event.attendee_ids = allowed_attendee_ids
+    @event.source = params.dig(:event, :source) if Event::SOURCES.include?(params.dig(:event, :source))
     authorize @event
 
     if @event.save
@@ -137,8 +142,20 @@ class EventsController < ApplicationController
     EventCalendar.new(
       scope: policy_scope(Event), owner:, user: current_user,
       view: source[:view], date: calendar_date(source),
-      mine: source[:mine] == "1", search: source[:search], owner_type_filter: source[:owner_type_filter]
+      mine: source[:mine] == "1", search: source[:search], owner_type_filter: source[:owner_type_filter],
+      deadline_sources: deadline_sources_from(source), embedded: source[:embedded] == "1"
     )
+  end
+
+  # The filter form posts deadline_sources[] (a "" marker makes an empty selection mean "none");
+  # links and the popup's calendar[...] fields carry the compact `deadlines` string instead.
+  # nil = default (every source the user can see).
+  def deadline_sources_from(source)
+    if source[:deadline_sources].is_a?(Array)
+      source[:deadline_sources].compact_blank & FundDeadlines::SOURCES
+    elsif source[:deadlines].present?
+      %w[none 0].include?(source[:deadlines]) ? [] : source[:deadlines].to_s.split(",") & FundDeadlines::SOURCES
+    end
   end
 
   # The calendar the popup was opened from, to redraw after a save; nil when it was opened elsewhere

@@ -13,14 +13,16 @@ export default class extends Controller {
     // The frame swaps its content on every navigation / filter / save; tooltips belong to <body>,
     // so ones open on the old content would be left floating over the page. Clear them first.
     this.clearTooltips = () => this.disposeTooltips()
-    this.element.addEventListener("turbo:before-frame-render", this.clearTooltips)
+    // The frame is this element's parent (controllers live inside it, see _calendar.html.erb)
+    this.frame = this.element.closest("turbo-frame") || this.element
+    this.frame.addEventListener("turbo:before-frame-render", this.clearTooltips)
     this.element.addEventListener("turbo:click", this.clearTooltips)
     document.addEventListener("turbo:before-stream-render", this.clearTooltips)
   }
 
   disconnect() {
     clearTimeout(this.searchTimer)
-    this.element.removeEventListener("turbo:before-frame-render", this.clearTooltips)
+    this.frame?.removeEventListener("turbo:before-frame-render", this.clearTooltips)
     this.element.removeEventListener("turbo:click", this.clearTooltips)
     document.removeEventListener("turbo:before-stream-render", this.clearTooltips)
     this.disposeTooltips()

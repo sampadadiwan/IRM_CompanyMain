@@ -17,6 +17,9 @@ class Event < ApplicationRecord
   REMINDER_MINUTES = [0, 15, 30, 60, 120, 1440].freeze
   # Quick end-time buttons on the form, in minutes after the start
   DURATION_PRESETS = [30, 60, 120].freeze
+  # Where an event was created from (events.source) - which entry points people actually use
+  SOURCES = %w[calendar fund_page fund_actions breadcrumb capital_call capital_distribution
+               side_letter_obligation compliance_duty compliance_register_item].freeze
 
   # Form-only: tick to create a task due on the event's end date
   attribute :create_follow_up_task, :boolean, default: false
@@ -25,6 +28,7 @@ class Event < ApplicationRecord
   validates :title, presence: true, length: { maximum: 100 }
   validates :start_time, :end_time, presence: true
   validates :reminder_minutes, inclusion: { in: REMINDER_MINUTES }, allow_nil: true
+  validates :source, inclusion: { in: SOURCES }, allow_nil: true
   validate :end_not_before_start
 
   before_validation :assemble_times

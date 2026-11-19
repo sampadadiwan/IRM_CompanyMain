@@ -1,0 +1,34 @@
+<% if turbo_frame_request? %>
+  <%= render layout: "events/modal" do %>
+    <div class="modal-header align-items-start">
+      <div>
+        <h5 class="modal-title mb-1"><i class="ti ti-calendar-share me-1" aria-hidden="true"></i><%= t("events.feed.title") %></h5>
+        <div class="event-modal__sub small"><%= t("events.feed.subtitle") %></div>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<%= t_common(:cancel) %>"></button>
+    </div>
+    <div class="modal-body">
+      <%= render "event_feeds/body", feed_url: @feed_url, reset: @reset %>
+    </div>
+    <div class="modal-footer justify-content-between">
+      <%= button_to calendar_feed_path, method: :patch, class: "btn btn-outline-danger btn-sm",
+                    form: { data: { event_modal_keep_open: true } },
+                    title: t("events.feed.reset_hint"), data: { bs_toggle: "tooltip", bs_trigger: "hover" } do %>
+        <i class="ti ti-refresh" aria-hidden="true"></i> <%= t("events.feed.reset") %>
+      <% end %>
+      <button type="button" class="btn btn-primary" data-bs-dismiss="modal"><%= t("events.feed.done") %></button>
+    </div>
+  <% end %>
+<% else %>
+  <div class="row justify-content-md-center">
+    <div class="col-lg-8">
+      <div class="card shadow mb-4">
+        <div class="card-header py-3"><h5 class="mb-0"><i class="ti ti-calendar-share me-1"></i><%= t("events.feed.title") %></h5></div>
+        <div class="card-body"><%= render "event_feeds/body", feed_url: @feed_url, reset: @reset %></div>
+        <div class="card-footer">
+          <%= button_to t("events.feed.reset"), calendar_feed_path, method: :patch, class: "btn btn-outline-danger btn-sm" %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

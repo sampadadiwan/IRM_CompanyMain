@@ -30,6 +30,22 @@
                         </div>
                     </a>
 
+                    <%# Fund calendar: this week's fund events (one indexed COUNT on events) %>
+                    <% if current_user.curr_role == "employee" %>
+                        <% week = Time.zone.today.all_week %>
+                        <% fund_events_this_week = Event.where(entity_id: current_user.entity_id, owner_type: "Fund")
+                                                        .overlapping(week.first.in_time_zone, (week.last + 1).in_time_zone).count %>
+                        <%= link_to events_path(view: "week"), class: "py-8 px-7 d-flex align-items-center" do %>
+                            <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                                <i class="ti ti-calendar-event"></i>
+                            </span>
+                            <div class="w-75 d-inline-block v-middle ps-3">
+                                <h6 class="mb-1 fs-3 fw-semibold lh-base"><%= t("events.bell.title") %></h6>
+                                <span class="fs-2 d-block text-body-secondary"><%= t("events.bell.subtitle", count: fund_events_this_week) %></span>
+                            </div>
+                        <% end %>
+                    <% end %>
+
                     <%= link_to email_bounce_events_path, class: "py-8 px-7 d-flex align-items-center" do %>
                         <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
                             <i class="ti ti-mail-cancel"></i>
