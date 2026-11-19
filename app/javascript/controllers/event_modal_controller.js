@@ -7,7 +7,8 @@ import { Controller } from "@hotwired/stimulus"
 // - closes after a successful form submit inside it (the server answers with a turbo_stream that
 //   redraws the calendar and shows the flash; a failed save re-renders the fields, popup stays)
 // - once hidden, empties the frame and drops its src, so clicking the same link again reloads it
-// - swaps the details pane for the "Immediate Actions" delete confirmation and back
+// - swaps the details pane for an "Immediate Actions" confirmation and back (delete an event,
+//   reset the calendar feed link)
 // - when another popup replaces this one inside the frame (e.g. Edit from the details popup),
 //   tears down the old Bootstrap modal and its backdrop so they don't pile up
 export default class extends Controller {

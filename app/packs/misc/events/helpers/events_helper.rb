@@ -103,4 +103,17 @@ module EventsHelper
   def event_attendee_options(event)
     event.entity.employees.active.order(:first_name, :last_name).map { |u| [u.full_name, u.id] }
   end
+
+  # One-click subscribe links for the calendar feed popup. Apple Calendar (and Outlook desktop)
+  # take a webcal:// link directly; Google and Outlook on the web have "add by URL" pages that
+  # accept the feed as a parameter. Google and Outlook fetch the feed from their own servers, so
+  # these only work when the app is reachable from the internet (not from localhost).
+  def calendar_feed_subscribe_links(feed_url, name)
+    webcal = feed_url.sub(%r{\Ahttps?://}, "webcal://")
+    {
+      google: "https://calendar.google.com/calendar/r?cid=#{CGI.escape(webcal)}",
+      outlook: "https://outlook.office.com/calendar/0/addfromweb?#{{ url: feed_url, name: }.to_query}",
+      apple: webcal
+    }
+  end
 end

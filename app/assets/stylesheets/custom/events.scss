@@ -462,3 +462,160 @@ $event-tints: (
   &__marker { flex-shrink: 0; margin-top: 0.4rem; }
   &__body { min-width: 0; flex: 1 1 auto; line-height: 1.3; }
 }
+
+// ── calendar subscription popup (event_feeds/_body) ────────────────────────
+$feed-tints: (
+  blue:   (bg: #eff6ff, fg: #2563eb, dark-bg: rgba(59, 130, 246, 0.18), dark-fg: #93c5fd),
+  purple: (bg: #f3e8ff, fg: #9333ea, dark-bg: rgba(168, 85, 247, 0.18), dark-fg: #d8b4fe),
+  green:  (bg: #dcfce7, fg: #16a34a, dark-bg: rgba(34, 197, 94, 0.18), dark-fg: #86efac),
+  grey:   (bg: #e2e8f0, fg: #475569, dark-bg: rgba(148, 163, 184, 0.18), dark-fg: #cbd5e1)
+);
+
+@mixin feed-tint($name) {
+  $t: map-get($feed-tints, $name);
+  background: map-get($t, bg);
+  color: map-get($t, fg);
+  [data-bs-theme=dark] & { background: map-get($t, dark-bg); color: map-get($t, dark-fg); }
+}
+
+.feed-section { margin-bottom: 1.25rem; }
+
+.feed-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.65rem;
+
+  &__badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1rem;
+    @each $name, $_ in $feed-tints { &--#{$name} { @include feed-tint($name); } }
+  }
+}
+
+// App cards: neutral, with the brand colour only on the round icon
+$feed-apps: (
+  google:  (brand: #4285f4),
+  outlook: (brand: #0f6cbd),
+  apple:   (brand: #1f2937)
+);
+
+.feed-apps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+
+  @media (max-width: 575.98px) { grid-template-columns: 1fr; }
+}
+
+.feed-app {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--ev-border);
+  border-radius: 0.6rem;
+  color: var(--bs-body-color);
+  text-decoration: none;
+  transition: box-shadow 0.15s, border-color 0.15s;
+
+  @each $name, $a in $feed-apps {
+    &--#{$name} {
+      --app-brand: #{map-get($a, brand)};
+    }
+  }
+  &--apple { [data-bs-theme=dark] & { --app-brand: #e5e7eb; } }
+
+  &:hover, &:focus-visible {
+    border-color: var(--app-brand);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    color: var(--bs-body-color);
+  }
+
+  &__icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.15rem;
+    background: var(--app-brand);
+    color: #fff;
+  }
+  &--apple &__icon { [data-bs-theme=dark] & { color: #111827; } }
+
+  &__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+  &__name { font-weight: 600; font-size: 0.875rem; }
+  &__sub { font-size: 0.75rem; color: var(--bs-secondary-color, #6b7280); }
+}
+
+.feed-url {
+  background: var(--ev-muted-bg);
+  user-select: all;
+}
+
+.feed-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border-left: 3px solid #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  [data-bs-theme=dark] & { background: rgba(245, 158, 11, 0.12); color: #fcd34d; }
+  .ti { margin-top: 0.15rem; }
+}
+
+.feed-manual {
+  summary {
+    cursor: pointer;
+    color: var(--bs-secondary-color, #6b7280);
+    width: max-content;
+    &:hover { color: var(--bs-body-color); }
+  }
+  &__steps {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.3rem 0.75rem;
+    margin: 0.5rem 0 0;
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--ev-muted-bg);
+    dt { font-weight: 600; }
+    dd { margin: 0; }
+  }
+}
+
+.feed-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0.85rem 0 0;
+  border-top: 1px solid var(--ev-border);
+  color: var(--bs-secondary-color, #6b7280);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  li { display: flex; align-items: center; gap: 0.6rem; }
+
+  &__icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.9rem;
+    @each $name, $_ in $feed-tints { &--#{$name} { @include feed-tint($name); } }
+  }
+}

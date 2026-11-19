@@ -1,24 +1,64 @@
-<%# Calendar subscription: the user's private feed URL, how to add it, and a reset %>
+<%# Calendar subscription: one-click "add to" buttons, the private feed URL to copy, what the
+    feed holds, and (popup only) the manual steps. Shared by the popup and the full page. %>
+<% links = calendar_feed_subscribe_links(feed_url, t("events.feed.calendar_name", entity: current_user.entity.name)) %>
 <% if local_assigns[:reset] %>
-  <div class="alert alert-success py-2 small"><i class="ti ti-check me-1"></i><%= t("events.feed.reset_done") %></div>
+  <div class="alert alert-success d-flex align-items-start gap-2 py-2 small">
+    <i class="ti ti-check mt-1" aria-hidden="true"></i><span><%= t("events.feed.reset_done") %></span>
+  </div>
 <% end %>
-<p class="mb-3"><%= t("events.feed.intro") %></p>
 
-<label class="form-label fw-semibold" for="calendar_feed_url"><%= t("events.feed.url_label") %></label>
-<div class="input-group mb-2" data-controller="clipboard">
-  <span class="form-control text-truncate font-monospace small" id="calendar_feed_url" data-clipboard-target="source"><%= feed_url %></span>
-  <button type="button" class="btn btn-outline-primary" data-action="click->clipboard#copy">
-    <i class="ti ti-copy" aria-hidden="true"></i> <%= t("events.feed.copy") %>
-  </button>
+<div class="feed-section">
+  <div class="feed-heading">
+    <span class="feed-heading__badge feed-heading__badge--blue"><i class="ti ti-calendar-plus" aria-hidden="true"></i></span>
+    <div>
+      <div class="fw-semibold"><%= t("events.feed.add_title") %></div>
+      <div class="small text-muted"><%= t("events.feed.add_hint") %></div>
+    </div>
+  </div>
+  <div class="feed-apps">
+    <% [[:google, "ti-brand-google", t("events.feed.open_web_sub")],
+        [:outlook, "ti-brand-office", t("events.feed.open_web_sub")],
+        [:apple, "ti-brand-apple", t("events.feed.open_apple_sub")]].each do |app, icon, sub| %>
+      <%= link_to links[app], class: "feed-app feed-app--#{app}", target: (app == :apple ? nil : "_blank"),
+                  rel: "noopener", data: { turbo: false } do %>
+        <span class="feed-app__icon"><i class="ti <%= icon %>" aria-hidden="true"></i></span>
+        <span class="feed-app__text">
+          <span class="feed-app__name"><%= t("events.feed.open_#{app}") %></span>
+          <span class="feed-app__sub"><%= sub %></span>
+        </span>
+      <% end %>
+    <% end %>
+  </div>
 </div>
-<div class="form-text mb-3"><i class="ti ti-lock me-1" aria-hidden="true"></i><%= t("events.feed.private_hint") %></div>
 
-<div class="small">
-  <div class="fw-semibold mb-1"><%= t("events.feed.how_title") %></div>
-  <ul class="ps-3 mb-0">
-    <li><strong>Outlook:</strong> <%= t("events.feed.how_outlook") %></li>
-    <li><strong>Google Calendar:</strong> <%= t("events.feed.how_google") %></li>
-    <li><strong>Apple Calendar:</strong> <%= t("events.feed.how_apple") %></li>
-  </ul>
-  <div class="text-muted mt-2"><%= t("events.feed.contents") %></div>
+<div class="feed-section">
+  <div class="feed-heading">
+    <span class="feed-heading__badge feed-heading__badge--purple"><i class="ti ti-link" aria-hidden="true"></i></span>
+    <div class="fw-semibold"><%= t("events.feed.url_label") %></div>
+  </div>
+  <div class="input-group" data-controller="clipboard">
+    <span class="form-control text-truncate font-monospace small feed-url" id="calendar_feed_url"
+          data-clipboard-target="source" title="<%= feed_url %>"><%= feed_url %></span>
+    <button type="button" class="btn btn-outline-primary" data-action="click->clipboard#copy">
+      <i class="ti ti-copy" aria-hidden="true"></i> <%= t("events.feed.copy") %>
+    </button>
+  </div>
+  <div class="feed-warning small mt-2">
+    <i class="ti ti-lock" aria-hidden="true"></i><span><%= t("events.feed.private_hint") %></span>
+  </div>
+
+  <details class="feed-manual small mt-2">
+    <summary><%= t("events.feed.manual_title") %></summary>
+    <dl class="feed-manual__steps">
+      <dt>Outlook</dt><dd><%= t("events.feed.how_outlook") %></dd>
+      <dt>Google Calendar</dt><dd><%= t("events.feed.how_google") %></dd>
+      <dt>Apple Calendar</dt><dd><%= t("events.feed.how_apple") %></dd>
+    </dl>
+  </details>
 </div>
+
+<ul class="feed-facts small">
+  <li><span class="feed-facts__icon feed-facts__icon--green"><i class="ti ti-calendar-event" aria-hidden="true"></i></span><span><%= t("events.feed.fact_contents") %></span></li>
+  <li><span class="feed-facts__icon feed-facts__icon--blue"><i class="ti ti-refresh" aria-hidden="true"></i></span><span><%= t("events.feed.fact_refresh") %></span></li>
+  <li><span class="feed-facts__icon feed-facts__icon--grey"><i class="ti ti-arrow-narrow-right" aria-hidden="true"></i></span><span><%= t("events.feed.fact_one_way") %></span></li>
+</ul>

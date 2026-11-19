@@ -1,0 +1,29 @@
+<%# "Immediate Actions" summary for resetting the calendar feed link %>
+<div class="action-summary__intro">
+  <div class="fw-bold text-dark"><%= t("events.feed.reset_confirm.immediate") %></div>
+  <div class="text-muted"><%= t("events.feed.reset_confirm.intro").html_safe %></div>
+</div>
+
+<div class="action-summary__list mb-0">
+  <div class="action-summary__item action-summary__item--blue">
+    <span class="action-summary__icon"><i class="ti ti-link-plus"></i></span>
+    <div>
+      <div class="action-summary__title"><%= t("events.feed.reset_confirm.new_link") %></div>
+      <div class="action-summary__desc"><%= t("events.feed.reset_confirm.new_link_desc") %></div>
+    </div>
+  </div>
+  <div class="action-summary__item action-summary__item--red">
+    <span class="action-summary__icon"><i class="ti ti-link-off"></i></span>
+    <div>
+      <div class="action-summary__title"><%= t("events.feed.reset_confirm.old_link") %></div>
+      <div class="action-summary__desc"><%= t("events.feed.reset_confirm.old_link_desc") %></div>
+    </div>
+  </div>
+  <div class="action-summary__item action-summary__item--amber">
+    <span class="action-summary__icon"><i class="ti ti-calendar-plus"></i></span>
+    <div>
+      <div class="action-summary__title"><%= t("events.feed.reset_confirm.resubscribe") %></div>
+      <div class="action-summary__desc"><%= t("events.feed.reset_confirm.resubscribe_desc") %></div>
+    </div>
+  </div>
+</div>

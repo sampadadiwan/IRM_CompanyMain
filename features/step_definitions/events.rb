@@ -235,7 +235,11 @@ Then('my calendar feed should list the reminder and the capital call deadline') 
 end
 
 When('I reset my calendar link') do
-  within(event_popup) { click_button "Reset link" }
+  within(event_popup) do
+    click_button "Reset link"
+    expect(page).to have_content("Immediate Actions")
+    click_button "Make a new link"
+  end
   within(event_popup) { expect(page).to have_content("New link created") }
 end
 
