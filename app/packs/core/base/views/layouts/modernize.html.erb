@@ -144,7 +144,6 @@
 
     </div>
 
-    <%= render "/layouts/modernize/searchbar" %>
     <%#= render "/layouts/modernize/sidebar_offcanvas" %>
 
     <%= render "/layouts/logout_modal" %>
@@ -165,7 +164,8 @@
 
   <script src="/modernize/js/app.init.js"></script>
   <script src="/modernize/libs/simplebar/dist/simplebar.min.js"></script>
-  <script src="/modernize/js/sidebarmenu.js"></script>
+  <%# No sidebarmenu.js here: the left menu's open/active state is the sidebar-nav Stimulus
+      controller (app/javascript/controllers/sidebar_nav_controller.js). %>
   <script src="/modernize/js/widget/ui-card-init.js"></script>
 
   <%# Microsoft Clarity session recording was removed deliberately. It recorded

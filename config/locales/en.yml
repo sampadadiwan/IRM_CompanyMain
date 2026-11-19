@@ -369,17 +369,26 @@ en:
     transaction_documents: Transaction Documents
   sidebar:
     admin: Admin
+    agent_charts: "Agent Charts"
     ai: AI
     all_stakeholder_access: All Stakeholder Access
     all_tasks: All Tasks
+    allocation_run_templates: "Allocation Run Templates"
+    allocation_run_templates_hint: "Define a close once — funds in run order — and run it for any period with one action"
     approvals: Approvals
     blazer_reports: Reports (Blazer)
     boards: Boards
+    category_tasks: "%{category} Tasks"
     commitments: Commitments
+    cs_reviews: "CS Reviews"
     dashboard: Dashboard
+    deal_tasks: "Deal Tasks"
     deals: Deals
     documents: Documents
     events: Events
+    faq_manager: "FAQ Manager"
+    faqs: "FAQs"
+    find_in_menu: "Find in menu  ( / )"
     funds: Funds
     interests: Interests
     investments: Investments
@@ -390,6 +399,7 @@ en:
     my_tasks: My Tasks
     new_investment: New Investment
     new_stakeholder: New Stakeholder
+    no_menu_matches: "No menu items match"
     notes: Notes
     offers: Offers
     opportunities: Opportunities
@@ -397,7 +407,13 @@ en:
     quick_links: Quick Links
     quick_links_funds: Funds (Quick Links)
     quick_links_stakeholders: Stakeholders (Quick Links)
+    ratio_runs: "Ratio Runs"
+    ratio_runs_hint: "History of all ratio run executions"
+    ratio_templates: "Ratio Templates"
+    ratio_templates_hint: "Saved ratio run configurations — trigger by date or tag"
     reports: Reports
+    scenario_studio: "Scenario Studio"
+    scenario_studio_hint: "What-if scenarios for your funds: exits, revaluations, follow-ons and payouts against actuals"
     secondary_sales: Secondary Sales
     shareholding: Shareholding
     stakeholders: Stakeholders

@@ -111,3 +111,9 @@
   --bs-alert-color: var(--bs-body-color);
   --bs-alert-link-color: var(--bs-body-color);
 }
+
+// Left sidebar "Find in menu" filter (sidebar_nav_controller.js)
+.left-sidebar .sidebar-filter input[type="search"] { border-radius: 7px; }
+// The filter hides items with [hidden]; make sure no theme display rule wins
+#sidebarnav li[hidden],
+#sidebarnav hr[hidden] { display: none !important; }

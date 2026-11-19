@@ -2,7 +2,7 @@
     <!-- Nav Item - Pages Collapse Menu -->
     <% if current_user.enable_investors %>
         <li class="sidebar-item">                
-            <a class="sidebar-link has-arrow" href="/investors" data-bs-toggle="collapse" data-bs-target="#investorMenus">
+            <a class="sidebar-link has-arrow" href="/investors" data-action="sidebar-nav#toggle" aria-expanded="false">
                 <span><i class="ti ti-users"></i></span>
                 <span class="hide-menu"><%= t('sidebar.stakeholders') %></span>
             </a>
@@ -74,7 +74,7 @@
                         <div class="round-16 d-flex align-items-center justify-content-center">
                             <i class="ti ti-chevron-right fs-2"></i>
                         </div>
-                        <span class="hide-menu">Agent Charts</span>
+                        <span class="hide-menu"><%= t('sidebar.agent_charts') %></span>
                     </a>
                 </li>
             </ul>
