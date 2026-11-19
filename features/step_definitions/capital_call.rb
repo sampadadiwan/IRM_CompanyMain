@@ -14,7 +14,7 @@ When('I create a Capital Call with percentage of commitment') do
   fill_in 'capital_call_due_date',  with: '2024-11-13'
   allow(UpdateDocumentFolderPathJob).to receive(:perform_later).and_return(nil)
   click_on('Save')
-  expect(page).to have_content("Capital call was successfully")
+  expect_capital_call_created("Demo call")
 end
 
 When("I create a Capital Call with upload call basis") do
@@ -31,7 +31,7 @@ When("I create a Capital Call with upload call basis") do
   select 'Upload', from: 'capital_call[call_basis]'
   fill_in 'Series A_price', with: '1'
   click_on('Save')
-  expect(page).to have_content("Capital call was successfully")
+  expect_capital_call_created("Upload capital call")
 end
 
 When("I create a Capital Call with investable call basis") do
@@ -49,7 +49,7 @@ When("I create a Capital Call with investable call basis") do
   find('ul.select2-results__options', visible: true)
   find('li.select2-results__option', text: 'Second Close').click
   click_on('Save')
-  expect(page).to have_content("Capital call was successfully")
+  expect_capital_call_created("Investable capital call")
 end
 
 Given("it should create a Capital Call with given data") do
@@ -217,7 +217,7 @@ When('I create a new capital call {string}') do |args|
   allow(UpdateDocumentFolderPathJob).to receive(:perform_later).and_return(nil)
   click_on "Save"
   # sleep(2)
-  expect(page).to have_content("Capital call was successfully")
+  expect_capital_call_created(@capital_call.name)
 end
 
 When('I create a new capital call {string} with fees') do |args|
@@ -274,7 +274,7 @@ When('I create a new capital call {string} with fees') do |args|
   allow(UpdateDocumentFolderPathJob).to receive(:perform_later).and_return(nil)
   click_on "Save"
   # sleep(2)
-  expect(page).to have_content("Capital call was successfully")
+  expect_capital_call_created(@capital_call.name)
 end
 
 Then('The remittances should have the proper fees and call amount') do
