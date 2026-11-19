@@ -43,11 +43,14 @@ Feature: Documents widget shows any folder the viewer may see
     When I open the company page
     Then the Documents widget should list "Board Pack"
 
-  # E21 — Edge case: an employee who is not a company admin sees the documents in the folder itself
+  # E21 — Edge case: an employee who is not a company admin sees only the folder's documents they can open
+  # (DocumentPolicy#show?): a public document, but not one linked to no record they can see
   @javascript
   Scenario: Folder of the entity viewed by an employee
     Given the entity has a folder "Acme Shared Docs" outside the company folder with the document "Board Pack"
+    And that folder also has the public document "Staff Handbook"
     And an employee of the entity who is not a company admin is signed in
     And the company dashboard has a Documents widget for that folder
     When I open the company page
-    Then the Documents widget should list "Board Pack"
+    Then the Documents widget should list "Staff Handbook"
+    And the Documents widget should not list "Board Pack"
