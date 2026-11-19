@@ -64,7 +64,8 @@
         <span>What moves the fund
           <%= scenario_help("Starts from the base figure and adds each assumption's effect in the order they are applied, ending at the scenario figure. Green bars raise the figure, red bars lower it. Switch between IRR, TVPI and DPI above the chart.") %>
           <span class="fs-sub">each assumption's effect, in order</span></span>
-        <ul class="nav nav-pills nav-sm" role="tablist">
+        <%# data-tab-inline: an in-card switcher, so no window-height padding or scroll-to-top (controllers/index.js) %>
+        <ul class="nav nav-pills nav-sm" role="tablist" data-tab-inline>
           <% %w[irr tvpi dpi].each_with_index do |key, i| %>
             <li class="nav-item" role="presentation">
               <button class="nav-link py-1 px-2 <%= 'active' if i.zero? %>" data-bs-toggle="pill" data-bs-target="#<%= dom_id(fund_scenario, "bridge_#{key}") %>" type="button" role="tab" aria-selected="<%= i.zero? %>"><%= key.upcase %></button>
