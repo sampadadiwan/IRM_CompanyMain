@@ -6,19 +6,18 @@
   turbo_stream response into #kpi_validation_panel. See docs/modules/portfolio/kpis/kpi_portco_upload_validation_review.md.
 %>
 <%
-  # Changed: use kpi_files scope for multi-file upload support (was documents.where(...).first)
   kpi_document = kpi_report.persisted? ? kpi_report.kpi_files.first : nil
-  # A stored verdict is only shown when it describes the document that is actually attached — a
-  # verdict from an upload that was checked but never saved must not stand in for it. When a document
-  # exists without a matching verdict the JS asks the server to check it on load.
-  # Changed: multi-file verdicts use 'files' key; single-file uses 'document_id' — handle both
+  has_any_kpi_files = kpi_report.persisted? ? kpi_report.kpi_files.any? : false
+  # A stored verdict is only shown when it describes the documents actually attached.
+  # Multi-file verdicts use 'files' key; single-file uses 'document_id'.
   stored_verdict = kpi_report.try(:validation_result)
   if stored_verdict.present? && stored_verdict['files']
-    stored_verdict = nil unless kpi_document.present? && stored_verdict['files'][kpi_document.id.to_s].present?
+    # Multi-file: valid if at least one file in the verdict matches a current document
+    current_ids = kpi_report.persisted? ? kpi_report.kpi_files.pluck(:id).map(&:to_s) : []
+    stored_verdict = nil unless current_ids.any? { |id| stored_verdict['files'][id].present? }
   else
     stored_verdict = nil unless kpi_document.present? && stored_verdict.present? && stored_verdict['document_id'] == kpi_document.id
   end
-  # A verdict computed by this very request (save refused because of blocking errors) takes precedence
   stored_verdict = @verdict if @verdict.present?
   # Saved report → member route (magic-link signed_id preserved); New page → collection route, the JS
   # appends the form's portfolio company / as_of / period / tag so the server knows the context.
@@ -29,14 +28,14 @@
      data-upload-id="custom_file_kp_is"
      data-kpi-xlsx-report-url-value="<%= validate_url %>"
      data-kpi-xlsx-report-persisted-value="<%= kpi_report.persisted? %>"
-     data-kpi-xlsx-report-has-document-value="<%= kpi_document.present? %>"
+     data-kpi-xlsx-report-has-document-value="<%= has_any_kpi_files || kpi_document.present? %>"
      data-kpi-xlsx-report-has-verdict-value="<%= stored_verdict.present? %>">
 
   <div class="d-flex align-items-center justify-content-between">
     <span class="h4 mb-0">KPI workbook check</span>
-    <% if validate_url && kpi_document.present? %>
+    <% if validate_url && (has_any_kpi_files || kpi_document.present?) %>
       <button type="button" class="btn btn-outline-secondary" data-action="kpi-xlsx-report#recheck">
-        <i class="ti ti-refresh me-1"></i>Re-check file
+        <i class="ti ti-refresh me-1"></i>Re-check <%= has_any_kpi_files && kpi_report.kpi_files.size > 1 ? 'files' : 'file' %>
       </button>
     <% end %>
   </div>

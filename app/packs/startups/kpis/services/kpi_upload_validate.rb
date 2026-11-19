@@ -38,10 +38,18 @@ class KpiUploadValidate < Trailblazer::Operation
   # Changed: added document_id: param to load a specific document for multi-file validation.
   # @param document_id [Integer, nil] specific Document id to validate (multi-file per-file mode)
   # @param validate_all [Boolean] when true, skips single-file resolution (run_reader handles the loop)
-  def resolve_source(ctx, kpi_report:, file_data: nil, file: nil, document_id: nil, validate_all: false, **)
+  # @param file_data_array [Array<String>, nil] array of Shrine cache JSON strings for New page batch validation
+  def resolve_source(ctx, kpi_report:, file_data: nil, file: nil, document_id: nil, validate_all: false, file_data_array: nil, **)
     # Changed: validate_all mode skips single-file resolution — run_all_readers handles its own documents
     if validate_all
       ctx[:source] = 'validate_all'
+      return true
+    end
+
+    # New page batch validation: multiple cached files sent from hidden fields
+    if file_data_array.present?
+      ctx[:source] = 'validate_all_client'
+      ctx[:file_data_array] = Array(file_data_array)
       return true
     end
 
@@ -107,9 +115,11 @@ class KpiUploadValidate < Trailblazer::Operation
   # Runs the reader in dry-run mode against the portco's non-computed mappings.
   # Changed: delegates to run_all_readers when validate_all mode is active.
   # H5 submit gate; X1 one file error blocks; X2 corrupt file
-  def run_reader(ctx, kpi_report:, user:, validate_all: false, **)
+  def run_reader(ctx, kpi_report:, user:, validate_all: false, file_data_array: nil, **)
     # Changed: multi-file validate_all delegates to run_all_readers
     return run_all_readers(ctx, kpi_report:, user:) if validate_all
+    # New page batch: validate from cached file data array
+    return run_all_readers_from_cache(ctx, kpi_report:, user:) if ctx[:source] == 'validate_all_client'
 
     portfolio_company = kpi_report.portfolio_company
     if portfolio_company.blank?
@@ -146,6 +156,91 @@ class KpiUploadValidate < Trailblazer::Operation
   end
 
   private
+
+  # Validates multiple cached files from the New page (kpi_file_data[] hidden fields).
+  # Same merged verdict structure as run_all_readers but reads from Shrine cache instead of persisted Documents.
+  # @return [Boolean] true (always succeeds; per-file errors are captured in the verdict)
+  def run_all_readers_from_cache(ctx, kpi_report:, user:)
+    portfolio_company = kpi_report.portfolio_company
+    if portfolio_company.blank?
+      ctx[:verdict] = {
+        'ok' => false,
+        'errors' => [{ 'severity' => 'error', 'code' => 'no_portfolio_company', 'message' => 'This KPI report is not linked to a portfolio company.' }],
+        'warnings' => [], 'summary' => {}, 'cells' => [], 'generated_at' => Time.current.iso8601
+      }
+      return true
+    end
+
+    file_data_array = ctx[:file_data_array]
+    if file_data_array.blank?
+      ctx[:verdict] = {
+        'ok' => false,
+        'errors' => [{ 'severity' => 'error', 'code' => 'no_file', 'message' => 'No KPI workbook has been uploaded yet.' }],
+        'warnings' => [], 'summary' => {}, 'cells' => [], 'generated_at' => Time.current.iso8601
+      }
+      return true
+    end
+
+    kpi_mappings = portfolio_company.investor_kpi_mappings.not_compute
+    file_verdicts = {}
+    total_errors = 0
+    total_warnings = 0
+    all_ok = true
+    tempfiles = []
+
+    file_data_array.each_with_index do |cache_json, index|
+      next if cache_json.blank?
+
+      begin
+        data = cache_json.is_a?(String) ? JSON.parse(cache_json) : cache_json.to_h
+        next unless data["storage"].to_s == "cache" && data["id"].present?
+
+        uploaded = FileUploader.uploaded_file(data.slice("id", "storage", "metadata"))
+        ext = File.extname(data.dig("metadata", "filename").to_s)
+        tempfile = Tempfile.new(["kpi_validate_batch", ext], binmode: true)
+        uploaded.open { |io| IO.copy_stream(io, tempfile) }
+        tempfile.flush
+        tempfiles << tempfile
+
+        file_name = data.dig("metadata", "filename").presence || "File #{index + 1}"
+        file_key = "client_#{index}"
+
+        reader = KpiWorkbookReader.new(kpi_report, nil, kpi_mappings, user, portfolio_company,
+                                       dry_run: true, file_path: tempfile.path, file_name: file_name)
+        file_verdict = reader.validate
+        file_verdict['source'] = 'cached'
+        file_verdict['document_id'] = nil
+        file_verdict['file_name'] = file_name
+        file_verdicts[file_key] = file_verdict
+
+        all_ok = false unless file_verdict['ok']
+        total_errors += Array(file_verdict['errors']).count { |e| e['severity'] == 'error' }
+        total_warnings += Array(file_verdict['warnings']).size
+      rescue JSON::ParserError, Shrine::FileNotFound, Shrine::Error => e
+        file_verdicts["client_#{index}"] = {
+          'ok' => false, 'file_name' => "File #{index + 1}",
+          'errors' => [{ 'severity' => 'error', 'code' => 'file_read_error', 'message' => "Could not read file: #{e.message}" }],
+          'warnings' => [], 'summary' => {}, 'cells' => []
+        }
+        all_ok = false
+        total_errors += 1
+      end
+    end
+
+    ctx[:verdict] = {
+      'files' => file_verdicts,
+      'aggregate' => {
+        'ok' => all_ok,
+        'file_count' => file_verdicts.size,
+        'errors_count' => total_errors,
+        'warnings_count' => total_warnings
+      },
+      'generated_at' => Time.current.iso8601
+    }
+    true
+  ensure
+    tempfiles&.each(&:close!)
+  end
 
   # Loops over all KPI workbook files attached to the report, validates each, and builds a merged
   # verdict with per-file results and an aggregate summary. KPI mappings are loaded once before the

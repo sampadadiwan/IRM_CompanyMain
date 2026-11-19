@@ -117,7 +117,7 @@ export default class extends Controller {
         const html = await response.text();
         if (window.Turbo) window.Turbo.renderStreamMessage(html);
         this.updateUI();
-        this.validateAll();
+        // Validation now triggers on Step 4 entry, not after each file add
       } else {
         const data = await response.json().catch(() => ({}));
         this.showError(data.error || `Upload failed (HTTP ${response.status})`);

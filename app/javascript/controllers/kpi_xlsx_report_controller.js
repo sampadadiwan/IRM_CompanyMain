@@ -1,16 +1,15 @@
 import { Controller } from "@hotwired/stimulus";
 
-// KPI workbook check — display only.
+// KPI workbook check — validates all uploaded files as a consolidated batch.
 //
-// All validation rules live on the server (KpiWorkbookReader#validate, reached via
-// KpiReportsController#validate_upload). This controller:
-//   1. listens for the `upload:complete` event the file-upload component fires after Uppy finishes,
-//   2. POSTs the uploaded file reference (Shrine cached-file JSON) — or the File itself as a
-//      fallback — to the validate_upload endpoint,
-//   3. renders the turbo_stream response, which replaces #kpi_validation_panel.
-// The panel's own controller (kpi-validation-panel) toggles the submit guard from the server's
-// error count. No regexes, no counting, no rules here — by design
-// (docs/modules/portfolio/kpis/kpi_portco_upload_validation_review.md §2.3).
+// Validation triggers when Step 4 (Validate KPIs) becomes visible in the wizard,
+// not on each individual file upload. This ensures the user sees a single
+// consolidated verdict across all files.
+//
+// For persisted reports (Edit page): POSTs validate_all=true which iterates
+// kpi_report.kpi_files server-side.
+// For new reports (New page): collects kpi_file_data[] from hidden fields and
+// sends them as file_data_array[] for server-side batch validation from cache.
 export default class extends Controller {
   static targets = ["spinner"];
   static values = {
@@ -21,54 +20,70 @@ export default class extends Controller {
   };
 
   connect() {
-    this.handleUploadBound = this.handleUpload.bind(this);
-    document.addEventListener("upload:complete", this.handleUploadBound);
+    this.observeStepVisibility();
 
-    // A document exists but nothing has been checked yet (e.g. attached before this feature) —
-    // ask the server for a verdict so the panel and guard reflect reality on load.
-    if (this.urlValue && this.hasDocumentValue && !this.hasVerdictValue) {
-      this.post(new FormData());
+    // A document exists but nothing has been checked yet — if already visible, validate now.
+    if (this.urlValue && this.hasDocumentValue && !this.hasVerdictValue && this.isVisible()) {
+      this.validateAll();
     }
   }
 
   disconnect() {
-    document.removeEventListener("upload:complete", this.handleUploadBound);
+    if (this.observer) {
+      this.observer.disconnect();
+      this.observer = null;
+    }
   }
 
-  // "Re-check file" button — validates the already-attached KPIs document again.
+  // "Re-check file" button — re-validates all attached KPI files.
   recheck() {
     if (!this.urlValue) return;
-    this.post(new FormData());
+    this.validateAll();
   }
 
-  handleUpload(event) {
-    const { file, uploadId, uploadedData } = event.detail || {};
-    const controllerUploadId = this.element.dataset.uploadId;
-    const targetId = event.target?.id || event.target?.closest?.("[id]")?.id;
+  // Watches for the step container becoming visible (the wizard toggles display:none/block).
+  // When Step 4 is shown, triggers consolidated validation across all files.
+  observeStepVisibility() {
+    const stepDiv = this.element.closest(".setup-content");
+    if (!stepDiv) return;
 
-    // Accept the event when uploadId matches exactly, or when uploadId is absent
-    // but the event target's id matches (fallback for upload libs that omit uploadId).
-    const idMatches = uploadId && controllerUploadId && uploadId === controllerUploadId;
-    const fallbackMatches =
-      !uploadId &&
-      controllerUploadId &&
-      (targetId === controllerUploadId ||
-        targetId?.includes(controllerUploadId) ||
-        controllerUploadId.includes(targetId || ""));
-    if (!idMatches && !fallbackMatches) return;
+    this.observer = new MutationObserver(() => {
+      if (this.isVisible()) {
+        this.validateAll();
+      }
+    });
+    this.observer.observe(stepDiv, { attributes: true, attributeFilter: ["style"] });
+  }
+
+  // Whether this controller's step container is currently visible.
+  isVisible() {
+    const stepDiv = this.element.closest(".setup-content");
+    return stepDiv && stepDiv.style.display !== "none" && stepDiv.offsetParent !== null;
+  }
+
+  // Triggers consolidated validation across all uploaded files.
+  // Edit page: sends validate_all=true (server iterates persisted kpi_files).
+  // New page: collects kpi_file_data[] hidden fields and sends as file_data_array[].
+  validateAll() {
     if (!this.urlValue) return;
 
     const body = new FormData();
     this.appendFormContext(body);
-    if (uploadedData) {
-      // Normal path: Uppy already put the file in the Shrine cache; send the reference only.
-      body.append("file_data", uploadedData);
-    } else if (file) {
-      // Fallback (tests / upload libs without cached data): send the bytes themselves.
-      body.append("file", file, file.name);
+
+    if (this.persistedValue) {
+      body.append("validate_all", "true");
     } else {
-      return;
+      // New page: collect all client-side cached file data from hidden fields
+      const hiddenFields = document.querySelectorAll('input[name="kpi_file_data[]"]');
+      if (hiddenFields.length === 0) {
+        // No files uploaded yet — show the empty-state panel
+        return;
+      }
+      hiddenFields.forEach((input) => {
+        body.append("file_data_array[]", input.value);
+      });
     }
+
     this.post(body);
   }
 
@@ -79,8 +94,6 @@ export default class extends Controller {
     const form = document.getElementById("kpi-report-form");
     if (!form) return;
     ["portfolio_company_id", "as_of", "period", "tag_list"].forEach((name) => {
-      // The form renders a hidden text field AND a visible select for portfolio_company_id — prefer
-      // the visible control (what the user actually chose), then fall back to any field of that name.
       const el = form.querySelector(`select[name="kpi_report[${name}]"]`) || form.querySelector(`[name="kpi_report[${name}]"]`);
       if (el && el.value !== undefined && el.value !== "") body.append(`kpi_report[${name}]`, el.value);
     });
@@ -111,12 +124,11 @@ export default class extends Controller {
     }
   }
 
-  // Network/server failure: show a message and keep Submit blocked — an unchecked file must not go through.
+  // Network/server failure: show a message and keep Submit blocked.
   renderFailure(message) {
     const panel = document.getElementById("kpi_validation_panel");
     if (!panel) return;
     panel.innerHTML = `<div class="alert alert-danger mb-0">${message}</div>`;
-    // Mark as "checked with 1 error" so kpi_validation_panel_controller keeps every button disabled.
     panel.dataset.kpiValidationPanelCheckedValue = "true";
     panel.dataset.kpiValidationPanelErrorsValue = "1";
     document.querySelectorAll("[data-kpi-submit-guard]").forEach((el) => { el.disabled = true; });
