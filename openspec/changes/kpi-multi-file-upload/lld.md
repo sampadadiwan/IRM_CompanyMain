@@ -197,6 +197,12 @@
 - Validation: each cache JSON must have `storage: "cache"` (same check as KpiUploadValidate#resolve_source)
 - On the New page, the Stimulus controller collects files client-side and stores each Shrine cache JSON as a hidden `<input name="kpi_file_data[]">` — the create action reads these after save
 
+**`after_commit` timing fix (D7-import race):**
+
+The `KpiReport` model has `after_commit :import_kpis` which checks the virtual `upload_new_kpis` flag and enqueues `ImportKpiWorkbookJob` if `kpi_files.any?`. On the New page flow, `@kpi_report.save` triggers this callback, but at that point the Documents from `kpi_file_data[]` have not been created yet (they are created by `create_documents_from_kpi_file_data` immediately after save). The callback finds zero `kpi_files` and skips the job. The flag is consumed (set to `false`) on the first callback invocation.
+
+Fix: the `create` action explicitly enqueues `ImportKpiWorkbookJob.perform_later(@kpi_report.id, current_user.id, update_existing_kpis: @kpi_report.update_existing_kpis)` after `create_documents_from_kpi_file_data`, guarded by `@kpi_report.kpi_files.reload.any?`. This is safe from double-enqueue because the `after_commit` callback already consumed the flag and found no files. On the Edit page (where Documents already exist via `add_kpi_file`), the `after_commit` callback handles import as before — no explicit enqueue needed.
+
 **Reviewer checks**
 - [ ] All three new actions call `authorize @kpi_report`
 - [ ] Permitted params cannot set `entity_id`, `user_id`, `position` directly
