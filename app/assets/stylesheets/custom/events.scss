@@ -4,15 +4,10 @@
 // Colours are tokens on .events-page / the chips, redefined for [data-bs-theme=dark]; structural
 // colours lean on Bootstrap's --bs-* variables so they follow the theme.
 
-$event-tints: (
-  blue:   (bg: #e8f0fe, fg: #1d4ed8, bar: #3b82f6, dark-bg: #1e3a5f, dark-fg: #bfdbfe),
-  green:  (bg: #e7f6ec, fg: #15803d, bar: #22c55e, dark-bg: #173d26, dark-fg: #bbf7d0),
-  purple: (bg: #f3e8ff, fg: #7e22ce, bar: #a855f7, dark-bg: #3b1f5c, dark-fg: #e9d5ff),
-  amber:  (bg: #fef3c7, fg: #b45309, bar: #f59e0b, dark-bg: #4a3410, dark-fg: #fde68a),
-  teal:   (bg: #ddf5f3, fg: #0f766e, bar: #14b8a6, dark-bg: #12403c, dark-fg: #99f6e4),
-  pink:   (bg: #fce7f3, fg: #be185d, bar: #ec4899, dark-bg: #4c1d36, dark-fg: #fbcfe8),
-  grey:   (bg: #eef1f5, fg: #374151, bar: #6b7280, dark-bg: #2b313b, dark-fg: #e5e7eb)
-);
+// Chip colours come from the theme's semantic colours (--bs-primary, --bs-success, ...), which
+// each data-color-theme overrides, so the calendar follows the active theme. Text and accent
+// bar use the theme colour exactly as it is; the chip background is a translucent tint of it.
+$event-tints: primary, secondary, success, info, warning, danger, dark;
 
 .events-page,
 .event-modal,
@@ -33,20 +28,24 @@ $event-tints: (
   }
 }
 
-@each $name, $c in $event-tints {
-  .event-chip--#{$name} {
-    --chip-bg: #{map-get($c, bg)};
-    --chip-fg: #{map-get($c, fg)};
-    --chip-bar: #{map-get($c, bar)};
-
-    [data-bs-theme=dark] & {
-      --chip-bg: #{map-get($c, dark-bg)};
-      --chip-fg: #{map-get($c, dark-fg)};
-    }
+@each $name in $event-tints {
+  .event-chip--#{$name},
+  .event-dot--#{$name} {
+    --chip-bar: var(--bs-#{$name});
   }
 
-  .event-dot--#{$name} { --chip-bar: #{map-get($c, bar)}; }
+  .event-chip--#{$name} {
+    --chip-bg: #{"rgba(var(--bs-#{$name}-rgb), 0.14)"};
+    --chip-fg: var(--bs-#{$name});
+
+    [data-bs-theme=dark] & {
+      --chip-bg: #{"rgba(var(--bs-#{$name}-rgb), 0.24)"};
+    }
+  }
 }
+
+// --bs-dark stays near-black in dark mode, so entity chips would vanish on the dark background
+[data-bs-theme=dark] .event-chip--dark { --chip-fg: var(--bs-body-color); --chip-bar: var(--bs-secondary-color); }
 
 // ── toolbar ────────────────────────────────────────────────────────────────
 .events-toolbar {
@@ -138,7 +137,8 @@ $event-tints: (
   &__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   &__badge { margin-left: auto; flex-shrink: 0; opacity: 0.8; }
 
-  &--banner { background: var(--chip-bar); color: #fff; border-left-color: transparent; &:hover { color: #fff; } }
+  // All-day / multi-day banners look like every other chip (light tint + accent bar); only bolder
+  &--banner { font-weight: 600; }
 
   &--block {
     flex-direction: column;
@@ -416,17 +416,9 @@ $event-tints: (
   .event-chip__icon { flex-shrink: 0; }
 }
 
-// Overdue deadline (side letter obligation, compliance duty, register item past its date)
-.event-chip--overdue {
-  --chip-bg: #fee2e2;
-  --chip-fg: #b91c1c;
-  --chip-bar: #dc2626;
-
-  [data-bs-theme=dark] & {
-    --chip-bg: #4c1d1d;
-    --chip-fg: #fecaca;
-  }
-}
+// Overdue deadline (side letter obligation, compliance duty, register item past its date) - the
+// markup adds .event-chip--danger alongside this marker class
+.event-chip--overdue { font-weight: 600; }
 
 // scaffolds.scss sets every .dropdown-menu to z-index 2, which the calendar's own cells and chips
 // (z-index 1-2, later in the page) draw over. Double class so it wins over that later rule.

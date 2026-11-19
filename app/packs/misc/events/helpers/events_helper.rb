@@ -1,10 +1,12 @@
 module EventsHelper
   # Event chips are coloured by what they are attached to, so the entity-wide calendar reads at a
-  # glance. Known types get a fixed colour; anything else gets a stable one from the palette.
-  EVENT_COLORS = %w[blue green purple amber teal pink].freeze
+  # glance. Colours are the theme's semantic colours (.event-chip--primary uses --bs-primary, ...),
+  # so they follow the active colour theme. Known types get a fixed colour; anything else gets a
+  # stable one from the list. danger is kept for overdue deadlines.
+  EVENT_COLORS = %w[primary success secondary warning info].freeze
   EVENT_OWNER_COLORS = {
-    "Entity" => "grey", "Deal" => "blue", "Fund" => "green", "Investor" => "purple",
-    "InvestmentOpportunity" => "amber", "PortfolioCompany" => "teal"
+    "Entity" => "dark", "Deal" => "primary", "Fund" => "success", "Investor" => "secondary",
+    "InvestmentOpportunity" => "warning", "PortfolioCompany" => "info"
   }.freeze
 
   def event_color(event_or_type)
