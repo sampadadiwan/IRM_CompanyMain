@@ -6,7 +6,8 @@
     <!-- ------------------------------- -->
     <li class="nav-item dropdown">
         <a class="nav-link nav-icon-hover" href="javascript:void(0)" id="drop2" data-bs-toggle="dropdown"
-                aria-expanded="false" aria-haspopup="true" aria-label="Open notifications menu" title="Notifications">
+                aria-expanded="false" aria-haspopup="true" aria-label="Open notifications menu"
+                data-bs-title="<%= t('top_menus.notifications_menu') %>" data-bs-placement="bottom" data-bs-trigger="hover">
             <i class="ti ti-bell-ringing"></i>
             <div class="notification bg-primary rounded-circle"></div>
         </a>
@@ -67,7 +68,8 @@
         <%# Help dropdown: FAQs, User Guides and Release Notes (moved here from the Company and notifications menus) %>
         <li class="nav-item dropdown">
             <a class="nav-link nav-icon-hover" href="javascript:void(0)" id="help_menu_toggle" data-bs-toggle="dropdown"
-                    aria-expanded="false" aria-haspopup="true" aria-label="Open help menu" title="<%= t('top_menus.help') %>">
+                    aria-expanded="false" aria-haspopup="true" aria-label="Open help menu"
+                    data-bs-title="<%= t('top_menus.help') %>" data-bs-placement="bottom" data-bs-trigger="hover">
                 <i class="ti ti-help-circle"></i>
             </a>
             <div class="dropdown-menu content-dd dropdown-menu-end dropdown-menu-animate-up"

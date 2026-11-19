@@ -4,12 +4,12 @@
 
     <% if current_user && current_user.entity %>
         <a class="nav-link nav-icon-hover" href="javascript:void(0)" id="drop3" data-bs-toggle="dropdown"
-            aria-expanded="false" aria-haspopup="true" aria-label="Open company menu" title="Company menu">
-            <i class="ti ti-home"></i>
+            aria-expanded="false" aria-haspopup="true" aria-label="Open company menu"
+            data-bs-title="<%= t('top_menus.company_menu') %>" data-bs-placement="bottom" data-bs-trigger="hover">
+            <%# ti-building, not ti-home: this opens the company menu, it doesn't go home %>
+            <i class="ti ti-building"></i>
             <div class="bg-primary rounded-circle"></div>
         </a>
-        <!-- Hidden field with entity_type -->
-        <%= hidden_field_tag :current_entity_type, current_user.entity.entity_type %>
     <% end %>
 
 

@@ -90,12 +90,14 @@
     <link rel="stylesheet" type="text/css" href="https://unpkg.com/trix@2.1.19/dist/trix.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" type="text/css">
 
-    <script src="https://cdn.jsdelivr.net/npm/command-pal@0.2.11" integrity="sha384-cQE6pCyPxbm5psju9y4xlDGbhevcJ5EDwrgkB1KXSAfjweWj4f/Rj8tBOmRYglHA" crossorigin="anonymous"></script>
 
   <title>CapHive</title>
 </head>
 
-<body data-controller="confirm tooltip" data-turbo-prefetch="false" data-density="">
+<body data-controller="confirm tooltip app-palette" data-turbo-prefetch="false" data-density=""
+      data-app-palette-user-id-value="<%= current_user&.id %>"
+      data-app-palette-role-value="<%= current_user&.curr_role %>"
+      data-app-palette-i18n-value="<%= t('palette.js').to_json %>">
 
 
   <!-- Preloader -->
@@ -106,7 +108,7 @@
 
     <%= render "/layouts/modernize/sidebar_main" %>
 
-    <div class="page-wrapper" data-controller="commandpal">
+    <div class="page-wrapper">
 
       <%= render "/layouts/modernize/topbar" %>
       <%#= render "/layouts/modernize/sidebar_horizontal" %>
@@ -144,9 +146,9 @@
 
     </div>
 
-    <%= render "/layouts/modernize/searchbar" %>
     <%#= render "/layouts/modernize/sidebar_offcanvas" %>
 
+    <%= render "/layouts/app_palette" if current_user %>
     <%= render "/layouts/logout_modal" %>
     <%= render "/layouts/confirm" %>
     <%= render "/layouts/frame_error" %>
@@ -165,7 +167,8 @@
 
   <script src="/modernize/js/app.init.js"></script>
   <script src="/modernize/libs/simplebar/dist/simplebar.min.js"></script>
-  <script src="/modernize/js/sidebarmenu.js"></script>
+  <%# No sidebarmenu.js here: the left menu's open/active state is the sidebar-nav Stimulus
+      controller (app/javascript/controllers/sidebar_nav_controller.js). %>
   <script src="/modernize/js/widget/ui-card-init.js"></script>
 
   <%# Microsoft Clarity session recording was removed deliberately. It recorded

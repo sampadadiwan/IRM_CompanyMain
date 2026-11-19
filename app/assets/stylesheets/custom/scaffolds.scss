@@ -1225,6 +1225,11 @@ select {
 [data-layout=vertical] body[data-sidebartype=mini-sidebar] .left-sidebar .left-logo {
   display: none;
 }
+// ...but bring it back when the mini sidebar expands on hover - otherwise the
+// expanded menu opens with an empty band where the logo should be
+[data-layout=vertical] body[data-sidebartype=mini-sidebar] .left-sidebar:hover .left-logo {
+  display: block;
+}
 
 .nav-link:hover {
     background-color: var(--bs-light-primary);

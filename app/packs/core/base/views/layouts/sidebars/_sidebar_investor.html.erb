@@ -2,7 +2,7 @@
         
         <% if current_user.enable_investments %>
             <li class="sidebar-item">
-            <a class="sidebar-link" href="/entities/investor_entities">
+            <a class="sidebar-link" href="/entities/investor_entities" data-hint="<%= t('sidebar.investor_investments_hint') %>">
                 <span><i class="ti ti-cash-banknote"></i></span>
                 <span class="hide-menu"><%= t('sidebar.investments') %></span>
             </a>
@@ -45,7 +45,7 @@
 
         <% if current_user.enable_approvals %>
             <li class="sidebar-item">
-            <a class="sidebar-link" href="/approvals">
+            <a class="sidebar-link" href="/approvals" data-hint="<%= t('sidebar.approvals_hint') %>">
                 <span><i class="ti ti-rubber-stamp"></i></span>
                 <span class="hide-menu"><%= t('sidebar.approvals') %></span>
             </a>

@@ -109,6 +109,9 @@ document.documentElement.addEventListener('show.bs.tab', function (e) {
     // Opt-out for tabs that sit above more content (the report builder's settings, with the preview
     // below): padding the pane to the window height there leaves a blank screen above the preview
     if (e.target.closest('[data-tab-fill-window="false"]')) return;
+    // Inline tabs - a small switcher inside a card (Scenario Studio's IRR / TVPI / DPI) - aren't
+    // page navigation: padding the pane to the window height left a screen of blank card
+    if (e.target.closest('[data-tab-inline]')) return;
     var nav = e.target.closest('.nav, [role="tablist"]');
     var pane = resolveTabPane(e);
     // The incoming pane is still display:none here, so measure where it will sit from its container
@@ -119,6 +122,8 @@ document.documentElement.addEventListener('show.bs.tab', function (e) {
 
 document.documentElement.addEventListener('shown.bs.tab', function (e) {
     if (e.target.closest('.modal, .offcanvas')) return;
+    // ...nor scroll the page to bring an inline switcher to the top
+    if (e.target.closest('[data-tab-inline]')) return;
     // A dropdown tab's screen sits in a .dropdown-menu inside the bar, so this finds the bar itself
     var nav = e.target.closest('.nav, [role="tablist"]');
     if (!nav) return;

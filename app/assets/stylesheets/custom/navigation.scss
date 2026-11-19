@@ -1,0 +1,249 @@
+// Sidebar menu, command palette (Ctrl/⌘+K) and keyboard-shortcut help.
+// Selectors go through #sidebarnav so they outrank the Modernize theme's sidebar rules
+// (public/modernize/css/styles.css) without piling on more !important than needed.
+// No .text-muted in this markup: minimalist_theme.scss gives it a global margin-top: 8px.
+
+// ---- Sidebar: current page and open group -----------------------------------
+
+// The theme fills both the open group's header and the current page solid primary, so
+// they compete. Header: tinted. Current page: tinted pill with an accent bar.
+.left-sidebar #sidebarnav {
+  .sidebar-item.selected > .sidebar-link,
+  .sidebar-item > .sidebar-link.active {
+    background-color: var(--bs-light-primary) !important;
+    color: var(--bs-primary) !important;
+
+    i, .ti { color: inherit !important; }
+    &.has-arrow::after { border-color: var(--bs-primary) !important; }
+  }
+
+  .sidebar-link.active:not(.has-arrow) {
+    box-shadow: inset 2px 0 0 var(--bs-primary);
+    font-weight: 600;
+  }
+
+  // Inside a group the theme makes the current page transparent; give it the pill too
+  .first-level .sidebar-item > .sidebar-link.active:not(.has-arrow) {
+    background-color: var(--bs-light-primary) !important;
+  }
+
+  // Sub-item icons: the theme shrinks every .ti in a group to 7px (sized for its chevrons)
+  .first-level .sidebar-link .ti.sidebar-sub-icon {
+    font-size: 1rem !important;
+    opacity: 0.85;
+  }
+  .first-level .sidebar-link .ti.ti-point { font-size: 0.75rem !important; }
+
+  // Section headings (layouts/sidebars/_section.html.erb)
+  .nav-small-cap {
+    margin-top: 1.1rem;
+    padding: 0 0.75rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+  }
+  > .nav-small-cap:first-of-type { margin-top: 0.75rem; }
+}
+
+// "Find in menu" filter (sidebar_nav_controller.js). It hides items with [hidden];
+// make sure no theme display rule wins.
+.left-sidebar .sidebar-filter input[type="search"] { border-radius: 7px; }
+#sidebarnav li[hidden],
+#sidebarnav hr[hidden] { display: none !important; }
+
+// ---- Topbar trigger ------------------------------------------------------------
+
+.palette-trigger {
+  border: 1px solid var(--bs-border-color);
+  border-radius: 8px;
+  padding: 0.35rem 0.75rem;
+  background: var(--bs-body-bg);
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+  line-height: 1.2;
+
+  &:hover, &:focus-visible {
+    border-color: var(--bs-primary);
+    color: var(--bs-primary);
+  }
+}
+
+// The topbar partial is shared with layouts that don't mount the palette (admin)
+body:not([data-controller~="app-palette"]) .palette-trigger { display: none !important; }
+
+// ---- Keys ----------------------------------------------------------------------
+
+.app-palette kbd,
+.app-shortcuts kbd,
+.palette-trigger kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--bs-border-color);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-body-color);
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+}
+
+// ---- Palette -------------------------------------------------------------------
+
+.app-palette {
+  .modal-dialog {
+    max-width: 640px;
+    margin-top: 10vh;
+  }
+
+  .modal-content {
+    overflow: hidden;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  }
+
+  .palette-search {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1.1rem;
+    border-bottom: 1px solid var(--bs-border-color);
+
+    > .ti { font-size: 1.25rem; color: var(--bs-secondary-color); }
+
+    .form-control {
+      flex: 1;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      font-size: 1.05rem;
+    }
+  }
+
+  .palette-results {
+    max-height: 60vh;
+    padding: 0.5rem;
+  }
+
+  .palette-group {
+    padding: 0.7rem 0.75rem 0.3rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .palette-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--bs-body-color);
+    text-align: left;
+
+    &.active {
+      background: var(--bs-light-primary);
+      color: var(--bs-primary);
+
+      .palette-item-icon { color: var(--bs-primary); }
+    }
+  }
+
+  .palette-item-icon {
+    flex: 0 0 1.5rem;
+    color: var(--bs-secondary-color);
+    font-size: 1.15rem;
+    text-align: center;
+  }
+
+  .palette-item-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .palette-item-label,
+  .palette-item-sublabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .palette-item-sublabel {
+    color: var(--bs-secondary-color);
+    font-size: 0.75rem;
+  }
+
+  .palette-item-keys {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  .palette-empty {
+    padding: 2rem 1rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+  }
+
+  .palette-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    padding: 0.6rem 1.1rem;
+    border-top: 1px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+    font-size: 0.75rem;
+
+    kbd { margin-right: 0.15rem; }
+  }
+}
+
+// ---- Shortcut help -------------------------------------------------------------
+
+.app-shortcuts {
+  .shortcut-heading {
+    margin: 1rem 0 0.4rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+
+    &:first-child { margin-top: 0; }
+  }
+
+  .shortcut-list {
+    margin: 0;
+
+    > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.4rem 0;
+      border-bottom: 1px dashed var(--bs-border-color);
+
+      &[hidden] { display: none !important; }
+    }
+
+    dt { order: 2; font-weight: 400; }
+    dd { margin: 0; }
+  }
+
+  .shortcut-note {
+    margin-top: 0.9rem;
+    color: var(--bs-secondary-color);
+  }
+}
