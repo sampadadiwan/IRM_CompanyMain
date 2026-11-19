@@ -169,7 +169,9 @@ en:
         distributions: Payouts made to investors
         notifications: Custom email notifications
         tasks: Tasks raised on this fund
+        calendar: Meetings, reminders and fund deadlines
       access: Access
+      calendar: Calendar
       calls: Calls
       commitments: Commitments
       distributions: Distributions

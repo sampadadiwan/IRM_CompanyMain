@@ -1,0 +1,13 @@
+<h3>Dear <%= @user.full_name %></h3>
+
+<p>
+  <% if @event.start_time > Time.zone.now %>
+    This is a reminder that the following event starts <%= distance_of_time_in_words(Time.zone.now, @event.start_time) %> from now.
+  <% else %>
+    This is a reminder that the following event is starting now.
+  <% end %>
+</p>
+
+<%= render "events_mailer/event_summary", event: @event %>
+
+<p class="btn btn-outline-primary"><%= link_to "View Event", event_url(@event, subdomain: @event.entity.sub_domain) %></p>

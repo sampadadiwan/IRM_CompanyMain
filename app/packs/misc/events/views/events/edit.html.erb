@@ -1,1 +1,14 @@
-<%= render "form", event: @event, owner: @owner %>
+<%# In the calendar popup (event_modal frame) or, for a direct link, as a page %>
+<% if turbo_frame_request? %>
+  <%= render layout: "events/modal", locals: { size: "modal-lg" } do %>
+    <%= render "events/form", event: @event, modal: true %>
+  <% end %>
+<% else %>
+  <div class="row justify-content-md-center">
+    <div class="col-lg-8">
+      <div class="card shadow mb-4">
+        <%= render "events/form", event: @event, modal: false %>
+      </div>
+    </div>
+  </div>
+<% end %>

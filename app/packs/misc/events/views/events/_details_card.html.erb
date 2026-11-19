@@ -1,0 +1,24 @@
+<%# Show page header + facts; replaced by the turbo_stream after an edit from the popup %>
+<div id="<%= dom_id(event, :details) %>" class="card shadow mb-4">
+  <div class="card-header py-3 d-flex flex-wrap align-items-center gap-2">
+    <h5 class="mb-0 me-auto">
+      <span class="event-dot event-dot--<%= event_color(event) %>" aria-hidden="true"></span>
+      <%= event.title %>
+    </h5>
+    <%= link_to edit_event_path(event, modal: 1), class: "btn btn-outline-primary btn-sm",
+                data: { turbo_frame: "event_modal", bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.details.edit_hint") do %>
+      <i class="ti ti-pencil" aria-hidden="true"></i> <%= t("events.details.edit") %>
+    <% end %>
+    <%= link_to event_path(event, format: :ics), class: "btn btn-outline-secondary btn-sm",
+                data: { turbo: false, bs_toggle: "tooltip", bs_trigger: "hover" }, title: t("events.details.download_hint") do %>
+      <i class="ti ti-calendar-down" aria-hidden="true"></i> <%= t("events.details.download") %>
+    <% end %>
+    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal"
+            data-bs-target="#<%= dom_id(event, :delete_modal) %>" title="<%= t('events.details.delete_hint') %>">
+      <i class="ti ti-trash" aria-hidden="true"></i> <%= t("events.details.delete") %>
+    </button>
+  </div>
+  <div class="card-body">
+    <%= render "events/details", event: %>
+  </div>
+</div>

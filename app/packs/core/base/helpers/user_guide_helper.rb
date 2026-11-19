@@ -172,7 +172,10 @@ module UserGuideHelper
     'compliance_pack_versions' => 'compliance_monitoring_user_guide.md',
     'compliance_check_drafts' => 'compliance_monitoring_user_guide.md',
     'compliance_entity_setups' => 'compliance_monitoring_user_guide.md',
-    'compliance_results' => 'compliance_monitoring_user_guide.md'
+    'compliance_results' => 'compliance_monitoring_user_guide.md',
+    # Events calendar and the calendar subscription popup
+    'events' => 'events_calendar_user_guide.md',
+    'event_feeds' => 'events_calendar_user_guide.md'
   }.freeze
 
   def current_user_guide_path

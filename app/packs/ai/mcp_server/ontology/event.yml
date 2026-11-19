@@ -1,0 +1,84 @@
+# Ontology for fund calendar events (Event rows attached to a Fund) as exposed over MCP.
+#
+# Generated tool surface + query validation, like every other entity (see capital_call.yml).
+# Only events whose owner is a Fund are listed; meetings on deals, investors etc. are not exposed.
+---
+entity: event
+label: Fund Event
+model: Event
+description: >-
+  A meeting, call or reminder on a fund's calendar (e.g. an investment committee, an LP call, a
+  board meeting). Capital call due dates, distribution dates, side letter obligations and
+  compliance duties are NOT events - read those with list_fund_deadlines.
+
+relationships:
+  fund:
+    target: fund
+    cardinality: many_to_one
+    resolve_with: list_funds
+    note: >-
+      Filter by fund with the `fund_ids` parameter, not a Ransack condition. Use list_funds
+      to resolve a fund name to an id first.
+
+fields:
+  title:
+    type: string
+    description: Event title as shown on the calendar.
+    sortable: true
+  start_time:
+    type: datetime
+    description: >-
+      When the event starts, in the entity's time zone. For "what's on next week" use
+      start_time_gteq / start_time_lt with the week's bounds.
+    sortable: true
+  end_time:
+    type: datetime
+    description: When the event ends. All-day events end at 23:59:59 on their last day.
+    sortable: true
+  all_day:
+    type: boolean
+    description: True for all-day (possibly multi-day) events with no start or end time.
+    sortable: true
+
+returned_only:
+  fund:
+    type: string
+    description: Name of the fund the event is attached to.
+  description:
+    type: text
+    description: The event's notes or agenda, if any.
+  attendees:
+    type: json
+    description: Names of the people invited (besides the organiser).
+  organiser:
+    type: string
+    description: Name of the user who created the event.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the event. Present it as a link; do not treat it as data.
+
+unavailable:
+  owner_type:
+    reason: Always "Fund" here - this tool only lists fund events.
+  fund_id:
+    reason: Events are attached to funds polymorphically; there is no fund_id column.
+    use_instead: fund_ids parameter
+  date:
+    reason: Events have start_time and end_time, not a date column.
+    use_instead: start_time
+
+caveats:
+  - >-
+    Times are datetimes: start_time_gteq: "2026-11-23" means from midnight on that day. To get a
+    whole day, use start_time_gteq the day and start_time_lt the next day.
+  - >-
+    Results are capped at 500 rows when `limit` is omitted. Use aggregate: 'count' for counts.
+
+tools:
+  list_fund_events:
+    kind: list
+    summary: >-
+      Use it for questions about what is scheduled for a fund - meetings, calls, committees,
+      reminders - and when.
+    params:
+      fund_ids:

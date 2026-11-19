@@ -68,7 +68,9 @@
             </tr>
             <tr>
               <td class="align-top">Next Due</td>
-              <td><%= @obligation.next_due_date&.strftime("%d %b %Y") || (@obligation.armed? ? "On event" : content_tag(:span, "—", class: "text-muted")) %></td>
+              <td><%= (@obligation.next_due_date && l(@obligation.next_due_date)) || (@obligation.armed? ? "On event" : content_tag(:span, "—", class: "text-muted")) %>
+                <%= render "events/remind_me_link", fund: @obligation.fund, date: @obligation.next_due_date, source: "side_letter_obligation",
+                           title: t("events.deadlines.obligation", name: @obligation.title) if @obligation.fund %></td>
             </tr>
             <tr>
               <td class="align-top">Owner</td>

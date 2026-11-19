@@ -1,0 +1,24 @@
+<%# Calendar subscription: the user's private feed URL, how to add it, and a reset %>
+<% if local_assigns[:reset] %>
+  <div class="alert alert-success py-2 small"><i class="ti ti-check me-1"></i><%= t("events.feed.reset_done") %></div>
+<% end %>
+<p class="mb-3"><%= t("events.feed.intro") %></p>
+
+<label class="form-label fw-semibold" for="calendar_feed_url"><%= t("events.feed.url_label") %></label>
+<div class="input-group mb-2" data-controller="clipboard">
+  <span class="form-control text-truncate font-monospace small" id="calendar_feed_url" data-clipboard-target="source"><%= feed_url %></span>
+  <button type="button" class="btn btn-outline-primary" data-action="click->clipboard#copy">
+    <i class="ti ti-copy" aria-hidden="true"></i> <%= t("events.feed.copy") %>
+  </button>
+</div>
+<div class="form-text mb-3"><i class="ti ti-lock me-1" aria-hidden="true"></i><%= t("events.feed.private_hint") %></div>
+
+<div class="small">
+  <div class="fw-semibold mb-1"><%= t("events.feed.how_title") %></div>
+  <ul class="ps-3 mb-0">
+    <li><strong>Outlook:</strong> <%= t("events.feed.how_outlook") %></li>
+    <li><strong>Google Calendar:</strong> <%= t("events.feed.how_google") %></li>
+    <li><strong>Apple Calendar:</strong> <%= t("events.feed.how_apple") %></li>
+  </ul>
+  <div class="text-muted mt-2"><%= t("events.feed.contents") %></div>
+</div>

@@ -1,0 +1,9 @@
+<h3>Dear <%= @user.full_name %></h3>
+
+<p><%= @event.user.full_name %> has added you to an event.</p>
+
+<%= render "events_mailer/event_summary", event: @event %>
+
+<p>The attached .ics file adds it to your calendar.</p>
+
+<p class="btn btn-outline-primary"><%= link_to "View Event", event_url(@event, subdomain: @event.entity.sub_domain) %></p>

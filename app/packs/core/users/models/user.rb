@@ -167,6 +167,15 @@ class User < ApplicationRecord
 
   # Noticed gem
   has_many :notifications, as: :recipient, dependent: :destroy, class_name: "Noticed::Notification"
+  # Secret in the user's personal calendar subscription URL (EventFeedsController#feed). New users
+  # get one on create; existing users on first use (#calendar_feed_token!). Resetting it
+  # (regenerate_calendar_feed_token) revokes every calendar subscribed with the old URL.
+  has_secure_token :calendar_feed_token
+
+  def calendar_feed_token!
+    regenerate_calendar_feed_token if calendar_feed_token.blank?
+    calendar_feed_token
+  end
   has_many :favorites, dependent: :destroy
   # Phones signed in to the LP mobile app (openspec/changes/lp-mobile-app, design card ③)
   has_many :mobile_devices, dependent: :destroy

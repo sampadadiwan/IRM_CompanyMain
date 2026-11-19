@@ -31,6 +31,14 @@ Week of <%= l(week.first) %> – <%= l(week.last) %>
 <% end -%>
 <% end -%>
 
+<% if @digest.fund_agenda? %>
+FUND CALENDAR NEXT WEEK
+<% (@digest.fund_events.map { |e| [e.start_time.to_date, "#{e.title} (#{e.owner&.name}) - #{e.all_day ? l(e.start_time.to_date) : l(e.start_time)}"] } +
+    @digest.fund_deadlines.map { |d| [d.date, "#{d.title} (#{d.fund&.name}) - #{l(d.date)}"] }).sort_by(&:first).each do |_date, line| %>
+- <%= line %>
+<% end %>
+
+<% end %>
 Open the task board: <%= digest_board_url(@entity) %>
 
 You receive this every Friday because you are tagged "Tasks" on <%= @entity.name %>.

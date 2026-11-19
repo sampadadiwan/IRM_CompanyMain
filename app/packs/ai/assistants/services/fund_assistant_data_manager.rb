@@ -270,6 +270,100 @@ class FundAssistantDataManager
   # @param limit [Integer, nil] Maximum number of records to return.
   # @param aggregate [String, nil] Optional aggregation: 'count'.
   # @return [Array<Hash>, Hash] List of capital calls or aggregate result.
+  # Fund deadlines (FundDeadlines): capital calls, distributions, side letter obligations,
+  # compliance duties and register items. Every condition is a virtual field of the
+  # `fund_deadline` ontology, read here rather than by Ransack (the rows are not one table).
+  # Default range: 30 days back to 90 days ahead; at most two years.
+  def list_fund_deadlines(fund_ids: nil, query: {}, sort: nil, limit: nil)
+    conditions = (query || {}).to_h.stringify_keys
+    today = Time.zone.today
+    from = to = nil
+    conditions.each do |key, value|
+      next unless key.start_with?("date_")
+
+      date = parse_iso_date(value)
+      return { error: "`#{key}` needs a date like \"#{today.iso8601}\"." } unless date
+
+      case key
+      when "date_eq" then from = to = date
+      when "date_gt" then from = date + 1
+      when "date_gteq" then from = date
+      when "date_lt" then to = date - 1
+      when "date_lteq" then to = date
+      end
+    end
+    # "Due by X" (only an end) starts from 30 days ago, like the default, unless X itself is in the past
+    from ||= to && to < today ? to - 90 : today - 30
+    to ||= from + (conditions.keys.any? { |k| k.start_with?("date_") } ? 90 : 120)
+    return { error: "The date range is empty (the start is after the end)." } if to < from
+
+    to = [to, from + 730].min
+
+    kinds = FundDeadlines::ICONS.keys.map(&:to_s)
+    kinds &= Array(conditions["kind_eq"]).map(&:to_s) if conditions.key?("kind_eq")
+    kinds &= Array(conditions["kind_in"]).map(&:to_s) if conditions.key?("kind_in")
+    kinds -= Array(conditions["kind_not_eq"]).map(&:to_s) if conditions.key?("kind_not_eq")
+    kinds -= Array(conditions["kind_not_in"]).map(&:to_s) if conditions.key?("kind_not_in")
+    sources = FundDeadlines::KINDS_BY_SOURCE.select { |_, ks| ks.map(&:to_s).intersect?(kinds) }.keys
+
+    rows = FundDeadlines.new(@user, fund_ids: fund_ids.presence, sources:).between(from, to)
+                        .select { |d| kinds.include?(d.kind.to_s) }
+    states = %w[open overdue]
+    states &= Array(conditions["state_eq"]).map(&:to_s) if conditions.key?("state_eq")
+    states &= Array(conditions["state_in"]).map(&:to_s) if conditions.key?("state_in")
+    states -= Array(conditions["state_not_eq"]).map(&:to_s) if conditions.key?("state_not_eq")
+    states -= Array(conditions["state_not_in"]).map(&:to_s) if conditions.key?("state_not_in")
+    rows = rows.select { |d| states.include?(d.state.to_s) }
+    rows = rows.reverse if sort.to_s == "date desc"
+    rows = rows.first((limit.presence || DEFAULT_QUERY_LIMIT).to_i)
+
+    owners = User.where(id: rows.filter_map(&:owner_id).uniq).index_by(&:id)
+    links = DeadlineLinks.new
+    rows.map do |d|
+      {
+        kind: d.kind.to_s, title: d.title, date: d.date, state: d.state.to_s,
+        fund: d.fund&.name, investor: d.detail, owner: owners[d.owner_id]&.full_name,
+        view_link: links.fund_deadline_path(d)
+      }
+    end
+  end
+
+  def parse_iso_date(value)
+    Date.iso8601(value.to_s)
+  rescue Date::Error
+    nil
+  end
+  private :parse_iso_date
+
+  # Events on fund calendars (owner_type Fund) the user can see. Fund deadlines are not events -
+  # they come from list_capital_calls / list_capital_distributions.
+  def list_fund_events(fund_ids: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
+    ransack_query = (query || {}).with_indifferent_access
+    ransack_query[:s] ||= sort if sort.present?
+
+    relation = Pundit.policy_scope(@user, Event).where(owner_type: "Fund")
+    relation = relation.where(owner_id: Array(fund_ids)) if fund_ids.present?
+    results = relation.ransack(ransack_query).result
+
+    return perform_aggregation(results, aggregate, field: query&.dig(:aggregate_field), group_by: query&.dig(:group_by)) if aggregate.present?
+
+    results = bounded_limit(results.includes(:owner, :user, :attendees).order(:start_time), limit)
+    results.map do |e|
+      {
+        id: e.id,
+        title: e.title,
+        fund: e.owner&.name,
+        start_time: e.start_time,
+        end_time: e.end_time,
+        all_day: e.all_day,
+        description: e.description,
+        organiser: e.user&.full_name,
+        attendees: e.attendees.map(&:full_name),
+        view_link: "/events/#{e.id}"
+      }
+    end
+  end
+
   def list_capital_calls(fund_ids: nil, scope: nil, query: {}, sort: nil, limit: nil, aggregate: nil)
     Rails.logger.debug { "[FundAssistantDataManager] list_capital_calls called with fund_ids: #{fund_ids.inspect}, scope: #{scope.inspect}, query: #{query.inspect}, sort: #{sort.inspect}, limit: #{limit.inspect}, aggregate: #{aggregate.inspect}" }
     ransack_query = (query || {}).with_indifferent_access

@@ -1,0 +1,23 @@
+<%# One event on the calendar: opens the details popup, draggable to reschedule %>
+<% open_tasks = calendar.open_task_counts[event.id].to_i %>
+<%= link_to event_path(event, calendar: calendar.params),
+      class: "event-chip event-chip--#{event_color(event)} #{local_assigns[:extra_class]}",
+      draggable: "true",
+      title: event_tooltip(event),
+      aria: { label: event_tooltip(event) },
+      data: { turbo_frame: "event_modal", bs_toggle: "tooltip", bs_trigger: "hover",
+              move_url: move_event_path(event), event_title: event.title,
+              action: "dragstart->event-calendar#dragStart dragend->event-calendar#dragEnd" } do %>
+  <% if local_assigns[:block] %>
+    <span class="event-chip__title"><%= event.title %></span>
+    <span class="event-chip__time"><%= event_time_range(event) %></span>
+  <% else %>
+    <% unless event.all_day || local_assigns[:banner] %>
+      <span class="event-chip__time"><%= l(event.start_time, format: :time_only) %></span>
+    <% end %>
+    <span class="event-chip__title"><%= event.title %></span>
+  <% end %>
+  <% if open_tasks.positive? %>
+    <i class="ti ti-checklist event-chip__badge" aria-label="<%= t('events.calendar.open_tasks', count: open_tasks) %>"></i>
+  <% end %>
+<% end %>

@@ -157,6 +157,12 @@
   <!-- Import Js Files -->
   <script src="/modernize/js/theme.js"></script>
   <script src="/modernize/js/app.min.js"></script>
+  <%# Event popups (calendar, breadcrumb "Add an event", fund page, capital call/distribution
+      remind-me icons) load here. It must sit directly in <body>: inside a theme card the popup is
+      clipped and flickers, because `.container-fluid > .card` sets container-type and a hover
+      transform, either of which makes the card the containing block for the fixed-position modal. %>
+  <%= turbo_frame_tag "event_modal" if current_user %>
+
   <script src="/modernize/js/app.init.js"></script>
   <script src="/modernize/libs/simplebar/dist/simplebar.min.js"></script>
   <script src="/modernize/js/sidebarmenu.js"></script>

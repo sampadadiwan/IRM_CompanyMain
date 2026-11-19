@@ -41,11 +41,66 @@
             <% end %>
 
             <% owner_id = @owner_id || params[:id] %>
-            <% if owner_id.present? %>
-              <%= link_to events_path(owner_type: @owner_type || controller_name.classify, owner_id: @owner_id || params[:id]), "data-bs-toggle": "tooltip", title: "Add an event", class: "fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center", method: :get  do %>
-                <i class="ti ti-calendar"></i>
-              <% end %>
-
+            <%# Events for this record: add one in a popup (event_modal frame below) or open its calendar.
+                Not on the events pages themselves - an event has no events of its own. %>
+            <% if owner_id.present? && controller_name != "events" %>
+              <% event_owner = { owner_type: @owner_type || controller_name.classify, owner_id: } %>
+              <%# On a fund page the button also shows what is coming up (EventsHelper#fund_upcoming):
+                  a count badge, and the next events / deadlines at the top of its menu %>
+              <% upcoming = event_owner[:owner_type] == "Fund" && controller_name == "funds" && @fund ? fund_upcoming(@fund) : [] %>
+              <div class="dropdown d-inline-block">
+                <button type="button" class="fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center position-relative"
+                        data-bs-toggle="dropdown" aria-expanded="false" aria-label="Events"
+                        title="<%= upcoming.any? ? t('events.breadcrumb.upcoming_title', count: upcoming.size) : 'Events: add one or open the calendar' %>">
+                  <i class="ti ti-calendar-plus"></i>
+                  <% if upcoming.any? %>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger events-badge"
+                          aria-label="<%= t('events.breadcrumb.upcoming_title', count: upcoming.size) %>"><%= upcoming.size %></span>
+                  <% end %>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end events-breadcrumb-menu">
+                  <% if upcoming.any? %>
+                    <li><h6 class="dropdown-header"><%= t("events.breadcrumb.coming_up") %></h6></li>
+                    <% upcoming.each do |item| %>
+                      <li>
+                        <% if item.is_a?(Event) %>
+                          <%= link_to event_path(item), class: "dropdown-item d-flex align-items-start gap-2 events-menu-item",
+                                      data: { turbo_frame: "event_modal" } do %>
+                            <span class="event-dot event-dot--<%= event_color(item) %> events-menu-item__marker" aria-hidden="true"></span>
+                            <span class="events-menu-item__body">
+                              <span class="d-block text-truncate"><%= item.title %></span>
+                              <span class="d-block small text-muted"><%= l(item.start_time.to_date, format: :short) %><%= " · #{l(item.start_time, format: :time_only)}" unless item.all_day %></span>
+                            </span>
+                          <% end %>
+                        <% else %>
+                          <%= link_to(fund_deadline_path(item), class: "dropdown-item d-flex align-items-start gap-2 events-menu-item",
+                                      title: [item.title, item.detail].compact.join(" · ")) do %>
+                            <i class="ti <%= item.icon %> <%= item.overdue? ? 'text-danger' : 'text-muted' %> events-menu-item__marker" aria-hidden="true"></i>
+                            <span class="events-menu-item__body">
+                              <span class="d-block text-truncate"><%= item.title %></span>
+                              <span class="d-block small <%= item.overdue? ? 'text-danger' : 'text-muted' %>">
+                                <%= l(item.date, format: :short) %><%= " · #{t('events.deadlines.overdue')}" if item.overdue? %><%= " · #{item.detail}" if item.detail %>
+                              </span>
+                            </span>
+                          <% end %>
+                        <% end %>
+                      </li>
+                    <% end %>
+                    <li><hr class="dropdown-divider"></li>
+                  <% end %>
+                  <li>
+                    <%= link_to new_event_path(event_owner.merge(source: "breadcrumb")), class: "dropdown-item d-flex align-items-center gap-2", aria: { label: "Add an event" },
+                                data: { turbo_frame: "event_modal" } do %>
+                      <i class="ti ti-calendar-plus"></i>Add an event
+                    <% end %>
+                  </li>
+                  <li>
+                    <%= link_to events_path(event_owner), class: "dropdown-item d-flex align-items-center gap-2", aria: { label: "View calendar" } do %>
+                      <i class="ti ti-calendar-month"></i>View calendar
+                    <% end %>
+                  </li>
+                </ul>
+              </div>
             <% end %>
 
             <% guide_path = current_user_guide_path %>

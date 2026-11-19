@@ -1,0 +1,12 @@
+<%# Small calendar icon next to a fund date (capital call due date, distribution date): opens the
+    new-event popup pre-filled as an all-day reminder on that date. Only for people who can add
+    events in this entity; the popup loads into the breadcrumb's event_modal frame. %>
+<% if date && current_user && current_user.entity_id == fund.entity_id && policy(Event.new(entity_id: current_user.entity_id)).create? %>
+  <%= link_to new_event_path(owner_type: "Fund", owner_id: fund.id, date: date.iso8601, all_day: "1",
+                             title:, reminder_minutes: 1440, source:),
+              class: "event-remind-link", aria: { label: t("events.remind_me.hint") },
+              data: { turbo_frame: "event_modal", bs_toggle: "tooltip", bs_trigger: "hover" },
+              title: t("events.remind_me.hint") do %>
+    <i class="ti ti-calendar-plus" aria-hidden="true"></i>
+  <% end %>
+<% end %>
