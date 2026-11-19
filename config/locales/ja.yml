@@ -346,12 +346,15 @@ ja:
   sidebar:
     admin: 管理者
     agent_charts: "エージェントチャート"
+    agent_charts_hint: "AIエージェントが作成したチャート"
     ai: AI
     all_stakeholder_access: 全ステークホルダーアクセス
+    all_stakeholder_access_hint: "どのファンド・ディール・書類を誰が閲覧できるか"
     all_tasks: 全タスク
     allocation_run_templates: "配分実行テンプレート"
     allocation_run_templates_hint: "クローズを一度定義し（ファンドは実行順）、任意の期間を一回の操作で実行します"
     approvals: 承認
+    approvals_hint: "ステークホルダーへの承認依頼とその回答"
     blazer_reports: レポート (Blazer)
     boards: ボード
     category_tasks: "%{category}タスク"
@@ -359,27 +362,36 @@ ja:
     cs_reviews: "CSレビュー"
     dashboard: ダッシュボード
     deal_tasks: "ディールタスク"
+    deal_tasks_hint: "すべてのディールのタスクを一覧表示"
     deals: ディール
     documents: ドキュメント
     events: イベント
+    events_hint: "会議、期限、リマインダーのカレンダー"
     faq_manager: "FAQ管理"
     faqs: "よくある質問"
     find_in_menu: "メニューを検索  ( / )"
     funds: ファンド
     interests: 関心
     investments: 投資
+    investor_investments_hint: "投資先エンティティ全体でのあなたの投資"
     ir_dashboard: IRダッシュボード
+    ir_dashboard_hint: "運用ダッシュボード：未完了タスク、今後のイベント、対応が必要な投資家"
     key_metrics: 主要指標
     kpis: KPI
+    kpis_hint: "投資先企業が提出したKPIレポート"
     kycs: KYC
+    kycs_hint: "投資家のKYC記録と確認状況"
     my_tasks: マイタスク
     new_investment: 新規投資
     new_stakeholder: 新規ステークホルダー
     no_menu_matches: "一致するメニューはありません"
     notes: ノート
+    notes_hint: "ステークホルダーとのやり取りの記録"
     offers: オファー
     opportunities: 機会
+    opportunities_hint: "投資家に提示している投資機会"
     pending_access: 保留中のアクセス
+    pending_access_hint: "承認待ちのアクセス申請"
     quick_links: クイックリンク
     quick_links_funds: ファンド (クイックリンク)
     quick_links_stakeholders: ステークホルダー (クイックリンク)
@@ -391,12 +403,20 @@ ja:
     scenario_studio: "シナリオスタジオ"
     scenario_studio_hint: "ファンドのWhat-ifシナリオ：イグジット、再評価、追加投資、分配を実績と比較"
     secondary_sales: セカンダリーセールス
+    section_funds: "ファンド"
+    section_help: "ヘルプ"
+    section_internal: "社内"
+    section_portfolio: "ポートフォリオ"
+    section_work: "業務"
+    section_workspace: "ワークスペース"
     shareholding: 株式保有
+    shareholding_hint: "現在の株式保有状況（資本政策表）"
     stakeholders: ステークホルダー
     support_mapping: サポートマッピング
     support_tasks: サポートタスク
     tasks: タスク
     valuations: 評価
+    valuations_hint: "記録された評価額の推移"
     view_stakeholders: ステークホルダー表示
   time:
     formats:
@@ -453,6 +473,9 @@ ja:
     user: ユーザー
     user_profile: ユーザープロフィール
     view_bounce_report: View bounce & complaint report
+    company_menu: "会社メニュー"
+    profile_menu: "プロフィールメニュー"
+    notifications_menu: "通知"
   user:
     create: ユーザーが作成されました
     destroy: ユーザーが削除されました
@@ -464,3 +487,35 @@ ja:
       next: "&rsaquo;"
       previous: "&lsaquo;"
       truncate: "&hellip;"
+  palette:
+    open: "ページと操作を検索"
+    open_hint: "ページ、レコード、操作を検索"
+    search: "検索"
+    placeholder: "ページ、レコード、操作を入力…"
+    close: "閉じる"
+    footer_move: "移動"
+    footer_open: "開く"
+    shortcuts: "キーボードショートカット"
+    notifications: "通知"
+    help_general: "全般"
+    help_find_menu: "サイドバーのメニューを検索"
+    help_this: "この一覧を表示"
+    help_close: "ポップアップを閉じる"
+    help_go_to: "移動 — g を押してからキーを押す"
+    help_note: "入力欄に入力中はショートカットは動作しません。アクセス権のないセクションにはショートカットがありません。"
+    js:
+      no_results: "一致するものはありません"
+      group_page: "このページ"
+      group_recent: "最近表示した項目"
+      group_go: "移動"
+      group_general: "全般"
+      audit_trail: "監査証跡"
+      compliance_checks: "コンプライアンスチェック"
+      calendar: "カレンダー"
+      filter: "この一覧を絞り込む"
+      category_reports: "%{category}レポート"
+      notifications: "通知"
+      uploads: "アップロード"
+      shortcuts: "キーボードショートカット"
+      theme: "レイアウトとテーマ"
+      logout: "ログアウト"

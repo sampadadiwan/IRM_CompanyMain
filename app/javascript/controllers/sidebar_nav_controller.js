@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { GO_TO } from "controllers/app_palette_controller"
 
 // Left sidebar navigation (layouts/_sidebar.html.erb).
 //
@@ -11,7 +12,8 @@ import { Controller } from "@hotwired/stimulus"
 // The partial is fragment-cached per user, so the active state cannot be rendered
 // server-side - it is worked out here on every connect (i.e. every Turbo render).
 //
-// Also provides a "Find in menu" filter (focus with "/").
+// Also provides a "Find in menu" filter (focus with "/") and the menu's tooltips: an
+// item's data-hint plus its "g x" shortcut.
 export default class extends Controller {
   static targets = ["filter", "empty"]
 
@@ -19,10 +21,44 @@ export default class extends Controller {
     this.boundShortcut = this.shortcut.bind(this)
     document.addEventListener("keydown", this.boundShortcut)
     this.highlightCurrent()
+    this.initTooltips()
   }
 
   disconnect() {
     document.removeEventListener("keydown", this.boundShortcut)
+    this.tooltips?.forEach(t => t.dispose())
+    this.tooltips = []
+  }
+
+  // ---- Tooltips --------------------------------------------------------------
+
+  initTooltips() {
+    const Tooltip = window.bootstrap?.Tooltip
+    if (!Tooltip) return
+    const shortcuts = new Map(GO_TO.map(g => [g.path, `g ${g.key}`]))
+    this.tooltips = [...this.element.querySelectorAll("#sidebarnav a.sidebar-link")].map(link => {
+      let path = null
+      try { path = new URL(link.href).pathname } catch { /* javascript: links */ }
+      const shortcut = !link.classList.contains("has-arrow") && path && shortcuts.get(path)
+      // Only the first link to a path shows its shortcut (/tasks appears several times)
+      if (shortcut) shortcuts.delete(path)
+      return Tooltip.getOrCreateInstance(link, {
+        placement: "right",
+        trigger: "hover",
+        html: false,
+        // An empty title means Bootstrap shows nothing (no hint, no shortcut)
+        title: () => this.tooltipText(link, shortcut),
+      })
+    })
+  }
+
+  // No label-only tooltips for mini-sidebar mode: hovering the mini sidebar already
+  // expands it (theme CSS), so the labels are on screen whenever a tooltip could be.
+  tooltipText(link, shortcut) {
+    const parts = []
+    if (link.dataset.hint) parts.push(link.dataset.hint)
+    if (shortcut) parts.push(`⌨ ${shortcut}`)
+    return parts.filter(Boolean).join(" · ")
   }
 
   // ---- Group expand / collapse -------------------------------------------
@@ -151,7 +187,7 @@ export default class extends Controller {
 
     if (!query) {
       items.forEach(li => { li.hidden = false })
-      this.element.querySelectorAll("#sidebarnav hr").forEach(hr => { hr.hidden = false })
+      this.element.querySelectorAll("#sidebarnav hr, #sidebarnav .nav-small-cap").forEach(el => { el.hidden = false })
       // Restore the normal state: everything closed except the current page's groups
       this.element.querySelectorAll("a.has-arrow").forEach(a => {
         if (this.savedOpen) this.setOpen(a, this.savedOpen.has(a))
@@ -182,7 +218,7 @@ export default class extends Controller {
         if (match) anyVisible = true
       }
     })
-    this.element.querySelectorAll("#sidebarnav hr").forEach(hr => { hr.hidden = true })
+    this.element.querySelectorAll("#sidebarnav hr, #sidebarnav .nav-small-cap").forEach(el => { el.hidden = true })
     if (this.hasEmptyTarget) this.emptyTarget.hidden = anyVisible
   }
 

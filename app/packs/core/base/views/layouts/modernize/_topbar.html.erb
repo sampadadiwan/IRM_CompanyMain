@@ -13,6 +13,14 @@
           </a>
         </li>
       </ul>
+      <%# Opens the command palette (app_palette_controller.js); the ⌘/Ctrl label is set by the controller %>
+      <button type="button" class="btn palette-trigger d-flex align-items-center ms-2 me-2"
+              data-action="app-palette#open" aria-label="<%= t('palette.open') %>"
+              data-bs-title="<%= t('palette.open_hint') %>" data-bs-placement="bottom" data-bs-trigger="hover">
+        <i class="ti ti-search" aria-hidden="true"></i>
+        <span class="d-none d-md-inline ms-2 palette-trigger-label"><%= t('palette.search') %></span>
+        <kbd class="d-none d-md-inline ms-3" data-app-palette-target="modKey">Ctrl K</kbd>
+      </button>
       <ul class="navbar-nav quick-links d-none d-lg-flex">
         <%= render "/layouts/modernize/favs" if current_user %>
       </ul>

@@ -40,32 +40,31 @@
         </li>
       <% end %>
       <% if current_user && ["investor", "advisor", "company_admin"].include?(current_user.curr_role)  %>
-        <!-- Divider -->
-        <hr class="sidebar-divider" role="presentation">
+        <%= render "layouts/sidebars/section", label: t('sidebar.section_portfolio') %>
         <%= render "layouts/sidebars/sidebar_investor" %>
       <% end %>
       <% if current_user && ["employee", "company_admin"].include?(current_user.curr_role) && (current_user.entity.is_fund?) %>
-        <!-- Divider -->
-        <hr class="sidebar-divider" role="presentation">
+        <%= render "layouts/sidebars/section", label: t('sidebar.section_workspace') %>
         <%= render "layouts/sidebars/sidebar_fund" %>
       <% end %>
       <% if current_user && ["employee", "company_admin"].include?(current_user.curr_role) && current_user.entity_type == "Company" %>
-        <!-- Divider -->
-        <hr class="sidebar-divider" role="presentation">
+        <%= render "layouts/sidebars/section", label: t('sidebar.section_workspace') %>
         <%= render "layouts/sidebars/sidebar_startup" %>
       <% end %>
-      <hr class="sidebar-divider" role="presentation">
+      <% if current_user && (current_user.enable_funds || current_user.enable_inv_opportunities) %>
+        <%= render "layouts/sidebars/section", label: t('sidebar.section_funds') %>
+      <% end %>
       <% if current_user && current_user.enable_funds %>
         <li class="sidebar-item">
           <a class="sidebar-link has-arrow" href="/funds" data-action="sidebar-nav#toggle" aria-expanded="false">
-            <span><i class="ti ti-currency-dollar"></i></span>
+            <span><i class="ti ti-building-bank"></i></span>
             <span class="hide-menu"><%= t('sidebar.funds') %></span>
           </a>
           <ul aria-expanded="false" class="collapse first-level">
             <li class="sidebar-item">
               <a class="sidebar-link" href="/funds">
                 <div class="round-16 d-flex align-items-center justify-content-center">
-                  <i class="ti ti-chevron-right fs-2"></i>
+                  <i class="ti ti-building-bank sidebar-sub-icon"></i>
                 </div>
                 <span class="hide-menu"><%= t('sidebar.funds') %></span>
               </a>
@@ -74,7 +73,7 @@
               <li class="sidebar-item">
                 <a class="sidebar-link" href="/capital_commitments?my_commitments=true">
                   <div class="round-16 d-flex align-items-center justify-content-center">
-                    <i class="ti ti-chevron-right fs-2"></i>
+                    <i class="ti ti-file-certificate sidebar-sub-icon"></i>
                   </div>
                   <span class="hide-menu"><%= t('sidebar.commitments') %></span>
                 </a>
@@ -82,7 +81,7 @@
               <li class="sidebar-item">
                 <a class="sidebar-link" href="/capital_commitments/documents">
                   <div class="round-16 d-flex align-items-center justify-content-center">
-                    <i class="ti ti-chevron-right fs-2"></i>
+                    <i class="ti ti-files sidebar-sub-icon"></i>
                   </div>
                   <span class="hide-menu"><%= t('sidebar.documents') %></span>
                 </a>
@@ -91,57 +90,49 @@
               <li class="sidebar-item">
                 <a class="sidebar-link" href="/reports">
                   <div class="round-16 d-flex align-items-center justify-content-center">
-                    <i class="ti ti-chevron-right fs-2"></i>
+                    <i class="ti ti-report-analytics sidebar-sub-icon"></i>
                   </div>
                   <span class="hide-menu"><%= t('sidebar.reports') %></span>
                 </a>
               </li>
             <% end %>
             <li class="sidebar-item">
-              <a class="sidebar-link" href="/investor_kycs">
+              <a class="sidebar-link" href="/investor_kycs" data-hint="<%= t('sidebar.kycs_hint') %>">
                 <div class="round-16 d-flex align-items-center justify-content-center">
-                  <i class="ti ti-chevron-right fs-2"></i>
+                  <i class="ti ti-id-badge-2 sidebar-sub-icon"></i>
                 </div>
                 <span class="hide-menu"><%= t('sidebar.kycs') %></span>
               </a>
             </li>
             <% if !current_user.curr_role_investor? %>
               <li class="sidebar-item">
-                <a class="sidebar-link" href="/fund_ratio_run_templates"
-                   data-bs-toggle="tooltip" data-bs-placement="right"
-                   data-bs-title="<%= t('sidebar.ratio_templates_hint') %>">
+                <a class="sidebar-link" href="/fund_ratio_run_templates" data-hint="<%= t('sidebar.ratio_templates_hint') %>">
                   <div class="round-16 d-flex align-items-center justify-content-center">
-                    <i class="ti ti-chevron-right fs-2"></i>
+                    <i class="ti ti-template sidebar-sub-icon"></i>
                   </div>
                   <span class="hide-menu"><%= t('sidebar.ratio_templates') %></span>
                 </a>
               </li>
               <li class="sidebar-item">
-                <a class="sidebar-link" href="/allocation_run_templates"
-                   data-bs-toggle="tooltip" data-bs-placement="right"
-                   data-bs-title="<%= t('sidebar.allocation_run_templates_hint') %>">
+                <a class="sidebar-link" href="/allocation_run_templates" data-hint="<%= t('sidebar.allocation_run_templates_hint') %>">
                   <div class="round-16 d-flex align-items-center justify-content-center">
-                    <i class="ti ti-chevron-right fs-2"></i>
+                    <i class="ti ti-adjustments-alt sidebar-sub-icon"></i>
                   </div>
                   <span class="hide-menu"><%= t('sidebar.allocation_run_templates') %></span>
                 </a>
               </li>
               <li class="sidebar-item">
-                <a class="sidebar-link" href="/fund_ratio_runs"
-                   data-bs-toggle="tooltip" data-bs-placement="right"
-                   data-bs-title="<%= t('sidebar.ratio_runs_hint') %>">
+                <a class="sidebar-link" href="/fund_ratio_runs" data-hint="<%= t('sidebar.ratio_runs_hint') %>">
                   <div class="round-16 d-flex align-items-center justify-content-center">
-                    <i class="ti ti-chevron-right fs-2"></i>
+                    <i class="ti ti-history sidebar-sub-icon"></i>
                   </div>
                   <span class="hide-menu"><%= t('sidebar.ratio_runs') %></span>
                 </a>
               </li>
               <li class="sidebar-item">
-                <a class="sidebar-link" href="/fund_scenarios"
-                   data-bs-toggle="tooltip" data-bs-placement="right"
-                   data-bs-title="<%= t('sidebar.scenario_studio_hint') %>">
+                <a class="sidebar-link" href="/fund_scenarios" data-hint="<%= t('sidebar.scenario_studio_hint') %>">
                   <div class="round-16 d-flex align-items-center justify-content-center">
-                    <i class="ti ti-chevron-right fs-2"></i>
+                    <i class="ti ti-flask-2 sidebar-sub-icon"></i>
                   </div>
                   <span class="hide-menu"><%= t('sidebar.scenario_studio') %></span>
                 </a>
@@ -152,16 +143,17 @@
       <% end %>
       <% if current_user && current_user.enable_inv_opportunities %>
         <li class="sidebar-item">
-          <a class="sidebar-link" href="/investment_opportunities" >
-            <span><i class="ti ti-device-analytics"></i></span>
+          <a class="sidebar-link" href="/investment_opportunities" data-hint="<%= t('sidebar.opportunities_hint') %>" >
+            <span><i class="ti ti-rocket"></i></span>
             <span class="hide-menu"><%= t('sidebar.opportunities') %></span>
           </a>
         </li>
       <% end %>
-      <% if current_user &&
-                (current_user.entity.is_fund? || current_user.entity.is_company?) %>
-      <!-- Divider -->
-      <hr class="sidebar-divider" role="presentation">
+      <% show_tasks = current_user && (current_user.entity.is_fund? || current_user.entity.is_company?) %>
+      <% if show_tasks || (current_user && !current_user.curr_role_investor?) %>
+        <%= render "layouts/sidebars/section", label: t('sidebar.section_work') %>
+      <% end %>
+      <% if show_tasks %>
       <li class="sidebar-item">
         <a class="sidebar-link has-arrow" href="/tasks" data-action="sidebar-nav#toggle" aria-expanded="false">
           <span><i class="ti ti-checklist"></i></span>
@@ -171,7 +163,7 @@
           <li class="sidebar-item">
             <a class="sidebar-link has-arrow" href="/tasks" data-action="sidebar-nav#toggle" aria-expanded="false">
               <div class="round-16 d-flex align-items-center justify-content-center">
-                <i class="ti ti-chevron-right fs-2"></i>
+                <i class="ti ti-list-details sidebar-sub-icon"></i>
               </div>
               <span class="hide-menu"><%= t('sidebar.all_tasks') %></span>
             </a>
@@ -179,7 +171,7 @@
               <li class="sidebar-item">
                 <a class="sidebar-link" href="/tasks">
                   <div class="round-16 d-flex align-items-center justify-content-center">
-                    <i class="ti ti-circle fs-2"></i>
+                    <i class="ti ti-point sidebar-sub-icon"></i>
                   </div>
                   <span class="hide-menu"><%= t('sidebar.all_tasks') %></span>
                 </a>
@@ -190,7 +182,7 @@
                       can contain spaces ("Portfolio Company"), which must be encoded %>
                   <a class="sidebar-link" href="<%= tasks_path(q: { category_eq: category }) %>">
                     <div class="round-16 d-flex align-items-center justify-content-center">
-                      <i class="ti ti-circle fs-2"></i>
+                      <i class="ti ti-point sidebar-sub-icon"></i>
                     </div>
                     <span class="hide-menu"><%= t('sidebar.category_tasks', category: category) %></span>
                   </a>
@@ -198,9 +190,9 @@
               <% end %>
               <%# Aggregated Deal Tasks Link %>
               <li class="sidebar-item">
-                <a class="sidebar-link" href="/tasks/deal_tasks">
+                <a class="sidebar-link" href="/tasks/deal_tasks" data-hint="<%= t('sidebar.deal_tasks_hint') %>">
                   <div class="round-16 d-flex align-items-center justify-content-center">
-                    <i class="ti ti-circle fs-2"></i>
+                    <i class="ti ti-point sidebar-sub-icon"></i>
                   </div>
                   <span class="hide-menu"><%= t('sidebar.deal_tasks') %></span>
                 </a>
@@ -210,7 +202,7 @@
           <li class="sidebar-item">
             <a class="sidebar-link" href="/tasks?assigned_to_id=<%=current_user.id%>">
               <div class="round-16 d-flex align-items-center justify-content-center">
-                <i class="ti ti-chevron-right fs-2"></i>
+                <i class="ti ti-user-check sidebar-sub-icon"></i>
               </div>
               <span class="hide-menu"><%= t('sidebar.my_tasks') %></span>
             </a>
@@ -219,7 +211,7 @@
             <li class="sidebar-item">
               <a class="sidebar-link" href="/tasks?for_support=true">
                 <div class="round-16 d-flex align-items-center justify-content-center">
-                  <i class="ti ti-chevron-right fs-2"></i>
+                  <i class="ti ti-headset sidebar-sub-icon"></i>
                 </div>
                 <span class="hide-menu"><%= t('sidebar.support_tasks') %></span>
               </a>
@@ -228,7 +220,7 @@
         </ul>
       </li>
       <li class="sidebar-item">
-        <a class="sidebar-link" href="/events">
+        <a class="sidebar-link" href="/events" data-hint="<%= t('sidebar.events_hint') %>">
           <span><i class="ti ti-calendar"></i></span>
           <span class="hide-menu"><%= t('sidebar.events') %></span>
         </a>
@@ -237,7 +229,7 @@
     <% if current_user && !current_user.curr_role_investor? %>
       <li class="sidebar-item">
         <a class="sidebar-link has-arrow" href="/quick_links" data-action="sidebar-nav#toggle" aria-expanded="false">
-          <span><i class="ti ti-map-pin"></i></span>
+          <span><i class="ti ti-bookmarks"></i></span>
           <span class="hide-menu"><%= t('sidebar.quick_links') %></span>
         </a>
         <ul aria-expanded="false" class="collapse first-level">
@@ -245,7 +237,7 @@
             <li class="sidebar-item">
               <a class="sidebar-link" href="/quick_links?tags=Fund">
                 <div class="round-16 d-flex align-items-center justify-content-center">
-                  <i class="ti ti-chevron-right fs-2"></i>
+                  <i class="ti ti-building-bank sidebar-sub-icon"></i>
                 </div>
                 <span class="hide-menu"><%= t('sidebar.quick_links_funds') %></span>
               </a>
@@ -254,7 +246,7 @@
           <li class="sidebar-item">
             <a class="sidebar-link" href="/quick_links?tags=Investor">
               <div class="round-16 d-flex align-items-center justify-content-center">
-                <i class="ti ti-chevron-right fs-2"></i>
+                <i class="ti ti-users sidebar-sub-icon"></i>
               </div>
               <span class="hide-menu"><%= t('sidebar.quick_links_stakeholders') %></span>
             </a>
@@ -263,6 +255,7 @@
       </li>
     <% end %>
       <% if current_user && current_user.curr_role != "investor" %>
+        <%= render "layouts/sidebars/section", label: t('sidebar.section_help') %>
         <li class="sidebar-item">
           <a class="sidebar-link" href="/user_guides" >
             <span><i class="ti ti-book"></i></span>
@@ -276,7 +269,16 @@
           </a>
         </li>
       <% end %>
-      <% if current_user&.support? %>
+      <%
+        show_cs_reviews     = current_user&.support?
+        show_faq_manager    = current_user && policy(FaqEntry).index?
+        show_internal_docs  = current_user && policy(:internal_doc).index?
+        show_website_leads  = current_user && policy(WebsiteLead).index?
+      %>
+      <% if show_cs_reviews || show_faq_manager || show_internal_docs || show_website_leads %>
+        <%= render "layouts/sidebars/section", label: t('sidebar.section_internal') %>
+      <% end %>
+      <% if show_cs_reviews %>
         <li class="sidebar-item">
           <a class="sidebar-link" href="/cs_feedback_reviews">
             <span><i class="ti ti-message-report"></i></span>
@@ -285,7 +287,7 @@
         </li>
       <% end %>
       <%# Gated on the policy, not support?, so it disappears while support impersonates a customer. %>
-      <% if current_user && policy(FaqEntry).index? %>
+      <% if show_faq_manager %>
         <li class="sidebar-item">
           <a class="sidebar-link" href="<%= faq_entries_path %>">
             <span><i class="ti ti-help-hexagon"></i></span>
@@ -296,7 +298,7 @@
       <%# Gated on the policy rather than support?, which is also true while a support
           user is impersonating a customer: a visible link that 403s is a bad experience
           and advertises the URL to customers. %>
-      <% if current_user && policy(:internal_doc).index? %>
+      <% if show_internal_docs %>
         <li class="sidebar-item">
           <a class="sidebar-link" href="/internal_docs">
             <span><i class="ti ti-lock"></i></span>
@@ -308,7 +310,7 @@
           for the same reason as the link above: these records have no entity, so
           role is the only boundary, and impersonation must not carry the sales
           pipeline into a customer's session. %>
-      <% if current_user && policy(WebsiteLead).index? %>
+      <% if show_website_leads %>
         <li class="sidebar-item">
           <a class="sidebar-link" href="<%= website_leads_path %>">
             <span><i class="ti ti-inbox"></i></span>

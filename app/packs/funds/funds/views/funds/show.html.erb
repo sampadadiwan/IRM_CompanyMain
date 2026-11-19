@@ -1,19 +1,22 @@
 <%# Evergreen funds use the same page structure; each switch below renders the evergreen version
     only for evergreen funds, so closed-ended funds render exactly as before (open-ended-funds B2) %>
-<%
-commands = @fund.evergreen? ? [
-    ["New Order", new_evergreen_order_path(@fund, kind: "subscription")],
-    ["Draft / Upload NAV", evergreen_navs_path(@fund)],
-    # Review fix 9: the fund's wording ("Transaction Dates" in US English), as the Actions menu and tab say
-    [EvergreenLabels.t(:transaction_date, fund: @fund).titleize.pluralize, evergreen_dealing_dates_path(@fund)]
-] : [
-    ["New Commitment", new_capital_commitment_path("capital_commitment[fund_id]": @fund.id)],
-    ["Upload Commitments", new_import_upload_path("import_upload[owner_id]": @fund.id, "import_upload[owner_type]": "Fund", "import_upload[import_type]": "CapitalCommitment")],
-    ["Download Commitments", capital_commitments_path(all: true, fund_id: @fund.id, format: :xlsx)]
-]
-
-%>
-<%= render "funds/hotkeys", commands:, model: @fund %>
+<%# Command palette "On this page" actions (Ctrl/⌘+K). Only for the fund's own team: an LP
+    viewing the fund would be offered actions that 403. %>
+<% if current_user.entity_id == @fund.entity_id %>
+  <%
+    fund_actions = @fund.evergreen? ? [
+      { label: "New Order", url: new_evergreen_order_path(@fund, kind: "subscription"), icon: "ti-circle-plus" },
+      { label: "Draft / Upload NAV", url: evergreen_navs_path(@fund), icon: "ti-upload" },
+      # Review fix 9: the fund's wording ("Transaction Dates" in US English), as the Actions menu and tab say
+      { label: EvergreenLabels.t(:transaction_date, fund: @fund).titleize.pluralize, url: evergreen_dealing_dates_path(@fund), icon: "ti-calendar-event" }
+    ] : [
+      { label: "New Commitment", url: new_capital_commitment_path("capital_commitment[fund_id]": @fund.id), icon: "ti-circle-plus" },
+      { label: "Upload Commitments", url: new_import_upload_path("import_upload[owner_id]": @fund.id, "import_upload[owner_type]": "Fund", "import_upload[import_type]": "CapitalCommitment"), icon: "ti-upload" },
+      { label: "Download Commitments", url: capital_commitments_path(all: true, fund_id: @fund.id, format: :xlsx), icon: "ti-download" }
+    ]
+  %>
+  <%= page_actions(title: @fund.name, actions: fund_actions) %>
+<% end %>
 <% if current_user.entity_id == @fund.entity_id || current_user.curr_role == "advisor" %>
   <%= render(@fund.evergreen? ? "evergreen/funds/stats" : "/funds/fund_stats", fund: @fund) %>
 <% else %>

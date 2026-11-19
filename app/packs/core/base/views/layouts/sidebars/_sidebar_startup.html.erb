@@ -3,7 +3,7 @@
     <% if current_user.enable_investors %>
         <li class="sidebar-item">                
             <a class="sidebar-link has-arrow" href="/investors" data-action="sidebar-nav#toggle" aria-expanded="false">
-                <span><i class="ti ti-users"></i></span>
+                <span><i class="ti ti-users-group"></i></span>
                 <span class="hide-menu"><%= t('sidebar.stakeholders') %></span>
             </a>
 
@@ -12,7 +12,7 @@
                 <li class="sidebar-item">
                     <a class="sidebar-link" href="/investors/new?investor[entity_id]=<%=current_user.entity_id%>">
                         <div class="round-16 d-flex align-items-center justify-content-center">
-                            <i class="ti ti-chevron-right fs-2"></i>
+                            <i class="ti ti-user-plus sidebar-sub-icon"></i>
                         </div>
                         <span class="hide-menu"><%= t('sidebar.new_stakeholder') %></span>
                     </a>
@@ -20,58 +20,58 @@
                 <li class="sidebar-item">
                     <a class="sidebar-link" href="/investors">
                         <div class="round-16 d-flex align-items-center justify-content-center">
-                            <i class="ti ti-chevron-right fs-2"></i>
+                            <i class="ti ti-users sidebar-sub-icon"></i>
                         </div>
                         <span class="hide-menu"><%= t('sidebar.view_stakeholders') %></span>
                     </a>
                 </li>
                 <% if current_user.enable_approvals %>
                     <li class="sidebar-item">
-                        <a class="sidebar-link" href="/approvals">
+                        <a class="sidebar-link" href="/approvals" data-hint="<%= t('sidebar.approvals_hint') %>">
                             <div class="round-16 d-flex align-items-center justify-content-center">
-                                <i class="ti ti-chevron-right fs-2"></i>
+                                <i class="ti ti-rubber-stamp sidebar-sub-icon"></i>
                             </div>
                             <span class="hide-menu"><%= t('sidebar.approvals') %></span>
                         </a>
                     </li>
                 <% end %>
                 <li class="sidebar-item">
-                    <a class="sidebar-link" href="/notes">
+                    <a class="sidebar-link" href="/notes" data-hint="<%= t('sidebar.notes_hint') %>">
                         <div class="round-16 d-flex align-items-center justify-content-center">
-                            <i class="ti ti-chevron-right fs-2"></i>
+                            <i class="ti ti-notes sidebar-sub-icon"></i>
                         </div>
                         <span class="hide-menu"><%= t('sidebar.notes') %></span>
                     </a>
                 </li>
                 <li class="sidebar-item">
-                    <a class="sidebar-link" href="/investor_accesses?approved=false">
+                    <a class="sidebar-link" href="/investor_accesses?approved=false" data-hint="<%= t('sidebar.pending_access_hint') %>">
                         <div class="round-16 d-flex align-items-center justify-content-center">
-                            <i class="ti ti-chevron-right fs-2"></i>
+                            <i class="ti ti-lock-open-2 sidebar-sub-icon"></i>
                         </div>
                         <span class="hide-menu"><%= t('sidebar.pending_access') %></span>
                     </a>
                 </li>
                 <li class="sidebar-item">
-                    <a class="sidebar-link" href="/investor_accesses">
+                    <a class="sidebar-link" href="/investor_accesses" data-hint="<%= t('sidebar.all_stakeholder_access_hint') %>">
                         <div class="round-16 d-flex align-items-center justify-content-center">
-                            <i class="ti ti-chevron-right fs-2"></i>
+                            <i class="ti ti-shield-lock sidebar-sub-icon"></i>
                         </div>
                         <span class="hide-menu"><%= t('sidebar.all_stakeholder_access') %></span>
                     </a>
                 </li>
                 <li class="sidebar-item">
-                    <a class="sidebar-link" href="/agent_charts">
+                    <a class="sidebar-link" href="/agent_charts" data-hint="<%= t('sidebar.agent_charts_hint') %>">
                         <div class="round-16 d-flex align-items-center justify-content-center">
-                            <i class="ti ti-chevron-right fs-2"></i>
+                            <i class="ti ti-chart-dots-3 sidebar-sub-icon"></i>
                         </div>
                         <span class="hide-menu"><%= t('sidebar.agent_charts') %></span>
                     </a>
                 </li>
             
                 <li class="sidebar-item">
-                    <a class="sidebar-link" href="/kpi_reports">
+                    <a class="sidebar-link" href="/kpi_reports" data-hint="<%= t('sidebar.kpis_hint') %>">
                         <div class="round-16 d-flex align-items-center justify-content-center">
-                            <i class="ti ti-chevron-right fs-2"></i>
+                            <i class="ti ti-chart-line sidebar-sub-icon"></i>
                         </div>
                         <span class="hide-menu"><%= t('sidebar.kpis') %></span>
                     </a>
@@ -95,8 +95,6 @@
     <% end %>
 
     
-    <!-- Divider -->
-    <hr class="sidebar-divider">
     <% if current_user.enable_deals %>
         <!-- Nav Item - Pages Collapse Menu -->
         <li class="sidebar-item">                
