@@ -151,7 +151,10 @@ gem 'counter_culture'
 
 gem 'roo', '~> 3.0'
 
-gem 'ransack'
+# 6.0.x only: 6.1.0 changes predicate behaviour (multi-value drops, negative
+# collection subqueries, cont on non-text) — upgrade deliberately, with the
+# mcp_ontology.feature drift guard, not as part of a security bump.
+gem 'ransack', '~> 6.0.1'
 gem "view_component"
 
 # Validates using javascript
