@@ -38,8 +38,15 @@ class FundDeadlines
     def key = "#{kind}-#{record.id}-#{date.strftime('%Y%m%d')}"
   end
 
-  # Upper bound on rows per query - a calendar period or a feed never needs more
+  # Upper bound on rows per query - a calendar period or a feed never needs more. Each query orders by
+  # its date first, so when a range does hold more it is the soonest that are kept, not an arbitrary set.
   LIMIT = 200
+
+  # Calls and distributions load only what a Deadline reads (id for the link, updated_at for the
+  # feed's DTSTAMP, the name and the date) - the policy scopes join funds, so includes(:fund) used to
+  # eager-load every call and fund column. Funds come back as id + name only (#funds_by_id).
+  CALL_COLUMNS = %i[id fund_id name due_date updated_at].freeze
+  DISTRIBUTION_COLUMNS = %i[id fund_id title distribution_date updated_at].freeze
 
   # Sources this user can see at all (side letters and compliance are separately switched on)
   def self.available_sources(user)
@@ -87,18 +94,29 @@ class FundDeadlines
   def capital_calls(from, to)
     return [] if @mine
 
-    scoped(CapitalCall).where(due_date: from..to).includes(:fund).limit(LIMIT).map do |c|
-      Deadline.new(kind: :capital_call, record: c, fund: c.fund, date: c.due_date, state: :open, name: c.name)
+    calls = scoped(CapitalCall).where(due_date: from..to).order(:due_date, :id).limit(LIMIT)
+                               .select(*CALL_COLUMNS).to_a
+    funds = funds_by_id(calls)
+    calls.map do |c|
+      Deadline.new(kind: :capital_call, record: c, fund: funds[c.fund_id], date: c.due_date, state: :open, name: c.name)
     end
   end
 
   def distributions(from, to)
     return [] if @mine
 
-    scoped(CapitalDistribution).where(distribution_date: from..to).includes(:fund).limit(LIMIT).map do |d|
-      Deadline.new(kind: :distribution, record: d, fund: d.fund, date: d.distribution_date, state: :open,
+    distributions = scoped(CapitalDistribution).where(distribution_date: from..to).order(:distribution_date, :id)
+                                               .limit(LIMIT).select(*DISTRIBUTION_COLUMNS).to_a
+    funds = funds_by_id(distributions)
+    distributions.map do |d|
+      Deadline.new(kind: :distribution, record: d, fund: funds[d.fund_id], date: d.distribution_date, state: :open,
                    name: d.title.presence || "##{d.id}")
     end
+  end
+
+  # Deadline#fund is only ever read for its name (chips, feed, digest, AI tools)
+  def funds_by_id(records)
+    Fund.where(id: records.map(&:fund_id).uniq).select(:id, :name).index_by(&:id)
   end
 
   # Approved, active obligations - from side letters (owed to an investor) and from portfolio
@@ -117,7 +135,7 @@ class FundDeadlines
     end
     relation = relation.where(owner_user_id: @user.id) if @mine
     obligations = relation.includes(:task_recurrence_rule, :sourceable, side_letter: { capital_commitment: %i[fund investor] })
-                          .limit(LIMIT).to_a
+                          .order(:next_due_date, :id).limit(LIMIT).to_a
     investments = obligations.map(&:sourceable).grep(PortfolioInvestment)
     ActiveRecord::Associations::Preloader.new(records: investments, associations: %i[fund portfolio_company]).call
 
@@ -145,7 +163,7 @@ class FundDeadlines
                      .where(fund_compliance_packs: { fund_id: compliance_fund_ids })
                      .includes(fund_compliance_pack: %i[fund compliance_pack_version])
     relation = relation.where(owner_id: @user.id) if @mine
-    relation.limit(LIMIT).map do |duty|
+    relation.order(:due_on, :id).limit(LIMIT).map do |duty|
       Deadline.new(kind: :compliance_duty, record: duty, fund: duty.fund_compliance_pack.fund, date: duty.due_on,
                    state: state_for(duty.due_on), name: duty.name, owner_id: duty.owner_id)
     end
@@ -156,7 +174,7 @@ class FundDeadlines
                      .where(fund_id: compliance_fund_ids)
                      .includes(:fund, :first_result, fund_compliance_pack: :compliance_pack_version)
     relation = relation.where(assignee_id: @user.id) if @mine
-    relation.limit(LIMIT).map do |item|
+    relation.order(:fix_by, :id).limit(LIMIT).map do |item|
       Deadline.new(kind: :register_item, record: item, fund: item.fund, date: item.fix_by,
                    state: state_for(item.fix_by), name: item.check_name, owner_id: item.assignee_id)
     end
