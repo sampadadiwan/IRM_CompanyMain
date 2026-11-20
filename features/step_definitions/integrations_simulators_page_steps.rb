@@ -165,10 +165,6 @@ Then("the staff request is not found") do
   expect(simulator_session.response.status).to eq(404)
 end
 
-Then("the staff page has no Simulators menu item") do
-  visit root_path
-  expect(page).to have_no_css("#integration_simulators_menu")
-end
 
 When("CapHive support signed in as me opens the Simulators page") do
   @simulator_session = impersonation_session_for(@user)
@@ -177,4 +173,39 @@ end
 
 When("I open the Simulators page") do
   visit "/integration_simulators"
+end
+
+# ── A firm's company admin (H24, X20, X24) ────────────────────────────────────────────────────────
+
+Then("the Integrations page has a Simulators button") do
+  visit integration_connections_path
+  expect(page).to have_css("#integration_simulators_link")
+end
+
+Then("my Simulators page is fixed to {string}") do |entity_name|
+  visit "/integration_simulators"
+  expect(page).to have_no_css("#simulator_entity_id")
+  within("#simulator_entity_summary") { expect(page).to have_text(entity_name) }
+end
+
+When("I create a simulated Slack connection from my Simulators page") do
+  rack_browser.post "/integration_simulators/connect", provider: "slack", entity_id: integration_entity.id
+  visit rack_browser.last_response.headers["Location"] if rack_browser.last_response.redirect?
+end
+
+When("I ask my Simulators page to create a simulated Slack connection for {string}") do |entity_name|
+  rack_browser.post "/integration_simulators/connect", provider: "slack", entity_id: simulator_entity(entity_name).id
+  visit rack_browser.last_response.headers["Location"] if rack_browser.last_response.redirect?
+end
+
+Then("{string} has {int} simulated Slack connection(s), connected by me") do |entity_name, count|
+  connections = simulated_connections_of(simulator_entity(entity_name))
+  expect(connections.size).to eq(count)
+  expect(connections.map(&:connected_by_id).uniq).to eq([@user.id])
+end
+
+Then("that Simulators page is fixed to {string}") do |entity_name|
+  follow_all(simulator_session)
+  expect(simulator_html.at_css("#simulator_entity_id")).to be_nil
+  expect(simulator_html.at_css("#simulator_entity_summary")&.text.to_s).to include(entity_name)
 end

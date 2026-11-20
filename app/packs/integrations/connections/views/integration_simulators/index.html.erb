@@ -9,6 +9,7 @@
     </h1>
   </div>
 
+  <% if @choose_entity %>
   <%= render FormCard.new(title: "Firm", note: "Enter the entity id of the firm to simulate for.") do %>
     <%= form_with url: integration_simulators_path, method: :get, local: true, id: "integration_simulator_entity_form" do |form| %>
       <div class="row g-2 align-items-end">
@@ -21,6 +22,7 @@
         </div>
       </div>
     <% end %>
+  <% end %>
   <% end %>
 
   <% if @entity_id && @entity.nil? %>

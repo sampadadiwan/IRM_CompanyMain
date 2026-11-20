@@ -249,11 +249,13 @@ Omar (support user, no mapping for Alpha). Feature `features/integrations/simula
 | E47 | Only simulated rows | Alpha has a real "Slack · #fund-ops" and a simulated connection | Sam opens the Slack tab | Only the simulated one is listed; Slack's note "The Slack simulator signs in instantly…" shown | CN: Only simulated connections are listed | features/integrations/simulators_page.feature |
 | E48 | Integrations off for the firm | Gamma (Integrations off) | Sam enters Gamma's id and creates one | Badge "Integrations is off for this firm"; connection created | CN: Integrations off for the firm | features/integrations/simulators_page.feature |
 | E49 | Mapped support user | Priya | Enters Alpha's id, creates one | Created; connected by Priya | CN: Mapped support user | features/integrations/simulators_page.feature |
-| X20 | Not staff | Meera (company admin) | Opens /integration_simulators | Access Denied; no Simulators menu item | CN: Not CapHive staff | features/integrations/simulators_page.feature |
+| H24 | Company admin simulates for own firm | Meera (company admin), Alpha Integrations on | Integrations › Simulators; creates a simulated Slack connection | Page fixed to Alpha (no entity id field); created, connected by Meera | CN: Company admin simulates for own firm | features/integrations/simulators_page.feature |
+| X20 | Company admin targets another firm | Meera; Beta Partners exists | Posts create with Beta's entity id | Access Denied; Beta has no simulated connection | CN: Company admin targets another firm | features/integrations/simulators_page.feature |
+| X25 | Employee without admin role | Raj (employee) | Opens /integration_simulators | Access Denied | CN: Employee without admin role | features/integrations/simulators_page.feature |
 | X21 | Unknown connector tab | Sam | Opens /integration_simulators/tab/acme?entity_id=Alpha | 404 | CN: Unknown connector tab | features/integrations/simulators_page.feature |
 | X22 | Unmapped support user | Omar | Enters Alpha's id; posts create for Alpha | "You can't simulate for Alpha Capital…"; post refused; nothing created | CN: Unmapped support user | features/integrations/simulators_page.feature |
 | X23 | Real connection in a request | Alpha's real "Slack · #fund-ops" | Sam posts fail with its id | Flash "That is not a simulated Slack connection of Alpha Capital"; still connected | CN: Real connection named in a request | features/integrations/simulators_page.feature |
-| X24 | Support signed in as a client | Priya signed in as Meera | Opens /integration_simulators | Refused | CN: Support signed in as a client | features/integrations/simulators_page.feature |
+| X24 | Support signed in as a client | Priya signed in as Meera | Opens /integration_simulators | Page fixed to Alpha Capital (Meera's firm); no entity id field | CN: Support signed in as a client | features/integrations/simulators_page.feature |
 
 ---
 
@@ -268,11 +270,11 @@ Omar (support user, no mapping for Alpha). Feature `features/integrations/simula
 | 5 Slack messages | 5 | 6 | 4 | slack, security/integrations_access (X17) |
 | 6 Built-in data feeds | 1 | 5 | 1 | built_in_feeds, security/integrations_access (X18) |
 | 7 Simulators | 1 | 3 | 1 | simulators |
-| 8 Simulators page | 3 | 3 | 5 | simulators_page |
-| **Total** | **23** | **49** | **24** | **96 scenarios** |
+| 8 Simulators page | 4 | 3 | 6 | simulators_page |
+| **Total** | **24** | **49** | **25** | **98 scenarios** |
 
 Every spec scenario appears in at least one row's Spec scenario column:
-- CN 47/47
+- CN 49/49
 - SR 13/13
 - EV 12/12
 - SL 14/14

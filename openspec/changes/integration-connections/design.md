@@ -591,6 +591,7 @@ Other journeys (pause, reconnect, activity) are in [card ⑧](#⑧-screens-and-a
 | 4 | The OAuth callback's `state` is not added to `filter_parameters` | It is signed, single-use and bound to the user. A `state` filter would also hide address "state" fields in every log line |
 | 5 | Simulators (D16) were added mid-build at the user's request; `SlackSimulator` reconnects without leaving CapHive | Demos for any entity in any environment |
 | 6 | `SlackProvider.test_credentials` (test environment only) supplies app credentials in Cucumber | Credentials files are per region; tests need a configured Slack without them |
+| 8 | Company admins may use the Simulators page for their own entity (D17), not only CapHive staff | User decision: a firm should be able to try a connector itself; simulated rows carry no credentials |
 | 7 | The OAuth callback wraps its writes in `ActiveRecord::Base.connected_to(role: :writing)` | It is a GET; `DatabaseSelector` (config/initializers/multi_db.rb) runs GETs on the reading role with writes blocked (found by H2/H3/H6/E3/E10) |
 
 #### D1. One connection table for every system
@@ -791,9 +792,14 @@ Other journeys (pause, reconnect, activity) are in [card ⑧](#⑧-screens-and-a
   - The tab pane is redrawn by a Turbo stream, with the simulation's message as the flash.
   - A connector can supply its own tab at `app/packs/integrations/<key>/views/integration_simulators/_<key>_tab.html.erb`.
     Slack does, adding a note above the common controls. Otherwise the generic tab is used.
-  - **Access (`IntegrationSimulatorPolicy`):** CapHive staff acting as themselves (never while signed in as a client).
-    - A super user may target any entity.
-    - A support user may target only entities with an enabled `support_client_mappings` row for them, the same rule `BaseScope#resolve_admin` uses.
+  - **Access (`IntegrationSimulatorPolicy`):**
+    - A **company admin** of a firm with Integrations on may use it for **their own entity only**.
+      The page fixes the entity (no id field) and the Integrations page header has a **Simulators**
+      button. Simulated connections hold no credentials and never leave CapHive, so this also holds
+      while CapHive support is signed in as that admin (changed during the build, log 8).
+    - **CapHive staff acting as themselves** choose the entity: a super user any entity; a support
+      user only entities with an enabled `support_client_mappings` row for them, the same rule
+      `BaseScope#resolve_admin` uses.
   - Real connections are never listed, and a crafted request naming one is refused (`IntegrationSimulation` refuses non-simulated rows, and the controller also checks entity and connector).
   - GET pages only read. Every change is a POST (see the read-only GET rule, build log 7).
 - **Why:**
@@ -801,7 +807,7 @@ Other journeys (pause, reconnect, activity) are in [card ⑧](#⑧-screens-and-a
   - It reuses the support-mapping rule rather than adding a new grant.
   - Adding a connector means adding its simulator, and its tab appears automatically.
 - **Not chosen:**
-  - A tab on each firm's own Integrations page: firm admins must not create or break simulated connections.
+  - Staff only: firm admins asked to test connectors for their own firm before connecting the real system.
   - A dry-run toggle in the UI: the page only acts on simulated rows, so the rake task's dry run isn't needed.
 - **Where:** `IntegrationSimulatorsController`, `IntegrationSimulatorPolicy`, `IntegrationSimulators`,
   `integration_simulators/*` views, the Slack tab partial, and the profile-menu link (policy by symbol).

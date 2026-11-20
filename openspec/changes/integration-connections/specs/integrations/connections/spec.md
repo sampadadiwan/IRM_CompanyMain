@@ -225,9 +225,10 @@ be recorded as a security event.
 - **WHEN** the catalogue is checked
 - **THEN** every connectable connector names a simulator
 
-### Requirement: Simulators page for CapHive staff
-The system SHALL provide a Simulators page for CapHive staff acting as themselves, with an entity id
-field and one tab per connector that has a simulator. For the chosen entity each tab SHALL list only
+### Requirement: Simulators page for firm admins and CapHive staff
+The system SHALL provide a Simulators page with one tab per connector that has a simulator. A company
+admin of an entity with Integrations switched on SHALL be able to use it for their own entity only,
+with no entity choice. CapHive staff acting as themselves SHALL choose the entity by id. For the chosen entity each tab SHALL list only
 simulated connections of that connector, and SHALL let staff create one, make one fail as refused or
 as temporarily unavailable, recover it, or remove it after confirming. A super user SHALL be able to
 choose any entity. A support user SHALL be able to choose only entities they have an enabled support
@@ -258,8 +259,16 @@ connection of that entity and connector SHALL be refused and change nothing.
 - **WHEN** a support user with an enabled support mapping for Alpha enters Alpha's entity id
 - **THEN** the Slack tab is shown and they can create a simulated connection
 
-#### Scenario: Not CapHive staff
-- **WHEN** a company admin opens the Simulators page
+#### Scenario: Company admin simulates for own firm
+- **WHEN** Alpha Capital's company admin opens the Simulators page from the Integrations page and creates a simulated Slack connection
+- **THEN** the page shows no entity choice and Alpha Capital has a simulated connection connected by that admin
+
+#### Scenario: Company admin targets another firm
+- **WHEN** Alpha Capital's company admin sends a create request for another entity
+- **THEN** the request is refused and nothing is created
+
+#### Scenario: Employee without admin role
+- **WHEN** an employee who is not a company admin opens the Simulators page
 - **THEN** the request is refused
 
 #### Scenario: Unmapped support user
@@ -275,8 +284,8 @@ connection of that entity and connector SHALL be refused and change nothing.
 - **THEN** it is not found
 
 #### Scenario: Support signed in as a client
-- **WHEN** CapHive support signed in as a client user opens the Simulators page
-- **THEN** the request is refused
+- **WHEN** CapHive support signed in as a company admin opens the Simulators page
+- **THEN** the page is fixed to that admin's own entity, with no entity choice
 
 ### Requirement: Security events for connection changes
 The system SHALL record a security event when a connection is connected, reconnected or

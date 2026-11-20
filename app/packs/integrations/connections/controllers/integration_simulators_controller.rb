@@ -18,10 +18,16 @@ class IntegrationSimulatorsController < ApplicationController
     # each tab reads only that entity's simulated rows after load_entity authorizes it (D17).
     skip_policy_scope
     @tabs = IntegrationSimulators.tabs
-    @entity_id = params[:entity_id].presence
+    # Staff choose an entity; a firm's company admin always works on their own (H24)
+    @choose_entity = policy(:integration_simulator).choose_entity?
+    @entity_id = @choose_entity ? params[:entity_id].presence : current_user.entity_id
     @entity = Entity.find_by(id: @entity_id) if @entity_id
     @entity_allowed = @entity && policy_for(@entity).simulate?
-    @bread_crumbs = { Settings: nil, Simulators: nil }
+    @bread_crumbs = if @choose_entity
+                      { Settings: nil, Simulators: nil }
+                    else
+                      { Settings: nil, Integrations: integration_connections_path, Simulators: nil }
+                    end
   end
 
   # GET /integration_simulators/tab/:provider?entity_id=… (lazy tab pane)

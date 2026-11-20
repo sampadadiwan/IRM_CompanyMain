@@ -1,7 +1,7 @@
 Feature: Simulators page
-  CapHive staff pick a firm by entity id and, on one tab per connector, create simulated connections and
-  make them fail, recover or go away. Super users may pick any firm; support users only firms they have an
-  enabled support mapping for; nobody else, and never while signed in as a client.
+  On one tab per connector, create simulated connections and make them fail, recover or go away. A firm's
+  company admin uses it for their own firm (no entity choice). CapHive staff pick a firm by entity id:
+  super users any firm, support users only firms they have an enabled support mapping for.
   Worked examples: openspec/changes/integration-connections/business-rules.md § 8
 
   Background:
@@ -69,12 +69,28 @@ Feature: Simulators page
     When staff create a simulated Slack connection for "Alpha Capital"
     Then "Alpha Capital" has 1 simulated Slack connection, connected by the staff user
 
-  # X20 — Error case: a company admin is not CapHive staff
+  # H24 — Happy path: a firm's company admin simulates for their own firm, from the Integrations page
   @integrations @rack_test
-  Scenario: X20 Not staff
+  Scenario: H24 Company admin simulates for own firm
+    Then the Integrations page has a Simulators button
+    And my Simulators page is fixed to "Alpha Capital"
+    When I create a simulated Slack connection from my Simulators page
+    Then "Alpha Capital" has 1 simulated Slack connection, connected by me
+
+  # X20 — Error case: a company admin can't simulate for another firm, even by a crafted request
+  @integrations @rack_test
+  Scenario: X20 Company admin targets another firm
+    Given there is another tenant "Beta Partners" with a fund "Beta Fund"
+    When I ask my Simulators page to create a simulated Slack connection for "Beta Partners"
+    Then I am denied access
+    And "Beta Partners" has no simulated Slack connections
+
+  # X25 — Error case: an employee who is not a company admin can't use the page
+  @integrations @rack_test
+  Scenario: X25 Employee without admin role
+    Given I am not a company admin
     When I open the Simulators page
     Then I am denied access
-    And the staff page has no Simulators menu item
 
   # X21 — Error case: a connector with no simulator has no tab
   @integrations @rack_test
@@ -101,8 +117,8 @@ Feature: Simulators page
     Then the staff page says "That is not a simulated Slack connection of Alpha Capital"
     And the connection "Slack · #fund-ops" is "connected"
 
-  # X24 — Error case: CapHive support signed in as a client can't use the page
+  # X24 — Edge case: CapHive support signed in as a client acts as that admin — their firm only
   @integrations @rack_test
   Scenario: X24 Support signed in as a client
     When CapHive support signed in as me opens the Simulators page
-    Then the staff request is refused
+    Then that Simulators page is fixed to "Alpha Capital"
