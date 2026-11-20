@@ -8,29 +8,29 @@
 
 ## 1. Mock API and simulated sign-in
 
-- [ ] 1.1 Migration for `integration_simulated_records` and `integration_simulated_api_calls` (LLD
+- [x] 1.1 Migration for `integration_simulated_records` and `integration_simulated_api_calls` (LLD
       Schema Detail); hand-update both schema files; `db:clean_schema`.
-- [ ] 1.2 `IntegrationProvider#http_for` / `#http_for_simulated_signin` / `#mock_api_class`;
+- [x] 1.2 `IntegrationProvider#http_for` / `#http_for_simulated_signin` / `#mock_api_class`;
       `SlackClient(http:)`; remove every internal `Faraday.new` from clients.
-- [ ] 1.3 `IntegrationMockTransport` (Faraday adapter, Rack bridge, `NoMock`, always logs) and
+- [x] 1.3 `IntegrationMockTransport` (Faraday adapter, Rack bridge, `NoMock`, always logs) and
       `IntegrationMockApis` registry. (IDs X1, E8)
-- [ ] 1.4 `IntegrationSimulatorSchema` + Slack `schema.yml` / `seed.yml`; `IntegrationSimulatedRecord`
+- [x] 1.4 `IntegrationSimulatorSchema` + Slack `schema.yml` / `seed.yml`; `IntegrationSimulatedRecord`
       with seed and reset. (IDs E13)
-- [ ] 1.5 `SlackMockApi`: `oauth.v2.access`, webhooks, `auth.revoke`, `unknown_method`. (IDs H1, H2, X2–X4, E15)
-- [ ] 1.6 `IntegrationSimulatedApiCall` with masking and pruning. (ID H4)
-- [ ] 1.7 Simulated consent page and simulated `authorize_url`; `IntegrationSimulation` rewired to the
+- [x] 1.5 `SlackMockApi`: `oauth.v2.access`, webhooks, `auth.revoke`, `unknown_method`. (IDs H1, H2, X2–X4, E15)
+- [x] 1.6 `IntegrationSimulatedApiCall` with masking and pruning. (ID H4)
+- [x] 1.7 Simulated consent page and simulated `authorize_url`; `IntegrationSimulation` rewired to the
       headless consent and exchange; retire `SlackSimulator`; keep rake and Simulators page
       behaviour (re-run `features/integrations/simulators.feature` and `simulators_page.feature`).
       (IDs H1, E9, E15)
-- [ ] 1.8 `test_message` on the connection page for simulated connections, writing a `test_message`
+- [x] 1.8 `test_message` on the connection page for simulated connections, writing a `test_message`
       run with the outcome. (ID H2)
-- [ ] 1.8a `IntegrationMockCaller` + `SlackMockCaller` (D10): vendor-shaped, vendor-signed requests to
+- [x] 1.8a `IntegrationMockCaller` + `SlackMockCaller` (D10): vendor-shaped, vendor-signed requests to
       `Rails.application` via `Rack::MockRequest`, logged as `direction: inbound`; refuses any other
       target. (IDs H8, X12)
-- [ ] 1.9 Write `features/integrations/simulated_systems.feature` (H1, H2, H4, H8, E6–E9, E13, E15, X1–X4, X12).
+- [x] 1.9 Write `features/integrations/simulated_systems.feature` (H1, H2, H4, H8, E6–E9, E13, E15, X1–X4, X12).
 - [ ] 1.10 UI review: consent page and the Send test message button.
-- [ ] 1.11 N+1 check: `PROSOPITE=1 TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/integrations/simulated_systems.feature`.
-- [ ] 1.12 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/integrations/` green before phase 2.
+- [x] 1.11 N+1 check: `PROSOPITE=1 TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/integrations/simulated_systems.feature`.
+- [x] 1.12 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/integrations/` green before phase 2.
 
 ## 2. Console, rules, faults and reset
 

@@ -3,9 +3,11 @@
 # comes from market_data_runs. Nothing here changes how the feeds work.
 # Worked examples H19, E39–E43, X18 (business-rules § 6).
 class IntegrationBuiltInFeeds
-  Feed = Data.define(:kind, :provider, :label, :schedule, :run) do
-    # E40 — never run; E43 — a failed run never shows the raw error (it can hold URLs)
+  Feed = Data.define(:kind, :provider, :label, :schedule, :run, :off) do
+    # E40 — never run; E43 — a failed run never shows the raw error (it can hold URLs); off — the
+    # firm has the market data feature but no feed of this kind switched on in Market Data settings
     def status_label
+      return "Not switched on" if off
       return "Not run yet" unless run
 
       { "ok" => "Healthy", "partial" => "Partial", "empty" => "No data", "failed" => "Failed",
@@ -13,7 +15,7 @@ class IntegrationBuiltInFeeds
     end
 
     def badge
-      return "secondary" unless run
+      return "secondary" if off || run.nil?
 
       { "ok" => "success", "partial" => "warning", "empty" => "warning", "failed" => "danger" }.fetch(run.status, "secondary")
     end
@@ -55,13 +57,12 @@ class IntegrationBuiltInFeeds
 
   def feeds
     pairs = selected_pairs
-    return [] if pairs.empty?
-
-    latest = latest_runs(pairs)
-    pairs.map do |kind, provider|
+    latest = pairs.empty? ? {} : latest_runs(pairs)
+    feeds = pairs.map do |kind, provider|
       Feed.new(kind:, provider:, label: "#{PROVIDER_LABELS.fetch(provider, provider.upcase)} · #{KIND_LABELS.fetch(kind)}",
-               schedule: SCHEDULES.fetch(kind), run: latest[[kind, provider]])
+               schedule: SCHEDULES.fetch(kind), run: latest[[kind, provider]], off: false)
     end
+    feeds + switched_off(pairs)
   end
 
   private
@@ -80,6 +81,17 @@ class IntegrationBuiltInFeeds
       pairs << %w[corp_actions nse] if providers.include?("nse")
     end
     pairs
+  end
+
+  # A market data feature the firm has, with none of its feeds switched on: still shown, as off
+  def switched_off(pairs)
+    kinds = pairs.map(&:first)
+    off = []
+    off << "fx" if @perms.enable_market_rates? && kinds.exclude?("fx")
+    off << "prices" if @perms.enable_market_prices? && kinds.exclude?("prices")
+    off.map do |kind|
+      Feed.new(kind:, provider: "none", label: KIND_LABELS.fetch(kind), schedule: SCHEDULES.fetch(kind), run: nil, off: true)
+    end
   end
 
   # Two queries for all feeds: the latest run id per (kind, provider), then those rows. X18 —

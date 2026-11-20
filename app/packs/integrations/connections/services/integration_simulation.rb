@@ -1,5 +1,7 @@
 # Drives simulated connections for any entity id in any environment (design D16), behind the
-# integrations:simulate:* rake tasks. Dry run unless execute: true. Never makes a network call.
+# integrations:simulate:* rake tasks and the staff side of the Simulators page. Dry run unless
+# execute: true. Never makes a network call: "connect" runs the connector's real sign-in exchange
+# against the vendor's mock API with a consent code issued here (integration-simulated-systems D4, D9).
 # Worked examples H20, E44, E45, X19.
 class IntegrationSimulation
   class Error < StandardError; end
@@ -16,12 +18,17 @@ class IntegrationSimulation
   # H20 — a Connected simulated connection for the entity; E44 — dry run reports only
   def connect(provider_key, entity_id)
     entity = Entity.find_by(id: entity_id) || raise(Error, "No entity #{entity_id}") # X19
-    simulator = simulator_for(provider_key)
-    grant = simulator.exchange_code
-    return say("Dry run: would create #{grant.name} for #{entity.name} (#{entity.id}). Re-run with EXECUTE=1.") unless @execute
+    provider = provider_for(provider_key)
+    name = provider.simulated_connection_name
+    return say("Dry run: would create #{name} for #{entity.name} (#{entity.id}). Re-run with EXECUTE=1.") unless @execute
 
-    connection = IntegrationConnection.create_from_grant!(entity:, owner: entity, provider: simulator, grant:, user: @actor)
+    code = IntegrationSimulatedConsent.issue!(provider_key: provider.key, entity_id: entity.id, user_id: @actor&.id,
+                                              redirect_uri: provider.redirect_uri, choice: provider.simulated_default_choice)
+    grant = provider.exchange_code(code:, simulated: true, entity_id: entity.id)
+    connection = IntegrationConnection.create_from_grant!(entity:, owner: entity, provider:, grant:, user: @actor)
     say("Created #{connection.name} (connection #{connection.id}) for #{entity.name} (#{entity.id}).", connection)
+  rescue IntegrationProvider::Error => e
+    raise Error, "The #{provider_key} mock refused the simulated sign-in: #{e.message}"
   end
 
   # E45 — make a simulated connection fail like the real system would
@@ -57,8 +64,11 @@ class IntegrationSimulation
 
   private
 
-  def simulator_for(provider_key)
-    IntegrationProviders.simulator(provider_key)
+  def provider_for(provider_key)
+    provider = IntegrationProviders.fetch(provider_key)
+    raise Error, "Unknown system #{provider_key}" unless provider.simulatable? # X19
+
+    provider
   rescue IntegrationProviders::Unknown
     raise Error, "Unknown system #{provider_key}" # X19
   end

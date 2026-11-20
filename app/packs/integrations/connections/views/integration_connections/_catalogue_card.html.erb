@@ -10,6 +10,16 @@
               id: "integration_connect_#{provider.key}", form: { data: { turbo: false } } do %>
           <i class="ti ti-plug"></i> Connect
         <% end %>
+      <% elsif provider.respond_to?(:simulatable?) && provider.simulatable? && !provider.coming_soon? %>
+        <%# Built, but this region has no app credentials: say so, and offer a simulated connection %>
+        <span class="badge bg-secondary-subtle text-secondary align-self-start mb-2"
+              data-bs-toggle="tooltip" title="CapHive's <%= provider.label %> app isn't registered for this region yet">Not set up in this region</span>
+        <% if IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate? %>
+          <%= button_to integration_connect_path(provider.key, simulated: 1), class: "btn btn-outline-primary btn-sm align-self-start",
+                id: "integration_simulate_#{provider.key}", form: { data: { turbo: false } } do %>
+            <i class="ti ti-flask"></i> Try a simulated connection
+          <% end %>
+        <% end %>
       <% else %>
         <span class="badge bg-secondary-subtle text-secondary align-self-start">Coming soon</span>
       <% end %>

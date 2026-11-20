@@ -136,15 +136,23 @@ Feature: Integration connections — connect, health and actions
     Then the connection "Slack · #fund-ops" is "connected"
     And no integration alert is sent
 
-  # E9 — Edge case: Slack without region credentials is "Coming soon" and refuses Connect
+  # E9 — Edge case: Slack without region credentials says so, offers no real Connect, and refuses one
   @integrations @rack_test
   Scenario: E9 Slack not configured in this region
     Given Slack is not configured for this region
     When I open the Integrations page
-    Then I see the systems "slack" as coming soon
+    Then I see the "slack" system as not set up in this region
     When I post to "/integrations/slack/connect"
     Then my entity has 0 Slack connections
     And no sign-in was started
+
+  # E50 — Edge case: an unconfigured connector with a simulator offers a simulated connection instead
+  @integrations @rack_test
+  Scenario: E50 Try a simulated connection from the card
+    Given Slack is not configured for this region
+    When I open the Integrations page
+    And I click "Try a simulated connection" on the "slack" card
+    Then I see the simulated Slack permission page without a password field
 
   # E10 — Edge case: connecting again after a disconnect makes a new connection
   @integrations @rack_test

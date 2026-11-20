@@ -43,14 +43,6 @@ module IntegrationProviders
     registry.values.map(&:new) + COMING_SOON.map { |attrs| ComingSoon.new(**attrs) }
   end
 
-  # D16 — the simulator for a connectable key (E46: every connectable connector has one)
-  def simulator(key)
-    klass = fetch(key).simulator_class
-    raise Unknown, "No simulator for #{key.to_s.truncate(40)}" unless klass
-
-    klass.new
-  end
-
   # E9 — Edge case: a connector without region credentials shows "Coming soon"
   def connectable?(provider)
     !provider.coming_soon? && provider.configured?

@@ -107,7 +107,8 @@ flowchart LR
 | E6 | Alert once per transition | Alpha's Slack connection Connected | Slack refuses 4 deliveries in a row (`no_service`) | Becomes Needs reconnecting on the first; Meera and Kiran each get exactly 1 email and 1 bell alert | CN: Repeated refusals | features/integrations/connections.feature |
 | E7 | Sync failing after 24 hours | Alpha's Slack connection, first failure at 19 Nov 09:00, no success since | The sweep runs at 20 Nov 09:01 | Sync failing (amber); Meera and Kiran each get 1 alert "Alpha Capital's Slack connection has been failing since 19/11/2026"; a second sweep sends nothing | CN: Failures for 24 hours | features/integrations/connections.feature |
 | E8 | Recovery is silent | Connection Sync failing | Next delivery succeeds | Connected; first-failure time cleared; no alert sent | CN: Recovery from Sync failing | features/integrations/connections.feature |
-| E9 | Slack not configured in this region | No Slack app credentials for the region | Meera opens Integrations | Slack card shows "Coming soon", no Connect button; posting to its connect URL is refused | CN: Catalogue shown | features/integrations/connections.feature |
+| E9 | Slack not configured in this region | No Slack app credentials for the region | Meera opens Integrations | Slack card shows "Not set up in this region", no Connect button; posting to its connect URL is refused | CN: Catalogue shown | features/integrations/connections.feature |
+| E50 | Try a simulated connection from the card | No Slack credentials; Meera may simulate | Clicks "Try a simulated connection" on the Slack card | The simulated Slack permission page opens (integration-simulated-systems H1) | CN: Catalogue shown | features/integrations/connections.feature |
 | E10 | Connect again after Disconnect | Alpha's Slack connection Disconnected | Meera clicks Connect on Slack and allows | A new connection is created; the disconnected one stays listed as Disconnected with its history; no Reconnect offered on it | CN: Disconnect | features/integrations/connections.feature |
 | E34 | Owner kind not accepted | Slack accepts only the firm as owner | A connection is requested with Alpha Growth Fund I as owner (crafted request) | Refused; no connection | CN: Owner kind not accepted by the connector | features/integrations/connections.feature |
 | E35 | Owner from another firm | Test fetcher accepts funds | A connection is requested for Alpha with Beta's fund as owner | Refused; no connection | CN: Owner from another firm | features/security/integrations_access.feature |
@@ -216,6 +217,7 @@ Market FX rates on, Integrations **off**.
 | E40 | Not run yet | AMFI selected, no runs | Opens Integrations | AMFI row "Not run yet" | CN: Not run yet | features/integrations/built_in_feeds.feature |
 | E41 | Market-data-only firm | Delta admin | Opens Integrations | Only the feeds section; no system cards, no connections table; POST connect refused | CN: Market-data-only firm | features/integrations/built_in_feeds.feature |
 | E42 | Need-attention includes feeds | Alpha: Slack Connected, NSE prices Partial | Opens Integrations | Stats "need attention" = 1 | CN: Feeds listed with status | features/integrations/built_in_feeds.feature |
+| E51 | Feature on, feed not switched on | Alpha has Market FX rates and Market prices on; Market Data settings select no feeds | Opens Integrations | Rows "FX rates · Not switched on" and "Prices · Not switched on", each with Settings | CN: Feeds listed with status | features/integrations/built_in_feeds.feature |
 | E43 | Failed run hides raw error | ECB run Nov 20 failed, `error_message` contains a URL | Opens Integrations | "Failed · provider unavailable"; the URL is not on the page | CN: Feeds listed with status | features/integrations/built_in_feeds.feature |
 | X18 | Other firm's runs | Beta's ECB run failed Nov 20 | Meera opens Alpha's Integrations | Only Alpha's ECB status (Healthy, Nov 19) | CN: Other firm's feed runs | features/security/integrations_access.feature |
 
@@ -271,7 +273,7 @@ Omar (support user, no mapping for Alpha). Feature `features/integrations/simula
 | 6 Built-in data feeds | 1 | 5 | 1 | built_in_feeds, security/integrations_access (X18) |
 | 7 Simulators | 1 | 3 | 1 | simulators |
 | 8 Simulators page | 4 | 3 | 6 | simulators_page |
-| **Total** | **24** | **49** | **25** | **98 scenarios** |
+| **Total** | **24** | **51** | **25** | **100 scenarios** |
 
 Every spec scenario appears in at least one row's Spec scenario column:
 - CN 49/49

@@ -1,6 +1,7 @@
-# Starts and finishes signing in to another system, for a new connection or a reconnect.
+# Starts and finishes signing in to another system, for a new connection or a reconnect — real, or
+# simulated through the vendor's mock (integration-simulated-systems D4).
 # openspec/changes/integration-connections — design card ②. Worked examples H2, H3, H6, E1–E4,
-# E10, X1, X6, X7.
+# E10, X1, X6, X7; simulated-systems H1, E9, E15.
 class IntegrationOauthController < ApplicationController
   EXPIRED_MESSAGE = "That connection link has expired or isn't yours. Please click Connect again.".freeze
   SUPPORT_MESSAGE = "Connections can't be made while CapHive support is signed in as you.".freeze
@@ -13,15 +14,15 @@ class IntegrationOauthController < ApplicationController
     head :not_found
   end
 
-  # POST /integrations/:provider/connect (connection_id for a reconnect)
+  # POST /integrations/:provider/connect (connection_id for a reconnect; simulated=1 for a simulated
+  # connection, integration-simulated-systems D4)
   def start
     provider = IntegrationProviders.fetch(params[:provider])
+    connection = params[:connection_id].present? ? policy_scope(IntegrationConnection).find(params[:connection_id]) : nil
+    return start_simulated(provider, connection) if params[:simulated] == "1" || connection&.simulated?
     return refuse_support_session if support_session?
 
-    connection = params[:connection_id].present? ? policy_scope(IntegrationConnection).find(params[:connection_id]) : nil
     authorize_sign_in(connection)
-    # E45 — a simulated connection reconnects through its simulator, without leaving CapHive (D16)
-    return finish_sign_in(connection.connector, connection) if connection&.simulated?
     raise ActiveRecord::RecordNotFound unless IntegrationProviders.connectable?(provider) # E9
 
     state = IntegrationOauthState.issue(session:, user: current_user, provider_key: provider.key, connection:)
@@ -35,24 +36,38 @@ class IntegrationOauthController < ApplicationController
   # GET /integrations/oauth/:provider/callback
   def callback
     provider = IntegrationProviders.fetch(params[:provider])
-    return refuse_support_session if support_session?
-
     state = consume_state
     return expired unless state && state[:provider_key] == provider.key # E2, E3, E4
+    return refuse_support_session if !state[:simulated] && support_session?
 
     connection = state[:connection_id] && policy_scope(IntegrationConnection).find(state[:connection_id])
-    authorize_sign_in(connection)
+    state[:simulated] ? authorize_simulated(provider, connection) : authorize_sign_in(connection)
 
     # E1 — Edge case: cancelled on the other system (checked after the state is consumed)
     return redirect_to(integration_connections_path, notice: "Connection cancelled. Nothing was saved.") if params[:error].present?
 
-    finish_sign_in(provider, connection)
+    finish_sign_in(provider, connection, simulated: state[:simulated])
   end
 
   private
 
-  def finish_sign_in(provider, connection)
-    grant = provider.exchange_code(code: params[:code].to_s)
+  # A simulated sign-in shows CapHive's copy of the vendor's consent page (same host, no other site)
+  def start_simulated(provider, connection)
+    authorize_simulated(provider, connection)
+    state = IntegrationOauthState.issue(session:, user: current_user, provider_key: provider.key, connection:, simulated: true)
+    redirect_to provider.simulated_authorize_url(state:), status: :see_other
+  end
+
+  # Simulated connections follow the Simulators rule (a firm's own admin, or staff for mapped firms):
+  # they hold no real grant, so a support session acting as the admin may use them too
+  def authorize_simulated(provider, connection)
+    authorize current_user.entity, :simulate?, policy_class: IntegrationSimulatorPolicy
+    raise ActiveRecord::RecordNotFound unless provider.simulatable?
+    raise ActiveRecord::RecordNotFound if connection && !(connection.simulated? && connection.reconnectable?)
+  end
+
+  def finish_sign_in(provider, connection, simulated: false)
+    grant = provider.exchange_code(code: params[:code].to_s, simulated:, entity_id: current_user.entity_id)
     # The callback is a GET, which DatabaseSelector (config/initializers/multi_db.rb) runs on the
     # reading role with writes blocked; the sign-in's writes go to the primary explicitly. The HTTP
     # exchange above stays outside.

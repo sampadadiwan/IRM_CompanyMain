@@ -141,6 +141,12 @@
         <i class="ti ti-refresh"></i> Reconnect
       <% end %>
     <% end %>
+    <% if conn_policy.test_message? %>
+      <%= button_to test_message_integration_connection_path(connection), class: "btn btn-outline-primary",
+            form_class: "d-inline", id: dom_id(connection, :test_message), form: { data: { turbo_stream: true } } do %>
+        <i class="ti ti-send"></i> Send test message
+      <% end %>
+    <% end %>
     <% if conn_policy.destroy? %>
       <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal"
               data-bs-target="#<%= dom_id(connection, :disconnect_modal) %>" id="<%= dom_id(connection, :disconnect_btn) %>">

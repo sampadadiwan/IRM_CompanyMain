@@ -1,0 +1,93 @@
+# Record rules, id formats and starting data of a connector's simulated system, read from
+# app/packs/integrations/<key>/simulator/{schema,seed}.yml (design D6, card ⑤). Every write to a
+# simulated record — from a mock API or the console — is checked here.
+# Worked examples E1–E5, E13.
+class IntegrationSimulatorSchema
+  class Invalid < StandardError
+    attr_reader :messages
+
+    def initialize(messages)
+      @messages = Array(messages)
+      super(@messages.join(" "))
+    end
+  end
+
+  TYPES = %w[string text integer decimal boolean date datetime picklist json].freeze
+  MAX_RECORDS = 5_000
+  MAX_FIELDS_BYTES = 16.kilobytes
+  ID_FORMATS = %w[slack_ts slack_channel guid].freeze
+
+  def self.for(key)
+    @cache ||= {}
+    @cache.delete(key.to_s) if Rails.env.development?
+    @cache[key.to_s] ||= new(key.to_s)
+  end
+
+  attr_reader :key
+
+  def initialize(key)
+    @key = key
+    dir = Rails.root.join("app/packs/integrations/#{key}/simulator")
+    @schema = YAML.safe_load_file(dir.join("schema.yml"))
+    @seed = YAML.safe_load_file(dir.join("seed.yml"))
+    check_schema!
+  end
+
+  def record_types
+    @schema.fetch("record_types").keys
+  end
+
+  def record_type!(type)
+    @schema.fetch("record_types")[type.to_s] || raise(Invalid, "Unknown record type #{type.to_s.truncate(40)}")
+  end
+
+  def label(type) = record_type!(type)["label"]
+  def fields(type) = record_type!(type).fetch("fields")
+  def display(type) = record_type!(type).fetch("display")
+
+  def seed_records
+    Array(@seed["records"])
+  end
+
+  # E1–E4 — Edge cases: required, too long, not allowed, undeclared. Returns the cleaned fields.
+  def validate!(type, attrs)
+    spec = fields(type)
+    attrs = attrs.to_h.transform_keys(&:to_s)
+    errors = (attrs.keys - spec.keys).map { |name| "#{name.humanize} is not a field of #{type}." } # E4
+    spec.each do |name, rule|
+      value = attrs[name]
+      label = name.humanize
+      if value.blank?
+        errors << "#{label} is required." if rule["required"]
+        next
+      end
+      errors << "#{label} is too long (at most #{rule['max_length']} characters)." if rule["max_length"] && value.to_s.length > rule["max_length"]
+      errors << "#{label} must be one of: #{rule['values'].join(', ')}." if rule["type"] == "picklist" && rule["values"].exclude?(value.to_s)
+    end
+    raise Invalid, errors if errors.any?
+
+    attrs.slice(*spec.keys).compact_blank
+  end
+
+  # E13 — vendor-format ids
+  def new_external_id(type)
+    case record_type!(type)["id_format"]
+    when "slack_ts" then format("%<sec>d.%<usec>06d", sec: Time.current.to_i, usec: SecureRandom.random_number(1_000_000))
+    when "slack_channel" then "C#{SecureRandom.alphanumeric(8).upcase}"
+    else SecureRandom.uuid
+    end
+  end
+
+  private
+
+  # A malformed schema file fails loudly (and the catalogue check in features)
+  def check_schema!
+    @schema.fetch("record_types").each do |type, spec|
+      raise "#{key} simulator: #{type} has an unknown id_format" unless ID_FORMATS.include?(spec["id_format"])
+
+      spec.fetch("fields").each do |name, rule|
+        raise "#{key} simulator: #{type}.#{name} has an unknown type" unless TYPES.include?(rule["type"])
+      end
+    end
+  end
+end

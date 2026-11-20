@@ -64,6 +64,11 @@ class IntegrationConnectionPolicy < ApplicationPolicy
     update?
   end
 
+  # A test message needs a connection that can receive messages and is healthy enough to try
+  def test_message?
+    update? && record.deliverable? && record.connector.push_events?
+  end
+
   # X6 — Error case: no new grants while support is signed in as the user
   def connect?
     connections? && user.support_user_id.blank?

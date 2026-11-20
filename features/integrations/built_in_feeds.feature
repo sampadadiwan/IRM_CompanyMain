@@ -58,6 +58,16 @@ Feature: Integrations page — built-in data feeds
     When I open the Integrations page
     Then the need-attention count is 1
 
+  # E51 — Edge case: a market data feature that's on with no feed selected still shows, as off
+  @integrations @rack_test
+  Scenario: E51 Feature on, feed not switched on
+    Given the entity has integrations switched on
+    And the entity has "enable_market_prices" switched on
+    And Market Data settings select FX provider "" and price providers ""
+    When I open the Integrations page
+    Then the feed "FX rates" shows "Not switched on"
+    And the feed "Prices" shows "Not switched on"
+
   # E43 — Edge case: a failed run shows plain words, never the stored error
   @integrations @rack_test
   Scenario: E43 Failed run hides raw error

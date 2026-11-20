@@ -21,6 +21,8 @@ class IntegrationConnection < ApplicationRecord
   belongs_to :disconnected_by, class_name: "User", optional: true
   has_many :integration_sync_runs, dependent: :destroy
   has_many :integration_record_links, dependent: :destroy
+  has_many :integration_simulated_records, dependent: :delete_all
+  has_many :integration_simulated_api_calls, dependent: :delete_all
 
   attr_readonly :entity_id, :owner_type, :owner_id, :provider
 
@@ -42,6 +44,7 @@ class IntegrationConnection < ApplicationRecord
                          external_account_id: grant.external_account_id, external_account_name: grant.external_account_name,
                          credentials: grant.credentials.to_json, token_expires_at: grant.expires_at,
                          settings: grant.settings, subscribed_events: [], connected_by: user, connected_at: Time.current)
+    IntegrationSimulatedRecord.seed!(connection) if connection.simulated? # simulated-systems H1
     details = { "system" => provider.label, "account" => connection.name }
     details["simulated"] = "yes" if connection.simulated? # H20
     SecurityEvents.record("integration.connected", user:, entity_id: entity.id, details:)
@@ -51,10 +54,11 @@ class IntegrationConnection < ApplicationRecord
   # The connector class for this row (design card ①). Named `connector` so it doesn't shadow the
   # `provider` column, which stays the plain registry key.
   def connector
-    simulated? ? IntegrationProviders.simulator(provider) : IntegrationProviders.fetch(provider)
+    IntegrationProviders.fetch(provider)
   end
 
-  # D16 — a simulated connection runs its connector's simulator: same paths, no network calls
+  # A simulated connection runs the real connector; its HTTP goes to the vendor's mock
+  # (integration-simulated-systems D1/D2)
   def simulated?
     settings_hash["simulated"] == true
   end

@@ -4,6 +4,7 @@ resources :integration_connections, only: %i[index show destroy] do
   member do
     post :pause
     post :resume
+    post :test_message
   end
 end
 
@@ -22,3 +23,9 @@ resources :integration_simulators, only: :index do
     post :remove
   end
 end
+
+# Simulated sign-in (integration-simulated-systems D4): CapHive's copy of the vendor's consent page
+get "integration_simulators/consent/:provider", to: "integration_simulated_consent#show", as: :integration_simulated_consent,
+                                                constraints: { provider: /[a-z0-9_]{1,30}/ }
+post "integration_simulators/consent/:provider", to: "integration_simulated_consent#create",
+                                                 constraints: { provider: /[a-z0-9_]{1,30}/ }

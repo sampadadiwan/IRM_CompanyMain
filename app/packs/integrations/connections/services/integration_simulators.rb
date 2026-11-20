@@ -3,7 +3,7 @@
 # app/packs/integrations/<key>/views/integration_simulators/_<key>_tab.html.erb; otherwise the generic
 # tab is used. Worked examples H21, E47.
 module IntegrationSimulators
-  Tab = Data.define(:key, :label, :simulator) do
+  Tab = Data.define(:key, :label, :provider) do
     def frame_id = "integration_simulator_tab_#{key}"
     def custom_partial = "integration_simulators/#{key}_tab"
   end
@@ -14,9 +14,9 @@ module IntegrationSimulators
   def tabs
     IntegrationProviders.registry.keys.filter_map do |key|
       provider = IntegrationProviders.fetch(key)
-      next unless provider.simulator_class
+      next unless provider.simulatable? # has a mock vendor API (integration-simulated-systems)
 
-      Tab.new(key:, label: provider.label, simulator: provider.simulator_class.new)
+      Tab.new(key:, label: provider.label, provider:)
     end
   end
 

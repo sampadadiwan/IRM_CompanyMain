@@ -9,7 +9,10 @@ class SlackClient
   ACCESS_ERRORS = %w[invalid_code invalid_auth token_revoked account_inactive invalid_token
                      action_prohibited no_service channel_not_found channel_is_archived].freeze
 
-  def initialize(client_id: nil, client_secret: nil)
+  # http: the Faraday connection from IntegrationProvider#http_for — the network, or the Slack mock for a
+  # simulated connection (integration-simulated-systems D2). The client never builds its own.
+  def initialize(http:, client_id: nil, client_secret: nil)
+    @http = http
     @client_id = client_id
     @client_secret = client_secret
   end
@@ -53,7 +56,7 @@ class SlackClient
   private
 
   def connection
-    Faraday.new(request: { open_timeout: 5, timeout: 10 })
+    @http
   end
 
   def api_json!(response)

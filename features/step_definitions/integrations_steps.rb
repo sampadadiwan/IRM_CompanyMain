@@ -103,6 +103,17 @@ Then("I see the {string} system with a Connect button") do |key|
   within("#integration_catalogue_#{key}") { expect(page).to have_button("Connect") }
 end
 
+Then("I see the {string} system as not set up in this region") do |key|
+  within("#integration_catalogue_#{key}") do
+    expect(page).to have_text("Not set up in this region")
+    expect(page).to have_no_button("Connect")
+  end
+end
+
+When("I click {string} on the {string} card") do |label, key|
+  within("#integration_catalogue_#{key}") { click_button label }
+end
+
 Then("I see the systems {string} as coming soon") do |keys|
   keys.split(",").map(&:strip).each do |key|
     within("#integration_catalogue_#{key}") do
@@ -316,7 +327,8 @@ end
 # ── Built-in data feeds ───────────────────────────────────────────────────────────────────────────
 
 Given("Market Data settings select FX provider {string} and price providers {string}") do |fx, prices|
-  MarketDataSetting.create!(entity: integration_entity, fx_feed_enabled: fx.present?, fx_providers: fx.split(",").map(&:strip),
+  MarketDataSetting.find_or_initialize_by(entity_id: integration_entity.id, fund_id: nil)
+                   .update!(fx_feed_enabled: fx.present?, fx_providers: fx.split(",").map(&:strip),
                             price_feed_enabled: prices.present?, price_providers: prices.split(",").map(&:strip))
 end
 
@@ -388,6 +400,8 @@ end
 When("I reconnect the simulated connection") do
   visit integration_connection_path(@connection)
   click_button "Reconnect", match: :first
+  # Simulated sign-in: CapHive's copy of Slack's permission page (integration-simulated-systems D4)
+  click_button "simulated_consent_allow"
 end
 
 Then("the simulation output says {string}") do |text|
@@ -410,13 +424,16 @@ Then("a simulated connection {string} is connected and badged Simulated") do |na
   within("##{ActionView::RecordIdentifier.dom_id(@connection)}") { expect(page).to have_text("Simulated") }
 end
 
+# E46 — every connector has a mock vendor API with loadable record rules, and a full simulated
+# connect + disconnect through it sends nothing to the network (integration-simulated-systems)
 Then("every connectable connector has a simulator that makes no requests") do
   IntegrationProviders.registry.each_key do |key|
-    simulator = IntegrationProviders.simulator(key)
-    expect(simulator.simulator?).to be(true), "#{key} simulator does not identify as one"
-    grant = simulator.exchange_code
-    expect(grant.settings["simulated"]).to be(true)
-    simulator.revoke(nil)
+    provider = IntegrationProviders.fetch(key)
+    expect(provider.simulatable?).to be(true), "#{key} has no mock vendor API"
+    expect(IntegrationSimulatorSchema.for(key).record_types).not_to be_empty
+    connection = IntegrationSimulation.new(execute: true, out: StringIO.new).connect(key, integration_entity.id).connection
+    expect(connection.simulated?).to be(true)
+    connection.disconnect!(nil)
   end
   expect(a_request(:any, //)).not_to have_been_made
 end

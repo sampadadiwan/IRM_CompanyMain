@@ -1,0 +1,16 @@
+# The in-process mock vendor APIs, by connector key (openspec/changes/integration-simulated-systems, ③).
+# A fixed table of classes — never constantized from data.
+module IntegrationMockApis
+  class Unknown < StandardError; end
+
+  REGISTRY = { "slack" => "SlackMockApi" }.freeze
+
+  module_function
+
+  def for(key)
+    name = REGISTRY[key.to_s] || raise(Unknown, "No mock API for #{key.to_s.truncate(40)}")
+    { "SlackMockApi" => SlackMockApi }.fetch(name).new
+  end
+
+  def keys = REGISTRY.keys
+end

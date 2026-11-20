@@ -345,6 +345,16 @@ exactly like Slack.
 | D9 | `SlackSimulator` retired: simulated Slack uses `SlackProvider` + mock | One code path |
 | D10 | A mock caller plays the vendor for inbound calls, against CapHive's real endpoints | Our signature checks, parsing and permissions run for real |
 
+**Changed during the build**
+
+| Log # | What changed | Why |
+|---|---|---|
+| 1 | Consent codes are signed, self-contained messages (10 minutes) with single use enforced by a Redis `SET NX`, not entries in `Rails.cache` | `Rails.cache` is a null store in test and optional in development, so codes would vanish |
+| 2 | The mock transport runs the mock and writes the API log inside `connected_to(role: :writing)` | The sign-in callback is a GET (read-only under DatabaseSelector); the mock stands in for an outside system |
+| 3 | Masking uses ASCII `***` (webhook secret segment, bodies) | Ruby's URI rejects non-ASCII path characters |
+| 4 | Send test message works for real and simulated connections alike (the same `SlackProvider#test_message`) | One code path; real Slack's test message (integration-connections H17) comes for free |
+| 5 | Simulators › Create: a firm's own admin goes through the simulated consent page; staff acting for another firm complete the same exchange headlessly | Staff can't hold a sign-in state for another firm's entity |
+
 #### D1. Simulate the vendor's API
 
 - **Problem:** a placeholder or client-level fake skips the client's own request building, response

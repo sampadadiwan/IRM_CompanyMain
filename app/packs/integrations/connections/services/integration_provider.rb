@@ -38,9 +38,30 @@ class IntegrationProvider
   def owner_types = ["Entity"]
   def coming_soon? = false
 
-  # D16 — every connectable connector names its simulator: same contract, no network calls.
-  def simulator_class = nil
-  def simulator? = false
+  # Simulated systems (integration-simulated-systems D1/D2): our code and clients are always real; a
+  # connector with a mock vendor API can run simulated connections, whose requests go to the mock.
+  def simulatable? = IntegrationMockApis::REGISTRY.key?(key)
+
+  # What a simulated sign-in picks by default, and the name it produces (for dry runs)
+  def simulated_default_choice = {}
+  def simulated_connection_name = "#{label} (simulated)"
+
+  # The HTTP connection a client must use for this connection: the network, or the vendor's
+  # in-process mock for a simulated connection. Clients never build their own.
+  def http_for(connection)
+    return IntegrationMockTransport.connection_for(provider_key: key, connection:) if connection&.simulated?
+
+    real_http
+  end
+
+  # For a simulated sign-in, before the connection exists
+  def http_for_simulated_signin(entity_id)
+    IntegrationMockTransport.connection_for(provider_key: key, entity_id:)
+  end
+
+  def real_http
+    Faraday.new(request: { open_timeout: 5, timeout: 10 })
+  end
 
   # True when this region has the app credentials the connector needs (else "Coming soon").
   def configured? = false
@@ -59,8 +80,13 @@ class IntegrationProvider
 
   def authorize_url(state:) = raise(NotImplementedError)
 
+  # The CapHive-hosted copy of the vendor's consent page, for simulated sign-in (D4)
+  def simulated_authorize_url(state:)
+    "/integration_simulators/consent/#{key}?#{URI.encode_www_form(state:)}"
+  end
+
   # @return [Grant]
-  def exchange_code(code:) = raise(NotImplementedError)
+  def exchange_code(code:, simulated: false, entity_id: nil) = raise(NotImplementedError)
 
   # @return [Grant] for connectors whose tokens expire
   def refresh(_connection) = raise(NotImplementedError)
