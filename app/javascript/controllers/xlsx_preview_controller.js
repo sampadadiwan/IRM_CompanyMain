@@ -449,7 +449,9 @@ export default class extends Controller {
 
       const filenameEl = this.filenameElement;
       if (filenameEl) {
-        filenameEl.textContent = url.split("/").pop();
+        // Prefer explicit filename from data attribute; fall back to URL path without query params
+        const explicitName = this.element.dataset.xlsxPreviewFilename;
+        filenameEl.textContent = explicitName || decodeURIComponent(url.split("?")[0].split("/").pop());
       }
 
       if (useTabs && sheetNames.length > 1) {

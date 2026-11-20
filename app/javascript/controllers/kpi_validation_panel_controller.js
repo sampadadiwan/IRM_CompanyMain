@@ -15,6 +15,19 @@ export default class extends Controller {
   connect() {
     this.refreshAckState();
     this.applyGuard();
+    // Hide the global XLSX preview when multi-file tabs are present (each tab has its own preview)
+    this.toggleGlobalXlsxPreview();
+  }
+
+  // Hides or shows the global #xlsx-preview div based on whether multi-file tabs are rendered.
+  // Multi-file tabs embed per-file XLSX previews inside each tab pane, so the global preview
+  // (which only shows one file) would be redundant and confusing.
+  toggleGlobalXlsxPreview() {
+    const hasFileTabs = this.element.querySelector(".nav-tabs [data-bs-toggle='tab']") !== null;
+    const globalPreview = document.getElementById("xlsx-preview");
+    if (globalPreview) {
+      globalPreview.classList.toggle("d-none", hasFileTabs);
+    }
   }
 
   errorsValueChanged() {
@@ -32,18 +45,29 @@ export default class extends Controller {
     this.refreshAckState();
   }
 
+  // Per-file "Acknowledge all" checkbox — toggles only the warning checkboxes within the same tab pane.
+  toggleFileAll(event) {
+    const checked = event.target.checked;
+    const tabPane = event.target.closest(".tab-pane");
+    if (tabPane) {
+      tabPane.querySelectorAll('[data-kpi-validation-panel-target="warningCheckbox"]')
+        .forEach((cb) => { cb.checked = checked; });
+    }
+    this.refreshAckState();
+  }
+
   // A single warning checkbox toggled.
   toggleOne() {
     this.refreshAckState();
   }
 
-  // Recomputes the "acknowledge all" checkbox state, the progress caption, and whether every
-  // warning has been ticked — each upload/re-check re-renders this panel from scratch, so a new
-  // set of warnings always starts unacknowledged again.
+  // Recomputes global + per-file "acknowledge all" checkbox states and the progress caption.
+  // Each upload/re-check re-renders this panel from scratch, so warnings always start unacknowledged.
   refreshAckState() {
     const total = this.warningCheckboxTargets.length;
     const ackedCount = this.warningCheckboxTargets.filter((cb) => cb.checked).length;
 
+    // Global "Acknowledge all" checkbox + count
     if (this.hasAckAllTarget) {
       this.ackAllTarget.checked = total > 0 && ackedCount === total;
       this.ackAllTarget.indeterminate = ackedCount > 0 && ackedCount < total;
@@ -51,6 +75,18 @@ export default class extends Controller {
     if (this.hasAckCountTarget) {
       this.ackCountTarget.textContent = total ? `${ackedCount} of ${total} acknowledged` : "";
     }
+
+    // Per-file "Acknowledge all" checkboxes — sync each to its tab pane's warning state
+    this.element.querySelectorAll("[data-file-ack-all]").forEach((fileAck) => {
+      const tabPane = fileAck.closest(".tab-pane");
+      if (!tabPane) return;
+      const fileCbs = tabPane.querySelectorAll('[data-kpi-validation-panel-target="warningCheckbox"]');
+      const fileTotal = fileCbs.length;
+      const fileAcked = Array.from(fileCbs).filter((cb) => cb.checked).length;
+      fileAck.checked = fileTotal > 0 && fileAcked === fileTotal;
+      fileAck.indeterminate = fileAcked > 0 && fileAcked < fileTotal;
+    });
+
     this.warningsAckedValue = total === 0 || ackedCount === total;
   }
 

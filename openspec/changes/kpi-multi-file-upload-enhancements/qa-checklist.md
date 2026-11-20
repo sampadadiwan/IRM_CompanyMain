@@ -15,9 +15,10 @@
 
 - [Test Setup](#test-setup)
 - [1 — Wizard Step Split](#1--wizard-step-split)
-- [2 — Consolidated Workbook Summary](#2--consolidated-workbook-summary)
-- [3 — XLSX Preview File Tabs](#3--xlsx-preview-file-tabs)
+- [2 + 3 — Tab-Per-File Validation Panel](#2--3--tab-per-file-validation-panel-revised-2026-11-20)
 - [4 — Arrow Reorder Tooltip](#4--arrow-reorder-tooltip)
+- [4a — Upload Dropzone Click + Drag-and-Drop](#4a--upload-dropzone-click--drag-and-drop)
+- [4b — Voice Date Input](#4b--voice-date-input)
 - [5 — Edit Page: Remove Files Bug](#5--edit-page-remove-files-bug)
 - [6 — Edit Page: Save Error Bug](#6--edit-page-save-error-bug)
 - [7 — Auto-Delete Report on Reject All](#7--auto-delete-report-on-reject-all)
@@ -63,44 +64,84 @@
 
 ---
 
-## 2 — Consolidated Workbook Summary
+## 2 + 3 — Tab-Per-File Validation Panel (revised 2026-11-20)
 
-> Validates proposal item **#2**
+> Validates proposal items **#2** (Consolidated Workbook Summary) and **#3** (XLSX Preview File Tabs).
+> Original design merged all files into one flat view with filename prefixes. Revised to tab-per-file:
+> each file gets its own tab with warnings, KPIs, periods, cells table, and XLSX preview.
 
-| ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
-|---|---|---|---|---|---|---|---|
-| ☐ | H2.1 | All files' KPIs shown in one summary | 3 files uploaded (IS, BS, CF) | 1. Navigate to Step 4 (Validate) 2. Wait for validation to complete | KPI found/missing badges show ALL mapped KPIs: Revenue ✓, EBITDA ✓, Net Profit ✓, Total Assets ✓, Total Liabilities ✓, Cash from Ops ✓, etc. No KPI marked ✗ if it exists in any file | | |
-| ☐ | H2.2 | Periods consolidated across files | IS has quarterly periods (Apr/May/Jun), BS has yearly (FY2026) | 1. Check the "periods found" section on Step 4 | Shows BOTH quarterly (Apr-26, May-26, Jun-26) AND yearly (FY2026) periods. Period acknowledgement lists all periods from all files | | |
-| ☐ | H2.3 | "How we read your file" shows source file | 3 files uploaded | 1. Check the "How we read your file" table on Step 4 | Table has a "Source file" column. Revenue row shows "Income_Statement.xlsx", Total Assets row shows "Balance_Sheet.xlsx", Cash from Ops row shows "Cash_Flow.xlsx" | | |
-| ☐ | H2.4 | Errors prefixed with filename | File 2 has a warning (e.g. denomination suspect) | 1. Upload 3 files, one with a warning 2. Check errors/warnings on Step 4 | Warning text is prefixed with the filename: e.g. "Balance_Sheet.xlsx: Denomination suspect — Total Assets appears to be in thousands" | | |
-| ☐ | E2.1 | Single file shows no "Source file" column | Only 1 file uploaded | 1. Upload only Income_Statement.xlsx 2. Navigate to Step 4 | "How we read your file" table does NOT show a "Source file" column (not needed for single file). No clutter | | |
-| ☐ | E2.2 | Dedup KPIs shown with winner | IS has Revenue=12.5Cr, CF also has Revenue for same period+tag | 1. Upload both files 2. Navigate to Step 4 | Revenue shown once in the summary (not duplicated). Cross-file dedup warning: "Revenue (Q1 FY27, Actual): found in Income_Statement.xlsx and Cash_Flow.xlsx — last file's value will be used" | | |
-
----
-
-## 3 — XLSX Preview File Tabs
-
-> Validates proposal item **#3**
+### File Tabs
 
 | ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
 |---|---|---|---|---|---|---|---|
-| ☐ | H3.1 | Outer tabs show each file | 3 files uploaded, on Step 4 | 1. Scroll to XLSX preview section | Outer tab bar shows 3 tabs: "Income_Statement.xlsx", "Balance_Sheet.xlsx", "Cash_Flow.xlsx". First file selected by default | | |
-| ☐ | H3.2 | Inner tabs show sheets within selected file | First file selected in outer tabs | 1. Check inner tab bar | Inner tabs show sheets from Income_Statement.xlsx (e.g. "Sheet1", "Summary" if multi-sheet). Sheet data displayed below | | |
-| ☐ | H3.3 | Switch outer tab | Viewing file 1's preview | 1. Click "Balance_Sheet.xlsx" outer tab | Preview switches to Balance Sheet's data. Inner tabs update to show Balance Sheet's sheets | | |
-| ☐ | H3.4 | Switch inner tab | Viewing file with multiple sheets | 1. Click a different sheet tab | Sheet data updates to the selected sheet. Outer tab selection unchanged | | |
-| ☐ | E3.1 | Single file — no outer tabs | Only 1 file uploaded | 1. Navigate to Step 4, scroll to XLSX preview | No outer file tab bar (or single tab auto-selected). Just the inner sheet tabs, same as before | | |
-| ☐ | E3.2 | File with many sheets | A file with 5+ sheets | 1. Upload the multi-sheet file 2. Check inner tabs on Step 4 | All sheets shown as tabs. Tabs scroll horizontally if needed. No truncation | | |
+| ☐ | H2.1 | File tabs shown for multi-file | 3 files uploaded (IS, BS, CF) | 1. Navigate to Step 4 (Validate) 2. Wait for validation to complete | Tab bar shows 3 tabs labeled by filename: "Income_Statement.xlsx", "Balance_Sheet.xlsx", "Cash_Flow.xlsx". First tab active | | |
+| ☐ | H2.2 | Each tab shows that file's KPIs | On Step 4, 3 file tabs visible | 1. Click "Income_Statement.xlsx" tab 2. Check KPI found/missing badges | Shows only IS KPIs: Revenue ✓, EBITDA ✓, Net Profit ✓, etc. Does NOT show Balance Sheet KPIs (Total Assets, etc.) | | |
+| ☐ | H2.3 | Each tab shows that file's warnings | Tab with warnings active | 1. Check warnings section in the tab | Warnings for this file only — no filename prefix (the tab IS the context). Per-warning checkboxes visible | | |
+| ☐ | H2.4 | Each tab shows that file's periods | Click each tab | 1. Check "periods found" in each tab | IS tab: quarterly periods (Apr-26, May-26, Jun-26). BS tab: yearly (FY2026). Each tab shows only its own periods | | |
+| ☐ | H2.5 | Each tab shows "How we read your file" for that file only | Click a tab | 1. Scroll to cells table | Table shows cells from that file only — no "Source file" column needed. KPI names, cell references, values all from one file | | |
+| ☐ | H2.6 | Each tab has XLSX preview with sheet tabs | Click a tab | 1. Scroll to XLSX preview in the tab | Sheet tabs for that file (e.g. "Sheet1", "Summary"). Sheet data displayed. Switching tabs shows the other file's sheets | | |
+| ☐ | H2.7 | Switch between file tabs | Viewing file 1's tab | 1. Click "Balance_Sheet.xlsx" tab | Entire tab content switches: warnings, KPIs, periods, cells, XLSX preview — all now for Balance Sheet | | |
+
+### Aggregate Summary (below tabs)
+
+| ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
+|---|---|---|---|---|---|---|---|
+| ☐ | H2.8 | Aggregate KPI count across all files | 3 files uploaded, on Step 4 | 1. Check the summary section below the tabs | "12 of 12 expected KPIs found" — union across all files. KPI badges show ✓ if found in ANY file, ✗ only if missing from ALL files | | |
+| ☐ | H2.9 | Aggregate periods across all files | Files have different periods | 1. Check the summary section below tabs | "6 periods across 3 files" (or similar). Lists the union of all periods from all files | | |
+| ☐ | H2.10 | Global acknowledge checkbox | Warnings exist in multiple tabs | 1. Check the "Acknowledge all" checkbox below tabs | Shows "Acknowledge all warnings (0 of 6 acknowledged)". Clicking it checks ALL per-warning checkboxes across ALL file tabs | | |
+| ☐ | H2.11 | Per-tab acknowledge updates global counter | Warnings in a tab | 1. Go to Balance_Sheet tab 2. Check 2 of 3 warnings 3. Check counter below tabs | Counter shows "2 of 6 acknowledged". Global checkbox is NOT checked (not all acknowledged yet) | | |
+| ☐ | H2.12 | All warnings acknowledged enables Next | All warnings checked (via tabs or global) | 1. Acknowledge all 6 warnings | Counter shows "6 of 6 acknowledged". Global checkbox checked. Next button enabled | | |
+
+### Edge Cases
+
+| ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
+|---|---|---|---|---|---|---|---|
+| ☐ | E2.1 | Single file — no tabs | Only 1 file uploaded | 1. Navigate to Step 4 | No tab bar. Existing flat validation panel view — same as before the enhancement. No aggregate summary section | | |
+| ☐ | E2.2 | Dedup KPI in aggregate summary | IS has Revenue, CF also has Revenue for same period+tag | 1. Upload both files 2. Check aggregate summary | Revenue shown once (found ✓) in aggregate. Last file's value takes precedence during import. Each file's tab shows Revenue in its own KPIs-found list | | |
+| ☐ | E2.3 | File with many sheets — XLSX preview in tab | A file with 5+ sheets | 1. Upload the multi-sheet file 2. Check its tab's XLSX preview | All sheets shown as inner tabs within the file tab. Tabs scroll horizontally if needed | | |
+| ☐ | E2.4 | Tab badge shows warning count | File has 3 warnings | 1. Check the file tab label | Tab label shows filename + a warning count badge: "Balance_Sheet.xlsx (3)" or similar | | |
 
 ---
 
-## 4 — Arrow Reorder Tooltip
+## 4 — Arrow Reorder Tooltip ✅ IMPLEMENTED
 
 > Validates proposal item **#4**
 
 | ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
 |---|---|---|---|---|---|---|---|
-| ☐ | H4.1 | Tooltip visible on hover | 2+ files uploaded, on Step 3 | 1. Hover over the info icon near "KPI Workbook Files" heading OR hover over an up/down arrow button | Tooltip appears: "In case of duplicate KPIs across files, the first file's value will be used." | | |
+| ☐ | H4.1 | Tooltip visible on arrow hover | 2+ files uploaded, on Step 3 | 1. Hover over a move-up or move-down arrow button | Bootstrap tooltip appears: "Move up/down — files lower in the list take precedence for duplicate KPIs" | | |
+| ☐ | H4.2 | Dedup hint text correct | 2+ files uploaded, on Step 3 | 1. Read the hint text below the file list | Text says "the last file's value takes precedence. Use arrows to reorder." (NOT "first file") | | |
 | ☐ | E4.1 | No tooltip with single file | 1 file uploaded | 1. Check Step 3 | No reorder arrows visible (only 1 file). Tooltip area not shown or not relevant | | |
+
+---
+
+## 4a — Upload Dropzone Click + Drag-and-Drop ✅ IMPLEMENTED
+
+> Validates bugfix + UX improvement (not in original 11 items)
+
+| ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
+|---|---|---|---|---|---|---|---|
+| ☐ | H4a.1 | Click to upload works | On Step 3 | 1. Click the "Drop file here or click to browse" dropzone area | File picker dialog opens. Select a file → file uploads and appears in the list | | |
+| ☐ | H4a.2 | Drag-and-drop works | On Step 3, with a file on the desktop | 1. Drag a file from the desktop/file manager onto the dropzone | Dropzone shows visual highlight (border change). Drop the file → file uploads and appears in the list. No browser "download file" behavior | | |
+| ☐ | H4a.3 | Drag-and-drop multiple files | On Step 3 | 1. Drag 3 files from the desktop onto the dropzone | All 3 files are uploaded one by one. File count updates to reflect all 3 | | |
+| ☐ | E4a.1 | Drag leave removes highlight | On Step 3, file being dragged over dropzone | 1. Drag a file over the dropzone (highlight appears) 2. Drag the file away without dropping | Highlight disappears. No file added | | |
+
+---
+
+## 4b — Voice Date Input ✅ IMPLEMENTED (Prototype)
+
+> Validates new prototype feature (not in original 11 items). Chrome/Edge only.
+
+| ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
+|---|---|---|---|---|---|---|---|
+| ☐ | H4b.1 | Mic button visible | On Step 2 (Report Details), Chrome/Edge | 1. Look at the "As of" date field | A microphone button icon appears inside the date input group (right side) | | |
+| ☐ | H4b.2 | Speak a full date | Mic button visible | 1. Click the mic button (turns red with spinner) 2. Say "November 19, 2026" | Mic stops. Date field fills with "11/19/2026" (locale format). Brief green feedback: 'Heard: "November 19 2026"' | | |
+| ☐ | H4b.3 | Speak date without day | Mic button visible | 1. Click mic 2. Say "November 2026" | Date field fills with "11/01/2026" (defaults to 1st of month) | | |
+| ☐ | H4b.4 | Speak year only | Mic button visible | 1. Click mic 2. Say "2026" | Date field fills with "01/01/2026" (defaults to Jan 1) | | |
+| ☐ | H4b.5 | Speak date with 2-digit year | Mic button visible | 1. Click mic 2. Say "30th August 26" | Date field fills with "08/30/2026" (26 → 2026) | | |
+| ☐ | H4b.6 | Unrecognized speech | Mic button visible | 1. Click mic 2. Say something unrelated ("hello world") | Red feedback: 'Could not parse: "hello world"'. Date field unchanged | | |
+| ☐ | E4b.1 | No mic button in Firefox/Safari | On Step 2, using Firefox or Safari | 1. Look at the "As of" date field | No mic button (Web Speech API not supported). Date field works normally without it | | |
+| ☐ | E4b.2 | Cancel listening | Mic active (red) | 1. Click the mic button again while listening | Listening stops. Mic button returns to normal. No date change | | |
 
 ---
 
@@ -211,10 +252,11 @@
 | ☐ | J1.5 | Step 3 (2nd file) | Upload Balance_Sheet.xlsx | Second file row: position 2. Reorder arrows now visible on both files. File count: "2 files attached" | | |
 | ☐ | J1.6 | Step 3 (3rd file) | Upload Cash_Flow.xlsx | Three file rows. Reorder arrows. File count: "3 files attached". Tooltip visible on hover near heading | | |
 | ☐ | J1.7 | Step 3 → Step 4 | Click Next | Transition to Step 4. Spinner appears: "Validating your workbooks..." | | |
-| ☐ | J1.8 | Step 4 (results) | Wait for validation | Consolidated results: all KPIs from 3 files shown. Periods from all files listed. Dedup warning for Revenue (found in IS and CF). "How we read your file" table with Source file column. XLSX preview with 3 file tabs | | |
-| ☐ | J1.9 | Step 4 (acknowledge) | Acknowledge any warnings | All warnings checked. Next button enabled | | |
-| ☐ | J1.10 | Step 5 | Click Next to Step 5 | Additional Details: custom fields, notes. Save Draft and Submit Report buttons visible | | |
-| ☐ | J1.11 | Submit | Click Submit Report | Success. KPIs imported. Redirect to report show page or listing | | |
+| ☐ | J1.8 | Step 4 (results) | Wait for validation | Tab bar with 3 file tabs. First tab active showing IS warnings, KPIs, periods, cells, XLSX preview. Below tabs: aggregate "12 of 12 KPIs found", "6 periods across 3 files", "Acknowledge all (0 of 6)" | | |
+| ☐ | J1.9 | Step 4 (review tabs) | Click through each file tab | Each tab shows that file's data cleanly — no filename prefixes. Balance Sheet tab: its KPIs, its periods, its cells. Cash Flow tab: same | | |
+| ☐ | J1.10 | Step 4 (acknowledge) | Click "Acknowledge all" below tabs | All per-tab warning checkboxes checked. Counter: "6 of 6 acknowledged". Next button enabled | | |
+| ☐ | J1.11 | Step 5 | Click Next to Step 5 | Additional Details: custom fields, notes. Save Draft and Submit Report buttons visible | | |
+| ☐ | J1.12 | Submit | Click Submit Report | Success. KPIs imported. Redirect to report show page or listing | | |
 
 ### Journey 2 — Re-upload after full rejection (Situation 1 from proposal)
 
@@ -246,7 +288,7 @@
 | ☐ | R3 | Import job — single file | 1. Submit a single-file report | Import completes normally. KPIs staged as expected. No errors in Sidekiq logs | | |
 | ☐ | R4 | Existing approved KPIs untouched | 1. Check a portco with approved KPIs from a previous period 2. Create a new report for a different period | Existing approved KPIs for other periods are completely unaffected | | |
 | ☐ | R5 | Reject individual KPIs (not bulk) | 1. Stage KPIs via upload 2. Reject 2 out of 10 individually | Only the 2 selected are rejected. Other 8 unchanged. Report not deleted (8 staged remain) | | |
-| ☐ | R6 | File reorder on New page | 1. Create new report 2. Upload 3 files 3. Reorder to 3-1-2 4. Submit | Files processed in order 3-1-2. Last-file-wins dedup respects the new order | | |
+| ☐ | R6 | File reorder on New page | 1. Create new report 2. Upload 3 files 3. Reorder to 3-1-2 4. Submit | Files processed in position order 3-1-2. Last-file-wins dedup: file in position 2 (originally file 1) wins over file in position 1 (originally file 3) for duplicate KPIs | | |
 | ☐ | R7 | File reorder on Edit page | 1. Open existing report Edit 2. Reorder files 3. Save | New order persisted. No errors | | |
 | ☐ | R8 | Draft save and resume | 1. Upload 3 files 2. Save as Draft 3. Close browser 4. Reopen report | All 3 files present in saved order. Can resume from Step 3 | | |
 
