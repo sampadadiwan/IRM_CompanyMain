@@ -1,0 +1,7 @@
+<%# Slack's Simulators tab (D17): the common controls plus what the Slack simulator stands in for.
+    Phase 3 adds "Fire an event" here, showing the message the simulator would have posted. %>
+<div class="alert alert-secondary small mb-3" id="simulator_slack_note">
+  The Slack simulator signs in instantly to a <strong>#simulated</strong> channel in a "Simulated workspace" and
+  revokes nothing. Event messages it would post appear in the connection's Activity once events are built.
+</div>
+<%= render "integration_simulators/generic_tab", tab: tab, entity: entity %>

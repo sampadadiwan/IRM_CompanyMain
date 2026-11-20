@@ -1,0 +1,108 @@
+Feature: Simulators page
+  CapHive staff pick a firm by entity id and, on one tab per connector, create simulated connections and
+  make them fail, recover or go away. Super users may pick any firm; support users only firms they have an
+  enabled support mapping for; nobody else, and never while signed in as a client.
+  Worked examples: openspec/changes/integration-connections/business-rules.md § 8
+
+  Background:
+    Given Im logged in as a user "first_name=Meera" for an entity "name=Alpha Capital;entity_type=Investment Fund"
+    And the user has role "company_admin"
+    And the entity has integrations switched on
+
+  # H21 — Happy path: a super user creates a simulated Slack connection from the page
+  @integrations @rack_test
+  Scenario: H21 Create from the page
+    Given CapHive "super" user "Sam" signs in
+    When staff open the Simulators page for "Alpha Capital"
+    Then the Simulators page shows a "Slack" tab
+    When staff create a simulated Slack connection for "Alpha Capital"
+    Then the staff page says "Created Slack · #simulated (simulated)"
+    And "Alpha Capital" has 1 simulated Slack connection, connected by the staff user
+    And the Slack simulator tab for "Alpha Capital" lists "Slack · #simulated (simulated)" as "Connected"
+
+  # H22 — Happy path: a refusal alerts the firm's admins once; Recover brings it back
+  @integrations @rack_test
+  Scenario: H22 Fail and recover
+    Given CapHive "super" user "Sam" signs in
+    When staff create a simulated Slack connection for "Alpha Capital"
+    And staff click "Refusal" on the simulated connection of "Alpha Capital"
+    Then the Slack simulator tab for "Alpha Capital" lists "Slack · #simulated (simulated)" as "Needs reconnecting"
+    And "Meera" gets 1 "needs_reconnect" alert for the simulated connection
+    When staff click "Recover" on the simulated connection of "Alpha Capital"
+    Then the simulated connection of "Alpha Capital" is "connected"
+
+  # H23 — Happy path: Remove disconnects the simulated connection
+  @integrations @rack_test
+  Scenario: H23 Remove
+    Given CapHive "super" user "Sam" signs in
+    When staff create a simulated Slack connection for "Alpha Capital"
+    And staff click "Remove" on the simulated connection of "Alpha Capital"
+    Then the staff page says "Slack · #simulated (simulated) disconnected."
+    And the simulated connection of "Alpha Capital" is "disconnected"
+
+  # E47 — Edge case: only simulated connections are listed; Slack's own tab note is shown
+  @integrations @rack_test
+  Scenario: E47 Only simulated rows
+    Given my entity has a Slack connection to "#fund-ops"
+    And CapHive "super" user "Sam" signs in
+    When staff create a simulated Slack connection for "Alpha Capital"
+    And staff open the Slack simulator tab for "Alpha Capital"
+    Then the staff page shows the Slack simulator note
+    And the Slack simulator tab for "Alpha Capital" does not list "Slack · #fund-ops"
+
+  # E48 — Edge case: the firm has Integrations off — warned, but creating still works
+  @integrations @rack_test
+  Scenario: E48 Integrations off for the firm
+    Given there is a firm "Gamma Ventures" with Integrations off
+    And CapHive "super" user "Sam" signs in
+    When staff open the Simulators page for "Gamma Ventures"
+    Then the staff page says "Integrations is off for this firm"
+    When staff create a simulated Slack connection for "Gamma Ventures"
+    Then "Gamma Ventures" has 1 simulated Slack connection, connected by the staff user
+
+  # E49 — Edge case: a support user mapped to the firm may use the page for it
+  @integrations @rack_test
+  Scenario: E49 Mapped support user
+    Given the entity has "enable_support" switched on
+    And CapHive "support" user "Priya" signs in
+    And the support user has an enabled support mapping for "Alpha Capital"
+    When staff create a simulated Slack connection for "Alpha Capital"
+    Then "Alpha Capital" has 1 simulated Slack connection, connected by the staff user
+
+  # X20 — Error case: a company admin is not CapHive staff
+  @integrations @rack_test
+  Scenario: X20 Not staff
+    When I open the Simulators page
+    Then I am denied access
+    And the staff page has no Simulators menu item
+
+  # X21 — Error case: a connector with no simulator has no tab
+  @integrations @rack_test
+  Scenario: X21 Unknown connector tab
+    Given CapHive "super" user "Sam" signs in
+    When staff open the "acme" simulator tab for "Alpha Capital"
+    Then the staff request is not found
+
+  # X22 — Error case: a support user without a mapping for the firm
+  @integrations @rack_test
+  Scenario: X22 Unmapped support user
+    Given CapHive "support" user "Omar" signs in
+    When staff open the Simulators page for "Alpha Capital"
+    Then the staff page says "You can't simulate for Alpha Capital"
+    When staff create a simulated Slack connection for "Alpha Capital"
+    Then "Alpha Capital" has no simulated Slack connections
+
+  # X23 — Error case: a real connection named in a request is refused and unchanged
+  @integrations @rack_test
+  Scenario: X23 Real connection in a request
+    Given my entity has a Slack connection to "#fund-ops"
+    And CapHive "super" user "Sam" signs in
+    When staff ask the page to fail the real connection "Slack · #fund-ops"
+    Then the staff page says "That is not a simulated Slack connection of Alpha Capital"
+    And the connection "Slack · #fund-ops" is "connected"
+
+  # X24 — Error case: CapHive support signed in as a client can't use the page
+  @integrations @rack_test
+  Scenario: X24 Support signed in as a client
+    When CapHive support signed in as me opens the Simulators page
+    Then the staff request is refused

@@ -85,6 +85,20 @@
             </a>
         <% end %>
 
+        <%# Simulators page (openspec/changes/integration-connections, D17): CapHive support and super users
+            acting as themselves. Policy looked up by symbol so core never names an integrations constant. %>
+        <% if policy(:integration_simulator).index? %>
+            <a href="<%= integration_simulators_path %>" class="py-8 px-7 d-flex align-items-center" id="integration_simulators_menu">
+                <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                <i class="ti ti-flask"></i>
+                </span>
+                <div class="w-75 d-inline-block v-middle ps-3">
+                <h6 class="mb-1 fs-3 fw-semibold lh-base">Simulators</h6>
+                <span class="fs-2 d-block text-body-secondary">Simulated Slack and other connections for a firm</span>
+                </div>
+            </a>
+        <% end %>
+
         </div>
 
 

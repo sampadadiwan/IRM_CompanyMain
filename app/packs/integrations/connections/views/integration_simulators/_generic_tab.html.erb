@@ -1,0 +1,59 @@
+<%# The common simulator controls for one connector and one entity: create, fail, recover, remove.
+    Only simulated connections are listed (real ones are never shown or touched here). %>
+<% connections = IntegrationConnection.where(entity_id: entity.id, provider: tab.key).order(id: :desc).to_a.select(&:simulated?) %>
+<% base = { provider: tab.key, entity_id: entity.id } %>
+<div class="card shadow-sm border-0" id="simulator_pane_<%= tab.key %>">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="card-title mb-0">
+        Simulated <%= tab.label %> connections
+        <i class="ti ti-info-circle text-muted fs-6" data-bs-toggle="tooltip"
+           title="These behave like real <%= tab.label %> connections in CapHive but never contact <%= tab.label %>."></i>
+      </h5>
+      <%= button_to connect_integration_simulators_path(base), class: "btn btn-outline-primary btn-sm",
+            id: "simulator_connect_#{tab.key}", form: { data: { turbo_stream: true } } do %>
+        <i class="ti ti-plus"></i> Create simulated <%= tab.label %> connection
+      <% end %>
+    </div>
+
+    <% if connections.empty? %>
+      <p class="text-muted mb-0" id="simulator_empty_<%= tab.key %>">No simulated <%= tab.label %> connections for this firm yet.</p>
+    <% else %>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Connection</th><th>Health</th><th>Created</th><th class="text-end">Simulate</th></tr></thead>
+          <tbody>
+            <% connections.each do |connection| %>
+              <tr id="<%= dom_id(connection, :simulator) %>">
+                <td><%= connection.name %></td>
+                <td><%= integration_health_badge(connection) %></td>
+                <td><%= l(connection.connected_at) %></td>
+                <td class="text-end">
+                  <% unless connection.disconnected? %>
+                    <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                      <%= button_to "Refusal", fail_integration_simulators_path(base.merge(connection_id: connection.id, mode: "refused")),
+                            class: "btn btn-outline-danger btn-sm", form: { data: { turbo_stream: true } },
+                            title: "The system refuses CapHive's access: Needs reconnecting, admins alerted once" %>
+                      <%= button_to "Temporary failure", fail_integration_simulators_path(base.merge(connection_id: connection.id, mode: "transient")),
+                            class: "btn btn-outline-warning btn-sm", form: { data: { turbo_stream: true } },
+                            title: "A temporary failure; after 24 hours without success it becomes Sync failing" %>
+                      <%= button_to "Recover", recover_integration_simulators_path(base.merge(connection_id: connection.id)),
+                            class: "btn btn-outline-success btn-sm", form: { data: { turbo_stream: true } } %>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal"
+                              data-bs-target="#<%= dom_id(connection, :simulator_remove) %>">Remove</button>
+                    </div>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<%# Remove confirmations sit outside the card (modals inside .card stacking contexts flicker) %>
+<% connections.reject(&:disconnected?).each do |connection| %>
+  <%= render "integration_simulators/remove_modal", connection: connection, path: remove_integration_simulators_path(base.merge(connection_id: connection.id)) %>
+<% end %>

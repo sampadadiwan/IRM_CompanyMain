@@ -12,3 +12,13 @@ post "integrations/:provider/connect", to: "integration_oauth#start", as: :integ
 get "integrations/oauth/:provider/callback", to: "integration_oauth#callback", as: :integration_oauth_callback,
                                              constraints: { provider: /[a-z0-9_]{1,30}/ }
 
+# Simulators page (design D17): CapHive staff run any connector's simulator for an entity.
+resources :integration_simulators, only: :index do
+  collection do
+    get "tab/:provider", action: :tab, as: :tab, constraints: { provider: /[a-z0-9_]{1,30}/ }
+    post :connect
+    post :fail, action: :simulate_failure
+    post :recover
+    post :remove
+  end
+end
