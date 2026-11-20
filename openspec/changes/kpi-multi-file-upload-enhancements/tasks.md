@@ -19,9 +19,9 @@
 | T1 | Split wizard from 4 steps to 5 (view restructure) | #1 | P0 | M | — |
 | T2 | Move validation panel to new Step 4 | #1 | P0 | M | T1 |
 | T3 | Update wizard Stimulus controller for 5 steps | #1 | P0 | S | T1 |
-| T4 | Consolidated validation — merge verdicts across all files | #2 | P0 | M | — |
-| T5 | Consolidated validation panel view — unified KPI summary | #2 | P0 | M | T4 |
-| T6 | Consolidated period detection across files | #2 | P0 | S | T4 |
+| T4 | Tab-per-file validation — service layer (merged summary) | #2 | P0 | M | — |
+| T5 | Tab-per-file validation panel view | #2+#3 | P0 | M | T4 |
+| T6 | Tab-per-file period detection + XLSX preview | #2+#3 | P0 | S | T4 |
 | T7 | Auto-trigger validate_all on entering Step 4 | #1, #2 | P0 | S | T2, T4 |
 | T8 | Fix: removeFileServer() JS error on Edit page | #5 | P0 | S | — |
 | T9 | Fix: save error after file manipulation on Edit page | #6 | P0 | S | T8 |
@@ -32,6 +32,9 @@
 | T14 | Warning popup on revised file upload (Edit page) | #8 | P2 | S | T8 |
 | T15 | Edit button info tooltip on KPI listing page | #10 | P2 | S | — |
 | T16 | Arrow reorder tooltip text | #4 | P2 | S | — |
+| T18 | Upload dropzone: click fix + drag-and-drop | — | P0 | S | — |
+| T19 | Dedup precedence text correction (last-file-wins) | #4 | P0 | S | — |
+| T20 | Voice date input prototype (Speech API) | — | P2 | S | — |
 | T17 | Cucumber scenarios for all enhancements | All | — | M | T1–T16 |
 
 ---
@@ -96,60 +99,82 @@
 
 ---
 
-### T4: Consolidated validation — merge verdicts across all files
+### T4: Tab-per-file validation — service layer (merged summary)
 
-**Proposal:** #2 — Consolidated Workbook Summary
+> **Revised 2026-11-20:** Original T4/T5/T6 designed a flat merged view with filename prefixes.
+> Replaced with tab-per-file layout — each tab reads from per-file verdict, aggregate summary below tabs.
+
+**Proposal:** #2 — Consolidated Workbook Summary (revised to tab-per-file)
 **Files:**
 - `app/packs/startups/kpis/services/kpi_upload_validate.rb`
 
 **What to do:**
-1. The `run_all_readers` method in `KpiUploadValidate` already loops over `kpi_report.kpi_files` and builds per-file verdicts. Modify it to also produce a **consolidated** section in the verdict.
-2. After the per-file loop, build `verdict['consolidated']` containing:
-   - `kpis_found`: merged hash of all KPIs found across all files (union, not per-file). Key = standard KPI name, value = `{ found: true/false, source_file: filename, source_document_id: id }`.
-   - `periods`: union of all periods found across all files (deduplicated).
-   - `errors`: merged array of all errors, each prefixed with source filename.
-   - `warnings`: merged array of all warnings, each prefixed with source filename.
-   - `cells`: merged array of all cell readings from all files, each with a `source_file` field added.
-3. For the consolidated `kpis_found`, if the same KPI is found in multiple files, mark it as found and note all source files. Use the first file's value (by position order) as the primary.
-4. Verify: calling `KpiUploadValidate.call(kpi_report:, user:, validate_all: true)` with 3 files produces a verdict with `verdict['consolidated']['kpis_found']` merging KPIs from all files.
+1. The `run_all_readers` method already builds per-file verdicts in `verdict['files']`. Each per-file verdict already contains `errors`, `warnings`, `summary`, `cells` — the view will read these directly for each tab. **No filename-prefix merging needed.**
+2. After the per-file loop, build `verdict['merged_summary']` for the aggregate section below tabs:
+   - `kpis_found`: union of all per-file `kpis_found` arrays (deduplicated by name)
+   - `kpis_missing`: only KPIs missing from ALL files (expected minus union-found)
+   - `kpis_expected`: unchanged (from portfolio company mappings)
+   - `periods_found`: union of all per-file `periods_found` arrays (deduplicated)
+   - `total_warnings`: sum of warnings across all files
+   - `total_errors`: sum of errors across all files
+   - `file_count`: number of files
+3. `verdict['ok']` = true only if ALL files are ok (top-level for backward compat).
+4. Verify: calling `KpiUploadValidate.call(kpi_report:, user:, validate_all: true)` with 3 files produces a verdict with `verdict['files']` (per-file) and `verdict['merged_summary']` (aggregate).
 
 **Effort:** M
 **Dependencies:** None
 
 ---
 
-### T5: Consolidated validation panel view — unified KPI summary
+### T5: Tab-per-file validation panel view
 
-**Proposal:** #2
+> **Revised 2026-11-20:** Replaces the original flat merged view with tab-per-file UI.
+
+**Proposal:** #2 + #3 (merged)
 **Files:**
 - `app/packs/startups/kpis/views/kpi_reports/_validation_panel.html.erb`
+- `app/javascript/controllers/kpi_validation_panel_controller.js`
+- `app/javascript/controllers/xlsx_preview_controller.js`
 
 **What to do:**
-1. When the verdict contains a `consolidated` key (multi-file), render the KPI found/missing badges from `verdict['consolidated']['kpis_found']` instead of from a single file's verdict.
-2. The KPI summary tiles ("X of Y expected KPIs found") should use the consolidated counts.
-3. The found/missing badge list should show ✓ if the KPI is found in ANY file, ✗ only if truly missing from all files.
-4. The "How we read your file" table should render from `verdict['consolidated']['cells']` and include a **"Source file"** column showing which file each KPI/cell was read from.
-5. Errors and warnings sections should show the merged lists with filename prefixes (e.g., "balance_sheet.xlsx: Denomination suspect — Revenue is 1000x larger than expected").
-6. Backward compat: when verdict has no `consolidated` key (single-file or legacy), render as before.
-7. Verify: upload 3 files (income statement, balance sheet, cash flow), validate all — the panel shows KPIs from all 3 files as found, with source file attribution.
+1. When `verdict['files']` has multiple entries, render Bootstrap `nav-tabs` — one tab per file, labeled by filename. First tab active by default.
+2. Each tab-pane contains (all scoped to that file's verdict from `verdict['files'][doc_id]`):
+   - **Warnings** with per-warning checkboxes (no filename prefix — the tab is the context)
+   - **KPIs found/missing** badges from `file_verdict['summary']`
+   - **Periods** from `file_verdict['summary']['periods_found']`
+   - **"How we read your file" cells table** from `file_verdict['cells']` (no "Source file" column needed)
+   - **XLSX preview** (sheet tabs) — each tab instantiates its own `xlsx-preview` controller
+3. **Below the tabs** — aggregate summary section:
+   - "N of M expected KPIs found" (from `verdict['merged_summary']`)
+   - Aggregate KPI found/missing badges
+   - "N periods across N files"
+   - Global "Acknowledge all warnings (N of N acknowledged)" checkbox that reflects/controls all per-tab checkboxes
+4. Update `kpi_validation_panel_controller.js` with `acknowledgeAll()` and `updateAcknowledge()` methods to sync the global checkbox with per-tab checkboxes.
+5. Backward compat: when single file (or legacy verdict), render existing flat view — no tab bar.
+6. Verify: upload 3 files, validate all — see 3 tabs, each with its own warnings/KPIs/cells. Below tabs: aggregate summary showing all KPIs found across files.
 
 **Effort:** M
 **Dependencies:** T4
 
 ---
 
-### T6: Consolidated period detection across files
+### T6: Tab-per-file period detection + XLSX preview
 
-**Proposal:** #2
+> **Revised 2026-11-20:** Period detection is now per-tab + aggregate. XLSX preview is inside each tab.
+
+**Proposal:** #2 + #3 (merged)
 **Files:**
-- `app/packs/startups/kpis/services/kpi_upload_validate.rb`
 - `app/packs/startups/kpis/views/kpi_reports/_validation_panel.html.erb`
+- `app/packs/startups/kpis/views/kpi_reports/_xlsx_preview.html.erb`
+- `app/javascript/controllers/xlsx_preview_controller.js`
 
 **What to do:**
-1. In the consolidated verdict (T4), `periods` should be the union of periods from all files. E.g., if income statement has `["Q1 FY26", "Q2 FY26"]` and balance sheet has `["FY26"]`, consolidated periods = `["Q1 FY26", "Q2 FY26", "FY26"]`.
-2. The "Please review and acknowledge" period ribbon in `_validation_panel.html.erb` should show ALL found periods from the consolidated list, not just from the first file.
-3. The "N periods in the file" stat tile should say "N periods across N files" when multi-file.
-4. Verify: upload files with different periods — the panel shows all periods from all files.
+1. Each file tab shows that file's periods from `file_verdict['summary']['periods_found']`. No "across files" text inside a tab.
+2. The aggregate summary below tabs shows "N periods across N files" from `verdict['merged_summary']['periods_found']`.
+3. Each file tab renders its own XLSX preview — `_xlsx_preview.html.erb` with that file's sheet data. `xlsx_preview_controller.js` accepts a `file-url` value to load per-file XLSX data. For New page, reads from client-side cached file data.
+4. No separate two-level file/sheet tab system — file tabs are the validation panel tabs, sheet tabs sit inside each.
+5. Single file: no outer tab bar, existing sheet-level XLSX preview renders as before.
+6. Verify: upload 3 files with different periods — each tab shows its own periods. Aggregate shows union. Each tab has its own XLSX sheet preview.
 
 **Effort:** S
 **Dependencies:** T4
@@ -364,17 +389,70 @@
 
 ---
 
-### T16: Arrow reorder tooltip text
+### T16: Arrow reorder tooltip text ✅ DONE (2026-11-20)
 
 **Proposal:** #4
 **Files:**
+- `app/packs/startups/kpis/views/kpi_reports/_kpi_file_row.html.erb`
+- `app/javascript/controllers/kpi_multi_upload_controller.js`
+
+**What was done:**
+1. Added Bootstrap tooltips (`data-bs-toggle="tooltip" data-bs-placement="top"`) to the move-up and move-down arrow buttons in both server-rendered rows (`_kpi_file_row.html.erb`) and client-rendered rows (`kpi_multi_upload_controller.js`).
+2. Tooltip text: "Move up — files lower in the list take precedence for duplicate KPIs" / "Move down — files lower in the list take precedence for duplicate KPIs".
+3. **Note:** Implemented on arrow buttons directly (not as a separate info icon) — this is more discoverable since users interact with the arrows.
+4. Also corrected the dedup precedence text in `_kpi_file_list.html.erb` hint to say "last file's value takes precedence" (see T19).
+
+**Effort:** S
+**Dependencies:** None
+
+---
+
+### T18: Upload dropzone: click fix + drag-and-drop ✅ DONE (2026-11-20)
+
+**Proposal:** Bugfix + UX improvement (not in original 11 items)
+**Files:**
+- `app/javascript/controllers/kpi_multi_upload_controller.js`
 - `app/packs/startups/kpis/views/kpi_reports/_kpi_file_list.html.erb`
 
-**What to do:**
-1. Add an info icon (Bootstrap `ti-info-circle`) next to the "KPI Workbook Files" heading in `_kpi_file_list.html.erb`.
-2. Add a Bootstrap tooltip on the icon: `data: { bs_toggle: "tooltip", bs_title: "In case of duplicate KPIs across files, the first file's value will be used. Use the arrows to change file priority." }`
-3. Alternatively, add `title` attributes to the up/down arrow buttons in `_kpi_file_row.html.erb`: "Move up (higher priority)" / "Move down (lower priority)".
-4. Verify: hover over info icon or arrows → tooltip appears with explanation.
+**What was done:**
+1. **Click fix:** The `triggerUpload()` method was clicking the native `<input type="file">` which had `d-none` from `single_upload_controller.js`. Fixed to click the Uppy-created `.uppy-FileInput-input` element instead, with a fallback that temporarily removes `d-none` from the native input.
+2. **Drag-and-drop:** Added `dragOver`, `dragEnter`, `dragLeave`, `drop` event handlers to the dropzone div. `drop` feeds files into Uppy via `uppyController.uppy.addFile()`. Added visual feedback (border highlight) during drag.
+3. **View:** Added drag event Stimulus actions to the dropzone div in `_kpi_file_list.html.erb`. Changed Uppy wrapper style from `position: absolute; left: -9999px` to `height: 0; overflow: hidden` so Uppy's input element remains accessible to JS.
+
+**Effort:** S
+**Dependencies:** None
+
+---
+
+### T19: Dedup precedence text correction (last-file-wins) ✅ DONE (2026-11-20)
+
+**Proposal:** Correction to #4 — the original proposal/design docs said "first file's value will be used" but the actual import job behavior is **last-file-wins** (via `find_or_initialize_by` in `ImportKpiWorkbookJob`).
+**Files:**
+- `app/packs/startups/kpis/views/kpi_reports/_kpi_file_list.html.erb`
+
+**What was done:**
+1. Corrected the dedup hint text from "the first file's value takes precedence" to "the last file's value takes precedence. Use arrows to reorder."
+2. **Root cause:** `ImportKpiWorkbookJob` processes files in position order and uses `find_or_initialize_by` on each KPI. When a duplicate KPI is found in a later file, it overwrites the earlier file's value. So the **last** file wins, not the first.
+
+**Effort:** S
+**Dependencies:** None
+
+---
+
+### T20: Voice date input prototype (Speech API) ✅ DONE (2026-11-20)
+
+**Proposal:** New feature — not in the original 11 items. Prototype for codebase-wide rollout if product approves.
+**Files:**
+- `app/javascript/controllers/voice_date_controller.js` (new)
+- `app/packs/startups/kpis/views/kpi_reports/_form.html.erb`
+
+**What was done:**
+1. Created `voice_date_controller.js` — a Stimulus controller that adds a mic button next to any `locale-date` date field. Uses Web Speech API (`webkitSpeechRecognition`) for Chrome/Edge.
+2. Parses spoken dates: "November 19 2026", "30th August 26", "November 2026" (defaults to 1st), "2026" (defaults to Jan 1). 2-digit year expansion (26 → 2026).
+3. Integrates with the `locale-date` controller via `commit()` + `formatIso()` to set both the visible display and hidden ISO field.
+4. Visual feedback: mic button turns red while listening (with spinner), shows "Heard: ..." or "Could not parse: ..." below the input.
+5. Wired to the KPI report "As of" date field (Step 2) via `data-controller="voice-date"` wrapper.
+6. **Rollout plan:** If product approves, enable on all date fields codebase-wide by wrapping any `locale-date` div with `data-controller="voice-date"`. No backend changes needed.
 
 **Effort:** S
 **Dependencies:** None
