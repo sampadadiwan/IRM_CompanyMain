@@ -34,11 +34,12 @@
 | Item(s) | File | New / Modified | Responsibility |
 |---------|------|----------------|----------------|
 | #1 | `app/packs/startups/kpis/views/kpi_reports/_form.html.erb` | Modified | Add Step 4 (Validate), renumber Step 5, update wizard step bar to 5 steps |
-| #1, #2 | `app/packs/startups/kpis/views/kpi_reports/_step_validate.html.erb` | New | New Step 4 partial: consolidated validation panel + XLSX preview |
-| #2 | `app/packs/startups/kpis/views/kpi_reports/_validation_panel.html.erb` | Modified | Handle multi-file verdict: merge KPIs found/missing, periods, cells across files; add "Source file" column |
-| #2 | `app/packs/startups/kpis/services/kpi_upload_validate.rb` | Modified | Enhance `run_all_readers` to build consolidated (not just per-file) summary: merged KPIs, periods, cells |
-| #3 | `app/packs/startups/kpis/views/kpi_reports/_xlsx_preview.html.erb` | Modified | Render file-level tabs (outer) with sheet sub-tabs (inner) |
-| #3 | `app/javascript/controllers/xlsx_preview_controller.js` | Modified | Support multi-file tab switching: load preview per file, switch outer tabs |
+| #1, #2+3 | `app/packs/startups/kpis/views/kpi_reports/_step_validate.html.erb` | New | New Step 4 partial: tab-per-file validation panel + per-file XLSX preview + aggregate summary |
+| #2+3 | `app/packs/startups/kpis/views/kpi_reports/_validation_panel.html.erb` | Modified | Tab-per-file layout: each tab shows one file's warnings/KPIs/periods/cells/XLSX preview; aggregate summary below tabs with global acknowledge |
+| #2+3 | `app/packs/startups/kpis/services/kpi_upload_validate.rb` | Modified | Keep per-file verdicts in `verdict['files']`; add `verdict['merged_summary']` for aggregate KPI/period coverage |
+| #2+3 | `app/packs/startups/kpis/views/kpi_reports/_xlsx_preview.html.erb` | Modified | XLSX preview now rendered inside each file tab (not as separate two-level tabs) |
+| #2+3 | `app/javascript/controllers/xlsx_preview_controller.js` | Modified | Accept `file-url` value to load per-file XLSX data; each file tab instantiates its own controller |
+| #2+3 | `app/javascript/controllers/kpi_validation_panel_controller.js` | Modified | Global acknowledge checkbox syncs with per-tab warning checkboxes |
 | #4 | `app/packs/startups/kpis/views/kpi_reports/_kpi_file_list.html.erb` | Modified | Add info icon + tooltip next to "KPI Workbook Files" heading |
 | #5, #6 | `app/javascript/controllers/kpi_multi_upload_controller.js` | Modified | Fix `removeFileServer()` and form state issues on Edit page |
 | #7 | `app/packs/startups/kpis/controllers/kpis_controller.rb` | Modified | After reject-all with `reject: true`, auto-delete empty KpiReports |
@@ -50,6 +51,11 @@
 | #11 | `app/packs/startups/kpis/models/kpi_report.rb` | Modified | Conditional uniqueness validation |
 | #1 | `app/javascript/controllers/kpi_xlsx_report_controller.js` | Modified | Trigger `validate_all` on Step 4 entry instead of per-upload |
 | #1 | `app/javascript/controllers/kpi_validation_panel_controller.js` | Modified | No structural changes; works as-is with consolidated verdict |
+| T18 | `app/javascript/controllers/kpi_multi_upload_controller.js` | Modified | Click fix (target Uppy input), drag-and-drop handlers |
+| T18 | `app/packs/startups/kpis/views/kpi_reports/_kpi_file_list.html.erb` | Modified | Drag event Stimulus actions, Uppy wrapper style fix |
+| T19 | `app/packs/startups/kpis/views/kpi_reports/_kpi_file_list.html.erb` | Modified | Dedup hint text corrected to "last file wins" |
+| T20 | `app/javascript/controllers/voice_date_controller.js` | New | Web Speech API voice-to-date Stimulus controller |
+| T20 | `app/packs/startups/kpis/views/kpi_reports/_form.html.erb` | Modified | Wrapped "As of" field with `data-controller="voice-date"` |
 
 ---
 
@@ -156,151 +162,235 @@ Add to `KpiUploadValidate#run_all_readers`: when `kpi_report` is not persisted a
 
 ---
 
-### #2 Consolidated Workbook Summary
+### #2 + #3: Tab-Per-File Validation Panel (revised 2026-11-20)
 
-**Goal:** The validation panel must show a single unified view across all files, not per-file results.
+> **Supersedes** the original #2 (Consolidated Workbook Summary) and #3 (XLSX Preview File Tabs).
+> The original design merged all files into one flat view with filename prefixes and had XLSX preview
+> as a separate two-level tab system. Revised to a **tab-per-file** layout where each file gets its
+> own tab containing warnings, KPIs, periods, cells table, and XLSX preview.
+
+**Goal:** When multiple files are uploaded, the validation panel renders one tab per file. Each tab shows that file's complete validation results — no filename prefixes needed. A summary section below the tabs shows aggregate KPI coverage and a global acknowledge checkbox.
 
 #### Service: `KpiUploadValidate#run_all_readers`
 
-Currently builds `{ 'files' => { doc_id => verdict }, 'aggregate' => { 'ok', 'file_count', ... } }`. Enhance to also build a consolidated summary:
+The existing per-file verdict structure in `verdict['files']` already has what each tab needs. **No filename-prefixed merging into top-level keys.** Each per-file verdict already contains:
+- `verdict['files'][doc_id]['errors']` — that file's errors
+- `verdict['files'][doc_id]['warnings']` — that file's warnings
+- `verdict['files'][doc_id]['summary']` — that file's KPI found/missing, periods
+- `verdict['files'][doc_id]['cells']` — that file's cell readings
+
+**New addition — merged summary for below-tabs section:**
 
 ```ruby
-# After the per-file loop, build a consolidated view:
 merged_summary = {
   'kpis_expected' => kpi_mappings.size,
-  'kpis_found' => all_found_names.uniq,          # union of all files' found KPIs
-  'kpis_missing' => all_expected_names - all_found_names.uniq,  # expected minus union-found
-  'periods_found' => all_periods.uniq.sort,       # union of all files' periods
-  'other_periods' => all_other_periods.uniq.sort,
-  'hidden_sheets' => all_hidden_sheets.uniq,
-  'cells_ok' => total_cells_ok,
-  'cells_changed' => total_cells_changed,
-  'cells_error' => total_cells_error,
-  'file_name' => kpi_files.map { |d| d.file&.original_filename }.compact.join(', ')
+  'kpis_found' => all_found_names.uniq,
+  'kpis_missing' => all_expected_names - all_found_names.uniq,
+  'periods_found' => all_periods.uniq.sort,
+  'total_warnings' => file_verdicts.sum { |_, v| Array(v['warnings']).size },
+  'total_errors' => file_verdicts.sum { |_, v| Array(v['errors']).size },
+  'file_count' => file_verdicts.size
 }
-
-merged_cells = []
-file_verdicts.each do |doc_id, verdict|
-  fname = verdict['file_name'] || "File #{doc_id}"
-  Array(verdict['cells']).each do |cell|
-    merged_cells << cell.merge('source_file' => fname)
-  end
-end
-
-merged_errors = []
-file_verdicts.each do |doc_id, verdict|
-  fname = verdict['file_name'] || "File #{doc_id}"
-  Array(verdict['errors']).each { |e| merged_errors << e.merge('source_file' => fname) }
-end
-
-merged_warnings = []
-file_verdicts.each do |doc_id, verdict|
-  fname = verdict['file_name'] || "File #{doc_id}"
-  Array(verdict['warnings']).each { |w| merged_warnings << w.merge('source_file' => fname) }
-end
-
-# Requested period: check across all files
-merged_requested = build_merged_requested_period(file_verdicts)
-merged_summary['requested_period'] = merged_requested if merged_requested
 ```
 
-The consolidated verdict shape becomes:
+The verdict shape becomes:
 ```ruby
 {
-  'files' => file_verdicts,                    # per-file (kept for XLSX preview tab mapping)
-  'aggregate' => { 'ok' => ..., ... },         # counts
-  'summary' => merged_summary,                 # consolidated summary (same keys as single-file)
-  'errors' => merged_errors,                   # all errors, with 'source_file' key
-  'warnings' => merged_warnings,               # all warnings, with 'source_file' key
-  'cells' => merged_cells,                     # all cells, with 'source_file' key
+  'files' => file_verdicts,                    # per-file — each tab reads from here
+  'aggregate' => { 'ok' => ..., ... },         # counts (unchanged)
+  'merged_summary' => merged_summary,          # aggregate KPI/period coverage for below-tabs
   'ok' => all_ok,                              # top-level for backward compat
   'generated_at' => Time.current.iso8601
 }
 ```
 
-This shape is backward-compatible: the `_validation_panel.html.erb` already reads `verdict['errors']`, `verdict['warnings']`, `verdict['summary']`, `verdict['cells']` — same keys, just now populated from merged data.
+**Key difference from original design:** No top-level `'errors'`, `'warnings'`, `'cells'` keys with filename prefixes. The view reads per-file data directly from `verdict['files'][doc_id]` for each tab.
 
 #### View: `_validation_panel.html.erb`
 
-Changes:
-1. **"How we read your file" table:** Add a "Source file" column header after "KPI". In each row, render `c['source_file']` when present.
-2. **Error messages:** Prefix each error with `e['source_file']` when present: `"[income_statement.xlsx] No header row found"`.
-3. **Warning messages:** Same prefix pattern for `w['source_file']`.
-4. **KPI found/missing badges:** No change — these already read from `summary['kpis_found']` and `summary['kpis_missing']`, which are now merged across files.
-5. **Period detection:** No change — reads from `summary['periods_found']`, now merged.
-
----
-
-### #3 XLSX Preview File Tabs
-
-**Goal:** Show outer tabs (one per file) and inner tabs (sheets per file).
-
-#### View: `_xlsx_preview.html.erb`
-
-Currently renders a single `xlsx-preview` div. Change to:
-
-1. If multi-file verdict exists (`verdict['files']` present with multiple files):
-   - Render a file-level tab bar (Bootstrap `nav-tabs`): one tab per file, labeled by filename
-   - Each file tab contains a `data-controller="xlsx-preview"` div with that file's upload data
-   - First file is active by default
-2. If single file or no verdict: render as today (backward compat)
+**Multi-file (tab-per-file) rendering** — when `verdict['files']&.size.to_i > 1`:
 
 ```erb
-<% if verdict.present? && verdict['files']&.size.to_i > 1 %>
-  <ul class="nav nav-tabs mt-3" role="tablist">
-    <% verdict['files'].each_with_index do |(doc_id, file_verdict), idx| %>
-      <li class="nav-item" role="presentation">
-        <button class="nav-link <%= 'active' if idx == 0 %>" data-bs-toggle="tab"
-                data-bs-target="#xlsx-preview-file-<%= doc_id %>" role="tab">
-          <%= file_verdict['file_name'] || "File #{idx + 1}" %>
-        </button>
-      </li>
-    <% end %>
-  </ul>
-  <div class="tab-content">
-    <% verdict['files'].each_with_index do |(doc_id, file_verdict), idx| %>
-      <div class="tab-pane fade <%= 'show active' if idx == 0 %>"
-           id="xlsx-preview-file-<%= doc_id %>" role="tabpanel">
-        <!-- Each file gets its own xlsx-preview controller instance -->
-        <div data-controller="xlsx-preview" data-upload-id="..." ...>
-          <!-- inner sheet tabs rendered by xlsx-preview controller -->
+<%# File tabs %>
+<ul class="nav nav-tabs" role="tablist">
+  <% verdict['files'].each_with_index do |(doc_id, file_verdict), idx| %>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link <%= 'active' if idx == 0 %>" data-bs-toggle="tab"
+              data-bs-target="#validation-file-<%= doc_id %>" role="tab">
+        <%= file_verdict['file_name'] || "File #{idx + 1}" %>
+        <% if file_verdict['warnings']&.any? %>
+          <span class="badge bg-warning text-dark ms-1"><%= file_verdict['warnings'].size %></span>
+        <% end %>
+      </button>
+    </li>
+  <% end %>
+</ul>
+
+<%# Tab content — each tab is a complete per-file validation view %>
+<div class="tab-content">
+  <% verdict['files'].each_with_index do |(doc_id, file_verdict), idx| %>
+    <div class="tab-pane fade <%= 'show active' if idx == 0 %>"
+         id="validation-file-<%= doc_id %>" role="tabpanel">
+
+      <%# Warnings for THIS file (with per-warning checkboxes) %>
+      <% if file_verdict['warnings']&.any? %>
+        <div class="mt-3">
+          <% file_verdict['warnings'].each do |w| %>
+            <div class="form-check">
+              <input type="checkbox" class="form-check-input warning-checkbox"
+                     data-action="change->kpi-validation-panel#updateAcknowledge">
+              <label class="form-check-label"><%= w['message'] %></label>
+            </div>
+          <% end %>
         </div>
+      <% end %>
+
+      <%# KPIs found/missing in THIS file %>
+      <div class="mt-3">
+        <strong>KPIs found in this file: <%= file_verdict.dig('summary', 'kpis_found')&.size %></strong>
+        <%# ... render found/missing badges from file_verdict['summary'] ... %>
       </div>
-    <% end %>
+
+      <%# Periods in THIS file %>
+      <div class="mt-3">
+        <%# ... render from file_verdict['summary']['periods_found'] ... %>
+      </div>
+
+      <%# "How we read your file" cells table — no Source column needed %>
+      <div class="mt-3">
+        <%# ... render from file_verdict['cells'] ... %>
+      </div>
+
+      <%# XLSX preview (sheet tabs) for THIS file %>
+      <div class="mt-3" data-controller="xlsx-preview"
+           data-xlsx-preview-file-url-value="<%= download_url_for(doc_id) %>">
+        <%# inner sheet tabs rendered by xlsx-preview controller %>
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<%# Summary across all files (below tabs) %>
+<div class="card mt-3">
+  <div class="card-body">
+    <strong><%= verdict.dig('merged_summary', 'kpis_found')&.size %> of
+      <%= verdict.dig('merged_summary', 'kpis_expected') %> expected KPIs found</strong>
+    <%# ... aggregate KPI badges ... %>
+
+    <div class="mt-2">
+      <%= verdict.dig('merged_summary', 'periods_found')&.size %> periods across
+      <%= verdict.dig('merged_summary', 'file_count') %> files
+    </div>
+
+    <%# Global acknowledge checkbox %>
+    <div class="form-check mt-3">
+      <input type="checkbox" class="form-check-input" id="acknowledge-all"
+             data-action="change->kpi-validation-panel#acknowledgeAll">
+      <label class="form-check-label" for="acknowledge-all">
+        Acknowledge all warnings
+        (<span data-kpi-validation-panel-target="acknowledgeCount">0</span>
+         of <%= verdict.dig('merged_summary', 'total_warnings') %> acknowledged)
+      </label>
+    </div>
   </div>
-<% else %>
-  <!-- Single file: existing preview code, unchanged -->
-<% end %>
+</div>
+```
+
+**Single-file rendering** — when `verdict['files']` has 0 or 1 entry: render the existing flat view unchanged (no tab bar, no aggregate summary section).
+
+#### Stimulus: `kpi_validation_panel_controller.js`
+
+New behavior for the global acknowledge checkbox:
+
+```javascript
+// Acknowledge all: check/uncheck all per-file warning checkboxes
+acknowledgeAll(event) {
+  const checked = event.target.checked;
+  this.element.querySelectorAll('.warning-checkbox').forEach(cb => {
+    cb.checked = checked;
+  });
+  this.updateAcknowledgeCount();
+}
+
+// Update the "N of M acknowledged" counter when any checkbox changes
+updateAcknowledge() {
+  this.updateAcknowledgeCount();
+}
+
+updateAcknowledgeCount() {
+  const all = this.element.querySelectorAll('.warning-checkbox');
+  const checked = this.element.querySelectorAll('.warning-checkbox:checked');
+  this.acknowledgeCountTarget.textContent = checked.length;
+  // Auto-check/uncheck the global checkbox based on individual state
+  const globalCb = this.element.querySelector('#acknowledge-all');
+  if (globalCb) globalCb.checked = (checked.length === all.length);
+}
 ```
 
 #### Stimulus: `xlsx_preview_controller.js`
 
-Each file tab instantiates its own `xlsx-preview` controller. The controller currently reads from an Uppy upload event. For persisted files, it needs to load the XLSX data from the server. Options:
+Each file tab instantiates its own `xlsx-preview` controller. Add a `data-xlsx-preview-file-url-value` attribute pointing to the Document's download URL. On connect, if `fileUrlValue` is set, load from that URL instead of waiting for an upload event. For the New page, the controller reads from the client-side cached file data.
 
-- **Option A:** Add a `file-url` data attribute pointing to the Document's download URL. On connect, fetch the XLSX and render sheets.
-- **Option B:** Pre-render sheet data server-side in the verdict and pass as JSON data attribute.
-
-**Recommendation:** Option A — reuse existing XLSX preview loading logic, just point each instance at its file's download URL. Add a `data-xlsx-preview-file-url-value` attribute. On connect, if `fileUrlValue` is set, load from that URL instead of waiting for an upload event.
+**No separate two-level tab system needed** — the file tabs are now the validation panel tabs, and each tab's XLSX preview shows that file's sheet tabs internally.
 
 ---
 
-### #4 Arrow Reorder Tooltip
+### #4 Arrow Reorder Tooltip ✅ DONE (2026-11-20)
 
 **Goal:** Add tooltip explaining that file order determines duplicate KPI precedence.
 
+#### Actual implementation
+
+Instead of a separate info icon, Bootstrap tooltips were added directly to the arrow buttons:
+
+**View: `_kpi_file_row.html.erb`** — added `data-bs-toggle="tooltip" data-bs-placement="top"` with title "Move up/down — files lower in the list take precedence for duplicate KPIs" on each arrow button.
+
+**JS: `kpi_multi_upload_controller.js`** — `createActionButton()` and `renderClientRow()` updated to include the same tooltip attributes on dynamically-created arrow buttons.
+
+**Dedup hint text: `_kpi_file_list.html.erb`** — corrected from "first file's value" to "the last file's value takes precedence. Use arrows to reorder."
+
+> **⚠️ Dedup precedence correction:** `ImportKpiWorkbookJob` uses `find_or_initialize_by` in position order — the **last file wins**, not the first. All tooltip text reflects this.
+
+No new controller or service changes needed.
+
+---
+
+### Upload Dropzone Fixes ✅ DONE (2026-11-20)
+
+**Goal:** Fix file dialog not opening on dropzone click; add drag-and-drop support.
+
+#### JS: `kpi_multi_upload_controller.js`
+
+1. **Click fix:** `triggerUpload()` changed to click `.uppy-FileInput-input` (Uppy's visible input) instead of the native `<input type="file">` which `single_upload_controller.js` hides with `d-none`. Fallback temporarily removes `d-none` if Uppy input not found.
+2. **Drag-and-drop:** Added `dragOver()` (preventDefault), `dragEnter()` (highlight), `dragLeave()` (unhighlight), `drop()` (feed files into Uppy via `uppyController.uppy.addFile()`).
+
 #### View: `_kpi_file_list.html.erb`
 
-Add an info icon after the "KPI Workbook Files" heading (line 32):
+- Added drag event Stimulus actions: `dragover->kpi-multi-upload#dragOver dragenter->kpi-multi-upload#dragEnter dragleave->kpi-multi-upload#dragLeave drop->kpi-multi-upload#drop`
+- Changed Uppy wrapper from `position: absolute; left: -9999px; opacity: 0; pointer-events: none` to `height: 0; overflow: hidden` so Uppy's input remains accessible to JS.
 
-```erb
-<span class="fw-bold">KPI Workbook Files</span>
-<span class="ms-1 text-muted" data-bs-toggle="tooltip"
-      title="In case of duplicate KPIs across files, the first file's value will be used. Use arrows to reorder.">
-  <i class="ti ti-info-circle"></i>
-</span>
-```
+---
 
-No controller or service changes needed.
+### Voice Date Input Prototype ✅ DONE (2026-11-20)
+
+**Goal:** Allow users to speak a date instead of typing it. Prototype on the KPI report "As of" field.
+
+#### New file: `app/javascript/controllers/voice_date_controller.js`
+
+A generic Stimulus controller that:
+1. On `connect()`, finds the child `locale-date` controller element and appends a mic button inside the `.input-group`
+2. Uses Web Speech API (`webkitSpeechRecognition` / `SpeechRecognition`) — Chrome/Edge only
+3. `parseDate(text)` handles: "November 19 2026", "19th November 2026", "November 2026" (day=1), "2026" (Jan 1). 2-digit year expansion via `expandYear()` (00-49 → 2000-2049, 50-99 → 1950-1999)
+4. `applyDate(iso)` calls `localeCtrl.commit(iso)` and `localeCtrl.formatIso(iso)` to set both hidden and display values
+5. Visual: mic button turns red with spinner while listening; brief success/error feedback below input
+
+#### View: `_form.html.erb`
+
+Wrapped the "As of" date field div with `data-controller="voice-date"`.
+
+#### Rollout plan
+
+The controller is generic — it finds any `locale-date` child controller. To enable on any date field: wrap the `form.date_field` div with `data-controller="voice-date"`. No backend changes. Browser support: Chrome/Edge only (gracefully hidden in other browsers).
 
 ---
 

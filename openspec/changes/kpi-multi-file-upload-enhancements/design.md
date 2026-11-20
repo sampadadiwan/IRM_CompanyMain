@@ -123,77 +123,111 @@ The `KpiUploadValidate` service needs a new mode: accept an array of `file_data`
 
 ---
 
-### Item 2: Consolidated Workbook Summary
+### Items 2 + 3: Tab-Per-File Validation Panel (revised 2026-11-20)
 
-**Current state:** `KpiUploadValidate#run_all_readers` already loops over files and builds per-file verdicts keyed by document id in `verdict['files']`. But `_validation_panel.html.erb` reads from the top-level verdict keys (`verdict['errors']`, `verdict['summary']`, `verdict['cells']`) — the single-file format.
+> **Supersedes** the original Item 2 (Consolidated Workbook Summary) and Item 3 (XLSX Preview File Tabs).
+> The original design merged all files into one flat view with filename prefixes. After reviewing the actual UI,
+> we decided a **tab-per-file** layout is cleaner — each file gets its own tab with its own warnings, KPIs,
+> periods, and cells table. No filename prefixes needed; the tab tells you which file you're looking at.
 
-**Change — Service layer:** `run_all_readers` currently returns:
+> **⚠️ Dedup precedence correction (2026-11-20):** The import job (`ImportKpiWorkbookJob`) uses `find_or_initialize_by` and processes files in position order, so the **last file's value wins** for duplicate KPIs — not the first. All UI text, tooltips, and design references have been updated to reflect "last file wins" behavior.
+
+**Current state:** `_validation_panel.html.erb` renders a flat view for one file (or a merged view when `validate_all` runs). `_xlsx_preview.html.erb` shows sheet tabs for a single file.
+
+**New design — Tab-per-file layout:**
+
 ```
-{ 'files' => { doc_id => per_file_verdict }, 'aggregate' => { 'ok', 'file_count', ... } }
+┌─────────────────────────────────────────────────┐
+│  Workbook check              0 errors  6 warnings│
+│  checked less than a minute ago                  │
+│                                                  │
+│  This report is for Mar 2026 (Quarter)           │
+│  ✓ column present    KPIs filled: 4 of 12       │
+│                                                  │
+│  ┌──────────────────┬─────────────────────────┐  │
+│  │ Balance_Sheet ▼  │ Cash_Flow_Statement     │  │
+│  ├──────────────────┴─────────────────────────┤  │
+│  │                                            │  │
+│  │  ⚠ Warnings (3)                            │  │
+│  │  ☑ Single period column — accepted...      │  │
+│  │  ☑ Monthly columns instead of quarterly... │  │
+│  │  ☑ Also updates 1 other period...          │  │
+│  │                                            │  │
+│  │  KPIs found in this file: 8 of 12          │  │
+│  │  ✓ Revenue  ✓ Cash and Cash Equiv  ...     │  │
+│  │                                            │  │
+│  │  Periods: Jun 2025 (Q), Sep 2025 (Q), ...  │  │
+│  │                                            │  │
+│  │  How we read your file (cells table)       │  │
+│  │  ┌─────┬──────┬────────┐                   │  │
+│  │  │ KPI │ Cell │ Value  │                   │  │
+│  │  └─────┴──────┴────────┘                   │  │
+│  │                                            │  │
+│  │  XLSX Preview (sheet tabs for this file)   │  │
+│  │  [Sheet1] [Summary]                        │  │
+│  │  ┌────────────────────────────┐            │  │
+│  │  │ A       B          C      │            │  │
+│  │  │ Revenue 1,234,567  ...    │            │  │
+│  │  └────────────────────────────┘            │  │
+│  └────────────────────────────────────────────┘  │
+│                                                  │
+│  ┌── Summary across all files ─────────────────┐ │
+│  │  12 of 12 expected KPIs found               │ │
+│  │  ✓ Revenue  ✓ Operating Expenses  ...       │ │
+│  │  6 periods across 2 files                   │ │
+│  │                                             │ │
+│  │  ☑ Acknowledge all warnings (6 of 6)       │ │
+│  └─────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
 ```
 
-Enhance it to also merge per-file verdicts into top-level consolidated keys that `_validation_panel.html.erb` already reads:
+**Key principles:**
 
-- **`verdict['errors']`** — concatenate all per-file errors, prefixing each message with the source filename: `"[balance_sheet.xlsx] No header row found"`
-- **`verdict['warnings']`** — concatenate all per-file warnings, prefixed with source filename
-- **`verdict['summary']`** — merge across files:
-  - `kpis_found`: union of all per-file `kpis_found` arrays (deduplicated by name)
-  - `kpis_missing`: intersection — only KPIs missing from ALL files
-  - `kpis_expected`: unchanged (from portfolio company mappings)
-  - `periods_found`: union of all per-file `periods_found` arrays (deduplicated)
-  - `requested_period`: merge `present` = true if ANY file has the requested period; `kpis_filled` = sum across files
-  - `file_name`: show "3 files" (count) instead of a single filename
-- **`verdict['cells']`** — concatenate all per-file cells arrays, adding a `source_file` key to each cell hash with the filename
-- **`verdict['ok']`** — true only if ALL files are ok
+1. **Each tab = one file.** Warnings, KPI found/missing badges, periods, cells table, and XLSX sheet preview are all scoped to that file. No filename prefixes anywhere inside a tab.
+2. **Warnings live inside tabs.** Each tab has its own warning checkboxes. The user acknowledges warnings per file while reading that file's details.
+3. **Summary section below tabs.** Shows aggregate KPI coverage across all files (union of found KPIs), aggregate periods, and a global "Acknowledge all warnings (N of N)" checkbox that reflects/controls all per-tab checkboxes.
+4. **Single file = no tabs.** When only one file, render the existing flat view (no tab bar). Backward compatible.
+5. **First tab selected by default.**
 
-**Change — View layer:** `_validation_panel.html.erb` reads the top-level keys and needs minimal changes:
+**Change — Service layer:** `run_all_readers` keeps the existing per-file verdict structure in `verdict['files']`. Each per-file verdict already has its own `errors`, `warnings`, `summary`, `cells` keys — the view reads directly from these per-file verdicts for tab content.
 
-- The "How we read your file" table: add a **"Source"** column header after "KPI", showing `c['source_file']` (the filename of the file this cell came from). For single-file backward compat, show nothing if `source_file` is absent.
-- The file name display line: show `verdict['summary']['file_name']` as-is (service sets "3 files" for multi, filename for single).
-- Everything else (errors, warnings, KPI found/missing badges, periods) already reads from the same top-level keys and works without change.
+Additionally, build a **merged summary** for the below-tabs section:
+- `verdict['merged_summary']['kpis_found']` — union of all files' found KPIs
+- `verdict['merged_summary']['kpis_missing']` — only KPIs missing from ALL files
+- `verdict['merged_summary']['periods_found']` — union of all files' periods
+- `verdict['merged_summary']['total_warnings']` — count of all warnings across files
+- `verdict['ok']` — true only if ALL files are ok
 
-**Backward compatibility:** Single-file validation (not `validate_all`) continues to return the existing flat verdict format — `_validation_panel.html.erb` handles both.
+**Change — View layer (`_validation_panel.html.erb`):**
+- When `verdict['files']` has multiple entries: render Bootstrap `nav-tabs` (one per file, labeled by filename), each tab-pane containing the existing validation panel content (warnings, KPI badges, periods, cells table, XLSX preview) scoped to that file's verdict.
+- Below the tab container: render the merged summary section with aggregate KPI coverage, periods, and the global acknowledge checkbox.
+- When single file (or legacy verdict): render as before — no tabs, flat view.
+
+**Change — View layer (`_xlsx_preview.html.erb`):**
+- The XLSX preview moves **inside** each file's tab (not as a separate section). Each tab renders its own `xlsx-preview` controller instance with that file's sheet data.
+- No more separate "file tabs above sheet tabs" — the file tabs are now the validation panel tabs, and sheet tabs sit inside each file's tab.
+
+**Backward compatibility:** Single-file validation returns the existing flat verdict. The view checks `verdict['files']&.size.to_i > 1` to decide between tabbed and flat rendering.
 
 ---
 
-### Item 3: XLSX Preview File Tabs
-
-**Current state:** `_xlsx_preview.html.erb` renders a single `xlsx-preview` Stimulus controller that displays one file's sheets. The `xlsx_preview_controller.js` listens for `upload:complete` and reads the file client-side using SheetJS (or similar) to display sheet tabs.
-
-**Change — View:** Wrap the existing `xlsx-preview` div in an outer container. When multiple files exist, render file-level tabs (Bootstrap nav-tabs) above, one per file. Each tab's click loads that file's sheets into the existing preview area.
-
-**Change — JS (`xlsx_preview_controller.js`):** 
-
-- On consolidated validation (Step 4), the server response should include file metadata (filename + download URL for each document). The controller renders outer tabs from this metadata.
-- When an outer tab is clicked, the controller fetches or displays that file's sheets in the existing inner preview area.
-- For the New page, the client already has the files in memory (from Uppy upload) — the controller can read sheets directly from each cached file.
-- First file is selected by default.
-
-**Outer tab rendering:**
-```
-[income_statement.xlsx] [balance_sheet.xlsx] [cashflow.xlsx]   ← file tabs
-  [Sheet1] [Summary]                                           ← sheet tabs (for selected file)
-  ┌─────────────────────────────────────────────────┐
-  │  A        B           C          D              │
-  │  Revenue  1,234,567   1,345,678  1,456,789      │
-  │  ...                                            │
-  └─────────────────────────────────────────────────┘
-```
-
----
-
-### Item 4: Arrow Reorder Tooltip
+### Item 4: Arrow Reorder Tooltip ✅ DONE
 
 **Current state:** `_kpi_file_list.html.erb` shows "KPI Workbook Files" heading with a file count indicator. No tooltip explains what reordering does.
 
-**Change:** Add an info icon with a Bootstrap tooltip next to the heading:
+**Implemented (2026-11-20):** Instead of a separate info icon, Bootstrap tooltips were added directly to the move-up/move-down arrow buttons — both in server-rendered rows (`_kpi_file_row.html.erb`) and client-rendered rows (`kpi_multi_upload_controller.js`).
 
-In `_kpi_file_list.html.erb`, modify the heading line to include:
-```
-<span class="fw-bold">KPI Workbook Files</span>
-<i class="ti ti-info-circle text-muted ms-1" data-bs-toggle="tooltip"
-   title="In case of duplicate KPIs across files, the first file's value will be used."></i>
-```
+Tooltip text: "Move up/down — files lower in the list take precedence for duplicate KPIs"
+
+Additionally, the dedup hint text in `_kpi_file_list.html.erb` was corrected to say "the last file's value takes precedence" (the original text said "first file" which was wrong — `ImportKpiWorkbookJob` uses `find_or_initialize_by`, so the last-processed file overwrites earlier values).
+
+**Also implemented — Upload dropzone fixes (not in original items):**
+- **Click fix:** `triggerUpload()` now clicks Uppy's `.uppy-FileInput-input` instead of the native hidden input
+- **Drag-and-drop:** Added dragover/dragenter/dragleave/drop handlers to the dropzone div; dropped files are fed into Uppy via `addFile()`
+
+**Also implemented — Voice date input prototype (not in original items):**
+- New `voice_date_controller.js` Stimulus controller: mic button next to any `locale-date` field, Web Speech API (Chrome/Edge), parses spoken dates, integrates with `locale-date` controller's `commit()` + `formatIso()`
+- Wired to the KPI report "As of" field (Step 2). If product approves, can be rolled out to all date fields codebase-wide by wrapping with `data-controller="voice-date"`
 
 ---
 
@@ -355,13 +389,14 @@ end
 | ID | Decision | Rationale |
 |----|----------|-----------|
 | D8 | Batch validation on Step 3→4 (not incremental per upload) | Simpler — no partial consolidated views mid-upload. User adds all files, then validates once. Aligns with the step split UX. |
-| D9 | Merge per-file verdicts into top-level keys in the service | `_validation_panel.html.erb` already reads top-level keys — merging in the service avoids view changes. Single-file format is preserved for backward compat. |
+| D9 | ~~Merge per-file verdicts into top-level keys~~ → **Tab-per-file** validation panel (revised 2026-11-20) | Original plan merged all files into one flat view with filename prefixes. Revised to tab-per-file: each tab shows one file's warnings, KPIs, periods, cells, and XLSX preview without any prefix scanning. Aggregate summary sits below tabs. Cleaner UX — user reads one file at a time. |
 | D10 | Auto-delete empty reports on reject-all (not on individual reject) | Individual reject may leave other staged KPIs. Only the bulk "reject all" action can leave a report truly empty. The check runs after the loop. |
 | D11 | Auto-refresh via `upload_new_kpis = true` on update | Simplest approach — reuses existing `after_commit :import_kpis` callback. Import is idempotent (overwrites unapproved). No new flags or columns needed. |
 | D12 | `confirm()` dialog for warning popup (not a modal) | A native `confirm()` is simpler and blocks execution. A Bootstrap modal would require more wiring for a one-time confirmation. |
 | D13 | Silent overwrite for empty reports; block+confirm for reports with approved KPIs | An empty report is just a shell — no data loss. But approved KPIs represent reviewed data, so the user must acknowledge the impact. |
-| D14 | "Source" column in the "How we read your file" table | Knowing which file a KPI came from is essential for debugging multi-file uploads. It's a new column, not a replacement. |
-| D15 | XLSX preview: file-level tabs above sheet-level tabs | Two-level tabs are more scannable than a flat list of "file: sheet" combinations. The first file is selected by default. |
+| D14 | ~~"Source" column in cells table~~ → **No "Source" column needed** (revised 2026-11-20) | With tab-per-file, each tab's cells table is already scoped to one file. No need for a Source column — the tab label is the context. |
+| D15 | ~~XLSX preview file tabs above sheet tabs~~ → **XLSX preview inside each file tab** (revised 2026-11-20) | Originally proposed as a separate two-level tab system. Now XLSX preview sits inside each file's validation tab, so sheet tabs are naturally scoped to one file. Simpler — one level of file tabs, not two. |
+| D16 | Warnings inside tabs, global acknowledge below (2026-11-20) | Warnings live per-file inside each tab so users don't scan for filename prefixes. A global "Acknowledge all (N of N)" checkbox below the tabs gates submission and reflects/controls all per-tab checkboxes. |
 
 ---
 
@@ -369,8 +404,9 @@ end
 
 ### Backward Compatibility
 
-- **Single-file reports:** All changes must be backward compatible with existing single-file KPI reports. The `_validation_panel.html.erb` reads top-level verdict keys — single-file validation continues to set those directly. The "Source" column shows nothing when `source_file` is absent. XLSX preview shows no file tabs when only one file exists.
+- **Single-file reports:** All changes must be backward compatible with existing single-file KPI reports. When `verdict['files']` has only one entry (or is absent), the validation panel renders the existing flat view — no tab bar, no aggregate summary section. The XLSX preview renders its existing sheet-only tabs.
 - **Legacy verdict format:** `_xlsx_preview.html.erb` already handles both `verdict['document_id']` (single-file) and `verdict['files']` (multi-file) formats. The view must continue to handle stored verdicts in the old format until all reports have been re-validated.
+- **Tab-per-file view:** Only renders when `verdict['files']&.size.to_i > 1`. Each tab reads directly from its per-file verdict (already present in `verdict['files'][doc_id]`). The aggregate summary below tabs is built from the merged data.
 
 ### Performance
 

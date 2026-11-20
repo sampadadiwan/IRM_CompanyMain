@@ -211,6 +211,14 @@ class KpiUploadValidate < Trailblazer::Operation
         file_verdict['source'] = 'cached'
         file_verdict['document_id'] = nil
         file_verdict['file_name'] = file_name
+        # Changed: include cache URL so the per-file XLSX preview tab can load the file on the New page.
+        # Shrine FileSystem cache returns a relative path like /uploads/cache/<id>.
+        begin
+          file_verdict['download_url'] = uploaded.url
+        rescue StandardError => e
+          Rails.logger.warn("KpiUploadValidate: could not get cache URL for file #{index}: #{e.message}")
+          file_verdict['download_url'] = nil
+        end
         file_verdicts[file_key] = file_verdict
 
         all_ok = false unless file_verdict['ok']
@@ -235,6 +243,8 @@ class KpiUploadValidate < Trailblazer::Operation
         'errors_count' => total_errors,
         'warnings_count' => total_warnings
       },
+      'merged_summary' => build_merged_summary(file_verdicts, kpi_mappings),
+      'ok' => all_ok,
       'generated_at' => Time.current.iso8601
     }
     true
@@ -283,6 +293,8 @@ class KpiUploadValidate < Trailblazer::Operation
       file_verdict['source'] = 'document'
       file_verdict['document_id'] = document.id
       file_verdict['file_name'] = document.file&.original_filename.presence || document.name
+      # Changed: include download URL so the per-file XLSX preview tab can load the file directly
+      file_verdict['download_url'] = document.file&.url
       file_verdicts[document.id.to_s] = file_verdict
 
       all_ok = false unless file_verdict['ok']
@@ -290,7 +302,7 @@ class KpiUploadValidate < Trailblazer::Operation
       total_warnings += Array(file_verdict['warnings']).size
     end
 
-    # Changed: build merged verdict with per-file results and aggregate summary
+    # Changed: build merged verdict with per-file results, aggregate, and merged_summary for tab-per-file UI
     ctx[:verdict] = {
       'files' => file_verdicts,
       'aggregate' => {
@@ -299,8 +311,47 @@ class KpiUploadValidate < Trailblazer::Operation
         'errors_count' => total_errors,
         'warnings_count' => total_warnings
       },
+      'merged_summary' => build_merged_summary(file_verdicts, kpi_mappings),
+      'ok' => all_ok,
       'generated_at' => Time.current.iso8601
     }
     true
+  end
+
+  # Builds a merged summary across all per-file verdicts for the aggregate section below file tabs.
+  # @param file_verdicts [Hash] per-file verdicts keyed by doc_id
+  # @param kpi_mappings [ActiveRecord::Relation] the expected KPI mappings
+  # @return [Hash] merged KPI/period coverage for display below the file tabs
+  def build_merged_summary(file_verdicts, kpi_mappings)
+    all_found = []
+    all_missing = []
+    all_periods = []
+    all_other_periods = []
+    first_requested = nil
+    first_kpis_expected = nil
+
+    file_verdicts.each_value do |fv|
+      all_found |= Array(fv.dig('summary', 'kpis_found'))
+      all_missing |= Array(fv.dig('summary', 'kpis_missing'))
+      all_periods |= Array(fv.dig('summary', 'periods_found'))
+      all_other_periods |= Array(fv.dig('summary', 'other_periods'))
+      first_requested ||= fv.dig('summary', 'requested_period')
+      first_kpis_expected ||= fv.dig('summary', 'kpis_expected')
+    end
+
+    # KPIs found in ANY file are not missing
+    all_missing -= all_found
+
+    {
+      'kpis_found' => all_found,
+      'kpis_missing' => all_missing,
+      'kpis_expected' => first_kpis_expected || kpi_mappings.size,
+      'periods_found' => all_periods,
+      'other_periods' => all_other_periods,
+      'requested_period' => first_requested,
+      'file_count' => file_verdicts.size,
+      'total_warnings' => file_verdicts.sum { |_, v| Array(v['warnings']).size },
+      'total_errors' => file_verdicts.sum { |_, v| Array(v['errors']).count { |e| e['severity'] == 'error' } }
+    }
   end
 end
