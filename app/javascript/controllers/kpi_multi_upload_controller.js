@@ -13,7 +13,7 @@
 import { Controller } from "@hotwired/stimulus";
 
 export default class extends Controller {
-  static targets = ["fileRow", "addButton", "emptyState", "fileCount", "hiddenFields"];
+  static targets = ["fileRow", "addButton", "emptyState", "fileCount", "hiddenFields", "addMoreButton"];
   static values = {
     addUrl: String,         // POST add_kpi_file path (empty on New page)
     removeUrl: String,      // DELETE remove_kpi_file path (empty on New page)
@@ -365,8 +365,8 @@ export default class extends Controller {
     const actionsDiv = document.createElement("div");
     actionsDiv.className = "d-flex align-items-center gap-1 flex-shrink-0";
 
-    actionsDiv.appendChild(this.createActionButton("Move up", "ti-arrow-up", "kpi-multi-upload#moveUp", clientId, "btn-outline-secondary"));
-    actionsDiv.appendChild(this.createActionButton("Move down", "ti-arrow-down", "kpi-multi-upload#moveDown", clientId, "btn-outline-secondary"));
+    actionsDiv.appendChild(this.createActionButton("Move up — files lower in the list take precedence for duplicate KPIs", "ti-arrow-up", "kpi-multi-upload#moveUp", clientId, "btn-outline-secondary"));
+    actionsDiv.appendChild(this.createActionButton("Move down — files lower in the list take precedence for duplicate KPIs", "ti-arrow-down", "kpi-multi-upload#moveDown", clientId, "btn-outline-secondary"));
     actionsDiv.appendChild(this.createActionButton("Remove file", "ti-x", "kpi-multi-upload#remove", clientId, "btn-outline-danger"));
 
     row.appendChild(infoDiv);
@@ -388,6 +388,8 @@ export default class extends Controller {
     btn.type = "button";
     btn.className = `btn btn-sm ${btnClass}`;
     btn.title = title;
+    btn.dataset.bsToggle = "tooltip";
+    btn.dataset.bsPlacement = "top";
     btn.dataset.action = action;
     btn.dataset.documentId = documentId;
     const icon = document.createElement("i");
@@ -432,19 +434,119 @@ export default class extends Controller {
   // --- Shared UI helpers ---
 
   /**
-   * Updates the UI state: hides/shows the add button, empty state, and file count.
+   * Triggers the hidden Uppy file input, allowing the user to select files.
+   * Called by the dropzone click and the "Add More Files" button.
+   * Temporarily makes the hidden widget interactive so the click reaches the input.
+   */
+  triggerUpload(event) {
+    if (event) event.preventDefault();
+    if (!this.hasAddButtonTarget) return;
+
+    // The single-upload controller hides the native <input type="file"> with d-none
+    // and Uppy's FileInput plugin creates its own input inside .uppy-FileInput-container.
+    // We click Uppy's input — it's the only functional one.
+    const uppyInput = this.addButtonTarget.querySelector(".uppy-FileInput-input");
+    if (uppyInput) {
+      uppyInput.click();
+      return;
+    }
+
+    // Fallback: if Uppy hasn't initialized yet, click the native input directly.
+    // Temporarily remove d-none so the click opens the file dialog.
+    const nativeInput = this.addButtonTarget.querySelector("input[type='file']");
+    if (nativeInput) {
+      const wasHidden = nativeInput.classList.contains("d-none");
+      if (wasHidden) nativeInput.classList.remove("d-none");
+      nativeInput.click();
+      if (wasHidden) nativeInput.classList.add("d-none");
+    }
+  }
+
+  /**
+   * Prevents the browser's default file-open behavior on dragover so the
+   * dropzone can receive the file.
+   */
+  dragOver(event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  /**
+   * Highlights the dropzone on drag enter.
+   */
+  dragEnter(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.style.opacity = "0.7";
+  }
+
+  /**
+   * Removes the highlight when dragging leaves the dropzone.
+   */
+  dragLeave(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.style.opacity = "";
+  }
+
+  /**
+   * Handles files dropped onto the dropzone — feeds them into the Uppy instance
+   * on the single-upload controller so they go through the same upload pipeline.
+   */
+  drop(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.style.opacity = "";
+
+    const files = event.dataTransfer?.files;
+    if (!files || files.length === 0) return;
+
+    const singleUploadEl = this.addButtonTarget.querySelector("[data-controller='single-upload']");
+    const uppyController = this.application.getControllerForElementAndIdentifier(singleUploadEl, "single-upload");
+
+    if (uppyController?.uppy) {
+      Array.from(files).forEach(file => {
+        try {
+          uppyController.uppy.addFile({
+            name: file.name,
+            type: file.type,
+            data: file,
+            source: "Local",
+            isRemote: false,
+          });
+        } catch (err) {
+          if (!err.message?.includes("already been added")) {
+            console.error("Drop add file error:", err);
+          }
+        }
+      });
+    }
+  }
+
+  /**
+   * Updates the UI state: hides/shows the dropzone, "Add More Files" button,
+   * hidden upload widget, and file count indicator.
    */
   updateUI() {
     const count = this.fileRowTargets.length;
+    const atMax = count >= this.maxFilesValue;
 
+    // Hidden Uppy widget — hide at max files
     if (this.hasAddButtonTarget) {
-      this.addButtonTarget.classList.toggle("d-none", count >= this.maxFilesValue);
+      this.addButtonTarget.classList.toggle("d-none", atMax);
     }
 
+    // Dropzone — show when no files, hide when files exist
     if (this.hasEmptyStateTarget) {
       this.emptyStateTarget.classList.toggle("d-none", count > 0);
     }
 
+    // "Add More Files" button — show when files exist and not at max
+    if (this.hasAddMoreButtonTarget) {
+      this.addMoreButtonTarget.classList.toggle("d-none", count === 0 || atMax);
+    }
+
+    // File count indicator
     if (this.hasFileCountTarget) {
       this.fileCountTarget.textContent = count > 0
         ? `${count} file${count !== 1 ? "s" : ""} attached`

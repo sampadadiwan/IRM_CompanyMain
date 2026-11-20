@@ -1,3 +1,9 @@
+# Manages KPI report CRUD, the multi-step upload wizard, workbook validation,
+# multi-file management (add/remove/reorder), template download, portco magic-link
+# access, and report lifecycle (submit, review, close, reopen, refresh).
+#
+# @see openspec/changes/kpi-multi-file-upload/lld.md
+# @see openspec/changes/kpi-multi-file-upload-enhancements/proposal.md
 class KpiReportsController < ApplicationController
   include WithJourneyPanel # show's journey evaluation and the journey action (kpi-report-journey)
 

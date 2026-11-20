@@ -1,3 +1,16 @@
+<%#
+  KPI Report wizard form — 5-step wizard for creating/editing KPI reports.
+
+  Steps: 1) What to Expect, 2) Report Details, 3) Upload KPIs,
+  4) Validate KPIs, 5) Additional Details.
+
+  Handles both fund users (full edit) and portco users (magic-link, limited edit).
+  Step navigation is client-side via the wizard Stimulus controller; validation
+  triggers on entering Step 4 via the kpi-xlsx-report Stimulus controller.
+
+  @param kpi_report [KpiReport] set by the controller (new or edit action)
+  @see openspec/changes/kpi-multi-file-upload-enhancements/proposal.md#1
+%>
 <% acting_user = current_user || @signed_id_user %>
 <% is_portco_user = acting_user.nil? || acting_user.entity_id != @kpi_report.entity_id %>
 <% is_readonly = is_portco_user %>
@@ -232,9 +245,9 @@
             <% end %>
           </div>
 
-          <div class="form-group">
+          <div class="form-group" data-controller="voice-date">
             <%= form.label :as_of %>
-            <%= form.date_field :as_of, class: "form-control", disabled: is_readonly  %>
+            <%= form.date_field :as_of, class: "form-control", disabled: is_readonly %>
           </div>
 
 

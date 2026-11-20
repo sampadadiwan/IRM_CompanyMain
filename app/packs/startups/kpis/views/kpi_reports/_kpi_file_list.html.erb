@@ -1,22 +1,28 @@
 <%#
-  KPI multi-file upload list — the file list container with upload widget, file rows,
-  and reorder/remove controls. Replaces the single-file `file_fields("KPIs", ...)` in Step 3.
+  KPI multi-file upload list — the file list container with styled dropzone,
+  upload widget, file rows, and reorder/remove controls.
+
+  Replaces the single-file `file_fields("KPIs", ...)` in Step 3.
+  The underlying Uppy/Shrine upload widget is hidden; a styled dropzone (before
+  any files) or "Add More Files" button (after files exist) triggers it.
 
   Two modes (design.md D7):
     - Edit page (persisted report): server-side add/remove/reorder via Turbo Streams
-    - New page (unpersisted report): client-side file collection in hidden fields (kpi_file_data[]);
-      Documents created on form save (create action reads the array)
+    - New page (unpersisted report): client-side file collection in hidden fields
+      (kpi_file_data[]); Documents created on form save (create action reads the array)
 
-  Renders each attached KPI workbook as a row with position badge, filename, and action buttons.
-  The Stimulus controller (kpi-multi-upload) handles both modes transparently.
+  Renders each attached KPI workbook as a row with position badge, filename,
+  and action buttons (move up/down, remove).
 
-  locals: kpi_report (KpiReport), form (ActionView::Helpers::FormBuilder)
+  @param kpi_report [KpiReport] the report being edited or created
+  @param form [ActionView::Helpers::FormBuilder] the parent form builder
   @see openspec/changes/kpi-multi-file-upload/lld.md#file-map
+  @see openspec/changes/kpi-multi-file-upload-enhancements/proposal.md
 %>
 <%
-  # Changed: use kpi_files scope to get ordered KPI documents
   kpi_files = kpi_report.persisted? ? kpi_report.kpi_files.to_a : []
   signed_id_param = params[:signed_id].presence
+  has_files = kpi_files.any?
 %>
 
 <div data-controller="kpi-multi-upload"
@@ -31,7 +37,7 @@
   <div class="d-flex align-items-center justify-content-between mb-2">
     <span class="fw-bold">KPI Workbook Files</span>
     <span class="text-muted" data-kpi-multi-upload-target="fileCount">
-      <%= kpi_files.any? ? "#{kpi_files.size} file#{'s' unless kpi_files.size == 1} attached" : "" %>
+      <%= has_files ? "#{kpi_files.size} file#{'s' unless kpi_files.size == 1} attached" : "" %>
     </span>
   </div>
 
@@ -42,41 +48,59 @@
     <% end %>
   </div>
 
-  <%# Empty state — shown when no files are attached %>
-  <div data-kpi-multi-upload-target="emptyState" class="<%= kpi_files.any? ? 'd-none' : '' %>">
-    <div class="alert alert-secondary mb-3">
-      <i class="ti ti-upload me-1"></i>
-      Upload your KPI workbooks (.xlsx, .xls, .csv). You can attach up to <%= KpiReport::MAX_KPI_FILES %> files
-      — for example, separate Income Statement, Balance Sheet, and Cash Flow files.
+  <%# Dropzone — shown when no files are attached. Clicking triggers the hidden Uppy input. %>
+  <div data-kpi-multi-upload-target="emptyState" class="<%= has_files ? 'd-none' : '' %>">
+    <div class="border border-2 border-dashed rounded-3 p-4 text-center mb-3"
+         style="cursor: pointer; border-color: var(--bs-primary) !important; background: var(--bs-primary-bg-subtle);"
+         data-action="click->kpi-multi-upload#triggerUpload dragover->kpi-multi-upload#dragOver dragenter->kpi-multi-upload#dragEnter dragleave->kpi-multi-upload#dragLeave drop->kpi-multi-upload#drop">
+      <i class="ti ti-cloud-upload fs-1 text-primary d-block mb-2"></i>
+      <div class="fw-semibold text-dark mb-1">Upload your KPI workbooks</div>
+      <div class="text-muted mb-2">
+        Drag &amp; drop files here or <span class="text-primary fw-semibold">browse files</span>
+      </div>
+      <div class="text-muted small">
+        .xlsx, .xls, or .csv — up to <%= KpiReport::MAX_KPI_FILES %> files
+        (e.g. separate Income Statement, Balance Sheet, and Cash Flow)
+      </div>
     </div>
   </div>
 
-  <%# Upload widget — uses the existing file_fields helper (Uppy + Shrine) %>
-  <div data-kpi-multi-upload-target="addButton" class="<%= kpi_files.size >= KpiReport::MAX_KPI_FILES ? 'd-none' : '' %>">
-    <%# Spreadsheets only (§2.1 G) — the server re-checks the file type in KpiWorkbookReader. %>
+  <%# "Add More Files" button — shown after at least one file is uploaded %>
+  <div data-kpi-multi-upload-target="addMoreButton" class="<%= has_files ? '' : 'd-none' %> mb-3">
+    <button type="button" class="btn btn-outline-primary btn-sm"
+            data-action="kpi-multi-upload#triggerUpload">
+      <i class="ti ti-plus me-1"></i>Add More Files
+    </button>
+
+    <%# Dedup precedence hint — last-file-wins (find_or_initialize_by overwrites) %>
+    <span class="text-muted small ms-2">
+      <i class="ti ti-info-circle me-1"></i>In case of duplicate KPIs across files, the last file's value takes precedence. Use arrows to reorder.
+    </span>
+  </div>
+
+  <%# Hidden Uppy upload widget — triggered by dropzone click or "Add More Files" button.
+      The widget is visually hidden but functional; upload:complete events are caught by
+      the kpi-multi-upload Stimulus controller to add files to the list. %>
+  <div data-kpi-multi-upload-target="addButton" class="<%= kpi_files.size >= KpiReport::MAX_KPI_FILES ? 'd-none' : '' %>" style="height: 0; overflow: hidden;">
     <%= file_fields("KPIs", kpi_report, form, required: false, meta_data: "KPIs", allowed_types: KpiReport::WORKBOOK_FILE_TYPES) %>
-    <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
-      <small class="form-text text-muted mb-0">
-        Upload an Excel or CSV workbook (.xlsx, .xls, .csv).
-        <% if kpi_files.any? %>
-          If the same KPI appears in multiple files, the last file's value wins.
-        <% end %>
-      </small>
-      <% if kpi_report.portfolio_company.present? %>
-        <%
-          template_download_path = kpi_report.persisted? ?
-            template_kpi_report_path(kpi_report, signed_id: signed_id_param) :
-            template_kpi_reports_path
-        %>
-        <%= link_to template_download_path, class: "d-inline-block", data: { turbo: false } do %>
-          <i class="ti ti-download me-1"></i>Download KPI template
-        <% end %>
+  </div>
+
+  <%# Template download link — always visible below the upload area %>
+  <% if kpi_report.portfolio_company.present? %>
+    <div class="mb-2">
+      <%
+        template_download_path = kpi_report.persisted? ?
+          template_kpi_report_path(kpi_report, signed_id: signed_id_param) :
+          template_kpi_reports_path
+      %>
+      <%= link_to template_download_path, class: "d-inline-block", data: { turbo: false } do %>
+        <i class="ti ti-download me-1"></i>Download KPI template
       <% end %>
     </div>
-  </div>
+  <% end %>
 
-  <%# Changed: hidden fields container for New page client-side file collection (D7).
-      On the New page the Stimulus controller appends hidden inputs here (name="kpi_file_data[]")
+  <%# Hidden fields container for New page client-side file collection (D7).
+      The Stimulus controller appends hidden inputs here (name="kpi_file_data[]")
       so the create action receives the Shrine cache JSON array on form submit. %>
   <% unless kpi_report.persisted? %>
     <div data-kpi-multi-upload-target="hiddenFields"></div>

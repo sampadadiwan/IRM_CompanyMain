@@ -23,11 +23,15 @@
 
   <%# Actions: move up / move down / remove %>
   <div class="d-flex align-items-center gap-1 flex-shrink-0">
-    <button type="button" class="btn btn-sm btn-outline-secondary" title="Move up"
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+            data-bs-toggle="tooltip" data-bs-placement="top"
+            title="Move up — files lower in the list take precedence for duplicate KPIs"
             data-action="kpi-multi-upload#moveUp" data-document-id="<%= document.id %>">
       <i class="ti ti-arrow-up"></i>
     </button>
-    <button type="button" class="btn btn-sm btn-outline-secondary" title="Move down"
+    <button type="button" class="btn btn-sm btn-outline-secondary"
+            data-bs-toggle="tooltip" data-bs-placement="top"
+            title="Move down — files lower in the list take precedence for duplicate KPIs"
             data-action="kpi-multi-upload#moveDown" data-document-id="<%= document.id %>">
       <i class="ti ti-arrow-down"></i>
     </button>
