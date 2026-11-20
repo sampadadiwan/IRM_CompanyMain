@@ -924,8 +924,11 @@ Every H/E/X row lives in [business-rules.md](business-rules.md): H1–H10, E1–
 
 ### Testing
 
-- Cucumber only. Phase 1 uses the test-only **Test messenger** connector (D10). Phase 2 signs
-  real Slack payload shapes with a test signing secret and stubs Slack's Web API with WebMock.
+- Cucumber only. Phase 1 uses the test-only **Test messenger** connector (D10). Phase 2 drives
+  CapHive's real inbound endpoint with `SlackMockCaller` (integration-simulated-systems D10), which
+  builds and signs real Slack payloads, and answers CapHive's calls to Slack's Web API (`users.info`,
+  `views.open`) with `SlackMockApi`, so no WebMock stubs are needed. Our code and endpoints stay
+  real; only Slack is mocked.
 - Reuses `integration-connections` factories and steps. New steps go in `integrations_capture_steps.rb`.
 - Traceability: `# <ID> — <path>` on each scenario, and IDs on code branches.
 
