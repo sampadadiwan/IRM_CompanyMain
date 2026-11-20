@@ -35,11 +35,12 @@
 |---------|------|----------------|----------------|
 | #1 | `app/packs/startups/kpis/views/kpi_reports/_form.html.erb` | Modified | Add Step 4 (Validate), renumber Step 5, update wizard step bar to 5 steps |
 | #1, #2+3 | `app/packs/startups/kpis/views/kpi_reports/_step_validate.html.erb` | New | New Step 4 partial: tab-per-file validation panel + per-file XLSX preview + aggregate summary |
-| #2+3 | `app/packs/startups/kpis/views/kpi_reports/_validation_panel.html.erb` | Modified | Tab-per-file layout: each tab shows one file's warnings/KPIs/periods/cells/XLSX preview; aggregate summary below tabs with global acknowledge |
-| #2+3 | `app/packs/startups/kpis/services/kpi_upload_validate.rb` | Modified | Keep per-file verdicts in `verdict['files']`; add `verdict['merged_summary']` for aggregate KPI/period coverage |
-| #2+3 | `app/packs/startups/kpis/views/kpi_reports/_xlsx_preview.html.erb` | Modified | XLSX preview now rendered inside each file tab (not as separate two-level tabs) |
-| #2+3 | `app/javascript/controllers/xlsx_preview_controller.js` | Modified | Accept `file-url` value to load per-file XLSX data; each file tab instantiates its own controller |
-| #2+3 | `app/javascript/controllers/kpi_validation_panel_controller.js` | Modified | Global acknowledge checkbox syncs with per-tab warning checkboxes |
+| #2+3 | `app/packs/startups/kpis/views/kpi_reports/_validation_panel.html.erb` | Modified ✅ | Tab-per-file layout: three-branch rendering (blank/multi-file/single-file); aggregate KPI/Period coverage cards below tabs |
+| #2+3 | `app/packs/startups/kpis/views/kpi_reports/_validation_file_tab.html.erb` | New ✅ | Per-file tab content partial: warnings + per-file ack, collapsible XLSX preview, KPI/Period coverage cards with progress bars, cells table |
+| #2+3 | `app/packs/startups/kpis/services/kpi_upload_validate.rb` | Modified ✅ | `build_merged_summary` method; `download_url` per file verdict; both `run_all_readers` and `run_all_readers_from_cache` updated |
+| #2+3 | `app/packs/startups/kpis/views/kpi_reports/_xlsx_preview.html.erb` | Modified ✅ | Conditionally hides global `#xlsx-preview` for multi-file verdicts |
+| #2+3 | `app/javascript/controllers/xlsx_preview_controller.js` | Modified ✅ | Prefers `dataset.xlsxPreviewFilename` for display name; fixes S3 presigned URL query params in filename |
+| #2+3 | `app/javascript/controllers/kpi_validation_panel_controller.js` | Modified ✅ | `toggleFileAll()`, `refreshAckState()` per-file sync, `toggleGlobalXlsxPreview()` |
 | #4 | `app/packs/startups/kpis/views/kpi_reports/_kpi_file_list.html.erb` | Modified | Add info icon + tooltip next to "KPI Workbook Files" heading |
 | #5, #6 | `app/javascript/controllers/kpi_multi_upload_controller.js` | Modified | Fix `removeFileServer()` and form state issues on Edit page |
 | #7 | `app/packs/startups/kpis/controllers/kpis_controller.rb` | Modified | After reject-all with `reject: true`, auto-delete empty KpiReports |
@@ -162,176 +163,79 @@ Add to `KpiUploadValidate#run_all_readers`: when `kpi_report` is not persisted a
 
 ---
 
-### #2 + #3: Tab-Per-File Validation Panel (revised 2026-11-20)
+### #2 + #3: Tab-Per-File Validation Panel ✅ DONE (2026-11-20)
 
 > **Supersedes** the original #2 (Consolidated Workbook Summary) and #3 (XLSX Preview File Tabs).
-> The original design merged all files into one flat view with filename prefixes and had XLSX preview
-> as a separate two-level tab system. Revised to a **tab-per-file** layout where each file gets its
-> own tab containing warnings, KPIs, periods, cells table, and XLSX preview.
+> Revised to a **tab-per-file** layout where each file gets its own tab containing warnings, KPIs,
+> periods, cells table, and collapsible XLSX preview. Aggregate summary with progress bars below tabs.
 
-**Goal:** When multiple files are uploaded, the validation panel renders one tab per file. Each tab shows that file's complete validation results — no filename prefixes needed. A summary section below the tabs shows aggregate KPI coverage and a global acknowledge checkbox.
+**Goal:** When multiple files are uploaded, the validation panel renders one tab per file. Each tab shows that file's complete validation results. A summary section below the tabs shows aggregate KPI/period coverage and a global acknowledge checkbox.
 
-#### Service: `KpiUploadValidate#run_all_readers`
+#### Service: `KpiUploadValidate` — Actual Implementation
 
-The existing per-file verdict structure in `verdict['files']` already has what each tab needs. **No filename-prefixed merging into top-level keys.** Each per-file verdict already contains:
-- `verdict['files'][doc_id]['errors']` — that file's errors
-- `verdict['files'][doc_id]['warnings']` — that file's warnings
-- `verdict['files'][doc_id]['summary']` — that file's KPI found/missing, periods
-- `verdict['files'][doc_id]['cells']` — that file's cell readings
-
-**New addition — merged summary for below-tabs section:**
+Added `build_merged_summary(file_verdicts, kpi_mappings)` private method. Called from both `run_all_readers` (persisted files) and `run_all_readers_from_cache` (New page cached files).
 
 ```ruby
-merged_summary = {
-  'kpis_expected' => kpi_mappings.size,
-  'kpis_found' => all_found_names.uniq,
-  'kpis_missing' => all_expected_names - all_found_names.uniq,
-  'periods_found' => all_periods.uniq.sort,
-  'total_warnings' => file_verdicts.sum { |_, v| Array(v['warnings']).size },
-  'total_errors' => file_verdicts.sum { |_, v| Array(v['errors']).size },
-  'file_count' => file_verdicts.size
-}
+def build_merged_summary(file_verdicts, kpi_mappings)
+  all_found = file_verdicts.values.flat_map { |fv| fv.dig('summary', 'kpis_found').to_a }.uniq
+  expected_names = kpi_mappings.map(&:reported_kpi_name)
+  {
+    'kpis_expected' => kpi_mappings.size,
+    'kpis_found'    => all_found,
+    'kpis_missing'  => expected_names - all_found,
+    'periods_found' => file_verdicts.values.flat_map { |fv| fv.dig('summary', 'periods_found').to_a }.uniq,
+    'total_warnings' => file_verdicts.values.sum { |fv| Array(fv['warnings']).size },
+    'total_errors'   => file_verdicts.values.sum { |fv| Array(fv['errors']).size },
+    'file_count'     => file_verdicts.size
+  }
+end
 ```
 
-The verdict shape becomes:
+Each file verdict also gets a `download_url` key:
+- Persisted files: `file_verdict['download_url'] = document.file&.url` (S3 presigned URL)
+- Cached files (New page): `file_verdict['download_url'] = uploaded.url` with `begin/rescue StandardError` logging
+
+The verdict shape:
 ```ruby
 {
-  'files' => file_verdicts,                    # per-file — each tab reads from here
-  'aggregate' => { 'ok' => ..., ... },         # counts (unchanged)
-  'merged_summary' => merged_summary,          # aggregate KPI/period coverage for below-tabs
-  'ok' => all_ok,                              # top-level for backward compat
+  'files' => file_verdicts,         # per-file — each tab reads from here
+  'aggregate' => { ... },           # counts (unchanged)
+  'merged_summary' => { ... },      # aggregate KPI/period coverage for below-tabs
+  'ok' => all_ok,                   # top-level for backward compat
   'generated_at' => Time.current.iso8601
 }
 ```
 
-**Key difference from original design:** No top-level `'errors'`, `'warnings'`, `'cells'` keys with filename prefixes. The view reads per-file data directly from `verdict['files'][doc_id]` for each tab.
+#### View: Actual Implementation
 
-#### View: `_validation_panel.html.erb`
+**New partial `_validation_file_tab.html.erb`** — per-file tab content. Locals: `file_verdict` (Hash), `kpi_report`, `required_mappings` (Array), `tab_index` (Integer), `fmt` (Proc), `all_periods` (Array).
 
-**Multi-file (tab-per-file) rendering** — when `verdict['files']&.size.to_i > 1`:
+Content order inside each tab:
+1. **Requested period** (from `file_verdict['summary']['requested_period']`)
+2. **Errors** (red alert box)
+3. **Warnings** with per-warning checkboxes + per-file "Acknowledge all in this file" (shown when 2+ warnings). Warning checkbox IDs use `tab_index * 100 + idx` offset to avoid collisions across tabs. Redundant warnings (`kpi_missing`, `hidden_sheet_skipped`, `requested_period_missing`) filtered out.
+4. **Collapsible XLSX preview** ("View raw file" button, Bootstrap collapse, collapsed by default). Each tab instantiates its own `xlsx-preview` controller using `data-xlsx-preview-url` (raw dataset attribute, NOT Stimulus `-value` syntax) and `data-xlsx-preview-filename`.
+5. **KPI Coverage card** — progress bar (green at 100%, warning otherwise) + checklist with `ti-circle-check-filled` (found, green) / `ti-circle-x` (missing, red)
+6. **Periods card** — same progress bar + checklist design. Uses `all_periods` (union across all files) as denominator for coverage percentage.
+7. **"How we read your file" cells table** — sorted by standard_kpi, parsed_period, tag
 
-```erb
-<%# File tabs %>
-<ul class="nav nav-tabs" role="tablist">
-  <% verdict['files'].each_with_index do |(doc_id, file_verdict), idx| %>
-    <li class="nav-item" role="presentation">
-      <button class="nav-link <%= 'active' if idx == 0 %>" data-bs-toggle="tab"
-              data-bs-target="#validation-file-<%= doc_id %>" role="tab">
-        <%= file_verdict['file_name'] || "File #{idx + 1}" %>
-        <% if file_verdict['warnings']&.any? %>
-          <span class="badge bg-warning text-dark ms-1"><%= file_verdict['warnings'].size %></span>
-        <% end %>
-      </button>
-    </li>
-  <% end %>
-</ul>
+**Rewritten `_validation_panel.html.erb`** — three branches:
+- **Blank verdict** → "No KPI workbook has been uploaded yet" prompt
+- **Multi-file (2+ files)** → Bootstrap `nav-tabs` with per-tab error (red) + warning (yellow) badge counts. Renders `_validation_file_tab` partial per file. Below tabs: aggregate KPI Coverage + Periods cards (same progress bar + checklist design), global "Acknowledge all warnings across all files" checkbox.
+- **Single-file/legacy** → preserved original flat layout unchanged
 
-<%# Tab content — each tab is a complete per-file validation view %>
-<div class="tab-content">
-  <% verdict['files'].each_with_index do |(doc_id, file_verdict), idx| %>
-    <div class="tab-pane fade <%= 'show active' if idx == 0 %>"
-         id="validation-file-<%= doc_id %>" role="tabpanel">
+**Modified `_xlsx_preview.html.erb`** — conditionally hides global `#xlsx-preview` div for multi-file verdicts (`unless is_multi_file_verdict`).
 
-      <%# Warnings for THIS file (with per-warning checkboxes) %>
-      <% if file_verdict['warnings']&.any? %>
-        <div class="mt-3">
-          <% file_verdict['warnings'].each do |w| %>
-            <div class="form-check">
-              <input type="checkbox" class="form-check-input warning-checkbox"
-                     data-action="change->kpi-validation-panel#updateAcknowledge">
-              <label class="form-check-label"><%= w['message'] %></label>
-            </div>
-          <% end %>
-        </div>
-      <% end %>
+#### Stimulus: Actual Implementation
 
-      <%# KPIs found/missing in THIS file %>
-      <div class="mt-3">
-        <strong>KPIs found in this file: <%= file_verdict.dig('summary', 'kpis_found')&.size %></strong>
-        <%# ... render found/missing badges from file_verdict['summary'] ... %>
-      </div>
+**`kpi_validation_panel_controller.js`:**
+- `toggleFileAll(event)` — scoped to `.tab-pane` via `event.target.closest(".tab-pane")`, toggles only checkboxes within that pane
+- `refreshAckState()` — updated to also sync per-file `[data-file-ack-all]` checkboxes (checked when all pane checkboxes checked, indeterminate when some checked)
+- `toggleGlobalXlsxPreview()` — called on `connect()`, hides `#xlsx-preview` when `.nav-tabs [data-bs-toggle='tab']` exists
 
-      <%# Periods in THIS file %>
-      <div class="mt-3">
-        <%# ... render from file_verdict['summary']['periods_found'] ... %>
-      </div>
-
-      <%# "How we read your file" cells table — no Source column needed %>
-      <div class="mt-3">
-        <%# ... render from file_verdict['cells'] ... %>
-      </div>
-
-      <%# XLSX preview (sheet tabs) for THIS file %>
-      <div class="mt-3" data-controller="xlsx-preview"
-           data-xlsx-preview-file-url-value="<%= download_url_for(doc_id) %>">
-        <%# inner sheet tabs rendered by xlsx-preview controller %>
-      </div>
-    </div>
-  <% end %>
-</div>
-
-<%# Summary across all files (below tabs) %>
-<div class="card mt-3">
-  <div class="card-body">
-    <strong><%= verdict.dig('merged_summary', 'kpis_found')&.size %> of
-      <%= verdict.dig('merged_summary', 'kpis_expected') %> expected KPIs found</strong>
-    <%# ... aggregate KPI badges ... %>
-
-    <div class="mt-2">
-      <%= verdict.dig('merged_summary', 'periods_found')&.size %> periods across
-      <%= verdict.dig('merged_summary', 'file_count') %> files
-    </div>
-
-    <%# Global acknowledge checkbox %>
-    <div class="form-check mt-3">
-      <input type="checkbox" class="form-check-input" id="acknowledge-all"
-             data-action="change->kpi-validation-panel#acknowledgeAll">
-      <label class="form-check-label" for="acknowledge-all">
-        Acknowledge all warnings
-        (<span data-kpi-validation-panel-target="acknowledgeCount">0</span>
-         of <%= verdict.dig('merged_summary', 'total_warnings') %> acknowledged)
-      </label>
-    </div>
-  </div>
-</div>
-```
-
-**Single-file rendering** — when `verdict['files']` has 0 or 1 entry: render the existing flat view unchanged (no tab bar, no aggregate summary section).
-
-#### Stimulus: `kpi_validation_panel_controller.js`
-
-New behavior for the global acknowledge checkbox:
-
-```javascript
-// Acknowledge all: check/uncheck all per-file warning checkboxes
-acknowledgeAll(event) {
-  const checked = event.target.checked;
-  this.element.querySelectorAll('.warning-checkbox').forEach(cb => {
-    cb.checked = checked;
-  });
-  this.updateAcknowledgeCount();
-}
-
-// Update the "N of M acknowledged" counter when any checkbox changes
-updateAcknowledge() {
-  this.updateAcknowledgeCount();
-}
-
-updateAcknowledgeCount() {
-  const all = this.element.querySelectorAll('.warning-checkbox');
-  const checked = this.element.querySelectorAll('.warning-checkbox:checked');
-  this.acknowledgeCountTarget.textContent = checked.length;
-  // Auto-check/uncheck the global checkbox based on individual state
-  const globalCb = this.element.querySelector('#acknowledge-all');
-  if (globalCb) globalCb.checked = (checked.length === all.length);
-}
-```
-
-#### Stimulus: `xlsx_preview_controller.js`
-
-Each file tab instantiates its own `xlsx-preview` controller. Add a `data-xlsx-preview-file-url-value` attribute pointing to the Document's download URL. On connect, if `fileUrlValue` is set, load from that URL instead of waiting for an upload event. For the New page, the controller reads from the client-side cached file data.
-
-**No separate two-level tab system needed** — the file tabs are now the validation panel tabs, and each tab's XLSX preview shows that file's sheet tabs internally.
+**`xlsx_preview_controller.js`:**
+- Filename display: prefers `this.element.dataset.xlsxPreviewFilename`, falls back to `decodeURIComponent(url.split("?")[0].split("/").pop())` — fixes S3 presigned URL query params leaking into the displayed filename
+- Each tab instantiates its own controller; no separate two-level tab system needed
 
 ---
 

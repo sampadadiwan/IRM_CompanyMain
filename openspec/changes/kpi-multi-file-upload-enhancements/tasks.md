@@ -99,7 +99,7 @@
 
 ---
 
-### T4: Tab-per-file validation — service layer (merged summary)
+### T4: Tab-per-file validation — service layer (merged summary) ✅ DONE (2026-11-20)
 
 > **Revised 2026-11-20:** Original T4/T5/T6 designed a flat merged view with filename prefixes.
 > Replaced with tab-per-file layout — each tab reads from per-file verdict, aggregate summary below tabs.
@@ -108,73 +108,72 @@
 **Files:**
 - `app/packs/startups/kpis/services/kpi_upload_validate.rb`
 
-**What to do:**
-1. The `run_all_readers` method already builds per-file verdicts in `verdict['files']`. Each per-file verdict already contains `errors`, `warnings`, `summary`, `cells` — the view will read these directly for each tab. **No filename-prefix merging needed.**
-2. After the per-file loop, build `verdict['merged_summary']` for the aggregate section below tabs:
+**What was done:**
+1. Added `build_merged_summary(file_verdicts, kpi_mappings)` private method to `KpiUploadValidate`:
    - `kpis_found`: union of all per-file `kpis_found` arrays (deduplicated by name)
-   - `kpis_missing`: only KPIs missing from ALL files (expected minus union-found)
-   - `kpis_expected`: unchanged (from portfolio company mappings)
+   - `kpis_missing`: expected KPIs minus union-found
+   - `kpis_expected`: from portfolio company mappings count
    - `periods_found`: union of all per-file `periods_found` arrays (deduplicated)
    - `total_warnings`: sum of warnings across all files
    - `total_errors`: sum of errors across all files
    - `file_count`: number of files
-3. `verdict['ok']` = true only if ALL files are ok (top-level for backward compat).
-4. Verify: calling `KpiUploadValidate.call(kpi_report:, user:, validate_all: true)` with 3 files produces a verdict with `verdict['files']` (per-file) and `verdict['merged_summary']` (aggregate).
+2. Both `run_all_readers` (persisted files) and `run_all_readers_from_cache` (New page cached files) now include `verdict['merged_summary']` and top-level `verdict['ok']`.
+3. Added `file_verdict['download_url']` for each file: `document.file&.url` (persisted) or `uploaded.url` (cached, with error handling) — used for per-tab XLSX preview.
+4. Verified: 3-file upload produces verdict with per-file data in `verdict['files']` and aggregate in `verdict['merged_summary']`.
 
 **Effort:** M
 **Dependencies:** None
 
 ---
 
-### T5: Tab-per-file validation panel view
+### T5: Tab-per-file validation panel view ✅ DONE (2026-11-20)
 
 > **Revised 2026-11-20:** Replaces the original flat merged view with tab-per-file UI.
 
 **Proposal:** #2 + #3 (merged)
 **Files:**
-- `app/packs/startups/kpis/views/kpi_reports/_validation_panel.html.erb`
+- `app/packs/startups/kpis/views/kpi_reports/_validation_panel.html.erb` (rewritten)
+- `app/packs/startups/kpis/views/kpi_reports/_validation_file_tab.html.erb` (new partial)
 - `app/javascript/controllers/kpi_validation_panel_controller.js`
-- `app/javascript/controllers/xlsx_preview_controller.js`
 
-**What to do:**
-1. When `verdict['files']` has multiple entries, render Bootstrap `nav-tabs` — one tab per file, labeled by filename. First tab active by default.
-2. Each tab-pane contains (all scoped to that file's verdict from `verdict['files'][doc_id]`):
-   - **Warnings** with per-warning checkboxes (no filename prefix — the tab is the context)
-   - **KPIs found/missing** badges from `file_verdict['summary']`
-   - **Periods** from `file_verdict['summary']['periods_found']`
-   - **"How we read your file" cells table** from `file_verdict['cells']` (no "Source file" column needed)
-   - **XLSX preview** (sheet tabs) — each tab instantiates its own `xlsx-preview` controller
-3. **Below the tabs** — aggregate summary section:
-   - "N of M expected KPIs found" (from `verdict['merged_summary']`)
-   - Aggregate KPI found/missing badges
-   - "N periods across N files"
-   - Global "Acknowledge all warnings (N of N acknowledged)" checkbox that reflects/controls all per-tab checkboxes
-4. Update `kpi_validation_panel_controller.js` with `acknowledgeAll()` and `updateAcknowledge()` methods to sync the global checkbox with per-tab checkboxes.
-5. Backward compat: when single file (or legacy verdict), render existing flat view — no tab bar.
-6. Verify: upload 3 files, validate all — see 3 tabs, each with its own warnings/KPIs/cells. Below tabs: aggregate summary showing all KPIs found across files.
+**What was done:**
+1. Created `_validation_file_tab.html.erb` — per-file tab content partial with locals: `file_verdict`, `kpi_report`, `required_mappings`, `tab_index`, `fmt`, `all_periods`.
+2. Rewrote `_validation_panel.html.erb` with three branches:
+   - **Blank verdict** → upload prompt
+   - **Multi-file (2+ files)** → Bootstrap `nav-tabs` with error/warning badge counts on each tab, renders `_validation_file_tab` partial per file
+   - **Single-file/legacy** → preserved original flat layout unchanged
+3. Each file tab contains (in order): requested period, errors, warnings (with per-file "Acknowledge all in this file" checkbox), collapsible XLSX preview ("View raw file" button), KPI Coverage card (progress bar + checklist with `ti-circle-check-filled`/`ti-circle-x` icons), Periods card (progress bar + checklist), "How we read your file" cells table.
+4. Below tabs: aggregate KPI Coverage and Periods cards (same progress bar + checklist design), global "Acknowledge all warnings across all files" checkbox.
+5. Updated `kpi_validation_panel_controller.js`:
+   - Added `toggleFileAll(event)` — scoped to `.tab-pane` via `event.target.closest(".tab-pane")`, toggles only checkboxes within that pane
+   - Updated `refreshAckState()` to sync per-file `[data-file-ack-all]` checkboxes (checked/indeterminate state per tab pane)
+   - Added `toggleGlobalXlsxPreview()` — hides `#xlsx-preview` when multi-file tabs exist
+6. Warning checkbox IDs use `tab_index * 100 + idx` offset to avoid collisions across tabs.
+7. Backward compat: single-file renders the existing flat view — no tab bar, no aggregate summary.
 
 **Effort:** M
 **Dependencies:** T4
 
 ---
 
-### T6: Tab-per-file period detection + XLSX preview
+### T6: Tab-per-file period detection + XLSX preview ✅ DONE (2026-11-20)
 
 > **Revised 2026-11-20:** Period detection is now per-tab + aggregate. XLSX preview is inside each tab.
 
 **Proposal:** #2 + #3 (merged)
 **Files:**
-- `app/packs/startups/kpis/views/kpi_reports/_validation_panel.html.erb`
-- `app/packs/startups/kpis/views/kpi_reports/_xlsx_preview.html.erb`
-- `app/javascript/controllers/xlsx_preview_controller.js`
+- `app/packs/startups/kpis/views/kpi_reports/_validation_file_tab.html.erb` (new, see T5)
+- `app/packs/startups/kpis/views/kpi_reports/_xlsx_preview.html.erb` (modified)
+- `app/javascript/controllers/xlsx_preview_controller.js` (modified)
 
-**What to do:**
-1. Each file tab shows that file's periods from `file_verdict['summary']['periods_found']`. No "across files" text inside a tab.
-2. The aggregate summary below tabs shows "N periods across N files" from `verdict['merged_summary']['periods_found']`.
-3. Each file tab renders its own XLSX preview — `_xlsx_preview.html.erb` with that file's sheet data. `xlsx_preview_controller.js` accepts a `file-url` value to load per-file XLSX data. For New page, reads from client-side cached file data.
-4. No separate two-level file/sheet tab system — file tabs are the validation panel tabs, sheet tabs sit inside each.
-5. Single file: no outer tab bar, existing sheet-level XLSX preview renders as before.
-6. Verify: upload 3 files with different periods — each tab shows its own periods. Aggregate shows union. Each tab has its own XLSX sheet preview.
+**What was done:**
+1. Each file tab shows its own periods via a Periods card with progress bar + checklist. The `all_periods` local (union across all files) provides the denominator for each tab's progress bar.
+2. Aggregate Periods card below tabs shows the full union of all periods with the same progress bar + checklist UI.
+3. Each file tab renders a collapsible XLSX preview ("View raw file" button, collapsed by default). Each instance uses `data-xlsx-preview-url` (raw dataset attribute, NOT Stimulus `-value` syntax) and `data-xlsx-preview-filename` to load per-file data.
+4. Modified `xlsx_preview_controller.js` to prefer `this.element.dataset.xlsxPreviewFilename` for display name, falling back to `decodeURIComponent(url.split("?")[0].split("/").pop())` — fixes S3 presigned URL query params leaking into the filename.
+5. Modified `_xlsx_preview.html.erb` to conditionally hide global `#xlsx-preview` for multi-file verdicts (`unless is_multi_file_verdict`).
+6. Single file: no outer tab bar, existing sheet-level XLSX preview renders as before.
+7. **Note:** T12 (XLSX preview file-level tabs with sheet sub-tabs) is effectively superseded by this per-tab XLSX preview implementation.
 
 **Effort:** S
 **Dependencies:** T4
@@ -299,27 +298,15 @@
 
 ---
 
-### T12: XLSX preview — file-level tabs with sheet sub-tabs
+### T12: XLSX preview — file-level tabs with sheet sub-tabs ⏭️ SUPERSEDED by T5/T6
+
+> **Superseded 2026-11-20:** The original design called for a separate two-level tab system (file tabs above sheet tabs).
+> This is now handled by T5/T6's tab-per-file validation panel — each file's tab includes a collapsible XLSX preview
+> with sheet tabs inside it. No separate file-level XLSX tab bar is needed.
 
 **Proposal:** #3
-**Files:**
-- `app/packs/startups/kpis/views/kpi_reports/_xlsx_preview.html.erb`
-- `app/javascript/controllers/xlsx_preview_controller.js`
-
-**What to do:**
-1. Currently `_xlsx_preview.html.erb` renders a single file's sheets as tabs. For multi-file, add an **outer tab bar** above the sheet tabs.
-2. Outer tabs: one per uploaded file, labeled by original filename (e.g., "income_statement.xlsx"). Use Bootstrap nav-tabs or pills.
-3. Inner tabs: the existing sheet tabs, now scoped to the selected file.
-4. The first file is selected by default. Clicking an outer tab loads that file's sheet data into the preview area.
-5. In `xlsx_preview_controller.js`, modify to:
-   - Accept multiple file sources (either multiple data attributes or fetch sheet data per-file on tab click)
-   - On outer tab click, render that file's sheets and select its first sheet
-6. For the **New page** (unpersisted files): the XLSX preview may need to read from client-side cached data or make a server call to parse each cached file.
-7. Backward compat: when only 1 file, don't show outer file tabs — render as before.
-8. Verify: upload 3 files, go to Step 4 — see 3 outer file tabs, click each to see its sheets.
-
-**Effort:** M
-**Dependencies:** T2
+**Effort:** N/A (covered by T5/T6)
+**Dependencies:** N/A
 
 ---
 

@@ -64,42 +64,46 @@
 
 ---
 
-## 2 + 3 — Tab-Per-File Validation Panel (revised 2026-11-20)
+## 2 + 3 — Tab-Per-File Validation Panel ✅ IMPLEMENTED (2026-11-20)
 
 > Validates proposal items **#2** (Consolidated Workbook Summary) and **#3** (XLSX Preview File Tabs).
-> Original design merged all files into one flat view with filename prefixes. Revised to tab-per-file:
-> each file gets its own tab with warnings, KPIs, periods, cells table, and XLSX preview.
+> Implemented as tab-per-file: each file gets its own tab with warnings (+ per-file acknowledge),
+> collapsible XLSX preview, KPI/period coverage cards with progress bars, and cells table.
+> Aggregate summary below tabs uses same progress bar + checklist design.
 
 ### File Tabs
 
 | ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
 |---|---|---|---|---|---|---|---|
-| ☐ | H2.1 | File tabs shown for multi-file | 3 files uploaded (IS, BS, CF) | 1. Navigate to Step 4 (Validate) 2. Wait for validation to complete | Tab bar shows 3 tabs labeled by filename: "Income_Statement.xlsx", "Balance_Sheet.xlsx", "Cash_Flow.xlsx". First tab active | | |
-| ☐ | H2.2 | Each tab shows that file's KPIs | On Step 4, 3 file tabs visible | 1. Click "Income_Statement.xlsx" tab 2. Check KPI found/missing badges | Shows only IS KPIs: Revenue ✓, EBITDA ✓, Net Profit ✓, etc. Does NOT show Balance Sheet KPIs (Total Assets, etc.) | | |
-| ☐ | H2.3 | Each tab shows that file's warnings | Tab with warnings active | 1. Check warnings section in the tab | Warnings for this file only — no filename prefix (the tab IS the context). Per-warning checkboxes visible | | |
-| ☐ | H2.4 | Each tab shows that file's periods | Click each tab | 1. Check "periods found" in each tab | IS tab: quarterly periods (Apr-26, May-26, Jun-26). BS tab: yearly (FY2026). Each tab shows only its own periods | | |
-| ☐ | H2.5 | Each tab shows "How we read your file" for that file only | Click a tab | 1. Scroll to cells table | Table shows cells from that file only — no "Source file" column needed. KPI names, cell references, values all from one file | | |
-| ☐ | H2.6 | Each tab has XLSX preview with sheet tabs | Click a tab | 1. Scroll to XLSX preview in the tab | Sheet tabs for that file (e.g. "Sheet1", "Summary"). Sheet data displayed. Switching tabs shows the other file's sheets | | |
-| ☐ | H2.7 | Switch between file tabs | Viewing file 1's tab | 1. Click "Balance_Sheet.xlsx" tab | Entire tab content switches: warnings, KPIs, periods, cells, XLSX preview — all now for Balance Sheet | | |
+| ☐ | H2.1 | File tabs shown for multi-file | 3 files uploaded (IS, BS, CF) | 1. Navigate to Step 4 (Validate) 2. Wait for validation to complete | Tab bar shows 3 tabs labeled by filename with error (red) and warning (yellow) badge counts. First tab active | | |
+| ☐ | H2.2 | Each tab shows that file's KPIs via coverage card | On Step 4, 3 file tabs visible | 1. Click "Income_Statement.xlsx" tab 2. Check KPI Coverage card | Card shows progress bar (green at 100%, warning otherwise) + checklist: ✓ (green check icon) for found KPIs, ✗ (red X icon) for missing. Only this file's KPIs shown | | |
+| ☐ | H2.3 | Each tab shows that file's warnings with per-file acknowledge | Tab with 2+ warnings active | 1. Check warnings section in the tab | Warnings for this file only with per-warning checkboxes. "Acknowledge all in this file" checkbox shown when 2+ warnings. No filename prefix (the tab IS the context) | | |
+| ☐ | H2.4 | Each tab shows that file's periods via coverage card | Click each tab | 1. Check Periods card in each tab | Card shows progress bar + checklist. ✓ for periods found in this file. Progress denominator is union of all periods across all files (for cross-file comparison) | | |
+| ☐ | H2.5 | Each tab shows "How we read your file" for that file only | Click a tab | 1. Scroll to cells table | Table shows cells from that file only — no "Source file" column needed. Sorted by standard_kpi, parsed_period, tag | | |
+| ☐ | H2.6 | Each tab has collapsible XLSX preview | Click a tab | 1. Click "View raw file" button in the tab | Button expands to show XLSX preview with sheet tabs for that file. Sheet data displayed. Preview is collapsed by default to save space | | |
+| ☐ | H2.7 | Switch between file tabs | Viewing file 1's tab | 1. Click "Balance_Sheet.xlsx" tab | Entire tab content switches: warnings, KPI coverage, periods, cells, XLSX preview — all now for Balance Sheet | | |
+| ☐ | H2.7a | Per-file acknowledge all checkbox | Tab with 3 warnings | 1. Click "Acknowledge all in this file" checkbox | All 3 warning checkboxes in that tab get checked. Global acknowledge counter below tabs updates | | |
+| ☐ | H2.7b | Per-file acknowledge indeterminate state | Tab with 3 warnings, 1 checked | 1. Check one warning manually 2. Look at "Acknowledge all in this file" checkbox | Checkbox shows indeterminate state (dash). Not fully checked, not unchecked | | |
 
 ### Aggregate Summary (below tabs)
 
 | ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
 |---|---|---|---|---|---|---|---|
-| ☐ | H2.8 | Aggregate KPI count across all files | 3 files uploaded, on Step 4 | 1. Check the summary section below the tabs | "12 of 12 expected KPIs found" — union across all files. KPI badges show ✓ if found in ANY file, ✗ only if missing from ALL files | | |
-| ☐ | H2.9 | Aggregate periods across all files | Files have different periods | 1. Check the summary section below tabs | "6 periods across 3 files" (or similar). Lists the union of all periods from all files | | |
-| ☐ | H2.10 | Global acknowledge checkbox | Warnings exist in multiple tabs | 1. Check the "Acknowledge all" checkbox below tabs | Shows "Acknowledge all warnings (0 of 6 acknowledged)". Clicking it checks ALL per-warning checkboxes across ALL file tabs | | |
-| ☐ | H2.11 | Per-tab acknowledge updates global counter | Warnings in a tab | 1. Go to Balance_Sheet tab 2. Check 2 of 3 warnings 3. Check counter below tabs | Counter shows "2 of 6 acknowledged". Global checkbox is NOT checked (not all acknowledged yet) | | |
-| ☐ | H2.12 | All warnings acknowledged enables Next | All warnings checked (via tabs or global) | 1. Acknowledge all 6 warnings | Counter shows "6 of 6 acknowledged". Global checkbox checked. Next button enabled | | |
+| ☐ | H2.8 | Aggregate KPI coverage card | 3 files uploaded, on Step 4 | 1. Check the KPI Coverage card below the tabs | Progress bar + checklist showing union across all files. ✓ (green) if found in ANY file, ✗ (red) only if missing from ALL files. "N / M" count in header | | |
+| ☐ | H2.9 | Aggregate Periods card | Files have different periods | 1. Check the Periods card below tabs | Progress bar + checklist showing union of all periods from all files. Same green check / red X design as per-file cards | | |
+| ☐ | H2.10 | Global acknowledge checkbox | Warnings exist in multiple tabs | 1. Check the "Acknowledge all warnings across all files" checkbox below tabs | Clicking it checks ALL per-warning checkboxes across ALL file tabs. All per-file "Acknowledge all in this file" checkboxes also check | | |
+| ☐ | H2.11 | Per-tab acknowledge updates global state | Warnings in a tab | 1. Go to Balance_Sheet tab 2. Check 2 of 3 warnings 3. Check global acknowledge checkbox below tabs | Global checkbox is NOT checked (not all acknowledged yet). Shows indeterminate if some tabs are partially acknowledged | | |
+| ☐ | H2.12 | All warnings acknowledged enables Next | All warnings checked (via tabs, per-file ack all, or global) | 1. Acknowledge all warnings | Global checkbox checked. Next button enabled | | |
 
 ### Edge Cases
 
 | ☐ | ID | What to check | Preconditions | Steps | Expected result | Pass / Fail | Notes |
 |---|---|---|---|---|---|---|---|
 | ☐ | E2.1 | Single file — no tabs | Only 1 file uploaded | 1. Navigate to Step 4 | No tab bar. Existing flat validation panel view — same as before the enhancement. No aggregate summary section | | |
-| ☐ | E2.2 | Dedup KPI in aggregate summary | IS has Revenue, CF also has Revenue for same period+tag | 1. Upload both files 2. Check aggregate summary | Revenue shown once (found ✓) in aggregate. Last file's value takes precedence during import. Each file's tab shows Revenue in its own KPIs-found list | | |
-| ☐ | E2.3 | File with many sheets — XLSX preview in tab | A file with 5+ sheets | 1. Upload the multi-sheet file 2. Check its tab's XLSX preview | All sheets shown as inner tabs within the file tab. Tabs scroll horizontally if needed | | |
-| ☐ | E2.4 | Tab badge shows warning count | File has 3 warnings | 1. Check the file tab label | Tab label shows filename + a warning count badge: "Balance_Sheet.xlsx (3)" or similar | | |
+| ☐ | E2.2 | Dedup KPI in aggregate summary | IS has Revenue, CF also has Revenue for same period+tag | 1. Upload both files 2. Check aggregate KPI coverage card | Revenue shown once (found ✓) in aggregate. Last file's value takes precedence during import. Each file's tab shows Revenue in its own KPI Coverage checklist | | |
+| ☐ | E2.3 | File with many sheets — collapsible XLSX preview | A file with 5+ sheets | 1. Upload the multi-sheet file 2. Click "View raw file" in its tab | All sheets shown as inner tabs within the expanded XLSX preview. Sheet tabs scroll horizontally if needed | | |
+| ☐ | E2.4 | Tab badge shows error + warning counts | File has errors and warnings | 1. Check the file tab label | Tab label shows filename + red error badge + yellow warning badge with counts | | |
+| ☐ | E2.5 | XLSX preview shows correct filename | File uploaded via S3 | 1. Expand "View raw file" in a tab | File header shows the original filename (e.g. "Balance_Sheet.xlsx"), NOT an S3 presigned URL with query params | | |
 
 ---
 
