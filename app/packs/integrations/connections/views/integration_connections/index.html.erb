@@ -1,0 +1,60 @@
+<%# Settings › Integrations (openspec/changes/integration-connections, design card ⑧). Copies the
+    capital_calls/_index header + stats + table layout. %>
+<div class="container-fluid mw-100 p-3">
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+      Integrations
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
+         title="Connect CapHive to the other systems your firm uses. Each connection shows whether it's working and what it has sent or fetched."></i>
+    </h1>
+  </div>
+
+  <%= render "integration_connections/stats", connections: @connections, feeds: @feeds %>
+
+  <% if @show_connections %>
+    <div class="card shadow-sm border-0 mb-4">
+      <div class="card-body">
+        <h5 class="card-title mb-3">Connections</h5>
+        <% if @connections.empty? %>
+          <p class="text-muted mb-0" id="integration_connections_empty">No connections yet. Connect a system below to get started.</p>
+        <% else %>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="integration_connections_table">
+              <thead>
+                <tr>
+                  <th>System</th>
+                  <th>Connected to</th>
+                  <th>Belongs to</th>
+                  <th>Health</th>
+                  <th>Last activity</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <%= render partial: "integration_connections/connection", collection: @connections, as: :connection %>
+              </tbody>
+            </table>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <% if @feeds.any? %>
+    <%= render "integration_connections/built_in_feeds", feeds: @feeds %>
+  <% end %>
+
+  <% if @show_connections %>
+    <h5 class="mb-3">Available systems</h5>
+    <div class="row g-3" id="integration_catalogue">
+      <% @providers.each do |provider| %>
+        <%= render "integration_connections/catalogue_card", provider: provider %>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<%# Disconnect confirmations live outside the cards (modals inside .card stacking contexts flicker) %>
+<% @connections.select { |connection| policy(connection).destroy? }.each do |connection| %>
+  <%= render "integration_connections/disconnect_modal", connection: connection %>
+<% end %>

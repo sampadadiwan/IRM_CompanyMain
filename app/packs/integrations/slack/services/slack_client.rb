@@ -1,0 +1,89 @@
+# Thin HTTP client for the Slack calls the Slack connector makes. Logging is off (bodies carry tokens
+# and webhook URLs); errors surface as Slack's error code only.
+# openspec/changes/integration-connections — design card ⑥, LLD External Integrations.
+class SlackClient
+  API = "https://slack.com/api".freeze
+  WEBHOOK_HOST = "hooks.slack.com".freeze
+
+  # Slack answers that mean CapHive's access is gone (Refused, never retried)
+  ACCESS_ERRORS = %w[invalid_code invalid_auth token_revoked account_inactive invalid_token
+                     action_prohibited no_service channel_not_found channel_is_archived].freeze
+
+  def initialize(client_id: nil, client_secret: nil)
+    @client_id = client_id
+    @client_secret = client_secret
+  end
+
+  # oauth.v2.access — exchanges a sign-in code for a token and the incoming webhook
+  def oauth_access(code:, redirect_uri:)
+    response = connection.post("#{API}/oauth.v2.access") do |req|
+      req.headers["Authorization"] = "Basic #{Base64.strict_encode64("#{@client_id}:#{@client_secret}")}"
+      req.headers["Content-Type"] = "application/x-www-form-urlencoded"
+      req.body = URI.encode_www_form(code:, redirect_uri:)
+    end
+    api_json!(response)
+  end
+
+  # auth.revoke — best effort; callers swallow errors (E5)
+  def revoke(token)
+    response = connection.post("#{API}/auth.revoke") do |req|
+      req.headers["Authorization"] = "Bearer #{token}"
+    end
+    api_json!(response)
+  end
+
+  # POST a message to an incoming webhook URL (only hooks.slack.com is ever called)
+  def post_webhook(url, body)
+    raise IntegrationProvider::Rejected, "Slack webhook address is not a Slack address" unless self.class.webhook_url?(url)
+
+    response = connection.post(url) do |req|
+      req.headers["Content-Type"] = "application/json"
+      req.body = body.to_json
+    end
+    classify_webhook!(response)
+  end
+
+  def self.webhook_url?(url)
+    uri = URI.parse(url.to_s)
+    uri.is_a?(URI::HTTPS) && uri.host == WEBHOOK_HOST
+  rescue URI::InvalidURIError
+    false
+  end
+
+  private
+
+  def connection
+    Faraday.new(request: { open_timeout: 5, timeout: 10 })
+  end
+
+  def api_json!(response)
+    raise_transient!(response) if response.status == 429 || response.status >= 500
+
+    json = JSON.parse(response.body.to_s)
+    return json if json["ok"]
+
+    error = json["error"].to_s
+    raise IntegrationProvider::Refused, error if ACCESS_ERRORS.include?(error)
+
+    raise IntegrationProvider::Rejected, error
+  rescue JSON::ParserError
+    raise IntegrationProvider::Transient, "Slack sent an unreadable answer"
+  rescue Faraday::Error => e
+    raise IntegrationProvider::Transient, e.class.name
+  end
+
+  # Webhook answers are plain text: "ok" or an error code
+  def classify_webhook!(response)
+    return true if response.status == 200
+
+    raise_transient!(response) if response.status == 429 || response.status >= 500
+    code = response.body.to_s.strip.first(60)
+    raise IntegrationProvider::Refused, code if [403, 404, 410].include?(response.status)
+
+    raise IntegrationProvider::Rejected, code
+  end
+
+  def raise_transient!(response)
+    raise IntegrationProvider::Transient.new("HTTP #{response.status}", retry_after: response.headers["Retry-After"]&.to_i)
+  end
+end

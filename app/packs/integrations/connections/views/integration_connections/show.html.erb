@@ -1,0 +1,11 @@
+<%# One connection — same layout as other show pages (capital_calls/show + _show): stats cards, a
+    ToggleCard with the main card and an Attributes card, the actions row, then tabs. The body is one
+    partial so pause / resume / disconnect replace it in place (design card ⑧). Events and Activity
+    tabs arrive with phases 2 and 3. %>
+<div class="container-fluid mw-100 p-3">
+  <%= render "integration_connections/header", connection: @connection %>
+</div>
+
+<% if policy(@connection).destroy? %>
+  <%= render "integration_connections/disconnect_modal", connection: @connection %>
+<% end %>

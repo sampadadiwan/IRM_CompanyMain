@@ -37,7 +37,9 @@ class DevPiiScrubber
     "esign_logs" => { "response_data" => :empty },
     "investors" => { "pan" => :pan },
     "entities" => { "pan" => :pan },
-    "capital_commitments" => { "virtual_bank_account" => :digits }
+    "capital_commitments" => { "virtual_bank_account" => :digits },
+    # Third-party grants (tokens, Slack webhook URLs) restored from production (integration-connections, item 21)
+    "integration_connections" => { "credentials" => :empty }
   }.freeze
 
   # Tables whose json_fields (custom fields) may hold identity numbers

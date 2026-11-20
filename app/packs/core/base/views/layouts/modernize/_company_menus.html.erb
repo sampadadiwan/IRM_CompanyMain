@@ -159,6 +159,21 @@
             </a>
             <% end %>
 
+            <%# Settings › Integrations (openspec/changes/integration-connections). Policy looked up by
+                symbol so core never names an integrations constant. Company admins of firms with
+                Integrations or market data on. %>
+            <% if policy(:integration_connection).index? %>
+            <a href="<%= integration_connections_path %>" class="py-8 px-7 d-flex align-items-center" id="integrations_menu">
+                <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                <i class="ti ti-plug-connected"></i>
+                </span>
+                <div class="w-75 d-inline-block v-middle ps-3">
+                <h6 class="mb-1 fs-3 fw-semibold lh-base">Integrations</h6>
+                <span class="fs-2 d-block text-body-secondary">Slack and other connected systems, data feeds</span>
+                </div>
+            </a>
+            <% end %>
+
             <%# Fund compliance monitoring (rule packs, register, duties). viewer? already requires
                 enable_compliance and refuses anyone acting as an investor. The old AI Rules
                 "Compliance Rules" / "Compliance Checks" entries were removed at the user's request. %>

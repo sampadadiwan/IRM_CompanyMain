@@ -1,0 +1,47 @@
+# Tells a firm's company admins, once per transition, that a connection needs reconnecting or has
+# been failing for 24 hours (design Part 4 › Notifications; ZohoSignConnectionNotifier pattern).
+# Worked examples E6, E7, X2.
+class IntegrationConnectionNotifier < BaseNotifier
+  required_param :entity_id
+  required_param :kind
+
+  KINDS = %w[needs_reconnect sync_failing].freeze
+
+  def mailer_name(_notification = nil)
+    IntegrationMailer
+  end
+
+  def email_method(_notification = nil)
+    params[:kind] == "sync_failing" ? :sync_failing : :needs_reconnect
+  end
+
+  def email_data(notification)
+    {
+      notification_id: notification.id,
+      user_id: notification.recipient_id,
+      entity_id: params[:entity_id],
+      integration_connection_id: record.id
+    }
+  end
+
+  notification_methods do
+    def message
+      firm = record.entity.name
+      system = record.provider_label
+      if params[:kind] == "sync_failing"
+        since = record.first_failed_at ? I18n.l(record.first_failed_at.to_date, format: :email, locale: :en) : "recently"
+        "#{firm}'s #{system} connection has been failing since #{since}"
+      else
+        "#{firm}'s #{system} connection needs to be reconnected"
+      end
+    end
+
+    def custom_notification
+      nil
+    end
+
+    def url
+      Rails.application.routes.url_helpers.integration_connection_path(record, sub_domain: record.entity.safe_sub_domain)
+    end
+  end
+end

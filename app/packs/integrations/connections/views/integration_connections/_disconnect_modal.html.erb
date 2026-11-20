@@ -1,0 +1,40 @@
+<%# Disconnect — "Immediate Actions" layout (users/api_tokens/_revoke_modal). H5. %>
+<% connected_to = integration_connected_to(connection) %>
+<div class="modal fade" id="<%= dom_id(connection, :disconnect_modal) %>" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-plug-connected-x me-1"></i> Disconnect <%= connection.provider_label %> (<%= connected_to %>)?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen immediately when you click <strong>Disconnect</strong>:</div>
+        </div>
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--red">
+            <span class="action-summary__icon"><i class="ti ti-key-off"></i></span>
+            <div>
+              <div class="action-summary__title">CapHive will delete its access and stop all syncing</div>
+              <div class="action-summary__desc">CapHive asks <%= connection.provider_label %> to revoke its access, then deletes what it stored.</div>
+            </div>
+          </div>
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-history"></i></span>
+            <div>
+              <div class="action-summary__title">The activity history is kept</div>
+              <div class="action-summary__desc">Data already exchanged stays where it is. Connect again any time to start fresh.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_to "Disconnect", integration_connection_path(connection), method: :delete,
+              class: "btn btn-outline-danger", id: "confirm_disconnect_#{connection.id}",
+              form: { data: { turbo: false } } %>
+      </div>
+    </div>
+  </div>
+</div>

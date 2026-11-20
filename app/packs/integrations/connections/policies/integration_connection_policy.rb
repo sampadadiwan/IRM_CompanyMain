@@ -1,0 +1,81 @@
+# Who may see and manage integration connections (design card ③, D12).
+# - Every connection action: company admin of the record's own entity (exact match, not a group
+#   parent: firm credentials are not shared across a group), with Integrations switched on.
+# - Connect / reconnect also need a real session: not while CapHive support is signed in as the user,
+#   because a grant made then outlives the support access (ApiTokenPolicy M6 rule).
+# - The Integrations page itself also opens for firms that only use market data, showing only the
+#   built-in data feeds section (D15).
+# Worked examples X3–X7, E11, E41.
+class IntegrationConnectionPolicy < ApplicationPolicy
+  class Scope < BaseScope
+    def resolve
+      return scope.none unless IntegrationConnectionPolicy.admin_with_integrations?(user)
+
+      scope.where(entity_id: user.entity_id)
+    end
+  end
+
+  MARKET_DATA_FLAGS = %i[enable_market_rates enable_market_prices enable_derivatives].freeze
+
+  def self.admin?(user)
+    user.has_cached_role?(:company_admin)
+  end
+
+  def self.integrations_on?(user)
+    user.entity&.permissions&.enable_integrations?
+  end
+
+  def self.admin_with_integrations?(user)
+    admin?(user) && integrations_on?(user)
+  end
+
+  def self.market_data_on?(user)
+    perms = user.entity&.permissions
+    perms.present? && MARKET_DATA_FLAGS.any? { |flag| perms.public_send(:"#{flag}?") }
+  end
+
+  # X3 — the page: connections firms, or market-data-only firms (E41, feeds section only)
+  def index?
+    self.class.admin?(user) && (self.class.integrations_on?(user) || self.class.market_data_on?(user))
+  end
+
+  # Connections, the catalogue and every connection action need Integrations switched on
+  def connections?
+    self.class.admin_with_integrations?(user)
+  end
+
+  def show?
+    connections? && own_record?
+  end
+
+  def update?
+    show? && !record.disconnected?
+  end
+
+  def pause?
+    update?
+  end
+
+  def resume?
+    update?
+  end
+
+  def destroy?
+    update?
+  end
+
+  # X6 — Error case: no new grants while support is signed in as the user
+  def connect?
+    connections? && user.support_user_id.blank?
+  end
+
+  def reconnect?
+    connect? && own_record? && record.reconnectable?
+  end
+
+  private
+
+  def own_record?
+    record.is_a?(IntegrationConnection) && record.entity_id == user.entity_id
+  end
+end

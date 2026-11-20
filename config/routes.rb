@@ -58,6 +58,7 @@ Rails.application.routes.draw do
   draw :ai
   draw :mobile
   draw :compliance
+  draw :integrations
 
   devise_for :users, controllers: {
     # We no longer allow users to register on their own

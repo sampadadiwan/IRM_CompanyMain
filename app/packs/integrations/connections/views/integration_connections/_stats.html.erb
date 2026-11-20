@@ -1,0 +1,21 @@
+<%# Stats = the table's rows by health, plus feeds whose latest run needs attention (E42). %>
+<%
+  attention = connections.count(&:needs_attention?) + feeds.count(&:needs_attention?)
+  cards = []
+  if policy(IntegrationConnection).connections?
+    live = connections.reject(&:disconnected?)
+    cards << { amount: live.size, subtitle: "Connections", colour: "primary", icon: "plug-connected",
+               tooltip: "Connections that are not disconnected" }
+    cards << { amount: live.count { |c| c.status == "connected" }, subtitle: "Connected", colour: "success", icon: "circle-check",
+               tooltip: "Working right now" }
+  end
+  cards << { amount: attention, subtitle: "Need attention", colour: attention.positive? ? "danger" : "secondary", icon: "alert-triangle",
+             tooltip: "Connections that need reconnecting or keep failing, and data feeds whose latest run was partial, empty or failed" }
+%>
+<div class="row mb-3" id="integration_stats">
+  <% cards.each do |card| %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: card[:amount].to_s, subtitle: card[:subtitle],
+                                        progress_bar_color: card[:colour], text_info: card[:icon],
+                                        tooltip: card[:tooltip], fs_size: 4)) %>
+  <% end %>
+</div>

@@ -1,0 +1,214 @@
+# One firm's authorised link to one account in another system (a Slack channel, a Salesforce org, a
+# Xero organisation …). Holds the encrypted grant, the health status and the subscriptions; every
+# connector shares this one table (design D1).
+# Transitions into Needs reconnecting / Sync failing are conditional updates, so many failing calls
+# alert once (D8, the ZohoSignConnection#mark_needs_reauth! pattern).
+# openspec/changes/integration-connections — design card ③.
+class IntegrationConnection < ApplicationRecord
+  STATUSES = %w[connected sync_failing needs_reconnect paused disconnected].freeze
+  DELIVERABLE = %w[connected sync_failing].freeze
+  OWNER_TYPES = %w[Entity Fund Investor].freeze
+  SYNC_FAILING_AFTER = 24.hours
+  PASS_CLAIM_STALE_AFTER = 30.minutes
+
+  audited except: %i[credentials]
+  encrypts :credentials
+
+  belongs_to :entity
+  belongs_to :owner, polymorphic: true
+  belongs_to :connected_by, class_name: "User", optional: true
+  belongs_to :paused_by, class_name: "User", optional: true
+  belongs_to :disconnected_by, class_name: "User", optional: true
+  has_many :integration_sync_runs, dependent: :destroy
+  has_many :integration_record_links, dependent: :destroy
+
+  attr_readonly :entity_id, :owner_type, :owner_id, :provider
+
+  validates :provider, presence: true, length: { maximum: 30 }
+  validates :name, presence: true, length: { maximum: 100 }
+  validates :status, inclusion: { in: STATUSES }
+  validates :owner_type, inclusion: { in: OWNER_TYPES }
+  validates :external_account_id, length: { maximum: 100 }
+  validates :external_account_name, :last_error, length: { maximum: 255 }
+  validate :owner_in_same_entity
+  validate :owner_type_accepted_by_provider, on: :create
+
+  scope :deliverable, -> { where(status: DELIVERABLE) }
+  scope :not_disconnected, -> { where.not(status: "disconnected") }
+
+  # H2 — Happy path: a sign-in creates a Connected connection, recorded as a security event
+  def self.create_from_grant!(entity:, owner:, provider:, grant:, user:)
+    connection = create!(entity:, owner:, provider: provider.key, name: grant.name, status: "connected",
+                         external_account_id: grant.external_account_id, external_account_name: grant.external_account_name,
+                         credentials: grant.credentials.to_json, token_expires_at: grant.expires_at,
+                         settings: grant.settings, subscribed_events: [], connected_by: user, connected_at: Time.current)
+    details = { "system" => provider.label, "account" => connection.name }
+    details["simulated"] = "yes" if connection.simulated? # H20
+    SecurityEvents.record("integration.connected", user:, entity_id: entity.id, details:)
+    connection
+  end
+
+  # The connector class for this row (design card ①). Named `connector` so it doesn't shadow the
+  # `provider` column, which stays the plain registry key.
+  def connector
+    simulated? ? IntegrationProviders.simulator(provider) : IntegrationProviders.fetch(provider)
+  end
+
+  # D16 — a simulated connection runs its connector's simulator: same paths, no network calls
+  def simulated?
+    settings_hash["simulated"] == true
+  end
+
+  def provider_label
+    connector.label
+  rescue IntegrationProviders::Unknown
+    provider.to_s.titleize
+  end
+
+  def credentials_hash
+    credentials.present? ? JSON.parse(credentials) : {}
+  end
+
+  def settings_hash
+    settings.is_a?(Hash) ? settings : {}
+  end
+
+  def subscribed_events_list
+    Array(subscribed_events)
+  end
+
+  def subscribed_to?(event_key)
+    subscribed_events_list.include?(event_key.to_s)
+  end
+
+  def deliverable?
+    status.in?(DELIVERABLE)
+  end
+
+  def disconnected? = status == "disconnected"
+  def paused? = status == "paused"
+  def needs_reconnect? = status == "needs_reconnect"
+  def sync_failing? = status == "sync_failing"
+
+  # Reconnect is offered when access was refused or the connection keeps failing
+  def reconnectable?
+    status.in?(%w[needs_reconnect sync_failing])
+  end
+
+  def needs_attention?
+    status.in?(%w[needs_reconnect sync_failing])
+  end
+
+  # H6 — Happy path: reconnect keeps the row (events, history) and replaces the grant
+  def reconnect!(grant, user)
+    with_lock do
+      update!(credentials: grant.credentials.to_json, token_expires_at: grant.expires_at,
+              settings: settings_hash.merge(grant.settings), external_account_name: grant.external_account_name,
+              status: "connected", first_failed_at: nil, last_error: nil, paused_by: nil, paused_at: nil)
+    end
+    SecurityEvents.record("integration.reconnected", user:, entity_id:,
+                                                     details: { "system" => provider_label, "account" => name })
+    self
+  end
+
+  # H4 — Happy path: pause is a person's choice, never a failure's
+  def pause!(user)
+    transitioned = self.class.where(id:, status: %w[connected sync_failing needs_reconnect])
+                       .update_all(status: "paused", paused_by_id: user.id, paused_at: Time.current, updated_at: Time.current) == 1
+    reload
+    transitioned
+  end
+
+  def resume!(_user)
+    transitioned = self.class.where(id:, status: "paused")
+                       .update_all(status: "connected", first_failed_at: nil, last_error: nil, updated_at: Time.current) == 1
+    reload
+    transitioned
+  end
+
+  # H5 — Happy path: revoke at the other system first (outside any transaction), then wipe the grant.
+  # E5 — Edge case: a revoke that fails never blocks the disconnect.
+  def disconnect!(user)
+    return self if disconnected?
+
+    begin
+      connector.revoke(self)
+    rescue IntegrationProvider::Error, IntegrationProviders::Unknown, Faraday::Error => e
+      Rails.logger.warn("[integrations] revoke failed connection=#{id} provider=#{provider} error=#{e.class}")
+    end
+    update!(credentials: nil, status: "disconnected", disconnected_by: user, disconnected_at: Time.current, sync_started_at: nil)
+    SecurityEvents.record("integration.disconnected", user:, entity_id:,
+                                                      details: { "system" => provider_label, "account" => name })
+    self
+  end
+
+  # X2 — Error case: the other system refused CapHive's access. Only the call that moved the row
+  # alerts (E6 — one alert per transition).
+  def mark_needs_reconnect!(reason)
+    transitioned = self.class.where(id:, status: DELIVERABLE)
+                       .update_all(status: "needs_reconnect", last_error: reason.to_s.truncate(255), updated_at: Time.current) == 1
+    reload
+    notify_admins(:needs_reconnect) if transitioned
+    transitioned
+  end
+
+  # E7 — Edge case: no success for 24 hours since the first failure → Sync failing, one alert
+  def mark_sync_failing!
+    transitioned = self.class.where(id:, status: "connected").where(first_failed_at: ...SYNC_FAILING_AFTER.ago)
+                       .update_all(status: "sync_failing", updated_at: Time.current) == 1
+    reload
+    notify_admins(:sync_failing) if transitioned
+    transitioned
+  end
+
+  # E8 — Edge case: any success clears the failure clock and recovers silently
+  def record_success!
+    now = Time.current
+    self.class.where(id:).update_all(last_success_at: now, first_failed_at: nil, last_error: nil, updated_at: now)
+    self.class.where(id:, status: "sync_failing").update_all(status: "connected", updated_at: now)
+    reload
+  end
+
+  def record_failure!(reason)
+    now = Time.current
+    self.class.where(id:, first_failed_at: nil).update_all(first_failed_at: now)
+    self.class.where(id:).update_all(last_error: reason.to_s.truncate(255), updated_at: now)
+    reload
+    mark_sync_failing!
+  end
+
+  # D9 — single-flight claim for pull passes; stale after 30 minutes
+  def claim_pass!
+    now = Time.current
+    self.class.where(id:).where("sync_started_at IS NULL OR sync_started_at < ?", PASS_CLAIM_STALE_AFTER.ago)
+        .update_all(sync_started_at: now, last_pass_started_at: now) == 1
+  end
+
+  def release_pass!
+    self.class.where(id:).update_all(sync_started_at: nil)
+  end
+
+  private
+
+  def notify_admins(kind)
+    recipients = entity.employees.active.company_admins
+    IntegrationConnectionNotifier.with(record: self, entity_id:, kind: kind.to_s).deliver(recipients) if recipients.exists?
+  end
+
+  # E35 — Edge case: the owner must belong to this entity
+  def owner_in_same_entity
+    return if owner.nil? || entity_id.nil?
+
+    owner_entity_id = owner.is_a?(Entity) ? owner.id : owner.try(:entity_id)
+    errors.add(:owner, "must belong to the same firm") unless owner_entity_id == entity_id
+  end
+
+  # E34 — Edge case: the connector decides which owner kinds it accepts
+  def owner_type_accepted_by_provider
+    return if provider.blank? || owner_type.blank?
+
+    errors.add(:owner, "is not supported by this system") unless connector.owner_types.include?(owner_type)
+  rescue IntegrationProviders::Unknown
+    errors.add(:provider, "is not a known system")
+  end
+end

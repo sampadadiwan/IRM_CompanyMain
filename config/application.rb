@@ -103,6 +103,14 @@ module CapHive
       config.paths['app/helpers'].unshift("#{Rails.root}/app/packs/ai/#{view_path}/helpers")
     end
 
+    # Integrations (openspec/changes/integration-connections): connections, activity, connectors
+    integrations_view_paths = %w[connections]
+
+    integrations_view_paths.each do |view_path|
+      config.paths['app/views'].unshift("#{Rails.root}/app/packs/integrations/#{view_path}/views")
+      config.paths['app/helpers'].unshift("#{Rails.root}/app/packs/integrations/#{view_path}/helpers")
+    end
+
     # This is to enable docker to access the app running on localhost
     # config.hosts << "host.docker.internal"
 
