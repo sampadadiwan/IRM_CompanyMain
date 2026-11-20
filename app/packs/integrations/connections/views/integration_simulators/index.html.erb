@@ -50,6 +50,9 @@
             <i class="ti ti-plug-connected me-1"></i><%= tab.label %>
           </a>
         <% end %>
+        <a class="nav-link" data-bs-toggle="pill" href="#simulator-scenarios" id="simulator_tab_scenarios">
+          <i class="ti ti-player-play me-1"></i>Scenarios
+        </a>
       </nav>
       <div class="tab-content">
         <% @tabs.each_with_index do |tab, index| %>
@@ -60,6 +63,12 @@
             <% end %>
           </div>
         <% end %>
+        <div id="simulator-scenarios" class="tab-pane fade in">
+          <%= turbo_frame_tag IntegrationShowcaseScenariosController::FRAME, loading: :lazy,
+                src: integration_showcase_scenarios_path(entity_id: @entity.id) do %>
+            <%= render "/layouts/loading" %>
+          <% end %>
+        </div>
       </div>
     </div>
   <% end %>

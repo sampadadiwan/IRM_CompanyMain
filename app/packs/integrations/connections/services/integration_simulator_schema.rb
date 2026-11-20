@@ -15,7 +15,7 @@ class IntegrationSimulatorSchema
   TYPES = %w[string text integer decimal boolean date datetime picklist json].freeze
   MAX_RECORDS = 5_000
   MAX_FIELDS_BYTES = 16.kilobytes
-  ID_FORMATS = %w[slack_ts slack_channel guid].freeze
+  ID_FORMATS = %w[slack_ts slack_channel slack_user guid].freeze
 
   def self.for(key)
     @cache ||= {}
@@ -74,6 +74,7 @@ class IntegrationSimulatorSchema
     case record_type!(type)["id_format"]
     when "slack_ts" then format("%<sec>d.%<usec>06d", sec: Time.current.to_i, usec: SecureRandom.random_number(1_000_000))
     when "slack_channel" then "C#{SecureRandom.alphanumeric(8).upcase}"
+    when "slack_user" then "U#{SecureRandom.alphanumeric(8).upcase}"
     else SecureRandom.uuid
     end
   end

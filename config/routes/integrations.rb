@@ -24,6 +24,18 @@ resources :integration_simulators, only: :index do
   end
 end
 
+# Showcase scenarios (integration-showcase): prepare, step, run all, reset
+scope "integration_simulators" do
+  resources :integration_showcase_scenarios, path: "scenarios", only: :index, param: :key do
+    post :prepare, on: :collection
+    member do
+      post :step
+      post :run_all
+      post :reset
+    end
+  end
+end
+
 # Simulated sign-in (integration-simulated-systems D4): CapHive's copy of the vendor's consent page
 get "integration_simulators/consent/:provider", to: "integration_simulated_consent#show", as: :integration_simulated_consent,
                                                 constraints: { provider: /[a-z0-9_]{1,30}/ }

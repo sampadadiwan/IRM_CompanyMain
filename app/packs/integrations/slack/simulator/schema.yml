@@ -10,6 +10,13 @@ record_types:
     fields:
       name: { type: string, required: true, max_length: 80, help: "Channel name, e.g. #simulated" }
       kind: { type: picklist, values: [public, private], help: "Public or private channel" }
+  User:
+    label: Users
+    id_format: slack_user
+    display: [name, email]
+    fields:
+      name: { type: string, required: true, max_length: 80, help: "Display name in Slack" }
+      email: { type: string, required: true, max_length: 255, help: "Must match a CapHive user for Slack actions to map to them" }
   Message:
     label: Messages
     id_format: slack_ts
