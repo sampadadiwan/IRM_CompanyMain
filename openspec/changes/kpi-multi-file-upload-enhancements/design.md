@@ -123,7 +123,7 @@ The `KpiUploadValidate` service needs a new mode: accept an array of `file_data`
 
 ---
 
-### Items 2 + 3: Tab-Per-File Validation Panel (revised 2026-11-20)
+### Items 2 + 3: Tab-Per-File Validation Panel ✅ DONE (2026-11-20)
 
 > **Supersedes** the original Item 2 (Consolidated Workbook Summary) and Item 3 (XLSX Preview File Tabs).
 > The original design merged all files into one flat view with filename prefixes. After reviewing the actual UI,
@@ -132,80 +132,83 @@ The `KpiUploadValidate` service needs a new mode: accept an array of `file_data`
 
 > **⚠️ Dedup precedence correction (2026-11-20):** The import job (`ImportKpiWorkbookJob`) uses `find_or_initialize_by` and processes files in position order, so the **last file's value wins** for duplicate KPIs — not the first. All UI text, tooltips, and design references have been updated to reflect "last file wins" behavior.
 
-**Current state:** `_validation_panel.html.erb` renders a flat view for one file (or a merged view when `validate_all` runs). `_xlsx_preview.html.erb` shows sheet tabs for a single file.
-
-**New design — Tab-per-file layout:**
+**Implemented layout (2026-11-20):**
 
 ```
-┌─────────────────────────────────────────────────┐
-│  Workbook check              0 errors  6 warnings│
-│  checked less than a minute ago                  │
-│                                                  │
-│  This report is for Mar 2026 (Quarter)           │
-│  ✓ column present    KPIs filled: 4 of 12       │
-│                                                  │
-│  ┌──────────────────┬─────────────────────────┐  │
-│  │ Balance_Sheet ▼  │ Cash_Flow_Statement     │  │
-│  ├──────────────────┴─────────────────────────┤  │
-│  │                                            │  │
-│  │  ⚠ Warnings (3)                            │  │
-│  │  ☑ Single period column — accepted...      │  │
-│  │  ☑ Monthly columns instead of quarterly... │  │
-│  │  ☑ Also updates 1 other period...          │  │
-│  │                                            │  │
-│  │  KPIs found in this file: 8 of 12          │  │
-│  │  ✓ Revenue  ✓ Cash and Cash Equiv  ...     │  │
-│  │                                            │  │
-│  │  Periods: Jun 2025 (Q), Sep 2025 (Q), ...  │  │
-│  │                                            │  │
-│  │  How we read your file (cells table)       │  │
-│  │  ┌─────┬──────┬────────┐                   │  │
-│  │  │ KPI │ Cell │ Value  │                   │  │
-│  │  └─────┴──────┴────────┘                   │  │
-│  │                                            │  │
-│  │  XLSX Preview (sheet tabs for this file)   │  │
-│  │  [Sheet1] [Summary]                        │  │
-│  │  ┌────────────────────────────┐            │  │
-│  │  │ A       B          C      │            │  │
-│  │  │ Revenue 1,234,567  ...    │            │  │
-│  │  └────────────────────────────┘            │  │
-│  └────────────────────────────────────────────┘  │
-│                                                  │
-│  ┌── Summary across all files ─────────────────┐ │
-│  │  12 of 12 expected KPIs found               │ │
-│  │  ✓ Revenue  ✓ Operating Expenses  ...       │ │
-│  │  6 periods across 2 files                   │ │
-│  │                                             │ │
-│  │  ☑ Acknowledge all warnings (6 of 6)       │ │
-│  └─────────────────────────────────────────────┘ │
-└─────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────┐
+│  Workbook check              0 errors  6 warnings    │
+│  checked less than a minute ago                      │
+│                                                      │
+│  ┌────────────────────┬──────────────────────────┐   │
+│  │ Balance_Sheet ⚠3   │ Cash_Flow_Statement ⚠2   │   │
+│  ├────────────────────┴──────────────────────────┤   │
+│  │                                               │   │
+│  │  This report is for Mar 2026 (Quarter)        │   │
+│  │  ✓ column present    KPIs filled: 4 of 12    │   │
+│  │                                               │   │
+│  │  ⚠ Please review and acknowledge:             │   │
+│  │  ☑ Single period column — accepted...         │   │
+│  │  ☑ Monthly columns instead of quarterly...    │   │
+│  │  ☑ Also updates 1 other period...             │   │
+│  │  [✓ Acknowledge all in this file]  (per-file) │   │
+│  │                                               │   │
+│  │  [▶ View raw file]  (collapsed by default)    │   │
+│  │  ┌────── XLSX Preview (when expanded) ──────┐ │   │
+│  │  │ [Sheet1] [Summary]                       │ │   │
+│  │  │ ┌────────────────────────────────────┐   │ │   │
+│  │  │ │ A       B          C               │   │ │   │
+│  │  │ │ Revenue 1,234,567  ...             │   │ │   │
+│  │  │ └────────────────────────────────────┘   │ │   │
+│  │  └──────────────────────────────────────────┘ │   │
+│  │                                               │   │
+│  │  ┌─ KPI Coverage ────┐ ┌─ Periods ──────────┐│   │
+│  │  │ ████████░░  8/12  │ │ ██████████░  5/6   ││   │
+│  │  │ ✓ Revenue         │ │ ✓ Jun 2025 (Q)     ││   │
+│  │  │ ✓ Cash & Cash Eq  │ │ ✓ Sep 2025 (Q)     ││   │
+│  │  │ ✗ Net Profit      │ │ ✗ Dec 2025 (Q)     ││   │
+│  │  └───────────────────┘ └────────────────────┘│   │
+│  │                                               │   │
+│  │  How we read your file                        │   │
+│  │  ┌─────┬────────┬──────┬────────┐             │   │
+│  │  │ KPI │ Period │ Cell │ Value  │             │   │
+│  │  └─────┴────────┴──────┴────────┘             │   │
+│  └───────────────────────────────────────────────┘   │
+│                                                      │
+│  ┌─ KPI Coverage (all files) ─┐ ┌─ Periods (all) ─┐ │
+│  │ ██████████████████  12/12  │ │ ████████████ 6/6 │ │
+│  │ ✓ Revenue  ✓ EBITDA  ...   │ │ ✓ Jun 2025 (Q)  │ │
+│  └────────────────────────────┘ └──────────────────┘ │
+│                                                      │
+│  ☑ Acknowledge all warnings across all files (6/6)   │
+└──────────────────────────────────────────────────────┘
 ```
 
-**Key principles:**
+**Key principles (implemented):**
 
-1. **Each tab = one file.** Warnings, KPI found/missing badges, periods, cells table, and XLSX sheet preview are all scoped to that file. No filename prefixes anywhere inside a tab.
-2. **Warnings live inside tabs.** Each tab has its own warning checkboxes. The user acknowledges warnings per file while reading that file's details.
-3. **Summary section below tabs.** Shows aggregate KPI coverage across all files (union of found KPIs), aggregate periods, and a global "Acknowledge all warnings (N of N)" checkbox that reflects/controls all per-tab checkboxes.
-4. **Single file = no tabs.** When only one file, render the existing flat view (no tab bar). Backward compatible.
-5. **First tab selected by default.**
+1. **Each tab = one file.** Warnings, KPI coverage, periods, cells table, and XLSX preview are all scoped to that file. No filename prefixes anywhere inside a tab.
+2. **Warnings live inside tabs with per-file acknowledge.** Each tab has per-warning checkboxes + an "Acknowledge all in this file" checkbox (shown when 2+ warnings).
+3. **XLSX preview is collapsible inside each tab.** A "View raw file" button (Bootstrap collapse) keeps it compact by default. Each tab instantiates its own `xlsx-preview` controller using `data-xlsx-preview-url` (raw dataset attribute) and `data-xlsx-preview-filename`.
+4. **KPI Coverage and Periods use progress bar + checklist cards.** Each file tab shows its own coverage (green progress bar at 100%, warning color otherwise). Checklist items use `ti-circle-check-filled` (found, green) and `ti-circle-x` (missing, red). Same design for aggregate cards below tabs.
+5. **Summary section below tabs.** Aggregate KPI Coverage card, aggregate Periods card, and global "Acknowledge all warnings across all files" checkbox.
+6. **Tab badges.** Each tab label shows error (red) and warning (yellow) count badges.
+7. **Single file = no tabs.** When only one file, render the existing flat view (no tab bar). Backward compatible.
+8. **First tab selected by default.**
 
-**Change — Service layer:** `run_all_readers` keeps the existing per-file verdict structure in `verdict['files']`. Each per-file verdict already has its own `errors`, `warnings`, `summary`, `cells` keys — the view reads directly from these per-file verdicts for tab content.
+**Implemented — Service layer (`kpi_upload_validate.rb`):**
+- Added `build_merged_summary(file_verdicts, kpi_mappings)` private method
+- Both `run_all_readers` and `run_all_readers_from_cache` produce `verdict['merged_summary']` and `verdict['ok']`
+- Each file verdict includes `download_url` for per-tab XLSX preview (S3 presigned URL)
 
-Additionally, build a **merged summary** for the below-tabs section:
-- `verdict['merged_summary']['kpis_found']` — union of all files' found KPIs
-- `verdict['merged_summary']['kpis_missing']` — only KPIs missing from ALL files
-- `verdict['merged_summary']['periods_found']` — union of all files' periods
-- `verdict['merged_summary']['total_warnings']` — count of all warnings across files
-- `verdict['ok']` — true only if ALL files are ok
+**Implemented — View layer:**
+- `_validation_panel.html.erb` rewritten with three-branch rendering (blank / multi-file / single-file)
+- `_validation_file_tab.html.erb` new partial for per-file tab content (locals: `file_verdict`, `kpi_report`, `required_mappings`, `tab_index`, `fmt`, `all_periods`)
+- `_xlsx_preview.html.erb` conditionally hides global `#xlsx-preview` for multi-file verdicts
+- `xlsx_preview_controller.js` prefers `dataset.xlsxPreviewFilename` for display name (fixes S3 presigned URL query params in filename)
 
-**Change — View layer (`_validation_panel.html.erb`):**
-- When `verdict['files']` has multiple entries: render Bootstrap `nav-tabs` (one per file, labeled by filename), each tab-pane containing the existing validation panel content (warnings, KPI badges, periods, cells table, XLSX preview) scoped to that file's verdict.
-- Below the tab container: render the merged summary section with aggregate KPI coverage, periods, and the global acknowledge checkbox.
-- When single file (or legacy verdict): render as before — no tabs, flat view.
-
-**Change — View layer (`_xlsx_preview.html.erb`):**
-- The XLSX preview moves **inside** each file's tab (not as a separate section). Each tab renders its own `xlsx-preview` controller instance with that file's sheet data.
-- No more separate "file tabs above sheet tabs" — the file tabs are now the validation panel tabs, and sheet tabs sit inside each file's tab.
+**Implemented — Stimulus (`kpi_validation_panel_controller.js`):**
+- `toggleFileAll(event)` — scoped to `.tab-pane` via `closest()`
+- `refreshAckState()` — syncs per-file `[data-file-ack-all]` checkboxes (checked/indeterminate)
+- `toggleGlobalXlsxPreview()` — hides `#xlsx-preview` when multi-file tabs exist
 
 **Backward compatibility:** Single-file validation returns the existing flat verdict. The view checks `verdict['files']&.size.to_i > 1` to decide between tabbed and flat rendering.
 
