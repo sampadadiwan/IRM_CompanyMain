@@ -141,15 +141,16 @@
 2. Rewrote `_validation_panel.html.erb` with three branches:
    - **Blank verdict** → upload prompt
    - **Multi-file (2+ files)** → Bootstrap `nav-tabs` with error/warning badge counts on each tab, renders `_validation_file_tab` partial per file
-   - **Single-file/legacy** → preserved original flat layout unchanged
+   - **Single-file** → same `_validation_file_tab` partial rendered without tabs (unified UI — see update below)
 3. Each file tab contains (in order): requested period, errors, warnings (with per-file "Acknowledge all in this file" checkbox), collapsible XLSX preview ("View raw file" button), KPI Coverage card (progress bar + checklist with `ti-circle-check-filled`/`ti-circle-x` icons), Periods card (progress bar + checklist), "How we read your file" cells table.
 4. Below tabs: aggregate KPI Coverage and Periods cards (same progress bar + checklist design), global "Acknowledge all warnings across all files" checkbox.
 5. Updated `kpi_validation_panel_controller.js`:
-   - Added `toggleFileAll(event)` — scoped to `.tab-pane` via `event.target.closest(".tab-pane")`, toggles only checkboxes within that pane
-   - Updated `refreshAckState()` to sync per-file `[data-file-ack-all]` checkboxes (checked/indeterminate state per tab pane)
-   - Added `toggleGlobalXlsxPreview()` — hides `#xlsx-preview` when multi-file tabs exist
+   - Added `toggleFileAll(event)` — scoped to `.tab-pane` or `.alert` (fallback for single-file layout)
+   - Updated `refreshAckState()` to sync per-file `[data-file-ack-all]` checkboxes (checked/indeterminate state per tab pane or alert)
+   - Added `toggleGlobalXlsxPreview()` — hides `#xlsx-preview` when any inline `xlsx-preview` controller exists in the validation panel (covers both multi-file and single-file)
 6. Warning checkbox IDs use `tab_index * 100 + idx` offset to avoid collisions across tabs.
-7. Backward compat: single-file renders the existing flat view — no tab bar, no aggregate summary.
+7. **Updated 2026-11-21:** Single-file consolidated — both `is_single_file_in_multi` and legacy flat verdicts now render `_validation_file_tab` with `tab_index: 0`. Legacy verdicts are synthesised into the `file_verdict` hash the partial expects (`download_url` from `kpi_files.first.file.url`). This removed ~200 lines of duplicate inline HTML and ensures single-file and multi-file UI are identical (progress bars, collapsible buttons, checklist layout).
+8. **Policy fix (2026-11-21):** Added `add_kpi_file?`, `remove_kpi_file?`, `reorder_kpi_files?` to `KpiReportPolicy` (all delegate to `update?`) — the Edit page file management endpoints were missing Pundit policy methods, causing `NoMethodError` on `set_kpi_report`.
 
 **Effort:** M
 **Dependencies:** T4
@@ -180,63 +181,52 @@
 
 ---
 
-### T7: Auto-trigger validate_all on entering Step 4
+### T7: Auto-trigger validate_all on entering Step 4 ✅ DONE (2026-11-20)
 
 **Proposal:** #1, #2
 **Files:**
 - `app/javascript/controllers/kpi_xlsx_report_controller.js`
-- `app/javascript/controllers/wizard_controller.js`
 
-**What to do:**
-1. When the wizard advances from Step 3 → Step 4, dispatch a custom event (e.g., `wizard:step-enter`) that the `kpi_xlsx_report_controller` listens for.
-2. On receiving this event (and step = 4), the xlsx report controller should auto-POST to `validate_upload` with `validate_all=true` to trigger consolidated validation.
-3. On the **New page**: the POST should include all client-side cached Shrine file data (from hidden fields) so the server can validate all files even though they aren't persisted yet. This may require sending the `kpi_file_data[]` array alongside the validation request.
-4. On the **Edit page**: the POST just sends `validate_all=true` since files are already persisted as Documents.
-5. Show the spinner ("Checking your workbooks...") while validation runs.
-6. If the user goes back to Step 3 (add/remove files) and returns to Step 4, re-trigger validation.
-7. Verify: advance to Step 4 — validation auto-runs and panel shows consolidated results.
+**What was done:**
+1. `kpi_xlsx_report_controller.js` uses a `MutationObserver` on the `.setup-content` parent div to detect when Step 4 becomes visible (the wizard toggles `display:none/block` via jQuery `.show()/.hide()`).
+2. On visibility change, `validateAll()` auto-fires: for persisted reports sends `validate_all=true`; for new reports collects `kpi_file_data[]` hidden fields and sends as `file_data_array[]`.
+3. `appendFormContext()` sends `portfolio_company_id`, `as_of`, `period`, `tag_list` from the form for new-page context.
+4. Spinner shown/hidden via `showSpinner(true/false)` on a spinner target.
+5. Re-trigger works automatically — MutationObserver fires every time the step's style attribute changes, so going back to Step 3 and returning re-validates.
+6. No changes needed to `wizard_controller.js` — the observer-based approach is decoupled from wizard internals.
 
 **Effort:** S
 **Dependencies:** T2, T4
 
 ---
 
-### T8: Fix removeFileServer() JS error on Edit page
+### T8: Fix removeFileServer() JS error on Edit page ✅ DONE (2026-11-20)
 
 **Proposal:** #5
 **Files:**
-- `app/javascript/controllers/kpi_multi_upload_controller.js`
-- `app/packs/startups/kpis/controllers/kpi_reports_controller.rb` (the `remove_kpi_file` action)
+- `app/packs/startups/kpis/controllers/kpi_reports_controller.rb` (the `add_kpi_file` action)
 
-**What to do:**
-1. Reproduce the bug: on the Edit page, upload 2+ files, then click the ✗ button on one file.
-2. Open browser console to capture the exact JS error.
-3. Likely causes:
-   - Missing CSRF token in the DELETE fetch request — ensure `X-CSRF-Token` header is included (from `document.querySelector('meta[name="csrf-token"]').content`)
-   - Turbo Stream response not matching expected format — ensure the `remove_kpi_file` controller action responds with `turbo_stream` format and removes the correct DOM element
-   - Wrong URL construction — ensure `removeUrlValue` is correctly interpolated with the document_id
-4. Fix the JS and/or controller, verify: click ✗ → file row disappears, file count updates, no console error.
+**What was done:**
+1. **Root cause:** `add_kpi_file` created a Document without attaching the uploaded file — `params[:file_data]` (Shrine cache JSON sent from JS) was ignored. This caused `validates :file, presence: true, on: :create` to fail, returning an error to the JS `addFileServer` call.
+2. **Fix:** Added `file_data: cache_json` to `documents.create!` in `add_kpi_file`, with the same security guard as `create_documents_from_kpi_file_data` (parse JSON, verify `storage == 'cache'`, reject invalid payloads with 422).
+3. Also added `orignal: true` to the Document creation for consistency with the New page flow.
+4. `removeFileServer()` JS and the `remove_kpi_file` controller action were already correct — the remove flow was not broken; only the add flow was.
 
 **Effort:** S
 **Dependencies:** None
 
 ---
 
-### T9: Fix save error after file manipulation on Edit page
+### T9: Fix save error after file manipulation on Edit page ✅ DONE (2026-11-20)
 
 **Proposal:** #6
 **Files:**
 - `app/javascript/controllers/kpi_multi_upload_controller.js`
-- `app/packs/startups/kpis/controllers/kpi_reports_controller.rb` (the `update` action)
 
-**What to do:**
-1. Reproduce: on Edit page, add or remove a file, then click Save/Next.
-2. Capture the error (server-side Rails error or client-side JS error).
-3. Likely causes:
-   - Stale `documents_attributes` hidden fields in the form — after Turbo Stream add/remove, the original form's `documents_attributes[0][file]` hidden field may still be present, causing the update action to try to process it alongside the new multi-file Documents
-   - The `clearUppyResult()` method in `kpi_multi_upload_controller.js` may not be clearing the old single-file hidden field after a server-side add
-4. Fix: ensure `clearUppyResult()` is called after every server-side add/remove operation to clear any stale Uppy hidden field. Consider removing the old `documents_attributes` hidden fields entirely from the form when in multi-file mode.
-5. Verify: add a file on Edit, then Save — no error. Remove a file on Edit, then Save — no error.
+**What was done:**
+1. **Root cause:** The `_file.html.erb` partial renders `documents_attributes[idx][file]` and `documents_attributes[idx][id]` hidden fields for the old single-file Uppy path. On form submit (Save/Next), these nested-attribute fields were still active, causing Rails to attempt a Document update through nested attributes alongside the multi-file Documents managed via dedicated endpoints.
+2. **Fix:** `clearUppyResult()` now disables AND clears all `documents_attributes` hidden inputs inside the Uppy container, not just the result field. Called on `connect()` so the legacy fields are disabled as soon as the multi-file controller takes over — they're never submitted to the server.
+3. This prevents: (a) duplicate Document creation on the New page (both `kpi_file_data[]` and `documents_attributes` would create files), and (b) stale Document updates on the Edit page (empty `[file]` value with an existing `[id]` would trigger `validate_file_presence_on_update`).
 
 **Effort:** S
 **Dependencies:** T8
@@ -253,45 +243,41 @@
 
 ## Phase 2 — P1: Reject flow, auto-refresh, XLSX tabs, overwrite logic
 
-### T10: Auto-delete KPI report on reject-all (no approved KPIs)
+### T10: Auto-delete KPI report on reject-all (no approved KPIs) ✅ DONE (2026-11-20)
 
 **Proposal:** #7
 **Files:**
 - `app/packs/startups/kpis/controllers/kpis_controller.rb` (the `approve_all` action, reject branch)
+- `app/packs/startups/kpis/models/kpi_report.rb`
 
-**What to do:**
-1. In `KpisController#approve_all`, after the reject branch (`params[:reject] == 'true'`), add a check:
-   ```
-   After destroying all unapproved KPIs, check if the portfolio company still has
-   any KPIs (approved or unapproved) linked to KPI reports for this entity.
-   For each KPI report that now has ZERO kpis (approved + unapproved):
-     - Destroy the KPI report (cascades to Documents via dependent: :destroy)
-   ```
-2. The check should be scoped to the specific `portfolio_company_id` and `entity_id` from the params.
-3. Only auto-delete reports where `kpi_report.kpis.count == 0` after the reject. Do NOT delete reports that still have approved KPIs from a different upload cycle.
-4. Add a flash notice: "All pending KPIs rejected. KPI report(s) with no remaining data were removed."
-5. Redirect to the KPI reports index (not back, since the report may no longer exist).
-6. Verify: reject all staged on a report with zero approved KPIs → report is deleted, user can create a new report for the same period.
+**What was done:**
+1. Added `empty_after_reject?` instance method to `KpiReport` model — returns `true` when `kpis.reload.none?` (zero approved + zero staged KPIs remaining).
+2. Added `auto_delete_empty_reports(entity_id, portfolio_company_id)` private method to `KpisController` — loops over all KPI reports for the given portfolio company + entity and destroys any that are empty. Logs each deletion for auditing.
+3. Called `auto_delete_empty_reports` in the reject branch of `approve_all`, after the destroy loop and before `journey_progress_for_portco`. Reports with any remaining KPIs (approved or staged) are untouched.
+4. Kept existing flash notice ("All pending KPIs were successfully rejected.") — the user sees the report is gone from the index.
+5. Redirect unchanged (`redirect_back_or_to(kpi_reports_path)`) — already safe since `redirect_back_or_to` falls back to the index if the referrer page no longer exists.
+6. Cascade cleanup: `KpiReport has_many :kpis, dependent: :destroy` and `has_many :import_uploads, dependent: :destroy` handle associated record cleanup.
 
 **Effort:** M
 **Dependencies:** None
 
 ---
 
-### T11: Auto-refresh (re-extract) after saving revised files via Edit
+### T11: Auto-refresh (re-extract) after saving revised files via Edit ✅ DONE (2026-11-21)
 
 **Proposal:** #9
 **Files:**
 - `app/packs/startups/kpis/controllers/kpi_reports_controller.rb` (the `update` action)
-- `app/packs/startups/kpis/models/kpi_report.rb`
+- `app/javascript/controllers/kpi_multi_upload_controller.js`
+- `app/packs/startups/kpis/views/kpi_reports/_kpi_file_list.html.erb`
 
-**What to do:**
-1. In `KpiReportsController#update`, after a successful save, detect if KPI files changed during this edit. Track this by comparing `kpi_report.kpi_files.pluck(:id, :updated_at)` before and after the save, or by checking if `add_kpi_file`/`remove_kpi_file` was called during this edit session (simplest: check a flag or compare document count/checksums).
-2. Simpler approach: add a `files_changed` parameter. When files are added/removed/replaced via the Stimulus controller during the edit session, the controller sets a hidden field `kpi_report[files_changed]=true`. On update, if `files_changed` is truthy, enqueue `ImportKpiWorkbookJob.perform_later(kpi_report.id)`.
-3. Guard: only enqueue if `kpi_report.kpi_files.any?` (don't import with zero files).
-4. Set `kpi_report.import_status = :pending` before enqueueing so the UI reflects the re-extraction is in progress.
-5. The Refresh button on the show page should remain functional for the mapping-change use case.
-6. Verify: edit a report, add a new file, save → `ImportKpiWorkbookJob` is enqueued automatically without needing to click Refresh.
+**What was done:**
+1. Added hidden field `kpi_report[files_changed]` (value `"false"`) to `_kpi_file_list.html.erb` on persisted reports.
+2. Added `markFilesChanged()` method to `kpi_multi_upload_controller.js` — sets the hidden field to `"true"`. Called on successful `addFileServer()`, `removeFileServer()`, and `persistOrder()`.
+3. Added `auto_refresh_kpi_files(kpi_report, acting_user)` private method to `KpiReportsController` — enqueues `ImportKpiWorkbookJob` with `update_existing_kpis: true` when the report has KPI files.
+4. Called from `update` action after journey progress when `params.dig(:kpi_report, :files_changed) == "true"`.
+5. Updated flash notice to say "KPIs are being re-extracted from your updated files" when files changed.
+6. Refresh button on show page stays — it's needed for the mapping-change use case (re-read same files with new mappings).
 
 **Effort:** M
 **Dependencies:** T9
@@ -342,34 +328,34 @@
 
 ## Phase 3 — P2: UX polish (tooltips, popups)
 
-### T14: Warning popup on revised file upload (Edit page)
+### T14: Warning popup on revised file upload (Edit page) ✅ DONE (2026-11-21)
 
 **Proposal:** #8
 **Files:**
 - `app/javascript/controllers/kpi_multi_upload_controller.js`
+- `app/packs/startups/kpis/views/kpi_reports/_kpi_file_list.html.erb`
 
-**What to do:**
-1. In `kpi_multi_upload_controller.js`, when in server mode (Edit page) and a file is uploaded via `addFileServer()`, show a browser `confirm()` dialog before proceeding:
-   - Text: "KPIs will be re-extracted. Where approved KPIs exist, a revised value will show up as staged, requiring your approval."
-2. Only show the popup when the report already has KPIs (i.e., `this.hasExistingKpisValue` is true — add a Stimulus value `existing-kpis` set from the view based on `kpi_report.kpis.any?`).
-3. If user cancels the confirm, abort the file addition (don't POST to `add_kpi_file`).
-4. Verify: on Edit page with existing KPIs, upload a new file → popup appears → confirm proceeds, cancel aborts.
+**What was done:**
+1. Added `hasExistingKpis` Stimulus value (`{ type: Number, default: 0 }`) to `kpi_multi_upload_controller.js`.
+2. Set from the view in `_kpi_file_list.html.erb`: `data-kpi-multi-upload-has-existing-kpis-value="<%= kpi_report.persisted? ? kpi_report.kpis.count : 0 %>"`.
+3. In `addFileServer()`, before the POST, check `this.hasExistingKpisValue > 0`. If true, show `window.confirm()` with the warning text. On cancel: remove processing row, reset Uppy, and return without POSTing.
+4. Warning text: "KPIs will be re-extracted. Where approved KPIs exist, a revised value will show up as staged, requiring your approval."
 
 **Effort:** S
 **Dependencies:** T8
 
 ---
 
-### T15: Edit button info tooltip on KPI listing page
+### T15: Edit button info tooltip on KPI listing page ✅ DONE (2026-11-21)
 
 **Proposal:** #10
 **Files:**
 - `app/packs/startups/kpis/views/kpi_reports/show.html.erb`
 
-**What to do:**
-1. Find the Edit link (line ~180): `<%= link_to t_common(:edit), edit_kpi_report_path(...) %>`.
-2. Add a Bootstrap tooltip: `data: { bs_toggle: "tooltip", bs_title: "Use this to edit report period, date of file. On saving new KPI file(s), KPIs will be re-extracted and staged for approval." }`
-3. Verify: hover over Edit button on the KPI report show page → tooltip appears.
+**What was done:**
+1. Added Bootstrap tooltip to the Edit `link_to` on the KPI report show page (line 180).
+2. Tooltip attributes: `data-bs-toggle="tooltip"`, `data-bs-placement="top"`, `data-bs-title="Use this to edit report period, date of file. On saving new KPI file(s), KPIs will be re-extracted and staged for approval."`
+3. No controller or model changes needed.
 
 **Effort:** S
 **Dependencies:** None

@@ -191,7 +191,7 @@ The `KpiUploadValidate` service needs a new mode: accept an array of `file_data`
 4. **KPI Coverage and Periods use progress bar + checklist cards.** Each file tab shows its own coverage (green progress bar at 100%, warning color otherwise). Checklist items use `ti-circle-check-filled` (found, green) and `ti-circle-x` (missing, red). Same design for aggregate cards below tabs.
 5. **Summary section below tabs.** Aggregate KPI Coverage card, aggregate Periods card, and global "Acknowledge all warnings across all files" checkbox.
 6. **Tab badges.** Each tab label shows error (red) and warning (yellow) count badges.
-7. **Single file = no tabs.** When only one file, render the existing flat view (no tab bar). Backward compatible.
+7. **Single file = same UI, no tabs.** Single-file renders the same `_validation_file_tab` partial (with `tab_index: 0`) inside a card wrapper — no tab bar, but identical content (collapsible buttons, progress bars, checklist layout). Legacy flat verdicts are synthesised into the `file_verdict` hash the partial expects.
 8. **First tab selected by default.**
 
 **Implemented — Service layer (`kpi_upload_validate.rb`):**
@@ -200,17 +200,20 @@ The `KpiUploadValidate` service needs a new mode: accept an array of `file_data`
 - Each file verdict includes `download_url` for per-tab XLSX preview (S3 presigned URL)
 
 **Implemented — View layer:**
-- `_validation_panel.html.erb` rewritten with three-branch rendering (blank / multi-file / single-file)
-- `_validation_file_tab.html.erb` new partial for per-file tab content (locals: `file_verdict`, `kpi_report`, `required_mappings`, `tab_index`, `fmt`, `all_periods`)
+- `_validation_panel.html.erb` with three branches: blank → prompt; multi-file (2+) → tabs + aggregate; single-file → same `_validation_file_tab` partial without tabs
+- `_validation_file_tab.html.erb` partial for per-file content (locals: `file_verdict`, `kpi_report`, `required_mappings`, `tab_index`, `fmt`, `all_periods`)
 - `_xlsx_preview.html.erb` conditionally hides global `#xlsx-preview` for multi-file verdicts
 - `xlsx_preview_controller.js` prefers `dataset.xlsxPreviewFilename` for display name (fixes S3 presigned URL query params in filename)
 
 **Implemented — Stimulus (`kpi_validation_panel_controller.js`):**
-- `toggleFileAll(event)` — scoped to `.tab-pane` via `closest()`
-- `refreshAckState()` — syncs per-file `[data-file-ack-all]` checkboxes (checked/indeterminate)
-- `toggleGlobalXlsxPreview()` — hides `#xlsx-preview` when multi-file tabs exist
+- `toggleFileAll(event)` — scoped to `.tab-pane` or `.alert` fallback (single-file layout)
+- `refreshAckState()` — syncs per-file `[data-file-ack-all]` checkboxes (checked/indeterminate, scoped to `.tab-pane` or `.alert`)
+- `toggleGlobalXlsxPreview()` — hides `#xlsx-preview` when any inline `xlsx-preview` controller exists in the validation panel
 
-**Backward compatibility:** Single-file validation returns the existing flat verdict. The view checks `verdict['files']&.size.to_i > 1` to decide between tabbed and flat rendering.
+**Implemented — Policy (`kpi_report_policy.rb`):**
+- Added `add_kpi_file?`, `remove_kpi_file?`, `reorder_kpi_files?` (all delegate to `update?`) — Edit page file management endpoints require Pundit authorisation
+
+**Backward compatibility:** Legacy single-file verdicts (no `files` key) are synthesised into a `file_verdict` hash with `download_url` from `kpi_files.first.file.url`. The same `_validation_file_tab` partial renders both formats identically.
 
 ---
 
@@ -234,30 +237,21 @@ Additionally, the dedup hint text in `_kpi_file_list.html.erb` was corrected to 
 
 ---
 
-### Items 5–6: Edit Page Bugs
+### Items 5–6: Edit Page Bugs ✅ DONE (2026-11-20)
 
-These are bugs that need investigation on the running application. The design describes what to look for.
+**Bug #5 — Add file on Edit page fails (root cause found):**
 
-**Bug #5 — Cannot remove files on Edit page:**
+The `add_kpi_file` controller action created a Document without attaching the uploaded file — `params[:file_data]` (Shrine cache JSON sent from JS) was ignored. The Document model has `validates :file, presence: true, on: :create`, so the `create!` call failed.
 
-The `removeFileServer()` method in `kpi_multi_upload_controller.js` (line 175) sends a DELETE to `remove_kpi_file` with `document_id` as a query parameter. The controller action (`kpi_reports_controller.rb` line 322) looks up the document and destroys it, returning a Turbo Stream response.
+**Fix:** Added `file_data: cache_json` to `documents.create!` in `add_kpi_file`, with the same security guard as `create_documents_from_kpi_file_data` — parse JSON, verify `storage == 'cache'`, reject invalid payloads with 422. Also added `orignal: true` for consistency with the New page flow.
 
-**Investigation checklist:**
-1. Check browser console for JS errors when clicking ✗ — is `removeFileServer` called at all?
-2. Verify the `data-document-id` attribute is set on the remove button in `_kpi_file_row.html.erb` for persisted documents
-3. Check if the DELETE request reaches the server (network tab) — look for 422/500 errors
-4. Verify CSRF token is included in the DELETE request (the `fetchWithCSRF` method handles this)
-5. Check if Turbo Stream response `turbo_stream.remove("kpi_file_row_#{document_id}")` matches the actual DOM id of the row
+The `removeFileServer()` JS and `remove_kpi_file` controller action were already correct — only the add flow was broken.
 
 **Bug #6 — Save error after file manipulation on Edit page:**
 
-After adding/removing files via Turbo Stream, the main form's hidden fields may be out of sync. The old single-file path (`documents_attributes`) may still be populated.
+The `_file.html.erb` partial renders `documents_attributes[idx][file]` and related hidden fields for the old single-file Uppy path. On form submit, these nested-attribute fields were still active, causing Rails to attempt a Document update through nested attributes alongside the multi-file Documents managed via dedicated endpoints.
 
-**Investigation checklist:**
-1. After adding a file via Turbo Stream, inspect the form's hidden fields — is `kpi_report[documents_attributes]` still populated with stale data?
-2. Check if `clearUppyResult()` is called after `addFileServer()` succeeds — it is (line 120 triggers `validateAll()` but `clearUppyResult()` only runs in `addFileClient`)
-3. **Likely root cause:** `addFileServer()` does NOT call `clearUppyResult()`. The Uppy widget's hidden result field still contains the last uploaded file's Shrine JSON, so when the form submits, it tries to create a document via `documents_attributes` AND the file was already created server-side by `add_kpi_file` — resulting in a duplicate or conflict.
-4. **Fix:** Call `this.clearUppyResult()` at the end of `addFileServer()` after the Turbo Stream renders.
+**Fix:** `clearUppyResult()` now disables AND clears all `documents_attributes` hidden inputs inside the Uppy container (not just the result field). Called on `connect()` so the legacy fields are disabled as soon as the multi-file controller takes over. This prevents: (a) duplicate Document creation on the New page, and (b) stale Document updates on the Edit page.
 
 ---
 
@@ -323,17 +317,11 @@ For multi-file uploads, files are managed via `add_kpi_file`/`remove_kpi_file` e
 
 1. **Track file changes:** Before updating, snapshot the current file fingerprint (document ids + file checksums or updated_at timestamps). After update, compare. If different, the files changed.
 
-2. **Simpler approach (recommended):** When the update includes file changes via `add_kpi_file`/`remove_kpi_file` (which happen as separate requests before update), those endpoints can set a flag on the report — e.g., `kpi_report.update_column(:files_changed_since_import, true)`. The `update` action checks this flag and auto-enqueues `ImportKpiWorkbookJob` if set, then clears it.
+2. **Hidden field flag (recommended):** Add a hidden field `kpi_report[files_changed]` that the Stimulus controller sets to `"true"` when any add/remove/reorder happens during the edit session. The `update` action checks this flag and enqueues `ImportKpiWorkbookJob` only when files actually changed. This avoids unnecessary re-imports when the user only edits notes or the report period without touching files.
 
-3. **Simplest approach:** Always set `upload_new_kpis = true` in the `update` action when multi-file mode is active (report has `kpi_files.any?`). The `after_commit :import_kpis` callback will then always re-import. This is safe because the import is idempotent (unapproved KPIs are overwritten).
+3. ~~**Simplest approach:** Always set `upload_new_kpis = true` in the `update` action when multi-file mode is active.~~ Rejected — would re-import on every Edit save even if only notes/period changed.
 
-**Recommended: Approach 3** — it's the simplest and aligns with the existing `refresh_import` action behavior. The `update` action in `kpi_reports_controller.rb` would add:
-
-```ruby
-# Auto-refresh KPIs when multi-file report is saved via Edit
-# (files may have been added/removed/reordered via add_kpi_file/remove_kpi_file)
-merged[:upload_new_kpis] = 'true' if @kpi_report.kpi_files.any?
-```
+**Recommended: Approach 2** — explicit flag from the client, only triggers re-import when files actually changed. The JS controller's `addFileServer()`, `removeFileServer()`, and `persistOrder()` each call `markFilesChanged()` on success. The `update` action reads `params.dig(:kpi_report, :files_changed)` and enqueues the import job if `"true"`.
 
 ---
 
@@ -407,9 +395,9 @@ end
 
 ### Backward Compatibility
 
-- **Single-file reports:** All changes must be backward compatible with existing single-file KPI reports. When `verdict['files']` has only one entry (or is absent), the validation panel renders the existing flat view — no tab bar, no aggregate summary section. The XLSX preview renders its existing sheet-only tabs.
+- **Single-file reports:** Single-file renders the same `_validation_file_tab` partial as multi-file (with `tab_index: 0`, no tab bar). UI is identical across 1-file and N-file cases. Legacy flat verdicts (no `files` key) are synthesised into the `file_verdict` hash the partial expects, with `download_url` from the first kpi_file's Shrine URL.
 - **Legacy verdict format:** `_xlsx_preview.html.erb` already handles both `verdict['document_id']` (single-file) and `verdict['files']` (multi-file) formats. The view must continue to handle stored verdicts in the old format until all reports have been re-validated.
-- **Tab-per-file view:** Only renders when `verdict['files']&.size.to_i > 1`. Each tab reads directly from its per-file verdict (already present in `verdict['files'][doc_id]`). The aggregate summary below tabs is built from the merged data.
+- **Tab-per-file view:** Only renders tabs when `verdict['files']&.size.to_i > 1`. Each tab reads directly from its per-file verdict. The aggregate summary below tabs is built from the merged data.
 
 ### Performance
 
