@@ -73,6 +73,8 @@ Feature: `features/integrations/simulated_systems.feature` unless stated.
 | X2 | Empty message | Simulated connection | The client posts a webhook body with no text (driven through `SlackClient#post_webhook`) | Mock 400 `no_text`; client raises Rejected; Activity "Slack rejected the message"; connection Connected | SS: Empty message | simulated_systems |
 | X3 | Revoked token | Simulated connection removed | A call with its old token to `auth.revoke` | Mock `invalid_auth` | SS: Revoked token | simulated_systems |
 | H8 | Mock caller signs like Slack | Slack's documented example: signing secret `8f742231b10e8888abcd99yyyzzz85a5`, timestamp `1531420618`, body `token=xyzz0WbapA4vBCDEFasx0q6G&team_id=T1DC2JH3J&team_domain=testteamnow&channel_id=G8PSS9T3V&channel_name=foobar&user_id=U2CERLKJA&user_name=roadrunner&command=%2Fwebhook-collect&text=&response_url=https%3A%2F%2Fhooks.slack.com%2Fcommands%2FT1DC2JH3J%2F397700885554%2F96rGlfmibIGlgcZRskXaIFfN&trigger_id=398738663015.47445629121.803a0bc887a14d10d2c447fce8b6703c` (Slack's "Verifying requests with the signing secret" page; verified by computing the HMAC) | `SlackMockCaller` signs it | `v0=a2114d57b48eac39b9ad189dd8316235a7b4a8d21a10bd27519666489c69b503` | SS: Signs like Slack | simulated_systems |
+| H9 | Console slash command | Meera; capture on for her simulated Slack; investor Rhea Family Trust | Console › Messages › Type in Slack as Meera: `note Rhea Family Trust: called about Fund II` | Signed slash command reaches CapHive's real endpoint; note saved on Rhea by Meera, tagged slack; reply shown | Console: capture tools | features/integrations/simulator_console.feature |
+| H10 | Console shortcut and form | as H9; a message "Rhea wants 50L more" in #simulated | Save to CapHive on it as Meera; on the Forms tab pick Rhea, Save | CapHive's `views.open` stored as a Form; submitting sends `view_submission`; note saved; "Saved to Rhea Family Trust as a note dated …" | Console: capture tools | features/integrations/simulator_console.feature |
 | X12 | Mock caller only reaches CapHive | — | Ask the caller to deliver to `https://example.com/hook` | Refused with "The mock caller only delivers to CapHive"; no request | SS: Only CapHive | simulated_systems |
 | X4 | Unknown method | Simulated connection | Request to `https://slack.com/api/chat.scheduleMessage` | `{"ok":false,"error":"unknown_method"}` | SS: Unknown method | simulated_systems |
 
@@ -118,11 +120,13 @@ Feature: `features/integrations/simulator_contracts.feature`.
 
 ## Coverage
 
+> **Not built in M1:** § 3 Contract checks (H7, E12, X11) — tasks phase 3; needs a staging Slack app.
+
 | Section | H | E | X | Feature files |
 |---|---|---|---|---|
 | 1 Mock API, sign-in, mock caller | 4 | 6 | 5 | simulated_systems |
-| 2 Console, rules, faults, reset | 3 | 8 | 6 | simulator_console, security/integrations_simulated_systems |
+| 2 Console, rules, faults, reset, capture tools | 5 | 8 | 6 | simulator_console, security/integrations_simulated_systems |
 | 3 Contract checks | 1 | 1 | 1 | simulator_contracts |
-| **Total** | **8** | **15** | **12** | **35 scenarios** |
+| **Total** | **10** | **15** | **12** | **37 scenarios** |
 
 All 32 spec scenarios appear in the Spec scenario column.

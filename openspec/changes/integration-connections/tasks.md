@@ -61,48 +61,48 @@
 
 ## 2. Activity log, passes, matched records
 
-- [ ] 2.1 `IntegrationSyncRun` lifecycle (`start!` with `job_id` re-entry, terminal read-only,
+- [x] 2.1 `IntegrationSyncRun` lifecycle (`start!` with `job_id` re-entry, terminal read-only,
       `display_status`). (IDs H7, X11)
-- [ ] 2.2 `IntegrationPassJob` with `claim_pass!` / `release_pass!` and `retry_on Transient` with the
+- [ ] 2.2 (M2 — design log 9) `IntegrationPassJob` with `claim_pass!` / `release_pass!` and `retry_on Transient` with the
       1/2/5/10/15-minute waits and exhaustion handler. (IDs H8, E15, E16, E20, X8, X9)
-- [ ] 2.3 `IntegrationSweepJob`: requeue Queued > 10 min, enqueue due pull passes, `mark_sync_failing!`
+- [x] 2.3 `IntegrationSweepJob` (requeue + Sync failing; due passes with M2): requeue Queued > 10 min, enqueue due pull passes, `mark_sync_failing!`
       at 24h; register cron `*/5 * * * *` in `config/initializers/sidekiq.rb`. (IDs E7, E13, E14, E19)
-- [ ] 2.4 `IntegrationRecordLink` with both unique indexes, `Conflict`, `fingerprint`, `ours?`.
+- [x] 2.4 `IntegrationRecordLink` with both unique indexes, `Conflict`, `fingerprint`, `ours?`.
       (IDs H9, E17, E18, E21, X10)
-- [ ] 2.5 Activity frame (paged 25), Sync now action for pull connectors; `IntegrationProviders.register_for_test!`.
-- [ ] 2.6 `features/support/integrations/test_fetcher_provider.rb` (scripted, `@integrations_test_fetcher`)
+- [x] 2.5 Activity frame (paged 25), Sync now action for pull connectors; `IntegrationProviders.register_for_test!`.
+- [x] 2.6 `features/support/integrations/test_fetcher_provider.rb` (scripted, `@integrations_test_fetcher`)
       and `features/integrations/sync_runs.feature` covering H7–H9, E13–E20, X8–X11; add E21 to
       `features/security/integrations_access.feature`.
 - [ ] 2.7 UI review: Activity tab beside `funds/_owner_fund_details` lazy tabs.
-- [ ] 2.8 N+1 check under Prosopite for `sync_runs.feature`; fix this change's N+1s.
-- [ ] 2.9 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/integrations/sync_runs.feature features/security/integrations_access.feature`
+- [x] 2.8 N+1 check under Prosopite for `sync_runs.feature`; fix this change's N+1s.
+- [x] 2.9 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/integrations/sync_runs.feature features/security/integrations_access.feature`
       green before starting phase 3.
 
 ## 3. Business events and Slack messages
 
-- [ ] 3.1 `IntegrationEvents::CATALOGUE` (3 events) and `IntegrationEventObserver.attach!` from
+- [x] 3.1 `IntegrationEvents::CATALOGUE` (3 events) and `IntegrationEventObserver.attach!` from
       `config/initializers/integrations.rb` (`to_prepare`, attach-once guard, stash on save,
       publish on commit, clear on rollback). Verify: `git grep -il integration app/packs/funds` is empty.
       (IDs H10–H12, E22–E25)
-- [ ] 3.2 `IntegrationEventPayload` (PII-free; grouped remittance count; `safe_sub_domain` URLs) and
+- [x] 3.2 `IntegrationEventPayload` (PII-free; grouped remittance count; `safe_sub_domain` URLs) and
       `IntegrationEventPublisher` (flag check, one query, Skipped for paused, Queued then enqueue
       with rescue). (IDs E12, E26–E28, E30, X12, X13)
-- [ ] 3.3 `IntegrationDeliveryJob` (deliverable re-check, refusal vs transient vs rejected).
-- [ ] 3.4 `SlackMessageBuilder` (`rich_text` literals, escaped fallback, `I18n.l(…, format: :email, locale: :en)`,
+- [x] 3.3 `IntegrationDeliveryJob` (deliverable re-check, refusal vs transient vs rejected).
+- [x] 3.4 `SlackMessageBuilder` (`rich_text` literals, escaped fallback, `I18n.l(…, format: :email, locale: :en)`,
       `money_to_currency`) and `SlackProvider#deliver_event` / `#test_message` with the error
       classification table. (IDs H14–H17, E31, E32, X14–X16)
-- [ ] 3.5a Investor-details opt-in: `#investor_details` action + route, `configure_investor_details?`,
+- [x] 3.5a Investor-details opt-in: `#investor_details` action + route, `configure_investor_details?`,
       confirmation modal ("Immediate Actions" style), who/when display, security event kinds
       `integration.investor_details_on` / `_off`, and the detailed payment sentence in
       `SlackProvider` / `SlackMessageBuilder` (D14). (IDs H18, E36–E38, X17)
-- [ ] 3.5 Events tab (`update`, ∩ supported events) and inline Send test message. (IDs H13, E29, E33, X15)
-- [ ] 3.6 Write `features/integrations/events.feature` (H10–H13, E12, E22–E30, X12) and
+- [x] 3.5 Events tab (`update`, ∩ supported events) and inline Send test message. (IDs H13, E29, E33, X15)
+- [x] 3.6 Write `features/integrations/events.feature` (H10–H13, E12, E22–E30, X12) and
       `features/integrations/slack.feature` (H14–H18, E31–E33, E36–E38, X14–X16); add X13 and X17 to
       `features/security/integrations_access.feature`.
 - [ ] 3.7 UI review: Events tab and test-message flash beside `FormCard` and the reference show page.
-- [ ] 3.8 N+1 check under Prosopite for both features, including the approve-call and
+- [x] 3.8 N+1 check under Prosopite for both features, including the approve-call and
       record-payment pages they drive; fix this change's N+1s and list shared-code ones.
-- [ ] 3.9 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/integrations/ features/security/integrations_access.feature` green.
+- [x] 3.9 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/integrations/ features/security/integrations_access.feature` green.
 
 ## 4. Whole-change checks
 
@@ -111,7 +111,7 @@
 - [ ] 4.2 Security checklist: each of the 24 rows in design.md's Security table is implemented as
       written and its test is green (or its `N/A — <reason>` still holds); Brakeman and
       bundler-audit clean for the change (docs/security/feature_security_checklist.md).
-- [ ] 4.3 Post-deploy steps: write `post_deploy_steps/integration-connections.md` from design.md's
+- [x] 4.3 Post-deploy steps: write `post_deploy_steps/integration-connections.md` from design.md's
       *Post-deploy steps*; run `bin/rails post_deploy:lint` and
       `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green.
 - [ ] 4.4 Follow-ups recorded: update `openspec/changes/xero-pull-sync` and `granola-notes-sync` to

@@ -23,7 +23,12 @@ class IntegrationMockCaller
     raise NotCapHive, "The mock caller only delivers to CapHive" unless path.to_s.start_with?("/") && !path.to_s.start_with?("//")
 
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    response = Rack::MockRequest.new(Rails.application).request(method, path, headers.merge(input: body, "HTTP_HOST" => caphive_host))
+    # Its own thread: the vendor's request is a separate request with a fresh execution state. Run on
+    # the caller's thread, a request made while CapHive is serving another one (the console, the
+    # showcase) has Rails' executor reset — and corrupt — the outer request's state.
+    response = Thread.new do
+      Rack::MockRequest.new(Rails.application).request(method, path, headers.merge(input: body, "HTTP_HOST" => caphive_host))
+    end.value
     IntegrationSimulatedApiCall.record!(
       entity_id: connection.entity_id, connection:, direction: "inbound", method:, url: "#{caphive_host}#{path}",
       request_headers: headers.transform_keys { |k| k.to_s.delete_prefix("HTTP_").tr("_", "-") }, request_body: body,

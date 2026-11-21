@@ -35,6 +35,53 @@ class SlackClient
     api_json!(response)
   end
 
+  # users.info — the sender's email and name (slack-capture card ③); short timeouts, Slack's 3 s limit
+  def users_info(token, user_id)
+    response = connection.get("#{API}/users.info") do |req|
+      req.headers["Authorization"] = "Bearer #{token}"
+      req.params["user"] = user_id.to_s
+      short_timeouts(req)
+    end
+    api_json!(response)
+  rescue IntegrationProvider::Rejected => e
+    raise unless e.message == "user_not_found"
+
+    nil
+  rescue Faraday::Error => e
+    raise IntegrationProvider::Transient, e.class.name
+  end
+
+  # views.open — the Save to CapHive form (slack-capture card ⑦)
+  def views_open(token, trigger_id, view)
+    response = connection.post("#{API}/views.open") do |req|
+      req.headers["Authorization"] = "Bearer #{token}"
+      req.headers["Content-Type"] = "application/json; charset=utf-8"
+      req.body = { trigger_id:, view: }.to_json
+      short_timeouts(req)
+    end
+    api_json!(response)
+  rescue IntegrationProvider::Rejected => e
+    raise IntegrationProvider::Transient, e.message if e.message == "expired_trigger_id"
+
+    raise
+  rescue Faraday::Error => e
+    raise IntegrationProvider::Transient, e.class.name
+  end
+
+  # An ephemeral reply to a shortcut through its response_url (only hooks.slack.com)
+  def post_response(url, body)
+    return false unless self.class.webhook_url?(url)
+
+    connection.post(url) do |req|
+      req.headers["Content-Type"] = "application/json"
+      req.body = body.to_json
+      short_timeouts(req)
+    end
+    true
+  rescue Faraday::Error
+    false
+  end
+
   # POST a message to an incoming webhook URL (only hooks.slack.com is ever called)
   def post_webhook(url, body)
     raise IntegrationProvider::Rejected, "Slack webhook address is not a Slack address" unless self.class.webhook_url?(url)
@@ -57,6 +104,11 @@ class SlackClient
 
   def connection
     @http
+  end
+
+  def short_timeouts(req)
+    req.options.open_timeout = 1.0
+    req.options.timeout = 1.2
   end
 
   def api_json!(response)

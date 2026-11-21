@@ -354,6 +354,10 @@ exactly like Slack.
 | 3 | Masking uses ASCII `***` (webhook secret segment, bodies) | Ruby's URI rejects non-ASCII path characters |
 | 4 | Send test message works for real and simulated connections alike (the same `SlackProvider#test_message`) | One code path; real Slack's test message (integration-connections H17) comes for free |
 | 5 | Simulators › Create: a firm's own admin goes through the simulated consent page; staff acting for another firm complete the same exchange headlessly | Staff can't hold a sign-in state for another firm's entity |
+| 6 | Faults live in the connection's `settings["simulator_fault"]`, consumed under a row lock (no separate table) | One value per connection; the lock stops two calls sharing a "next call" fault |
+| 7 | A missing / refused console record shows the app's standard Access Denied page, not a 404 | `WithAuthentication` maps `RecordNotFound` to deny_access app-wide |
+| 8 | Connectors can add firm-dependent starting data (`simulated_dynamic_seed`); Slack adds the firm's active users. Starting data is checked by the record rules, then inserted in one statement | Reset keeps users mappable; one insert avoids a count and lookup per row |
+| 9 | API call detail opens inline (`<details>`) instead of a modal | Modals inside theme cards clip; inline keeps the grid simple |
 
 #### D1. Simulate the vendor's API
 

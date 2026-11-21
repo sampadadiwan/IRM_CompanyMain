@@ -1,0 +1,46 @@
+<%# The API call log (H4): every request between CapHive and the simulated vendor, newest first,
+    secrets masked. Each row opens to its headers and bodies. %>
+<%= turbo_frame_tag "integration_simulator_console_api_calls" do %>
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <% if calls.empty? %>
+        <p class="text-muted mb-0" id="console_api_calls_empty">No API calls yet.</p>
+      <% else %>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0 small" id="console_api_calls">
+            <thead><tr><th>Time</th><th>Direction</th><th>Request</th><th>Status</th><th>Fault</th><th>ms</th></tr></thead>
+            <tbody>
+              <% calls.each do |call| %>
+                <tr id="console_api_call_<%= call.id %>" class="<%= 'table-warning' if call.status >= 400 %>">
+                  <td class="text-nowrap"><%= l(call.created_at) %></td>
+                  <td><%= call.direction == "inbound" ? "Vendor → CapHive" : "CapHive → vendor" %></td>
+                  <td class="text-break">
+                    <details>
+                      <summary><strong><%= call.http_method %></strong> <%= call.url %></summary>
+                      <div class="row g-2 mt-1">
+                        <div class="col-md-6">
+                          <div class="text-muted">Request headers</div><pre class="small mb-1"><%= JSON.pretty_generate(call.request_headers || {}) %></pre>
+                          <div class="text-muted">Request body</div><pre class="small mb-0"><%= call.request_body %></pre>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="text-muted">Response headers</div><pre class="small mb-1"><%= JSON.pretty_generate(call.response_headers || {}) %></pre>
+                          <div class="text-muted">Response body</div><pre class="small mb-0"><%= call.response_body %></pre>
+                        </div>
+                      </div>
+                    </details>
+                  </td>
+                  <td><%= call.status %></td>
+                  <td><%= IntegrationSimulatorFault::KINDS[call.fault_applied] %></td>
+                  <td><%= call.duration_ms %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <% if more %>
+          <%= link_to "Older", integration_simulator_console_api_calls_path(connection, page: page + 1), class: "btn btn-outline-secondary btn-sm mt-2" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

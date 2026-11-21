@@ -24,6 +24,9 @@ class IntegrationProvider
   # The other system rejected what we sent for a reason that is not lost access (our bug).
   class Rejected < Error; end
 
+  # An inbound request that isn't validly signed by the other system (slack-capture X1, X2, X16)
+  class InboundInvalid < Error; end
+
   # What a successful sign-in returns. `credentials` is secret (stored encrypted); `settings` is not,
   # and always carries `granted_scopes` (design card ①).
   Grant = Data.define(:credentials, :expires_at, :external_account_id, :external_account_name, :name, :settings)
@@ -44,6 +47,9 @@ class IntegrationProvider
 
   # What a simulated sign-in picks by default, and the name it produces (for dry runs)
   def simulated_default_choice = {}
+
+  # Starting data that depends on the firm (added to seed.yml's rows on create and reset)
+  def simulated_dynamic_seed(_connection) = []
   def simulated_connection_name = "#{label} (simulated)"
 
   # The HTTP connection a client must use for this connection: the network, or the vendor's
@@ -96,6 +102,23 @@ class IntegrationProvider
 
   def deliver_event(_connection, _payload) = raise(NotImplementedError)
   def test_message(_connection) = raise(NotImplementedError)
+
+  # ── Capture (slack-capture card ⑦): connectors that accept "save this to CapHive" requests ──
+  def capture? = false
+
+  # The workspace key inbound requests are routed by (Slack: team id), from a grant
+  def inbound_account_key(_grant) = nil
+
+  # Has the connection granted what capture needs? (E9, X15)
+  def capture_ready?(_connection) = false
+
+  # verify_inbound!(request) → simulated? (true / false) or raises InboundInvalid
+  # parse_inbound(request, simulated:) → InboundRequest
+  # render(reply, inbound) → [status, json]
+  # lookup_user_email(connection, external_user_id) → String or nil
+  # open_form(connection, inbound, defaults) → true
+  def help_text = ""
+  def usage_text = ""
 
   # @return [Hash] {read:, written:, skipped:, failed:}
   def sync_pass(_connection, _run) = raise(NotImplementedError)

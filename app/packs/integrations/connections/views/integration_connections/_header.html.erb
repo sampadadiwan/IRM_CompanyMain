@@ -37,7 +37,7 @@
     </div>
   <% elsif connection.paused? %>
     <div class="alert alert-secondary" id="integration_paused_banner">
-      Paused by <%= connection.paused_by&.full_name || "an admin" %> on <%= l(connection.paused_at.to_date) %>. Nothing is sent or fetched while paused.
+      Paused by <%= connection.paused_by&.full_name || "an admin" %><%= " on #{l(connection.paused_at.to_date)}" if connection.paused_at %>. Nothing is sent or fetched while paused.
     </div>
   <% end %>
 
@@ -118,7 +118,7 @@
             <% if connection.paused? %>
               <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
                 <span class="text-muted">Paused</span>
-                <span class="fw-bold text-end"><%= l(connection.paused_at.to_date) %> by <%= connection.paused_by&.full_name || "an admin" %></span>
+                <span class="fw-bold text-end"><%= l(connection.paused_at.to_date) if connection.paused_at %> by <%= connection.paused_by&.full_name || "an admin" %></span>
               </li>
             <% end %>
             <% if connection.disconnected? %>
@@ -145,6 +145,11 @@
       <%= button_to test_message_integration_connection_path(connection), class: "btn btn-outline-primary",
             form_class: "d-inline", id: dom_id(connection, :test_message), form: { data: { turbo_stream: true } } do %>
         <i class="ti ti-send"></i> Send test message
+      <% end %>
+    <% end %>
+    <% if connection.simulated? && IntegrationSimulatorPolicy.new(current_user, connection.entity).simulate? %>
+      <%= link_to integration_simulator_console_path(connection), class: "btn btn-outline-primary", id: dom_id(connection, :open_console) do %>
+        <i class="ti ti-terminal-2"></i> Open console
       <% end %>
     <% end %>
     <% if conn_policy.destroy? %>

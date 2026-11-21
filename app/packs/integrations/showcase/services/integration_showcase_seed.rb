@@ -1,7 +1,7 @@
 # Prepares a firm for integration demos (integration-showcase, card ①): a demo fund with 20 sample LPs
 # and commitments, created through CapHive's own services (the patterns of lib/tasks/support/
-# ops_demo_entity.rb), and a simulated Slack connection whose simulated Slack users mirror the firm's
-# active users by email. Idempotent: a prepared firm gets nothing new. Worked examples H1, E1.
+# ops_demo_entity.rb), and a simulated Slack connection whose simulated Slack users are the firm's active
+# users (SlackProvider#simulated_dynamic_seed). Idempotent: a prepared firm gets nothing new. Worked examples H1, E1.
 class IntegrationShowcaseSeed
   FUND_NAME = "Showcase Fund I".freeze
   UNIT_TYPE = "Class A".freeze
@@ -22,12 +22,16 @@ class IntegrationShowcaseSeed
     end
     return showcase if showcase.ready? # E1
 
+    # Each stage reuses what an earlier, interrupted attempt created, and progress is saved as it goes,
+    # so Prepare can always be run again after a failure
+    showcase.update!(status: "preparing", error_message: nil)
     data = showcase.data.dup
-    data["fund_id"] ||= create_fund.id
+    data["fund_id"] ||= find_or_create_fund.id
+    showcase.update!(data:)
     fund = Fund.find(data["fund_id"])
-    data["investor_ids"] = create_commitments(fund) if Array(data["investor_ids"]).empty?
+    data["investor_ids"] = create_commitments(fund) if Array(data["investor_ids"]).size < LP_COUNT
+    showcase.update!(data:)
     data["slack_connection_id"] ||= create_slack_connection.id
-    mirror_slack_users(IntegrationConnection.find(data["slack_connection_id"]))
     showcase.update!(data:, status: "ready", error_message: nil)
     showcase
   rescue StandardError => e
@@ -36,6 +40,10 @@ class IntegrationShowcaseSeed
   end
 
   private
+
+  def find_or_create_fund
+    Fund.find_by(entity_id: @entity.id, name: FUND_NAME) || create_fund
+  end
 
   def create_fund
     start = @today - 1.year
@@ -47,6 +55,8 @@ class IntegrationShowcaseSeed
   def create_commitments(fund)
     (1..LP_COUNT).map do |i|
       investor = new_investor(format("Showcase LP %02d", i))
+      next investor.id if CapitalCommitment.exists?(fund_id: fund.id, folio_id: format("SHOW-%02d", i))
+
       cc = CapitalCommitment.new(entity: @entity, fund:, investor:, investor_kyc: approved_kyc(investor), folio_id: format("SHOW-%02d", i),
                                  unit_type: UNIT_TYPE, fund_close: "First Close", folio_currency: currency,
                                  commitment_date: @today - 1.year, orig_folio_committed_amount_cents: ((i % 5) + 1) * 1_000_000 * 100,
@@ -61,10 +71,14 @@ class IntegrationShowcaseSeed
   def new_investor(name)
     email = "showcase+#{Digest::MD5.hexdigest("#{@entity.id}-#{name}").first(10)}@example.com"
     investor_entity = Entity.find_by(primary_email: email) || Entity.create!(name:, entity_type: "Investor", primary_email: email)
-    @entity.investors.create!(investor_name: name, investor_entity:, category: "LP", primary_email: email, city: "Mumbai")
+    @entity.investors.find_by(investor_name: name) ||
+      @entity.investors.create!(investor_name: name, investor_entity:, category: "LP", primary_email: email, city: "Mumbai")
   end
 
   def approved_kyc(investor)
+    existing = InvestorKyc.find_by(entity_id: @entity.id, investor_id: investor.id, verified: true)
+    return existing if existing
+
     tax_id = Digest::MD5.hexdigest("#{@entity.id}-#{investor.investor_name}")[0, 10].upcase
     kyc = InvestorKyc.new(entity: @entity, investor:, full_name: investor.investor_name, kyc_type: "non_individual",
                           residency: "domestic", PAN: tax_id, address: "1 Demo Street, Mumbai", corr_address: "1 Demo Street, Mumbai",
@@ -78,17 +92,6 @@ class IntegrationShowcaseSeed
 
   def create_slack_connection
     IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor).connect("slack", @entity.id).connection
-  end
-
-  # Simulated Slack users = the firm's active users, so a Slack action maps to a real CapHive user
-  def mirror_slack_users(connection)
-    known = connection.integration_simulated_records.live.of_type("User").map { |r| r.fields["email"] }
-    @entity.employees.active.find_each do |user|
-      next if known.include?(user.email)
-
-      IntegrationSimulatedRecord.write!(connection, "User", { "name" => user.full_name.presence || user.email, "email" => user.email },
-                                        origin: "seed")
-    end
   end
 
   def currency

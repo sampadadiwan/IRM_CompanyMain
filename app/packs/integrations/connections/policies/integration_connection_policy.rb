@@ -69,6 +69,39 @@ class IntegrationConnectionPolicy < ApplicationPolicy
     update? && record.deliverable? && record.connector.push_events?
   end
 
+  # Activity and Events tabs: read on any own connection, including disconnected ones (history kept)
+  def activity?
+    show?
+  end
+
+  def events?
+    show?
+  end
+
+  # D14 — the investor-details setting exists for connectors that receive payment events
+  def investor_details?
+    update? && record.connector.supported_events.include?("capital_remittance.paid")
+  end
+
+  # X17 — switching it on is a real admin's choice, never support's (they may still switch it off)
+  def configure_investor_details?
+    investor_details? && user.support_user_id.blank?
+  end
+
+  # slack-capture H4, E9, X13 — the Capture switch: company admin, a connector that captures, and a
+  # connection that has granted what capture needs (refused at the endpoint too, item 16)
+  def capture?
+    update? && record.connector.capture?
+  end
+
+  def capture_tab?
+    show? && record.connector.capture?
+  end
+
+  def configure_capture?
+    capture? && record.connector.capture_ready?(record)
+  end
+
   # X6 — Error case: no new grants while support is signed in as the user
   def connect?
     connections? && user.support_user_id.blank?

@@ -39,6 +39,8 @@
                 <td><%= integration_health_badge(connection) %></td>
                 <td><%= l(connection.connected_at) %></td>
                 <td class="text-end">
+                  <%= link_to "Open console", integration_simulator_console_path(connection), class: "btn btn-outline-primary btn-sm mb-1",
+                        id: dom_id(connection, :console), data: { turbo_frame: "_top" } %>
                   <% unless connection.disconnected? %>
                     <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
                       <%= button_to "Refusal", fail_integration_simulators_path(base.merge(connection_id: connection.id, mode: "refused")),

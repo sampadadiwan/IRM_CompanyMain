@@ -526,6 +526,21 @@ it is synchronous. `prepare` and `search` don't create runs. Refusals at `prepar
 
 ## 3. One card per box
 
+**Changed during the build**
+
+| Log # | What changed | Why |
+|---|---|---|
+| 1 | Tasks and calendar events built in this change (`TaskCapture`, `EventCapture`, "Save as" in the form, `/caphive task` and `/caphive event`), not a follow-up | User decision for M1; the pipeline didn't change, as *Extending* predicted |
+| 2 | Pipeline code in `app/packs/integrations/capture/` (flat class names; `IntegrationCapture` dispatches) | One folder for the connector-neutral part; every pack folder is an autoload root |
+| 3 | The endpoint is an `ActionController::API` controller | No session, cookies or CSRF exist at all, rather than being skipped one by one |
+| 4 | `verify_inbound!` also accepts the simulated Slack app's secret, and the request is then marked simulated: the finder only routes it to simulated connections (and real-secret requests only to real ones) | The simulated secret is in the code; it must never reach a real workspace |
+| 5 | Rate limit and single use counted in Redis, not `Rails.cache` | `Rails.cache` is a null store in test |
+| 6 | Capture settings (`capture_enabled`, `capture_kinds`) live in `settings`; only `inbound_account_key` is a column | Only the routing key is queried |
+| 7 | Links use `external_type` `Message:<kind>`, so one message can be saved once as a note and once as a task | The local unique index is per external type |
+| 8 | A shortcut's refusal is posted to `response_url` only for real connections; it is also in the HTTP answer | The simulated workspace must never call the network |
+| 9 | The Capture tab is its own lazy tab (`capture_tab`); a not-ready connection gets 422 with the reconnect sentence | Matches the design's ⑧ |
+| 10 | Several matches render a `static_select` of those investors; none or a typed search use `external_select` | Slack can't preset options on an external select (E15) |
+
 ### ① Inbound endpoint
 
 | Owns | Reads / receives | Produces |

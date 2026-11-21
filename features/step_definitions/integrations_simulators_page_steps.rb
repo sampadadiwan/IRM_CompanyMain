@@ -165,7 +165,6 @@ Then("the staff request is not found") do
   expect(simulator_session.response.status).to eq(404)
 end
 
-
 When("CapHive support signed in as me opens the Simulators page") do
   @simulator_session = impersonation_session_for(@user)
   @simulator_session.get "/integration_simulators"

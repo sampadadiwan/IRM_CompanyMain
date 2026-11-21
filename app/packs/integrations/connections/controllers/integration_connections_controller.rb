@@ -3,7 +3,9 @@
 # openspec/changes/integration-connections — design card ⑧. Worked examples H1, H4, H5, H19,
 # E39–E43, X3–X5.
 class IntegrationConnectionsController < ApplicationController
-  before_action :set_connection, only: %i[show pause resume destroy test_message]
+  ACTIVITY_PAGE = 25
+
+  before_action :set_connection, only: %i[show update pause resume destroy test_message activity events investor_details capture capture_tab]
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
 
@@ -21,6 +23,69 @@ class IntegrationConnectionsController < ApplicationController
 
   def show
     @bread_crumbs = { Settings: nil, Integrations: integration_connections_path, @connection.name => nil }
+  end
+
+  # GET …/activity — H7: 25 entries a page, newest first (lazy tab frame)
+  def activity
+    runs = @connection.integration_sync_runs.newest_first
+    page = [params[:page].to_i, 1].max
+    render partial: "integration_connections/activity",
+           locals: { connection: @connection, page:, runs: runs.offset((page - 1) * ACTIVITY_PAGE).limit(ACTIVITY_PAGE).to_a,
+                     more: runs.offset(page * ACTIVITY_PAGE).exists? }
+  end
+
+  # GET …/events — H13 (lazy tab frame)
+  def events
+    render partial: "integration_connections/events", locals: { connection: @connection }
+  end
+
+  # PATCH — H13: the events this connection receives. E29 — only events the connector supports.
+  def update
+    wanted = Array(params.dig(:integration_connection, :subscribed_events)).map(&:to_s)
+    @connection.update!(subscribed_events: @connection.connector.supported_events & wanted)
+    respond_with_events("Events saved")
+  end
+
+  # PATCH …/investor_details — D14, E36, E37, X17: confirmed in a modal; recorded as a security event
+  def investor_details
+    on = ActiveModel::Type::Boolean.new.cast(params[:include_investor_details]) == true
+    return respond_with_events("Investor details can't be switched on while CapHive support is signed in as you.", level: :alert) if on && !policy(@connection).configure_investor_details?
+
+    channel = connected_to
+    settings = @connection.settings_hash.merge("include_investor_details" => on,
+                                               "investor_details_changed_by" => current_user.full_name,
+                                               "investor_details_changed_at" => Time.current.iso8601)
+    @connection.update!(settings:)
+    SecurityEvents.record(on ? "integration.investor_details_on" : "integration.investor_details_off",
+                          user: current_user, entity_id: @connection.entity_id,
+                          details: { "system" => @connection.provider_label, "account" => @connection.name })
+    respond_with_events(on ? "Investor names and amounts will be included in #{channel}" : "Investor names and amounts will no longer be included in #{channel}")
+  end
+
+  # GET …/capture_tab (lazy tab frame)
+  def capture_tab
+    render partial: "integration_connections/capture", locals: { connection: @connection, conn_policy: policy(@connection) }
+  end
+
+  # PATCH …/capture — slack-capture H4, E9, X13: the switch and which record types; recorded
+  def capture
+    unless policy(@connection).configure_capture?
+      return respond_with_capture("Reconnect #{@connection.provider_label} to allow saving messages into CapHive.", level: :alert,
+                                                                                                                    status: :unprocessable_content)
+    end
+
+    wanted = params.fetch(:integration_connection, {})
+    on = ActiveModel::Type::Boolean.new.cast(wanted[:capture_enabled]) == true
+    kinds = IntegrationCaptureKinds.keys & Array(wanted[:capture_kinds]).map(&:to_s)
+    was_on = @connection.capture_enabled?
+    @connection.update!(settings: @connection.settings_hash.merge("capture_enabled" => on, "capture_kinds" => kinds.presence || IntegrationCaptureKinds.keys))
+    if on != was_on
+      SecurityEvents.record(on ? "integration.capture_on" : "integration.capture_off", user: current_user, entity_id: @connection.entity_id,
+                                                                                       details: { "system" => @connection.provider_label, "account" => @connection.name })
+    end
+    firm = @connection.entity.name
+    message = on ? "People in #{firm}'s #{@connection.provider_label} can now save messages to CapHive." : "Saving from #{@connection.provider_label} is switched off."
+    respond_with_capture(message)
   end
 
   # Send test message (integration-simulated-systems H2; integration-connections H17, X15): the
@@ -82,6 +147,29 @@ class IntegrationConnectionsController < ApplicationController
     # X2 / X5 — the vendor rejected what we sent; the connection itself is fine
     fail_run(run, "#{label} rejected the message")
     "#{label} rejected the message"
+  end
+
+  def respond_with_events(message, level: :notice)
+    respond_to do |format|
+      format.turbo_stream do
+        flash.now[level] = message
+        render turbo_stream: turbo_stream.replace("integration_connection_events", partial: "integration_connections/events",
+                                                                                   locals: { connection: @connection.reload })
+      end
+      format.html { redirect_to integration_connection_path(@connection, tab: "events"), level => message }
+    end
+  end
+
+  def respond_with_capture(message, level: :notice, status: :ok)
+    respond_to do |format|
+      format.turbo_stream do
+        flash.now[level] = message
+        render turbo_stream: turbo_stream.replace("integration_connection_capture", partial: "integration_connections/capture",
+                                                                                    locals: { connection: @connection.reload, conn_policy: policy(@connection) }),
+               status:
+      end
+      format.html { redirect_to integration_connection_path(@connection, tab: "capture"), level => message }
+    end
   end
 
   def fail_run(run, message)

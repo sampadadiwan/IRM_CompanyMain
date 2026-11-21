@@ -70,7 +70,7 @@ Then("the Slack mock answered the sign-in with Slack's response shape") do
   call = IntegrationSimulatedApiCall.where(entity_id: integration_entity.id).where("url LIKE ?", "%oauth.v2.access%").last
   expect(call.status).to eq(200)
   json = JSON.parse(call.response_body)
-  expect(json).to include("ok" => true, "scope" => "incoming-webhook", "token_type" => "bot")
+  expect(json).to include("ok" => true, "scope" => SlackProvider::SCOPES.join(","), "token_type" => "bot")
   expect(json.dig("incoming_webhook", "channel")).to eq("#simulated")
   expect(json["access_token"]).to eq("[masked]")
 end

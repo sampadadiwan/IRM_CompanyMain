@@ -11,6 +11,7 @@
 - [Shared setup](#shared-setup)
 - [1. Capture foundation (Phase 1)](#1-capture-foundation--phase-1)
 - [2. Slack shortcut and command (Phase 2)](#2-slack-shortcut-and-command--phase-2)
+- [3. Tasks and calendar events (built with M1)](#3-tasks-and-calendar-events--built-with-m1)
 - [Coverage](#coverage)
 
 ---
@@ -80,7 +81,7 @@ Feature: `features/integrations/inbound_capture.feature` unless stated.
 | E7 | Two connections, one firm | Alpha has #fund-ops (connected Nov 1) and #deals (Nov 10) in T0ALPHA, both capture on | Request | Saved; Activity on #fund-ops (oldest) | IC: The request is tied to exactly one firm's connection | inbound_capture |
 | E8 | Refusal logged | Sam | Sam's request | Activity "Skipped · no CapHive user for sam@contractor.io" | IC: Refusal logged | inbound_capture |
 | E9 | Missing permissions | Connection without capture permissions | Meera opens Capture tab; posts the switch directly | Tab shows "Reconnect Slack to allow saving messages into CapHive.", no switch; direct request refused | IC: Missing permissions | inbound_capture |
-| E10 | Unknown record type | — | Request to save a "task" | Refused "That isn't something CapHive can save from Slack yet."; nothing created | IC: Unknown record type | inbound_capture |
+| E10 | Unknown record type | — | Request to save a "document" (tasks and events are now built, § 3) | Refused "That isn't something CapHive can save from Slack yet."; nothing created | IC: Unknown record type | inbound_capture |
 | E11 | Past date | — | Saved with date Nov 2, 2026 | Note `on` 2026-11-02 | IC: Note saved (chosen date) | inbound_capture |
 | X1 | Bad signature | — | Request with a wrong signature | 401; no note; no Activity on any connection | IC: Bad signature | inbound_capture |
 | X2 | Stale timestamp | — | Correct signature, timestamp 6 minutes old | 401; nothing created | IC: Stale request | inbound_capture |
@@ -124,13 +125,31 @@ payload shapes signed with the test signing secret.
 
 ---
 
+## 3. Tasks and calendar events (built with M1)
+
+Feature: `features/integrations/slack_capture.feature`. The same pipeline as notes; each kind's own policy
+decides (`TaskPolicy#create?`, `EventPolicy#create?`), as the matched user.
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H11 | Task by command | Meera (admin) | `/caphive task Rhea Family Trust: chase KYC documents due Nov 28 @Raj` | Task on Rhea, assigned to Raj Iyer, due the next Nov 28; ephemeral "Saved to Rhea Family Trust as a task for Raj Iyer, due Nov 28, 2026." | SC: Task by command | slack_capture |
+| H12 | Event by command | Raj | `/caphive event Rhea Family Trust: AGM follow-up call Nov 25 15:00-15:30` | Event on Rhea's calendar 15:00–15:30 on the next Nov 25, source `slack` | SC: Event by command | slack_capture |
+| E19 | Task from the form | Meera | Form submitted as Task, Rhea, "send deck", date 2026-12-01, assignee U0RAJ (Slack user picker) | Task due 2026-12-01 assigned to Raj | SC: Task from the form | slack_capture |
+| E20 | Task without assignee | Meera | `/caphive task Rhea Family Trust: call back` | Assigned to the sender, no due date | SC: Task by command | slack_capture |
+| E21 | All-day event | Raj | `/caphive event Rhea Family Trust: Fund II closing Dec 15` | All-day event on the next Dec 15 | SC: Event by command | slack_capture |
+| E22 | Event ends before it starts | Raj | `… call Nov 25 16:00-15:00` | "The event ends before it starts."; no event | SC: Event by command | slack_capture |
+| E23 | Task refused by the user's access | Raj (read-only access to Rhea) | `/caphive task Rhea Family Trust: call back` | "You don't have access to that investor in CapHive."; no task — CapHive's own task rule, not a capture rule | SC: Task by command | slack_capture |
+
+---
+
 ## Coverage
 
 | Section | H | E | X | Feature files |
 |---|---|---|---|---|
 | 1 Capture foundation | 5 | 11 | 14 | inbound_capture, security/integrations_capture (X5, X10–X13) |
 | 2 Slack | 5 | 7 | 3 | slack_capture, security/integrations_capture (X16) |
-| **Total** | **10** | **18** | **17** | **45 scenarios** |
+| 3 Tasks and events | 2 | 5 | 0 | slack_capture |
+| **Total** | **12** | **23** | **17** | **52 scenarios** |
 
 Spec scenarios covered:
 - IC 25/25

@@ -1,12 +1,21 @@
 # Integrations (openspec/changes/integration-connections): the Integrations page, connection
 # actions, and signing in to other systems.
-resources :integration_connections, only: %i[index show destroy] do
+resources :integration_connections, only: %i[index show update destroy] do
   member do
     post :pause
     post :resume
     post :test_message
+    get :activity
+    get :events
+    patch :investor_details
+    patch :capture
+    get :capture_tab
   end
 end
+
+# slack-capture D1 — signed requests from another system (no session)
+post "integrations/inbound/:provider", to: "integration_inbound#create", as: :integration_inbound,
+                                       constraints: { provider: /[a-z0-9_]{1,30}/ }
 
 post "integrations/:provider/connect", to: "integration_oauth#start", as: :integration_connect,
                                        constraints: { provider: /[a-z0-9_]{1,30}/ }
@@ -34,6 +43,30 @@ scope "integration_simulators" do
       post :reset
     end
   end
+end
+
+# Simulator console of one simulated connection (integration-simulated-systems card ⑧)
+scope "integration_simulators/connections/:connection_id/console", controller: "integration_simulator_console",
+                                                                   constraints: { connection_id: /\d+/ } do
+  get "/", action: :show, as: :integration_simulator_console
+  get "records", action: :records, as: :integration_simulator_console_records
+  post "records", action: :create_record
+  patch "records/:record_id", action: :update_record, as: :integration_simulator_console_record
+  delete "records/:record_id", action: :destroy_record
+  get "api_calls", action: :api_calls, as: :integration_simulator_console_api_calls
+  get "faults", action: :faults, as: :integration_simulator_console_faults
+  post "fault", action: :set_fault, as: :integration_simulator_console_fault
+  delete "fault", action: :clear_fault
+  post "reset", action: :reset, as: :integration_simulator_console_reset
+end
+
+# Simulated Slack's capture tools in the console (integration-showcase M1)
+scope "integration_simulators/connections/:connection_id/slack", controller: "slack_simulator_capture",
+                                                                 constraints: { connection_id: /\d+/ } do
+  post "shortcut", action: :shortcut, as: :slack_simulator_shortcut
+  post "command", action: :command, as: :slack_simulator_command
+  post "forms/:view_id/submit", action: :submit, as: :slack_simulator_submit
+  get "forms/:view_id/options", action: :options, as: :slack_simulator_options
 end
 
 # Simulated sign-in (integration-simulated-systems D4): CapHive's copy of the vendor's consent page

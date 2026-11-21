@@ -22,8 +22,8 @@ Feature: Integration showcase — prepare a firm and run scenarios
   Scenario: H2 Catalogue
     When I open the Scenarios tab
     Then the scenario "slack_test_message" says it needs "Showcase prepared"
-    And the scenario "call_approved_to_slack" says "Coming in M1"
     And the scenario "lp_pays_to_crm" says "Coming in M2"
+    And the scenario "portco_books_to_kpis" says "Coming in M3"
 
   # H3 — Happy path: step through, both columns fill
   @integrations @rack_test
@@ -41,6 +41,15 @@ Feature: Integration showcase — prepare a firm and run scenarios
     Given the showcase is prepared
     When I run all of every available scenario
     Then every available scenario has passed
+
+  # H5 — Happy path: access removed, one alert, reconnect, messages flow again
+  @integrations @rack_test
+  Scenario: H5 Access removed → reconnect
+    Given there is another company admin "Kiran" in my entity
+    And the showcase is prepared
+    When I run all of the scenario "access_removed_reconnect"
+    Then the run of "access_removed_reconnect" is "passed"
+    And the showcase's Slack connection is "connected" with no fault
 
   # E1 — Edge case: preparing again creates nothing
   @integrations @rack_test

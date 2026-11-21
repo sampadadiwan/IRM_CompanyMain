@@ -49,12 +49,20 @@ class IntegrationShowcaseScenariosController < ApplicationController
     run = IntegrationShowcaseRunner.run_for(entity: @entity, key: scenario_key, user: current_user)
     IntegrationShowcaseRunner.step!(run, user: current_user)
     render_frame
+  rescue IntegrationShowcaseRunner::Busy => e
+    @message = e.message
+    @level = :alert
+    render_frame
   end
 
   # POST /integration_simulators/scenarios/:key/run_all — H4
   def run_all
     run = IntegrationShowcaseRunner.run_for(entity: @entity, key: scenario_key, user: current_user)
     IntegrationShowcaseRunner.run_all!(run, user: current_user)
+    render_frame
+  rescue IntegrationShowcaseRunner::Busy => e
+    @message = e.message
+    @level = :alert
     render_frame
   end
 

@@ -34,18 +34,18 @@
 
 ## 2. Console, rules, faults and reset
 
-- [ ] 2.1 `IntegrationSimulatorFault` with atomic `consume!`; Slack mock answers per fault kind.
+- [x] 2.1 `IntegrationSimulatorFault` with atomic `consume!`; Slack mock answers per fault kind.
       (IDs X5, X7, E10, E11)
-- [ ] 2.2 Console controller, routes and views: tabs per record type, API log (with detail modal),
+- [x] 2.2 Console controller, routes and views: tabs per record type, API log (with detail modal),
       Faults, Reset (Immediate Actions modal), record forms from the schema; "use sample data" note.
       (IDs H3, H5, H6, E1–E5, E14, X6)
-- [ ] 2.3 "Open console" on Simulators rows.
-- [ ] 2.4 `DevPiiScrubber` entries for both tables.
-- [ ] 2.5 Write `features/integrations/simulator_console.feature` (H3, H5, H6, E1–E5, E10, E11, E14,
+- [x] 2.3 "Open console" on Simulators rows.
+- [x] 2.4 `DevPiiScrubber` entries for both tables.
+- [x] 2.5 Write `features/integrations/simulator_console.feature` (H3, H5, H6, E1–E5, E10, E11, E14,
       X5–X7) and `features/security/integrations_simulated_systems.feature` (X8–X10).
 - [ ] 2.6 UI review: console beside `capital_calls/show` and `funds/_owner_fund_details`.
-- [ ] 2.7 N+1 check under Prosopite.
-- [ ] 2.8 Run the phase's features green before phase 3.
+- [x] 2.7 N+1 check under Prosopite.
+- [x] 2.8 Run the phase's features green before phase 3.
 
 ## 3. Contract checks
 
@@ -60,5 +60,5 @@
 
 - [ ] 4.1 Coverage: every H/E/X ID has exactly one scenario, and vice versa.
 - [ ] 4.2 Security checklist: the 24 rows in design.md; Brakeman and bundler-audit clean.
-- [ ] 4.3 Post-deploy steps file: `post_deploy_steps/integration-simulated-systems.md` ("None — tables only used by simulated connections"); `bin/rails post_deploy:lint`.
+- [x] 4.3 Post-deploy steps file: `post_deploy_steps/integration-simulated-systems.md` ("None — tables only used by simulated connections"); `bin/rails post_deploy:lint`.
 - [ ] 4.4 (QA) Run qa-checklist.md on staging and sign off.

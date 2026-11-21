@@ -593,6 +593,13 @@ Other journeys (pause, reconnect, activity) are in [card ⑧](#⑧-screens-and-a
 | 6 | `SlackProvider.test_credentials` (test environment only) supplies app credentials in Cucumber | Credentials files are per region; tests need a configured Slack without them |
 | 8 | Company admins may use the Simulators page for their own entity (D17), not only CapHive staff | User decision: a firm should be able to try a connector itself; simulated rows carry no credentials |
 | 7 | The OAuth callback wraps its writes in `ActiveRecord::Base.connected_to(role: :writing)` | It is a GET; `DatabaseSelector` (config/initializers/multi_db.rb) runs GETs on the reading role with writes blocked (found by H2/H3/H6/E3/E10) |
+| 9 | **Pull passes deferred to M2** (`IntegrationPassJob`, Sync now, due-pass sweep, test fetcher; H8, H9, E13–E18, E20, E21, X8–X10) | Slack only pushes; the first pull connector (Salesforce, M2) builds and tests them against a real use. `claim_pass!`, `IntegrationRecordLink` and the run lifecycle are built now |
+| 10 | Retries are explicit (`retry_job` with the 1/2/5/10/15-minute waits or Retry-After, whichever is longer), not `retry_on` | `retry_on`'s wait proc can't see the error, so it can't honour Slack's Retry-After |
+| 11 | Event code lives in `app/packs/integrations/business_events/` | The app already has a calendar `events` module |
+| 12 | Messages use the ISO code and the app's digit grouping without decimals ("INR 25,00,00,000") | `money_to_currency` prints the symbol and paise; Slack text follows the worked examples |
+| 13 | Tenant links: `BASE_URL`, or `<scheme>://<safe_sub_domain>.<BASE_DOMAIN>` when both exist (string-built) | Dev's `BASE_DOMAIN` carries a port, which `URI#host=` rejects |
+| 14 | The investor-details refusal for support is a message (X17), not a policy denial; the switch is disabled for support | The rule's wording is shown to the person; support may still switch it off |
+| 15 | Kinds `capture` and trigger `inbound` added to `IntegrationSyncRun` now | slack-capture uses them; one migration-free allowlist change |
 
 #### D1. One connection table for every system
 

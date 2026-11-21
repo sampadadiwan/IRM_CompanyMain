@@ -157,6 +157,13 @@ flowchart LR
 | 3 | First built scenario is "Send test message → Slack" (works today) | Proves the runner and the simulated Slack end to end before events and capture land |
 | 4 | Portfolio company not seeded yet | Needed only by M3; the portfolio helpers live in lib/tasks/support |
 | 5 | Prosopite flags the seed's 20 commitment creations (existing per-record callbacks) | Accepted: a one-off background seed; the runner itself has no N+1 (one lock and load per run) |
+| 6 | Readiness checked before the first step only | `access_removed_reconnect` deliberately makes the connection Needs reconnecting at step 2; re-checking every step stopped it |
+| 8 | Steps run outside any transaction; a Redis `SET NX` claim (5 min) replaces the row lock | A row lock held the business change uncommitted, so integration events (after_commit) never fired inside a run |
+| 9 | Event scenarios create calls by upload and remittances as one insert (`ShowcaseSlackEvents`), then save the approval / Paid status through the model | Generating remittances runs a background job and sends notices; the event under test fires on the model's save either way |
+| 10 | The mock caller delivers on its own thread | A vendor request made while CapHive serves another request (console, showcase) had Rails' executor reset the outer request's execution state |
+| 11 | Prepare is resumable (reuses the fund, LPs, KYCs and folios an interrupted run made) and single-flight (Redis claim); the job sets `Chewy.strategy(:sidekiq)` | Found on the dev DB: Sidekiq has no index strategy, and a failed first run left a fund that blocked every retry |
+| 12 | Event scenarios show the entry Queued, then run `IntegrationDeliveryJob` as their own step | With Sidekiq the delivery is asynchronous; a background copy that starts later finds the entry finished |
+| 7 | Simulated Slack users come from `SlackProvider#simulated_dynamic_seed`, not a seed step | Reset would otherwise delete the mirrored users; now create, reset and Prepare all load the firm's current users |
 
 ### Lifecycles
 

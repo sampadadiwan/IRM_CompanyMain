@@ -2,7 +2,7 @@
 # LLD Test Plumbing). No scenario ever reaches Slack: WebMock blocks every outside request, so a
 # simulator or a refusal path that tried to call out would fail loudly.
 module SlackStubs
-  TEST_CREDENTIALS = { client_id: "test-client-id", client_secret: "test-client-secret" }.freeze
+  TEST_CREDENTIALS = { client_id: "test-client-id", client_secret: "test-client-secret", signing_secret: "test-signing-secret" }.freeze
 
   def stub_slack_oauth_access(channel: "#fund-ops", channel_id: "C0FUND", team: "Alpha Capital", team_id: "T0ALPHA",
                               token: "xoxb-test-1", error: nil)
@@ -35,6 +35,9 @@ Around("@integrations") do |_scenario, block|
   block.call
 ensure
   SlackProvider.test_credentials = nil
+  TestMessengerProvider.emails = {}
+  TestMessengerProvider.lookups = 0
+  TestMessengerProvider.forms = []
   IntegrationProviders.clear_test_registry!
   WebMock.reset!
   WebMock.allow_net_connect!

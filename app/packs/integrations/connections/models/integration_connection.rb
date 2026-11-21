@@ -41,6 +41,7 @@ class IntegrationConnection < ApplicationRecord
   # H2 — Happy path: a sign-in creates a Connected connection, recorded as a security event
   def self.create_from_grant!(entity:, owner:, provider:, grant:, user:)
     connection = create!(entity:, owner:, provider: provider.key, name: grant.name, status: "connected",
+                         inbound_account_key: provider.inbound_account_key(grant),
                          external_account_id: grant.external_account_id, external_account_name: grant.external_account_name,
                          credentials: grant.credentials.to_json, token_expires_at: grant.expires_at,
                          settings: grant.settings, subscribed_events: [], connected_by: user, connected_at: Time.current)
@@ -89,6 +90,16 @@ class IntegrationConnection < ApplicationRecord
     status.in?(DELIVERABLE)
   end
 
+  # slack-capture D9 — off until an admin switches it on; the kinds default to all the catalogue's
+  def capture_enabled?
+    settings_hash["capture_enabled"] == true
+  end
+
+  def capture_kinds
+    kinds = settings_hash["capture_kinds"]
+    kinds.is_a?(Array) ? kinds & IntegrationCaptureKinds.keys : IntegrationCaptureKinds.keys
+  end
+
   def disconnected? = status == "disconnected"
   def paused? = status == "paused"
   def needs_reconnect? = status == "needs_reconnect"
@@ -108,6 +119,7 @@ class IntegrationConnection < ApplicationRecord
     with_lock do
       update!(credentials: grant.credentials.to_json, token_expires_at: grant.expires_at,
               settings: settings_hash.merge(grant.settings), external_account_name: grant.external_account_name,
+              inbound_account_key: connector.inbound_account_key(grant) || inbound_account_key,
               status: "connected", first_failed_at: nil, last_error: nil, paused_by: nil, paused_at: nil)
     end
     SecurityEvents.record("integration.reconnected", user:, entity_id:,

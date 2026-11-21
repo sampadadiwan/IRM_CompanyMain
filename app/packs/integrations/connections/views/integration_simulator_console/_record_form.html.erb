@@ -1,0 +1,30 @@
+<%# A record form generated from the record rules: string → text box, text / json → text area,
+    picklist → select. Saving checks the same rules the mock API applies. %>
+<% url = record ? integration_simulator_console_record_path(connection, record.id, record_type: record_type)
+             : integration_simulator_console_records_path(connection, record_type: record_type) %>
+<%= form_with url: url, method: record ? :patch : :post, data: { turbo_stream: true }, id: (record ? "console_edit_#{record.id}" : "console_new_#{record_type}") do |form| %>
+  <div class="row g-2 align-items-end">
+    <% fields.each do |name, rule| %>
+      <% value = record&.fields&.dig(name) %>
+      <% value = value.to_json if rule["type"] == "json" && value.present? && !value.is_a?(String) %>
+      <% input_id = "console_#{record ? record.id : record_type}_#{name}" %>
+      <div class="<%= rule['type'].in?(%w[text json]) ? 'col-12' : 'col-md-4' %>">
+        <label class="form-label small mb-1" for="<%= input_id %>">
+          <%= name.humanize %><%= " *" if rule["required"] %>
+          <% if rule["help"] %><i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="<%= rule['help'] %>"></i><% end %>
+        </label>
+        <% case rule["type"] %>
+        <% when "picklist" %>
+          <%= select_tag "record[#{name}]", options_for_select(rule["values"], value), include_blank: true, class: "form-select form-select-sm", id: input_id %>
+        <% when "text", "json" %>
+          <%= text_area_tag "record[#{name}]", value, rows: 2, class: "form-control form-control-sm", id: input_id %>
+        <% else %>
+          <%= text_field_tag "record[#{name}]", value, class: "form-control form-control-sm", id: input_id %>
+        <% end %>
+      </div>
+    <% end %>
+    <div class="col-auto">
+      <%= form.submit record ? "Save" : "Add", class: "btn btn-outline-primary btn-sm", id: (record ? "console_save_#{record.id}" : "console_add_#{record_type}") %>
+    </div>
+  </div>
+<% end %>

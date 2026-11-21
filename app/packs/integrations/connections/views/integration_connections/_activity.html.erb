@@ -1,0 +1,36 @@
+<%# Activity tab (H7, X11): every exchange, newest first, 25 a page; plain-words detail only. %>
+<%= turbo_frame_tag "integration_connection_activity" do %>
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <% if runs.empty? %>
+        <p class="text-muted mb-0" id="integration_activity_empty">Nothing sent or fetched yet.</p>
+      <% else %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0" id="integration_activity">
+            <thead><tr><th>Time</th><th>Event</th><th>Result</th><th>Detail</th></tr></thead>
+            <tbody>
+              <% runs.each do |run| %>
+                <tr id="<%= dom_id(run) %>">
+                  <td class="text-nowrap"><%= l(run.created_at) %></td>
+                  <td><%= run.display_event %></td>
+                  <td>
+                    <% colour = { "succeeded" => "success", "failed" => "danger", "skipped" => "secondary" }.fetch(run.status, "info") %>
+                    <span class="badge bg-<%= colour %>-subtle text-<%= colour %>"><%= run.display_status %></span>
+                  </td>
+                  <td>
+                    <%= run.error_message %>
+                    <% if run.attempts > 1 %><span class="text-muted small">(<%= run.attempts %> attempts)</span><% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <% if more %>
+          <%= link_to "Older", activity_integration_connection_path(connection, page: page + 1), class: "btn btn-outline-secondary btn-sm mt-2",
+                id: "integration_activity_older" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

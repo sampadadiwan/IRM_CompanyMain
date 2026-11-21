@@ -45,6 +45,9 @@ class IntegrationSimulatorSchema
   def fields(type) = record_type!(type).fetch("fields")
   def display(type) = record_type!(type).fetch("display")
 
+  # A connector's own console tools for this record type (a partial path), e.g. Slack's Save to CapHive
+  def console_partial(type) = record_type!(type)["console_partial"]
+
   def seed_records
     Array(@seed["records"])
   end

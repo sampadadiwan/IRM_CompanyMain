@@ -1,0 +1,57 @@
+<%# Simulated Slack: the newest form CapHive opened (views.open), filled in and submitted like Slack's modal. %>
+<% view = records.find { |r| r.fields["status"] == "open" } %>
+<% users = connection.integration_simulated_records.live.of_type("User").order(:id).map { |u| [u.fields["name"], u.external_id] } %>
+<% if view %>
+  <% blocks = Array(view.fields.dig("view", "blocks")) %>
+  <% block = ->(id) { blocks.find { |b| b["block_id"] == id } || {} } %>
+  <% owner = block.call("owner")["element"] || {} %>
+  <% owner_options = slack_sim_owner_options(connection, view, owner) %>
+  <div class="card shadow-sm border-primary mb-3" id="slack_sim_form">
+    <div class="card-body">
+      <h6 class="card-title"><i class="ti ti-forms me-1"></i>Save to CapHive <span class="text-muted small">(opened for <%= view.fields["user"] %>)</span></h6>
+      <% blocks.select { |b| b["type"] == "section" || b["type"] == "context" }.each do |b| %>
+        <div class="text-muted small mb-1"><%= b.dig("text", "text") || Array(b["elements"]).pluck("text").join(" ") %></div>
+      <% end %>
+      <%= form_with url: slack_simulator_submit_path(connection, view.id), method: :post, data: { turbo: false }, id: "slack_sim_form_fields" do %>
+        <%= hidden_field_tag :as_user, view.fields["user"] %>
+        <div class="row g-2">
+          <div class="col-md-3">
+            <label class="form-label small mb-1" for="slack_sim_kind">Save as</label>
+            <% kind_el = block.call("kind")["element"] || {} %>
+            <%= select_tag :kind, options_for_select(Array(kind_el["options"]).map { |o| [o.dig("text", "text"), o["value"]] }, kind_el.dig("initial_option", "value")),
+                  class: "form-select form-select-sm", id: "slack_sim_kind" %>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small mb-1" for="slack_sim_owner">Investor</label>
+            <%= select_tag :owner, options_for_select(owner_options, owner.dig("initial_option", "value")), include_blank: true,
+                  class: "form-select form-select-sm", id: "slack_sim_owner" %>
+            <% if (hint = block.call("owner").dig("hint", "text")) %><div class="form-text"><%= hint %></div><% end %>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small mb-1" for="slack_sim_on">Date</label>
+            <%= date_field_tag :on, block.call("on").dig("element", "initial_date"), class: "form-control form-control-sm", id: "slack_sim_on" %>
+          </div>
+          <div class="col-12">
+            <label class="form-label small mb-1" for="slack_sim_text">Text</label>
+            <%= text_area_tag :text, block.call("text").dig("element", "initial_value"), rows: 3, class: "form-control form-control-sm", id: "slack_sim_text" %>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small mb-1" for="slack_sim_assignee">Assign to (tasks)</label>
+            <%= select_tag :assignee, options_for_select(users), include_blank: true, class: "form-select form-select-sm", id: "slack_sim_assignee" %>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small mb-1" for="slack_sim_start">Starts (events)</label>
+            <%= text_field_tag :start, block.call("start").dig("element", "initial_time"), class: "form-control form-control-sm", id: "slack_sim_start", placeholder: "15:00" %>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label small mb-1" for="slack_sim_end">Ends (events)</label>
+            <%= text_field_tag :end, block.call("end").dig("element", "initial_time"), class: "form-control form-control-sm", id: "slack_sim_end", placeholder: "15:30" %>
+          </div>
+          <div class="col-12"><%= submit_tag "Save", class: "btn btn-outline-primary btn-sm", id: "slack_sim_form_save" %></div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% else %>
+  <p class="text-muted" id="slack_sim_no_form">No open form. Use Save to CapHive on a message, or /caphive with no exact match.</p>
+<% end %>

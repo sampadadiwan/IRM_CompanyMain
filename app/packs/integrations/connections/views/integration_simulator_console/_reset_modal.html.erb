@@ -1,0 +1,38 @@
+<%# Reset — "Immediate Actions" confirmation (H5). %>
+<div class="modal fade" id="simulator_reset_modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-restore me-1"></i> Reset <%= connection.name %>?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen immediately when you click <strong>Reset</strong>:</div>
+        </div>
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--red">
+            <span class="action-summary__icon"><i class="ti ti-trash"></i></span>
+            <div>
+              <div class="action-summary__title">Its records are deleted and the starting data loaded again</div>
+              <div class="action-summary__desc">The API log is cleared too.</div>
+            </div>
+          </div>
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-alert-triangle"></i></span>
+            <div>
+              <div class="action-summary__title">Faults are cleared</div>
+              <div class="action-summary__desc">The connection itself and its activity in CapHive are not changed.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_to "Reset", integration_simulator_console_reset_path(connection), class: "btn btn-outline-danger",
+              id: "simulator_reset_confirm", form: { data: { turbo: false } } %>
+      </div>
+    </div>
+  </div>
+</div>

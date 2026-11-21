@@ -81,3 +81,25 @@ Feature: Integration connections — access and isolation
     When I open the Integrations page
     Then the feed "ECB · FX rates" shows "Healthy"
     And the page does not show "Failed"
+
+  # X13 — Error case: another firm's connection never receives this firm's events
+  @security @integrations @rack_test
+  Scenario: X13 Other firm's connection
+    Given the entity has integrations switched on
+    And there is another tenant "Beta Partners" with a fund "Beta Fund"
+    And Alpha has the fund "Alpha Growth Fund I" with call "Q3 2026 Drawdown" of 250000000 INR due on "2026-12-15"
+    And Slack accepts webhook messages
+    And the other tenant "Beta Partners" has a Slack connection to "#beta-ops"
+    And that connection is subscribed to "capital_call.approved"
+    When Raj approves the call
+    Then "Slack · #beta-ops" has no activity
+
+  # X17 — Error case: support signed in as Meera cannot switch investor details on
+  @security @integrations @rack_test
+  Scenario: X17 Support cannot switch on investor details
+    Given the entity has integrations switched on
+    And my entity has a Slack connection to "#fund-ops"
+    When CapHive support signed in as me switches investor details on for "Slack · #fund-ops"
+    Then support is told "Investor details can't be switched on while CapHive support is signed in as you."
+    And investor details are off for "Slack · #fund-ops"
+    And the investor details switch is disabled for support on "Slack · #fund-ops"

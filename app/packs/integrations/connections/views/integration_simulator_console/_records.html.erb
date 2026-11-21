@@ -1,0 +1,68 @@
+<%# One record type of the simulated product: add form, grid, inline edit, delete (H3, H6, E1–E5, E14).
+    Fields and inputs come from the connector's record rules (schema.yml). %>
+<% fields = schema.fields(record_type) %>
+<%= turbo_frame_tag "integration_simulator_console_records_#{record_type}" do %>
+  <% if (tools = schema.console_partial(record_type)) %>
+    <%= render tools, connection: connection, records: records %>
+  <% end %>
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+      <h6 class="card-title">Add <%= schema.label(record_type).singularize.downcase %></h6>
+      <%= render "integration_simulator_console/record_form", connection: connection, record_type: record_type, fields: fields, record: nil %>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <% if records.empty? %>
+        <p class="text-muted mb-0" id="console_empty_<%= record_type %>">No <%= schema.label(record_type).downcase %> yet.</p>
+      <% else %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small" id="console_records_<%= record_type %>">
+            <thead>
+              <tr>
+                <% fields.each_key do |name| %><th><%= name.humanize %></th><% end %>
+                <th>Id</th><th>From</th><th>Updated</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% records.each do |record| %>
+                <% if editing_id == record.id %>
+                  <tr id="console_record_<%= record.id %>"><td colspan="<%= fields.size + 4 %>">
+                    <%= render "integration_simulator_console/record_form", connection: connection, record_type: record_type, fields: fields, record: record %>
+                  </td></tr>
+                <% else %>
+                  <tr id="console_record_<%= record.id %>">
+                    <% fields.each do |name, rule| %>
+                      <td class="<%= 'text-break' if rule['type'].in?(%w[text json]) %>">
+                        <% value = record.fields[name] %>
+                        <%= rule["type"] == "json" && value.present? ? value.to_json.truncate(120) : value.to_s.truncate(300) %>
+                      </td>
+                    <% end %>
+                    <td><code><%= record.external_id %></code></td>
+                    <td>
+                      <%= { "seed" => "Starting data", "mock" => "CapHive (via API)", "console" => "Console" }[record.origin] %>
+                      <% if record.updated_by %><div class="text-muted"><%= record.updated_by.full_name %></div><% end %>
+                    </td>
+                    <td><%= l(record.updated_at) %></td>
+                    <td class="text-end text-nowrap">
+                      <%= link_to "Edit", integration_simulator_console_records_path(connection, record_type: record_type, edit: record.id, page: page),
+                            class: "btn btn-outline-secondary btn-sm" %>
+                      <%= button_to "Delete", integration_simulator_console_record_path(connection, record.id, record_type: record_type),
+                            method: :delete, class: "btn btn-outline-danger btn-sm", form_class: "d-inline",
+                            form: { data: { turbo_stream: true } } %>
+                    </td>
+                  </tr>
+                <% end %>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <% if more %>
+          <%= link_to "Older", integration_simulator_console_records_path(connection, record_type: record_type, page: page + 1),
+                class: "btn btn-outline-secondary btn-sm mt-2" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

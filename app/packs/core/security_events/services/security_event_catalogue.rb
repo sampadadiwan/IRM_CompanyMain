@@ -77,6 +77,10 @@ module SecurityEventCatalogue
     "integration.connected" => { category: "credential", label: "Integration connected", detail_keys: %w[system account simulated], alert: true },
     "integration.reconnected" => { category: "credential", label: "Integration reconnected", detail_keys: %w[system account] },
     "integration.disconnected" => { category: "credential", label: "Integration disconnected", detail_keys: %w[system account], alert: true },
+    "integration.investor_details_on" => { category: "credential", label: "Investor details sent to an integration", detail_keys: %w[system account], alert: true },
+    "integration.capture_on" => { category: "credential", label: "Integration capture switched on", detail_keys: %w[system account], alert: true },
+    "integration.capture_off" => { category: "credential", label: "Integration capture switched off", detail_keys: %w[system account] },
+    "integration.investor_details_off" => { category: "credential", label: "Investor details no longer sent to an integration", detail_keys: %w[system account] },
     # ── Data (D1–D4) ──
     "data.exported" => { category: "data", label: "Data exported", detail_keys: %w[what name] }
   }.freeze
@@ -163,6 +167,12 @@ module SecurityEventCatalogue
     "integration.reconnected" => { normal: "Expected after the other system refused access and an admin signed in again.", act: nil },
     "integration.disconnected" => { normal: "Expected when an admin removes a connection. CapHive deleted its stored access.",
                                     act: "If nobody meant to, connect it again in Settings › Integrations." },
+    "integration.investor_details_on" => { normal: "Expected when a company admin chooses to include investor names and amounts in a channel's messages.",
+                                           act: "If that channel is wider than intended, switch it off on the connection's Events tab." },
+    "integration.capture_on" => { normal: "Expected when a company admin lets people save messages from another system (Slack) into CapHive.",
+                                  act: "If nobody meant to, switch it off on the connection's Events tab." },
+    "integration.capture_off" => { normal: "Expected when an admin stops saving from another system.", act: nil },
+    "integration.investor_details_off" => { normal: "Expected when an admin stops investor names and amounts going to a channel.", act: nil },
     "data.exported" => { normal: "Expected when the person downloads reports or data.",
                          act: "If they weren't expected to download this, ask them why and #{SUPPORT_REPORT}." }
   }.freeze

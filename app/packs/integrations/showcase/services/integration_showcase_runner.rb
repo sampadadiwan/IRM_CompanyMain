@@ -9,18 +9,37 @@ module IntegrationShowcaseRunner
       IntegrationShowcaseRun.create!(entity:, scenario_key: key, status: "ready", context: {}, step_results: [], started_by: user)
   end
 
+  class Busy < StandardError; end
+
+  LOCK_TTL = 5.minutes
+
+  # Steps run outside any transaction, so the business changes they make commit as they would in the
+  # app and after_commit work (integration events) happens inside the step. A Redis SET NX claim stops
+  # two clicks running the same run at once.
   def step!(run, user:)
-    run.with_lock { advance(run, user, IntegrationShowcase.find_by(entity_id: run.entity_id)) }
+    claimed(run) { advance(run, user, IntegrationShowcase.find_by(entity_id: run.entity_id)) }
     run
   end
 
-  # One lock and one showcase load for the whole run (no per-step reloads)
+  # One claim and one showcase load for the whole run (no per-step reloads)
   def run_all!(run, user:)
-    run.with_lock do
+    claimed(run) do
       showcase = IntegrationShowcase.find_by(entity_id: run.entity_id)
       advance(run, user, showcase) until run.finished?
     end
     run
+  end
+
+  def claimed(run)
+    key = "integrations:showcase_run:#{run.id}"
+    raise Busy, "This scenario is already running" unless Sidekiq.redis { |r| r.call("SET", key, "1", "NX", "EX", LOCK_TTL.to_i) } == "OK"
+
+    begin
+      run.reload
+      yield
+    ensure
+      Sidekiq.redis { |r| r.call("DEL", key) }
+    end
   end
 
   def advance(run, user, showcase)
@@ -29,7 +48,9 @@ module IntegrationShowcaseRunner
     scenario_class = IntegrationShowcaseCatalogue.fetch(run.scenario_key)
     context = run.context.dup
     scenario = scenario_class.new(entity: run.entity, showcase:, user:, ctx: context)
-    unless scenario.ready?
+    # Readiness is checked before the first step only: later steps may change what was checked on
+    # purpose (access_removed_reconnect puts the connection into Needs reconnecting at step 2)
+    if run.current_step.to_i.zero? && !scenario.ready?
       missing = scenario.ready_checks.reject { |check| check[:ok] }.pluck(:label).join(", ")
       raise IntegrationShowcaseScenario::Failed.new(expected: "ready", got: missing)
     end

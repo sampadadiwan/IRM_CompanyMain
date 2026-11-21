@@ -263,6 +263,8 @@ Omar (support user, no mapping for Alpha). Feature `features/integrations/simula
 
 ## Coverage
 
+> **Deferred to M2** (the first pull connector — design build log 9): H8, H9, E13–E18, E20, E21, X8–X10 have no scenario yet; they are written with `IntegrationPassJob`.
+
 | Section | H | E | X | Feature files |
 |---|---|---|---|---|
 | 1 Connections and health | 6 | 13 | 2 | connections, security/integrations_access (E11, E35) |

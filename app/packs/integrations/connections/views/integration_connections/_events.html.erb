@@ -1,0 +1,68 @@
+<%# Events tab (H13, E29) and, for connectors that receive payment events, the investor-details
+    setting (D14, E36, E37, X17). %>
+<% conn_policy = policy(connection) %>
+<%= turbo_frame_tag "integration_connection_events" do %>
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+      <h6 class="card-title">Events
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           title="Business events this connection receives. Each one sends one message when it happens."></i>
+      </h6>
+      <%= form_with url: integration_connection_path(connection), method: :patch, data: { turbo_stream: true }, id: "integration_events_form" do |form| %>
+        <%= hidden_field_tag "integration_connection[subscribed_events][]", "" %>
+        <ul class="list-group list-group-flush mb-3">
+          <% IntegrationEvents::CATALOGUE.select { |e| connection.connector.supported_events.include?(e.key) }.each do |event| %>
+            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+              <div>
+                <div class="fw-medium"><%= event.label %></div>
+                <div class="text-muted small"><%= event.description %></div>
+              </div>
+              <% input_id = "integration_event_#{event.key.tr('.', '_')}" %>
+              <label class="ios-toggle ios-toggle--sm" for="<%= input_id %>">
+                <%= check_box_tag "integration_connection[subscribed_events][]", event.key, connection.subscribed_to?(event.key),
+                      id: input_id, role: "switch", disabled: !conn_policy.update?, include_hidden: false %>
+                <span class="ios-toggle__track" aria-hidden="true"></span>
+              </label>
+            </li>
+          <% end %>
+        </ul>
+        <% if conn_policy.update? %>
+          <%= form.submit "Save events", class: "btn btn-outline-primary btn-sm", id: "integration_events_save" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if conn_policy.investor_details? %>
+    <% on = connection.settings_hash["include_investor_details"] == true %>
+    <div class="card shadow-sm border-0" id="integration_investor_details"
+         data-controller="integration-investor-details" data-integration-investor-details-modal-value="integration_investor_details_modal">
+      <div class="card-body d-flex justify-content-between align-items-center">
+        <div>
+          <div class="fw-medium">Investor names and amounts
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+               title="Off: payment messages say how many investors have paid. On: they also name the investor and the amount."></i>
+          </div>
+          <div class="text-muted small" id="integration_investor_details_state">
+            <% if on %>
+              On, switched on by <%= connection.settings_hash["investor_details_changed_by"] %> on <%= l(Time.zone.parse(connection.settings_hash["investor_details_changed_at"]).to_date) %>
+            <% else %>
+              Off: payment messages give a count only
+            <% end %>
+          </div>
+        </div>
+        <label class="ios-toggle" for="integration_investor_details_toggle">
+          <input type="checkbox" role="switch" id="integration_investor_details_toggle" <%= "checked" if on %>
+                 data-integration-investor-details-target="toggle" data-action="change->integration-investor-details#change"
+                 <%= "disabled" unless on || conn_policy.configure_investor_details? %>>
+          <span class="ios-toggle__track" aria-hidden="true"></span>
+        </label>
+        <%= form_with url: investor_details_integration_connection_path(connection), method: :patch, class: "d-none",
+              data: { "integration-investor-details-target": "offForm", turbo: false }, id: "integration_investor_details_off_form" do %>
+          <%= hidden_field_tag :include_investor_details, "0" %>
+          <%= submit_tag "Switch off", id: "integration_investor_details_off" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+<% end %>
