@@ -1,0 +1,124 @@
+<%# Mapping tab (xero-connector card ⑤; same screen standards as the Matches tab). Stats equal the grid's
+    totals; Suggest → ticked suggestions → Confirm; each row picks a KPI, Ignore or Not mapped. %>
+<% system = connection.provider_label %>
+<% company = connection.owner.try(:investor_name) || connection.owner.to_s %>
+<% currency = connection.entity.currency %>
+<%= turbo_frame_tag "integration_connection_mapping" do %>
+  <% if message.present? %>
+    <div class="alert alert-<%= level == :alert ? 'danger' : 'success' %> py-2" id="integration_mapping_message"><%= message %></div>
+  <% end %>
+  <div class="row mb-2" id="integration_mapping_stats">
+    <%= render(NumberStatsComponent.new(path: nil, amount: counts.fetch("mapped", 0).to_s, subtitle: "Mapped", progress_bar_color: "success",
+                                        tooltip: "Accounts whose amounts go into a KPI; several accounts on one KPI are added", fs_size: 4)) %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: counts.fetch("unmapped", 0).to_s, subtitle: "Not mapped", progress_bar_color: "warning",
+                                        tooltip: "Accounts not used yet — new accounts in #{system} arrive here", fs_size: 4)) %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: counts.fetch("ignored", 0).to_s, subtitle: "Ignored", progress_bar_color: "secondary",
+                                        tooltip: "Accounts you chose not to use", fs_size: 4)) %>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="text-muted small">
+        <%= system %> accounts of <strong><%= company %></strong> and the KPI each feeds.
+        <i class="ti ti-info-circle" data-bs-toggle="tooltip"
+           title="Each day CapHive reads the last three closed months, adds up each KPI's accounts and sends the figures through the KPI import as unapproved KPIs."></i>
+      </div>
+      <% if conn_policy.update? %>
+        <div class="d-flex gap-2">
+          <% if missing_standard.any? %>
+            <%= button_to "Add standard KPIs", standard_kpis_integration_connection_account_mappings_path(connection), class: "btn btn-outline-secondary btn-sm",
+                  form: { data: { turbo_stream: true } }, id: "integration_standard_kpis",
+                  title: "Adds #{missing_standard.to_sentence} to #{company}'s KPIs" %>
+          <% end %>
+          <%= button_to "Suggest", suggest_integration_connection_account_mappings_path(connection), class: "btn btn-outline-primary btn-sm",
+                form: { data: { turbo_stream: true } }, id: "integration_suggest_mapping" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <% if suggestions.any? %>
+    <div class="card shadow-sm border-primary mb-3" id="integration_mapping_suggestions">
+      <div class="card-body">
+        <h6 class="card-title">Suggested (<%= suggestions.size %>)
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="From each account's type in <%= system %>. Nothing is saved until you confirm."></i>
+        </h6>
+        <%= form_with url: confirm_integration_connection_account_mappings_path(connection), method: :post, data: { turbo_stream: true },
+              id: "integration_mapping_confirm_form" do |form| %>
+          <table class="table table-sm align-middle mb-2">
+            <thead><tr><th></th><th><%= system %> account</th><th>KPI</th></tr></thead>
+            <tbody>
+              <% suggestions.each_with_index do |s, i| %>
+                <tr>
+                  <td>
+                    <label class="ios-toggle ios-toggle--sm" for="mapping_suggestion_<%= s.mapping_id %>">
+                      <%= check_box_tag "pairs[#{i}][kpi_mapping_id]", s.kpi_mapping_id, true, id: "mapping_suggestion_#{s.mapping_id}", role: "switch" %>
+                      <span class="ios-toggle__track" aria-hidden="true"></span>
+                    </label>
+                    <%= hidden_field_tag "pairs[#{i}][mapping_id]", s.mapping_id, id: nil %>
+                  </td>
+                  <td><%= s.account %></td>
+                  <td><%= s.kpi_name %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+          <%= form.submit "Confirm selected", class: "btn btn-outline-primary btn-sm", id: "integration_mapping_confirm" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <%= form_with url: integration_connection_account_mappings_path(connection), method: :get, data: { turbo_frame: "integration_connection_mapping" },
+            class: "d-flex gap-2 mb-2", id: "integration_mapping_filter" do %>
+        <%= select_tag :status, options_for_select([["All", "all"], ["Mapped", "mapped"], ["Not mapped", "unmapped"], ["Ignored", "ignored"]], status),
+              class: "form-select form-select-sm w-auto", onchange: "this.form.requestSubmit()" %>
+      <% end %>
+      <% if rows.empty? %>
+        <p class="text-muted mb-0" id="integration_mapping_empty">
+          <%= status == "all" ? "No accounts yet. They appear after the first fetch (Sync now)." : "No accounts here." %>
+        </p>
+      <% else %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0" id="integration_mapping">
+            <thead><tr><th>Code</th><th>Account</th><th class="d-none d-md-table-cell">Type</th><th class="text-end">Latest month</th><th>KPI</th></tr></thead>
+            <tbody>
+              <% kpi_names = kpis.to_h(&:reverse) %>
+              <% rows.each do |row| %>
+                <tr id="integration_account_<%= row.id %>">
+                  <td><%= row.code %></td>
+                  <td><%= row.name %></td>
+                  <td class="small text-muted d-none d-md-table-cell"><%= row.account_type %></td>
+                  <td class="text-end text-nowrap">
+                    <% if row.latest_period %>
+                      <span data-bs-toggle="tooltip" title="<%= l(row.latest_period.end_of_month) %>"><%= integration_amount(row.latest_amount, currency, nil) %></span>
+                    <% else %>—<% end %>
+                  </td>
+                  <td>
+                    <% if conn_policy.update? %>
+                      <%= form_with url: integration_connection_account_mapping_path(connection, row), method: :patch, data: { turbo_stream: true },
+                            id: "integration_account_form_#{row.id}" do %>
+                        <% current = row.status == "mapped" ? row.target_id.to_s : row.status %>
+                        <%= select_tag :target,
+                              options_for_select([["Not mapped", "unmapped"], ["Ignore", "ignored"]] + kpis.map { |name, id| [name, id.to_s] }, current),
+                              class: "form-select form-select-sm", onchange: "this.form.requestSubmit()", id: "integration_account_target_#{row.id}",
+                              "aria-label": "KPI for #{row.label}" %>
+                      <% end %>
+                    <% elsif row.status == "mapped" %>
+                      <%= kpi_names[row.target_id] %>
+                    <% else %>
+                      <span class="badge bg-<%= row.status == 'ignored' ? 'secondary' : 'warning' %>-subtle text-<%= row.status == 'ignored' ? 'secondary' : 'warning' %>">
+                        <%= row.status == "ignored" ? "Ignored" : "Not mapped" %></span>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

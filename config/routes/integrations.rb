@@ -11,6 +11,14 @@ resources :integration_connections, only: %i[index show update destroy] do
       post :check_object
     end
   end
+  # xero-connector ⑤ — accounts → KPIs
+  resources :account_mappings, controller: "integration_account_mappings", only: %i[index update] do
+    collection do
+      post :suggest
+      post :confirm
+      post :standard_kpis
+    end
+  end
   resources :review_items, controller: "integration_review_items", only: %i[index] do
     member do
       get :accept_form

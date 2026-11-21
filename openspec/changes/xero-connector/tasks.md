@@ -19,11 +19,11 @@
 
 ## 2. Mapping, fetch and KPIs
 
-- [ ] 2.1 Migration `integration_account_mappings`; model (`upsert_seen!`, `suggest`, `confirm!`); Mapping tab + controller; Add standard KPIs. (IDs H5, E5–E7, X6, X7)
-- [ ] 2.2 `XeroProvider#sync_pass` (3 closed months, 3 calls, day-limit guard) and `XeroKpiSheet` (rows in the KPI template for changed figures → `ImportUpload` type `Kpi`, owner the company, user `connected_by`; the run's subject is the import); restore `capabilities = %i[pull]` (emptied until then, design review defect 1). (IDs H6–H8, E8–E13, E16, E17, X8–X10)
-- [ ] 2.3 UI review (real browser): Mapping tab beside the Matches tab.
-- [ ] 2.4 Prosopite (30 KPIs); real path on dev.
-- [ ] 2.5 Write `xero_mapping.feature`, `xero_fetch.feature`; security X6, X7; run green before phase 3.
+- [x] 2.1 Migration `integration_account_mappings`; model (`upsert_seen!`, `suggest`, `confirm!`); Mapping tab + controller; Add standard KPIs. (IDs H5, E5–E7, X6, X7)
+- [x] 2.2 `XeroProvider#sync_pass` (3 closed months, 3 calls, day-limit guard) and `XeroKpiSheet` (rows in the KPI template for changed figures → `ImportUpload` type `Kpi`, owner the company, user `connected_by`; the run's subject is the import); restore `capabilities = %i[pull]` (emptied until then, design review defect 1). (IDs H6–H8, E8–E13, E16, E17, X8–X10)
+- [x] 2.3 UI review (real browser): Mapping tab beside the Matches tab.
+- [x] 2.4 Prosopite (30 KPIs); real path on dev.
+- [x] 2.5 Write `xero_mapping.feature`, `xero_fetch.feature`; security X6, X7; run green before phase 3.
 
 ## 3. Review, agent and showcase
 

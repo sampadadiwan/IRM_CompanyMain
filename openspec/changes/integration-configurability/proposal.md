@@ -83,7 +83,7 @@ The review found these sound; the follow-ups build on them, not around them:
 
 ## Already Fixed (from the same review)
 
-In the working tree on `feature/integration-connections`, not part of this proposal:
+Committed in `0ce31b9311` on `feature/integration-connections`, not part of this proposal:
 
 | Defect | Fix |
 |---|---|
@@ -94,14 +94,18 @@ In the working tree on `feature/integration-connections`, not part of this propo
 | One Xero organisation could be connected to two companies if both finished at the same moment | The duplicate check runs under a lock on the firm |
 | The simulation tool couldn't make a Xero connection | It uses a portfolio company |
 
+## Decided
+
+- **Xero figures go through the existing KPI import** (decided 2026-11-21). xero-connector phase 2 builds a
+  KPI sheet and an `ImportUpload` instead of a Xero-only writer; corrections use the existing KPI approval.
+  This is part 3's first instance, ahead of the rest of part 3.
+- **Who sets up a mapping:** a fund admin in the app (a Mapping tab on each connection), decided 2026-11-21.
+- **Order:** finish xero-connector (phases 2–3) first; then these parts, starting with part 1, which
+  generalises Xero's account mapping rather than replacing it (decided 2026-11-21).
+
 ## Open Decisions
 
-- **Xero figures and the import pipeline.** xero-connector phase 2 plans a writer that creates KPI reports
-  directly. If part 3 is adopted, Xero's figures should go through the KPI import instead, either now
-  (phase 2 changes) or later (phase 2 as planned, moved when part 3 lands).
-- **Who sets up a mapping:** a fund admin in the app, or CapHive onboarding on the client's behalf.
-- **Order of parts 1 and 2:** the generic webhook (2) reaches more systems sooner; mapping (1) makes the
-  existing connectors usable by more clients. The order above puts mapping first.
+None at umbrella level; each part's own change lists its own.
 
 ## Impact
 

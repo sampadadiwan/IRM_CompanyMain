@@ -14,9 +14,10 @@ class XeroProvider < IntegrationProvider
   def key = "xero"
   def label = "Xero"
   def description = "Portfolio company books into KPIs"
-  # Empty until phase 2 builds the fetch: with :pull the sweep would queue a pass every 24 h and each one
-  # would fail (design review defect 1). Phase 2 restores %i[pull].
-  def capabilities = []
+  MONTHS = 3
+  DAY_LIMIT_LOW = 0.10
+
+  def capabilities = %i[pull]
   def owner_types = ["Investor"]
   def pass_interval = 24.hours
   def authorize_host = AUTHORIZE_HOST
@@ -24,6 +25,9 @@ class XeroProvider < IntegrationProvider
 
   # Xero lists the organisations a sign-in can see; one is chosen per connection (D4)
   def chooses_organisation? = true
+
+  # Its accounts are mapped to the company's KPIs on the connection's Mapping tab (⑤)
+  def maps_accounts? = true
 
   # Connect links (D3): the founder's return address, registered with Xero beside the admin one
   def link_redirect_uri
@@ -119,9 +123,45 @@ class XeroProvider < IntegrationProvider
     XeroClient.new(http: http_for(connection), session: IntegrationOauthSession.new(connection, self), tenant_id: connection.external_account_id)
   end
 
-  def sync_pass(_connection, _run) = raise(NotImplementedError, "Xero fetch arrives in phase 2")
+  # ⑥ D10 — the last three closed months: Accounts, P&L and Balance sheet (3 calls), totals per mapped KPI,
+  # sent as one KPI sheet through the existing KPI import (⑦). Worked examples H7, H8, E8, E12, E13, E16.
+  def sync_pass(connection, run)
+    guard_day_limit!(connection)
+    months = (1..MONTHS).map { |i| (Time.zone.today << i).beginning_of_month } # E8 — never the current month
+    api = client(connection)
+    accounts = api.accounts
+    pl = XeroReportParser.totals(api.profit_and_loss(months.first, periods: MONTHS - 1))
+    bank_ids = accounts.select { |a| IntegrationAccountMapping::BALANCE_TYPES.include?(a["Type"]) }.to_set { |a| a["AccountID"] }
+    bs = XeroReportParser.totals(api.balance_sheet(months.first.end_of_month, periods: MONTHS - 1)).slice(*bank_ids)
+    store_day_remaining(connection, api)
+    totals = pl.merge(bs)
+    IntegrationAccountMapping.upsert_seen!(connection, accounts, latest: totals.transform_values { |m| m[months.first] }.compact,
+                                                                 period: months.first)
+    result = XeroKpiSheet.import!(connection, IntegrationAccountMapping.kpi_totals(connection, totals, months))
+    run.update_columns(subject_type: "ImportUpload", subject_id: result[:import_upload].id) if result[:import_upload]
+    { read: months.size, written: result[:written], skipped: result[:skipped], failed: 0 }
+  end
 
   private
+
+  # E16 — skip while under 10% of the day's calls are left (from the last answer's X-DayLimit-Remaining)
+  def guard_day_limit!(connection)
+    left = connection.settings_hash["day_remaining"]
+    return if left.nil? || connection.settings_hash["day_remaining_on"] != Time.zone.today.iso8601
+
+    share = left.to_f / XeroClient::DAY_LIMIT
+    return if share >= DAY_LIMIT_LOW
+
+    raise IntegrationProvider::Skip.new("day limit", plain: "Xero API limit low (#{(share * 100).round}% left)")
+  end
+
+  def store_day_remaining(connection, api)
+    return unless api.day_remaining
+
+    connection.reload.update_columns(settings: connection.settings_hash.merge("day_remaining" => api.day_remaining,
+                                                                              "day_remaining_on" => Time.zone.today.iso8601),
+                                     updated_at: Time.current)
+  end
 
   def post_token(http, simulated, **params)
     id, secret = credentials_for(simulated)

@@ -20,12 +20,12 @@ module IntegrationsXeroSteps
   end
 
   # A simulated Xero connection made headlessly, as the admin flow would (consent → exchange → organisation)
-  def connect_simulated_xero(company, tenant_index: 0)
+  def connect_simulated_xero(company, tenant_index: 0, user: @user)
     provider = IntegrationProviders.fetch("xero")
     code = IntegrationSimulatedConsent.issue!(provider_key: "xero", entity_id: company.entity_id, user_id: nil,
                                               redirect_uri: provider.redirect_uri, choice: { "organisations" => 2 })
     grant = provider.exchange_code(code:, simulated: true, entity_id: company.entity_id)
-    IntegrationOrganisationChoice.connect!(provider:, grant:, tenant: grant.settings["tenants"][tenant_index], owner: company, user: nil)
+    IntegrationOrganisationChoice.connect!(provider:, grant:, tenant: grant.settings["tenants"][tenant_index], owner: company, user:)
   end
 
   def connect_link_token
@@ -228,4 +228,260 @@ end
 When("I post a connect link for {string} directly") do |name|
   company = Investor.find_by!(investor_name: name)
   rack_browser.post integration_connect_links_path, investor_id: company.id, email: "x@y.example", provider: "xero"
+end
+
+# ── Phase 2: mapping and the daily fetch (business-rules §2, §3) ─────────────────────────────────
+
+module IntegrationsXeroFetchSteps
+  def xero_conn = (@xero_connection || raise("no Xero connection")).reload
+
+  def xero_records(type) = xero_conn.integration_simulated_records.live.of_type(type)
+
+  def account_row(code) = IntegrationAccountMapping.find_by!(integration_connection_id: xero_conn.id, code:)
+
+  def month_of(label) = Date.parse("1 #{label}")
+
+  def kpis_for(company_name, kpi_name, month_label)
+    company = portfolio_company(company_name)
+    Kpi.joins(:kpi_report).where(name: kpi_name, portfolio_company_id: company.id,
+                                 kpi_reports: { as_of: month_of(month_label).end_of_month, period: "Month", tag_list: "Actual" })
+  end
+
+  def xero_imports = ImportUpload.where(import_type: "Kpi").where("name LIKE ?", "Xero · %").order(:id)
+
+  def token_calls = xero_conn.integration_simulated_api_calls.where("url LIKE ?", "%connect/token%")
+
+  def run_xero_fetch
+    IntegrationPassJob.perform_now(xero_conn.id, "manual", @user&.id)
+    run = IntegrationSyncRun.where(integration_connection_id: xero_conn.id, kind: "pass").order(:id).last
+    # The import runs in its own job (not run automatically in test): run it, as Sidekiq would
+    ImportUploadJob.perform_now(run.subject_id) if run&.subject_type == "ImportUpload"
+  end
+end
+World(IntegrationsXeroFetchSteps)
+
+After { travel_back }
+
+Given("today is Nov 20, 2026") do
+  travel_to Time.zone.local(2026, 11, 20, 9)
+end
+
+Given("{string} has KPIs {string}") do |company_name, names|
+  company = portfolio_company(company_name)
+  names.split(",").map(&:strip).each do |name|
+    InvestorKpiMapping.create!(entity_id: company.entity_id, investor: company, reported_kpi_name: name, standard_kpi_name: name,
+                               category: name == "Cash" ? "Balance Sheet" : "Income Statement", data_type: "numeric")
+  end
+end
+
+# Shared setup (business-rules.md): the same amounts in every month
+Given("{string} has a simulated Xero connection with the shared amounts") do |name|
+  @xero_connection = @connection = connect_simulated_xero(portfolio_company(name))
+  base = XeroProvider::STANDARD_ACCOUNTS.to_h { |code, *, amount| [code, amount] }
+  xero_records("MonthlyAmount").each do |record|
+    record.update!(fields: record.fields.merge("Amount" => base.fetch(record.fields["AccountCode"]).to_s))
+  end
+end
+
+Given("{string} has a second simulated Xero connection") do |name|
+  @xero_connection = @connection = connect_simulated_xero(portfolio_company(name), tenant_index: 1)
+  run_xero_fetch
+end
+
+When(/^a Xero fetch (?:runs|ran)$/) do
+  xero_conn.update_columns(sync_started_at: nil)
+  run_xero_fetch
+end
+
+Given("the Xero accounts are mapped by suggestion") do
+  suggestions = IntegrationAccountMapping.suggest(xero_conn)
+  IntegrationAccountMapping.confirm!(xero_conn, suggestions.to_h { |s| [s.mapping_id, s.kpi_mapping_id] })
+end
+
+Given("only the Revenue accounts are mapped") do
+  IntegrationAccountMapping.where(integration_connection_id: xero_conn.id).where.not(code: %w[200 260]).find_each { |row| row.set!("unmapped") }
+end
+
+When("I open the Mapping tab of the Xero connection") do
+  visit integration_connection_account_mappings_path(xero_conn)
+end
+
+When("I click Suggest on the Mapping tab") do
+  click_button "integration_suggest_mapping"
+end
+
+Then("{int} accounts are suggested") do |count|
+  expect(page).to have_css("#integration_mapping_suggestions input[type=checkbox][checked]", count:)
+  expect(IntegrationAccountMapping.where(integration_connection_id: xero_conn.id, status: "mapped")).to be_none
+end
+
+When("I confirm the mapping suggestions") do
+  click_button "integration_mapping_confirm"
+end
+
+Then("the Xero accounts are mapped:") do |table|
+  table.raw.each do |code, kpi|
+    row = account_row(code)
+    expect([row.status, row.target&.standard_kpi_name]).to eq(["mapped", kpi])
+  end
+end
+
+When("I set account {string} to {string} on the Mapping tab") do |code, choice|
+  visit integration_connection_account_mappings_path(xero_conn)
+  row = account_row(code)
+  # The row's form submits on change (JavaScript); rack_test posts the chosen option's value itself
+  value = find("#integration_account_target_#{row.id}").find("option", text: choice, exact_text: true).value
+  page.driver.submit :patch, integration_connection_account_mapping_path(xero_conn, row), target: value
+end
+
+Then("account {string} is {string}") do |code, status|
+  expect(account_row(code).status).to eq(status)
+end
+
+Given("the accountant adds account {string} {string} of type {string} with {int} a month") do |code, name, type, amount|
+  IntegrationSimulatedRecord.write!(xero_conn, "Account", { "Code" => code, "Name" => name, "Type" => type, "Class" => "REVENUE" }, origin: "console")
+  months = xero_records("MonthlyAmount").map { |r| r.fields["Month"] }.uniq
+  months.each { |month| IntegrationSimulatedRecord.write!(xero_conn, "MonthlyAmount", { "AccountCode" => code, "Month" => month, "Amount" => amount.to_s }, origin: "console") }
+end
+
+Then("account {string} is {string} with a latest amount of {int}") do |code, status, amount|
+  row = account_row(code)
+  expect([row.status, row.latest_amount.to_i]).to eq([status, amount])
+end
+
+When("I click Add standard KPIs on the Mapping tab of {string}") do |_name|
+  visit integration_connection_account_mappings_path(xero_conn)
+  click_button "integration_standard_kpis"
+end
+
+Then("{string} now has KPIs {string}") do |company_name, names|
+  have = InvestorKpiMapping.unscope(:order).where(investor: portfolio_company(company_name)).pluck(:standard_kpi_name)
+  expect(have).to match_array(names.split(",").map(&:strip))
+end
+
+Then("{string}'s {string} is computed as {string}") do |company_name, kpi, formula|
+  mapping = InvestorKpiMapping.unscope(:order).find_by!(investor: portfolio_company(company_name), standard_kpi_name: kpi)
+  expect([mapping.autofill, mapping.compute_formula]).to eq(["compute", formula])
+end
+
+Then("{string} has {string} for {string} of {int} {string}") do |company, kpi, month, value, status|
+  expect(kpis_for(company, kpi, month).where(status:).pluck(:value).map(&:to_i)).to eq([value])
+end
+
+Then("{string} has {int} unapproved {string} for {string}") do |company, count, kpi, month|
+  expect(kpis_for(company, kpi, month).where(status: "unapproved").count).to eq(count)
+end
+
+Then("{string} has no monthly report for {string}") do |company, month|
+  expect(KpiReport.where(portfolio_company: portfolio_company(company), period: "Month", as_of: month_of(month).end_of_month)).to be_none
+end
+
+Then("one KPI import {string} of {int} rows for {string} by Meera") do |name, rows, company|
+  expect(xero_imports.count).to eq(1)
+  upload = xero_imports.last
+  expect([upload.name, upload.owner, upload.user, upload.status, upload.processed_row_count]).to eq([name, portfolio_company(company), @user, "Completed", rows])
+end
+
+Then("{string} has monthly reports {string} with {int} unapproved KPIs each") do |company, months, count|
+  months.split(",").map(&:strip).each do |month|
+    report = KpiReport.find_by!(portfolio_company: portfolio_company(company), period: "Month", tag_list: "Actual", as_of: month_of(month).end_of_month)
+    expect(report.kpis.where(status: "unapproved").count).to eq(count)
+  end
+end
+
+Then("the newest pass links to its import on the Activity tab") do
+  visit activity_integration_connection_path(xero_conn)
+  expect(page).to have_link("View import", href: import_upload_path(xero_imports.last))
+end
+
+Given("the accountant changes {string} Sales to {int}") do |month, amount|
+  record = xero_records("MonthlyAmount").find { |r| r.fields["AccountCode"] == "200" && r.fields["Month"] == month_of(month).strftime("%Y-%m") }
+  record.update!(fields: record.fields.merge("Amount" => amount.to_s))
+end
+
+Given("the {string} KPIs of {string} are approved") do |month, company|
+  report = KpiReport.find_by!(portfolio_company: portfolio_company(company), period: "Month", as_of: month_of(month).end_of_month)
+  report.kpis.where(status: "unapproved").pluck(:id).each { |id| KpiApprover.call(id, @user.id) }
+end
+
+Then("the newest KPI import {string} has {int} row(s)") do |name, rows|
+  expect([xero_imports.last.name, xero_imports.last.processed_row_count]).to eq([name, rows])
+end
+
+Given("{string} uploaded {string} for {string} of {int}, not approved") do |company_name, kpi, month, value|
+  company = portfolio_company(company_name)
+  report = KpiReport.create!(entity_id: company.entity_id, portfolio_company: company, as_of: month_of(month).end_of_month, period: "Month",
+                             tag_list: "Actual", user: @user)
+  mapping = InvestorKpiMapping.unscope(:order).find_by!(investor: company, standard_kpi_name: kpi)
+  Kpi.create!(entity_id: company.entity_id, kpi_report: report, portfolio_company: company, name: kpi, value:, display_value: value.to_s,
+              status: "unapproved", investor_kpi_mapping: mapping)
+end
+
+Then("there is {int} Xero KPI import(s)") do |count|
+  expect(xero_imports.count).to eq(count)
+end
+
+Then("the Xero KPIs of {string} are only {string}") do |company, name|
+  expect(Kpi.where(portfolio_company: portfolio_company(company)).distinct.pluck(:name)).to eq([name])
+end
+
+Given("the Xero session has expired") do
+  @token_calls_before = token_calls.count
+  @refresh_before = xero_conn.credentials_hash["refresh_token"]
+  xero_conn.update!(settings: xero_conn.settings_hash.merge("simulated_expired_token" => xero_conn.credentials_hash["access_token"]))
+end
+
+Given("the Xero renewal token has been revoked") do
+  xero_conn.update!(settings: xero_conn.settings_hash.merge("simulated_refresh_revoked" => true))
+end
+
+When("two jobs renew the Xero session after the same failed call") do
+  failed = xero_conn.credentials_hash["access_token"]
+  2.times { IntegrationOauthSession.new(IntegrationConnection.find(xero_conn.id), XeroProvider.new).renew!(failed) }
+end
+
+Then("Xero's token endpoint was called {int} time(s) since then") do |count|
+  expect(token_calls.count - @token_calls_before).to eq(count)
+end
+
+Then("the Xero renewal token was rotated") do
+  expect(xero_conn.credentials_hash["refresh_token"]).to be_present
+  expect(xero_conn.credentials_hash["refresh_token"]).not_to eq(@refresh_before)
+end
+
+Given("Xero's daily allowance has {int} calls left") do |left|
+  xero_conn.update_columns(settings: xero_conn.settings_hash.merge("day_remaining" => left, "day_remaining_on" => Time.zone.today.iso8601))
+end
+
+Given("the Xero connection is paused and its fetch is due") do
+  xero_conn.pause!(@user)
+  xero_conn.update_columns(last_pass_started_at: 2.days.ago)
+end
+
+Then("the connection has {int} pass(es) in all") do |count|
+  expect(passes.count).to eq(count)
+end
+
+Given("the simulated Xero answers {string} on every call") do |kind|
+  IntegrationSimulatorFault.set!(xero_conn, kind:, scope: "every")
+end
+
+Given("the simulated Xero answers {string} on the next call") do |kind|
+  IntegrationSimulatorFault.set!(xero_conn, kind:, scope: "next")
+end
+
+# Security X6, X7
+When("I post a mapping of account {string} to {string}'s {string} directly") do |code, company, kpi|
+  target = InvestorKpiMapping.unscope(:order).find_by!(investor: portfolio_company(company), standard_kpi_name: kpi)
+  rack_browser.patch integration_connection_account_mapping_path(xero_conn, account_row(code)), target: target.id.to_s
+end
+
+When("an employee of my firm posts a confirm of account {string} to {string} directly") do |code, kpi|
+  employee = FactoryBot.create(:user, entity: integration_entity)
+  employee.add_role :employee
+  session = ActionDispatch::Integration::Session.new(Rails.application)
+  integration_sign_in(session, employee)
+  target = InvestorKpiMapping.unscope(:order).find_by!(investor: xero_conn.owner, standard_kpi_name: kpi)
+  session.post confirm_integration_connection_account_mappings_path(xero_conn),
+               params: { pairs: { "0" => { mapping_id: account_row(code).id, kpi_mapping_id: target.id } } }
 end

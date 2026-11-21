@@ -67,6 +67,8 @@ class XeroMockApi
     when "refresh_token"
       live = @connection&.credentials_hash&.dig("refresh_token")
       return oauth_error("invalid_grant") unless live.present? && ActiveSupport::SecurityUtils.secure_compare(params["refresh_token"].to_s, live)
+      # X9 — the company removed CapHive in Xero, so its renewal token no longer works
+      return oauth_error("invalid_grant") if @connection.settings_hash["simulated_refresh_revoked"] == true
 
       issued(access: "xsim.#{@connection.entity_id}.1.#{SecureRandom.alphanumeric(40)}") # E14 — a new refresh token every time
     else oauth_error("unsupported_grant_type")

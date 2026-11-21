@@ -79,6 +79,11 @@ class IntegrationConnectionPolicy < ApplicationPolicy
     show? && record.connector.matching?
   end
 
+  # xero-connector ⑤ — the Mapping tab (viewing); changes need update?
+  def mapping?
+    show? && record.connector.maps_accounts?
+  end
+
   def review?
     matches?
   end

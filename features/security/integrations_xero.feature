@@ -48,3 +48,23 @@ Feature: Xero — access and isolation
     Given "Rhea Tech" has a simulated Xero connection
     When the Xero client reads the profit and loss for last month with 2 earlier periods
     Then no request left CapHive for Xero
+
+  # X6 — Error case: a mapping can only target this company's KPIs
+  @security @integrations @rack_test
+  Scenario: X6 Another company's KPI
+    Given "Rhea Tech" has KPIs "Revenue"
+    And my entity has portfolio companies "Orbit Labs"
+    And "Orbit Labs" has KPIs "Revenue"
+    And "Rhea Tech" has a simulated Xero connection with the shared amounts
+    And a Xero fetch ran
+    When I post a mapping of account "200" to "Orbit Labs"'s "Revenue" directly
+    Then account "200" is "unmapped"
+
+  # X7 — Error case: an employee can't change a mapping
+  @security @integrations @rack_test
+  Scenario: X7 Employee maps
+    Given "Rhea Tech" has KPIs "Revenue"
+    And "Rhea Tech" has a simulated Xero connection with the shared amounts
+    And a Xero fetch ran
+    When an employee of my firm posts a confirm of account "200" to "Revenue" directly
+    Then account "200" is "unmapped"

@@ -81,6 +81,9 @@ class IntegrationProvider
   # CRMs whose accounts are matched to investors and whose pulled records are reviewed (salesforce-connector ②⑦)
   def matching? = false
 
+  # Connectors whose accounts are mapped to CapHive targets on a Mapping tab (Xero: accounts → KPIs)
+  def maps_accounts? = false
+
   # Connectors that keep records in step in the other system (Salesforce): "Send all figures"
   def send_all? = false
 

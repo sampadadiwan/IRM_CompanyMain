@@ -24,6 +24,10 @@
                       <span class="text-muted"><%= run.written_count %> sent · <%= run.skipped_count %> skipped<%= " · #{run.failed_count} failed" if run.failed_count.positive? %></span>
                     <% end %>
                     <%= run.error_message %>
+                    <%# xero-connector ⑦ — a fetch that sent figures links to its KPI import %>
+                    <% if run.subject_type == "ImportUpload" && run.subject_id %>
+                      <%= link_to "View import", import_upload_path(run.subject_id), class: "small ms-1", data: { turbo_frame: "_top" } %>
+                    <% end %>
                     <% if run.attempts > 1 %><span class="text-muted small">(<%= run.attempts %> attempts)</span><% end %>
                   </td>
                 </tr>
