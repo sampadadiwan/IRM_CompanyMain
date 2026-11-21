@@ -31,7 +31,8 @@
      data-kpi-multi-upload-reorder-url-value="<%= kpi_report.persisted? ? reorder_kpi_files_kpi_report_path(kpi_report, signed_id: signed_id_param) : '' %>"
      data-kpi-multi-upload-validate-url-value="<%= kpi_report.persisted? ? validate_upload_kpi_report_path(kpi_report, signed_id: signed_id_param) : validate_upload_kpi_reports_path %>"
      data-kpi-multi-upload-max-files-value="<%= KpiReport::MAX_KPI_FILES %>"
-     data-kpi-multi-upload-upload-id-value="custom_file_kp_is">
+     data-kpi-multi-upload-upload-id-value="custom_file_kp_is"
+     data-kpi-multi-upload-has-existing-kpis-value="<%= kpi_report.persisted? ? kpi_report.kpis.count : 0 %>">
 
   <%# File count indicator %>
   <div class="d-flex align-items-center justify-content-between mb-2">
@@ -104,6 +105,12 @@
       so the create action receives the Shrine cache JSON array on form submit. %>
   <% unless kpi_report.persisted? %>
     <div data-kpi-multi-upload-target="hiddenFields"></div>
+  <% end %>
+
+  <%# T11: flag set by JS when files are added/removed/reordered on the Edit page.
+      The update action reads this to auto-trigger re-extraction on save. %>
+  <% if kpi_report.persisted? %>
+    <input type="hidden" name="kpi_report[files_changed]" value="false">
   <% end %>
 
   <small class="form-text text-danger d-block mt-2">

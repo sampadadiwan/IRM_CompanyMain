@@ -19,14 +19,13 @@ export default class extends Controller {
     this.toggleGlobalXlsxPreview();
   }
 
-  // Hides or shows the global #xlsx-preview div based on whether multi-file tabs are rendered.
-  // Multi-file tabs embed per-file XLSX previews inside each tab pane, so the global preview
-  // (which only shows one file) would be redundant and confusing.
+  // Hides the global #xlsx-preview when the validation panel already has an inline XLSX preview
+  // (multi-file tabs or single-file collapsible), avoiding duplicate raw file displays.
   toggleGlobalXlsxPreview() {
-    const hasFileTabs = this.element.querySelector(".nav-tabs [data-bs-toggle='tab']") !== null;
+    const hasInlinePreview = this.element.querySelector("[data-controller='xlsx-preview']") !== null;
     const globalPreview = document.getElementById("xlsx-preview");
     if (globalPreview) {
-      globalPreview.classList.toggle("d-none", hasFileTabs);
+      globalPreview.classList.toggle("d-none", hasInlinePreview);
     }
   }
 
@@ -45,12 +44,13 @@ export default class extends Controller {
     this.refreshAckState();
   }
 
-  // Per-file "Acknowledge all" checkbox — toggles only the warning checkboxes within the same tab pane.
+  // Per-file "Acknowledge all" checkbox — toggles warning checkboxes within the same tab pane,
+  // or the nearest alert container when rendered outside tabs (single-file layout).
   toggleFileAll(event) {
     const checked = event.target.checked;
-    const tabPane = event.target.closest(".tab-pane");
-    if (tabPane) {
-      tabPane.querySelectorAll('[data-kpi-validation-panel-target="warningCheckbox"]')
+    const scope = event.target.closest(".tab-pane") || event.target.closest(".alert");
+    if (scope) {
+      scope.querySelectorAll('[data-kpi-validation-panel-target="warningCheckbox"]')
         .forEach((cb) => { cb.checked = checked; });
     }
     this.refreshAckState();
@@ -76,11 +76,11 @@ export default class extends Controller {
       this.ackCountTarget.textContent = total ? `${ackedCount} of ${total} acknowledged` : "";
     }
 
-    // Per-file "Acknowledge all" checkboxes — sync each to its tab pane's warning state
+    // Per-file "Acknowledge all" checkboxes — sync each to its tab pane's (or alert's) warning state
     this.element.querySelectorAll("[data-file-ack-all]").forEach((fileAck) => {
-      const tabPane = fileAck.closest(".tab-pane");
-      if (!tabPane) return;
-      const fileCbs = tabPane.querySelectorAll('[data-kpi-validation-panel-target="warningCheckbox"]');
+      const scope = fileAck.closest(".tab-pane") || fileAck.closest(".alert");
+      if (!scope) return;
+      const fileCbs = scope.querySelectorAll('[data-kpi-validation-panel-target="warningCheckbox"]');
       const fileTotal = fileCbs.length;
       const fileAcked = Array.from(fileCbs).filter((cb) => cb.checked).length;
       fileAck.checked = fileTotal > 0 && fileAcked === fileTotal;

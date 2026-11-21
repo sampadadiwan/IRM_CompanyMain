@@ -377,6 +377,11 @@ class KpiReport < ApplicationRecord
     end
   end
 
+  # @return [Boolean] true when the report has zero KPIs remaining (approved or staged)
+  def empty_after_reject?
+    kpis.reload.none?
+  end
+
   # The approved KPIs a portfolio report shows, keyed by lower-cased name; the first one wins. An unapproved KPI is
   # treated as missing (E29). Reads the loaded kpis and their mappings, so a caller that preloads them
   # (includes(kpis: :investor_kpi_mapping)) runs no query per report.
