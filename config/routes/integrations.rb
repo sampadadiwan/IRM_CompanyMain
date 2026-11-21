@@ -11,6 +11,14 @@ resources :integration_connections, only: %i[index show update destroy] do
       post :check_object
     end
   end
+  # integration-field-mapping ⑧ — which object and fields CapHive's figures go to
+  resources :field_mappings, controller: "integration_field_mappings", only: %i[index] do
+    collection do
+      post :describe
+      post :save
+      post :reset
+    end
+  end
   # xero-connector ⑤ — accounts → KPIs
   resources :account_mappings, controller: "integration_account_mappings", only: %i[index update] do
     collection do

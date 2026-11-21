@@ -15,10 +15,10 @@
 
 ## 2. Outbound figures
 
-- [ ] 2.1 `IntegrationFieldMappingCheck` (names, existence, writability, types, external id, lookup). (IDs X1–X5)
-- [ ] 2.2 Fields tab (outbound card, Load fields, Save, Reset to defaults); controller; policy. (IDs H2, H3, E2, E3, X6–X8)
-- [ ] 2.3 UI review (real browser); Prosopite; real path on Demo Fund.
-- [ ] 2.4 Write `field_mapping_outbound.feature`; security X4, X7, X8.
+- [x] 2.1 `IntegrationFieldMappingCheck` (names, existence, writability, types, external id, lookup). (IDs X1–X5)
+- [x] 2.2 Fields tab (outbound card, Load fields, Save, Reset to defaults); controller; policy. (IDs H2, H3, E2, E3, X6–X8)
+- [x] 2.3 UI review (real browser); Prosopite; real path on Demo Fund.
+- [x] 2.4 Write `field_mapping_outbound.feature`; security X4, X7, X8.
 
 ## 3. Match keys
 

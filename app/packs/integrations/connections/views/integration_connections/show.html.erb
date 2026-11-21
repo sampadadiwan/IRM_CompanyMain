@@ -8,6 +8,7 @@
 <% if policy(@connection).matches? %>
   <% tabs << ["matches", "Matches", integration_connection_matches_path(@connection), "integration_connection_matches"] %>
   <% tabs << ["review", "Review", integration_connection_review_items_path(@connection), "integration_connection_review"] %>
+  <% tabs << ["fields", "Fields", integration_connection_field_mappings_path(@connection), "integration_connection_fields"] %>
 <% end %>
 <% tabs << ["mapping", "Mapping", integration_connection_account_mappings_path(@connection), "integration_connection_mapping"] if policy(@connection).mapping? %>
 <% tabs << ["activity", "Activity", activity_integration_connection_path(@connection), "integration_connection_activity"] %>

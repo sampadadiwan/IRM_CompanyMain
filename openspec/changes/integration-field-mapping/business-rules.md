@@ -48,7 +48,7 @@ Feature: `features/integrations/field_mapping_outbound.feature`.
 | X5 | Object doesn't exist | — | object `Nope__c`; Load fields | "Salesforce has no object Nope__c" | FM: Checked on save | field_mapping_outbound |
 | X6 | Field deleted after saving | H2 saved; `LP_Paid__c` removed in the simulated org | Send all | Failed "Salesforce rejected field LP_Paid__c" | FM: Outbound | field_mapping_outbound |
 | X7 | Employee saves | Raj | POST a mapping | Refused; unchanged | FM: Only admins map | features/security/integrations_field_mapping.feature |
-| X8 | Another firm's connection | Beta admin | POST to Alpha's connection | Not found; unchanged | FM: Only admins map | features/security/integrations_field_mapping.feature |
+| X8 | Another firm's connection | Beta admin | POST to Alpha's connection | Refused (the app's not-found answer); unchanged | FM: Only admins map | features/security/integrations_field_mapping.feature |
 
 ## 3. Match keys
 

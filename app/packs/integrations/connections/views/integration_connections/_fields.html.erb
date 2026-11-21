@@ -1,0 +1,117 @@
+<%# Fields tab (integration-field-mapping card ⑧): where CapHive's figures go in the other system.
+    Without a description loaded it shows the mapping in use; Load fields lists the object's fields as pickers
+    (only fields of a type that can take each figure), Save checks and stores, Reset returns to the defaults. %>
+<% system = connection.provider_label %>
+<% fields = Array(description&.dig("fields")) %>
+<%= turbo_frame_tag "integration_connection_fields" do %>
+  <% if message.present? %>
+    <div class="alert alert-<%= level == :alert ? 'danger' : 'success' %> py-2" id="integration_fields_message"><%= message %></div>
+  <% end %>
+  <% if errors.any? %>
+    <div class="alert alert-danger py-2" id="integration_fields_errors">
+      <strong>Not saved.</strong>
+      <ul class="mb-0"><% errors.each do |e| %><li><%= e %></li><% end %></ul>
+    </div>
+  <% end %>
+
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div>
+          <h6 class="card-title mb-1">Figures sent to <%= system %>
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+               title="One record per commitment of a matched investor. CapHive writes its own id (CH-…) into the external id field, so the next send updates the same record."></i>
+          </h6>
+          <div class="small text-muted" id="integration_fields_status">
+            <% if effective.saved %>
+              Your mapping: <strong><%= effective.object %></strong>, CapHive id in <strong><%= effective.external_id_field %></strong>,
+              <%= pluralize(effective.rows.size, "field") %>
+            <% else %>
+              Using CapHive's default fields on <strong><%= effective.object %></strong> (the CapHive commitment object)
+            <% end %>
+          </div>
+        </div>
+        <% if conn_policy.update? %>
+          <div class="d-flex gap-2 align-items-start">
+            <%= form_with url: describe_integration_connection_field_mappings_path(connection), method: :post, data: { turbo_stream: true },
+                  class: "d-flex gap-1", id: "integration_fields_describe_form" do %>
+              <%= text_field_tag :object, object, class: "form-control form-control-sm", id: "integration_fields_object",
+                    placeholder: "Object API name", "aria-label": "#{system} object" %>
+              <%= submit_tag "Load fields", class: "btn btn-outline-primary btn-sm", id: "integration_fields_load" %>
+            <% end %>
+            <% if effective.saved %>
+              <%= button_to "Reset to defaults", reset_integration_connection_field_mappings_path(connection), class: "btn btn-outline-secondary btn-sm",
+                    form: { data: { turbo_stream: true, turbo_confirm: "Go back to CapHive's default fields? Records already sent stay where they are." } },
+                    id: "integration_fields_reset" %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+
+      <% if description %>
+        <%# Editing: pickers from the object's own fields %>
+        <%= form_with url: save_integration_connection_field_mappings_path(connection), method: :post, data: { turbo_stream: true },
+              id: "integration_fields_form" do |form| %>
+          <%= hidden_field_tag :object, object, id: nil %>
+          <div class="row g-2 align-items-center mb-3">
+            <div class="col-12 col-md-4"><label class="form-label mb-0" for="integration_fields_external_id">CapHive id goes in (external id field)</label></div>
+            <div class="col-12 col-md-5">
+              <% id_fields = fields.select { |f| f["externalId"] } %>
+              <%= select_tag :external_id_field, options_for_select([["Choose…", ""]] + id_fields.map { |f| ["#{f['label']} (#{f['name']})", f["name"]] }, external_id),
+                    class: "form-select form-select-sm", id: "integration_fields_external_id" %>
+              <% if id_fields.empty? %>
+                <div class="small text-danger mt-1">No external id field on <%= object %>. Ask your <%= system %> admin to add one.</div>
+              <% end %>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-2" id="integration_fields_table">
+              <thead><tr><th>CapHive figure</th><th><%= object %> field</th><th class="d-none d-md-table-cell">Written as</th></tr></thead>
+              <tbody>
+                <% IntegrationFieldCatalogue::OUTBOUND.each_with_index do |f, i| %>
+                  <% row = current[f.key] || {} %>
+                  <% choices = fields.select { |d| IntegrationFieldMappingCheck::COMPATIBLE.fetch(f.kind).include?(d["type"]) && (f.kind != "lookup" || Array(d["referenceTo"]).include?("Account")) && !d["externalId"] } %>
+                  <tr id="integration_field_row_<%= f.key %>">
+                    <td><%= f.label %><%= hidden_field_tag "rows[#{i}][key]", f.key, id: nil %></td>
+                    <td>
+                      <%= select_tag "rows[#{i}][external_field]",
+                            options_for_select([["Not sent", ""]] + choices.map { |d| ["#{d['label']} (#{d['name']})", d["name"]] }, row["external_field"]),
+                            class: "form-select form-select-sm", id: "integration_field_#{f.key}", "aria-label": "#{f.label} field" %>
+                      <% if f.kind == "fixed" %>
+                        <%= text_field_tag "rows[#{i}][fixed_value]", row["fixed_value"], class: "form-control form-control-sm mt-1",
+                              placeholder: "The value to write", id: "integration_field_#{f.key}_value", maxlength: 255 %>
+                      <% end %>
+                    </td>
+                    <td class="small text-muted d-none d-md-table-cell">
+                      <%= { "amount" => "number, major units", "date" => "date", "text" => "text", "lookup" => "the matched Account", "fixed" => "the same value on every record" }.fetch(f.kind) %>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+          <%= form.submit "Save mapping", class: "btn btn-outline-primary btn-sm", id: "integration_fields_save" %>
+        <% end %>
+      <% else %>
+        <%# Showing: the mapping in use %>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0" id="integration_fields_current">
+            <thead><tr><th>CapHive figure</th><th><%= system %> field</th></tr></thead>
+            <tbody>
+              <tr><td>CapHive id</td><td><code><%= effective.external_id_field %></code></td></tr>
+              <% effective.rows.each do |r| %>
+                <tr>
+                  <td><%= IntegrationFieldCatalogue.field(:outbound, r.key)&.label || r.key %></td>
+                  <td><code><%= r.external_field %></code><% if r.transform == "fixed" %> = “<%= r.fixed_value %>”<% end %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <% if conn_policy.update? %>
+          <p class="small text-muted mt-2 mb-0">To change it, enter the object and click Load fields.</p>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

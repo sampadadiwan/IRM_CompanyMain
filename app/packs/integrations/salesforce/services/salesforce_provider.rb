@@ -128,6 +128,9 @@ class SalesforceProvider < IntegrationProvider
     client(connection).query(soql).map { |r| [r["Id"], r["Name"]] }
   end
 
+  # FM ④ — Salesforce's description of an object (nil when the org has no such object)
+  def describe_object(connection, object) = client(connection).describe(object)
+
   # Whether the object figures go to (CapHive's, or the fund's own) exists in the org (cached for the tab)
   def object_installed?(connection)
     installed = client(connection).describe(IntegrationFieldMapping.effective(connection, :outbound).object).present?

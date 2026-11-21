@@ -48,6 +48,38 @@ class IntegrationFieldMapping < ApplicationRecord
     end
   end
 
+  # Replaces a direction's mapping (after IntegrationFieldMappingCheck passed): rows with a field, in catalogue
+  # order, and the direction's settings on the connection. Unknown CapHive keys are dropped (mass assignment).
+  # @return [Integer] fields mapped
+  def self.save!(connection, direction, rows, settings)
+    direction = direction.to_s
+    order = IntegrationFieldCatalogue.fields(direction).map(&:key)
+    kept = rows.select { |r| order.include?(r["key"].to_s) && r["external_field"].present? }.sort_by { |r| order.index(r["key"].to_s) }
+    transaction do
+      where(integration_connection_id: connection.id, direction:).delete_all
+      # One statement: the rows were checked (IntegrationFieldMappingCheck) and filtered to catalogue keys above
+      now = Time.current
+      records = kept.each_with_index.map do |r, i|
+        { entity_id: connection.entity_id, integration_connection_id: connection.id, direction:, caphive_field: r["key"].to_s,
+          external_field: r["external_field"].to_s.first(80), transform: default_transform(direction, r["key"]),
+          fixed_value: (r["fixed_value"].to_s.first(255) if IntegrationFieldCatalogue.field(direction, r["key"]).kind == "fixed"),
+          position: i, created_at: now, updated_at: now }
+      end
+      insert_all!(records) if records.any?
+      connection.reload.update!(settings: connection.settings_hash.merge("field_mapping" => connection.settings_hash.fetch("field_mapping", {}).merge(settings)))
+    end
+    kept.size
+  end
+
+  # Back to the defaults for a direction (today's fields)
+  def self.reset!(connection, direction)
+    keys = direction.to_s == "outbound" ? %w[outbound_object external_id_field] : %w[inbound_object won_field won_value]
+    transaction do
+      where(integration_connection_id: connection.id, direction: direction.to_s).delete_all
+      connection.reload.update!(settings: connection.settings_hash.merge("field_mapping" => connection.settings_hash.fetch("field_mapping", {}).except(*keys)))
+    end
+  end
+
   # D6 — the order investors are paired with Accounts; exact name when none are saved
   def self.match_keys(settings)
     keys = Array(settings["match_keys"]).select { |k| k.is_a?(Hash) && k["key"].present? }

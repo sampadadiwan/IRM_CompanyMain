@@ -81,6 +81,9 @@ class IntegrationProvider
   # CRMs whose accounts are matched to investors and whose pulled records are reviewed (salesforce-connector ②⑦)
   def matching? = false
 
+  # FM ④ — the other system's description of an object, for checking a field mapping (nil: no such object)
+  def describe_object(_connection, _object) = raise(NotImplementedError)
+
   # Connectors whose accounts are mapped to CapHive targets on a Mapping tab (Xero: accounts → KPIs)
   def maps_accounts? = false
 
