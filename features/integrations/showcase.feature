@@ -16,13 +16,14 @@ Feature: Integration showcase — prepare a firm and run scenarios
     Then I see the scenarios message "Preparing the showcase"
     And Alpha's showcase is ready with "Showcase Fund I", 20 LPs with commitments and a simulated Slack connection
     And the simulated Slack workspace has a user for every active user of Alpha
+    And Alpha's showcase has "Showcase Portco" with the standard KPIs and a simulated Xero connection
 
   # H2 — Happy path: the catalogue before preparing
   @integrations @rack_test
   Scenario: H2 Catalogue
     When I open the Scenarios tab
     Then the scenario "slack_test_message" says it needs "Showcase prepared"
-    And the scenario "portco_books_to_kpis" says "Coming in M3"
+    And the scenario "portco_books_to_kpis" says it needs "Showcase prepared"
 
   # H3 — Happy path: step through, both columns fill
   @integrations @rack_test
@@ -98,3 +99,10 @@ Feature: Integration showcase — prepare a firm and run scenarios
     Given the showcase is prepared
     When I run all of the scenario "won_opportunity_to_draft_lp"
     Then the run of "won_opportunity_to_draft_lp" is "passed"
+
+  # H12 — Happy path (xero-connector): Portco books → KPIs, a correction waits, then is approved
+  @integrations @rack_test
+  Scenario: H12 Portco books → KPIs
+    Given the showcase is prepared
+    When I run all of the scenario "portco_books_to_kpis"
+    Then the run of "portco_books_to_kpis" is "passed"

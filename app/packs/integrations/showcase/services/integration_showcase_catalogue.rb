@@ -14,13 +14,11 @@ module IntegrationShowcaseCatalogue
     "slack_command_to_task" => "ShowcaseSlackCommandToTask",
     "slack_command_to_event" => "ShowcaseSlackCommandToEvent",
     "lp_pays_to_crm" => "ShowcaseLpPaysToCrm",
-    "won_opportunity_to_draft_lp" => "ShowcaseWonOpportunityToDraftLp"
+    "won_opportunity_to_draft_lp" => "ShowcaseWonOpportunityToDraftLp",
+    "portco_books_to_kpis" => "ShowcasePortcoBooksToKpis"
   }.freeze
 
-  COMING = [
-    Coming.new(key: "portco_books_to_kpis", title: "Portco books → KPIs", milestone: "M3",
-               description: "A portfolio company's P&L arrives as KPIs to approve.")
-  ].freeze
+  COMING = [].freeze
 
   module_function
 
@@ -29,7 +27,7 @@ module IntegrationShowcaseCatalogue
       "ShowcaseCallApprovedToSlack" => ShowcaseCallApprovedToSlack, "ShowcaseLpPaysToSlack" => ShowcaseLpPaysToSlack,
       "ShowcaseSlackMessageToNote" => ShowcaseSlackMessageToNote, "ShowcaseSlackCommandToTask" => ShowcaseSlackCommandToTask,
       "ShowcaseSlackCommandToEvent" => ShowcaseSlackCommandToEvent, "ShowcaseLpPaysToCrm" => ShowcaseLpPaysToCrm,
-      "ShowcaseWonOpportunityToDraftLp" => ShowcaseWonOpportunityToDraftLp }
+      "ShowcaseWonOpportunityToDraftLp" => ShowcaseWonOpportunityToDraftLp, "ShowcasePortcoBooksToKpis" => ShowcasePortcoBooksToKpis }
   end
 
   def fetch(key)

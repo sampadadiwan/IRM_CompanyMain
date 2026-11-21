@@ -7,6 +7,7 @@ class IntegrationShowcaseSeed
   UNIT_TYPE = "Class A".freeze
   LP_COUNT = 20
   NOTE = "Integration showcase demo data (Simulators › Scenarios).".freeze
+  PORTCO_NAME = "Showcase Portco".freeze
 
   def initialize(entity:, actor: nil)
     @entity = entity
@@ -20,7 +21,8 @@ class IntegrationShowcaseSeed
       s.data = {}
       s.prepared_by = @actor
     end
-    return showcase if showcase.ready? && showcase.data["salesforce_connection_id"].present? # E1 (a firm prepared before M2 gets Salesforce added)
+    # E1 — a firm prepared before M2/M3 gets Salesforce / Xero added
+    return showcase if showcase.ready? && showcase.data["salesforce_connection_id"].present? && showcase.data["xero_connection_id"].present?
 
     # Each stage reuses what an earlier, interrupted attempt created, and progress is saved as it goes,
     # so Prepare can always be run again after a failure
@@ -36,6 +38,11 @@ class IntegrationShowcaseSeed
     # M2 — a simulated Salesforce org with an Account for each showcase LP (its dynamic starting data)
     data["salesforce_connection_id"] ||= IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor)
                                                               .connect("salesforce", @entity.id).connection.id
+    showcase.update!(data:)
+    # M3 (xero-connector H12) — a portfolio company with the standard KPIs and a simulated Xero
+    data["portco_id"] ||= find_or_create_portco.id
+    showcase.update!(data:)
+    data["xero_connection_id"] ||= create_xero_connection(data["portco_id"]).id
     showcase.update!(data:, status: "ready", error_message: nil)
     showcase
   rescue StandardError => e
@@ -92,6 +99,20 @@ class IntegrationShowcaseSeed
     kyc.skip_cf_before_save = true if kyc.respond_to?(:skip_cf_before_save=)
     kyc.save!
     kyc
+  end
+
+  def find_or_create_portco
+    @entity.investors.find_by(investor_name: PORTCO_NAME, category: "Portfolio Company") || begin
+      email = "showcase+portco-#{Digest::MD5.hexdigest(@entity.id.to_s).first(8)}@example.com"
+      investor_entity = Entity.find_by(primary_email: email) || Entity.create!(name: PORTCO_NAME, entity_type: "Company", primary_email: email)
+      @entity.investors.create!(investor_name: PORTCO_NAME, investor_entity:, category: "Portfolio Company", primary_email: email, city: "Bengaluru")
+    end
+  end
+
+  def create_xero_connection(portco_id)
+    connection = IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor).connect("xero", @entity.id, owner_id: portco_id).connection
+    IntegrationAccountMapping.add_standard_kpis!(connection)
+    connection
   end
 
   def create_slack_connection

@@ -3,6 +3,13 @@
 > **Audience:** Business team, product, QA, support — non-technical.
 > **Companion document:** [Design](design.md)
 
+> **Status (2026-11-22): split.** Part B (portfolio-company books → KPIs) is built in
+> [`xero-connector`](../xero-connector/proposal.md) (M3): connect links, organisation choice, account
+> mapping, and a daily fetch that sends figures through the existing KPI import. Part A (the fund's own
+> books → account entries) stays here and is to be re-based on the same foundation (the connection,
+> `IntegrationOauthSession`, `XeroClient`, the account-mapping table and the simulated Xero) before it
+> is built. Sections below that describe part B are superseded by `xero-connector`.
+
 > **Planning phase — no code changes.** This document proposes and explains the change. Do not
 > edit application code while writing it; implementation happens later, in the tasks phase.
 

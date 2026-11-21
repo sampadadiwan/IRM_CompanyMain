@@ -35,7 +35,7 @@
 
     <div class="table-responsive">
       <table class="table align-middle mb-0 small" id="showcase_steps_<%= scenario_class.key %>">
-        <thead><tr><th style="width: 3rem;">#</th><th>CapHive</th><th><%= showcase&.slack_connection ? "Slack (simulated)" : "Vendor (simulated)" %></th></tr></thead>
+        <thead><tr><th style="width: 3rem;">#</th><th>CapHive</th><th><%= scenario_class.vendor %> (simulated)</th></tr></thead>
         <tbody>
           <% results = run&.results || [] %>
           <% scenario_class.steps.each_with_index do |step, index| %>

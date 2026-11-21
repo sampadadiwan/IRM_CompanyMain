@@ -417,8 +417,8 @@ Given("{string} uploaded {string} for {string} of {int}, not approved") do |comp
               status: "unapproved", investor_kpi_mapping: mapping)
 end
 
-Then("there is {int} Xero KPI import(s)") do |count|
-  expect(xero_imports.count).to eq(count)
+Then(/^there (?:is|are) (\d+) Xero KPI imports?$/) do |count|
+  expect(xero_imports.count).to eq(count.to_i)
 end
 
 Then("the Xero KPIs of {string} are only {string}") do |company, name|
@@ -484,4 +484,38 @@ When("an employee of my firm posts a confirm of account {string} to {string} dir
   target = InvestorKpiMapping.unscope(:order).find_by!(investor: xero_conn.owner, standard_kpi_name: kpi)
   session.post confirm_integration_connection_account_mappings_path(xero_conn),
                params: { pairs: { "0" => { mapping_id: account_row(code).id, kpi_mapping_id: target.id } } }
+end
+
+# ── Phase 3: corrections and the agent (business-rules §4, §5) ───────────────────────────────────
+
+When("the waiting {string} for {string} of {string} is approved") do |kpi, month, company|
+  kpis_for(company, kpi, month).where(status: "unapproved").pluck(:id).each { |id| KpiApprover.call(id, @user.id) }
+end
+
+Given("the admin who connected Xero no longer exists") do
+  xero_conn.update_columns(connected_by_id: nil)
+end
+
+Given("a Portfolio Company Agent that checks monthly") do
+  @support_agent = FactoryBot.create(:support_agent, entity: integration_entity, json_fields: { "due_period" => "Month" })
+end
+
+When("the agent checks {string} for {string}") do |company, month|
+  PortfolioCompanyAgent.run_batch_with_check_date(support_agent_id: @support_agent.id, targets: [portfolio_company(company)], user_id: @user.id,
+                                                  entity_id: integration_entity.id, check_as_on_date: month_of(month).end_of_month)
+end
+
+Then("the agent reports {string} for {string}") do |text, company|
+  report = SupportAgentReport.where(support_agent: @support_agent, owner: portfolio_company(company)).order(:id).last
+  issues = Array(report.json_fields.with_indifferent_access[:kpi_issues])
+  expect(issues.map { |i| i.with_indifferent_access[:message] }.join(" ")).to include(text)
+  expect(issues.map { |i| i.with_indifferent_access[:severity].to_s }).not_to include("blocking")
+end
+
+Then("Alpha's showcase has {string} with the standard KPIs and a simulated Xero connection") do |name|
+  showcase = IntegrationShowcase.find_by!(entity: integration_entity)
+  connection = showcase.xero_connection
+  expect([connection.owner.investor_name, connection.simulated?, connection.status]).to eq([name, true, "connected"])
+  expect(InvestorKpiMapping.unscope(:order).where(investor: connection.owner).pluck(:standard_kpi_name))
+    .to match_array(IntegrationAccountMapping::STANDARD_KPIS.map(&:first))
 end

@@ -130,3 +130,11 @@ Feature: Xero — the daily fetch through the KPI import
     Given the simulated Xero answers "rate_limited" on the next call
     When a Xero fetch runs
     Then the connection has 2 pass "Completed" after 2 attempts
+
+  # E19 — Edge case: a month fetched from Xero counts as reported for the portfolio company agent
+  @integrations @rack_test
+  Scenario: E19 Xero month counts as reported
+    Given a Portfolio Company Agent that checks monthly
+    And a Xero fetch ran
+    When the agent checks "Rhea Tech" for "Oct 2026"
+    Then the agent reports "October 2026 KPIs submitted" for "Rhea Tech"

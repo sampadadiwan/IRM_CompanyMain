@@ -27,13 +27,13 @@
 
 ## 3. Review, agent and showcase
 
-- [ ] 3.1 Corrections through the existing KPI approval (no new review kind): scenarios for approve / leave / newer value / no user. (IDs H9, H10, E18, X11)
-- [ ] 3.2 Agent check (no code change expected; scenario E19).
-- [ ] 3.3 Showcase: Prepare adds "Showcase Portco" + simulated Xero; scenario `portco_books_to_kpis`. (ID H12)
-- [ ] 3.4 Note in `xero-pull-sync`: part B moved here; part A to be re-based.
-- [ ] 3.5 UI review (real browser): KPI report with a waiting correction; the import "Xero · <company>" under Imports.
-- [ ] 3.6 Prosopite; real path on dev (both showcase scenarios on Demo Fund).
-- [ ] 3.7 Write `xero_corrections.feature`, E19, H12; run the full integrations suite green.
+- [x] 3.1 Corrections through the existing KPI approval (no new review kind): scenarios for approve / leave / newer value / no user. (IDs H9, H10, E18, X11)
+- [x] 3.2 Agent check (no code change expected; scenario E19).
+- [x] 3.3 Showcase: Prepare adds "Showcase Portco" + simulated Xero; scenario `portco_books_to_kpis`. (ID H12)
+- [x] 3.4 Note in `xero-pull-sync`: part B moved here; part A to be re-based.
+- [x] 3.5 UI review (real browser): KPI report with a waiting correction; the import "Xero · <company>" under Imports.
+- [x] 3.6 Prosopite; real path on dev (both showcase scenarios on Demo Fund).
+- [x] 3.7 Write `xero_corrections.feature`, E19, H12; run the full integrations suite green.
 
 ## 4. Whole-change checks
 

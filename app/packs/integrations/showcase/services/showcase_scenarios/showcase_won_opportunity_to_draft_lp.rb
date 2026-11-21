@@ -3,7 +3,7 @@
 # admin accepts it into Showcase Fund I; the new investor and commitment exist, linked.
 class ShowcaseWonOpportunityToDraftLp < IntegrationShowcaseScenario
   scenario key: "won_opportunity_to_draft_lp", title: "Opportunity won → draft LP", milestone: "M2",
-           description: "Mark an opportunity Closed Won; a draft investor and commitment appear to review."
+           description: "Mark an opportunity Closed Won; a draft investor and commitment appear to review.", vendor: "Salesforce"
 
   step "Fundraising wins an opportunity for a new LP", side: "vendor", method_name: :win
   step "Sync now: CapHive fetches it into Review", side: "caphive", method_name: :fetch

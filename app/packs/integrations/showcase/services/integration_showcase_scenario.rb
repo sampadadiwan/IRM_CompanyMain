@@ -19,13 +19,15 @@ class IntegrationShowcaseScenario
   end
 
   class << self
-    attr_reader :key, :title, :milestone, :description
+    attr_reader :key, :title, :milestone, :description, :vendor
 
-    def scenario(key:, title:, milestone:, description:)
+    # vendor: the simulated system in the scenario's right-hand column
+    def scenario(key:, title:, milestone:, description:, vendor: "Slack")
       @key = key
       @title = title
       @milestone = milestone
       @description = description
+      @vendor = vendor
     end
 
     def steps = @steps ||= []

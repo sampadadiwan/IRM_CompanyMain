@@ -3,7 +3,7 @@
 # record in the simulated Salesforce. CapHive's event, delivery job and Salesforce client run for real.
 class ShowcaseLpPaysToCrm < IntegrationShowcaseScenario
   scenario key: "lp_pays_to_crm", title: "LP pays → CRM updated", milestone: "M2",
-           description: "Record a payment; the LP's CRM account shows paid to date."
+           description: "Record a payment; the LP's CRM account shows paid to date.", vendor: "Salesforce"
 
   step "Match the showcase LPs to their Salesforce Accounts", side: "caphive", method_name: :match
   step "An approved call with a remittance per LP", side: "caphive", method_name: :create_call

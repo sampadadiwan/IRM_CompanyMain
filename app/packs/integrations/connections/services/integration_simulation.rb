@@ -24,11 +24,14 @@ class IntegrationSimulation
     name = provider.simulated_connection_name
     return say("Dry run: would create #{name} for #{owner.try(:investor_name) || entity.name} (#{entity.id}). Re-run with EXECUTE=1.") unless @execute
 
+    # Connectors with organisations (Xero): sign in seeing two, and take the first one the firm hasn't
+    # connected yet, so a second simulated company (e.g. Showcase Portco beside a demo one) still connects
+    choice = provider.chooses_organisation? ? { "organisations" => 2 } : provider.simulated_default_choice
     code = IntegrationSimulatedConsent.issue!(provider_key: provider.key, entity_id: entity.id, user_id: @actor&.id,
-                                              redirect_uri: provider.redirect_uri, choice: provider.simulated_default_choice)
+                                              redirect_uri: provider.redirect_uri, choice:)
     grant = provider.exchange_code(code:, simulated: true, entity_id: entity.id)
     connection = if provider.chooses_organisation?
-                   IntegrationOrganisationChoice.connect!(provider:, grant:, tenant: Array(grant.settings["tenants"]).first, owner:, user: @actor)
+                   IntegrationOrganisationChoice.connect!(provider:, grant:, tenant: free_tenant(entity, provider, grant), owner:, user: @actor)
                  else
                    IntegrationConnection.create_from_grant!(entity:, owner:, provider:, grant:, user: @actor)
                  end
@@ -92,6 +95,13 @@ class IntegrationSimulation
   def say(message, connection = nil)
     @out.puts(message)
     Result.new(ok: true, message:, connection:)
+  end
+
+  def free_tenant(entity, provider, grant)
+    tenants = Array(grant.settings["tenants"])
+    taken = IntegrationConnection.where(entity_id: entity.id, provider: provider.key, external_account_id: tenants.pluck("tenant_id"))
+                                 .not_disconnected.pluck(:external_account_id)
+    tenants.find { |t| taken.exclude?(t["tenant_id"]) } || tenants.first # all taken → connect! says which company has it
   end
 
   def simulation_owner(provider, entity, owner_id)

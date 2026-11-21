@@ -13,5 +13,6 @@ class IntegrationShowcase < ApplicationRecord
   def fund = Fund.find_by(id: data["fund_id"], entity_id:)
   def slack_connection = IntegrationConnection.find_by(id: data["slack_connection_id"], entity_id:)
   def salesforce_connection = IntegrationConnection.find_by(id: data["salesforce_connection_id"], entity_id:)
+  def xero_connection = IntegrationConnection.find_by(id: data["xero_connection_id"], entity_id:)
   def investor_ids = Array(data["investor_ids"])
 end
