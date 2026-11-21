@@ -27,6 +27,7 @@ export default class extends Controller {
   disconnect() {
     if (this.recognition) this.recognition.abort();
     if (this.btn) this.btn.remove();
+    if (this.friendlyEl) this.friendlyEl.remove();
   }
 
   /** @returns {HTMLButtonElement} */
@@ -79,7 +80,8 @@ export default class extends Controller {
   }
 
   /**
-   * Sets the parsed date on both the locale-date display and hidden fields.
+   * Sets the parsed date on both the locale-date display and hidden fields,
+   * and shows a human-friendly label next to the input.
    * @param {string} iso - YYYY-MM-DD
    */
   applyDate(iso) {
@@ -94,6 +96,25 @@ export default class extends Controller {
       this.displayInput.value = iso;
       this.displayInput.dispatchEvent(new Event("change", { bubbles: true }));
     }
+    this.showFriendlyDate(iso);
+  }
+
+  /**
+   * Shows a human-readable date label below the input so the user can quickly
+   * confirm the parsed date. E.g., "November 19, 2026".
+   * @param {string} iso - YYYY-MM-DD
+   */
+  showFriendlyDate(iso) {
+    if (this.friendlyEl) this.friendlyEl.remove();
+    const [y, m, d] = iso.split("-").map(Number);
+    const date = new Date(y, m - 1, d);
+    const friendly = date.toLocaleDateString("en-US", {
+      weekday: "long", year: "numeric", month: "long", day: "numeric"
+    });
+    this.friendlyEl = document.createElement("div");
+    this.friendlyEl.className = "small text-success mt-1";
+    this.friendlyEl.innerHTML = `<i class="ti ti-calendar-check me-1"></i>${friendly}`;
+    this.element.appendChild(this.friendlyEl);
   }
 
   /** @param {boolean} val */
@@ -174,16 +195,31 @@ export default class extends Controller {
   }
 
   /**
-   * Brief feedback below the input group.
+   * Shows feedback directly in the date input field.
+   * Success: green border flash on the field (the parsed date is already visible via applyDate).
+   * Failure: shows the unrecognized text in the input as a red placeholder so the user
+   * sees what was heard and can correct it.
    * @param {string} spoken
    * @param {boolean} ok
    */
   showFeedback(spoken, ok) {
-    if (this.feedbackEl) this.feedbackEl.remove();
-    this.feedbackEl = document.createElement("div");
-    this.feedbackEl.className = `small mt-1 ${ok ? "text-success" : "text-danger"}`;
-    this.feedbackEl.textContent = ok ? `Heard: "${spoken}"` : `Could not parse: "${spoken}"`;
-    this.element.appendChild(this.feedbackEl);
-    setTimeout(() => this.feedbackEl?.remove(), 4000);
+    if (this.feedbackTimeout) clearTimeout(this.feedbackTimeout);
+
+    if (ok) {
+      this.displayInput.classList.add("border-success");
+      this.displayInput.style.boxShadow = "0 0 0 0.2rem rgba(25, 135, 84, 0.25)";
+      this.feedbackTimeout = setTimeout(() => {
+        this.displayInput.classList.remove("border-success");
+        this.displayInput.style.boxShadow = "";
+      }, 2000);
+    } else {
+      const original = this.displayInput.value;
+      this.displayInput.value = `Could not parse: "${spoken}"`;
+      this.displayInput.classList.add("border-danger", "text-danger");
+      this.feedbackTimeout = setTimeout(() => {
+        this.displayInput.value = original;
+        this.displayInput.classList.remove("border-danger", "text-danger");
+      }, 3000);
+    }
   }
 }

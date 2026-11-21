@@ -4,9 +4,9 @@
   Rendered on page load from kpi_report.validation_result and replaced via turbo_stream by
   KpiReportsController#validate_upload after each upload / re-check.
 
-  Multi-file: tab-per-file layout — each uploaded file gets its own Bootstrap nav-tab showing that
-  file's warnings, KPIs, periods, cells. Aggregate summary + global acknowledge below all tabs.
-  Single-file: flat layout (no tabs), same as before.
+  Multi-file (2+): tab-per-file layout — each uploaded file gets its own Bootstrap nav-tab showing
+  that file's warnings, KPIs, periods, cells. Aggregate summary + global acknowledge below all tabs.
+  Single-file: same _validation_file_tab partial (no tabs), wrapped in a card with file name + timestamp.
 
   locals: verdict (Hash or nil), kpi_report
 %>
@@ -34,30 +34,23 @@
     found_names = merged['kpis_found'].to_a
     missing_names = merged['kpis_missing'].to_a
   elsif is_single_file_in_multi
-    # Single file wrapped in multi-file format — unwrap and treat as flat
+    # Single file wrapped in multi-file format — unwrap to build a file_verdict for the tab partial
     _doc_id, single_fv = verdict['files'].first
     errors   = Array(single_fv['errors'])
     warnings = Array(single_fv['warnings'])
     summary  = single_fv['summary'] || {}
-    cells    = Array(single_fv['cells'])
-    sorted_cells = cells.sort_by { |c| [c['standard_kpi'].to_s, c['parsed_period'].to_s, c['tag'].to_s] }
-    requested = summary['requested_period']
-    found_names   = summary['kpis_found'].to_a
-    missing_names = summary['kpis_missing'].to_a
     redundant_warning_codes = %w[kpi_missing hidden_sheet_skipped requested_period_missing]
     displayed_warnings = warnings.reject { |w| redundant_warning_codes.include?(w['code']) }
   else
-    # Legacy single-file verdict (no 'files' key)
+    # Legacy single-file verdict (no 'files' key) — synthesise a file_verdict for the tab partial
     errors   = verdict.present? ? Array(verdict['errors'])   : []
     warnings = verdict.present? ? Array(verdict['warnings']) : []
     summary  = verdict.present? ? (verdict['summary'] || {}) : {}
     cells    = verdict.present? ? Array(verdict['cells'])    : []
-    sorted_cells = cells.sort_by { |c| [c['standard_kpi'].to_s, c['parsed_period'].to_s, c['tag'].to_s] }
-    requested = summary['requested_period']
-    found_names   = summary['kpis_found'].to_a
-    missing_names = summary['kpis_missing'].to_a
     redundant_warning_codes = %w[kpi_missing hidden_sheet_skipped requested_period_missing]
     displayed_warnings = warnings.reject { |w| redundant_warning_codes.include?(w['code']) }
+    single_download_url = kpi_report.persisted? ? kpi_report.kpi_files.first&.file&.url : nil
+    single_file_name = summary['file_name']
   end
 %>
 
@@ -234,8 +227,27 @@
 
   <% else %>
     <%# ══════════════════════════════════════════════════════════════════
-        SINGLE-FILE: Flat layout (original design, no tabs)
+        SINGLE-FILE: Same card wrapper as multi-file, but renders a single
+        _validation_file_tab without tab navigation. Keeps UI consistent
+        across 1-file and N-file cases.
         ══════════════════════════════════════════════════════════════════ %>
+    <%
+      # Build a file_verdict hash the tab partial expects — either from the
+      # unwrapped single-in-multi verdict or by synthesising one from the
+      # legacy flat verdict.
+      if is_single_file_in_multi
+        single_file_verdict = single_fv
+      else
+        single_file_verdict = {
+          'errors'       => errors,
+          'warnings'     => warnings,
+          'summary'      => summary,
+          'cells'        => cells,
+          'download_url' => single_download_url,
+          'file_name'    => single_file_name
+        }
+      end
+    %>
     <div class="card">
       <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
         <span class="fw-bold text-white">Workbook check</span>
@@ -252,6 +264,7 @@
       </div>
 
       <div class="card-body">
+        <%# File name + "checked X ago" — kept from the original single-file layout %>
         <% if summary['file_name'].present? || verdict['generated_at'].present? %>
           <div class="text-muted mb-3 d-flex align-items-center gap-2 flex-wrap">
             <% if summary['file_name'].present? %>
@@ -266,159 +279,10 @@
           </div>
         <% end %>
 
-        <%# ── Requested period ───────────────────────────────────────────── %>
-        <% if requested.present? %>
-          <div class="kpi-validation-requested mb-3 p-2 border rounded d-flex align-items-center gap-3 flex-wrap">
-            <span><%= kpi_report.enable_portco_upload ? 'You were asked for' : 'This report is for' %> <strong><%= requested['label'] %></strong></span>
-            <% if requested['present'] %>
-              <span class="text-success"><i class="ti ti-check"></i> column present</span>
-              <span>KPIs filled: <strong><%= requested['kpis_filled'] %></strong> of <%= requested['kpis_expected'] %></span>
-            <% else %>
-              <span class="<%= kpi_report.enable_portco_upload ? 'text-danger' : 'text-warning-emphasis' %>"><i class="ti ti-x"></i> column not found in the file</span>
-            <% end %>
-          </div>
-        <% end %>
-
-        <%# ── Errors (block submission) ─────────────────────────────────── %>
-        <% if errors.any? %>
-          <div class="alert alert-danger">
-            <div class="fw-bold mb-1">Please fix these errors before submitting.</div>
-            <ul class="mb-0 kpi-validation-list">
-              <% errors.each do |e| %>
-                <li><%= e['message'] %></li>
-              <% end %>
-            </ul>
-          </div>
-        <% end %>
-
-        <%# ── Warnings (shown, not blocking) ────────────────────────────── %>
-        <% if displayed_warnings.any? %>
-          <div class="alert alert-warning">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
-              <span class="fw-bold">Please review and acknowledge — these do not block submission.</span>
-              <div class="form-check mb-0">
-                <input type="checkbox" class="form-check-input" id="kpi_warnings_ack_all"
-                       data-kpi-validation-panel-target="ackAll"
-                       data-action="change->kpi-validation-panel#toggleAll">
-                <label class="form-check-label" for="kpi_warnings_ack_all">Acknowledge all</label>
-              </div>
-            </div>
-            <ul class="mb-1 kpi-validation-list list-unstyled">
-              <% displayed_warnings.each_with_index do |w, idx| %>
-                <li class="form-check mb-1">
-                  <input type="checkbox" class="form-check-input" id="kpi_warning_ack_<%= idx %>"
-                         data-kpi-validation-panel-target="warningCheckbox"
-                         data-action="change->kpi-validation-panel#toggleOne">
-                  <label class="form-check-label" for="kpi_warning_ack_<%= idx %>"><%= w['message'] %></label>
-                </li>
-              <% end %>
-            </ul>
-            <div class="text-muted" data-kpi-validation-panel-target="ackCount"></div>
-          </div>
-        <% end %>
-
-        <%# ── Summary ───────────────────────────────────────────────────── %>
-        <% if summary.present? && summary['kpis_expected'].present? %>
-          <div class="row g-2 mb-3">
-            <div class="col-md-6">
-              <div class="p-2 border rounded h-100">
-                <div class="mb-2"><strong><%= found_names.size %></strong> of <%= required_mappings.size %> expected KPIs found</div>
-                <div class="d-flex flex-wrap gap-2">
-                  <% required_mappings.each do |mapping| %>
-                    <%
-                      status = if found_names.include?(mapping.reported_kpi_name)
-                                 :found
-                               elsif missing_names.include?(mapping.reported_kpi_name)
-                                 :missing
-                               else
-                                 :pending
-                               end
-                      badge_css = { pending: 'bg-light text-muted border', found: 'bg-success-subtle text-success-emphasis', missing: 'bg-danger-subtle text-danger-emphasis' }[status]
-                    %>
-                    <span class="badge rounded-pill fw-normal <%= badge_css %>">
-                      <% if status == :found %><i class="ti ti-check me-1"></i>
-                      <% elsif status == :missing %><i class="ti ti-x me-1"></i>
-                      <% end %><%= mapping.reported_kpi_name %>
-                    </span>
-                  <% end %>
-                </div>
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="p-2 border rounded h-100">
-                <div><strong><%= summary['periods_found'].to_a.size %></strong> period<%= 's' unless summary['periods_found'].to_a.size == 1 %> in the file
-                  <% if summary['periods_found'].to_a.any? %>
-                    <span class="text-muted">— <%= summary['periods_found'].first(8).join(', ') %><%= ', …' if summary['periods_found'].size > 8 %></span>
-                  <% end %>
-                </div>
-                <% if summary['other_periods'].to_a.any? %>
-                  <div class="text-muted">Also updates: <%= summary['other_periods'].first(8).join(', ') %><%= ', …' if summary['other_periods'].size > 8 %></div>
-                <% end %>
-                <% if summary['hidden_sheets'].to_a.any? %>
-                  <div class="text-muted">Hidden sheets ignored: <%= summary['hidden_sheets'].join(', ') %></div>
-                <% end %>
-              </div>
-            </div>
-          </div>
-        <% end %>
-
-        <%# ── How we read your file (cells table) ───────────────────────── %>
-        <% if sorted_cells.any? %>
-          <div class="d-flex align-items-center justify-content-between mb-1">
-            <span class="fw-bold">How we read your file</span>
-            <span class="text-muted">
-              <%= summary['cells_ok'] %> values
-              <% if summary['cells_changed'].to_i.positive? %>· <span class="text-warning-emphasis"><%= summary['cells_changed'] %> differ from approved</span><% end %>
-              <% if summary['cells_error'].to_i.positive? %>· <span class="text-danger"><%= summary['cells_error'] %> errors</span><% end %>
-            </span>
-          </div>
-          <div class="kpi-validation-cells table-responsive border rounded">
-            <table class="table table-sm table-bordered mb-0">
-              <thead class="table-light">
-                <tr>
-                  <th>KPI</th>
-                  <th>Period</th>
-                  <th>Cell</th>
-                  <th class="text-end">In your file</th>
-                  <th class="text-end">Will be stored</th>
-                  <th>How</th>
-                  <th class="text-end">Approved now</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                <% sorted_cells.each do |c| %>
-                  <% row_class = case c['status']
-                                 when 'error', 'duplicate' then 'table-danger'
-                                 when 'future', 'skipped' then 'table-secondary'
-                                 else (c['changed'] ? 'table-warning' : (c['is_requested'] ? 'kpi-validation-requested-row' : ''))
-                                 end %>
-                  <tr class="<%= row_class %>">
-                    <td><%= c['kpi'] %><% if c['standard_kpi'].present? && c['standard_kpi'] != c['kpi'] %> <span class="text-muted">(<%= c['standard_kpi'] %>)</span><% end %></td>
-                    <td><%= c['period'] %><% if c['tag'].present? && c['tag'] != 'Actual' %> <span class="badge bg-light text-dark border"><%= c['tag'] %></span><% end %></td>
-                    <td class="text-muted"><%= c['ref'] %></td>
-                    <td class="text-end"><%= c['raw'] %></td>
-                    <td class="text-end fw-semibold"><%= c['status'] == 'ok' ? fmt.call(c['stored']) : '—' %></td>
-                    <td class="text-muted"><%= Array(c['applied']).join('; ') %></td>
-                    <td class="text-end"><%= c['old_value'].present? ? fmt.call(c['old_value']) : '' %></td>
-                    <td>
-                      <% case c['status']
-                         when 'ok' %>
-                        <% if c['changed'] %><span class="badge bg-warning text-dark">changed</span>
-                        <% elsif c['old_value'].present? %><span class="badge bg-light text-dark border">same as approved</span>
-                        <% else %><span class="badge bg-success">new</span><% end %>
-                      <% when 'error' %><span class="badge bg-danger"><%= c['code'].to_s.humanize %></span>
-                      <% when 'duplicate' %><span class="badge bg-danger">duplicate</span>
-                      <% when 'future' %><span class="badge bg-secondary">future — ignored</span>
-                      <% when 'skipped' %><span class="badge bg-secondary">blank</span>
-                      <% end %>
-                    </td>
-                  </tr>
-                <% end %>
-              </tbody>
-            </table>
-          </div>
-        <% end %>
+        <%= render "kpi_reports/validation_file_tab",
+                   file_verdict: single_file_verdict, kpi_report: kpi_report,
+                   required_mappings: required_mappings, tab_index: 0, fmt: fmt,
+                   all_periods: [] %>
       </div>
     </div>
   <% end %>

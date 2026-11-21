@@ -72,28 +72,41 @@
   </div>
 <% end %>
 
-<%# ── XLSX file preview (per-file, collapsible — compact by default) ── %>
-<% if download_url.present? %>
-  <% collapse_id = "xlsx_preview_file_#{tab_index}" %>
-  <div class="mb-3">
+<%# ── Collapsible buttons: View raw file + How we read your file (side by side) ── %>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <% if download_url.present? %>
+    <% collapse_id = "xlsx_preview_file_#{tab_index}" %>
     <a class="btn btn-outline-secondary d-inline-flex align-items-center gap-1" data-bs-toggle="collapse"
        href="#<%= collapse_id %>" role="button" aria-expanded="false" aria-controls="<%= collapse_id %>">
       <i class="ti ti-file-spreadsheet"></i> View raw file <i class="ti ti-chevron-down small"></i>
     </a>
-    <div class="collapse mt-2" id="<%= collapse_id %>"
-         data-controller="xlsx-preview"
-         data-xlsx-preview-url="<%= download_url %>"
-         data-xlsx-preview-filename="<%= file_verdict['file_name'] %>"
-         data-xlsx-preview-tabs="true"
-         data-xlsx-preview-all-sheets="true">
-      <div data-xlsx-preview-target="card" class="card d-none">
-        <div class="card-header bg-light text-dark border-bottom fw-bold py-2">
-          <span data-xlsx-preview-target="filename"></span>
-        </div>
-        <div class="card-body p-2" data-controller="datatable">
-          <div data-xlsx-preview-target="status"></div>
-          <div data-xlsx-preview-target="table"></div>
-        </div>
+  <% end %>
+  <% if sorted_fv_cells.any? %>
+    <% cells_collapse_id = "cells_table_file_#{tab_index}" %>
+    <a class="btn btn-outline-secondary d-inline-flex align-items-center gap-1" data-bs-toggle="collapse"
+       href="#<%= cells_collapse_id %>" role="button" aria-expanded="false" aria-controls="<%= cells_collapse_id %>">
+      <i class="ti ti-table"></i> How we read your file
+      <span class="text-muted ms-1">(<%= fv_summary['cells_ok'] %> values)</span>
+      <i class="ti ti-chevron-down small"></i>
+    </a>
+  <% end %>
+</div>
+
+<% if download_url.present? %>
+  <% collapse_id = "xlsx_preview_file_#{tab_index}" %>
+  <div class="collapse mb-3" id="<%= collapse_id %>"
+       data-controller="xlsx-preview"
+       data-xlsx-preview-url="<%= download_url %>"
+       data-xlsx-preview-filename="<%= file_verdict['file_name'] %>"
+       data-xlsx-preview-tabs="true"
+       data-xlsx-preview-all-sheets="true">
+    <div data-xlsx-preview-target="card" class="card d-none">
+      <div class="card-header bg-light text-dark border-bottom fw-bold py-2">
+        <span data-xlsx-preview-target="filename"></span>
+      </div>
+      <div class="card-body p-2" data-controller="datatable">
+        <div data-xlsx-preview-target="status"></div>
+        <div data-xlsx-preview-target="table"></div>
       </div>
     </div>
   </div>
@@ -189,18 +202,20 @@
   </div>
 <% end %>
 
-<%# ── How we read your file (per-file cells table) ─────────────── %>
+<%# ── How we read your file (per-file cells table, collapsible) ── %>
 <% if sorted_fv_cells.any? %>
-  <div class="d-flex align-items-center justify-content-between mb-1">
-    <span class="fw-bold">How we read your file</span>
-    <span class="text-muted">
-      <%= fv_summary['cells_ok'] %> values
-      <% if fv_summary['cells_changed'].to_i.positive? %>· <span class="text-warning-emphasis"><%= fv_summary['cells_changed'] %> differ from approved</span><% end %>
-      <% if fv_summary['cells_error'].to_i.positive? %>· <span class="text-danger"><%= fv_summary['cells_error'] %> errors</span><% end %>
-    </span>
-  </div>
-  <div class="kpi-validation-cells table-responsive border rounded">
-    <table class="table table-sm table-bordered mb-0">
+  <% cells_collapse_id = "cells_table_file_#{tab_index}" %>
+  <div class="collapse" id="<%= cells_collapse_id %>">
+    <div class="d-flex align-items-center justify-content-between mb-1">
+      <span class="fw-bold">How we read your file</span>
+      <span class="text-muted">
+        <%= fv_summary['cells_ok'] %> values
+        <% if fv_summary['cells_changed'].to_i.positive? %>· <span class="text-warning-emphasis"><%= fv_summary['cells_changed'] %> differ from approved</span><% end %>
+        <% if fv_summary['cells_error'].to_i.positive? %>· <span class="text-danger"><%= fv_summary['cells_error'] %> errors</span><% end %>
+      </span>
+    </div>
+    <div class="kpi-validation-cells table-responsive border rounded">
+      <table class="table table-sm table-bordered mb-0">
       <thead class="table-light">
         <tr>
           <th>KPI</th>
@@ -244,5 +259,6 @@
         <% end %>
       </tbody>
     </table>
+    </div>
   </div>
 <% end %>
