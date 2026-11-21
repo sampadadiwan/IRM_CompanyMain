@@ -75,11 +75,14 @@ class SalesforceProvider < IntegrationProvider
   # H9–H11, E15, E16, X10, X11 — the commitments the event touches, sent only when changed
   def deliver_event(connection, payload)
     rows, not_matched = SalesforceCommitmentRows.for(connection, commitments_for(connection, payload))
-    links = IntegrationRecordLink.where(integration_connection_id: connection.id, local_type: "CapitalCommitment",
+    mapping = IntegrationFieldMapping.effective(connection, :outbound)
+    # Links are per object (FM D9): records sent to an earlier object don't count, and a commitment's
+    # link to the Opportunity it came from (accept) isn't a sent record
+    links = IntegrationRecordLink.where(integration_connection_id: connection.id, local_type: "CapitalCommitment", external_type: mapping.object,
                                         local_id: rows.map(&:commitment_id)).index_by(&:local_id)
     changed = rows.select { |row| links[row.commitment_id].nil? || links[row.commitment_id].changed?(row.fingerprint) }
     api = client(connection)
-    failures = changed.each_slice(SalesforceClient::BATCH).flat_map { |batch| send_batch(connection, api, batch) }
+    failures = changed.each_slice(SalesforceClient::BATCH).flat_map { |batch| send_batch(connection, api, batch, mapping) }
     store_usage(connection, api)
     counts = { written: changed.size - failures.size, skipped: rows.size - changed.size, failed: failures.size,
                detail: ("#{not_matched} not matched" if not_matched.positive?) }
@@ -95,12 +98,13 @@ class SalesforceProvider < IntegrationProvider
     guard_api_usage!(connection)
     cursor = connection.settings_hash.dig("cursors", "Opportunity").presence || connection.connected_at.utc.iso8601
     api = client(connection)
-    records = api.query(won_query(Time.zone.parse(cursor)))
+    inbound = IntegrationFieldMapping.effective(connection, :inbound)
+    records = api.query(won_query(Time.zone.parse(cursor), inbound))
     store_usage(connection, api)
     counts = { read: records.size, written: 0, skipped: 0, failed: 0 }
     new_items = 0
     records.each do |record|
-      outcome = IntegrationReviewItem.upsert_from!(connection, "Opportunity", record["Id"], opportunity_fields(record))
+      outcome = IntegrationReviewItem.upsert_from!(connection, "Opportunity", record["Id"], opportunity_fields(record, inbound))
       outcome == :unchanged ? counts[:skipped] += 1 : counts[:written] += 1
       new_items += 1 if %i[new returned].include?(outcome)
     end
@@ -124,12 +128,16 @@ class SalesforceProvider < IntegrationProvider
     client(connection).query(soql).map { |r| [r["Id"], r["Name"]] }
   end
 
-  # Whether the CapHive commitment object exists in the org (cached on the connection for the tab)
+  # Whether the object figures go to (CapHive's, or the fund's own) exists in the org (cached for the tab)
   def object_installed?(connection)
-    installed = client(connection).describe(SalesforceCommitmentRows::OBJECT).present?
+    installed = client(connection).describe(IntegrationFieldMapping.effective(connection, :outbound).object).present?
     connection.update!(settings: connection.settings_hash.merge("object_installed" => installed, "object_checked_at" => Time.current.iso8601))
     installed
   end
+
+  # Review item fields (the same names whatever the mapping); text cut to Salesforce's own limits
+  ITEM_FIELDS = { "name" => ["name", 120], "account" => ["account_id", nil], "account_name" => ["account_name", 255], "amount" => ["amount", nil],
+                  "currency" => ["currency", nil], "close_date" => ["close_date", nil], "stage" => ["stage", nil], "owner" => ["owner", 121] }.freeze
 
   private
 
@@ -145,8 +153,8 @@ class SalesforceProvider < IntegrationProvider
   end
 
   # One request per ≤ 200 rows; the rows Salesforce accepted are remembered in one statement
-  def send_batch(connection, api, batch)
-    results = api.upsert(SalesforceCommitmentRows::OBJECT, SalesforceCommitmentRows::EXTERNAL_ID, batch.map(&:fields))
+  def send_batch(connection, api, batch, mapping)
+    results = api.upsert(mapping.object, mapping.external_id_field, batch.map(&:fields))
     accepted = []
     failures = batch.zip(Array(results)).filter_map do |row, result|
       next "no answer for #{row.external_id}" unless result
@@ -155,33 +163,39 @@ class SalesforceProvider < IntegrationProvider
       accepted << row
       nil
     end
-    remember(connection, accepted)
+    remember(connection, accepted, mapping.object)
     failures
   end
 
   # E15 — the fingerprint of what was sent, so unchanged figures aren't sent again (origin caphive: E6)
-  def remember(connection, rows)
+  def remember(connection, rows, object)
     return if rows.empty?
 
     now = Time.current
     attrs = rows.map do |row|
       { entity_id: connection.entity_id, integration_connection_id: connection.id, local_type: "CapitalCommitment", local_id: row.commitment_id,
-        external_type: SalesforceCommitmentRows::OBJECT, external_id: row.external_id, origin: "caphive", fingerprint: row.fingerprint,
+        external_type: object, external_id: row.external_id, origin: "caphive", fingerprint: row.fingerprint,
         last_synced_at: now, created_at: now, updated_at: now }
     end
     unique = IntegrationRecordLink.connection.adapter_name.match?(/mysql/i) ? {} : { unique_by: :idx_integration_links_on_local }
     IntegrationRecordLink.upsert_all(attrs, update_only: %i[fingerprint last_synced_at], **unique)
   end
 
-  def won_query(since)
-    "SELECT Id, Name, Amount, CloseDate, StageName, IsWon, AccountId, Account.Name, Owner.Name, SystemModstamp FROM Opportunity " \
-      "WHERE IsWon = true AND SystemModstamp >= #{SalesforceSoql.datetime(since)} ORDER BY SystemModstamp ASC"
+  # FM ⑦ — the inbound mapping's object, fields and won rule (defaults: today's Opportunity query). Names are
+  # checked API names (FM D5); the won value is quoted unless it is a boolean.
+  def won_query(since, inbound)
+    fields = (["Id"] + inbound.rows.map(&:external_field) + [inbound.won_field, "SystemModstamp"]).uniq
+    value = %w[true false].include?(inbound.won_value.to_s) ? inbound.won_value : SalesforceSoql.quote(inbound.won_value)
+    "SELECT #{fields.join(', ')} FROM #{inbound.object} " \
+      "WHERE #{inbound.won_field} = #{value} AND SystemModstamp >= #{SalesforceSoql.datetime(since)} ORDER BY SystemModstamp ASC"
   end
 
-  def opportunity_fields(record)
-    { "name" => record["Name"].to_s.first(120), "account_id" => record["AccountId"], "account_name" => record.dig("Account", "Name").to_s.first(255),
-      "amount" => record["Amount"], "currency" => record["CurrencyIsoCode"], "close_date" => record["CloseDate"],
-      "stage" => record["StageName"], "owner" => record.dig("Owner", "Name").to_s.first(121) }
+  def opportunity_fields(record, inbound)
+    ITEM_FIELDS.each_with_object({}) do |(key, (item_key, limit)), out|
+      field = inbound.field_for(key)
+      value = field && record.dig(*field.split("."))
+      out[item_key] = limit ? value.to_s.first(limit) : value
+    end
   end
 
   # E21 — the cursor moves to the newest change seen (inclusive next time; items de-duplicate)

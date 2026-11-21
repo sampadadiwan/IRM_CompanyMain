@@ -26,6 +26,9 @@ class SalesforceMockApi
     route(request)
   end
 
+  SF_TYPES = { "string" => "string", "decimal" => "currency", "date" => "date", "boolean" => "boolean", "picklist" => "picklist",
+               "integer" => "int", "datetime" => "datetime", "text" => "textarea" }.freeze
+
   private
 
   def route(request)
@@ -159,8 +162,21 @@ class SalesforceMockApi
   def describe(object)
     return errors(404, "NOT_FOUND", "The requested resource does not exist") unless object?(object)
 
-    fields = schema.fields(object).map { |name, rule| { name:, type: rule["type"], updateable: true } }
-    json(200, name: object, custom: object.end_with?("__c"), fields: [{ name: "Id", type: "id", updateable: false }] + fields)
+    fields = schema.fields(object).map { |name, rule| describe_field(name, rule) }
+    id = { name: "Id", label: "Record ID", type: "id", length: 18, externalId: false, idLookup: true, createable: false, updateable: false,
+           nillable: false, referenceTo: [] }
+    json(200, name: object, label: schema.label(object), custom: object.end_with?("__c"), fields: [id] + fields)
+  end
+
+  # A field as Salesforce describes it (integration-field-mapping D10): its Salesforce type, length, whether it
+  # is an external id, and what a lookup points to
+  def describe_field(name, rule)
+    type = rule["reference_to"] ? "reference" : SF_TYPES.fetch(rule["type"].to_s, "string")
+    out = { name:, label: name.delete_suffix("__c").tr("_", " "),
+            type:, length: rule["max_length"].to_i, externalId: rule["external_id"] == true, idLookup: rule["external_id"] == true,
+            createable: true, updateable: true, nillable: rule["required"] != true, referenceTo: Array(rule["reference_to"]) }
+    out[:picklistValues] = Array(rule["values"]).map { |v| { value: v, label: v, active: true } } if rule["type"] == "picklist"
+    out
   end
 
   # Composite upsert by external id: [{ id, success, errors, created }] per record, allOrNone false.

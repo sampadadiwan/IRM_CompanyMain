@@ -11,6 +11,9 @@ record_types:
       Name: { type: string, required: true, max_length: 255, help: "Account name" }
       Type: { type: picklist, values: [Investor, Prospect, Other], help: "Account type" }
       Industry: { type: string, max_length: 40 }
+      PAN__c: { type: string, max_length: 20, help: "The investor's tax id as the fund keeps it (field mapping: match key)" }
+      Tax_ID__c: { type: string, max_length: 20, help: "A US-style tax id (EIN/SSN) as the fund keeps it" }
+      CapHive_Investor_Id__c: { type: string, max_length: 40, external_id: true, help: "CapHive's investor id (field mapping: match key)" }
   Contact:
     label: Contacts
     id_format: salesforce_id
@@ -20,7 +23,7 @@ record_types:
       FirstName: { type: string, max_length: 40 }
       LastName: { type: string, required: true, max_length: 80 }
       Email: { type: string, max_length: 80 }
-      AccountId: { type: string, max_length: 18, help: "The Account's id (001…)" }
+      AccountId: { type: string, max_length: 18, reference_to: Account, help: "The Account's id (001…)" }
   Opportunity:
     label: Opportunities
     id_format: salesforce_id
@@ -29,11 +32,12 @@ record_types:
     console_partial: salesforce_simulator/opportunity_tools
     fields:
       Name: { type: string, required: true, max_length: 120 }
-      AccountId: { type: string, max_length: 18, help: "The Account's id (001…)" }
+      AccountId: { type: string, max_length: 18, reference_to: Account, help: "The Account's id (001…)" }
       Amount: { type: decimal, help: "In major units, e.g. 20000000" }
+      Commitment_Amount__c: { type: decimal, help: "A fund's own commitment amount field (field mapping: inbound)" }
       CurrencyIsoCode: { type: string, max_length: 3 }
       CloseDate: { type: date, help: "YYYY-MM-DD" }
-      StageName: { type: picklist, required: true, values: [Prospecting, Qualification, Negotiation, Closed Won, Closed Lost] }
+      StageName: { type: picklist, required: true, values: [Prospecting, Qualification, Negotiation, Signed, Closed Won, Closed Lost] }
       IsWon: { type: boolean, help: "true when StageName is Closed Won" }
       OwnerName: { type: string, max_length: 121, help: "Shown as Owner.Name in queries" }
   CapHive_Commitment__c:
@@ -42,8 +46,8 @@ record_types:
     id_prefix: "a0C"
     display: [Fund__c, Paid__c]
     fields:
-      CapHive_Id__c: { type: string, required: true, max_length: 40, help: "External id: CH-<commitment id>" }
-      Account__c: { type: string, max_length: 18 }
+      CapHive_Id__c: { type: string, required: true, max_length: 40, external_id: true, help: "External id: CH-<commitment id>" }
+      Account__c: { type: string, max_length: 18, reference_to: Account }
       Fund__c: { type: string, max_length: 255 }
       Folio__c: { type: string, max_length: 80 }
       Currency__c: { type: string, max_length: 3 }
@@ -53,3 +57,19 @@ record_types:
       Unfunded__c: { type: decimal }
       Distributed__c: { type: decimal }
       CapHive_URL__c: { type: string, max_length: 255 }
+  # A fund's own object for LP figures (integration-field-mapping): what a firm that doesn't install CapHive's
+  # object maps its figures to. Paid_Text__c is a text field, to show a wrong-type mapping being refused.
+  Fund_Commitment__c:
+    label: Fund commitments
+    id_format: salesforce_id
+    id_prefix: "a0F"
+    display: [Fund_Name__c, LP_Paid__c]
+    fields:
+      CapHive_Id__c: { type: string, max_length: 40, external_id: true, help: "External id the fund added for CapHive" }
+      LP_Account__c: { type: string, max_length: 18, reference_to: Account, help: "The LP's Account (001…)" }
+      LP_Commitment__c: { type: decimal }
+      LP_Paid__c: { type: decimal }
+      Fund_Name__c: { type: string, max_length: 255 }
+      Note__c: { type: string, max_length: 255 }
+      Paid_Text__c: { type: string, max_length: 40 }
+

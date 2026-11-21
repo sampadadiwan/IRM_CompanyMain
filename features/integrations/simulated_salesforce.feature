@@ -35,3 +35,13 @@ Feature: Simulated Salesforce — the console and Salesforce's API answers
   Scenario: X13 Bad token
     When a request reaches the simulated Salesforce with an unknown token
     Then the simulated Salesforce answered 401 "INVALID_SESSION_ID"
+
+  # E8 (integration-field-mapping) — Edge case: describe answers like Salesforce (external ids, lookups, types)
+  @integrations @rack_test
+  Scenario: E8 Describe shape
+    When the Salesforce client describes "Fund_Commitment__c"
+    Then the described field "CapHive_Id__c" is an external id
+    And the described field "LP_Account__c" is a lookup to "Account"
+    And the described field "LP_Paid__c" has type "currency"
+    And the described field "Paid_Text__c" has type "string"
+
