@@ -36,7 +36,7 @@ configurable and error-proof?*
 
 Five follow-up changes, in this order. Each one stands on its own and leaves the existing connectors working.
 
-1. **Field mapping per connection** (`integration-field-mapping`).
+1. **Field mapping per connection** ([`integration-field-mapping`](../integration-field-mapping/proposal.md), proposed 2026-11-22: outbound figures to any object, match keys, inbound fields).
    - An admin chooses which CapHive field goes to which field in the other system, with simple transforms
      (major units or cents, date format, a fixed value).
    - The mapping is checked against the other system's list of fields when it's saved, so a typo is
