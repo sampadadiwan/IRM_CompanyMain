@@ -40,8 +40,12 @@ An admin SHALL be able to choose the object, the won rule and the fields that fi
 ## MODIFIED Requirements
 
 ### Requirement: Match keys
-Match suggestions SHALL use the connection's match keys in order (external id, PAN, email, exact name), suggest only when exactly one Account answers, and still save nothing until an admin confirms.
+Match suggestions SHALL use the connection's match keys in order (external id, tax id, email, exact name), suggest only when exactly one Account answers, and still save nothing until an admin confirms. The tax id SHALL be the investor's verified KYC tax id (a PAN in India, an EIN or SSN/TIN in the US), compared regardless of punctuation and case.
 
-#### Scenario: PAN, then name
-- **WHEN** the keys are PAN then name
-- **THEN** investors whose PAN is on exactly one Account are suggested by PAN, and the rest by name
+#### Scenario: Tax id, then name
+- **WHEN** the keys are tax id then name
+- **THEN** investors whose tax id is on exactly one Account are suggested by tax id, and the rest by name
+
+#### Scenario: US EIN written differently
+- **WHEN** CapHive holds `12-3456789` and the Account holds `123456789`
+- **THEN** they are suggested as a pair

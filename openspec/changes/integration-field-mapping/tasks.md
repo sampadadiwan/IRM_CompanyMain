@@ -10,7 +10,7 @@
 
 - [ ] 1.1 Migration `integration_field_mappings`; model; `IntegrationFieldCatalogue` (outbound, inbound, transforms, defaults). (D1, D2)
 - [ ] 1.2 `IntegrationFieldMapping.effective`; `SalesforceCommitmentRows`, the upsert, `won_query`/`opportunity_fields` read it; defaults reproduce today's hash and fingerprints. (IDs H1, E1)
-- [ ] 1.3 Simulated Salesforce: fuller describe (externalIdField, types, length, referenceTo, createable/updateable); schema gains `Fund_Commitment__c`, `Account.PAN__c`, `Account.CapHive_Investor_Id__c`, `Opportunity.Commitment_Amount__c`, "Signed". (ID E8)
+- [ ] 1.3 Simulated Salesforce: fuller describe (externalIdField, types, length, referenceTo, createable/updateable); schema gains `Fund_Commitment__c`, `Account.PAN__c`, `Account.Tax_ID__c`, `Account.CapHive_Investor_Id__c`, `Opportunity.Commitment_Amount__c`, "Signed". (ID E8)
 - [ ] 1.4 All existing Salesforce and showcase features green; write `field_mapping_defaults.feature`, E8.
 
 ## 2. Outbound figures
@@ -22,7 +22,7 @@
 
 ## 3. Match keys
 
-- [ ] 3.1 Match keys card; `IntegrationMatcher.suggest` by key (external id, PAN, email, name), one SOQL per key per batch; PAN never logged. (IDs H4, H5, E4–E6, X9)
+- [ ] 3.1 Match keys card; `IntegrationMatcher.suggest` by key (external id, tax id, email, name), one SOQL per key per batch; tax id in each written form, compared letters-and-digits only, never logged. (IDs H4, H5, E4–E6, E9, X9)
 - [ ] 3.2 Write `field_mapping_match_keys.feature`; Prosopite (20 LPs, 3 keys).
 
 ## 4. Inbound fields

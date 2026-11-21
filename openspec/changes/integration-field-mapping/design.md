@@ -22,16 +22,16 @@ flowchart LR
     MAP["② Saved mapping<br/><i>rows + settings</i>"] --> EFF["③ Effective mapping<br/><i>saved, else defaults</i>"]
     CHK["④ Check<br/><i>describe the object,<br/>names, types, external id</i>"] -->|"guards"| MAP
     EFF --> OUT["⑤ Send<br/><i>rows for any object</i>"]
-    EFF --> KEYS["⑥ Match keys<br/><i>external id, PAN, email, name</i>"]
+    EFF --> KEYS["⑥ Match keys<br/><i>external id, tax id, email, name</i>"]
     EFF --> IN["⑦ Fetch<br/><i>query + draft fields</i>"]
     UI["⑧ Fields tab"] --> CHK
-    SIM["⑨ Simulated Salesforce<br/><i>fuller describe,<br/>Fund_Commitment__c, PAN__c</i>"] -.-> CHK
+    SIM["⑨ Simulated Salesforce<br/><i>fuller describe,<br/>Fund_Commitment__c, PAN__c, Tax_ID__c</i>"] -.-> CHK
 ```
 
 ### Walkthrough
 
 Alpha keeps LP figures on `Fund_Commitment__c` (lookup `LP_Account__c` to Account, external id `CapHive_Id__c`,
-numbers `LP_Commitment__c`, `LP_Paid__c`), and PANs on Account `PAN__c`.
+numbers `LP_Commitment__c`, `LP_Paid__c`), and investors' PANs on Account `PAN__c` (a US fund would keep EINs in, say, `Tax_ID__c`).
 
 | # | What happens | Behind the scenes | Result |
 |---|---|---|---|
@@ -39,8 +39,8 @@ numbers `LP_Commitment__c`, `LP_Paid__c`), and PANs on Account `PAN__c`.
 | 2 | Picks `Fund_Commitment__c`, Load fields | ⑨/real describe | pickers list that object's fields |
 | 3 | Maps; `LP_Paid__c` was a Text field; Save | ④ type check | "LP_Paid__c is a text field; Paid needs a number field" |
 | 4 | Fixes; Save | ④ passes; ② stored | "Field mapping saved (6 fields)" |
-| 5 | Match keys PAN (`PAN__c`), then name | ② settings | — |
-| 6 | Matches › Suggest | ⑥ one SOQL per key per 100 investors | 16 by PAN, 2 by name |
+| 5 | Match keys tax id (`PAN__c`), then name | ② settings | — |
+| 6 | Matches › Suggest | ⑥ one SOQL per key per 100 investors | 16 by tax id, 2 by name |
 | 7 | Send all figures | ⑤ upsert `Fund_Commitment__c` by `CapHive_Id__c` | 20 records on their object |
 
 ## 2. Design decisions
@@ -52,11 +52,11 @@ numbers `LP_Commitment__c`, `LP_Paid__c`), and PANs on Account `PAN__c`.
 | D3 | **Effective mapping** = saved rows, else the catalogue's defaults; defaults produce today's hash key-for-key | No behaviour change, and no mass resend: fingerprints stay identical (E1) |
 | D4 | **Checked on save** against `describe(object)`: exists, writable/readable, type compatible, external id flag, lookup to Account | Typos and type mistakes caught before a send |
 | D5 | Object and field names must match `\A[A-Za-z][A-Za-z0-9_]{0,79}\z`; inbound fields may add one relationship level (`Owner.Name`, `Account.Name`); checked before Salesforce is called; SOQL is built only from checked names | Field names are interpolated into SOQL: injection guard |
-| D6 | Match keys: an ordered list of `{key, field}` from external id, PAN, email, name; each key one SOQL per 100 investors; first unambiguous hit wins; still only suggestions | Most funds keep a PAN or an id; exact names stay the fallback |
-| D7 | PAN comes from the investor's verified KYC; sent only inside SOQL to the firm's own org; never logged or stored in item fields | PII |
+| D6 | Match keys: an ordered list of `{key, field}` from external id, tax id, email, name; each key one SOQL per 100 investors; first unambiguous hit wins; still only suggestions | Most funds keep a tax id or an id; exact names stay the fallback |
+| D7 | Tax id = the verified KYC's tax-id column (`investor_kycs.PAN`, labelled "Tax ID" in en-US, "PAN / Tax ID" in en): a PAN in India, an EIN or SSN/TIN in the US. Asked for in each common written form (as stored, letters-and-digits only, and for 9 digits `NN-NNNNNNN` and `NNN-NN-NNNN`); answers compared letters-and-digits only, case-insensitive. Sent only inside SOQL to the firm's own org; never logged or stored in item fields | Works in both regions; Salesforce compares strings exactly |
 | D8 | Inbound: object (default Opportunity), won rule (field = value), fields for name, account, amount, currency, close date, owner; cursor on `SystemModstamp` | Their won stage and amount field differ |
 | D9 | Changing the outbound object/external id starts afresh: links are per object (`external_type` = object), old records stay | Never touch records CapHive no longer owns |
-| D10 | Simulated Salesforce: describe returns `externalIdField`, Salesforce types, `length`, `referenceTo`, `createable/updateable`; schema gains `Fund_Commitment__c` and `Account.PAN__c` | Show and test the whole flow without a real org |
+| D10 | Simulated Salesforce: describe returns `externalIdField`, Salesforce types, `length`, `referenceTo`, `createable/updateable`; schema gains `Fund_Commitment__c`, `Account.PAN__c` and `Account.Tax_ID__c` | Show and test the whole flow without a real org |
 | D11 | Viewing: `matches?`; saving: `update?` (company admin), as the Matches tab; a mapping holds no credentials | Same as the Matches tab |
 | D12 | Xero's account mapping stays separate | Account → KPI maps values, not field names |
 
@@ -107,7 +107,7 @@ picker and transform), Match keys card (ordered list), Inbound card. Save → ch
 unique `[integration_connection_id, direction, caphive_field]`.
 
 Connection `settings["field_mapping"]`: `{ "outbound_object", "external_id_field", "inbound_object", "won_field",
-"won_value", "match_keys": [{ "key": "pan", "field": "PAN__c" }, …] }`.
+"won_value", "match_keys": [{ "key": "tax_id", "field": "PAN__c" }, …] }`.
 
 ### Security
 
@@ -115,7 +115,7 @@ Connection `settings["field_mapping"]`: `{ "outbound_object", "external_id_field
 |---|---|---|
 | SOQL injection | D5 name check before any call; values quoted by `SalesforceSoql.quote` | X4 |
 | Authorization / isolation | connection policy scope; `update?` to save | X7, X8 |
-| PII | PAN only in SOQL to the firm's org; never logged, never in item fields | H4 |
+| PII | Tax id only in SOQL to the firm's org; never logged, never in item fields | H4, E9 |
 | Mass assignment | rows built from the catalogue's keys only; unknown keys dropped | X1 |
 
 ### Risks

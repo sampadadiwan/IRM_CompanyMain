@@ -16,7 +16,8 @@
 | User | Meera Shah | Alpha, company admin |
 | User | Raj Iyer | Alpha, employee |
 | Simulated object | `Fund_Commitment__c` | `CapHive_Id__c` (text, external id), `LP_Account__c` (lookup Account), `LP_Commitment__c`, `LP_Paid__c` (currency), `Fund_Name__c` (text), `Note__c` (text), `Paid_Text__c` (text) |
-| Simulated field | Account `PAN__c` | text; set on 16 of the 20 showcase Accounts to the LP's verified PAN |
+| Simulated field | Account `PAN__c` | text; set on 16 of the 20 showcase Accounts to the LP's verified KYC tax id (PAN) |
+| Simulated field | Account `Tax_ID__c` | text; a US-style EIN for the E9 example |
 | Simulated field | Account `CapHive_Investor_Id__c` | text, external id |
 | Simulated field | Opportunity `Commitment_Amount__c` | currency; `StageName` gains the value "Signed" |
 
@@ -55,12 +56,13 @@ Feature: `features/integrations/field_mapping_match_keys.feature`.
 
 | # | Scenario | Given | When | Then | Spec | Feature |
 |---|---|---|---|---|---|---|
-| H4 | PAN, then name | Keys: PAN `PAN__c`, name | Suggest | 16 suggested by PAN, 4 by name; the PAN never appears in a log or review item | CM: Match keys | field_mapping_match_keys |
+| H4 | Tax id, then name | Keys: tax id `PAN__c`, name | Suggest | 16 suggested by tax id, 4 by name; the tax id never appears in a log or review item | CM: Match keys | field_mapping_match_keys |
 | H5 | Email | Keys: email | Suggest | LPs whose primary email is on a Contact of one Account are suggested | CM: Match keys | field_mapping_match_keys |
-| E4 | No PAN, falls back | LP 17 has no verified KYC | Suggest (PAN, name) | LP 17 suggested by name | CM: Match keys | field_mapping_match_keys |
-| E5 | Two Accounts, one PAN | LP 03's PAN on two Accounts | Suggest | LP 03 not suggested by PAN | CM: Match keys | field_mapping_match_keys |
+| E4 | No tax id, falls back | LP 17 has no verified KYC | Suggest (tax id, name) | LP 17 suggested by name | CM: Match keys | field_mapping_match_keys |
+| E5 | Two Accounts, one tax id | LP 03's tax id on two Accounts | Suggest | LP 03 not suggested by tax id | CM: Match keys | field_mapping_match_keys |
+| E9 | US EIN written differently | Oak Ridge Partners LLC's KYC tax id `12-3456789`; an Account "Oak Ridge" with `Tax_ID__c` = `123456789` | Suggest (tax id `Tax_ID__c`) | Oak Ridge suggested by tax id | CM: Match keys | field_mapping_match_keys |
 | E6 | External id | Keys: external id `CapHive_Investor_Id__c` | Suggest | Accounts carrying an LP's CapHive id are suggested | CM: Match keys | field_mapping_match_keys |
-| X9 | Key field not on Account | — | PAN → `Tax__c`; Save | "Tax__c isn't a field of Account" | FM: Checked on save | field_mapping_match_keys |
+| X9 | Key field not on Account | — | Tax id → `Tax__c`; Save | "Tax__c isn't a field of Account" | FM: Checked on save | field_mapping_match_keys |
 
 ## 4. Inbound fields
 
@@ -78,6 +80,6 @@ Feature: `features/integrations/field_mapping_inbound.feature`.
 |---|---|---|---|---|
 | 1 Defaults | 1 | 2 | 0 | field_mapping_defaults, simulated_salesforce |
 | 2 Outbound | 2 | 2 | 8 | field_mapping_outbound, security |
-| 3 Match keys | 2 | 3 | 1 | field_mapping_match_keys |
+| 3 Match keys | 2 | 4 | 1 | field_mapping_match_keys |
 | 4 Inbound | 1 | 1 | 1 | field_mapping_inbound |
-| **Total** | **6** | **8** | **10** | **24 scenarios** |
+| **Total** | **6** | **9** | **10** | **25 scenarios** |
