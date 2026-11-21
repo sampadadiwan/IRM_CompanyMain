@@ -637,8 +637,9 @@ E5–E7, X6, X7), § 3 fetch and KPIs (H7, H8, E8–E17, X8–X10), § 4 correct
 
 | Step id | Env | What | Why | Done when |
 |---|---|---|---|---|
-| xero-app | production | Create the region's Xero app (redirect `/integrations/oauth/xero/callback`); add `integrations.xero.client_id/client_secret` | Real sign-in | Xero shows Connect; skip until offered |
+| xero-app | production | Create the region's Xero app (redirects `/integrations/oauth/xero/callback` and `/integrations/connect/xero/callback`); add `integrations.xero.client_id/client_secret` | Real sign-in (admin and founder) | Xero shows Connect; skip until offered |
 | xero-certification | production | Start Xero app certification | 25-org cap | Certified, or skipped with reason |
+| showcase-prepare-again | production | Demo firms prepared before this release: Scenarios › Prepare again | Adds Showcase Portco + simulated Xero | Scenario runnable, or none |
 | qa-checklist | staging_in | Run qa-checklist.md | Sign-off | Recorded |
 
 ### FAQ

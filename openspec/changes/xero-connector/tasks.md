@@ -37,7 +37,7 @@
 
 ## 4. Whole-change checks
 
-- [ ] 4.1 Coverage: every ID has one scenario and vice versa.
-- [ ] 4.2 Security checklist (24 rows); Brakeman clean.
-- [ ] 4.3 `post_deploy_steps/xero-connector.md`; lint; post-deploy feature green.
+- [x] 4.1 Coverage: every ID has one scenario and vice versa.
+- [x] 4.2 Security checklist (24 rows); Brakeman clean.
+- [x] 4.3 `post_deploy_steps/xero-connector.md`; lint; post-deploy feature green.
 - [ ] 4.4 (QA) Run qa-checklist.md on staging and record the sign-off.
