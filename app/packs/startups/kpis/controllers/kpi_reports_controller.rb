@@ -231,6 +231,10 @@ class KpiReportsController < ApplicationController
         # The document just attached (if any) is now the report's KPIs file — refresh the stored
         # verdict so the panel the user lands on reflects it (display only; the gate recomputed above).
         KpiUploadValidate.call(kpi_report: @kpi_report, user: acting_user) if merged[:documents_attributes].present? && @kpi_report.documents.exists?(name: "KPIs")
+
+        # T11: auto-trigger re-extraction when files were added/removed/reordered on the Edit page
+        auto_refresh_kpi_files(@kpi_report, acting_user) if params.dig(:kpi_report, :files_changed) == "true"
+
         # Fund users submitting on a portco's behalf (no import gate) are notified immediately as before;
         # portco submissions notify from the import job once the data is staged.
         notify_fund_on_submission(@kpi_report) if status_attrs[:status] == 'submitted' && !was_already_submitted && !portco_actor?
@@ -238,6 +242,8 @@ class KpiReportsController < ApplicationController
                    nil
                  elsif status_attrs[:status] == 'submitted'
                    "KPI report submitted. Your workbook is being imported and the fund team will be notified."
+                 elsif params.dig(:kpi_report, :files_changed) == "true"
+                   "Kpi report was successfully updated. KPIs are being re-extracted from your updated files."
                  else
                    "Kpi report was successfully updated."
                  end
@@ -301,13 +307,28 @@ class KpiReportsController < ApplicationController
       return
     end
 
+    # Security: only accept Shrine cache storage references (same guard as create_documents_from_kpi_file_data)
+    cache_json = params[:file_data]
+    begin
+      parsed = JSON.parse(cache_json.to_s)
+    rescue JSON::ParserError
+      render json: { error: "Invalid file data" }, status: :unprocessable_entity
+      return
+    end
+    unless parsed.is_a?(Hash) && parsed["storage"] == "cache"
+      render json: { error: "Invalid file data" }, status: :unprocessable_entity
+      return
+    end
+
     next_position = (@kpi_report.kpi_files.maximum(:position) || 0) + 1
-    # Changed: create a positioned KPI document for multi-file upload ordering
+    # Changed: attach the Shrine-cached file via file_data so the Document passes file presence validation
     document = @kpi_report.documents.create!(
       name: "KPIs",
+      file_data: cache_json,
       entity_id: @kpi_report.entity_id,
       user: current_user || @signed_id_user,
-      position: next_position
+      position: next_position,
+      orignal: true
     )
 
     respond_to do |format|
@@ -668,6 +689,16 @@ class KpiReportsController < ApplicationController
     return false if acting_user.blank? || @kpi_report.blank?
 
     acting_user.entity_id != @kpi_report.entity_id
+  end
+
+  # Enqueues KPI re-extraction when files were changed on the Edit page (T11).
+  # Only runs when the report has KPI files attached; the import job is idempotent.
+  # @param kpi_report [KpiReport]
+  # @param acting_user [User]
+  def auto_refresh_kpi_files(kpi_report, acting_user)
+    return unless kpi_report.kpi_files.any?
+
+    ImportKpiWorkbookJob.perform_later(kpi_report.id, acting_user.id, update_existing_kpis: true)
   end
 
   # Changed: creates Documents from the kpi_file_data[] hidden fields submitted by the New page

@@ -21,6 +21,7 @@ export default class extends Controller {
     validateUrl: String,    // POST validate_upload path
     maxFiles: { type: Number, default: 10 },
     uploadId: String,       // matches the Uppy upload widget's id
+    hasExistingKpis: { type: Number, default: 0 }, // KPI count on Edit page — drives the revised-file warning popup (T14)
   };
 
   connect() {
@@ -30,6 +31,10 @@ export default class extends Controller {
     this.handleUploadBound = this.handleUpload.bind(this);
     document.addEventListener("upload:complete", this.handleUploadBound);
     this.updateUI();
+    this.hookUppyProgress();
+    // Disable legacy single-file documents_attributes hidden fields — multi-file
+    // management uses dedicated add/remove endpoints, not nested attributes on save.
+    this.clearUppyResult();
   }
 
   disconnect() {
@@ -47,6 +52,7 @@ export default class extends Controller {
   /**
    * Handles the upload:complete event from the Uppy file upload widget.
    * Routes to server-side or client-side add depending on mode.
+   * After handling, clears Uppy's completed file so the input accepts new files.
    * @param {CustomEvent} event - upload:complete event with file data
    */
   handleUpload(event) {
@@ -58,9 +64,13 @@ export default class extends Controller {
     if (this.isClientMode) {
       // Changed: New page — collect file client-side (D7)
       this.addFileClient(uploadedData, file);
+      this.removeProcessingRow();
     } else {
       this.addFileServer(uploadedData);
     }
+
+    // Clear Uppy's completed files so the input accepts new selections
+    this.resetUppyForNextUpload();
   }
 
   /**
@@ -108,23 +118,39 @@ export default class extends Controller {
    * @param {string} uploadedData - Shrine cached-file JSON from Uppy
    */
   async addFileServer(uploadedData) {
+    // Warn when the report already has KPIs — revised values will be staged (T14)
+    if (this.hasExistingKpisValue > 0) {
+      const confirmed = window.confirm(
+        "KPIs will be re-extracted. Where approved KPIs exist, " +
+        "a revised value will show up as staged, requiring your approval."
+      );
+      if (!confirmed) {
+        this.removeProcessingRow();
+        this.resetUppyForNextUpload();
+        return;
+      }
+    }
+
     const body = new FormData();
     body.append("file_data", uploadedData);
 
     try {
       const response = await this.fetchWithCSRF(this.addUrlValue, "POST", body);
+      this.removeProcessingRow();
       if (response.ok) {
         const html = await response.text();
         if (window.Turbo) window.Turbo.renderStreamMessage(html);
         this.updateUI();
-        // Validation now triggers on Step 4 entry, not after each file add
+        this.markFilesChanged();
       } else {
         const data = await response.json().catch(() => ({}));
         this.showError(data.error || `Upload failed (HTTP ${response.status})`);
       }
     } catch (err) {
+      this.removeProcessingRow();
       this.showError(`Upload failed: ${err.message}`);
     }
+    this.clearUppyResult();
   }
 
   /**
@@ -182,6 +208,7 @@ export default class extends Controller {
         const html = await response.text();
         if (window.Turbo) window.Turbo.renderStreamMessage(html);
         this.updateUI();
+        this.markFilesChanged();
       } else {
         this.showError("Could not remove the file. Please try again.");
       }
@@ -268,6 +295,7 @@ export default class extends Controller {
       if (response.ok) {
         const html = await response.text();
         if (window.Turbo) window.Turbo.renderStreamMessage(html);
+        this.markFilesChanged();
       }
     } catch (err) {
       this.showError(`Reorder failed: ${err.message}`);
@@ -421,17 +449,117 @@ export default class extends Controller {
   }
 
   /**
-   * Clears the Uppy hidden result field after client-side collection so the file
-   * isn't also submitted via the old documents_attributes single-file path.
+   * Clears Uppy's completed files and resets the FileInput so new files can be
+   * selected immediately — including re-uploading the same filename.
+   */
+  resetUppyForNextUpload() {
+    if (!this.hasAddButtonTarget) return;
+    const singleUploadEl = this.addButtonTarget.querySelector("[data-controller='single-upload']");
+    const uppyCtrl = singleUploadEl && this.application.getControllerForElementAndIdentifier(singleUploadEl, "single-upload");
+    if (uppyCtrl?.uppy) {
+      const files = uppyCtrl.uppy.getFiles();
+      files.forEach((f) => {
+        if (f.progress?.uploadComplete) {
+          uppyCtrl.uppy.removeFile(f.id);
+        }
+      });
+    }
+    // Also clear the native file input value so the browser fires change on re-select
+    this.addButtonTarget.querySelectorAll("input[type='file']").forEach((input) => {
+      input.value = "";
+    });
+  }
+
+  /**
+   * Sets the files_changed hidden field so the update action knows to auto-trigger
+   * KPI re-extraction on save (T11).
+   */
+  markFilesChanged() {
+    const field = document.querySelector('input[name="kpi_report[files_changed]"]');
+    if (field) field.value = "true";
+  }
+
+  /**
+   * Disables the old single-file documents_attributes hidden fields so they don't
+   * conflict with multi-file management via add/remove endpoints on form submit.
+   * Clears the Uppy result field and disables all nested-attribute inputs in the
+   * Uppy container (name, id, orignal, user_id, etc.).
    */
   clearUppyResult() {
     const uppyContainer = document.getElementById(`custom_file_kp_is`);
     if (!uppyContainer) return;
-    const resultField = uppyContainer.querySelector("[data-single-upload-target='result']");
-    if (resultField) resultField.value = "";
+    uppyContainer.querySelectorAll("input[name*='documents_attributes']").forEach((input) => {
+      input.disabled = true;
+      input.value = "";
+    });
   }
 
   // --- Shared UI helpers ---
+
+  /**
+   * Hooks into the Uppy instance to show a processing row when a file is picked.
+   * Retries briefly since the single-upload controller may initialize after us.
+   */
+  hookUppyProgress() {
+    const tryHook = (attempts = 0) => {
+      if (!this.hasAddButtonTarget) return;
+      const singleUploadEl = this.addButtonTarget.querySelector("[data-controller='single-upload']");
+      const uppyCtrl = singleUploadEl && this.application.getControllerForElementAndIdentifier(singleUploadEl, "single-upload");
+      if (uppyCtrl?.uppy) {
+        uppyCtrl.uppy.on("file-added", (file) => {
+          this.showProcessingRow(file.name || "Uploading...");
+        });
+        uppyCtrl.uppy.on("upload-error", () => {
+          this.removeProcessingRow();
+        });
+      } else if (attempts < 10) {
+        setTimeout(() => tryHook(attempts + 1), 200);
+      }
+    };
+    tryHook();
+  }
+
+  /**
+   * Shows a processing placeholder row in the file list while a file is being added.
+   * @param {string} filename - display filename for the placeholder
+   */
+  showProcessingRow(filename) {
+    const list = document.getElementById("kpi_file_list");
+    if (!list) return;
+
+    // Remove any existing processing row (multi-file: update filename to latest)
+    const existing = document.getElementById("kpi_file_processing_row");
+    if (existing) existing.remove();
+
+    // Hide dropzone if visible
+    if (this.hasEmptyStateTarget) {
+      this.emptyStateTarget.classList.add("d-none");
+    }
+
+    const row = document.createElement("div");
+    row.id = "kpi_file_processing_row";
+    row.className = "list-group-item d-flex align-items-center gap-2 text-muted";
+    row.innerHTML = `
+      <div class="spinner-border spinner-border-sm text-primary" role="status">
+        <span class="visually-hidden">Processing...</span>
+      </div>
+      <i class="ti ti-file-spreadsheet text-success flex-shrink-0"></i>
+      <span class="text-truncate">${this.escapeHTML(filename)}</span>
+      <span class="text-muted small ms-auto">Processing...</span>
+    `;
+    list.appendChild(row);
+  }
+
+  /**
+   * Removes the processing placeholder row after the file has been added.
+   */
+  removeProcessingRow() {
+    const row = document.getElementById("kpi_file_processing_row");
+    if (row) {
+      row.remove();
+      this.updateUI();
+    }
+  }
 
   /**
    * Triggers the hidden Uppy file input, allowing the user to select files.

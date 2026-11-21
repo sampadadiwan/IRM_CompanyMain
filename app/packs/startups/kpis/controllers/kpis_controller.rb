@@ -188,6 +188,9 @@ class KpisController < ApplicationController
         authorize kpi, :reject?
         kpi.destroy
       end
+      # Auto-delete KPI reports with zero remaining KPIs (proposal #7 / T10)
+      auto_delete_empty_reports(entity_id, portfolio_company_id)
+
       notice = "All pending KPIs were successfully rejected."
       # Reject all moves every KPI report journey of the portfolio company on, once (H10)
       KpiReport.journey_progress_for_portco(entity_id, portfolio_company_id, actor: current_user)
@@ -262,6 +265,19 @@ class KpisController < ApplicationController
   def set_kpi
     @kpi = Kpi.find(params[:id])
     authorize @kpi
+  end
+
+  # Destroys KPI reports that have zero remaining KPIs (approved or staged)
+  # after a reject-all action. Documents/files are cascade-deleted with the report.
+  # @param entity_id [Integer]
+  # @param portfolio_company_id [Integer]
+  def auto_delete_empty_reports(entity_id, portfolio_company_id)
+    KpiReport.where(entity_id: entity_id, portfolio_company_id: portfolio_company_id).find_each do |report|
+      next unless report.empty_after_reject?
+
+      report.destroy
+      Rails.logger.info "[KPI auto-delete] Destroyed empty KpiReport##{report.id} after reject-all"
+    end
   end
 
   # Only allow a list of trusted parameters through.
