@@ -16,17 +16,25 @@ class IntegrationSimulation
   end
 
   # H20 — a Connected simulated connection for the entity; E44 — dry run reports only
-  def connect(provider_key, entity_id)
+  # owner_id: the portfolio company, for connectors that belong to one (Xero); defaults to the firm's first
+  def connect(provider_key, entity_id, owner_id: nil)
     entity = Entity.find_by(id: entity_id) || raise(Error, "No entity #{entity_id}") # X19
     provider = provider_for(provider_key)
+    owner = simulation_owner(provider, entity, owner_id)
     name = provider.simulated_connection_name
-    return say("Dry run: would create #{name} for #{entity.name} (#{entity.id}). Re-run with EXECUTE=1.") unless @execute
+    return say("Dry run: would create #{name} for #{owner.try(:investor_name) || entity.name} (#{entity.id}). Re-run with EXECUTE=1.") unless @execute
 
     code = IntegrationSimulatedConsent.issue!(provider_key: provider.key, entity_id: entity.id, user_id: @actor&.id,
                                               redirect_uri: provider.redirect_uri, choice: provider.simulated_default_choice)
     grant = provider.exchange_code(code:, simulated: true, entity_id: entity.id)
-    connection = IntegrationConnection.create_from_grant!(entity:, owner: entity, provider:, grant:, user: @actor)
+    connection = if provider.chooses_organisation?
+                   IntegrationOrganisationChoice.connect!(provider:, grant:, tenant: Array(grant.settings["tenants"]).first, owner:, user: @actor)
+                 else
+                   IntegrationConnection.create_from_grant!(entity:, owner:, provider:, grant:, user: @actor)
+                 end
     say("Created #{connection.name} (connection #{connection.id}) for #{entity.name} (#{entity.id}).", connection)
+  rescue IntegrationOrganisationChoice::Taken => e
+    raise Error, "That #{provider.label} organisation is already connected to #{e.owner_name}"
   rescue IntegrationProvider::Error => e
     raise Error, "The #{provider_key} mock refused the simulated sign-in: #{e.message}"
   end
@@ -84,5 +92,13 @@ class IntegrationSimulation
   def say(message, connection = nil)
     @out.puts(message)
     Result.new(ok: true, message:, connection:)
+  end
+
+  def simulation_owner(provider, entity, owner_id)
+    return entity if provider.owner_types.include?("Entity")
+
+    companies = Investor.where(entity_id: entity.id, category: "Portfolio Company")
+    (owner_id ? companies.find_by(id: owner_id) : companies.order(:id).first) ||
+      raise(Error, "#{provider.label} connects a portfolio company; #{entity.name} has none#{" with id #{owner_id}" if owner_id}")
   end
 end

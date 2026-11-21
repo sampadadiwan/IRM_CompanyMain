@@ -15,6 +15,20 @@ class IntegrationMailer < ApplicationMailer
     send_mail(subject: "#{@entity.name}'s #{@connection.provider_label} connection is failing")
   end
 
+  # xero-connector H1 — the founder's connect link (the token exists only here)
+  def connect_link
+    setup_defaults
+    @link = IntegrationConnectLink.find_by!(id: params[:link_id], entity_id: @entity.id)
+    @provider_label = @link.connector.label
+    base = URI.parse(ENV.fetch("BASE_URL", "http://localhost:3000"))
+    sub_domain = @entity.safe_sub_domain
+    host = sub_domain ? "#{sub_domain}.#{ENV.fetch('DOMAIN', base.host)}" : base.host
+    @link_url = connect_link_url(params[:token], host:, protocol: base.scheme, port: base.port)
+    # The founder isn't a CapHive user: the address the admin typed (the firm's sandbox addresses in a sandbox)
+    @to = @entity.entity_setting.sandbox ? @entity.entity_setting.sandbox_emails : @link.email
+    send_mail(subject: "#{@entity.name} asks #{@link.investor.investor_name} to connect #{@provider_label}")
+  end
+
   # salesforce-connector H13 — records pulled in, waiting for review
   def new_items
     setup_defaults

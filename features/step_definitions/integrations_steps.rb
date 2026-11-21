@@ -427,6 +427,7 @@ end
 # E46 — every connector has a mock vendor API with loadable record rules, and a full simulated
 # connect + disconnect through it sends nothing to the network (integration-simulated-systems)
 Then("every connectable connector has a simulator that makes no requests") do
+  make_portfolio_company(integration_entity, "Simulated Portco") # connectors owned by a portfolio company (Xero)
   IntegrationProviders.registry.each_key do |key|
     provider = IntegrationProviders.fetch(key)
     expect(provider.simulatable?).to be(true), "#{key} has no mock vendor API"

@@ -32,12 +32,12 @@ The system SHALL ask which organisation belongs to the company when Xero grants 
 - **WHEN** the chosen organisation is connected to another company of the firm
 - **THEN** it is refused with "That Xero organisation is already connected to <company>."
 
-### Requirement: Daily fetch into monthly KPI reports
-The system SHALL read the last three closed months every day for each healthy Xero connection and SHALL create or update, per month, the company's Actual monthly KPI report with each mapped KPI as an unapproved KPI from Xero.
+### Requirement: Daily fetch through the KPI import
+The system SHALL read the last three closed months every day for each healthy Xero connection, SHALL turn each mapped KPI's monthly total into a row of the KPI import template, and SHALL send the changed rows through the existing KPI import as one import owned by the company, so that the import creates or updates the Actual monthly KPI reports with unapproved KPIs.
 
 #### Scenario: Months fetched
 - **WHEN** the daily fetch runs on Nov 20, 2026 for a mapped company
-- **THEN** Aug, Sep and Oct 2026 have monthly KPI reports whose mapped KPIs are unapproved and marked from Xero
+- **THEN** one KPI import "Xero · Rhea Tech · Aug–Oct 2026" runs, and Aug, Sep and Oct 2026 have monthly KPI reports whose mapped KPIs are unapproved
 
 #### Scenario: Sum of accounts
 - **WHEN** Sales is 11,90,000 and Other revenue is 50,000, both mapped to Revenue
@@ -47,8 +47,12 @@ The system SHALL read the last three closed months every day for each healthy Xe
 - **WHEN** the fetch runs mid-November
 - **THEN** no November report is created
 
-### Requirement: Approved figures are never changed silently
-The system SHALL update an unapproved KPI from Xero when Xero changes, SHALL never change an approved KPI or an uploaded KPI, and SHALL put each differing approved or uploaded figure in the review list.
+#### Scenario: Unchanged day
+- **WHEN** nothing changed in Xero since the last fetch
+- **THEN** no import is created and the Activity entry says the figures were skipped
+
+### Requirement: Corrections follow the KPI import and approval
+The system SHALL apply the KPI import's existing rules to Xero's figures: an unapproved KPI SHALL be updated, an approved KPI SHALL never be changed, and a different value for an approved KPI SHALL wait as an unapproved KPI that replaces the approved value only when a person approves it.
 
 #### Scenario: Unapproved updated
 - **WHEN** Oct revenue changes in Xero before approval
@@ -56,7 +60,11 @@ The system SHALL update an unapproved KPI from Xero when Xero changes, SHALL nev
 
 #### Scenario: Approved changed in Xero
 - **WHEN** Oct revenue was approved at 12,40,000 and Xero now shows 12,90,000
-- **THEN** the approved KPI stays 12,40,000 and the review list shows "Revenue · Oct 2026 · 12,40,000 → 12,90,000"
+- **THEN** 12,40,000 stays approved and 12,90,000 waits beside it as unapproved
+
+#### Scenario: Correction approved
+- **WHEN** a person approves the waiting 12,90,000
+- **THEN** Oct revenue is 12,90,000 approved and no unapproved copy remains
 
 ### Requirement: Health and renewal
 The system SHALL renew Xero's access without people, store the renewal Xero returns each time, and move the connection to Needs reconnecting with one alert when Xero refuses.
@@ -74,4 +82,4 @@ The system SHALL provide a simulated Xero with an organisation, a chart of accou
 
 #### Scenario: Edit an amount and fetch
 - **WHEN** an admin edits Oct Sales in the console and clicks Sync now
-- **THEN** Oct revenue reflects the new amount (or a review item when approved)
+- **THEN** Oct revenue reflects the new amount (unapproved; beside the approved one when Oct was approved)

@@ -1,0 +1,15 @@
+<%# xero-connector H1 — a fund asks a portfolio company to connect its books. The link works once, for 7 days. %>
+Dear <%= @link.investor.investor_name %> team,
+
+<p>
+  <%= @entity.name %> uses CapHive for portfolio reporting and asks you to connect <%= @link.investor.investor_name %>'s
+  <%= @provider_label %>. Once connected, your monthly figures reach <%= @entity.name %> without a reporting form.
+</p>
+
+<p>CapHive only reads monthly profit and loss and bank balances. It never changes your books, and you can remove it any time in <%= @provider_label %>.</p>
+
+<p><%= link_to "Connect #{@provider_label}", @link_url, class: "btn btn-outline-primary" %></p>
+
+<p>This link works once and expires on <%= l(@link.expires_at.to_date) %>. No CapHive account is needed.</p>
+
+Thank you.

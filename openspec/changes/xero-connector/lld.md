@@ -13,7 +13,7 @@
 - **Userless endpoints** (`GET /integrations/connect/:token`, the organisation picker) — check they reveal names only, are throttled, and act only through a valid, unused link.
 - **Link single use** — conditional `update_all … WHERE used_at IS NULL`.
 - **Rotating renewal** — the new `refresh_token` is stored in the same locked write as the access token.
-- **KPI writer never touches approved or uploaded KPIs** — check the branch order.
+- **Nothing bypasses the KPI import** — `XeroKpiSheet` only reads KPIs and creates an `ImportUpload`; all KPI writes are `ImportKpi`'s.
 
 ## File Map
 
@@ -24,11 +24,10 @@
 | ③ | `connections/services/integration_oauth_session.rb` (from `salesforce_session.rb`) | Mod | renewal |
 | ④ | `xero/services/{xero_provider,xero_client,xero_report_parser}.rb`, `xero/simulator/{schema.yml,seed.yml,xero_mock_api.rb}` | New | connector |
 | ⑤ | `connections/models/integration_account_mapping.rb`, `controllers/integration_mappings_controller.rb`, `views/integration_connections/_mapping.html.erb` | New | mapping |
-| ⑦ | `xero/services/xero_kpi_writer.rb` | New | KPIs |
-| ⑧ | `connections/services/integration_review_kinds.rb`, `kpi_change_apply.rb`, `_review` row partials | New / Mod | review |
+| ⑦ | `xero/services/xero_kpi_sheet.rb` | New | KPI sheet → `ImportUpload` (type `Kpi`) |
 | db | `…_create_integration_connect_links.rb`, `…_create_integration_account_mappings.rb` | New | tables |
 | showcase | `showcase_portco_books_to_kpis.rb`, seed (portco + simulated Xero) | New / Mod | demo |
-| test | `features/integrations/{xero_connect,xero_mapping,xero_fetch,xero_review,simulated_xero}.feature`, `features/security/integrations_xero.feature`, steps | New | scenarios |
+| test | `features/integrations/{xero_connect,xero_mapping,xero_fetch,xero_corrections,simulated_xero}.feature`, `features/security/integrations_xero.feature`, steps | New | scenarios |
 
 **Reviewer checks**
 - [ ] `integrations_view_paths` includes `xero`; tell the user to restart web + Sidekiq (new pack folder)
@@ -56,9 +55,7 @@
 | `XeroReportParser.totals(report)` | `{account_id => {month => amount}}` | — | Row cells with `account` attribute |
 | `IntegrationAccountMapping.upsert_seen!(connection, accounts, latest)` | count | — | one `upsert_all` |
 | `IntegrationAccountMapping.suggest(connection)` / `.confirm!(connection, pairs)` | suggestions / count | — | rule table design ⑤ |
-| `XeroKpiWriter.write!(connection, totals)` | counts | — | design ⑦ |
-| `IntegrationReviewKinds.accept(item, user, params)` | Result | — | dispatch by `external_type` |
-| `KpiChangeApply.call(item, user)` | Result | — | `KpiPolicy#update?` |
+| `XeroKpiSheet.import!(connection, totals)` | `{written:, skipped:, import_upload:}` | `IntegrationProvider::Skip` (no user) | design ⑦; no rows → no upload |
 
 ## Controllers, Params and Responses
 
@@ -69,7 +66,6 @@
 | `#start` (public POST) | `token` | link valid | redirect to Xero | expired page |
 | `IntegrationOrganisationChoiceController#show/#create` (public) | `id`, `tenant_id` | the held payload | done page | expired / taken message |
 | `IntegrationMappingsController#index/#suggest/#confirm/#update/#standard_kpis` | `pairs[]`, `status`, `target_id` | `matches?` / `update?` | frame + `user_alert` | 403 |
-| review accept (M2 controller) | as M2 | `update?` + kind's own policy | as M2 | 422 |
 
 ## Queries and Indexes
 
@@ -77,7 +73,7 @@
 |---|---|---|
 | link lookup | `find_by(token_digest:)` | unique |
 | tenant duplicate | connections `where(entity_id:, provider: "xero", external_account_id:)` not disconnected | `[entity_id, status]` |
-| writer | `KpiReport.where(entity, portfolio_company, as_of: 3 dates, period: "Month")`; `Kpi.where(kpi_report_id: ids)` | existing |
+| sheet (unchanged rows) | `Kpi.joins(:kpi_report).where(kpi_reports: {entity, portfolio_company, as_of: 3 dates, period: "Month"}, investor_kpi_mapping_id: ids).pluck(...)` | existing |
 | mapping tab | `where(connection).order(:code)` + targets `InvestorKpiMapping.where(id:)` | unique |
 
 ## Transactions, Locking and Concurrency
@@ -87,11 +83,11 @@
 | link consume | single statement | conditional | double use |
 | choose org | Redis GETDEL | atomic | double choose |
 | renew | `with_lock` | row | double renew |
-| KPI write | per month transaction | — | pass claim prevents overlap |
+| KPI write | the existing import job | as for uploads | pass claim prevents two sheets at once |
 
 ## Background Jobs
 
-`IntegrationPassJob` (M2), Xero `pass_interval` 24 h. No new jobs.
+`IntegrationPassJob` (M2), Xero `pass_interval` 24 h; the existing `ImportUploadJob` runs each sheet. No new jobs.
 
 ## External Integrations
 
@@ -130,6 +126,7 @@ Simulated Xero for connector scenarios; WebMock for `identity.xero.com` / `api.x
 | `XeroProvider`, `XeroClient`, `XeroMockApi` | Salesforce counterparts |
 | `IntegrationConnectLink` | password-reset style token (digest stored) |
 | `IntegrationAccountMapping` | `IntegrationMatcher` (M2) |
+| `XeroKpiSheet` | KPI template download (`ImportKpi::STANDARD_HEADERS`) + `ImportUpload` |
 
 ## Security Detail
 
@@ -138,7 +135,7 @@ Simulated Xero for connector scenarios; WebMock for `identity.xero.com` / `api.x
 | send link | `send_connect_link?` | `policy_scope(Investor)` portfolio company of the entity | email | company in entity | X2, X4, X5 |
 | link pages | link | digest | token | link's entity | E1–E3, X3 |
 | mapping | `update?` | connection scope | target id (KPI mapping of the company) | same company | X6, X7 |
-| apply | `update?` + `KpiPolicy#update?` | connection scope | — | entity | X11 |
+| approve a correction | existing `KpiPolicy` | KPI report | — | entity | existing KPI features |
 
 | Item | Helper | Covered by |
 |---|---|---|

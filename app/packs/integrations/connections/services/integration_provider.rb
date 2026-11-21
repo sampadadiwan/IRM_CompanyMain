@@ -29,8 +29,16 @@ class IntegrationProvider
     end
   end
 
-  # The other system rejected what we sent for a reason that is not lost access (our bug).
-  class Rejected < Error; end
+  # The other system rejected what we sent for a reason that is not lost access (our bug). `counts`
+  # (written/skipped/failed) lets a partly failed batch keep its numbers in Activity.
+  class Rejected < Error
+    attr_reader :counts
+
+    def initialize(message = nil, plain: nil, counts: nil)
+      super(message, plain:)
+      @counts = counts
+    end
+  end
 
   # A pass that shouldn't run now (salesforce-connector E18 — the org's API allowance is low); the
   # Activity entry is Skipped with the message
@@ -129,7 +137,10 @@ class IntegrationProvider
   end
 
   # @return [Grant]
-  def exchange_code(code:, simulated: false, entity_id: nil) = raise(NotImplementedError)
+  def exchange_code(code:, simulated: false, entity_id: nil, redirect_uri: nil) = raise(NotImplementedError)
+
+  # Connectors whose sign-in lists several accounts to choose from (Xero organisations)
+  def chooses_organisation? = false
 
   # @return [Grant] for connectors whose tokens expire
   def refresh(_connection) = raise(NotImplementedError)

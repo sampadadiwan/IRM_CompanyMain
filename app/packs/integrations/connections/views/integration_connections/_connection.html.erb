@@ -2,7 +2,7 @@
   <td><%= connection.provider_label %><%= integration_simulated_badge(connection) %></td>
   <td>
     <%= link_to integration_connected_to(connection), integration_connection_path(connection) %>
-    <% if connection.external_account_name.present? %>
+    <% if connection.external_account_name.present? && connection.external_account_name != integration_connected_to(connection) %>
       <div class="text-muted small"><%= connection.external_account_name %></div>
     <% end %>
   </td>

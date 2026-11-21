@@ -130,7 +130,7 @@ end
 When("two jobs renew the Salesforce session after the same failed call") do
   provider = sf_connection.connector
   failed = sf_connection.credentials_hash["access_token"]
-  2.times { SalesforceSession.new(IntegrationConnection.find(sf_connection.id), provider).renew!(failed) }
+  2.times { IntegrationOauthSession.new(IntegrationConnection.find(sf_connection.id), provider).renew!(failed) }
 end
 
 Given("the Salesforce org has used {int} of {int} API calls today") do |used, max|
@@ -277,7 +277,7 @@ end
 
 When("the Salesforce client queries {string}") do |soql|
   provider = sf_connection.connector
-  client = SalesforceClient.new(http: provider.http_for(sf_connection), session: SalesforceSession.new(sf_connection, provider))
+  client = SalesforceClient.new(http: provider.http_for(sf_connection), session: IntegrationOauthSession.new(sf_connection, provider))
   begin
     client.query(soql)
   rescue IntegrationProvider::Error => e
@@ -499,4 +499,14 @@ end
 
 Then("the matches grid shows {int} {string}") do |count, label|
   expect(page).to have_css("#integration_matches .badge", text: label, count:, wait: 10)
+end
+
+Given("the opportunity {string} is already linked to another commitment") do |name|
+  item = review_item_named(name)
+  other = CapitalCommitment.where(entity_id: sf_connection.entity_id).first
+  IntegrationRecordLink.link!(sf_connection, other, external_type: "Opportunity", external_id: item.external_id, origin: "external")
+end
+
+Then("{string} has no commitment {string}") do |investor, folio|
+  expect(CapitalCommitment.joins(:investor).where(investors: { investor_name: investor }, folio_id: folio)).to be_none
 end

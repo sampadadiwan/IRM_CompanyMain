@@ -79,8 +79,12 @@ module IntegrationReviewAccept
   end
 
   def link_records(connection, item, investor, commitment)
-    IntegrationRecordLink.link!(connection, commitment, external_type: item.external_type, external_id: item.external_id, origin: "external",
-                                                        fingerprint: item.fingerprint)
+    begin
+      IntegrationRecordLink.link!(connection, commitment, external_type: item.external_type, external_id: item.external_id, origin: "external",
+                                                          fingerprint: item.fingerprint)
+    rescue IntegrationRecordLink::Conflict # design review defect 3 — a message, not a 500
+      raise Refusal, "This #{connection.provider_label} #{item.external_type} is already linked to another commitment."
+    end
     account = item.fields["account_id"].presence
     return unless account && IntegrationRecordLink.find_for_local(connection, investor, "Account").nil?
 

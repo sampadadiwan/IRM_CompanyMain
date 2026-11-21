@@ -140,3 +140,14 @@ Feature: Matches and the review list
     Then the accept form shows an error
     And there is no investor "Zeta Capital"
     And the review item "Zeta — Fund II" is "pending"
+
+  # X14 — Error case: the opportunity is already linked to another commitment (a message, not an error page)
+  @integrations @rack_test
+  Scenario: X14 Opportunity already linked
+    Given the Salesforce has a won opportunity "LP 03 top-up" for the Account "Showcase LP 03"
+    And a Salesforce pass ran
+    And the opportunity "LP 03 top-up" is already linked to another commitment
+    When I accept "LP 03 top-up" onto "Showcase LP 03" into "Showcase Fund I" for 1000000 with folio "SHOW-03B"
+    Then I should see "This Salesforce Opportunity is already linked to another commitment."
+    And the review item "LP 03 top-up" is "pending"
+    And "Showcase LP 03" has no commitment "SHOW-03B"

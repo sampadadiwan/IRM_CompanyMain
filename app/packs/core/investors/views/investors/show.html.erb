@@ -113,6 +113,13 @@
 
           <div class="dropdown-divider"></div>
 
+          <%# xero-connector ① — connect the company's books (send the founder a link, or connect directly) %>
+          <% if @investor.category == "Portfolio Company" && IntegrationConnectionPolicy.admin_with_integrations?(current_user) %>
+            <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#connect-xero-modal" id="connect_xero_action">
+              <i class="ti ti-plug-connected"></i> Connect Xero
+            </button>
+          <% end %>
+
           <% if @investor.category == "Portfolio Company" %>
             <% if @investor.entity.support_agents.set?(:portfolio_company_agent) %>
               <button type="button" class="dropdown-item"
@@ -232,6 +239,7 @@
   <%# Which LP layout this company's LPs see, or what stops them (E73, E74, E91, E92) %>
   <%= render "investors/lp_sharing_notice", investor: @investor if policy(@investor).lp_sharing? %>
   <%= render "investors/lp_preview_modal", investor: @investor if policy(@investor).lp_sharing? %>
+  <%= render "integration_connect_links/connect_modal", investor: @investor if @investor.category == "Portfolio Company" && IntegrationConnectionPolicy.admin_with_integrations?(current_user) %>
 </div>
 
 <div id="progress_panel_new" class="container-fluid px-3 pb-3"></div>

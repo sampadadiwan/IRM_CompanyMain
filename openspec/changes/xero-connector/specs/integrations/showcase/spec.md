@@ -7,4 +7,4 @@ The showcase SHALL offer "Portco books → KPIs" on a prepared firm, against a s
 
 #### Scenario: Portco books → KPIs
 - **WHEN** the scenario runs
-- **THEN** the accounts are mapped, the fetch fills three monthly KPI reports with unapproved KPIs, they are approved, a later correction in Xero becomes a review item, and Apply makes it unapproved again
+- **THEN** the accounts are mapped, the fetch's KPI import fills three monthly KPI reports with unapproved KPIs, they are approved, a later correction in Xero waits as an unapproved KPI, and approving it replaces the approved value

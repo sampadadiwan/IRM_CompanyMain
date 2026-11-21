@@ -96,6 +96,7 @@ Feature: Scheduled fetch — passes for connectors that read from another system
     Then the connection has 1 pass "Failed" with detail "Something went wrong. CapHive has been told."
     And the newest pass made 1 attempt
     And the connection is not claimed
+    And the fetcher connection is "connected" with its first failure time set
 
   # E26 — Edge case: an entry left Running by a killed worker is failed by the sweep
   @integrations @rack_test

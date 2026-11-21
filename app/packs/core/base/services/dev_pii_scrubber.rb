@@ -44,7 +44,9 @@ class DevPiiScrubber
     "integration_simulated_records" => { "fields" => :empty_json },
     "integration_simulated_api_calls" => { "request_body" => :empty, "response_body" => :empty },
     # Pulled CRM records (names, amounts, owners) waiting for review (salesforce-connector)
-    "integration_review_items" => { "fields" => :empty_json }
+    "integration_review_items" => { "fields" => :empty_json },
+    # Founders' email addresses on connect links (xero-connector)
+    "integration_connect_links" => { "email" => :empty }
   }.freeze
 
   # Tables whose json_fields (custom fields) may hold identity numbers

@@ -55,7 +55,7 @@ class SlackProvider < IntegrationProvider
 
   # H2 — Happy path: the grant names the channel; X1 — Error case: Slack rejects the code (Refused).
   # simulated: the same exchange, sent to the Slack mock (integration-simulated-systems H1).
-  def exchange_code(code:, simulated: false, entity_id: nil)
+  def exchange_code(code:, simulated: false, entity_id: nil, redirect_uri: self.redirect_uri)
     http = simulated ? http_for_simulated_signin(entity_id) : real_http
     json = client(http, simulated:).oauth_access(code:, redirect_uri:)
     hook = json["incoming_webhook"] || {}

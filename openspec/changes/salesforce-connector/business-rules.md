@@ -71,7 +71,7 @@ Feature: `features/integrations/pull_passes.feature` unless stated. Uses the Tes
 | E6 | Ours not read back | Fetcher pushed Rhea → C-9 (origin caphive) | Fetch returns C-9 | Not imported; skipped 1 | PP: CapHive's own records are not read back | pull_passes |
 | E7 | Temporary failure then success | Fetcher fails once "server error" | Pass with retries | One entry Completed, attempts 2 | PP: Temporary failure then success | pull_passes |
 | E8 | Feature-off firm skipped | Gamma's flag off; its fetcher connection due | Sweep | No pass for Gamma | PP: Due connection (skip half) | pull_passes |
-| E25 | Unexpected error ends the entry | Fetcher raises an error no connector expects (a bug) | Pass runs | Entry Failed "Something went wrong. CapHive has been told."; not retried; claim released (found on the dev DB: a missing class left deliveries Running) | PP: Retries exhausted (unexpected half) | pull_passes |
+| E25 | Unexpected error ends the entry | Fetcher raises an error no connector expects (a bug) | Pass runs | Entry Failed "Something went wrong. CapHive has been told."; not retried; claim released; the failure clock starts, so a bug that keeps failing reaches Sync failing (design review defect 2) (found on the dev DB: a missing class left deliveries Running) | PP: Retries exhausted (unexpected half) | pull_passes |
 | E26 | Abandoned entry failed by the sweep | A delivery entry Running with no progress for 3 hours (worker killed) | Sweep | Entry Failed "Something went wrong. CapHive has been told." | PP: Abandoned fetch (run half) | pull_passes |
 | X1 | Retries exhausted | Fetcher fails every attempt | All retries used | Failed "Test fetcher was unavailable"; Connected; first-failure set | PP: Retries exhausted | pull_passes |
 | X2 | Access refused | Fetcher raises access refused | Pass | Failed "Test fetcher refused CapHive's access"; no retry; Needs reconnecting; one alert | PP: Access refused | pull_passes |
@@ -100,6 +100,7 @@ Feature: `features/integrations/crm_matching.feature` unless stated. Simulated S
 | E13 | Dismissed returns on change | Item dismissed | Amount changed in Salesforce; fetch | Back to To review | CM: Dismiss | crm_matching |
 | E14 | Changed after accept | H6 done | Amount changed to 2,50,00,000; fetch | "Changed in Salesforce since you accepted it"; commitment unchanged at 2,00,00,000 | CM: Changed after accept | crm_matching |
 | X6 | Folio already used | RHEA-01 exists in Fund I | Accept onto Fund I with folio RHEA-01 | Nothing created; the commitment rule's message shown; item still pending | CM: Accept refused by the commitment's rules | crm_matching |
+| X14 | Opportunity already linked | The opportunity is linked to another commitment | Accept it onto an investor | Nothing created; "This Salesforce Opportunity is already linked to another commitment."; item still pending (design review defect 3) | CM: Accept refused by the commitment's rules | crm_matching |
 | X7 | Another firm's item | Beta admin | POST Accept for Alpha's item | Refused; nothing created | CM: Another firm's item | features/security/integrations_salesforce.feature |
 | X8 | Non-admin | Raj (employee) | POST Accept, Dismiss, Confirm matches directly | All refused | CM: Another firm's item (role half) | features/security/integrations_salesforce.feature |
 

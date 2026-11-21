@@ -5,7 +5,7 @@
 
 ## Contents
 
-[Legend](#legend) · [Connect](#connect) · [Mapping](#mapping) · [Fetch](#fetch-and-kpis) · [Review](#review) · [Simulated](#simulated-xero) · [Showcase](#showcase) · [Journeys](#journeys) · [Role sweep](#role-sweep) · [Cross-cutting](#cross-cutting) · [Sign-off](#sign-off)
+[Legend](#legend) · [Connect](#connect) · [Mapping](#mapping) · [Fetch](#fetch-and-kpis) · [Corrections](#corrections) · [Simulated](#simulated-xero) · [Showcase](#showcase) · [Journeys](#journeys) · [Role sweep](#role-sweep) · [Cross-cutting](#cross-cutting) · [Sign-off](#sign-off)
 
 ## Legend
 
@@ -15,7 +15,7 @@ H happy · E edge · X error · J journey · R role · C cross-cutting.
 
 | ☐ | ID | Check | Steps | Expected | P/F |
 |---|---|---|---|---|---|
-| ☐ | H1 | Send link | Portfolio company › KPIs › Connect Xero › Send link | "Connect link sent to … (valid until …)"; email arrives, date Mon dd, yyyy | |
+| ☐ | H1 | Send link | Portfolio company › Misc › Connect Xero › Send link | "Connect link sent to … (valid until …)"; email arrives, date Mon dd, yyyy | |
 | ☐ | H2 | Founder connects | Open the email link in a private window › Connect Xero › Allow | "<Company>'s Xero is connected. You can close this page." | |
 | ☐ | H3 | Two organisations | As H2 with a login that sees 2 | Picker; only the chosen one connects | |
 | ☐ | E1/E2 | Expired / used | Open an old or used link | "This link has expired. Ask <fund> for a new one." | |
@@ -35,18 +35,18 @@ H happy · E edge · X error · J journey · R role · C cross-cutting.
 
 | ☐ | ID | Check | Steps | Expected | P/F |
 |---|---|---|---|---|---|
-| ☐ | H7 | Three months | Sync now | 3 monthly reports, KPIs unapproved, "from Xero" | |
+| ☐ | H7 | Three months | Sync now | One import "Xero · <company> · <months>" under Imports; 3 monthly reports, KPIs unapproved | |
 | ☐ | E8 | Current month | Sync now | No current-month report | |
 | ☐ | E9 | Unapproved updated | Change an amount; Sync now | Figure updated | |
-| ☐ | E10 | Approved | Approve a month; change it; Sync now | Approved stays; Review item | |
+| ☐ | E10 | Approved | Approve a month; change it; Sync now | Approved stays; new value unapproved beside it | |
 | ☐ | X8 | Access removed | Faults › Access refused (every); Sync now | Needs reconnecting; one alert | |
 
-## Review
+## Corrections
 
 | ☐ | ID | Check | Steps | Expected | P/F |
 |---|---|---|---|---|---|
-| ☐ | H9 | Apply | Review › Apply | New value, unapproved | |
-| ☐ | H10 | Dismiss | Review › Dismiss | Approved value kept | |
+| ☐ | H9 | Approve correction | KPI report › approve the unapproved value | New value approved; no copy left | |
+| ☐ | H10 | Leave correction | Don't approve; Sync now | Approved value kept; no new import | |
 
 ## Simulated Xero
 
@@ -72,7 +72,7 @@ H happy · E edge · X error · J journey · R role · C cross-cutting.
 
 ## Role sweep
 
-| ☐ | ID | Role | Send link | Map | Apply | Expected |
+| ☐ | ID | Role | Send link | Map | Approve correction | Expected |
 |---|---|---|---|---|---|---|
 | ☐ | R1 | Company admin | ✓ | ✓ | ✓ | allowed |
 | ☐ | R2 | Employee (direct link) | ✗ | ✗ | ✗ | Access denied |

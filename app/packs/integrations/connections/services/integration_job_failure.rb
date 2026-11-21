@@ -10,5 +10,14 @@ module IntegrationJobFailure
     Rails.logger.error("[integrations] run=#{run&.id} #{error.class}: #{error.message.to_s.truncate(200)}")
     ExceptionNotifier.notify_exception(error, data: { integration_sync_run_id: run&.id }) if defined?(ExceptionNotifier)
     run&.fail!(MESSAGE, detail: "#{error.class}: #{error.message}".truncate(2000)) unless run.nil? || run.terminal?
+    count_toward_health(run)
+  end
+
+  # A connector bug that fails every run must reach Sync failing (24 h clock) like an outage, so admins
+  # hear of it — not only CapHive support (design review defect 2). Never raises over the original error.
+  def count_toward_health(run)
+    run&.integration_connection&.record_failure!(MESSAGE)
+  rescue StandardError => e
+    Rails.logger.error("[integrations] could not record failure run=#{run&.id} #{e.class}")
   end
 end

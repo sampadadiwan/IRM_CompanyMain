@@ -69,6 +69,7 @@ class IntegrationPassJob < ApplicationJob
   rescue IntegrationProvider::Transient => e # E7, X1
     retry_or_fail(connection, run, e, label)
   rescue IntegrationProvider::Rejected => e
+    record_counts(run, e.counts) if e.counts.is_a?(Hash)
     run.fail!(e.plain || "#{label} rejected the request", detail: e.message)
   rescue StandardError => e
     IntegrationJobFailure.record(run, e)

@@ -5,18 +5,18 @@
 
 ## Contents
 
-- [How to read this](#how-to-read-this) · [Shared setup](#shared-setup) · [1. Connect](#1-connect) · [2. Mapping](#2-mapping) · [3. Fetch and KPIs](#3-fetch-and-kpis) · [4. Review](#4-review) · [5. Agent](#5-agent) · [6. Simulated Xero](#6-simulated-xero) · [7. Showcase](#7-showcase) · [Coverage](#coverage)
+- [How to read this](#how-to-read-this) · [Shared setup](#shared-setup) · [1. Connect](#1-connect) · [2. Mapping](#2-mapping) · [3. Fetch and KPIs](#3-fetch-and-kpis) · [4. Corrections](#4-corrections) · [5. Agent](#5-agent) · [6. Simulated Xero](#6-simulated-xero) · [7. Showcase](#7-showcase) · [Coverage](#coverage)
 
 ## How to read this
 
 ```mermaid
 flowchart LR
     P1["Phase 1<br/>§6 Simulated Xero<br/>§1 Connect"] --> P2["Phase 2<br/>§2 Mapping<br/>§3 Fetch and KPIs"]
-    P2 --> P3["Phase 3<br/>§4 Review §5 Agent<br/>§7 Showcase"]
+    P2 --> P3["Phase 3<br/>§4 Corrections §5 Agent<br/>§7 Showcase"]
 ```
 
 - **H** happy · **E** edge · **X** error. Spec short names: **XE** integrations/xero, **FM** field-mapping,
-  **CM** crm-matching (review), **SH** showcase.
+  **SH** showcase.
 - Scenarios run the real connector against the simulated Xero; only Xero's real OAuth hosts are stubbed (H4).
 
 ## Shared setup
@@ -75,13 +75,13 @@ Feature: `features/integrations/xero_fetch.feature`.
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| H7 | Three closed months | Mapped | Daily fetch Nov 20 | Aug, Sep, Oct monthly Actual reports; 4 KPIs each, unapproved, from Xero; Activity "read 3 · written 12" | XE: Months fetched | xero_fetch |
+| H7 | Three closed months | Mapped | Daily fetch Nov 20 | One KPI import "Xero · Rhea Tech · Aug–Oct 2026" (12 rows, owner Rhea Tech, by Meera); Aug, Sep, Oct monthly Actual reports; 4 KPIs each, unapproved; Activity "read 3 · written 12", linked to the import | XE: Months fetched | xero_fetch |
 | H8 | Cash from the balance sheet | Mapped | Fetch | Oct Cash 58,00,000 | XE: Months fetched | xero_fetch |
 | E8 | Current month not read | — | Fetch Nov 20 | No Nov report | XE: Current month not read | xero_fetch |
 | E9 | Unapproved updated | Oct unapproved | Oct Sales → 12,40,000; fetch | Oct Revenue 12,90,000, still unapproved | XE: Unapproved updated | xero_fetch |
-| E10 | Approved changed | Oct approved | Oct Sales → 12,40,000; fetch | Oct Revenue stays 12,40,000 approved; Review item 12,40,000 → 12,90,000 | XE: Approved changed in Xero | xero_fetch |
-| E11 | Uploaded figure | Oct Revenue uploaded 12,00,000 | Fetch | Upload untouched; Review item 12,00,000 → 12,40,000 | XE: Approved changed in Xero | xero_fetch |
-| E12 | Unchanged skipped | H7 done | Fetch again | written 0, skipped 12 | XE: Months fetched | xero_fetch |
+| E10 | Approved changed | Oct approved | Oct Sales → 12,40,000; fetch | A 1-row import; Oct Revenue 12,40,000 stays approved; 12,90,000 unapproved beside it | XE: Approved changed in Xero | xero_fetch |
+| E11 | Earlier upload, unapproved | Oct Revenue uploaded 12,00,000, not approved | Fetch | Oct Revenue 12,40,000 unapproved (updated as a second upload would); the upload's file still on the report | XE: Unapproved updated | xero_fetch |
+| E12 | Unchanged skipped | H7 done | Fetch again | No new import; Activity "written 0 · skipped 12" | XE: Months fetched | xero_fetch |
 | E13 | Unmapped not imported | Only Revenue mapped | Fetch | Only Revenue KPIs | FM: New account appears | xero_fetch |
 | E14 | Renewal stores the rotated token | Access expired | Fetch | One token call; new access and new renewal stored; Completed | XE: Renewal | xero_fetch |
 | E15 | Two renewals at once | Access expired | Two renewals after the same failed call | One token call | XE: Renewal | xero_fetch |
@@ -91,16 +91,17 @@ Feature: `features/integrations/xero_fetch.feature`.
 | X9 | Renewal refused | Renewal token revoked | Fetch | Failed "Xero refused CapHive's access"; Needs reconnecting | XE: Renewal | xero_fetch |
 | X10 | Rate limited | 429 once | Fetch | Completed, attempts 2 | XE: Months fetched | xero_fetch |
 
-## 4. Review
+## 4. Corrections
 
-Feature: `features/integrations/xero_review.feature` unless stated.
+Feature: `features/integrations/xero_corrections.feature` unless stated. Approval is the existing KPI
+approval (`KpiApprover`); nothing here is Xero-specific beyond the import that staged the value.
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| H9 | Apply | E10 item | Apply | Oct Revenue 12,90,000, unapproved, from Xero; item Accepted by Meera | CM: Apply | xero_review |
-| H10 | Dismiss | E10 item | Dismiss | Oct Revenue 12,40,000 approved; item Dismissed | CM: Dismiss | xero_review |
-| E18 | Dismissed returns on a new change | H10 | Sales → 13,00,000; fetch | Item back to To review with 13,50,000 | CM: Dismiss | xero_review |
-| X11 | Another firm's item | Beta admin | POST Apply for Alpha's item | Refused; unchanged | CM: Apply | features/security/integrations_xero.feature |
+| H9 | Correction approved | E10 done | Raj approves the unapproved Oct Revenue | Oct Revenue 12,90,000 approved; no unapproved copy left | XE: Correction approved | xero_corrections |
+| H10 | Correction left | E10 done | Nobody approves; next day's fetch (no change) | 12,40,000 still approved; one unapproved 12,90,000; no new import | XE: Approved changed in Xero | xero_corrections |
+| E18 | A newer value updates the waiting one | E10 done | Sales → 13,00,000; fetch | One unapproved Oct Revenue 13,50,000 (not two); 12,40,000 still approved | XE: Unapproved updated | xero_corrections |
+| X11 | No one to run the import as | The admin who connected Xero was deleted | Fetch | Skipped "Reconnect Xero: no one to run the import as"; no import | XE: Months fetched | xero_corrections |
 
 ## 5. Agent
 
@@ -122,7 +123,7 @@ Feature: `features/integrations/simulated_xero.feature` unless stated.
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| H12 | Portco books → KPIs | Showcase prepared (adds Showcase Portco + simulated Xero) | Run all `portco_books_to_kpis` | passed: mapped, 3 months unapproved, approved, correction → review, applied | SH: Portco books → KPIs | showcase |
+| H12 | Portco books → KPIs | Showcase prepared (adds Showcase Portco + simulated Xero) | Run all `portco_books_to_kpis` | passed: mapped, 3 months unapproved (through the KPI import), approved, correction waits unapproved, approved | SH: Portco books → KPIs | showcase |
 
 ## Coverage
 
@@ -131,7 +132,7 @@ Feature: `features/integrations/simulated_xero.feature` unless stated.
 | 1 Connect | 4 | 4 | 5 | xero_connect, security (E3, X2–X5) |
 | 2 Mapping | 2 | 3 | 2 | xero_mapping, security (X6, X7) |
 | 3 Fetch | 2 | 10 | 3 | xero_fetch |
-| 4 Review | 2 | 1 | 1 | xero_review, security (X11) |
+| 4 Corrections | 2 | 1 | 1 | xero_corrections |
 | 5 Agent | 0 | 1 | 0 | xero_fetch |
 | 6 Simulated | 1 | 1 | 1 | simulated_xero, security (X12) |
 | 7 Showcase | 1 | 0 | 0 | showcase |

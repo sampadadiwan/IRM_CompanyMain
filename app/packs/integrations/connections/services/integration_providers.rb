@@ -20,14 +20,13 @@ module IntegrationProviders
 
   COMING_SOON = [
     { key: "dynamics", label: "Dynamics 365", description: "Keep LP figures in step with Dynamics 365" },
-    { key: "hubspot", label: "HubSpot", description: "Keep LP figures in step with HubSpot" },
-    { key: "xero", label: "Xero", description: "Bring in fund books and portfolio company figures" }
+    { key: "hubspot", label: "HubSpot", description: "Keep LP figures in step with HubSpot" }
   ].freeze
 
   module_function
 
   def registry
-    { "slack" => SlackProvider, "salesforce" => SalesforceProvider }.merge(test_registry).freeze
+    { "slack" => SlackProvider, "salesforce" => SalesforceProvider, "xero" => XeroProvider }.merge(test_registry).freeze
   end
 
   # X7 — Error case: an unknown key is refused (404), never constantized

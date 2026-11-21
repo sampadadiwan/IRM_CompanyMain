@@ -45,6 +45,7 @@ class IntegrationDeliveryJob < ApplicationJob
     connection.mark_needs_reconnect!("#{label} refused CapHive's access")
   rescue IntegrationProvider::Rejected => e
     Rails.logger.error("[integrations] rejected run=#{run.id} provider=#{connection.provider} error=#{e.message.truncate(100)}")
+    record_counts(run, e.counts.except(:detail)) if e.counts.is_a?(Hash)
     run.fail!(e.plain || "#{label} rejected the message", detail: e.message)
   rescue IntegrationProvider::Transient => e
     retry_or_fail(run, connection, e, label)

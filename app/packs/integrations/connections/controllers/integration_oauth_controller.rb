@@ -19,13 +19,14 @@ class IntegrationOauthController < ApplicationController
   def start
     provider = IntegrationProviders.fetch(params[:provider])
     connection = params[:connection_id].present? ? policy_scope(IntegrationConnection).find(params[:connection_id]) : nil
+    @owner = owner_for(provider, connection)
     return start_simulated(provider, connection) if params[:simulated] == "1" || connection&.simulated?
     return refuse_support_session if support_session?
 
     authorize_sign_in(connection)
     raise ActiveRecord::RecordNotFound unless IntegrationProviders.connectable?(provider) # E9
 
-    state = IntegrationOauthState.issue(session:, user: current_user, provider_key: provider.key, connection:)
+    state = IntegrationOauthState.issue(session:, user: current_user, provider_key: provider.key, connection:, owner_id: @owner&.id)
     url = provider.authorize_url(state:)
     # Redirect only to the connector's own sign-in host (security item 9)
     raise ActiveRecord::RecordNotFound unless URI.parse(url).host == provider.authorize_host
@@ -41,6 +42,7 @@ class IntegrationOauthController < ApplicationController
     return refuse_support_session if !state[:simulated] && support_session?
 
     connection = state[:connection_id] && policy_scope(IntegrationConnection).find(state[:connection_id])
+    @owner = state[:owner_id] && Investor.find_by(id: state[:owner_id], entity_id: current_user.entity_id, category: "Portfolio Company")
     state[:simulated] ? authorize_simulated(provider, connection) : authorize_sign_in(connection)
 
     # E1 — Edge case: cancelled on the other system (checked after the state is consumed)
@@ -54,7 +56,8 @@ class IntegrationOauthController < ApplicationController
   # A simulated sign-in shows CapHive's copy of the vendor's consent page (same host, no other site)
   def start_simulated(provider, connection)
     authorize_simulated(provider, connection)
-    state = IntegrationOauthState.issue(session:, user: current_user, provider_key: provider.key, connection:, simulated: true)
+    state = IntegrationOauthState.issue(session:, user: current_user, provider_key: provider.key, connection:, simulated: true,
+                                        owner_id: @owner&.id)
     redirect_to provider.simulated_authorize_url(state:), status: :see_other
   end
 
@@ -68,6 +71,8 @@ class IntegrationOauthController < ApplicationController
 
   def finish_sign_in(provider, connection, simulated: false)
     grant = provider.exchange_code(code: params[:code].to_s, simulated:, entity_id: current_user.entity_id)
+    return finish_with_organisation(provider, connection, grant) if provider.chooses_organisation?
+
     # The callback is a GET, which DatabaseSelector (config/initializers/multi_db.rb) runs on the
     # reading role with writes blocked; the sign-in's writes go to the primary explicitly. The HTTP
     # exchange above stays outside.
@@ -86,6 +91,41 @@ class IntegrationOauthController < ApplicationController
     redirect_to integration_connections_path, alert: "#{provider.label} didn't accept the sign-in. Please click Connect again."
   end
 
+  # xero-connector D4 — the sign-in lists organisations: one connects; several wait for a choice;
+  # a reconnect must see the connection's own organisation
+  def finish_with_organisation(provider, connection, grant)
+    tenants = Array(grant.settings["tenants"])
+    if connection
+      tenant = tenants.find { |t| t["tenant_id"] == connection.external_account_id }
+      return redirect_to(integration_connection_path(connection), alert: "That Xero sign-in can't see #{connection.external_account_name}.") unless tenant
+
+      ActiveRecord::Base.connected_to(role: :writing) { connection.reconnect!(provider.grant_for(grant, tenant, connection.owner), current_user) }
+      return redirect_to(integration_connection_path(connection), notice: "#{provider.label} reconnected")
+    end
+    raise ActiveRecord::RecordNotFound unless @owner
+
+    if tenants.size > 1
+      id = IntegrationOrganisationChoice.hold!("provider" => provider.key, "entity_id" => @owner.entity_id, "owner_id" => @owner.id,
+                                               "user_id" => current_user.id, "grant" => IntegrationOrganisationChoice.serialise_grant(grant))
+      return redirect_to(integration_organisation_choice_path(id))
+    end
+
+    connected = ActiveRecord::Base.connected_to(role: :writing) do
+      IntegrationOrganisationChoice.connect!(provider:, grant:, tenant: tenants.first, owner: @owner, user: current_user)
+    end
+    redirect_to integration_connection_path(connected), notice: "#{provider.label} connected to #{tenants.first['name']}"
+  rescue IntegrationOrganisationChoice::Taken => e
+    redirect_to investor_path(@owner), alert: "That Xero organisation is already connected to #{e.owner_name}."
+  end
+
+  # Connectors owned by a portfolio company take it from the request (start) — never for the firm
+  def owner_for(provider, connection)
+    return connection.owner if connection
+    return nil if provider.owner_types.include?("Entity")
+
+    policy_scope(Investor).where(entity_id: current_user.entity_id, category: "Portfolio Company").find(params[:owner_id])
+  end
+
   def consume_state
     IntegrationOauthState.consume(session:, token: params[:state], user: current_user)
   rescue IntegrationOauthState::Invalid
@@ -100,6 +140,8 @@ class IntegrationOauthController < ApplicationController
   def authorize_sign_in(connection)
     if connection
       authorize(connection, :reconnect?)
+    elsif @owner
+      authorize(@owner, :send_connect_link?, policy_class: IntegrationConnectionPolicy)
     else
       authorize(IntegrationConnection.new(entity_id: current_user.entity_id), :connect?)
     end

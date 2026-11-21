@@ -35,12 +35,14 @@
 - **Map accounts to KPIs once:** each Xero account (Sales, Cost of goods sold, Wages, Business bank
   account…) is mapped to one of the company's KPIs, or ignored. CapHive suggests the obvious ones
   from the account type; several accounts can add up to one KPI.
-- **Every day** CapHive reads the last three closed months and fills a **monthly KPI report** for each,
-  with the KPIs **unapproved** and marked "from Xero". The fund team approves them as today.
-- **Corrections:** if the accountant changes a month in Xero, an unapproved figure simply updates;
-  an **already approved** figure is never changed silently — the difference goes to the **Review**
-  list ("Revenue for Oct 2026 changed in Xero: 12,40,000 → 12,90,000"), where an admin applies it
-  (it becomes unapproved again) or dismisses it.
+- **Every day** CapHive reads the last three closed months and turns them into a **KPI sheet** that goes
+  through the **existing KPI import**, exactly as if someone had uploaded it. The import fills a
+  **monthly KPI report** for each month, with the KPIs **unapproved**; the sheet is kept on the report and
+  the import is listed under Imports as "Xero · <company>". The fund team approves them as today.
+- **Corrections** follow the import's existing rules: an unapproved figure simply updates; an **already
+  approved** figure is never changed — Xero's new value waits beside it as an unapproved figure
+  ("Revenue Oct 2026: 12,40,000 approved, 12,90,000 to approve"), and approving it replaces the old one.
+- **Nothing new to learn:** no Xero-only review screen; the same import results, the same approval.
 - **No chase:** a company whose Xero has filled the period counts as having reported.
 - **Health:** an expired or removed Xero connection shows **Needs reconnecting**, admins are told, and
   the admin can send a fresh connect link.
@@ -55,9 +57,10 @@ flowchart LR
     C --> M["Account mapping<br/>Xero account → KPI"]
     C --> F["Daily fetch<br/>last 3 closed months"]
     M --> F
-    F --> R["Monthly KPI report<br/>KPIs unapproved"]
+    F --> I["KPI sheet<br/>existing KPI import"]
+    I --> R["Monthly KPI report<br/>KPIs unapproved"]
     R -->|"Approve (as today)"| A["Approved KPIs"]
-    F -->|"approved figure<br/>changed in Xero"| V["Review list"]
+    I -->|"approved figure<br/>changed in Xero"| V["New value waits,<br/>unapproved"]
 ```
 
 | Concept | What it means for you | Example |
@@ -66,7 +69,8 @@ flowchart LR
 | Organisation | The company's books in Xero | "Rhea Tech Pvt Ltd" |
 | Account mapping | Which Xero accounts make up which KPI | Sales + Other revenue → Revenue |
 | Monthly KPI report | The month's KPIs for the company, as today | Oct 2026: Revenue 12,40,000 (from Xero, unapproved) |
-| Changed after approval | An approved month that Xero now shows differently | Revenue Oct 2026: 12,40,000 → 12,90,000 |
+| KPI sheet | The rows Xero's figures become, read by the existing KPI import | Revenue · Month · 12,40,000 · Oct 31, 2026 |
+| Correction to approve | Xero's new value for an approved figure, waiting as an unapproved KPI | Revenue Oct 2026: 12,40,000 approved, 12,90,000 to approve |
 
 **Connect link**
 - What: a signed address for one company, from one fund, valid 7 days, used once.
@@ -122,7 +126,7 @@ flowchart TD
         A5 --> A6["A6 Meera maps accounts<br/>(suggestions, Confirm)"]
     end
     subgraph SB["Part B — every day, automatic"]
-        B1["B1 CapHive reads the last<br/>3 closed months"] --> B2["B2 Monthly KPI reports,<br/>KPIs unapproved"]
+        B1["B1 CapHive reads the last<br/>3 closed months"] --> B1a["B1a KPI sheet through<br/>the KPI import"] --> B2["B2 Monthly KPI reports,<br/>KPIs unapproved"]
     end
     subgraph SC["Part C — every month, by a person"]
         C1["C1 Raj reviews and approves<br/>(as today)"]
@@ -130,7 +134,7 @@ flowchart TD
     subgraph SD["Part D — if the books change later"]
         D1["D1 Accountant corrects Oct"] --> D2{"Oct approved?"}
         D2 -->|"no"| D3["D3 Figure updates"]
-        D2 -->|"yes"| D4["D4 Review: Apply or Dismiss"]
+        D2 -->|"yes"| D4["D4 New value waits,<br/>unapproved; Raj approves it"]
     end
     A6 --> B1
     B2 --> C1
@@ -152,20 +156,21 @@ flowchart TD
 | A6 | Meera | Integrations › Xero · Rhea Tech › **Mapping** › Suggest | Confirms 6 suggestions | Saves the mapping | "6 accounts mapped" |
 
 **Part B — automatic:** every morning CapHive reads Aug, Sep, Oct (the last three closed months) and fills
-those months' KPI reports. Activity: "Sync · read 3 months · written 18 · skipped 0".
+those months' KPI reports through the KPI import. Activity: "Sync · read 3 months · sent 18 figures to
+import"; the import itself (Imports › "Xero · Rhea Tech · Aug–Oct 2026") shows its row results as for any upload.
 
 **Part C — by a person:** Raj opens Rhea Tech's Oct 2026 KPI report and approves the unapproved
 figures, exactly as for an upload.
 
 **Part D — corrections:** the accountant changes Oct revenue. If Oct wasn't approved yet, the
-figure updates. If it was, Review shows "Revenue · Oct 2026 · 12,40,000 → 12,90,000"; **Apply** sets
-12,90,000 as an unapproved figure for Raj to approve again; **Dismiss** keeps 12,40,000.
+figure updates. If it was, the approved 12,40,000 stays and 12,90,000 appears beside it as unapproved on
+the Oct report; Raj approves it (it replaces 12,40,000) or leaves it.
 
 **What the user sees**
 
 ```
  Xero · Rhea Tech Pvt Ltd                                   [Sync now] [Send connect link]
- [ Mapping ] [ Review (1) ] [ Activity ]
+ [ Mapping ] [ Activity ]
 
  Mapping                                                     [Suggest] [Add standard KPIs]
  Xero account                   Type          Maps to                  Oct 2026
@@ -195,7 +200,7 @@ figure updates. If it was, Review shows "Revenue · Oct 2026 · 12,40,000 → 12
 | 2 | Connect Xero | Founder / CFO | Once |
 | 3 | Map accounts | Company admin | Once, then when a new account appears |
 | 4 | Approve KPIs | Portfolio team | Monthly (as today) |
-| 5 | Apply or dismiss corrections | Company admin | When Xero changes an approved month |
+| 5 | Approve corrections | Portfolio team | When Xero changes an approved month (existing KPI approval) |
 
 ---
 
@@ -211,7 +216,7 @@ figure updates. If it was, Review shows "Revenue · Oct 2026 · 12,40,000 → 12
 
 - **Portfolio company › KPIs:** a "Connect Xero" button (send link / connect myself), and the
   connection's health once connected.
-- **Connection page:** Mapping, Review, Activity tabs; Sync now; Send connect link.
+- **Connection page:** Mapping and Activity tabs (each fetch links to its import); Sync now; Send connect link.
 - **Mapping tab:** every account seen (code, name, type, latest month's amount), a KPI picker per
   account (or Ignore), Suggest, Add standard KPIs, and the sum per KPI for the latest month.
 - **KPI reports:** Xero-sourced KPIs show "from Xero"; approval is unchanged.
@@ -238,10 +243,12 @@ figure updates. If it was, Review shows "Revenue · Oct 2026 · 12,40,000 → 12
 ## Behavior Rules
 
 - Only closed months are read (never the current month); the last three each day.
-- Unapproved KPIs from Xero are updated when Xero changes; approved ones never are (Review instead).
+- Xero's figures go through the existing KPI import; its rules apply unchanged.
+- Unapproved KPIs are updated when Xero changes; approved ones never are (the new value waits, unapproved).
 - A KPI with no mapped account is not created; a mapped account with no amount counts as 0.
-- Uploaded KPIs (not from Xero) are never changed by a fetch; a month already reported by upload
-  shows a Review item for each differing figure instead.
+- An unapproved figure from an earlier upload is updated by Xero's sheet, as a second upload would; the
+  earlier upload's file stays on the report. Approved figures, from anywhere, are never changed.
+- Figures equal to what CapHive already holds aren't sent, so an unchanged day creates no import.
 - Paused / Needs reconnecting / Disconnected connections don't fetch.
 
 ## Resolved Design Decisions
@@ -250,7 +257,8 @@ figure updates. If it was, Review shows "Revenue · Oct 2026 · 12,40,000 → 12
 |---|---|
 | Who connects? | The founder through a link, or an admin directly |
 | Which months? | The last 3 closed months, daily |
-| Approved months changed in Xero? | Review list, never silent |
+| Approved months changed in Xero? | Never changed; the new value waits unapproved (existing KPI import and approval) |
+| How do figures become KPIs? | Through the existing KPI import (one set of checks and error messages for uploads and Xero) |
 | Monthly or quarterly reports? | Monthly reports (CapHive's existing cumulation builds quarters on approval) |
 | Owner of the connection | The portfolio company |
 
@@ -265,8 +273,6 @@ figure updates. If it was, Review shows "Revenue · Oct 2026 · 12,40,000 → 12
 
 ### Modified Capabilities
 
-- `integrations/crm-matching` (from `salesforce-connector`, not yet archived): the review list gains a
-  second kind of item, "changed after approval", with Apply / Dismiss.
 - `integrations/showcase` (from `integration-showcase`): the M3 scenario becomes available.
 
 ## Impact
@@ -304,8 +310,8 @@ wide rollout (post-deploy note).
 
 ## Design Principle for the Next Phase
 
-- **Reuse M1/M2:** connection, health, scheduled fetch, review list, simulator framework, KPI approval
-  and KPI reports already exist.
+- **Reuse M1/M2 and the KPI module:** connection, health, scheduled fetch, simulator framework, the KPI
+  import, KPI approval and KPI reports already exist.
 - **Watch for:** the userless founder flow (signed link, its own sign-in state), Xero's rotating renewal
   token (renew under a lock, store the new one every time), organisation choice after sign-in,
   and keeping the mapping table generic (Salesforce field mapping later).

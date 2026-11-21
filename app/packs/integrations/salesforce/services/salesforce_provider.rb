@@ -43,7 +43,7 @@ class SalesforceProvider < IntegrationProvider
   end
 
   # H8 — the grant names the org by its host; the instance must be a Salesforce host (security item 15)
-  def exchange_code(code:, simulated: false, entity_id: nil)
+  def exchange_code(code:, simulated: false, entity_id: nil, redirect_uri: self.redirect_uri)
     http = simulated ? http_for_simulated_signin(entity_id) : real_http
     json = post_token(http, simulated, grant_type: "authorization_code", code:, redirect_uri:)
     instance = URI.parse(json["instance_url"].to_s)
@@ -58,7 +58,7 @@ class SalesforceProvider < IntegrationProvider
               name: "Salesforce · #{instance.host}#{' (simulated)' if simulated}".truncate(100), settings:)
   end
 
-  # Used by SalesforceSession to renew (E17, X9)
+  # Used by IntegrationOauthSession to renew (E17, X9)
   def token_request(connection, **params)
     post_token(http_for(connection), connection.simulated?, **params)
   end
@@ -83,7 +83,7 @@ class SalesforceProvider < IntegrationProvider
     store_usage(connection, api)
     counts = { written: changed.size - failures.size, skipped: rows.size - changed.size, failed: failures.size,
                detail: ("#{not_matched} not matched" if not_matched.positive?) }
-    raise IntegrationProvider::Rejected.new(failures.first, plain: "#{failures.size} of #{changed.size} failed: #{failures.first}") if failures.any?
+    raise IntegrationProvider::Rejected.new(failures.first, plain: "#{failures.size} of #{changed.size} failed: #{failures.first}", counts:) if failures.any?
 
     counts
   end
@@ -133,7 +133,7 @@ class SalesforceProvider < IntegrationProvider
 
   private
 
-  def client(connection) = SalesforceClient.new(http: http_for(connection), session: SalesforceSession.new(connection, self))
+  def client(connection) = SalesforceClient.new(http: http_for(connection), session: IntegrationOauthSession.new(connection, self))
 
   def commitments_for(connection, payload)
     firm = CapitalCommitment.where(entity_id: connection.entity_id)

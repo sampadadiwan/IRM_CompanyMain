@@ -1,0 +1,28 @@
+# Xero's record rules for a simulated organisation (xero-connector D11). Account types follow Xero's
+# (https://developer.xero.com/documentation/api/accounting/types#accounts). Reports (P&L, balance
+# sheet) are computed from MonthlyAmount rows; a BANK account's amount is its month-end balance.
+record_types:
+  Organisation:
+    label: Organisations
+    id_format: guid
+    display: [Name, BaseCurrency]
+    fields:
+      Name: { type: string, required: true, max_length: 255 }
+      BaseCurrency: { type: string, max_length: 3 }
+  Account:
+    label: Chart of accounts
+    id_format: guid
+    display: [Code, Name]
+    fields:
+      Code: { type: string, required: true, max_length: 10 }
+      Name: { type: string, required: true, max_length: 150 }
+      Type: { type: picklist, required: true, values: [REVENUE, SALES, OTHERINCOME, DIRECTCOSTS, EXPENSE, OVERHEADS, DEPRECIATN, BANK, CURRENT, FIXED, CURRLIAB, EQUITY] }
+      Class: { type: picklist, values: [REVENUE, EXPENSE, ASSET, LIABILITY, EQUITY] }
+  MonthlyAmount:
+    label: Monthly amounts
+    id_format: guid
+    display: [AccountCode, Month, Amount]
+    fields:
+      AccountCode: { type: string, required: true, max_length: 10 }
+      Month: { type: string, required: true, max_length: 7, help: "YYYY-MM" }
+      Amount: { type: decimal, required: true, help: "In the organisation's currency; for a bank account, its month-end balance" }

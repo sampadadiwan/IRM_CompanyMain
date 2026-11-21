@@ -32,6 +32,20 @@ resources :integration_connections, only: %i[index show update destroy] do
   end
 end
 
+# xero-connector ① ② — connect links (a founder's pages are public; the link is the credential)
+resources :integration_connect_links, only: %i[create]
+get "integrations/connect/choose/:id", to: "integration_connect_links#choose", as: :connect_link_choose
+post "integrations/connect/choose/:id", to: "integration_connect_links#chosen", as: :connect_link_chosen
+get "integrations/connect/:provider/callback", to: "integration_connect_links#callback", as: :connect_link_callback,
+                                               constraints: { provider: /[a-z0-9_]{1,30}/ }
+get "integrations/connect/:token", to: "integration_connect_links#show", as: :connect_link, constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
+post "integrations/connect/:token", to: "integration_connect_links#start", as: :connect_link_start, constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
+get "integrations/connect/:token/simulated", to: "integration_connect_links#simulated_consent", as: :simulated_connect_link_consent,
+                                             constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
+post "integrations/connect/:token/simulated", to: "integration_connect_links#simulated_allow", as: :simulated_connect_link_allow,
+                                              constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
+resources :integration_organisation_choices, only: %i[show create], path: "integrations/organisation"
+
 # slack-capture D1 — signed requests from another system (no session)
 post "integrations/inbound/:provider", to: "integration_inbound#create", as: :integration_inbound,
                                        constraints: { provider: /[a-z0-9_]{1,30}/ }

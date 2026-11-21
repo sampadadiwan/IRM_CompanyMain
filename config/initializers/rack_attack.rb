@@ -345,6 +345,11 @@ module Rack
     # POSTs are counted, so the staff index (a GET on the same path) is untouched.
     #
     # @see docs/modules/website/website_lead_capture.md
+    # xero-connector — founders' connect-link pages are public (the link is the credential): cap guessing
+    throttle('integration_connect_links/ip', limit: 30, period: 5.minutes) do |req|
+      client_ip(req) if req.path.start_with?('/integrations/connect/')
+    end
+
     throttle('website_leads/ip', limit: 5, period: 1.hour) do |req|
       client_ip(req) if req.post? && req.path == '/website_leads'
     end

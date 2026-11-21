@@ -121,6 +121,12 @@ class IntegrationConnectionPolicy < ApplicationPolicy
     capture? && record.connector.capture_ready?(record)
   end
 
+  # xero-connector X2, X4, X5 — send a portfolio company's founder a connect link, or connect it directly:
+  # a company admin of the company's firm, Integrations on, never while support is signed in as the admin
+  def send_connect_link?
+    connect? && record.is_a?(Investor) && record.entity_id == user.entity_id && record.category == "Portfolio Company"
+  end
+
   # X6 — Error case: no new grants while support is signed in as the user
   def connect?
     connections? && user.support_user_id.blank?
