@@ -32,7 +32,7 @@ class IntegrationShowcaseScenariosController < ApplicationController
   # POST /integration_simulators/scenarios/prepare — H1, E1
   def prepare
     showcase = IntegrationShowcase.find_by(entity_id: @entity.id)
-    if showcase&.ready?
+    if showcase&.complete? # E1; a firm prepared before M2/M3 can Prepare again to add the newer systems
       @message = "Showcase already prepared (#{IntegrationShowcaseSeed::FUND_NAME})"
     else
       IntegrationShowcase.find_or_create_by!(entity: @entity) do |s|

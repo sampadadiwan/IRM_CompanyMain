@@ -21,8 +21,7 @@ class IntegrationShowcaseSeed
       s.data = {}
       s.prepared_by = @actor
     end
-    # E1 — a firm prepared before M2/M3 gets Salesforce / Xero added
-    return showcase if showcase.ready? && showcase.data["salesforce_connection_id"].present? && showcase.data["xero_connection_id"].present?
+    return showcase if showcase.complete? # E1 — a firm prepared before M2/M3 gets Salesforce / Xero added
 
     # Each stage reuses what an earlier, interrupted attempt created, and progress is saved as it goes,
     # so Prepare can always be run again after a failure
@@ -102,8 +101,9 @@ class IntegrationShowcaseSeed
   end
 
   def find_or_create_portco
-    @entity.investors.find_by(investor_name: PORTCO_NAME, category: "Portfolio Company") || begin
-      email = "showcase+portco-#{Digest::MD5.hexdigest(@entity.id.to_s).first(8)}@example.com"
+    email = "showcase+portco-#{Digest::MD5.hexdigest(@entity.id.to_s).first(8)}@example.com"
+    # By name, or by its showcase email if someone renamed it
+    @entity.investors.find_by(investor_name: PORTCO_NAME, category: "Portfolio Company") || @entity.investors.find_by(primary_email: email) || begin
       investor_entity = Entity.find_by(primary_email: email) || Entity.create!(name: PORTCO_NAME, entity_type: "Company", primary_email: email)
       @entity.investors.create!(investor_name: PORTCO_NAME, investor_entity:, category: "Portfolio Company", primary_email: email, city: "Bengaluru")
     end

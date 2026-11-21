@@ -59,6 +59,17 @@ Feature: Integration showcase — prepare a firm and run scenarios
     Then I see the scenarios message "Showcase already prepared (Showcase Fund I)"
     And Alpha has 1 fund named "Showcase Fund I"
 
+  # E4 — Edge case: a firm prepared before M3 prepares again and gets Showcase Portco and its Xero
+  @integrations @rack_test
+  Scenario: E4 Prepared before Xero
+    Given the showcase is prepared
+    And the showcase was prepared before Xero
+    When I open the Scenarios tab
+    Then I should see "Prepare again"
+    When I prepare the showcase
+    Then Alpha's showcase has "Showcase Portco" with the standard KPIs and a simulated Xero connection
+    And Alpha has 1 fund named "Showcase Fund I"
+
   # E2 — Edge case: Reset run starts the scenario again
   @integrations @rack_test
   Scenario: E2 Reset run

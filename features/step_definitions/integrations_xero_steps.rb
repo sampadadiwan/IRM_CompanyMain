@@ -51,7 +51,7 @@ Given("{string} is renamed {string}") do |from, to|
 end
 
 Given("{string} has a simulated Xero connection") do |name|
-  @xero_connection = connect_simulated_xero(portfolio_company(name))
+  @xero_connection = @connection = connect_simulated_xero(portfolio_company(name))
 end
 
 # ── Sending links ─────────────────────────────────────────────────────────────────────────────────
@@ -518,4 +518,48 @@ Then("Alpha's showcase has {string} with the standard KPIs and a simulated Xero 
   expect([connection.owner.investor_name, connection.simulated?, connection.status]).to eq([name, true, "connected"])
   expect(InvestorKpiMapping.unscope(:order).where(investor: connection.owner).pluck(:standard_kpi_name))
     .to match_array(IntegrationAccountMapping::STANDARD_KPIS.map(&:first))
+end
+
+# H11 — the shared amounts for the three months the fetch reads (whatever months the seed made)
+Given("the Xero amounts are the shared ones for the last three closed months") do
+  base = XeroProvider::STANDARD_ACCOUNTS.to_h { |code, *, amount| [code, amount] }
+  existing = xero_records("MonthlyAmount").index_by { |r| [r.fields["AccountCode"], r.fields["Month"]] }
+  (1..XeroProvider::MONTHS).map { |i| (Time.zone.today << i).strftime("%Y-%m") }.each do |month|
+    base.each do |code, amount|
+      if (record = existing[[code, month]])
+        record.update!(fields: record.fields.merge("Amount" => amount.to_s))
+      else
+        IntegrationSimulatedRecord.write!(xero_conn, "MonthlyAmount", { "AccountCode" => code, "Month" => month, "Amount" => amount.to_s }, origin: "console")
+      end
+    end
+  end
+end
+
+When("I change {string} Sales to {int} in the Xero console") do |month, amount|
+  record = xero_records("MonthlyAmount").find { |r| r.fields["AccountCode"] == "200" && r.fields["Month"] == month_of(month).strftime("%Y-%m") }
+  visit integration_simulator_console_records_path(xero_conn, record_type: "MonthlyAmount", edit: record.id)
+  find("#console_#{record.id}_Amount").set(amount.to_s)
+  click_button "console_save_#{record.id}"
+end
+
+When("I click Sync now on the Xero connection") do
+  xero_conn.update_columns(sync_started_at: nil)
+  visit integration_connection_path(xero_conn)
+  click_button "Sync now"
+  run = IntegrationSyncRun.where(integration_connection_id: xero_conn.id, kind: "pass").order(:id).last
+  # The import's own job (not run automatically in test), as Sidekiq would run it
+  ImportUploadJob.perform_now(run.subject_id) if run&.subject_type == "ImportUpload"
+end
+
+Then("a security event {string} is recorded via the connect link") do |kind|
+  event = SecurityEvent.where(kind:).order(:id).last
+  expect([event.details["via"], event.user]).to eq(["connect link", @user])
+end
+
+# Showcase E4 — as Demo Fund was: prepared in M1/M2, before Xero existed
+Given("the showcase was prepared before Xero") do
+  showcase = IntegrationShowcase.find_by!(entity: integration_entity)
+  connection = showcase.xero_connection
+  connection&.update_columns(status: "disconnected")
+  showcase.update!(data: showcase.data.except("xero_connection_id", "portco_id"))
 end

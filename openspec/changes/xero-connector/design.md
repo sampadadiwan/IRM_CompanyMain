@@ -591,7 +591,7 @@ Existing, unchanged: `import_uploads` (one per fetch that sends figures, owner t
 
 | Item | How | Where | Test |
 |---|---|---|---|
-| 1 Authorization | admin actions authorize; links/mappings/items via the connection scope | controllers | X2, X7, X11 |
+| 1 Authorization | admin actions authorize; links/mappings via the connection scope; corrections through the existing `KpiPolicy` | controllers | X2, X7 |
 | 2 Tenant isolation | company and KPI mappings of the connection's entity only | ①⑤⑦ | X5, X6 |
 | 3 Mass assignment | send-link: email only; mapping: target id + status | controllers | X6 |
 | 4 No code from data | report parsing reads fixed keys | ④ | E20 |
@@ -601,8 +601,8 @@ Existing, unchanged: `import_uploads` (one per fetch that sends figures, owner t
 | 8 AI | N/A | — | — |
 | 9 Tokens, links | link: random, digest stored, 7 days, single use; OAuth state as M1 | ①② | E1, E2, X3 |
 | 10 Rate limiting | anonymous throttle on link pages; Xero daily guard | ①⑥ | E16 |
-| 11 Audit | who sent the link, who applied a change | ①⑧ | H1, H9 |
-| 12 Verification | Brakeman; `features/security/integrations_xero.feature` | — | X2–X7, X11 |
+| 11 Audit | who sent the link (`sent_by`); who approved a correction (`approved_by`, existing KPI approval) | ①⑧ | H1, H9 |
+| 12 Verification | Brakeman; `features/security/integrations_xero.feature` | — | X2–X7, X12 |
 | 13 Stored paths | N/A | — | — |
 | 14 File names | N/A | — | — |
 | 15 Hosts | only xero.com hosts; links built with `safe_sub_domain` | ①④ | H1 |
@@ -610,7 +610,7 @@ Existing, unchanged: `import_uploads` (one per fetch that sends figures, owner t
 | 17 Impersonation | no link sending or direct connect while support is signed in | ① | X4 |
 | 18 Money | N/A — KPIs, approval unchanged | — | — |
 | 19 Verification flags | KPI status set by the existing import, never from params | ⑦ | H7 |
-| 20 Security events | `integration.connected` (M1) records "via connect link" | ② | H2 |
+| 20 Security events | `integration.connected` (M1) records `via: connect link`, against the admin who sent it | ② | H2 |
 | 21 PII | link email in `filter_parameters`; scrubber blanks `integration_connect_links.email` | ① | — |
 | 22 Emails that carry access | the link expires in 7 days, works once, grants only a Xero consent flow | ① | E1, E2 |
 | 23 Front end | names escaped on founder pages | ① | E3 |

@@ -25,7 +25,7 @@ Feature: Xero — connect a portfolio company's books
     Then the founder sees "Rhea Tech's Xero is connected. You can close this page."
     And "Rhea Tech" has a Xero connection to "Simulated Xero organisation", connected via the link
     And the link is used
-    And a security event "integration.connected" is recorded
+    And a security event "integration.connected" is recorded via the connect link
 
   # H3 — Happy path: the founder picks one of two organisations
   @integrations @rack_test

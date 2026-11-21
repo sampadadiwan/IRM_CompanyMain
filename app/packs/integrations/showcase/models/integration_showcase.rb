@@ -10,6 +10,10 @@ class IntegrationShowcase < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
 
   def ready? = status == "ready"
+
+  # Prepared with every milestone's parts; a firm prepared before M2/M3 is ready but not complete,
+  # and Prepare (shown again) adds what's missing (E1)
+  def complete? = ready? && data["salesforce_connection_id"].present? && data["xero_connection_id"].present?
   def fund = Fund.find_by(id: data["fund_id"], entity_id:)
   def slack_connection = IntegrationConnection.find_by(id: data["slack_connection_id"], entity_id:)
   def salesforce_connection = IntegrationConnection.find_by(id: data["salesforce_connection_id"], entity_id:)

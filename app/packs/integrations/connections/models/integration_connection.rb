@@ -50,6 +50,8 @@ class IntegrationConnection < ApplicationRecord
     IntegrationSimulatedRecord.seed!(connection) if connection.simulated? # simulated-systems H1
     details = { "system" => provider.label, "account" => connection.name }
     details["simulated"] = "yes" if connection.simulated? # H20
+    # xero-connector security item 20 — a founder connected through a link (the user is the admin who sent it)
+    details["via"] = "connect link" if connection.settings_hash["connected_via_link"].present?
     SecurityEvents.record("integration.connected", user:, entity_id: entity.id, details:)
     connection
   end

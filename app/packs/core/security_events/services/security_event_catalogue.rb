@@ -74,7 +74,7 @@ module SecurityEventCatalogue
     "mobile_device.revoked" => { category: "credential", label: "Phone signed out", detail_keys: %w[name reason] },
     "connected_app.authorised" => { category: "credential", label: "Connected app authorised", detail_keys: %w[app scopes] },
     # Integrations (openspec/changes/integration-connections, design Security item 20)
-    "integration.connected" => { category: "credential", label: "Integration connected", detail_keys: %w[system account simulated], alert: true },
+    "integration.connected" => { category: "credential", label: "Integration connected", detail_keys: %w[system account simulated via], alert: true },
     "integration.reconnected" => { category: "credential", label: "Integration reconnected", detail_keys: %w[system account] },
     "integration.disconnected" => { category: "credential", label: "Integration disconnected", detail_keys: %w[system account], alert: true },
     "integration.investor_details_on" => { category: "credential", label: "Investor details sent to an integration", detail_keys: %w[system account], alert: true },
