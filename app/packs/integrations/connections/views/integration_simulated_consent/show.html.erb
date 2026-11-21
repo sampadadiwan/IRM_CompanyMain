@@ -8,14 +8,14 @@
             data-bs-toggle="tooltip" title="This is a CapHive simulation of <%= @provider.label %>'s sign-in page. Nothing is sent to <%= @provider.label %>.">Simulated</span>
     </div>
     <div class="card-body">
-      <p class="mb-1"><strong>CapHive</strong> is requesting permission to access the
-        <strong>Simulated workspace</strong> <%= @provider.label %> workspace.</p>
-      <p class="text-muted small">CapHive will be able to post messages to the channel you choose.</p>
+      <% consent = @provider.simulated_consent_text %>
+      <p class="mb-1"><%= consent[:request] %></p>
+      <p class="text-muted small"><%= consent[:detail] %></p>
       <%= form_with url: integration_simulated_consent_path(@provider.key), method: :post, local: true, id: "simulated_consent_form" do |form| %>
         <%= hidden_field_tag :state, @state %>
         <div class="mb-3">
-          <%= label_tag :channel_id, "Where should CapHive post?", class: "form-label" %>
-          <%= select_tag :channel_id, options_for_select(@channels.map { |c| [c["channel"], c["channel_id"]] }),
+          <%= label_tag :channel_id, consent[:prompt], class: "form-label" %>
+          <%= select_tag :channel_id, options_for_select(@choices.map { |c| [c["label"], c["value"]] }),
                 class: "form-select", id: "simulated_consent_channel" %>
         </div>
         <div class="d-flex justify-content-end gap-2">

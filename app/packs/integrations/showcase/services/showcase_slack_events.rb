@@ -19,17 +19,18 @@ module ShowcaseSlackEvents
     call
   end
 
-  # One Pending remittance per showcase commitment, 10% of the commitment (one insert)
+  # One Pending remittance per showcase commitment, 10% of the commitment. Saved through the model so its
+  # totals (called, paid) reach the commitment as in the app (counter_culture); the row checks of the
+  # remittance services aren't needed for a demo call.
   def create_remittances!(call)
-    now = Time.current
-    rows = CapitalCommitment.where(fund_id: call.fund_id).includes(:investor).map do |commitment|
-      { entity_id: call.entity_id, fund_id: call.fund_id, capital_call_id: call.id, capital_commitment_id: commitment.id,
-        investor_id: commitment.investor_id, investor_name: commitment.investor.investor_name, status: "Pending",
-        call_amount_cents: (commitment.orig_folio_committed_amount_cents.to_d / 10).round, collected_amount_cents: 0,
-        created_at: now, updated_at: now }
+    commitments = CapitalCommitment.where(fund_id: call.fund_id).includes(:investor).to_a
+    commitments.each do |commitment|
+      CapitalRemittance.new(entity_id: call.entity_id, fund_id: call.fund_id, capital_call: call, capital_commitment: commitment,
+                            investor: commitment.investor, investor_name: commitment.investor.investor_name, status: "Pending",
+                            verified: true, call_amount_cents: (commitment.orig_folio_committed_amount_cents.to_d / 10).round,
+                            collected_amount_cents: 0).save!(validate: false)
     end
-    CapitalRemittance.insert_all!(rows) if rows.any?
-    rows.size
+    commitments.size
   end
 
   # The delivery job normally runs in the background (Sidekiq); the showcase runs that same job now so

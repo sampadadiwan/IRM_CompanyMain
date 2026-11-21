@@ -1,6 +1,23 @@
 # Integrations (openspec/changes/integration-connections): the Integrations page, connection
 # actions, and signing in to other systems.
 resources :integration_connections, only: %i[index show update destroy] do
+  # salesforce-connector ② ⑦ — matches (investor ↔ account) and the review list
+  resources :matches, controller: "integration_matches", only: %i[index destroy] do
+    collection do
+      post :suggest
+      post :confirm
+      post :search
+      post :pick
+      post :check_object
+    end
+  end
+  resources :review_items, controller: "integration_review_items", only: %i[index] do
+    member do
+      get :accept_form
+      post :accept
+      post :dismiss
+    end
+  end
   member do
     post :pause
     post :resume
@@ -10,6 +27,8 @@ resources :integration_connections, only: %i[index show update destroy] do
     patch :investor_details
     patch :capture
     get :capture_tab
+    post :sync_now
+    post :send_all
   end
 end
 
@@ -68,6 +87,10 @@ scope "integration_simulators/connections/:connection_id/slack", controller: "sl
   post "forms/:view_id/submit", action: :submit, as: :slack_simulator_submit
   get "forms/:view_id/options", action: :options, as: :slack_simulator_options
 end
+
+# Simulated Salesforce's console tools (salesforce-connector H14)
+post "integration_simulators/connections/:connection_id/salesforce/opportunities/won",
+     to: "salesforce_simulator#mark_won", as: :salesforce_simulator_mark_won, constraints: { connection_id: /\d+/ }
 
 # Simulated sign-in (integration-simulated-systems D4): CapHive's copy of the vendor's consent page
 get "integration_simulators/consent/:provider", to: "integration_simulated_consent#show", as: :integration_simulated_consent,

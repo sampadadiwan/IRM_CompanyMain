@@ -1,0 +1,125 @@
+<%# Matches tab (salesforce-connector card ②; Screen standards: capital_calls/_index grid in a lazy pane).
+    Stats cards equal the grid's totals; Suggest → ticked suggestions → Confirm; Pick Account per row. %>
+<% system = connection.provider_label %>
+<% installed = connection.settings_hash["object_installed"] %>
+<%= turbo_frame_tag "integration_connection_matches" do %>
+  <% if message.present? %>
+    <div class="alert alert-<%= level == :alert ? 'danger' : 'success' %> py-2" id="integration_matches_message"><%= message %></div>
+  <% end %>
+  <div class="row mb-2" id="integration_match_stats">
+    <%= render(NumberStatsComponent.new(path: nil, amount: matched_count.to_s, subtitle: "Matched", progress_bar_color: "success",
+                                        tooltip: "Investors paired with a #{system} Account; only these get figures", fs_size: 4)) %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: (total - matched_count).to_s, subtitle: "Unmatched", progress_bar_color: "warning",
+                                        tooltip: "Investors with no #{system} Account yet", fs_size: 4)) %>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div id="integration_object_status">
+        CapHive commitment object:
+        <% if installed == true %><span class="badge bg-success-subtle text-success">Installed</span>
+        <% elsif installed == false %><span class="badge bg-danger-subtle text-danger">Not installed</span>
+          <span class="small text-muted">Install the CapHive commitment object in <%= system %> first (see the setup guide).</span>
+        <% else %><span class="badge bg-secondary-subtle text-secondary">Not checked yet</span><% end %>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           title="Figures go to one CapHive commitment record per commitment, on the investor's Account. A <%= system %> admin installs it once."></i>
+      </div>
+      <% if conn_policy.update? %>
+        <div class="d-flex gap-2">
+          <%= button_to "Check again", check_object_integration_connection_matches_path(connection), class: "btn btn-outline-secondary btn-sm",
+                form: { data: { turbo_stream: true } }, id: "integration_check_object" %>
+          <%= button_to "Suggest matches", suggest_integration_connection_matches_path(connection), class: "btn btn-outline-primary btn-sm",
+                form: { data: { turbo_stream: true } }, id: "integration_suggest_matches" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <% if suggestions.any? %>
+    <div class="card shadow-sm border-primary mb-3" id="integration_suggestions">
+      <div class="card-body">
+        <h6 class="card-title">Suggested (<%= suggestions.size %>)
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Same name in both systems, and only one Account with it. Nothing is saved until you confirm."></i>
+        </h6>
+        <%= form_with url: confirm_integration_connection_matches_path(connection), method: :post, data: { turbo_stream: true }, id: "integration_confirm_form" do |form| %>
+          <table class="table table-sm align-middle mb-2">
+            <thead><tr><th></th><th>Investor</th><th><%= system %> Account</th></tr></thead>
+            <tbody>
+              <% suggestions.each_with_index do |s, i| %>
+                <tr>
+                  <td>
+                    <label class="ios-toggle ios-toggle--sm" for="suggestion_<%= s.investor_id %>">
+                      <%= check_box_tag "pairs[#{i}][account_id]", s.account_id, true, id: "suggestion_#{s.investor_id}", role: "switch" %>
+                      <span class="ios-toggle__track" aria-hidden="true"></span>
+                    </label>
+                    <%= hidden_field_tag "pairs[#{i}][investor_id]", s.investor_id, id: nil %>
+                  </td>
+                  <td><%= s.investor_name %></td>
+                  <td><span data-bs-toggle="tooltip" title="<%= system %> Account id <%= s.account_id %>"><%= s.investor_name %></span></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+          <%= form.submit "Confirm selected", class: "btn btn-outline-primary btn-sm", id: "integration_confirm_matches" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <%= form_with url: integration_connection_matches_path(connection), method: :get, data: { turbo_frame: "integration_connection_matches" },
+            class: "d-flex gap-2 mb-2", id: "integration_matches_filter" do %>
+        <%= select_tag :status, options_for_select([["All", "all"], ["Matched", "matched"], ["Unmatched", "unmatched"]], status),
+              class: "form-select form-select-sm w-auto", onchange: "this.form.requestSubmit()" %>
+        <%= search_field_tag :q, params[:q], class: "form-control form-control-sm w-auto", placeholder: "Search investors" %>
+      <% end %>
+      <% if rows.empty? %>
+        <p class="text-muted mb-0" id="integration_matches_empty">No investors here.</p>
+      <% else %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0" id="integration_matches">
+            <thead><tr><th>Investor</th><th><%= system %> Account</th><th></th></tr></thead>
+            <tbody>
+              <% rows.each do |investor_id, name| %>
+                <tr id="integration_match_<%= investor_id %>">
+                  <td><%= name %></td>
+                  <td>
+                    <% if (account = accounts[investor_id]) %>
+                      <span class="badge bg-success-subtle text-success" data-bs-toggle="tooltip" title="<%= system %> Account id <%= account %>">Matched</span>
+                    <% elsif picking[investor_id] %>
+                      <% picking[investor_id].each do |id, account_name| %>
+                        <%= button_to account_name, pick_integration_connection_matches_path(connection, investor_id:, account_id: id),
+                              class: "btn btn-outline-primary btn-sm mb-1", form_class: "d-inline", form: { data: { turbo_stream: true } } %>
+                      <% end %>
+                    <% else %>
+                      <span class="badge bg-warning-subtle text-warning">Unmatched</span>
+                    <% end %>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <% if conn_policy.update? %>
+                      <% if accounts[investor_id] %>
+                        <%= button_to "Unmatch", integration_connection_match_path(connection, investor_id), method: :delete,
+                              class: "btn btn-outline-danger btn-sm", form: { data: { turbo_stream: true } }, id: "integration_unmatch_#{investor_id}" %>
+                      <% else %>
+                        <%= form_with url: search_integration_connection_matches_path(connection), method: :post, data: { turbo_stream: true },
+                              class: "d-inline-flex gap-1", id: "integration_pick_#{investor_id}" do %>
+                          <%= hidden_field_tag :investor_id, investor_id, id: nil %>
+                          <%= text_field_tag :q, name.split.first, class: "form-control form-control-sm", id: "integration_pick_q_#{investor_id}" %>
+                          <%= submit_tag "Pick Account", class: "btn btn-outline-secondary btn-sm" %>
+                        <% end %>
+                      <% end %>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <% if more %>
+          <%= link_to "Next", integration_connection_matches_path(connection, status:, q: params[:q], page: page + 1), class: "btn btn-outline-secondary btn-sm mt-2" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

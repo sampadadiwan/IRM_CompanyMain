@@ -105,7 +105,7 @@ module CapHive
 
     # Integrations (openspec/changes/integration-connections): connections, activity, connectors
     # One folder per connector (slack, …) so a connector can contribute its own Simulators tab (D17)
-    integrations_view_paths = %w[connections slack showcase capture]
+    integrations_view_paths = %w[connections slack showcase capture salesforce]
 
     integrations_view_paths.each do |view_path|
       config.paths['app/views'].unshift("#{Rails.root}/app/packs/integrations/#{view_path}/views")

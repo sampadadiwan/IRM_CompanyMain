@@ -20,7 +20,7 @@ class IntegrationShowcaseSeed
       s.data = {}
       s.prepared_by = @actor
     end
-    return showcase if showcase.ready? # E1
+    return showcase if showcase.ready? && showcase.data["salesforce_connection_id"].present? # E1 (a firm prepared before M2 gets Salesforce added)
 
     # Each stage reuses what an earlier, interrupted attempt created, and progress is saved as it goes,
     # so Prepare can always be run again after a failure
@@ -32,6 +32,10 @@ class IntegrationShowcaseSeed
     data["investor_ids"] = create_commitments(fund) if Array(data["investor_ids"]).size < LP_COUNT
     showcase.update!(data:)
     data["slack_connection_id"] ||= create_slack_connection.id
+    showcase.update!(data:)
+    # M2 — a simulated Salesforce org with an Account for each showcase LP (its dynamic starting data)
+    data["salesforce_connection_id"] ||= IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor)
+                                                              .connect("salesforce", @entity.id).connection.id
     showcase.update!(data:, status: "ready", error_message: nil)
     showcase
   rescue StandardError => e

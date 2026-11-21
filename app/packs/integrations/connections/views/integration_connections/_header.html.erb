@@ -141,6 +141,18 @@
         <i class="ti ti-refresh"></i> Reconnect
       <% end %>
     <% end %>
+    <% if conn_policy.sync_now? %>
+      <%= button_to sync_now_integration_connection_path(connection), class: "btn btn-outline-primary",
+            form_class: "d-inline", id: dom_id(connection, :sync_now), form: { data: { turbo_stream: true } } do %>
+        <i class="ti ti-refresh-dot"></i> Sync now
+      <% end %>
+    <% end %>
+    <% if conn_policy.send_all? %>
+      <%= button_to send_all_integration_connection_path(connection), class: "btn btn-outline-primary",
+            form_class: "d-inline", id: dom_id(connection, :send_all), form: { data: { turbo_stream: true } } do %>
+        <i class="ti ti-upload"></i> Send all figures
+      <% end %>
+    <% end %>
     <% if conn_policy.test_message? %>
       <%= button_to test_message_integration_connection_path(connection), class: "btn btn-outline-primary",
             form_class: "d-inline", id: dom_id(connection, :test_message), form: { data: { turbo_stream: true } } do %>

@@ -3,9 +3,11 @@
 # openspec/changes/integration-connections — design card ⑧. Worked examples H1, H4, H5, H19,
 # E39–E43, X3–X5.
 class IntegrationConnectionsController < ApplicationController
+  include IntegrationStreamAlerts
+
   ACTIVITY_PAGE = 25
 
-  before_action :set_connection, only: %i[show update pause resume destroy test_message activity events investor_details capture capture_tab]
+  before_action :set_connection, only: %i[show update pause resume destroy test_message activity events investor_details capture capture_tab sync_now send_all]
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
 
@@ -23,6 +25,19 @@ class IntegrationConnectionsController < ApplicationController
 
   def show
     @bread_crumbs = { Settings: nil, Integrations: integration_connections_path, @connection.name => nil }
+  end
+
+  # POST …/sync_now — salesforce-connector E3: one pass now (queued; Activity shows it)
+  def sync_now
+    IntegrationPassJob.perform_later(@connection.id, "manual", current_user.id)
+    respond_with_connection("Sync started. Activity shows the result.")
+  end
+
+  # POST …/send_all — salesforce-connector H11: one delivery of every matched record (the M1 delivery job,
+  # so retries and Activity are the same as for events)
+  def send_all
+    IntegrationSendAll.call(@connection, current_user)
+    respond_with_connection("Sending all figures. Activity shows the result.")
   end
 
   # GET …/activity — H7: 25 entries a page, newest first (lazy tab frame)
@@ -124,9 +139,7 @@ class IntegrationConnectionsController < ApplicationController
     authorize @connection
   end
 
-  def connected_to
-    @connection.settings_hash["channel"].presence || @connection.external_account_name.presence || @connection.name
-  end
+  def connected_to = helpers.integration_connected_to(@connection)
 
   def deliver_test_message(run)
     label = @connection.provider_label
@@ -152,9 +165,8 @@ class IntegrationConnectionsController < ApplicationController
   def respond_with_events(message, level: :notice)
     respond_to do |format|
       format.turbo_stream do
-        flash.now[level] = message
-        render turbo_stream: turbo_stream.replace("integration_connection_events", partial: "integration_connections/events",
-                                                                                   locals: { connection: @connection.reload })
+        render_streams(turbo_stream.replace("integration_connection_events", partial: "integration_connections/events",
+                                                                             locals: { connection: @connection.reload }), message, level)
       end
       format.html { redirect_to integration_connection_path(@connection, tab: "events"), level => message }
     end
@@ -163,10 +175,9 @@ class IntegrationConnectionsController < ApplicationController
   def respond_with_capture(message, level: :notice, status: :ok)
     respond_to do |format|
       format.turbo_stream do
-        flash.now[level] = message
-        render turbo_stream: turbo_stream.replace("integration_connection_capture", partial: "integration_connections/capture",
-                                                                                    locals: { connection: @connection.reload, conn_policy: policy(@connection) }),
-               status:
+        render_streams(turbo_stream.replace("integration_connection_capture", partial: "integration_connections/capture",
+                                                                              locals: { connection: @connection.reload, conn_policy: policy(@connection) }),
+                       message, level, status:)
       end
       format.html { redirect_to integration_connection_path(@connection, tab: "capture"), level => message }
     end
@@ -179,17 +190,16 @@ class IntegrationConnectionsController < ApplicationController
   def respond_with_connection(message, level: :notice)
     respond_to do |format|
       format.turbo_stream do
-        flash.now[level] = message
-        render turbo_stream: [
-          turbo_stream.replace(helpers.dom_id(@connection), partial: "integration_connections/connection",
-                                                            locals: { connection: @connection }),
-          turbo_stream.replace(helpers.dom_id(@connection, :header), partial: "integration_connections/header",
-                                                                     locals: { connection: @connection }),
-          # Stats cards on the index equal the table's rows by health (Screen standards)
-          turbo_stream.replace("integration_stats", partial: "integration_connections/stats",
-                                                    locals: { connections: policy_scope(IntegrationConnection).to_a,
-                                                              feeds: IntegrationBuiltInFeeds.for(current_user.entity) })
-        ]
+        render_streams([
+                         turbo_stream.replace(helpers.dom_id(@connection), partial: "integration_connections/connection",
+                                                                           locals: { connection: @connection }),
+                         turbo_stream.replace(helpers.dom_id(@connection, :header), partial: "integration_connections/header",
+                                                                                    locals: { connection: @connection }),
+                         # Stats cards on the index equal the table's rows by health (Screen standards)
+                         turbo_stream.replace("integration_stats", partial: "integration_connections/stats",
+                                                                   locals: { connections: policy_scope(IntegrationConnection).to_a,
+                                                                             feeds: IntegrationBuiltInFeeds.for(current_user.entity) })
+                       ], message, level)
       end
       format.html { redirect_to integration_connection_path(@connection), level => message }
     end

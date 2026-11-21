@@ -3,13 +3,13 @@
 module IntegrationMockApis
   class Unknown < StandardError; end
 
-  REGISTRY = { "slack" => "SlackMockApi" }.freeze
+  REGISTRY = { "slack" => "SlackMockApi", "salesforce" => "SalesforceMockApi" }.freeze
 
   module_function
 
   def for(key)
     name = REGISTRY[key.to_s] || raise(Unknown, "No mock API for #{key.to_s.truncate(40)}")
-    { "SlackMockApi" => SlackMockApi }.fetch(name).new
+    { "SlackMockApi" => SlackMockApi, "SalesforceMockApi" => SalesforceMockApi }.fetch(name).new
   end
 
   def keys = REGISTRY.keys

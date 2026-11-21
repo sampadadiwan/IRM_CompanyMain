@@ -599,6 +599,8 @@ Other journeys (pause, reconnect, activity) are in [card ⑧](#⑧-screens-and-a
 | 12 | Messages use the ISO code and the app's digit grouping without decimals ("INR 25,00,00,000") | `money_to_currency` prints the symbol and paise; Slack text follows the worked examples |
 | 13 | Tenant links: `BASE_URL`, or `<scheme>://<safe_sub_domain>.<BASE_DOMAIN>` when both exist (string-built) | Dev's `BASE_DOMAIN` carries a port, which `URI#host=` rejects |
 | 14 | The investor-details refusal for support is a message (X17), not a policy denial; the switch is disabled for support | The rule's wording is shown to the person; support may still switch it off |
+| 17 | Stream answers (pause, resume, events, capture, test message …) show their message in the layout's alert area via `IntegrationStreamAlerts` | Found in salesforce-connector's UI review: `flash.now` never shows on a Turbo-stream answer |
+| 16 | D5 now publishes through `ActiveRecord.after_all_transactions_commit` scheduled in `after_save` (not `after_commit`); rollback still skips it | counter_culture's deferred totals run on that hook; connectors that read figures (Salesforce) saw stale totals (salesforce-connector H9) |
 | 15 | Kinds `capture` and trigger `inbound` added to `IntegrationSyncRun` now | slack-capture uses them; one migration-free allowlist change |
 
 #### D1. One connection table for every system

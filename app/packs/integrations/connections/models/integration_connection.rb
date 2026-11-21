@@ -21,6 +21,7 @@ class IntegrationConnection < ApplicationRecord
   belongs_to :disconnected_by, class_name: "User", optional: true
   has_many :integration_sync_runs, dependent: :destroy
   has_many :integration_record_links, dependent: :destroy
+  has_many :integration_review_items, dependent: :destroy
   has_many :integration_simulated_records, dependent: :delete_all
   has_many :integration_simulated_api_calls, dependent: :delete_all
 
@@ -44,7 +45,8 @@ class IntegrationConnection < ApplicationRecord
                          inbound_account_key: provider.inbound_account_key(grant),
                          external_account_id: grant.external_account_id, external_account_name: grant.external_account_name,
                          credentials: grant.credentials.to_json, token_expires_at: grant.expires_at,
-                         settings: grant.settings, subscribed_events: [], connected_by: user, connected_at: Time.current)
+                         settings: grant.settings, subscribed_events: provider.default_subscriptions, connected_by: user,
+                         connected_at: Time.current)
     IntegrationSimulatedRecord.seed!(connection) if connection.simulated? # simulated-systems H1
     details = { "system" => provider.label, "account" => connection.name }
     details["simulated"] = "yes" if connection.simulated? # H20
@@ -204,11 +206,16 @@ class IntegrationConnection < ApplicationRecord
     self.class.where(id:).update_all(sync_started_at: nil)
   end
 
+  # salesforce-connector H13 — one alert per fetch that adds items to review
+  def notify_new_items!(count)
+    notify_admins(:new_items, count:)
+  end
+
   private
 
-  def notify_admins(kind)
+  def notify_admins(kind, **extra)
     recipients = entity.employees.active.company_admins
-    IntegrationConnectionNotifier.with(record: self, entity_id:, kind: kind.to_s).deliver(recipients) if recipients.exists?
+    IntegrationConnectionNotifier.with(record: self, entity_id:, kind: kind.to_s, **extra).deliver(recipients) if recipients.exists?
   end
 
   # E35 — Edge case: the owner must belong to this entity

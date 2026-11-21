@@ -24,7 +24,8 @@ module IntegrationEvents
     CATALOGUE.find { |event| event.key == key.to_s }
   end
 
-  def label(key) = fetch(key)&.label
+  # Not a business event: a connector's "Send all figures" delivery (salesforce-connector D2)
+  def label(key) = key.to_s == "figures.all" ? "Send all figures" : fetch(key)&.label
 
   def for_model(model_name)
     CATALOGUE.select { |event| event.model == model_name }

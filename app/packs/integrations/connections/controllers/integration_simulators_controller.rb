@@ -4,6 +4,8 @@
 # GETs only read (DatabaseSelector runs them read-only); every change is a POST.
 # Worked examples H21–H23, E47–E49, X20–X23 (business-rules § 8).
 class IntegrationSimulatorsController < ApplicationController
+  include IntegrationStreamAlerts
+
   after_action :verify_authorized
 
   rescue_from IntegrationProviders::Unknown do
@@ -91,9 +93,8 @@ class IntegrationSimulatorsController < ApplicationController
     end
     respond_to do |format|
       format.turbo_stream do
-        flash.now[level] = message
-        render turbo_stream: turbo_stream.replace(@tab.frame_id, partial: "integration_simulators/tab_frame",
-                                                                 locals: { tab: @tab, entity: @entity })
+        render_streams(turbo_stream.replace(@tab.frame_id, partial: "integration_simulators/tab_frame",
+                                                           locals: { tab: @tab, entity: @entity }), message, level)
       end
       format.html do
         redirect_to integration_simulators_path(entity_id: @entity.id, anchor: "simulator-#{@tab.key}"), level => message

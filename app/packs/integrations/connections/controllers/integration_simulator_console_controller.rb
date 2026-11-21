@@ -4,6 +4,8 @@
 # GETs only read; every change is a POST / PATCH / DELETE. Worked examples H3–H6, E1–E5, E10, E14,
 # X5–X10.
 class IntegrationSimulatorConsoleController < ApplicationController
+  include IntegrationStreamAlerts
+
   PAGE = 25
   FRAME = "integration_simulator_console".freeze
 
@@ -126,9 +128,8 @@ class IntegrationSimulatorConsoleController < ApplicationController
   def respond_records(message, level: :notice)
     respond_to do |format|
       format.turbo_stream do
-        flash.now[level] = message
-        render turbo_stream: turbo_stream.replace("#{FRAME}_records_#{params[:record_type]}",
-                                                  partial: "integration_simulator_console/records", locals: records_locals)
+        render_streams(turbo_stream.replace("#{FRAME}_records_#{params[:record_type]}",
+                                            partial: "integration_simulator_console/records", locals: records_locals), message, level)
       end
       format.html { redirect_to integration_simulator_console_path(@connection, tab: params[:record_type]), level => message }
     end
@@ -137,9 +138,8 @@ class IntegrationSimulatorConsoleController < ApplicationController
   def respond_faults(message, level: :notice)
     respond_to do |format|
       format.turbo_stream do
-        flash.now[level] = message
-        render turbo_stream: turbo_stream.replace("#{FRAME}_faults", partial: "integration_simulator_console/faults",
-                                                                     locals: { connection: @connection.reload, schema: })
+        render_streams(turbo_stream.replace("#{FRAME}_faults", partial: "integration_simulator_console/faults",
+                                                               locals: { connection: @connection.reload, schema: }), message, level)
       end
       format.html { redirect_to integration_simulator_console_path(@connection, tab: "faults"), level => message }
     end

@@ -1,0 +1,50 @@
+<%# Accept: investor (existing or new), fund, amount, folio — CapHive's own rules decide (salesforce-connector ⑦). %>
+<% f = item.fields %>
+<% funds = policy_scope(Fund).where(entity_id: connection.entity_id).order(:name).pluck(:name, :id) %>
+<%= turbo_frame_tag dom_id(item, :accept) do %>
+  <div class="card border-primary m-2" id="<%= dom_id(item, :accept_card) %>">
+    <div class="card-body">
+      <h6 class="card-title">Accept <%= f["name"] %></h6>
+      <% if errors.any? %>
+        <div class="alert alert-danger py-2" id="integration_accept_errors"><%= errors.to_sentence %></div>
+      <% end %>
+      <%= form_with url: accept_integration_connection_review_item_path(connection, item), method: :post, scope: :accept,
+            data: { turbo_stream: true }, id: dom_id(item, :accept_form) do |form| %>
+        <div class="row g-2">
+          <div class="col-md-4">
+            <%= form.label :investor_id, "Existing investor", class: "form-label small" %>
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Leave empty to create a new investor below."></i>
+            <%= form.select :investor_id, options_for_select(policy_scope(Investor).where(entity_id: connection.entity_id).order(:investor_name).limit(500).pluck(:investor_name, :id), values[:investor_id]),
+                  { include_blank: "— New investor —" }, class: "form-select form-select-sm" %>
+          </div>
+          <div class="col-md-4">
+            <%= form.label :investor_name, "New investor name", class: "form-label small" %>
+            <%= form.text_field :investor_name, value: values[:investor_name] || f["account_name"], class: "form-control form-control-sm" %>
+          </div>
+          <div class="col-md-4">
+            <%= form.label :primary_email, "New investor's email", class: "form-label small" %>
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Required for a new investor, as on the investor screen."></i>
+            <%= form.email_field :primary_email, value: values[:primary_email], class: "form-control form-control-sm" %>
+          </div>
+          <div class="col-md-4">
+            <%= form.label :fund_id, "Fund", class: "form-label small" %>
+            <%= form.select :fund_id, options_for_select(funds, values[:fund_id]), { include_blank: true }, class: "form-select form-select-sm" %>
+          </div>
+          <div class="col-md-4">
+            <%= form.label :amount, "Committed amount", class: "form-label small" %>
+            <%= form.text_field :amount, value: values[:amount] || f["amount"]&.to_d&.round&.to_s, class: "form-control form-control-sm" %>
+          </div>
+          <div class="col-md-4">
+            <%= form.label :folio_id, "Folio id", class: "form-label small" %>
+            <%= form.text_field :folio_id, value: values[:folio_id], class: "form-control form-control-sm" %>
+          </div>
+          <div class="col-12 d-flex gap-2">
+            <%= form.submit "Save", class: "btn btn-outline-primary btn-sm", id: dom_id(item, :accept_save) %>
+            <%= link_to "Cancel", integration_connection_review_items_path(connection), class: "btn btn-outline-secondary btn-sm",
+                  data: { turbo_frame: "integration_connection_review" } %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

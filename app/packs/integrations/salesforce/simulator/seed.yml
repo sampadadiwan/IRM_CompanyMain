@@ -1,0 +1,10 @@
+# Starting data for a simulated Salesforce org. Accounts for the firm's investors are added per firm
+# (SalesforceProvider#simulated_dynamic_seed); these are the prospects fundraising is working on.
+records:
+  - record_type: Account
+    external_id: "001ZETACAPITALSIM1"
+    fields: { Name: "Zeta Capital", Type: Prospect }
+  - record_type: Opportunity
+    external_id: "006ZETAFUNDIISIM01"
+    fields: { Name: "Zeta — Fund II", AccountId: "001ZETACAPITALSIM1", Amount: "20000000", CloseDate: "2026-12-15",
+              StageName: Negotiation, IsWon: "false", OwnerName: "Anika Rao" }

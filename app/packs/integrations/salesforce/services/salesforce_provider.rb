@@ -1,0 +1,234 @@
+# The Salesforce connector (salesforce-connector cards ①③⑥): sign-in (OAuth web-server flow, renewed
+# sessions), CapHive commitment figures pushed for matched investors on M1's events and on Send all
+# figures, and won opportunities fetched into the review list. Real and simulated connections run this
+# same code; only the HTTP connection differs.
+class SalesforceProvider < IntegrationProvider
+  LOGIN_HOST = "login.salesforce.com".freeze
+  INSTANCE_HOST = /\A[a-z0-9-]+(?:\.[a-z0-9-]+)*\.my\.salesforce\.com\z/
+  SCOPES = "api refresh_token".freeze
+  API_LOW = 0.10
+  PUSH_EVENTS = %w[capital_call.approved capital_remittance.paid capital_distribution.approved].freeze
+
+  def key = "salesforce"
+  def label = "Salesforce"
+  def description = "LP figures on Accounts; won opportunities to review"
+  def capabilities = %i[push_events pull]
+  def supported_events = PUSH_EVENTS
+  def default_subscriptions = PUSH_EVENTS
+  def send_all? = true
+  def matching? = true
+  def owner_types = ["Entity"]
+  def pass_interval = 60.minutes
+  def authorize_host = LOGIN_HOST
+
+  def configured? = client_id.present? && client_secret.present?
+
+  def simulated_default_choice = { "org" => "Simulated org" }
+  def simulated_connection_name = "Salesforce · #{SalesforceMockApi::INSTANCE} (simulated)"
+
+  def simulated_consent_text
+    { request: "CapHive is requesting access to the Simulated org Salesforce org.",
+      detail: "CapHive will keep CapHive commitment records on matched Accounts and read won opportunities.", prompt: "Org" }
+  end
+
+  # An Account for each of the firm's investors (up to 500), so matching works in a demo straight away
+  def simulated_dynamic_seed(connection)
+    connection.entity.investors.order(:investor_name).limit(500).pluck(:investor_name).map do |name|
+      { "record_type" => "Account", "fields" => { "Name" => name, "Type" => "Investor" } }
+    end
+  end
+
+  def authorize_url(state:)
+    "https://#{LOGIN_HOST}/services/oauth2/authorize?#{URI.encode_www_form(response_type: 'code', client_id:, redirect_uri:, state:, scope: SCOPES)}"
+  end
+
+  # H8 — the grant names the org by its host; the instance must be a Salesforce host (security item 15)
+  def exchange_code(code:, simulated: false, entity_id: nil)
+    http = simulated ? http_for_simulated_signin(entity_id) : real_http
+    json = post_token(http, simulated, grant_type: "authorization_code", code:, redirect_uri:)
+    instance = URI.parse(json["instance_url"].to_s)
+    allowed = simulated ? instance.host == SalesforceMockApi::INSTANCE : instance.host.to_s.match?(INSTANCE_HOST)
+    raise IntegrationProvider::Rejected, "Salesforce returned an unexpected instance" unless instance.is_a?(URI::HTTPS) && allowed
+
+    org = json["id"].to_s.split("/")[-2].to_s
+    settings = { "instance_url" => "https://#{instance.host}", "granted_scopes" => json["scope"].to_s.split, "cursors" => {} }
+    settings["simulated"] = true if simulated
+    Grant.new(credentials: { "access_token" => json["access_token"], "refresh_token" => json["refresh_token"] }, expires_at: nil,
+              external_account_id: org, external_account_name: simulated ? "Simulated org" : "Org #{org}",
+              name: "Salesforce · #{instance.host}#{' (simulated)' if simulated}".truncate(100), settings:)
+  end
+
+  # Used by SalesforceSession to renew (E17, X9)
+  def token_request(connection, **params)
+    post_token(http_for(connection), connection.simulated?, **params)
+  end
+
+  def revoke(connection)
+    token = connection.credentials_hash["refresh_token"].presence || connection.credentials_hash["access_token"]
+    http_for(connection).post("https://#{LOGIN_HOST}/services/oauth2/revoke", URI.encode_www_form(token:),
+                              "Content-Type" => "application/x-www-form-urlencoded")
+    true
+  end
+
+  # ── ③ Figures out ───────────────────────────────────────────────────────────────────────────────
+
+  # H9–H11, E15, E16, X10, X11 — the commitments the event touches, sent only when changed
+  def deliver_event(connection, payload)
+    rows, not_matched = SalesforceCommitmentRows.for(connection, commitments_for(connection, payload))
+    links = IntegrationRecordLink.where(integration_connection_id: connection.id, local_type: "CapitalCommitment",
+                                        local_id: rows.map(&:commitment_id)).index_by(&:local_id)
+    changed = rows.select { |row| links[row.commitment_id].nil? || links[row.commitment_id].changed?(row.fingerprint) }
+    api = client(connection)
+    failures = changed.each_slice(SalesforceClient::BATCH).flat_map { |batch| send_batch(connection, api, batch) }
+    store_usage(connection, api)
+    counts = { written: changed.size - failures.size, skipped: rows.size - changed.size, failed: failures.size,
+               detail: ("#{not_matched} not matched" if not_matched.positive?) }
+    raise IntegrationProvider::Rejected.new(failures.first, plain: "#{failures.size} of #{changed.size} failed: #{failures.first}") if failures.any?
+
+    counts
+  end
+
+  # ── ⑥ Won opportunities in ──────────────────────────────────────────────────────────────────────
+
+  # H12, H13, E18, E20, E21 — opportunities won since the cursor, into the review list
+  def sync_pass(connection, _run)
+    guard_api_usage!(connection)
+    cursor = connection.settings_hash.dig("cursors", "Opportunity").presence || connection.connected_at.utc.iso8601
+    api = client(connection)
+    records = api.query(won_query(Time.zone.parse(cursor)))
+    store_usage(connection, api)
+    counts = { read: records.size, written: 0, skipped: 0, failed: 0 }
+    new_items = 0
+    records.each do |record|
+      outcome = IntegrationReviewItem.upsert_from!(connection, "Opportunity", record["Id"], opportunity_fields(record))
+      outcome == :unchanged ? counts[:skipped] += 1 : counts[:written] += 1
+      new_items += 1 if %i[new returned].include?(outcome)
+    end
+    advance_cursor(connection, records)
+    connection.notify_new_items!(new_items) if new_items.positive? # H13
+    counts
+  end
+
+  # ── ② Matching helpers ──────────────────────────────────────────────────────────────────────────
+
+  # Accounts with exactly these names (≤ 100 per call): { name => [ids] }
+  def accounts_named(connection, names)
+    return {} if names.empty?
+
+    soql = "SELECT Id, Name FROM Account WHERE Name IN (#{names.first(100).map { |n| SalesforceSoql.quote(n) }.join(', ')})"
+    client(connection).query(soql).group_by { |r| r["Name"] }.transform_values { |rows| rows.pluck("Id") }
+  end
+
+  def search_accounts(connection, query)
+    soql = "SELECT Id, Name FROM Account WHERE Name LIKE #{SalesforceSoql.like(query.to_s.first(100))} ORDER BY Name ASC LIMIT 20"
+    client(connection).query(soql).map { |r| [r["Id"], r["Name"]] }
+  end
+
+  # Whether the CapHive commitment object exists in the org (cached on the connection for the tab)
+  def object_installed?(connection)
+    installed = client(connection).describe(SalesforceCommitmentRows::OBJECT).present?
+    connection.update!(settings: connection.settings_hash.merge("object_installed" => installed, "object_checked_at" => Time.current.iso8601))
+    installed
+  end
+
+  private
+
+  def client(connection) = SalesforceClient.new(http: http_for(connection), session: SalesforceSession.new(connection, self))
+
+  def commitments_for(connection, payload)
+    firm = CapitalCommitment.where(entity_id: connection.entity_id)
+    case payload["event"]
+    when "capital_remittance.paid" then firm.where(id: CapitalRemittance.where(id: payload.dig("trigger", "id"), entity_id: connection.entity_id).select(:capital_commitment_id))
+    when "figures.all" then firm
+    else firm.where(fund_id: payload.dig("fund", "id"))
+    end
+  end
+
+  # One request per ≤ 200 rows; the rows Salesforce accepted are remembered in one statement
+  def send_batch(connection, api, batch)
+    results = api.upsert(SalesforceCommitmentRows::OBJECT, SalesforceCommitmentRows::EXTERNAL_ID, batch.map(&:fields))
+    accepted = []
+    failures = batch.zip(Array(results)).filter_map do |row, result|
+      next "no answer for #{row.external_id}" unless result
+      next Array(result["errors"]).first&.dig("message").to_s.presence || "failed" unless result["success"]
+
+      accepted << row
+      nil
+    end
+    remember(connection, accepted)
+    failures
+  end
+
+  # E15 — the fingerprint of what was sent, so unchanged figures aren't sent again (origin caphive: E6)
+  def remember(connection, rows)
+    return if rows.empty?
+
+    now = Time.current
+    attrs = rows.map do |row|
+      { entity_id: connection.entity_id, integration_connection_id: connection.id, local_type: "CapitalCommitment", local_id: row.commitment_id,
+        external_type: SalesforceCommitmentRows::OBJECT, external_id: row.external_id, origin: "caphive", fingerprint: row.fingerprint,
+        last_synced_at: now, created_at: now, updated_at: now }
+    end
+    unique = IntegrationRecordLink.connection.adapter_name.match?(/mysql/i) ? {} : { unique_by: :idx_integration_links_on_local }
+    IntegrationRecordLink.upsert_all(attrs, update_only: %i[fingerprint last_synced_at], **unique)
+  end
+
+  def won_query(since)
+    "SELECT Id, Name, Amount, CloseDate, StageName, IsWon, AccountId, Account.Name, Owner.Name, SystemModstamp FROM Opportunity " \
+      "WHERE IsWon = true AND SystemModstamp >= #{SalesforceSoql.datetime(since)} ORDER BY SystemModstamp ASC"
+  end
+
+  def opportunity_fields(record)
+    { "name" => record["Name"].to_s.first(120), "account_id" => record["AccountId"], "account_name" => record.dig("Account", "Name").to_s.first(255),
+      "amount" => record["Amount"], "currency" => record["CurrencyIsoCode"], "close_date" => record["CloseDate"],
+      "stage" => record["StageName"], "owner" => record.dig("Owner", "Name").to_s.first(121) }
+  end
+
+  # E21 — the cursor moves to the newest change seen (inclusive next time; items de-duplicate)
+  def advance_cursor(connection, records)
+    newest = records.filter_map { |r| r["SystemModstamp"] }.max_by { |s| Time.zone.parse(s) }
+    return unless newest
+
+    cursors = connection.reload.settings_hash.fetch("cursors", {}).merge("Opportunity" => Time.zone.parse(newest).utc.iso8601(3))
+    connection.update!(settings: connection.settings_hash.merge("cursors" => cursors))
+  end
+
+  # E18 — leave room for the firm's other Salesforce work
+  def guard_api_usage!(connection)
+    usage = connection.settings_hash["api_usage"]
+    return unless usage.is_a?(Hash) && usage["max"].to_i.positive?
+
+    left = 1 - (usage["used"].to_f / usage["max"])
+    return if left >= API_LOW
+
+    raise IntegrationProvider::Skip.new("api limit", plain: "Salesforce API limit low (#{(left * 100).round}% left)")
+  end
+
+  # D8 — the org's API usage from the last answer (Sforce-Limit-Info), for the next fetch's guard
+  def store_usage(connection, api)
+    return unless api.usage
+
+    connection.reload.update_columns(settings: connection.settings_hash.merge("api_usage" => api.usage), updated_at: Time.current)
+  end
+
+  def post_token(http, simulated, **params)
+    id, secret = simulated ? [SalesforceMockApi::CLIENT_ID, SalesforceMockApi::CLIENT_SECRET] : [client_id, client_secret]
+    response = http.post("https://#{LOGIN_HOST}/services/oauth2/token", URI.encode_www_form(params.merge(client_id: id, client_secret: secret)),
+                         "Content-Type" => "application/x-www-form-urlencoded")
+    json = JSON.parse(response.body.to_s.presence || "{}")
+    return json if response.status == 200 && json["access_token"].present?
+    raise IntegrationProvider::Transient, "HTTP #{response.status}" if response.status >= 500
+
+    raise IntegrationProvider::Refused.new(json["error"].to_s, plain: "Salesforce refused CapHive's access") # X9
+  rescue JSON::ParserError
+    raise IntegrationProvider::Transient, "Salesforce sent an unreadable answer"
+  rescue Faraday::Error => e
+    raise IntegrationProvider::Transient, e.class.name
+  end
+
+  cattr_accessor :test_credentials
+
+  def client_id = test_value(:client_id) || Rails.application.credentials.dig(:integrations, :salesforce, :client_id)
+  def client_secret = test_value(:client_secret) || Rails.application.credentials.dig(:integrations, :salesforce, :client_secret)
+  def test_value(key) = Rails.env.test? ? test_credentials&.dig(key) : nil
+end

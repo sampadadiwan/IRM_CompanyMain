@@ -3,8 +3,16 @@
 # Everything common (connections, health, alerts, Activity, matched records) lives outside it.
 # openspec/changes/integration-connections — design card ① (catalogue and adapter contract).
 class IntegrationProvider
-  # Base error for anything a connector raises.
-  class Error < StandardError; end
+  # Base error for anything a connector raises. `plain` is what admins read in Activity when the
+  # connector can say it better than the default ("Salesforce rejected field Paid__c").
+  class Error < StandardError
+    attr_reader :plain
+
+    def initialize(message = nil, plain: nil)
+      super(message)
+      @plain = plain
+    end
+  end
 
   # The other system refused CapHive's access (revoked, expired, app removed). Never retried; the
   # connection moves to Needs reconnecting. `message` is shown to admins, so it is plain words.
@@ -15,14 +23,18 @@ class IntegrationProvider
   class Transient < Error
     attr_reader :retry_after
 
-    def initialize(message = nil, retry_after: nil)
-      super(message)
+    def initialize(message = nil, retry_after: nil, plain: nil)
+      super(message, plain:)
       @retry_after = retry_after
     end
   end
 
   # The other system rejected what we sent for a reason that is not lost access (our bug).
   class Rejected < Error; end
+
+  # A pass that shouldn't run now (salesforce-connector E18 — the org's API allowance is low); the
+  # Activity entry is Skipped with the message
+  class Skip < Error; end
 
   # An inbound request that isn't validly signed by the other system (slack-capture X1, X2, X16)
   class InboundInvalid < Error; end
@@ -47,6 +59,31 @@ class IntegrationProvider
 
   # What a simulated sign-in picks by default, and the name it produces (for dry runs)
   def simulated_default_choice = {}
+
+  # The simulated consent page (integration-simulated-systems D4): what the person may pick, and the words
+  def simulated_consent_choices
+    [{ "label" => simulated_connection_name.delete_suffix(" (simulated)"), "value" => "default", "choice" => simulated_default_choice }]
+  end
+
+  def simulated_consent_text
+    { request: "CapHive is requesting permission to access your simulated #{label}.",
+      detail: "CapHive will be able to read and write the data this connection needs.", prompt: "Account" }
+  end
+
+  # CRMs whose accounts are matched to investors and whose pulled records are reviewed (salesforce-connector ②⑦)
+  def matching? = false
+
+  # Connectors that keep records in step in the other system (Salesforce): "Send all figures"
+  def send_all? = false
+
+  # Connectors whose Send test message makes sense (Slack); CRMs have none
+  def test_message? = false
+
+  # The per-channel investor-details switch (Slack D14)
+  def investor_details_opt_in? = false
+
+  # Events a new connection is subscribed to (Slack: none until the admin picks; CRMs: all they support)
+  def default_subscriptions = []
 
   # Starting data that depends on the firm (added to seed.yml's rows on create and reset)
   def simulated_dynamic_seed(_connection) = []

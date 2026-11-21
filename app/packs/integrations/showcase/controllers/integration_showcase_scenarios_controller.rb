@@ -3,6 +3,8 @@
 # Access: the Simulators rule on the entity (D6). GETs only read; every change is a POST.
 # Worked examples H1–H4, E1, E2, X1, X2.
 class IntegrationShowcaseScenariosController < ApplicationController
+  include IntegrationStreamAlerts
+
   FRAME = "integration_simulator_scenarios".freeze
 
   before_action :load_entity
@@ -96,8 +98,7 @@ class IntegrationShowcaseScenariosController < ApplicationController
     level = @level || :notice
     respond_to do |format|
       format.turbo_stream do
-        flash.now[level] = @message if @message
-        render turbo_stream: turbo_stream.replace(FRAME, partial: "integration_showcase_scenarios/scenarios", locals: frame_locals)
+        render_streams(turbo_stream.replace(FRAME, partial: "integration_showcase_scenarios/scenarios", locals: frame_locals), @message, level)
       end
       format.html do
         flash[level] = @message if @message

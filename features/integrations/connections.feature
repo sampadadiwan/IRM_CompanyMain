@@ -14,7 +14,8 @@ Feature: Integration connections — connect, health and actions
   Scenario: H1 Integrations page
     When I open the Integrations page
     Then I see the "slack" system with a Connect button
-    And I see the systems "salesforce, dynamics, hubspot, xero" as coming soon
+    And I see the systems "dynamics, hubspot, xero" as coming soon
+    And I see the "salesforce" system with a Connect button
     And I should see "No connections yet. Connect a system below to get started."
 
   # H2 — Happy path: signing in to Slack creates a Connected connection, recorded as a security event

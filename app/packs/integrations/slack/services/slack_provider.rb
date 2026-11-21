@@ -20,6 +20,21 @@ class SlackProvider < IntegrationProvider
   # The simulated workspace's seed channel (slack/simulator/seed.yml)
   def simulated_default_choice = { "channel" => "#simulated", "channel_id" => "CSIM00001" }
   def simulated_connection_name = "Slack · #simulated (simulated)"
+  def test_message? = true
+  def investor_details_opt_in? = true
+
+  # The simulated workspace's channels, from its starting data
+  def simulated_consent_choices
+    IntegrationSimulatorSchema.for(key).seed_records.select { |row| row["record_type"] == "Channel" }.map do |row|
+      name = row.dig("fields", "name")
+      { "label" => name, "value" => row["external_id"], "choice" => { "channel" => name, "channel_id" => row["external_id"] } }
+    end
+  end
+
+  def simulated_consent_text
+    { request: "CapHive is requesting permission to access the Simulated workspace Slack workspace.",
+      detail: "CapHive will be able to post messages to the channel you choose.", prompt: "Where should CapHive post?" }
+  end
 
   # Simulated Slack users are the firm's active users, so a Slack action maps to a real CapHive user
   # (integration-showcase card ①); kept on reset

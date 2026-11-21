@@ -263,7 +263,7 @@ Omar (support user, no mapping for Alpha). Feature `features/integrations/simula
 
 ## Coverage
 
-> **Deferred to M2** (the first pull connector — design build log 9): H8, H9, E13–E18, E20, E21, X8–X10 have no scenario yet; they are written with `IntegrationPassJob`.
+> **Moved to `salesforce-connector`** (design build log 9): H8, H9, E13–E18, E20, E21, X8–X10 are built there as its § 1 (H1, H2, E1–E8, X1–X4, in `features/integrations/pull_passes.feature`).
 
 | Section | H | E | X | Feature files |
 |---|---|---|---|---|

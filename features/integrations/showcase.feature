@@ -22,7 +22,6 @@ Feature: Integration showcase — prepare a firm and run scenarios
   Scenario: H2 Catalogue
     When I open the Scenarios tab
     Then the scenario "slack_test_message" says it needs "Showcase prepared"
-    And the scenario "lp_pays_to_crm" says "Coming in M2"
     And the scenario "portco_books_to_kpis" says "Coming in M3"
 
   # H3 — Happy path: step through, both columns fill
@@ -85,3 +84,17 @@ Feature: Integration showcase — prepare a firm and run scenarios
     And I step the scenario "slack_test_message"
     Then the run of "slack_test_message" is "failed" at step 2 with "no new message"
     And the run of "slack_test_message" has 2 step results
+
+  # H15 — Happy path (salesforce-connector): LP pays → CRM updated
+  @integrations @rack_test
+  Scenario: H15 LP pays → CRM updated
+    Given the showcase is prepared
+    When I run all of the scenario "lp_pays_to_crm"
+    Then the run of "lp_pays_to_crm" is "passed"
+
+  # H16 — Happy path (salesforce-connector): Opportunity won → draft LP
+  @integrations @rack_test
+  Scenario: H16 Opportunity won → draft LP
+    Given the showcase is prepared
+    When I run all of the scenario "won_opportunity_to_draft_lp"
+    Then the run of "won_opportunity_to_draft_lp" is "passed"

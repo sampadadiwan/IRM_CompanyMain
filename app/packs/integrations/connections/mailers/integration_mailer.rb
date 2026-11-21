@@ -15,6 +15,14 @@ class IntegrationMailer < ApplicationMailer
     send_mail(subject: "#{@entity.name}'s #{@connection.provider_label} connection is failing")
   end
 
+  # salesforce-connector H13 — records pulled in, waiting for review
+  def new_items
+    setup_defaults
+    load_connection
+    @count = params[:count].to_i
+    send_mail(subject: "#{@count} won #{@count == 1 ? 'opportunity' : 'opportunities'} to review in #{@connection.provider_label}")
+  end
+
   private
 
   # Scoped to the email's entity; the link uses the firm's sub-domain only when it is a safe single
@@ -24,6 +32,7 @@ class IntegrationMailer < ApplicationMailer
     sub_domain = @entity.safe_sub_domain
     base = URI.parse(ENV.fetch("BASE_URL", "http://localhost:3000"))
     host = sub_domain ? "#{sub_domain}.#{ENV.fetch('DOMAIN', base.host)}" : base.host
-    @connection_url = integration_connection_url(@connection, host:, protocol: base.scheme, port: base.port)
+    @connection_url = integration_connection_url(@connection, host:, protocol: base.scheme, port: base.port,
+                                                              tab: (params[:count] ? "review" : nil))
   end
 end

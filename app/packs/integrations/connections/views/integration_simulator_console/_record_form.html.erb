@@ -10,12 +10,16 @@
       <% input_id = "console_#{record ? record.id : record_type}_#{name}" %>
       <div class="<%= rule['type'].in?(%w[text json]) ? 'col-12' : 'col-md-4' %>">
         <label class="form-label small mb-1" for="<%= input_id %>">
-          <%= name.humanize %><%= " *" if rule["required"] %>
+          <%= console_field_label(name, rule) %><%= " *" if rule["required"] %>
           <% if rule["help"] %><i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="<%= rule['help'] %>"></i><% end %>
         </label>
         <% case rule["type"] %>
         <% when "picklist" %>
           <%= select_tag "record[#{name}]", options_for_select(rule["values"], value), include_blank: true, class: "form-select form-select-sm", id: input_id %>
+        <% when "boolean" %>
+          <%= select_tag "record[#{name}]", options_for_select([%w[Yes true], %w[No false]], value.to_s), include_blank: true, class: "form-select form-select-sm", id: input_id %>
+        <% when "date" %>
+          <%= date_field_tag "record[#{name}]", value, class: "form-control form-control-sm", id: input_id %>
         <% when "text", "json" %>
           <%= text_area_tag "record[#{name}]", value, rows: 2, class: "form-control form-control-sm", id: input_id %>
         <% else %>

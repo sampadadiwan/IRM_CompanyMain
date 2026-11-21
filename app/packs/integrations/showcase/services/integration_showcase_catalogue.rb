@@ -12,14 +12,12 @@ module IntegrationShowcaseCatalogue
     "lp_pays_to_slack" => "ShowcaseLpPaysToSlack",
     "slack_message_to_note" => "ShowcaseSlackMessageToNote",
     "slack_command_to_task" => "ShowcaseSlackCommandToTask",
-    "slack_command_to_event" => "ShowcaseSlackCommandToEvent"
+    "slack_command_to_event" => "ShowcaseSlackCommandToEvent",
+    "lp_pays_to_crm" => "ShowcaseLpPaysToCrm",
+    "won_opportunity_to_draft_lp" => "ShowcaseWonOpportunityToDraftLp"
   }.freeze
 
   COMING = [
-    Coming.new(key: "lp_pays_to_crm", title: "LP pays → CRM updated", milestone: "M2",
-               description: "Record a payment; the LP's CRM account shows paid to date."),
-    Coming.new(key: "won_opportunity_to_draft_lp", title: "Opportunity won → draft LP", milestone: "M2",
-               description: "Mark an opportunity Closed Won; a draft investor and commitment appear to review."),
     Coming.new(key: "portco_books_to_kpis", title: "Portco books → KPIs", milestone: "M3",
                description: "A portfolio company's P&L arrives as KPIs to approve.")
   ].freeze
@@ -30,7 +28,8 @@ module IntegrationShowcaseCatalogue
     { "ShowcaseSlackTestMessage" => ShowcaseSlackTestMessage, "ShowcaseAccessRemovedReconnect" => ShowcaseAccessRemovedReconnect,
       "ShowcaseCallApprovedToSlack" => ShowcaseCallApprovedToSlack, "ShowcaseLpPaysToSlack" => ShowcaseLpPaysToSlack,
       "ShowcaseSlackMessageToNote" => ShowcaseSlackMessageToNote, "ShowcaseSlackCommandToTask" => ShowcaseSlackCommandToTask,
-      "ShowcaseSlackCommandToEvent" => ShowcaseSlackCommandToEvent }
+      "ShowcaseSlackCommandToEvent" => ShowcaseSlackCommandToEvent, "ShowcaseLpPaysToCrm" => ShowcaseLpPaysToCrm,
+      "ShowcaseWonOpportunityToDraftLp" => ShowcaseWonOpportunityToDraftLp }
   end
 
   def fetch(key)

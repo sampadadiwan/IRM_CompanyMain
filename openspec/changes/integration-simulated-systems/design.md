@@ -357,6 +357,7 @@ exactly like Slack.
 | 6 | Faults live in the connection's `settings["simulator_fault"]`, consumed under a row lock (no separate table) | One value per connection; the lock stops two calls sharing a "next call" fault |
 | 7 | A missing / refused console record shows the app's standard Access Denied page, not a 404 | `WithAuthentication` maps `RecordNotFound` to deny_access app-wide |
 | 8 | Connectors can add firm-dependent starting data (`simulated_dynamic_seed`); Slack adds the firm's active users. Starting data is checked by the record rules, then inserted in one statement | Reset keeps users mappable; one insert avoids a count and lookup per row |
+| 10 | Console labels from field names ("AccountId" → "Account Id"; `…__c` kept), no wrapping in short columns, boolean → Yes/No select, date → the app's date input; stream answers show messages (`IntegrationStreamAlerts`) | Found in salesforce-connector's UI review of the Salesforce console |
 | 9 | API call detail opens inline (`<details>`) instead of a modal | Modals inside theme cards clip; inline keeps the grid simple |
 
 #### D1. Simulate the vendor's API

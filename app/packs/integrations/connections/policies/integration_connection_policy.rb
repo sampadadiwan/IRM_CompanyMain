@@ -66,7 +66,26 @@ class IntegrationConnectionPolicy < ApplicationPolicy
 
   # A test message needs a connection that can receive messages and is healthy enough to try
   def test_message?
-    update? && record.deliverable? && record.connector.push_events?
+    update? && record.deliverable? && record.connector.test_message?
+  end
+
+  # salesforce-connector E3 — fetch now, for connectors that read from another system
+  def sync_now?
+    update? && record.deliverable? && record.connector.pull?
+  end
+
+  # salesforce-connector ②⑦ — Matches and Review tabs (view); changes need update? (X8)
+  def matches?
+    show? && record.connector.matching?
+  end
+
+  def review?
+    matches?
+  end
+
+  # salesforce-connector H11 — send every matched record's figures now
+  def send_all?
+    update? && record.deliverable? && record.connector.send_all?
   end
 
   # Activity and Events tabs: read on any own connection, including disconnected ones (history kept)
@@ -80,7 +99,7 @@ class IntegrationConnectionPolicy < ApplicationPolicy
 
   # D14 — the investor-details setting exists for connectors that receive payment events
   def investor_details?
-    update? && record.connector.supported_events.include?("capital_remittance.paid")
+    update? && record.connector.investor_details_opt_in?
   end
 
   # X17 — switching it on is a real admin's choice, never support's (they may still switch it off)

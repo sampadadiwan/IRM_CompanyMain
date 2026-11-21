@@ -32,12 +32,18 @@ Around("@integrations") do |_scenario, block|
   WebMock.enable!
   WebMock.disable_net_connect!(allow_localhost: true)
   SlackProvider.test_credentials = SlackStubs::TEST_CREDENTIALS
+  SalesforceProvider.test_credentials = { client_id: "test-sf-client", client_secret: "test-sf-secret" }
   block.call
 ensure
   SlackProvider.test_credentials = nil
+  SalesforceProvider.test_credentials = nil
   TestMessengerProvider.emails = {}
   TestMessengerProvider.lookups = 0
   TestMessengerProvider.forms = []
+  TestFetcherProvider.records = []
+  TestFetcherProvider.failures = []
+  TestFetcherProvider.fail_always = nil
+  TestFetcherProvider.hold = nil
   IntegrationProviders.clear_test_registry!
   WebMock.reset!
   WebMock.allow_net_connect!

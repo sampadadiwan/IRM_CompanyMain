@@ -15,7 +15,7 @@ class IntegrationSimulatorSchema
   TYPES = %w[string text integer decimal boolean date datetime picklist json].freeze
   MAX_RECORDS = 5_000
   MAX_FIELDS_BYTES = 16.kilobytes
-  ID_FORMATS = %w[slack_ts slack_channel slack_user guid].freeze
+  ID_FORMATS = %w[slack_ts slack_channel slack_user salesforce_id guid].freeze
 
   def self.for(key)
     @cache ||= {}
@@ -78,6 +78,8 @@ class IntegrationSimulatorSchema
     when "slack_ts" then format("%<sec>d.%<usec>06d", sec: Time.current.to_i, usec: SecureRandom.random_number(1_000_000))
     when "slack_channel" then "C#{SecureRandom.alphanumeric(8).upcase}"
     when "slack_user" then "U#{SecureRandom.alphanumeric(8).upcase}"
+    # Salesforce: an 18-character id whose first 3 characters name the object (001 Account, 006 Opportunity)
+    when "salesforce_id" then "#{record_type!(type).fetch('id_prefix')}#{SecureRandom.alphanumeric(12)}SIM"
     else SecureRandom.uuid
     end
   end

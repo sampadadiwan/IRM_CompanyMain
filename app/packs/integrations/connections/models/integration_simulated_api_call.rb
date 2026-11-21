@@ -26,7 +26,8 @@ class IntegrationSimulatedApiCall < ApplicationRecord
   # H4 — the webhook's secret path segment and secret query values are masked
   def self.mask_url(url)
     uri = URI.parse(url.to_s)
-    uri.path = uri.path.sub(%r{\A(/services/[^/]+/[^/]+/)(.+)\z}) { "#{::Regexp.last_match(1)}***" }
+    # Only Slack's webhook path holds a secret; other vendors' paths (Salesforce /services/data/…) are kept
+    uri.path = uri.path.sub(%r{\A(/services/[^/]+/[^/]+/)(.+)\z}) { "#{::Regexp.last_match(1)}***" } if uri.host == "hooks.slack.com"
     if uri.query
       params = Rack::Utils.parse_query(uri.query).to_h { |k, v| [k, SECRET_PARAMS.include?(k) ? "[masked]" : v] }
       uri.query = Rack::Utils.build_query(params)
