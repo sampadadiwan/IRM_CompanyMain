@@ -45,7 +45,7 @@ Five follow-up changes, in this order. Each one stands on its own and leaves the
    - Salesforce then works with the fund's own objects and fields; the CapHive object becomes one option
      rather than a requirement.
    - Xero's account-to-KPI mapping (xero-connector phase 2) is the first instance of this pattern.
-2. **Generic webhook out, then file or webhook in** (`integration-generic-transport`).
+2. **Generic webhook out, then file or webhook in** (out: [`integration-webhook-out`](../integration-webhook-out/proposal.md), proposed 2026-11-22; in: a later change).
    - **Out:** a signed webhook that sends CapHive's events to any URL the fund gives, using the same
      events, retries, health and Activity log as the named connectors.
    - **In:** a signed inbound endpoint and a CSV/SFTP drop for systems that can only export files.
