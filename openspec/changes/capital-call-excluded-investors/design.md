@@ -888,15 +888,15 @@ remittance. Investor advisors are unaffected (they follow the remittance).
 
 | Page / frame / job | Rows | Queries budget, independent of rows | Preloads / grouped queries | Per-row lookups avoided |
 |---|---|---|---|---|
-| Preview frame | ≤ 50 shown, all computed | ≤ 9 (auth 2, validations 3, commitments 1, ICP 1, other calls 1, FX ≤ 1 per currency) | grouped ICP and other-calls sums | no per-row FX, no per-row entry lookup |
-| Allocation tab frame | 50 per page | ≤ 5 (auth 2, count 1, page pluck 1, summary from call) | pluck | no per-row association loads |
+| Preview frame | ≤ 50 shown, all computed | ≤ 12 (sign-in 3, fund 1, validations 3, commitments 1, ICP 1, other calls 1, FX ≤ 1 per currency); measured 10 | grouped ICP and other-calls sums | no per-row FX, no per-row entry lookup |
+| Allocation tab frame | 50 per page | ≤ 8 (sign-in 3, call 1, fund 1, count 1, page pluck 1); measured 7 | pluck | no per-row association loads |
 | Remittance page card | 1 | +0 (json on the loaded record) | — | — |
 | Call page (tab visibility) | — | +1 `exists?` | — | — |
 | `CapitalCallJob#generate` | N commitments | plan ≤ 4 + FX; rest as today | plan built once | no per-remittance plan |
 | `CapitalRemittancesRecomputeFeesJob` | N | plan ≤ 4 + FX; rest as today | as today | — |
 | `CapitalCommitmentRemittanceJob` | calls in fund | plan ≤ 4 + FX per call | — | — |
 
-Budget tests: H10 (preview ≤ 9 queries with 60 commitments), H11 (tab ≤ 5 queries with 60
+Budget tests: H10 (preview ≤ 12 queries with 60 commitments), H11 (tab ≤ 8 queries with 60
 remittances).
 
 #### Security
@@ -953,6 +953,13 @@ The tables pass 30 rows across four feature files, so they live in
 | 7 | Participants (plan rows and `participating_commitments`) also need `folio_committed_amount_cents > 0` | Dev data has commitments with a fund-currency amount but a zero folio amount; no remittance can be saved for them, and an ICP plan was capping them to 0 and spreading their share (E27) |
 | 8 | A capped row is cut to its room rounded down to whole cents at capping time | Cutting to the unrounded room left the stored lines up to a cent short of the capital called (E28) |
 | 9 | Prosopite only scans controller actions, so job N+1s were checked by wrapping the real jobs in `Prosopite.scan` on dev data | No N+1 runs through the allocation code; the remaining ones are existing per-remittance FX and ICP lookups and custom-field form loads |
+| 10 | Query budgets: preview ≤ 12 (measured 10), tab ≤ 8 (measured 7) | The first budgets left out the three queries every signed-in request makes (entity, user, roles) |
+| 11 | The preview builds the call with its fund before assigning the form's fields | `amount_to_be_called` is monetized in the fund's currency; assigned first, it was silently 0 |
+| 12 | The allocation tables show compact units (crores / lakhs / millions, chosen from the call's size) with a note; the checkbox line and the remittance card keep exact amounts | With exact rupees, eight money columns overflowed the call page and the form card (seen in the phase 2 UI review) |
+| 13 | The form preview shows Investor, Undrawn, ① Base, Change, ⑥ Final, Own %; ② ④ ⑤ are one "Change" column there, and the Allocation tab keeps every step | The form card is too narrow for the step columns; the preview says the tab breaks each change down after saving |
+| 14 | The Allocation tab shows Undrawn only for capped investors | Room is stored only on rows the cap cut; the tab never recalculates (D10) |
+| 15 | The existing step "I create a Capital Call with investable call basis" scopes its Select2 click to **Applicable To** | Step 3 now has a second multi-select (Excluded investors), which made the old locator ambiguous |
+| 16 | Post-deploy: import the new user-guide FAQs into FAQ Manager (was "None") | The guide gained FAQs and production's FAQ Manager is what the chatbot reads |
 
 ### Risks and open questions
 
@@ -970,7 +977,11 @@ The tables pass 30 rows across four feature files, so they live in
 
 | Step id | Environment | What to do (exact command) | Why | Done when |
 |---|---|---|---|---|
-| — | all | None — the migration runs with the deploy; existing calls are untouched by design (D4) and nothing is behind a flag | — | — |
+| faq-import | all | `bin/rails guide_faqs:import_markdown` then `bin/rails guide_search:reindex` | The Capital Calls guide gained 14 FAQs; FAQ Manager is the master copy the chatbot reads | FAQ Manager lists "How do I leave an investor out of one capital call (excused investor)?" |
+| qa-checklist | staging_in | Run qa-checklist.md on the staging build | Manual sign-off | Sign-off recorded |
+
+The migration runs with the deploy; existing calls are untouched by design (D4) and nothing is behind a flag.
+Written to `post_deploy_steps/capital-call-excluded-investors.md`.
 
 ### FAQ
 

@@ -3,7 +3,7 @@ class CapitalCallsController < ApplicationController
   include WithJourneyPanel # show's journey evaluation and the journey action
   include ActionView::Helpers::TextHelper # pluralize, for the bulk-confirm flash
 
-  before_action :set_capital_call, only: %i[show journey stats edit update destroy reminder approve unapprove request_approval notify generate_docs allocate_units recompute_fees
+  before_action :set_capital_call, only: %i[show journey stats allocation edit update destroy reminder approve unapprove request_approval notify generate_docs allocate_units recompute_fees
                                             confirm_reconciliation_deposit reassign_reconciliation_deposit undo_reconciliation_deposit
                                             confirm_all_exact_reconciliation_deposits]
   before_action :set_workflowable, only: [:show] # runs after set_capital_call so @capital_call is available
@@ -52,6 +52,37 @@ class CapitalCallsController < ApplicationController
   # CapitalRemittancesCountersJob sends once the call's totals are fixed (CapitalCall#broadcast_stats_change)
   def stats
     render partial: "capital_calls/stats_frame", locals: { capital_call: @capital_call }
+  end
+
+  # GET /capital_calls/allocation_preview?fund_id=… — the live allocation on the new-call form (step 3).
+  # Read-only: builds an unsaved call from the step's fields and renders the plan in its frame.
+  # openspec/changes/capital-call-excluded-investors design ① (D12). Worked examples H10, X5; refused X6, X7
+  def allocation_preview
+    fund = policy_scope(Fund).find(params[:fund_id])
+    # The fund first: amount_to_be_called is monetized in the fund's currency
+    @capital_call = CapitalCall.new(fund:, entity_id: fund.entity_id)
+    @capital_call.assign_attributes(allocation_preview_params)
+    authorize @capital_call
+    @capital_call.valid?
+    # Only the exclusion rules belong in the preview; the rest of the form has its own messages on save
+    errors = @capital_call.errors.select { |e| e.attribute == :excluded_investors || e.type == :no_participants }.map(&:full_message)
+    plan = nil
+    begin
+      plan = CapitalCallAllocation.call(@capital_call) if errors.empty? && @capital_call.call_basis != "Upload"
+    rescue FxRateResolver::MissingRate => e
+      errors = [e.message]
+    end
+    render partial: "capital_calls/allocation_preview", locals: { capital_call: @capital_call, plan:, errors: }
+  end
+
+  # GET /capital_calls/:id/allocation — the Allocation tab: the stored breakdown, 50 investors a page.
+  # design ⑦. Worked examples H11, E21; refused X8
+  def allocation
+    rows = @capital_call.capital_remittances.order(computed_amount_cents: :desc, id: :asc)
+    @pagy, @allocation_rows = pagy(rows, limit: 50)
+    @allocation_rows = @allocation_rows.pluck(:investor_name, :folio_id, :folio_committed_amount_cents, :computed_amount_cents,
+                                              :percentage, :allocation_breakdown, :id)
+    render partial: "capital_calls/allocation_tab", locals: { capital_call: @capital_call, rows: @allocation_rows, pagy: @pagy }
   end
 
   def generate_docs
@@ -105,7 +136,8 @@ class CapitalCallsController < ApplicationController
 
   # PATCH/PUT /capital_calls/1 or /capital_calls/1.json
   def update
-    @capital_call.assign_attributes(capital_call_params)
+    # E18 — exclusions and the shortfall switch are fixed when the call is created (also attr_readonly)
+    @capital_call.assign_attributes(capital_call_params.except(:excluded_commitment_ids, :cover_shortfall))
     respond_to do |format|
       if CapitalCallUpdate.call(capital_call: @capital_call, current_user:).success?
         notice = "Capital call was successfully updated."
@@ -412,10 +444,21 @@ class CapitalCallsController < ApplicationController
     # X8: with no "capital_call" object, fall through to require below (→ 400) rather than NoMethodError
     params["capital_call"]["fund_closes"] = params["capital_call"]["close_percentages"].select { |_, percentage| percentage.to_d.positive? }.keys if params["capital_call"].present? && params["capital_call"]["close_percentages"].present? && params["capital_call"]["fund_closes"].blank?
     if current_user.support?
-      params.require(:capital_call).permit(:entity_id, :fund_id, :form_type_id, :name, :percentage_called, :add_fees, :generate_remittances, :due_date, :call_date, :notes, :call_basis, :amount_to_be_called, :send_call_notice_flag, :send_payment_notification_flag, fund_closes: [], unit_prices: {}, properties: {}, close_percentages: {}, call_fees_attributes: CallFee::NESTED_ATTRIBUTES_WITH_FORMULA, documents_attributes: Document::NESTED_ATTRIBUTES, fee_formula_ids: [])
+      params.require(:capital_call).permit(:entity_id, :fund_id, :form_type_id, :name, :percentage_called, :add_fees, :generate_remittances, :due_date, :call_date, :notes, :call_basis, :amount_to_be_called, :send_call_notice_flag, :send_payment_notification_flag, :cover_shortfall, fund_closes: [], unit_prices: {}, properties: {}, close_percentages: {}, call_fees_attributes: CallFee::NESTED_ATTRIBUTES_WITH_FORMULA, documents_attributes: Document::NESTED_ATTRIBUTES, fee_formula_ids: [], excluded_commitment_ids: [])
     else
-      params.require(:capital_call).permit(:entity_id, :fund_id, :form_type_id, :name, :percentage_called, :add_fees, :generate_remittances, :due_date, :call_date, :notes, :call_basis, :amount_to_be_called, :send_call_notice_flag, :send_payment_notification_flag, fund_closes: [], unit_prices: {}, properties: {}, close_percentages: {}, call_fees_attributes: CallFee::NESTED_ATTRIBUTES, documents_attributes: Document::NESTED_ATTRIBUTES, fee_formula_ids: [])
+      params.require(:capital_call).permit(:entity_id, :fund_id, :form_type_id, :name, :percentage_called, :add_fees, :generate_remittances, :due_date, :call_date, :notes, :call_basis, :amount_to_be_called, :send_call_notice_flag, :send_payment_notification_flag, :cover_shortfall, fund_closes: [], unit_prices: {}, properties: {}, close_percentages: {}, call_fees_attributes: CallFee::NESTED_ATTRIBUTES, documents_attributes: Document::NESTED_ATTRIBUTES, fee_formula_ids: [], excluded_commitment_ids: [])
     end
+  end
+
+  # The step-3 fields the allocation preview reads. Never cap_at_undrawn or allocation_summary (X9).
+  def allocation_preview_params
+    return {} if params[:capital_call].blank?
+
+    permitted = params.require(:capital_call).permit(:call_basis, :amount_to_be_called, :call_date, :due_date, :cover_shortfall,
+                                                     fund_closes: [], close_percentages: {}, excluded_commitment_ids: [])
+    # Same rule as capital_call_params: with no closes picked, the closes with a positive percentage apply
+    permitted[:fund_closes] = permitted[:close_percentages].to_h.select { |_, pct| pct.to_d.positive? }.keys if permitted[:fund_closes].blank? && permitted[:close_percentages].present?
+    permitted
   end
 
   # The calls the list (and its bulk actions, WithBulkActions — P12) cover: policy scope, ransack, search,

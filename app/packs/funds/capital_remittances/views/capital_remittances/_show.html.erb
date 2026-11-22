@@ -79,6 +79,12 @@
         </div>
       </div>
 
+      <%# capital-call-excluded-investors ⑦ — only on remittances the call's allocation adjusted (H12, E21, E26) %>
+      <% if capital_remittance.allocation_breakdown.present? %>
+        <%= render "capital_remittances/allocation_card", capital_remittance: capital_remittance,
+                   investor_view: current_user.nil? || current_user.curr_role_investor? || current_user.entity_id != capital_remittance.entity_id %>
+      <% end %>
+
        <% if current_user %>
             <!-- Other Details Card -->
            <div class="card shadow-sm border-0 mb-4">

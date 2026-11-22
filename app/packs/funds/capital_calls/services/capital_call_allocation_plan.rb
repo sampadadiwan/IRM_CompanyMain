@@ -84,7 +84,15 @@ class CapitalCallAllocationPlan
         { "commitment_id" => r.commitment_id, "investor_name" => r.investor_name, "folio_id" => r.folio_id,
           "folio_committed_cents" => r.folio_committed_cents.to_f, "base_cents" => r.base_cents.to_f }
       end,
-      "shortfall" => shortfall.transform_keys(&:to_s).transform_values(&:to_f)
+      "shortfall" => shortfall.transform_keys(&:to_s).transform_values(&:to_f),
+      # Column totals for the Allocation tab's totals row (H11)
+      "totals" => {
+        "base_cents" => target_cents.to_f,
+        "excluded_share_cents" => (participants.sum(BigDecimal(0), &:excluded_share_cents) - excluded_rows.sum(BigDecimal(0), &:base_cents)).to_f,
+        "cap_cut_cents" => rows.sum(BigDecimal(0), &:cap_cut_cents).to_f,
+        "capped_share_cents" => rows.sum(BigDecimal(0), &:capped_share_total).to_f,
+        "rounding_cents" => rows.sum(BigDecimal(0), &:rounding_cents).to_f
+      }
     }
   end
 

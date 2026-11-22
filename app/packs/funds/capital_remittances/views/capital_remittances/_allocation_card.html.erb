@@ -1,0 +1,67 @@
+<%#
+  "How this amount was worked out" — the stored breakdown of an adjusted remittance
+  (capital-call-excluded-investors design ⑦, D10; worked examples H12, E26).
+  The lines add up to Capital called; fees follow on the Financials card. Investor users never see other
+  investors' names (E26).
+  locals: capital_remittance, investor_view
+%>
+<% b = capital_remittance.allocation_breakdown %>
+<% currency = capital_remittance.fund.currency %>
+<% commitment = Money.new(b["base_of_cents"].to_d, capital_remittance.capital_commitment.folio_currency) %>
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-header border-bottom py-3">
+    <h5 class="mb-0 fw-bold">
+      <i class="ti ti-calculator me-2 text-primary"></i>How this amount was worked out
+      <i class="ti ti-info-circle text-muted fs-4" data-bs-toggle="tooltip" title="Lines add up to Capital called; fees follow"></i>
+    </h5>
+  </div>
+  <div class="card-body">
+    <table class="table table-sm table-borderless mb-0">
+      <tbody>
+        <tr>
+          <td>
+            <% if b["basis"] == "Percentage of Commitment" %>
+              Base: <%= allocation_pct(b["base_pct"]) %> of <%= money_to_currency(commitment, params) %> commitment
+            <% else %>
+              Base: <%= allocation_pct(b["base_pct"]) %> of <%= allocation_money(capital_remittance.capital_call.amount_to_be_called_cents, currency) %> call
+            <% end %>
+          </td>
+          <td class="text-end"><%= allocation_money(b["base_cents"], currency) %></td>
+        </tr>
+        <% if b["excluded_share_cents"].to_d.nonzero? %>
+          <tr>
+            <td>+ Share of excluded investors (<%= allocation_card_names(b["excluded_names"], investor_view) %>)</td>
+            <td class="text-end"><%= allocation_money(b["excluded_share_cents"], currency) %></td>
+          </tr>
+        <% end %>
+        <% if b["cap_cut_cents"].to_d.nonzero? %>
+          <tr>
+            <td>− Capped at undrawn commitment (<%= allocation_money(b["room_cents"], currency) %>)</td>
+            <td class="text-end">−<%= allocation_money(b["cap_cut_cents"], currency) %></td>
+          </tr>
+        <% end %>
+        <% Array(b["capped_share_cents"]).each_with_index do |share, i| %>
+          <% next if share.to_d.zero? %>
+          <tr>
+            <td>+ Share of capped investors (<%= allocation_card_names(Array(b["capped_names"])[i], investor_view) %>)<%= " — pass #{i + 1}" if Array(b["capped_share_cents"]).size > 1 %></td>
+            <td class="text-end"><%= allocation_money(share, currency) %></td>
+          </tr>
+        <% end %>
+        <% if b["rounding_cents"].to_d.nonzero? %>
+          <tr>
+            <td>+ Rounding</td>
+            <td class="text-end"><%= allocation_money(b["rounding_cents"], currency) %></td>
+          </tr>
+        <% end %>
+        <tr class="border-top fw-bold">
+          <td>
+            = Capital called
+            <%# The remittance's own percentage: of its commitment (Percentage of Commitment), of the call (ICP) %>
+            <span class="fw-normal text-muted">(<%= allocation_pct(capital_remittance.percentage) %> <%= b["basis"] == "Percentage of Commitment" ? "of commitment" : "of the call" %>)</span>
+          </td>
+          <td class="text-end"><%= allocation_money(b["capital_cents"], currency) %></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

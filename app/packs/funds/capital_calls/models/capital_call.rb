@@ -133,6 +133,14 @@ class CapitalCall < ApplicationRecord
     @allocation_plan = nil
   end
 
+  # The call page's Allocation tab: only when someone was excluded or capped (H11, E21). Read from the
+  # stored summary, so the call page runs no extra query.
+  def show_allocation?
+    return false unless uses_allocation?
+
+    excluded_commitment_ids.any? || allocation_summary&.dig("totals", "cap_cut_cents").to_f.positive?
+  end
+
   # This is a list of commitments for which this call is applicable
   def applicable_to
     commitments = fund.capital_commitments

@@ -173,8 +173,8 @@ flowchart LR
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| H10 | Live preview | Meera on New Call › Classic Form, step 3, 10% All | picks "Chitra Family Trust – F-003" | preview: C "Excluded"; checkbox shown unticked; "Total drops to ₹8.00 cr. Shortfall ₹2.00 cr: ₹2.00 cr excluded (Chitra Family Trust)"; the preview frame runs at most 9 queries with 60 commitments | EX: Preview updates | F2 |
-| H11 | Allocation tab | the H5 call | Ravi opens the call › Allocation | rows A, B, C (Excluded), D with ① ② ④ ⑤ ⑥ and Own %; totals 10.00 / 0.00 / −0.70 / +0.70 / 10.00; the frame runs at most 5 queries with 60 remittances | EX: Allocation tab | F2 |
+| H10 | Live preview | Meera on New Call › Classic Form, step 3, 10% All | picks "Chitra Family Trust – F-003" | preview: C "Excluded"; checkbox shown unticked; "Total drops to ₹8.00 cr. Shortfall ₹2.00 cr: ₹2.00 cr excluded (Chitra Family Trust)"; the preview frame runs at most 12 queries with 60 commitments | EX: Preview updates | F2 |
+| H11 | Allocation tab | the H5 call | Ravi opens the call › Allocation | rows A, B, C (Excluded), D with ① ② ④ ⑤ ⑥ and Own %; totals 10.00 / 0.00 / −0.70 / +0.70 / 10.00; the frame runs at most 8 queries with 60 remittances | EX: Allocation tab | F2 |
 | H12 | Remittance card | the H5 call | Meera opens B's remittance | card "How this amount was worked out": "Base: 10% of ₹30.00 cr commitment ₹3.00 cr", "+ Share of excluded investors (Chitra Family Trust) ₹0.75 cr", "+ Share of capped investors (Dev Ventures) ₹0.30 cr", "= Capital called ₹4.05 cr (13.5% of commitment)" | EX: Remittance breakdown adds up | F2 |
 
 ### Edge cases

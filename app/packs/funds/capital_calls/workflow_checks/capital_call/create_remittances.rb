@@ -27,7 +27,9 @@ module WorkflowChecks
       private
 
       def generated(call)
-        expected = call.applicable_to.where("capital_commitments.committed_amount_cents > 0")
+        # H13 (capital-call-excluded-investors) — investors excluded from the call are never expected; the
+        # participants also need a folio commitment, the only ones a remittance can be saved for
+        expected = call.participating_commitments
         expected_count = expected.count
         missing = expected.where.not(id: remittances(call).select(:capital_commitment_id)).count
         if expected_count.zero? || missing.positive?
