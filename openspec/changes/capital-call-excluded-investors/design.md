@@ -206,8 +206,8 @@ What to notice:
 ```mermaid
 flowchart LR
     B1["① capital_calls/_form<br/>+ _allocation_preview<br/>+ call_allocation_preview_controller.js<br/><i>pick excluded, preview</i>"] -->|"GET allocation_preview<br/>(unsaved params)"| B2["② CapitalCall<br/>excluded_commitment_ids,<br/>cover_shortfall, cap_at_undrawn<br/><i>validates, participating set</i>"]
-    B2 -->|"CapitalCall"| B3["③ CapitalCallAllocation::Inputs<br/><i>3 grouped queries:<br/>commitments, ICP, other calls</i>"]
-    B3 -->|"Array of Row"| B4["④ CapitalCallAllocation::Calculator<br/><i>pure Ruby: spread,<br/>cap passes, rounding</i>"]
+    B2 -->|"CapitalCall"| B3["③ CapitalCallAllocationInputs<br/><i>3 grouped queries:<br/>commitments, ICP, other calls</i>"]
+    B3 -->|"Array of Row"| B4["④ CapitalCallAllocationCalculator<br/><i>pure Ruby: spread,<br/>cap passes, rounding</i>"]
     B4 -->|"Plan"| B5["⑤ CapitalCallJob · RecomputeFeesJob ·<br/>CapitalCommitmentRemittanceJob ·<br/>CapitalRemittanceCallBasis<br/><i>apply the row</i>"]
     B5 -->|"columns + json"| B6["⑥ capital_remittances.allocation_breakdown<br/>capital_calls.allocation_summary<br/><i>stored working</i>"]
     B6 -->|"pluck"| B7["⑦ capital_calls/_allocation_tab<br/>capital_remittances/_allocation_card<br/><i>show stored lines</i>"]
@@ -233,8 +233,8 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | ① | Call form | `_form.html.erb` step 3, `_allocation_preview.html.erb`, `call_allocation_preview_controller.js`, `CapitalCallsController#allocation_preview` | Excluded picker, checkbox, live preview | On every field change (debounced) | Checkbox default until touched | [①](#-call-form) |
 | ② | Call with exclusions | `CapitalCall` | Stores and validates exclusions and switches | Save | Who participates; whether the cap applies | [②](#-call-with-exclusions) |
-| ③ | Gather bases and room | `CapitalCallAllocation::Inputs` | Loads base share and room per participant | Once per plan | Base share (same formula as today), room | [③](#-gather-bases-and-room) |
-| ④ | Spread and cap | `CapitalCallAllocation::Calculator`, `CapitalCallAllocation::Plan` | Spread, cap passes, rounding, summary | Once per plan | Every final capital amount | [④](#-spread-and-cap) |
+| ③ | Gather bases and room | `CapitalCallAllocationInputs` | Loads base share and room per participant | Once per plan | Base share (same formula as today), room | [③](#-gather-bases-and-room) |
+| ④ | Spread and cap | `CapitalCallAllocationCalculator`, `CapitalCallAllocationPlan` | Spread, cap passes, rounding, summary | Once per plan | Every final capital amount | [④](#-spread-and-cap) |
 | ⑤ | Remittance amounts | `CapitalCallJob`, `CapitalRemittancesRecomputeFeesJob`, `CapitalCommitmentRemittanceJob`, `CapitalRemittanceCallBasis` | Builds one plan per run; each remittance applies its row | Generate, Recompute, new commitment | Override only adjusted rows | [⑤](#-remittance-amounts) |
 | ⑥ | Stored breakdown | `capital_remittances.allocation_breakdown`, `capital_calls.allocation_summary` | Keeps the working | With ⑤ | — | [⑥](#-stored-breakdown) |
 | ⑦ | Breakdown screens | `_allocation_tab.html.erb`, `_allocation_card.html.erb`, `CapitalCallsController#show` tab | Shows stored lines | Page view | Tab/card visibility | [⑦](#-breakdown-screens) |
@@ -352,7 +352,7 @@ Main journey — creating a call with an exclusion:
 - **Why:** one source of truth; bounded queries; easy to check with `rails runner`.
 - **Not chosen:** a running total accumulated across remittance saves — order-dependent
   and wrong on retries.
-- **Where:** `app/packs/funds/capital_calls/services/capital_call_allocation*.rb`.
+- **Where:** `app/packs/funds/capital_calls/services/capital_call_allocation*.rb` (flat files).
 
 #### D2. Plan adjusts only
 
@@ -414,7 +414,7 @@ Main journey — creating a call with an exclusion:
   converted back with the same rate; a capped row's folio amount is its folio room exactly.
 - **Why:** bounded lookups; caps exact in the commitment's own currency.
 - **Not chosen:** per-row `convert_currency` — one query per row.
-- **Where:** `CapitalCallAllocation::Inputs`.
+- **Where:** `CapitalCallAllocationInputs`.
 
 #### D8. Target
 
@@ -746,17 +746,17 @@ classDiagram
         }
         class CapitalCallAllocation {
             <<service, new>>
-            +call(capital_call) Plan
+            +call(capital_call) CapitalCallAllocationPlan
         }
-        class Inputs {
+        class CapitalCallAllocationInputs {
             <<query object, new>>
             +call(capital_call) Row[]
         }
-        class Calculator {
+        class CapitalCallAllocationCalculator {
             <<pure, new>>
-            +call(rows, cover, cap) Plan
+            +call(rows, cover, cap) CapitalCallAllocationPlan
         }
-        class Plan {
+        class CapitalCallAllocationPlan {
             <<value, new>>
             +row(commitment_id)
             +summary
@@ -774,11 +774,11 @@ classDiagram
             +apply_allocation_row()
         }
     }
-    CapitalCallAllocation --> Inputs
-    CapitalCallAllocation --> Calculator
-    Calculator --> Plan
+    CapitalCallAllocation --> CapitalCallAllocationInputs
+    CapitalCallAllocation --> CapitalCallAllocationCalculator
+    CapitalCallAllocationCalculator --> CapitalCallAllocationPlan
     CapitalCall --> CapitalCallAllocation
-    CapitalRemittanceCallBasis --> Plan
+    CapitalRemittanceCallBasis --> CapitalCallAllocationPlan
     CapitalCallsController --> CapitalCallAllocation
 ```
 
@@ -944,7 +944,7 @@ The tables pass 30 rows across four feature files, so they live in
 
 | Log # | What changed | Why |
 |---|---|---|
-| 1 | `CapitalCallAllocation::Inputs/Calculator/Plan` became flat `CapitalCallAllocationInputs`, `CapitalCallAllocationCalculator`, `CapitalCallAllocationPlan` (with `CapitalCallAllocationPlan::Row`) | Every folder under `app/packs` is its own Zeitwerk root, so a `capital_call_allocation/` sub-folder would define top-level `Inputs` etc. |
+| 1 | `CapitalCallAllocationInputs/Calculator/Plan` became flat `CapitalCallAllocationInputs`, `CapitalCallAllocationCalculator`, `CapitalCallAllocationPlan` (with `CapitalCallAllocationPlan::Row`) | Every folder under `app/packs` is its own Zeitwerk root, so a `capital_call_allocation/` sub-folder would define top-level `Inputs` etc. |
 | 2 | Migration version `20261122153000` | The dev database already had `20261122100000` recorded from another branch, so the first version was silently skipped |
 | 3 | Exclusion errors are reported on `excluded_investors` (reader aliasing `excluded_commitment_ids`) and the no-participant error on `:base` with type `:no_participants` | Full messages read "Excluded investors must be …" as the proposal says; the preview can pick these errors out by key |
 | 4 | `excluded_commitment_ids`, `cover_shortfall`, `cap_at_undrawn` are `attr_readonly` | Enforces "fixed at create" (E18, X9) in the model, not only in the controller |
