@@ -1,5 +1,6 @@
-<%# Deal details partial — tabbed view with activities, investors, tasks, reminders,
-    notifications, and agent settings for a single deal.
+<%# Deal details partial — tabbed view for a single deal:
+    Charts (Charts / Deal / Deal Steps) · Deal Investors · Documents · Warehouse ·
+    Planner (Tasks / Calendar / Reminders / Custom Notifications) · Manage (Access Rights / Agent Settings).
     @param deal [Deal] the deal record
     @param show_deal [String] "Yes"/"No" toggle for deal section visibility
     @param show_investors [String] "Yes"/"No" toggle for investors section visibility %>
@@ -10,16 +11,21 @@
 <div class="associated_entity" data-controller="tabs">
   <%
     # Screens grouped under each dropdown tab (layouts/_dropdown_tab), filtered to what this deal shows
-    deal_tabs = [
+    # Charts is the landing screen; the deal's own record and its step template sit with it
+    charts_tabs = [
+      { pane: "charts-tab", icon: "ti-chart-bar", label: "Charts", hint: "Pipeline and progress charts", id: "deal_charts_tab" },
       ({ pane: "deal-tab", icon: "ti-briefcase", label: "Deal", hint: "Deal details", id: "deal_tab" } if show_deal == "Yes"),
-      ({ pane: "investors-tab", icon: "ti-users", label: "Deal Investors", hint: "Investors in this deal", id: "deal_investments" } if show_investors == "Yes"),
       { pane: "activities-tab", icon: "ti-route", label: "Deal Steps", hint: "Steps each deal investor goes through" }
     ].compact
+    # Day-to-day follow-up: what to do, when, and who gets nudged
+    planner_tabs = [
+      { pane: "tasks-tab", icon: "ti-list-check", label: "Tasks", hint: "Tasks on this deal and its investors" },
+      { pane: "calendar-tab", icon: "ti-calendar-event", label: "Calendar", hint: "Meetings, calls and events for this deal", id: "deal_calendar_tab" },
+      { pane: "reminders-tab", icon: "ti-alarm", label: "Reminders", hint: "Scheduled reminders" },
+      { pane: "notifications-tab", icon: "ti-bell", label: "Custom Notifications", hint: "Custom email notifications" }
+    ]
     agent_enabled = deal.entity.support_agents.set?(:deals_report_agent)
     manage_tabs = [
-      { pane: "tasks-tab", icon: "ti-list-check", label: "Tasks", hint: "Tasks on this deal and its investors" },
-      { pane: "reminders-tab", icon: "ti-alarm", label: "Reminders", hint: "Scheduled reminders" },
-      { pane: "notifications-tab", icon: "ti-bell", label: "Custom Notifications", hint: "Custom email notifications" },
       { pane: "access-tab", icon: "ti-lock", label: "Access Rights", hint: "Who can see this deal" },
       # Shown greyed out (not hidden) when the agent is off, so users know the setting exists
       { pane: "agent-settings-tab", icon: "ti-robot", label: "Agent Settings",
@@ -29,8 +35,10 @@
     warehouse_count = deal.warehouse_items.pending.count
   %>
   <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
-    <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#charts-tab"><i class="ti ti-chart-bar me-1"></i>Charts</a>
-    <%= render "layouts/dropdown_tab", icon: "ti-briefcase", label: "Deal", items: deal_tabs %>
+    <%= render "layouts/dropdown_tab", icon: "ti-chart-bar", label: "Charts", items: charts_tabs, active: "charts-tab" %>
+    <% if show_investors == "Yes" %>
+      <a id="deal_investments" class="nav-link" data-bs-toggle="pill" href="#investors-tab"><i class="ti ti-users me-1"></i>Deal Investors</a>
+    <% end %>
     <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab"><i class="ti ti-file-text me-1"></i>Documents</a>
     <%# Warehouse stays a tab of its own so its pending-count badge is always visible %>
     <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#warehouse-tab">
@@ -39,6 +47,7 @@
         <span class="badge bg-warning"><%= warehouse_count %></span>
       <% end %>
     </a>
+    <%= render "layouts/dropdown_tab", icon: "ti-calendar-check", label: "Planner", items: planner_tabs %>
     <%= render "layouts/dropdown_tab", icon: "ti-settings", label: "Manage", items: manage_tabs %>
   </nav>
   <div class="tab-content">
@@ -84,6 +93,16 @@
     <div id="access-tab" class="tab-pane fade">
       <div id="access_rights" class="associated_entity">
         <%= turbo_frame_tag "access_rights_frame", target: "_top", src: access_rights_path(owner_id: deal.id, owner_type: "Deal", form_type: "deals/access_rights_form", entity_id: deal.entity_id, access_type: "Deal"), loading: :lazy do %>
+          <%= render "/layouts/loading" %>
+        <% end %>
+      </div>
+    </div>
+    <%# The deal's events calendar, embedded: navigation and saves stay inside this pane and
+        never change the page URL (EventCalendar embedded mode) %>
+    <div id="calendar-tab" class="tab-pane fade">
+      <div class="associated_entity">
+        <%= turbo_frame_tag "events_calendar", loading: :lazy,
+              src: events_path(owner_type: "Deal", owner_id: deal.id, embedded: 1) do %>
           <%= render "/layouts/loading" %>
         <% end %>
       </div>

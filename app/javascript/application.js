@@ -19,6 +19,7 @@ import "custom/select2_handler"
 import "custom/turbo_handler"
 import "custom/turbo_frame_error_handler"
 import "custom/turbo_stream_actions"
+import "custom/tooltip_cleanup"
 
 window.bootstrap = bootstrap
 
