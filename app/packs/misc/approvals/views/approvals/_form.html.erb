@@ -1,15 +1,20 @@
-<% 
-  title = "Approval : " 
-  title += approval.owner.present? ? "For #{approval.owner}" : "#{approval.title.presence || 'New'}"
+<%
+  title = "<i class='ti ti-checkup-list me-1'></i> Approval : "
+  title += approval.owner.present? ? "For #{ERB::Util.html_escape(approval.owner.to_s)}" : ERB::Util.html_escape(approval.title.presence || 'New')
+  note = if approval.owner.present?
+           "Linked to #{ERB::Util.html_escape(approval.owner.to_s)}: its access list is copied onto this approval when it is created, and one response is created per commitment (folio)."
+         else
+           "Saving creates a <strong>Draft</strong>. Investors are not notified until an Approver clicks <strong>Approve</strong> on the approval page."
+         end
 %>
-<%= render FormCard.new(title:) do %>
+<%= render FormCard.new(title:, note:) do %>
 
   <%= form_with(model: approval, validate: true, class: "") do |form| %>
     <% if approval.errors.any? %>
       <div class="alert alert-danger">
-        <h2><%= pluralize(approval.errors.count, "error") %> prohibited this approval from being saved:</h2>
+        <h2 class="h5"><i class="ti ti-alert-circle me-1"></i><%= pluralize(approval.errors.count, "error") %> prohibited this approval from being saved:</h2>
 
-        <ul>
+        <ul class="mb-0">
           <% approval.errors.each do |error| %>
             <li><%= error.full_message %></li>
           <% end %>
@@ -20,44 +25,68 @@
     <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
     <%= form.text_field :owner_id, class: "form-control", hidden: true  %>
     <%= form.text_field :owner_type, class: "form-control", hidden: true  %>
-    
+
     <div class="form-group">
-      <%= form.label :title %>
-      <%= form.text_field :title, class: "form-control"  %>
+      <%= form.label :title do %>
+        <i class="ti ti-heading me-1 text-muted"></i>Title <span class="text-danger">*</span>
+      <% end %>
+      <%= form.text_field :title, class: "form-control", placeholder: "e.g. Q1 2026 Drawdown Consent" %>
+      <small class="text-muted">The name investors see in the email subject and on their Approvals list.</small>
     </div>
 
     <div class="form-group">
-      <%= form.label :due_date %>
+      <%= form.label :due_date do %>
+        <i class="ti ti-calendar-due me-1 text-muted"></i>Due Date <span class="text-danger">*</span>
+      <% end %>
       <%= form.date_field :due_date, class: "form-control"  %>
-      <small class="text-muted">Date after which responses are not allowed</small>
+      <small class="text-muted">
+        The last day investors can respond. From the day after, portal responses, edits, activation, reminders and Close are all blocked.
+      </small>
     </div>
 
     <div class="form-group">
-      <%= form.label :response_status %>
-      <%= form.text_field :response_status, class: "form-control"  %>
-      <small class="text-muted">Comma separated list of options for responses</small>
+      <%= form.label :response_status do %>
+        <i class="ti ti-list-check me-1 text-muted"></i>Response Options <span class="text-danger">*</span>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           title="Keep Pending in the list: it is the starting state of every response and is never offered to investors as an answer."></i>
+      <% end %>
+      <%= form.text_field :response_status, class: "form-control", placeholder: "Approved,Pending,Rejected" %>
+      <small class="text-muted">Comma separated list of the choices investors can pick, e.g. <code>Approved,Pending,Rejected</code> or <code>Yes,No,Abstain</code>.</small>
     </div>
 
     <%= custom_form_fields(approval, form) %>
 
     <div class="form-group">
-      <%= form.label :agreements_reference, "Details" %>
+      <%= form.label :agreements_reference do %>
+        <i class="ti ti-file-description me-1 text-muted"></i>Details
+      <% end %>
       <%= form.rich_text_area :agreements_reference, class: "form-control"  %>
+      <small class="text-muted">The body of the request — terms, instructions or reference text. Shown on the approval page and in the notification email. Attach files on the approval's Documents tab after saving.</small>
     </div>
 
     <div class="form-group">
-      <%= form.label :enable_approval_show_kycs, "Show KYCs in Approval" %>
-      <%= form.check_box :enable_approval_show_kycs, class: "form-check-input"  %>
+      <label class="ios-toggle" for="approval_enable_approval_show_kycs">
+        <%= form.check_box :enable_approval_show_kycs, role: "switch" %>
+        <span class="ios-toggle__track" aria-hidden="true"></span>
+        <span class="ios-toggle__label"><i class="ti ti-id me-1 text-muted"></i>Show KYCs in Approval</span>
+      </label>
+      <small class="text-muted d-block mt-1">Shows each investor's KYC details (name, PAN) in the email and on their approval page, to confirm identity at the point of consent.</small>
     </div>
 
     <div class="form-group">
-      <%= form.label :response_enabled_email, "Enable response links in email" %>
-      <%= form.check_box :response_enabled_email, class: "form-check-input"  %>
-      <span class="text-muted">Send email with response links to the users. They dont need to login to respond.</span>
+      <label class="ios-toggle" for="approval_response_enabled_email">
+        <%= form.check_box :response_enabled_email, role: "switch" %>
+        <span class="ios-toggle__track" aria-hidden="true"></span>
+        <span class="ios-toggle__label"><i class="ti ti-mail-fast me-1 text-muted"></i>Enable response links in email</span>
+      </label>
+      <small class="text-muted d-block mt-1">
+        Adds one-click response buttons to the email, so investors can respond without logging in. The signed links expire 7 days after the email is sent.
+      </small>
     </div>
 
     <div class="form-group">
       <%= form.submit t_common(:save), {class: "btn btn-outline-primary"}%>
+      <small class="text-muted ms-2"><i class="ti ti-info-circle"></i> Next: grant access to investors, add documents, then activate.</small>
     </div>
   <% end %>
 

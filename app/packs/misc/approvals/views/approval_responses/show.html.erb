@@ -1,17 +1,20 @@
 
 <div class="container-fluid p-3">
-<%= render FormCard.new(title: @approval_response.investor.to_s) do  %>
+<%= render FormCard.new(title: "<i class='ti ti-message-check me-1'></i> #{ERB::Util.html_escape(@approval_response.investor.to_s)}") do  %>
   <%= render "/approval_responses/show", approval_response: @approval_response %>
 
 
   <div class="associated_entity">
     <% if policy(@approval_response).update? %>
-      <%= link_to  edit_approval_response_path(@approval_response), {class: "btn btn-outline-primary" } do %>
+      <%= link_to  edit_approval_response_path(@approval_response), {class: "btn btn-outline-primary",
+                  data: { bs_toggle: "tooltip" }, title: "Edit the response's details and custom fields" } do %>
         <i class="ti ti-edit"></i> <%= t_common(:edit) %>
       <% end %> |
 
       <%= button_to @approval_response, method: :delete, class: "btn btn-outline-danger" ,
-        form_class: "deleteButton" , data: {action: "click->confirm#popup" , turbo:false} do %>
+        form_class: "deleteButton" , title: "Delete this response",
+        data: {action: "click->confirm#popup" , turbo:false, bs_toggle: "tooltip", title: "Delete Response",
+               msg: "This permanently deletes this investor's response. Proceed?"} do %>
         <i class="ti ti-trash"></i> <%= t_common(:delete) %>
       <% end %>
     <% end %>
@@ -20,8 +23,9 @@
       <div class="btn-group">
         <div class="dropdown">
           <button class="btn btn-outline-primary dropdown-toggle" type="button"
-                  data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-            <i class="ti ti-settings"></i> Preview Notifications
+                  data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+                  data-bs-title="See the emails this investor receives, opened in a new tab. Nothing is sent.">
+            <i class="ti ti-mail-search"></i> Preview Notifications
           </button>
           <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
             <%= link_to "Preview New Notification", preview_approval_response_path(@approval_response.id, email_method: "notify_new_approval"), target: "_blank", class: "dropdown-item ti ti-mail" %>

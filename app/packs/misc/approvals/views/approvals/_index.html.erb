@@ -1,9 +1,18 @@
 
-<div class="d-sm-flex align-items-center justify-content-between mb-4">
-  <h1 class="h3 mb-0 text-gray-800">Approvals</h1>
+<div class="d-sm-flex align-items-start justify-content-between mb-4 gap-3">
+  <div>
+    <h1 class="h3 mb-1 text-gray-800 d-flex align-items-center gap-2">
+      <i class="ti ti-checkup-list text-primary"></i> Approvals
+      <%= user_guide_icon_for('approvals', tooltip: 'Approvals User Guide') %>
+    </h1>
+    <small class="text-muted d-block">
+      Collect documented consent or decisions from investors — set a deadline and response options, activate it to notify them, then track replies live.
+    </small>
+  </div>
   <% if policy(Approval.new(entity_id: current_user.entity_id)).new? %>
-    <%= link_to new_approval_path, class: "btn btn-outline-primary" do %>
-      <i class="ti ti-checkup-list"></i>New Approval
+    <%= link_to new_approval_path, class: "btn btn-outline-primary text-nowrap",
+                data: { bs_toggle: "tooltip" }, title: "Create a standalone approval. For a fund's investors, use the fund page's Actions → Fund Approval instead." do %>
+      <i class="ti ti-circle-plus"></i> New Approval
     <% end %>
   <% end %>
 

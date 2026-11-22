@@ -10,7 +10,8 @@
         count = status_count[status] || 0
     %>
     <div class="col">
-        <a href="<%= approval_responses_path(approval_id: approval&.id, status:) %>" data-turbo-frame="approval_responses">
+        <a href="<%= approval_responses_path(approval_id: approval&.id, status:) %>" data-turbo-frame="approval_responses"
+           data-bs-toggle="tooltip" title="Show only <%= status %> responses">
             <div class="card border-top stat-card-accent border-<%=color%> shadow-sm">
             <div class="card-body">
                 <div class="d-flex align-items-center">
@@ -19,7 +20,7 @@
                     <h6 class="card-subtitle mb-1 text-<%=color%>"><%= status %></h6>
                 </div>
                 <div class="ms-auto">
-                    <span class="text-<%=color%> display-6 number-stats-icon"><i class="ti ti-clipboard-text"></i></span>
+                    <span class="text-<%=color%> display-6 number-stats-icon"><i class="ti <%= ApprovalResponseDecorator.status_icon(status) %>"></i></span>
                 </div>
                 </div>
 
@@ -30,9 +31,10 @@
     </div>
     <% end %>
 
-    <% color = "success" %>
+    <% color = "primary" %>
     <div class="col">
-        <a href="<%= approval_responses_path(approval_id: approval&.id, status: nil) %>" data-turbo-frame="approval_responses">
+        <a href="<%= approval_responses_path(approval_id: approval&.id, status: nil) %>" data-turbo-frame="approval_responses"
+           data-bs-toggle="tooltip" title="Clear the filter and show every response">
             <div class="card border-top stat-card-accent border-<%=color%> shadow-sm">
             <div class="card-body">
                 <div class="d-flex align-items-center">
@@ -41,7 +43,7 @@
                     <h6 class="card-subtitle mb-1 text-<%=color%>">All</h6>
                 </div>
                 <div class="ms-auto">
-                    <span class="text-<%=color%> display-6 number-stats-icon"><i class="ti ti-clipboard-text"></i></span>
+                    <span class="text-<%=color%> display-6 number-stats-icon"><i class="ti ti-users-group"></i></span>
                 </div>
                 </div>
 

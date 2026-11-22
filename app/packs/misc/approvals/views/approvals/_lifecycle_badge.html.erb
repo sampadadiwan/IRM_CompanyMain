@@ -1,0 +1,21 @@
+<%# Display-only: the approval's lifecycle state (Draft → Active → Closed), read from locked / approved / due_date.
+    Same conditions ApprovalPolicy uses (update? needs due_date >= today and !locked). %>
+<%
+  state = if approval.locked
+            { label: "Closed", css: "bg-secondary", icon: "ti-lock",
+              tip: "Locked — the approval can no longer be edited, deleted or reminded. Any follow-on processing (e.g. writing approved amounts onto a fund's commitments) has run." }
+          elsif approval.due_date && approval.due_date < Time.zone.today
+            { label: "Past Due", css: "bg-danger", icon: "ti-calendar-x",
+              tip: "The due date has passed. Portal responses, edits, activation, reminders and Close are no longer available." }
+          elsif approval.approved
+            { label: "Active", css: "bg-success", icon: "ti-broadcast",
+              tip: "Investors have been notified and can respond until the due date." }
+          else
+            { label: "Draft", css: "bg-warning text-dark", icon: "ti-pencil",
+              tip: "Saved but not sent. Investors are not notified until an Approver clicks Approve." }
+          end
+%>
+<span class="badge <%= state[:css] %> d-inline-flex align-items-center gap-1 approval_lifecycle_badge"
+      data-bs-toggle="tooltip" title="<%= state[:tip] %>">
+  <i class="ti <%= state[:icon] %>"></i> <%= state[:label] %>
+</span>

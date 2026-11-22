@@ -4,20 +4,23 @@
 
   <% if @approval_response %>
   <div class="card-header text-bg-primary">
-    <h4 class="mb-0 text-white card-title"><%=@approval_response.approval.title%></h4>
+    <h4 class="mb-0 text-white card-title"><i class="ti ti-checkup-list me-1"></i><%=@approval_response.approval.title%></h4>
   </div>
   <% else %>
   <div class="card-header text-bg-danger">
-    <h4 class="mb-0 text-white card-title"><%="Error"%></h4>
+    <h4 class="mb-0 text-white card-title"><i class="ti ti-alert-triangle me-1"></i><%="Error"%></h4>
   </div>
   <% end %>
 
   <div class="card-body">
     <% if @msg.nil? %>
       <%# A valid link opened (GET): nothing is saved until the investor confirms here %>
-      <h3 class="card-title">Confirm your response: <%= @status %></h3>
+      <h3 class="card-title"><i class="ti <%= ApprovalResponseDecorator.status_icon(@status) %> me-1"></i>Confirm your response: <%= @status %></h3>
       <p class="card-text">
-        Responses close on <%= l(@approval_response.approval.due_date) %>.
+        <i class="ti ti-calendar-due me-1 text-muted"></i>Responses close on <%= l(@approval_response.approval.due_date) %>.
+      </p>
+      <p class="card-text text-muted small">
+        <i class="ti ti-info-circle me-1"></i>Nothing has been recorded yet — your response is saved only when you click the button below.
       </p>
       <%= button_to "Confirm #{@status}", email_response_approval_response_path(@approval_response),
                     method: :post, class: "btn btn-primary",

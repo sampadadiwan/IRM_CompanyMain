@@ -2,7 +2,7 @@
 
     <tr>
       <td>
-        Approval
+        <i class="ti ti-checkup-list me-1 text-muted"></i>Approval
       </td>
       <td>
         <%= link_to approval_response.approval.title, approval_response.approval %>
@@ -10,7 +10,9 @@
     </tr>
     <tr>
       <td>
-        Response Entity
+        <span data-bs-toggle="tooltip" title="The investor's own entity that this response belongs to">
+          <i class="ti ti-building me-1 text-muted"></i>Response Entity
+        </span>
       </td>
       <td>
         <%= approval_response.response_entity.name %>
@@ -18,7 +20,9 @@
     </tr>
     <tr>
       <td>
-        Response By
+        <span data-bs-toggle="tooltip" title="The user who submitted this response">
+          <i class="ti ti-user-check me-1 text-muted"></i>Response By
+        </span>
       </td>
       <td>
         <%= approval_response.response_user&.full_name %>
@@ -26,7 +30,7 @@
     </tr>
     <tr>
       <td>
-        Status
+        <i class="ti ti-flag me-1 text-muted"></i>Status
       </td>
       <td>
         <%
@@ -35,14 +39,17 @@
           idx = approval_response.approval.response_status&.split(",")&.index(approval_response.status) || 0
 
         %>
-        <span class="badge <%=colors[idx]%>"><%= approval_response.status %></span>
+        <span class="badge <%=colors[idx]%>"><i class="ti <%= ApprovalResponseDecorator.status_icon(approval_response.status) %> me-1"></i><%= approval_response.status %></span>
+        <small class="text-muted ms-2"><i class="ti ti-history"></i> Updated <%= l approval_response.updated_at %></small>
       </td>
     </tr>
 
     <% if approval_response.owner %>
     <tr>
       <td>
-        Reference
+        <span data-bs-toggle="tooltip" title="The commitment (folio) this response is for">
+          <i class="ti ti-file-certificate me-1 text-muted"></i>Reference
+        </span>
       </td>
       <td>
         <%= link_to approval_response.owner %>
@@ -55,7 +62,7 @@
 
     <tr>
       <td>
-        Details
+        <i class="ti ti-notes me-1 text-muted"></i>Details
       </td>
       <td>
         <%= approval_response.details %>

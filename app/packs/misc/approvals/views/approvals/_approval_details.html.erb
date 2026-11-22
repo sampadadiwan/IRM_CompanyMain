@@ -1,16 +1,16 @@
 <div class="associated_entity" data-controller="tabs">
     <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
 
-      <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#responses-tab">Responses</a>
-      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab">Documents</a>
+      <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#responses-tab" data-bs-title="Each investor's response, with counts per option. Click a count card to filter."><i class="ti ti-message-check me-1"></i>Responses</a>
+      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab" data-bs-title="Supporting files (consent forms, notices). They are attached to the notification email."><i class="ti ti-files me-1"></i>Documents</a>
 
       <% if policy(approval).update? %>
-        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#access-tab">Access Rights</a>
-        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#custom-notification-tab">Notification</a>
+        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#access-tab" data-bs-title="Who can see and respond. Each investor given access gets a pending response."><i class="ti ti-users me-1"></i>Access Rights</a>
+        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#custom-notification-tab" data-bs-title="Optional custom email templates for the new-approval and reminder notifications"><i class="ti ti-mail-cog me-1"></i>Notification</a>
       <% end %>
 
       <% if policy(approval).assign_workflow? %>
-        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#workflow-tab">Workflow</a>
+        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#workflow-tab" data-bs-title="Assign a workflow template to track the internal steps for this approval"><i class="ti ti-route me-1"></i>Workflow</a>
       <% end %>
 
     </nav>
