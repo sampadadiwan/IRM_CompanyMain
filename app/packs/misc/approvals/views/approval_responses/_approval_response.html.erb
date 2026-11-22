@@ -3,9 +3,15 @@
 <tr id="<%= dom_id approval_response %>">
   <%= render RansackTableRow.new(model: approval_response, columns:) %>
   <td>
-    <%= link_to  t_common(:show) , approval_response , {class: "btn btn-outline-primary" }%>
+    <%= link_to approval_response, class: "btn btn-outline-primary",
+                data: { bs_toggle: "tooltip" }, title: "View this response's details" do %>
+      <i class="ti ti-eye"></i> <%= t_common(:show) %>
+    <% end %>
     <% if policy(approval_response).update? %>
-      <%= link_to  t_common(:edit) , edit_approval_response_path(approval_response) , {class: "btn btn-outline-success" }%>
+      <%= link_to edit_approval_response_path(approval_response), class: "btn btn-outline-success",
+                  data: { bs_toggle: "tooltip" }, title: "Edit the response's details and custom fields" do %>
+        <i class="ti ti-edit"></i> <%= t_common(:edit) %>
+      <% end %>
     <% end %>
     <%= render "/approval_responses/quick_response", approval_response: approval_response if policy(approval_response).approve? %>
   </td>

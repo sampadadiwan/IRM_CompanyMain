@@ -1,9 +1,10 @@
-<%= render FormCard.new(title: "Approval Response") do %>
+<%= render FormCard.new(title: "<i class='ti ti-message-check me-1'></i> Approval Response",
+                         note: "Use this to record or annotate a response on an investor's behalf.") do %>
 
   <%= form_with(model: approval_response) do |form| %>
     <% if approval_response.errors.any? %>
       <div class="alert alert-danger">
-        <h2><%= pluralize(approval_response.errors.count, "error") %> prohibited this approval_response from being saved:</h2>
+        <h2 class="h5"><i class="ti ti-alert-circle me-1"></i><%= pluralize(approval_response.errors.count, "error") %> prohibited this approval_response from being saved:</h2>
 
         <ul>
           <% approval_response.errors.each do |error| %>
@@ -17,24 +18,27 @@
     <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
 
     <div class="form-group">
-      <%= form.label :investor %>
+      <%= form.label :investor do %><i class="ti ti-user me-1 text-muted"></i>Investor<% end %>
       <%= form.select :investor_id, approval_response.approval.investors.map{|i| [i.investor_name, i.id]}, 
           {}, class: "form-control select2"  %>
+      <small class="text-muted">Only investors with access to this approval are listed.</small>
     </div>
 
     <% if approval_response.approval.owner %>      
       <div class="form-group">
-        <%= form.label :owner_id, "For" %>
+        <%= form.label :owner_id do %><i class="ti ti-file-certificate me-1 text-muted"></i>For<% end %>
         <% response_owners = approval_response.approval.owner.approval_for(approval_response.investor_id) %>
         <%= form.select :owner_id, response_owners.map{|o| [o, o.id]}, {}, class: "form-control"  %>
+        <small class="text-muted">The investor's commitment (folio) in <%= approval_response.approval.owner %> this response is for.</small>
       </div>
     <% end %>
 
     <%= custom_form_fields(approval_response, form) %>
 
     <div class="form-group">
-      <%= form.label :details %>
+      <%= form.label :details do %><i class="ti ti-notes me-1 text-muted"></i>Details<% end %>
       <%= form.rich_text_area :details, class: "form-control"  %>
+      <small class="text-muted">Any notes or conditions that came with the response.</small>
     </div>
 
 

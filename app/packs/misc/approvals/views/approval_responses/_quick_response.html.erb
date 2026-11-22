@@ -1,20 +1,26 @@
 <%= render NewCard.new do %>
   <% title = approval_response.owner.blank? ? "Approval Response" : "Approval Response for #{approval_response.owner}" %>
   <%= render FormCard.new(title:) do %>
-    
+
     <%= form_with(model: approval_response, url: approve_approval_response_path(approval_response),
     method: :patch) do |form| %>
       <div>
         <div class="form-group">
+          <%= form.label :status do %>
+            <i class="ti ti-list-check me-1 text-muted"></i>Your Response
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+               title="Pick one of the options offered. Pending is not accepted as an answer."></i>
+          <% end %>
           <%= form.select :status, approval_response.approval.offered_statuses,
                 {include_blank: false}, class: "form-control", name: "status" %>
         </div>
         <%= custom_form_fields(approval_response, form) %>
         <div class="form-group">
           <%= form.submit "Submit", {class: "btn btn-outline-primary"}%>
+          <small class="text-muted ms-2">Responses close on <%= l approval_response.approval.due_date %>.</small>
         </div>
       </div>
     <% end %>
-    
+
   <% end %>
 <% end %>

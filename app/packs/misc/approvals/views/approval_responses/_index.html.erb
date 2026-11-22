@@ -10,18 +10,22 @@
     <%= render "approval_responses/stats", approval: approval, approval_responses:approval.approval_responses  if approval && approval.entity_id == current_user.entity_id %>
 
     <div class="d-sm-flex align-items-center justify-content-between mb-4">
-      <h1 class="h3 mb-0 text-gray-800">Approval Responses</h1>
-      
+      <div>
+        <h1 class="h3 mb-1 text-gray-800"><i class="ti ti-message-check me-1 text-primary"></i>Approval Responses</h1>
+        <small class="text-muted d-block">One row per investor<%= " folio" if approval&.owner %> with access. Counts update as investors reply.</small>
+      </div>
 
       <span>
         <% if approval && policy(approval).create? %>
           <%= link_to new_approval_response_path("approval_response[approval_id]": approval.id),
-                      class: "btn btn-outline-primary" do %>
+                      class: "btn btn-outline-primary", data: { bs_toggle: "tooltip" },
+                      title: "Record a response on an investor's behalf, e.g. one received offline. Responses are normally created automatically when access is granted." do %>
             <i class="ti ti-file-plus"></i>New Approval Response
           <% end %>
 
           <%= link_to approval_responses_path("approval_id": approval.id, format: :xlsx),
-                      class: "btn btn-outline-success" do %>
+                      class: "btn btn-outline-success", data: { bs_toggle: "tooltip" },
+                      title: "Export every response for this approval to Excel" do %>
             <i class="ti ti-download"></i> <%= t_common(:download) %>
           <% end %>
         <% end %>
