@@ -205,6 +205,20 @@ en:
     create: Investor access was given
     destroy: Investor access was removed
     update: Investor access was updated
+  investor_access_help:
+    employee_access:
+      title: "Employee Access — who on your team can see %{name}"
+      summary: "Company admins and employees with the Stakeholder read permission already see every stakeholder. Everyone else sees %{name} only if they are listed here."
+      points:
+        - "Use Grant Access to add an employee or investor advisor, and tick the permissions they get on this stakeholder."
+        - "This controls your own people's access to the stakeholder record. It does not change what %{name} can see — that is the Investor Access tab."
+    investor_access:
+      title: "Investor Access — what %{name} can see of yours"
+      summary: "The funds, deals, documents and other items you have shared with %{name}. Their Stakeholder Users see everything listed here when they log in."
+      points:
+        - "Access is granted from the item itself (for example a fund's or deal's Access tab), either to %{name} directly or to their whole category, such as all LPs — category grants appear here too."
+        - "Revoked grants are included so you can see the history."
+        - "Access works at the firm level; to control which individuals log in for %{name}, use the Stakeholder Users tab."
   investor_details_nav_hints:
     notes: Notes logged on this stakeholder
     kyc: KYC records for this stakeholder
@@ -212,10 +226,11 @@ en:
     units: Fund units allotted
     investments: Investments made
     tasks: Tasks on this stakeholder
+    calendar: Meetings, calls and events with them
     emails: Emails filed against them
-    employee_access: Team members with access
+    employee_access: Which of your team can see them
     instruments: Securities held
-    investor_access: Access granted to them
+    investor_access: What they can see of yours
     kpi_mapping: Reported names to your KPIs
     kpis: KPI reports received
     portfolio_income: Income received
@@ -230,6 +245,7 @@ en:
     access_rights: Access Rights
     corporate_actions: Corporate Actions
     commitments: Commitments
+    calendar: Calendar
     emails: Emails
     employee_access: Employee Access
     instruments: Instruments

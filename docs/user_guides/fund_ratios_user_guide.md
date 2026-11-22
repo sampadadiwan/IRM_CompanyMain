@@ -228,7 +228,7 @@ A cross-company analysis measures IRR and value metrics **per company**, combine
 
 ### How to generate
 
-1. Open any fund's **Ratios** tab and click **Compute Ratios** (or use the **Cross-Portfolio Ratios** button at the top of the Stakeholders list).
+1. Open any fund's **Ratios** tab and click **Compute Ratios** (or pick **Actions → Portfolio → Cross-Portfolio Ratios** on the Stakeholders list).
 2. Choose the **Cross Portfolio** tab.
 3. Optionally limit to specific **funds**.
 4. Optionally narrow the companies by selecting **companies**, entering **tags**, or choosing **sectors**. Leave all blank to include every company.
@@ -353,7 +353,7 @@ Sidebar → [**Funds → Funds**](/funds), open the fund, then click the **Ratio
 On the fund's **Ratios** tab click **Compute Ratios**; confirm the prompt and the generate form opens on its **Fund** tab. Set the **End Date**, optionally tick **Generate For Each Folio** and **Return Cash Flows**, and press **Generate**. See [Generating Fund Ratios](#generating-fund-ratios).
 
 **How do I generate cross-fund or cross-company ratios?**
-Open the same generate form and switch to the **Cross Fund** or **Cross Portfolio** tab, or use the **Cross-Fund Ratios** button at the top of the [Funds list](/funds) and the **Cross-Portfolio Ratios** button at the top of the [Stakeholders list](/investors), which open the form on the right tab. Pick the funds, companies, tags or sectors, set the end date and press **Generate**. See [Cross-Fund Ratios](#cross-fund-ratios) and [Cross-Company Ratios](#cross-company-ratios).
+Open the same generate form and switch to the **Cross Fund** or **Cross Portfolio** tab, or use the **Cross-Fund Ratios** button at the top of the [Funds list](/funds) and **Actions → Portfolio → Cross-Portfolio Ratios** on the [Stakeholders list](/investors), which open the form on the right tab. Pick the funds, companies, tags or sectors, set the end date and press **Generate**. See [Cross-Fund Ratios](#cross-fund-ratios) and [Cross-Company Ratios](#cross-company-ratios).
 
 **How do I edit a ratio?**
 Computed ratios cannot be edited; the **Edit** button on a ratio's page appears only for rows that were loaded by spreadsheet import (users with create rights on the fund) or for support users. To change a computed figure, correct the underlying calls, distributions, valuations or account entries and run **Compute Ratios** again.

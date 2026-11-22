@@ -1,0 +1,106 @@
+// Intro card above the stakeholder page's Employee Access / Investor Access screens
+// (investors/_access_pane_intro). A tinted header band (badge, question, summary) and a grid of
+// point tiles. Each tone sets --ai-accent from the theme's semantic colours, so it follows
+// data-color-theme; dark mode only changes the tint strengths. rgb()/rgba() over CSS variables are
+// interpolated strings because libsass (sassc-rails) tries to evaluate them otherwise.
+
+.access-intro {
+  --ai-accent-rgb: var(--bs-primary-rgb);
+  --ai-head-tint: 0.08;
+  --ai-badge-tint: 0.16;
+  --ai-tile-bg: var(--bs-body-bg, #fff);
+
+  border: 1px solid #{"rgba(var(--ai-accent-rgb), 0.18)"};
+  border-radius: 0.875rem;
+  overflow: hidden;
+  background: var(--ai-tile-bg);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+
+  &--team     { --ai-accent-rgb: var(--bs-primary-rgb); }
+  &--investor { --ai-accent-rgb: var(--bs-success-rgb); }
+
+  [data-bs-theme=dark] & {
+    --ai-head-tint: 0.14;
+    --ai-badge-tint: 0.28;
+    box-shadow: none;
+  }
+}
+
+.access-intro__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.125rem 1.25rem;
+  background: linear-gradient(135deg,
+    #{"rgba(var(--ai-accent-rgb), var(--ai-head-tint))"} 0%,
+    #{"rgba(var(--ai-accent-rgb), calc(var(--ai-head-tint) / 3))"} 100%);
+  border-bottom: 1px solid #{"rgba(var(--ai-accent-rgb), 0.12)"};
+}
+
+.access-intro__badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  background: #{"rgba(var(--ai-accent-rgb), var(--ai-badge-tint))"};
+  color: #{"rgb(var(--ai-accent-rgb))"};
+  font-size: 1.375rem;
+}
+
+.access-intro__title {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--bs-emphasis-color, #1e293b);
+}
+
+.access-intro__summary {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--bs-secondary-color, #64748b);
+  max-width: 72ch;
+}
+
+.access-intro__points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem 1.25rem 1.125rem;
+  list-style: none;
+}
+
+.access-intro__point {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.625rem;
+  background: var(--bs-tertiary-bg, #f8fafc);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--bs-body-color, #334155);
+}
+
+.access-intro__point-icon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: #{"rgba(var(--ai-accent-rgb), var(--ai-badge-tint))"};
+  color: #{"rgb(var(--ai-accent-rgb))"};
+  font-size: 0.95rem;
+}
+
+@media (max-width: 575.98px) {
+  .access-intro__head { padding: 1rem; gap: 0.75rem; }
+  .access-intro__points { padding: 0.875rem 1rem 1rem; }
+}
