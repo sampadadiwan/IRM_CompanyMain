@@ -321,7 +321,7 @@ Main journey — creating a call with an exclusion:
 | Screen | Kind | Copies | Breadcrumbs | Tabs | Turbo | Stats cards | Filter + search | Actions | Help | Full width |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Call form step 3 (preview block) | form section | `capital_calls/_form` step 3 (FormCard wizard) | unchanged | — | `turbo_frame_tag "allocation_preview"` reloaded by `src` | none | none | none | ⓘ tooltips on the picker and checkbox; empty state "No shortfall — every investor pays their base share" | inside the wizard card |
-| Call page › Allocation tab | show tab | `funds/_owner_fund_details` lazy pill pattern, inside `capital_calls/_details` pills | unchanged | new lazy pill "Allocation" | `turbo_frame_tag "allocation_tab", src:, loading: :lazy`; pagination inside the frame | none (totals row instead; equals the summary) | none | none | ⓘ on the tab title: "How each investor's amount was worked out" | `container-fluid mw-100` as `capital_calls/show` |
+| Call page › Allocation tab | show tab | `funds/_owner_fund_details` lazy pill pattern, inside `capital_calls/_details` pills | unchanged | new lazy pill "Allocation" | `turbo_frame_tag "allocation_tab", src:, loading: :lazy`; stats cards (To Be Called, Called, Excluded Investors, Capped At Undrawn, Not Called) above a jqDataTable with the Remittances list's table classes and a separate Folio column | none (totals row instead; equals the summary) | none | none | ⓘ on the tab title: "How each investor's amount was worked out" | `container-fluid mw-100` as `capital_calls/show` |
 | Remittance page card | show card | `capital_remittances/_show` "Remittance Details" card | unchanged | — | none | none | none | none | ⓘ "Lines add up to Capital called; fees follow" | column as Remittance Details |
 
 ### Design decisions
@@ -695,7 +695,8 @@ What it is: the Allocation tab and the remittance card.
 | `_allocation_tab`, `_allocation_card`, `allocation` action | Stored json | HTML |
 
 - Route: `GET /capital_calls/:id/allocation` (member), turbo-frame response, `authorize
-  @capital_call, :show?`, 50 rows per page (`pagy`), plucking `investor_name, folio_id,
+  @capital_call, :show?`, every row in one pluck (DataTables searches, sorts and pages in the browser,
+  so the excluded investors and every folio are always reachable), plucking `investor_name, folio_id,
   folio_committed_amount_cents, call_amount_cents, computed_amount_cents, percentage,
   allocation_breakdown`.
 - Tab shown when `excluded_commitment_ids.any? || allocation_summary&.dig("shortfall") ||

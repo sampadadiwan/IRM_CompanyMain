@@ -276,7 +276,7 @@ On calls created since this feature was released, an investor's amount is never 
 ### Seeing how each amount was worked out
 
 - **Before saving:** step 3 shows an **Allocation preview** that updates as you change the basis, closes, percentages, amount or exclusions, with the line beside the checkbox saying whether the total stays or drops and why.
-- **On the call:** an **Allocation** tab lists every investor with ① their normal share, ② their share of excluded investors, ④ any cap cut, ⑤ their share of capped investors, ⑥ the final amount and their own % of commitment. It appears only when someone was excluded or capped.
+- **On the call:** an **Allocation** tab lists every investor with ① their normal share, ② their share of excluded investors, ④ any cap cut, ⑤ their share of capped investors, ⑥ the final amount and their own % of commitment. Cards at the top count the excluded and capped investors and show how much was called and how much went uncalled; the search box filters by investor name or folio. It appears only when someone was excluded or capped.
 - **On a remittance:** a **How this amount was worked out** card adds the lines up to **Capital called**. Investors viewing their own remittance see "other investors" instead of other investors' names.
 
 ---

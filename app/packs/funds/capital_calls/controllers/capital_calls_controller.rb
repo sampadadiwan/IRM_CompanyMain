@@ -75,14 +75,14 @@ class CapitalCallsController < ApplicationController
     render partial: "capital_calls/allocation_preview", locals: { capital_call: @capital_call, plan:, errors: }
   end
 
-  # GET /capital_calls/:id/allocation — the Allocation tab: the stored breakdown, 50 investors a page.
-  # design ⑦. Worked examples H11, E21; refused X8
+  # GET /capital_calls/:id/allocation — the Allocation tab: the stored breakdown for every investor.
+  # All rows in one pluck (seven narrow columns), so the table's DataTables search, sort and paging
+  # cover the whole call, excluded investors included. design ⑦. Worked examples H11, E21; refused X8
   def allocation
     rows = @capital_call.capital_remittances.order(computed_amount_cents: :desc, id: :asc)
-    @pagy, @allocation_rows = pagy(rows, limit: 50)
-    @allocation_rows = @allocation_rows.pluck(:investor_name, :folio_id, :folio_committed_amount_cents, :computed_amount_cents,
-                                              :percentage, :allocation_breakdown, :id)
-    render partial: "capital_calls/allocation_tab", locals: { capital_call: @capital_call, rows: @allocation_rows, pagy: @pagy }
+                        .pluck(:investor_name, :folio_id, :folio_committed_amount_cents, :computed_amount_cents,
+                               :percentage, :allocation_breakdown, :id)
+    render partial: "capital_calls/allocation_tab", locals: { capital_call: @capital_call, rows: }
   end
 
   def generate_docs

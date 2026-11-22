@@ -56,8 +56,8 @@ module CapitalCallAllocationHelper
     end
   end
 
-  # Lines for the Allocation tab, from plucked remittances + the summary's excluded rows (first page only)
-  def allocation_lines_from_remittances(rows, summary, first_page:)
+  # Lines for the Allocation tab, from plucked remittances + the summary's excluded rows
+  def allocation_lines_from_remittances(rows, summary)
     lines = rows.map do |name, folio_id, committed, computed, _percentage, breakdown, _id|
       b = breakdown || {}
       AllocationLine.new(name:, folio_id:, commitment_cents: committed, room_cents: b["room_cents"],
@@ -66,7 +66,6 @@ module CapitalCallAllocationHelper
                          rounding_cents: b["rounding_cents"].to_d, final_cents: computed, excluded: false,
                          own_pct: committed.to_d.positive? ? (b["capital_cents"] || computed).to_d * 100 / committed : nil)
     end
-    return lines unless first_page
 
     lines + Array(summary&.dig("excluded")).map do |e|
       AllocationLine.new(name: e["investor_name"], folio_id: e["folio_id"], commitment_cents: e["folio_committed_cents"],

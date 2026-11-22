@@ -2,7 +2,7 @@
   The allocation table shared by the new-call preview and the call's Allocation tab
   (capital-call-excluded-investors design ① ⑦; worked examples H10, H11, E19, E22).
   locals: lines (CapitalCallAllocationHelper::AllocationLine), currency, totals (base/excluded/cut/capped/final cents),
-          footer (optional line under the table)
+          footer (optional line under the table), datatable (the Allocation tab: jqDataTable search/sort/paging)
   Columns that did not apply to any row are hidden; one "share of capped" column per pass that spread something.
 %>
 <%# compact (the form preview, inside the narrower form card): no Commitment column %>
@@ -16,11 +16,13 @@
 <% show_cut &&= !compact %>
 <%# Rounding is paise: only worth a column when amounts are shown exactly %>
 <% show_rounding = !compact && @allocation_units.nil? && lines.any? { |l| l.rounding_cents.to_d.nonzero? } %>
+<%# Same table classes as the Remittances list (RansackTable); money cells carry data-order (cents) so DataTables sorts them as numbers %>
 <div class="table-responsive">
-  <table class="table table-sm table-hover align-middle mb-0 small text-nowrap">
+  <table id="capital_call_allocation" class="table table-bordered dataTable action_table hover <%= 'jqDataTable' if local_assigns[:datatable] %>">
     <thead>
       <tr>
         <th>Investor</th>
+        <th>Folio</th>
         <% unless compact %><th class="text-end">Commitment</th><% end %>
         <% if show_room %><th class="text-end" title="Commitment minus capital called in other calls">Undrawn</th><% end %>
         <th class="text-end" title="What the investor pays with nobody excluded and nobody capped">① Base</th>
@@ -39,26 +41,28 @@
     <tbody>
       <% lines.each do |l| %>
         <tr class="<%= 'text-muted' if l.excluded %>">
-          <td class="text-wrap"><%= l.name %> <span class="text-muted small"><%= l.folio_id %></span></td>
-          <% unless compact %><td class="text-end"><%= allocation_money(l.commitment_cents, currency) %></td><% end %>
-          <% if show_room %><td class="text-end"><%= l.room_cents ? allocation_money(l.room_cents, currency) : "—" %></td><% end %>
-          <td class="text-end"><%= allocation_money(l.base_cents, currency) %></td>
-          <% if show_excluded %><td class="text-end"><%= allocation_change(l.excluded_share_cents, currency) %></td><% end %>
+          <td><%= l.name %></td>
+          <td><%= l.folio_id %></td>
+          <% unless compact %><td class="text-end" data-order="<%= l.commitment_cents.to_d %>"><%= allocation_money(l.commitment_cents, currency) %></td><% end %>
+          <% if show_room %><td class="text-end" data-order="<%= l.room_cents.to_d %>"><%= l.room_cents ? allocation_money(l.room_cents, currency) : "—" %></td><% end %>
+          <td class="text-end" data-order="<%= l.base_cents.to_d %>"><%= allocation_money(l.base_cents, currency) %></td>
+          <% if show_excluded %><td class="text-end" data-order="<%= l.excluded_share_cents.to_d %>"><%= allocation_change(l.excluded_share_cents, currency) %></td><% end %>
           <% passes.times do |i| %>
-            <% if show_cut && i.zero? %><td class="text-end"><%= allocation_change(-l.cap_cut_cents.to_d, currency) %></td><% end %>
-            <td class="text-end"><%= allocation_change(Array(l.capped_share_cents)[i].to_d, currency) %></td>
+            <% if show_cut && i.zero? %><td class="text-end" data-order="<%= -l.cap_cut_cents.to_d %>"><%= allocation_change(-l.cap_cut_cents.to_d, currency) %></td><% end %>
+            <td class="text-end" data-order="<%= Array(l.capped_share_cents)[i].to_d %>"><%= allocation_change(Array(l.capped_share_cents)[i].to_d, currency) %></td>
           <% end %>
-          <% if show_cut && passes.zero? %><td class="text-end"><%= allocation_change(-l.cap_cut_cents.to_d, currency) %></td><% end %>
-          <% if show_rounding %><td class="text-end"><%= allocation_change(l.rounding_cents, currency) %></td><% end %>
+          <% if show_cut && passes.zero? %><td class="text-end" data-order="<%= -l.cap_cut_cents.to_d %>"><%= allocation_change(-l.cap_cut_cents.to_d, currency) %></td><% end %>
+          <% if show_rounding %><td class="text-end" data-order="<%= l.rounding_cents.to_d %>"><%= allocation_change(l.rounding_cents, currency) %></td><% end %>
           <% if show_change %><td class="text-end"><%= allocation_change((l.excluded ? 0 : l.final_cents.to_d) - l.base_cents.to_d, currency) %></td><% end %>
-          <td class="text-end fw-bold"><%= l.excluded ? "Excluded" : allocation_money(l.final_cents, currency) %></td>
-          <td class="text-end"><%= allocation_pct(l.own_pct) %></td>
+          <td class="text-end fw-bold" data-order="<%= l.excluded ? -1 : l.final_cents.to_d %>"><%= l.excluded ? "Excluded" : allocation_money(l.final_cents, currency) %></td>
+          <td class="text-end" data-order="<%= l.own_pct.to_d %>"><%= allocation_pct(l.own_pct) %></td>
         </tr>
       <% end %>
     </tbody>
     <tfoot>
       <tr class="fw-bold">
         <td>Total</td>
+        <td></td>
         <% unless compact %><td></td><% end %>
         <% if show_room %><td></td><% end %>
         <td class="text-end"><%= allocation_money(totals[:base], currency) %></td>

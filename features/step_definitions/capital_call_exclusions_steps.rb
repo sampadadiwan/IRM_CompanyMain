@@ -391,6 +391,23 @@ Then("the Allocation tab totals read {string}") do |text|
   within("turbo-frame#allocation_tab tfoot") { expect(page).to have_content(text) }
 end
 
+Then("the Allocation card {string} reads {string}") do |subtitle, value|
+  within("turbo-frame#allocation_tab #allocation_stats") do
+    expect(find(".card", text: subtitle)).to have_css("h2", text: value)
+  end
+end
+
+When("I search the Allocation tab for the folio of {string}") do |key|
+  within("turbo-frame#allocation_tab") { find(".dt-search input").fill_in(with: exclusion_commitment(key).folio_id) }
+end
+
+Then("the Allocation tab lists only {string}") do |key|
+  within("turbo-frame#allocation_tab table#capital_call_allocation tbody") do
+    expect(page).to have_css("tr", count: 1)
+    expect(page).to have_css("td", text: exclusion_commitment(key).folio_id, exact_text: true)
+  end
+end
+
 Then("the call page has no Allocation tab") do
   visit(capital_call_path(@capital_call))
   expect(page).to have_no_link("Allocation")

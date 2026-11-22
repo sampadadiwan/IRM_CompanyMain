@@ -33,6 +33,10 @@ Feature: Excluded investors on the capital call screens
     And the Allocation tab shows "Excluded" for "C"
     And the Allocation tab shows "−₹0.70 Cr" for "D"
     And the Allocation tab totals read "₹10.00 Cr"
+    And the Allocation card "Excluded Investors" reads "1"
+    And the Allocation card "Capped At Undrawn" reads "1"
+    When I search the Allocation tab for the folio of "C"
+    Then the Allocation tab lists only "C"
     Given the fund has 56 more commitments of "1" crore
     When the call is recomputed
     Then opening the Allocation tab runs at most 8 database queries

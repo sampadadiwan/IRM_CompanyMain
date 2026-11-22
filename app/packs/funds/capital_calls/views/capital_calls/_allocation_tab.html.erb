@@ -1,32 +1,57 @@
 <%#
   The call's Allocation tab (capital-call-excluded-investors design ⑦; worked examples H11, E13, E21, E22).
-  Shows the stored working — never recalculates. Excluded investors come from the call's summary and are
-  listed on the first page. locals: capital_call, rows (plucked remittances), pagy
+  Shows the stored working — never recalculates. Stats cards on top (who was excluded, who was capped, what
+  went uncalled), then every investor in one DataTables table (search, sort, paging in the browser), the
+  excluded investors included. locals: capital_call, rows (plucked remittances)
 %>
 <%= turbo_frame_tag "allocation_tab" do %>
   <% summary = capital_call.allocation_summary || {} %>
   <% currency = capital_call.fund.currency %>
   <% shortfall = summary["shortfall"] || {} %>
-  <% lines = allocation_lines_from_remittances(rows, summary, first_page: pagy.page == 1) %>
+  <% shortfall_cents = shortfall.values.sum(0).to_d %>
+  <% lines = allocation_lines_from_remittances(rows, summary) %>
+  <% excluded = lines.select(&:excluded) %>
+  <% capped = lines.select { |l| !l.excluded && l.cap_cut_cents.to_d.positive? } %>
+  <% allocation_units!(summary["target_cents"].to_d, currency) %>
+  <%
+    cards = [
+      { amount: allocation_money(summary["target_cents"], currency), subtitle: "To Be Called", color: "warning",
+        tooltip: "What the call asked for before anyone was excluded or capped" },
+      { amount: allocation_money(summary["called_cents"], currency), subtitle: "Called", color: "primary",
+        footnote: "#{rows.size} #{'remittance'.pluralize(rows.size)}" },
+      { amount: excluded.size, subtitle: "Excluded Investors", color: "secondary",
+        footnote: excluded.any? ? "#{allocation_money(excluded.sum { |l| l.base_cents.to_d }, currency)} share · #{allocation_names(excluded.map(&:name))}" : nil },
+      { amount: capped.size, subtitle: "Capped At Undrawn", color: "info",
+        tooltip: "Investors whose amount was cut to what they still owe on their commitment",
+        footnote: capped.any? ? "#{allocation_money(capped.sum { |l| l.cap_cut_cents.to_d }, currency)} cut" : nil },
+      { amount: allocation_money(shortfall_cents, currency), subtitle: "Not Called", color: shortfall_cents.positive? ? "danger" : "success",
+        tooltip: "Part of the call no investor could take: excluded or capped shares with no one left to spread them to" }
+    ]
+  %>
+  <%# tooltip: the frame loads after the page's tooltip scan, so the cards' ⓘ need their own %>
+  <div class="row" id="allocation_stats" data-controller="tooltip">
+    <% cards.each do |c| %>
+      <%= render NumberStatsComponent.new(path: nil, amount: c[:amount], subtitle: c[:subtitle], progress_bar_color: c[:color],
+                                          fs_size: 4, tooltip: c[:tooltip], footnote: c[:footnote]) %>
+    <% end %>
+  </div>
+
   <div class="card">
     <div class="card-body">
-      <% if shortfall.values.sum(0).to_d.positive? %>
+      <% if shortfall_cents.positive? %>
         <div class="alert alert-warning py-2">
           <%= allocation_total_line(called_cents: summary["called_cents"], shortfall:,
-                                    excluded_names: Array(summary["excluded"]).pluck("investor_name"),
-                                    capped_names: lines.select { |l| l.cap_cut_cents.to_d.positive? }.map(&:name), currency:) %>
+                                    excluded_names: excluded.map(&:name), capped_names: capped.map(&:name), currency:) %>
         </div>
       <% end %>
       <% totals = summary["totals"] || {} %>
-      <% allocation_units!(summary["target_cents"].to_d, currency) %>
-      <%= render "capital_calls/allocation_table",
-                 lines:, currency:,
-                 totals: { base: totals["base_cents"].to_d, excluded: totals["excluded_share_cents"].to_d,
-                           cut: totals["cap_cut_cents"].to_d, capped: totals["capped_share_cents"].to_d,
-                           rounding: totals["rounding_cents"].to_d, final: summary["called_cents"].to_d } %>
-      <% if pagy.pages > 1 %>
-        <div class="mt-3"><%== pagy_bootstrap_nav(pagy) %></div>
-      <% end %>
+      <div data-controller="datatable">
+        <%= render "capital_calls/allocation_table",
+                   lines:, currency:, datatable: true,
+                   totals: { base: totals["base_cents"].to_d, excluded: totals["excluded_share_cents"].to_d,
+                             cut: totals["cap_cut_cents"].to_d, capped: totals["capped_share_cents"].to_d,
+                             rounding: totals["rounding_cents"].to_d, final: summary["called_cents"].to_d } %>
+      </div>
     </div>
   </div>
 <% end %>

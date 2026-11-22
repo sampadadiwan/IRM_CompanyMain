@@ -79,7 +79,7 @@
 | ⑥ | `db/migrate/20261122153000_add_allocation_to_capital_calls.rb` | New | Columns on both tables |
 | ⑥ | `db/schema.rb`, `db/schema_test.rb` | Modified | Hand-inserted columns (see memory: local migrate drift) |
 | ⑦ | `app/packs/funds/capital_calls/views/capital_calls/_details.html.erb` | Modified | "Allocation" lazy pill |
-| ⑦ | `app/packs/funds/capital_calls/views/capital_calls/_allocation_tab.html.erb` | New | Turbo-frame tab body (rendered as a partial by `#allocation`), paginated 50 |
+| ⑦ | `app/packs/funds/capital_calls/views/capital_calls/_allocation_tab.html.erb` | New | Turbo-frame tab body (rendered as a partial by `#allocation`): stats cards + jqDataTable over every row |
 | ⑦ | `app/packs/funds/capital_remittances/views/capital_remittances/_allocation_card.html.erb` | New | "How this amount was worked out" |
 | ⑦ | `app/packs/funds/capital_remittances/views/capital_remittances/_show.html.erb` | Modified | Render the card |
 | ⑧ | `app/packs/funds/capital_calls/workflow_checks/capital_call/create_remittances.rb` | Modified | Expected = `participating_commitments` |
@@ -251,7 +251,7 @@ Steps (all in fund-currency cents, BigDecimal):
 | `Inputs` other calls | `CapitalRemittance.where(fund_id:, capital_commitment_id: ids).where.not(capital_call_id: call.id).group(:capital_commitment_id).sum(:folio_call_amount_cents)` | `capital_remittances(fund_id)` / `(capital_commitment_id)` | ≤ 10k groups | SQL sum |
 | `Inputs` FX | `FxRateResolver.lookup` per distinct currency | existing | ≤ 3 | memo |
 | Validations | `fund.capital_commitments.where(id: ids).count`, `applicable_to.where(id: ids).count`, `participating_commitments.exists?` | PK / fund_id | — | — |
-| Allocation tab | `call.capital_remittances.order(computed_amount_cents: :desc, id: :asc)` paged 50 (`pagy` count), `pluck(:investor_name, :folio_id, :folio_committed_amount_cents, :computed_amount_cents, :percentage, :allocation_breakdown, :id)`; totals and excluded rows from `allocation_summary` | `capital_call_id` | 50 | pluck |
+| Allocation tab | `call.capital_remittances.order(computed_amount_cents: :desc, id: :asc)`, all rows, `pluck(:investor_name, :folio_id, :folio_committed_amount_cents, :computed_amount_cents, :percentage, :allocation_breakdown, :id)`; totals and excluded rows from `allocation_summary` | `capital_call_id` | all (7 narrow columns) | pluck |
 | Tab visibility | none — `CapitalCall#show_allocation?` reads the stored summary | — | — | — |
 
 Measured budgets (features, 60 commitments): preview **10** queries (budget 12), tab **7** (budget 8), including the
