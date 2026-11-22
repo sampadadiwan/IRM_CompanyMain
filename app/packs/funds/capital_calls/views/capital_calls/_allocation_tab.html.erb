@@ -44,10 +44,19 @@
                                     excluded_names: excluded.map(&:name), capped_names: capped.map(&:name), currency:) %>
         </div>
       <% end %>
+      <%# How the amounts were worked out, in this call's own figures (steps that did not apply are left out) %>
+      <div class="border rounded p-3 mb-3 bg-light-subtle" id="allocation_explanation">
+        <div class="fw-bold mb-2"><i class="ti ti-math-function me-1"></i>How these amounts were worked out</div>
+        <ul class="list-unstyled mb-0 small">
+          <% allocation_explanation(capital_call, summary, lines, currency).each do |marker, text| %>
+            <li class="mb-1 d-flex"><span class="fw-bold me-2 text-nowrap" style="min-width: 8.5rem"><%= marker %></span><span><%= text %></span></li>
+          <% end %>
+        </ul>
+      </div>
       <% totals = summary["totals"] || {} %>
-      <div data-controller="datatable">
+      <div data-controller="datatable tooltip">
         <%= render "capital_calls/allocation_table",
-                   lines:, currency:, datatable: true,
+                   lines:, currency:, datatable: true, cover: capital_call.cover_shortfall,
                    totals: { base: totals["base_cents"].to_d, excluded: totals["excluded_share_cents"].to_d,
                              cut: totals["cap_cut_cents"].to_d, capped: totals["capped_share_cents"].to_d,
                              rounding: totals["rounding_cents"].to_d, final: summary["called_cents"].to_d } %>

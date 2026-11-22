@@ -408,6 +408,20 @@ Then("the Allocation tab lists only {string}") do |key|
   end
 end
 
+Then("the Allocation explanation includes {string}") do |text|
+  within("turbo-frame#allocation_tab #allocation_explanation") { expect(page).to have_content(text) }
+end
+
+# The row's working is the tooltip title on its final amount (lines joined by <br>)
+Then("the working for {string} includes {string}") do |key, text|
+  within("turbo-frame#allocation_tab") do
+    row = find("tr", text: exclusion_commitment(key).folio_id)
+    title = row.find(".allocation-working-trigger", visible: :all)["data-bs-original-title"].presence ||
+            row.find(".allocation-working-trigger", visible: :all)["title"]
+    expect(CGI.unescapeHTML(title.to_s.gsub("<br>", " | "))).to include(text)
+  end
+end
+
 Then("the call page has no Allocation tab") do
   visit(capital_call_path(@capital_call))
   expect(page).to have_no_link("Allocation")
