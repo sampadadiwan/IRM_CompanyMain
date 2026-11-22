@@ -151,9 +151,11 @@ class CapitalRemittance < ApplicationRecord
     # The call_basis should be set from the capital_call if not already set, only in case of uploads where we may have set it already
     self.call_basis ||= capital_call.call_basis
 
+    computed = false
     # Case where we allocate based on percentage of commitment
     if call_basis == "Percentage of Commitment" && (call_amount_cents.zero? || recompute_call_amount)
       call_basis_percentage_commitment
+      computed = true
 
     # Case where the capital remittances will be uploaded manually
     elsif call_basis == "Upload"
@@ -162,6 +164,15 @@ class CapitalRemittance < ApplicationRecord
     # Special case where the call_basis is Investable Capital Percentage or Foreign Investable Capital Percentage
     elsif call_amount_cents.zero? || recompute_call_amount
       call_basis_account_entry(call_basis) && (call_amount_cents.zero? || recompute_call_amount)
+      computed = true
+    end
+
+    # capital-call-excluded-investors D2 — the call-level plan adjusts this remittance only when the amount was
+    # just worked out, and only on calls created after it shipped (E11: older calls keep today's code path)
+    if computed && capital_call.uses_allocation?
+      apply_allocation_row
+    elsif computed
+      self.allocation_breakdown = nil
     end
   end
 
