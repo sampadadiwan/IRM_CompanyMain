@@ -10,9 +10,12 @@
     <%= render "approval_responses/stats", approval: approval, approval_responses:approval.approval_responses  if approval && approval.entity_id == current_user.entity_id %>
 
     <div class="d-sm-flex align-items-center justify-content-between mb-4">
-      <div>
-        <h1 class="h3 mb-1 text-gray-800"><i class="ti ti-message-check me-1 text-primary"></i>Approval Responses</h1>
-        <small class="text-muted d-block">One row per investor<%= " folio" if approval&.owner %> with access. Counts update as investors reply.</small>
+      <div class="d-flex align-items-start gap-2">
+        <i class="ti ti-message-check text-primary fs-6 lh-1 mt-1"></i>
+        <div>
+          <h1 class="h3 mb-1 text-gray-800">Approval Responses</h1>
+          <small class="text-muted d-block">One row per investor<%= " folio" if approval&.owner %> with access. Counts update as investors reply.</small>
+        </div>
       </div>
 
       <span>
