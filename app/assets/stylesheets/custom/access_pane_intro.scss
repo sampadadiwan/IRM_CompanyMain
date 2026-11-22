@@ -2,7 +2,9 @@
 // (investors/_access_pane_intro). A tinted header band (badge, question, summary) and a grid of
 // point tiles. Each tone sets --ai-accent from the theme's semantic colours, so it follows
 // data-color-theme; dark mode only changes the tint strengths. rgb()/rgba() over CSS variables are
-// interpolated strings because libsass (sassc-rails) tries to evaluate them otherwise.
+// interpolated strings because libsass (sassc-rails) tries to evaluate them otherwise. Outside
+// development sassc-rails also re-parses the compiled CSS (css_compressor :sass), where the
+// interpolation is gone - single-argument rgb(var(...)) fails there, so use rgba(var(...), 1).
 
 .access-intro {
   --ai-accent-rgb: var(--bs-primary-rgb);
@@ -46,7 +48,7 @@
   height: 2.75rem;
   border-radius: 0.75rem;
   background: #{"rgba(var(--ai-accent-rgb), var(--ai-badge-tint))"};
-  color: #{"rgb(var(--ai-accent-rgb))"};
+  color: #{"rgba(var(--ai-accent-rgb), 1)"};
   font-size: 1.375rem;
 }
 
@@ -96,7 +98,7 @@
   height: 1.75rem;
   border-radius: 50%;
   background: #{"rgba(var(--ai-accent-rgb), var(--ai-badge-tint))"};
-  color: #{"rgb(var(--ai-accent-rgb))"};
+  color: #{"rgba(var(--ai-accent-rgb), 1)"};
   font-size: 0.95rem;
 }
 
