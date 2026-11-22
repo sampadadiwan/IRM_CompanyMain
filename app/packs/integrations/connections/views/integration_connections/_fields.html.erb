@@ -114,4 +114,93 @@
       <% end %>
     </div>
   </div>
+
+  <%# FM ⑦ — inbound: which deals count as won, and which fields fill the draft commitment in Review %>
+  <div class="card shadow-sm border-0 mb-3" id="integration_inbound_card">
+    <div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1">
+        <h6 class="card-title mb-0">Won deals fetched from <%= system %>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+             title="Sync now and the daily fetch read these deals into Review; an admin accepts each into a draft investor and commitment."></i>
+        </h6>
+        <% if inbound.saved && conn_policy.update? %>
+          <%= button_to "Reset to defaults", reset_integration_connection_field_mappings_path(connection, direction: "inbound"), class: "btn btn-outline-secondary btn-sm",
+                form: { data: { turbo_stream: true } }, id: "integration_inbound_reset" %>
+        <% end %>
+      </div>
+      <div class="small text-muted mb-2" id="integration_inbound_status">
+        <%= inbound.saved ? "Your mapping" : "CapHive's defaults" %>: <strong><%= inbound.object %></strong> where
+        <strong><%= inbound.won_field %> = <%= inbound.won_value %></strong>
+      </div>
+      <% if conn_policy.update? %>
+        <%= form_with url: save_inbound_integration_connection_field_mappings_path(connection), method: :post, data: { turbo_stream: true },
+              id: "integration_inbound_form" do |form| %>
+          <div class="row g-2 mb-2">
+            <div class="col-12 col-md-4">
+              <%= label_tag "integration_inbound_object", "Object", class: "form-label small mb-0" %>
+              <%= text_field_tag :inbound_object, inbound.object, class: "form-control form-control-sm", id: "integration_inbound_object" %>
+            </div>
+            <div class="col-6 col-md-4">
+              <%= label_tag "integration_won_field", "Won when this field…", class: "form-label small mb-0" %>
+              <%= text_field_tag :won_field, inbound.won_field, class: "form-control form-control-sm", id: "integration_won_field" %>
+            </div>
+            <div class="col-6 col-md-4">
+              <%= label_tag "integration_won_value", "…has this value", class: "form-label small mb-0" %>
+              <%= text_field_tag :won_value, inbound.won_value, class: "form-control form-control-sm", id: "integration_won_value" %>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-2" id="integration_inbound_table">
+              <thead><tr><th>Draft commitment</th><th><%= system %> field</th></tr></thead>
+              <tbody>
+                <% IntegrationFieldCatalogue::INBOUND.each_with_index do |f, i| %>
+                  <tr>
+                    <td><%= f.label %><%= hidden_field_tag "inbound_rows[#{i}][key]", f.key, id: nil %></td>
+                    <td><%= text_field_tag "inbound_rows[#{i}][external_field]", inbound.field_for(f.key), class: "form-control form-control-sm",
+                              id: "integration_inbound_#{f.key}", placeholder: (f.key == "currency" ? "e.g. CurrencyIsoCode (multi-currency orgs)" : "Not read"),
+                              "aria-label": "#{f.label} field" %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+          <%= form.submit "Save won deals", class: "btn btn-outline-primary btn-sm", id: "integration_inbound_save" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <%# FM ⑥ — match keys: how investors pair with Accounts, tried in order %>
+  <div class="card shadow-sm border-0 mb-3" id="integration_match_keys_card">
+    <div class="card-body">
+      <h6 class="card-title mb-1">How investors are matched to Accounts
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           title="Suggest on the Matches tab tries these in order; an investor is suggested by the first key where exactly one Account answers. Nothing is saved until you confirm."></i>
+      </h6>
+      <div class="small text-muted mb-2" id="integration_match_keys_status">
+        In use: <%= match_keys.map { |k| [IntegrationMatcher::KEY_LABELS[k["key"]], (k["field"] if k["field"].present?)].compact.join(" in ") }.join(", then ") %>
+      </div>
+      <% if conn_policy.update? %>
+        <%= form_with url: save_keys_integration_connection_field_mappings_path(connection), method: :post, data: { turbo_stream: true },
+              id: "integration_match_keys_form" do |form| %>
+          <% options = [["—", ""]] + IntegrationMatcher::KEY_LABELS.map { |key, label| [{ "external_id" => "CapHive investor id (in an Account field)", "tax_id" => "Tax id: PAN, EIN or SSN/TIN (in an Account field)", "email" => "Primary email (a Contact on the Account)", "name" => "Exact name" }.fetch(key, label), key] } %>
+          <% 4.times do |i| %>
+            <% current = match_keys[i] || {} %>
+            <div class="row g-2 align-items-center mb-2">
+              <div class="col-auto small text-muted"><%= i + 1 %>.</div>
+              <div class="col-12 col-md-6">
+                <%= select_tag "match_keys[#{i}][key]", options_for_select(options, current["key"]), class: "form-select form-select-sm",
+                      id: "integration_match_key_#{i}", "aria-label": "Match key #{i + 1}" %>
+              </div>
+              <div class="col-12 col-md-4">
+                <%= text_field_tag "match_keys[#{i}][field]", current["field"], class: "form-control form-control-sm", placeholder: "Account field, e.g. PAN__c",
+                      id: "integration_match_key_field_#{i}", "aria-label": "Account field for match key #{i + 1}" %>
+              </div>
+            </div>
+          <% end %>
+          <%= form.submit "Save match keys", class: "btn btn-outline-primary btn-sm", id: "integration_match_keys_save" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
 <% end %>

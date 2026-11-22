@@ -16,6 +16,8 @@ resources :integration_connections, only: %i[index show update destroy] do
     collection do
       post :describe
       post :save
+      post :save_keys
+      post :save_inbound
       post :reset
     end
   end

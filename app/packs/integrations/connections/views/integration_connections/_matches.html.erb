@@ -39,11 +39,11 @@
     <div class="card shadow-sm border-primary mb-3" id="integration_suggestions">
       <div class="card-body">
         <h6 class="card-title">Suggested (<%= suggestions.size %>)
-          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Same name in both systems, and only one Account with it. Nothing is saved until you confirm."></i>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="From the connection's match keys (Fields tab): one Account answers each. Nothing is saved until you confirm."></i>
         </h6>
         <%= form_with url: confirm_integration_connection_matches_path(connection), method: :post, data: { turbo_stream: true }, id: "integration_confirm_form" do |form| %>
           <table class="table table-sm align-middle mb-2">
-            <thead><tr><th></th><th>Investor</th><th><%= system %> Account</th></tr></thead>
+            <thead><tr><th></th><th>Investor</th><th><%= system %> Account</th><th>Matched by</th></tr></thead>
             <tbody>
               <% suggestions.each_with_index do |s, i| %>
                 <tr>
@@ -55,7 +55,8 @@
                     <%= hidden_field_tag "pairs[#{i}][investor_id]", s.investor_id, id: nil %>
                   </td>
                   <td><%= s.investor_name %></td>
-                  <td><span data-bs-toggle="tooltip" title="<%= system %> Account id <%= s.account_id %>"><%= s.investor_name %></span></td>
+                  <td><span data-bs-toggle="tooltip" title="<%= system %> Account id <%= s.account_id %>"><%= s.account_name.presence || s.account_id %></span></td>
+                  <td><span class="badge bg-secondary-subtle text-secondary" id="suggestion_by_<%= s.investor_id %>"><%= s.by %></span></td>
                 </tr>
               <% end %>
             </tbody>

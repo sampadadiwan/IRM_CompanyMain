@@ -71,6 +71,13 @@ class IntegrationFieldMapping < ApplicationRecord
     kept.size
   end
 
+  # Settings only (match keys): merged into the connection's field_mapping settings
+  def self.save_settings!(connection, settings)
+    connection.with_lock do
+      connection.update!(settings: connection.settings_hash.merge("field_mapping" => connection.settings_hash.fetch("field_mapping", {}).merge(settings)))
+    end
+  end
+
   # Back to the defaults for a direction (today's fields)
   def self.reset!(connection, direction)
     keys = direction.to_s == "outbound" ? %w[outbound_object external_id_field] : %w[inbound_object won_field won_value]

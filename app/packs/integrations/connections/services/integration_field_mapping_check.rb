@@ -33,8 +33,28 @@ module IntegrationFieldMappingCheck
     return Result.new(errors: ["Salesforce has no object #{object}"], description: nil) unless description # X5
 
     fields = Array(description["fields"]).index_by { |f| f["name"] }
-    errors += direction == "outbound" ? outbound_errors(object, fields, mapped, settings) : inbound_errors(object, fields, mapped)
+    errors += direction == "outbound" ? outbound_errors(object, fields, mapped, settings) : inbound_errors(object, fields, mapped, settings)
     Result.new(errors:, description:)
+  end
+
+  # FM X9 — match keys: at least one; external id and tax id name a text field of Account
+  def match_keys(connection, keys)
+    return ["Choose at least one match key"] if keys.empty?
+
+    named = keys.select { |k| IntegrationMatcher::FIELD_KEYS.include?(k["key"]) }
+    missing = named.select { |k| k["field"].blank? }
+    return missing.map { |k| "Choose the Account field for #{IntegrationMatcher::KEY_LABELS[k['key']]}" } if missing.any?
+
+    bad = named.reject { |k| k["field"].match?(IntegrationFieldMapping::NAME) }
+    return bad.map { |k| "#{k['field'].truncate(40)} isn't a Salesforce field name" } if bad.any? # never sent to Salesforce
+    return [] if named.empty?
+
+    fields = Array(connection.connector.describe_object(connection, "Account")&.dig("fields")).index_by { |f| f["name"] }
+    named.filter_map do |k|
+      field = fields[k["field"]]
+      next "#{k['field']} isn't a field of Account" unless field
+      next "#{k['field']} is #{field['type']}; #{IntegrationMatcher::KEY_LABELS[k['key']]} needs a text field" unless COMPATIBLE["text"].include?(field["type"])
+    end
   end
 
   def name_errors(object, external_id_field, mapped, pattern, direction)
@@ -72,8 +92,24 @@ module IntegrationFieldMappingCheck
     errors
   end
 
-  def inbound_errors(object, fields, mapped)
-    mapped.filter_map do |row|
+  def inbound_errors(object, fields, mapped, settings = {})
+    errors = []
+    won = settings["won_field"].to_s
+    if won.blank? || settings["won_value"].blank?
+      errors << "Choose what marks a deal as won (a field and its value)"
+    elsif !won.match?(IntegrationFieldMapping::NAME)
+      errors << "#{won.truncate(40)} isn't a Salesforce field name"
+    elsif fields[won].nil?
+      errors << "#{won} isn't a field of #{object}"
+    elsif fields[won]["type"] == "boolean" && %w[true false].exclude?(settings["won_value"].to_s)
+      errors << "#{won} is a checkbox; its value is true or false" # FM X11
+    elsif (values = Array(fields[won]["picklistValues"]).pluck("value")).any? && values.exclude?(settings["won_value"])
+      errors << "#{settings['won_value']} isn't a value of #{won} (#{values.join(', ')})"
+    end
+    %w[name amount].each do |key|
+      errors << "Choose the field for the deal's #{key}" if mapped.none? { |r| r["key"] == key }
+    end
+    errors + mapped.filter_map do |row|
       name = row["external_field"].to_s
       next if name.include?(".") # a relationship (Owner.Name): Salesforce checks it on the query
       next "#{name} isn't a field of #{object}" unless fields[name] # X10

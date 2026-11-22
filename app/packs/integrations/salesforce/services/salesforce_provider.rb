@@ -116,11 +116,29 @@ class SalesforceProvider < IntegrationProvider
   # ── ② Matching helpers ──────────────────────────────────────────────────────────────────────────
 
   # Accounts with exactly these names (≤ 100 per call): { name => [ids] }
-  def accounts_named(connection, names)
-    return {} if names.empty?
+  def accounts_named(connection, names) = accounts_by(connection, "name", "Name", names).transform_values { |rows| rows.map(&:first) }
 
-    soql = "SELECT Id, Name FROM Account WHERE Name IN (#{names.first(100).map { |n| SalesforceSoql.quote(n) }.join(', ')})"
-    client(connection).query(soql).group_by { |r| r["Name"] }.transform_values { |rows| rows.pluck("Id") }
+  # FM ⑥ — Accounts answering a match key, by value (≤ 100 values per call): { normalised value => [[id, name]] }.
+  # name / external_id: an Account field equals the value; tax_id: an Account field holds the value in any
+  # written form (asked for in each, compared letters-and-digits only, FM D7); email: a Contact on the Account
+  # has that email. `field` is a checked API name (FM D5).
+  def accounts_by(connection, key, field, values)
+    return {} if values.empty?
+
+    soql_name!(field)
+    api = client(connection)
+    case key
+    when "email"
+      soql = "SELECT AccountId, Account.Name, Email FROM Contact WHERE Email IN (#{values.first(100).map { |v| SalesforceSoql.quote(v) }.join(', ')})"
+      api.query(soql).group_by { |r| r["Email"].to_s.downcase }
+         .transform_values { |rows| rows.select { |r| r["AccountId"] }.map { |r| [r["AccountId"], r.dig("Account", "Name").to_s] }.uniq(&:first) }
+    else
+      asked = key == "tax_id" ? values.flat_map { |v| IntegrationMatcher.tax_id_forms(v) }.uniq : values
+      asked.each_slice(100).flat_map do |batch|
+        select = field == "Name" ? "Id, Name" : "Id, Name, #{field}"
+        api.query("SELECT #{select} FROM Account WHERE #{field} IN (#{batch.map { |v| SalesforceSoql.quote(v) }.join(', ')})")
+      end.group_by { |r| IntegrationMatcher.normalise(key, r[field]) }.transform_values { |rows| rows.map { |r| [r["Id"], r["Name"].to_s] }.uniq(&:first) }
+    end
   end
 
   def search_accounts(connection, query)
@@ -141,6 +159,12 @@ class SalesforceProvider < IntegrationProvider
   # Review item fields (the same names whatever the mapping); text cut to Salesforce's own limits
   ITEM_FIELDS = { "name" => ["name", 120], "account" => ["account_id", nil], "account_name" => ["account_name", 255], "amount" => ["amount", nil],
                   "currency" => ["currency", nil], "close_date" => ["close_date", nil], "stage" => ["stage", nil], "owner" => ["owner", 121] }.freeze
+
+  # FM D5 — names go into SOQL only when they are API names, checked here too (not only on save)
+  def soql_name!(name, relationship: false)
+    pattern = relationship ? IntegrationFieldMapping::INBOUND_NAME : IntegrationFieldMapping::NAME
+    raise IntegrationProvider::Rejected.new("bad name", plain: "#{name.to_s.truncate(40)} isn't a Salesforce field name") unless name.to_s.match?(pattern)
+  end
 
   private
 
@@ -188,6 +212,9 @@ class SalesforceProvider < IntegrationProvider
   # checked API names (FM D5); the won value is quoted unless it is a boolean.
   def won_query(since, inbound)
     fields = (["Id"] + inbound.rows.map(&:external_field) + [inbound.won_field, "SystemModstamp"]).uniq
+    soql_name!(inbound.object)
+    soql_name!(inbound.won_field)
+    fields.each { |f| soql_name!(f, relationship: true) }
     value = %w[true false].include?(inbound.won_value.to_s) ? inbound.won_value : SalesforceSoql.quote(inbound.won_value)
     "SELECT #{fields.join(', ')} FROM #{inbound.object} " \
       "WHERE #{inbound.won_field} = #{value} AND SystemModstamp >= #{SalesforceSoql.datetime(since)} ORDER BY SystemModstamp ASC"

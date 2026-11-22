@@ -20,7 +20,7 @@ class IntegrationMatchesController < ApplicationController
   def suggest
     authorize @connection, :update?
     suggestions = IntegrationMatcher.suggest(@connection)
-    message = suggestions.any? ? "#{suggestions.size} suggested. Tick the ones that are right and confirm." : "No exact matches to suggest."
+    message = suggestions.any? ? "#{IntegrationMatcher.summary(suggestions)}. Tick the ones that are right and confirm." : "Nothing to suggest."
     respond(message, suggestions:)
   rescue IntegrationProvider::Error => e
     respond(e.plain || "#{@connection.provider_label} didn't answer. Try again shortly.", level: :alert)

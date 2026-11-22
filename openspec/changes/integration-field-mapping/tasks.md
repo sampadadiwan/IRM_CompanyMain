@@ -22,17 +22,17 @@
 
 ## 3. Match keys
 
-- [ ] 3.1 Match keys card; `IntegrationMatcher.suggest` by key (external id, tax id, email, name), one SOQL per key per batch; tax id in each written form, compared letters-and-digits only, never logged. (IDs H4, H5, E4–E6, E9, X9)
-- [ ] 3.2 Write `field_mapping_match_keys.feature`; Prosopite (20 LPs, 3 keys).
+- [x] 3.1 Match keys card; `IntegrationMatcher.suggest` by key (external id, tax id, email, name), one SOQL per key per batch; tax id in each written form, compared letters-and-digits only, never logged. (IDs H4, H5, E4–E6, E9, X9)
+- [x] 3.2 Write `field_mapping_match_keys.feature`; Prosopite (20 LPs, 3 keys).
 
 ## 4. Inbound fields
 
-- [ ] 4.1 Inbound card; `won_query` and `opportunity_fields` from the mapping. (IDs H6, E7, X10)
-- [ ] 4.2 Write `field_mapping_inbound.feature`.
+- [x] 4.1 Inbound card; `won_query` and `opportunity_fields` from the mapping. (IDs H6, E7, X10)
+- [x] 4.2 Write `field_mapping_inbound.feature`.
 
 ## 5. Whole-change checks
 
-- [ ] 5.1 Coverage: every ID has one scenario and vice versa.
-- [ ] 5.2 Security rows; Brakeman clean.
-- [ ] 5.3 `docs/modules/integrations/salesforce_setup.md` (using your own object); `post_deploy_steps/integration-field-mapping.md`.
+- [x] 5.1 Coverage: every ID has one scenario and vice versa.
+- [x] 5.2 Security rows; Brakeman clean.
+- [x] 5.3 `docs/modules/integrations/salesforce_setup.md` (using your own object); `post_deploy_steps/integration-field-mapping.md`.
 - [ ] 5.4 (QA) Run qa-checklist.md on staging.

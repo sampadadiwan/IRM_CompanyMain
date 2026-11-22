@@ -45,3 +45,10 @@ Feature: Simulated Salesforce — the console and Salesforce's API answers
     And the described field "LP_Paid__c" has type "currency"
     And the described field "Paid_Text__c" has type "string"
 
+  # E10 (integration-field-mapping) — Edge case: a query longer than the log keeps is logged, tax ids masked
+  @integrations @rack_test
+  Scenario: E10 Long query logged
+    Given the match keys are tax id in "PAN__c", then name
+    When the Salesforce client looks up 150 names and the tax id "AAACS1234F"
+    Then the Salesforce API log has those calls with "AAACS1234F" masked
+

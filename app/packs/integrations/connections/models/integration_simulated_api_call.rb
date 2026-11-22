@@ -15,12 +15,42 @@ class IntegrationSimulatedApiCall < ApplicationRecord
 
   def self.record!(entity_id:, connection:, direction:, method:, url:, request_headers:, request_body:,
                    status:, response_headers:, response_body:, duration_ms:, fault: nil)
+    tax = tax_id_fields(connection)
     call = create!(entity_id:, integration_connection: connection, direction:, http_method: method.to_s.upcase,
-                   url: mask_url(url), request_headers: mask_headers(request_headers), request_body: mask_body(request_body),
-                   status:, response_headers: mask_headers(response_headers), response_body: mask_body(response_body),
+                   url: mask_url(mask_tax_url(url, tax)), request_headers: mask_headers(request_headers), request_body: mask_body(request_body),
+                   status:, response_headers: mask_headers(response_headers), response_body: mask_tax_body(mask_body(response_body), tax),
                    duration_ms:, fault_applied: fault)
     prune!(connection) if connection
     call
+  end
+
+  # integration-field-mapping D7 — investors' tax ids (a match key's field) are personal data: masked in the
+  # logged query (`PAN__c IN (…)`) and in the answer ("PAN__c":"…")
+  def self.tax_id_fields(connection)
+    keys = connection&.settings_hash&.dig("field_mapping", "match_keys")
+    Array(keys).select { |k| k.is_a?(Hash) && k["key"] == "tax_id" && k["field"].to_s.match?(/\A\w+\z/) }.pluck("field")
+  end
+
+  def self.mask_tax_url(url, fields)
+    return url if url.blank? || fields.empty?
+
+    uri = URI.parse(url.to_s)
+    return url unless uri.query
+
+    params = Rack::Utils.parse_query(uri.query).to_h do |k, v|
+      [k, k == "q" ? fields.reduce(v.to_s) { |soql, f| soql.gsub(/(\b#{f}\s+IN\s*\()[^)]*/i, "\\1[masked]") } : v]
+    end
+    uri.query = Rack::Utils.build_query(params)
+    uri.to_s
+  rescue URI::InvalidURIError, ArgumentError # Rack's query errors are ArgumentErrors
+    # Never let masking fail the call it logs; an unreadable query can't be shown, so it isn't kept
+    url.to_s.sub(/\?.*\z/, "?[query not shown]")
+  end
+
+  def self.mask_tax_body(body, fields)
+    return body if body.blank? || fields.empty?
+
+    fields.reduce(body.to_s) { |out, f| out.gsub(/("#{f}"\s*:\s*")[^"]*(")/, "\\1[masked]\\2") }
   end
 
   # H4 — the webhook's secret path segment and secret query values are masked

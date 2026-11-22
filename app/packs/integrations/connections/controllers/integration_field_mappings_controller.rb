@@ -48,10 +48,41 @@ class IntegrationFieldMappingsController < ApplicationController
     respond(e.plain || "#{@connection.provider_label} didn't answer. Try again shortly.", level: :alert)
   end
 
+  # POST — FM ⑥ match keys, in order (H4, H5, E6, X9): a field of Account for external id and tax id; email
+  # (a Contact's) and exact name need none
+  def save_keys
+    authorize @connection, :update?
+    keys = submitted_keys
+    errors = IntegrationFieldMappingCheck.match_keys(@connection, keys)
+    return respond(errors.first, level: :alert, status: :unprocessable_content, errors:) if errors.any?
+
+    IntegrationFieldMapping.save_settings!(@connection, "match_keys" => keys)
+    respond("Match keys saved: #{keys.map { |k| IntegrationMatcher::KEY_LABELS[k['key']] }.join(', then ')}")
+  rescue IntegrationProvider::Error => e
+    respond(e.plain || "#{@connection.provider_label} didn't answer. Try again shortly.", level: :alert)
+  end
+
+  # POST — FM ⑦ inbound (H6, E7, X10): the object won deals come from, what "won" means, and which fields
+  # fill a draft commitment
+  def save_inbound
+    authorize @connection, :update?
+    object = params[:inbound_object].to_s.strip.presence || IntegrationFieldCatalogue::INBOUND_OBJECT
+    settings = { "inbound_object" => object, "won_field" => params[:won_field].to_s.strip, "won_value" => params[:won_value].to_s.strip.first(80) }
+    rows = submitted_rows(:inbound_rows)
+    result = IntegrationFieldMappingCheck.call(@connection, :inbound, object, rows, settings)
+    return respond(result.errors.first, level: :alert, status: :unprocessable_content, errors: result.errors) unless result.ok?
+
+    count = IntegrationFieldMapping.save!(@connection, :inbound, rows, settings)
+    respond("Won deals: #{object} where #{settings['won_field']} = #{settings['won_value']}, #{count} fields")
+  rescue IntegrationProvider::Error => e
+    respond(e.plain || "#{@connection.provider_label} didn't answer. Try again shortly.", level: :alert)
+  end
+
   def reset
     authorize @connection, :update?
-    IntegrationFieldMapping.reset!(@connection, :outbound)
-    respond("Back to CapHive's default fields")
+    direction = params[:direction] == "inbound" ? :inbound : :outbound
+    IntegrationFieldMapping.reset!(@connection, direction)
+    respond(direction == :inbound ? "Won deals: back to CapHive's defaults" : "Back to CapHive's default fields")
   end
 
   private
@@ -61,8 +92,8 @@ class IntegrationFieldMappingsController < ApplicationController
   end
 
   # rows[0][key], rows[0][external_field], rows[0][fixed_value] (a hash by index) — plain strings only
-  def submitted_rows
-    raw = params[:rows]
+  def submitted_rows(name = :rows)
+    raw = params[name]
     list = raw.is_a?(ActionController::Parameters) ? raw.values : Array(raw)
     list.first(MAX_ROWS).filter_map do |row|
       next unless row.respond_to?(:[])
@@ -71,10 +102,24 @@ class IntegrationFieldMappingsController < ApplicationController
     end
   end
 
+  # match_keys[0][key], match_keys[0][field] … — known keys only, in the order given, each once
+  def submitted_keys
+    raw = params[:match_keys]
+    list = raw.is_a?(ActionController::Parameters) ? raw.values : Array(raw)
+    list.first(4).filter_map do |row|
+      next unless row.respond_to?(:[]) && IntegrationMatcher::KEY_LABELS.key?(row[:key].to_s)
+
+      entry = { "key" => row[:key].to_s }
+      entry["field"] = row[:field].to_s.strip.first(80) if IntegrationMatcher::FIELD_KEYS.include?(entry["key"])
+      entry
+    end.uniq { |k| k["key"] }
+  end
+
   def tab_locals(description: nil, object: nil, errors: [], draft: nil, external_id: nil)
     effective = IntegrationFieldMapping.effective(@connection, :outbound)
     current = draft&.index_by { |r| r["key"] } || effective.rows.to_h { |r| [r.key, { "external_field" => r.external_field, "fixed_value" => r.fixed_value }] }
-    { connection: @connection, effective:, description:, object: object || effective.object, errors:, current:,
+    { connection: @connection, effective:, description:, object: object || effective.object, errors:, current:, match_keys: effective.match_keys,
+      inbound: IntegrationFieldMapping.effective(@connection, :inbound),
       external_id: external_id || effective.external_id_field, conn_policy: policy(@connection), message: nil, level: :notice }
   end
 

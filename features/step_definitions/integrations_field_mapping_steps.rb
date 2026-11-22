@@ -186,3 +186,160 @@ Then("the connection still uses CapHive's default fields") do
   expect(IntegrationFieldMapping.where(integration_connection_id: sf_connection.id)).to be_none
   expect(IntegrationFieldMapping.effective(sf_connection, :outbound).object).to eq("CapHive_Commitment__c")
 end
+
+# ── Match keys (§ 3) ─────────────────────────────────────────────────────────────────────────────
+
+module MatchKeySteps
+  def lp_name(n) = format("Showcase LP %02d", n)
+  def lp_account(name) = sf_records("Account").find { |r| r.fields["Name"] == name } || raise("no Account #{name}")
+  def lp_tax_id(name) = InvestorKyc.where(investor: Investor.find_by!(entity_id: sf_connection.entity_id, investor_name: name), verified: true).last&.PAN
+
+  def set_account_field(record, field, value)
+    record.update!(fields: record.fields.merge(field => value))
+  end
+
+  def suggestions_by
+    page.all("[id^='suggestion_by_']").map { |el| el.text.strip }.tally
+  end
+end
+World(MatchKeySteps)
+
+Given(/^showcase LPs (\d+) to (\d+) have their tax id in their Account's "([^"]*)"$/) do |from, to, field|
+  (from.to_i..to.to_i).each { |n| set_account_field(lp_account(lp_name(n)), field, lp_tax_id(lp_name(n))) }
+end
+
+Given(/^showcase LPs (\d+) to (\d+) have their CapHive id in their Account's "([^"]*)"$/) do |from, to, field|
+  (from.to_i..to.to_i).each do |n|
+    set_account_field(lp_account(lp_name(n)), field, Investor.find_by!(entity_id: sf_connection.entity_id, investor_name: lp_name(n)).id.to_s)
+  end
+end
+
+Given(/^showcase LPs (\d+) to (\d+) have a Contact with their email on their Account$/) do |from, to|
+  (from.to_i..to.to_i).each do |n|
+    investor = Investor.find_by!(entity_id: sf_connection.entity_id, investor_name: lp_name(n))
+    IntegrationSimulatedRecord.write!(sf_connection, "Contact", { "LastName" => "Ops", "Email" => investor.primary_email,
+                                                                  "AccountId" => lp_account(lp_name(n)).external_id }, origin: "console")
+  end
+end
+
+Given(/^the match keys are (.+)$/) do |text|
+  keys = text.split(/,\s*then\s*/).map do |part|
+    case part
+    when /\Atax id in "([^"]+)"\z/ then { "key" => "tax_id", "field" => Regexp.last_match(1) }
+    when /\Aexternal id in "([^"]+)"\z/ then { "key" => "external_id", "field" => Regexp.last_match(1) }
+    when "email" then { "key" => "email" }
+    when "name", "exact name" then { "key" => "name" }
+    else raise "unknown key #{part}"
+    end
+  end
+  IntegrationFieldMapping.save_settings!(sf_connection, "match_keys" => keys)
+end
+
+Given("{string} has no verified KYC") do |name|
+  InvestorKyc.where(investor: Investor.find_by!(entity_id: sf_connection.entity_id, investor_name: name)).update_all(verified: false)
+end
+
+Given("the Account of {string} also carries the tax id of {string}") do |holder, owner|
+  set_account_field(lp_account(holder), "PAN__c", lp_tax_id(owner))
+end
+
+Given("an investor {string} with the verified tax id {string}") do |name, tax_id|
+  investor = make_investor(integration_entity, name)
+  kyc = InvestorKyc.new(entity: integration_entity, investor:, full_name: name, kyc_type: "non_individual", residency: "foreign", PAN: tax_id,
+                        address: "1 Main St", corr_address: "1 Main St", bank_name: "Bank", bank_branch: "NY", bank_account_type: "Current",
+                        bank_account_number: "123456789", ifsc_code: "BANK0000001", birth_date: Date.new(1980, 1, 1), verified: true,
+                        submission_status: "verified")
+  kyc.skip_cf_before_save = true if kyc.respond_to?(:skip_cf_before_save=)
+  kyc.save!
+end
+
+Given("a Salesforce Account {string} with {string} {string}") do |name, field, value|
+  IntegrationSimulatedRecord.write!(sf_connection, "Account", { "Name" => name, "Type" => "Investor", field => value }, origin: "console")
+end
+
+Then("I see {int} suggestions by {string} and {int} by {string}") do |count, by, other, other_by|
+  tally = suggestions_by
+  expect([tally.fetch(by, 0), tally.fetch(other_by, 0)]).to eq([count, other])
+end
+
+Then("{string} is suggested by {string}") do |name, by|
+  investor = Investor.find_by!(entity_id: sf_connection.entity_id, investor_name: name)
+  expect(find("#suggestion_by_#{investor.id}").text.strip).to eq(by)
+end
+
+Then("{string} is suggested by {string} with the Account {string}") do |name, by, account|
+  investor = Investor.find_by!(entity_id: sf_connection.entity_id, investor_name: name)
+  row = find("#suggestion_by_#{investor.id}").find(:xpath, "ancestor::tr")
+  expect([find("#suggestion_by_#{investor.id}").text.strip, row.text.include?(account)]).to eq([by, true])
+end
+
+Then("no LP's tax id appears in the Salesforce API log") do
+  taxes = (1..20).filter_map { |n| lp_tax_id(lp_name(n)) }
+  logged = sf_connection.integration_simulated_api_calls.pluck(:url, :response_body).flatten.compact.join(" ")
+  expect(taxes.select { |t| logged.include?(t) }).to eq([])
+  expect(logged).to include("[masked]")
+end
+
+When("I save the match keys tax id in {string} on the Fields tab") do |field|
+  visit integration_connection_field_mappings_path(sf_connection)
+  find("#integration_match_key_0").find("option[value='tax_id']").select_option
+  fill_in "integration_match_key_field_0", with: field
+  click_button "integration_match_keys_save"
+end
+
+Then("the connection still matches by exact name") do
+  expect(IntegrationFieldMapping.effective(sf_connection.reload, :outbound).match_keys).to eq([{ "key" => "name" }])
+end
+
+# Simulated E10 — the lookups Suggest makes, one long (150 names) and one by tax id
+When("the Salesforce client looks up {int} names and the tax id {string}") do |count, tax_id|
+  provider = sf_connection.connector
+  @calls_before = sf_connection.integration_simulated_api_calls.count
+  provider.accounts_by(sf_connection.reload, "name", "Name", Array.new(count) { |i| "Long Investor Name Number #{i}" })
+  provider.accounts_by(sf_connection, "tax_id", "PAN__c", [tax_id])
+end
+
+Then("the Salesforce API log has those calls with {string} masked") do |tax_id|
+  calls = sf_connection.integration_simulated_api_calls.order(:id).offset(@calls_before).to_a
+  expect(calls.size).to eq(3) # 150 names = 2 queries of ≤ 100, then the tax id
+  expect(calls.map { |c| c.url.length }.max).to be <= 2048
+  expect(calls.map { |c| CGI.unescape(c.url) }.join).not_to include(tax_id)
+  expect(CGI.unescape(calls.last.url)).to include("PAN__c IN ([masked]")
+end
+
+# ── Inbound (§ 4) ────────────────────────────────────────────────────────────────────────────────
+
+Given("a Salesforce opportunity {string} at stage {string} with {string} {int}") do |name, stage, field, amount|
+  account = sf_records("Account").first
+  IntegrationSimulatedRecord.write!(sf_connection, "Opportunity", { "Name" => name, "AccountId" => account.external_id, "Amount" => "1",
+                                                                    "CloseDate" => "2026-12-01", "StageName" => stage,
+                                                                    "IsWon" => (stage == "Closed Won").to_s, field => amount.to_s,
+                                                                    "OwnerName" => "Anika Rao" }, origin: "console")
+end
+
+When("I set the won deals' amount to {string} on the Fields tab") do |field|
+  visit integration_connection_field_mappings_path(sf_connection)
+  fill_in "integration_inbound_amount", with: field
+  click_button "integration_inbound_save"
+end
+
+When("I set the won deals to {string} = {string} on the Fields tab") do |field, value|
+  visit integration_connection_field_mappings_path(sf_connection)
+  fill_in "integration_won_field", with: field
+  fill_in "integration_won_value", with: value
+  fill_in "integration_inbound_amount", with: "Commitment_Amount__c"
+  click_button "integration_inbound_save"
+end
+
+Then("the review item {string} has the amount {int}") do |name, amount|
+  expect(review_item_named(name).fields["amount"].to_d).to eq(amount.to_d)
+end
+
+Then("the review list holds {string} and not {string}") do |held, not_held|
+  expect(review_item_named(held)).to be_present
+  expect(review_item_named(not_held)).to be_nil
+end
+
+Then("the won deals still use CapHive's defaults") do
+  expect(IntegrationFieldMapping.where(integration_connection_id: sf_connection.id, direction: "inbound")).to be_none
+end

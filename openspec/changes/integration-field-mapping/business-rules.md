@@ -29,6 +29,7 @@ Feature: `features/integrations/field_mapping_defaults.feature`.
 |---|---|---|---|---|---|---|
 | H1 | No mapping, today's fields | All LPs matched; no mapping saved | Send all figures | 20 `CapHive_Commitment__c` records with today's 11 fields | FM: Defaults | field_mapping_defaults |
 | E1 | Upgrade doesn't resend | H1 sent before this change's code (fingerprints stored) | Send all again | 20 skipped, 0 sent | FM: Defaults | field_mapping_defaults |
+| E10 | Long query logged | Tax id key set | 150 names and a tax id looked up | Both calls logged (the long one cut to 2,048 characters); the tax id masked | FM: Checked on save | simulated_salesforce |
 | E8 | Describe shape | — | The client describes `Fund_Commitment__c` | `CapHive_Id__c` externalIdField true; `LP_Account__c` reference to Account; `LP_Paid__c` currency | FM: Checked on save | simulated_salesforce |
 
 ## 2. Outbound figures
@@ -72,14 +73,15 @@ Feature: `features/integrations/field_mapping_inbound.feature`.
 |---|---|---|---|---|---|---|
 | H6 | Their amount field | Inbound: amount ← `Commitment_Amount__c`; a won opportunity with it 3,00,00,000 | Sync now | Review item amount 3,00,00,000 | FM: Inbound | field_mapping_inbound |
 | E7 | Their won rule | Won rule `StageName = Signed` | Sync now | Signed opportunities listed; Closed Won ones not | FM: Inbound | field_mapping_inbound |
+| X11 | Checkbox won value | — | won rule `IsWon = Won!`; Save | "IsWon is a checkbox; its value is true or false"; nothing saved | FM: Checked on save | field_mapping_inbound |
 | X10 | Unreadable field | — | amount ← `Nope__c`; Save | "Nope__c isn't a field of Opportunity" | FM: Checked on save | field_mapping_inbound |
 
 ## Coverage
 
 | Section | H | E | X | Feature files |
 |---|---|---|---|---|
-| 1 Defaults | 1 | 2 | 0 | field_mapping_defaults, simulated_salesforce |
+| 1 Defaults | 1 | 3 | 0 | field_mapping_defaults, simulated_salesforce |
 | 2 Outbound | 2 | 2 | 8 | field_mapping_outbound, security |
 | 3 Match keys | 2 | 4 | 1 | field_mapping_match_keys |
-| 4 Inbound | 1 | 1 | 1 | field_mapping_inbound |
-| **Total** | **6** | **9** | **10** | **25 scenarios** |
+| 4 Inbound | 1 | 1 | 2 | field_mapping_inbound |
+| **Total** | **6** | **10** | **11** | **27 scenarios** |

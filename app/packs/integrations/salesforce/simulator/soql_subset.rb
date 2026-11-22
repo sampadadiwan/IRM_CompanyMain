@@ -72,6 +72,8 @@ class SoqlSubset
 
   def self.equal?(actual, expected)
     return actual.nil? || actual.to_s.empty? if expected.nil?
+    # Salesforce compares text without regard to case (= and IN), as LIKE does
+    return actual.to_s.casecmp?(expected) if expected.is_a?(String)
 
     comparable(actual, expected) == comparable(expected, expected)
   end
