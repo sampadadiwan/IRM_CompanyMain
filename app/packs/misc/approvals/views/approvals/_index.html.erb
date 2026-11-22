@@ -1,13 +1,16 @@
 
 <div class="d-sm-flex align-items-start justify-content-between mb-4 gap-3">
-  <div>
-    <h1 class="h3 mb-1 text-gray-800 d-flex align-items-center gap-2">
-      <i class="ti ti-checkup-list text-primary"></i> Approvals
-      <%= user_guide_icon_for('approvals', tooltip: 'Approvals User Guide') %>
-    </h1>
-    <small class="text-muted d-block">
-      Collect documented consent or decisions from investors — set a deadline and response options, activate it to notify them, then track replies live.
-    </small>
+  <div class="d-flex align-items-start gap-2">
+    <i class="ti ti-checkup-list text-primary fs-6 lh-1 mt-1"></i>
+    <div>
+      <h1 class="h3 mb-1 text-gray-800 d-flex align-items-center gap-2">
+        Approvals
+        <%= user_guide_icon_for('approvals', tooltip: 'Approvals User Guide') %>
+      </h1>
+      <small class="text-muted d-block">
+        Collect documented consent or decisions from investors — set a deadline and response options, activate it to notify them, then track replies live.
+      </small>
+    </div>
   </div>
   <% if policy(Approval.new(entity_id: current_user.entity_id)).new? %>
     <%= link_to new_approval_path, class: "btn btn-outline-primary text-nowrap",
