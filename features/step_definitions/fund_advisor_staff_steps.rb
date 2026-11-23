@@ -451,6 +451,10 @@ Then("{string} gets one task notification") do |name|
   expect(fas_notifications_for(name, TaskNotifier).count).to eq(1)
 end
 
+Given("a workflow on Acme names {string} as actors") do |names|
+  @fas_template = fas_workflow_template(actors: fas_names(names).map { |n| fas_user(n) })
+end
+
 Given("a workflow on Acme names {string} as actor") do |name|
   @fas_template = fas_workflow_template(actors: [fas_user(name)])
 end
@@ -522,6 +526,23 @@ Then("the LP document email to Maggie is not sent") do
 end
 
 # ── ⑥ the link ───────────────────────────────────────────────────────────────
+
+When("{string} answers {string} with the workflow email link") do |name, state|
+  token = WorkflowMagicLinkGenerate.call(actor_id: fas_user(name).id, instance_id: @fas_instance.id,
+                                         step_position: @fas_instance.current_step_position)[:token]
+  session = ActionDispatch::Integration::Session.new(Rails.application)
+  session.post("/workflow_magic_links/#{token}/submit", params: { state: })
+  @fas_link_status = session.response.status
+end
+
+Then("the link is refused and no response is recorded for {string}") do |name|
+  expect(@fas_link_status).to eq(422)
+  expect(@fas_instance.workflow_actor_responses.where(actor_id: fas_user(name).id)).to be_empty
+end
+
+Then("a response {string} is recorded for {string}") do |state, name|
+  expect(@fas_instance.workflow_actor_responses.where(actor_id: fas_user(name).id).pluck(:state)).to eq([state])
+end
 
 When("{string} opens {string} from the email link") do |name, call|
   fas_request(name, :get, "/capital_calls/#{fas_call(call).id}")

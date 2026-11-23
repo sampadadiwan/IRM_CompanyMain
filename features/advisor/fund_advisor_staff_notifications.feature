@@ -150,3 +150,15 @@ Feature: Fund Advisors are staff of the firms they advise — who is told, and d
     Given "Bob" has no edit access to Acme Fund I
     When a KYC updated notice for Harbor Pension is addressed to "Bob"
     Then the KYC email is not sent
+
+  # X6 — Error case: magic links never expire, so once Frank's Acme grant is deleted his emailed link is refused;
+  # while he is staff the same link records his vote from Birch
+  Scenario: X6 A workflow link stops working when the advisor is no longer staff
+    Given a workflow on Acme names "Frank, Bob" as actors
+    When the workflow starts
+    And "Bob" answers "Approved" with the workflow email link
+    Then a response "Approved" is recorded for "Bob"
+    When "Frank"'s grant on "Acme Ventures" is deleted
+    And "Frank" answers "Approved" with the workflow email link
+    Then the link is refused and no response is recorded for "Frank"
+

@@ -287,6 +287,7 @@ N/A — no stored or derived status is added; grants, tasks and workflow instanc
 |---|---|---|
 | B1 | `EntityStaff#as_staff(user)` added; `WeeklyTaskDigest` builds its rows for it | The digest's `TaskPolicy::Scope`, `FundDeadlines` and Event scope read the recipient's current `entity_id`, so Acme's digest for an advisor in Birch would have shown Birch's view (H10) |
 | B2 | `WeeklyTaskDigest#scope` narrowed to `entity_id = :id OR for_entity_id = :id` | `TaskPolicy::Scope`'s employee arm matches `assigned_to_id` in any firm; an advisor assigned in two firms would see both firms' tasks in each digest (E14) |
+| B6 | Magic links re-check the actor: active and `EntityStaff.member?` of the instance's entity (`WorkflowMagicLinkController#verify_magic_link_token`) | Security review: links never expire and submit did not re-check the actor, so a removed advisor (or deactivated employee) could still vote; X6 added |
 | B5 | The employee-style pass is limited to staff notices (`BaseNotifier#staff_notice?`, true for TaskNotifier and WorkflowNotifier) | Regression run: investor_kyc_notification_delivery.feature showed KYC emails would reach advisors without KYC access; E16 added |
 | B4 | Delivery: staff advisors pass like employees (D4) instead of a `show?` check on the switched persona | `EntityPolicy#update?` refuses every advisor, so company-owned tasks never reached one; user chose "same as employees" |
 | B3 | Employees in `EntityStaff.users` keep today's set (inactive employees included in pickers, as `entity.employees`); only advisors are filtered on `active` | Changing who appears for employees was out of scope; recipient lists already filter `active` |
@@ -633,7 +634,7 @@ N/A — read-only lookups; no new writes or transactions.
 
 | # | Item | How this design meets it | Where | Test |
 |---|---|---|---|---|
-| 1 | Authorization (Pundit) | No new actions; policies unchanged; ⑤ only *reads* policies on a persona | ⑤ | H11, X5 |
+| 1 | Authorization (Pundit) | No new actions; policies unchanged. Magic links (no login) now re-check that the actor is still active staff | ⑤⑥ | H11, X5, X6 |
 | 2 | Tenant isolation | Staff only via a grant on *that* entity; roles per company | ② | E3, X1, X2, X3 |
 | 3 | Mass assignment | No new params | — | N/A — no form fields added |
 | 4 | No code from data | Roles compared to `STAFF_ROLES` allowlist | ② | E6, E7 |
@@ -724,6 +725,7 @@ N/A — read-only lookups; no new writes or transactions.
 | X3 | Non-staff owner refused | — | Direct POST step with owner Carl | "Owner user must be staff of this organisation (employees or Fund Advisors)" | — | fund_advisor_staff |
 | X4 | Import with a non-staff assignee | — | Task import row with Carl's email | Row fails "Assignee not found: carl@cedar.example" | — | fund_advisor_staff |
 | X5 | Access unchanged from another persona | Frank in Birch | Direct POST approve on Call #7 | Access Denied; call stays unapproved | — | fund_advisor_staff_notifications |
+| X6 | A workflow link stops working when the advisor is no longer staff | Frank and Bob are actors; Frank's Acme grant is deleted after the step started | Each answers with the emailed link | Bob's vote is recorded from Birch; Frank's link is refused (invalid page) and nothing is recorded | — | fund_advisor_staff_notifications |
 
 ### Testing
 

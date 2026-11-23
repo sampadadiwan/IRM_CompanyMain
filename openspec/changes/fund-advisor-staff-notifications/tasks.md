@@ -76,3 +76,5 @@
 > recurring, workflow, task import, notification delivery, security-medium, post-deploy, guide lint) 607 scenarios, 606 passed.
 > The one failure, `features/core/investor_access.feature:170` ("Close" found on the standalone edit page), comes from the
 > keyboard-shortcuts text in `config/locales/en.yml` ("Esc Close a popup") and is not touched by this change.
+> **Security review (2026-11-23):** magic links now re-check that the actor is still active staff (X6); workflow, KYC-workflow and
+> both new features re-run: 221 scenarios, all passed.
