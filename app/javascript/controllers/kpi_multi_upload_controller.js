@@ -118,17 +118,20 @@ export default class extends Controller {
    * @param {string} uploadedData - Shrine cached-file JSON from Uppy
    */
   async addFileServer(uploadedData) {
-    // Warn when the report already has KPIs — revised values will be staged (T14)
-    if (this.hasExistingKpisValue > 0) {
+    // Warn once per batch when the report already has KPIs — revised values will be staged (T14).
+    // _batchConfirmed prevents the confirm dialog from firing for each file in a multi-file upload.
+    if (this.hasExistingKpisValue > 0 && !this._batchConfirmed) {
       const confirmed = window.confirm(
         "KPIs will be re-extracted. Where approved KPIs exist, " +
         "a revised value will show up as staged, requiring your approval."
       );
       if (!confirmed) {
+        this._batchConfirmed = false;
         this.removeProcessingRow();
         this.resetUppyForNextUpload();
         return;
       }
+      this._batchConfirmed = true;
     }
 
     const body = new FormData();
@@ -453,6 +456,8 @@ export default class extends Controller {
    * selected immediately — including re-uploading the same filename.
    */
   resetUppyForNextUpload() {
+    // Reset the batch-confirm flag so the next upload batch shows the warning again
+    this._batchConfirmed = false;
     if (!this.hasAddButtonTarget) return;
     const singleUploadEl = this.addButtonTarget.querySelector("[data-controller='single-upload']");
     const uppyCtrl = singleUploadEl && this.application.getControllerForElementAndIdentifier(singleUploadEl, "single-upload");
