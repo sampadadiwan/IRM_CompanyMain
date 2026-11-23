@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_22_153000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_25_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -3449,6 +3449,236 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_22_153000) do
     t.index ["owner_type", "owner_id"], name: "index_incoming_emails_on_owner"
   end
 
+  create_table "integration_account_mappings", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "integration_connection_id", null: false
+    t.string "external_id", limit: 64, null: false
+    t.string "code", limit: 20
+    t.string "name", limit: 150
+    t.string "account_type", limit: 30
+    t.string "account_class", limit: 20
+    t.string "target_type", limit: 40
+    t.bigint "target_id"
+    t.string "status", limit: 10, default: "unmapped", null: false
+    t.decimal "latest_amount", precision: 20, scale: 2
+    t.date "latest_period"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_integration_account_mappings_on_entity_id"
+    t.index ["integration_connection_id", "external_id"], name: "idx_integration_account_mappings_external", unique: true
+    t.index ["integration_connection_id", "status"], name: "idx_integration_account_mappings_status"
+    t.index ["target_type", "target_id"], name: "idx_integration_account_mappings_target"
+  end
+
+  create_table "integration_connect_links", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "investor_id", null: false
+    t.string "provider", limit: 30, null: false
+    t.string "email", null: false
+    t.string "token_digest", limit: 64, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "used_at"
+    t.datetime "replaced_at"
+    t.bigint "sent_by_id"
+    t.bigint "integration_connection_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.boolean "simulated", default: false, null: false
+    t.index ["entity_id"], name: "index_integration_connect_links_on_entity_id"
+    t.index ["integration_connection_id"], name: "index_integration_connect_links_on_integration_connection_id"
+    t.index ["investor_id", "provider"], name: "index_integration_connect_links_on_investor_id_and_provider"
+    t.index ["investor_id"], name: "index_integration_connect_links_on_investor_id"
+    t.index ["sent_by_id"], name: "index_integration_connect_links_on_sent_by_id"
+    t.index ["token_digest"], name: "index_integration_connect_links_on_token_digest", unique: true
+  end
+
+  create_table "integration_connections", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "owner_type", limit: 30, default: "Entity", null: false
+    t.bigint "owner_id", null: false
+    t.string "provider", limit: 30, null: false
+    t.string "name", limit: 100, null: false
+    t.string "external_account_id", limit: 100
+    t.string "external_account_name"
+    t.string "status", limit: 20, default: "connected", null: false
+    t.text "credentials"
+    t.datetime "token_expires_at"
+    t.json "settings"
+    t.json "subscribed_events"
+    t.bigint "connected_by_id"
+    t.datetime "connected_at", null: false
+    t.bigint "paused_by_id"
+    t.datetime "paused_at"
+    t.bigint "disconnected_by_id"
+    t.datetime "disconnected_at"
+    t.datetime "last_success_at"
+    t.datetime "first_failed_at"
+    t.string "last_error"
+    t.datetime "sync_started_at"
+    t.datetime "last_pass_started_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "inbound_account_key", limit: 100
+    t.index ["connected_by_id"], name: "index_integration_connections_on_connected_by_id"
+    t.index ["disconnected_by_id"], name: "index_integration_connections_on_disconnected_by_id"
+    t.index ["entity_id", "status"], name: "index_integration_connections_on_entity_id_and_status"
+    t.index ["owner_type", "owner_id"], name: "index_integration_connections_on_owner_type_and_owner_id"
+    t.index ["paused_by_id"], name: "index_integration_connections_on_paused_by_id"
+    t.index ["provider", "inbound_account_key"], name: "idx_integration_connections_on_inbound_key"
+    t.index ["status", "provider"], name: "index_integration_connections_on_status_and_provider"
+  end
+
+  create_table "integration_field_mappings", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "integration_connection_id", null: false
+    t.string "direction", limit: 8, null: false
+    t.string "caphive_field", limit: 40, null: false
+    t.string "external_field", limit: 80
+    t.string "transform", limit: 10
+    t.string "fixed_value"
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_integration_field_mappings_on_entity_id"
+    t.index ["integration_connection_id", "direction", "caphive_field"], name: "idx_integration_field_mappings_field", unique: true
+  end
+
+  create_table "integration_record_links", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "integration_connection_id", null: false
+    t.string "local_type", limit: 40, null: false
+    t.bigint "local_id", null: false
+    t.string "external_type", limit: 60, null: false
+    t.string "external_id", null: false
+    t.string "origin", limit: 10, null: false
+    t.string "fingerprint", limit: 64
+    t.datetime "last_synced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_integration_record_links_on_entity_id"
+    t.index ["integration_connection_id", "external_type", "external_id"], name: "idx_integration_links_on_external", unique: true
+    t.index ["integration_connection_id", "local_type", "local_id", "external_type"], name: "idx_integration_links_on_local", unique: true
+  end
+
+  create_table "integration_review_items", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "integration_connection_id", null: false
+    t.string "external_type", limit: 40, null: false
+    t.string "external_id", limit: 64, null: false
+    t.string "status", limit: 10, default: "pending", null: false
+    t.json "fields", null: false
+    t.string "fingerprint", limit: 64
+    t.boolean "changed_since_accept", default: false, null: false
+    t.string "record_type", limit: 40
+    t.bigint "record_id"
+    t.bigint "reviewed_by_id"
+    t.datetime "reviewed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_integration_review_items_on_entity_id"
+    t.index ["integration_connection_id", "external_type", "external_id"], name: "idx_integration_review_items_on_external", unique: true
+    t.index ["integration_connection_id", "status", "id"], name: "idx_integration_review_items_on_status"
+    t.index ["record_type", "record_id"], name: "index_integration_review_items_on_record_type_and_record_id"
+    t.index ["reviewed_by_id"], name: "index_integration_review_items_on_reviewed_by_id"
+  end
+
+  create_table "integration_showcase_runs", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "scenario_key", limit: 60, null: false
+    t.string "status", limit: 10, default: "ready", null: false
+    t.integer "current_step", default: 0, null: false
+    t.json "context", null: false
+    t.json "step_results", null: false
+    t.bigint "started_by_id"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id", "scenario_key", "id"], name: "idx_showcase_runs_on_scenario"
+    t.index ["started_by_id"], name: "index_integration_showcase_runs_on_started_by_id"
+  end
+
+  create_table "integration_showcases", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "status", limit: 10, default: "preparing", null: false
+    t.json "data", null: false
+    t.string "error_message"
+    t.bigint "prepared_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_integration_showcases_on_entity_id", unique: true
+    t.index ["prepared_by_id"], name: "index_integration_showcases_on_prepared_by_id"
+  end
+
+  create_table "integration_simulated_api_calls", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "integration_connection_id"
+    t.string "direction", limit: 10, default: "outbound", null: false
+    t.string "http_method", limit: 10, null: false
+    t.string "url", limit: 2048, null: false
+    t.json "request_headers"
+    t.text "request_body"
+    t.integer "status", null: false
+    t.json "response_headers"
+    t.text "response_body"
+    t.integer "duration_ms", default: 0, null: false
+    t.string "fault_applied", limit: 20
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_integration_simulated_api_calls_on_entity_id"
+    t.index ["integration_connection_id", "id"], name: "idx_sim_api_calls_on_connection"
+  end
+
+  create_table "integration_simulated_records", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "integration_connection_id", null: false
+    t.string "record_type", limit: 60, null: false
+    t.string "external_id", limit: 64, null: false
+    t.json "fields", null: false
+    t.string "origin", limit: 10, null: false
+    t.bigint "created_by_id"
+    t.bigint "updated_by_id"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_integration_simulated_records_on_created_by_id"
+    t.index ["entity_id"], name: "index_integration_simulated_records_on_entity_id"
+    t.index ["integration_connection_id", "record_type", "external_id"], name: "idx_sim_records_on_external", unique: true
+    t.index ["integration_connection_id", "record_type", "updated_at"], name: "idx_sim_records_on_changed"
+    t.index ["updated_by_id"], name: "index_integration_simulated_records_on_updated_by_id"
+  end
+
+  create_table "integration_sync_runs", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "integration_connection_id", null: false
+    t.string "kind", limit: 20, null: false
+    t.string "trigger", limit: 20, null: false
+    t.string "event_name", limit: 60
+    t.string "subject_type", limit: 40
+    t.bigint "subject_id"
+    t.string "status", limit: 20, default: "queued", null: false
+    t.json "payload"
+    t.integer "attempts", default: 0, null: false
+    t.integer "read_count", default: 0, null: false
+    t.integer "written_count", default: 0, null: false
+    t.integer "skipped_count", default: 0, null: false
+    t.integer "failed_count", default: 0, null: false
+    t.string "error_message"
+    t.text "error_detail"
+    t.string "job_id", limit: 64
+    t.bigint "created_by_id"
+    t.datetime "queued_at", null: false
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_integration_sync_runs_on_created_by_id"
+    t.index ["entity_id"], name: "index_integration_sync_runs_on_entity_id"
+    t.index ["integration_connection_id", "id"], name: "idx_integration_sync_runs_on_connection_and_id"
+    t.index ["status", "queued_at"], name: "index_integration_sync_runs_on_status_and_queued_at"
+    t.index ["subject_type", "subject_id"], name: "index_integration_sync_runs_on_subject_type_and_subject_id"
+  end
+
   create_table "interests", force: :cascade do |t|
     t.integer "entity_id"
     t.integer "quantity"
@@ -6309,6 +6539,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_22_153000) do
   add_foreign_key "incoming_emails", "entities"
   add_foreign_key "incoming_emails", "folders", column: "document_folder_id"
   add_foreign_key "incoming_emails", "users", column: "filed_by_user_id"
+  add_foreign_key "integration_account_mappings", "entities"
+  add_foreign_key "integration_account_mappings", "integration_connections"
+  add_foreign_key "integration_connect_links", "entities"
+  add_foreign_key "integration_connect_links", "integration_connections"
+  add_foreign_key "integration_connect_links", "investors"
+  add_foreign_key "integration_connect_links", "users", column: "sent_by_id"
+  add_foreign_key "integration_connections", "entities"
+  add_foreign_key "integration_connections", "users", column: "connected_by_id"
+  add_foreign_key "integration_connections", "users", column: "disconnected_by_id"
+  add_foreign_key "integration_connections", "users", column: "paused_by_id"
+  add_foreign_key "integration_field_mappings", "entities"
+  add_foreign_key "integration_field_mappings", "integration_connections"
+  add_foreign_key "integration_record_links", "entities"
+  add_foreign_key "integration_record_links", "integration_connections"
+  add_foreign_key "integration_review_items", "entities"
+  add_foreign_key "integration_review_items", "integration_connections"
+  add_foreign_key "integration_review_items", "users", column: "reviewed_by_id"
+  add_foreign_key "integration_showcase_runs", "entities"
+  add_foreign_key "integration_showcase_runs", "users", column: "started_by_id"
+  add_foreign_key "integration_showcases", "entities"
+  add_foreign_key "integration_showcases", "users", column: "prepared_by_id"
+  add_foreign_key "integration_simulated_api_calls", "entities"
+  add_foreign_key "integration_simulated_api_calls", "integration_connections"
+  add_foreign_key "integration_simulated_records", "entities"
+  add_foreign_key "integration_simulated_records", "integration_connections"
+  add_foreign_key "integration_simulated_records", "users", column: "created_by_id"
+  add_foreign_key "integration_simulated_records", "users", column: "updated_by_id"
+  add_foreign_key "integration_sync_runs", "entities"
+  add_foreign_key "integration_sync_runs", "integration_connections"
+  add_foreign_key "integration_sync_runs", "users", column: "created_by_id"
   add_foreign_key "interests", "folders", column: "document_folder_id"
   add_foreign_key "interests", "form_types"
   add_foreign_key "interests", "funding_rounds"
