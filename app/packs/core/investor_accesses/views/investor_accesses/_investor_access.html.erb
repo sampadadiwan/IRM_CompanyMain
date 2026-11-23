@@ -18,7 +18,8 @@
     <% end %>
   </td>
   <td class="text-col">
-    <%= investor_access.is_investor_advisor ? "Advisor" : "Employee" %>
+    <%# Contact rows on an investor: an advisor here acts for that investor %>
+    <%= investor_access.is_investor_advisor ? "Investor Advisor" : "Employee" %>
   </td>
   <td class="text-col">
     <%= investor_access.email %>

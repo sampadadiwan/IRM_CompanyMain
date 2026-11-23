@@ -834,7 +834,7 @@ An investor advisor is judged by their advisor grant on **your** organisation (C
 | **Enable Kycs** off on the grant | ❌ | ❌ | ❌ |
 | **Allowed Roles** without *employee* or *company_admin* | Only what the advisor's client relationship allows, as an investor would | | |
 
-For an advisor, "Fund A" means a fund whose **Access** tab lists them under **Select Advisor**, and **Enable Kycs**, **Investor Kyc Read** and **Investor Kyc Update** are the toggles on the grant, not on the advisor's own login.
+For an advisor, "Fund A" means a fund whose **Access** tab lists them under **Select Fund Advisor**, and **Enable Kycs**, **Investor Kyc Read** and **Investor Kyc Update** are the toggles on the grant, not on the advisor's own login.
 
 ### Which emails follow this rule
 
@@ -991,7 +991,7 @@ Everyone in your organisation with **Enable Kycs** who is a company admin, has *
 A company admin opens Company menu → [**User / Company Employees**](/users), opens the person, clicks **Edit** and switches on **Investor Kyc Read** or **Investor Kyc Update**, with **Enable Kycs** on as well. For an investor advisor, edit their grant under Company menu → **Advisors** instead; the advisor's own login settings do not count for your KYCs.
 
 **How do I give an employee or advisor access to one fund's KYCs only?**
-Leave **Investor Kyc Read** and **Investor Kyc Update** off and give them fund access: open the fund, go to its **Access** tab, click **Grant Access** and pick them under **Select Employee** (or **Select Advisor**). They then see and are emailed about KYCs committed to that fund only — not KYCs with no commitment yet, which need **Investor Kyc Read** or **Investor Kyc Update**.
+Leave **Investor Kyc Read** and **Investor Kyc Update** off and give them fund access: open the fund, go to its **Access** tab, click **Grant Access** and pick them under **Select Employee** (or **Select Fund Advisor**). They then see and are emailed about KYCs committed to that fund only — not KYCs with no commitment yet, which need **Investor Kyc Read** or **Investor Kyc Update**.
 
 **Where do I find KYC records in CapHive?**
 Sidebar → [**Funds → KYCs**](/investor_kycs) lists every KYC you are allowed to see, with **Verified**, **Unverified**, **Completed**, **Expired**, **Individual** and **Non Individual** count tiles at the top. The link sits in the **Funds** sidebar block (shown when the *Funds* feature is on) and the page needs the *KYCs* feature on your user. See [Filtering and Finding KYC Records](#filtering-and-finding-kyc-records).

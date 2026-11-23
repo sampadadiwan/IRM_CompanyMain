@@ -237,6 +237,16 @@ class InvestorAdvisor < ApplicationRecord
                 end
     end
 
+    if mixed_roles?
+      issues << { severity: :warning,
+                  summary: "This grant mixes Fund Advisor and Investor Advisor roles",
+                  detail: "It gives #{roles.join(', ')}: the advisor counts as staff of #{entity_label} (tasks, " \
+                          "workflows, approvals) and also acts as an investor there. The advisor import gives " \
+                          "employee,investor when Allowed Roles is left blank.",
+                  fix: "Edit this advisor and keep only the roles they need: Investor to act for an LP, or " \
+                       "Employee / Approver / Company Admin to work in the company." }
+    end
+
     if permissions.empty?
       issues << { severity: :blocker,
                   summary: "No modules are enabled for #{entity_label}",
@@ -297,5 +307,31 @@ class InvestorAdvisor < ApplicationRecord
 
   def is_company_admin?
     Array(allowed_roles).map(&:to_s).include?("company_admin")
+  end
+
+  # The two kinds of grant this model holds, told apart by the roles it gives (the same rule as
+  # EntityStaff::STAFF_ROLES): a Fund Advisor works inside the company as staff (employee / approver /
+  # company_admin); an Investor Advisor acts for an LP (investor only). Labels only - nothing is
+  # authorized from this. docs/modules/investors/investor_advisors.md (kinds ③ and ④)
+  KIND_LABELS = { fund_advisor: "Fund Advisor", investor_advisor: "Investor Advisor" }.freeze
+
+  def kind
+    granted_roles.intersect?(EntityStaff::STAFF_ROLES) ? :fund_advisor : :investor_advisor
+  end
+
+  def kind_label
+    KIND_LABELS.fetch(kind)
+  end
+
+  # Both a staff role and the investor role - usually the advisor import's blank-roles default
+  # ("employee,investor"), which acts for the LP AND as the company's staff
+  def mixed_roles?
+    kind == :fund_advisor && granted_roles.include?("investor")
+  end
+
+  private
+
+  def granted_roles
+    Array(allowed_roles).map(&:to_s)
   end
 end
