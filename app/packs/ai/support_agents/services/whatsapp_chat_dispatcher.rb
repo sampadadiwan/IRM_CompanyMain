@@ -23,6 +23,18 @@ class WhatsappChatDispatcher
   MENU_KEYWORD_REGEX = /\A\s*(menu)\s*\z/i
   GOODBYE_KEYWORD_REGEX = /\b(thanks|bye|done)\b/i
 
+  # List / button texts (WhatsApp allows 20 characters)
+  AGENT_BUTTON_TEXT = "Choose"
+  FUND_BUTTON_TEXT = "Choose fund"
+  # WhatsApp's limit on the body of a button or list message
+  INTERACTIVE_BODY_LIMIT = 1024
+
+  # Agent menu: the button title (fits 20 characters) and the explanation shown above the buttons
+  AGENT_MENU_LABELS = {
+    "LpAssistantAgent" => ["Investment queries", "view fund data, SOA, performance"],
+    "CustomerSupportAgent" => ["Platform support", "how-to questions, troubleshooting"]
+  }.freeze
+
   # @param user_id [Integer]
   # @param message_text [String]
   # @param conversation_id [String] WATI conversation ID from the inbound webhook
@@ -119,15 +131,17 @@ class WhatsappChatDispatcher
       return handle_new_session(session)
     end
 
-    options = (session.wa_metadata || {})["agent_options"] || {}
-    choice  = options[@message&.strip]
+    options = WhatsappOptions.from_metadata((session.wa_metadata || {})["agent_options"])
+    return handle_new_session(session) unless options
 
+    # H5 tapped, or typed number / name
+    choice = options.match(@message)
     unless choice
-      send_message("#{build_agent_menu_text(options)}\n\nPlease reply with a valid number.")
+      offer("Please choose one of these.", options, button_text: AGENT_BUTTON_TEXT)
       return
     end
 
-    @agent = SupportAgent.find_by(id: choice["support_agent_id"])
+    @agent = SupportAgent.find_by(id: choice.dig("value", "support_agent_id"))
     unless @agent
       Rails.logger.error "[WhatsappChatDispatcher] Invalid agent selection for user=#{@user_id}; message - #{@message}"
       send_message("Sorry, we couldn't find that agent. Please try again.")
@@ -164,17 +178,20 @@ class WhatsappChatDispatcher
       return
     end
 
-    choice = fund_options[@message]
+    # H1 tapped, E1 typed number, E2 typed name. The fund id comes from the saved set, which was
+    # built from Fund.for_investor(@user) — never from the reply itself.
+    options = WhatsappOptions.from_metadata(fund_options)
+    choice = options&.match(@message)
 
     unless choice
-      send_message("#{build_fund_menu_text(fund_options)}\n\nPlease reply with a valid number.")
+      options ? offer("Please choose a fund.", options, button_text: FUND_BUTTON_TEXT) : present_fund_menu(session)
       return
     end
 
-    metadata["selected_fund_id"] = choice["fund_id"]
+    metadata["selected_fund_id"] = choice.dig("value", "fund_id")
     session.update!(wa_state: "active", wa_metadata: metadata)
 
-    send_message("Great! I'll answer your questions about *#{choice['fund_name']}*. What would you like to know?")
+    send_message("Great! I'll answer your questions about *#{choice['text']}*. What would you like to know?")
   end
 
   # Called when wa_state = "active".
@@ -185,6 +202,14 @@ class WhatsappChatDispatcher
     end
 
     metadata = session.wa_metadata || {}
+
+    # D7 — choices the assistant offered last only until the next message, matched or not
+    pending = WhatsappOptions.from_metadata(metadata["pending_options"])
+    if pending
+      metadata = metadata.except("pending_options")
+      session.update!(wa_metadata: metadata)
+    end
+
     if metadata["awaiting_feedback_notes"]
       record_negative_feedback_notes(session, metadata)
       reset_session(session)
@@ -203,7 +228,10 @@ class WhatsappChatDispatcher
       return
     end
 
-    # Check for pending feedback response first
+    # H4, E7, E9 — a tapped or typed offered choice reaches the assistant as its full text;
+    # E8, X3 — anything else is a new question and goes as typed
+    chosen = pending&.match(@message)
+    @message = chosen["text"] if chosen
 
     handle_message(session)
   end
@@ -228,10 +256,25 @@ class WhatsappChatDispatcher
       channel: "whatsapp"
     )
 
-    ai_response = result[:ai_response].to_s
-    formatted   = WhatsappResponseFormatter.format(ai_response)
+    # H3 — a trailing Options section becomes choices; E6, X2 — any other answer is sent whole
+    text, choices = WhatsappOptions.split_answer(result[:ai_response].to_s)
+    formatted = WhatsappResponseFormatter.format(text)
+    return send_message(formatted) if choices.empty?
 
-    send_message(formatted)
+    offer_assistant_choices(session, formatted, WhatsappOptions.new(choices.map { |choice| { text: choice } }))
+  end
+
+  # H2 — the answer carries the buttons or list when it fits WhatsApp's 1,024-character message
+  # body; a longer answer goes first as text, then the choices on their own
+  def offer_assistant_choices(session, formatted, options)
+    session.update!(wa_metadata: (session.wa_metadata || {}).merge("pending_options" => options.to_metadata))
+
+    if formatted.present? && formatted.length <= INTERACTIVE_BODY_LIMIT
+      offer(formatted, options, button_text: AGENT_BUTTON_TEXT)
+    else
+      send_message(formatted) if formatted.present?
+      offer("Choose one:", options, button_text: AGENT_BUTTON_TEXT)
+    end
   end
 
   def resolve_chattable(session, support_agent)
@@ -275,29 +318,24 @@ class WhatsappChatDispatcher
     end
   end
 
+  # One choice per agent type, short enough for a reply button; the longer explanation goes in the
+  # message body (H5).
   def present_agent_menu(session, agents)
-    options = {}
-    agent_types_shown = Set.new
-    idx = 1
-    agents.each do |agent|
-      label = agent.agent_type == "LpAssistantAgent" ? "Investment queries (view fund data, SOA, performance)" : "Platform support (how-to questions, troubleshooting)"
-
-      next if agent_types_shown.include?(agent.agent_type)
-
-      # we can add entity name here for distinction
-      options[idx.to_s] = { "agent_type" => agent.agent_type, "support_agent_id" => agent.id, "label" => label }
-      idx += 1
-      agent_types_shown.add(agent.agent_type)
+    choices = agents.uniq(&:agent_type).map do |agent|
+      { text: AGENT_MENU_LABELS.fetch(agent.agent_type, AGENT_MENU_LABELS["CustomerSupportAgent"]).first,
+        value: { "agent_type" => agent.agent_type, "support_agent_id" => agent.id } }
     end
+    options = WhatsappOptions.new(choices)
 
-    metadata = (session.wa_metadata || {}).merge("agent_options" => options)
+    metadata = (session.wa_metadata || {}).merge("agent_options" => options.to_metadata)
     session.update!(wa_state: "awaiting_agent_selection", wa_metadata: metadata)
 
-    send_message("Hi #{@user.first_name}! How can I help you today?\n\n#{build_agent_menu_text(options)}\n\nReply with the number. You can also type *menu* at any time to see this menu again.")
-  end
-
-  def build_agent_menu_text(options)
-    options.map { |num, opt| "#{num} - #{opt['label']}" }.join("\n")
+    explained = agents.uniq(&:agent_type).map do |agent|
+      label, about = AGENT_MENU_LABELS.fetch(agent.agent_type, AGENT_MENU_LABELS["CustomerSupportAgent"])
+      "• *#{label}* — #{about}"
+    end
+    offer("Hi #{@user.first_name}! How can I help you today?\n\n#{explained.join("\n")}\n\n" \
+          "You can type *menu* at any time to see this menu again.", options, button_text: AGENT_BUTTON_TEXT)
   end
 
   # ─── Fund selection helpers ───────────────────────────────────────────────
@@ -321,19 +359,12 @@ class WhatsappChatDispatcher
 
   def present_fund_menu(session, funds = nil)
     funds ||= accessible_funds
-    options = {}
-    funds.each_with_index do |fund, idx|
-      options[(idx + 1).to_s] = { "fund_id" => fund.id, "fund_name" => fund.name }
-    end
+    options = WhatsappOptions.new(funds.map { |fund| { text: fund.name, value: { "fund_id" => fund.id } } })
 
-    metadata = (session.wa_metadata || {}).merge("fund_options" => options)
+    metadata = (session.wa_metadata || {}).merge("fund_options" => options.to_metadata)
     session.update!(wa_state: "awaiting_fund_selection", wa_metadata: metadata)
 
-    send_message("Which fund would you like to query?\n\n#{build_fund_menu_text(options)}\n\nReply with the number.")
-  end
-
-  def build_fund_menu_text(options)
-    options.map { |num, opt| "#{num} - #{opt['fund_name']}" }.join("\n")
+    offer("Which fund would you like to query?", options, button_text: FUND_BUTTON_TEXT)
   end
 
   def accessible_funds
@@ -414,16 +445,33 @@ class WhatsappChatDispatcher
   # ─── WATI delivery ────────────────────────────────────────────────────────
 
   def send_message(text)
-    @entity_setting ||= if @agent.present?
-                          @agent.entity&.entity_setting
-                        else
-                          @user.entity.entity_setting
-                        end
     WhatsappGeneralNotification.send_session_message(
       { conversation_id: @conversation_id, whatsapp_number: @user.phone_with_call_code, message: text },
-      endpoint: @entity_setting.fetch_whatsapp_endpoint,
-      token: @entity_setting.fetch_whatsapp_token
+      **wati_credentials
     )
+  end
+
+  # Sends a choice set the way its size calls for — reply buttons (2–3) or a list (4–10) — and
+  # falls back to numbered text for any other size, or when WATI refuses the interactive message
+  # (X1, E3). Typed numbers match the same set either way.
+  def offer(body, options, button_text:)
+    params = { whatsapp_number: @user.phone_with_call_code, body: body }
+    sent = case options.form
+           when :buttons
+             WhatsappGeneralNotification.send_interactive_buttons(params.merge(buttons: options.buttons), **wati_credentials)
+           when :list
+             WhatsappGeneralNotification.send_interactive_list(params.merge(button_text:, rows: options.rows), **wati_credentials)
+           end
+    return if sent
+
+    Rails.logger.warn "[WhatsappChatDispatcher] interactive send failed user=#{@user_id} form=#{options.form}" unless options.form == :text
+    send_message("#{body}\n\n#{options.numbered_text}\n\nReply with the number.")
+  end
+
+  # The WATI account to reply from: the chosen agent's entity once there is one, else the user's own
+  def wati_credentials
+    @entity_setting ||= @agent.present? ? @agent.entity&.entity_setting : @user.entity.entity_setting
+    { endpoint: @entity_setting.fetch_whatsapp_endpoint, token: @entity_setting.fetch_whatsapp_token }
   end
 
   def send_unrecognised_user_message

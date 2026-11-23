@@ -224,6 +224,60 @@ class WhatsappGeneralNotification < ApplicationJob
   end
   private_class_method :build_multipart_body
 
+  # Interactive session messages for the WhatsApp chat's choices (WhatsappOptions). Each returns true
+  # when WATI accepted the message and false otherwise, and never raises, so the chat can send the
+  # same choices as numbered text instead (X1).
+
+  # POST /api/v1/sendInteractiveListMessage?whatsappNumber=… — a button that opens up to 10 rows
+  # @param params [Hash] whatsapp_number:, body:, button_text: (≤ 20 chars), rows: [{ title:, description: }]
+  # @return [Boolean]
+  def self.send_interactive_list(params, endpoint: WHATSAPP_V1_ENDPOINT, token: Rails.application.credentials[:WHATSAPP_ACCESS_TOKEN])
+    payload = { body: params[:body], buttonText: params[:button_text], sections: [{ title: "Options", rows: params[:rows] }] }
+    post_interactive("sendInteractiveListMessage", params[:whatsapp_number], payload, endpoint:, token:)
+  end
+
+  # POST /api/v1/sendInteractiveButtonsMessage?whatsappNumber=… — up to 3 reply buttons
+  # @param params [Hash] whatsapp_number:, body:, buttons: [{ text: }] (≤ 20 chars each)
+  # @return [Boolean]
+  def self.send_interactive_buttons(params, endpoint: WHATSAPP_V1_ENDPOINT, token: Rails.application.credentials[:WHATSAPP_ACCESS_TOKEN])
+    payload = { body: params[:body], buttons: params[:buttons] }
+    post_interactive("sendInteractiveButtonsMessage", params[:whatsapp_number], payload, endpoint:, token:)
+  end
+
+  def self.post_interactive(api, whatsapp_number, payload, endpoint:, token:)
+    url = URI("#{endpoint}/api/v1/#{api}?whatsappNumber=#{URI.encode_www_form_component(whatsapp_number.to_s)}")
+    http = Net::HTTP.new(url.host, url.port)
+    http.use_ssl = true
+    http.open_timeout = 5
+    http.read_timeout = 15
+
+    request = Net::HTTP::Post.new(url)
+    request["accept"] = 'application/json'
+    request["content-type"] = 'application/json'
+    request["Authorization"] = token
+    request.body = payload.to_json
+
+    response = http.request(request)
+    body = response.read_body.to_s
+    accepted = response.is_a?(Net::HTTPSuccess) && !refused_body?(body)
+    # The token is never logged; only the status and the start of WATI's answer
+    Rails.logger.warn "[WhatsappGeneralNotification##{api}] refused: HTTP #{response.code} #{body.truncate(300)}" unless accepted
+    accepted
+  rescue StandardError => e
+    Rails.logger.warn "[WhatsappGeneralNotification##{api}] failed: #{e.class} — #{e.message}"
+    false
+  end
+  private_class_method :post_interactive
+
+  # WATI can answer 200 with { "ok": false } or { "result": false } when it did not send
+  def self.refused_body?(body)
+    parsed = JSON.parse(body)
+    parsed.is_a?(Hash) && (parsed["ok"] == false || parsed["result"] == false)
+  rescue JSON::ParserError
+    false
+  end
+  private_class_method :refused_body?
+
   def self.parse_response(response, caller_name)
     body = response.read_body
     JSON.parse(body)

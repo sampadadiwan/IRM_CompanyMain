@@ -122,6 +122,9 @@ class GenericChatAgent < SupportAgentService
     # The chat window draws the shared answer layout as cards and buttons; WhatsApp cannot, so it keeps
     # plain answers (AiChatAnswerLayout).
     instructions += "\n\n#{AiChatAnswerLayout.instructions}" if (ctx[:channel] || "web") == "web"
+    # On WhatsApp, choices for the user go in a trailing Options section the dispatcher sends as
+    # buttons or a list (WhatsappOptions); the web prompt never gets this rule (E11).
+    instructions += "\n\n#{WhatsappOptions::INSTRUCTIONS}" if ctx[:channel] == "whatsapp"
 
     chat = LlmService.ruby_llm_chat(
       entity: @support_agent.entity,

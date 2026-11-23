@@ -8,11 +8,18 @@
 #   ~strikethrough~
 #   ```code```
 #
-# All HTML tags, Markdown tables, and chart rendering blocks are stripped or
-# converted. Message length is capped at 4096 characters (WATI session message limit).
+# HTML tags and chart rendering blocks are stripped; HTML and Markdown tables become one card
+# per row (see #render_card). Message length is capped at 4096 characters (WATI session
+# message limit).
 #
 class WhatsappResponseFormatter
   WATI_MAX_LENGTH = 4096
+
+  # A Markdown table's separator row: "---|---", "|:--|--:|" or a one-column "|---|"
+  TABLE_SEPARATOR = /\A\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*\z|\A\s*\|\s*:?-+:?\s*\|\s*\z/
+
+  # Marks where a rendered table goes back in; see #render_table
+  TABLE_PLACEHOLDER = /\u0000(\d+)\u0000/
 
   # @param text [String] raw HTML or Markdown from the LLM
   # @return [String] WhatsApp-compatible plain text
@@ -22,6 +29,7 @@ class WhatsappResponseFormatter
 
   def initialize(text)
     @text = text.to_s
+    @tables = []
   end
 
   def format
@@ -31,9 +39,10 @@ class WhatsappResponseFormatter
     result = convert_html_tables(result)
     result = strip_html_tags(result)
     result = convert_markdown_tables(result)
-    result = convert_markdown_links(result)
-    result = convert_bold(result)
-    result = convert_headers(result)
+    result = outside_code_blocks(result) do |part|
+      squeeze_spaces(convert_headers(convert_bold(convert_markdown_links(part))))
+    end
+    result = result.gsub(TABLE_PLACEHOLDER) { @tables[::Regexp.last_match(1).to_i] }
     result = normalize_whitespace(result)
     truncate(result)
   end
@@ -47,15 +56,14 @@ class WhatsappResponseFormatter
       .gsub(%r{<canvas[^>]*data-chart-renderer-target[^>]*>.*?</canvas>}m, "")
   end
 
-  # Convert simple HTML tables to a pipe-separated text layout
+  # Convert simple HTML tables to cards (see #render_table); the first row is the header
   def convert_html_tables(text)
     text.gsub(%r{<table[^>]*>(.*?)</table>}mi) do |_table_match|
       table_content = ::Regexp.last_match(1)
-      rows = table_content.scan(%r{<tr[^>]*>(.*?)</tr>}mi).map(&:first)
-      rows.map do |row|
-        cells = row.scan(%r{<t[dh][^>]*>(.*?)</t[dh]>}mi).map { |c| strip_html_tags(c.first).strip }
-        cells.join(" | ")
-      end.join("\n")
+      rows = table_content.scan(%r{<tr[^>]*>(.*?)</tr>}mi).map(&:first).map do |row|
+        row.scan(%r{<t[dh][^>]*>(.*?)</t[dh]>}mi).map { |c| strip_html_tags(c.first).strip }
+      end
+      "\n#{render_table(rows.first || [], rows.drop(1))}\n"
     end
   end
 
@@ -73,17 +81,66 @@ class WhatsappResponseFormatter
       .gsub('&#39;', "'")
   end
 
-  # Convert Markdown pipe tables to aligned text
+  # Convert Markdown pipe tables, with or without the outer pipes, to cards
+  # (see #render_table). A table is a line with a pipe followed by a separator row such as
+  # "---|---" or "|:--|--:|"; the separator must contain a pipe so a "---" rule is left alone.
   def convert_markdown_tables(text)
-    text.gsub(/(\|.+\|\n)((?:\|[-: ]+\|\n))((?:\|.+\|\n?)+)/) do
-      header_row = ::Regexp.last_match(1)
-      body_rows = ::Regexp.last_match(3)
-
-      rows = ([header_row] + body_rows.split("\n")).map do |row|
-        row.split("|").map(&:strip).reject(&:empty?)
+    lines = text.split("\n", -1)
+    out = []
+    i = 0
+    while i < lines.size
+      if lines[i].include?("|") && lines[i + 1].to_s.match?(TABLE_SEPARATOR)
+        header = split_table_row(lines[i])
+        i += 2
+        rows = []
+        while i < lines.size && lines[i].include?("|")
+          rows << split_table_row(lines[i])
+          i += 1
+        end
+        out.push("", render_table(header, rows), "")
+      else
+        out << lines[i]
+        i += 1
       end
-      rows.map { |r| r.join(" | ") }.join("\n")
     end
+    out.join("\n")
+  end
+
+  def split_table_row(line)
+    line.strip.delete_prefix("|").delete_suffix("|").split("|", -1).map(&:strip)
+  end
+
+  # Renders a table as cards and returns a placeholder for it. The cards are put back after the
+  # heading, bold and whitespace passes, which would otherwise rework them: a "# of LPs: 12" line
+  # would become a heading. Their cells get the link and bold conversion here instead.
+  def render_table(header, rows)
+    @tables << (rows.empty? ? header.join(" | ") : rows.map { |cells| render_card(header, cells) }.join("\n\n"))
+    "\u0000#{@tables.size - 1}\u0000"
+  end
+
+  # WhatsApp has no tables, and padded columns wrap on a phone, so each row becomes a card:
+  # the first column in bold as its title, then "Header: value" for the other non-empty cells.
+  #
+  #   *Fund 1 (INR)*
+  #   IRR (XIRR): 21.06%
+  #   As of: 29 May 2026
+  def render_card(header, cells)
+    title, *values = cells
+    title = plain_cell(title)
+    lines = title.empty? ? [] : ["*#{title}*"]
+    values.each_with_index do |value, idx|
+      next if value.blank?
+
+      label = plain_cell(header[idx + 1])
+      value = convert_bold(convert_markdown_links(value.strip))
+      lines << (label.empty? ? value : "#{label}: #{value}")
+    end
+    lines.join("\n")
+  end
+
+  # A cell's text without emphasis markers, for titles and labels that are bolded or plain
+  def plain_cell(cell)
+    convert_markdown_links(cell.to_s).gsub(/\*\*|__|\*|`/, "").strip
   end
 
   # Convert [text](url) Markdown links to "text: url"
@@ -103,12 +160,19 @@ class WhatsappResponseFormatter
     text.gsub(/^\#{1,6}\s+(.+)$/) { "*#{::Regexp.last_match(1)}*" }
   end
 
+  # Applies the block to the text outside ``` blocks only, so a rendered table's column padding
+  # and cells (a "# of LPs" header, say) reach WhatsApp untouched.
+  def outside_code_blocks(text)
+    text.split(/(```.*?```)/m).map { |part| part.start_with?("```") ? part : yield(part) }.join
+  end
+
+  def squeeze_spaces(text)
+    text.gsub(/[ \t]+/, " ")
+  end
+
   # Collapse excessive blank lines but preserve paragraph breaks
   def normalize_whitespace(text)
-    text
-      .gsub(/[ \t]+/, " ")
-      .gsub(/\n{3,}/, "\n\n")
-      .strip
+    text.gsub(/\n{3,}/, "\n\n").strip
   end
 
   def truncate(text)
