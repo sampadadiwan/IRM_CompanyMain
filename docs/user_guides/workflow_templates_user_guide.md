@@ -95,7 +95,7 @@ Each step in the template represents a sequential gate. Steps run in position or
 | **Go to step #** | Only used when *On reject* is "Go to step N". Enter the target step position. |
 | **Reminder interval override (days)** | Overrides the template-level default for this step. Set to 0 to disable reminders on this step. Leave blank to inherit the template default. |
 | **Email actors when this step becomes active** | Untick to skip the "Action Required" email when the step starts. |
-| **Actors (entity employees)** | Internal users assigned to this step. Select from your organisation's employees. |
+| **Actors** | Internal users assigned to this step: your organisation's employees and its Fund Advisors (marked **(Fund Advisor)**). Advisors get the step's emails and reminders wherever they are working; to respond in the app they switch into your organisation. Anyone else is refused with "All actors must be staff of this organisation (employees or Fund Advisors)". The **Owner** list follows the same rule. |
 
 ### Step kinds (journeys)
 

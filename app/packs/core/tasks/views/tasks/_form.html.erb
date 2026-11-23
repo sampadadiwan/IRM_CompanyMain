@@ -186,7 +186,9 @@
       <% if task.owner == nil || current_user.entity_id == task.owner.entity_id %>
         <div class="form-group">
           <%= form.label :assigned_to %>
-          <%= form.select :assigned_to_id, task.entity.employees.map{|u| [u.full_name, u.id]} ,{}, class: "form-control"  %>
+          <%# H4 — staff of the firm: employees plus Fund Advisors, wherever they are switched (EntityStaff) %>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Includes Fund Advisors of this company"></i>
+          <%= form.select :assigned_to_id, EntityStaff.picker_options(task.entity), {}, class: "form-control"  %>
         </div>
 
         <div class="form-group">

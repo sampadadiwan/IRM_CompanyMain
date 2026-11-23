@@ -10,6 +10,11 @@ class TaskNotifier < BaseNotifier
     :send_notification
   end
 
+  # H5 — the assignee is chosen as staff of the firm (Task validation, EntityStaff)
+  def staff_notice?
+    true
+  end
+
   def email_data(notification)
     {
       notification_id: notification.id,

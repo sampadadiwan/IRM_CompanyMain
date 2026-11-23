@@ -64,6 +64,15 @@ class BaseNotifier < Noticed::Event
     params[:email_method]
   end
 
+  # True for notices whose recipients the notifier picks as STAFF of the firm (a task's assignee, a
+  # workflow step's actors). Only these let a Fund Advisor who is staff of the firm through the email
+  # gate as an employee is (NotificationExtensions#fund_advisor_staff?). Everything else - KYC and
+  # investor notices above all - keeps the record's show? policy check for advisors (E11).
+  # openspec/changes/fund-advisor-staff-notifications/design.md (card ⑤, D4)
+  def staff_notice?
+    false
+  end
+
   def entity
     @entity ||= Entity.find(params[:entity_id])
   end

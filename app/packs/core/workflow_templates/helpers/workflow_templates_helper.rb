@@ -1,8 +1,9 @@
 module WorkflowTemplatesHelper
-  # Returns ordered User records for the current entity, used to populate
-  # actor select menus in template/step forms.
+  # [label, id] for the actor / owner selects in template and step forms: staff of the current
+  # entity — employees plus Fund Advisors, wherever they are switched (H7; EntityStaff). Memoised per
+  # request, since a template form renders one select per step.
   def entity_users_for_select
-    User.where(entity_id: current_user.entity_id).order(:first_name, :last_name)
+    @entity_users_for_select ||= EntityStaff.picker_options(current_user.entity)
   end
 
   # Confirmation text for the Enable/Disable button, on the template list and the template page.

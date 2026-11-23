@@ -4,9 +4,11 @@
 # openspec/changes/archive/2026-11-10-capital-call-distribution-maker-checker, design card ⑦, "Notifications", D11, D13; LLD "Method
 # Contracts", "Queries and Indexes"). Modelled on ComplianceNotices.
 #
-# Recipients are always people of the record's own firm — never investors, advisors, another firm or CapHive support
-# (X13–X15, E32). Every notice is an email + a bell row (MakerCheckerNotifier), and only ever sent after the change
-# commits.
+# Recipients are always staff of the record's own firm (EntityStaff: its employees, plus Fund Advisors with a staff
+# grant on it wherever they are switched) — never investors, investor-only advisors, another firm or CapHive support
+# (X13–X15, E32). A Fund Advisor's roles here are their grant's, never the persona they are switched into (E3).
+# openspec/changes/fund-advisor-staff-notifications/design.md (card ④). Every notice is an email + a bell row
+# (MakerCheckerNotifier), and only ever sent after the change commits.
 module MakerCheckerNotices
   # The answer to Request approval (⑥): sent to whom, or why nothing was sent
   Result = Struct.new(:sent, :recipients, :error, :asked_at, keyword_init: true) do
@@ -83,9 +85,9 @@ module MakerCheckerNotices
   # Dates in a .rb file go through I18n.l(format: :email, locale: :en) (CLAUDE.md "Date formatting").
   def switched_off(setting, actor)
     entity = setting.entity
-    recipients = User.where(entity_id: entity.id, active: true).includes(:roles).to_a.select do |user|
-      user.has_cached_role?(:company_admin) || user.has_cached_role?(:approver)
-    end
+    # H3 — staff admins and approvers, a switched-out Fund Advisor with an approver grant included
+    staff = EntityStaff.for(entity)
+    recipients = (staff.with_role(:company_admin) + staff.with_role(:approver)).uniq
     recipients.reject! { |user| user.id == actor&.id }
     who = actor&.full_name || "an automatic job"
     message = "Maker–checker for calls and distributions was turned off by #{who} on " \
@@ -99,26 +101,28 @@ module MakerCheckerNotices
 
   # ── recipients ───────────────────────────────────────────────────────────────
 
-  # Active users of the record's firm with the Approver role who can edit the record (the update? half of approve?):
-  # company admins always can; anyone else needs an access right with update on the fund
+  # Active staff of the record's firm with the Approver role there who can edit the record (the update? half of
+  # approve?): company admins always can; anyone else needs an access right with update on the fund.
+  # H1 — a Fund Advisor with an approver grant is asked wherever they are switched; E4 — an employee-only grant is not
   def approvers_with_access(record)
-    users = User.where(entity_id: record.entity_id, active: true).includes(:roles).to_a
-                .select { |user| user.has_cached_role?(:approver) }
-    with_edit_access(record, users)
+    staff = EntityStaff.for(record.entity)
+    with_edit_access(record, staff.with_role(:approver), staff)
   end
 
-  # The record's preparers who still belong to the firm, are active and can edit it
+  # The record's preparers who are still staff of the firm, are active and can edit it (H2)
   def preparers_with_access(record)
     ids = record.preparer_ids
     return [] if ids.empty?
 
-    users = User.where(id: ids, entity_id: record.entity_id, active: true).includes(:roles).to_a
-    with_edit_access(record, users)
+    staff = EntityStaff.for(record.entity)
+    users = staff.users.where(id: ids, active: true).includes(:roles).to_a
+    with_edit_access(record, users, staff)
   end
 
-  # E32 — Tara (Approver, no fund access) is left out; one access-rights query for everyone who is not a company admin
-  def with_edit_access(record, users)
-    admins, others = users.partition { |user| user.has_cached_role?(:company_admin) }
+  # E32 — Tara (Approver, no fund access) is left out; one access-rights query for everyone who is not a company admin.
+  # E3 — "company admin" is the role in THIS firm: an advisor switched into another firm as its admin is not one here.
+  def with_edit_access(record, users, staff = EntityStaff.for(record.entity))
+    admins, others = users.partition { |user| staff.role?(user, :company_admin) }
     return admins if others.empty?
 
     fund = record.fund
@@ -131,9 +135,11 @@ module MakerCheckerNotices
   # ── delivery ─────────────────────────────────────────────────────────────────
 
   def deliver(users, record, kind, message, actor: nil)
+    staff = EntityStaff.for(record.entity)
     users.each do |user|
-      # Only the record's own firm, never an investor (X14) — recipients are built that way; checked again here
-      next unless user.entity_id == record.entity_id
+      # Only staff of the record's own firm, never an investor (X14) or an investor-only advisor (E7) — recipients are
+      # built that way; checked again here
+      next unless staff.member?(user)
 
       MakerCheckerNotifier.with(record: user, entity_id: record.entity_id, kind:, message:,
                                 approvable_type: record.class.polymorphic_name, approvable_id: record.id,
