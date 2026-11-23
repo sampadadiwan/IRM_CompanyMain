@@ -96,9 +96,31 @@ class SupportConsoleCodeArchive
     tables.uniq.sort
   end
 
+  # Capistrano passes the sha it deployed, which the server cloned from origin. The deployer's local
+  # clone may not have fetched that commit yet (merged on GitHub, deployed before a local fetch), and
+  # `git rev-parse <40-hex sha>` echoes a full sha back without checking the object exists — so the
+  # failure only surfaced later as an opaque `git ls-tree` error. Fetch it when it is missing.
+  #
+  # @param revision [String] a git revision (sha, branch, HEAD, ...)
+  # @return [String] the full sha of a commit present in the local repository
+  def self.resolve_commit(revision)
+    unless commit_present?(revision)
+      _out, err, status = Open3.capture3("git", "fetch", "--quiet", "origin", chdir: Rails.root.to_s)
+      raise "#{revision} is not in the local repository and `git fetch origin` failed: #{err.strip}" unless status.success?
+      raise "#{revision} is not in the local repository, even after `git fetch origin`" unless commit_present?(revision)
+    end
+    git("rev-parse", "--verify", "#{revision}^{commit}").strip
+  end
+
+  def self.commit_present?(revision)
+    _out, _err, status = Open3.capture3("git", "rev-parse", "--verify", "--quiet", "#{revision}^{commit}", chdir: Rails.root.to_s)
+    status.success?
+  end
+
   def self.git(*args)
     out, err, status = Open3.capture3("git", *args, chdir: Rails.root.to_s)
-    raise "git #{args.join(' ')} failed: #{err}" unless status.success?
+    # git's own message first: the argument list is long and gets truncated in deploy output.
+    raise "git #{args.first} failed: #{err.strip} (git #{args.join(' ')})" unless status.success?
 
     out
   end

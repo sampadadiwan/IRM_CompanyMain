@@ -554,7 +554,7 @@ module SupportConsoleMachine
   # code/<rev>: the app code Claude reads. machine/<rev>: the relay, hook and db server with their
   # node_modules installed here, so the machine needs no npm registry.
   def publish_code!(env_name, config, revision)
-    sha = SupportConsoleCodeArchive.git("rev-parse", revision).strip
+    sha = SupportConsoleCodeArchive.resolve_commit(revision)
     act("build #{sha.first(12)} and publish code/ and machine/ to s3://#{bucket(env_name)}/") do
       Dir.mktmpdir("support-console-") do |dir|
         SupportConsoleCodeArchive.extract(sha, File.join(dir, "code"))
