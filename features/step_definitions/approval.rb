@@ -368,6 +368,36 @@ When('I add an image to the body of the custom notification') do
   JS
 end
 
+# A real mouse drag of the handle on the selected image's bottom-right corner, by however far takes the
+# image from its current width to the one given (or past the limit, for "as wide as it goes")
+When('I select the image and drag its resize handle to make it {int}px wide') do |width|
+  find("trix-editor.custom-notification-body figure.attachment--preview").click
+  expect(page).to have_css("trix-editor.custom-notification-body .notification-image-resize--se")
+  # The handle is placed once the image is laid out: wait for it to sit on the image's corner
+  on_corner = <<~JS
+    (() => {
+      const editor = document.querySelector("trix-editor.custom-notification-body")
+      const handle = editor.querySelector(".notification-image-resize--se").getBoundingClientRect()
+      const image = editor.querySelector("figure.attachment--preview img").getBoundingClientRect()
+      return Math.abs(handle.left + handle.width / 2 - image.right) < 2 && Math.abs(handle.top + handle.height / 2 - image.bottom) < 2
+    })()
+  JS
+  Timeout.timeout(5) { sleep(0.1) until page.evaluate_script(on_corner) }
+  page.driver.with_playwright_page do |pw|
+    # The mouse only reaches what is on screen, and the image can run past the window's bottom
+    pw.locator(".notification-image-resize--se").scroll_into_view_if_needed
+    start = pw.locator(".notification-image-resize--se").bounding_box
+    current = page.evaluate_script(%(document.querySelector("trix-editor.custom-notification-body figure.attachment--preview img").getBoundingClientRect().width))
+    x = start["x"] + (start["width"] / 2)
+    y = start["y"] + (start["height"] / 2)
+    pw.mouse.move(x, y)
+    pw.mouse.down
+    pw.mouse.move(x + ((width - current) / 2), y, steps: 3)
+    pw.mouse.move(x + (width - current), y, steps: 3)
+    pw.mouse.up
+  end
+end
+
 When('I select the image and choose {string} in its toolbar') do |label|
   find("trix-editor.custom-notification-body figure.attachment--preview").click
   within("trix-editor.custom-notification-body .attachment__toolbar") { click_button(label) }
@@ -385,7 +415,7 @@ Then('the body to be saved has the image {int}px wide and aligned {string}') do 
 
   expect(image["width"]).to eq(width.to_s)
   expect(image["height"]).to eq((width * 240 / 600).to_s) # aspect ratio of the 600 x 240 image kept
-  expect(image["attachment"]["align"]).to eq(align)
+  expect(image["attachment"]["align"]).to eq(align == "none" ? nil : align)
 end
 
 Then('the image is shown centred in the editor') do

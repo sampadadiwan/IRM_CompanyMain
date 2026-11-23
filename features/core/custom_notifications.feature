@@ -75,10 +75,22 @@ Scenario: A pasted image can be resized and aligned in the body editor
   Given there is an approval "title=Image Approval;enable_approval_show_kycs=false;response_enabled_email=false" for the entity
   Given there is a custom notification in place for the approval with subject "Please respond" with email_method "notify_new_approval"
   When I add an image to the body of the custom notification
-  And I select the image and choose "M" in its toolbar
+  And I select the image and drag its resize handle to make it 300px wide
   And I select the image and choose "Centre" in its toolbar
   Then the body to be saved has the image 300px wide and aligned "center"
   And the image is shown centred in the editor
+
+Scenario: A pasted image can't be dragged wider than the email
+  Given Im logged in as a user "" for an entity "entity_type=Company"
+  Given the user has role "company_admin"
+  Given the user has role "approver"
+  Given there is an approval "title=Image Approval;enable_approval_show_kycs=false;response_enabled_email=false" for the entity
+  Given there is a custom notification in place for the approval with subject "Please respond" with email_method "notify_new_approval"
+  When I add an image to the body of the custom notification
+  And I select the image and drag its resize handle to make it 200px wide
+  Then the body to be saved has the image 200px wide and aligned "none"
+  When I select the image and drag its resize handle to make it 900px wide
+  Then the body to be saved has the image 580px wide and aligned "none"
 
 
 @rack_test
