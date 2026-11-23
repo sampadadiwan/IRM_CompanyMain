@@ -456,8 +456,10 @@ export default class extends Controller {
    * selected immediately — including re-uploading the same filename.
    */
   resetUppyForNextUpload() {
-    // Reset the batch-confirm flag so the next upload batch shows the warning again
-    this._batchConfirmed = false;
+    // Reset the batch-confirm flag after a 2s debounce — allows all files in the
+    // current Uppy batch to share one confirm dialog before the flag clears.
+    clearTimeout(this._batchResetTimer);
+    this._batchResetTimer = setTimeout(() => { this._batchConfirmed = false; }, 2000);
     if (!this.hasAddButtonTarget) return;
     const singleUploadEl = this.addButtonTarget.querySelector("[data-controller='single-upload']");
     const uppyCtrl = singleUploadEl && this.application.getControllerForElementAndIdentifier(singleUploadEl, "single-upload");
