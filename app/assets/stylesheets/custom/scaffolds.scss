@@ -22,7 +22,10 @@ div.actions {
   margin-left: -5px;
 }
 
-#alert {
+// The layout's legacy <span id="alert"> placeholder. Danger flash cards (layouts/_alerts) also carry
+// id="alert"; without the :not() this ID rule outranks `.page_alerts .flash-alert { display: flex }`
+// and turns the card into a narrow, centred table with the text wrapped under the icon.
+#alert:not(.flash-alert) {
   color: #df4e4e;
   text-align: center;
   display: table;
