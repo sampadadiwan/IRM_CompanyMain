@@ -133,6 +133,15 @@ class CapitalCall < ApplicationRecord
     @allocation_plan = nil
   end
 
+  # "Investor – Folio" for each excluded investor, for the call page and the edit form (E29, E30). One query.
+  # Memoised: the call page shows it twice (the note above the tabs and the call card)
+  def excluded_investor_labels
+    return [] if excluded_commitment_ids.empty?
+
+    @excluded_investor_labels ||= fund.capital_commitments.where(id: excluded_commitment_ids).order(:investor_name)
+                                      .pluck(:investor_name, :folio_id).map { |name, folio| "#{name} – #{folio}" }
+  end
+
   # The call page's Allocation tab: only when someone was excluded or capped (H11, E21). Read from the
   # stored summary, so the call page runs no extra query.
   def show_allocation?

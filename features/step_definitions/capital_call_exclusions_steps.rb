@@ -382,6 +382,12 @@ When("I open the call's Allocation tab") do
 end
 
 Then("the Allocation tab shows {string} for {string}") do |text, key|
+  # The tab's frame is lazy: wait for its table before reading rows
+  unless page.has_css?("turbo-frame#allocation_tab table")
+    puts "DBG url=#{page.current_url} active=#{page.evaluate_script("Array.from(document.querySelectorAll('.nav-link.active')).map(e => e.getAttribute('href')).join(',')")}"
+    puts "DBG frame=#{page.evaluate_script("(function(){var f=document.querySelector('turbo-frame#allocation_tab'); return f ? (f.getAttribute('src')+' complete='+f.hasAttribute('complete')+' busy='+f.hasAttribute('busy')+' html='+f.innerHTML.slice(0,200)) : 'none'})()")}"
+  end
+  expect(page).to have_css("turbo-frame#allocation_tab table")
   within("turbo-frame#allocation_tab") do
     expect(find("tr", text: exclusion_commitment(key).folio_id)).to have_content(text)
   end
@@ -607,4 +613,8 @@ end
 Then("the direct call is refused with {string}") do |message|
   expect(CapitalCall.count).to eq(@calls_before)
   expect(CGI.unescapeHTML(@direct.response.body)).to include(message)
+end
+
+When("I follow the link {string}") do |text|
+  click_link(text)
 end

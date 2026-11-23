@@ -276,6 +276,7 @@ On calls created since this feature was released, an investor's amount is never 
 ### Seeing how each amount was worked out
 
 - **Before saving:** step 3 shows an **Allocation preview** that updates as you change the basis, closes, percentages, amount or exclusions, with the line beside the checkbox saying whether the total stays or drops and why.
+- **On the call page:** a line above the tabs says who is excluded and whether the others make up the shortfall, with a **See the Allocation tab** link. The **Edit** form shows the same read-only, in step 1 and step 3.
 - **On the call:** an **Allocation** tab lists every investor with their **Base** (normal share), **+ Excluded share**, **− Cap cut**, **+ Capped share** and **= Final** amount, plus their own % of commitment. A column appears only when it changed someone's amount. Hover over the ⓘ next to a final amount to see that investor's working step by step, and read **How these amounts were worked out** above the table for the call's rules. Cards at the top count the excluded and capped investors and show how much was called and how much went uncalled; the search box filters by investor name or folio. It appears only when someone was excluded or capped.
 - **On a remittance:** a **How this amount was worked out** card adds the lines up to **Capital called**. Investors viewing their own remittance see "other investors" instead of other investors' names.
 
@@ -1060,7 +1061,7 @@ Each remittance is tied to one commitment (folio): the commitment's called and c
 On **New Call**, step **3. Call Basis & Amounts**, pick the stakeholder's folio in **Excluded investors** before you save. They get no remittance, notice or reminder for that call. You can't exclude anyone after the call is created - create the call again with the right exclusions.
 
 **Why can't I change the excluded investors on an existing call?**
-Exclusions are fixed when the call is created, like the call basis and closes, because the other investors' amounts were worked out around them. The edit form lists them read-only. Delete the call and create it again if they are wrong.
+Exclusions are fixed when the call is created, like the call basis and closes, because the other investors' amounts were worked out around them. The call page and the **Edit** form show them read-only. Delete the call and create it again if they are wrong.
 
 **What does "Other investors make up any shortfall" do?**
 When ticked, investors who still have undrawn commitment cover the share of excluded investors and of investors capped at their commitment, in proportion to their own share, so the call collects its full amount. When not ticked, everyone pays their normal share and the gap is shown as a shortfall.

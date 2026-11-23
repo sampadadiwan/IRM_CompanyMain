@@ -961,6 +961,8 @@ The tables pass 30 rows across four feature files, so they live in
 | 14 | The Allocation tab shows Undrawn only for capped investors | Room is stored only on rows the cap cut; the tab never recalculates (D10) |
 | 15 | The existing step "I create a Capital Call with investable call basis" scopes its Select2 click to **Applicable To** | Step 3 now has a second multi-select (Excluded investors), which made the old locator ambiguous |
 | 16 | Post-deploy: import the new user-guide FAQs into FAQ Manager (was "None") | The guide gained FAQs and production's FAQ Manager is what the chatbot reads |
+| 17 | Exclusions shown read-only on the edit form's step 1 (one line) and step 3 (with the shortfall switch), and on the call page: a line above the tabs (`_allocation_note`) plus two fields in the collapsed call card (E29, E30) | User feedback: on edit there was no hint of exclusions unless you reached step 3, and the call page showed none |
+| 18 | The note's "See the Allocation tab" link scrolls to the tab strip (`#capital_call_tabs`) | The tab's frame is lazy and loads only when visible; a plain `?tab=` reload left it below the fold, unloaded |
 
 ### Risks and open questions
 

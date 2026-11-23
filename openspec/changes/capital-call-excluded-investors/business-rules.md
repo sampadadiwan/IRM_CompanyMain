@@ -190,6 +190,8 @@ flowchart LR
 | E21 | Ordinary call shows nothing new | the E4 call | open the call and A's remittance | no Allocation tab; no breakdown card | EX: No Allocation tab for an ordinary call | F2 |
 | E22 | Name with HTML | commitment named `<b>Evil</b> LLP` excluded | preview and Allocation tab | the name shows as the literal text `<b>Evil</b> LLP` | EX: Preview updates | F2 |
 | E23 | Unticked text names both sources | H6 set-up on the form | preview | "Total drops to ₹7.55 cr. Shortfall ₹2.45 cr: ₹2.00 cr excluded (Chitra Family Trust), ₹0.45 cr capped (Dev Ventures)" | EX: Cap without spread | F2 |
+| E29 | Exclusions visible on edit (user feedback) | the H2 call | Meera opens Edit (wizard step 1, then step 3) | step 1 says "This call excludes 1 investor (Chitra Family Trust – F-003), also shown read-only in step 3."; step 3 shows "Excluded investors: Chitra Family Trust – F-003" and "Others make up shortfall: Yes" | EX: Exclusions locked on edit | F2 |
+| E30 | Exclusions visible on the call page (user feedback) | the H2 call; and the E4 call | open each call | H2: a line above the tabs reads "Excludes 1 investor: Chitra Family Trust – F-003. Other investors make up the shortfall. See the Allocation tab" (the link opens the tab), and the collapsed call card lists "Excluded Investors" and "Others Make Up Shortfall"; E4: none of these | EX: Allocation tab | F2 |
 
 ### Error cases
 
@@ -263,10 +265,10 @@ flowchart LR
 | 1 Exclusions and spreading | 4 | 7 | 4 | 15 |
 | 2 Cap | 4 | 5 | 0 | 9 |
 | 3 Breakdown stored | 1 | 4 | 0 | 5 |
-| 4 Screens | 3 | 9 | 1 | 13 |
+| 4 Screens | 3 | 11 | 1 | 15 |
 | 5 Journey and later changes | 2 | 3 | 0 | 5 |
 | 6 Security | 0 | 0 | 5 | 5 |
-| **Total** | **14** | **28** | **10** | **52** |
+| **Total** | **14** | **30** | **10** | **54** |
 
 Spec scenarios covered: EX — Excluded investor gets no remittance (H1, E25), Commitment of
 another fund refused (X2, X10), Outside closes (X3), Everyone excluded (X1, X5), Upload (X4,

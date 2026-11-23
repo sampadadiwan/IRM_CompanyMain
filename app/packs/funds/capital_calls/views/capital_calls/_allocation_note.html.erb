@@ -1,0 +1,20 @@
+<%#
+  One visible line above the call's tabs when the call has exclusions or caps (capital-call-excluded-investors E30):
+  the details card above starts collapsed, so this is where people actually see it. Plain muted text, not an alert -
+  nothing needs attention, it explains the amounts. locals: capital_call
+%>
+<% if capital_call.show_allocation? %>
+  <% labels = capital_call.excluded_investor_labels %>
+  <div class="d-flex align-items-start gap-2 text-muted mb-3 px-1" id="capital_call_allocation_note">
+    <i class="ti ti-user-off fs-5"></i>
+    <div>
+      <% if labels.any? %>
+        Excludes <%= pluralize(labels.size, "investor") %>: <%= labels.join(", ") %>.
+      <% else %>
+        Some investors were capped at their undrawn commitment.
+      <% end %>
+      <%= capital_call.cover_shortfall ? "Other investors make up the shortfall." : "Other investors do not make up the shortfall." %>
+      <%= link_to "See the Allocation tab", capital_call_path(capital_call, tab: "allocation-tab", anchor: "capital_call_tabs"), class: "text-decoration-none ms-1" %>
+    </div>
+  </div>
+<% end %>

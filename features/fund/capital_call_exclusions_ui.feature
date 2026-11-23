@@ -153,3 +153,24 @@ Feature: Excluded investors on the capital call screens
     Then the allocation preview shows "At least one investor must remain in the call"
     When I name the call "Everyone out" and save it
     Then I see "At least one investor must remain in the call"
+
+  # E29 — Edge case (user feedback): the edit form says up front that the call has exclusions, and shows them and the
+  # shortfall switch read-only in step 3
+  Scenario: Exclusions visible on edit
+    When an exclusions call "basis=commitment;pct=10;excluded=C;cover=on" is created
+    And I open the edit form of the call
+    Then I see "This call excludes 1 investor (Chitra Family Trust – F-003), also shown read-only in step 3."
+    And the edit form lists the excluded investors as "Chitra Family Trust – F-003"
+    And I see "Others make up shortfall"
+
+  # E30 — Edge case (user feedback): the call page shows the exclusions and the switch, linking to the Allocation tab;
+  # an ordinary call shows neither
+  Scenario: Exclusions visible on the call page
+    When an exclusions call "basis=commitment;pct=10;excluded=C;cover=on" is created
+    And I open the call page
+    Then I see "Excludes 1 investor: Chitra Family Trust – F-003. Other investors make up the shortfall."
+    When I follow the link "See the Allocation tab"
+    Then the Allocation tab shows "Excluded" for "C"
+    When an exclusions call "basis=commitment;pct=10" is created
+    And I open the call page
+    Then I do not see "Excludes 1 investor"
