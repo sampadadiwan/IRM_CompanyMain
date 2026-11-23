@@ -30,6 +30,7 @@ When('I open the new Capital Distribution form for {string}') do |fund_name|
   visit(fund_path(fund))
   click_tab("Distributions") # under the fund page's Cash Flows dropdown
   click_on("New Distribution")
+  click_on("Classic Form")
   expect(page).to have_field("capital_distribution_title", wait: 15)
 end
 

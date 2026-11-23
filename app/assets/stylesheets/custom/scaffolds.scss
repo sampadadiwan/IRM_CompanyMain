@@ -118,6 +118,60 @@ h1 {
   }
 }
 
+// One distribution fee row (capital_distributions/_distribution_fee_fields): a card per fee, numbered by
+// a CSS counter so the numbers follow rows added or deleted (cocoon hides a deleted saved row, and a
+// display: none row isn't counted)
+#form_distribution_fee {
+  counter-reset: distribution-fee;
+}
+
+.distribution-fee {
+  counter-increment: distribution-fee;
+  margin-bottom: 1rem;
+  border: 1px solid #e3e6f0;
+  border-radius: 0.5rem;
+  background-color: #fff;
+
+  [data-bs-theme=dark] & {
+    border-color: #334155;
+    background-color: #0f172a;
+  }
+}
+
+.distribution-fee__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #e3e6f0;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background-color: #f8f9fc;
+
+  [data-bs-theme=dark] & {
+    border-color: #334155;
+    background-color: #1e293b;
+  }
+}
+
+.distribution-fee__title {
+  font-weight: 600;
+
+  &::after {
+    content: " " counter(distribution-fee);
+  }
+}
+
+.distribution-fee__body {
+  padding: 1rem;
+}
+
+// A long account entry name is cut short with an ellipsis instead of running under the arrow
+.distribution-fee__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .toggle-row-label {
   margin-bottom: 0;
   font-weight: 600;

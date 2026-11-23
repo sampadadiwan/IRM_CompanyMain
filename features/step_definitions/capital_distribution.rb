@@ -22,6 +22,7 @@ When("I create a Capital Distribution {string}") do |args|
   key_values(@capital_distribution, args)
   click_tab("Distributions") # under the fund page's Cash Flows dropdown
   click_on("New Distribution")
+  click_on("Classic Form") # every field at once, instead of the wizard's steps
 
   fill_in 'capital_distribution_title', with: @capital_distribution.title
   fill_in 'capital_distribution_income', with: @capital_distribution.income.to_d
@@ -269,6 +270,7 @@ When('I create with fees from the capital distribution') do
     click_on("Actions")
   end
   click_on("Replicate Distribution")
+  click_on("Classic Form")
 end
 
 Then('the distribution actions menu should offer {string} but not {string}') do |present_label, absent_label|
@@ -351,6 +353,7 @@ When('I create a new capital distribution {string}') do |args|
   click_tab("Distributions")
   # sleep((1)
   click_on "New Distribution"
+  click_on "Classic Form"
 
   fill_in('capital_distribution_title', with: @capital_distribution.title)
   fill_in('capital_distribution_income', with: @capital_distribution.income)
@@ -365,6 +368,7 @@ end
 
 When("I change the capital distribution's distribution date to {string}") do |new_date|
   visit(edit_capital_distribution_path(@capital_distribution))
+  click_on('Classic Form')
   fill_in('capital_distribution_distribution_date', with: new_date)
   click_on('Save')
 end

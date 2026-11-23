@@ -14,6 +14,32 @@
           <i class="ti ti-chart-bar"></i> Analytics
         </button>
       <% end %>
+      <%# Stakeholder page Commitments tab: no fund in context, so New Commitment first asks which fund,
+          then opens the usual form with this stakeholder already selected %>
+      <% if fund.nil? && params[:investor_id].present? && !current_user.curr_role_investor? %>
+        <% commitment_funds = policy_scope(Fund).order(:name).select { |f| policy(f).update? } %>
+        <% if commitment_funds.any? %>
+          <% form_types = FormType.where(entity_id: current_user.entity_id, name: "CapitalCommitment").to_a %>
+          <div class="dropdown">
+            <button class="btn btn-outline-primary dropdown-toggle d-inline-flex align-items-center" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="ti ti-plus"></i> New Commitment
+            </button>
+            <div class="dropdown-menu" style="max-height: 320px; overflow-y: auto;">
+              <h6 class="dropdown-header">Commitment in fund</h6>
+              <% commitment_funds.each do |commitment_fund| %>
+                <% (form_types.many? ? form_types : [form_types.first]).each do |form_type| %>
+                  <%= link_to (form_types.many? ? "#{commitment_fund.name} - #{form_type.tag}" : commitment_fund.name),
+                              new_capital_commitment_path("capital_commitment[fund_id]": commitment_fund.id,
+                                                          "capital_commitment[investor_id]": params[:investor_id],
+                                                          "capital_commitment[form_type_id]": form_type&.id),
+                              class: "dropdown-item", data: { turbo: false } %>
+                <% end %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      <% end %>
       <%# Actions for users with fund update permissions %>
       <% if fund && policy(fund).update? %>
         <% form_types = FormType.where(entity_id: current_user.entity_id, name: "CapitalCommitment") %>

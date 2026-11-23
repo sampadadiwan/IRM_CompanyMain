@@ -1,132 +1,398 @@
+<%
+  # Shared by new.html.erb and edit.html.erb, like the Capital Call wizard — see
+  # docs/engineering/wizard_form_patterns.md. `editing` gates what only makes sense once payments
+  # exist: distribution basis, sold investments, income, face value for redemption and reinvestment
+  # are read-only (payments were computed from them), and the distribution-date-change cascade
+  # warning is wired up.
+  #
+  # Field names and ids are unchanged from the old single-page form: the capital-distribution,
+  # add-pis-to-capital-distribution, call-copy and distribution-fee-fields controllers find fields by id.
+  editing = capital_distribution.persisted?
+  fund = capital_distribution.fund
+  unit_type_names = fund.unit_types.present? ? fund.unit_types.split(",").map(&:strip) : []
 
-<% persisted = capital_distribution.persisted? %>
+  container_controllers = editing ? "wizard form-mode date-change-warning tooltip" : "wizard form-mode tooltip"
+  form_data = { controller: "currencyformat" }
+  form_data[:action] = "submit->date-change-warning#interceptSubmit" if editing
+%>
 
-  <%= render FormCard.new(title: "Distribution : #{capital_distribution.fund&.name}") do %>
+<div class="wizard_container" data-controller="<%= container_controllers %>"<% if editing %> data-date-change-warning-original-value-value="<%= capital_distribution.distribution_date&.iso8601 %>"<% end %>>
 
-  <% if persisted %>
-    <div data-controller="date-change-warning" data-date-change-warning-original-value-value="<%= capital_distribution.distribution_date&.iso8601 %>">
-  <% end %>
+  <%# Title + mode toggle — always visible above the steps, whichever mode is active. %>
+  <div class="row justify-content-md-center mb-2">
+    <div class="col-md-8 d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <h3 class="mb-0">Distribution : <%= fund&.name %></h3>
+      <div class="btn-group btn-group-sm" role="group" aria-label="Form display mode">
+        <button type="button" class="btn btn-outline-primary active" data-form-mode-target="wizardModeBtn" data-action="form-mode#showWizard">
+          <i class="ti ti-wand me-1"></i>Guided Wizard
+        </button>
+        <button type="button" class="btn btn-outline-primary" data-form-mode-target="classicModeBtn" data-action="form-mode#showClassic">
+          <i class="ti ti-list me-1"></i>Classic Form
+        </button>
+      </div>
+    </div>
+  </div>
 
-    <%= form_with(model: capital_distribution, validate: true, data: (persisted ? { action: "submit->date-change-warning#interceptSubmit" } : {})) do |form| %>
-      <% if capital_distribution.errors.any? %>
+  <div class="row justify-content-md-center">
+    <div class="stepwizard hidden col-md-8">
+      <div class="stepwizard-row setup-panel">
+        <div class="stepwizard-step">
+          <a href="#step-1" type="button" class="btn btn-outline-primary btn-outline-circle">1</a>
+          <p>What to Expect</p>
+        </div>
+        <div class="stepwizard-step">
+          <a href="#step-2" type="button" class="btn disabled btn-outline-primary btn-outline-circle">2</a>
+          <p>Distribution Details</p>
+        </div>
+        <div class="stepwizard-step">
+          <a href="#step-3" type="button" class="btn disabled btn-outline-primary btn-outline-circle">3</a>
+          <p>Amounts &amp; Unit Prices</p>
+        </div>
+        <div class="stepwizard-step">
+          <a href="#step-4" type="button" class="btn disabled btn-outline-primary btn-outline-circle">4</a>
+          <p>Fees &amp; Status</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%= form_with(model: capital_distribution, validate: true, class: "wizard_form row justify-content-md-center", data: form_data) do |form| %>
+
+    <% if capital_distribution.errors.any? %>
+      <div class="col-md-8">
         <div class="alert alert-danger">
           <h2><%= pluralize(capital_distribution.errors.count, "error") %> prohibited this capital_distribution from being saved:</h2>
-
           <ul>
             <% capital_distribution.errors.each do |error| %>
               <li><%= error.full_message %></li>
             <% end %>
           </ul>
         </div>
-      <% end %>
-
-      <div data-controller="currencyformat">
-        <% if !persisted && params[:clone_from_id].present? %>
-          <div class="form-group">
-            <%= form.label :fund_id, "Fund" %>
-            <%= form.collection_select :fund_id, policy_scope(Fund).where(entity_id: capital_distribution.entity_id), :id, :name, {}, class: "form-control" %>
-          </div>
-        <% else %>
-          <%= form.text_field :fund_id, class: "form-control", hidden: true  %>
-        <% end %>
-        <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
-        <%= form.text_field :form_type_id, class: "form-control", hidden: true  %>
-
-        <div class="form-group">
-          <%= form.label :title %>
-          <%= form.text_field :title, class: "form-control"  %>
-        </div>
-
-        <% disabled = capital_distribution.id.present? %>
-
-        <div class="form-group pool" data-controller="capital-distribution">
-          <%= form.label :distribution_on %>
-          <%= form.select :distribution_on, CapitalDistribution.distribution_ons.keys, {}, { class: "form-control", disabled:, data: { action: "change->capital-distribution#distribution_on_changed" } } %>
-        </div>
-
-        <div data-controller="add-pis-to-capital-distribution" >
-
-          <div class="form-group pool">
-            <%= form.label :portfolio_investment_ids, "Sold Investments" %>
-            <%= form.select :portfolio_investment_ids, capital_distribution.fund.portfolio_investments.sells.not_distributed.map{|pi| [pi.to_s, pi.id]}, {include_hidden: false}, { class: "form-control select2", multiple: true, disabled:, name: "portfolio_investment_ids[]", data: { action: "change->add-pis-to-capital-distribution#add_pis" } } %>
-          </div>
-
-
-          <%= render "/capital_distributions/income_and_redemption_fields", form:, capital_distribution:, disabled: %>
-
-        </div>
-
-        <div class="form-group" id="capital_distributions_reinvestment">
-          <%= form.label :reinvestment %> <span class="formatted_currency"></span>
-          <%= form.number_field :reinvestment, class: "form-control", disabled:, data: {action: "input->currencyformat#format"}   %>
-        </div>
-
-        <div class="form-group">
-          <%= form.label :distribution_date %>
-          <%= form.date_field :distribution_date, class: "form-control", data: (persisted ? { date_change_warning_target: "input" } : {}) %>
-        </div>
-
-        <% if capital_distribution.fund.unit_types.present? %>
-        <div id="price-container" class="field-group" data-controller="call-copy">
-          <% capital_distribution.fund.unit_types.split(",").each_with_index do |unit_type, index| %>
-            <div class="form-group">
-              <% unit_type = unit_type.strip %>
-              <%= form.label :unit_type, "#{unit_type} Unit Price" %>
-              <%= form.number_field :unit_type, step: :any, class: "form-control price",
-                  name: "capital_distribution[unit_prices][#{unit_type}]", value: capital_distribution.unit_prices[unit_type] %>
-
-              <% if index == 0 %>
-                <div class="form-group col-md-4">
-                  <small><a href="#" data-action="click->call-copy#copy_all" class="small_text">Copy To All</a></small>
-                </div>
-              <% end %>
-            </div>
-          <% end %>
-        </div>
-        <% end %>
-
-
-        <%= custom_form_fields(capital_distribution, form) %>
-
-        <div class="form-group">
-          <%= form.label :completed %>
-          <%= form.check_box :completed, class: "form-check-input"  %>
-        </div>
-
-
-        <div class="form-group">
-          <%= form.label :send_notification_on_complete, "Send Notification" %>
-          <%= form.check_box :send_notification_on_complete, class: "form-check-input"  %>
-          <%# Nothing emails investors when a payment is completed: sending is always the explicit action.
-              Worked examples E23 — openspec/changes/archive/2026-10-02-capital-distribution-journey/design.md#worked-examples %>
-          <span class="small_text">Allow emailing investors about this distribution. Emails are sent from Actions → Send Payment Notifications.</span>
-        </div>
-
-
-        <div class="form-group">
-          <%= form.label :notes %>
-          <%= form.rich_text_area :notes, class: "form-control"  %>
-        </div>
-
-        <div id='form_distribution_fee'>
-          <%= form.fields_for :distribution_fees do |field| %>
-            <%= render 'distribution_fee_fields', :f => field, fund: capital_distribution.fund %>
-          <% end %>
-        </div>
-
-        <div class="form-group">
-          <%# new rows always land inside that wrapper alongside the existing fee rows, which is essential for copy to all to work %>
-          <%= link_to_add_association 'Add Account Entries', form, :distribution_fees, class: "btn btn-outline-success",
-              data: { association_insertion_node: "#form_distribution_fee", association_insertion_method: "append" } %>
-
-          <%= form.submit t_common(:save), {class: "btn btn-outline-primary"}%>
-        </div>
       </div>
     <% end %>
 
-  <% if persisted %>
-    <%= render "capital_distributions/distribution_date_change_modal", capital_distribution: capital_distribution %>
+    <%# A replicated distribution may go to another fund, so it gets a fund picker on step 2 instead %>
+    <% unless !editing && params[:clone_from_id].present? %>
+      <%= form.text_field :fund_id, class: "form-control", hidden: true %>
+    <% end %>
+    <%= form.text_field :entity_id, class: "form-control", hidden: true %>
+    <%= form.text_field :form_type_id, class: "form-control", hidden: true %>
+
+    <%# ══════════════════════════════════════════════════════════════════
+        STEP 1 — What to Expect: a plain-language orientation before any inputs.
+        ══════════════════════════════════════════════════════════════════ %>
+    <div class="col-md-8 setup-content" id="step-1">
+      <div class="card">
+        <div class="card-header">1. What to Expect</div>
+        <div class="card-body">
+
+          <% if editing %>
+            <h4 class="fw-semibold mb-1">Editing this Distribution</h4>
+            <p class="text-muted mb-4">
+              You can update the title, distribution date, unit prices, fees, status and notes.
+              <strong>The distribution basis, sold investments, income, face value for redemption and
+              reinvestment</strong> were set when the distribution was created and can't be changed here:
+              investor payments have already been computed from them.
+            </p>
+          <% else %>
+            <h4 class="fw-semibold mb-1">Creating a Distribution</h4>
+            <p class="text-muted mb-4">
+              A distribution pays money out to investors. Payments for every investor in the fund are
+              generated automatically from the amounts you enter, so you won't compute individual
+              amounts yourself.
+            </p>
+          <% end %>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <div class="d-flex align-items-start gap-3 p-3 rounded-3 h-100 bg-primary-subtle">
+                <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 kpi-info-icon bg-white">
+                  <i class="ti ti-cash fs-5 text-primary-emphasis"></i>
+                </span>
+                <div>
+                  <% if editing %>
+                    <div class="fw-semibold text-dark">Amounts are shown for reference</div>
+                    <div class="text-muted mt-1">
+                      Step 3 shows the amounts read-only. Unit prices there can still be changed.
+                    </div>
+                  <% else %>
+                    <div class="fw-semibold text-dark">Enter what's being distributed</div>
+                    <div class="text-muted mt-1">
+                      Income, face value for redemption and reinvestment, or pick sold portfolio
+                      investments to fill income and face value in for you.
+                    </div>
+                  <% end %>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="d-flex align-items-start gap-3 p-3 rounded-3 h-100 bg-success-subtle">
+                <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 kpi-info-icon bg-white">
+                  <i class="ti ti-receipt fs-5 text-success-emphasis"></i>
+                </span>
+                <div>
+                  <div class="fw-semibold text-dark">Add fees and set the status</div>
+                  <div class="text-muted mt-1">
+                    Deduct fees or expenses from account entries, mark the distribution completed, and
+                    choose whether investors can be emailed about it.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="fw-semibold text-dark mb-2"><i class="ti ti-list-check me-1"></i>How this works</div>
+          <div class="row g-2 mb-4">
+            <div class="col-md-3">
+              <div class="p-3 border rounded-3 h-100">
+                <div class="text-muted mb-1">Step 1</div>
+                <div class="fw-semibold">What to Expect</div>
+                <div class="text-muted">You're here — a quick overview.</div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="p-3 border rounded-3 h-100">
+                <div class="text-muted mb-1">Step 2</div>
+                <div class="fw-semibold">Distribution Details</div>
+                <div class="text-muted">Title, distribution date and notes.</div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="p-3 border rounded-3 h-100">
+                <div class="text-muted mb-1">Step 3</div>
+                <div class="fw-semibold">Amounts &amp; Unit Prices</div>
+                <div class="text-muted"><%= editing ? "Read-only amounts, plus unit prices." : "How much is distributed, and at what unit price." %></div>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <div class="p-3 border rounded-3 h-100">
+                <div class="text-muted mb-1">Step 4</div>
+                <div class="fw-semibold">Fees &amp; Status</div>
+                <div class="text-muted">Fee deductions, completion and notifications.</div>
+              </div>
+            </div>
+          </div>
+
+          <% if editing %>
+            <div class="d-flex align-items-start gap-3 p-3 rounded-3 mb-4 bg-warning-subtle">
+              <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 kpi-info-icon bg-white">
+                <i class="ti ti-alert-triangle fs-5 text-warning-emphasis"></i>
+              </span>
+              <div>
+                <div class="fw-semibold text-dark">Changing the distribution date changes every payment</div>
+                <div class="text-muted mt-1">
+                  If you change the distribution date on the next step, you'll be asked to confirm before
+                  saving: every payment under this distribution has its payment date updated to match.
+                </div>
+              </div>
+            </div>
+          <% else %>
+            <div class="d-flex align-items-start gap-3 p-3 rounded-3 mb-4 bg-warning-subtle">
+              <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 kpi-info-icon bg-white">
+                <i class="ti ti-alert-triangle fs-5 text-warning-emphasis"></i>
+              </span>
+              <div>
+                <div class="fw-semibold text-dark">"Upload" basis skips automatic amounts</div>
+                <div class="text-muted mt-1">
+                  With <strong>Distribution On: Upload</strong>, income, face value for redemption and
+                  reinvestment aren't used. You upload each investor's payment separately after saving.
+                </div>
+              </div>
+            </div>
+          <% end %>
+
+          <p class="text-muted mb-0">
+            Prefer one long page instead of steps? Use the <strong>Classic Form</strong> button above at any
+            time — nothing you've entered will be lost when you switch.
+          </p>
+
+          <div class="d-flex justify-content-end mt-3">
+            <button class="btn btn-outline-primary nextBtn btn-lg" type="button"><%= editing ? "Continue" : "Let's get started" %> <i class="ti ti-arrow-right ms-1"></i></button>
+          </div>
+
+        </div>
+      </div>
     </div>
+    <!-- End step-1 -->
+
+    <%# ══════════════════════════════════════════════════════════════════
+        STEP 2 — Distribution Details: what it's called, when it's paid, and notes.
+        ══════════════════════════════════════════════════════════════════ %>
+    <div class="col-md-8 setup-content" id="step-2">
+      <div class="card">
+        <div class="card-header">2. Distribution Details</div>
+        <div class="card-body">
+
+          <% if !editing && params[:clone_from_id].present? %>
+            <div class="form-group">
+              <%= form.label :fund_id, raw('<i class="ti ti-building-bank me-1"></i>Fund') %>
+              <%= form.collection_select :fund_id, policy_scope(Fund).where(entity_id: capital_distribution.entity_id), :id, :name, {}, class: "form-control" %>
+              <small class="text-muted">The fund this replicated distribution belongs to.</small>
+            </div>
+          <% end %>
+
+          <div class="form-group">
+            <%= form.label :title, raw('<i class="ti ti-file-text me-1"></i>Title') %>
+            <%= form.text_field :title, class: "form-control" %>
+          </div>
+
+          <div class="form-group">
+            <%= form.label :distribution_date, raw('<i class="ti ti-calendar-event me-1"></i>Distribution Date') %>
+            <%= form.date_field :distribution_date, class: "form-control", data: { date_change_warning_target: "input" } %>
+          </div>
+
+          <%= custom_form_fields(capital_distribution, form) %>
+
+          <div class="form-group">
+            <%= form.label :notes, raw('<i class="ti ti-notes me-1"></i>Notes') %>
+            <%= form.rich_text_area :notes, class: "form-control" %>
+          </div>
+
+          <div class="d-flex justify-content-between mt-3">
+            <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+            <button class="btn btn-outline-primary nextBtn btn-lg" type="button"><%= t_common(:next) %></button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <!-- End step-2 -->
+
+    <%# ══════════════════════════════════════════════════════════════════
+        STEP 3 — Amounts & Unit Prices. capital-distribution#distribution_on_changed hides
+        income / face value / reinvestment for "Upload"; choosing sold investments refills
+        income and face value through the income_and_redemption_div turbo frame. On edit these
+        are disabled (and so not submitted), as they were on the old form; unit prices stay editable.
+        ══════════════════════════════════════════════════════════════════ %>
+    <div class="col-md-8 setup-content" id="step-3">
+      <div class="card">
+        <div class="card-header">3. Amounts &amp; Unit Prices</div>
+        <div class="card-body">
+
+          <% if editing %>
+            <div class="alert alert-info d-flex align-items-start gap-2">
+              <i class="ti ti-lock fs-5 flex-shrink-0"></i>
+              <div>The distribution basis and amounts are set when a distribution is created and can't be changed here.</div>
+            </div>
+          <% end %>
+
+          <div class="form-group pool" data-controller="capital-distribution">
+            <%= form.label :distribution_on, raw('<i class="ti ti-list-details me-1"></i>Distribution On') %>
+            <%= form.select :distribution_on, CapitalDistribution.distribution_ons.keys, {}, { class: "form-control", disabled: editing, data: { action: "change->capital-distribution#distribution_on_changed" } } %>
+            <small class="text-muted">Choose Upload to upload each investor's payment yourself after saving.</small>
+          </div>
+
+          <div data-controller="add-pis-to-capital-distribution">
+            <div class="form-group pool">
+              <%= form.label :portfolio_investment_ids, raw('<i class="ti ti-briefcase me-1"></i>Sold Investments') %>
+              <%= form.select :portfolio_investment_ids, fund.portfolio_investments.sells.not_distributed.map { |pi| [pi.to_s, pi.id] }, { include_hidden: false }, { class: "form-control select2", multiple: true, disabled: editing, name: "portfolio_investment_ids[]", data: { action: "change->add-pis-to-capital-distribution#add_pis" } } %>
+              <small class="text-muted">Optional. Picking sold investments fills in income and face value for redemption from them.</small>
+            </div>
+
+            <%= render "/capital_distributions/income_and_redemption_fields", form:, capital_distribution:, disabled: editing %>
+          </div>
+
+          <div class="form-group" id="capital_distributions_reinvestment">
+            <%= form.label :reinvestment, raw('<i class="ti ti-refresh me-1"></i>Reinvestment') %> <span class="formatted_currency"></span>
+            <%= form.number_field :reinvestment, class: "form-control", disabled: editing, data: { action: "input->currencyformat#format" } %>
+          </div>
+
+          <% if unit_type_names.present? %>
+            <div id="price-container" class="field-group" data-controller="call-copy">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="fw-semibold"><i class="ti ti-coin me-1"></i>Unit Prices</span>
+                <% if unit_type_names.size > 1 %>
+                  <a href="#" data-action="click->call-copy#copy_all" class="link-primary text-decoration-none">
+                    <i class="ti ti-copy me-1"></i>Copy first to all
+                  </a>
+                <% end %>
+              </div>
+              <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+                <% unit_type_names.each do |unit_type| %>
+                  <div class="col">
+                    <div class="form-group">
+                      <%# Unit types can hold spaces ("Class A"): parameterize so the id is valid and the label targets it %>
+                      <% unit_price_id = "#{unit_type.parameterize(separator: '_')}_unit_price" %>
+                      <%= label_tag unit_price_id, "#{unit_type} Unit Price" %>
+                      <%= form.number_field :unit_type, step: :any, class: "form-control price",
+                          name: "capital_distribution[unit_prices][#{unit_type}]",
+                          id: unit_price_id, value: capital_distribution.unit_prices[unit_type] %>
+                    </div>
+                  </div>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+
+          <div class="d-flex justify-content-between mt-3">
+            <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+            <button class="btn btn-outline-primary nextBtn btn-lg" type="button"><%= t_common(:next) %></button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <!-- End step-3 -->
+
+    <%# ══════════════════════════════════════════════════════════════════
+        STEP 4 — Fees & Status: fee deductions from account entries, completion, notifications.
+        ══════════════════════════════════════════════════════════════════ %>
+    <div class="col-md-8 setup-content" id="step-4">
+      <div class="card">
+        <div class="card-header">4. Fees &amp; Status</div>
+        <div class="card-body">
+
+          <div class="fw-semibold mb-2"><i class="ti ti-receipt me-1"></i>Fees &amp; Expenses</div>
+          <div class="text-muted mb-2">Deduct fees or expenses from each investor's payment, summed from their account entries over a date range.</div>
+
+          <div id="form_distribution_fee">
+            <%= form.fields_for :distribution_fees do |field| %>
+              <%= render "distribution_fee_fields", f: field, fund: %>
+            <% end %>
+          </div>
+
+          <div class="form-group">
+            <%# new rows always land inside that wrapper alongside the existing fee rows, which is essential for copy to all to work %>
+            <%= link_to_add_association raw('<i class="ti ti-plus me-1"></i>Add Account Entries'), form, :distribution_fees, class: "btn btn-outline-success",
+                data: { association_insertion_node: "#form_distribution_fee", association_insertion_method: "append" } %>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <%= form.label :completed, raw('<i class="ti ti-circle-check me-1"></i>Completed'), class: "toggle-row-label" %>
+              <small class="form-text text-muted d-block">Marks this distribution as done.</small>
+            </div>
+            <label class="ios-toggle">
+              <%= form.check_box :completed, class: "ios-toggle-input" %>
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <%= form.label :send_notification_on_complete, raw('<i class="ti ti-mail-forward me-1"></i>Send Notification'), class: "toggle-row-label" %>
+              <%# Nothing emails investors when a payment is completed: sending is always the explicit action.
+                  Worked examples E23 — openspec/changes/archive/2026-10-02-capital-distribution-journey/design.md#worked-examples %>
+              <small class="form-text text-muted d-block">Allow emailing investors about this distribution. Emails are sent from Actions → Send Payment Notifications.</small>
+            </div>
+            <label class="ios-toggle">
+              <%= form.check_box :send_notification_on_complete, class: "ios-toggle-input" %>
+              <span class="ios-toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="d-flex justify-content-between mt-3">
+            <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+            <%= form.submit t_common(:save), { class: "btn btn-outline-primary btn-lg" } %>
+          </div>
+
+        </div>
+      </div>
+    </div>
+    <!-- End step-4 -->
+
   <% end %>
 
-<% end %>
+  <%= render "capital_distributions/distribution_date_change_modal", capital_distribution: capital_distribution if editing %>
+
+</div>

@@ -67,6 +67,7 @@ end
 
 When("I open the new capital distribution form") do
   visit new_capital_distribution_path('capital_distribution[fund_id]': @fund.id)
+  click_on("Classic Form")
   expect(page).to have_field("capital_distribution_title")
 end
 

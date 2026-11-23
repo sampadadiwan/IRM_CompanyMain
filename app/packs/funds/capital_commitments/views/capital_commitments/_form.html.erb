@@ -22,7 +22,7 @@
             data-commitmentselect-email-param-value="investor_kyc_id">
 
         <div class="form-group">
-          <%# can also check if params have investor_id and assign to commitment then disable - but this scenario is not possible currently as new commitment button takes to funds path %>
+          <%# Preselected when opened from a stakeholder page's Commitments tab (capital_commitments/_index_header) %>
           <% disabled = capital_commitment.persisted? && capital_commitment.investor_id.present? ? "disabled" : nil %>
           <%= form.label :investor_id %>
           <%= form.select :investor_id, capital_commitment.entity.investors.not_portfolio_companies.not_advisors.order(:investor_name).map{|i| [i.investor_name, i.id]}  ,{include_blank: "Select Investor"}, { disabled: disabled, class: 'form-control select2', data: { action: "change->commitmentselect#change" } }  %>
