@@ -14,8 +14,8 @@
   <div class="d-flex flex-wrap align-items-center gap-2">
     <%= link_to new_investor_advisor_path("investor_advisor[entity_id]": current_user.entity_id), class: "btn btn-primary text-nowrap",
                 id: "new_investor_advisor_btn", data: { bs_toggle: "tooltip" },
-                title: "Link a user who already has the Investor Advisor role to your company" do %>
-      <i class="ti ti-user-plus me-1"></i>New Investor Advisor
+                title: "Add a Fund Advisor: a user of another firm (with the Investor Advisor role) who works inside your company" do %>
+      <i class="ti ti-user-plus me-1"></i>New Fund Advisor
     <% end %>
   </div>
 </div>
@@ -25,6 +25,11 @@
     <thead>
       <tr>
         <th>Advisor</th>
+        <th>
+          Kind
+          <i class="ti ti-help-circle" data-bs-toggle="tooltip"
+             title="Fund Advisor: works inside your company (employee, approver or company admin). Investor Advisor: acts for an investor (investor role only)."></i>
+        </th>
         <th>Email</th>
         <th>
           Firm

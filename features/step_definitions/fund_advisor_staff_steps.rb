@@ -568,3 +568,36 @@ end
 Then("{string} is still unapproved") do |call|
   expect(fas_call(call).approved).to be false
 end
+
+# ── advisor kind labels (features/advisor/advisor_kind_labels.feature) ─────────
+
+Given("{string} also acts as an investor at {string}") do |name, firm|
+  grant = fas_grant(name, firm)
+  grant.update_columns(allowed_roles: (Array(grant.allowed_roles).map(&:to_s) + ["investor"]).uniq)
+end
+
+When("{string} opens the Advisors list") do |name|
+  fas_request(name, :get, "/investor_advisors")
+end
+
+Then("the Advisors list shows {string} as {string}") do |full_name, kind|
+  row = Capybara.string(@fas_page).all("#investor_advisors tbody tr").find { |tr| tr.text.include?(full_name) }
+  expect(row).to be_present, "no row for #{full_name}"
+  expect(row.find(".advisor-kind-badge").text.squish).to eq(kind)
+end
+
+Then("the Advisors page offers {string}") do |label|
+  expect(Capybara.string(@fas_page).find("#new_investor_advisor_btn").text.squish).to eq(label)
+end
+
+Then("Bob's Acme grant has the health check warning {string}") do |summary|
+  expect(fas_grant("Bob", "Acme Ventures").setup_issues.pluck(:summary)).to include(summary)
+end
+
+When("{string} opens the edit form for {string}'s Acme grant") do |name, advisor|
+  fas_request(name, :get, "/investor_advisors/#{fas_grant(advisor, 'Acme Ventures').id}/edit")
+end
+
+Then("the form title starts with {string}") do |title|
+  expect(fas_page_text).to include(title)
+end

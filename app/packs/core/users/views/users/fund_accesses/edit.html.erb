@@ -16,7 +16,7 @@
   first_name = @user.first_name.presence || @user.full_name
   advisor = @kind == "advisor"
   # The fund Access tab's Grant Access option that gives the same row
-  grant_option = advisor ? "Advisor" : "Employee"
+  grant_option = advisor ? "Fund Advisor" : "Employee"
 %>
 
 <div data-controller="fund-access">
@@ -42,7 +42,7 @@
     <% if advisor %>
       <span class="badge bg-primary-subtle text-primary ms-1" data-bs-toggle="tooltip"
             title="An advisor from another firm. When they switch into your company they see only the funds granted here, like an employee.">
-        <i class="ti ti-user-star me-1"></i>Advisor
+        <i class="ti ti-user-star me-1"></i>Fund Advisor
       </span>
     <% elsif !@sees_every_fund %>
       <span class="badge bg-info-subtle text-info ms-1" data-bs-toggle="tooltip"

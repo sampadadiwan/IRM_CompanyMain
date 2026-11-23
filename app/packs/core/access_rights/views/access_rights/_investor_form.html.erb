@@ -25,7 +25,8 @@
         </div>
 
         <%
-          types = ["Employee", "Advisor"]
+          # [label, value]: the value "Advisor" is what access_controller.js and the controller read
+          types = [["Employee", "Employee"], ["Fund Advisor", "Advisor"]]
           select_investor_users = false
           select_employees = true
           users = current_user.entity.employees
@@ -40,7 +41,7 @@
           </div>
 
           <div class="form-group" id="investor_advisor_form_group">
-            <%= form.label :user_id, "Select Investor Advisor" %>
+            <%= form.label :user_id, "Select Fund Advisor" %>
             <%= form.select :user_id, investor_advisors.map{|ia| [ia.user.full_name, ia.user_id]}, {include_blank: false, include_hidden: false}, class: "form-control select2-multiple", multiple: "multiple", id: "advisor_id"  %>
           </div>
 

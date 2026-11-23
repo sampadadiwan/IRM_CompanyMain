@@ -350,7 +350,7 @@ Once any topics are added to a contact's **Notification Topics** field, they onl
 No. Notification Topics only control which automated **emails** are delivered. What the investor can see when logged in is controlled by approval and Access Rights.
 
 **Can investor advisors also be tagged?**
-Yes. Investor advisors are stored in Investor Access records (shown as **Advisor** in the type column) and follow the same subscription rules as regular investor contacts.
+Yes. Investor advisors are stored in Investor Access records (shown as **Investor Advisor** in the type column) and follow the same subscription rules as regular investor contacts.
 
 **Can someone else at the LP receive copies of a contact's emails without a login?**
 Yes. Put their addresses, comma separated, in the contact's **Cc** field; they are copied on every email sent to that contact. Invalid addresses are rejected on save.
