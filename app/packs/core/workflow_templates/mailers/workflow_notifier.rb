@@ -32,6 +32,11 @@ class WorkflowNotifier < BaseNotifier
     WorkflowMailer
   end
 
+  # H8 — actors and owners are staff of the firm (WorkflowStep validations, EntityStaff)
+  def staff_notice?
+    true
+  end
+
   def email_data(notification)
     {
       notification_id: notification.id,

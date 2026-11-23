@@ -127,6 +127,20 @@ An advisor's notifications do not depend on which persona they are in when you p
 - **Email:** sent unless that row has **Email enabled** turned off. An opt-out on their own firm's row is respected, even when they also advise your organisation.
 - **Links:** a link in a notice opens the page in whatever persona they are in. If that persona can't see it, they get the message with a **Switch to …** button described in [How Advisor Access Works](#how-advisor-access-works).
 
+**Advisors for your organisation are part of your team for internal emails.** An advisor whose record under Company menu → **Advisors** has the *employee*, *approver* or *company admin* role is offered with your employees as a task assignee and a workflow actor or owner, and gets your internal emails wherever they are working:
+
+| Internal email | Who gets it |
+|---|---|
+| Task assigned or updated | The assignee |
+| Workflow step active, reminder, review needed, sign-off reset | The step's actors and owner |
+| Approval requested, approval withdrawn (maker–checker) | Advisors whose record has *approver* and who can edit the fund, unless they prepared the record |
+| Maker–checker turned off | Advisors with *approver* or *company admin* |
+| Weekly task digest | Advisors tagged "Tasks" — one digest per company, listing that company's tasks |
+
+- Their roles in your organisation are the ones on **their record with you**. Being *approver* at another client does not make them one here.
+- They get the same internal emails as your employees; opening the record still needs the switch into your organisation.
+- An advisor with only the *investor* or *rm* role, a deleted advisor record, or a deactivated user gets none of these.
+
 ---
 
 ## KYCs and KYC Emails for Advisors

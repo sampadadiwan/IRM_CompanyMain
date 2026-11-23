@@ -88,7 +88,9 @@ class WeeklyTaskDigest
   # @param entity [Entity] the fund the digest is about
   # @param as_of [Date] treated as "today" — the send date
   def initialize(user, entity, as_of: Time.zone.today)
-    @user = user
+    # H10, E14 — a Fund Advisor switched into another firm is judged as staff of THIS one (their
+    # switched persona), so the policy scope, deadlines and events are this entity's, not the other's
+    @user = EntityStaff.as_staff(entity, user)
     @entity = entity
     @as_of = as_of
   end
@@ -125,8 +127,13 @@ class WeeklyTaskDigest
   # Task.all, not entity.tasks: TaskPolicy::Scope resolves
   # `entity_id = ? OR for_entity_id = ?` for admins, and pre-narrowing to
   # entity.tasks would drop the for_entity arm before the policy ever sees it.
+  #
+  # E14 — then narrowed to THIS entity on both arms: the employee arm matches assigned_to_id in any
+  # firm, and a Fund Advisor is assigned tasks in several, so without it each firm's digest would
+  # also list the other firms' tasks.
   def scope
     @scope ||= TaskPolicy::Scope.new(@user, Task.all).resolve
+                                .where("tasks.entity_id = :id OR tasks.for_entity_id = :id", id: @entity.id)
   end
 
   def week_range = @as_of.all_week

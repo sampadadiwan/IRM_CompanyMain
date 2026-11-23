@@ -12,6 +12,12 @@ class ImportTask < ImportUtil
     STANDARD_HEADERS
   end
 
+  # One staff load per import (not a find_by per row), keyed by lowercase email
+  def staff_by_email(entity)
+    @staff_by_email ||= {}
+    @staff_by_email[entity.id] ||= EntityStaff.users(entity).index_by { |user| user.email.to_s.downcase }
+  end
+
   def save_row(row_data, import_upload, _custom_field_headers, _ctx)
     Rails.logger.error "### ImportTask save_row: #{row_data.inspect}"
 
@@ -32,7 +38,8 @@ class ImportTask < ImportUtil
 
     entity = import_upload.entity
     if assignee_email.present?
-      assignee = entity.employees.find_by(email: assignee_email)
+      # H6 — staff of the firm, Fund Advisors included; X4 — anyone else is refused
+      assignee = staff_by_email(entity)[assignee_email.to_s.strip.downcase]
       # Without this the task was silently created with no assignee
       raise "Assignee not found: #{assignee_email}" unless assignee
     end
