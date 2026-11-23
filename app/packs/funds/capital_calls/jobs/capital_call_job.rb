@@ -35,12 +35,19 @@ class CapitalCallJob < ApplicationJob
   def generate(capital_call_id)
     @capital_call = CapitalCall.find(capital_call_id)
 
-    # Some calls are for specific fund closes - so only generate remittances for the commitments in that close
-    capital_commitments = @capital_call.applicable_to.includes(:investor, :investor_kyc)
+    # Some calls are for specific fund closes - so only generate remittances for the commitments in that close.
+    # H1 — investors excluded from the call get no remittance (capital-call-excluded-investors D6); a call with
+    # no exclusions keeps today's set exactly.
+    scope = @capital_call.excluded_commitment_ids.empty? ? @capital_call.applicable_to : @capital_call.participating_commitments
+    capital_commitments = scope.includes(:investor, :investor_kyc)
 
     # One count up front: the "of N" in the progress line and the completion notice
     start_progress(capital_commitments.count)
     Rails.logger.debug { "######## applicable_to record count = #{@progress[:total]}" }
+
+    # D1 — the call-level allocation, built once for the run and handed to every remittance
+    @allocation_plan = allocation_plan_or_report
+    return if @allocation_plan == :failed
 
     # Commitments that already have a remittance in this call, read once instead of one exists? per commitment.
     # Safe to read up front: this job runs on the serial queue, so nothing else adds remittances meanwhile.
@@ -64,6 +71,9 @@ class CapitalCallJob < ApplicationJob
       # Even if a loop stopped partway, so the rows it did write still bust the fund / entity caches
       @capital_call.fund.touch if @fund_touch_due
     end
+
+    # H9, E13 — the call's stored totals for the Allocation tab
+    @capital_call.update_column(:allocation_summary, @allocation_plan.summary) if @allocation_plan
 
     # Fix the counters. Passing the call id makes that job refresh this call's stats cards on any
     # open page once the totals are right (they are stale until then — see CapitalCall#broadcast_stats_change)
@@ -99,6 +109,7 @@ class CapitalCallJob < ApplicationJob
                                    status:, verified: @capital_call.generate_remittances_verified)
 
         cr.payment_date = @capital_call.due_date if cr.verified
+        cr.allocation_plan = @allocation_plan
         # Skip the counter culture updates to avoid deadlocks
         CapitalRemittance.skip_counter_culture_updates do
           result = CapitalRemittanceCreate.call(capital_remittance: cr)
@@ -191,6 +202,18 @@ class CapitalCallJob < ApplicationJob
   end
 
   private
+
+  # nil for calls that don't use the allocation (older calls, Upload). A missing FX rate stops the run
+  # before any remittance is written, with the resolver's message in the log (lld.md Error Mapping).
+  def allocation_plan_or_report
+    return nil unless @capital_call.uses_allocation?
+
+    @capital_call.allocation_plan
+  rescue FxRateResolver::MissingRate => e
+    Rails.logger.error("CapitalCallJob: allocation for capital call #{@capital_call.id} stopped: #{e.message}")
+    @progress[:failed] = @progress[:total]
+    :failed
+  end
 
   # Counters for this run. The throttle clocks start now, so a call that finishes inside the first
   # interval never flashes a progress line at all — it just gets the final reload and notice.

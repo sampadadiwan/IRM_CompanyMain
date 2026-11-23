@@ -68,6 +68,21 @@
                 </div>
               </div>
 
+              <%# E30 — exclusions and the shortfall switch, only when the call has an Allocation tab (excluded or capped);
+                  an ordinary call shows nothing new (E21). capital-call-excluded-investors design ⑦ %>
+              <% if capital_call.show_allocation? %>
+                <div class="col-md-6">
+                  <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Excluded Investors</label>
+                  <div class="fs-4 fw-medium"><%= capital_call.excluded_investor_labels.presence&.join(", ") || "None" %></div>
+                </div>
+                <div class="col-md-6">
+                  <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Others Make Up Shortfall</label>
+                  <div class="fs-4 fw-medium">
+                    <%= capital_call.cover_shortfall ? "Yes" : "No" %>
+                  </div>
+                </div>
+              <% end %>
+
               <% if capital_call.close_percentages.present? %>
                 <% capital_call.close_percentages.each do |close, percentage| %>
                   <div class="col-md-6">

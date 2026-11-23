@@ -25,8 +25,10 @@ class CapitalCall < ApplicationRecord
 
   # The figures that decide what LPs pay. Roll-ups (call_amount, collected_amount, capital_fee, other_fee) move with the
   # remittances, which are watched themselves, so they are not listed (they would double-count).
+  # excluded_commitment_ids / cover_shortfall decide who pays and how much (capital-call-excluded-investors D3, D5); they
+  # are fixed at create, but are watched so a console or API change still withdraws an approval.
   APPROVAL_FIGURES = %w[percentage_called amount_to_be_called_cents fund_closes close_percentages call_date call_basis
-                        fee_formula_ids unit_prices].freeze
+                        fee_formula_ids unit_prices excluded_commitment_ids cover_shortfall].freeze
   watches_approval_figures APPROVAL_FIGURES
 
   # Evergreen settlement records (created by a dealing date) get no journey of their own — the dealing
@@ -86,6 +88,68 @@ class CapitalCall < ApplicationRecord
 
   monetize :call_amount_cents, :amount_to_be_called_cents, :capital_fee_cents, :other_fee_cents, :collected_amount_cents, with_currency: ->(i) { i.fund.currency }
 
+  # ── Excluded investors, shortfall cover and the cap at undrawn commitment ───────────────────
+  # openspec/changes/capital-call-excluded-investors (design ②, D3–D5). Exclusions and the switch are
+  # set when the call is created and never change afterwards (E18), like call basis and closes on the
+  # edit form. cap_at_undrawn is false on every call that existed when this shipped (E11) and true
+  # on every call created since; it is never taken from a request (X9).
+  attr_readonly :excluded_commitment_ids, :cover_shortfall, :cap_at_undrawn
+  before_validation :normalize_excluded_commitment_ids
+  before_validation :default_cover_shortfall, on: :create
+  before_create { self.cap_at_undrawn = true }
+  validate :excluded_commitments_kosher, if: -> { excluded_commitment_ids.present? && new_record? }
+
+  def excluded_commitment_ids
+    Array(super)
+  end
+
+  # The name exclusion errors are reported under, so the form reads "Excluded investors must be …"
+  def excluded_investors = excluded_commitment_ids
+
+  # Percentage of Commitment and Upload compute from the commitment; every other basis (Investable
+  # Capital Percentage, Foreign ICP, custom entity bases) is a per-folio account entry.
+  def account_entry_basis?
+    ["Percentage of Commitment", "Upload"].exclude?(call_basis)
+  end
+
+  # Calls that go through the call-level allocation (CapitalCallAllocation). Old calls never do (E11).
+  def uses_allocation?
+    cap_at_undrawn && call_basis != "Upload"
+  end
+
+  # The commitments that get a remittance in this call: in its closes, with a commitment, not excluded (D6)
+  def participating_commitments
+    scope = applicable_to.where("capital_commitments.committed_amount_cents > 0")
+                         .where("capital_commitments.folio_committed_amount_cents > 0")
+    excluded_commitment_ids.empty? ? scope : scope.where.not(id: excluded_commitment_ids)
+  end
+
+  # One plan per call instance; the jobs build one and hand it to every remittance (design D1).
+  def allocation_plan
+    @allocation_plan ||= CapitalCallAllocation.call(self)
+  end
+
+  def reset_allocation_plan
+    @allocation_plan = nil
+  end
+
+  # "Investor – Folio" for each excluded investor, for the call page and the edit form (E29, E30). One query.
+  # Memoised: the call page shows it twice (the note above the tabs and the call card)
+  def excluded_investor_labels
+    return [] if excluded_commitment_ids.empty?
+
+    @excluded_investor_labels ||= fund.capital_commitments.where(id: excluded_commitment_ids).order(:investor_name)
+                                      .pluck(:investor_name, :folio_id).map { |name, folio| "#{name} – #{folio}" }
+  end
+
+  # The call page's Allocation tab: only when someone was excluded or capped (H11, E21). Read from the
+  # stored summary, so the call page runs no extra query.
+  def show_allocation?
+    return false unless uses_allocation?
+
+    excluded_commitment_ids.any? || allocation_summary&.dig("totals", "cap_cut_cents").to_f.positive?
+  end
+
   # This is a list of commitments for which this call is applicable
   def applicable_to
     commitments = fund.capital_commitments
@@ -96,6 +160,15 @@ class CapitalCall < ApplicationRecord
     else
       commitments.where(fund_close: fund_closes)
     end
+  end
+
+  def normalize_excluded_commitment_ids
+    self.excluded_commitment_ids = excluded_commitment_ids.compact_blank.map(&:to_i).uniq.sort if new_record?
+  end
+
+  # E15 — on for account-entry bases (the manager typed the amount they need), off for Percentage of Commitment
+  def default_cover_shortfall
+    self.cover_shortfall = account_entry_basis? if cover_shortfall.nil?
   end
 
   before_save :setup_defaults
@@ -261,6 +334,20 @@ class CapitalCall < ApplicationRecord
 
   def all_call_fees
     call_fees + fee_formulas
+  end
+
+  # Exclusion rules, in the order a user would trip them. Messages: proposal › Validation Rules.
+  def excluded_commitments_kosher
+    ids = excluded_commitment_ids
+    # X4 — an Upload call's sheet decides who pays
+    return errors.add(:excluded_investors, :invalid, message: "can't be used with Upload calls — the upload decides who pays") if call_basis == "Upload"
+    # X2, X10 — only this fund's commitments (another fund of the firm, or another firm, is refused)
+    return errors.add(:excluded_investors, :invalid, message: "must be commitments of this fund") if fund.nil? || fund.capital_commitments.where(id: ids).count < ids.size
+    # X3 — excluding someone the call doesn't apply to hides a wrong close selection
+    return errors.add(:excluded_investors, :invalid, message: "must be in the closes this call applies to") if applicable_to.where(id: ids).count < ids.size
+
+    # X1, X5 — someone has to be called
+    errors.add(:base, :no_participants, message: "At least one investor must remain in the call") unless participating_commitments.exists?
   end
 
   # Workflowable interface uses all defaults from the concern:

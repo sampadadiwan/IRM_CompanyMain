@@ -38,6 +38,16 @@ class CapitalCallPolicy < FundBasePolicy
     create?
   end
 
+  # The live allocation on the new-call form: whoever can create the call (capital-call-excluded-investors X6, X7)
+  def allocation_preview?
+    create?
+  end
+
+  # The Allocation tab is part of the show page (X8)
+  def allocation?
+    show?
+  end
+
   def update?
     permissioned_employee?(:update)
   end

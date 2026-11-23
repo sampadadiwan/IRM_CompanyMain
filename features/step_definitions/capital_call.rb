@@ -45,7 +45,8 @@ When("I create a Capital Call with investable call basis") do
   fill_in 'capital_call_name', with: 'Investable capital call'
   # sleep(1)
   select 'Investable Capital Percentage', from: 'capital_call[call_basis]'
-  find('span.select2-selection--multiple').click
+  # Scoped: step 3 also has the Excluded investors multi-select (capital-call-excluded-investors)
+  within('#applicable-to-group') { find('span.select2-selection--multiple').click }
   find('ul.select2-results__options', visible: true)
   find('li.select2-results__option', text: 'Second Close').click
   click_on('Save')

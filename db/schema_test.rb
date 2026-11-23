@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_19_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_22_153000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -940,6 +940,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_19_120000) do
     t.string "fee_formula_ids"
     t.json "close_percentages"
     t.datetime "units_job_finished_at"
+    t.json "excluded_commitment_ids"
+    t.boolean "cover_shortfall"
+    t.boolean "cap_at_undrawn", default: false, null: false
+    t.json "allocation_summary"
     t.index ["approved_by_user_id"], name: "index_capital_calls_on_approved_by_user_id"
     t.index ["deleted_at"], name: "index_capital_calls_on_deleted_at"
     t.index ["document_folder_id"], name: "index_capital_calls_on_document_folder_id"
@@ -1194,6 +1198,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_19_120000) do
     t.decimal "investment_amount_cents", precision: 20, scale: 2, default: "0.0"
     t.decimal "folio_investment_amount_cents", precision: 20, scale: 2, default: "0.0"
     t.string "call_basis", limit: 40
+    t.json "allocation_breakdown"
     t.index ["capital_call_id"], name: "index_capital_remittances_on_capital_call_id"
     t.index ["capital_commitment_id"], name: "index_capital_remittances_on_capital_commitment_id"
     t.index ["deleted_at"], name: "index_capital_remittances_on_deleted_at"

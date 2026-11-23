@@ -9,8 +9,17 @@
 <div class="associated_entity" data-controller="tabs">
 
 
-    <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
+    <%# id: the "See the Allocation tab" link scrolls here, so the lazy tab frame comes into view and loads %>
+    <nav id="capital_call_tabs" class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
       <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#remittances-tab">Remittances</a>
+
+      <%# capital-call-excluded-investors ⑦ — how each investor's amount was worked out (H11, E21) %>
+      <% if capital_call.show_allocation? %>
+        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#allocation-tab">
+          Allocation
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="How each investor's amount was worked out"></i>
+        </a>
+      <% end %>
 
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#custom-notification-tab">
             Notification</a>
@@ -34,6 +43,14 @@
             <% end %>
           </div>
         </div>
+
+        <% if capital_call.show_allocation? %>
+          <div id="allocation-tab" class="tab-pane fade">
+            <%= turbo_frame_tag "allocation_tab", loading: :lazy, src: allocation_capital_call_path(capital_call) do %>
+              <%= render "/layouts/loading" %>
+            <% end %>
+          </div>
+        <% end %>
 
         <div id="custom-notification-tab" class="tab-pane fade">
           <div id="custom_notifications" class="associated_entity">

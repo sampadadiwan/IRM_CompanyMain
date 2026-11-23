@@ -17,24 +17,25 @@ This guide walks you through the full journey - issuing a call, working out each
 5. [Creating a Capital Call](#creating-a-capital-call)
 6. [How Each Investor's Amount Is Calculated (Call Basis)](#how-each-investors-amount-is-calculated-call-basis)
 7. [Calling Different Closes at Different Rates](#calling-different-closes-at-different-rates)
-8. [Adding Fees to a Call](#adding-fees-to-a-call)
-9. [Generating Investor Remittances](#generating-investor-remittances)
-10. [Generating and Approving Call Notices](#generating-and-approving-call-notices)
-11. [Approving the Capital Call](#approving-the-capital-call)
-12. [Sending the Call Notice](#sending-the-call-notice)
-13. [Understanding Remittances](#understanding-remittances)
-14. [The Remittance Status Lifecycle](#the-remittance-status-lifecycle)
-15. [Recording Investor Payments](#recording-investor-payments)
-16. [Verifying a Remittance](#verifying-a-remittance)
-17. [Bulk Actions on Remittances](#bulk-actions-on-remittances)
-18. [Working Across Currencies](#working-across-currencies)
-19. [Investor Notifications](#investor-notifications)
-20. [Allocating Fund Units](#allocating-fund-units)
-21. [Refreshing Fees After a Change](#refreshing-fees-after-a-change)
-22. [Importing Calls, Remittances and Payments](#importing-calls-remittances-and-payments)
-23. [Worked Example, End to End](#worked-example-end-to-end)
-24. [Quick Calculation Reference](#quick-calculation-reference)
-25. [Frequently Asked Questions](#frequently-asked-questions)
+8. [Excluding Investors From a Call](#excluding-investors-from-a-call)
+9. [Adding Fees to a Call](#adding-fees-to-a-call)
+10. [Generating Investor Remittances](#generating-investor-remittances)
+11. [Generating and Approving Call Notices](#generating-and-approving-call-notices)
+12. [Approving the Capital Call](#approving-the-capital-call)
+13. [Sending the Call Notice](#sending-the-call-notice)
+14. [Understanding Remittances](#understanding-remittances)
+15. [The Remittance Status Lifecycle](#the-remittance-status-lifecycle)
+16. [Recording Investor Payments](#recording-investor-payments)
+17. [Verifying a Remittance](#verifying-a-remittance)
+18. [Bulk Actions on Remittances](#bulk-actions-on-remittances)
+19. [Working Across Currencies](#working-across-currencies)
+20. [Investor Notifications](#investor-notifications)
+21. [Allocating Fund Units](#allocating-fund-units)
+22. [Refreshing Fees After a Change](#refreshing-fees-after-a-change)
+23. [Importing Calls, Remittances and Payments](#importing-calls-remittances-and-payments)
+24. [Worked Example, End to End](#worked-example-end-to-end)
+25. [Quick Calculation Reference](#quick-calculation-reference)
+26. [Frequently Asked Questions](#frequently-asked-questions)
 
 ---
 
@@ -190,6 +191,8 @@ Open a **Fund**, go to its **Calls** tab and click **New Call**.
 - Fund Closes must be chosen for every basis except "Upload".
 - At least one commitment in the fund must belong to the call's fund closes ("All" means any commitment in the fund). This applies to every basis, including "Upload", and to calls created by import. Otherwise the call is not saved and you see: *"No commitments in this fund apply to this call. Add commitments for the selected fund closes before creating a capital call."* Editing an existing call is not checked.
 - If you later change the percentage, total amount or fund closes, the system re-runs generation for any folio still missing a remittance; existing remittances are not recalculated (use **Recompute Call**).
+- **Excluded investors** and **Other investors make up any shortfall** are set when the call is created and can't be changed afterwards - see [Excluding Investors From a Call](#excluding-investors-from-a-call).
+- On calls created since this feature was released, nobody is called above their undrawn commitment (their commitment minus what other calls have already called). Older calls keep their amounts, even when recomputed.
 
 ---
 
@@ -251,6 +254,34 @@ Selecting **All** applies one percentage to every investor in the fund.
 
 ---
 
+## Excluding Investors From a Call
+
+Sometimes an investor must sit out one call - for example an LP with excuse rights for a deal, or one barred from a sector. On **New Call**, step **3. Call Basis & Amounts**, pick them in **Excluded investors**. They get no remittance in that call, so no call notice, reminder or generated document for it either. The field is not shown for **Upload** calls, where the uploaded sheet already decides who pays.
+
+### Who covers the excluded investor's share
+
+Leaving someone out leaves a gap: the amount they would have paid. The checkbox **Other investors make up any shortfall** decides what happens to it:
+
+| Checkbox | What happens | Example (₹10 cr call, C's share ₹2 cr) |
+|----------|--------------|----------------------------------------|
+| Ticked | The others cover the gap in proportion to their own share | A ₹5.00 cr, B ₹3.75 cr, D ₹1.25 cr - total stays ₹10 cr |
+| Not ticked | Everyone else pays their normal share; the gap is reported as a shortfall | A ₹4.00 cr, B ₹3.00 cr, D ₹1.00 cr - total ₹8 cr, shortfall ₹2 cr |
+
+The checkbox starts ticked for **Investable Capital Percentage** calls (you typed in the amount you need) and unticked for **Percentage of Commitment** calls (a "10% call" normally means 10% for everyone). Once you tick or untick it yourself, switching the call basis keeps your choice. It only appears when there is a shortfall to decide about.
+
+### Nobody is called above their undrawn commitment
+
+On calls created since this feature was released, an investor's amount is never more than their undrawn commitment - what is left of their commitment after other calls. If covering a gap would push someone over, they are capped and the amount cut is passed to the investors who still have room (checkbox ticked) or reported as a shortfall (not ticked). If nobody has room left, the remainder shows as "no investor has undrawn commitment left". This applies even when nobody is excluded.
+
+### Seeing how each amount was worked out
+
+- **Before saving:** step 3 shows an **Allocation preview** that updates as you change the basis, closes, percentages, amount or exclusions, with the line beside the checkbox saying whether the total stays or drops and why.
+- **On the call page:** a line above the tabs says who is excluded and whether the others make up the shortfall, with a **See the Allocation tab** link. The **Edit** form shows the same read-only, in step 1 and step 3.
+- **On the call:** an **Allocation** tab lists every investor with their **Base** (normal share), **+ Excluded share**, **− Cap cut**, **+ Capped share** and **= Final** amount, plus their own % of commitment. A column appears only when it changed someone's amount. Hover over the ⓘ next to a final amount to see that investor's working step by step, and read **How these amounts were worked out** above the table for the call's rules. Cards at the top count the excluded and capped investors and show how much was called and how much went uncalled; the search box filters by investor name or folio. It appears only when someone was excluded or capped.
+- **On a remittance:** a **How this amount was worked out** card adds the lines up to **Capital called**. Investors viewing their own remittance see "other investors" instead of other investors' names.
+
+---
+
 ## Adding Fees to a Call
 
 Call fees let you bundle charges - such as management fees - into a capital call. Each fee is attached to the call and worked out per investor.
@@ -284,6 +315,7 @@ When you save a capital call (or change its percentage or total), the system cre
 An investor receives a remittance when:
 
 - Their commitment belongs to one of the call's selected fund closes, **and**
+- They are not one of the call's **Excluded investors**, **and**
 - They don't already have a remittance for this call. (Generation never creates duplicates - running it again is safe.)
 
 ### Generation options
@@ -1024,6 +1056,48 @@ Investors with an outstanding remittance who have not yet been notified and whos
 Each remittance is tied to one commitment (folio): the commitment's called and collected amounts are updated from its remittances, and its **Units** tab shows units allocated from those remittances. A call only covers commitments in the closes you selected. See [Allocating Fund Units](#allocating-fund-units).
 
 ---
+
+**How do I leave an investor out of one capital call (excused investor)?**
+On **New Call**, step **3. Call Basis & Amounts**, pick the stakeholder's folio in **Excluded investors** before you save. They get no remittance, notice or reminder for that call. You can't exclude anyone after the call is created - create the call again with the right exclusions.
+
+**Why can't I change the excluded investors on an existing call?**
+Exclusions are fixed when the call is created, like the call basis and closes, because the other investors' amounts were worked out around them. The call page and the **Edit** form show them read-only. Delete the call and create it again if they are wrong.
+
+**What does "Other investors make up any shortfall" do?**
+When ticked, investors who still have undrawn commitment cover the share of excluded investors and of investors capped at their commitment, in proportion to their own share, so the call collects its full amount. When not ticked, everyone pays their normal share and the gap is shown as a shortfall.
+
+**Why don't I see the "Other investors make up any shortfall" checkbox?**
+It only appears when the preview finds a shortfall - someone is excluded, or someone would be called above their undrawn commitment. It is also hidden for **Upload** calls, which don't use the preview.
+
+**Why is an investor called more than the call percentage?**
+They are covering an excluded or capped investor's share because **Other investors make up any shortfall** was ticked. Their remittance's **How this amount was worked out** card shows the extra lines, and the remittance percentage is their own percentage of commitment.
+
+**Why is an investor's call lower than everyone else's percentage?**
+On calls created since this feature was released, nobody is called above their undrawn commitment, so an investor who has almost drawn their full commitment is capped. The cut is shown on their remittance's breakdown card and on the call's **Allocation** tab.
+
+**Does capping at undrawn commitment change my existing calls?**
+No. Calls created before this feature was released keep exactly the amounts they had, even when you click **Recompute Call**. Only calls created since then are capped.
+
+**What happens when I exclude an investor from a call?**
+No remittance is created for them, so they get no call notice, reminder or generated document, and the journey's **Create remittances** step does not wait for them. Depending on the checkbox, the others cover their share or it shows as a shortfall. The rest of their commitment and their other calls are unchanged.
+
+**Where can I see how each investor's call amount was worked out?**
+Open the call and choose the **Allocation** tab, or open a remittance and read its **How this amount was worked out** card. Before saving, step 3 of the new call form shows an **Allocation preview**. The tab and card appear only when someone was excluded or capped.
+
+**Why is there no Allocation tab on my call?**
+The tab appears only on calls created since this feature was released where an investor was excluded or capped. On an ordinary call everyone simply pays their normal share, so there is nothing extra to explain.
+
+**What does the shortfall on the Allocation tab mean?**
+It is the money the call did not call: the share of excluded investors when the checkbox was not ticked, amounts cut by the cap, or amounts nobody had room to cover. It is shown so you can decide how to fund it, for example in another call.
+
+**Do excluded investors still pay the call's fees?**
+No. Excluding an investor removes their whole remittance, fees included. Fees for the other investors are worked out as usual and are never shared out.
+
+**Can investors see who else was excluded?**
+No. An investor's own remittance shows "other investors" in its breakdown instead of names, and investors cannot open the call's **Allocation** tab.
+
+**What happens to an investor who joins the fund after a call with exclusions?**
+They get a remittance in the call, including their share of the excluded investors' amount. The other investors' amounts don't change until you click **Recompute Call**, which shares the gap out again across everyone.
 
 ## Related Guides
 

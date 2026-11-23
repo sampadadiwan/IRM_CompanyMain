@@ -109,6 +109,11 @@
                     <div class="text-muted mt-1">
                       Call basis, applicable fund closes, and computed amounts are shown read-only in step 3
                       for reference — they were locked in when the call was created.
+                      <%# E29 — exclusions are locked too; say so up front rather than only in step 3 %>
+                      <% if capital_call.excluded_commitment_ids.any? %>
+                        <% labels = capital_call.excluded_investor_labels %>
+                        This call excludes <%= pluralize(labels.size, "investor") %> (<%= labels.join(", ") %>), also shown read-only in step 3.
+                      <% end %>
                     </div>
                   <% else %>
                     <div class="fw-semibold text-dark">Pick a call basis</div>
@@ -271,24 +276,75 @@
               <div>Call basis, applicable fund closes, and amounts are set when a call is created and can't be changed here.</div>
             </div>
 
-            <dl class="row mb-4">
-              <dt class="col-sm-3"><i class="ti ti-list-details me-1 text-muted"></i>Call Basis</dt>
-              <dd class="col-sm-9"><%= capital_call.call_basis %></dd>
+            <%# Read-only recap of what was fixed at creation, as a two-column table (label | value) %>
+            <div class="border rounded-3 overflow-hidden mb-4">
+              <table class="table table-sm align-middle mb-0">
+                <tbody>
+                  <tr>
+                    <th scope="row" class="bg-light fw-medium text-muted w-25 ps-3"><i class="ti ti-list-details me-1"></i>Call Basis</th>
+                    <td class="ps-3"><%= capital_call.call_basis %></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" class="bg-light fw-medium text-muted ps-3"><i class="ti ti-git-branch me-1"></i>Applicable To</th>
+                    <td class="ps-3">
+                      <% (capital_call.fund_closes.presence || ["All"]).each do |close| %>
+                        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis me-1"><%= close %></span>
+                      <% end %>
+                    </td>
+                  </tr>
+                  <% if capital_call.call_basis == "Upload" %>
+                    <tr>
+                      <th scope="row" class="bg-light fw-medium text-muted ps-3"><i class="ti ti-upload me-1"></i>Amounts</th>
+                      <td class="ps-3">Uploaded via account entries</td>
+                    </tr>
+                  <% elsif fund_close_names.present? && capital_call.close_percentages.present? %>
+                    <tr>
+                      <th scope="row" class="bg-light fw-medium text-muted ps-3"><i class="ti ti-percentage me-1"></i>Close Percentages</th>
+                      <td class="ps-3">
+                        <% fund_close_names.each do |close_name| %>
+                          <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis me-1"><%= close_name %>: <%= capital_call.close_percentages[close_name] || 0 %>%</span>
+                        <% end %>
+                      </td>
+                    </tr>
+                  <% else %>
+                    <tr>
+                      <th scope="row" class="bg-light fw-medium text-muted ps-3"><i class="ti ti-currency-dollar me-1"></i>Amount To Be Called</th>
+                      <td class="ps-3"><%= capital_call.amount_to_be_called %></td>
+                    </tr>
+                  <% end %>
 
-              <dt class="col-sm-3"><i class="ti ti-git-branch me-1 text-muted"></i>Applicable To</dt>
-              <dd class="col-sm-9"><%= capital_call.fund_closes.presence&.join(", ") || "All" %></dd>
-
-              <% if capital_call.call_basis == "Upload" %>
-                <dt class="col-sm-3"><i class="ti ti-upload me-1 text-muted"></i>Amounts</dt>
-                <dd class="col-sm-9">Uploaded via account entries</dd>
-              <% elsif fund_close_names.present? && capital_call.close_percentages.present? %>
-                <dt class="col-sm-3"><i class="ti ti-percentage me-1 text-muted"></i>Close Percentages</dt>
-                <dd class="col-sm-9"><%= fund_close_names.map { |cn| "#{cn}: #{capital_call.close_percentages[cn] || 0}%" }.join(", ") %></dd>
-              <% else %>
-                <dt class="col-sm-3"><i class="ti ti-currency-dollar me-1 text-muted"></i>Amount To Be Called</dt>
-                <dd class="col-sm-9"><%= capital_call.amount_to_be_called %></dd>
-              <% end %>
-            </dl>
+                  <%# E18 — exclusions are fixed when the call is created (capital-call-excluded-investors D3) %>
+                  <% if capital_call.call_basis != "Upload" %>
+                    <% labels = capital_call.excluded_investor_labels %>
+                    <tr>
+                      <th scope="row" class="bg-light fw-medium text-muted ps-3"><i class="ti ti-user-off me-1"></i>Excluded investors</th>
+                      <td class="ps-3">
+                        <% if labels.any? %>
+                          <% labels.each do |label| %>
+                            <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis me-1"><%= label %></span>
+                          <% end %>
+                        <% else %>
+                          <span class="text-muted">None</span>
+                        <% end %>
+                      </td>
+                    </tr>
+                    <%# E29 — the shortfall switch, read-only, whenever there was something to make up %>
+                    <% if capital_call.show_allocation? %>
+                      <tr>
+                        <th scope="row" class="bg-light fw-medium text-muted ps-3"><i class="ti ti-arrows-split me-1"></i>Others make up shortfall</th>
+                        <td class="ps-3">
+                          <% if capital_call.cover_shortfall %>
+                            <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Yes</span>
+                          <% else %>
+                            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">No</span>
+                          <% end %>
+                        </td>
+                      </tr>
+                    <% end %>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
 
           <% else %>
 
@@ -347,6 +403,36 @@
               <%= form.label :amount_to_be_called, raw('<i class="ti ti-currency-dollar me-1"></i>Amount To Be Called') %> <span class="formatted_currency"></span>
               <%= form.number_field :amount_to_be_called, class: "form-control", data: { action: "input->currencyformat#format" } %>
               <small class="text-muted">Total amount to be called, Call basis will be used for each folio.</small>
+            </div>
+
+            <%# Excluded investors, "make up any shortfall" and the live allocation preview
+                (capital-call-excluded-investors design ①; worked examples H10, E15–E20, E22, E23, X5).
+                call-allocation-preview reloads the frame from the whole form's step-3 fields. %>
+            <div id="excluded-investors-container" class="field-group"
+                 data-controller="call-allocation-preview"
+                 data-call-allocation-preview-url-value="<%= allocation_preview_capital_calls_path(fund_id: capital_call.fund_id) %>"
+                 data-call-allocation-preview-touched-value="<%= !capital_call.cover_shortfall.nil? %>">
+              <div class="form-group">
+                <%= form.label :excluded_commitment_ids, raw('<i class="ti ti-user-off me-1"></i>Excluded investors') %>
+                <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+                   title="Investors left out of this call. They get no remittance, notice or reminder for it."></i>
+                <%= form.select :excluded_commitment_ids,
+                                capital_call.fund.capital_commitments.order(:investor_name).pluck(:investor_name, :folio_id, :id).map { |name, folio, id| ["#{name} – #{folio}", id] },
+                                { include_blank: false, include_hidden: false },
+                                { class: "form-control select2", multiple: true } %>
+              </div>
+
+              <div class="form-group d-none" data-call-allocation-preview-target="coverRow">
+                <div class="form-check">
+                  <%= form.check_box :cover_shortfall, { class: "form-check-input", data: { call_allocation_preview_target: "cover" } }, "true", "false" %>
+                  <%= form.label :cover_shortfall, "Other investors make up any shortfall", class: "form-check-label" %>
+                  <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+                     title="When ticked, investors with undrawn commitment cover the share of excluded investors and of investors capped at their commitment."></i>
+                </div>
+                <div class="small fw-semibold" data-call-allocation-preview-target="totalLine"></div>
+              </div>
+
+              <%= turbo_frame_tag "allocation_preview", data: { call_allocation_preview_target: "frame" } %>
             </div>
 
           <% end %>
