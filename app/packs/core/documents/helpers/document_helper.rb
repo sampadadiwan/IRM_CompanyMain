@@ -4,8 +4,7 @@ module DocumentHelper
   # The firm's Document form type, and whether it already has the document_name_pattern field
   # (GeneratedDocumentName) - drives the setup / token help under the document form's Template toggle.
   def document_name_pattern_setup(document)
-    form_type = document.form_type ||
-                FormType.where(entity_id: document.entity_id || current_user.entity_id, name: "Document").last
+    form_type = document.form_type || GeneratedDocumentName.form_type_for(document.entity_id || current_user.entity_id)
     field = form_type&.form_custom_fields&.find_by(name: GeneratedDocumentName::PATTERN_FIELD)
     { form_type:, field: }
   end

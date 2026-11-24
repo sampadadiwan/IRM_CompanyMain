@@ -12,3 +12,14 @@ tr.document-row-new > td {
 @media (prefers-reduced-motion: reduce) {
   tr.document-row-new > td { animation: none; }
 }
+
+// The document form's "Hide tokens" / "Show tokens" toggle above the document_name_pattern token
+// reference (documents/_name_pattern_help): Bootstrap adds .collapsed to the toggle while the
+// reference is hidden, so the label follows the state with no JS of our own.
+.document-name-pattern-toggle {
+  .when-hidden { display: none; }
+  &.collapsed {
+    .when-shown { display: none; }
+    .when-hidden { display: inline; }
+  }
+}

@@ -49,6 +49,34 @@ class GeneratedDocumentName
     @tokens = tokens.compact
   end
 
+  FORM_TYPE_NAME = "Document".freeze
+
+  # The firm's Document custom form, if it has one.
+  def self.form_type_for(entity_id)
+    FormType.where(entity_id:, name: FORM_TYPE_NAME).last
+  end
+
+  # One-click setup from the document form ("Set up document naming"): creates the firm's Document
+  # custom form if it has none, and the document_name_pattern field on it, shown only on templates.
+  # Idempotent - a second click (or a field an admin already added by hand) changes nothing.
+  # Note: creating the form type runs FormType#update_models, which stamps form_type_id onto the
+  # firm's existing documents - the same as creating it by hand on Custom Forms.
+  def self.setup_pattern_field!(entity_id)
+    FormType.transaction do
+      form_type = form_type_for(entity_id) || FormType.create!(entity_id:, name: FORM_TYPE_NAME, tag: "Default")
+      form_type.form_custom_fields.find_or_create_by!(name: PATTERN_FIELD) do |field|
+        field.field_type = "TextField"
+        field.label = "Document Name Pattern"
+        field.help_text = "Names the documents generated from this template, e.g. {folio_id} - {investor} - {template}. " \
+                          "Leave blank for the default name."
+        field.condition_on = "template"
+        field.condition_criteria = "eq"
+        field.condition_params = "true"
+        field.condition_state = "show"
+      end
+    end
+  end
+
   def self.pattern_for(doc_template)
     (doc_template&.json_fields || {})[PATTERN_FIELD].to_s.strip.presence
   end

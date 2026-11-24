@@ -10,9 +10,22 @@ Scenario: Without the field, turning on Template explains how to set it up
   When I open the new template form for the fund
   Then the document name pattern help should be hidden
   When I turn on the document's Template toggle
-  Then the document name pattern help should explain how to add the field
+  Then the document name pattern help should offer to set up document naming
   When I turn off the document's Template toggle
   Then the document name pattern help should be hidden
+
+Scenario: One click sets up document naming without leaving the template
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a fund "name=Test fund" for the entity
+  Given the fund has a template "Commitment Agreement Template2" of type "Commitment Template"
+  When I open the edit form of the template "Commitment Agreement Template2"
+  Then the document name pattern help should offer to set up document naming
+  When I click "Set up document naming" in the document name pattern help
+  Then the document name pattern field should appear without a page reload
+  And the firm's Document custom form should have the document name pattern field shown only on templates
+  When I enter the document name pattern "{folio_id} - {investor} - {template}" and save
+  Then the template "Commitment Agreement Template2" should have the document name pattern "{folio_id} - {investor} - {template}"
 
 Scenario: The document name pattern field shows only on templates
   Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
@@ -24,6 +37,7 @@ Scenario: The document name pattern field shows only on templates
   When I turn on the document's Template toggle
   Then the document name pattern field should be visible
   And the document name pattern help should list the tokens
+  And I can hide and show the document name pattern tokens
   When I turn off the document's Template toggle
   Then the document name pattern field should be hidden
 

@@ -47,26 +47,76 @@ When("I turn off the document's Template toggle") do
   find("label.ios-toggle:has(#document_template)").click if find("#document_template", visible: :all).checked?
 end
 
+# The input sits in the Template section's help panel, not in "Description & custom fields"
+PATTERN_INPUT = "#document_properties_#{GeneratedDocumentName::PATTERN_FIELD}".freeze
+
 Then("the document name pattern field should be hidden") do
-  expect(page).to have_css(".fcf.conditional.document_template", visible: :hidden)
+  expect(page).to have_css(PATTERN_INPUT, visible: :hidden)
+  expect(page).to have_no_css(".fcf.conditional.document_template", visible: :all)
 end
 
 Then("the document name pattern field should be visible") do
-  expect(page).to have_css(".fcf.conditional.document_template", visible: :visible)
+  expect(page).to have_css(PATTERN_INPUT, visible: :visible)
 end
 
 Then("the document name pattern help should be hidden") do
   expect(page).to have_css("#document_name_pattern_help", visible: :hidden)
 end
 
-Then("the document name pattern help should explain how to add the field") do
+Then("the document name pattern help should offer to set up document naming") do
   within("#document_name_pattern_help") do
-    expect(page).to have_content("add a Text field named #{GeneratedDocumentName::PATTERN_FIELD}")
-    # The firm has no Document custom form yet, so the link creates one
-    expect(page).to have_link("Create the Document custom form and add the field",
-                              href: new_form_type_path(form_type: { name: "Document" }))
+    expect(page).to have_content("Name the documents generated from this template")
+    expect(page).to have_link("Set up document naming", href: setup_document_name_pattern_form_types_path)
   end
   expect(page).to have_no_css("#document_name_pattern_tokens")
+  expect(page).to have_no_css(PATTERN_INPUT, visible: :all)
+end
+
+When("I open the edit form of the template {string}") do |name|
+  @template = Document.templates.find_by!(name:)
+  visit(edit_document_path(@template))
+  expect(page).to have_field("document_name", wait: 10)
+  # A marker on the current DOM proves later assertions ran without a page reload
+  page.execute_script("document.body.dataset.patternMarker = 'set'")
+end
+
+When("I click {string} in the document name pattern help") do |label|
+  within("#document_name_pattern_help") { click_on(label) }
+end
+
+Then("the firm's Document custom form should have the document name pattern field shown only on templates") do
+  form_type = GeneratedDocumentName.form_type_for(@template.entity_id)
+  expect(form_type).to be_present
+  field = form_type.form_custom_fields.find_by(name: GeneratedDocumentName::PATTERN_FIELD)
+  expect(field).to be_present
+  expect([field.field_type, field.condition_on, field.condition_criteria, field.condition_params, field.condition_state])
+    .to eq(%w[TextField template eq true show])
+end
+
+Then("the document name pattern field should appear without a page reload") do
+  expect(page).to have_css(PATTERN_INPUT, visible: :visible, wait: 10)
+  expect(page).to have_css("#document_name_pattern_tokens")
+  expect(page.evaluate_script("document.body.dataset.patternMarker")).to eq("set")
+end
+
+Then("I can hide and show the document name pattern tokens") do
+  expect(page).to have_css("#document_name_pattern_tokens", visible: :visible) # shown by default
+  find("#document_name_pattern_tokens_toggle").click
+  expect(page).to have_css("#document_name_pattern_tokens", visible: :hidden)
+  expect(page).to have_css("#document_name_pattern_tokens_toggle", text: "Show tokens")
+  find("#document_name_pattern_tokens_toggle").click
+  expect(page).to have_css("#document_name_pattern_tokens", visible: :visible)
+  expect(page).to have_css("#document_name_pattern_tokens_toggle", text: "Hide tokens")
+end
+
+When("I enter the document name pattern {string} and save") do |pattern|
+  find(PATTERN_INPUT).fill_in(with: pattern)
+  click_on("Save")
+  expect(page).to have_content("successfully")
+end
+
+Then("the template {string} should have the document name pattern {string}") do |name, pattern|
+  expect(Document.templates.find_by!(name:).json_fields[GeneratedDocumentName::PATTERN_FIELD]).to eq(pattern)
 end
 
 Then("the document name pattern help should list the tokens") do

@@ -203,7 +203,8 @@
         <div class="card mb-3">
           <div class="card-header"><%= section += 1 %>. Description &amp; custom fields</div>
           <div class="card-body">
-            <%= custom_form_fields(document, form) %>
+            <%# document_name_pattern is in the Template section (documents/_name_pattern_help), beside its help %>
+            <%= custom_form_fields(document, form, except: [GeneratedDocumentName::PATTERN_FIELD]) %>
 
             <div class="form-group">
               <%= form.label :description %>

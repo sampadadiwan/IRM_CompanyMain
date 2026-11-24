@@ -21,6 +21,30 @@ class FormTypesController < ApplicationController
     end
   end
 
+  # POST /form_types/setup_document_name_pattern - the document form's "Set up document naming" link:
+  # adds the document_name_pattern field (and the Document custom form if the firm has none) so the
+  # admin need not know its name or condition, then swaps the Template section's help panel for the
+  # pattern input and token list in place - the template form being filled in is not reloaded.
+  def setup_document_name_pattern
+    form_type = GeneratedDocumentName.form_type_for(current_user.entity_id)
+    if form_type
+      authorize(form_type, :update?)
+    else
+      authorize(FormType.new(entity_id: current_user.entity_id, name: GeneratedDocumentName::FORM_TYPE_NAME), :create?)
+    end
+
+    GeneratedDocumentName.setup_pattern_field!(current_user.entity_id)
+
+    document = Document.new(entity_id: current_user.entity_id, template: true)
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.replace("document_name_pattern_help",
+                                                  partial: "documents/name_pattern_help", locals: { document: })
+      end
+      format.html { redirect_back_or_to form_types_path, notice: "Document naming is set up." }
+    end
+  end
+
   # POST /form_types/1/clone — M25: support only, into the user's current firm; authorized by
   # set_form_type (FormTypePolicy#clone?). M25-1, M25-2, M25-H
   def clone
