@@ -527,7 +527,7 @@ en:
   palette:
     open: "Search pages and actions"
     open_hint: "Search pages, records and actions"
-    search: "Search"
+    search: "Shortcuts"
     placeholder: "Type a page, record or action…"
     close: "Close"
     footer_move: "move"

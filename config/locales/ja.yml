@@ -490,7 +490,7 @@ ja:
   palette:
     open: "ページと操作を検索"
     open_hint: "ページ、レコード、操作を検索"
-    search: "検索"
+    search: "ショートカット"
     placeholder: "ページ、レコード、操作を入力…"
     close: "閉じる"
     footer_move: "移動"
