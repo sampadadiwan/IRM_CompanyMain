@@ -28,7 +28,10 @@ EXPECTED_ATTACHMENT_SITES = {
   "app/packs/core/users/mailers/user_mailer.rb" => 2,    # audit_download, model_download
   # OWASP 2026-11 M11 — the security events spreadsheet: download (to the person who asked) and the Monday pack
   # (to the region's security mailbox, support@caphive.com). Generated XLSX, built in memory, one recipient each
-  "app/packs/core/security_events/mailers/security_events_mailer.rb" => 2
+  "app/packs/core/security_events/mailers/security_events_mailer.rb" => 2,
+  # EventsMailer#attach_ics — the event's own calendar invite: a few KB of text generated in memory from
+  # one Event row, never a Document
+  "app/packs/misc/events/mailers/events_mailer.rb" => 1
 }.freeze
 
 # Matches an assignment only — a line that merely mentions attachments[...] in a comment

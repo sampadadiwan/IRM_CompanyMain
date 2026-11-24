@@ -3,13 +3,14 @@
     The real checkbox keeps its id (document_<field>), so docform's jQuery and the Cucumber steps still find
     it; clicking the label text or the switch both toggle it (and fire its click data-action). %>
 <% data ||= {} %>
+<% input_class ||= nil %>
 <div class="toggle-row h-100 mb-0">
   <div>
     <%= form.label field, label, class: "toggle-row-label" %>
     <small class="form-text text-muted d-block"><%= help %></small>
   </div>
   <label class="ios-toggle" title="<%= label %>">
-    <%= form.check_box field, class: "ios-toggle-input", data: data %>
+    <%= form.check_box field, class: ["ios-toggle-input", input_class].compact.join(" "), data: data %>
     <span class="ios-toggle-slider"></span>
   </label>
 </div>

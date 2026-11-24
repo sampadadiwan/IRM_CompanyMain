@@ -17,13 +17,17 @@ class FundDocGenerator
       fund_doc_template_path = tempfile.path
       create_working_dir(fund)
       generate(fund, start_date, end_date, fund_doc_template_path, fund_doc_template)
-      upload(fund_doc_template, fund, user_id: user_id, as_of: end_date&.to_date)
+      upload(fund_doc_template, fund, user_id: user_id, as_of: end_date&.to_date, name_tokens: { start_date:, end_date: })
     ensure
       cleanup
     end
   end
 
   def prepare_context(fund, start_date, end_date)
+    currency = fund.currency
+    capital_commitments_between_dates = in_period(fund.capital_commitments, :commitment_date, start_date, end_date)
+    capital_commitments_before_end_date = in_period(fund.capital_commitments, :commitment_date, nil, end_date)
+
     context = {
       date: Time.zone.today.strftime("%d %B %Y"),
       entity: fund.entity,
@@ -40,13 +44,13 @@ class FundDocGenerator
       fund_units_before_end_date: TemplateDecorator.new(fund.fund_units.where(issue_date: ..end_date)),
 
       capital_commitments: TemplateDecorator.decorate_collection(fund.capital_commitments),
-      amounts: TemplateDecorator.decorate(amounts(fund, capital_commitments, currency, nil, nil)),
+      amounts: TemplateDecorator.decorate(amounts(fund, currency, nil, nil)),
 
       capital_commitments_between_dates: TemplateDecorator.decorate_collection(capital_commitments_between_dates),
-      amounts_between_dates: TemplateDecorator.decorate(amounts(fund, capital_commitments_between_dates, currency, start_date, end_date)),
+      amounts_between_dates: TemplateDecorator.decorate(amounts(fund, currency, start_date, end_date)),
 
       capital_commitments_before_end_date: TemplateDecorator.decorate_collection(capital_commitments_before_end_date),
-      amounts_before_end_date: TemplateDecorator.decorate(amounts(fund, capital_commitments_before_end_date, currency, nil, end_date)),
+      amounts_before_end_date: TemplateDecorator.decorate(amounts(fund, currency, nil, end_date)),
 
       capital_remittances: TemplateDecorator.decorate_collection(fund.capital_remittances),
       capital_remittances_between_dates: TemplateDecorator.decorate_collection(fund.capital_remittances.where(remittance_date: start_date..).where(remittance_date: ..end_date)),
@@ -72,9 +76,6 @@ class FundDocGenerator
   def generate(fund, start_date, end_date, fund_doc_template_path, fund_doc_template)
     template = Sablon.template(File.expand_path(fund_doc_template_path))
     context = prepare_context(fund, start_date, end_date)
-
-    # Can we have more than one LP signer ?
-    add_image(context, :investor_signature, fund.fund.signature)
     Rails.logger.debug { "Using context #{context} to render template" }
 
     file_name = generated_file_name(fund)
@@ -85,6 +86,13 @@ class FundDocGenerator
     add_header_footers(fund, file_name, additional_headers, additional_footers, nil, file_name: @fund_doc_template_name)
   end
 
+  # scope narrowed to column between start_date and end_date, either end left open when nil
+  def in_period(scope, column, start_date, end_date)
+    scope = scope.where(column => start_date..) if start_date.present?
+    scope = scope.where(column => ..end_date) if end_date.present?
+    scope
+  end
+
   def amounts(fund, currency, start_date, end_date)
     remittances = fund.capital_remittances
     remittances = remittances.where(remittance_date: start_date..) if start_date
@@ -92,10 +100,7 @@ class FundDocGenerator
     call_amount_cents = remittances.sum(:call_amount_cents)
     collected_amount_cents = remittances.sum(:collected_amount_cents)
 
-    capital_commitments = fund.capital_commitments
-    capital_commitments = capital_commitments.where(reporting_date: start_date..) if start_date
-    capital_commitments = capital_commitments.where(reporting_date: ..end_date) if end_date
-    committed_amount_cents = capital_commitments.sum(:committed_amount_cents)
+    committed_amount_cents = in_period(fund.capital_commitments, :commitment_date, start_date, end_date).sum(:committed_amount_cents)
 
     distributions = fund.capital_distribution_payments
     distributions = distributions.where(payment_date: start_date..) if start_date

@@ -62,8 +62,13 @@
 
       <div class="form-group">
         <%= form.label :folio_id, "Folio Id" %>
-        <%= form.text_field :folio_id, class: "form-control"  %>
-        <small class="text-muted">Clients have a Folio Id / Number</small>
+        <% if capital_commitment.new_record? && capital_commitment.fund.auto_folio_id? %>
+          <%= form.text_field :folio_id, class: "form-control", placeholder: "Assigned automatically on save (#{capital_commitment.fund.next_folio_id})" %>
+          <small class="text-muted">Leave blank to use the fund's next folio ID, or type one to use your own</small>
+        <% else %>
+          <%= form.text_field :folio_id, class: "form-control"  %>
+          <small class="text-muted">Clients have a Folio Id / Number</small>
+        <% end %>
       </div>
 
       <div class="form-group">

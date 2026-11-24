@@ -145,7 +145,8 @@ Given('I go to the Instruments tab') do
 end
 
 Given('I add a new Instrument with custom form tag {string}') do |tag|
-  click_on("New")
+  # Scoped to the pane: the sidebar has its own "New" links
+  within("#instruments-tab") { click_on("New") }
   if tag.present? && @portfolio_company.entity.form_types.where(name:"InvestmentInstrument").count > 1
   click_on("Investment Instrument (#{tag})")
   else

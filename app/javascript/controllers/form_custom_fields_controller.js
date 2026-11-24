@@ -83,7 +83,15 @@ export default class extends Controller {
     // string — that way " Passport" is cleaned whether it arrives alone or as "Other, Passport".
     // Legacy values saved before the option lists were cleaned still carry that space, and an
     // untrimmed comparison below would leave the dependent field hidden.
-    let raw = $( changed_elem ).val();
+    // A checkbox's .val() is its fixed value attribute ("1") whether ticked or not, so a checkbox
+    // that drives a condition reports its state: its value when ticked, "0" when not - what a
+    // CheckBox custom field stores. A standard field whose server-side value differs (the Document
+    // "Template" toggle is "true"/"false", Document#standard_condition_values) says so with
+    // data-checked-value / data-unchecked-value.
+    let raw = changed_elem.type === "checkbox"
+      ? (changed_elem.checked ? (changed_elem.dataset.checkedValue ?? changed_elem.value)
+                              : (changed_elem.dataset.uncheckedValue ?? "0"))
+      : $( changed_elem ).val();
     let val = (Array.isArray(raw) ? raw : [raw]).map(v => (v == null ? "" : v.toString().trim())).join(",");
     console.log(`required_on_show = ${required_on_show}, ${val}`);
     let fcf_change_value = val.toLowerCase();

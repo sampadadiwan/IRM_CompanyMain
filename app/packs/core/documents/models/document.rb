@@ -238,6 +238,23 @@ class Document < ApplicationRecord
     name
   end
 
+  # Lets a Document custom field be conditional on the Template toggle (condition_on "template",
+  # params "true") -- e.g. document_name_pattern, read by GeneratedDocumentName at generation time.
+  def standard_condition_values
+    { "template" => template?.to_s }
+  end
+
+  # A template's document_name_pattern is checked when it is saved (GeneratedDocumentName.pattern_errors) so a
+  # misspelt or inapplicable token shows on the form instead of silently falling back at generation time. Only
+  # when the pattern or the tag (which decides the tokens) changes, so an unrelated save of an older template
+  # is never blocked.
+  validate :document_name_pattern_valid, if: -> { template? && (will_save_change_to_json_fields? || will_save_change_to_owner_tag?) }
+  def document_name_pattern_valid
+    GeneratedDocumentName.pattern_errors(GeneratedDocumentName.pattern_for(self), GeneratedDocumentName.kind_for(self)).each do |message|
+      errors.add(:base, "Document name pattern: #{message}")
+    end
+  end
+
   # Sequence of callbacks is important here
   def after_create_commit_callbacks
     DocumentPostCreateJob.perform_later(id)

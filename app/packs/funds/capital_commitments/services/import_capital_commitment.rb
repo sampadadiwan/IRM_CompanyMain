@@ -32,6 +32,9 @@ class ImportCapitalCommitment < ImportUtil
     capital_commitment = CapitalCommitment.where(entity_id: import_upload.entity_id, folio_id:, fund_id: fund.id, investor_id: investor.id).first
 
     if update_only == "Yes"
+      # A blank Folio No only means "assign one" when creating (auto_folio_id funds); an update must name the folio
+      raise "Folio No is required for Update Only rows" if folio_id.blank?
+
       if capital_commitment.present?
         # Update only, and we have a pre-existing capital_commitment
         save_kyc(fund, capital_commitment, import_upload, investor, user_data, custom_field_headers)

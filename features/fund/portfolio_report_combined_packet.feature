@@ -116,3 +116,17 @@ Scenario: Joining fails
   And an error email is sent
   And each company has its own "Company One-Pager" report document
   And no combined document exists
+
+# A portfolio report is generated for a portfolio company: {company} names it, {investor} does not apply,
+# and the period's dates are available (features/core/generated_document_name.feature)
+Scenario: A document name pattern names each company's report
+  Given the run is for the companies "Ace Limited"
+  And the template "Company One-Pager" has the document name pattern "{template} - {company} - {start_date} to {end_date:%b %Y}"
+  When I run the portfolio report with rows "Analyst Report:Company One-Pager"
+  Then "Ace Limited"'s "Company One-Pager" report document should be named "Company One-Pager - Ace Limited - 2026-01-01 to Sep 2026"
+
+Scenario: An {investor} pattern on a portfolio report falls back to the default name
+  Given the run is for the companies "Ace Limited"
+  And the template "Company One-Pager" has the document name pattern "{investor}"
+  When I run the portfolio report with rows "Analyst Report:Company One-Pager"
+  Then "Ace Limited"'s "Company One-Pager" report document should be named "Company One-Pager Ace Limited 2026-01-01 to 2026-09-30"

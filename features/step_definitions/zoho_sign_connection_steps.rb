@@ -156,6 +156,9 @@ Then('the grant code was exchanged at {string}') do |host|
 end
 
 Then('the grant code was exchanged with the stored client secret') do
+  # The previous step only clicks Reconnect; nothing on the page is awaited before this step, so the
+  # exchange may still be in flight on the server thread. Wait for it rather than reading nil.
+  eventually { expect(zoho_fake.calls_to(:token)).not_to be_empty }
   expect(zoho_fake.calls_to(:token).last.query["client_secret"]).to eq("arka-client-secret")
 end
 

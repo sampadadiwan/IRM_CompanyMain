@@ -58,6 +58,7 @@ DocumentsController#investor: 'Baseline 2026-11-05: present when this guard was 
 DocumentsController#search: 'List / search action: rows come from policy_scope, which verify_authorized cannot check.'
 DocumentsController#show_email_list: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 DocumentsController#signature_progress: 'Provider webhook: authenticated by its own token / HMAC, not a user session (webhook_auth.feature, sendgrid_inbound.feature).'
+EventFeedsController#feed: 'Calendar subscription feed with no session (the token is the credential, see unauthenticated_actions.yml): nothing to authorize against; rows come from Pundit.policy_scope! for the token''s user.'
 EntitiesController#dashboard: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 EntitiesController#delete_attachment: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 EntitiesController#investor_entities: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'

@@ -1,0 +1,87 @@
+<%# Naming the documents generated from this template (GeneratedDocumentName). Shown only while "Template" is
+    on - docform#showSignature toggles #document_name_pattern_help with the other template options.
+    - Without the document_name_pattern field: one click ("Set up document naming",
+      FormTypesController#setup_document_name_pattern) creates it - and the Document custom form if the firm has
+      none - then replaces this panel in place (turbo stream), so the template being filled in is not reloaded.
+    - With it: the pattern input itself (kept out of "Description & custom fields" - see the custom_form_fields
+      except: on the document form) and the tokens it can use.
+    The tokens are those of the template's type (GeneratedDocumentName.kind_for - its "Document For" tag), or
+    all of them when the type is not known (KYC / portfolio report templates are picked by id). A type whose
+    generator keeps its own names (KINDS pattern: false - evergreen, secondaries) gets a note and no input. %>
+<% setup = document_name_pattern_setup(document) %>
+<% pattern_field = GeneratedDocumentName::PATTERN_FIELD %>
+<% kind = GeneratedDocumentName.kind_for(document) %>
+<% kind_info = kind && GeneratedDocumentName::KINDS[kind] %>
+<div class="col-12" id="document_name_pattern_help">
+  <div class="alert alert-light border mb-0 small">
+    <% if kind_info && kind_info[:pattern] == false %>
+      <div id="document_name_pattern_not_used">
+        <i class="ti ti-info-circle"></i> Documents generated from <%= kind_info[:label] %> templates keep their built-in
+        names, so a document name pattern does not apply to this template.
+      </div>
+    <% elsif setup[:field].nil? %>
+      <div class="fw-semibold mb-1"><i class="ti ti-file-text"></i> Name the documents generated from this template</div>
+      <p class="mb-1">
+        Generated documents are named <code>&lt;template name&gt; - &lt;investor&gt; - &lt;folio&gt;</code> by default.
+        Set up document naming to choose your own, e.g. <code>{folio_id} - {investor} - {template}</code>, on any template.
+      </p>
+      <% can_set_up = setup[:form_type] ? policy(setup[:form_type]).update? : policy(FormType.new(entity_id: current_user.entity_id)).create? %>
+      <% if can_set_up %>
+        <%= link_to setup_document_name_pattern_form_types_path(owner_tag: document.owner_tag, owner_type: document.owner_type), id: "setup_document_name_pattern", class: "btn btn-sm btn-outline-primary",
+                    data: { turbo_method: :post, turbo_stream: true } do %>
+          <i class="ti ti-settings"></i> Set up document naming
+        <% end %>
+      <% else %>
+        <span class="text-muted">Ask a company admin to set up document naming.</span>
+      <% end %>
+    <% else %>
+      <% value = (document.json_fields || {})[pattern_field] %>
+      <label class="form-label fw-semibold" for="document_properties_<%= pattern_field %>">
+        <i class="ti ti-file-text"></i> <%= setup[:field].human_label %>
+      </label>
+      <%= text_field_tag "document[properties][#{pattern_field}]", value, id: "document_properties_#{pattern_field}",
+                         class: "form-control bg-white mb-1", maxlength: GeneratedDocumentName::MAX_LENGTH,
+                         placeholder: "e.g. #{kind == :statement ? '{folio_id} - {investor} - {template} - {end_date:%d %b %Y}' : '{folio_id} - {investor} - {template}'}" %>
+      <%# The token reference (table + notes) collapses; shown by default. A <button type="button">, so it
+          never submits the document form it sits in. Its two labels swap on Bootstrap's .collapsed class
+          (custom/generated_document.scss). %>
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span>Names the documents generated from this template. Leave it blank to keep the default name.</span>
+        <button type="button" class="btn btn-link btn-sm p-0 ms-2 text-nowrap document-name-pattern-toggle" id="document_name_pattern_tokens_toggle"
+                data-bs-toggle="collapse" data-bs-target="#document_name_pattern_reference"
+                aria-expanded="true" aria-controls="document_name_pattern_reference">
+          <span class="when-shown"><i class="ti ti-chevron-up"></i> Hide tokens</span>
+          <span class="when-hidden"><i class="ti ti-chevron-down"></i> Show tokens</span>
+        </button>
+      </div>
+      <div class="collapse show" id="document_name_pattern_reference">
+      <div class="mb-1" id="document_name_pattern_kind">
+        <% if kind_info %>
+          Tokens for <strong><%= kind_info[:label] %></strong> (this template's type):
+          <% if kind_info[:note] %><span class="text-muted"><%= kind_info[:note] %></span><% end %>
+        <% else %>
+          Which tokens work depends on what the template generates - see <em>Works on</em>.
+        <% end %>
+      </div>
+      <table class="table table-sm table-borderless mb-1 small" id="document_name_pattern_tokens">
+        <thead><tr><th>Token</th><th>Value</th><% unless kind_info %><th>Works on</th><% end %></tr></thead>
+        <tbody>
+          <% GeneratedDocumentName.token_help_for(kind).each do |token, token_value, applies| %>
+            <tr><td><code><%= token %></code></td><td><%= token_value %></td><% unless kind_info %><td><%= applies %></td><% end %></tr>
+          <% end %>
+        </tbody>
+      </table>
+      <p class="mb-0 text-muted">
+        Dates show as <code>2026-09-30</code>; add a format after a colon, e.g. <code>{end_date:%d %b %Y}</code> gives
+        <code>30 Sep 2026</code>. The pattern is checked when you save: a misspelt token, or one that does not work on
+        this type of template, is refused. A generated document replaces an earlier one with the same name on the same
+        record, so a template generated per period must name a date (<code>{start_date}</code>, <code>{end_date}</code> or
+        <code>{as_of}</code>); if a document is generated for a period from a pattern without one, the period is added to
+        its name. If a token still cannot be filled in at generation, that document gets its default name and you are
+        warned once for the run. Changing the pattern later means regenerating will not replace documents generated
+        under the old name, and notification attachment names may need updating.
+      </p>
+      </div>
+    <% end %>
+  </div>
+</div>

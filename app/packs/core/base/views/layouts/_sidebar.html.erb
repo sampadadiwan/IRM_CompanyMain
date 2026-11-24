@@ -104,6 +104,17 @@
                 <span class="hide-menu"><%= t('sidebar.kycs') %></span>
               </a>
             </li>
+            <%# Onboard Stakeholder wizard: only for those who may create stakeholders (never investors) %>
+            <% if policy(Investor.new(entity_id: current_user.entity_id)).create? %>
+              <li class="sidebar-item">
+                <a class="sidebar-link" href="/investor_onboardings/new" data-hint="<%= t('sidebar.onboard_stakeholder_hint') %>">
+                  <div class="round-16 d-flex align-items-center justify-content-center">
+                    <i class="ti ti-user-check sidebar-sub-icon"></i>
+                  </div>
+                  <span class="hide-menu"><%= t('sidebar.onboard_stakeholder') %></span>
+                </a>
+              </li>
+            <% end %>
             <% if !current_user.curr_role_investor? %>
               <li class="sidebar-item">
                 <a class="sidebar-link" href="/fund_ratio_run_templates" data-hint="<%= t('sidebar.ratio_templates_hint') %>">

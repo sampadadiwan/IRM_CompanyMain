@@ -297,7 +297,10 @@ end
 
 Given('I trigger the bulk action for {string}') do |bulk_action|
   click_on("Bulk Actions")
-  click_on(bulk_action)
+  # Within the Bulk Actions menu: rows have same-named buttons (a KYC row's "Unverify"), and a page-wide
+  # click_on could take one of those - the single-record popup - before the menu had opened
+  menu = find(:button, "Bulk Actions").find(:xpath, "ancestor::div[contains(concat(' ', @class, ' '), ' dropdown ')][1]")
+  within(menu.find(".dropdown-menu")) { click_on(bulk_action) }
   # No sleep(2): click_on waits for the confirm popup's Proceed button
   mark_page_before_submit
   click_on("Proceed")

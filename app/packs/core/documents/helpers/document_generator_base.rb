@@ -312,14 +312,20 @@ module DocumentGeneratorBase
     UserAlert.new(user_id:, message:, level:).broadcast
   end
 
-  def upload(doc_template, model, start_date = nil, end_date = nil, folder = nil, generated_document_name = nil, user_id: nil, file_extension: "pdf", as_of: nil)
+  # name_tokens: raw values for the template's document_name_pattern (see GeneratedDocumentName),
+  # e.g. start_date:/end_date: as Dates -- start_date/end_date above are already display strings.
+  # name_pattern: false keeps the generator's own name whatever the template's pattern says
+  # (GeneratedDocumentName::KINDS pattern: false - evergreen notes, secondaries documents).
+  def upload(doc_template, model, start_date = nil, end_date = nil, folder = nil, generated_document_name = nil, user_id: nil, file_extension: "pdf", as_of: nil,
+             name_tokens: {}, name_pattern: true)
     file_name = "#{generated_file_name(model)}.#{file_extension}"
     Rails.logger.debug { "Uploading generated file #{file_name} to #{model} " }
 
     # Clone some attributes of the template
     generated_document = Document.new(doc_template.attributes.slice("entity_id", "name", "orignal", "download", "printing", "user_id", "display_on_page", "force_esign_order"))
 
-    generated_document.name = generated_document_name ||
+    generated_document.name = (name_pattern && pattern_document_name(doc_template, model, name_tokens.merge(as_of:), user_id)) ||
+                              generated_document_name ||
                               if start_date && end_date
                                 "#{doc_template.name} #{start_date} to #{end_date} - #{model}"
                               else
@@ -359,6 +365,29 @@ module DocumentGeneratorBase
 
     generated_document.save!
     @generated_document = generated_document
+  end
+
+  # The name from the template's document_name_pattern custom field, or nil when it has none.
+  # An invalid pattern falls back to the default name (nil here) and tells the user why,
+  # rather than failing generation.
+  def pattern_document_name(doc_template, model, tokens, user_id)
+    namer = GeneratedDocumentName.new(doc_template, model, tokens)
+    name = namer.resolve
+    if namer.error
+      Rails.logger.warn { "[DocumentGeneratorBase] #{namer.error}; using the default document name" }
+      warning = "#{namer.error}. The default document name was used for the documents generated from it."
+      send_notification(warning, user_id, "warning") if user_id.present? && first_pattern_warning?(doc_template, user_id, namer.error)
+    end
+    name
+  end
+
+  # Each generated document gets its own generator, so a bulk run (500 call notices) would otherwise
+  # warn the user 500 times about the same pattern. Once per user, template and message in a window
+  # covering a run; unless_exist makes the write the check. Rails.cache is solid_cache in production.
+  PATTERN_WARNING_WINDOW = 30.minutes
+  def first_pattern_warning?(doc_template, user_id, message)
+    key = "doc-name-pattern-warning/#{user_id}/#{doc_template.id}/#{Digest::SHA256.hexdigest(message)}"
+    Rails.cache.write(key, true, expires_in: PATTERN_WARNING_WINDOW, unless_exist: true)
   end
 
   # doc_template: the source Document (template: true) this file was generated from, if

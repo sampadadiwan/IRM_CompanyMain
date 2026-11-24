@@ -267,9 +267,10 @@ class FormCustomField < ApplicationRecord
 
   validate :condition_on_custom_field, if: -> { condition_on.present? }
   def condition_on_custom_field
-    # Only investor.category and investor_kyc.kyc_type standard fields can be used as condition_on
+    # Only investor.category, investor_kyc.kyc_type and document.template standard fields can be used as condition_on
     if (form_type.name == "Investor" && condition_on == "category") ||
-       (form_type.name == "InvestorKyc" && condition_on == "kyc_type")
+       (form_type.name == "InvestorKyc" && condition_on == "kyc_type") ||
+       (form_type.name == "Document" && condition_on == "template")
       # Do nothing
     else
       # Check if the field is a custom field, as we can have custom fields only dependent on other custom fields

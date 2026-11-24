@@ -65,7 +65,8 @@
               <% elsif document.owner && document.owner.respond_to?(:document_tags) && document.owner.document_tags.present?  %>
                 <div class="col-md-6">
                   <%= form.label :owner_tag, "Document For", class: "form-label" %>
-                  <%= form.select :owner_tag, document.owner.document_tags , {include_blank: true}, class: "form-control"  %>
+                  <%= form.select :owner_tag, document.owner.document_tags , {include_blank: true}, class: "form-control",
+                                  data: { action: "change->docform#ownerTagChanged" } %>
                 </div>
               <% end %>
 
@@ -159,8 +160,11 @@
             <div class="card-body">
               <div class="row g-3">
                 <div class="col-md-6">
-                  <%= render "documents/form_toggle", form:, field: :template, label: "Template",
-                             help: "Mark this document as a template for document generation.", data: { action: "click->docform#showSignature" } %>
+                  <%# custom_field: lets Document custom fields be conditional on this toggle (condition_on "template"),
+                      e.g. document_name_pattern - form_custom_fields_controller shows them only while it is on %>
+                  <%= render "documents/form_toggle", form:, field: :template, label: "Template", input_class: "custom_field",
+                             help: "Mark this document as a template for document generation.",
+                             data: { action: "click->docform#showSignature", checked_value: "true", unchecked_value: "false" } %>
                 </div>
 
                 <div class="col-md-6" id="template_docs_to_append_div">
@@ -168,6 +172,8 @@
                   <%= form.text_field :template_docs_to_append, class: "form-control"  %>
                   <div class="form-text">Comma separated list of documents to append to generate document</div>
                 </div>
+
+                <%= render "documents/name_pattern_help", document: %>
 
                 <%# Internal-only knob, not for general consumption: only ever shown to someone
                     debugging a specific template's PDF rendering, on a document that's actually
@@ -198,7 +204,8 @@
         <div class="card mb-3">
           <div class="card-header"><%= section += 1 %>. Description &amp; custom fields</div>
           <div class="card-body">
-            <%= custom_form_fields(document, form) %>
+            <%# document_name_pattern is in the Template section (documents/_name_pattern_help), beside its help %>
+            <%= custom_form_fields(document, form, except: [GeneratedDocumentName::PATTERN_FIELD]) %>
 
             <div class="form-group">
               <%= form.label :description %>

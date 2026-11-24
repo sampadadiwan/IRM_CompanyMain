@@ -15,7 +15,7 @@ class FundFeatureGuard
   Result = Struct.new(:features, :refused, keyword_init: true)
 
   # Flags the fund form always shows
-  FORM_FLAGS = %i[show_fund_ratios show_fund_units enable_ai_commentary accept_derived_rates use_own_fx_rates].freeze
+  FORM_FLAGS = %i[show_fund_ratios show_fund_units enable_ai_commentary accept_derived_rates use_own_fx_rates auto_folio_id].freeze
   # Flags the form shows only when the fund manager has the fund-portfolios module (E95)
   PORTFOLIO_FLAGS = %i[show_portfolios show_valuations].freeze
 
