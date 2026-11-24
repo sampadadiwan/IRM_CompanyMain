@@ -198,3 +198,110 @@ Then('without a signed-in user the commitment search fields should not include {
     expect(CapitalCommitment.ransackable_attributes).not_to include(FormCustomField.to_name(name))
   end
 end
+
+# ── Date and money filters (fix-custom-field-date-money-filters) ─────────────────────────────────
+# Worked examples in openspec/changes/fix-custom-field-date-money-filters/design.md#worked-examples
+
+Given('the form type has a filterable money field {string} labelled {string}') do |name, label|
+  fcf = @form_type.form_custom_fields.find_or_initialize_by(name: FormCustomField.to_name(name))
+  position = fcf.position || (@form_type.form_custom_fields.count + 1)
+  fcf.assign_attributes(field_type: "Money", label:, filter_in_search: true, position:)
+  fcf.save!
+end
+
+# json_fields is written with update_column so explicit nulls, "" and non-standard dates are stored
+# exactly as given (no callback can drop or rewrite them)
+Given('there are capital commitments in {string} with raw custom values:') do |fund_name, table|
+  @commitments_by_name = {}
+  table.hashes.each do |row|
+    steps %(Given there is an existing capital commitment "committed_amount=#{row['amount']}" for "#{fund_name}" and "investor")
+    @capital_commitment.update_column(:json_fields, JSON.parse(row["json_fields"]))
+    @commitments_by_name[row["commitment"]] = @capital_commitment
+  end
+end
+
+When('I filter capital commitments by {string} with {string} {string}') do |field_name, predicate, value|
+  visit(capital_commitments_path(q: { "#{field_name}_#{predicate}" => value }))
+end
+
+Then('the listed commitments should be {string}') do |names|
+  expected = names.split(",").map(&:strip)
+  expect(page).to have_css("table tbody tr", count: expected.size, wait: 5)
+  @commitments_by_name.each do |name, cc|
+    amount = ActiveSupport::NumberHelper.number_to_delimited(cc.committed_amount_cents / 100)
+    if expected.include?(name)
+      expect(page).to have_content(amount), "expected commitment #{name} (#{amount}) to be listed"
+    else
+      expect(page).not_to have_content(amount), "expected commitment #{name} (#{amount}) not to be listed"
+    end
+  end
+end
+
+Given('the investor form type has a filterable date field {string} labelled {string}') do |name, label|
+  form_type = @entity.form_types.find_or_create_by!(name: "Investor", tag: "Default")
+  FormCustomField.create!(form_type:, name: FormCustomField.to_name(name), label:, field_type: "DateField",
+                          filter_in_search: true, position: form_type.form_custom_fields.count + 1)
+end
+
+# The commitments filter draws its own "Fund Name" row before the condition rows, so rows are
+# found from the attribute select (only condition rows have one) up to its row
+def first_filter_row
+  first(".attribute-select").find(:xpath, "./ancestor::div[contains(@class, 'form-group')]")
+end
+
+When('I pick {string} in the first filter row') do |field_name|
+  first_filter_row.find(".attribute-select option[value='#{field_name}']").select_option
+end
+
+When('I choose the {string} comparison in the first filter row') do |predicate|
+  first_filter_row.find(".predicate-select option[value='#{predicate}']").select_option
+end
+
+When('I type the date {string} in the first filter row') do |value|
+  first_filter_row.find(".value-field-date [data-locale-date-target='display']").set(value)
+end
+
+Then('the first filter row value input is a date input') do
+  row = first_filter_row
+  expect(row).to have_css(".value-field-date [data-locale-date-target='display']", visible: true)
+  expect(row).to have_css(".value-field-date [data-locale-date-target='hidden']:not([disabled])", visible: false)
+  expect(row).to have_css(".value-field-text input[disabled]", visible: false)
+end
+
+Then('the first filter row value input is a number input') do
+  row = first_filter_row
+  expect(row).to have_css(".value-field-text input[type='number']:not([disabled])", visible: true)
+  expect(row).to have_css(".value-field-date [data-locale-date-target='hidden'][disabled]", visible: false)
+end
+
+Then('the first filter row value input is an empty text input') do
+  row = first_filter_row
+  input = row.find(".value-field-text input:not([disabled])", visible: true)
+  expect(input[:type]).to eq("text")
+  expect(input.value).to eq("")
+  expect(row).to have_css(".value-field-date [data-locale-date-target='hidden'][disabled]", visible: false)
+end
+
+Then('the first filter row date input shows {string}') do |value|
+  expect(first_filter_row.find(".value-field-date [data-locale-date-target='display']").value).to eq(value)
+end
+
+# The selected attributes are only in the HTML the server renders after the search, so this
+# also waits for the reloaded page
+Then('the first filter row keeps {string} with the {string} comparison') do |field_name, predicate|
+  expect(page).to have_css(".attribute-select option[selected][value='#{field_name}']", visible: false, wait: 10)
+  row = first_filter_row
+  expect(row).to have_css("select[name*='[p]'] option[selected][value='#{predicate}']", visible: false)
+end
+
+Then('the first filter row value input is a true or false choice set to {string}') do |value|
+  row = first_filter_row
+  expect(row).to have_css(".value-field-bool select:not([disabled])", visible: true)
+  expect(row.find(".value-field-bool select").value).to eq(value)
+  expect(row).to have_no_css(".value-field-text input", visible: true)
+  expect(row).to have_no_css(".value-field-date [data-locale-date-target='display']", visible: true)
+end
+
+When('I choose {string} in the first filter row true or false choice') do |value|
+  first_filter_row.find(".value-field-bool select option[value='#{value}']").select_option
+end

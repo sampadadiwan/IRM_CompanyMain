@@ -4,21 +4,65 @@ module WithCustomField
   # Custom field types whose values are compared as numbers (filters, auto-assignment rules)
   NUMERIC_FIELD_TYPES = %w[NumberField Money].freeze
 
+  # Filter panel input kind per custom field type. "date" reuses the date input standard date
+  # columns get; "number" is a token of its own so standard numeric columns keep the text input
+  CF_FILTER_KINDS = { "DateField" => "date" }.merge(NUMERIC_FIELD_TYPES.index_with("number")).freeze
+
   # Serialises list-filter registration (register_cf_ransackers): Puma threads share the model class,
   # and an unguarded read-merge-write could drop another company's concurrent entry or ransacker —
   # silently unfiltering that company's search for the request
   CF_FILTER_LOCK = Mutex.new
 
   # The SQL for one custom field's value: json_fields ->> '$.key', fully qualified with the model's
-  # table (so JOINs to other tables with a json_fields column stay unambiguous). ->> yields text, so
-  # numeric: true casts it — otherwise gt/lt compare strings and "9" > "10". The cast differs by
-  # adapter: MySQL in production, SQLite in tests.
-  def self.json_value_node(table, key, numeric: false)
-    value = Arel::Nodes::InfixOperation.new('->>', table[:json_fields], Arel::Nodes.build_quoted("$.#{key}"))
-    return value unless numeric
+  # table (so JOINs to other tables with a json_fields column stay unambiguous).
+  # An empty value (missing key, JSON null, "") is SQL NULL, so it never satisfies a comparison:
+  # MySQL's ->> gives the text 'null' for a JSON null, and a cast turns '' or 'null' into 0.
+  #   as: :text   - the value as text
+  #   as: :number - cast to a number, otherwise gt/lt compare strings and "9" > "10". The cast
+  #                 differs by adapter: MySQL in production, SQLite in tests
+  #   as: :date   - the first 10 characters, so "2025-01-01T00:00:00+05:30" compares as 2025-01-01
+  # Worked examples H3, H4, E4–E6, E8–E10 — openspec/changes/fix-custom-field-date-money-filters/design.md
+  def self.json_value_node(table, key, as: :text)
+    raw = Arel::Nodes::InfixOperation.new('->>', table[:json_fields], Arel::Nodes.build_quoted("$.#{key}"))
+    value = Arel::Nodes::NamedFunction.new("NULLIF", [
+                                             Arel::Nodes::NamedFunction.new("NULLIF", [raw, Arel::Nodes.build_quoted("null")]),
+                                             Arel::Nodes.build_quoted("")
+                                           ])
 
-    cast_type = ActiveRecord::Base.lease_connection.adapter_name.match?(/sqlite/i) ? "REAL" : "DECIMAL(20,4)"
-    Arel::Nodes::NamedFunction.new("CAST", [value.as(Arel.sql(cast_type))])
+    case as
+    when :text
+      value
+    when :number
+      cast_type = ActiveRecord::Base.lease_connection.adapter_name.match?(/sqlite/i) ? "REAL" : "DECIMAL(20,4)"
+      Arel::Nodes::NamedFunction.new("CAST", [value.as(Arel.sql(cast_type))])
+    when :date
+      Arel::Nodes::NamedFunction.new("SUBSTR", [value, Arel::Nodes.build_quoted(1), Arel::Nodes.build_quoted(10)])
+    else
+      raise ArgumentError, "unknown custom field value kind: #{as.inspect}"
+    end
+  end
+
+  ISO_DATE = /\A\d{4}-\d{2}-\d{2}\z/
+
+  # One Date custom-field value as "YYYY-MM-DD", or the value unchanged when it is empty or can't
+  # be read as a date (validate_date_field then rejects it). Text is read with Date.parse, exactly
+  # as validate_date_field reads it, so "20/02/2025" is 20 Feb and a record page shows the same
+  # date before and after. A date-time keeps its own date part — no time-zone shift.
+  # Worked examples H6, E11, E12, X1 — openspec/changes/fix-custom-field-date-money-filters/design.md
+  def self.normalize_date_value(value)
+    case value
+    when nil then value
+    # Before Date: DateTime is a Date, and its iso8601 carries the time
+    when Time, DateTime then value.to_date.iso8601
+    when Date then value.iso8601
+    else
+      return value if value.blank? || (value.is_a?(String) && ISO_DATE.match?(value))
+
+      Date.parse(value.to_s).iso8601
+    end
+  # ArgumentError covers Date::Error (its subclass), raised by Date.parse for unreadable text
+  rescue ArgumentError, TypeError, RangeError
+    value
   end
 
   included do
@@ -69,6 +113,8 @@ module WithCustomField
       skip_cf_before_save != true && form_type_id.present? && form_custom_fields.calculations.exists?
     }
 
+    # Before the format and uniqueness checks, so "20/02/2025" and "2025-02-20" are one value
+    before_validation :normalize_custom_date_fields, if: -> { form_type.present? && skip_cf_before_save != true }
     validate :check_required_custom_fields, if: -> { form_type.present? && skip_cf_before_save != true }
     validate :check_custom_field_formats,   if: -> { form_type.present? && skip_cf_before_save != true }
 
@@ -99,7 +145,8 @@ module WithCustomField
     # attribute name swapped (WorkflowRuleMatcher).
     # Worked example E2 — openspec/changes/workflow-rule-condition-builder/design.md#worked-examples
     ransacker :json_field_number, type: :decimal, args: %i[parent ransacker_args] do |parent, args|
-      WithCustomField.json_value_node(parent.table, args, numeric: true)
+      # Empty values no longer cast to 0, so they never match a rule (E7)
+      WithCustomField.json_value_node(parent.table, args, as: :number)
     end
 
     # Custom ransacker for searching JSON fields
@@ -154,16 +201,21 @@ module WithCustomField
     end
 
     # One ransacker per name, shared by every company. It decides at query time whether to compare
-    # as a number, from the CURRENT company's field type — the same name can be a number for one
-    # company and text for another. A name that is already a real ransacker (e.g. an amount) is
-    # left alone.
+    # as a date, a number or text, from the CURRENT company's field type — the same name can be a
+    # number for one company and text for another. A name that is already a real ransacker (e.g.
+    # an amount) is left alone.
+    # Worked examples H3, H4, E4, E5 — openspec/changes/fix-custom-field-date-money-filters/design.md
     def self.define_cf_ransacker(name)
       return if _ransackers.key?(name)
 
       model = self
       ransacker(name.to_sym) do |parent|
-        numeric = NUMERIC_FIELD_TYPES.include?(model.cf_filter_field(name)&.dig(:field_type))
-        WithCustomField.json_value_node(parent.table, name, numeric:)
+        field_type = model.cf_filter_field(name)&.dig(:field_type)
+        as = if field_type == "DateField" then :date
+             elsif NUMERIC_FIELD_TYPES.include?(field_type) then :number
+             else :text
+             end
+        WithCustomField.json_value_node(parent.table, name, as:)
       end
     end
 
@@ -175,6 +227,17 @@ module WithCustomField
 
     def self.cf_filter_field(name)
       _cf_filter_fields.dig(Current.user&.entity_id, name.to_s)
+    end
+
+    # The filter panel's value input for the current company's registered filter fields:
+    # { "kyc_date" => "date", "placement_fee" => "number" }. Fields of any other type are left
+    # out and keep the text input. Reads the registration only — no query.
+    # Worked examples H1, H5, E2 — openspec/changes/fix-custom-field-date-money-filters/design.md
+    def self.cf_filter_kinds
+      _cf_filter_fields.fetch(Current.user&.entity_id, {}).filter_map do |name, field|
+        kind = CF_FILTER_KINDS[field[:field_type]]
+        [name, kind] if kind
+      end.to_h
     end
   end
 
@@ -349,6 +412,21 @@ module WithCustomField
   end
 
   private
+
+  # Every write path that validates (forms, imports, API, assistant tools) stores Date custom
+  # fields as "YYYY-MM-DD", so filters compare them as dates. Reads the form type's fields in
+  # memory — the same association required_fields_for loads — and writes only changed values,
+  # so a record whose dates are already standard is not marked changed.
+  # Worked examples H6, H7, E13, X2 — openspec/changes/fix-custom-field-date-money-filters/design.md
+  def normalize_custom_date_fields
+    form_type.form_custom_fields.each do |fcf|
+      next unless fcf.field_type == "DateField" && json_fields.key?(fcf.name)
+
+      value = json_fields[fcf.name]
+      normalized = WithCustomField.normalize_date_value(value)
+      json_fields[fcf.name] = normalized unless normalized == value
+    end
+  end
 
   def validate_numeric_field(fcf, val, rules, error_msg)
     unless /\A-?\d+(\.\d+)?\z/.match?(val.to_s)

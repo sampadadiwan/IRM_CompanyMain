@@ -209,9 +209,13 @@ module ApplicationHelper
     nil
   end
 
+  # Column types, plus the kind ("date" / "number") of the current company's filterable custom
+  # fields; a custom field named like a real column keeps the column's type. Checks for the method
+  # rather than naming WithCustomField, so core doesn't depend on the misc pack's constant
   def attribute_types_for(klass)
     ransackable = klass.ransackable_attributes
-    klass.columns_hash.slice(*ransackable).transform_values(&:type)
+    types = klass.columns_hash.slice(*ransackable).transform_values(&:type)
+    klass.respond_to?(:cf_filter_kinds) ? klass.cf_filter_kinds.merge(types) : types
   end
 
   public

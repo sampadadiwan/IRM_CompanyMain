@@ -240,3 +240,16 @@ Then("the KYC form type list on the rule form should be exactly {string}") do |l
   options = row.all("select.rule-value option").map(&:text).reject { |t| t == "Choose…" }
   expect(options.sort).to eq(labels.split(",").map(&:strip).sort)
 end
+
+# A KYC whose custom values are stored exactly as given — including "" and explicit nulls, which
+# "these KYCs are created" drops
+When("a KYC {string} of form type {string} is created with custom values {string}") do |name, form_type_name, json|
+  form_type = @kyc_form_types.fetch(form_type_name)
+  attrs = FactoryBot.attributes_for(:investor_kyc, verified: false, completed_by_investor: false)
+                    .except(:submission_status, :verified, :completed_by_investor)
+  kyc_type = form_type.name == "IndividualKyc" ? "individual" : "non_individual"
+  kyc = form_type.name.constantize.new(attrs.merge(entity: @entity, investor: @investor, kyc_type:, form_type:,
+                                                   submission_status: "not_sent", json_fields: JSON.parse(json)))
+  kyc.save!(validate: false)
+  (@records_by_name ||= {})[name] = kyc
+end
