@@ -140,7 +140,15 @@ end
 # H5, E5, E6 — the saved set is exactly the catalogue defaults, once, in order
 Then('the {string} should have its default widgets saved once, in order') do |dashboard_name|
   rows = DashboardWidget.where(entity_id: @user.entity_id, dashboard_name:, name: "Default").order(:position)
-  expect(rows.pluck(:widget_name)).to eq(DashboardWidget.default_widgets_for(dashboard_name).map(&:widget_name))
+  expected = DashboardWidget.default_widgets_for(dashboard_name).map(&:widget_name)
+  # The previous step only clicks Save; the defaults are written by that request, so wait for them
+  # (on a timeout, fall through so the expectation below reports what was saved)
+  begin
+    wis_eventually { rows.pluck(:widget_name) == expected }
+  rescue Capybara::ExpectationNotMet
+    nil
+  end
+  expect(rows.pluck(:widget_name)).to eq(expected)
   expect(rows.pluck(:position)).to eq((1..rows.count).to_a)
 end
 

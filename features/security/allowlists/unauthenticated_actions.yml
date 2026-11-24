@@ -38,6 +38,7 @@ ApprovalResponsesController#email_response: 'Signed-link / magic-link flow: the 
 CspReportsController#create: 'Browser CSP violation reports: anonymous by design, logged without query strings (security_headers.feature L5-1).'
 DocSharesController#view: 'Signed-link / magic-link flow: the signed token is the credential (docs/security/magic_link_security_review.md).'
 DocumentsController#signature_progress: 'Provider webhook: authenticated by its own token / HMAC, not a user session (webhook_auth.feature, sendgrid_inbound.feature).'
+EventFeedsController#feed: 'Calendar subscription feed (calendar apps cannot sign in): the unguessable per-user calendar_feed_token is the credential (at least 24 chars, user must be active); events are read through that user''s own Pundit policy_scope, and resetting the link revokes it.'
 GrafanaAlertsController#alert: 'Provider webhook: authenticated by its own token / HMAC, not a user session (webhook_auth.feature, sendgrid_inbound.feature).'
 HealthCheckController#cross_site_trust: Load-balancer health probe; returns no user data.
 HealthCheckController#db_check: Load-balancer health probe; returns no user data.

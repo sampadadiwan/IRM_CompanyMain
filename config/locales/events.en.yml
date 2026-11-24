@@ -117,7 +117,7 @@ en:
       back: "Back to calendar"
     delete:
       title: "Delete %{title}?"
-      intro: "The following will happen immediately when you click <strong>Delete</strong>:"
+      intro_html: "The following will happen immediately when you click <strong>Delete</strong>:"
       immediate: "Immediate Actions"
       removed: "The event is removed from the calendar"
       removed_desc: "It disappears for everyone, including the %{count} invited attendee(s)."
@@ -195,7 +195,7 @@ en:
       reset_confirm:
         title: "Reset your calendar link?"
         immediate: "Immediate Actions"
-        intro: "The following will happen immediately when you click <strong>Make a new link</strong>:"
+        intro_html: "The following will happen immediately when you click <strong>Make a new link</strong>:"
         new_link: "A new private link is created"
         new_link_desc: "This popup shows it straight away, ready to copy or add."
         old_link: "The old link stops working"
