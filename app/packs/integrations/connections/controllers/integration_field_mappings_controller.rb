@@ -20,10 +20,11 @@ class IntegrationFieldMappingsController < ApplicationController
   def describe
     authorize @connection, :update?
     object = params[:object].to_s.strip
-    return respond("#{object.truncate(40)} isn't a Salesforce object name", level: :alert) unless object.match?(IntegrationFieldMapping::NAME)
+    label = @connection.provider_label
+    return respond("#{object.truncate(40)} isn't a #{label} object name", level: :alert) unless object.match?(IntegrationFieldMapping::NAME)
 
     description = @connection.connector.describe_object(@connection, object)
-    return respond("Salesforce has no object #{object}", level: :alert) unless description
+    return respond("#{label} has no object #{object}", level: :alert) unless description
 
     respond(nil, description:, object:)
   rescue IntegrationProvider::Error => e
@@ -48,7 +49,7 @@ class IntegrationFieldMappingsController < ApplicationController
     respond(e.plain || "#{@connection.provider_label} didn't answer. Try again shortly.", level: :alert)
   end
 
-  # POST — FM ⑥ match keys, in order (H4, H5, E6, X9): a field of Account for external id and tax id; email
+  # POST — FM ⑥ match keys, in order (H4, H5, E6, X9): a field of the CRM's account object for external id and tax id; email
   # (a Contact's) and exact name need none
   def save_keys
     authorize @connection, :update?
@@ -66,7 +67,7 @@ class IntegrationFieldMappingsController < ApplicationController
   # fill a draft commitment
   def save_inbound
     authorize @connection, :update?
-    object = params[:inbound_object].to_s.strip.presence || IntegrationFieldCatalogue::INBOUND_OBJECT
+    object = params[:inbound_object].to_s.strip.presence || IntegrationFieldCatalogue.defaults(@connection.connector).inbound_object
     settings = { "inbound_object" => object, "won_field" => params[:won_field].to_s.strip, "won_value" => params[:won_value].to_s.strip.first(80) }
     rows = submitted_rows(:inbound_rows)
     result = IntegrationFieldMappingCheck.call(@connection, :inbound, object, rows, settings)

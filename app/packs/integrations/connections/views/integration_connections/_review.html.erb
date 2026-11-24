@@ -1,5 +1,7 @@
 <%# Review tab (salesforce-connector card ⑦): pulled records waiting for Accept or Dismiss. %>
 <% system = connection.provider_label %>
+<% deals = connection.deal_word.pluralize %>
+<% word = connection.connector.account_word %>
 <%= turbo_frame_tag "integration_connection_review" do %>
   <% if message.present? %>
     <div class="alert alert-success py-2" id="integration_review_message"><%= message %></div>
@@ -7,25 +9,25 @@
   <div class="row mb-2" id="integration_review_stats">
     <% [["pending", "To review", "warning"], ["accepted", "Accepted", "success"], ["dismissed", "Dismissed", "secondary"]].each do |key, label, colour| %>
       <%= render(NumberStatsComponent.new(path: integration_connection_review_items_path(connection, status: key), amount: counts.fetch(key, 0).to_s,
-                                          subtitle: label, progress_bar_color: colour, tooltip: "#{label} — won opportunities from #{system}", fs_size: 4)) %>
+                                          subtitle: label, progress_bar_color: colour, tooltip: "#{label} — won #{deals} from #{system}", fs_size: 4)) %>
     <% end %>
   </div>
   <div class="card shadow-sm border-0">
     <div class="card-body">
       <h6 class="card-title"><%= { "pending" => "To review", "accepted" => "Accepted", "dismissed" => "Dismissed" }[status] %>
         <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
-           title="Opportunities marked Closed Won in <%= system %>. Nothing is created in CapHive until you accept one."></i>
+           title="<%= deals.capitalize %> marked won in <%= system %>. Nothing is created in CapHive until you accept one."></i>
       </h6>
       <% if items.empty? %>
         <p class="text-muted mb-0" id="integration_review_empty">
-          <%= { "pending" => "Nothing to review. Won opportunities appear here after the next fetch (hourly, or Sync now).",
-                "accepted" => "Nothing accepted yet. Accepted opportunities are listed here with who accepted them.",
+          <%= { "pending" => "Nothing to review. Won #{deals} appear here after the next fetch (hourly, or Sync now).",
+                "accepted" => "Nothing accepted yet. Accepted #{deals} are listed here with who accepted them.",
                 "dismissed" => "Nothing dismissed." }[status] %>
         </p>
       <% else %>
         <div class="table-responsive">
           <table class="table align-middle mb-0" id="integration_review">
-            <thead><tr><th>Opportunity</th><th>Account</th><th>Amount</th><th>Close date</th><th>Owner</th><th></th></tr></thead>
+            <thead><tr><th><%= connection.deal_word.capitalize %></th><th><%= word %></th><th>Amount</th><th>Close date</th><th>Owner</th><th></th></tr></thead>
             <tbody>
               <% items.each do |item| %>
                 <% f = item.fields %>

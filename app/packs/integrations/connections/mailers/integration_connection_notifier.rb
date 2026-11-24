@@ -31,7 +31,7 @@ class IntegrationConnectionNotifier < BaseNotifier
       system = record.provider_label
       if params[:kind] == "new_items"
         count = params[:count].to_i
-        "#{count} won #{count == 1 ? 'opportunity' : 'opportunities'} to review in #{system}"
+        "#{count} won #{record.deal_word.pluralize(count)} to review in #{system}"
       elsif params[:kind] == "sync_failing"
         since = record.first_failed_at ? I18n.l(record.first_failed_at.to_date, format: :email, locale: :en) : "recently"
         "#{firm}'s #{system} connection has been failing since #{since}"

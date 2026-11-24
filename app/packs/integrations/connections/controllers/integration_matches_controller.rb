@@ -47,7 +47,7 @@ class IntegrationMatchesController < ApplicationController
     authorize @connection, :update?
     investor = investors.find(params[:investor_id])
     results = @connection.connector.search_accounts(@connection, params[:q].to_s)
-    respond(results.any? ? nil : "No #{@connection.provider_label} Account matches “#{params[:q].to_s.truncate(40)}”.",
+    respond(results.any? ? nil : "No #{@connection.provider_label} #{@connection.connector.account_word} matches “#{params[:q].to_s.truncate(40)}”.",
             picking: { investor.id => results })
   rescue IntegrationProvider::Error => e
     respond(e.plain || "#{@connection.provider_label} didn't answer. Try again shortly.", level: :alert)

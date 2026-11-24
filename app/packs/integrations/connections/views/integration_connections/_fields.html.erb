@@ -2,6 +2,9 @@
     Without a description loaded it shows the mapping in use; Load fields lists the object's fields as pickers
     (only fields of a type that can take each figure), Save checks and stores, Reset returns to the defaults. %>
 <% system = connection.provider_label %>
+<% connector = connection.connector %>
+<% word = connector.account_word %>
+<% a_word = "#{word.match?(/\A[aeiou]/i) ? 'an' : 'a'} #{word}" %>
 <% fields = Array(description&.dig("fields")) %>
 <%= turbo_frame_tag "integration_connection_fields" do %>
   <% if message.present? %>
@@ -70,20 +73,23 @@
               <tbody>
                 <% IntegrationFieldCatalogue::OUTBOUND.each_with_index do |f, i| %>
                   <% row = current[f.key] || {} %>
-                  <% choices = fields.select { |d| IntegrationFieldMappingCheck::COMPATIBLE.fetch(f.kind).include?(d["type"]) && (f.kind != "lookup" || Array(d["referenceTo"]).include?("Account")) && !d["externalId"] } %>
+                  <% choices = fields.select { |d| connector.compatible_types.fetch(f.kind).include?(d["type"]) && (f.kind != "lookup" || Array(d["referenceTo"]).include?("Account")) && !d["externalId"] } %>
                   <tr id="integration_field_row_<%= f.key %>">
                     <td><%= f.label %><%= hidden_field_tag "rows[#{i}][key]", f.key, id: nil %></td>
                     <td>
                       <%= select_tag "rows[#{i}][external_field]",
                             options_for_select([["Not sent", ""]] + choices.map { |d| ["#{d['label']} (#{d['name']})", d["name"]] }, row["external_field"]),
                             class: "form-select form-select-sm", id: "integration_field_#{f.key}", "aria-label": "#{f.label} field" %>
+                      <% if f.kind == "lookup" && connector.account_link_note %>
+                        <div class="small text-muted mt-1" id="integration_field_account_note"><%= connector.account_link_note %></div>
+                      <% end %>
                       <% if f.kind == "fixed" %>
                         <%= text_field_tag "rows[#{i}][fixed_value]", row["fixed_value"], class: "form-control form-control-sm mt-1",
                               placeholder: "The value to write", id: "integration_field_#{f.key}_value", maxlength: 255 %>
                       <% end %>
                     </td>
                     <td class="small text-muted d-none d-md-table-cell">
-                      <%= { "amount" => "number, major units", "date" => "date", "text" => "text", "lookup" => "the matched Account", "fixed" => "the same value on every record" }.fetch(f.kind) %>
+                      <%= { "amount" => "number, major units", "date" => "date", "text" => "text", "lookup" => "the matched #{word}", "fixed" => "the same value on every record" }.fetch(f.kind) %>
                     </td>
                   </tr>
                 <% end %>
@@ -157,7 +163,7 @@
                   <tr>
                     <td><%= f.label %><%= hidden_field_tag "inbound_rows[#{i}][key]", f.key, id: nil %></td>
                     <td><%= text_field_tag "inbound_rows[#{i}][external_field]", inbound.field_for(f.key), class: "form-control form-control-sm",
-                              id: "integration_inbound_#{f.key}", placeholder: (f.key == "currency" ? "e.g. CurrencyIsoCode (multi-currency orgs)" : "Not read"),
+                              id: "integration_inbound_#{f.key}", placeholder: (f.key == "currency" ? connector.inbound_currency_hint : "Not read"),
                               "aria-label": "#{f.label} field" %></td>
                   </tr>
                 <% end %>
@@ -173,7 +179,7 @@
   <%# FM ⑥ — match keys: how investors pair with Accounts, tried in order %>
   <div class="card shadow-sm border-0 mb-3" id="integration_match_keys_card">
     <div class="card-body">
-      <h6 class="card-title mb-1">How investors are matched to Accounts
+      <h6 class="card-title mb-1">How investors are matched to <%= word.pluralize %>
         <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
            title="Suggest on the Matches tab tries these in order; an investor is suggested by the first key where exactly one Account answers. Nothing is saved until you confirm."></i>
       </h6>
@@ -183,7 +189,7 @@
       <% if conn_policy.update? %>
         <%= form_with url: save_keys_integration_connection_field_mappings_path(connection), method: :post, data: { turbo_stream: true },
               id: "integration_match_keys_form" do |form| %>
-          <% options = [["—", ""]] + IntegrationMatcher::KEY_LABELS.map { |key, label| [{ "external_id" => "CapHive investor id (in an Account field)", "tax_id" => "Tax id: PAN, EIN or SSN/TIN (in an Account field)", "email" => "Primary email (a Contact on the Account)", "name" => "Exact name" }.fetch(key, label), key] } %>
+          <% options = [["—", ""]] + IntegrationMatcher::KEY_LABELS.map { |key, label| [{ "external_id" => "CapHive investor id (in #{a_word} field)", "tax_id" => "Tax id: PAN, EIN or SSN/TIN (in #{a_word} field)", "email" => "Primary email (a Contact on the #{word})", "name" => "Exact name" }.fetch(key, label), key] } %>
           <% 4.times do |i| %>
             <% current = match_keys[i] || {} %>
             <div class="row g-2 align-items-center mb-2">
@@ -193,8 +199,8 @@
                       id: "integration_match_key_#{i}", "aria-label": "Match key #{i + 1}" %>
               </div>
               <div class="col-12 col-md-4">
-                <%= text_field_tag "match_keys[#{i}][field]", current["field"], class: "form-control form-control-sm", placeholder: "Account field, e.g. PAN__c",
-                      id: "integration_match_key_field_#{i}", "aria-label": "Account field for match key #{i + 1}" %>
+                <%= text_field_tag "match_keys[#{i}][field]", current["field"], class: "form-control form-control-sm", placeholder: "#{word} field, e.g. #{connector.match_field_example}",
+                      id: "integration_match_key_field_#{i}", "aria-label": "#{word} field for match key #{i + 1}" %>
               </div>
             </div>
           <% end %>
