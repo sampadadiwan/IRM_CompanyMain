@@ -1,0 +1,57 @@
+<%# Help for naming documents generated from this template (GeneratedDocumentName). Shown only while
+    "Template" is on - docform#showSignature toggles #document_name_pattern_help with the other template
+    options. Without the document_name_pattern field it says how to add it (with a link for a user who
+    may edit the firm's custom forms); with it, it lists the tokens a pattern can use. %>
+<% setup = document_name_pattern_setup(document) %>
+<% pattern_field = GeneratedDocumentName::PATTERN_FIELD %>
+<div class="col-12" id="document_name_pattern_help">
+  <div class="alert alert-light border mb-0 small">
+    <% if setup[:field].nil? %>
+      <div class="fw-semibold mb-1"><i class="ti ti-file-text"></i> Name the documents generated from this template</div>
+      <p class="mb-1">
+        Generated documents are named <code>&lt;template name&gt; - &lt;investor&gt; - &lt;folio&gt;</code> by default.
+        To choose your own naming, add a Text field named <code><%= pattern_field %></code> to the
+        <strong>Document</strong> custom form, shown <em>Only when</em> <strong>Template (standard field)</strong> equals <code>true</code>.
+        It then appears on every template, under <em>Description &amp; custom fields</em>.
+      </p>
+      <% if setup[:form_type] %>
+        <% if policy(setup[:form_type]).update? %>
+          <%= link_to edit_form_type_path(setup[:form_type]), target: "_blank", rel: "noopener", id: "setup_document_name_pattern" do %>
+            <i class="ti ti-external-link"></i> Add the field to the Document custom form
+          <% end %>
+        <% else %>
+          <span class="text-muted">Ask a company admin to add it.</span>
+        <% end %>
+      <% elsif policy(FormType.new(entity_id: document.entity_id || current_user.entity_id)).create? %>
+        <%= link_to new_form_type_path(form_type: { name: "Document" }), target: "_blank", rel: "noopener", id: "setup_document_name_pattern" do %>
+          <i class="ti ti-external-link"></i> Create the Document custom form and add the field
+        <% end %>
+      <% else %>
+        <span class="text-muted">Ask a company admin to add it.</span>
+      <% end %>
+    <% else %>
+      <div class="fw-semibold mb-1"><i class="ti ti-file-text"></i> Generated document name: <code><%= pattern_field %></code></div>
+      <p class="mb-1">
+        Fill in <strong><%= setup[:field].human_label %></strong> under <em>Description &amp; custom fields</em> to name the
+        documents generated from this template. Leave it blank to keep the default name. For example:
+        <code>{folio_id} - {investor} - {template} - {end_date:%d %b %Y}</code>
+      </p>
+      <table class="table table-sm table-borderless mb-1 small" id="document_name_pattern_tokens">
+        <thead><tr><th>Token</th><th>Value</th><th>Works on</th></tr></thead>
+        <tbody>
+          <% GeneratedDocumentName::TOKEN_HELP.each do |token, value, applies| %>
+            <tr><td><code><%= token %></code></td><td><%= value %></td><td><%= applies %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+      <p class="mb-0 text-muted">
+        Dates show as <code>2026-09-30</code>; add a format after a colon, e.g. <code>{end_date:%d %b %Y}</code> gives
+        <code>30 Sep 2026</code>. A token that does not apply to a document, or one that is misspelt, leaves that document
+        with its default name and warns whoever generated it. A generated document replaces an earlier one with the
+        same name on the same record, so give investor statements <code>{start_date}</code> / <code>{end_date}</code> -
+        otherwise each period's statement replaces the last. Changing the pattern later means regenerating will not
+        replace documents generated under the old name, and notification attachment names may need updating.
+      </p>
+    <% end %>
+  </div>
+</div>

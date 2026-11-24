@@ -238,6 +238,12 @@ class Document < ApplicationRecord
     name
   end
 
+  # Lets a Document custom field be conditional on the Template toggle (condition_on "template",
+  # params "true") -- e.g. document_name_pattern, read by GeneratedDocumentName at generation time.
+  def standard_condition_values
+    { "template" => template?.to_s }
+  end
+
   # Sequence of callbacks is important here
   def after_create_commit_callbacks
     DocumentPostCreateJob.perform_later(id)

@@ -91,10 +91,13 @@ module FormTypeEditorHelper
     end
   end
 
-  # The standard (non custom) fields a condition may use — only these two, per FormCustomField#condition_on_custom_field
+  # The standard (non custom) fields a condition may use — only these, per FormCustomField#condition_on_custom_field.
+  # Document "template" is the Template toggle: its value is "true"/"false" (e.g. document_name_pattern shown
+  # only on templates is "Only when Template (standard field) equals true").
   def fcf_standard_condition_fields(form_type)
     { "Investor" => [["Category (standard field)", "category"]],
-      "InvestorKyc" => [["KYC type (standard field)", "kyc_type"]] }.fetch(form_type.name.to_s, [])
+      "InvestorKyc" => [["KYC type (standard field)", "kyc_type"]],
+      "Document" => [["Template (standard field)", "template"]] }.fetch(form_type.name.to_s, [])
   end
 
   # [label, value] pairs for one field's "Only when" dropdown: blank (always), the candidates except itself, and

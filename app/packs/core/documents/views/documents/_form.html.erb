@@ -159,8 +159,11 @@
             <div class="card-body">
               <div class="row g-3">
                 <div class="col-md-6">
-                  <%= render "documents/form_toggle", form:, field: :template, label: "Template",
-                             help: "Mark this document as a template for document generation.", data: { action: "click->docform#showSignature" } %>
+                  <%# custom_field: lets Document custom fields be conditional on this toggle (condition_on "template"),
+                      e.g. document_name_pattern - form_custom_fields_controller shows them only while it is on %>
+                  <%= render "documents/form_toggle", form:, field: :template, label: "Template", input_class: "custom_field",
+                             help: "Mark this document as a template for document generation.",
+                             data: { action: "click->docform#showSignature", checked_value: "true", unchecked_value: "false" } %>
                 </div>
 
                 <div class="col-md-6" id="template_docs_to_append_div">
@@ -168,6 +171,8 @@
                   <%= form.text_field :template_docs_to_append, class: "form-control"  %>
                   <div class="form-text">Comma separated list of documents to append to generate document</div>
                 </div>
+
+                <%= render "documents/name_pattern_help", document: %>
 
                 <%# Internal-only knob, not for general consumption: only ever shown to someone
                     debugging a specific template's PDF rendering, on a document that's actually

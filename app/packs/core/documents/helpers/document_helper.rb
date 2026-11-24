@@ -1,6 +1,15 @@
 module DocumentHelper
   FIXNUM_MAX = ((2**((0.size * 8) - 2)) - 1)
 
+  # The firm's Document form type, and whether it already has the document_name_pattern field
+  # (GeneratedDocumentName) - drives the setup / token help under the document form's Template toggle.
+  def document_name_pattern_setup(document)
+    form_type = document.form_type ||
+                FormType.where(entity_id: document.entity_id || current_user.entity_id, name: "Document").last
+    field = form_type&.form_custom_fields&.find_by(name: GeneratedDocumentName::PATTERN_FIELD)
+    { form_type:, field: }
+  end
+
   def download_xl_link(data_source)
     uri = URI.parse(data_source)
     query = Rack::Utils.parse_query(uri.query)
