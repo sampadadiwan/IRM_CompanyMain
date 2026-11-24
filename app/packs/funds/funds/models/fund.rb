@@ -13,6 +13,7 @@ class Fund < ApplicationRecord
   include EvergreenFund
 
   include FundEnabled
+  include FundFolioIds
   include ForInvestor
   include WithCustomField
   include WithCustomNotifications

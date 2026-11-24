@@ -321,6 +321,18 @@ class DocumentsController < ApplicationController
     render partial: "documents/row_actions", locals: { document: @document }
   end
 
+  # GET /documents/name_pattern_help - the Template section's document naming panel
+  # (documents/_name_pattern_help) for the "Document For" tag just picked on the form, so the token list
+  # follows the tag without a reload. Read-only: an unsaved Document carrying the tag, owner type and the
+  # pattern typed so far, which the panel re-renders into its input.
+  def name_pattern_help
+    authorize(Document, :index?)
+    document = Document.new(entity_id: current_user.entity_id, template: true,
+                            owner_tag: params[:owner_tag].presence, owner_type: params[:owner_type].presence,
+                            json_fields: { GeneratedDocumentName::PATTERN_FIELD => params[:pattern].to_s })
+    render partial: "documents/name_pattern_help", locals: { document: }
+  end
+
   # GET /documents/1/list_row - this document's row of a Documents list (documents/_document), as the
   # current user sees it. The "document generated" toast (DocumentGeneratedAlert) fetches it to put a
   # job's new document at the top of the list already on the page, so the user need not refresh.

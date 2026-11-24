@@ -137,6 +137,8 @@ resources :form_type_fields, only: [] do
 end
 
 resources :form_types do
+  # The document form's one-click "Set up document naming" (GeneratedDocumentName.setup_pattern_field!)
+  post 'setup_document_name_pattern', on: :collection
   # M25 — cloning writes a copy into the user's firm, so it is a POST (a GET link or prefetch must not
   # create anything); GET now gives 404 (M25-1)
   post 'clone', on: :member
@@ -399,6 +401,8 @@ resources :documents do
   post 'download', on: :collection
   post 'fetch_esign_updates', on: :member
   get 'search', on: :collection
+  # The template form's document naming panel for another "Document For" tag (docform#ownerTagChanged)
+  get 'name_pattern_help', on: :collection
   get 'investor', on: :collection
   get 'folder', on: :collection
   get 'owner', on: :collection

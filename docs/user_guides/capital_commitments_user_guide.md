@@ -80,7 +80,7 @@ Open the fund, go to its **Commitments** tab and click **New Commitment**.
 |-------|-------|
 | **Investor** | The LP this commitment belongs to. |
 | **Investor KYC** | The verified entity actually investing. Optional but strongly recommended. |
-| **Folio ID** | Must be unique within the fund. Up to 40 characters. |
+| **Folio ID** | Must be unique within the fund. Up to 40 characters. Optional when the fund auto-assigns folio IDs — leave it blank and the next number is used. |
 | **Fund Close** | The closing round (free text, e.g. "First Close"). |
 | **Commitment Date** | The date the legal commitment was made. |
 | **Unit Type** | Must be one of the unit classes configured on the fund. |
@@ -104,6 +104,16 @@ The **Folio ID** is the investor's unique reference within the fund. It appears 
 
 - It must be unique within the fund.
 - If you rename it later, all linked documents and records (remittances, distributions, allocated line items) follow the new name automatically.
+
+### Auto-assigned folio IDs
+
+Each fund chooses whether folio IDs are typed by hand (the default) or assigned automatically. To switch it on, edit the fund, go to the **Features** step and turn on **Auto-assign folio IDs** under **Capital commitments**. Optionally set a **Folio ID prefix** (up to 10 characters); blank means `F-`.
+
+- A new commitment saved with the Folio ID left blank gets the prefix plus the next number, four digits wide: `F-0001`, `F-0002`…
+- The number continues from the highest folio ID in that fund that is the prefix followed only by digits. Folio IDs in any other shape (`LEGACY-12`, a different prefix) are ignored, so you can switch it on in a fund that already has commitments.
+- A folio ID you type is still kept, so you can bring over existing folio numbers.
+- Only new commitments are numbered; existing folios and edits are never renumbered. Other funds in your company are not affected.
+- Evergreen (open-ended) funds keep their own `F-101`, `F-102`… numbering for folios opened from dealing orders.
 
 The **Unit Type** must match one of the unit classes set up on the fund (matching is not case-sensitive). Common examples are `Class A`, `Class B`, or `Regular`.
 
@@ -262,7 +272,7 @@ flowchart TD
 
 ## Importing Commitments
 
-Commitments can be bulk-loaded from a spreadsheet during onboarding. Imports do not skip the usual automations: after the file is processed, percentages are recalculated, remittances are created for existing calls and access to the fund is granted. No investor email is sent. The import file must include the standard set of columns (investor, folio ID, fund close, commitment date, unit type, folio committed amount, and folio currency).
+Commitments can be bulk-loaded from a spreadsheet during onboarding. Imports do not skip the usual automations: after the file is processed, percentages are recalculated, remittances are created for existing calls and access to the fund is granted. No investor email is sent. The import file must include the standard set of columns (investor, folio ID, fund close, commitment date, unit type, folio committed amount, and folio currency). In a fund that auto-assigns folio IDs, a new row may leave **Folio No** blank and is given the next folio ID; rows are numbered in file order. An **Update Only** row must still give its Folio No, because that is how the existing commitment is found.
 
 **Feeder Fund** is an optional column at the end of the sample file, for a master fund whose commitments come in through feeder vehicles. Put the feeder fund's name there exactly as it is on CapHive — it must be a feeder of the fund in the **Fund** column, or the row fails — and the commitment is saved with that feeder fund and flagged as coming from one, the same as ticking **Feeder Fund** and picking it on the commitment form. Leave the cell blank for a direct commitment. Because the column is optional, a file that does not have it at all is still accepted, and on an **Update Only** row it leaves the commitment's existing feeder fund alone; a blank cell in a column that *is* present clears it. The Excel export names the feeder fund too, in a **Feeder Fund** column right after **Fund**, which appears only when one of the exported folios has one.
 
@@ -324,6 +334,9 @@ An investor logs in and uses [**Funds → Commitments**](/capital_commitments?my
 
 **How do I create a new commitment?**
 On the fund's **Commitments** tab click [**New Commitment**](/capital_commitments/new); if your company has several commitment forms it is a **New Commitment:** dropdown where you pick the form. Choose the stakeholder, commitment date, investor KYC, folio ID, fund close, unit type, folio currency and **Folio Committed Amount**, then **Save**. See [Creating a Commitment](#creating-a-commitment).
+
+**Can CapHive assign folio IDs for me?**
+Yes, per fund. Edit the fund, open the **Features** step and turn on **Auto-assign folio IDs**, optionally with a **Folio ID prefix** (blank means `F-`). New commitments saved with a blank Folio ID then get `F-0001`, `F-0002`… continuing from the highest matching folio ID already in the fund. Funds without the switch still need a typed Folio ID. See [Auto-assigned folio IDs](#auto-assigned-folio-ids).
 
 **How do I edit a commitment?**
 Open the commitment and click **Edit** (needs update access on the fund). The stakeholder cannot be changed once set, and **Folio Committed Amount** is locked once it is above zero; the form links to **Commitment Adjustment** for amount changes. Folio ID, fund close, unit type, KYC, signatory emails, notes, custom fields and **Onboarding Completed** can be edited.
@@ -414,6 +427,12 @@ Only if your company has the exchange-rate commitment adjustment option switched
 The commitment saves, but **Generate All Documents**, **Generate [template name]** and **Generate Investor Statement** do not appear in Actions, and call and distribution notices for this folio are skipped with "KYC not verified". Verify the KYC (Sidebar → **Stakeholders → View Stakeholders**, open the stakeholder, **KYC** tab) and then generate.
 
 ### Troubleshooting and edge cases
+
+**Why does a new commitment say "Folio id can't be blank"?**
+The fund does not auto-assign folio IDs, so every commitment needs one typed in. Either enter a Folio ID that is unique in the fund, or edit the fund and turn on **Auto-assign folio IDs** in its **Features** step. The switch is per fund, so turning it on in one fund does not change another.
+
+**Why did the auto-assigned folio ID skip a number?**
+Numbering continues from the highest folio ID in the fund that is the prefix followed by digits, so a hand-typed `F-0050` makes the next one `F-0051`. If two commitments are saved at the same moment, the second takes the following number. Deleting a commitment frees its number only if it was the highest.
 
 **I can't see the New Commitment button - why?**
 The button, **Upload** and **Generate** only show when you have update access on the fund; ask your company admin to grant it on the fund's **Access** tab. On the stakeholder's Commitments tab and on the [all-funds commitments list](/capital_commitments) there is no fund context, so no New Commitment button is shown.

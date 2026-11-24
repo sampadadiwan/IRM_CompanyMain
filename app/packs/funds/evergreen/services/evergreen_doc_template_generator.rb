@@ -17,9 +17,10 @@ class EvergreenDocTemplateGenerator
       # upload() reads "#{generated_file_name(folio)}.pdf", so render under the folio's name
       convert(sablon, context(fill, folio, kind), generated_file_name(folio), template_name: template.name, doc_template: template)
       # Saved on the folio; DocumentGeneratorBase#upload marks it "Generated" (hidden from investors until approved)
-      # The fill id keeps two orders of one folio on one date from replacing each other's document
+      # The fill id keeps two orders of one folio on one date from replacing each other's document - so a
+      # template's document_name_pattern (which has no fill token) is ignored here: name_pattern: false
       upload(template, folio, nil, nil, nil, "#{template.name} - #{fill.dealing_date.date.iso8601} - #{folio.folio_id} - #{fill.id}",
-             user_id:, as_of: fill.dealing_date.date)
+             user_id:, as_of: fill.dealing_date.date, name_pattern: false)
     ensure
       cleanup
     end

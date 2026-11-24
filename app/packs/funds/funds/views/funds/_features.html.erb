@@ -16,18 +16,20 @@
     </div>
   </div>
 <% end %>
-<% toggle = lambda do |flag, label, help, icon, tooltip: nil, name: "fund[features][]", id: "fund_features_#{flag}", checked: current.include?(flag), disabled: false| %>
-  <div class="toggle-row">
+<% toggle = lambda do |flag, label, help, icon, tooltip: nil, name: "fund[features][]", id: "fund_features_#{flag}", checked: current.include?(flag), disabled: false, data: {}, extra: nil, row_data: {}| %>
+  <%# extra: HTML shown under the help text, inside the same box (e.g. a setting that only applies when on) %>
+  <div class="toggle-row<%= " align-items-start" if extra %>" <%= tag.attributes(data: row_data) %>>
     <div class="d-flex align-items-start gap-2">
       <i class="ti ti-<%= icon %> text-muted mt-1"></i>
       <div>
         <label class="toggle-row-label" for="<%= id %>"><%= label %></label>
         <% if tooltip %><i class="ti ti-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-title="<%= tooltip %>"></i><% end %>
         <small class="form-text text-muted d-block mt-0"><%= help %></small>
+        <%= extra %>
       </div>
     </div>
     <label class="ios-toggle">
-      <%= check_box_tag name, flag, checked, id:, class: "ios-toggle-input", disabled: %>
+      <%= check_box_tag name, flag, checked, id:, class: "ios-toggle-input", disabled:, data: %>
       <span class="ios-toggle-slider"></span>
     </label>
   </div>
@@ -53,6 +55,22 @@
   <% toggle.call(:enable_ai_commentary, "AI commentary on Account Entries Reports",
                  "When off, commentary isn't generated automatically on the Account Entries Period Report; you can still generate each section on demand.",
                  "sparkles") %>
+
+  <% section.call("id-badge-2", "Capital commitments", "How new commitments in this fund get their folio ID.") %>
+  <%# The prefix only matters when auto-assign is on, so it shows only then, inside the toggle's box (the value is kept either way) %>
+  <% folio_prefix = capture do %>
+    <div class="mt-2" data-conditional-visibility-target="conditional" <%= "hidden" unless current.include?(:auto_folio_id) %>>
+      <%= form.label :folio_id_prefix, "Folio ID prefix", class: "form-label small mb-1" %>
+      <%= form.text_field :folio_id_prefix, class: "form-control form-control-sm", style: "max-width: 12rem", maxlength: 10,
+                          placeholder: Fund::DEFAULT_FOLIO_ID_PREFIX %>
+      <small class="text-muted d-block mt-1">e.g. <%= Fund::DEFAULT_FOLIO_ID_PREFIX %>0001. Leave blank for <%= Fund::DEFAULT_FOLIO_ID_PREFIX %>.</small>
+    </div>
+  <% end %>
+  <% toggle.call(:auto_folio_id, "Auto-assign folio IDs",
+                 "A commitment saved without a folio ID gets the next number in the fund. A folio ID you type is kept.",
+                 "hash", tooltip: "The number continues from the highest folio ID already in the fund that starts with the prefix.",
+                 data: { conditional_visibility_target: "source", action: "change->conditional-visibility#toggle" },
+                 row_data: { controller: "conditional-visibility" }, extra: folio_prefix) %>
 
   <% section.call("world-dollar", "Market data", "Which FX rates and prices this fund accepts. Hand-entered values are always accepted, so a wrong feed value can be corrected.") %>
   <% toggle.call(:manual_rates, "FX rates: Manual", "Always accepted.", "pencil", name: "manual_rates_always", id: "fund_features_manual_rates",

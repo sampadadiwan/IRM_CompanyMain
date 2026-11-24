@@ -190,7 +190,8 @@ end
 # frame. On the standalone /edit page it would blank the form with no navigation.
 Then('the standalone edit form should have no {string} button') do |label|
   expect(page).to have_button('Save') # form is on screen
-  expect(page).not_to have_content(label)
+  # A link or button, not page text: the keyboard-shortcuts help in the layout reads "Esc Close a popup"
+  expect(page).to have_no_selector(:link_or_button, label)
 end
 
 # ── Portal-user creation from an access row ──────────────────────────────────

@@ -40,11 +40,16 @@ module FundEnabled
   # Worked examples H5, E3 — openspec/changes/lp-folio-portfolio-dashboard/business-rules.md
   LP_PORTFOLIO_FLAGS = %i[lp_folio_portfolio lp_own_share].freeze
 
+  # Capital commitment switches, appended after the LP portfolio flags (bit 13). auto_folio_id: a new
+  # commitment saved without a folio ID gets the fund's next one (CapitalCommitment#assign_folio_id).
+  # Off for every existing and new fund, so folio IDs stay hand-entered unless the fund opts in.
+  COMMITMENT_FLAGS = %i[auto_folio_id].freeze
+
   # Switches a new fund starts with, matching the old column defaults (show_fund_units, enable_ai_commentary)
   NEW_FUND_DEFAULTS = %i[show_fund_units enable_ai_commentary].freeze
 
   included do
-    flag :features, LEGACY_FLAGS + %i[accept_market_rates accept_derived_rates accept_market_prices enable_derivatives use_own_fx_rates] + LP_PORTFOLIO_FLAGS
+    flag :features, LEGACY_FLAGS + %i[accept_market_rates accept_derived_rates accept_market_prices enable_derivatives use_own_fx_rates] + LP_PORTFOLIO_FLAGS + COMMITMENT_FLAGS
 
     after_initialize :apply_default_features, if: :new_record?
     after_commit :recompute_fair_values_on_source_change, on: :update

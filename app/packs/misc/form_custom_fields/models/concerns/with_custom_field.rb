@@ -341,7 +341,9 @@ module WithCustomField
   # Returns required fields for given type.
   # By default applies condition_on logic, but can ignore conditions to match DB query
   def required_fields_for(field_type: nil)
-    json_fields || {}
+    # Standard fields a condition may depend on (see FormCustomField#condition_on_custom_field) are
+    # not in json_fields; overlay their current values so the condition sees them.
+    condition_values = (json_fields || {}).merge(standard_condition_values)
     # Use form_type.form_custom_fields (direct has_many on FormType) to avoid loading
     # the has_many :through target on this model — see check_custom_field_formats for the
     # full explanation. Falls back to form_custom_fields only if form_type is not loaded.
@@ -354,10 +356,10 @@ module WithCustomField
       debug_prefix = "#{fcf.name} (id=#{fcf.id}, type=#{fcf.field_type}, required=#{fcf.required?})"
 
       if fcf.condition_on.present?
-        cond_val = json_fields[fcf.condition_on]
+        cond_val = condition_values[fcf.condition_on]
         Rails.logger.debug { "  -> Has condition_on: #{fcf.condition_on}, criteria=#{fcf.condition_criteria}, params=#{fcf.condition_params}, value_in_json=#{cond_val.inspect}" }
         if cond_val.present?
-          result = satisfies_condition?(fcf, json_fields)
+          result = satisfies_condition?(fcf, condition_values)
           Rails.logger.debug { "  -> #{debug_prefix} Condition evaluated, result=#{result ? 'including' : 'excluding'}" }
           result
         else
@@ -369,6 +371,12 @@ module WithCustomField
         true
       end
     end
+  end
+
+  # Standard (non custom) attributes that a custom field's condition_on may name, as
+  # { "name" => value }. Overridden by models that expose one (Document#template).
+  def standard_condition_values
+    {}
   end
 
   def check_required_custom_fields

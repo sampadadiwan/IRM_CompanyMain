@@ -51,7 +51,9 @@
         <i class="ti ti-file-text me-1 text-muted"></i>Body
       </td>
       <td>
-        <%= @custom_notification.body_html.html_safe %>
+        <%# body_html wraps pasted images in our own <div style="text-align: …"> blocks. ui_markup keeps that
+            styling but, unlike .html_safe, drops any script or event handler the author typed (XSS-5). %>
+        <%= SafeHtml.ui_markup(@custom_notification.body_html) %>
       </td>
     </tr>
     <tr>

@@ -8,6 +8,21 @@ export default class extends Controller {
     this.syncFromMetadata()
     // Initial update to ensure hidden field is populated if fields exist
     this.debounceUpdate()
+    // A Save clicked within the debounce window would submit the metadata from before the last change (removing
+    // the only Fields chip and saving at once kept the old Fields). Write it out before the form is serialised:
+    // capture phase on document, so this runs ahead of Turbo's own submit listener.
+    this.flushOnSubmit = (event) => {
+      if (!this.hasMetadataInputTarget || event.target !== this.metadataInputTarget.form) return
+      if (this.updateTimer) clearTimeout(this.updateTimer)
+      this.updateTimer = null
+      this.updateMetadata()
+    }
+    document.addEventListener("submit", this.flushOnSubmit, true)
+  }
+
+  disconnect() {
+    if (this.updateTimer) clearTimeout(this.updateTimer)
+    document.removeEventListener("submit", this.flushOnSubmit, true)
   }
 
   fieldTargetConnected(field) {

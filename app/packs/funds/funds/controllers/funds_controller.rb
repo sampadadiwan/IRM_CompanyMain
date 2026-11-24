@@ -630,7 +630,7 @@ class FundsController < ApplicationController
                                  :collected_amount, :commitment_doc_list, :master_fund_id,
                                  :tag_list,
                                  :currency, :unit_types, :units_allocation_engine, :form_type_id, :first_close_date, :last_close_date, :tracking_currency,
-                                 :esign_emails,
+                                 :esign_emails, :folio_id_prefix,
                                  # LP portfolio view picks (LpPortfolioView); the view itself is applied in assign_feature_params
                                  :lp_allocation_fund_formula_id, :lp_fmv_fund_formula_id,
                                  # Legacy switch names still accepted from JSON clients; they write the fund features

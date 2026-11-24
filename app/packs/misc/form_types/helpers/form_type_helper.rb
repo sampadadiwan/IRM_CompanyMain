@@ -6,7 +6,9 @@ module FormTypeHelper
   #   visible custom fields render regardless of which step they're tagged with, since there's
   #   no separate page for any other step to appear on.
   # required: whether the CF is required or not, This is an ovverride when we want no validations for certain use cases like KYC form, which needs validations only from investor side, and no validations from fund side. This will override the defined custom form fields required attribute.
-  def custom_form_fields(model, form, step: nil, required: nil, custom_fields: [])
+  # except: field names rendered elsewhere on the form (the document form puts document_name_pattern in its
+  # Template section, beside the help that explains it)
+  def custom_form_fields(model, form, step: nil, required: nil, custom_fields: [], except: [])
     return if model.form_type.blank?
 
     struct = CustomFieldsProxy.new(model.properties) # model.properties aliases json_fields; proxy avoids OpenStruct method churn in form rendering
@@ -21,6 +23,7 @@ module FormTypeHelper
     fields = custom_fields.presence || model.form_type.form_custom_fields.includes(:rich_text_info).visible.not_regulatory
 
     fields = fields.where(step: step_name) if step_name.present?
+    fields = fields.where.not(name: except) if except.present? && fields.respond_to?(:where)
 
     inputs = render partial: "/form_types/custom_form_fields", locals: { model:, form:, required:, struct:, fields: }
     # D13 (user, 2026-11-07) — the custom fields icon at the form level too, where the fields are filled in; not for

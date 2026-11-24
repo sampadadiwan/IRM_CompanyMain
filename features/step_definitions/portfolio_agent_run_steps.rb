@@ -129,7 +129,8 @@ When('I select sector {string} from the filter') do |sector|
 end
 
 When('I click the search button') do
-  click_button('Search', match: :first)
+  # The filter form's button: match: :first used to find it, but the sidebar now has a "Search" (Ctrl K) button first
+  within("form[action='#{investors_path}']") { click_button('Search') }
 end
 
 When('I select {int} companies from the dropdown') do |count|

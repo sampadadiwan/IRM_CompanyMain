@@ -121,6 +121,8 @@ class CapitalCommitment < ApplicationRecord
   validates :folio_committed_amount_cents, :orig_folio_committed_amount_cents, numericality: { greater_than_or_equal_to: 0 }
   # validates :committed_amount_cents, numericality: { greater_than_or_equal_to: :collected_amount_cents }
 
+  # Funds with auto_folio_id fill a blank folio ID with the fund's next one (FundFolioIds)
+  before_validation :assign_folio_id, on: :create
   validates :folio_id, :fund_close, :commitment_date, presence: true
   # validates :commitment_date, presence: true, if: proc { |c| c.new_record? }
   validates_uniqueness_of :folio_id, scope: :fund_id
@@ -281,6 +283,22 @@ class CapitalCommitment < ApplicationRecord
 
   def fund_ratio(name, end_date)
     fund_ratios.where(name:, end_date: ..end_date).last
+  end
+
+  # How many numbers past the fund's next folio ID to jump: CapitalCommitmentAction#save bumps it when a
+  # concurrent save took the generated ID (the unique_commitment index rejects the second insert)
+  attr_writer :folio_id_skip
+
+  def folio_id_auto_assigned?
+    @folio_id_auto_assigned == true
+  end
+
+  def assign_folio_id
+    # A folio ID the user typed is kept; one we generated earlier is regenerated (it may have been taken)
+    return unless fund&.auto_folio_id? && (folio_id.blank? || folio_id_auto_assigned?)
+
+    self.folio_id = fund.next_folio_id(skip: @folio_id_skip.to_i)
+    @folio_id_auto_assigned = true
   end
 
   # The folio id is used in the folder names of commitments, remittances and distributions

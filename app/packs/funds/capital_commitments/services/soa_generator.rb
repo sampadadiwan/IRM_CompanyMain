@@ -31,7 +31,8 @@ class SoaGenerator
         generate(capital_commitment, start_date, end_date, fund_doc_template_path, fund_doc_template)
 
         # Upload the generated document
-        upload(fund_doc_template, capital_commitment, Time.zone.parse(start_date).strftime("%d %B,%Y"), Time.zone.parse(end_date).strftime("%d %B,%Y"), capital_commitment.soa_folder, user_id: user_id, as_of: Time.zone.parse(end_date).to_date)
+        upload(fund_doc_template, capital_commitment, Time.zone.parse(start_date).strftime("%d %B,%Y"), Time.zone.parse(end_date).strftime("%d %B,%Y"), capital_commitment.soa_folder,
+               user_id: user_id, as_of: Time.zone.parse(end_date).to_date, name_tokens: { start_date:, end_date: })
       ensure
         # Cleanup temporary files and directories
         cleanup
