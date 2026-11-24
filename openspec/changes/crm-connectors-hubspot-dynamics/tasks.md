@@ -25,10 +25,10 @@
 
 ## 3. Dynamics 365 and its simulator
 
-- [ ] 3.1 `dynamics/simulator` schema, seed, `ODataSubset`, `DynamicsMockApi` (Entra token, WhoAmI, EntityDefinitions, queries with paging and expand, UpsertMultiple, errors, faults). (IDs E15, E16, X12)
-- [ ] 3.2 `DynamicsClient` and `DynamicsProvider` (org URL at connect, sign-in, rotated refresh, figures with lookups, won opportunities, matching, describe). Registry: Dynamics leaves `COMING_SOON`; `COMING_SOON` empty. (IDs H8–H12, E9–E13, X7–X11)
-- [ ] 3.3 Integrations card: Org URL field on Dynamics' Connect. Console: Close as won. (IDs H8, H15)
-- [ ] 3.4 Write `dynamics.feature`, its rows of the shared, simulator and security features; real path on dev; commit.
+- [x] 3.1 `dynamics/simulator` schema, seed, `ODataSubset`, `DynamicsMockApi` (Entra token, WhoAmI, EntityDefinitions, queries with paging and expand, UpsertMultiple, errors, faults). (IDs E15, E16, X12)
+- [x] 3.2 `DynamicsClient` and `DynamicsProvider` (org URL at connect, sign-in, rotated refresh, figures with lookups, won opportunities, matching, describe). Registry: Dynamics leaves `COMING_SOON`; `COMING_SOON` empty. (IDs H8–H12, E9–E13, X7–X11)
+- [x] 3.3 Integrations card: Org URL field on Dynamics' Connect. Console: Close as won. (IDs H8, H15)
+- [x] 3.4 Write `dynamics.feature`, `crm_connectors.feature`, its rows of the simulator and security features; real path on dev (Demo Fund, then removed); `contracts.yml` for both simulators (integration-simulated-systems D8); commit.
 
 ## 4. Showcase, docs, whole-change checks
 

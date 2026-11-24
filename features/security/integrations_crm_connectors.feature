@@ -15,6 +15,20 @@ Feature: HubSpot and Dynamics 365 — isolation and sign-in safety
     Then every one of those requests is refused
     And nothing changed on the HubSpot connection
 
+  # X14 — Error case: an employee can't change the firm's Dynamics 365 connection
+  @security @integrations @rack_test
+  Scenario: X14 Employee
+    Given my entity has a simulated Dynamics 365 connection
+    When an employee of my firm posts Suggest, Send all figures and a field mapping to my Dynamics 365 connection
+    Then every one of those requests is refused
+    And nothing changed on the Dynamics 365 connection
+
+  # X7 — Error case: an org URL that isn't a Dynamics 365 host is refused before any redirect
+  @security @integrations @rack_test
+  Scenario: X7 Org URL not Dynamics
+    When I try to connect Dynamics 365 with the org URL "https://evil.example.com"
+    Then I am not sent to Microsoft and I am told "Enter your Dynamics 365 org URL, like https://yourorg.crm.dynamics.com"
+
   # X15 — Error case: HubSpot's token lookup is logged without the token
   @security @integrations @rack_test
   Scenario: X15 Token never logged

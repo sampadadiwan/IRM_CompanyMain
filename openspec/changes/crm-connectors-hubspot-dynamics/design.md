@@ -75,7 +75,7 @@ word-for-word today's.
 | Committed · Called · Paid · Unfunded · Distributed | `committed` · `called` · `paid` · `unfunded` · `distributed` | `cap_committed` · `cap_called` · `cap_paid` · `cap_unfunded` · `cap_distributed` |
 | Link to CapHive | `caphive_url` | `cap_caphiveurl` |
 | Deal name · amount · close date · stage | `dealname` · `amount` · `closedate` · `dealstage` | `name` · `actualvalue` · `actualclosedate` · `stepname` |
-| Account · account name · owner | `company.hs_object_id` · `company.name` · `owner.name` | `_parentaccountid_value` · `parentaccountid.name` · `owninguser.fullname` |
+| Account · account name · owner | `company.hs_object_id` · `company.name` · `owner.name` | `parentaccountid.accountid` · `parentaccountid.name` · `owninguser.fullname` |
 
 A dotted inbound name is a relationship, as for Salesforce (`Owner.Name`): HubSpot reads `company.<property>` from the
 deal's primary associated company and `owner.name|email` from the owners API; Dynamics expands the navigation

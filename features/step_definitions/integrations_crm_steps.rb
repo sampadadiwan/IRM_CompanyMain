@@ -476,3 +476,114 @@ Then("the API log shows HubSpot's token lookup without the token") do
   token = crm_connection("HubSpot").credentials_hash["access_token"]
   expect(IntegrationSimulatedApiCall.where(entity_id: integration_entity.id).where("url LIKE ? OR response_body LIKE ?", "%#{token}%", "%#{token}%")).to be_none
 end
+
+# ── Dynamics 365 sign-in against Microsoft's real hosts (stubbed) — H8, X7 ───────────────────────
+
+module DynamicsSignInSteps
+  TOKEN_URL = "https://login.microsoftonline.com/organizations/oauth2/v2.0/token"
+
+  def stub_dynamics_grant(org)
+    stub_request(:post, TOKEN_URL).to_return(
+      status: 200, headers: { "Content-Type" => "application/json" },
+      body: { token_type: "Bearer", scope: "#{org}/user_impersonation", expires_in: 3599, access_token: "eyJ.beta", refresh_token: "0.AS.beta" }.to_json
+    )
+    stub_request(:get, "#{org}/api/data/v9.2/WhoAmI").to_return(
+      status: 200, headers: { "Content-Type" => "application/json" },
+      body: { BusinessUnitId: SecureRandom.uuid, UserId: SecureRandom.uuid, OrganizationId: "0b0e0b0e-0000-4000-8000-000000000001" }.to_json
+    )
+  end
+
+  def start_dynamics_sign_in(org_url)
+    rack_browser.post "/integrations/dynamics/connect", { org_url: }
+    @dynamics_start = rack_browser.last_response
+    @dynamics_start.headers["Location"].to_s
+  end
+end
+World(DynamicsSignInSteps)
+
+When("I connect Dynamics 365 with the org URL {string}") do |org|
+  stub_dynamics_grant(org)
+  location = start_dynamics_sign_in(org)
+  expect(location).to start_with("https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize")
+  query = Rack::Utils.parse_query(URI(location).query.to_s)
+  @dynamics_scope = query["scope"]
+  visit "/integrations/oauth/dynamics/callback?#{URI.encode_www_form(code: 'dy-code', state: query['state'])}"
+end
+
+Then("the sign-in asked Microsoft for a token for {string} only") do |org|
+  expect(@dynamics_scope).to eq("#{org}/.default offline_access")
+  expect(a_request(:post, DynamicsSignInSteps::TOKEN_URL).with { |req| Rack::Utils.parse_query(req.body)["scope"] == "#{org}/.default offline_access" })
+    .to have_been_made.once
+end
+
+When("I try to connect Dynamics 365 with the org URL {string}") do |org|
+  @dynamics_location = start_dynamics_sign_in(org)
+end
+
+Then("I am not sent to Microsoft and I am told {string}") do |text|
+  expect(URI(@dynamics_location).host).not_to eq("login.microsoftonline.com")
+  expect(URI(@dynamics_location).path).to eq("/integration_connections").or eq("/integrations")
+  visit @dynamics_location
+  expect(page).to have_text(text)
+  expect(a_request(:any, /microsoftonline|dynamics\.com/)).not_to have_been_made
+end
+
+Given("the Dynamics 365 refresh token is noted") do
+  @dynamics_refresh_before = crm_connection("Dynamics 365").credentials_hash["refresh_token"]
+end
+
+Then("the new Dynamics 365 refresh token is stored") do
+  now = crm_connection("Dynamics 365").credentials_hash["refresh_token"]
+  expect(now).to be_present
+  expect(now).not_to eq(@dynamics_refresh_before)
+end
+
+# ── Shared CRM layer (§ 1) ───────────────────────────────────────────────────────────────────────
+
+Then("the systems {string} are not set up in this region, with a simulated connection offered") do |keys|
+  keys.split(",").map(&:strip).each do |key|
+    within("#integration_catalogue_#{key}") do
+      expect(page).to have_text("Not set up in this region")
+      expect(page).to have_button("Try a simulated connection")
+      expect(page).to have_no_text("Coming soon")
+    end
+  end
+end
+
+Then("the Fields tabs show:") do |table|
+  table.raw.each do |label, object, rule|
+    connection = label == "Salesforce" ? sf_connection : crm_connection(label)
+    visit integration_connection_field_mappings_path(connection)
+    expect(page).to have_css("#integration_fields_status", text: object)
+    expect(page).to have_css("#integration_inbound_status", text: rule)
+  end
+end
+
+# ── Simulators (§ 4) ─────────────────────────────────────────────────────────────────────────────
+
+When("the simulated Dynamics 365 is asked for opportunities with the filter {string}") do |filter|
+  connection = crm_connection("Dynamics 365")
+  http = connection.connector.http_for(connection)
+  @odata_response = http.get("#{DynamicsMockApi::ORG_URL}/api/data/v9.2/opportunities", { "$select" => "name", "$filter" => filter },
+                             "Authorization" => "Bearer #{connection.credentials_hash['access_token']}")
+end
+
+Then("it answers {int} with Dataverse's error {string}") do |status, message|
+  body = JSON.parse(@odata_response.body)
+  expect([@odata_response.status, body.dig("error", "message")]).to eq([status, message])
+  expect(body.dig("error", "code")).to match(/\A0x[0-9a-f]{8}\z/)
+end
+
+When("a request with an unknown token reaches the simulated HubSpot and the simulated Dynamics 365") do
+  hubspot = crm_connection("HubSpot")
+  dynamics = crm_connection("Dynamics 365")
+  @unknown_token_statuses = [
+    hubspot.connector.http_for(hubspot).post("https://api.hubapi.com/crm/v3/objects/companies/search", "{}", "Authorization" => "Bearer nope").status,
+    dynamics.connector.http_for(dynamics).get("#{DynamicsMockApi::ORG_URL}/api/data/v9.2/accounts", { "$select" => "name" }, "Authorization" => "Bearer nope").status
+  ]
+end
+
+Then("both answer 401 and no request left CapHive for either CRM") do
+  expect(@unknown_token_statuses).to eq([401, 401])
+  expect(a_request(:any, /hubapi\.com|hubspot\.com|dynamics\.com|microsoftonline\.com/)).not_to have_been_made
+end

@@ -9,12 +9,12 @@ Feature: Integration connections — connect, health and actions
     And the user has role "company_admin"
     And the entity has integrations switched on
 
-  # H1 — Happy path: the page lists Slack (connectable) and the roadmap systems (coming soon)
+  # H1 — Happy path: the page lists Slack and the other built systems (connectable)
   @integrations @rack_test
   Scenario: H1 Integrations page
     When I open the Integrations page
     Then I see the "slack" system with a Connect button
-    And I see the systems "dynamics" as coming soon
+    And I see the "dynamics" system with a Connect button
     And I see the "hubspot" system with a Connect button
     And I see the "salesforce" system with a Connect button
     And I should see "No connections yet. Connect a system below to get started."

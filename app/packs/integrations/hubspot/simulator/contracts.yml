@@ -1,0 +1,51 @@
+# What HubspotClient relies on from HubSpot's API (integration-simulated-systems D8; crm-connectors-hubspot-dynamics ④).
+# Each contract names the client method it covers; the shapes are HubSpot's documented answers.
+contracts:
+  - name: Properties of an object
+    covers: properties
+    request: { method: GET, url: "https://api.hubapi.com/crm/v3/properties/p_caphive_commitment", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { results: [{ name: string, label: string, type: string, fieldType: string, hasUniqueValue: boolean, options: array, modificationMetadata: object }] } }
+  - name: Search deals with filters, sorts and paging
+    covers: search
+    request:
+      method: POST
+      url: "https://api.hubapi.com/crm/v3/objects/deals/search"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
+      body: { filterGroups: [{ filters: [{ propertyName: dealstage, operator: EQ, value: closedwon }] }], sorts: [{ propertyName: hs_lastmodifieddate, direction: ASCENDING }], properties: [dealname, amount], limit: 100 }
+    expect: { status: 200, body_shape: { total: number, results: [{ id: string, properties: object, createdAt: string, updatedAt: string, archived: boolean }], paging: "object?" } }
+  - name: Batch upsert by a unique property
+    covers: batch_upsert
+    request:
+      method: POST
+      url: "https://api.hubapi.com/crm/v3/objects/p_caphive_commitment/batch/upsert"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
+      body: { inputs: [{ idProperty: caphive_id, id: CH-CONTRACT-1, properties: { fund: Contract Fund, paid: 100 } }] }
+    expect: { status: 200, body_shape: { status: string, results: [{ id: string, properties: object, new: boolean }] } }
+  - name: Batch read companies
+    covers: batch_read
+    request:
+      method: POST
+      url: "https://api.hubapi.com/crm/v3/objects/companies/batch/read"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
+      body: { properties: [name], inputs: [{ id: "18200000001" }] }
+    expect: { status: 200, body_shape: { status: string, results: [{ id: string, properties: object }] } }
+  - name: Associate records with companies (default association)
+    covers: associate_companies
+    request:
+      method: PUT
+      url: "https://api.hubapi.com/crm/v4/associations/deals/companies/batch/associate/default"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
+      body: { inputs: [{ from: { id: "26100000001" }, to: { id: "18200000001" } }] }
+    expect: { status: 200, body_shape: { status: string, results: array } }
+  - name: Read records' associated companies
+    covers: companies_of
+    request:
+      method: POST
+      url: "https://api.hubapi.com/crm/v4/associations/deals/companies/batch/read"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
+      body: { inputs: [{ id: "26100000001" }] }
+    expect: { status: 200, body_shape: { status: string, results: [{ from: { id: string }, to: [{ toObjectId: number, associationTypes: array }] }] } }
+  - name: List owners
+    covers: owners
+    request: { method: GET, url: "https://api.hubapi.com/crm/v3/owners?limit=100", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { results: [{ id: string, email: "string?", firstName: "string?", lastName: "string?" }] } }
