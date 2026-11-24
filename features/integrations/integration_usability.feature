@@ -70,3 +70,9 @@ Feature: Integration usability — retry failed deliveries, filter Activity, cle
     And that connection is "paused"
     When I post a retry of the newest failed entry directly
     Then nothing more reached the endpoint
+
+  # H5 — Happy path: a webhook's Events tab shows the exact message for each event
+  @integrations @rack_test
+  Scenario: H5 Example message
+    When I open the Events tab of "Northwind notices"
+    Then the example message for "capital_call.approved" shows "X-CapHive-Signature" and "\"type\": \"capital_call.approved\""

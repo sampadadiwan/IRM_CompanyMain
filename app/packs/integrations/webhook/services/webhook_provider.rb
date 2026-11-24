@@ -69,6 +69,26 @@ class WebhookProvider < IntegrationProvider
     post(connection, envelope, attempt: run&.attempts)
   end
 
+  # integration-usability H5 — what a receiver gets for one event, with illustrative figures (Events tab)
+  EXAMPLE_DATA = {
+    "capital_call.approved" => { "subject" => { "type" => "CapitalCall", "id" => 881, "name" => "Call 3" },
+                                 "figures" => { "call_amount_cents" => "10000000000", "due_date" => "2026-12-15" } },
+    "capital_remittance.paid" => { "subject" => { "type" => "CapitalCall", "id" => 881, "name" => "Call 3" },
+                                   "figures" => { "paid_count" => 14, "total_count" => 20 } },
+    "capital_distribution.approved" => { "subject" => { "type" => "CapitalDistribution", "id" => 77, "name" => "Q3 2026 Income" },
+                                         "figures" => { "gross_amount_cents" => "4200000000" } }
+  }.freeze
+
+  def example_message(event_key)
+    data = EXAMPLE_DATA.fetch(event_key, {})
+    data = { "fund" => { "id" => 12, "name" => "Alpha Fund I", "currency" => "INR" } }.merge(data)
+                                                                                      .merge("url" => "https://alpha.caphive.com/capital_calls/881")
+    envelope = { "id" => "dlv_48213", "type" => event_key, "created" => "2026-11-22T10:30:00Z", "version" => VERSION, "data" => data }
+    headers = { "Content-Type" => "application/json", "X-CapHive-Event" => event_key, "X-CapHive-Delivery" => "dlv_48213",
+                "X-CapHive-Attempt" => "1", "X-CapHive-Signature" => "t=1795330200,v1=<hex HMAC-SHA256>" }
+    "#{headers.map { |k, v| "#{k}: #{v}" }.join("\n")}\n\n#{JSON.pretty_generate(envelope)}"
+  end
+
   def test_message(connection)
     test_run(connection, nil)
   end

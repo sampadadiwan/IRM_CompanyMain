@@ -83,3 +83,10 @@ end
 Then("nothing more reached the endpoint") do
   expect(webhook_requests.size).to eq(@requests_before)
 end
+
+Then("the example message for {string} shows {string} and {string}") do |event, first, second|
+  within("#integration_example_#{event.tr('.', '_')}") do
+    expect(page).to have_text(first)
+    expect(page.text).to include(second)
+  end
+end
