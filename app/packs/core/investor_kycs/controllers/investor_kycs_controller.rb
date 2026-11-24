@@ -67,6 +67,8 @@ class InvestorKycsController < ApplicationController
   # Worked examples H2, X1 — openspec/changes/investor-kyc-journey/design.md#worked-examples
   def show
     @journey = evaluate_journey(@investor_kyc) if current_user && !current_user.curr_role_investor?
+    # Breadcrumb bell → the notifications sent for this KYC (layouts/_breadcrumbs)
+    @notifications_record = @investor_kyc
   end
 
   # GET /investor_kycs/:id/journey — just the journey panel, for the frame a real-time update inserts.

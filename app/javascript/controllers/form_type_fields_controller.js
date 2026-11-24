@@ -45,7 +45,7 @@ export default class extends Controller {
       toggle.before(this.button)
       return
     }
-    const crumbs = document.querySelector(".breadcrumbs .col-md-2")
+    const crumbs = document.querySelector(".breadcrumbs .breadcrumb-actions")
     if (crumbs) {
       this.button.className = "fs-5 btn mb-1 btn-primary rounded-circle round d-inline-flex align-items-center justify-content-center ms-1 form-type-fields-btn"
       crumbs.appendChild(this.button)

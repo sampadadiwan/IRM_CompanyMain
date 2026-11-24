@@ -163,7 +163,9 @@ class WorkflowInstancesController < ApplicationController
     step = @instance.snapshot_steps.find { |s| s[:position].to_i == position }
     return head(:not_found) unless step
 
-    render partial: "workflow_instances/step_info", locals: { instance: @instance, record: @instance.workflowable, step: }
+    # A manual workflow has no check results: its popup shows responses and sign-off details instead
+    partial = @instance.evaluated ? "workflow_instances/step_info" : "workflow_instances/manual_step_info"
+    render partial:, locals: { instance: @instance, record: @instance.workflowable, step: }
   end
 
   # Worked examples H4, X3 — openspec/changes/archive/2026-10-02-capital-call-journey/design.md#worked-examples
