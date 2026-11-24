@@ -1,0 +1,183 @@
+# Steps for features/fund/investor_onboarding.feature (Onboard Stakeholder wizard).
+
+# ── Setup ─────────────────────────────────────────────────────────────────────
+
+Given('there is an investor advisor {string} named {string} {string} at {string}') do |email, first_name, last_name, firm|
+  firm_entity = Entity.find_by(name: firm) || FactoryBot.create(:entity, name: firm, entity_type: "Investor Advisor")
+  user = FactoryBot.create(:user, email:, first_name:, last_name:, entity: firm_entity)
+  user.reload.has_cached_role?(:investor_advisor).should == true
+end
+
+Given('the fund has an ad-hoc KYC notification {string}') do |subject|
+  @custom_notification = @fund.custom_notifications.create!(entity_id: @fund.entity_id, subject:, body: "<p>Please complete your KYC</p>",
+                                                            email_method: "adhoc_kyc_notification", for_type: "Fund", enabled: true)
+end
+
+Given('the fund has a commitment with folio id {string}') do |folio_id|
+  investor = Investor.create!(entity: @fund.entity, investor_name: "Taken LP", primary_email: "taken-lp@example.com", category: "Prospective")
+  CapitalCommitmentCreate.call(capital_commitment: CapitalCommitment.new(
+    entity_id: @fund.entity_id, fund: @fund, investor:, folio_id:, fund_close: "First Close",
+    commitment_date: Time.zone.today, folio_currency: @fund.currency, orig_folio_committed_amount: 0
+  )).success?.should == true
+end
+
+# ── Onboarding through the service ───────────────────────────────────────────
+
+# "Solo LP" → primary email solo-lp@example.com, folio F-solo-lp. args override the defaults below.
+When('I onboard {string} with {string}') do |name, args|
+  slug = name.parameterize
+  @onboarding = InvestorOnboarding.new(
+    current_user: @user, investor_name: name, primary_email: "#{slug}@example.com",
+    category: Investor.INVESTOR_CATEGORIES(@entity).first, tag_list: "Onboarded",
+    first_name: "First", last_name: slug.titleize, kyc_type: "Individual",
+    fund_id: @fund.id, commitment_date: Time.zone.today, orig_folio_committed_amount: 0, fund_close: "First Close", folio_id: "F-#{slug}",
+    advisor_first_name: "Advisor", advisor_last_name: "Person", advisor_entity_name: "Some Advisors",
+    send_notification: true, notification_kind: "kyc_required", custom_notification_id: @custom_notification&.id
+  )
+  # Not key_values: it logs model.id, which a form object doesn't have
+  @onboarding.assign_attributes(args.split(";").to_h { |kv| kv.split("=", 2) })
+  @onboarding_result = InvestorOnboard.call(onboarding: @onboarding)
+end
+
+Then('the onboarding should succeed') do
+  @onboarding.errors.full_messages.should
+  @onboarding_result.success?.should == true
+end
+
+Then('the onboarding should fail with {string}') do |message|
+  @onboarding_result.success?.should
+  @onboarding.errors.full_messages.join(" | ").should include(message)
+end
+
+# ── Onboarding through the wizard ────────────────────────────────────────────
+
+When('I onboard {string} with email {string} through the wizard with a commitment and the advisor {string}') do |name, email, advisor_email|
+  visit(new_investor_onboarding_path)
+  click_on("Let's get started")
+
+  # 2. Stakeholder
+  fill_in("investor_onboarding_investor_name", with: name)
+  fill_in("investor_onboarding_primary_email", with: email)
+  fill_in("investor_onboarding_tag_list", with: "Onboarded")
+  click_on("Next")
+
+  # 3. User (on by default)
+  fill_in("investor_onboarding_first_name", with: "Zed")
+  fill_in("investor_onboarding_last_name", with: "Partner")
+  click_on("Next")
+
+  # 4. KYC (Individual by default)
+  expect(page).to have_select("investor_onboarding_kyc_type", selected: "Individual")
+  click_on("Next")
+
+  # 5. Commitment: the fund's fields arrive by turbo-stream once a fund is picked
+  find("label.ios-toggle:has(#investor_onboarding_add_commitment)").click
+  select(@fund.name, from: "investor_onboarding_fund_id")
+  expect(page).to have_field("investor_onboarding_fund_close")
+  fill_in("investor_onboarding_fund_close", with: "First Close")
+  fill_in("investor_onboarding_folio_id", with: "F-ZED")
+  click_on("Next")
+
+  # 6. Advisor
+  find("label.ios-toggle:has(#investor_onboarding_add_advisor)").click
+  fill_in("investor_onboarding_advisor_email", with: advisor_email)
+  fill_in("investor_onboarding_advisor_first_name", with: "Ada")
+  fill_in("investor_onboarding_advisor_last_name", with: "Vise")
+  fill_in("investor_onboarding_advisor_entity_name", with: "Vise Advisors")
+  click_on("Next")
+
+  # 7. Notify (KYC required, on by default)
+  expect(page).to have_checked_field("investor_onboarding_notification_kind_kyc_required")
+  click_on("Onboard")
+end
+
+Then('I should see the onboarding notice {string}') do |message|
+  expect(page).to have_content(message)
+end
+
+# ── Outcomes ─────────────────────────────────────────────────────────────────
+
+def onboarded_investor(name)
+  @entity.investors.find_by!(investor_name: name)
+end
+
+Then('the stakeholder {string} should have an approved user {string}') do |name, email|
+  access = onboarded_investor(name).investor_accesses.find_by!(email:)
+  access.approved.should
+  access.user.email.should == email
+end
+
+Then('the stakeholder {string} should have a blank {string} KYC') do |name, kyc_type|
+  kycs = onboarded_investor(name).investor_kycs
+  kycs.count.should
+  kyc = kycs.first
+  kyc.kyc_type.should
+  InvestorKyc.kyc_types.key(kyc_type)
+  kyc.type.should
+  (kyc_type == "Individual" ? "IndividualKyc" : "NonIndividualKyc")
+  kyc.completed_by_investor.should == false
+end
+
+Then('the stakeholder {string} should have a commitment of 0 in the fund linked to its KYC') do |name|
+  investor = onboarded_investor(name)
+  commitment = @fund.capital_commitments.find_by!(investor:)
+  commitment.committed_amount_cents.should
+  commitment.investor_kyc_id.should == investor.investor_kycs.first.id
+end
+
+Then('the stakeholder {string} should have no commitments') do |name|
+  CapitalCommitment.exists?(investor: onboarded_investor(name)).should == false
+end
+
+Then('{string} should be an investor advisor of {string} in the fund') do |email, name|
+  investor = onboarded_investor(name)
+  advisor = InvestorAdvisor.find_by!(entity_id: investor.investor_entity_id, email:)
+  AccessRight.where(owner: @fund, user_id: advisor.user_id).count.should
+  investor.investor_accesses.find_by!(email:).approved.should == true
+end
+
+Then('there should be no stakeholder {string}') do |name|
+  @entity.investors.exists?(investor_name: name).should == false
+end
+
+Then('there should be no user {string}') do |email|
+  User.exists?(email:).should == false
+end
+
+# Jobs run inline in tests, but the wizard's request runs on the app server's thread
+def onboarding_mails_to(email, subject_part)
+  deadline = 10.seconds.from_now
+  loop do
+    mails = ActionMailer::Base.deliveries.select { |m| Array(m.to).include?(email) && m.subject.to_s.include?(subject_part) }
+    return mails if mails.any? || Time.current > deadline
+
+    sleep 0.25
+  end
+end
+
+Then('{string} should receive the KYC required email') do |email|
+  onboarding_mails_to(email, "Request to add KYC").should_not be_empty
+end
+
+Then('{string} should not receive the KYC required email') do |email|
+  ActionMailer::Base.deliveries.select { |m| Array(m.to).include?(email) && m.subject.to_s.include?("Request to add KYC") }.should be_empty
+end
+
+Then('{string} should receive an email with subject containing {string}') do |email, subject_part|
+  onboarding_mails_to(email, subject_part).should_not be_empty
+end
+
+# ── Advisor lookup ───────────────────────────────────────────────────────────
+
+When('I look up the advisor {string} in the onboarding wizard') do |email|
+  visit(advisor_lookup_investor_onboardings_path(email:))
+  @advisor_lookup = JSON.parse(page.find("body").text)
+end
+
+Then('the advisor lookup should return {string} {string} at {string}') do |first_name, last_name, firm|
+  @advisor_lookup.should == { "first_name" => first_name, "last_name" => last_name, "entity_name" => firm }
+end
+
+Then('the advisor lookup should return nothing') do
+  @advisor_lookup.should == {}
+end

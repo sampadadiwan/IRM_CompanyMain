@@ -408,6 +408,8 @@ en:
     my_tasks: My Tasks
     new_investment: New Investment
     new_stakeholder: New Stakeholder
+    onboard_stakeholder: Onboard Stakeholder
+    onboard_stakeholder_hint: "New stakeholder, user, KYC, commitment and advisor, and send the KYC - in one go"
     no_menu_matches: "No menu items match"
     notes: Notes
     notes_hint: "Interaction notes logged against stakeholders"

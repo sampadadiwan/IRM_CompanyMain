@@ -1,0 +1,93 @@
+# "Onboard Stakeholder": one wizard that creates the stakeholder, its login, a blank KYC, an
+# optional commitment and advisor, and sends the KYC email — see InvestorOnboarding / InvestorOnboard.
+class InvestorOnboardingsController < ApplicationController
+  after_action :verify_authorized
+
+  # GET /investor_onboardings/new(?fund_id=) — a fund id starts with the commitment step on
+  def new
+    authorize_onboarding
+    @onboarding = InvestorOnboarding.new(current_user:)
+    @onboarding.category = @onboarding.investor_categories.first
+    @onboarding.commitment_date = Time.zone.today
+    if params[:fund_id].present?
+      @onboarding.add_commitment = true
+      @onboarding.fund_id = params[:fund_id]
+    end
+    set_bread_crumbs
+  end
+
+  # POST /investor_onboardings
+  def create
+    authorize_onboarding
+    @onboarding = InvestorOnboarding.new(onboarding_params.merge(current_user:))
+    result = InvestorOnboard.call(onboarding: @onboarding)
+
+    if result.success?
+      redirect_to investor_path(result.investor), notice: success_message(result)
+    else
+      set_bread_crumbs
+      render :new, status: :unprocessable_entity
+    end
+  end
+
+  # GET /investor_onboardings/fund_fields?fund_id= (turbo-stream) — redraws the fund-dependent
+  # fields: fund closes, unit types, folio ID, and the fund's ad-hoc KYC notifications
+  def fund_fields
+    authorize_onboarding
+    @onboarding = InvestorOnboarding.new(current_user:, fund_id: params[:fund_id], add_commitment: true,
+                                         commitment_date: Time.zone.today)
+    @onboarding.fund_id = nil if @onboarding.fund && !policy(@onboarding.fund).update?
+    respond_to(&:turbo_stream)
+  end
+
+  # GET /investor_onboardings/advisor_lookup?email= (json) — names to prefill the advisor step.
+  # Answers only for an advisor this company already works with (an advisor user on one of its
+  # stakeholders, or an advisor of the company itself); any other email gets the
+  # same empty answer as an unknown one, so this cannot be used to find out who has a login.
+  def advisor_lookup
+    authorize_onboarding
+    user = known_advisor_user(params[:email].to_s.strip)
+    render json: user ? { first_name: user.first_name, last_name: user.last_name, entity_name: (user.advisor_entity || user.entity)&.name } : {}
+  end
+
+  private
+
+  def authorize_onboarding
+    authorize(Investor.new(entity_id: current_user.entity_id), :create?)
+  end
+
+  # Only rows this company owns. Not an advisor grant on a stakeholder's investor entity: that LP
+  # entity is shared by every fund company the LP invests with, so another company's advisor
+  # would show up here. A folio advisor this company added always has a Stakeholder User row in
+  # this company (AddFolioInvestorAdvisor → CreateInvestorAccessForInvestorAdvisor).
+  def known_advisor_user(email)
+    return nil if email.blank?
+
+    entity = current_user.entity
+    InvestorAccess.find_by(entity_id: entity.id, email:, is_investor_advisor: true)&.user ||
+      InvestorAdvisor.find_by(entity_id: entity.id, email:)&.user
+  end
+
+  def success_message(result)
+    created = ["Stakeholder", ("user" if result.investor_access), "KYC", ("commitment" if result.capital_commitment),
+               ("investor advisor" if result.investor_advisor)].compact
+    message = "#{created.to_sentence} created."
+    message += " The KYC email is being sent." if @onboarding.send_notification
+    message
+  end
+
+  def set_bread_crumbs
+    @bread_crumbs = { Stakeholders: investors_path, 'Onboard Stakeholder': nil }
+  end
+
+  def onboarding_params
+    params.require(:investor_onboarding).permit(
+      :investor_name, :primary_email, :category, :tag_list,
+      :add_user, :first_name, :last_name, :call_code, :phone,
+      :kyc_type, :form_type_id,
+      :add_commitment, :fund_id, :commitment_date, :orig_folio_committed_amount, :unit_type, :fund_close, :folio_id,
+      :add_advisor, :advisor_email, :advisor_first_name, :advisor_last_name, :advisor_entity_name,
+      :send_notification, :notification_kind, :custom_notification_id
+    )
+  end
+end

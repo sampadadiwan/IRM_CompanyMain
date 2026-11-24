@@ -100,6 +100,12 @@ resources :fund_reports do
 end
 resources :commitment_adjustments
 
+# Onboard Stakeholder wizard: stakeholder + user + KYC + commitment + advisor + KYC email in one go
+resources :investor_onboardings, only: %i[new create] do
+  get 'fund_fields', on: :collection
+  get 'advisor_lookup', on: :collection
+end
+
 resources :investor_advisors do
   post 'switch', on: :collection
   get 'new_for_investor', on: :collection

@@ -1,0 +1,17 @@
+<%# The chosen fund's ad-hoc KYC emails. Redrawn by fund_fields.turbo_stream.erb when the fund changes. %>
+<% notifications = onboarding.adhoc_notifications.order(:subject) %>
+<div id="onboarding_adhoc_notifications">
+  <% if onboarding.fund.nil? %>
+    <p class="text-muted small"><i class="ti ti-info-circle me-1"></i>Pick a fund in step 5 to see its ad-hoc KYC notifications.</p>
+  <% elsif notifications.none? %>
+    <p class="text-muted small">
+      <i class="ti ti-info-circle me-1"></i><%= onboarding.fund.name %> has no ad-hoc KYC notifications yet.
+      Add one to the fund's custom notifications (email method <code>adhoc_kyc_notification</code>), or send the KYC required notification instead.
+    </p>
+  <% else %>
+    <div class="form-group">
+      <%= form.label :custom_notification_id, raw('<i class="ti ti-mail me-1"></i>Notification') %>
+      <%= form.select :custom_notification_id, notifications.map { |cn| [cn.subject, cn.id] }, {}, class: "form-select" %>
+    </div>
+  <% end %>
+</div>

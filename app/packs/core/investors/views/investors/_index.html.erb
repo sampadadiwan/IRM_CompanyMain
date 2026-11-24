@@ -25,6 +25,12 @@
                   data: { turbo: false } do %>
         <i class="ti ti-user-plus"></i> New
       <% end %>
+      <%= link_to new_investor_onboarding_path,
+                  class: "btn btn-outline-primary d-inline-flex align-items-center",
+                  data: { turbo: false, bs_toggle: "tooltip",
+                          bs_title: "New stakeholder, user, KYC, commitment and advisor, and send the KYC - in one go" } do %>
+        <i class="ti ti-user-check"></i> Onboard
+      <% end %>
     <% end %>
     <%= link_to notes_path,
                 class: "btn btn-outline-success d-inline-flex align-items-center",

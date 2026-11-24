@@ -318,6 +318,7 @@ It was deleted and later restored, or it is a soft-deleted record that still sho
 
 ## Related Guides
 
+- [Onboard Stakeholder](investor_onboarding_user_guide) — stakeholder, user, KYC, commitment, advisor and the KYC email in one wizard.
 - [Investor Access & Permissions](investor_access_tutorial) — adding Stakeholder Users, approval, access rights and notification topics.
 - [LP Relationship CRM](lp_crm_user_guide) — notes, follow-ups and pipeline tracking on stakeholder records.
 - [Investor KYC](investor_kyc_user_guide) — the KYC tab and verification workflow.
