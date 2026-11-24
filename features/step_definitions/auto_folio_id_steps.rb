@@ -48,7 +48,7 @@ rescue StandardError => e
   @import_error = e.message
 end
 
-Then('the import row fails with {string}') do |message|
+Then('the folio import row is rejected with {string}') do |message|
   expect(@import_error).to eq(message)
 end
 

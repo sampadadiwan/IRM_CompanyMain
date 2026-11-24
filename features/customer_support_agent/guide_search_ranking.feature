@@ -8,7 +8,7 @@ Feature: Customer Support Agent guide search ranking
     When the guide search tool is called with keywords "create stakeholder"
     Then the top result should come from "docs/user_guides/investors_user_guide.md"
     And the top result should mention "Creating a Stakeholder"
-    And the results should include "docs/user_guides/investor_access_tutorial.md"
+    And the results should include "docs/user_guides/investor_onboarding_user_guide.md"
 
   Scenario: Filler words passed through from the question do not sway the ranking
     When the guide search tool is called with keywords "how to create a stakeholder?"

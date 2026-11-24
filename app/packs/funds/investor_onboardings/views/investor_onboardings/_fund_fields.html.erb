@@ -8,7 +8,7 @@
     </div>
 
     <div class="form-group" data-controller="currencyformat">
-      <%= form.label :orig_folio_committed_amount, raw("<i class=\"ti ti-coins me-1\"></i>Amount (#{fund.currency})") %> <span class="formatted_currency"></span>
+      <%= form.label :orig_folio_committed_amount, safe_join([tag.i(class: "ti ti-coins me-1"), "Amount (#{fund.currency})"]) %> <span class="formatted_currency"></span>
       <%= form.number_field :orig_folio_committed_amount, class: "form-control", min: 0, step: "any", data: { action: "input->currencyformat#format" } %>
       <small class="text-muted">Usually 0 at onboarding. Change it later with a Commitment Adjustment.</small>
     </div>

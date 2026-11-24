@@ -1,0 +1,102 @@
+<%# A MANUAL workflow step's popup, opened by clicking its pill in workflow_instances/_manual_step_bar
+    (journey_step_info_controller.js fetches it from WorkflowInstancesController#step_info, which renders
+    this instead of _step_info when the instance is not evaluated — there are no check results to show).
+    Same modal id as the journey popup so the controller keeps only one open at a time.
+      What it is      — the step's description
+      Responses       — who answered what, when, with their note; who it is still waiting on
+      Who signs off   — the actors and the quorum rule; the answers they can give; what a rejection does
+      Respond         — the response form, on the current step, for an actor who hasn't answered yet
+    Locals: instance, record, step (snapshot step data). %>
+<% view_step = manual_workflow_steps(instance).find { |s| s[:position] == step[:position].to_i } %>
+<% status = view_step[:status] %>
+<% actors = User.where(id: Array(step[:actor_ids])).map(&:full_name) %>
+<% can_respond = status == "current" && instance.instance_active? &&
+                 Array(step[:actor_ids]).map(&:to_i).include?(current_user.id) &&
+                 view_step[:responses].none? { |r| r.actor_id == current_user.id } %>
+<% badge = { "passed" => %w[Done bg-success], "current" => ["In progress", "bg-primary"],
+             "error" => %w[Rejected bg-danger] }.fetch(status, ["Not started", "bg-secondary"]) %>
+
+<div class="modal fade" id="journeyStepInfoModal" tabindex="-1" aria-labelledby="journeyStepInfoModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="journeyStepInfoModalLabel">
+          <%= step[:name] %> <span class="badge <%= badge[1] %> ms-2 align-middle"><%= badge[0] %></span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="action-summary__list mb-0">
+          <% if step[:description].present? %>
+            <div class="action-summary__item action-summary__item--blue">
+              <span class="action-summary__icon"><i class="ti ti-info-circle"></i></span>
+              <div>
+                <div class="action-summary__title">What this step is</div>
+                <div class="action-summary__desc small"><%= step[:description] %></div>
+              </div>
+            </div>
+          <% end %>
+
+          <% if view_step[:responses].any? || view_step[:waiting_on].any? %>
+            <div class="action-summary__item action-summary__item--<%= status == "error" ? "red" : "green" %>">
+              <span class="action-summary__icon"><i class="ti ti-message-check"></i></span>
+              <div>
+                <div class="action-summary__title">Responses</div>
+                <% view_step[:responses].each do |r| %>
+                  <div class="action-summary__desc small">
+                    <strong><%= r.state %></strong> — <%= r.actor&.full_name %>, <%= l(r.responded_at, format: :abbr_date_time) %>
+                    <% if r.note.present? %><div class="text-muted fst-italic"><%= r.note %></div><% end %>
+                  </div>
+                <% end %>
+                <% if view_step[:waiting_on].any? %>
+                  <div class="action-summary__desc small">Waiting on <%= view_step[:waiting_on].to_sentence %></div>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-users"></i></span>
+            <div>
+              <div class="action-summary__title">Who signs off</div>
+              <div class="action-summary__desc small">
+                <%= actors.any? ? actors.to_sentence : "No one is assigned" %>
+                <% if actors.many? %> (<%= step[:quorum_rule].to_s == "any_one" ? "any one of them" : step[:quorum_rule].to_s.humanize.downcase %>)<% end %>
+              </div>
+              <% if step[:states].present? %>
+                <div class="action-summary__desc small">Answers: <%= step[:states].to_s.split(",").map(&:strip).join(" · ") %></div>
+              <% end %>
+              <% if step[:on_reject_rule].present? %>
+                <div class="action-summary__desc small">If rejected: <%= { "stop" => "the workflow stops", "previous_step" => "it goes back to the previous step" }.fetch(step[:on_reject_rule].to_s, step[:on_reject_rule].to_s.humanize.downcase) %></div>
+              <% end %>
+            </div>
+          </div>
+        </div>
+
+        <% if can_respond %>
+          <hr>
+          <h6 class="mb-2">Your response</h6>
+          <%= form_with url: workflow_instance_workflow_actor_responses_path(instance), method: :post, data: { turbo: false } do |f| %>
+            <div class="mb-2">
+              <%= f.select "workflow_actor_response[state]", step[:states].to_s.split(",").map(&:strip), {},
+                           class: "form-select form-select-sm", "aria-label": "Your decision" %>
+            </div>
+            <div class="mb-2">
+              <%= f.text_area "workflow_actor_response[note]", rows: 2, class: "form-control form-control-sm",
+                              placeholder: "Note (optional)", "aria-label": "Note" %>
+            </div>
+            <%= f.submit "Submit Response", class: "btn btn-primary btn-sm" %>
+          <% end %>
+        <% end %>
+      </div>
+
+      <div class="modal-footer">
+        <%= link_to workflow_instance_path(instance), class: "btn btn-sm btn-outline-primary", target: "_blank", rel: "noopener" do %>
+          <i class="ti ti-external-link"></i> View workflow
+        <% end %>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>

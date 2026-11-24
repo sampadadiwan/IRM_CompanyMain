@@ -34,7 +34,7 @@ Scenario: A fund without the switch still needs a folio ID
   Given there is a fund "name=SAAS Fund" for the entity
   Given the investors are added to the fund
   When a capital commitment without a folio ID is created for the last investor
-  Then the commitment is refused with "Folio id can't be blank"
+  Then the commitment is refused with "Folio can't be blank"
 
 Scenario: The other funds of the entity are unaffected
   Given there is a fund "name=Auto Fund" for the entity
@@ -42,7 +42,7 @@ Scenario: The other funds of the entity are unaffected
   Given there is a fund "name=Manual Fund" for the entity
   Given the investors are added to the fund
   When a capital commitment without a folio ID is created for the last investor
-  Then the commitment is refused with "Folio id can't be blank"
+  Then the commitment is refused with "Folio can't be blank"
 
 Scenario: A commitment import row with a blank Folio No gets the next folio ID
   Given there is a fund "name=SAAS Fund" for the entity
@@ -56,7 +56,7 @@ Scenario: An Update Only import row must name its folio
   Given the fund auto-assigns folio IDs with prefix ""
   Given the investors are added to the fund
   When a commitment import row with a blank Folio No and Update Only "Yes" is saved for the last investor
-  Then the import row fails with "Folio No is required for Update Only rows"
+  Then the folio import row is rejected with "Folio No is required for Update Only rows"
 
 Scenario: The fund form can switch auto-assign on
   Given there is a fund "name=SAAS Fund" for the entity

@@ -19,6 +19,9 @@
     <%= render "/investor_kycs/journey", record: @investor_kyc, journey: @journey, instance: nil %>
     <%# Real-time: an evaluation that changes this KYC's journey reloads the panel above in place (E15) %>
     <%= render "workflow_instances/journey_stream", record: @investor_kyc %>
+  <% elsif @workflowable_instance && !@workflowable_instance.evaluated && !investor_facing %>
+    <%# A manual workflow (all sign-off steps) has no journey: show its read-only step bar instead %>
+    <%= render "workflow_instances/manual_step_bar", instance: @workflowable_instance %>
   <% end %>
   <!-- Show the main KYC details -->
   <%= render "investor_kycs/show", investor_kyc: @investor_kyc, ckyc_data: ckyc_data, kra_data: kra_data %>

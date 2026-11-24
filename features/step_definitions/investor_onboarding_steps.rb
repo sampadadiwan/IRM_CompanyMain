@@ -25,17 +25,26 @@ end
 
 # "Solo LP" → primary email solo-lp@example.com, folio F-solo-lp. args override the defaults below.
 When('I onboard {string} with {string}') do |name, args|
+  onboard_through_service(name, args)
+end
+
+# The firm is one the company works with, picked from the advisor step's dropdown by its id
+When('I onboard {string} with {string} picking the advisor firm {string}') do |name, args, firm|
+  onboard_through_service(name, args, advisor_entity_id: Entity.find_by!(name: firm, entity_type: "Investor Advisor").id.to_s)
+end
+
+def onboard_through_service(name, args, extra = {})
   slug = name.parameterize
   @onboarding = InvestorOnboarding.new(
     current_user: @user, investor_name: name, primary_email: "#{slug}@example.com",
     category: Investor.INVESTOR_CATEGORIES(@entity).first, tag_list: "Onboarded",
     first_name: "First", last_name: slug.titleize, kyc_type: "Individual",
     fund_id: @fund.id, commitment_date: Time.zone.today, orig_folio_committed_amount: 0, fund_close: "First Close", folio_id: "F-#{slug}",
-    advisor_first_name: "Advisor", advisor_last_name: "Person", advisor_entity_name: "Some Advisors",
+    advisor_first_name: "Advisor", advisor_last_name: "Person", advisor_entity_id: "other", advisor_entity_name: "Some Advisors",
     send_notification: true, notification_kind: "kyc_required", custom_notification_id: @custom_notification&.id
   )
   # Not key_values: it logs model.id, which a form object doesn't have
-  @onboarding.assign_attributes(args.split(";").to_h { |kv| kv.split("=", 2) })
+  @onboarding.assign_attributes(args.split(";").to_h { |kv| kv.split("=", 2) }.merge(extra))
   @onboarding_result = InvestorOnboard.call(onboarding: @onboarding)
 end
 
@@ -83,6 +92,9 @@ When('I onboard {string} with email {string} through the wizard with a commitmen
   fill_in("investor_onboarding_advisor_email", with: advisor_email)
   fill_in("investor_onboarding_advisor_first_name", with: "Ada")
   fill_in("investor_onboarding_advisor_last_name", with: "Vise")
+  # Not a firm this company works with yet, so it is "Other" - the name box shows only for that
+  expect(page).to have_no_field("investor_onboarding_advisor_entity_name")
+  select("Other (new firm)", from: "investor_onboarding_advisor_entity_id")
   fill_in("investor_onboarding_advisor_entity_name", with: "Vise Advisors")
   click_on("Next")
 
@@ -175,9 +187,71 @@ When('I look up the advisor {string} in the onboarding wizard') do |email|
 end
 
 Then('the advisor lookup should return {string} {string} at {string}') do |first_name, last_name, firm|
-  @advisor_lookup.should == { "first_name" => first_name, "last_name" => last_name, "entity_name" => firm }
+  @advisor_lookup.slice("first_name", "last_name", "entity_name").should == { "first_name" => first_name, "last_name" => last_name, "entity_name" => firm }
 end
 
 Then('the advisor lookup should return nothing') do
   @advisor_lookup.should == {}
+end
+
+# ── Duplicate stakeholder name / email ───────────────────────────────────────
+
+# Nothing else was created by the refused onboarding (the Background makes no stakeholders)
+Then('{string} should be the only stakeholder onboarded') do |name|
+  Investor.where(entity_id: @entity.id).pluck(:investor_name).should == [name]
+end
+
+When('I start onboarding {string} with the email {string}') do |name, email|
+  visit(new_investor_onboarding_path)
+  click_on("Let's get started")
+  fill_in("investor_onboarding_investor_name", with: name)
+  fill_in("investor_onboarding_primary_email", with: email)
+end
+
+When('I click Next on the Stakeholder step') do
+  within("#step-2") { click_on("Next") }
+end
+
+Then('the Stakeholder step should say the primary email belongs to {string}') do |name|
+  within("#primary_email_duplicate") do
+    expect(page).to have_content("Primary email is already the primary email of a stakeholder in your firm")
+    expect(page).to have_link(name, href: investor_path(Investor.find_by!(entity_id: @entity.id, investor_name: name)))
+  end
+  expect(page).to have_css("#investor_onboarding_primary_email.is-invalid")
+end
+
+Then('the wizard should still be on the Stakeholder step') do
+  expect(page).to have_css("#step-2", visible: :visible)
+  expect(page).to have_css("#step-3", visible: :hidden)
+end
+
+When('I change the primary email to {string} and click Next') do |email|
+  fill_in("investor_onboarding_primary_email", with: email)
+  expect(page).to have_no_css("#investor_onboarding_primary_email.is-invalid") # the live check cleared it
+  within("#step-2") { click_on("Next") }
+end
+
+Then('the wizard should be on the User step') do
+  expect(page).to have_css("#step-3", visible: :visible)
+  expect(page).to have_field("investor_onboarding_first_name")
+end
+
+# ── Advisor firm ─────────────────────────────────────────────────────────────
+
+Given('another company called {string} is on CapHive') do |name|
+  @other_company = FactoryBot.create(:entity, name:, entity_type: "Investment Fund")
+end
+
+Then('the advisor {string} should belong to a new firm {string}, not to that company') do |email, name|
+  firm = User.find_by!(email:).entity
+  expect([firm.name, firm.entity_type]).to eq([name, "Investor Advisor"])
+  expect(firm.id).not_to eq(@other_company.id)
+end
+
+Then('the advisor {string} should belong to the firm {string}') do |email, name|
+  User.find_by!(email:).entity.should == Entity.find_by!(name:, entity_type: "Investor Advisor")
+end
+
+Then("the onboarding wizard's advisor firms should be {string}") do |names|
+  InvestorOnboarding.new(current_user: @user).advisor_firms.pluck(:name).should == names.split(",").map(&:strip)
 end

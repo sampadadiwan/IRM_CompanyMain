@@ -56,3 +56,46 @@ Scenario: The advisor step prefills only advisors the company already works with
   Then the advisor lookup should return nothing
   When I look up the advisor "nobody@nowhere.com" in the onboarding wizard
   Then the advisor lookup should return nothing
+
+# Investor keeps both the name and the primary email unique in the firm; the wizard checks before Onboard
+Scenario Outline: A stakeholder name or primary email already in the firm is refused
+  When I onboard "Old LP" with "add_user=false;add_commitment=false;send_notification=false"
+  Then the onboarding should succeed
+  When I onboard "<name>" with "add_user=false;add_commitment=false;send_notification=false;primary_email=<email>"
+  Then the onboarding should fail with "<error>"
+  And "Old LP" should be the only stakeholder onboarded
+
+  Examples:
+    | name   | email               | error                                                                     |
+    | New LP | old-lp@example.com  | Primary email is already the primary email of a stakeholder in your firm |
+    | Old LP | fresh@example.com   | Stakeholder name is already the name of a stakeholder in your firm       |
+
+Scenario: The Stakeholder step flags a primary email already in the firm and holds Next
+  When I onboard "Old LP" with "add_user=false;add_commitment=false;send_notification=false"
+  Then the onboarding should succeed
+  When I start onboarding "New LP" with the email "old-lp@example.com"
+  And I click Next on the Stakeholder step
+  Then the Stakeholder step should say the primary email belongs to "Old LP"
+  And the wizard should still be on the Stakeholder step
+  When I change the primary email to "new-lp@example.com" and click Next
+  Then the wizard should be on the User step
+
+# The advisor's firm: picked from the firms the company already works with, or "Other" for a new one.
+# A typed name never matches another company's record (CreateInvestorAdvisorEntity used to match any
+# entity on the platform by name, putting the new advisor's login inside that company).
+Scenario: A new advisor firm typed under Other never joins another company of the same name
+  Given another company called "Acme Partners" is on CapHive
+  When I onboard "Typed LP" with "add_user=true;add_commitment=true;add_advisor=true;advisor_email=new-adv@acme.com;advisor_entity_id=other;advisor_entity_name=Acme Partners"
+  Then the onboarding should succeed
+  And the advisor "new-adv@acme.com" should belong to a new firm "Acme Partners", not to that company
+
+Scenario: The advisor firm list is the firms the company already works with
+  Given there is an investor advisor "ada@vise.com" named "Ada" "Vise" at "Vise Advisors"
+  And there is an investor advisor "otto@elsewhere.com" named "Otto" "Else" at "Elsewhere Advisors"
+  Then the onboarding wizard's advisor firms should be ""
+  When I onboard "Known LP" with "add_user=true;add_commitment=true;add_advisor=true;advisor_email=ada@vise.com"
+  Then the onboarding should succeed
+  And the onboarding wizard's advisor firms should be "Vise Advisors"
+  When I onboard "Second LP" with "add_user=true;add_commitment=true;add_advisor=true;advisor_email=new-vise@vise.com" picking the advisor firm "Vise Advisors"
+  Then the onboarding should succeed
+  And the advisor "new-vise@vise.com" should belong to the firm "Vise Advisors"

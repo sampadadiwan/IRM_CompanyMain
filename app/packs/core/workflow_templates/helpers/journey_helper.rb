@@ -222,4 +222,41 @@ module JourneyHelper
 
     "Done #{l(Time.zone.parse(step[:passed_at]), format: :abbr_date_time)}"
   end
+
+  # Steps of a MANUAL (all-human, not evaluated) workflow for workflow_instances/_manual_step_bar.
+  # Nothing evaluates such a workflow, so each step's state comes from where the instance stands:
+  # steps before current_step_position are done, the current one is in progress (or rejected, when
+  # the instance was), later ones have not started; a complete instance has every step done.
+  # Each step also carries who has responded (state, name, date) and who it is still waiting on.
+  def manual_workflow_steps(instance)
+    steps = instance.snapshot_steps
+    responses = instance.workflow_actor_responses.active.includes(:actor).group_by(&:step_position)
+    actors = User.where(id: steps.flat_map { |s| Array(s[:actor_ids]) }.uniq).index_by(&:id)
+    current = instance.current_step_position
+
+    steps.map do |s|
+      position = s[:position].to_i
+      status = if instance.instance_complete? || position < current then "passed"
+               elsif position > current then "not_yet"
+               elsif instance.instance_rejected? then "error"
+               else "current"
+               end
+      responded = Array(responses[position])
+      waiting_ids = Array(s[:actor_ids]).map(&:to_i) - responded.map(&:actor_id)
+      { position:, name: s[:name], status:, responses: responded,
+        waiting_on: status == "current" ? waiting_ids.filter_map { |id| actors[id]&.full_name } : [] }
+    end
+  end
+
+  # Tooltip for a manual step: its state, then each response. A plain String with literal <br>s and
+  # escaped step/user text — printed into data-bs-title, same contract as journey_step_tooltip.
+  def manual_workflow_step_tooltip(step)
+    head = { "passed" => "Done", "current" => "In progress", "error" => "Rejected" }.fetch(step[:status], "Not started")
+    lines = [head]
+    step[:responses].each do |r|
+      lines << h("#{r.state} — #{r.actor&.full_name}, #{l(r.responded_at, format: :abbr_date_time)}")
+    end
+    lines << h("Waiting on #{step[:waiting_on].to_sentence}") if step[:waiting_on].any?
+    lines.join("<br>")
+  end
 end

@@ -7,7 +7,8 @@
 <div class="wizard_container" data-controller="wizard investor-onboarding tooltip"
      data-investor-onboarding-form-types-value="<%= onboarding.kyc_form_type_options.to_json %>"
      data-investor-onboarding-fund-fields-url-value="<%= fund_fields_investor_onboardings_path %>"
-     data-investor-onboarding-advisor-lookup-url-value="<%= advisor_lookup_investor_onboardings_path %>">
+     data-investor-onboarding-advisor-lookup-url-value="<%= advisor_lookup_investor_onboardings_path %>"
+     data-investor-onboarding-stakeholder-check-url-value="<%= stakeholder_check_investor_onboardings_path %>">
 
   <div class="row justify-content-md-center mb-2">
     <div class="col-md-8">
@@ -92,17 +93,25 @@
     </div>
 
     <%# ── STEP 2 — Stakeholder ─────────────────────────────────────────── %>
-    <div class="col-md-8 setup-content" id="step-2">
+    <%# The stakeholder's name and primary email must be new to the firm (Investor validates both unique),
+        checked as they are typed and again on Next - investor-onboarding#checkStakeholder / guardStakeholderNext %>
+    <div class="col-md-8 setup-content" id="step-2" data-investor-onboarding-target="stakeholderStep"
+         data-action="click->investor-onboarding#guardStakeholderNext:capture">
       <div class="card">
         <div class="card-header">2. Stakeholder</div>
         <div class="card-body">
           <div class="form-group">
             <%= form.label :investor_name, raw('<i class="ti ti-user me-1"></i>Stakeholder Name') %>
-            <%= form.text_field :investor_name, class: "form-control" %>
+            <%= form.text_field :investor_name, class: "form-control",
+                                data: { "investor-onboarding-target": "investorName", action: "input->investor-onboarding#checkStakeholder" } %>
+            <div class="invalid-feedback d-block d-none" id="investor_name_duplicate" data-investor-onboarding-target="investorNameDuplicate"></div>
           </div>
           <div class="form-group">
             <%= form.label :primary_email, raw('<i class="ti ti-mail me-1"></i>Primary Email') %>
-            <%= form.email_field :primary_email, class: "form-control", data: { "investor-onboarding-target": "primaryEmail", action: "input->investor-onboarding#primaryEmailChanged" } %>
+            <%= form.email_field :primary_email, class: "form-control",
+                                 data: { "investor-onboarding-target": "primaryEmail",
+                                         action: "input->investor-onboarding#primaryEmailChanged input->investor-onboarding#checkStakeholder" } %>
+            <div class="invalid-feedback d-block d-none" id="primary_email_duplicate" data-investor-onboarding-target="primaryEmailDuplicate"></div>
           </div>
           <div class="form-group">
             <%= form.label :category, raw('<i class="ti ti-category me-1"></i>Category') %>
@@ -257,8 +266,19 @@
                     <%= form.text_field :advisor_last_name, class: "form-control", data: { "investor-onboarding-target": "advisorLastName" } %>
                   </div>
                 </div>
+                <%# Firms the company already works with, or "Other" for a new firm - a typed name never
+                    matches another company's record (InvestorAdvisor.advisor_firms_for, CreateInvestorAdvisorEntity) %>
                 <div class="form-group">
-                  <%= form.label :advisor_entity_name, raw('<i class="ti ti-building me-1"></i>Advisor Firm') %>
+                  <%= form.label :advisor_entity_id, raw('<i class="ti ti-building me-1"></i>Advisor Firm') %>
+                  <%= form.select :advisor_entity_id,
+                                  onboarding.advisor_firms.pluck(:name, :id) + [["Other (new firm)", InvestorOnboarding::NEW_FIRM]],
+                                  { include_blank: "Select the advisor's firm" },
+                                  class: "form-select",
+                                  data: { "investor-onboarding-target": "advisorEntitySelect", action: "investor-onboarding#advisorFirmChanged" } %>
+                  <small class="text-muted">Firms whose advisors already work with you. Pick <strong>Other</strong> to add a new firm.</small>
+                </div>
+                <div class="form-group" data-investor-onboarding-target="advisorEntityNameGroup">
+                  <%= form.label :advisor_entity_name, "New firm's name" %>
                   <%= form.text_field :advisor_entity_name, class: "form-control", data: { "investor-onboarding-target": "advisorEntityName" } %>
                 </div>
               </div>

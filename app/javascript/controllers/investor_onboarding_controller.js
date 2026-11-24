@@ -8,23 +8,31 @@ import { get } from "@rails/request.js"
 export default class extends Controller {
   static targets = [
     "primaryEmail", "primaryEmailLabel",
+    "stakeholderStep", "investorName", "investorNameDuplicate", "primaryEmailDuplicate",
     "addUser", "userFields",
     "kycType", "formType", "formTypeGroup",
     "addCommitment", "commitmentFields",
     "advisorSection", "advisorNeedsCommitment", "addAdvisor", "advisorFields",
-    "advisorFirstName", "advisorLastName", "advisorEntityName",
+    "advisorFirstName", "advisorLastName", "advisorEntityName", "advisorEntitySelect", "advisorEntityNameGroup",
     "sendNotification", "notificationFields", "adhocOption", "adhocFields"
   ]
 
   static values = {
     formTypes: Object,        // { IndividualKyc: [[label, id], ...], NonIndividualKyc: [...] }
     fundFieldsUrl: String,
-    advisorLookupUrl: String
+    advisorLookupUrl: String,
+    stakeholderCheckUrl: String
   }
 
   connect() {
     this.kycTypeChanged()
     this.refresh()
+    if (this.hasAdvisorEntitySelectTarget) this.advisorFirmChanged()
+  }
+
+  // The new firm's name is asked for only when "Other" is picked
+  advisorFirmChanged() {
+    this.show(this.advisorEntityNameGroupTarget, this.advisorEntitySelectTarget.value === "other")
   }
 
   refresh() {
@@ -50,6 +58,66 @@ export default class extends Controller {
 
   primaryEmailChanged() {
     this.primaryEmailLabelTarget.textContent = this.primaryEmailTarget.value.trim() || "the primary email"
+  }
+
+  // The stakeholder's name and primary email must be new to the firm: Investor validates both unique, so a
+  // duplicate would only fail the whole onboarding at Onboard. Checked as they are typed (debounced) against
+  // InvestorOnboardingsController#stakeholder_check; a taken one is shown under its field and holds Next.
+  checkStakeholder() {
+    clearTimeout(this.stakeholderTimer)
+    this.stakeholderCheck = new Promise((resolve) => {
+      this.stakeholderTimer = setTimeout(() => this.runStakeholderCheck().then(resolve, resolve), 300)
+    })
+  }
+
+  async runStakeholderCheck() {
+    const params = new URLSearchParams({
+      investor_name: this.investorNameTarget.value.trim(),
+      primary_email: this.primaryEmailTarget.value.trim()
+    })
+    const response = await get(`${this.stakeholderCheckUrlValue}?${params}`, { responseKind: "json" })
+    if (!response.ok) return // a failed check never blocks; the server re-checks on Onboard
+
+    const problems = await response.json
+    this.showDuplicate(this.investorNameTarget, this.investorNameDuplicateTarget, problems.investor_name)
+    this.showDuplicate(this.primaryEmailTarget, this.primaryEmailDuplicateTarget, problems.primary_email)
+  }
+
+  showDuplicate(input, feedback, problem) {
+    input.classList.toggle("is-invalid", !!problem)
+    feedback.classList.toggle("d-none", !problem)
+    feedback.replaceChildren()
+    if (!problem) return
+
+    feedback.append(problem.message)
+    if (problem.url) { // only for a stakeholder this user may open
+      feedback.append(": ")
+      const link = document.createElement("a")
+      link.href = problem.url
+      link.target = "_blank"
+      link.textContent = problem.name
+      feedback.append(link)
+    }
+  }
+
+  // Runs before the wizard's own Next handler (capture on the step). Waits for a check still in flight,
+  // then lets Next through only when neither field is taken.
+  async guardStakeholderNext(event) {
+    if (!event.target.closest(".nextBtn") || this.allowStakeholderNext) return
+
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    if (!this.stakeholderCheck) this.checkStakeholder()
+    await this.stakeholderCheck
+
+    const taken = [this.investorNameTarget, this.primaryEmailTarget].find((input) => input.classList.contains("is-invalid"))
+    if (taken) {
+      taken.focus()
+      return
+    }
+    this.allowStakeholderNext = true
+    event.target.closest(".nextBtn").click()
+    this.allowStakeholderNext = false
   }
 
   // The KYC form list depends on the type; a single form (or none) needs no choice, so the select is hidden
@@ -82,7 +150,12 @@ export default class extends Controller {
     const fill = (target, value) => { if (value && !target.value.trim()) target.value = value }
     fill(this.advisorFirstNameTarget, advisor.first_name)
     fill(this.advisorLastNameTarget, advisor.last_name)
-    fill(this.advisorEntityNameTarget, advisor.entity_name)
+    // Their firm is one of the company's, so it is in the dropdown; picked only when none is chosen yet
+    const select = this.advisorEntitySelectTarget
+    if (advisor.entity_id && !select.value && [...select.options].some((o) => o.value === String(advisor.entity_id))) {
+      select.value = String(advisor.entity_id)
+      this.advisorFirmChanged()
+    }
   }
 
   notificationKind() {

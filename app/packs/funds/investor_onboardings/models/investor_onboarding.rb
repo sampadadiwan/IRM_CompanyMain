@@ -44,7 +44,11 @@ class InvestorOnboarding
   attribute :advisor_email, :string
   attribute :advisor_first_name, :string
   attribute :advisor_last_name, :string
+  # The advisor's firm: one the company already works with (advisor_firms, by id), or NEW_FIRM with a
+  # name typed in advisor_entity_name, which always creates a new firm
+  attribute :advisor_entity_id, :string
   attribute :advisor_entity_name, :string
+  NEW_FIRM = "other".freeze
 
   # 6. Notification
   attribute :send_notification, :boolean, default: true
@@ -75,8 +79,10 @@ class InvestorOnboarding
   with_options if: :add_advisor do
     # Names are asked for every time, not only for a new advisor: whether an email already has a
     # login is not something this form reveals (see InvestorOnboardingsController#advisor_lookup)
-    validates :advisor_email, :advisor_first_name, :advisor_last_name, :advisor_entity_name, presence: true
+    validates :advisor_email, :advisor_first_name, :advisor_last_name, :advisor_entity_id, presence: true
+    validates :advisor_entity_name, presence: true, if: :new_advisor_firm?
     validates :advisor_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
+    validate :advisor_firm_is_known
   end
 
   validates :notification_kind, inclusion: { in: NOTIFICATION_KINDS }, if: :send_notification
@@ -85,10 +91,11 @@ class InvestorOnboarding
   validate :advisor_needs_commitment
   validate :notification_has_recipients
   validate :adhoc_notification_is_valid
+  validate :stakeholder_is_new
 
   # Error messages use the wizard's own labels ("Folio ID can't be blank", not "Folio ...")
   ATTRIBUTE_LABELS = {
-    investor_name: "Stakeholder name", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
+    investor_name: "Stakeholder name", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
     orig_folio_committed_amount: "Amount", advisor_entity_name: "Advisor firm", custom_notification_id: "Notification",
     add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification"
   }.freeze
@@ -131,6 +138,42 @@ class InvestorOnboarding
     fund.custom_notifications.enabled.where(email_method: ADHOC_KYC_EMAIL_METHOD)
   end
 
+  # The firm's stakeholder already holding this name or primary email (attr :investor_name / :primary_email),
+  # or nil. Investor validates both unique per firm, so a duplicate would fail the whole onboarding at
+  # Onboard - this lets the form, and the wizard's live check on the Stakeholder step
+  # (InvestorOnboardingsController#stakeholder_check), say so up front. Compared the way Investor's
+  # uniqueness validation compares: name normalized as Investor normalizes it, and the column collation
+  # (case-insensitive on MySQL) for both.
+  def self.existing_stakeholder(entity, attr, value)
+    value = attr.to_sym == :investor_name ? value.to_s.strip.squeeze(" ") : value.to_s.strip
+    return nil if entity.nil? || value.blank?
+
+    Investor.where(entity_id: entity.id, attr => value).first
+  end
+
+  def existing_stakeholder(attr)
+    self.class.existing_stakeholder(entity, attr, public_send(attr))
+  end
+
+  DUPLICATE_MESSAGES = {
+    investor_name: "is already the name of a stakeholder in your firm",
+    primary_email: "is already the primary email of a stakeholder in your firm"
+  }.freeze
+
+  # The advisory firms the company already works with - the firm dropdown on the advisor step
+  def advisor_firms
+    entity ? InvestorAdvisor.advisor_firms_for(entity).order(:name) : Entity.none
+  end
+
+  def new_advisor_firm?
+    advisor_entity_id == NEW_FIRM
+  end
+
+  # The picked firm (nil for a new one), only ever one of advisor_firms
+  def advisor_firm
+    advisor_firms.find_by(id: advisor_entity_id) unless new_advisor_firm? || advisor_entity_id.blank?
+  end
+
   def notify_kyc_required?
     send_notification && notification_kind == "kyc_required"
   end
@@ -140,6 +183,18 @@ class InvestorOnboarding
   end
 
   private
+
+  def advisor_firm_is_known
+    return if advisor_entity_id.blank? || new_advisor_firm?
+
+    errors.add(:advisor_entity_id, "is not a firm your company works with") if advisor_firm.nil?
+  end
+
+  def stakeholder_is_new
+    DUPLICATE_MESSAGES.each do |attr, message|
+      errors.add(attr, message) if errors[attr].none? && existing_stakeholder(attr)
+    end
+  end
 
   def form_type_matches_kyc_type
     return if form_type_id.blank?

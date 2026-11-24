@@ -7,7 +7,9 @@
   <div class="card bg-secondary-subtle shadow-none position-relative mb-4 breadcrumbs" id="page_breadcrumbs">
     <div class="card-body px-4 py-3">
       <div class="row align-items-center">
-        <div class="col-md-10 col-sm-10" >
+        <%# The trail takes what the action icons leave; the icons stay on one line (they used to sit in a
+            fixed col-md-2 and wrapped once a page added a bell or a workflow step button) %>
+        <div class="col" style="min-width: 0;">
 
           <nav aria-label="breadcrumb">
             <ol class="breadcrumb">
@@ -22,7 +24,7 @@
           </nav>
         </div>
 
-        <div class="col-md-2 col-sm-2">
+        <div class="col-auto d-flex flex-nowrap align-items-center gap-1 breadcrumb-actions">
 
 
             <%= button_to favorites_path,
@@ -101,6 +103,18 @@
                   </li>
                 </ul>
               </div>
+            <% end %>
+
+            <%# Notifications sent for this record: a show page opts in by setting @notifications_record
+                (InvestorKyc). Fund users only — investors see just their own notifications anyway. %>
+            <% if @notifications_record && current_user && !current_user.curr_role_investor? && policy(Noticed::Notification).index? %>
+              <%= link_to notifications_path(all: true, entity_id: @notifications_record.entity_id,
+                                             q: { event_record_type_eq: @notifications_record.class.base_class.name,
+                                                  event_record_id_eq: @notifications_record.id }),
+                          id: "record-notifications-button", "data-bs-toggle": "tooltip", title: "Notifications sent for this record",
+                          class: "fs-5 btn mb-1 btn-primary rounded-circle round d-inline-flex align-items-center justify-content-center" do %>
+                <i class="ti ti-bell"></i>
+              <% end %>
             <% end %>
 
             <% guide_path = current_user_guide_path %>
