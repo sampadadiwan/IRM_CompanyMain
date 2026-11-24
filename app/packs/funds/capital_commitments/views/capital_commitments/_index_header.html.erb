@@ -76,6 +76,15 @@
             <i class="ti ti-plus"></i> New Commitment
           <% end %>
         <% end %>
+        <%# Onboard Stakeholder wizard, starting with this fund's commitment switched on %>
+        <% if policy(Investor.new(entity_id: current_user.entity_id)).create? %>
+          <%= link_to new_investor_onboarding_path(fund_id: fund.id),
+                      class: "btn btn-outline-primary d-inline-flex align-items-center",
+                      data: { turbo: false, bs_toggle: "tooltip",
+                              bs_title: "New stakeholder, user, KYC and commitment in this fund, and send the KYC - in one go" } do %>
+            <i class="ti ti-user-check"></i> Onboard Stakeholder
+          <% end %>
+        <% end %>
         <%# Generate Documents Dropdown %>
         <div class="btn-group">
           <div class="dropdown">

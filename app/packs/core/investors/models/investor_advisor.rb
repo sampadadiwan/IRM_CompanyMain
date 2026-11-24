@@ -42,6 +42,17 @@ class InvestorAdvisor < ApplicationRecord
 
   serialize :allowed_roles, type: Array
 
+  # The grant made when a fund team adds an advisor to one investor's folio in a fund: the advisor
+  # acts in the LP's own entity as an investor, with read access to its KYC and stakeholder record.
+  # entity_id is always the investor's entity, never taken from a request (IDOR — Finding 1).
+  # Shared by InvestorAdvisorsController#create_for_investor and InvestorOnboard (the Onboard
+  # Stakeholder wizard) so the two ways of adding a folio advisor cannot drift apart.
+  def self.build_for_folio(investor:, fund:, email:, acting_user:)
+    new(email:, entity_id: investor.investor_entity_id, allowed_roles: ["investor"], owner_name: fund.name,
+        permissions: investor.investor_entity.permissions, extended_permissions: %i[investor_kyc_read investor_read],
+        created_by: acting_user, acting_user:)
+  end
+
   def ensure_user
     # An existing grant keeps the user it was created for (S1 follow-up). Re-finding by email on
     # every save broke editing a grant whose advisor later changed their login email: the grant's

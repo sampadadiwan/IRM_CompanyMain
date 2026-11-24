@@ -1361,6 +1361,7 @@ Bulk **Unverify** now sets the KYCs to **Completed**, the same as **UnVerify** o
 
 ## Related Guides
 
+- [Onboard Stakeholder](investor_onboarding_user_guide) — stakeholder, user, KYC, commitment, advisor and the KYC email in one wizard.
 - [Investors (Stakeholders)](investors_user_guide) — the stakeholder whose **KYC** tab holds these records.
 - [Investor Access & Permissions](investor_access_tutorial) — approved Stakeholder Users are who receive KYC emails.
 - [Capital Commitments](capital_commitments_user_guide) — commitments link to a KYC and need it verified for documents.

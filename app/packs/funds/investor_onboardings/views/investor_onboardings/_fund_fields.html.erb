@@ -1,0 +1,49 @@
+<%# The commitment fields that depend on the chosen fund. Redrawn by fund_fields.turbo_stream.erb when the fund changes. %>
+<% fund = onboarding.fund %>
+<div id="onboarding_fund_fields">
+  <% if fund %>
+    <div class="form-group">
+      <%= form.label :commitment_date, raw('<i class="ti ti-calendar me-1"></i>Commitment Date') %>
+      <%= form.date_field :commitment_date, class: "form-control" %>
+    </div>
+
+    <div class="form-group" data-controller="currencyformat">
+      <%= form.label :orig_folio_committed_amount, raw("<i class=\"ti ti-coins me-1\"></i>Amount (#{fund.currency})") %> <span class="formatted_currency"></span>
+      <%= form.number_field :orig_folio_committed_amount, class: "form-control", min: 0, step: "any", data: { action: "input->currencyformat#format" } %>
+      <small class="text-muted">Usually 0 at onboarding. Change it later with a Commitment Adjustment.</small>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :folio_id, raw('<i class="ti ti-hash me-1"></i>Folio ID') %>
+      <% if fund.auto_folio_id? %>
+        <%= form.text_field :folio_id, class: "form-control", placeholder: "Assigned automatically on save (#{fund.next_folio_id})" %>
+        <small class="text-muted">Leave blank to use the fund's next folio ID, or type one to use your own</small>
+      <% else %>
+        <%= form.text_field :folio_id, class: "form-control", maxlength: 40 %>
+      <% end %>
+    </div>
+
+    <%# A close typed under "Other" before a failed save is kept as an option so it is not lost on re-render %>
+    <% closes = (fund.capital_commitments.distinct.pluck(:fund_close) + [onboarding.fund_close]).compact_blank.uniq %>
+    <div class="form-group" data-controller="otherselect" data-otherselect-select-id-value="#investor_onboarding_fund_close" data-otherselect-other-id-value="#onboarding_other_fund_close">
+      <%= form.label :fund_close, raw('<i class="ti ti-flag me-1"></i>Fund Close') %>
+      <% if closes.any? %>
+        <%= form.select :fund_close, closes + ["Other"], {}, class: "form-select", data: { action: "change->otherselect#checkOtherName" } %>
+        <%= form.text_field :fund_close, class: "form-control", disabled: true, id: "onboarding_other_fund_close", hidden: true, maxlength: 30 %>
+      <% else %>
+        <%= form.text_field :fund_close, class: "form-control", maxlength: 30 %>
+        <small class="text-muted">This is the fund's first commitment, so type the close, e.g. <code>First Close</code></small>
+      <% end %>
+    </div>
+
+    <% unit_types = Array(fund.unit_types_list).compact_blank %>
+    <% if unit_types.any? %>
+      <div class="form-group">
+        <%= form.label :unit_type, raw('<i class="ti ti-stack-2 me-1"></i>Unit Type') %>
+        <%= form.select :unit_type, unit_types, { include_blank: true }, class: "form-select" %>
+      </div>
+    <% end %>
+  <% else %>
+    <p class="text-muted"><i class="ti ti-info-circle me-1"></i>Pick a fund to fill in the commitment.</p>
+  <% end %>
+</div>

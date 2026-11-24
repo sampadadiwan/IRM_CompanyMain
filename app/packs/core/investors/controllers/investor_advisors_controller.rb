@@ -60,16 +60,10 @@ class InvestorAdvisorsController < ApplicationController
     # The fund is part of what is authorized (S2): it must belong to the investor's fund company.
     authorize({ investor_advisor: InvestorAdvisor.new, investor: @investor, fund: @fund }, policy_class: InvestorAdvisorPolicy)
 
-    @investor_advisor = InvestorAdvisor.new(investor_advisor_params)
-    # Finding 1: Force entity_id server-side to match the investor's entity.
-    # This prevents IDOR where a user could attempt to link an advisor to an unrelated entity.
-    @investor_advisor.entity_id = @investor.investor_entity_id
-    @investor_advisor.allowed_roles = ["investor"]
-    @investor_advisor.owner_name = @fund.name
-    @investor_advisor.permissions = @investor.investor_entity.permissions
-    @investor_advisor.extended_permissions = %i[investor_kyc_read investor_read]
-    @investor_advisor.created_by = current_user
-    @investor_advisor.acting_user = current_user
+    # Finding 1: entity_id, roles and permissions are set server-side (only the email comes from
+    # the request), so an advisor cannot be linked to an unrelated entity.
+    @investor_advisor = InvestorAdvisor.build_for_folio(investor: @investor, fund: @fund, email: investor_advisor_params[:email],
+                                                        acting_user: current_user)
 
     ActiveRecord::Base.transaction do
       @result = AddFolioInvestorAdvisor.wtf?(investor_advisor: @investor_advisor, investor: @investor, fund: @fund, params: params)
