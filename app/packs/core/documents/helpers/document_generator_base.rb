@@ -314,14 +314,17 @@ module DocumentGeneratorBase
 
   # name_tokens: raw values for the template's document_name_pattern (see GeneratedDocumentName),
   # e.g. start_date:/end_date: as Dates -- start_date/end_date above are already display strings.
-  def upload(doc_template, model, start_date = nil, end_date = nil, folder = nil, generated_document_name = nil, user_id: nil, file_extension: "pdf", as_of: nil, name_tokens: {})
+  # name_pattern: false keeps the generator's own name whatever the template's pattern says
+  # (GeneratedDocumentName::KINDS pattern: false - evergreen notes, secondaries documents).
+  def upload(doc_template, model, start_date = nil, end_date = nil, folder = nil, generated_document_name = nil, user_id: nil, file_extension: "pdf", as_of: nil,
+             name_tokens: {}, name_pattern: true)
     file_name = "#{generated_file_name(model)}.#{file_extension}"
     Rails.logger.debug { "Uploading generated file #{file_name} to #{model} " }
 
     # Clone some attributes of the template
     generated_document = Document.new(doc_template.attributes.slice("entity_id", "name", "orignal", "download", "printing", "user_id", "display_on_page", "force_esign_order"))
 
-    generated_document.name = pattern_document_name(doc_template, model, name_tokens.merge(as_of:), user_id) ||
+    generated_document.name = (name_pattern && pattern_document_name(doc_template, model, name_tokens.merge(as_of:), user_id)) ||
                               generated_document_name ||
                               if start_date && end_date
                                 "#{doc_template.name} #{start_date} to #{end_date} - #{model}"

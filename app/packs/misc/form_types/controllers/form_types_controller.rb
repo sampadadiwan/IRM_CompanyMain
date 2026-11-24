@@ -35,7 +35,9 @@ class FormTypesController < ApplicationController
 
     GeneratedDocumentName.setup_pattern_field!(current_user.entity_id)
 
-    document = Document.new(entity_id: current_user.entity_id, template: true)
+    # The template's tag / owner type pick the tokens the panel lists (GeneratedDocumentName.kind_for)
+    document = Document.new(entity_id: current_user.entity_id, template: true,
+                            owner_tag: params[:owner_tag].presence, owner_type: params[:owner_type].presence)
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: turbo_stream.replace("document_name_pattern_help",

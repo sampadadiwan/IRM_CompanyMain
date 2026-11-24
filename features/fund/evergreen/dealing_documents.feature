@@ -53,6 +53,23 @@ Feature: Evergreen dealing-date documents — contract notes and redemption advi
 
   # H58 — Happy path: once documents are generated every approver gets one "documents awaiting approval" alert naming the counts.
   @rack_test
+  # A template's document_name_pattern has no fill token, so evergreen notes ignore it: two orders of one
+  # folio on one dealing date must not replace each other's document (features/core/generated_document_name.feature)
+  Scenario: A document name pattern on the template does not rename the notes
+    Given the fund has the "Contract Note Template" "Alpha Contract Note"
+    And the fund has the "Redemption Advice Template" "Alpha Redemption Advice"
+    And the template "Alpha Contract Note" has the document name pattern "{template}"
+    And the template "Alpha Redemption Advice" has the document name pattern "{template}"
+    And the 2 Nov 2026 dealing date is confirmed with P Family Trust subscribing and A Ltd and B LLP redeeming
+    And today is "2026-11-10"
+    And I mark the redemption of "A Ltd" paid on "2026-11-10" with reference "UTR-A" in the tracker of "2026-11-02"
+    And today is "2026-11-12"
+    And I mark the redemption of "B LLP" paid on "2026-11-12" with reference "UTR-B" in the tracker of "2026-11-02"
+    When I open the dealing date "2026-11-02"
+    And I click Generate documents on the dealing date "2026-11-02"
+    Then the "Alpha Contract Note" documents of the dealing date "2026-11-02" should keep their built-in names
+    And the "Alpha Redemption Advice" documents of the dealing date "2026-11-02" should keep their built-in names
+
   Scenario: Approvers are told documents await approval
     Given "Asha" is also an approver
     And the fund has the "Contract Note Template" "Alpha Contract Note"

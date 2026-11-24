@@ -13,7 +13,7 @@ class AllocationSpaGenerator
       create_working_dir(allocation)
       generate(allocation, template, template_path)
       generated_document_name = "#{template.name} #{allocation.offer.full_name} #{allocation.interest.buyer_entity_name}"
-      upload(template, allocation, nil, nil, nil, generated_document_name, user_id: user_id)
+      upload(template, allocation, nil, nil, nil, generated_document_name, user_id: user_id, name_pattern: false)
     ensure
       cleanup
     end

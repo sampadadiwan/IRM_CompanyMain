@@ -123,3 +123,80 @@ Scenario: A distribution notice is named by its template's pattern
   And the template "Distribution Template" has the document name pattern "{distribution_name} - {folio_id}"
   When the distribution notice is generated for the first payment
   Then the generated distribution notice should be named "{distribution_name} - {folio_id}"
+
+# Which tokens each type of document gets: the record it is attached to plus what its generator passes.
+# A token that does not apply leaves the document with its default name.
+Scenario: Each type of document gets only the tokens that apply to it
+  Then document name patterns should resolve like this:
+    | document                       | pattern                                     | name                               |
+    | commitment agreement           | {template} {fund} {investor} {folio_id}     | Tpl Alpha Fund Asha Rao F-1        |
+    | commitment agreement           | {template} {as_of}                          | (default name)                     |
+    | commitment agreement           | {template} {start_date}                     | (default name)                     |
+    | commitment-level statement     | {folio_id} {start_date} to {end_date:%d %b %Y} | F-1 2026-01-01 to 31 Mar 2026   |
+    | commitment-level statement     | {fund} {as_of}                              | Alpha Fund 2026-03-31              |
+    | KYC-level statement            | {investor} {start_date} to {end_date}       | Asha Rao 2026-01-01 to 2026-03-31  |
+    | KYC-level statement            | {investor} {folio_id}                       | (default name)                     |
+    | KYC-level statement            | {fund} {investor}                           | (default name)                     |
+    | call notice                    | {call_name} {folio_id} {investor} {as_of}   | Call 1 F-1 Asha Rao 2026-02-01     |
+    | call notice                    | {distribution_name}                         | (default name)                     |
+    | call notice                    | {start_date}                                | (default name)                     |
+    | distribution notice            | {distribution_name} {fund} {folio_id}       | Dist 1 Alpha Fund F-1              |
+    | distribution notice            | {call_name}                                 | (default name)                     |
+    | fund document for a period     | {fund} {start_date} to {end_date}           | Alpha Fund 2026-01-01 to 2026-03-31 |
+    | fund document for a period     | {fund} {investor}                           | (default name)                     |
+    | fund document without a period | {fund} {as_of}                              | (default name)                     |
+    | portfolio report               | {company} {start_date} to {end_date}        | Ace Limited 2026-01-01 to 2026-03-31 |
+    | portfolio report               | {investor}                                  | (default name)                     |
+    | portfolio report               | {fund}                                      | (default name)                     |
+
+# FundDocGenerator itself, end to end: it used to raise on undefined locals before reaching the name
+Scenario: A fund document generated for a period can use the period's dates
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is an existing investor "entity_type=Family Office"
+  Given there is a fund "name=Test fund" for the entity
+  Given the fund has capital commitments from each investor
+  Given the fund has a "Fund Template" template "Fund Report" from "FundDocVariables.docx"
+  And the template "Fund Report" has the document name pattern "{template} {fund} {start_date} to {end_date:%d %b %Y}"
+  When the fund document is generated from "Fund Report" for "2026-01-01" to "2026-03-31"
+  Then the fund should have a generated document named "Fund Report Test fund 2026-01-01 to 31 Mar 2026"
+
+Scenario Outline: The token list follows the template's type
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a fund "name=Test fund" for the entity
+  And the entity's documents have a "document_name_pattern" field shown only on templates
+  Given the fund has a "<tag>" template "Some Template"
+  When I open the edit form of that template
+  Then the document name pattern tokens should be exactly "<tokens>"
+
+  Examples:
+    | tag                         | tokens                                                                   |
+    | Commitment Template         | {template}, {fund}, {investor}, {folio_id}                               |
+    | Investor Statement Template | {template}, {fund}, {investor}, {folio_id}, {start_date}, {end_date}, {as_of} |
+    | Call Template               | {template}, {fund}, {investor}, {folio_id}, {as_of}, {call_name}         |
+    | Distribution Template       | {template}, {fund}, {investor}, {folio_id}, {as_of}, {distribution_name} |
+    | Fund Template               | {template}, {fund}, {start_date}, {end_date}, {as_of}                    |
+
+Scenario: A template whose type the form cannot tell lists every token with where it works
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a fund "name=Test fund" for the entity
+  And the entity's documents have a "document_name_pattern" field shown only on templates
+  Given the fund has a "Other Template" template "Some Template"
+  When I open the edit form of that template
+  Then the document name pattern tokens should list every token with where it works
+
+Scenario Outline: Templates whose documents keep their built-in names say the pattern does not apply
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a fund "name=Test fund" for the entity
+  Given the fund has a "<tag>" template "Some Template"
+  When I open the edit form of that template
+  Then the document name pattern help should say the pattern does not apply
+
+  Examples:
+    | tag                        |
+    | Contract Note Template     |
+    | Redemption Advice Template |
+    | Offer Template             |

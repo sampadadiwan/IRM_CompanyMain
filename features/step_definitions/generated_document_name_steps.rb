@@ -66,7 +66,8 @@ end
 Then("the document name pattern help should offer to set up document naming") do
   within("#document_name_pattern_help") do
     expect(page).to have_content("Name the documents generated from this template")
-    expect(page).to have_link("Set up document naming", href: setup_document_name_pattern_form_types_path)
+    # The link carries the template's tag / owner type so the panel it swaps in lists the right tokens
+    expect(page).to have_link("Set up document naming", href: /#{Regexp.escape(setup_document_name_pattern_form_types_path)}(\?|\z)/)
   end
   expect(page).to have_no_css("#document_name_pattern_tokens")
   expect(page).to have_no_css(PATTERN_INPUT, visible: :all)
@@ -127,7 +128,8 @@ Then("the document name pattern help should list the tokens") do
 end
 
 Given("the template {string} has the document name pattern {string}") do |name, pattern|
-  template = Document.templates.find_by!(name:)
+  # Portfolio report templates are picked by id and need not be flagged template
+  template = Document.templates.find_by(name:) || Document.find_by!(name:)
   template.update!(json_fields: (template.json_fields || {}).merge(GeneratedDocumentName::PATTERN_FIELD => pattern))
 end
 
@@ -182,4 +184,119 @@ Then("the generated distribution notice should be named {string}") do |text|
   doc = @capital_distribution_payment.documents.where(from_template_id: @distribution_template.id).order(:id).last
   expect(doc).to be_present
   expect(doc.name).to eq(expected_document_name(text, @capital_distribution_payment))
+end
+
+# ---- Which tokens each type of document gets (GeneratedDocumentName#token_values + what each generator passes)
+
+# Unsaved records shaped like the owner each generator attaches its document to, with the values that
+# generator passes to DocumentGeneratorBase#upload (name_tokens + as_of)
+def pattern_owner_for(document_type)
+  fund = Fund.new(name: "Alpha Fund")
+  kyc = InvestorKyc.new(full_name: "Asha Rao")
+  period = { start_date: "2026-01-01", end_date: "2026-03-31", as_of: Date.new(2026, 3, 31) }
+  case document_type
+  when "commitment agreement" then [CapitalCommitment.new(folio_id: "F-1", fund:, investor_kyc: kyc), {}]
+  when "commitment-level statement" then [CapitalCommitment.new(folio_id: "F-1", fund:, investor_kyc: kyc), period]
+  when "KYC-level statement" then [kyc, period]
+  when "call notice"
+    [CapitalRemittance.new(folio_id: "F-1", fund:, investor_kyc: kyc, capital_call: CapitalCall.new(name: "Call 1")), { as_of: Date.new(2026, 2, 1) }]
+  when "distribution notice"
+    [CapitalDistributionPayment.new(folio_id: "F-1", fund:, investor_kyc: kyc, capital_distribution: CapitalDistribution.new(title: "Dist 1")),
+     { as_of: Date.new(2026, 2, 1) }]
+  when "fund document for a period" then [fund, period]
+  when "fund document without a period" then [fund, {}]
+  when "portfolio report" then [Investor.new(investor_name: "Ace Limited"), period]
+  else raise "Unknown document type #{document_type}"
+  end
+end
+
+Then("document name patterns should resolve like this:") do |table|
+  template = Document.new(name: "Tpl", template: true)
+  table.hashes.each do |row|
+    owner, tokens = pattern_owner_for(row["document"])
+    template.json_fields = { GeneratedDocumentName::PATTERN_FIELD => row["pattern"] }
+    namer = GeneratedDocumentName.new(template, owner, tokens)
+    name = namer.resolve
+    if row["name"] == "(default name)"
+      expect(name).to be_nil, "#{row['document']}: expected #{row['pattern']} to fall back, got #{name.inspect}"
+      expect(namer.error).to be_present
+    else
+      expect(name).to eq(row["name"]), "#{row['document']}: #{row['pattern']} gave #{name.inspect} (#{namer.error})"
+    end
+  end
+end
+
+# ---- Generators that pass their period, and those that keep their own names
+
+When("the fund document is generated from {string} for {string} to {string}") do |name, start_date, end_date|
+  @fund ||= Fund.last
+  @fund_template = Document.templates.find_by!(name:)
+  FundDocGenerator.new(@fund, @fund_template, start_date, end_date, @user.id)
+end
+
+Given("the fund has a {string} template {string} from {string}") do |tag, name, file|
+  @fund ||= Fund.last
+  Document.create!(name:, owner_tag: tag, template: true, owner: @fund, entity_id: @fund.entity_id, user: @user,
+                   file: File.new("public/sample_uploads/#{file}", "r"))
+end
+
+Then("the fund should have a generated document named {string}") do |name|
+  expect(@fund.documents.generated.where(from_template_id: @fund_template.id).pluck(:name)).to eq([name])
+end
+
+Then("{string}'s {string} report document should be named {string}") do |company, template_name, name|
+  investor = Investor.find_by!(investor_name: company)
+  template = Document.find_by!(name: template_name)
+  expect(investor.documents.where(from_template_id: template.id).pluck(:name)).to eq([name])
+end
+
+# Evergreen notes keep "<template> - <dealing date> - <folio> - <fill id>" even with a pattern on the template:
+# the fill id is what stops two orders of one folio replacing each other's document
+Then("the {string} documents of the dealing date {string} should keep their built-in names") do |template_name, date|
+  template = Document.find_by!(name: template_name)
+  docs = []
+  eventually(timeout: 20) do
+    docs = Document.generated.where(from_template_id: template.id).to_a
+    expect(docs).not_to be_empty
+  end
+  docs.each do |doc|
+    expect(doc.name).to match(/\A#{Regexp.escape(template_name)} - #{date} - #{Regexp.escape(doc.owner.folio_id)} - \d+\z/)
+  end
+end
+
+# ---- The token list on the template form follows the template's type
+
+Given("the fund has a {string} template {string}") do |tag, name|
+  @fund ||= Fund.last
+  @template = Document.create!(name:, owner_tag: tag, template: true, owner: @fund, entity_id: @fund.entity_id, user: @user,
+                               file: File.new("public/sample_uploads/Commitment Agreement Template.docx", "r"))
+end
+
+When("I open the edit form of that template") do
+  visit(edit_document_path(@template))
+  expect(page).to have_field("document_name", wait: 10)
+end
+
+Then("the document name pattern tokens should be exactly {string}") do |tokens|
+  within("#document_name_pattern_help") do
+    shown = all("#document_name_pattern_tokens tbody td:first-child code").map(&:text)
+    expect(shown).to eq(tokens.split(",").map(&:strip))
+    expect(page).to have_no_css("#document_name_pattern_tokens th", text: "Works on")
+  end
+end
+
+Then("the document name pattern tokens should list every token with where it works") do
+  within("#document_name_pattern_help") do
+    shown = all("#document_name_pattern_tokens tbody td:first-child code").map(&:text)
+    expect(shown).to eq(GeneratedDocumentName::TOKEN_HELP.map(&:first))
+    expect(page).to have_css("#document_name_pattern_tokens th", text: "Works on")
+  end
+end
+
+Then("the document name pattern help should say the pattern does not apply") do
+  within("#document_name_pattern_help") do
+    expect(page).to have_css("#document_name_pattern_not_used", text: "keep their built-in names")
+  end
+  expect(page).to have_no_css(PATTERN_INPUT, visible: :all)
+  expect(page).to have_no_link("Set up document naming")
 end

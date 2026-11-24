@@ -25,18 +25,63 @@ class GeneratedDocumentName
   UNSAFE_CHARS = %r{[/\\:*?"<>|]}
   MAX_LENGTH = 255
 
-  # Shown on the document form (documents/_name_pattern_help) - keep in step with #token_values.
+  # Shown on the document form (documents/_name_pattern_help) - keep in step with #token_values
+  # and KINDS below. "Works on" is the full answer, for a template whose type the form cannot tell.
   TOKEN_HELP = [
     ["{template}", "This template's name", "All documents"],
-    ["{fund}", "The fund's name", "Fund, commitment, call and distribution documents"],
-    ["{investor}", "The investor's KYC name", "Commitment, KYC, call and distribution documents"],
-    ["{folio_id}", "The folio", "Commitment, call and distribution documents"],
-    ["{start_date}", "Statement start date", "Investor statements"],
-    ["{end_date}", "Statement end date", "Investor statements"],
-    ["{as_of}", "The document's as-of date", "Statements, call and distribution notices, fund documents"],
+    ["{fund}", "The fund's name", "Commitment agreements, commitment-level statements, call and distribution notices, fund documents"],
+    ["{investor}", "The investor's KYC name", "Commitment agreements, statements, KYC documents, call and distribution notices, EOIs"],
+    ["{folio_id}", "The folio", "Commitment agreements, commitment-level statements, call and distribution notices"],
+    ["{start_date}", "The period's start date", "Statements, fund documents and portfolio reports generated for a period"],
+    ["{end_date}", "The period's end date", "Statements, fund documents and portfolio reports generated for a period"],
+    ["{as_of}", "The document's as-of date", "Statements, call and distribution notices, fund documents and portfolio reports " \
+                                             "generated for a period"],
     ["{call_name}", "The capital call's name", "Call notices"],
-    ["{distribution_name}", "The distribution's title", "Distribution notices"]
+    ["{distribution_name}", "The distribution's title", "Distribution notices"],
+    ["{company}", "The portfolio company's name", "Portfolio reports"]
   ].freeze
+
+  # What a template's tag says it generates, and so exactly which tokens its documents get
+  # (#token_values for that owner + what its generator passes). Templates chosen by id - KYC
+  # documents, portfolio reports - have no telling tag and get the full TOKEN_HELP table.
+  # pattern: false - the generator keeps its own name and ignores the pattern (DocumentGeneratorBase#upload
+  # name_pattern: false): evergreen notes carry the fill id so two orders on one folio don't replace each
+  # other's document; secondaries documents have nothing to name them by but {template}.
+  KINDS = {
+    commitment: { label: "commitment agreements", tokens: %w[template fund investor folio_id] },
+    statement: { label: "investor statements", tokens: %w[template fund investor folio_id start_date end_date as_of],
+                 note: "{fund} and {folio_id} work only on commitment-level statements, not KYC-level ones." },
+    call: { label: "call notices", tokens: %w[template fund investor folio_id call_name as_of] },
+    distribution: { label: "distribution notices", tokens: %w[template fund investor folio_id distribution_name as_of] },
+    fund: { label: "fund documents", tokens: %w[template fund start_date end_date as_of],
+            note: "The dates work only when the document is generated for a period." },
+    eoi: { label: "expressions of interest", tokens: %w[template investor] },
+    evergreen: { label: "evergreen contract notes and redemption advices", pattern: false },
+    secondaries: { label: "secondary sale documents", pattern: false }
+  }.freeze
+
+  KIND_BY_TAG = {
+    "Commitment Template" => :commitment, "Investor Statement Template" => :statement, "SOA Template" => :statement,
+    "Call Template" => :call, "Distribution Template" => :distribution, "Fund Template" => :fund,
+    "Contract Note Template" => :evergreen, "Redemption Advice Template" => :evergreen,
+    "Offer Template" => :secondaries, "Buyer Template" => :secondaries, "Allocation Template" => :secondaries
+  }.freeze
+
+  # The KINDS key for a template, or nil when its tag / owner does not say (the form then shows every token).
+  def self.kind_for(template)
+    return :secondaries if template.owner_type == "SecondarySale"
+    return :eoi if template.owner_type == "InvestmentOpportunity"
+
+    KIND_BY_TAG[template.owner_tag.to_s.strip] || (:statement if template.owner_tag.present? && template.is_soa_template?)
+  end
+
+  # TOKEN_HELP rows for a template: only its kind's tokens when the kind is known, otherwise all of them.
+  def self.token_help_for(kind)
+    tokens = kind && KINDS.dig(kind, :tokens)
+    return TOKEN_HELP unless tokens
+
+    TOKEN_HELP.select { |token, _value, _applies| tokens.include?(token.delete("{}")) }
+  end
 
   attr_reader :error
 
@@ -136,6 +181,7 @@ class GeneratedDocumentName
     values = { template: @doc_template.name }
     values[:fund] = fund_name if fund_name_applies?
     values[:investor] = investor_name if investor_applies?
+    values[:company] = @model.investor_name if @model.is_a?(Investor) # a portfolio report's portfolio company
     values[:folio_id] = @model.folio_id if @model.respond_to?(:folio_id)
     values[:call_name] = @model.capital_call&.name if @model.is_a?(CapitalRemittance)
     values[:distribution_name] = @model.capital_distribution&.title if @model.is_a?(CapitalDistributionPayment)
@@ -150,7 +196,11 @@ class GeneratedDocumentName
     @model.is_a?(Fund) ? @model.name : @model.fund&.name
   end
 
+  # Not on an Investor itself: the only documents generated for one are portfolio reports, where it is the
+  # portfolio company - that is {company}, and an {investor} there would name the company misleadingly.
   def investor_applies?
+    return false if @model.is_a?(Investor)
+
     @model.is_a?(InvestorKyc) || @model.respond_to?(:investor_kyc) || @model.respond_to?(:investor_name)
   end
 
