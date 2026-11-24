@@ -12,7 +12,7 @@
       <li><%= button_to "Resume", resume_integration_connection_path(connection), class: "dropdown-item", form: { data: { turbo_stream: true } } %></li>
     <% end %>
     <% if conn_policy.reconnect? %>
-      <li><%= button_to "Reconnect", integration_connect_path(connection.provider, connection_id: connection.id), class: "dropdown-item", form: { data: { turbo: false } } %></li>
+      <li><%= button_to "Reconnect", integration_reconnect_path(connection), class: "dropdown-item", form: { data: { turbo: false } } %></li>
     <% end %>
     <% if conn_policy.destroy? %>
       <li><button type="button" class="dropdown-item text-danger" data-bs-toggle="modal"

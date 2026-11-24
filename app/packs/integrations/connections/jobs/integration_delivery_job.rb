@@ -36,7 +36,7 @@ class IntegrationDeliveryJob < ApplicationJob
 
   def deliver(run, connection)
     label = connection.provider_label
-    counts = connection.connector.deliver_event(connection, run.payload)
+    counts = connection.connector.deliver_run(connection, run)
     record_counts(run, counts) if counts.is_a?(Hash)
     run.succeed!
     connection.record_success!

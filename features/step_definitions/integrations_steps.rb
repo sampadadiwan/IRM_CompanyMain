@@ -111,7 +111,7 @@ Then("I see the {string} system as not set up in this region") do |key|
 end
 
 When("I click {string} on the {string} card") do |label, key|
-  within("#integration_catalogue_#{key}") { click_button label }
+  within("#integration_catalogue_#{key}") { click_on label }
 end
 
 Then("I see the systems {string} as coming soon") do |keys|

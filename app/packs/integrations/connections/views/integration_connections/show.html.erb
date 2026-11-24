@@ -36,6 +36,7 @@
 
 <% if policy(@connection).destroy? %>
   <%= render "integration_connections/disconnect_modal", connection: @connection %>
+  <%= render "integration_webhooks/rotate_modal", connection: @connection if policy(@connection).rotate_secret? %>
 <% end %>
 <% if policy(@connection).configure_investor_details? %>
   <%= render "integration_connections/investor_details_modal", connection: @connection %>

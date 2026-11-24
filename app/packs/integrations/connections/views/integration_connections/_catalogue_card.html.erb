@@ -10,6 +10,12 @@
         <span class="small text-muted" id="integration_owner_hint_<%= provider.key %>">
           <i class="ti ti-building-store me-1"></i>Connect from a portfolio company's page: Misc › Connect <%= provider.label %>
         </span>
+      <% elsif provider.connect_by_form? && policy(IntegrationConnection.new(entity_id: current_user.entity_id)).add_endpoint? %>
+        <%# integration-webhook-out D2 — a form, not a sign-in %>
+        <%= link_to new_integration_webhook_path, class: "btn btn-outline-primary btn-sm align-self-start",
+              id: "integration_connect_#{provider.key}" do %>
+          <i class="ti ti-plus"></i> Add endpoint
+        <% end %>
       <% elsif IntegrationProviders.connectable?(provider) && policy(IntegrationConnection.new(entity_id: current_user.entity_id)).connect? %>
         <%= button_to integration_connect_path(provider.key), class: "btn btn-outline-primary btn-sm",
               id: "integration_connect_#{provider.key}", form: { data: { turbo: false } } do %>

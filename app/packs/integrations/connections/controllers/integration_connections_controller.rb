@@ -143,7 +143,7 @@ class IntegrationConnectionsController < ApplicationController
 
   def deliver_test_message(run)
     label = @connection.provider_label
-    @connection.connector.test_message(@connection)
+    @connection.connector.test_run(@connection, run)
     run.update!(status: "succeeded", finished_at: Time.current)
     @connection.record_success!
     "Test message sent"

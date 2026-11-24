@@ -24,6 +24,9 @@ class IntegrationSimulation
     name = provider.simulated_connection_name
     return say("Dry run: would create #{name} for #{owner.try(:investor_name) || entity.name} (#{entity.id}). Re-run with EXECUTE=1.") unless @execute
 
+    # Connectors added by a form (webhook endpoints) have no sign-in: the simulated receiver's address
+    return connect_by_form(provider, entity, owner) if provider.connect_by_form?
+
     # Connectors with organisations (Xero): sign in seeing two, and take the first one the firm hasn't
     # connected yet, so a second simulated company (e.g. Showcase Portco beside a demo one) still connects
     choice = provider.chooses_organisation? ? { "organisations" => 2 } : provider.simulated_default_choice
@@ -74,6 +77,13 @@ class IntegrationSimulation
   end
 
   private
+
+  # integration-webhook-out D10 — a simulated endpoint; its secret is never printed
+  def connect_by_form(provider, entity, owner)
+    grant, _secret = provider.grant_for(name: provider.simulated_connection_name, url: nil, simulated: true)
+    connection = IntegrationConnection.create_from_grant!(entity:, owner:, provider:, grant:, user: @actor)
+    say("Created #{connection.name} (connection #{connection.id}) for #{entity.name} (#{entity.id}).", connection)
+  end
 
   def provider_for(provider_key)
     provider = IntegrationProviders.fetch(provider_key)

@@ -23,6 +23,13 @@ module IntegrationConnectionsHelper
   end
 
   # Slack: the channel; Salesforce: the org's host; otherwise the account
+  # Reconnect signs in again, except for endpoints added by a form (webhook), which re-check the address
+  def integration_reconnect_path(connection)
+    return reconnect_integration_webhook_path(connection) if connection.connector.connect_by_form?
+
+    integration_connect_path(connection.provider, connection_id: connection.id)
+  end
+
   def integration_connected_to(connection)
     settings = connection.settings_hash
     settings["channel"].presence || URI.parse(settings["instance_url"].to_s).host.presence ||

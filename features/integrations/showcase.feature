@@ -117,3 +117,10 @@ Feature: Integration showcase — prepare a firm and run scenarios
     Given the showcase is prepared
     When I run all of the scenario "portco_books_to_kpis"
     Then the run of "portco_books_to_kpis" is "passed"
+
+  # H6 — Happy path (integration-webhook-out): Call approved → webhook, signed
+  @integrations @rack_test
+  Scenario: H6 Call approved → webhook
+    Given the showcase is prepared
+    When I run all of the scenario "call_approved_to_webhook"
+    Then the run of "call_approved_to_webhook" is "passed"

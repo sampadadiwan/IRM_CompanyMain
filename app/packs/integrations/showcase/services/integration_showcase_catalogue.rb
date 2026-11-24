@@ -15,7 +15,8 @@ module IntegrationShowcaseCatalogue
     "slack_command_to_event" => "ShowcaseSlackCommandToEvent",
     "lp_pays_to_crm" => "ShowcaseLpPaysToCrm",
     "won_opportunity_to_draft_lp" => "ShowcaseWonOpportunityToDraftLp",
-    "portco_books_to_kpis" => "ShowcasePortcoBooksToKpis"
+    "portco_books_to_kpis" => "ShowcasePortcoBooksToKpis",
+    "call_approved_to_webhook" => "ShowcaseCallApprovedToWebhook"
   }.freeze
 
   COMING = [].freeze
@@ -27,7 +28,8 @@ module IntegrationShowcaseCatalogue
       "ShowcaseCallApprovedToSlack" => ShowcaseCallApprovedToSlack, "ShowcaseLpPaysToSlack" => ShowcaseLpPaysToSlack,
       "ShowcaseSlackMessageToNote" => ShowcaseSlackMessageToNote, "ShowcaseSlackCommandToTask" => ShowcaseSlackCommandToTask,
       "ShowcaseSlackCommandToEvent" => ShowcaseSlackCommandToEvent, "ShowcaseLpPaysToCrm" => ShowcaseLpPaysToCrm,
-      "ShowcaseWonOpportunityToDraftLp" => ShowcaseWonOpportunityToDraftLp, "ShowcasePortcoBooksToKpis" => ShowcasePortcoBooksToKpis }
+      "ShowcaseWonOpportunityToDraftLp" => ShowcaseWonOpportunityToDraftLp, "ShowcasePortcoBooksToKpis" => ShowcasePortcoBooksToKpis,
+      "ShowcaseCallApprovedToWebhook" => ShowcaseCallApprovedToWebhook }
   end
 
   def fetch(key)

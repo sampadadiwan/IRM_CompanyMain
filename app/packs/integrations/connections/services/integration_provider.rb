@@ -157,6 +157,14 @@ class IntegrationProvider
   def deliver_event(_connection, _payload) = raise(NotImplementedError)
   def test_message(_connection) = raise(NotImplementedError)
 
+  # What the delivery job and Send test message call: the Activity entry is passed for connectors that
+  # need its id (the webhook's delivery id, stable across retries — integration-webhook-out D5)
+  def deliver_run(connection, run) = deliver_event(connection, run.payload)
+  def test_run(connection, _run) = test_message(connection)
+
+  # Connectors added by a form rather than a sign-in (webhook endpoints)
+  def connect_by_form? = false
+
   # ── Capture (slack-capture card ⑦): connectors that accept "save this to CapHive" requests ──
   def capture? = false
 

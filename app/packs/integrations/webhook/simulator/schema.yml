@@ -1,0 +1,15 @@
+# The simulated webhook receiver's records (openspec/changes/integration-webhook-out D10): one
+# Delivery per message that arrived, with whether its signature checked out. A receiver has nothing
+# else, so there is no starting data.
+record_types:
+  Delivery:
+    label: Deliveries
+    id_format: guid
+    display: [event, delivery_id, signature]
+    fields:
+      event: { type: string, required: true, max_length: 80, help: "X-CapHive-Event: the event type, or ping" }
+      delivery_id: { type: string, required: true, max_length: 40, help: "X-CapHive-Delivery: the same on every retry" }
+      attempt: { type: integer, help: "X-CapHive-Attempt" }
+      signature: { type: picklist, values: [valid, invalid], required: true, help: "Whether a v1= signature verified with the endpoint's secret" }
+      signatures: { type: integer, help: "How many v1= signatures the message carried (2 during a rotation)" }
+      body: { type: json, help: "The message, as received" }

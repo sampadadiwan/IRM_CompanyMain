@@ -1,7 +1,7 @@
 # Prepares a firm for integration demos (integration-showcase, card ①): a demo fund with 20 sample LPs
 # and commitments, created through CapHive's own services (the patterns of lib/tasks/support/
 # ops_demo_entity.rb), and a simulated Slack connection whose simulated Slack users are the firm's active
-# users (SlackProvider#simulated_dynamic_seed). Idempotent: a prepared firm gets nothing new. Worked examples H1, E1.
+# users (SlackProvider#simulated_dynamic_seed), plus simulated Salesforce, Xero and a webhook receiver. Idempotent: a prepared firm gets nothing new. Worked examples H1, E1.
 class IntegrationShowcaseSeed
   FUND_NAME = "Showcase Fund I".freeze
   UNIT_TYPE = "Class A".freeze
@@ -42,6 +42,10 @@ class IntegrationShowcaseSeed
     data["portco_id"] ||= find_or_create_portco.id
     showcase.update!(data:)
     data["xero_connection_id"] ||= create_xero_connection(data["portco_id"]).id
+    showcase.update!(data:)
+    # integration-webhook-out H6 — a simulated webhook receiver (no sign-in; the simulated address)
+    data["webhook_connection_id"] ||= IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor)
+                                                           .connect("webhook", @entity.id).connection.id
     showcase.update!(data:, status: "ready", error_message: nil)
     showcase
   rescue StandardError => e

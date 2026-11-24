@@ -26,7 +26,8 @@ module IntegrationProviders
   module_function
 
   def registry
-    { "slack" => SlackProvider, "salesforce" => SalesforceProvider, "xero" => XeroProvider }.merge(test_registry).freeze
+    { "slack" => SlackProvider, "salesforce" => SalesforceProvider, "xero" => XeroProvider,
+      "webhook" => WebhookProvider }.merge(test_registry).freeze
   end
 
   # X7 — Error case: an unknown key is refused (404), never constantized

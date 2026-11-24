@@ -13,7 +13,7 @@
           <span class="badge bg-success-subtle text-success" id="showcase_ready">Prepared</span>
           <span class="text-muted small ms-1"><%= IntegrationShowcaseSeed::FUND_NAME %> · <%= showcase.investor_ids.size %> LPs</span>
           <% unless showcase.complete? %>
-            <span class="text-muted small ms-1" id="showcase_incomplete">· Prepare again to add the newer systems (Salesforce, Xero)</span>
+            <span class="text-muted small ms-1" id="showcase_incomplete">· Prepare again to add the newer systems (Salesforce, Xero, Webhook)</span>
           <% end %>
         <% elsif showcase&.status == "preparing" %>
           <span class="badge bg-secondary-subtle text-secondary" id="showcase_preparing">Preparing…</span>

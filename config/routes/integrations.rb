@@ -124,6 +124,15 @@ end
 post "integration_simulators/connections/:connection_id/salesforce/opportunities/won",
      to: "salesforce_simulator#mark_won", as: :salesforce_simulator_mark_won, constraints: { connection_id: /\d+/ }
 
+# Webhook endpoints (integration-webhook-out D2): added by a form; the secret page shows it once
+resources :integration_webhooks, only: %i[new create], path: "integrations/webhooks" do
+  member do
+    get :secret
+    post :rotate
+    post :reconnect
+  end
+end
+
 # Simulated sign-in (integration-simulated-systems D4): CapHive's copy of the vendor's consent page
 get "integration_simulators/consent/:provider", to: "integration_simulated_consent#show", as: :integration_simulated_consent,
                                                 constraints: { provider: /[a-z0-9_]{1,30}/ }

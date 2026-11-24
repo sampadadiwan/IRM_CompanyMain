@@ -1,0 +1,2 @@
+# A simulated webhook receiver starts empty: deliveries arrive as CapHive posts them.
+records: []

@@ -34,7 +34,7 @@
                 <% else %>
                   <tr id="console_record_<%= record.id %>">
                     <% fields.each do |name, rule| %>
-                      <td class="<%= rule['type'].in?(%w[text json]) ? 'text-break' : 'text-nowrap' %>">
+                      <td class="<%= rule['type'].in?(%w[text json]) ? 'text-break' : 'text-nowrap' %>" <%== 'style="min-width: 18rem"' if rule["type"] == "json" %>>
                         <% value = record.fields[name] %>
                         <%= rule["type"] == "json" && value.present? ? value.to_json.truncate(120) : value.to_s.truncate(300) %>
                       </td>

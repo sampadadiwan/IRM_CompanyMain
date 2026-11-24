@@ -141,6 +141,17 @@ class IntegrationConnectionPolicy < ApplicationPolicy
     connect? && own_record? && record.reconnectable?
   end
 
+  # integration-webhook-out H1, X4, X5 — add a webhook endpoint (a form, not a sign-in): it creates a
+  # credential, so never while support is signed in as the admin
+  def add_endpoint?
+    connect?
+  end
+
+  # H4, X9 — rotating issues a new credential: the firm's own admin, a form-connected endpoint
+  def rotate_secret?
+    connect? && own_record? && !record.disconnected? && record.connector.connect_by_form?
+  end
+
   private
 
   def own_record?

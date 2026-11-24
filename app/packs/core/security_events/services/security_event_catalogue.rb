@@ -77,6 +77,8 @@ module SecurityEventCatalogue
     "integration.connected" => { category: "credential", label: "Integration connected", detail_keys: %w[system account simulated via], alert: true },
     "integration.reconnected" => { category: "credential", label: "Integration reconnected", detail_keys: %w[system account] },
     "integration.disconnected" => { category: "credential", label: "Integration disconnected", detail_keys: %w[system account], alert: true },
+    # integration-webhook-out H4 — a webhook endpoint's signing secret replaced
+    "integration.secret_rotated" => { category: "credential", label: "Webhook signing secret rotated", detail_keys: %w[system account], alert: true },
     "integration.investor_details_on" => { category: "credential", label: "Investor details sent to an integration", detail_keys: %w[system account], alert: true },
     "integration.capture_on" => { category: "credential", label: "Integration capture switched on", detail_keys: %w[system account], alert: true },
     "integration.capture_off" => { category: "credential", label: "Integration capture switched off", detail_keys: %w[system account] },
@@ -165,6 +167,8 @@ module SecurityEventCatalogue
     "integration.connected" => { normal: "Expected when a company admin connects the firm to another system, such as Slack.",
                                  act: "If nobody meant to, disconnect it in Settings › Integrations and #{SUPPORT_REPORT}." },
     "integration.reconnected" => { normal: "Expected after the other system refused access and an admin signed in again.", act: nil },
+    "integration.secret_rotated" => { normal: "Expected when a company admin issues a new signing secret for a webhook endpoint. The old one stops working after 24 hours.",
+                                      act: "If nobody meant to, rotate it again in Settings › Integrations and #{SUPPORT_REPORT}." },
     "integration.disconnected" => { normal: "Expected when an admin removes a connection. CapHive deleted its stored access.",
                                     act: "If nobody meant to, connect it again in Settings › Integrations." },
     "integration.investor_details_on" => { normal: "Expected when a company admin chooses to include investor names and amounts in a channel's messages.",

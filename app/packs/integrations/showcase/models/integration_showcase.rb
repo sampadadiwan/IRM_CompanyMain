@@ -13,10 +13,11 @@ class IntegrationShowcase < ApplicationRecord
 
   # Prepared with every milestone's parts; a firm prepared before M2/M3 is ready but not complete,
   # and Prepare (shown again) adds what's missing (E1)
-  def complete? = ready? && data["salesforce_connection_id"].present? && data["xero_connection_id"].present?
+  def complete? = ready? && %w[salesforce_connection_id xero_connection_id webhook_connection_id].all? { |key| data[key].present? }
   def fund = Fund.find_by(id: data["fund_id"], entity_id:)
   def slack_connection = IntegrationConnection.find_by(id: data["slack_connection_id"], entity_id:)
   def salesforce_connection = IntegrationConnection.find_by(id: data["salesforce_connection_id"], entity_id:)
   def xero_connection = IntegrationConnection.find_by(id: data["xero_connection_id"], entity_id:)
+  def webhook_connection = IntegrationConnection.find_by(id: data["webhook_connection_id"], entity_id:)
   def investor_ids = Array(data["investor_ids"])
 end
