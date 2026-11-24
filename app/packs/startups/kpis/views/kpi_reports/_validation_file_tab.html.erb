@@ -177,93 +177,57 @@
   <% end %>
 </div><%# close accordion wrapper %>
 
-<%# ── KPI coverage (per-file) — checklist with progress bar ──────── %>
+<%# ── KPI coverage (per-file) — compact summary with inline names ──────── %>
 <%
   all_periods ||= []
   fv_periods = fv_summary['periods_found'].to_a
   fv_other_periods = fv_summary['other_periods'].to_a
   total_period_set = (all_periods | fv_periods | fv_other_periods).uniq
-  kpi_pct = required_mappings.any? ? (fv_found.size * 100.0 / required_mappings.size).round : 0
-  period_pct = total_period_set.any? ? (fv_periods.size * 100.0 / total_period_set.size).round : 0
 %>
 <% if fv_summary.present? && fv_summary['kpis_expected'].present? %>
-  <div class="row g-3 mb-3">
-    <%# ── KPI mappings checklist ── %>
-    <div class="col-md-6">
-      <div class="border rounded h-100">
-        <div class="p-2 border-bottom bg-light d-flex align-items-center justify-content-between">
-          <span class="fw-bold">KPI Coverage</span>
-          <span class="<%= fv_found.size == required_mappings.size ? 'text-success' : 'text-warning-emphasis' %> fw-semibold">
-            <%= fv_found.size %> / <%= required_mappings.size %>
-          </span>
-        </div>
-        <div class="px-2 pt-1">
-          <div class="progress mb-2" style="height: 6px;">
-            <div class="progress-bar <%= fv_found.size == required_mappings.size ? 'bg-success' : 'bg-warning' %>"
-                 role="progressbar" style="width: <%= kpi_pct %>%"
-                 aria-valuenow="<%= fv_found.size %>" aria-valuemin="0" aria-valuemax="<%= required_mappings.size %>"></div>
-          </div>
-        </div>
-        <div class="px-2 pb-2">
-          <% required_mappings.each do |mapping| %>
-            <% found_in_file = fv_found.include?(mapping.reported_kpi_name) %>
-            <div class="d-flex align-items-center gap-2 py-1 <%= found_in_file ? '' : 'text-muted' %>">
-              <% if found_in_file %>
-                <i class="ti ti-circle-check-filled text-success"></i>
-              <% else %>
-                <i class="ti ti-circle-x text-danger opacity-50"></i>
+  <div class="border rounded mb-2">
+    <div class="p-2 bg-light border-bottom d-flex align-items-center gap-3">
+      <span class="fw-bold">File coverage</span>
+      <span class="<%= fv_found.size == required_mappings.size ? 'text-success' : 'text-warning-emphasis' %> fw-semibold">
+        <%= fv_found.size %>/<%= required_mappings.size %> KPIs
+      </span>
+      <span class="<%= fv_periods.size == total_period_set.size ? 'text-success' : 'text-warning-emphasis' %> fw-semibold">
+        <%= fv_periods.size %>/<%= total_period_set.size %> Periods
+      </span>
+      <% if fv_summary['hidden_sheets'].to_a.any? %>
+        <span class="text-muted small ms-auto"><i class="ti ti-eye-off me-1"></i>Hidden: <%= fv_summary['hidden_sheets'].join(', ') %></span>
+      <% end %>
+    </div>
+    <table class="table table-sm table-borderless mb-0">
+      <tbody>
+        <tr>
+          <td class="fw-semibold text-nowrap align-top pe-3" style="width: 1%;">KPIs</td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              <% required_mappings.each do |mapping| %>
+                <% found = fv_found.include?(mapping.reported_kpi_name) %>
+                <span class="badge <%= found ? 'bg-success-subtle text-success' : 'bg-light text-muted border' %>" style="font-weight: 500;">
+                  <i class="ti <%= found ? 'ti-check' : 'ti-x' %> me-1" style="font-size: 0.7em;"></i><%= mapping.reported_kpi_name %>
+                </span>
               <% end %>
-              <span class="<%= found_in_file ? 'fw-medium' : '' %>"><%= mapping.reported_kpi_name %></span>
             </div>
-          <% end %>
-        </div>
-      </div>
-    </div>
-
-    <%# ── Periods checklist ── %>
-    <div class="col-md-6">
-      <div class="border rounded h-100">
-        <div class="p-2 border-bottom bg-light d-flex align-items-center justify-content-between">
-          <span class="fw-bold">Periods</span>
-          <span class="<%= fv_periods.size == total_period_set.size ? 'text-success' : 'text-warning-emphasis' %> fw-semibold">
-            <%= fv_periods.size %> / <%= total_period_set.size %>
-          </span>
-        </div>
-        <% if total_period_set.any? %>
-          <div class="px-2 pt-1">
-            <div class="progress mb-2" style="height: 6px;">
-              <div class="progress-bar <%= fv_periods.size == total_period_set.size ? 'bg-success' : 'bg-warning' %>"
-                   role="progressbar" style="width: <%= period_pct %>%"
-                   aria-valuenow="<%= fv_periods.size %>" aria-valuemin="0" aria-valuemax="<%= total_period_set.size %>"></div>
+          </td>
+        </tr>
+        <tr>
+          <td class="fw-semibold text-nowrap align-top pe-3" style="width: 1%;">Periods</td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              <% total_period_set.each do |period| %>
+                <% found = fv_periods.include?(period) %>
+                <span class="badge <%= found ? 'bg-success-subtle text-success' : 'bg-light text-muted border' %>" style="font-weight: 500;">
+                  <i class="ti <%= found ? 'ti-check' : 'ti-minus' %> me-1" style="font-size: 0.7em;"></i><%= period %>
+                </span>
+              <% end %>
             </div>
-          </div>
-          <div class="px-2 pb-2">
-            <% total_period_set.each do |period| %>
-              <% found_in_file = fv_periods.include?(period) %>
-              <% is_other = fv_other_periods.include?(period) && !fv_periods.include?(period) %>
-              <div class="d-flex align-items-center gap-2 py-1 <%= found_in_file ? '' : 'text-muted' %>">
-                <% if found_in_file %>
-                  <i class="ti ti-circle-check-filled text-success"></i>
-                <% elsif is_other %>
-                  <i class="ti ti-circle-check text-info opacity-50"></i>
-                <% else %>
-                  <i class="ti ti-circle-minus text-muted opacity-50"></i>
-                <% end %>
-                <span class="<%= found_in_file ? 'fw-medium' : '' %>"><%= period %></span>
-                <% if is_other %><span class="text-muted small">(also updates)</span><% end %>
-              </div>
-            <% end %>
-          </div>
-        <% else %>
-          <div class="p-2 text-muted">No periods detected</div>
-        <% end %>
-        <% if fv_summary['hidden_sheets'].to_a.any? %>
-          <div class="px-2 pb-2 text-muted small border-top pt-1">
-            <i class="ti ti-eye-off me-1"></i>Hidden sheets ignored: <%= fv_summary['hidden_sheets'].join(', ') %>
-          </div>
-        <% end %>
-      </div>
-    </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 <% end %>
 
