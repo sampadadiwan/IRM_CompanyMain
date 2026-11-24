@@ -34,7 +34,8 @@ When('I onboard {string} with {string}') do |name, args|
     advisor_first_name: "Advisor", advisor_last_name: "Person", advisor_entity_name: "Some Advisors",
     send_notification: true, notification_kind: "kyc_required", custom_notification_id: @custom_notification&.id
   )
-  key_values(@onboarding, args)
+  # Not key_values: it logs model.id, which a form object doesn't have
+  @onboarding.assign_attributes(args.split(";").to_h { |kv| kv.split("=", 2) })
   @onboarding_result = InvestorOnboard.call(onboarding: @onboarding)
 end
 

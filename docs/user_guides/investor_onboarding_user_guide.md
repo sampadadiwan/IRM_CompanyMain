@@ -2,7 +2,7 @@
 
 Onboard Stakeholder is a step-by-step wizard that sets up a new investor (stakeholder) and gets them a KYC to fill in, in one go: it creates the stakeholder, a user for its primary email, a blank KYC, a commitment in a fund, an investor advisor on that commitment, and sends the KYC email.
 
-> **Where to find it:** Sidebar → [**Stakeholders → View Stakeholders**](/investors) → **Onboard** (next to **New**). From a fund, open the fund's **Commitments** tab → **Onboard Stakeholder**, which starts with that fund's commitment switched on. Needs the *Investor Create* permission (or the company admin role); adding a commitment needs update access on the fund, and adding an advisor needs the company admin role.
+> **Where to find it:** Sidebar → [**Funds → Onboard Stakeholder**](/investor_onboardings/new), just below **KYCs**. It is also on Sidebar → [**Stakeholders → View Stakeholders**](/investors) as **Onboard** (next to **New**), and on a fund's **Commitments** tab as **Onboard Stakeholder**, which starts with that fund's commitment switched on. Needs the *Investor Create* permission (or the company admin role); adding a commitment needs update access on the fund, and adding an advisor needs the company admin role.
 
 ## What the wizard does
 
@@ -36,10 +36,10 @@ Everything is saved together. If any part cannot be saved (for example the folio
 ### Navigation and getting there
 
 **Where is the Onboard Stakeholder wizard?**
-Open Sidebar → [**Stakeholders → View Stakeholders**](/investors) and click **Onboard** next to **New**. From a fund, open its **Commitments** tab and click **Onboard Stakeholder**; the wizard then starts with that fund's commitment switched on.
+Open Sidebar → [**Funds → Onboard Stakeholder**](/investor_onboardings/new), just below **KYCs**. It is also the **Onboard** button on [**Stakeholders → View Stakeholders**](/investors), and **Onboard Stakeholder** on a fund's **Commitments** tab, which starts with that fund's commitment switched on.
 
-**Why don't I see the Onboard button on the Stakeholders page?**
-The button shows only to users who can create stakeholders, that is with the *Investor Create* permission or the company admin role. Ask your company admin to grant it.
+**Why don't I see Onboard Stakeholder in the Funds menu or the Onboard button on the Stakeholders page?**
+Both show only to users who can create stakeholders, that is with the *Investor Create* permission or the company admin role. Ask your company admin to grant it.
 
 **Why don't I see Onboard Stakeholder on the fund's Commitments tab?**
 It shows only when you have update access on the fund and can create stakeholders. Without either, use **Onboard** on the Stakeholders page, or ask your company admin for access.
