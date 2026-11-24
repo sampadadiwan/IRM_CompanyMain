@@ -164,6 +164,10 @@
                 <span class="text-muted">Cost of Remaining <%= tip.("What the shares still held cost: Bought Amount + Cost of Sold (a negative amount) + Transfer Amount") %></span>
                 <span class="fw-bold "><%= money_to_currency aggregate_portfolio_investment.cost_of_remaining, params %></span>
             </li>
+            <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                <span class="text-muted">Portfolio Income<%= tip.("Actual Cash flows received from this holding (dividends, interest, etc)") %></span>
+                <span class="fw-bold "><%= money_to_currency aggregate_portfolio_investment.portfolio_income, params %></span>
+            </li>
         </ul>
       </div>
 

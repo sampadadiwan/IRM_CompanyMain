@@ -53,7 +53,11 @@ class AggregatePortfolioInvestment < ApplicationRecord
   ADDITIONAL_COLUMNS = {
     "Tracking Bought Amount; num-col" => "tracking_bought_amount; num-col",
     "Tracking FMV; num-col" => "tracking_fmv; num-col",
-    "Tracking Sold Amount; num-col" => "tracking_sold_amount; num-col"
+    "Tracking Sold Amount; num-col" => "tracking_sold_amount; num-col",
+    # H1 H3 offered as an optional column; E3 E5 not standard, so the default columns and the transactions
+    # grid's related group (which offers only STANDARD_COLUMNS) are unchanged
+    # openspec/changes/portfolio-income-grid-column — D1, D2
+    "Portfolio Income; num-col" => "portfolio_income; num-col"
   }.freeze
 
   ADDITIONAL_COLUMNS_FROM = %w[portfolio_company investment_instrument].freeze
@@ -66,7 +70,8 @@ class AggregatePortfolioInvestment < ApplicationRecord
     "fmv" => "Fair market value: what the holding is worth now, per the latest valuation",
     "unrealized_gain" => "Gain not yet cashed in: FMV - cost of the shares still held",
     "gain" => "Gain already cashed in on shares sold",
-    "avg_cost" => "Average price the fund paid per share"
+    "avg_cost" => "Average price the fund paid per share",
+    "portfolio_income" => "Cash received from this holding (dividends, interest…): Actual cashflows only"
   }.freeze
 
   STANDARD_COLUMNS_WITH_FUND = { "Fund Name; text-col" => "fund_name; text-col" }.merge(STANDARD_COLUMNS).freeze
@@ -189,10 +194,11 @@ class AggregatePortfolioInvestment < ApplicationRecord
   end
 
   # Adds ransack support for additional fields
-  include RansackerAmounts.new(fields: %w[avg_cost bought_amount sold_amount fmv cost_of_remaining cost_of_sold net_bought_amount transfer_amount unrealized_gain])
+  # H2 E2 portfolio_income sorts by amount, like fmv
+  include RansackerAmounts.new(fields: %w[avg_cost bought_amount sold_amount fmv cost_of_remaining cost_of_sold net_bought_amount transfer_amount unrealized_gain portfolio_income])
 
   def self.ransackable_attributes(_auth_object = nil)
-    %w[avg_cost bought_amount bought_quantity cost_of_remaining cost_of_sold fmv gain net_bought_amount portfolio_company_name quantity sold_amount sold_quantity transfer_amount transfer_quantity unrealized_gain updated_at]
+    %w[avg_cost bought_amount bought_quantity cost_of_remaining cost_of_sold fmv gain net_bought_amount portfolio_company_name portfolio_income quantity sold_amount sold_quantity transfer_amount transfer_quantity unrealized_gain updated_at]
   end
 
   def self.ransackable_associations(_auth_object = nil)
