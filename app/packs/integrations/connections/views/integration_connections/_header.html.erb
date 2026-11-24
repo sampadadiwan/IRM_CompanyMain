@@ -10,8 +10,15 @@
         tooltip: "Whether CapHive can talk to #{connection.provider_label} right now" },
       { stat: connection.last_success_at ? l(connection.last_success_at.to_date, format: :abbr_month_day_year) : "—",
         subtitle: "Last success", colour: "success", tooltip: "The last time an exchange with #{connection.provider_label} worked" },
-      { stat: connection.subscribed_events_list.size.to_s, subtitle: "Events subscribed", colour: "primary",
-        tooltip: "Business events this connection receives" },
+      # integration-usability E1 — a connector that only fetches has no events: show when it next fetches
+      (if connection.connector.push_events?
+         { stat: connection.subscribed_events_list.size.to_s, subtitle: "Events subscribed", colour: "primary",
+           tooltip: "Business events this connection receives" }
+       else
+         next_at = integration_next_sync(connection)
+         { stat: next_at ? l(next_at.to_date, format: :abbr_month_day_year) : "—", subtitle: "Next sync", colour: "primary",
+           tooltip: "When CapHive next fetches from #{connection.provider_label} on its own (Sync now fetches at once)" }
+       end),
       { stat: connection.integration_sync_runs.count.to_s, subtitle: "Activity entries", colour: "info",
         tooltip: "Everything sent to or fetched from #{connection.provider_label}, kept after disconnect" }
     ]
@@ -74,7 +81,7 @@
                   <div class="fs-5 fw-medium text-break" id="integration_webhook_address"><%= connection.settings_hash["url"] %></div>
                 </div>
               <% end %>
-              <% if connection.external_account_name.present? && !connection.connector.connect_by_form? %>
+              <% if connection.external_account_name.present? && !connection.connector.connect_by_form? && connection.external_account_name != connected_to %>
                 <div class="col-md-6">
                   <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Account</label>
                   <div class="fs-4 fw-medium"><%= connection.external_account_name %></div>

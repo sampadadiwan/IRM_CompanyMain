@@ -7,7 +7,7 @@ class IntegrationConnectionsController < ApplicationController
 
   ACTIVITY_PAGE = 25
 
-  before_action :set_connection, only: %i[show update pause resume destroy test_message activity events investor_details capture capture_tab sync_now send_all reconcile correct_edits]
+  before_action :set_connection, only: %i[show update pause resume destroy test_message activity events investor_details capture capture_tab sync_now send_all reconcile correct_edits retry_run retry_failed]
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
 
@@ -16,7 +16,9 @@ class IntegrationConnectionsController < ApplicationController
     policy = policy(IntegrationConnection)
     @show_connections = policy.connections?
     # :owner — the "Belongs to" column; without it each row loads its owner (N+1 review fix)
+    # integration-usability H4 — connections that need attention first, then by system and name
     @connections = policy_scope(IntegrationConnection).includes(:connected_by, :owner).order(:provider, :name).to_a
+                                                      .sort_by.with_index { |c, i| [c.needs_attention? ? 0 : 1, i] }
     @providers = @show_connections ? IntegrationProviders.all : []
     # E41 — market-data-only firms see only this section
     @feeds = IntegrationBuiltInFeeds.for(current_user.entity)
@@ -41,13 +43,30 @@ class IntegrationConnectionsController < ApplicationController
     respond_with_connection(force ? "Resending every record's figures. Activity shows the result." : "Sending all figures. Activity shows the result.")
   end
 
-  # GET …/activity — H7: 25 entries a page, newest first (lazy tab frame)
+  # GET …/activity — H7: 25 entries a page, newest first (lazy tab frame); integration-usability H3: a result filter
   def activity
-    runs = @connection.integration_sync_runs.newest_first
-    page = [params[:page].to_i, 1].max
-    render partial: "integration_connections/activity",
-           locals: { connection: @connection, page:, runs: runs.offset((page - 1) * ACTIVITY_PAGE).limit(ACTIVITY_PAGE).to_a,
-                     more: runs.offset(page * ACTIVITY_PAGE).exists? }
+    render_activity
+  end
+
+  # POST …/retry_run — integration-usability H1: one failed delivery sent again (a new entry, the same event)
+  def retry_run
+    run = @connection.integration_sync_runs.find(params[:run_id])
+    return render_activity(message: "That entry can't be retried.", level: :alert) unless run.retryable?
+
+    IntegrationDeliveryJob.perform_later(IntegrationSyncRun.retry!(run, current_user).id)
+    render_activity(message: "Sending #{run.display_event} again. The new entry is at the top.")
+  end
+
+  # POST …/retry_failed — integration-usability H2: every retryable failed delivery of the last 7 days (≤ 100)
+  def retry_failed
+    runs = IntegrationSyncRun.retryable_for(@connection)
+    runs.each { |run| IntegrationDeliveryJob.perform_later(IntegrationSyncRun.retry!(run, current_user).id) }
+    render_activity(message: if runs.any?
+                               "Sending #{runs.size} failed #{runs.size == 1 ? 'delivery' : 'deliveries'} again."
+                             else
+                               "Nothing to retry."
+                             end,
+                    level: runs.any? ? :notice : :alert)
   end
 
   # GET …/events — H13 (lazy tab frame)
@@ -148,7 +167,20 @@ class IntegrationConnectionsController < ApplicationController
     respond_with_connection("#{@connection.provider_label} (#{connected_to}) disconnected. Its activity history is kept.")
   end
 
+  ACTIVITY_FILTERS = %w[failed succeeded skipped].freeze
+
   private
+
+  def render_activity(message: nil, level: :notice)
+    filter = params[:result].presence_in(ACTIVITY_FILTERS)
+    runs = @connection.integration_sync_runs.newest_first
+    runs = runs.where(status: filter) if filter
+    page = [params[:page].to_i, 1].max
+    locals = { connection: @connection, page:, filter:, message:, level:, conn_policy: policy(@connection),
+               runs: runs.offset((page - 1) * ACTIVITY_PAGE).limit(ACTIVITY_PAGE).to_a, more: runs.offset(page * ACTIVITY_PAGE).exists?,
+               retryable_count: policy(@connection).retry_failed? ? IntegrationSyncRun.retryable_for(@connection).size : 0 }
+    render partial: "integration_connections/activity", locals:
+  end
 
   # X5 — another firm's connection is not found through the scope
   def set_connection

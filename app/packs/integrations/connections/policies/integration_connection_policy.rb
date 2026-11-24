@@ -88,6 +88,16 @@ class IntegrationConnectionPolicy < ApplicationPolicy
     matches?
   end
 
+  # integration-usability H1, H2, X1 — send failed deliveries again: a company admin, a connection that can
+  # receive (not paused, not needing reconnecting)
+  def retry_run?
+    update? && record.deliverable? && record.connector.push_events?
+  end
+
+  def retry_failed?
+    retry_run?
+  end
+
   # salesforce-two-way-sync E3 — the "Put right edits" switch
   def correct_edits?
     update? && record.connector.read_back?

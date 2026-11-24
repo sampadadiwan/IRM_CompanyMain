@@ -1,0 +1,33 @@
+# Salesforce contract checks (integration-simulated-systems D8): each SalesforceClient request and the REST API
+# answer shape (https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta). Sandbox with
+# integrations.salesforce.sandbox credentials.
+contracts:
+  - name: SOQL query returns records
+    covers: query
+    request:
+      method: GET
+      url: "{{settings.instance_url}}/services/data/v62.0/query?q=SELECT+Id%2C+Name+FROM+Account+LIMIT+1"
+      headers: { Authorization: "Bearer {{credentials.access_token}}" }
+    expect: { status: 200, body_shape: { totalSize: number, done: boolean, records: [{ Id: string, Name: string }] } }
+  - name: describe lists an object's fields
+    covers: describe
+    request:
+      method: GET
+      url: "{{settings.instance_url}}/services/data/v62.0/sobjects/Account/describe"
+      headers: { Authorization: "Bearer {{credentials.access_token}}" }
+    expect: { status: 200, body_shape: { name: string, fields: [{ name: string, type: string }] } }
+  - name: composite upsert answers one result per record
+    covers: upsert
+    request:
+      method: PATCH
+      url: "{{settings.instance_url}}/services/data/v62.0/composite/sobjects/CapHive_Commitment__c/CapHive_Id__c"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
+      body: { allOrNone: false, records: [{ attributes: { type: CapHive_Commitment__c }, CapHive_Id__c: CH-CONTRACT, Fund__c: Contract check }] }
+    expect: { status: 200, body_shape: [{ success: boolean, errors: array, id: "string?" }] }
+  - name: token endpoint refuses an unknown refresh token
+    request:
+      method: POST
+      url: https://login.salesforce.com/services/oauth2/token
+      headers: { Content-Type: application/x-www-form-urlencoded }
+      body: "grant_type=refresh_token&refresh_token=contract-unknown&client_id=simulated-sf-client&client_secret=x"
+    expect: { status: 400, body_shape: { error: string, error_description: "string?" } }

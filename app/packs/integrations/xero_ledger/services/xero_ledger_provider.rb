@@ -81,9 +81,7 @@ class XeroLedgerProvider < XeroProvider
     outbound = XeroLedgerOutbound.new(connection, api, accounts).call(months)
     store_day_remaining(connection, api)
     # The 12-month look-back is spent only by a pass that had something mapped
-    if IntegrationAccountMapping.mapped.where(integration_connection_id: connection.id).where.not(direction: nil).exists?
-      connection.update_columns(settings: connection.reload.settings_hash.merge("first_pass_done" => true), updated_at: Time.current)
-    end
+    connection.update_columns(settings: connection.reload.settings_hash.merge("first_pass_done" => true), updated_at: Time.current) if IntegrationAccountMapping.mapped.where(integration_connection_id: connection.id).where.not(direction: nil).exists?
     counts = { read: months.size, written: inbound[:written] + outbound[:written], skipped: inbound[:skipped] + outbound[:skipped],
                failed: inbound[:failed] + outbound[:failed] }
     failures = inbound[:errors] + outbound[:errors]

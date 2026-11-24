@@ -49,11 +49,11 @@
 
 ## 3. Contract checks
 
-- [ ] 3.1 Slack `contracts.yml` (5 checks covering every `SlackClient` endpoint); `IntegrationContractChecks`.
-- [ ] 3.2 Catalogue check: every mock has schema, seed and contracts covering its client's endpoints. (ID E12)
-- [ ] 3.3 `@contract_live` hook: skip without `integrations.slack.sandbox` credentials. (IDs H7, X11)
-- [ ] 3.4 Write `features/integrations/simulator_contracts.feature` (H7, E12, X11) and run it green.
-- [ ] 3.5 Guide: `docs/modules/integrations/adding_a_mock_api.md`: how a connector adds its mock,
+- [x] 3.1 Slack `contracts.yml` (5 checks covering every `SlackClient` endpoint); `IntegrationContractChecks`.
+- [x] 3.2 Catalogue check: every mock has schema, seed and contracts covering its client's endpoints. (ID E12)
+- [x] 3.3 `@contract_live` hook: skip without `integrations.slack.sandbox` credentials. (IDs H7, X11)
+- [x] 3.4 Write `features/integrations/simulator_contracts.feature` (H7, E12, X11) and run it green.
+- [x] 3.5 Guide: `docs/modules/integrations/adding_a_mock_api.md`: how a connector adds its mock,
       schema, seed and contracts (Salesforce worked example from design.md).
 
 ## 4. Whole-change checks

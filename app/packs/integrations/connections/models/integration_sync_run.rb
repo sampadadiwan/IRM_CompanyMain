@@ -26,6 +26,31 @@ class IntegrationSyncRun < ApplicationRecord
 
   def terminal? = status.in?(TERMINAL)
 
+  RETRY_WINDOW = 7.days
+  RETRY_ALL_LIMIT = 100
+
+  # integration-usability H1 — a failed event delivery can be sent again unless a later entry for the same event
+  # and record already went (or is going) through
+  def retryable?
+    kind == "event_delivery" && status == "failed" &&
+      !self.class.where(integration_connection_id:, event_name:, subject_type:, subject_id:).where("id > ?", id)
+           .where.not(status: "failed").exists?
+  end
+
+  # A new entry for the same event (entries are history, never reopened); `retry_of` keeps the original's
+  # delivery id for connectors that send one (webhook D5), so a receiver still de-duplicates
+  def self.retry!(run, user)
+    create!(entity_id: run.entity_id, integration_connection_id: run.integration_connection_id, kind: "event_delivery", trigger: "manual",
+            event_name: run.event_name, subject_type: run.subject_type, subject_id: run.subject_id, status: "queued",
+            queued_at: Time.current, created_by: user, payload: (run.payload || {}).merge("retry_of" => run.payload&.dig("retry_of") || run.id))
+  end
+
+  # Failed deliveries of the last 7 days that can be retried, oldest first (at most 100)
+  def self.retryable_for(connection)
+    where(integration_connection_id: connection.id, kind: "event_delivery", status: "failed", created_at: RETRY_WINDOW.ago..)
+      .order(:id).limit(RETRY_ALL_LIMIT).select(&:retryable?)
+  end
+
   # D7 — a finished entry is history: no further changes
   def readonly?
     super || (persisted? && TERMINAL.include?(status_in_database))

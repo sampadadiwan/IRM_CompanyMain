@@ -90,8 +90,11 @@ class WebhookProvider < IntegrationProvider
     WebhookClient.new(http: connection.simulated? ? http_for(connection) : nil).post(connection.settings_hash["url"].to_s, body, headers)
   end
 
+  # A retried entry keeps the original's id (integration-usability H1), so the receiver can still de-duplicate
   def delivery_id(run)
-    run ? "dlv_#{run.id}" : "dlv_#{SecureRandom.hex(8)}"
+    return "dlv_#{SecureRandom.hex(8)}" unless run
+
+    "dlv_#{run.payload.is_a?(Hash) && run.payload['retry_of'].present? ? run.payload['retry_of'] : run.id}"
   end
 
   def simulated_url

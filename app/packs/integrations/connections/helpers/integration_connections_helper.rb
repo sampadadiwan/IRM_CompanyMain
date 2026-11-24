@@ -23,6 +23,15 @@ module IntegrationConnectionsHelper
   end
 
   # Slack: the channel; Salesforce: the org's host; otherwise the account
+  # integration-usability E1 — when a fetching connection's next scheduled pass is due (nil when it doesn't fetch
+  # on its own: paused, needing reconnecting, disconnected)
+  def integration_next_sync(connection)
+    return nil unless connection.connector.pull? && connection.deliverable?
+
+    last = connection.last_pass_started_at || connection.connected_at
+    [last + connection.connector.pass_interval, Time.current].max
+  end
+
   # Reconnect signs in again, except for endpoints added by a form (webhook), which re-check the address
   def integration_reconnect_path(connection)
     return reconnect_integration_webhook_path(connection) if connection.connector.connect_by_form?

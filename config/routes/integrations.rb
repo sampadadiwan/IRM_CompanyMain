@@ -51,6 +51,9 @@ resources :integration_connections, only: %i[index show update destroy] do
     get :reconcile
     # salesforce-two-way-sync E3
     patch :correct_edits
+    # integration-usability H1, H2
+    post :retry_run
+    post :retry_failed
     post :sync_now
     post :send_all
   end

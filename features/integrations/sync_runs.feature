@@ -14,7 +14,7 @@ Feature: Activity — every exchange with another system
     Given the connection has 30 activity entries, the newest at "10:42"
     When I open the Activity tab of "Slack · #fund-ops"
     Then I see 25 activity rows, the first at "10:42"
-    And the activity columns are "Time, Event, Result, Detail"
+    And the activity columns are "Time, Event, Result, Detail, Actions"
     When I open the next activity page
     Then I see 5 activity rows
 
