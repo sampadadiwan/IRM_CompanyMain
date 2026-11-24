@@ -1,6 +1,7 @@
 <%# Matches tab (salesforce-connector card ②; Screen standards: capital_calls/_index grid in a lazy pane).
     Stats cards equal the grid's totals; Suggest → ticked suggestions → Confirm; Pick Account per row. %>
 <% system = connection.provider_label %>
+<% word = connection.connector.account_word %>
 <% installed = connection.settings_hash["object_installed"] %>
 <%= turbo_frame_tag "integration_connection_matches" do %>
   <% if message.present? %>
@@ -8,9 +9,9 @@
   <% end %>
   <div class="row mb-2" id="integration_match_stats">
     <%= render(NumberStatsComponent.new(path: nil, amount: matched_count.to_s, subtitle: "Matched", progress_bar_color: "success",
-                                        tooltip: "Investors paired with a #{system} Account; only these get figures", fs_size: 4)) %>
+                                        tooltip: "Investors paired with a #{system} #{word}; only these get figures", fs_size: 4)) %>
     <%= render(NumberStatsComponent.new(path: nil, amount: (total - matched_count).to_s, subtitle: "Unmatched", progress_bar_color: "warning",
-                                        tooltip: "Investors with no #{system} Account yet", fs_size: 4)) %>
+                                        tooltip: "Investors with no #{system} #{word} yet", fs_size: 4)) %>
   </div>
 
   <div class="card shadow-sm border-0 mb-3">
@@ -22,7 +23,7 @@
           <span class="small text-muted">Install the CapHive commitment object in <%= system %> first (see the setup guide).</span>
         <% else %><span class="badge bg-secondary-subtle text-secondary">Not checked yet</span><% end %>
         <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
-           title="Figures go to one CapHive commitment record per commitment, on the investor's Account. A <%= system %> admin installs it once."></i>
+           title="Figures go to one CapHive commitment record per commitment, on the investor's <%= word %>. A <%= system %> admin installs it once."></i>
       </div>
       <% if conn_policy.update? %>
         <div class="d-flex gap-2">
@@ -39,11 +40,11 @@
     <div class="card shadow-sm border-primary mb-3" id="integration_suggestions">
       <div class="card-body">
         <h6 class="card-title">Suggested (<%= suggestions.size %>)
-          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="From the connection's match keys (Fields tab): one Account answers each. Nothing is saved until you confirm."></i>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="From the connection's match keys (Fields tab): one <%= word %> answers each. Nothing is saved until you confirm."></i>
         </h6>
         <%= form_with url: confirm_integration_connection_matches_path(connection), method: :post, data: { turbo_stream: true }, id: "integration_confirm_form" do |form| %>
           <table class="table table-sm align-middle mb-2">
-            <thead><tr><th></th><th>Investor</th><th><%= system %> Account</th><th>Matched by</th></tr></thead>
+            <thead><tr><th></th><th>Investor</th><th><%= system %> <%= word %></th><th>Matched by</th></tr></thead>
             <tbody>
               <% suggestions.each_with_index do |s, i| %>
                 <tr>
@@ -55,7 +56,7 @@
                     <%= hidden_field_tag "pairs[#{i}][investor_id]", s.investor_id, id: nil %>
                   </td>
                   <td><%= s.investor_name %></td>
-                  <td><span data-bs-toggle="tooltip" title="<%= system %> Account id <%= s.account_id %>"><%= s.account_name.presence || s.account_id %></span></td>
+                  <td><span data-bs-toggle="tooltip" title="<%= system %> <%= word %> id <%= s.account_id %>"><%= s.account_name.presence || s.account_id %></span></td>
                   <td><span class="badge bg-secondary-subtle text-secondary" id="suggestion_by_<%= s.investor_id %>"><%= s.by %></span></td>
                 </tr>
               <% end %>
@@ -80,14 +81,14 @@
       <% else %>
         <div class="table-responsive">
           <table class="table table-hover align-middle mb-0" id="integration_matches">
-            <thead><tr><th>Investor</th><th><%= system %> Account</th><th></th></tr></thead>
+            <thead><tr><th>Investor</th><th><%= system %> <%= word %></th><th></th></tr></thead>
             <tbody>
               <% rows.each do |investor_id, name| %>
                 <tr id="integration_match_<%= investor_id %>">
                   <td><%= name %></td>
                   <td>
                     <% if (account = accounts[investor_id]) %>
-                      <span class="badge bg-success-subtle text-success" data-bs-toggle="tooltip" title="<%= system %> Account id <%= account %>">Matched</span>
+                      <span class="badge bg-success-subtle text-success" data-bs-toggle="tooltip" title="<%= system %> <%= word %> id <%= account %>">Matched</span>
                     <% elsif picking[investor_id] %>
                       <% picking[investor_id].each do |id, account_name| %>
                         <%= button_to account_name, pick_integration_connection_matches_path(connection, investor_id:, account_id: id),
@@ -107,7 +108,7 @@
                               class: "d-inline-flex gap-1", id: "integration_pick_#{investor_id}" do %>
                           <%= hidden_field_tag :investor_id, investor_id, id: nil %>
                           <%= text_field_tag :q, name.split.first, class: "form-control form-control-sm", id: "integration_pick_q_#{investor_id}" %>
-                          <%= submit_tag "Pick Account", class: "btn btn-outline-secondary btn-sm" %>
+                          <%= submit_tag "Pick #{word}", class: "btn btn-outline-secondary btn-sm" %>
                         <% end %>
                       <% end %>
                     <% end %>

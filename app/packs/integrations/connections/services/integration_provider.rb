@@ -81,8 +81,30 @@ class IntegrationProvider
   # CRMs whose accounts are matched to investors and whose pulled records are reviewed (salesforce-connector ②⑦)
   def matching? = false
 
-  # FM ④ — the other system's description of an object, for checking a field mapping (nil: no such object)
+  # FM ④ — the other system's description of an object, for checking a field mapping (nil: no such object).
+  # Every CRM answers in one common shape with Salesforce's type words (crm-connectors-hubspot-dynamics ①).
   def describe_object(_connection, _object) = raise(NotImplementedError)
+
+  # ── CRM connectors (crm-connectors-hubspot-dynamics ①): each CRM's own defaults and words. Salesforce's are
+  # the defaults here, so a Salesforce connection behaves and reads exactly as before. ──
+  def crm_defaults = IntegrationFieldCatalogue::SALESFORCE_DEFAULTS
+  # The object whose fields match keys name, and what the CRM calls an LP's record
+  def account_object = "Account"
+  def account_word = "Account"
+  def deal_word = "opportunity"
+  def compatible_types = IntegrationFieldMappingCheck::COMPATIBLE
+  def match_field_example = "PAN__c"
+  def inbound_currency_hint = "e.g. CurrencyIsoCode (multi-currency orgs)"
+  # Set when the CRM links a figures record to the LP by association rather than a lookup field (HubSpot)
+  def account_link_note = nil
+  # S6 — a reconnect must sign in to the same portal / org (false keeps today's behaviour)
+  def same_account_on_reconnect? = false
+
+  # Sign-in input beyond the click (Dynamics: the org URL), checked before any redirect and carried in the
+  # signed state; raises Rejected (with plain words) when it isn't acceptable
+  def sign_in_extra(_params, _connection) = {}
+  def authorize_url_for(state:, extra: {}) = authorize_url(state:)
+  def exchange_code_for(code:, simulated:, entity_id:, extra: {}) = exchange_code(code:, simulated:, entity_id:)
 
   # Connectors whose accounts are mapped to CapHive targets on a Mapping tab (Xero: accounts → KPIs)
   def maps_accounts? = false

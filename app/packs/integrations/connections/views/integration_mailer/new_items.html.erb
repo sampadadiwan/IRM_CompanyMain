@@ -2,7 +2,7 @@
 Dear <%= @user&.first_name.presence || "User" %>,
 
 <p>
-  <%= @count %> won <%= @count == 1 ? "opportunity is" : "opportunities are" %> waiting in
+  <%= @count %> won <%= @connection.deal_word.pluralize(@count) %> <%= @count == 1 ? "is" : "are" %> waiting in
   <%= @entity.name %>'s <%= @connection.provider_label %> review list. Nothing is created in CapHive until
   someone accepts <%= @count == 1 ? "it" : "them" %>.
 </p>

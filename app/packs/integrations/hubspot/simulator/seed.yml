@@ -1,0 +1,13 @@
+# Starting data for a simulated HubSpot portal. A company for each of the firm's investors is added per firm
+# (HubspotProvider#simulated_dynamic_seed); these are the prospect fundraising is working on and its owner.
+records:
+  - record_type: owners
+    external_id: "81500001"
+    fields: { firstName: "Anika", lastName: "Rao", email: "anika.rao@example.com" }
+  - record_type: companies
+    external_id: "18200000001"
+    fields: { name: "Zeta Capital", domain: "zeta.example.com" }
+  - record_type: deals
+    external_id: "26100000001"
+    fields: { dealname: "Zeta — Fund II", amount: "20000000", closedate: "2026-12-15", dealstage: contractsent,
+              hubspot_owner_id: "81500001", associatedcompanyid: "18200000001" }

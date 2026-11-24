@@ -26,8 +26,13 @@ class IntegrationOauthController < ApplicationController
     authorize_sign_in(connection)
     raise ActiveRecord::RecordNotFound unless IntegrationProviders.connectable?(provider) # E9
 
-    state = IntegrationOauthState.issue(session:, user: current_user, provider_key: provider.key, connection:, owner_id: @owner&.id)
-    url = provider.authorize_url(state:)
+    # crm-connectors-hubspot-dynamics S3, X7 — the connector's sign-in input (Dynamics: the org URL), checked before
+    # any state or redirect
+    extra = sign_in_extra(provider, connection)
+    return redirect_to(integration_connections_path, alert: @sign_in_refusal) unless extra
+
+    state = IntegrationOauthState.issue(session:, user: current_user, provider_key: provider.key, connection:, owner_id: @owner&.id, extra:)
+    url = provider.authorize_url_for(state:, extra:)
     # Redirect only to the connector's own sign-in host (security item 9)
     raise ActiveRecord::RecordNotFound unless URI.parse(url).host == provider.authorize_host
 
@@ -48,10 +53,18 @@ class IntegrationOauthController < ApplicationController
     # E1 — Edge case: cancelled on the other system (checked after the state is consumed)
     return redirect_to(integration_connections_path, notice: "Connection cancelled. Nothing was saved.") if params[:error].present?
 
-    finish_sign_in(provider, connection, simulated: state[:simulated])
+    finish_sign_in(provider, connection, simulated: state[:simulated], extra: state[:extra])
   end
 
   private
+
+  # The connector's checked sign-in input, or nil with @sign_in_refusal set to its plain words
+  def sign_in_extra(provider, connection)
+    provider.sign_in_extra(params, connection)
+  rescue IntegrationProvider::Rejected => e
+    @sign_in_refusal = e.plain || e.message
+    nil
+  end
 
   # A simulated sign-in shows CapHive's copy of the vendor's consent page (same host, no other site)
   def start_simulated(provider, connection)
@@ -71,8 +84,8 @@ class IntegrationOauthController < ApplicationController
     raise ActiveRecord::RecordNotFound if @owner.is_a?(Fund) && !FundLedgerSetting.find_by(fund_id: @owner.id)&.active?
   end
 
-  def finish_sign_in(provider, connection, simulated: false)
-    grant = provider.exchange_code(code: params[:code].to_s, simulated:, entity_id: current_user.entity_id)
+  def finish_sign_in(provider, connection, simulated: false, extra: {})
+    grant = provider.exchange_code_for(code: params[:code].to_s, simulated:, entity_id: current_user.entity_id, extra: extra || {})
     return finish_with_organisation(provider, connection, grant) if provider.chooses_organisation?
 
     # The callback is a GET, which DatabaseSelector (config/initializers/multi_db.rb) runs on the
@@ -87,6 +100,8 @@ class IntegrationOauthController < ApplicationController
       end
     end
     redirect_to integration_connection_path(connection), notice: "#{provider.label} connected to #{connected_to(connection)}"
+  rescue IntegrationConnection::WrongAccount => e # crm-connectors-hubspot-dynamics X16 — the grant is not stored
+    redirect_to integration_connection_path(connection), alert: e.plain
   rescue IntegrationProvider::Error => e
     # X1 — Error case: the other system rejected the sign-in code
     Rails.logger.warn("[integrations] sign-in exchange failed provider=#{provider.key} error=#{e.class}")

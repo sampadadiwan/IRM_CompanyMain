@@ -21,6 +21,18 @@
               id: "integration_connect_#{provider.key}" do %>
           <i class="ti ti-plus"></i> Add endpoint
         <% end %>
+      <% elsif IntegrationProviders.connectable?(provider) && provider.respond_to?(:connect_prompt) &&
+               policy(IntegrationConnection.new(entity_id: current_user.entity_id)).connect? %>
+        <%# crm-connectors-hubspot-dynamics A5 — the sign-in needs one input first (Dynamics: the org URL) %>
+        <% prompt = provider.connect_prompt %>
+        <%= form_with url: integration_connect_path(provider.key), method: :post, data: { turbo: false },
+              class: "d-flex gap-1 align-items-start", id: "integration_connect_form_#{provider.key}" do %>
+          <%= text_field_tag prompt[:name], nil, class: "form-control form-control-sm", placeholder: prompt[:placeholder],
+                "aria-label": prompt[:label], required: true, id: "integration_connect_#{provider.key}_#{prompt[:name]}" %>
+          <%= button_tag type: :submit, class: "btn btn-outline-primary btn-sm text-nowrap", id: "integration_connect_#{provider.key}" do %>
+            <i class="ti ti-plug"></i> Connect
+          <% end %>
+        <% end %>
       <% elsif IntegrationProviders.connectable?(provider) && policy(IntegrationConnection.new(entity_id: current_user.entity_id)).connect? %>
         <%= button_to integration_connect_path(provider.key), class: "btn btn-outline-primary btn-sm",
               id: "integration_connect_#{provider.key}", form: { data: { turbo: false } } do %>

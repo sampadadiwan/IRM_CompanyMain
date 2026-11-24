@@ -74,6 +74,14 @@ class IntegrationConnection < ApplicationRecord
     provider.to_s.titleize
   end
 
+  # What the CRM calls a deal ("opportunity", HubSpot "deal") and an LP's record, for alerts and tabs
+  # (crm-connectors-hubspot-dynamics ①)
+  def deal_word
+    connector.deal_word
+  rescue IntegrationProviders::Unknown
+    "opportunity"
+  end
+
   def credentials_hash
     credentials.present? ? JSON.parse(credentials) : {}
   end
@@ -118,8 +126,17 @@ class IntegrationConnection < ApplicationRecord
     status.in?(%w[needs_reconnect sync_failing])
   end
 
+  # crm-connectors-hubspot-dynamics S6, X16 — a sign-in to another portal / org can't take over this connection
+  class WrongAccount < IntegrationProvider::Rejected; end
+
   # H6 — Happy path: reconnect keeps the row (events, history) and replaces the grant
   def reconnect!(grant, user)
+    if connector.same_account_on_reconnect? && external_account_id.present? && grant.external_account_id.to_s != external_account_id
+      raise WrongAccount.new("reconnect to another account",
+                             plain: "That sign-in is for a different #{provider_label} account (#{grant.external_account_name}). " \
+                                    "Sign in to #{external_account_name} to reconnect.")
+    end
+
     with_lock do
       update!(credentials: grant.credentials.to_json, token_expires_at: grant.expires_at,
               settings: settings_hash.merge(grant.settings), external_account_name: grant.external_account_name,

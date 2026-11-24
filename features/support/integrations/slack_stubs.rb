@@ -34,11 +34,15 @@ Around("@integrations") do |_scenario, block|
   SlackProvider.test_credentials = SlackStubs::TEST_CREDENTIALS
   SalesforceProvider.test_credentials = { client_id: "test-sf-client", client_secret: "test-sf-secret" }
   XeroProvider.test_credentials = { client_id: "test-xero-client", client_secret: "test-xero-secret" }
+  HubspotProvider.test_credentials = { client_id: "test-hubspot-client", client_secret: "test-hubspot-secret" }
+  DynamicsProvider.test_credentials = { client_id: "test-dynamics-client", client_secret: "test-dynamics-secret" }
   block.call
 ensure
   SlackProvider.test_credentials = nil
   SalesforceProvider.test_credentials = nil
   XeroProvider.test_credentials = nil
+  HubspotProvider.test_credentials = nil
+  DynamicsProvider.test_credentials = nil
   TestMessengerProvider.emails = {}
   TestMessengerProvider.lookups = 0
   TestMessengerProvider.forms = []

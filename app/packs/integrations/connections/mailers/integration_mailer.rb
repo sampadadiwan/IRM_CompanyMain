@@ -42,7 +42,7 @@ class IntegrationMailer < ApplicationMailer
     setup_defaults
     load_connection
     @count = params[:count].to_i
-    send_mail(subject: "#{@count} won #{@count == 1 ? 'opportunity' : 'opportunities'} to review in #{@connection.provider_label}")
+    send_mail(subject: "#{@count} won #{@connection.deal_word.pluralize(@count)} to review in #{@connection.provider_label}")
   end
 
   private

@@ -93,7 +93,7 @@ module IntegrationMatcher
       next if matched.include?(investor_id.to_i) # already matched (unmatch first to change it)
 
       if (other = by_account[account_id])
-        messages << "That #{connection.provider_label} Account is already matched to #{investors[other] || 'another investor'}." unless other == investor_id.to_i
+        messages << "That #{connection.provider_label} #{connection.connector.account_word} is already matched to #{investors[other] || 'another investor'}." unless other == investor_id.to_i
         next
       end
       rows << link_row(connection, investor_id.to_i, account_id)
@@ -114,14 +114,14 @@ module IntegrationMatcher
   def link!(connection, investor, account_id)
     other = IntegrationRecordLink.find_for_external(connection, "Account", account_id)
     return nil if other && other.local_type == "Investor" && other.local_id == investor.id
-    return "That #{connection.provider_label} Account is already matched to #{other.local&.investor_name || 'another investor'}." if other
+    return "That #{connection.provider_label} #{connection.connector.account_word} is already matched to #{other.local&.investor_name || 'another investor'}." if other
 
     existing = IntegrationRecordLink.find_for_local(connection, investor, "Account")
     existing&.destroy!
     IntegrationRecordLink.link!(connection, investor, external_type: "Account", external_id: account_id.to_s.first(64), origin: "external")
     nil
   rescue IntegrationRecordLink::Conflict
-    "That #{connection.provider_label} Account is already matched to another investor."
+    "That #{connection.provider_label} #{connection.connector.account_word} is already matched to another investor."
   end
 
   # E10 — no further figures for this investor

@@ -4,7 +4,7 @@
 # fields sent and read before this change (D3, worked examples H1, E1).
 class IntegrationFieldMapping < ApplicationRecord
   DIRECTIONS = %w[outbound inbound].freeze
-  NAME = /\A[A-Za-z][A-Za-z0-9_]{0,79}\z/ # D5 — a Salesforce API name
+  NAME = /\A[A-Za-z][A-Za-z0-9_]{0,79}\z/ # D5 — an API name (Salesforce field, HubSpot property, Dataverse column)
   INBOUND_NAME = /\A[A-Za-z][A-Za-z0-9_]{0,79}(\.[A-Za-z][A-Za-z0-9_]{0,79})?\z/ # one relationship level (Owner.Name)
 
   Row = Data.define(:key, :external_field, :transform, :fixed_value)
@@ -32,18 +32,19 @@ class IntegrationFieldMapping < ApplicationRecord
              saved.select { |m| m.external_field.present? }
                   .map { |m| Row.new(m.caphive_field, m.external_field, m.transform.presence || default_transform(direction, m.caphive_field), m.fixed_value) }
            else
-             IntegrationFieldCatalogue.fields(direction).select(&:default).map do |f|
+             IntegrationFieldCatalogue.fields(direction, connection.connector).select(&:default).map do |f|
                Row.new(f.key, f.default, IntegrationFieldCatalogue::TRANSFORMS.fetch(f.kind), nil)
              end
            end
+    defaults = IntegrationFieldCatalogue.defaults(connection.connector) # the connector's own (crm-connectors-hubspot-dynamics ②)
     if direction == "outbound"
-      Effective.new(object: settings["outbound_object"].presence || IntegrationFieldCatalogue::OUTBOUND_OBJECT,
-                    external_id_field: settings["external_id_field"].presence || IntegrationFieldCatalogue::OUTBOUND_EXTERNAL_ID,
+      Effective.new(object: settings["outbound_object"].presence || defaults.outbound_object,
+                    external_id_field: settings["external_id_field"].presence || defaults.external_id_field,
                     rows:, won_field: nil, won_value: nil, match_keys: match_keys(settings), saved: saved.any?)
     else
-      Effective.new(object: settings["inbound_object"].presence || IntegrationFieldCatalogue::INBOUND_OBJECT, external_id_field: nil,
-                    rows:, won_field: settings["won_field"].presence || IntegrationFieldCatalogue::WON_FIELD,
-                    won_value: settings["won_value"].presence || IntegrationFieldCatalogue::WON_VALUE,
+      Effective.new(object: settings["inbound_object"].presence || defaults.inbound_object, external_id_field: nil,
+                    rows:, won_field: settings["won_field"].presence || defaults.won_field,
+                    won_value: settings["won_value"].presence || defaults.won_value,
                     match_keys: match_keys(settings), saved: saved.any?)
     end
   end
@@ -113,6 +114,6 @@ class IntegrationFieldMapping < ApplicationRecord
   def known_field
     errors.add(:caphive_field, "isn't a CapHive field") unless IntegrationFieldCatalogue.field(direction, caphive_field)
     pattern = direction == "inbound" ? INBOUND_NAME : NAME
-    errors.add(:external_field, "isn't a Salesforce field name") if external_field.present? && !external_field.match?(pattern)
+    errors.add(:external_field, "isn't a #{integration_connection&.provider_label || 'CRM'} field name") if external_field.present? && !external_field.match?(pattern)
   end
 end

@@ -47,6 +47,11 @@ class IntegrationShowcaseSeed
     data["webhook_connection_id"] ||= IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor)
                                                            .connect("webhook", @entity.id).connection.id
     showcase.update!(data:)
+    # crm-connectors-hubspot-dynamics ⑦ — simulated HubSpot and Dynamics 365, a company / account per LP
+    IntegrationShowcase::CRM_KEYS.each do |key|
+      data["#{key}_connection_id"] ||= IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor).connect(key, @entity.id).connection.id
+      showcase.update!(data:)
+    end
     # xero-fund-ledger-sync H6 — a ledger on Showcase Fund I (demo data; never in production, where the fund
     # team turns the ledger on themselves and the scenario says so)
     data["ledger_seeded"] ||= seed_ledger(fund)

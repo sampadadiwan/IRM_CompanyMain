@@ -133,6 +133,10 @@ end
 post "integration_simulators/connections/:connection_id/salesforce/opportunities/won",
      to: "salesforce_simulator#mark_won", as: :salesforce_simulator_mark_won, constraints: { connection_id: /\d+/ }
 
+# Simulated HubSpot / Dynamics 365 console: mark a deal won (crm-connectors-hubspot-dynamics HS H14, DY H15)
+post "integration_simulators/connections/:connection_id/crm/won",
+     to: "integration_crm_simulator#mark_won", as: :integration_crm_simulator_mark_won, constraints: { connection_id: /\d+/ }
+
 # Webhook endpoints (integration-webhook-out D2): added by a form; the secret page shows it once
 resources :integration_webhooks, only: %i[new create], path: "integrations/webhooks" do
   member do

@@ -14,11 +14,14 @@ module IntegrationOauthState
   # simulated: the sign-in goes through the vendor's simulated consent page and mock API
   # (integration-simulated-systems D4)
   # owner_id: the record the connection will belong to when it isn't the firm (a portfolio company, xero-connector D1)
-  def issue(session:, user:, provider_key:, connection: nil, simulated: false, owner_id: nil)
+  # extra: the connector's checked sign-in input (Dynamics: the org URL, crm-connectors-hubspot-dynamics S3) — signed
+  # here, so the callback never takes it from the query string
+  def issue(session:, user:, provider_key:, connection: nil, simulated: false, owner_id: nil, extra: {})
     nonce = SecureRandom.urlsafe_base64(24)
     session[SESSION_KEY] = nonce
-    verifier.generate({ "n" => nonce, "u" => user.id, "e" => user.entity_id, "p" => provider_key,
-                        "c" => connection&.id, "s" => simulated, "o" => owner_id }, expires_in: EXPIRES_IN, purpose: PURPOSE)
+    data = { "n" => nonce, "u" => user.id, "e" => user.entity_id, "p" => provider_key, "c" => connection&.id, "s" => simulated, "o" => owner_id }
+    data["x"] = extra if extra.present?
+    verifier.generate(data, expires_in: EXPIRES_IN, purpose: PURPOSE)
   end
 
   # xero-connector D3 — a founder's sign-in through a connect link: no user; the link is re-checked at return
@@ -74,7 +77,7 @@ module IntegrationOauthState
 
   def to_result(data)
     { provider_key: data["p"], entity_id: data["e"], connection_id: data["c"], simulated: data["s"] == true,
-      owner_id: data["o"], link_id: data["l"] }
+      owner_id: data["o"], link_id: data["l"], extra: data["x"].is_a?(Hash) ? data["x"] : {} }
   end
 
   def verifier

@@ -17,7 +17,8 @@ class IntegrationSimulatedApiCall < ApplicationRecord
                    status:, response_headers:, response_body:, duration_ms:, fault: nil)
     tax = tax_id_fields(connection)
     call = create!(entity_id:, integration_connection: connection, direction:, http_method: method.to_s.upcase,
-                   url: mask_url(mask_tax_url(url, tax)), request_headers: mask_headers(request_headers), request_body: mask_body(request_body),
+                   url: mask_url(mask_tax_url(url, tax)), request_headers: mask_headers(request_headers),
+                   request_body: mask_tax_request(mask_body(request_body), tax),
                    status:, response_headers: mask_headers(response_headers), response_body: mask_tax_body(mask_body(response_body), tax),
                    duration_ms:, fault_applied: fault)
     prune!(connection) if connection
@@ -38,13 +39,26 @@ class IntegrationSimulatedApiCall < ApplicationRecord
     return url unless uri.query
 
     params = Rack::Utils.parse_query(uri.query).to_h do |k, v|
-      [k, k == "q" ? fields.reduce(v.to_s) { |soql, f| soql.gsub(/(\b#{f}\s+IN\s*\()[^)]*/i, "\\1[masked]") } : v]
+      case k
+      when "q" then [k, fields.reduce(v.to_s) { |soql, f| soql.gsub(/(\b#{f}\s+IN\s*\()[^)]*/i, "\\1[masked]") }]
+      # crm-connectors-hubspot-dynamics S7 — Dataverse: `pan eq '…' or pan eq '…'`
+      when "$filter" then [k, fields.reduce(v.to_s) { |odata, f| odata.gsub(/(\b#{f}\s+eq\s+)'(?:[^']|'')*'/i, "\\1'[masked]'") }]
+      else [k, v]
+      end
     end
     uri.query = Rack::Utils.build_query(params)
     uri.to_s
   rescue URI::InvalidURIError, ArgumentError # Rack's query errors are ArgumentErrors
     # Never let masking fail the call it logs; an unreadable query can't be shown, so it isn't kept
     url.to_s.sub(/\?.*\z/, "?[query not shown]")
+  end
+
+  # crm-connectors-hubspot-dynamics S7 — HubSpot search filters carry the values in the request body:
+  # {"propertyName":"pan","operator":"IN","values":[…]}
+  def self.mask_tax_request(body, fields)
+    return body if body.blank? || fields.empty?
+
+    fields.reduce(body.to_s) { |out, f| out.gsub(/("propertyName"\s*:\s*"#{f}"[^}]*?"values?"\s*:\s*)(\[[^\]]*\]|"[^"]*")/, "\\1\"[masked]\"") }
   end
 
   def self.mask_tax_body(body, fields)
@@ -58,6 +72,8 @@ class IntegrationSimulatedApiCall < ApplicationRecord
     uri = URI.parse(url.to_s)
     # Only Slack's webhook path holds a secret; other vendors' paths (Salesforce /services/data/…) are kept
     uri.path = uri.path.sub(%r{\A(/services/[^/]+/[^/]+/)(.+)\z}) { "#{::Regexp.last_match(1)}***" } if uri.host == "hooks.slack.com"
+    # crm-connectors-hubspot-dynamics S4, X15 — HubSpot puts tokens in the path of its token lookup and revoke
+    uri.path = uri.path.sub(%r{\A(/oauth/v1/(?:access|refresh)-tokens/).+\z}, "\\1***") if uri.host == "api.hubapi.com"
     if uri.query
       params = Rack::Utils.parse_query(uri.query).to_h { |k, v| [k, SECRET_PARAMS.include?(k) ? "[masked]" : v] }
       uri.query = Rack::Utils.build_query(params)

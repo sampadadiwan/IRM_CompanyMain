@@ -32,10 +32,11 @@ class IntegrationConnectionNotifier < BaseNotifier
       case params[:kind]
       when "accounts_gone"
         count = params[:count].to_i
-        "#{count} matched #{system} #{count == 1 ? 'Account was' : 'Accounts were'} deleted or merged: match #{count == 1 ? 'it' : 'them'} again"
+        word = record.connector.account_word
+        "#{count} matched #{system} #{count == 1 ? "#{word} was" : "#{word.pluralize} were"} deleted or merged: match #{count == 1 ? 'it' : 'them'} again"
       when "new_items"
         count = params[:count].to_i
-        "#{count} won #{count == 1 ? 'opportunity' : 'opportunities'} to review in #{system}"
+        "#{count} won #{record.deal_word.pluralize(count)} to review in #{system}"
       when "sync_failing"
         since = record.first_failed_at ? I18n.l(record.first_failed_at.to_date, format: :email, locale: :en) : "recently"
         "#{firm}'s #{system} connection has been failing since #{since}"
