@@ -111,7 +111,7 @@ Feature: `features/security/integrations_crm_connectors.feature` (with X7 above)
 |---|---|---|---|---|---|---|
 | X13 | Another firm's connection | Beta admin | POST Suggest, Send all and a field mapping to Alpha's HubSpot connection | Not found; nothing changes | HS, DY | security |
 | X14 | Employee | Raj | POST Send all figures and a field mapping to Alpha's Dynamics connection | Refused; nothing changes | HS, DY | security |
-| X15 | Token never logged | Simulated HubSpot sign-in | Read the API log | The access-token lookup URL shows `[masked]`, not the token | HS: Simulated | security |
+| X15 | Token never logged | Simulated HubSpot sign-in | Read the API log | The access-token lookup URL ends in `***`, not the token | HS: Simulated | security |
 | X16 | Reconnect to another portal | Alpha's HubSpot connection is for portal 4417012 and needs reconnecting | Reconnect signing in to portal 999 | "That sign-in is for a different HubSpot account…"; the connection keeps its grant | HS, DY: Sign-in kept | security |
 
 ## Coverage

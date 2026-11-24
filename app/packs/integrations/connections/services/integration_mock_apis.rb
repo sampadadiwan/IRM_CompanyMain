@@ -4,14 +4,14 @@ module IntegrationMockApis
   class Unknown < StandardError; end
 
   REGISTRY = { "slack" => "SlackMockApi", "salesforce" => "SalesforceMockApi", "xero" => "XeroMockApi",
-               "webhook" => "WebhookMockApi" }.freeze
+               "webhook" => "WebhookMockApi", "hubspot" => "HubspotMockApi" }.freeze
 
   module_function
 
   def for(key)
     name = REGISTRY[key.to_s] || raise(Unknown, "No mock API for #{key.to_s.truncate(40)}")
     { "SlackMockApi" => SlackMockApi, "SalesforceMockApi" => SalesforceMockApi, "XeroMockApi" => XeroMockApi,
-      "WebhookMockApi" => WebhookMockApi }.fetch(name).new
+      "WebhookMockApi" => WebhookMockApi, "HubspotMockApi" => HubspotMockApi }.fetch(name).new
   end
 
   def keys = REGISTRY.keys

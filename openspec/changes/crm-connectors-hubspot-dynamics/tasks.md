@@ -10,18 +10,18 @@
 
 ## 1. Shared CRM layer (no behaviour change for Salesforce)
 
-- [ ] 1.1 CRM hooks on `IntegrationProvider` (`crm_defaults`, `account_object`, `account_word`, `deal_word`, `compatible_types`, `same_account_on_reconnect?`, `sign_in_extra` / `authorize_url_for` / `exchange_code_for`) with Salesforce's values as the defaults. (Design ①)
-- [ ] 1.2 `IntegrationFieldCatalogue::Defaults`; `IntegrationFieldMapping.effective` / `reset!` / `fields` read the connector's defaults; check and controller messages name the connector; Fields tab uses the connector's words and defaults. (Design ②; IDs E1, X1)
-- [ ] 1.3 `IntegrationCrmRows`, `IntegrationCrmFigures`, `IntegrationCrmWonDeals` (generic of the Salesforce paths). (Design ③)
-- [ ] 1.4 Matcher, Review tab, new-items alert and email use `account_word` / `deal_word`; `IntegrationConnection#reconnect!` refuses another account when required (S6); OAuth start/callback carry the connector's sign-in extra in the signed state. (ID X16)
-- [ ] 1.5 Salesforce, field-mapping, matching, showcase and simulator features green.
+- [x] 1.1 CRM hooks on `IntegrationProvider` (`crm_defaults`, `account_object`, `account_word`, `deal_word`, `compatible_types`, `same_account_on_reconnect?`, `sign_in_extra` / `authorize_url_for` / `exchange_code_for`) with Salesforce's values as the defaults. (Design ①)
+- [x] 1.2 `IntegrationFieldCatalogue::Defaults`; `IntegrationFieldMapping.effective` / `reset!` / `fields` read the connector's defaults; check and controller messages name the connector; Fields tab uses the connector's words and defaults. (Design ②; IDs E1, X1)
+- [x] 1.3 `IntegrationCrmRows`, `IntegrationCrmFigures`, `IntegrationCrmWonDeals` (generic of the Salesforce paths). (Design ③)
+- [x] 1.4 Matcher, Review tab, new-items alert and email use `account_word` / `deal_word`; `IntegrationConnection#reconnect!` refuses another account when required (S6); OAuth start/callback carry the connector's sign-in extra in the signed state. (ID X16)
+- [x] 1.5 Salesforce, field-mapping, matching, showcase and simulator features green.
 
 ## 2. HubSpot and its simulator
 
-- [ ] 2.1 `hubspot/simulator` schema, seed, `HubspotMockApi` (OAuth, token info, properties, search, batch upsert / read, associations, owners, errors, faults, 429 headers); `hubspot_id` id format; mock registry; log masking of token paths. (IDs E14, X12, X15)
-- [ ] 2.2 `HubspotClient` (renew on 401, classification table, paging) and `HubspotProvider` (sign-in, revoke, figures + association, won deals, matching, describe). Registry: HubSpot leaves `COMING_SOON`. (IDs H2–H7, E2–E8, X2–X6)
-- [ ] 2.3 Console: Mark Closed won (`IntegrationCrmSimulatorController`). (ID H14)
-- [ ] 2.4 Write `hubspot.feature`, the HubSpot rows of `crm_connectors.feature`, `simulated_crms.feature` and security; real path on dev; commit.
+- [x] 2.1 `hubspot/simulator` schema, seed, `HubspotMockApi` (OAuth, token info, properties, search, batch upsert / read, associations, owners, errors, faults, 429 headers); `hubspot_id` id format; mock registry; log masking of token paths. (IDs E14, X12, X15)
+- [x] 2.2 `HubspotClient` (renew on 401, classification table, paging) and `HubspotProvider` (sign-in, revoke, figures + association, won deals, matching, describe). Registry: HubSpot leaves `COMING_SOON`. (IDs H2–H7, E2–E8, X2–X6)
+- [x] 2.3 Console: Mark Closed won (`IntegrationCrmSimulatorController`). (ID H14)
+- [x] 2.4 Write `hubspot.feature`, `simulated_crms.feature` (HubSpot rows) and security (X13, X15, X16); real path on dev (Demo Fund, then removed: the dev Sidekiq runs other code); commit. `crm_connectors.feature` needs both CRMs: phase 3.
 
 ## 3. Dynamics 365 and its simulator
 
