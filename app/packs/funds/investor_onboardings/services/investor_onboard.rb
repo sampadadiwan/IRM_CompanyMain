@@ -32,10 +32,15 @@ class InvestorOnboard
 
     created = false
     # requires_new: a savepoint, so the rollback still undoes everything when the caller is
-    # already in a transaction (a plain nested block would swallow the Rollback and keep the rows)
-    ActiveRecord::Base.transaction(requires_new: true) do
-      created = create_investor && create_user && create_kyc && create_commitment && create_advisor
-      raise ActiveRecord::Rollback unless created
+    # already in a transaction (a plain nested block would swallow the Rollback and keep the rows).
+    # DeferJobsToCommit: the operations queue jobs as they go (bank/PAN checks, remittances, the KYC
+    # workflow's notification); held until COMMIT so Sidekiq can't run one against rows not yet
+    # committed - a Noticed notification that does is discarded, not retried - and dropped on rollback.
+    DeferJobsToCommit.during do
+      ActiveRecord::Base.transaction(requires_new: true) do
+        created = create_investor && create_user && create_kyc && create_commitment && create_advisor
+        raise ActiveRecord::Rollback unless created
+      end
     end
     return result(false) unless created
 
@@ -106,7 +111,10 @@ class InvestorOnboard
     return denied("add investor advisors") unless allowed
 
     @investor_advisor = InvestorAdvisor.build_for_folio(investor: @investor, fund:, email: onboarding.advisor_email, acting_user: user)
-    params = { investor_advisor: { advisor_entity_name: onboarding.advisor_entity_name,
+    # A firm picked from the company's own goes by id; "Other" passes only a name, which
+    # AddFolioInvestorAdvisor matches among the company's firms or creates as a new one
+    firm = onboarding.advisor_firm
+    params = { investor_advisor: { advisor_entity_id: firm&.id, advisor_entity_name: firm ? firm.name : onboarding.advisor_entity_name,
                                    first_name: onboarding.advisor_first_name, last_name: onboarding.advisor_last_name } }
     result = AddFolioInvestorAdvisor.call(investor_advisor: @investor_advisor, investor: @investor, fund:, params:)
     @investor_advisor = result[:investor_advisor] || @investor_advisor

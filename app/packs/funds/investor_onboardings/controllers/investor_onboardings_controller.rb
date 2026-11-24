@@ -47,10 +47,30 @@ class InvestorOnboardingsController < ApplicationController
   def advisor_lookup
     authorize_onboarding
     user = known_advisor_user(params[:email].to_s.strip)
-    render json: user ? { first_name: user.first_name, last_name: user.last_name, entity_name: (user.advisor_entity || user.entity)&.name } : {}
+    firm = user && (user.advisor_entity || user.entity)
+    render json: user ? { first_name: user.first_name, last_name: user.last_name, entity_name: firm&.name, entity_id: firm&.id } : {}
+  end
+
+  # GET /investor_onboardings/stakeholder_check?investor_name=&primary_email= (json) - the Stakeholder
+  # step's live duplicate check (investor_onboarding_controller.js): for each field given, nil when it is
+  # free, else the problem. Names the existing stakeholder, with a link, only when this user may open it;
+  # otherwise says only that the firm has one, so it can't be used to read stakeholders the user can't see.
+  def stakeholder_check
+    authorize_onboarding
+    render json: InvestorOnboarding::DUPLICATE_MESSAGES.keys.index_with { |attr| duplicate_problem(attr) if params.key?(attr) }.compact_blank
   end
 
   private
+
+  def duplicate_problem(attr)
+    investor = InvestorOnboarding.existing_stakeholder(current_user.entity, attr, params[attr])
+    return nil unless investor
+
+    message = "#{InvestorOnboarding.human_attribute_name(attr)} #{InvestorOnboarding::DUPLICATE_MESSAGES[attr]}"
+    return { message: } unless policy(investor).show?
+
+    { message:, name: investor.investor_name, url: investor_path(investor) }
+  end
 
   def authorize_onboarding
     authorize(Investor.new(entity_id: current_user.entity_id), :create?)
@@ -86,7 +106,7 @@ class InvestorOnboardingsController < ApplicationController
       :add_user, :first_name, :last_name, :call_code, :phone,
       :kyc_type, :form_type_id,
       :add_commitment, :fund_id, :commitment_date, :orig_folio_committed_amount, :unit_type, :fund_close, :folio_id,
-      :add_advisor, :advisor_email, :advisor_first_name, :advisor_last_name, :advisor_entity_name,
+      :add_advisor, :advisor_email, :advisor_first_name, :advisor_last_name, :advisor_entity_id, :advisor_entity_name,
       :send_notification, :notification_kind, :custom_notification_id
     )
   end

@@ -104,6 +104,7 @@ resources :commitment_adjustments
 resources :investor_onboardings, only: %i[new create] do
   get 'fund_fields', on: :collection
   get 'advisor_lookup', on: :collection
+  get 'stakeholder_check', on: :collection
 end
 
 resources :investor_advisors do

@@ -42,6 +42,18 @@ class InvestorAdvisor < ApplicationRecord
 
   serialize :allowed_roles, type: Array
 
+  # The advisory firms a company already works with: the firms of the advisor users on its stakeholders
+  # (Stakeholder User rows flagged is_investor_advisor - how folio advisors are recorded in the company)
+  # and of its own Fund Advisors. Only these are matched by name when an advisor is added
+  # (CreateInvestorAdvisorEntity), and they are the Onboard Stakeholder wizard's firm list.
+  def self.advisor_firms_for(entity)
+    user_ids = InvestorAccess.where(entity_id: entity.id, is_investor_advisor: true).where.not(user_id: nil).select(:user_id)
+    grant_user_ids = where(entity_id: entity.id).select(:user_id)
+    users = User.where(id: user_ids).or(User.where(id: grant_user_ids))
+    Entity.where(entity_type: "Investor Advisor")
+          .where(id: users.select(:entity_id)).or(Entity.where(entity_type: "Investor Advisor", id: users.where.not(advisor_entity_id: nil).select(:advisor_entity_id)))
+  end
+
   # The grant made when a fund team adds an advisor to one investor's folio in a fund: the advisor
   # acts in the LP's own entity as an investor, with read access to its KYC and stakeholder record.
   # entity_id is always the investor's entity, never taken from a request (IDOR — Finding 1).

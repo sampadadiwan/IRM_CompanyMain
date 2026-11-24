@@ -39,7 +39,7 @@ class ImportInvestorAdvisor < ImportUtil
     investor = entity.investors.where(investor_name:).first
     raise "Stakeholder not found: #{investor_name}" unless investor
 
-    pre_process_investor_account(user_data)
+    pre_process_investor_account(user_data, entity)
 
     investor_advisor = InvestorAdvisor.where(email:, entity_id: investor.investor_entity_id).first
 
@@ -57,11 +57,14 @@ class ImportInvestorAdvisor < ImportUtil
     saved
   end
 
-  def pre_process_investor_account(user_data)
+  # The advisor's firm: matched by name only among the firms this company already works with, else new
+  # (CreateInvestorAdvisorEntity)
+  def pre_process_investor_account(user_data, company)
     user = User.find_by(email: user_data["Email"])
     return if user.present?
 
-    entity_result = CreateInvestorAdvisorEntity.call(name: user_data["Advisor Entity"], primary_email: user_data["Email"])
+    entity_result = CreateInvestorAdvisorEntity.call(name: user_data["Advisor Entity"], primary_email: user_data["Email"],
+                                                     known_firms: InvestorAdvisor.advisor_firms_for(company))
     raise "Error creating entity: #{entity_result[:errors]}" unless entity_result.success?
 
     entity = entity_result[:entity]

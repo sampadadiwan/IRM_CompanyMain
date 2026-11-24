@@ -43,16 +43,28 @@ class AddFolioInvestorAdvisor < Trailblazer::Operation
 
   # Fetches or creates an entity for the investor advisor.
   # If the entity already exists, it returns true.
-  def fetch_or_create_advisor_entity(ctx, investor_advisor:, params:, **)
+  # A firm picked from the company's own advisory firms (advisor_entity_id, the onboarding wizard's
+  # dropdown) is used as is; a typed name is matched only among those firms, else a new firm is created
+  # (CreateInvestorAdvisorEntity).
+  def fetch_or_create_advisor_entity(ctx, investor_advisor:, params:, fund:, **)
     return true if ctx[:user].present?
 
-    entity_result = CreateInvestorAdvisorEntity.call(name: params[:investor_advisor][:advisor_entity_name], primary_email: investor_advisor.email)
+    known_firms = InvestorAdvisor.advisor_firms_for(fund.entity)
+    if params[:investor_advisor][:advisor_entity_id].present?
+      ctx[:entity] = known_firms.find_by(id: params[:investor_advisor][:advisor_entity_id])
+      ctx[:errors] = "Advisor firm is not one your company works with" if ctx[:entity].nil?
+      return ctx[:entity].present?
+    end
+
+    entity_result = CreateInvestorAdvisorEntity.call(name: params[:investor_advisor][:advisor_entity_name], primary_email: investor_advisor.email,
+                                                     known_firms:)
     ctx[:entity] = entity_result[:entity]
     entity_result.success?
   end
 
   def handle_entity_errors(ctx, **)
-    ctx[:errors] = "Entity could not be created. #{ctx[:entity].errors.full_messages.join(', ')}"
+    # A picked firm that isn't the company's has no entity to report on; the message is already set
+    ctx[:errors] = "Entity could not be created. #{ctx[:entity].errors.full_messages.join(', ')}" if ctx[:entity]
     Rails.logger.error ctx[:errors]
     false
   end
