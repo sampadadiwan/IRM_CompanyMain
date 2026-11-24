@@ -47,7 +47,7 @@ It shows only when you have update access on the fund and can create stakeholder
 **Why can't I pick a fund in the Commitment step?**
 The fund list shows only the funds you have update access on. Ask your company admin for access to the fund, or onboard without a commitment and add the commitment later from the fund.
 
-### Creating, updating and managing onboarded stakeholders
+### Creating, updating and managing onboardings
 
 **How do I onboard a new investor and send them a KYC in one go?**
 Use **Onboard** on the Stakeholders page. Enter the stakeholder's name and primary email, keep **Add the primary email as a user** on and enter their name, choose the KYC type and form, optionally add a commitment and an advisor, keep **Send the KYC email** on, and click **Onboard** on the last step.
