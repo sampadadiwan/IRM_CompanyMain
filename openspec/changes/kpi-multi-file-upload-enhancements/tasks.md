@@ -35,7 +35,11 @@
 | T18 | Upload dropzone: click fix + drag-and-drop | — | P0 | S | — |
 | T19 | Dedup precedence text correction (last-file-wins) | #4 | P0 | S | — |
 | T20 | Voice date input prototype (Speech API) | — | P2 | S | — |
-| T17 | Cucumber scenarios for all enhancements | All | — | M | T1–T16 |
+| T21 | Edit tooltip typo fix ("date of file" → "date or file") | #10 | P2 | S | T15 |
+| T22 | Batch confirm dialog: fire once per batch, not per file | #8 | P2 | S | T14 |
+| T23 | Accordion for View raw file / How we read your file | — | P2 | S | T5 |
+| T24 | Compact per-file coverage with inline badge table | — | P2 | S | T5 |
+| T17 | Cucumber scenarios for all enhancements | All | — | M | T1–T24 |
 
 ---
 
@@ -429,6 +433,67 @@
 
 **Effort:** S
 **Dependencies:** None
+
+---
+
+### T21: Edit tooltip typo fix ("date of file" → "date or file") ✅ DONE (2026-11-24)
+
+**Proposal:** #10 (follow-up to T15)
+**Files:**
+- `app/packs/startups/kpis/views/kpi_reports/show.html.erb`
+
+**What was done:**
+1. Fixed typo in Edit button tooltip: "date of file" → "date or file" (line 183).
+
+**Effort:** S
+**Dependencies:** T15
+
+---
+
+### T22: Batch confirm dialog: fire once per batch, not per file ✅ DONE (2026-11-24)
+
+**Proposal:** #8 (follow-up to T14)
+**Files:**
+- `app/javascript/controllers/kpi_multi_upload_controller.js`
+
+**What was done:**
+1. When existing KPIs are present and the user uploads multiple files, the "KPIs will be re-extracted" confirm dialog was firing once per file (since `addFileServer()` runs per file via Uppy's `upload:complete`).
+2. Added `_batchConfirmed` flag: set to `true` after the user confirms, so subsequent files in the same batch skip the popup.
+3. Reset via debounced timeout (2s) in `resetUppyForNextUpload()`: `clearTimeout(this._batchResetTimer); this._batchResetTimer = setTimeout(() => { this._batchConfirmed = false; }, 2000);` — the flag persists across all files in a batch and resets 2s after the last file completes.
+
+**Effort:** S
+**Dependencies:** T14
+
+---
+
+### T23: Accordion for View raw file / How we read your file ✅ DONE (2026-11-24)
+
+**Proposal:** UX improvement (not in original 11 items)
+**Files:**
+- `app/packs/startups/kpis/views/kpi_reports/_validation_file_tab.html.erb`
+
+**What was done:**
+1. Wrapped "View raw file" and "How we read your file" collapse panels in a Bootstrap accordion (`data-bs-parent`) so expanding one auto-closes the other.
+2. Moved "How we read your file" collapse content to directly after "View raw file" collapse content (both expand below the trigger buttons, not below other sections).
+
+**Effort:** S
+**Dependencies:** T5
+
+---
+
+### T24: Compact per-file coverage with inline badge table ✅ DONE (2026-11-24)
+
+**Proposal:** UX improvement (not in original 11 items)
+**Files:**
+- `app/packs/startups/kpis/views/kpi_reports/_validation_file_tab.html.erb`
+
+**What was done:**
+1. Replaced the full per-file KPI/period checklists with a compact tabular summary showing: "File coverage" header, `X/Y KPIs` and `X/Y Periods` counts as badges, then two rows of named badges listing which KPIs and periods were found in that file.
+2. Full checklists with missing-item detail remain only in the aggregate section (`_validation_panel.html.erb`).
+3. Reduces visual clutter per file tab while still showing which specific KPIs/periods each file covers.
+
+**Effort:** S
+**Dependencies:** T5
 
 ---
 
