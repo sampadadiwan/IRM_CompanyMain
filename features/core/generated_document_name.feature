@@ -54,6 +54,7 @@ Scenario: A commitment agreement is named by its template's pattern
   When the commitment's document is generated
   Then the generated commitment document should be named "{folio_id} - {investor} - Commitment Agreement Template2 (Test fund)"
 
+# A pattern saved before patterns were checked on save (or written around the form) is still caught at generation
 Scenario: An invalid pattern falls back to the default name
   Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
   Given the user has role "company_admin"
@@ -62,7 +63,7 @@ Scenario: An invalid pattern falls back to the default name
   Given the fund has capital commitments from each investor
   And each Investor has an approved Investor Kyc
   Given the fund has a template "Commitment Agreement Template2" of type "Commitment Template"
-  And the template "Commitment Agreement Template2" has the document name pattern "{call_name} - {investor}"
+  And the template "Commitment Agreement Template2" has the unchecked document name pattern "{call_name} - {investor}"
   And the first capital commitment is ready for document generation
   When the commitment's document is generated
   Then the generated commitment document should have the default name
@@ -137,6 +138,7 @@ Scenario: Each type of document gets only the tokens that apply to it
     | KYC-level statement            | {investor} {start_date} to {end_date}       | Asha Rao 2026-01-01 to 2026-03-31  |
     | KYC-level statement            | {investor} {folio_id}                       | (default name)                     |
     | KYC-level statement            | {fund} {investor}                           | (default name)                     |
+    | KYC-level statement            | {investor}                                  | Asha Rao 2026-01-01 to 2026-03-31  |
     | call notice                    | {call_name} {folio_id} {investor} {as_of}   | Call 1 F-1 Asha Rao 2026-02-01     |
     | call notice                    | {distribution_name}                         | (default name)                     |
     | call notice                    | {start_date}                                | (default name)                     |
@@ -147,6 +149,7 @@ Scenario: Each type of document gets only the tokens that apply to it
     | fund document without a period | {fund} {as_of}                              | (default name)                     |
     | portfolio report               | {company} {start_date} to {end_date}        | Ace Limited 2026-01-01 to 2026-03-31 |
     | portfolio report               | {investor}                                  | (default name)                     |
+    | portfolio report               | {company}                                   | Ace Limited 2026-01-01 to 2026-03-31 |
     | portfolio report               | {fund}                                      | (default name)                     |
 
 # FundDocGenerator itself, end to end: it used to raise on undefined locals before reaching the name
@@ -200,3 +203,57 @@ Scenario Outline: Templates whose documents keep their built-in names say the pa
     | Contract Note Template     |
     | Redemption Advice Template |
     | Offer Template             |
+
+# The pattern is checked when the template is saved, against the tokens of its type
+Scenario Outline: A pattern that cannot work on the template's type is refused on save
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a fund "name=Test fund" for the entity
+  And the entity's documents have a "document_name_pattern" field shown only on templates
+  Given the fund has a "<tag>" template "Some Template"
+  When I open the edit form of that template
+  And I enter the document name pattern "<pattern>" and try to save
+  Then I should see the document name pattern error "<error>"
+  And the template "Some Template" should have no document name pattern
+
+  Examples:
+    | tag                         | pattern                 | error                                                         |
+    | Call Template               | {folio_id} {bogus}      | {bogus} is not a token                                        |
+    | Call Template               | {company}               | {company} does not work on call notices                       |
+    | Commitment Template         | {investor:%Y}           | {investor} does not take a format                             |
+    | Investor Statement Template | {investor} - {template} | Investor statements are generated per period - include {start_date}, {end_date} or {as_of} |
+
+# A bulk run warns once about a pattern that cannot be filled in, not once per document
+Scenario: An unusable pattern warns once for the whole run
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is an existing investor "entity_type=Family Office"
+  Given there is an existing investor "entity_type=Family Office"
+  Given there is a fund "name=Test fund" for the entity
+  Given the fund has capital commitments from each investor
+  And each Investor has an approved Investor Kyc
+  Given the fund has "1" capital call
+  Given the capital calls are approved
+  Given the fund has capital call template
+  And the template "Call Doc" has the unchecked document name pattern "{company} - {folio_id}"
+  And document generation alerts are recorded
+  When the call notices are generated for the first 2 remittances
+  Then those call notices should have their default names
+  And I should have been warned once about the document name pattern
+
+# The token list follows the "Document For" tag as it is picked, keeping what was typed
+Scenario: Changing the template's tag reloads the token list
+  Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
+  Given the user has role "company_admin"
+  Given there is a fund "name=Test fund" for the entity
+  And the entity's documents have a "document_name_pattern" field shown only on templates
+  When I open the new template form for the fund
+  And I turn on the document's Template toggle
+  Then the document name pattern tokens should list every token with where it works
+  When I pick "Call Template" as the document's tag
+  Then the document name pattern tokens should be exactly "{template}, {fund}, {investor}, {folio_id}, {as_of}, {call_name}"
+  When I type the document name pattern "{folio_id} - {investor}"
+  And I pick "Distribution Template" as the document's tag
+  Then the document name pattern tokens should be exactly "{template}, {fund}, {investor}, {folio_id}, {as_of}, {distribution_name}"
+  And the document name pattern input should contain "{folio_id} - {investor}"
+

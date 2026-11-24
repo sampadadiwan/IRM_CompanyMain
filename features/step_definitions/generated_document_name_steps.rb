@@ -300,3 +300,68 @@ Then("the document name pattern help should say the pattern does not apply") do
   expect(page).to have_no_css(PATTERN_INPUT, visible: :all)
   expect(page).to have_no_link("Set up document naming")
 end
+
+# ---- Checked on save, warned once, reloaded with the tag
+
+# Written around Document's validation - a pattern saved before patterns were checked on save
+Given("the template {string} has the unchecked document name pattern {string}") do |name, pattern|
+  template = Document.templates.find_by!(name:)
+  template.update_column(:json_fields, (template.json_fields || {}).merge(GeneratedDocumentName::PATTERN_FIELD => pattern))
+end
+
+When("I enter the document name pattern {string} and try to save") do |pattern|
+  find(PATTERN_INPUT).fill_in(with: pattern)
+  click_on("Save")
+end
+
+Then("I should see the document name pattern error {string}") do |error|
+  expect(page).to have_css(".alert-danger", text: "Document name pattern: #{error}")
+end
+
+Then("the template {string} should have no document name pattern") do |name|
+  expect(GeneratedDocumentName.pattern_for(Document.templates.find_by!(name:))).to be_nil
+end
+
+# The test cache is a null store, which remembers nothing - give the run a real one so "once" can hold
+Given("document generation alerts are recorded") do
+  store = ActiveSupport::Cache::MemoryStore.new
+  allow(Rails).to receive(:cache).and_return(store)
+  @user_alerts = []
+  allow(UserAlert).to receive(:new).and_wrap_original do |original, *args, **kwargs|
+    @user_alerts << kwargs
+    original.call(*args, **kwargs)
+  end
+end
+
+When("the call notices are generated for the first {int} remittances") do |count|
+  @capital_remittances = CapitalRemittance.order(:id).first(count)
+  expect(@capital_remittances.size).to eq(count)
+  @capital_remittances.each do |remittance|
+    link_kyc_to(remittance)
+    CapitalRemittanceDocGenerator.new(remittance, @call_template.reload, nil, nil, @user.id)
+  end
+end
+
+Then("those call notices should have their default names") do
+  @capital_remittances.each do |remittance|
+    doc = remittance.documents.where(from_template_id: @call_template.id).order(:id).last
+    expect(doc.name).to eq("Call Doc - #{remittance.investor_kyc.full_name} - #{remittance.folio_id}")
+  end
+end
+
+Then("I should have been warned once about the document name pattern") do
+  warnings = @user_alerts.select { |alert| alert[:level] == "warning" && alert[:message].to_s.include?("document name pattern") }
+  expect(warnings.size).to eq(1), warnings.inspect
+end
+
+When("I pick {string} as the document's tag") do |tag|
+  select(tag, from: "document_owner_tag")
+end
+
+When("I type the document name pattern {string}") do |pattern|
+  find(PATTERN_INPUT).fill_in(with: pattern)
+end
+
+Then("the document name pattern input should contain {string}") do |pattern|
+  expect(find(PATTERN_INPUT).value).to eq(pattern)
+end

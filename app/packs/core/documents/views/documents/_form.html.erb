@@ -65,7 +65,8 @@
               <% elsif document.owner && document.owner.respond_to?(:document_tags) && document.owner.document_tags.present?  %>
                 <div class="col-md-6">
                   <%= form.label :owner_tag, "Document For", class: "form-label" %>
-                  <%= form.select :owner_tag, document.owner.document_tags , {include_blank: true}, class: "form-control"  %>
+                  <%= form.select :owner_tag, document.owner.document_tags , {include_blank: true}, class: "form-control",
+                                  data: { action: "change->docform#ownerTagChanged" } %>
                 </div>
               <% end %>
 

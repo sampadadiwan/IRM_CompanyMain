@@ -401,6 +401,8 @@ resources :documents do
   post 'download', on: :collection
   post 'fetch_esign_updates', on: :member
   get 'search', on: :collection
+  # The template form's document naming panel for another "Document For" tag (docform#ownerTagChanged)
+  get 'name_pattern_help', on: :collection
   get 'investor', on: :collection
   get 'folder', on: :collection
   get 'owner', on: :collection

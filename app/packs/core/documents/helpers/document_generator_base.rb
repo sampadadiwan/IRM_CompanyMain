@@ -375,9 +375,19 @@ module DocumentGeneratorBase
     name = namer.resolve
     if namer.error
       Rails.logger.warn { "[DocumentGeneratorBase] #{namer.error}; using the default document name" }
-      send_notification("#{namer.error}. The default document name was used.", user_id, "warning") if user_id.present?
+      warning = "#{namer.error}. The default document name was used for the documents generated from it."
+      send_notification(warning, user_id, "warning") if user_id.present? && first_pattern_warning?(doc_template, user_id, namer.error)
     end
     name
+  end
+
+  # Each generated document gets its own generator, so a bulk run (500 call notices) would otherwise
+  # warn the user 500 times about the same pattern. Once per user, template and message in a window
+  # covering a run; unless_exist makes the write the check. Rails.cache is solid_cache in production.
+  PATTERN_WARNING_WINDOW = 30.minutes
+  def first_pattern_warning?(doc_template, user_id, message)
+    key = "doc-name-pattern-warning/#{user_id}/#{doc_template.id}/#{Digest::SHA256.hexdigest(message)}"
+    Rails.cache.write(key, true, expires_in: PATTERN_WARNING_WINDOW, unless_exist: true)
   end
 
   # doc_template: the source Document (template: true) this file was generated from, if

@@ -11,6 +11,28 @@ export default class extends Controller {
     this.toggleReminderPeriod();
   }
 
+  // The "Document For" tag decides which tokens a template's document_name_pattern can use, so re-render
+  // the Template section's naming panel (DocumentsController#name_pattern_help) for the tag just picked,
+  // carrying the pattern typed so far. Remembered across a tag whose panel has no input (evergreen /
+  // secondaries), so switching back does not lose it.
+  async ownerTagChanged(event) {
+    const panel = document.getElementById("document_name_pattern_help");
+    if (!panel) return;
+
+    const input = document.getElementById("document_properties_document_name_pattern");
+    if (input) this.namePattern = input.value;
+    const params = new URLSearchParams({
+      owner_tag: event.target.value,
+      owner_type: document.getElementById("document_owner_type")?.value || "",
+      pattern: this.namePattern || ""
+    });
+    const response = await fetch(`/documents/name_pattern_help?${params}`, { headers: { Accept: "text/html" } });
+    if (!response.ok) return;
+
+    panel.outerHTML = await response.text();
+    this.showSignature(); // the new panel follows the Template toggle like the one it replaced
+  }
+
   onOrignalChange(event) {
     console.log("onOrignalChange");
     if($("#document_orignal").is(':checked')) {

@@ -73,11 +73,13 @@
       </table>
       <p class="mb-0 text-muted">
         Dates show as <code>2026-09-30</code>; add a format after a colon, e.g. <code>{end_date:%d %b %Y}</code> gives
-        <code>30 Sep 2026</code>. A token that does not apply to a document, or one that is misspelt, leaves that document
-        with its default name and warns whoever generated it. A generated document replaces an earlier one with the
-        same name on the same record, so give anything generated for a period (statements, fund documents, portfolio
-        reports) <code>{start_date}</code> / <code>{end_date}</code> - otherwise each period's document replaces the last. Changing the pattern later means regenerating will not
-        replace documents generated under the old name, and notification attachment names may need updating.
+        <code>30 Sep 2026</code>. The pattern is checked when you save: a misspelt token, or one that does not work on
+        this type of template, is refused. A generated document replaces an earlier one with the same name on the same
+        record, so a template generated per period must name a date (<code>{start_date}</code>, <code>{end_date}</code> or
+        <code>{as_of}</code>); if a document is generated for a period from a pattern without one, the period is added to
+        its name. If a token still cannot be filled in at generation, that document gets its default name and you are
+        warned once for the run. Changing the pattern later means regenerating will not replace documents generated
+        under the old name, and notification attachment names may need updating.
       </p>
       </div>
     <% end %>

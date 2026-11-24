@@ -49,11 +49,11 @@ class GeneratedDocumentName
   # other's document; secondaries documents have nothing to name them by but {template}.
   KINDS = {
     commitment: { label: "commitment agreements", tokens: %w[template fund investor folio_id] },
-    statement: { label: "investor statements", tokens: %w[template fund investor folio_id start_date end_date as_of],
+    statement: { label: "investor statements", tokens: %w[template fund investor folio_id start_date end_date as_of], period: true,
                  note: "{fund} and {folio_id} work only on commitment-level statements, not KYC-level ones." },
     call: { label: "call notices", tokens: %w[template fund investor folio_id call_name as_of] },
     distribution: { label: "distribution notices", tokens: %w[template fund investor folio_id distribution_name as_of] },
-    fund: { label: "fund documents", tokens: %w[template fund start_date end_date as_of],
+    fund: { label: "fund documents", tokens: %w[template fund start_date end_date as_of], period: true,
             note: "The dates work only when the document is generated for a period." },
     eoi: { label: "expressions of interest", tokens: %w[template investor] },
     evergreen: { label: "evergreen contract notes and redemption advices", pattern: false },
@@ -81,6 +81,38 @@ class GeneratedDocumentName
     return TOKEN_HELP unless tokens
 
     TOKEN_HELP.select { |token, _value, _applies| tokens.include?(token.delete("{}")) }
+  end
+
+  ALL_TOKENS = TOKEN_HELP.map { |token, _value, _applies| token.delete("{}") }.freeze
+  PERIOD_TOKENS = %w[start_date end_date as_of].freeze
+
+  # What is wrong with a pattern for a template of this kind, checked when the template is saved
+  # (Document#document_name_pattern_valid) so a mistake shows on the form, not at generation time:
+  # unknown tokens, tokens that don't apply to the kind, a format on a non-date token, and - for kinds
+  # generated per period - no date at all, which would make every period's document replace the last.
+  # Kinds that ignore the pattern (pattern: false) are not checked. [] when the pattern is fine.
+  def self.pattern_errors(pattern, kind)
+    return [] if pattern.blank?
+
+    info = kind && KINDS[kind]
+    return [] if info && info[:pattern] == false
+
+    allowed = info ? info[:tokens] : ALL_TOKENS
+    used = pattern.scan(TOKEN_REGEX)
+    errors = used.filter_map do |token, format|
+      if ALL_TOKENS.exclude?(token)
+        "{#{token}} is not a token"
+      elsif allowed.exclude?(token)
+        "{#{token}} does not work on #{info[:label]}"
+      elsif format.present? && DATE_TOKENS.exclude?(token.to_sym)
+        "{#{token}} does not take a format"
+      end
+    end
+    if info && info[:period] && used.none? { |token, _format| PERIOD_TOKENS.include?(token) }
+      errors << "#{info[:label].capitalize} are generated per period - include {start_date}, {end_date} or {as_of}, " \
+                "or each period's document replaces the last"
+    end
+    errors.uniq
   end
 
   attr_reader :error
@@ -143,13 +175,26 @@ class GeneratedDocumentName
       render_value(key, values[key], format) || (return nil)
     end
 
-    name = sanitize(name)
+    name = sanitize("#{name}#{period_suffix}")
     return invalid("Pattern resolved to an empty name") if name.blank?
 
     name
   end
 
   private
+
+  # Backstop for a document generated for a period whose pattern names no date (a template picked by id -
+  # KYC documents, portfolio reports - is not checked for this when saved): append the period, or every
+  # period's document would get the same name and replace the last.
+  def period_suffix
+    return "" if pattern.scan(TOKEN_REGEX).any? { |token, _format| PERIOD_TOKENS.include?(token) }
+
+    dates = @tokens.values_at(:start_date, :end_date).filter_map do |value|
+      date = value.is_a?(String) ? Time.zone.parse(value)&.to_date : value&.to_date
+      date&.strftime(DEFAULT_DATE_FORMAT) # machine format, as an unformatted date token renders
+    end
+    dates.empty? ? "" : " #{dates.join(' to ')}"
+  end
 
   def invalid(message)
     @error = "#{message} in document name pattern \"#{pattern}\" on template \"#{@doc_template.name}\""
