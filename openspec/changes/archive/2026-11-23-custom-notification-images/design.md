@@ -32,6 +32,11 @@ stored HTML as-is. Trix stores an image as
 7. **Allow-list alignments.** Only `left`, `center` and `right` from the JSON are used. Bad JSON
    yields no alignment. The `src` is HTML-escaped and sizes are cast to integers.
 
+## Post-deploy steps
+
+- `staging_in` · `qa-checklist`: run `qa-checklist.md` on staging and record the sign-off.
+- No migrations, flags or rake tasks.
+
 ## Risks
 
 - Regex-matching figures: `IMAGE_FIGURE_REGEXP` matches only `attachment--preview` figures up to

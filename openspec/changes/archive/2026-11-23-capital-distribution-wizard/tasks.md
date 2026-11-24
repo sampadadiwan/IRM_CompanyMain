@@ -21,3 +21,7 @@
 - [x] 4.1 `features/fund/capital_distribution_wizard.feature`: create through the wizard; income read-only on edit.
 - [x] 4.2 `features/fund/investor_tab_new_commitment.feature`: menu lists funds and opens the right form; fund list keeps its button.
 - [x] 4.3 Update existing distribution step definitions to start the wizard or use Classic Form.
+
+## 5. Post-deploy steps
+
+- [x] 5.1 Write `post_deploy_steps/capital-distribution-wizard.md` from design.md › Post-deploy steps; run `bin/rails post_deploy:lint` and `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green.
