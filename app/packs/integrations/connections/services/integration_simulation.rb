@@ -117,6 +117,12 @@ class IntegrationSimulation
   def simulation_owner(provider, entity, owner_id)
     return entity if provider.owner_types.include?("Entity")
 
+    if provider.owner_types.include?("Fund")
+      funds = Fund.where(entity_id: entity.id, id: FundLedgerSetting.where(entity_id: entity.id).select(:fund_id)).select { |f| FundLedgerSetting.find_by(fund_id: f.id)&.active? }
+      return (owner_id ? funds.find { |f| f.id == owner_id.to_i } : funds.min_by(&:id)) ||
+             raise(Error, "#{provider.label} connects a fund whose ledger is on; #{entity.name} has none#{" with id #{owner_id}" if owner_id}")
+    end
+
     companies = Investor.where(entity_id: entity.id, category: "Portfolio Company")
     (owner_id ? companies.find_by(id: owner_id) : companies.order(:id).first) ||
       raise(Error, "#{provider.label} connects a portfolio company; #{entity.name} has none#{" with id #{owner_id}" if owner_id}")

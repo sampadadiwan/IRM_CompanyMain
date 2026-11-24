@@ -29,6 +29,14 @@ class IntegrationMailer < ApplicationMailer
     send_mail(subject: "#{@entity.name} asks #{@link.investor.investor_name} to connect #{@provider_label}")
   end
 
+  # salesforce-two-way-sync E1 — matched Accounts deleted or merged in the other system, now unmatched
+  def accounts_gone
+    setup_defaults
+    load_connection
+    @count = params[:count].to_i
+    send_mail(subject: "#{@count} #{@connection.provider_label} #{@count == 1 ? 'Account' : 'Accounts'} to match again")
+  end
+
   # salesforce-connector H13 — records pulled in, waiting for review
   def new_items
     setup_defaults

@@ -90,6 +90,9 @@ class IntegrationProvider
   # Connectors that keep records in step in the other system (Salesforce): "Send all figures"
   def send_all? = false
 
+  # CRMs whose sent records are read back each pass and put right when edited there (salesforce-two-way-sync)
+  def read_back? = false
+
   # Connectors whose Send test message makes sense (Slack); CRMs have none
   def test_message? = false
 

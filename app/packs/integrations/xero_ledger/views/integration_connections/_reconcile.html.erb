@@ -1,0 +1,41 @@
+<%# Reconcile tab (xero-fund-ledger-sync ④, H5): each closed month and mapped account on both sides. Amounts are
+    in Xero's debit (+) / credit (−) for To Xero accounts and in the ledger account's natural sign for From Xero ones. %>
+<% currency = connection.owner.try(:currency).presence || connection.entity.currency %>
+<%= turbo_frame_tag "integration_connection_reconcile" do %>
+  <% if error %>
+    <div class="alert alert-danger" id="integration_reconcile_error"><%= error %></div>
+  <% elsif report.empty? %>
+    <p class="text-muted" id="integration_reconcile_empty">Nothing to reconcile yet: map accounts and wait for a month to close.</p>
+  <% else %>
+    <% open_rows = report.reject(&:settled?) %>
+    <div class="alert alert-<%= open_rows.empty? ? 'success' : 'warning' %> py-2" id="integration_reconcile_summary">
+      <% if open_rows.empty? %>
+        <i class="ti ti-circle-check"></i> Both sides agree for every mapped account in <%= report.map(&:month).uniq.map { |m| l(m, format: "%b %Y") }.to_sentence %>.
+      <% else %>
+        <i class="ti ti-alert-triangle"></i> <%= open_rows.size %> <%= open_rows.size == 1 ? "difference" : "differences" %>.
+        From Xero: approve the waiting journal. To Xero: the next sync posts it (or Sync now).
+      <% end %>
+    </div>
+    <div class="card shadow-sm border-0">
+      <div class="card-body table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0" id="integration_reconcile">
+          <thead><tr><th>Month</th><th>Direction</th><th>Xero account</th><th>Ledger account</th>
+            <th class="text-end">CapHive</th><th class="text-end">Xero</th><th class="text-end">Difference</th></tr></thead>
+          <tbody>
+            <% report.each do |row| %>
+              <tr class="<%= 'table-warning' unless row.settled? %>">
+                <td class="text-nowrap"><%= l(row.month, format: "%b %Y") %></td>
+                <td><%= IntegrationAccountMapping::DIRECTIONS[row.direction] %></td>
+                <td><%= row.label %></td>
+                <td><%= row.ledger_account %></td>
+                <td class="text-end text-nowrap"><%= integration_amount(row.caphive, currency, nil) %></td>
+                <td class="text-end text-nowrap"><%= integration_amount(row.xero, currency, nil) %></td>
+                <td class="text-end text-nowrap"><%= row.settled? ? "—" : integration_amount(row.difference, currency, nil) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% end %>
+<% end %>

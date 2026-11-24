@@ -46,3 +46,11 @@ Feature: Salesforce and pull passes — isolation
     When an employee of my firm posts Accept, Dismiss and Confirm matches directly
     Then the review item "Zeta — Fund II" is "pending"
     And no investor is matched on the Salesforce connection
+
+  # X1 (salesforce-two-way-sync) — Error case: an employee can't switch off Put right edits
+  @security @integrations @rack_test
+  Scenario: X1 Employee switches Put right edits off
+    Given my entity has a simulated Salesforce connection
+    And I am not a company admin
+    When I switch Put right edits off directly
+    Then Put right edits is still on for the Salesforce connection

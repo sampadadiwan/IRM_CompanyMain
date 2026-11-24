@@ -213,6 +213,11 @@ class IntegrationConnection < ApplicationRecord
     notify_admins(:new_items, count:)
   end
 
+  # salesforce-two-way-sync E1 — one alert per pass that unmatched Accounts gone from the other system
+  def notify_accounts_gone!(count)
+    notify_admins(:accounts_gone, count:)
+  end
+
   private
 
   def notify_admins(kind, **extra)

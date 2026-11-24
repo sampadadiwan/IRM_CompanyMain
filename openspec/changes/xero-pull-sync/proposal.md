@@ -3,7 +3,11 @@
 > **Audience:** Business team, product, QA, support — non-technical.
 > **Companion document:** [Design](design.md)
 
-> **Status (2026-11-22): split.** Part B (portfolio-company books → KPIs) is built in
+> **Status (2026-11-26): superseded.** Part A (the fund's own books) is built, both ways, in
+> [`xero-fund-ledger-sync`](../xero-fund-ledger-sync/proposal.md) on the fund ledger. Part B shipped in `xero-connector`.
+> This change is kept for its research only.
+>
+> **Earlier status (2026-11-22): split.** Part B (portfolio-company books → KPIs) is built in
 > [`xero-connector`](../xero-connector/proposal.md) (M3): connect links, organisation choice, account
 > mapping, and a daily fetch that sends figures through the existing KPI import. Part A (the fund's own
 > books → account entries) stays here and is to be re-based on the same foundation (the connection,

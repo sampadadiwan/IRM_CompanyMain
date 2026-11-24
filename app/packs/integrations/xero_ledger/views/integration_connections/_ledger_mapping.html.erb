@@ -1,0 +1,106 @@
+<%# Mapping tab of a fund's Xero (xero-fund-ledger-sync ③, H2, X1, X2): each Xero account → one of the fund's ledger
+    accounts with a direction (From Xero / To Xero), Ignore or Not mapped; and the two clearing accounts that balance
+    each month's journal. Same screen standards as the KPI mapping tab. %>
+<% system = connection.provider_label %>
+<% fund = connection.owner %>
+<%= turbo_frame_tag "integration_connection_mapping" do %>
+  <% if message.present? %>
+    <div class="alert alert-<%= level == :alert ? 'danger' : 'success' %> py-2" id="integration_mapping_message"><%= message %></div>
+  <% end %>
+  <div class="row mb-2" id="integration_mapping_stats">
+    <%= render(NumberStatsComponent.new(path: nil, amount: directions.fetch("in", 0).to_s, subtitle: "From Xero", progress_bar_color: "primary",
+                                        tooltip: "Xero is the record: each closed month becomes a ledger journal waiting for approval", fs_size: 3)) %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: directions.fetch("out", 0).to_s, subtitle: "To Xero", progress_bar_color: "success",
+                                        tooltip: "CapHive is the record: each closed month is posted to Xero as one manual journal", fs_size: 3)) %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: counts.fetch("unmapped", 0).to_s, subtitle: "Not mapped", progress_bar_color: "warning",
+                                        tooltip: "Accounts that never move — new accounts in Xero arrive here", fs_size: 3)) %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: counts.fetch("ignored", 0).to_s, subtitle: "Ignored", progress_bar_color: "secondary",
+                                        tooltip: "Accounts you chose not to use", fs_size: 3)) %>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-3" id="integration_ledger_clearing">
+    <div class="card-body">
+      <h6 class="card-title mb-1">Clearing accounts
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           title="Each month's journal is balanced against one account on each side. Neither can be mapped. Many funds use a liability called 'Xero clearing' in CapHive and 'CapHive clearing' in Xero."></i>
+      </h6>
+      <% if conn_policy.update? %>
+        <%= form_with url: clearing_integration_connection_account_mappings_path(connection), method: :post, data: { turbo_stream: true },
+              class: "row g-2 align-items-end", id: "integration_ledger_clearing_form" do %>
+          <div class="col-md-5">
+            <%= label_tag :clearing_account_id, "In CapHive (#{fund.name})", class: "form-label small mb-1" %>
+            <%= select_tag :clearing_account_id, options_for_select([["Choose…", ""]] + ledger_accounts.map { |a| ["#{a.name} (#{a.account_type})", a.id.to_s] },
+                                                                    connection.settings_hash["clearing_account_id"].to_s),
+                  class: "form-select form-select-sm", id: "integration_ledger_clearing_account" %>
+          </div>
+          <div class="col-md-5">
+            <%= label_tag :xero_clearing_code, "In #{system}", class: "form-label small mb-1" %>
+            <%= select_tag :xero_clearing_code, options_for_select([["Choose…", ""]] + all_rows.select(&:code).map { |r| [r.label, r.code] },
+                                                                   connection.settings_hash["xero_clearing_code"].to_s),
+                  class: "form-select form-select-sm", id: "integration_ledger_xero_clearing" %>
+          </div>
+          <div class="col-md-2">
+            <%= submit_tag "Save", class: "btn btn-outline-primary btn-sm w-100", id: "integration_ledger_clearing_save" %>
+          </div>
+        <% end %>
+      <% else %>
+        <div class="small text-muted">
+          CapHive: <%= ledger_accounts.find { |a| a.id == connection.settings_hash["clearing_account_id"].to_i }&.name || "not chosen" %> ·
+          <%= system %>: <%= connection.settings_hash["xero_clearing_code"].presence || "not chosen" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <%= form_with url: integration_connection_account_mappings_path(connection), method: :get, data: { turbo_frame: "integration_connection_mapping" },
+            class: "d-flex gap-2 mb-2", id: "integration_mapping_filter" do %>
+        <%= select_tag :status, options_for_select([["All", "all"], ["Mapped", "mapped"], ["Not mapped", "unmapped"], ["Ignored", "ignored"]], status),
+              class: "form-select form-select-sm w-auto", onchange: "this.form.requestSubmit()" %>
+      <% end %>
+      <% if rows.empty? %>
+        <p class="text-muted mb-0" id="integration_mapping_empty">
+          <%= status == "all" ? "No accounts yet. They appear after the first fetch (Sync now)." : "No accounts here." %>
+        </p>
+      <% else %>
+        <% names = ledger_accounts.to_h { |a| [a.id, a.name] } %>
+        <% choices = [["Not mapped", "unmapped"], ["Ignore", "ignored"]] +
+                     IntegrationAccountMapping::DIRECTIONS.flat_map { |dir, label| ledger_accounts.map { |a| ["#{label} → #{a.name}", "#{dir}:#{a.id}"] } } %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0" id="integration_mapping">
+            <thead><tr><th>Code</th><th>Account</th><th class="d-none d-md-table-cell">Type</th><th>Ledger account and direction</th></tr></thead>
+            <tbody>
+              <% rows.each do |row| %>
+                <tr id="integration_account_<%= row.id %>">
+                  <td><%= row.code %></td>
+                  <td><%= row.name %>
+                    <% if row.code.present? && row.code == connection.settings_hash["xero_clearing_code"] %>
+                      <span class="badge bg-info-subtle text-info ms-1">Clearing</span>
+                    <% end %>
+                  </td>
+                  <td class="small text-muted d-none d-md-table-cell"><%= row.account_type %></td>
+                  <td>
+                    <% current = row.status == "mapped" ? "#{row.direction}:#{row.target_id}" : row.status %>
+                    <% if conn_policy.update? %>
+                      <%= form_with url: integration_connection_account_mapping_path(connection, row), method: :patch, data: { turbo_stream: true },
+                            id: "integration_account_form_#{row.id}" do %>
+                        <%= select_tag :target, options_for_select(choices, current), class: "form-select form-select-sm",
+                              onchange: "this.form.requestSubmit()", id: "integration_account_target_#{row.id}", "aria-label": "Ledger account for #{row.label}" %>
+                      <% end %>
+                    <% elsif row.status == "mapped" %>
+                      <%= IntegrationAccountMapping::DIRECTIONS[row.direction] %> → <%= names[row.target_id] %>
+                    <% else %>
+                      <span class="badge bg-<%= row.status == 'ignored' ? 'secondary' : 'warning' %>-subtle text-<%= row.status == 'ignored' ? 'secondary' : 'warning' %>">
+                        <%= row.status == "ignored" ? "Ignored" : "Not mapped" %></span>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

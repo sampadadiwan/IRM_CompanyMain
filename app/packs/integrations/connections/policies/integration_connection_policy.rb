@@ -88,6 +88,16 @@ class IntegrationConnectionPolicy < ApplicationPolicy
     matches?
   end
 
+  # salesforce-two-way-sync E3 — the "Put right edits" switch
+  def correct_edits?
+    update? && record.connector.read_back?
+  end
+
+  # xero-fund-ledger-sync H5 — the Reconcile tab of a fund's Xero (reads both sides; no change)
+  def reconcile?
+    show? && record.connector.try(:maps_ledger?) == true && !record.disconnected?
+  end
+
   # salesforce-connector H11 — send every matched record's figures now
   def send_all?
     update? && record.deliverable? && record.connector.send_all?
@@ -130,6 +140,13 @@ class IntegrationConnectionPolicy < ApplicationPolicy
   # a company admin of the company's firm, Integrations on, never while support is signed in as the admin
   def send_connect_link?
     connect? && record.is_a?(Investor) && record.entity_id == user.entity_id && record.category == "Portfolio Company"
+  end
+
+  # xero-fund-ledger-sync H1, E1, X4 — connect a fund's own books: a company admin of the fund's firm,
+  # Integrations on, the fund's ledger on, never while support is signed in as the admin
+  def connect_fund_books?
+    connect? && record.is_a?(Fund) && record.entity_id == user.entity_id &&
+      FundLedgerSetting.find_by(fund_id: record.id)&.active? == true
   end
 
   # X6 — Error case: no new grants while support is signed in as the user

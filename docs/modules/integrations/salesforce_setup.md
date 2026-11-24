@@ -72,3 +72,25 @@ Changing the object starts afresh: records already sent to the old object stay t
 
 - Create, edit or delete Accounts, Contacts or Opportunities.
 - Delete CapHive commitment records (after Disconnect they stay, as the firm's data).
+
+## Two-way: keeping Salesforce honest
+
+> openspec/changes/salesforce-two-way-sync
+
+- **CapHive owns the figures it sends** (committed, called, paid, unfunded, distributed, link). Every hourly sync
+  reads them back; a figure someone **edited** in Salesforce, or a record someone **deleted**, is sent again.
+  Activity's pass entry says so, e.g. "2 edited, 1 deleted in Salesforce, put right (Paid__c)".
+- **Put right edits made in Salesforce** (connection › Attributes) switches the correction off; edits are then only
+  counted in Activity.
+- **Accounts gone:** a matched Account deleted or merged in Salesforce is unmatched, and the admins get one alert.
+  Match the investor again on the Matches tab.
+- **Resend all figures** (connection actions) sends every matched record again, even unchanged ones; use it after
+  bulk-editing in Salesforce or restoring a sandbox.
+
+**Q: Why did Salesforce overwrite my change to a CapHive figure?**
+CapHive is the record for the figures it sends; the next sync puts them back. Change the figure in CapHive, or switch
+off "Put right edits made in Salesforce" on the connection.
+
+**Q: Why are an investor's figures no longer sent?**
+Their Account was deleted or merged in Salesforce, so CapHive unmatched it (you were alerted). Match them again on the
+Matches tab and click Send all figures.

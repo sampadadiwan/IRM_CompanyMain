@@ -5,14 +5,14 @@ class IntegrationConnectionNotifier < BaseNotifier
   required_param :entity_id
   required_param :kind
 
-  KINDS = %w[needs_reconnect sync_failing new_items].freeze
+  KINDS = %w[needs_reconnect sync_failing new_items accounts_gone].freeze
 
   def mailer_name(_notification = nil)
     IntegrationMailer
   end
 
   def email_method(_notification = nil)
-    { "sync_failing" => :sync_failing, "new_items" => :new_items }.fetch(params[:kind].to_s, :needs_reconnect)
+    { "sync_failing" => :sync_failing, "new_items" => :new_items, "accounts_gone" => :accounts_gone }.fetch(params[:kind].to_s, :needs_reconnect)
   end
 
   def email_data(notification)
@@ -29,10 +29,14 @@ class IntegrationConnectionNotifier < BaseNotifier
     def message
       firm = record.entity.name
       system = record.provider_label
-      if params[:kind] == "new_items"
+      case params[:kind]
+      when "accounts_gone"
+        count = params[:count].to_i
+        "#{count} matched #{system} #{count == 1 ? 'Account was' : 'Accounts were'} deleted or merged: match #{count == 1 ? 'it' : 'them'} again"
+      when "new_items"
         count = params[:count].to_i
         "#{count} won #{count == 1 ? 'opportunity' : 'opportunities'} to review in #{system}"
-      elsif params[:kind] == "sync_failing"
+      when "sync_failing"
         since = record.first_failed_at ? I18n.l(record.first_failed_at.to_date, format: :email, locale: :en) : "recently"
         "#{firm}'s #{system} connection has been failing since #{since}"
       else

@@ -1,6 +1,6 @@
 <%# Organisation picker — used by the founder flow and the admin flow (IntegrationOrganisationChoicesController). %>
 <%= render layout: "integration_connect_links/card" do %>
-  <h4 class="mb-3">Which organisation is <%= (@link&.investor || @owner).investor_name %>?</h4>
+  <h4 class="mb-3">Which organisation is <%= (@link&.investor || @owner).then { |o| o.try(:investor_name) || o.name } %>?</h4>
   <%= form_with url: @action, method: :post, data: { turbo: false }, id: "organisation_choice_form" do %>
     <% @tenants.each_with_index do |tenant, i| %>
       <div class="form-check mb-2">

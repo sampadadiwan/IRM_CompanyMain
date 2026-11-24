@@ -16,6 +16,7 @@ class SalesforceProvider < IntegrationProvider
   def supported_events = PUSH_EVENTS
   def default_subscriptions = PUSH_EVENTS
   def send_all? = true
+  def read_back? = true
   def matching? = true
   def owner_types = ["Entity"]
   def pass_interval = 60.minutes
@@ -80,7 +81,8 @@ class SalesforceProvider < IntegrationProvider
     # link to the Opportunity it came from (accept) isn't a sent record
     links = IntegrationRecordLink.where(integration_connection_id: connection.id, local_type: "CapitalCommitment", external_type: mapping.object,
                                         local_id: rows.map(&:commitment_id)).index_by(&:local_id)
-    changed = rows.select { |row| links[row.commitment_id].nil? || links[row.commitment_id].changed?(row.fingerprint) }
+    # salesforce-two-way-sync H4 — Resend all figures ignores what was sent before
+    changed = payload["force"] ? rows : rows.select { |row| links[row.commitment_id].nil? || links[row.commitment_id].changed?(row.fingerprint) }
     api = client(connection)
     failures = changed.each_slice(SalesforceClient::BATCH).flat_map { |batch| send_batch(connection, api, batch, mapping) }
     store_usage(connection, api)
@@ -110,7 +112,15 @@ class SalesforceProvider < IntegrationProvider
     end
     advance_cursor(connection, records)
     connection.notify_new_items!(new_items) if new_items.positive? # H13
-    counts
+    # salesforce-two-way-sync — Accounts still there; figures edited in Salesforce put right
+    read_back = SalesforceReadBack.new(connection, api, self).call
+    store_usage(connection, api)
+    counts.merge(written: counts[:written] + read_back.corrected, detail: read_back.detail)
+  end
+
+  # Sends rows (≤ 200 a request) and remembers the accepted ones; returns the failure messages
+  def send_rows(connection, api, rows, mapping)
+    rows.each_slice(SalesforceClient::BATCH).flat_map { |batch| send_batch(connection, api, batch, mapping) }
   end
 
   # ── ② Matching helpers ──────────────────────────────────────────────────────────────────────────

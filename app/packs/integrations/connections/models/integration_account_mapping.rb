@@ -21,6 +21,10 @@ class IntegrationAccountMapping < ApplicationRecord
   ].freeze
 
   BALANCE_TYPES = %w[BANK].freeze
+  # xero-fund-ledger-sync D4 — which side is the record: "in" from the other system, "out" to it
+  DIRECTIONS = { "in" => "From Xero", "out" => "To Xero" }.freeze
+  # Xero account types reported on the balance sheet (a month's figure is the month-end balance)
+  BALANCE_SHEET_TYPES = %w[BANK CURRENT FIXED CURRLIAB TERMLIAB EQUITY].freeze
 
   Suggestion = Data.define(:mapping_id, :account, :kpi_mapping_id, :kpi_name)
 
@@ -33,9 +37,13 @@ class IntegrationAccountMapping < ApplicationRecord
   validates :external_id, presence: true, length: { maximum: 64 }
   validates :status, inclusion: { in: STATUSES }
   validates :target, presence: true, if: -> { status == "mapped" }
+  validates :direction, inclusion: { in: DIRECTIONS.keys }, allow_nil: true
   validate :target_of_the_company
+  validate :ledger_rules, if: -> { target_type == "FinancialStatementAccount" }
 
   scope :mapped, -> { where(status: "mapped") }
+  scope :inbound, -> { mapped.where(direction: "in") }
+  scope :outbound, -> { mapped.where(direction: "out") }
 
   def label = [code, name].compact_blank.join(" ")
   def balance? = BALANCE_TYPES.include?(account_type)
@@ -99,10 +107,18 @@ class IntegrationAccountMapping < ApplicationRecord
   def set!(status, kpi_id = nil)
     case status
     when "mapped" then update!(status:, target_type: "InvestorKpiMapping", target_id: kpi_id)
-    when "ignored", "unmapped" then update!(status:, target_type: nil, target_id: nil)
+    when "ignored", "unmapped" then update!(status:, target_type: nil, target_id: nil, direction: nil)
     else raise ArgumentError, "unknown status"
     end
   end
+
+  # xero-fund-ledger-sync H2, X1–X3 — one account to a ledger account of the fund, with a direction
+  def set_ledger!(account_id, direction)
+    update!(status: "mapped", target_type: "FinancialStatementAccount", target_id: account_id, direction:)
+  end
+
+  # A balance-sheet account's monthly figure is its month-end balance (movement = change); P&L: the month's amount
+  def balance_sheet? = BALANCE_SHEET_TYPES.include?(account_type)
 
   # E7 — the standard KPIs the company lacks, created through the existing model (its own validations)
   # @return [Array<String>] the names added
@@ -137,13 +153,34 @@ class IntegrationAccountMapping < ApplicationRecord
 
   private
 
-  # X6 — a target must be one of this connection's company's KPI mappings
+  # X6 — a target must be one of this connection's company's KPI mappings; xero-fund-ledger-sync X3 — or one of
+  # the connection's fund's ledger accounts
   def target_of_the_company
     return if target_id.blank?
 
     owner_id = integration_connection&.owner_id
-    ok = target_type == "InvestorKpiMapping" &&
-         InvestorKpiMapping.unscope(:order).exists?(id: target_id, entity_id:, investor_id: owner_id)
-    errors.add(:target, "must be a KPI of this company") unless ok
+    if integration_connection&.owner_type == "Fund"
+      ok = target_type == "FinancialStatementAccount" && FinancialStatementAccount.exists?(id: target_id, entity_id:, fund_id: owner_id)
+      errors.add(:target, "must be one of this fund's ledger accounts") unless ok
+    else
+      ok = target_type == "InvestorKpiMapping" &&
+           InvestorKpiMapping.unscope(:order).exists?(id: target_id, entity_id:, investor_id: owner_id)
+      errors.add(:target, "must be a KPI of this company") unless ok
+    end
+  end
+
+  # X1, X2 — a direction; one ledger account never both ways on a connection; neither clearing account mapped
+  def ledger_rules
+    return errors.add(:direction, "must be From Xero or To Xero") if direction.blank?
+
+    settings = integration_connection.settings_hash
+    errors.add(:base, "#{code} is the Xero clearing account; it can't be mapped") if code.present? && code == settings["xero_clearing_code"]
+    errors.add(:base, "That ledger account is the clearing account; it can't be mapped") if target_id.to_i == settings["clearing_account_id"].to_i
+    other = self.class.mapped.where(integration_connection_id:, target_type: "FinancialStatementAccount", target_id:)
+                .where.not(id:).where.not(direction:).exists?
+    return unless other
+
+    name = FinancialStatementAccount.where(id: target_id).pick(:name)
+    errors.add(:base, direction == "out" ? "#{name} already receives from Xero on this connection" : "#{name} already goes to Xero on this connection")
   end
 end

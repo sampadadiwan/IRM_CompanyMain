@@ -1,0 +1,59 @@
+Feature: Xero · fund books — connecting and mapping
+  A company admin connects a ledger fund to its Xero organisation from the Ledger tab and maps each Xero account
+  to one of the fund's ledger accounts with a direction (From Xero / To Xero), with a clearing account each side.
+  Worked examples: openspec/changes/xero-fund-ledger-sync/business-rules.md § 1
+
+  Background:
+    Given Alpha AIF I is set up for the ledger
+    And the ledger system accounts are set
+    And the ledger is on
+    And the entity has integrations switched on
+    And Alpha AIF I has a ledger account "Xero clearing" of type "liability"
+    And I am logged in as Meera for the ledger
+
+  # H1 — Happy path: connect from the Ledger tab; the first sync lists Xero's accounts
+  @integrations @rack_test
+  Scenario: H1 Connect
+    When I connect a simulated Xero from the Ledger tab
+    Then Alpha AIF I has a Xero connection "Xero · Alpha AIF I (simulated)" owned by the fund
+    When the Xero sync runs
+    Then the Mapping tab lists 6 Xero accounts Not mapped
+
+  # H2 — Happy path: map with directions and choose the clearing accounts
+  @integrations @rack_test
+  Scenario: H2 Map with directions
+    Given Alpha AIF I has a simulated Xero for its books
+    When I choose the clearing accounts "Xero clearing (liability)" and Xero "899 CapHive clearing" on the Mapping tab
+    And I set Xero account "404" to "From Xero → Professional fees" on the Mapping tab
+    And I set Xero account "270" to "From Xero → Interest income" on the Mapping tab
+    And I set Xero account "300" to "To Xero → Unit capital contributed" on the Mapping tab
+    Then the clearing accounts are saved as "Xero clearing" and "899"
+    And Xero account "404" is mapped "From Xero" to "Professional fees"
+    And Xero account "270" is mapped "From Xero" to "Interest income"
+    And Xero account "300" is mapped "To Xero" to "Unit capital contributed"
+
+  # E1 — Edge case: no Xero for a fund whose ledger is off
+  @integrations @rack_test
+  Scenario: E1 Ledger off
+    Given the ledger is not on
+    Then there is no Xero card on the Ledger tab
+    When I post a simulated Xero connect for Alpha AIF I directly
+    Then the request is refused and no Xero connection is made
+
+  # X1 — Error case: one ledger account can't go both ways on a connection
+  @integrations @rack_test
+  Scenario: X1 Same account both ways
+    Given Alpha AIF I has a simulated Xero for its books
+    And the Xero books are mapped: "404" From Xero to "Professional fees", "270" From Xero to "Interest income"
+    When I set Xero account "090" to "To Xero → Professional fees" on the Mapping tab
+    Then the mapping answer says "Professional fees already receives from Xero on this connection"
+    And Xero account "090" is Not mapped
+
+  # X2 — Error case: the Xero clearing account can't be mapped
+  @integrations @rack_test
+  Scenario: X2 Clearing mapped
+    Given Alpha AIF I has a simulated Xero for its books
+    And the clearing accounts are "Xero clearing" and Xero "899"
+    When I set Xero account "899" to "From Xero → Bank and custody charges" on the Mapping tab
+    Then the mapping answer says "899 is the Xero clearing account; it can't be mapped"
+    And Xero account "899" is Not mapped

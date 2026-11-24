@@ -7,8 +7,8 @@ class IntegrationOrganisationChoicesController < ApplicationController
     @payload = IntegrationOrganisationChoice.fetch(params[:id])
     return expired unless @payload && @payload["user_id"] == current_user.id
 
-    @owner = Investor.find_by!(id: @payload["owner_id"], entity_id: current_user.entity_id)
-    authorize @owner, :send_connect_link?, policy_class: IntegrationConnectionPolicy
+    @owner = owner_of(@payload)
+    authorize_owner(@owner)
     @tenants = Array(@payload.dig("grant", "settings", "tenants"))
     @action = integration_organisation_choice_path(params[:id])
     render "integration_connect_links/choose"
@@ -18,8 +18,8 @@ class IntegrationOrganisationChoicesController < ApplicationController
     payload = IntegrationOrganisationChoice.fetch(params[:id])
     return expired unless payload && payload["user_id"] == current_user.id
 
-    owner = Investor.find_by!(id: payload["owner_id"], entity_id: current_user.entity_id)
-    authorize owner, :send_connect_link?, policy_class: IntegrationConnectionPolicy
+    owner = owner_of(payload)
+    authorize_owner(owner)
     payload = IntegrationOrganisationChoice.take!(params[:id])
     tenant = Array(payload.dig("grant", "settings", "tenants")).find { |t| t["tenant_id"] == params[:tenant_id].to_s }
     return expired unless tenant
@@ -31,10 +31,22 @@ class IntegrationOrganisationChoicesController < ApplicationController
   rescue IntegrationOrganisationChoice::Expired
     expired
   rescue IntegrationOrganisationChoice::Taken => e
-    redirect_to investor_path(owner), alert: "That Xero organisation is already connected to #{e.owner_name}."
+    redirect_to(owner.is_a?(Fund) ? fund_ledger_setting_path(fund_id: owner.id) : investor_path(owner),
+                alert: "That Xero organisation is already connected to #{e.owner_name}.")
   end
 
   private
+
+  # A portfolio company (Xero) or a fund (xero-fund-ledger-sync), always of the signed-in admin's firm
+  def owner_of(payload)
+    return Fund.find_by!(id: payload["owner_id"], entity_id: current_user.entity_id) if payload["owner_type"] == "Fund"
+
+    Investor.find_by!(id: payload["owner_id"], entity_id: current_user.entity_id)
+  end
+
+  def authorize_owner(owner)
+    authorize owner, (owner.is_a?(Fund) ? :connect_fund_books? : :send_connect_link?), policy_class: IntegrationConnectionPolicy
+  end
 
   def expired
     skip_authorization

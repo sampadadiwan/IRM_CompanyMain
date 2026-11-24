@@ -124,3 +124,10 @@ Feature: Integration showcase — prepare a firm and run scenarios
     Given the showcase is prepared
     When I run all of the scenario "call_approved_to_webhook"
     Then the run of "call_approved_to_webhook" is "passed"
+
+  # H6 — Happy path (xero-fund-ledger-sync): Showcase Fund I's books both ways with a simulated Xero
+  @integrations @rack_test
+  Scenario: H6 Fund books both ways
+    Given the showcase is prepared
+    When I run all of the scenario "fund_books_both_ways"
+    Then the run of "fund_books_both_ways" is "passed"

@@ -428,6 +428,13 @@ end
 # connect + disconnect through it sends nothing to the network (integration-simulated-systems)
 Then("every connectable connector has a simulator that makes no requests") do
   make_portfolio_company(integration_entity, "Simulated Portco") # connectors owned by a portfolio company (Xero)
+  # connectors owned by a ledger fund (xero_ledger): a fund with its ledger on
+  entity = integration_entity
+  entity.permissions.set(:enable_fund_ledger)
+  Entity.where(id: entity.id).update_all(permissions: entity.read_attribute(:permissions))
+  ledger_fund = Fund.create!(entity:, name: "Simulated Ledger Fund", currency: "INR", unit_types: "A", category: "Category II",
+                             start_date: Date.new(2026, 1, 1), first_close_date: Date.new(2026, 1, 1), details: "E46")
+  FundLedgerSetting.create!(entity_id: entity.id, fund_id: ledger_fund.id, go_live_date: Date.new(2026, 4, 1)).update_columns(enabled: true)
   IntegrationProviders.registry.each_key do |key|
     provider = IntegrationProviders.fetch(key)
     expect(provider.simulatable?).to be(true), "#{key} has no mock vendor API"

@@ -10,10 +10,10 @@
 | Record | Name | Key data |
 |---|---|---|
 | Entity | Alpha Capital | Integrations on |
-| Fund | Alpha Fund I | INR, ledger on from the first day of the month 4 months ago; accounts "Audit fees" (expense), "Interest income" (income), "Bank" (asset), "Capital contributions" (capital), "Xero clearing" (liability) |
+| Fund | Alpha AIF I | INR, ledger on from 1 Apr 2026 (the fund-ledger-derived shared setup); plus "Xero clearing" (liability) |
 | User | Meera Shah | company admin (connects) |
-| User | Arjun Rao | company admin (approves) |
-| Xero | Simulated organisation | accounts 404 Audit (EXPENSE), 270 Interest income (OTHERINCOME), 090 Bank (BANK), 899 CapHive clearing (CURRLIAB) |
+| User | Ravi | company admin, approver (approves) |
+| Xero | Simulated organisation | accounts 270 Interest income (OTHERINCOME), 404 Audit fees and 412 Legal fees (EXPENSE), 090 Bank (BANK), 300 Partners' capital (EQUITY), 899 CapHive clearing (CURRLIAB); 50,000 / 8,000 / 30,000 a month for 404 / 270 / 412 |
 
 ## 1. Connecting and mapping
 
@@ -21,7 +21,7 @@ Feature: `features/integrations/xero_ledger_connect.feature`.
 
 | # | Scenario | Given | When | Then | Spec | Feature |
 |---|---|---|---|---|---|---|
-| H1 | Connect | Ledger on | Meera connects a simulated Xero from Ledger settings | A connection "Xero · Alpha Fund I (simulated)" owned by the fund; Mapping tab lists the 4 Xero accounts Not mapped | XL: Connect | xero_ledger_connect |
+| H1 | Connect | Ledger on | Meera connects a simulated Xero from Ledger settings | A connection "Xero · Alpha Fund I (simulated)" owned by the fund; Mapping tab lists the 6 Xero accounts Not mapped (after the first sync) | XL: Connect | xero_ledger_connect |
 | H2 | Map with directions | H1 | 404 → Audit fees From Xero, 270 → Interest income From Xero, clearing: Xero clearing / 899 | Saved; "2 From Xero, 0 To Xero" | XL: Mapping | xero_ledger_connect |
 | E1 | Ledger off | Ledger off for the fund | Open Ledger settings | No Xero card; a direct connect request is refused | XL: Connect | xero_ledger_connect |
 | X1 | Same account both ways | H2 | Map 090 → Audit fees To Xero | "Audit fees already receives from Xero on this connection" | XL: Mapping | xero_ledger_connect |
@@ -54,7 +54,7 @@ Feature: `features/integrations/xero_ledger_outbound.feature`.
 | E8 | Nothing again | H4 | Sync runs again | No new manual journal | XL: To Xero | xero_ledger_outbound |
 | E9 | No echo | H3 and H4 both mapped | Sync runs twice | Inbound journals aren't posted to Xero; posted journals don't create inbound ones | XL: No echo | xero_ledger_outbound |
 | E10 | Draft not sent | A submitted (not approved) journal | Sync runs | Not in the manual journal | XL: To Xero | xero_ledger_outbound |
-| X6 | Period locked | Xero lock date after last month | Sync runs | That month Failed "Xero refused the journal: the period is locked"; earlier months still posted; connection Connected | XL: To Xero | xero_ledger_outbound |
+| X6 | Period locked | Xero lock date after last month | Sync runs | The sync Failed "… Xero refused it: The document date cannot be before the period lock date."; earlier months still posted; connection Connected | XL: To Xero | xero_ledger_outbound |
 
 ## 4. Reconcile and showcase
 

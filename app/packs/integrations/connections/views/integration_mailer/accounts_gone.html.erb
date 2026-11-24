@@ -1,0 +1,13 @@
+<%# Sent once per pass that unmatched Accounts deleted or merged in the other system (salesforce-two-way-sync E1). %>
+Dear <%= @user&.first_name.presence || "User" %>,
+
+<p>
+  <%= @count %> <%= @count == 1 ? "Account" : "Accounts" %> matched to investors in <%= @entity.name %>'s
+  <%= @connection.provider_label %> connection <%= @count == 1 ? "was" : "were" %> deleted or merged in
+  <%= @connection.provider_label %>. CapHive has unmatched <%= @count == 1 ? "it" : "them" %>, so no figures are sent for
+  those investors until they are matched again on the Matches tab.
+</p>
+
+<p><%= link_to "Open Matches", @connection_url, class: "btn btn-outline-primary" %></p>
+
+Thank you.

@@ -14,6 +14,9 @@ class XeroMockApi
 
   def hosts = HOSTS
 
+  # The connector whose simulated consent codes this mock redeems (xero_ledger reuses this mock)
+  def consent_key = "xero"
+
   def call(env)
     request = Rack::Request.new(env)
     @connection = env["integrations.connection"]
@@ -59,7 +62,7 @@ class XeroMockApi
     params = request.POST
     case params["grant_type"]
     when "authorization_code"
-      payload = IntegrationSimulatedConsent.redeem!("xero", params["code"].to_s)
+      payload = IntegrationSimulatedConsent.redeem!(consent_key, params["code"].to_s)
       return oauth_error("invalid_grant") unless payload && payload["redirect_uri"] == params["redirect_uri"]
 
       count = payload.dig("choice", "organisations").to_i.clamp(1, 2)

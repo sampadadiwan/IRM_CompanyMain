@@ -3,10 +3,13 @@
 module IntegrationSendAll
   module_function
 
-  def call(connection, user)
+  # force: salesforce-two-way-sync H4 — every record, even ones whose figures haven't changed since they were sent
+  def call(connection, user, force: false)
+    payload = { "event" => "figures.all" }
+    payload["force"] = true if force
     run = IntegrationSyncRun.create!(entity_id: connection.entity_id, integration_connection: connection, kind: "event_delivery",
                                      trigger: "manual", event_name: "figures.all", status: "queued", queued_at: Time.current,
-                                     created_by: user, payload: { "event" => "figures.all" })
+                                     created_by: user, payload:)
     IntegrationDeliveryJob.perform_later(run.id)
     run
   end

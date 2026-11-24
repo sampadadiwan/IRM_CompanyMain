@@ -46,6 +46,10 @@ class IntegrationShowcaseSeed
     # integration-webhook-out H6 — a simulated webhook receiver (no sign-in; the simulated address)
     data["webhook_connection_id"] ||= IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor)
                                                            .connect("webhook", @entity.id).connection.id
+    showcase.update!(data:)
+    # xero-fund-ledger-sync H6 — a ledger on Showcase Fund I (demo data; never in production, where the fund
+    # team turns the ledger on themselves and the scenario says so)
+    data["ledger_seeded"] ||= seed_ledger(fund)
     showcase.update!(data:, status: "ready", error_message: nil)
     showcase
   rescue StandardError => e
@@ -121,6 +125,14 @@ class IntegrationShowcaseSeed
 
   def create_slack_connection
     IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor).connect("slack", @entity.id).connection
+  end
+
+  def seed_ledger(fund)
+    return false if Rails.env.production?
+    return true if FundLedgerSetting.find_by(fund_id: fund.id)&.active?
+
+    FundLedgerDemoSeeder.new(fund, out: nil).run
+    FundLedgerSetting.find_by(fund_id: fund.id)&.active? == true
   end
 
   def currency

@@ -115,6 +115,25 @@
               </span>
               <span class="fw-bold text-end"><%= display_boolean connection.simulated? %></span>
             </li>
+            <% if connection.connector.read_back? %>
+              <%# salesforce-two-way-sync H2, E3 — CapHive is the record for the figures it sends %>
+              <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4" id="integration_correct_edits">
+                <span class="text-muted">Put right edits made in <%= connection.provider_label %>
+                  <i class="ti ti-info-circle" data-bs-toggle="tooltip" data-bs-container="body"
+                     title="Each sync reads back the figures CapHive sent. A figure someone changed or a record someone deleted in <%= connection.provider_label %> is sent again. Off: they are only counted in Activity."></i>
+                </span>
+                <%= form_with url: correct_edits_integration_connection_path(connection), method: :patch, data: { turbo: false },
+                      id: "integration_correct_edits_form" do %>
+                  <%= hidden_field_tag :correct_edits, "0", id: nil %>
+                  <label class="ios-toggle ios-toggle--sm" for="integration_correct_edits_toggle">
+                    <input type="checkbox" role="switch" name="correct_edits" value="1" id="integration_correct_edits_toggle"
+                           <%= "checked" unless connection.settings_hash["correct_edits"] == false %> <%= "disabled" unless conn_policy.update? %>
+                           onchange="this.form.requestSubmit()">
+                    <span class="ios-toggle__track" aria-hidden="true"></span>
+                  </label>
+                <% end %>
+              </li>
+            <% end %>
             <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
               <span class="text-muted">Last success</span>
               <span class="fw-bold text-end"><%= connection.last_success_at ? l(connection.last_success_at) : "—" %></span>
@@ -162,6 +181,9 @@
             form_class: "d-inline", id: dom_id(connection, :send_all), form: { data: { turbo_stream: true } } do %>
         <i class="ti ti-upload"></i> Send all figures
       <% end %>
+      <%# salesforce-two-way-sync H4 — every record again, even unchanged ones %>
+      <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#<%= dom_id(connection, :resend_modal) %>"
+              id="<%= dom_id(connection, :resend_btn) %>"><i class="ti ti-repeat"></i> Resend all figures</button>
     <% end %>
     <% if conn_policy.test_message? %>
       <%= button_to test_message_integration_connection_path(connection), class: "btn btn-outline-primary",

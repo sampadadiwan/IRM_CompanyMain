@@ -27,6 +27,8 @@ resources :integration_connections, only: %i[index show update destroy] do
       post :suggest
       post :confirm
       post :standard_kpis
+      # xero-fund-ledger-sync ③ — the clearing accounts of a fund's Xero
+      post :clearing
     end
   end
   resources :review_items, controller: "integration_review_items", only: %i[index] do
@@ -45,6 +47,10 @@ resources :integration_connections, only: %i[index show update destroy] do
     patch :investor_details
     patch :capture
     get :capture_tab
+    # xero-fund-ledger-sync H5
+    get :reconcile
+    # salesforce-two-way-sync E3
+    patch :correct_edits
     post :sync_now
     post :send_all
   end

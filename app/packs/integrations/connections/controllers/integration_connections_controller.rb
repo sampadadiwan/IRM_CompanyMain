@@ -7,7 +7,7 @@ class IntegrationConnectionsController < ApplicationController
 
   ACTIVITY_PAGE = 25
 
-  before_action :set_connection, only: %i[show update pause resume destroy test_message activity events investor_details capture capture_tab sync_now send_all]
+  before_action :set_connection, only: %i[show update pause resume destroy test_message activity events investor_details capture capture_tab sync_now send_all reconcile correct_edits]
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
 
@@ -36,8 +36,9 @@ class IntegrationConnectionsController < ApplicationController
   # POST …/send_all — salesforce-connector H11: one delivery of every matched record (the M1 delivery job,
   # so retries and Activity are the same as for events)
   def send_all
-    IntegrationSendAll.call(@connection, current_user)
-    respond_with_connection("Sending all figures. Activity shows the result.")
+    force = params[:force] == "1"
+    IntegrationSendAll.call(@connection, current_user, force:)
+    respond_with_connection(force ? "Resending every record's figures. Activity shows the result." : "Sending all figures. Activity shows the result.")
   end
 
   # GET …/activity — H7: 25 entries a page, newest first (lazy tab frame)
@@ -52,6 +53,22 @@ class IntegrationConnectionsController < ApplicationController
   # GET …/events — H13 (lazy tab frame)
   def events
     render partial: "integration_connections/events", locals: { connection: @connection }
+  end
+
+  # PATCH — salesforce-two-way-sync E3: whether edits made in the other system are put right (recorded)
+  def correct_edits
+    on = params[:correct_edits] == "1"
+    @connection.update!(settings: @connection.settings_hash.merge("correct_edits" => on))
+    redirect_to integration_connection_path(@connection),
+                notice: on ? "Edits made in #{@connection.provider_label} will be put right on each sync" : "Edits made in #{@connection.provider_label} will only be counted"
+  end
+
+  # xero-fund-ledger-sync H5 — per month and mapped account: CapHive's figure, the other system's, the difference
+  def reconcile
+    report = XeroLedgerReconcile.new(@connection).call
+    render partial: "integration_connections/reconcile", locals: { connection: @connection, report:, error: nil }
+  rescue IntegrationProvider::Error => e
+    render partial: "integration_connections/reconcile", locals: { connection: @connection, report: nil, error: e.plain || e.message }
   end
 
   # PATCH — H13: the events this connection receives. E29 — only events the connector supports.

@@ -42,7 +42,7 @@ class IntegrationOauthController < ApplicationController
     return refuse_support_session if !state[:simulated] && support_session?
 
     connection = state[:connection_id] && policy_scope(IntegrationConnection).find(state[:connection_id])
-    @owner = state[:owner_id] && Investor.find_by(id: state[:owner_id], entity_id: current_user.entity_id, category: "Portfolio Company")
+    @owner = owner_from_state(state)
     state[:simulated] ? authorize_simulated(provider, connection) : authorize_sign_in(connection)
 
     # E1 — Edge case: cancelled on the other system (checked after the state is consumed)
@@ -67,6 +67,8 @@ class IntegrationOauthController < ApplicationController
     authorize current_user.entity, :simulate?, policy_class: IntegrationSimulatorPolicy
     raise ActiveRecord::RecordNotFound unless provider.simulatable?
     raise ActiveRecord::RecordNotFound if connection && !(connection.simulated? && connection.reconnectable?)
+    # xero-fund-ledger-sync E1 — a fund's books only once its ledger is on
+    raise ActiveRecord::RecordNotFound if @owner.is_a?(Fund) && !FundLedgerSetting.find_by(fund_id: @owner.id)&.active?
   end
 
   def finish_sign_in(provider, connection, simulated: false)
@@ -106,6 +108,7 @@ class IntegrationOauthController < ApplicationController
 
     if tenants.size > 1
       id = IntegrationOrganisationChoice.hold!("provider" => provider.key, "entity_id" => @owner.entity_id, "owner_id" => @owner.id,
+                                               "owner_type" => @owner.class.name,
                                                "user_id" => current_user.id, "grant" => IntegrationOrganisationChoice.serialise_grant(grant))
       return redirect_to(integration_organisation_choice_path(id))
     end
@@ -115,15 +118,27 @@ class IntegrationOauthController < ApplicationController
     end
     redirect_to integration_connection_path(connected), notice: "#{provider.label} connected to #{tenants.first['name']}"
   rescue IntegrationOrganisationChoice::Taken => e
-    redirect_to investor_path(@owner), alert: "That Xero organisation is already connected to #{e.owner_name}."
+    redirect_to(@owner.is_a?(Fund) ? fund_ledger_setting_path(fund_id: @owner.id) : investor_path(@owner),
+                alert: "That Xero organisation is already connected to #{e.owner_name}.")
   end
 
-  # Connectors owned by a portfolio company take it from the request (start) — never for the firm
+  # Connectors owned by a portfolio company (Xero) or a fund (xero_ledger) take it from the request (start) — never
+  # for the firm
   def owner_for(provider, connection)
     return connection.owner if connection
     return nil if provider.owner_types.include?("Entity")
+    return policy_scope(Fund).where(entity_id: current_user.entity_id).find(params[:owner_id]) if provider.owner_types.include?("Fund")
 
     policy_scope(Investor).where(entity_id: current_user.entity_id, category: "Portfolio Company").find(params[:owner_id])
+  end
+
+  def owner_from_state(state)
+    return nil unless state[:owner_id]
+
+    provider = IntegrationProviders.fetch(state[:provider_key])
+    return Fund.find_by(id: state[:owner_id], entity_id: current_user.entity_id) if provider.owner_types.include?("Fund")
+
+    Investor.find_by(id: state[:owner_id], entity_id: current_user.entity_id, category: "Portfolio Company")
   end
 
   def consume_state
@@ -140,6 +155,8 @@ class IntegrationOauthController < ApplicationController
   def authorize_sign_in(connection)
     if connection
       authorize(connection, :reconnect?)
+    elsif @owner.is_a?(Fund)
+      authorize(@owner, :connect_fund_books?, policy_class: IntegrationConnectionPolicy)
     elsif @owner
       authorize(@owner, :send_connect_link?, policy_class: IntegrationConnectionPolicy)
     else

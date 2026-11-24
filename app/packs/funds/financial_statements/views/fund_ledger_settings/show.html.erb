@@ -138,6 +138,9 @@
 <%# While on: the period close, step by step, from what is already stored (no figures worked out here) %>
 <%= render "fund_ledger_settings/period", fund: @fund, setting: @setting, statement: @latest_statement, journal_counts: @journal_counts if @setting.active? %>
 
+<%# xero-fund-ledger-sync H1, E1 — the fund's own books in Xero, both ways by account (shown once the ledger is on) %>
+<%= render "xero_ledger/fund_card", fund: @fund if @setting.active? && defined?(XeroLedgerProvider) %>
+
 <% if conflicts.any? || unruled.any? %>
   <div class="card shadow-sm mb-3 border-danger" id="fl_conflicts">
     <% if conflicts.any? %>

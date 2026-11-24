@@ -5,7 +5,12 @@
     <div class="card-body d-flex flex-column">
       <h6 class="card-title mb-1"><%= provider.label %></h6>
       <p class="text-muted small flex-grow-1"><%= provider.description %></p>
-      <% if !provider.coming_soon? && provider.owner_types.exclude?("Entity") %>
+      <% if !provider.coming_soon? && provider.owner_types.include?("Fund") %>
+        <%# A fund's own books (xero-fund-ledger-sync D3): from the fund's Ledger page %>
+        <span class="small text-muted" id="integration_owner_hint_<%= provider.key %>">
+          <i class="ti ti-building-bank me-1"></i>Connect from a fund's page: Financial statements › Ledger, once its ledger is on
+        </span>
+      <% elsif !provider.coming_soon? && provider.owner_types.exclude?("Entity") %>
         <%# Connected per portfolio company (xero-connector D1): from the company's page %>
         <span class="small text-muted" id="integration_owner_hint_<%= provider.key %>">
           <i class="ti ti-building-store me-1"></i>Connect from a portfolio company's page: Misc › Connect <%= provider.label %>

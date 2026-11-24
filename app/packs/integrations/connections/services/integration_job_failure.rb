@@ -7,7 +7,8 @@ module IntegrationJobFailure
   module_function
 
   def record(run, error)
-    Rails.logger.error("[integrations] run=#{run&.id} #{error.class}: #{error.message.to_s.truncate(200)}")
+    where = Array(error.backtrace).grep(%r{/app/}).first(4).map { |line| line.sub(Rails.root.to_s, "") }.join(" < ")
+    Rails.logger.error("[integrations] run=#{run&.id} #{error.class}: #{error.message.to_s.truncate(200)} at #{where}")
     ExceptionNotifier.notify_exception(error, data: { integration_sync_run_id: run&.id }) if defined?(ExceptionNotifier)
     run&.fail!(MESSAGE, detail: "#{error.class}: #{error.message}".truncate(2000)) unless run.nil? || run.terminal?
     count_toward_health(run)
