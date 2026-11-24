@@ -54,6 +54,18 @@
                  "When off, commentary isn't generated automatically on the Account Entries Period Report; you can still generate each section on demand.",
                  "sparkles") %>
 
+  <% section.call("id-badge-2", "Capital commitments", "How new commitments in this fund get their folio ID.") %>
+  <% toggle.call(:auto_folio_id, "Auto-assign folio IDs",
+                 "A commitment saved without a folio ID gets the next number in the fund. A folio ID you type is kept.",
+                 "hash", tooltip: "The number continues from the highest folio ID already in the fund that starts with the prefix.") %>
+  <div class="row mb-2">
+    <div class="col-md-4 form-group">
+      <%= form.label :folio_id_prefix, "Folio ID prefix" %>
+      <%= form.text_field :folio_id_prefix, class: "form-control", maxlength: 10, placeholder: Fund::DEFAULT_FOLIO_ID_PREFIX %>
+      <small class="text-muted">Used when auto-assign is on, e.g. <%= Fund::DEFAULT_FOLIO_ID_PREFIX %>0001. Leave blank for <%= Fund::DEFAULT_FOLIO_ID_PREFIX %>.</small>
+    </div>
+  </div>
+
   <% section.call("world-dollar", "Market data", "Which FX rates and prices this fund accepts. Hand-entered values are always accepted, so a wrong feed value can be corrected.") %>
   <% toggle.call(:manual_rates, "FX rates: Manual", "Always accepted.", "pencil", name: "manual_rates_always", id: "fund_features_manual_rates",
                  checked: true, disabled: true, tooltip: "Hand-entered values are always accepted so a wrong feed value can be corrected") %>

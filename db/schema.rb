@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_25_120000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -3357,6 +3357,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_100000) do
     t.bigint "features", default: 0, null: false
     t.bigint "lp_allocation_fund_formula_id"
     t.bigint "lp_fmv_fund_formula_id"
+    t.string "folio_id_prefix", limit: 10
     t.index ["data_room_folder_id"], name: "index_funds_on_data_room_folder_id"
     t.index ["deleted_at"], name: "index_funds_on_deleted_at"
     t.index ["document_folder_id"], name: "index_funds_on_document_folder_id"
