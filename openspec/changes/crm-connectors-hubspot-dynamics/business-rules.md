@@ -88,7 +88,7 @@ Feature: `features/integrations/simulated_crms.feature`.
 | H15 | Close as won in the console | Simulated Dynamics | Console › opportunities › Close as won; Sync now | Review holds "Zeta — Fund II" | DY: Simulated | simulated_crms |
 | E14 | HubSpot describe shape | — | The client describes `p_caphive_commitment` | `caphive_id` externalId, `paid` double, `caphive_note` string | HS: Simulated | simulated_crms |
 | E15 | Dynamics describe shape | — | The client describes `cap_commitment` | `cap_caphiveid` externalId, `cap_accountid` reference to Account, `cap_paid` currency | DY: Simulated | simulated_crms |
-| E16 | Unsupported OData refused | — | A query with `$filter=startswith(name,'Z')` | 400 with Dataverse's error shape | DY: Simulated | simulated_crms |
+| E16 | Unsupported OData refused, never ignored | — | A query with a filter function the simulator doesn't implement (`startswith(name,'Z')`; real Dataverse supports it) | 400 "The function 'startswith' is not supported." in Dataverse's error shape, not every row | DY: Simulated | simulated_crms |
 | X12 | Unknown token | — | A request with an unknown token reaches each mock | 401 from both; nothing left CapHive | HS, DY: Simulated | simulated_crms |
 
 ## 5. Showcase

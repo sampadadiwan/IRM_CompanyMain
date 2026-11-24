@@ -559,6 +559,23 @@ Then("the Fields tabs show:") do |table|
   end
 end
 
+# ── Showcase (§ 5) ───────────────────────────────────────────────────────────────────────────────
+
+Given("the showcase was prepared before HubSpot and Dynamics 365") do
+  showcase = IntegrationShowcase.find_by!(entity: integration_entity)
+  IntegrationShowcase::CRM_KEYS.each { |key| showcase.crm_connection(key)&.update_columns(status: "disconnected") }
+  @salesforce_before = showcase.data["salesforce_connection_id"]
+  showcase.update!(data: showcase.data.except(*IntegrationShowcase::CRM_KEYS.map { |key| "#{key}_connection_id" }))
+end
+
+Then("Alpha's showcase has simulated HubSpot and Dynamics 365 connections and kept its Salesforce connection") do
+  showcase = IntegrationShowcase.find_by!(entity: integration_entity)
+  expect(showcase).to be_complete
+  expect(IntegrationShowcase::CRM_KEYS.map { |key| [showcase.crm_connection(key)&.status, showcase.crm_connection(key)&.simulated?] })
+    .to eq([["connected", true], ["connected", true]])
+  expect(showcase.data["salesforce_connection_id"]).to eq(@salesforce_before)
+end
+
 # ── Simulators (§ 4) ─────────────────────────────────────────────────────────────────────────────
 
 When("the simulated Dynamics 365 is asked for opportunities with the filter {string}") do |filter|

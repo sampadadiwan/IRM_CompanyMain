@@ -16,7 +16,12 @@ module IntegrationShowcaseCatalogue
     "lp_pays_to_crm" => "ShowcaseLpPaysToCrm",
     "won_opportunity_to_draft_lp" => "ShowcaseWonOpportunityToDraftLp",
     "portco_books_to_kpis" => "ShowcasePortcoBooksToKpis",
-    "call_approved_to_webhook" => "ShowcaseCallApprovedToWebhook"
+    "call_approved_to_webhook" => "ShowcaseCallApprovedToWebhook",
+    # crm-connectors-hubspot-dynamics ⑦
+    "lp_pays_to_hubspot" => "ShowcaseLpPaysToHubspot",
+    "deal_won_to_draft_lp_hubspot" => "ShowcaseDealWonToDraftLpHubspot",
+    "lp_pays_to_dynamics" => "ShowcaseLpPaysToDynamics",
+    "opportunity_won_to_draft_lp_dynamics" => "ShowcaseOpportunityWonToDraftLpDynamics"
   }.freeze
 
   COMING = [].freeze
@@ -29,7 +34,10 @@ module IntegrationShowcaseCatalogue
       "ShowcaseSlackMessageToNote" => ShowcaseSlackMessageToNote, "ShowcaseSlackCommandToTask" => ShowcaseSlackCommandToTask,
       "ShowcaseSlackCommandToEvent" => ShowcaseSlackCommandToEvent, "ShowcaseLpPaysToCrm" => ShowcaseLpPaysToCrm,
       "ShowcaseWonOpportunityToDraftLp" => ShowcaseWonOpportunityToDraftLp, "ShowcasePortcoBooksToKpis" => ShowcasePortcoBooksToKpis,
-      "ShowcaseCallApprovedToWebhook" => ShowcaseCallApprovedToWebhook }
+      "ShowcaseCallApprovedToWebhook" => ShowcaseCallApprovedToWebhook,
+      "ShowcaseLpPaysToHubspot" => ShowcaseLpPaysToHubspot, "ShowcaseDealWonToDraftLpHubspot" => ShowcaseDealWonToDraftLpHubspot,
+      "ShowcaseLpPaysToDynamics" => ShowcaseLpPaysToDynamics,
+      "ShowcaseOpportunityWonToDraftLpDynamics" => ShowcaseOpportunityWonToDraftLpDynamics }
   end
 
   def fetch(key)

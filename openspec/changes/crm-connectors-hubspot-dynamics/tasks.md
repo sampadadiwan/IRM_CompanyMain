@@ -32,9 +32,9 @@
 
 ## 4. Showcase, docs, whole-change checks
 
-- [ ] 4.1 Showcase seed adds both CRMs; `ShowcaseCrmLpPays` / `ShowcaseCrmDealWon` bases and four scenarios; catalogue entries. (IDs H16–H19, E17)
-- [ ] 4.2 `docs/modules/integrations/hubspot_setup.md`, `dynamics_setup.md`.
-- [ ] 4.3 Coverage: every ID has one scenario and vice versa.
-- [ ] 4.4 `post_deploy_steps/crm-connectors-hubspot-dynamics.md`; `bin/rails post_deploy:lint`.
-- [ ] 4.5 All integrations features related to this change green; real showcase path on dev; commit.
+- [x] 4.1 Showcase seed adds both CRMs; `ShowcaseCrmLpPays` / `ShowcaseCrmDealWon` bases and four scenarios; catalogue entries. (IDs H16–H19, E17)
+- [x] 4.2 `docs/modules/integrations/hubspot_setup.md`, `dynamics_setup.md`.
+- [x] 4.3 Coverage: every ID has one scenario and vice versa.
+- [x] 4.4 `post_deploy_steps/crm-connectors-hubspot-dynamics.md`; `bin/rails post_deploy:lint`.
+- [x] 4.5 All integrations features related to this change green; real showcase path on dev; commit.
 - [ ] 4.6 (QA) Run qa-checklist.md on staging and record the sign-off.

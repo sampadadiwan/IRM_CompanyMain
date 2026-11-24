@@ -46,6 +46,12 @@ class IntegrationShowcaseSeed
     # integration-webhook-out H6 — a simulated webhook receiver (no sign-in; the simulated address)
     data["webhook_connection_id"] ||= IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor)
                                                            .connect("webhook", @entity.id).connection.id
+    showcase.update!(data:)
+    # crm-connectors-hubspot-dynamics ⑦ — simulated HubSpot and Dynamics 365, a company / account per LP
+    IntegrationShowcase::CRM_KEYS.each do |key|
+      data["#{key}_connection_id"] ||= IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor).connect(key, @entity.id).connection.id
+      showcase.update!(data:)
+    end
     showcase.update!(data:, status: "ready", error_message: nil)
     showcase
   rescue StandardError => e
