@@ -30,6 +30,11 @@ date-change warning only on edit.
    `capital_commitment[fund_id]`, `[investor_id]` and `[form_type_id]`, which the commitment form
    already reads. The unused `params[:new_commitment]` button on `funds/_fund` is removed.
 
+## Post-deploy steps
+
+- `staging_in` · `qa-checklist`: run `qa-checklist.md` on staging and record the sign-off.
+- No migrations, flags or rake tasks.
+
 ## Risks
 
 - Cucumber steps that filled the old single page now need to start the wizard or switch to Classic

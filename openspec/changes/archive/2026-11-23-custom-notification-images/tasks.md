@@ -17,3 +17,7 @@
 - [x] 3.2 Emails carry the editor's alignment and size.
 - [x] 3.3 Editor resize (real drag) and align.
 - [x] 3.4 Width capped at 580px.
+
+## 4. Post-deploy steps
+
+- [x] 4.1 Write `post_deploy_steps/custom-notification-images.md` from design.md › Post-deploy steps; run `bin/rails post_deploy:lint` and `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green.
