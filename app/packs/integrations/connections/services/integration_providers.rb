@@ -28,7 +28,7 @@ module IntegrationProviders
       "webhook" => WebhookProvider, "hubspot" => HubspotProvider, "dynamics" => DynamicsProvider,
       "xero_ledger" => XeroLedgerProvider,
       # accounting-connectors — portfolio company books, like Xero
-      "quickbooks" => QuickbooksProvider }.merge(test_registry).freeze
+      "quickbooks" => QuickbooksProvider, "zoho_books" => ZohoBooksProvider }.merge(test_registry).freeze
   end
 
   # X7 — Error case: an unknown key is refused (404), never constantized

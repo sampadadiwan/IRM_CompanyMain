@@ -24,6 +24,7 @@ Feature: Simulator contract checks — mocks can't drift from the systems they i
       | hubspot     |
       | dynamics    |
       | quickbooks  |
+      | zoho_books  |
 
   # E12 — Edge case: every mock declares contracts covering its client's requests; a wrong shape is reported
   @integrations @rack_test

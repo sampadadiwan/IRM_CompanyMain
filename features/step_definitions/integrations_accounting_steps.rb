@@ -255,6 +255,69 @@ Then("account {string} has {int} and account {string} has {int} for {string} and
   expect(@parsed).to eq(a => { m => BigDecimal(amount_a) }, b => { m => BigDecimal(amount_b) })
 end
 
+# ── Zoho Books (ZB2, ZB9) ─────────────────────────────────────────────────────────────────────────
+
+module IntegrationsZohoSteps
+  # Zoho's real hosts in one data centre, stubbed: the token (Zoho names the API domain) and the organisations
+  def stub_zoho(server, api_domain:, organisations:)
+    @zoho_token = stub_request(:post, "#{server}/oauth/v2/token").to_return(
+      status: 200, headers: { "Content-Type" => "application/json" },
+      body: { access_token: "1000.zoho-access", refresh_token: "1000.zoho-refresh", api_domain:, token_type: "Bearer", expires_in: 3600 }.to_json
+    )
+    stub_request(:get, "#{api_domain}/books/v3/organizations").with(headers: { "Authorization" => "Zoho-oauthtoken 1000.zoho-access" })
+                                                              .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                                                                         body: { code: 0, message: "success", organizations: organisations }.to_json)
+  end
+
+  def zoho_callback(company, server)
+    rack_browser.post integration_connect_path("zoho_books", owner_id: portfolio_company(company).id)
+    location = rack_browser.last_response.headers["Location"].to_s
+    expect(location).to start_with("https://accounts.zoho.in/oauth/v2/auth")
+    state = Rack::Utils.parse_query(URI(location).query.to_s)["state"]
+    visit "/integrations/oauth/zoho_books/callback?#{URI.encode_www_form(code: 'zoho-code', state:, location: 'us', 'accounts-server' => server)}"
+  end
+end
+World(IntegrationsZohoSteps)
+
+When("I connect Zoho Books for {string} myself through {string} and Zoho grants the organisation {string}") do |company, server, name|
+  stub_zoho(server, api_domain: server.sub("accounts.zoho", "www.zohoapis"),
+                    organisations: [{ organization_id: "771234567", name:, currency_code: "USD" }])
+  zoho_callback(company, server)
+end
+
+When("I connect Zoho Books for {string} myself and the callback names the sign-in server {string}") do |company, server|
+  @zoho_token = stub_request(:post, %r{/oauth/v2/token})
+  zoho_callback(company, server)
+end
+
+When("I connect Zoho Books for {string} myself and Zoho's token answer names the API domain {string}") do |company, api_domain|
+  stub_zoho("https://accounts.zoho.in", api_domain:, organisations: [])
+  @zoho_orgs = a_request(:get, /organizations/)
+  zoho_callback(company, "https://accounts.zoho.in")
+end
+
+Then("no request went to {string}") do |host|
+  expect(a_request(:any, /#{Regexp.escape(host)}/)).not_to have_been_made
+end
+
+Then("Zoho's token endpoint was not called") do
+  expect(a_request(:post, %r{/oauth/v2/token})).not_to have_been_made
+end
+
+When("a Zoho Books profit and loss with groups {string} holding accounts of {int} and {int} is parsed") do |path, a, b|
+  top, group = path.split("›").map(&:strip)
+  body = { "code" => 0, "profit_and_loss" => [{ "name" => top, "total" => a + b, "account_transactions" => [
+    { "name" => group, "total" => "#{(a + b).to_s.reverse.scan(/\d{1,3}/).join(',').reverse}.00",
+      "account_transactions" => [{ "account_id" => "460000000000361", "name" => "Sales", "total" => a },
+                                 { "account_id" => "460000000000362", "name" => "Services", "total" => "#{b}.00" }] }
+  ] }] }
+  @parsed = ZohoBooksReportParser.totals(body, "profit_and_loss")
+end
+
+Then("the parser finds {int} accounts totalling {int}") do |count, total|
+  expect([@parsed.size, @parsed.values.sum.to_i]).to eq([count, total])
+end
+
 # ── Security (business-rules § 5) ─────────────────────────────────────────────────────────────────
 
 module IntegrationsAccountingSecuritySteps

@@ -1,0 +1,32 @@
+# Zoho Books' record rules for a simulated organisation (accounting-connectors ③). Account types follow Zoho's chart
+# of accounts (https://www.zoho.com/books/api/v3/chart-of-accounts/). Reports (profit and loss, balance sheet) are
+# computed from MonthlyAmount rows; a bank or cash account's amount is its month-end balance.
+record_types:
+  Organization:
+    label: Organisation
+    id_format: zoho_id
+    display: [name, currency_code]
+    fields:
+      name: { type: string, required: true, max_length: 255 }
+      currency_code: { type: string, max_length: 3 }
+  Account:
+    label: Chart of accounts
+    id_format: zoho_id
+    display: [account_code, account_name, account_type]
+    fields:
+      account_code: { type: string, required: true, max_length: 20 }
+      account_name: { type: string, required: true, max_length: 100 }
+      account_type:
+        type: picklist
+        required: true
+        values: [income, other_income, cost_of_goods_sold, expense, other_expense, bank, cash, other_current_asset, fixed_asset,
+                 other_asset, accounts_receivable, accounts_payable, other_current_liability, credit_card, long_term_liability, other_liability,
+                 equity, stock]
+  MonthlyAmount:
+    label: Monthly amounts
+    id_format: guid
+    display: [account_code, Month, Amount]
+    fields:
+      account_code: { type: string, required: true, max_length: 20 }
+      Month: { type: string, required: true, max_length: 7, help: "YYYY-MM" }
+      Amount: { type: decimal, required: true, help: "In the organisation's currency; for a bank or cash account, its month-end balance" }

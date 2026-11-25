@@ -22,6 +22,22 @@ Feature: Accounting connectors — access and isolation (QuickBooks Online, Zoho
     Then I am told "QuickBooks Online didn't accept the sign-in. Please click Connect again."
     And "Rhea Tech" has no "QuickBooks" connection
 
+  # S5 — Error case: a sign-in server that isn't Zoho's would receive CapHive's client secret: refused before any call
+  @security @integrations @rack_test
+  Scenario: S5 Forged Zoho sign-in server
+    When I connect Zoho Books for "Rhea Tech" myself and the callback names the sign-in server "https://accounts.zoho.in.evil.example"
+    Then I am told "Zoho Books didn't accept the sign-in. Please click Connect again."
+    And Zoho's token endpoint was not called
+    And "Rhea Tech" has no "Zoho Books" connection
+
+  # S6 — Error case: an API domain that isn't Zoho's would receive the token: refused, nothing saved
+  @security @integrations @rack_test
+  Scenario: S6 Forged Zoho API domain
+    When I connect Zoho Books for "Rhea Tech" myself and Zoho's token answer names the API domain "https://books.evil.example"
+    Then I am told "Zoho Books didn't accept the sign-in. Please click Connect again."
+    And no request went to "books.evil.example"
+    And "Rhea Tech" has no "Zoho Books" connection
+
   # S3 — Error case: an employee can't send a connect link for any accounting system
   @security @integrations @rack_test
   Scenario Outline: S3 Employee can't send links
@@ -31,6 +47,7 @@ Feature: Accounting connectors — access and isolation (QuickBooks Online, Zoho
     Examples:
       | system     |
       | QuickBooks |
+      | Zoho Books |
 
   # S4 — Error case: a simulated accounting connection never reaches the network
   @security @integrations @rack_test
@@ -42,3 +59,4 @@ Feature: Accounting connectors — access and isolation (QuickBooks Online, Zoho
     Examples:
       | system     |
       | QuickBooks |
+      | Zoho Books |
