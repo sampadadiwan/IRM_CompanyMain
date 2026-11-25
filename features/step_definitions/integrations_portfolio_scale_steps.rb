@@ -88,3 +88,64 @@ When("an employee of my firm posts a copy of the mapping of {string} directly") 
   integration_sign_in(session, employee)
   session.post copy_integration_connection_account_mappings_path(xero_conn), params: { source_id: source.id }
 end
+
+# ── Connect links in bulk (portfolio_links.feature) ─────────────────────────────────────────────
+
+Given("the founder of {string} opened the link") do |name|
+  IntegrationConnectLink.where(investor: portfolio_company(name)).last.mark_opened!
+end
+
+Given("the link of {string} expired") do |name|
+  IntegrationConnectLink.where(investor: portfolio_company(name)).last.update_columns(expires_at: 1.minute.ago)
+end
+
+When("I open the Xero portfolio companies page") do
+  visit integration_portfolio_links_path(provider: "xero")
+end
+
+When("I open the Xero portfolio companies page for {string}") do |status|
+  visit integration_portfolio_links_path(provider: "xero", status:)
+end
+
+Then("the portfolio statuses are:") do |table|
+  visit integration_portfolio_links_path(provider: "xero")
+  table.raw.each do |name, status|
+    within("#portfolio_row_#{portfolio_company(name).id}") { expect(page).to have_css(".badge", text: status) }
+  end
+end
+
+Then("the portfolio count {string} is {int}") do |label, count|
+  key = IntegrationPortfolioLinks::STATUSES.find { |_, (l, _)| l == label }.first
+  expect(find("#portfolio_stat_#{key} .fs-4").text).to eq(count.to_s)
+end
+
+When("I select {string} and {string} with Nova's email {string}") do |first, second, email|
+  ActionMailer::Base.deliveries.clear
+  @earlier_token = @connect_link_token
+  [first, second].each { |name| check "portfolio_select_#{portfolio_company(name).id}" }
+  fill_in "portfolio_email_#{portfolio_company('Nova Foods').id}", with: email
+end
+
+When("I send the selected links") do
+  click_button "portfolio_send"
+end
+
+Then("Orbit Labs' earlier link no longer works") do
+  expect(IntegrationConnectLink.find_valid(@earlier_token)).to be_nil
+end
+
+Then("the portfolio lists only {string} as {string}") do |name, status|
+  rows = all("#portfolio_links tbody tr")
+  expect(rows.size).to eq(1)
+  expect(rows.first).to have_text(name).and have_css(".badge", text: status)
+end
+
+When("I post links for {string} to {string} directly") do |name, email|
+  investor = portfolio_company(name)
+  page.driver.submit :post, integration_portfolio_links_path(provider: "xero"), { "selected" => [investor.id], "emails" => { investor.id.to_s => email } }
+end
+
+When("I post links for Beta's {string} to {string} directly") do |name, email|
+  investor = Investor.find_by!(investor_name: name)
+  page.driver.submit :post, integration_portfolio_links_path(provider: "xero"), { "selected" => [investor.id], "emails" => { investor.id.to_s => email } }
+end

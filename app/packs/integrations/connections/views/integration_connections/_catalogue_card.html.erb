@@ -50,6 +50,11 @@
         <span class="small text-muted" id="integration_owner_hint_<%= provider.key %>">
           <i class="ti ti-building-store me-1"></i>Connect from a portfolio company's page: Misc › Connect <%= provider.label %>
         </span>
+        <%# integration-portfolio-scale § 2 — or to many companies at once %>
+        <%= link_to integration_portfolio_links_path(provider: provider.key), class: "btn btn-outline-primary btn-sm align-self-start mt-2",
+              id: "integration_portfolio_#{provider.key}" do %>
+          <i class="ti ti-send"></i> Portfolio companies
+        <% end %>
       <% elsif provider.connect_by_form? && policy(IntegrationConnection.new(entity_id: current_user.entity_id)).add_endpoint? %>
         <%# integration-webhook-out D2 — a form, not a sign-in %>
         <%= link_to new_integration_webhook_path(provider: provider.key), class: "btn btn-outline-primary btn-sm align-self-start",

@@ -42,6 +42,8 @@ class IntegrationConnectLinksController < ApplicationController
     @link = IntegrationConnectLink.find_valid(params[:token])
     return expired unless @link
 
+    # integration-portfolio-scale § 2 — first opened (a GET: the write goes to the primary explicitly)
+    ActiveRecord::Base.connected_to(role: :writing) { @link.mark_opened! }
     @token = params[:token]
   end
 

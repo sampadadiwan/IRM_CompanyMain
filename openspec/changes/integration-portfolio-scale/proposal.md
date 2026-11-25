@@ -16,8 +16,12 @@
    has no code); a KPI pairs by its name on this company; a ledger account by its name in this fund; Ignore copies as
    Ignore; a fund's clearing accounts are carried over when this connection has none. Rows already mapped or ignored
    here are never changed. Accounts whose target has no counterpart are listed, not guessed.
-2. **Connect links in bulk** (§ 2, to follow in this change).
-3. **HubSpot and Dynamics read-back** (§ 3, to follow in this change).
+2. **Connect links in bulk**: a *Portfolio companies* page per company-owned connector (Xero; QuickBooks, Zoho Books and
+   Tally when they ship) — every portfolio company with Connected / Link opened / Link sent / Link expired / Not sent,
+   counts that filter, and links sent to the chosen companies at once (≤ 100), each with the founder's email (prefilled
+   from the last link or the company's primary email). A new link replaces the earlier one. Reached from the connector's
+   card. Founders opening a link is now recorded (`opened_at`).
+3. **HubSpot and Dynamics read-back** — moved to its own change, `crm-two-way-read-back`.
 
 ## Capabilities
 
@@ -28,4 +32,5 @@
 
 - `IntegrationAccountMapping.copy_from!` / `copy_sources`; `IntegrationAccountMappingsController#copy`; route `POST …/account_mappings/copy`;
   partial `integration_connections/_mapping_copy` rendered by both mapping tabs.
-- No migration.
+- Migration `20261127110000_add_opened_at_to_integration_connect_links`.
+- `IntegrationPortfolioLinks`, `IntegrationPortfolioLinksController` (`GET/POST /integrations/portfolio`), policy `send_bulk_links?`.

@@ -16,3 +16,19 @@
 | E3 | Which are offered | — | Open Orbit's Mapping tab | Only Rhea's Xero (same system, same firm, has a mapping) |
 | X1 (X8) | Another firm's | Beta Partners' Nova has a mapped Xero | POST copy with Nova's connection | "Choose a connection to copy from"; nothing changed |
 | X2 (X9) | Employee | — | An employee POSTs copy | Refused; nothing changed |
+
+## § 2 Connect links in bulk
+
+- Feature: `features/integrations/portfolio_links.feature`.
+- Setup: Alpha Capital, Meera; portfolio companies Rhea Tech (simulated Xero connected), Orbit Labs (link sent to cfo@orbit.example, opened), Nova Foods.
+
+| # | Scenario | Given | When | Then |
+|---|---|---|---|---|
+| H4 | Statuses | — | Open Xero · portfolio companies | Nova Not sent; Orbit Link opened; Rhea Connected; Connected count 1 |
+| H5 | Send to many | — | Select Orbit and Nova (founder@nova.example), Send | "2 links sent."; one email each; both Link sent; Orbit's earlier link no longer works |
+| E4 | Opened | Nova's link sent | Founder opens it | Nova Link opened |
+| E5 | Expired, filter | Orbit's link expired | Filter Link expired | Only Orbit |
+| E6 | Invalid email | — | Nova with "not-an-email" | "1 link sent; no valid email for Nova Foods." |
+| X3 | Connected | — | POST Rhea directly | "0 links sent; already connected: Rhea Tech." |
+| X4 | Employee | Not a company admin | POST Nova | No link |
+| X5 | Another firm's company | Beta Partners' Zeta | POST Zeta | No link |

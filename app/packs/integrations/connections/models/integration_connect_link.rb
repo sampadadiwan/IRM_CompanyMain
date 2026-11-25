@@ -48,6 +48,20 @@ class IntegrationConnectLink < ApplicationRecord
 
   def connector = IntegrationProviders.fetch(provider)
 
+  # integration-portfolio-scale § 2 — the first time the founder opened it
+  def mark_opened!
+    self.class.where(id:, opened_at: nil).update_all(opened_at: Time.current) if opened_at.nil?
+  end
+
+  # Sent / Opened / Connected / Expired / Replaced, as the portfolio page shows it
+  def state
+    return "connected" if used_at
+    return "replaced" if replaced_at
+    return "expired" unless expires_at.future?
+
+    opened_at ? "opened" : "sent"
+  end
+
   private
 
   def investor_in_entity

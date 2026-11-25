@@ -158,6 +158,11 @@ class IntegrationConnectionPolicy < ApplicationPolicy
 
   # xero-connector X2, X4, X5 — send a portfolio company's founder a connect link, or connect it directly:
   # a company admin of the company's firm, Integrations on, never while support is signed in as the admin
+  # integration-portfolio-scale H5, X4 — connect links to many portfolio companies (each company is checked when sent)
+  def send_bulk_links?
+    connect?
+  end
+
   def send_connect_link?
     connect? && record.is_a?(Investor) && record.entity_id == user.entity_id && record.category == "Portfolio Company"
   end

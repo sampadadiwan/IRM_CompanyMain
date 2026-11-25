@@ -143,6 +143,10 @@ post "integration_simulators/connections/:connection_id/salesforce/opportunities
 post "integration_simulators/connections/:connection_id/crm/won",
      to: "integration_crm_simulator#mark_won", as: :integration_crm_simulator_mark_won, constraints: { connection_id: /\d+/ }
 
+# integration-portfolio-scale § 2 — connect links to many portfolio companies
+get "integrations/portfolio", to: "integration_portfolio_links#index", as: :integration_portfolio_links
+post "integrations/portfolio", to: "integration_portfolio_links#create"
+
 # integration-health-console — connections that need attention across firms (CapHive staff)
 get "integrations/health", to: "integration_health#index", as: :integration_health
 
