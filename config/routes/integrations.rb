@@ -31,6 +31,12 @@ resources :integration_connections, only: %i[index show update destroy] do
       post :clearing
     end
   end
+  # document-storage-sync ② — the Storage tab: the folder CapHive copies into and the kinds it copies
+  resource :storage, controller: "integration_document_storage", only: %i[show] do
+    get :browse
+    post :root
+    patch :kinds
+  end
   resources :review_items, controller: "integration_review_items", only: %i[index] do
     member do
       get :accept_form

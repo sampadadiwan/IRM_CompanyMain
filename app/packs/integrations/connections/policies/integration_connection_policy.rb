@@ -113,6 +113,15 @@ class IntegrationConnectionPolicy < ApplicationPolicy
     update? && record.deliverable? && record.connector.send_all?
   end
 
+  # document-storage-sync ② — the Storage tab (view), and choosing the folder and kinds (a live connection)
+  def storage?
+    show? && record.connector.try(:document_storage?) == true
+  end
+
+  def configure_storage?
+    storage? && update?
+  end
+
   # Activity and Events tabs: read on any own connection, including disconnected ones (history kept)
   def activity?
     show?

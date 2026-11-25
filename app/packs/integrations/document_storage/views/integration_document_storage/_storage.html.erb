@@ -1,0 +1,92 @@
+<%# Storage tab (document-storage-sync ②, H2, H3, H10): where CapHive copies documents, which kinds, how far it has got. %>
+<% root = DocumentStorageSettings.root(connection) %>
+<% configurable = conn_policy.configure_storage? %>
+<% label = connection.provider_label %>
+<%= turbo_frame_tag "integration_connection_storage" do %>
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0 mb-3" id="document_storage_root">
+        <div class="card-body">
+          <h6 class="card-title">Folder
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+               title="CapHive puts each document in <folder> / <fund> / <investor> / <kind>, creating the folders it needs. It never deletes or moves anything in <%= label %>."></i>
+          </h6>
+          <% if root %>
+            <p class="mb-2"><i class="ti ti-folder me-1 text-warning"></i><span class="fw-medium" id="document_storage_root_path"><%= root["path"] %></span></p>
+            <p class="text-muted small mb-2">Documents go into <%= root["path"] %> / <em>Fund</em> / <em>Investor</em> / <em>Kind</em>.
+              KYC documents go into <%= root["path"] %> / KYC / <em>Investor</em>.</p>
+          <% else %>
+            <div class="alert alert-warning py-2" id="document_storage_no_root">
+              Choose the folder in <%= label %> that CapHive copies documents into. Nothing is copied until you do.
+            </div>
+          <% end %>
+          <% if configurable %>
+            <%= link_to browse_integration_connection_storage_path(connection), class: "btn btn-outline-primary btn-sm",
+                  id: "document_storage_choose", data: { turbo_frame: "integration_document_storage_browser" } do %>
+              <i class="ti ti-folder-search"></i> <%= root ? "Change folder" : "Choose folder" %>
+            <% end %>
+          <% end %>
+          <%= turbo_frame_tag "integration_document_storage_browser" %>
+        </div>
+      </div>
+
+      <div class="card shadow-sm border-0 mb-3" id="document_storage_kinds">
+        <div class="card-body">
+          <h6 class="card-title">What CapHive copies
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+               title="Generated notices and statements are copied once they are approved. Switching a kind off stops new copies; what was already copied stays in <%= label %>."></i>
+          </h6>
+          <%= form_with url: kinds_integration_connection_storage_path(connection), method: :patch, data: { turbo_stream: true },
+                id: "document_storage_kinds_form" do |form| %>
+            <%= hidden_field_tag "kinds[]", "", id: nil %>
+            <div class="d-flex flex-column gap-2 mb-2">
+              <% DocumentStorageKinds::ALL.each do |kind| %>
+                <label class="ios-toggle ios-toggle--sm" for="document_storage_kind_<%= kind.key %>" title="<%= kind.help %>">
+                  <%= check_box_tag "kinds[]", kind.key, DocumentStorageSettings.kind_on?(connection, kind.key),
+                        id: "document_storage_kind_#{kind.key}", role: "switch", disabled: !configurable %>
+                  <span class="ios-toggle__track" aria-hidden="true"></span>
+                  <span class="ios-toggle__label"><%= kind.label %> <span class="text-muted small">— <%= kind.help %></span></span>
+                </label>
+              <% end %>
+            </div>
+            <%= form.submit "Save", class: "btn btn-outline-primary btn-sm", id: "document_storage_kinds_save" if configurable %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card shadow-sm border-0 mb-3" id="document_storage_progress">
+        <div class="card-body">
+          <h6 class="card-title">Progress
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+               title="Each document is its own entry in Activity. <%= connection.connector.sync_now_label %> queues every document not yet copied; CapHive also catches up every hour."></i>
+          </h6>
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Copied</span>
+              <span class="fw-bold" id="document_storage_copied"><%= progress.copied %></span></li>
+            <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Waiting to copy</span>
+              <span class="fw-bold" id="document_storage_waiting"><%= progress.waiting %></span></li>
+            <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Failed (last 7 days)</span>
+              <span class="fw-bold <%= 'text-danger' if progress.failed.positive? %>" id="document_storage_failed"><%= progress.failed %></span></li>
+            <% if (pass = progress.last_pass) %>
+              <li class="list-group-item px-0" id="document_storage_last_pass">
+                <span class="text-muted">Last <%= pass.trigger == "manual" ? connection.connector.sync_now_label.downcase : "hourly catch-up" %>:</span>
+                <%= l(pass.created_at) %> · <%= pass.display_status %><%= " · #{pass.error_message}" if pass.error_message.present? %>
+              </li>
+            <% end %>
+            <% if progress.pending_backfill? %>
+              <li class="list-group-item px-0 text-muted small">More documents are queued by the next hourly catch-up.</li>
+            <% end %>
+          </ul>
+          <% if conn_policy.sync_now? && root %>
+            <%= button_to sync_now_integration_connection_path(connection), class: "btn btn-outline-primary btn-sm mt-2",
+                  id: "document_storage_copy_all", form: { data: { turbo_frame: "_top" } } do %>
+              <i class="ti ti-copy"></i> <%= connection.connector.sync_now_label %>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>
