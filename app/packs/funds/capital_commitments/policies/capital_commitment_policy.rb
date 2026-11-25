@@ -41,6 +41,20 @@ class CapitalCommitmentPolicy < FundBasePolicy
     create?
   end
 
+  # New Commitment from a stakeholder's Commitments tab opens the form with no fund: the form's
+  # Fund select asks for one. Allowed when there is a fund the user may create commitments in.
+  def new_without_fund?
+    creatable_funds.any?
+  end
+
+  # The funds of the record's entity the user may create a commitment in: the new commitment
+  # form's Fund select
+  def creatable_funds
+    Pundit.policy_scope!(user, Fund).where(entity_id: record.entity_id).order(:name).select do |fund|
+      self.class.new(user, CapitalCommitment.new(fund:, entity_id: fund.entity_id)).create?
+    end
+  end
+
   def update?
     permissioned_employee?(:update)
   end

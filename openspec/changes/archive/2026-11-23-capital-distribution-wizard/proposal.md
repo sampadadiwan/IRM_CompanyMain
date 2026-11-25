@@ -24,9 +24,10 @@ no fund in context.
   controllers keep working.
 - **Each distribution fee is a numbered card** ("Fee 1", "Fee 2", ...) with Delete in its header;
   the first fee's header also has Copy To All (unchanged: it copies the first fee to the rest). A long fee name is truncated with an ellipsis, and the full name shows on hover.
-- **New Commitment from a stakeholder's Commitments tab.** A dropdown lists the funds the user can
-  update. Choosing one opens the usual commitment form with that fund and the stakeholder already
-  selected. A fund's own Commitments list keeps its single New Commitment button. The old hidden
+- **New Commitment from a stakeholder's Commitments tab.** Like New KYC, it lists the commitment
+  form types (a single button when there is one). It opens the commitment form with the stakeholder
+  selected, on the first fund the user may create in. The new commitment form now has a **Fund
+  select** to switch fund; opened from a fund, that fund is selected. Choosing a fund reloads the form for it. The old hidden
   `params[:new_commitment]` button on the fund card is removed.
 
 ## Capabilities
@@ -45,10 +46,14 @@ no fund in context.
 - **Views:** `capital_distributions/_form.html.erb` (rewritten as a wizard), `new.html.erb`,
   `edit.html.erb`, `_income_and_redemption_fields.html.erb` (`disabled:` local),
   `_distribution_fee_fields.html.erb` (card layout); `capital_commitments/_index_header.html.erb`,
-  `capital_commitments/_form.html.erb` (comment), `funds/_fund.html.erb`.
+  `capital_commitments/_form.html.erb` (Fund select; fund-dependent fields only once a fund is
+  chosen), `funds/_fund.html.erb`.
+- **JS:** new `app/javascript/controllers/commitment_fund_controller.js`.
+- **Controller / policy:** `CapitalCommitmentsController#new` and `#create` handle a commitment with
+  no fund; `CapitalCommitmentPolicy#new_without_fund?` and `#creatable_funds`.
 - **Styles:** `app/assets/stylesheets/custom/scaffolds.scss` (`.distribution-fee*`).
 - **Docs:** `docs/engineering/wizard_form_patterns.md` lists the fourth wizard.
 - **Tests:** Cucumber `features/fund/capital_distribution_wizard.feature`,
   `features/fund/investor_tab_new_commitment.feature`. Existing distribution step definitions
   now start the wizard or switch to Classic Form before filling fields.
-- **No model, controller, migration or permission changes.**
+- **No model or migration changes.**

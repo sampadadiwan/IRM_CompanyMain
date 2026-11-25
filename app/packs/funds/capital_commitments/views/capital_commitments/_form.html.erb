@@ -14,7 +14,22 @@
       <% end %>
 
       <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
-      <%= form.text_field :fund_id, class: "form-control", hidden: true  %>
+      <% if capital_commitment.new_record? %>
+        <%# The fund the form was opened from; from a stakeholder's Commitments tab, the first one the user
+            may create in (CapitalCommitmentsController#new). Choosing another reloads the form for it
+            (commitment_fund_controller.js): fund closes, unit types, currency and custom fields below
+            all come from the fund. %>
+        <div class="form-group" data-controller="commitment-fund"
+             data-commitment-fund-url-value="<%= new_capital_commitment_path %>"
+             data-commitment-fund-form-type-id-value="<%= capital_commitment.form_type_id %>">
+          <%= form.label :fund_id %>
+          <%= form.select :fund_id, policy(capital_commitment).creatable_funds.map { |f| [f.name, f.id] }, {},
+                          class: "form-select", data: { action: "change->commitment-fund#reload" } %>
+        </div>
+      <% else %>
+        <%= form.text_field :fund_id, class: "form-control", hidden: true  %>
+      <% end %>
+
 
 
       <div data-controller="commitmentselect" data-commitmentselect-kyc-url-value="<%= investor_kycs_path %>" data-commitmentselect-employee-url-value="<%= investor_accesses_path %>"

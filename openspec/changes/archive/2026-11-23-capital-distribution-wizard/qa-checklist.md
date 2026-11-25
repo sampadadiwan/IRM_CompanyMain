@@ -18,8 +18,11 @@
 - [ ] Cards are readable in dark theme.
 
 ## Stakeholder New Commitment
-- [ ] On a stakeholder's Commitments tab, New Commitment lists the funds the user can update.
-- [ ] Choosing a fund opens the commitment form with that fund and stakeholder selected.
-- [ ] With multiple commitment form types, each fund appears once per form type.
+- [ ] On a stakeholder's Commitments tab, New Commitment lists the commitment form types (single button with one).
+- [ ] It opens the commitment form with the stakeholder selected, on the first fund (by name) the user may create in.
+- [ ] The Fund select lists the funds the user may create commitments in; choosing one reloads the form for it with the stakeholder kept.
+- [ ] From a fund, New Commitment opens the form with that fund selected; switching funds reloads the form.
+- [ ] Editing a commitment does not show the Fund select.
+- [ ] A non-admin employee with commitment access to one fund only sees that fund.
 - [ ] A fund's own Commitments list still has its single New Commitment button.
 - [ ] Investor users don't see the menu.

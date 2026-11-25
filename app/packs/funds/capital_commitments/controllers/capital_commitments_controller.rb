@@ -176,10 +176,20 @@ class CapitalCommitmentsController < ApplicationController
   end
 
   # GET /capital_commitments/new
+  # Opened from a fund, the form is for that fund. Opened from a stakeholder's Commitments tab there is
+  # no fund: the form starts on the first fund the user may create a commitment in, and its Fund select
+  # switches to another (reloading this page with it: fund closes, unit types and currency come from it).
   def new
     @capital_commitment = CapitalCommitment.new(capital_commitment_params)
-    @capital_commitment.entity_id = @capital_commitment.fund.entity_id
-    @bread_crumbs = { Funds: funds_path, "#{@capital_commitment.fund.name}": fund_path(@capital_commitment.fund), New: nil }
+    if @capital_commitment.fund.nil?
+      @capital_commitment.entity_id = current_user.entity_id
+      authorize @capital_commitment, :new_without_fund?
+      @capital_commitment.fund = policy(@capital_commitment).creatable_funds.first
+    end
+
+    fund = @capital_commitment.fund
+    @capital_commitment.entity_id = fund.entity_id
+    @bread_crumbs = { Funds: funds_path, "#{fund.name}": fund_path(fund), New: nil }
     authorize @capital_commitment
     setup_custom_fields(@capital_commitment)
   end
@@ -193,6 +203,13 @@ class CapitalCommitmentsController < ApplicationController
   # POST /capital_commitments or /capital_commitments.json
   def create
     @capital_commitment = CapitalCommitment.new(capital_commitment_params)
+    # The fund-less form has only the Fund select to submit, but don't raise if it is submitted anyway
+    if @capital_commitment.fund.nil?
+      @capital_commitment.entity_id = current_user.entity_id
+      authorize @capital_commitment, :new_without_fund?
+      return redirect_to new_capital_commitment_path(capital_commitment: capital_commitment_params.slice(:investor_id, :form_type_id)), alert: "Select a fund for the commitment."
+    end
+
     @capital_commitment.entity_id = @capital_commitment.fund.entity_id
     authorize @capital_commitment
     setup_doc_user(@capital_commitment)

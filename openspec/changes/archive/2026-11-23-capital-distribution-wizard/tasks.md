@@ -13,7 +13,9 @@
 
 ## 3. Stakeholder New Commitment
 
-- [x] 3.1 New Commitment fund dropdown in `capital_commitments/_index_header.html.erb` when there is no fund and an `investor_id`, for funds the user can update, one entry per form type.
+- [x] 3.1 Stakeholder New Commitment in `capital_commitments/_index_header.html.erb` lists the commitment form types (like New KYC) and opens the form with the stakeholder, on the first fund the user may create in.
+- [x] 3.3 Fund select on the new commitment form (`creatable_funds`), preselected from a fund or else the first one; `commitment_fund_controller.js` reloads the form on change.
+- [x] 3.4 `CapitalCommitmentsController#new`/`#create` handle no fund; `CapitalCommitmentPolicy#new_without_fund?`.
 - [x] 3.2 Remove the unused `params[:new_commitment]` button from `funds/_fund.html.erb`.
 
 ## 4. Cucumber coverage

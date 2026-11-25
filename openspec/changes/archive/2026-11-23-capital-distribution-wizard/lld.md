@@ -9,7 +9,10 @@
 | `capital_distributions/_income_and_redemption_fields.html.erb` | `disabled:` local applied to income and face value for redemption |
 | `capital_distributions/_distribution_fee_fields.html.erb` | `.nested-fields.distribution-fee` card: header (title, Copy To All, Delete) and body (name/fee type row, dates/amount row) |
 | `app/assets/stylesheets/custom/scaffolds.scss` | `#form_distribution_fee` counter; `.distribution-fee`, `__header`, `__title::after`, `__body`, `__name`; dark-theme variants |
-| `capital_commitments/_index_header.html.erb` | Stakeholder New Commitment dropdown |
+| `capital_commitments/_index_header.html.erb` | Stakeholder New Commitment: form types menu (or single button), links without a fund |
+| `capital_commitments/_form.html.erb` | Fund select on new (`creatable_funds`, `commitment-fund` controller), always with a fund selected |
+| `app/javascript/controllers/commitment_fund_controller.js` | On Fund change, reload `new_capital_commitment_path` with fund, investor and form type |
+| `capital_commitments_controller.rb`, `capital_commitment_policy.rb` | `new` without a fund: `new_without_fund?`, then the first of `creatable_funds`; fund-less `create` redirects back |
 | `funds/_fund.html.erb` | Remove the `params[:new_commitment]` button |
 | `docs/engineering/wizard_form_patterns.md` | Add Capital Distribution row |
 

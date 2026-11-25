@@ -24,11 +24,19 @@ date-change warning only on edit.
    `.distribution-fee` increments it. Cocoon hides a deleted saved row with `display: none`, and
    hidden rows are not counted, so the numbers stay right without JS. Copy To All and Delete stay
    inside `.nested-fields`, because cocoon and `distribution-fee-fields` find the fee through it.
-6. **Stakeholder New Commitment as a dropdown in `_index_header`.** It is shown only when
-   `fund.nil? && params[:investor_id]` and the user is not in an investor role. Funds are filtered
-   with `policy(f).update?`, the same check that gates the fund-level button. Each link passes
-   `capital_commitment[fund_id]`, `[investor_id]` and `[form_type_id]`, which the commitment form
-   already reads. The unused `params[:new_commitment]` button on `funds/_fund` is removed.
+6. **Stakeholder New Commitment lists form types; the fund is chosen on the form.** On the tab
+   (`fund.nil? && params[:investor_id]`, not an investor role), New Commitment lists the
+   CapitalCommitment form types, like New KYC, and links to the new form with `[investor_id]` and
+   `[form_type_id]` but no fund. The new commitment form has a Fund select (new records only; edit
+   keeps the hidden `fund_id`). Its options are `CapitalCommitmentPolicy#creatable_funds`, the
+   entity's funds in policy scope where a commitment may be created. Fund closes, unit types,
+   currency and custom fields all read the fund, so the form always has one: with none given,
+   `new` starts it on the first of `creatable_funds`. `commitment_fund_controller.js` reloads the page with the
+   chosen `fund_id`, keeping investor and form type. Opened from a fund, the fund is preselected.
+7. **Authorizing a fund-less new.** `permissioned_employee?` has no fund to check access against
+   and refuses non-admins, so `new` without a fund authorizes `new_without_fund?`:
+   `creatable_funds.any?`. `create` without a fund redirects back to `new` (first fund) instead of
+   raising on `fund.entity_id`. The unused `params[:new_commitment]` button on `funds/_fund` is removed.
 
 ## Post-deploy steps
 
@@ -39,5 +47,7 @@ date-change warning only on edit.
 
 - Cucumber steps that filled the old single page now need to start the wizard or switch to Classic
   Form first. The existing distribution steps were updated for this.
-- The fund filter in the dropdown runs a policy check per fund. Entities have few funds, so this
-  is acceptable.
+- `creatable_funds` runs a policy check per fund, on the tab (to decide whether to show New
+  Commitment) and on the form. Entities have few funds, so this is acceptable.
+- Switching fund is a full page reload: only the stakeholder and form type are kept, so other values
+  typed before switching are lost. The Fund select is the first field, so it is normally set first.
