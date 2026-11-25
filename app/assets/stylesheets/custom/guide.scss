@@ -48,6 +48,37 @@
 .guide-article p { line-height: 1.55; }
 .guide-article .go { margin-top: 4px; }
 
+/* ---------- guide show page (user_guides#show, public_guides#show) ----------
+   The hero card runs at 1280px (caphive.css widens .page-hero.hero-tinted > .wrap),
+   but the body card below it sits in a plain 1180px .wrap with a 780px measure
+   inside — so the body read as a narrower column under a wide header. Guides are
+   reference docs (tables, TOCs, Q&A), so the body takes the hero's width and the
+   text fills the card. */
+body.guide-shell .article-body > .wrap { max-width: 1280px; }
+body.guide-shell .article-body .article-measure,
+body.guide-shell .article-body .ai-md { max-width: none; }
+
+/* application.css sets `h1 { font-size: 1.4rem !important; color: #505051 }`,
+   which this layout also loads — it shrank the hero title and painted it grey.
+   Restore the hero size and inherit the panel's text colour (white on black, ink
+   on cream). Guide heroes are cream or black only — see
+   WithGuideRendering::DEFAULT_HERO_TINTS. */
+body.guide-shell .article-hero h1 {
+  font-size: clamp(30px, 3.6vw, 46px) !important;
+  color: inherit;
+}
+
+/* The Contents card header was a solid --orange strip too; make it a quiet cream
+   header with ink text, keeping orange only as the accent glyph. */
+body.guide-shell .ai-md h2:has(+ ol) {
+  background: var(--cream, #F3F0E9);
+  color: var(--fg, #101010);
+  border: 1px solid var(--line, #E8E5DE);
+  border-bottom: none;
+
+  &::before { color: var(--orange-2, #E04300); opacity: 1; }
+}
+
 body.guide-shell .alert {
   max-width: 780px;
   margin: 0 auto 24px;

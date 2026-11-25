@@ -291,8 +291,11 @@ module WithGuideRendering
   # Ungrouped guides rotate deterministically through the rest, keyed off the guide
   # id via CRC32 rather than Ruby's String#hash — the latter is randomized per
   # process, which would make a guide's color flip on every server restart.
+  #
+  # No orange: a full-width orange card is too loud for a page people read for a
+  # while, so guides only use the calmer cream and black surfaces.
   GROUP_HERO_TINTS = { "Agents" => "tint-black" }.freeze
-  DEFAULT_HERO_TINTS = %w[tint-orange tint-black tint-cream].freeze
+  DEFAULT_HERO_TINTS = %w[tint-cream tint-black].freeze
 
   # @param raw_id [String] guide id from the URL, e.g. "agents/esign_monitor_agent_user_guide"
   # @param group_label [String, nil] the humanized group name, if any (see #show)
