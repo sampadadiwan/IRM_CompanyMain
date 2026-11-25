@@ -22,6 +22,14 @@ class SlackProvider < IntegrationProvider
   def simulated_connection_name = "Slack · #simulated (simulated)"
   def test_message? = true
   def investor_details_opt_in? = true
+  def fund_filter? = true
+
+  # webhook-out-v2 H3 — the message's text as the channel shows it
+  def message_preview(connection, run)
+    return nil unless run.kind == "event_delivery" && run.payload.is_a?(Hash) && run.payload["event"].present?
+
+    CGI.unescapeHTML(SlackMessageBuilder.build(run.payload, details: investor_details(connection, run.payload))["text"].to_s)
+  end
 
   # The simulated workspace's channels, from its starting data
   def simulated_consent_choices

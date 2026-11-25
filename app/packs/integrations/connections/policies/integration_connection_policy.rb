@@ -103,6 +103,11 @@ class IntegrationConnectionPolicy < ApplicationPolicy
     retry_run?
   end
 
+  # webhook-out-v2 H2 — same rule as Retry
+  def replay?
+    retry_run?
+  end
+
   # salesforce-two-way-sync E3 — the "Put right edits" switch
   def correct_edits?
     update? && record.connector.read_back?

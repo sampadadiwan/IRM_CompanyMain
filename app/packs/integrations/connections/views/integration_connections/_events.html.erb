@@ -33,6 +33,29 @@
             </li>
           <% end %>
         </ul>
+        <% if connection.connector.fund_filter? %>
+          <%# webhook-out-v2 H1 — limit this connection to some of the firm's funds %>
+          <% funds = Fund.where(entity_id: connection.entity_id).order(:name).pluck(:id, :name) %>
+          <% chosen = connection.fund_ids %>
+          <div class="border-top pt-3 mb-3" id="integration_funds">
+            <div class="fw-medium mb-1">Funds
+              <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Send events of every fund, or only of the funds you choose."></i>
+            </div>
+            <div class="form-check">
+              <%= radio_button_tag "integration_connection[fund_scope]", "all", chosen.empty?, class: "form-check-input", id: "integration_funds_all",
+                    disabled: !conn_policy.update? %>
+              <%= label_tag "integration_funds_all", "All funds", class: "form-check-label" %>
+            </div>
+            <div class="form-check">
+              <%= radio_button_tag "integration_connection[fund_scope]", "chosen", chosen.any?, class: "form-check-input", id: "integration_funds_chosen",
+                    disabled: !conn_policy.update? %>
+              <%= label_tag "integration_funds_chosen", "Only these funds", class: "form-check-label" %>
+            </div>
+            <%= select_tag "integration_connection[fund_ids][]", options_for_select(funds.map { |id, name| [name, id] }, chosen),
+                  multiple: true, size: [[funds.size, 6].min, 2].max, class: "form-select form-select-sm mt-1", id: "integration_fund_ids",
+                  disabled: !conn_policy.update?, "aria-label": "Funds to send events for" %>
+          </div>
+        <% end %>
         <% if conn_policy.update? %>
           <%= form.submit "Save events", class: "btn btn-outline-primary btn-sm", id: "integration_events_save" %>
         <% end %>

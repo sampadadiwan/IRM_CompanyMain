@@ -7,7 +7,9 @@ class IntegrationConnectionsController < ApplicationController
 
   ACTIVITY_PAGE = 25
 
-  before_action :set_connection, only: %i[show update pause resume destroy test_message activity events investor_details capture capture_tab sync_now send_all reconcile correct_edits retry_run retry_failed]
+  REPLAY_DAYS = 92
+
+  before_action :set_connection, only: %i[show update pause resume destroy test_message activity events investor_details capture capture_tab sync_now send_all reconcile correct_edits retry_run retry_failed replay]
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
 
@@ -111,8 +113,41 @@ class IntegrationConnectionsController < ApplicationController
   # PATCH — H13: the events this connection receives. E29 — only events the connector supports.
   def update
     wanted = Array(params.dig(:integration_connection, :subscribed_events)).map(&:to_s)
-    @connection.update!(subscribed_events: @connection.connector.supported_events & wanted)
+    settings = @connection.settings_hash
+    if @connection.connector.fund_filter? && params.dig(:integration_connection, :fund_scope).present?
+      # webhook-out-v2 H1, X1 — only this firm's funds; "chosen" with none is refused
+      ids = if params.dig(:integration_connection, :fund_scope) == "chosen"
+              Fund.where(entity_id: @connection.entity_id, id: Array(params.dig(:integration_connection, :fund_ids)).map(&:to_i)).pluck(:id)
+            else
+              []
+            end
+      return respond_with_events("Choose at least one fund, or All funds.", level: :alert) if ids.empty? && params.dig(:integration_connection, :fund_scope) == "chosen"
+
+      settings = settings.merge("fund_ids" => ids)
+    end
+    @connection.update!(subscribed_events: @connection.connector.supported_events & wanted, settings:)
     respond_with_events("Events saved")
+  end
+
+  # POST …/replay — webhook-out-v2 H2, E1, E2, X2: every event delivered or failed between two dates (≤ 92 days, ≤ 500
+  # events) is sent again as a new entry, each event once, keeping its delivery id
+  def replay
+    from = parse_date(params[:from])
+    to = parse_date(params[:to])
+    error = if from.nil? || to.nil? then "Give both dates."
+            elsif from > to then "The start date is after the end date."
+            elsif (to - from).to_i > REPLAY_DAYS then "Replay at most #{REPLAY_DAYS} days at a time."
+            end
+    return render_activity(message: error, level: :alert) if error
+
+    runs = IntegrationSyncRun.replayable_for(@connection, from.beginning_of_day..to.end_of_day)
+    runs.each { |run| IntegrationDeliveryJob.perform_later(IntegrationSyncRun.retry!(run, current_user, replay: true).id) }
+    render_activity(message: if runs.any?
+                               "Replaying #{runs.size} #{runs.size == 1 ? 'event' : 'events'} from #{l(from)} to #{l(to)}."
+                             else
+                               "No events between #{l(from)} and #{l(to)}."
+                             end,
+                    level: runs.any? ? :notice : :alert)
   end
 
   # PATCH …/investor_details — D14, E36, E37, X17: confirmed in a modal; recorded as a security event
@@ -188,6 +223,12 @@ class IntegrationConnectionsController < ApplicationController
   ACTIVITY_FILTERS = %w[failed succeeded skipped].freeze
 
   private
+
+  def parse_date(value)
+    Date.iso8601(value.to_s)
+  rescue ArgumentError
+    nil
+  end
 
   def render_activity(message: nil, level: :notice)
     filter = params[:result].presence_in(ACTIVITY_FILTERS)

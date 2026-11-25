@@ -190,6 +190,12 @@ class IntegrationProvider
   # Connectors added by a form rather than a sign-in (webhook endpoints, Teams channels)
   def connect_by_form? = false
 
+  # webhook-out-v2 H1 — notification connectors may be limited to some of the firm's funds (Slack, Teams, webhook)
+  def fund_filter? = false
+
+  # webhook-out-v2 H3 — what this connector sent (or would send) for an Activity entry, for the Message view; nil = none
+  def message_preview(_connection, _run) = nil
+
   # Form connectors whose messages carry a signature from a secret CapHive issues (webhook); Teams has none
   def signs_messages? = false
 

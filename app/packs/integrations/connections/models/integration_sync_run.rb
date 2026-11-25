@@ -39,10 +39,26 @@ class IntegrationSyncRun < ApplicationRecord
 
   # A new entry for the same event (entries are history, never reopened); `retry_of` keeps the original's
   # delivery id for connectors that send one (webhook D5), so a receiver still de-duplicates
-  def self.retry!(run, user)
+  # webhook-out-v2 H2 — replay: true marks a replayed event (the webhook sends X-CapHive-Replay)
+  def self.retry!(run, user, replay: false)
+    payload = (run.payload || {}).merge("retry_of" => run.payload&.dig("retry_of") || run.id)
+    payload = payload.merge("replay" => true) if replay
     create!(entity_id: run.entity_id, integration_connection_id: run.integration_connection_id, kind: "event_delivery", trigger: "manual",
             event_name: run.event_name, subject_type: run.subject_type, subject_id: run.subject_id, status: "queued",
-            queued_at: Time.current, created_by: user, payload: (run.payload || {}).merge("retry_of" => run.payload&.dig("retry_of") || run.id))
+            queued_at: Time.current, created_by: user, payload:)
+  end
+
+  REPLAY_LIMIT = 500
+
+  # webhook-out-v2 H2, E1 — business events (not tests or Send all) delivered or failed in the range, each event once
+  # (its first entry), oldest first, at most 500
+  def self.replayable_for(connection, range)
+    where(integration_connection_id: connection.id, kind: "event_delivery", status: %w[succeeded failed], created_at: range,
+          event_name: IntegrationEvents.keys)
+      .order(:id).select(:id, :entity_id, :integration_connection_id, :event_name, :subject_type, :subject_id, :payload, :status)
+      .limit(REPLAY_LIMIT * 4).to_a
+      .uniq { |run| [run.event_name, run.subject_type, run.subject_id] }
+      .first(REPLAY_LIMIT)
   end
 
   # Failed deliveries of the last 7 days that can be retried, oldest first (at most 100)

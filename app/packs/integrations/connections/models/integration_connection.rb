@@ -118,6 +118,14 @@ class IntegrationConnection < ApplicationRecord
   def sync_failing? = status == "sync_failing"
 
   # Reconnect is offered when access was refused or the connection keeps failing
+  # webhook-out-v2 H1 — the funds a notification connection is limited to; empty = every fund
+  def fund_ids = Array(settings_hash["fund_ids"]).map(&:to_i).select(&:positive?)
+
+  def sends_for_fund?(fund_id)
+    ids = fund_ids
+    ids.empty? || !connector.fund_filter? || ids.include?(fund_id.to_i)
+  end
+
   # integration-entitlements D2 — a real connection runs only while its connector is enabled for the firm;
   # simulated ones always may
   def provider_enabled?

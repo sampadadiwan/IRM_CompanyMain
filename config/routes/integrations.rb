@@ -58,6 +58,8 @@ resources :integration_connections, only: %i[index show update destroy] do
     # integration-usability H1, H2
     post :retry_run
     post :retry_failed
+    # webhook-out-v2 H2
+    post :replay
     post :sync_now
     post :send_all
   end

@@ -14,6 +14,7 @@ class TeamsProvider < IntegrationProvider
   def supported_events = IntegrationEvents.keys
   def owner_types = ["Entity"]
   def test_message? = true
+  def fund_filter? = true
   def investor_details_opt_in? = true
 
   # Needs no app registered with Microsoft: a Workflows address is enough, in every region
@@ -54,6 +55,14 @@ class TeamsProvider < IntegrationProvider
 
   def deliver_event(connection, payload)
     post(connection, TeamsCardBuilder.build(payload, details: investor_details(connection, payload)))
+  end
+
+  # webhook-out-v2 H3 — the card's text as the channel shows it
+  def message_preview(connection, run)
+    return nil unless run.kind == "event_delivery" && run.payload.is_a?(Hash) && run.payload["event"].present?
+
+    card = TeamsCardBuilder.build(run.payload, details: investor_details(connection, run.payload))
+    card.dig("attachments", 0, "content", "fallbackText")
   end
 
   def test_message(connection)

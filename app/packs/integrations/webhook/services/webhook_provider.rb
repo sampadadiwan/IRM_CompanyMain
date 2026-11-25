@@ -24,6 +24,8 @@ class WebhookProvider < IntegrationProvider
 
   def simulated_connection_name = "Webhook · simulated receiver (simulated)"
 
+  def fund_filter? = true
+
   # Each message is signed with the endpoint's secret (shown once, rotatable)
   def signs_messages? = true
 
@@ -83,10 +85,14 @@ class WebhookProvider < IntegrationProvider
   # H2, E2 — one message per event; the delivery id is the Activity entry's, so it is the same on
   # every retry (D5). X10 — the payload has no investor fields (E30); the trigger is dropped too.
   def deliver_run(connection, run, payload: run.payload)
-    data = payload.except("event", "occurred_at", "entity_id", "trigger")
-    envelope = { "id" => delivery_id(run), "type" => payload["event"], "created" => payload["occurred_at"],
-                 "version" => VERSION, "data" => data }
-    post(connection, envelope, attempt: run&.attempts)
+    post(connection, envelope_for(run, payload), attempt: run&.attempts, replay: payload["replay"] == true)
+  end
+
+  # webhook-out-v2 H3 — the JSON a receiver got for this entry (the signature header is never shown)
+  def message_preview(_connection, run)
+    return nil unless run.kind == "event_delivery" && run.payload.is_a?(Hash) && run.payload["event"].present?
+
+    JSON.pretty_generate(envelope_for(run, run.payload))
   end
 
   # integration-usability H5 — what a receiver gets for one event, with illustrative figures (Events tab)
@@ -122,11 +128,18 @@ class WebhookProvider < IntegrationProvider
 
   private
 
-  def post(connection, envelope, attempt:)
+  def envelope_for(run, payload)
+    data = payload.except("event", "occurred_at", "entity_id", "trigger", "retry_of", "replay")
+    { "id" => delivery_id(run), "type" => payload["event"], "created" => payload["occurred_at"], "version" => VERSION, "data" => data }
+  end
+
+  def post(connection, envelope, attempt:, replay: false)
     body = envelope.to_json
     headers = { "X-CapHive-Event" => envelope["type"], "X-CapHive-Delivery" => envelope["id"],
                 "X-CapHive-Attempt" => [attempt.to_i, 1].max.to_s,
                 "X-CapHive-Signature" => WebhookSignature.header(signing_secrets(connection), body) }
+    # webhook-out-v2 H2 — a replayed event keeps its delivery id; this header tells the receiver it was asked for again
+    headers["X-CapHive-Replay"] = "1" if replay
     WebhookClient.new(http: connection.simulated? ? http_for(connection) : nil).post(connection.settings_hash["url"].to_s, body, headers)
   end
 

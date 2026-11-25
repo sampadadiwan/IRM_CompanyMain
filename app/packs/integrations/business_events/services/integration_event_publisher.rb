@@ -15,7 +15,8 @@ module IntegrationEventPublisher
 
     subscribers = IntegrationConnection.where(entity_id: entity.id, status: STATUSES).to_a.select do |connection|
       # integration-entitlements E1 — a connector switched off for the firm gets nothing
-      connection.subscribed_to?(key) && supports?(connection, key) && connection.provider_enabled?
+      connection.subscribed_to?(key) && supports?(connection, key) && connection.provider_enabled? &&
+        connection.sends_for_fund?(record.try(:fund_id)) # webhook-out-v2 H1
     end
     return if subscribers.empty?
 

@@ -69,6 +69,8 @@ old one), so a receiver holding either secret keeps accepting while you switch.
 
 - **Retries repeat the same `X-CapHive-Delivery` id** (and `X-CapHive-Attempt` counts up): skip an id you have
   already processed.
+- **Replays** (the fund chose *Replay events…* for a date range) also repeat the original `X-CapHive-Delivery` id and add
+  `X-CapHive-Replay: 1`. Process a replay again if you lost the data; otherwise skip it like a retry.
 - Answer quickly and do the work afterwards (a queue); the body of your answer is ignored.
 - The address must be public HTTPS; CapHive refuses private, loopback and link-local addresses, checked on save
   and before every delivery.
