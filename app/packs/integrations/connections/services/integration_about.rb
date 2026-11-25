@@ -81,7 +81,7 @@ module IntegrationAbout
 
       Setting it up: connect from the portfolio company's page (Misc › Connect Xero); map accounts on the Mapping tab.
     DESC
-    "xero_ledger" => <<~DESC
+    "xero_ledger" => <<~DESC,
       Keeps a fund's books in CapHive and Xero in step, account by account, both ways.
 
       What it does:
@@ -90,6 +90,42 @@ module IntegrationAbout
       • Safeguards — figures never loop back; a month locked in Xero fails alone; the Reconcile tab compares both sides.
 
       Setting it up: connect from the fund's Financial statements › Ledger once its ledger is on; map each Xero account From Xero or To Xero and choose the clearing accounts.
+    DESC
+    "sharepoint" => <<~DESC,
+      Copies the fund's investor documents into the firm's own SharePoint or OneDrive, filed by fund and investor.
+
+      What it does:
+      • Copies — capital call and distribution notices, statements and agreements once approved; KYC and fund documents if switched on.
+      • Filed — <folder>/<Fund>/<Investor>/<kind>/<file>; KYC under <folder>/KYC/<Investor>.
+      • Versions — a replaced document becomes a new version of the same file; a deletion in CapHive is recorded, the copy is kept.
+      • Copy all now — copies existing documents, with progress in Activity; large files upload in parts.
+      • Safe — never overwrites a file CapHive didn't create; a revoked permission asks to be reconnected and admins get one email.
+
+      Setting it up: sign in with Microsoft, choose a folder on the Storage tab and the kinds of documents to copy.
+    DESC
+    "google_drive" => <<~DESC,
+      Copies the fund's investor documents into the firm's own Google Drive, including shared drives, filed by fund and investor.
+
+      What it does:
+      • Copies — capital call and distribution notices, statements and agreements once approved; KYC and fund documents if switched on.
+      • Filed — <folder>/<Fund>/<Investor>/<kind>/<file>; KYC under <folder>/KYC/<Investor>.
+      • Versions — a replaced document becomes a new version of the same file; a deletion in CapHive is recorded, the copy is kept.
+      • Copy all now — copies existing documents, with progress in Activity; large files upload in parts.
+      • Safe — never overwrites a file CapHive didn't create; a revoked permission asks to be reconnected and admins get one email.
+
+      Setting it up: sign in with Google, choose a folder (My Drive or a shared drive) on the Storage tab and the kinds of documents to copy.
+    DESC
+    "box" => <<~DESC
+      Copies the fund's investor documents into the firm's own Box, filed by fund and investor.
+
+      What it does:
+      • Copies — capital call and distribution notices, statements and agreements once approved; KYC and fund documents if switched on.
+      • Filed — <folder>/<Fund>/<Investor>/<kind>/<file>; KYC under <folder>/KYC/<Investor>.
+      • Versions — a replaced document becomes a new version of the same file; a deletion in CapHive is recorded, the copy is kept.
+      • Copy all now — copies existing documents, with progress in Activity; large files upload in parts.
+      • Safe — never overwrites a file CapHive didn't create; a revoked permission asks to be reconnected and admins get one email.
+
+      Setting it up: sign in with Box, choose a folder on the Storage tab and the kinds of documents to copy.
     DESC
   }.freeze
 

@@ -96,7 +96,11 @@ class IntegrationSimulatedApiCall < ApplicationRecord
 
   def self.mask_body(body)
     # Bodies arrive as bytes (Rack input, Faraday): read them as UTF-8 so a "·" or "₹" logs on every database
-    text = body.to_s.dup.force_encoding(Encoding::UTF_8).scrub("?")
+    text = body.to_s.dup.force_encoding(Encoding::UTF_8)
+    # document-storage-sync — a file's bytes (an upload) are logged as their size, not as scrambled text
+    return "[#{body.to_s.bytesize} bytes of file content]" unless text.valid_encoding?
+
+    text = text.scrub("?")
     SECRET_PARAMS.each do |param|
       text = text.gsub(/("#{param}"\s*:\s*")[^"]*(")/, "\\1[masked]\\2").gsub(/(\b#{param}=)[^&\s]*/, "\\1[masked]")
     end

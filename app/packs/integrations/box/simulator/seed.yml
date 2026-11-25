@@ -1,0 +1,11 @@
+# Starting data for a simulated Box account: an "Investor Relations" folder to choose as CapHive's root.
+records:
+  - record_type: folders
+    external_id: "190000000001"
+    fields: { name: "Investor Relations", parent_id: "0" }
+  - record_type: folders
+    external_id: "190000000002"
+    fields: { name: "Board Packs", parent_id: "0" }
+  - record_type: files
+    external_id: "190000000101"
+    fields: { name: "Read me.txt", parent_id: "190000000001", size: "1200", mime_type: "text/plain", version: "1" }

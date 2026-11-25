@@ -11,7 +11,11 @@
       { stat: connection.last_success_at ? l(connection.last_success_at.to_date, format: :abbr_month_day_year) : "—",
         subtitle: "Last success", colour: "success", tooltip: "The last time an exchange with #{connection.provider_label} worked" },
       # integration-usability E1 — a connector that only fetches has no events: show when it next fetches
-      (if connection.connector.push_events?
+      (if connection.connector.try(:document_storage?)
+         # document-storage-sync ② — what a storage connection has copied
+         { stat: connection.integration_record_links.where(local_type: "Document").count.to_s, subtitle: "Documents copied", colour: "primary",
+           tooltip: "CapHive documents with a copy in #{connection.provider_label}" }
+       elsif connection.connector.push_events?
          { stat: connection.subscribed_events_list.size.to_s, subtitle: "Events subscribed", colour: "primary",
            tooltip: "Business events this connection receives" }
        else
@@ -191,7 +195,7 @@
     <% if conn_policy.sync_now? %>
       <%= button_to sync_now_integration_connection_path(connection), class: "btn btn-outline-primary",
             form_class: "d-inline", id: dom_id(connection, :sync_now), form: { data: { turbo_stream: true } } do %>
-        <i class="ti ti-refresh-dot"></i> Sync now
+        <i class="ti ti-refresh-dot"></i> <%= connection.connector.try(:sync_now_label) || "Sync now" %>
       <% end %>
     <% end %>
     <% if conn_policy.send_all? %>

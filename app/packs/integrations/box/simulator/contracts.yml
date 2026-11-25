@@ -1,0 +1,68 @@
+# What BoxClient relies on from Box's Content API (integration-simulated-systems D8; document-storage-sync ⑤).
+# Each contract names the client method it covers; the shapes are Box's documented answers (user, folder items,
+# file, upload session, and its { type: error, status, code, message, context_info } error body).
+contracts:
+  - name: The signed-in user
+    covers: me
+    request: { method: GET, url: "https://api.box.com/2.0/users/me", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { type: string, id: string, name: string, login: string } }
+  - name: All Files, the one location
+    covers: locations
+    request: { method: GET, url: "https://api.box.com/2.0/folders/0", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { type: string, id: string, name: string } }
+  - name: All Files' items
+    covers: folders
+    request: { method: GET, url: "https://api.box.com/2.0/folders/0/items?fields=id,type,name&limit=1000", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { total_count: number, entries: [{ type: string, id: string, name: string }], offset: number, limit: number } }
+  - name: A folder's items by name
+    covers: child_folder
+    request: { method: GET, url: "https://api.box.com/2.0/folders/190000000001/items?fields=id,type,name&limit=1000&offset=0", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { total_count: number, entries: [{ type: string, id: string, name: string }] } }
+  - name: A missing folder's items
+    covers: child_file
+    request: { method: GET, url: "https://api.box.com/2.0/folders/999999999999/items", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 404, body_shape: { type: string, status: number, code: string, message: string } }
+  - name: A folder by id
+    covers: folder_name
+    request: { method: GET, url: "https://api.box.com/2.0/folders/190000000001?fields=id,name,item_status", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { type: string, id: string, name: string, item_status: string } }
+  - name: Creating a folder whose name is taken names the conflict
+    covers: create_folder
+    request:
+      method: POST
+      url: "https://api.box.com/2.0/folders"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
+      body: { name: "Investor Relations", parent: { id: "0" } }
+    expect: { status: 409, body_shape: { type: string, code: string, message: string, context_info: { conflicts: [{ type: string, id: string, name: string }] } } }
+  - name: A file by id
+    covers: file_exists?
+    request: { method: GET, url: "https://api.box.com/2.0/files/190000000101?fields=id,item_status", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { type: string, id: string, item_status: string, size: number, sha1: string, file_version: { id: string } } }
+  - name: A small file uploaded (form)
+    covers: upload_new
+    request:
+      method: POST
+      url: "https://upload.box.com/api/2.0/files/content"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: "multipart/form-data; boundary=contract" }
+      body: "--contract\r\nContent-Disposition: form-data; name=\"attributes\"\r\n\r\n{\"name\":\"Contract check.txt\",\"parent\":{\"id\":\"190000000001\"}}\r\n--contract\r\nContent-Disposition: form-data; name=\"file\"; filename=\"Contract check.txt\"\r\nContent-Type: text/plain\r\n\r\ncontract check\r\n--contract--\r\n"
+    expect: { status: 201, body_shape: { total_count: number, entries: [{ type: string, id: string, name: string, sha1: string }] } }
+  - name: A new version (form)
+    covers: upload_version
+    request:
+      method: POST
+      url: "https://upload.box.com/api/2.0/files/190000000101/content"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: "multipart/form-data; boundary=contract" }
+      body: "--contract\r\nContent-Disposition: form-data; name=\"attributes\"\r\n\r\n{}\r\n--contract\r\nContent-Disposition: form-data; name=\"file\"; filename=\"file\"\r\nContent-Type: text/plain\r\n\r\nversion two\r\n--contract--\r\n"
+    expect: { status: 201, body_shape: { entries: [{ id: string, file_version: { id: string } }] } }
+  - name: A chunked upload session
+    covers: create_upload_session
+    request:
+      method: POST
+      url: "https://upload.box.com/api/2.0/files/upload_sessions"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
+      body: { folder_id: "190000000001", file_size: 104857600, file_name: "Large contract check.pdf" }
+    expect: { status: 201, body_shape: { id: string, part_size: number, total_parts: number, session_endpoints: { upload_part: string, commit: string } } }
+  - name: A request without a valid token
+    covers: me
+    request: { method: GET, url: "https://api.box.com/2.0/users/me", headers: { Authorization: "Bearer expired" } }
+    expect: { status: 401, body_shape: { type: string, status: number, code: string } }

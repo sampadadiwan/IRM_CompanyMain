@@ -1,0 +1,15 @@
+<%# One level of the simulated folder tree (recursive). %>
+<ul class="list-unstyled ms-3 mb-0">
+  <% nodes.each do |node| %>
+    <% record = node.record %>
+    <li>
+      <% if record.record_type == "folders" %>
+        <i class="ti ti-folder text-warning me-1"></i><span class="document-storage-tree-folder"><%= record.fields["name"] %></span>
+        <%= render "document_storage_simulator/tree_nodes", nodes: node.children if node.children.any? %>
+      <% else %>
+        <i class="ti ti-file-text text-muted me-1"></i><span class="document-storage-tree-file"><%= record.fields["name"] %></span>
+        <span class="text-muted small">· <%= number_to_human_size(record.fields["size"].to_i) %> · version <%= record.fields["version"].presence || 1 %></span>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

@@ -22,7 +22,10 @@ module IntegrationShowcaseCatalogue
     "lp_pays_to_hubspot" => "ShowcaseLpPaysToHubspot",
     "deal_won_to_draft_lp_hubspot" => "ShowcaseDealWonToDraftLpHubspot",
     "lp_pays_to_dynamics" => "ShowcaseLpPaysToDynamics",
-    "opportunity_won_to_draft_lp_dynamics" => "ShowcaseOpportunityWonToDraftLpDynamics"
+    "opportunity_won_to_draft_lp_dynamics" => "ShowcaseOpportunityWonToDraftLpDynamics",
+    # document-storage-sync ⑨
+    "notice_to_sharepoint" => "ShowcaseNoticeToSharepoint", "notice_to_google_drive" => "ShowcaseNoticeToGoogleDrive",
+    "notice_to_box" => "ShowcaseNoticeToBox"
   }.freeze
 
   COMING = [].freeze
@@ -39,7 +42,9 @@ module IntegrationShowcaseCatalogue
       "ShowcaseLpPaysToHubspot" => ShowcaseLpPaysToHubspot, "ShowcaseDealWonToDraftLpHubspot" => ShowcaseDealWonToDraftLpHubspot,
       "ShowcaseLpPaysToDynamics" => ShowcaseLpPaysToDynamics,
       "ShowcaseOpportunityWonToDraftLpDynamics" => ShowcaseOpportunityWonToDraftLpDynamics,
-      "ShowcaseFundBooksBothWays" => ShowcaseFundBooksBothWays }
+      "ShowcaseFundBooksBothWays" => ShowcaseFundBooksBothWays,
+      "ShowcaseNoticeToSharepoint" => ShowcaseNoticeToSharepoint, "ShowcaseNoticeToGoogleDrive" => ShowcaseNoticeToGoogleDrive,
+      "ShowcaseNoticeToBox" => ShowcaseNoticeToBox }
   end
 
   def fetch(key)

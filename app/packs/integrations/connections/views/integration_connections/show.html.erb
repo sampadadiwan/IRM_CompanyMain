@@ -3,7 +3,9 @@
     Activity) like funds/_owner_fund_details. The header is one partial so pause / resume /
     disconnect replace it in place (design card ⑧). %>
 <% tabs = [] %>
-<% tabs << ["events", "Events", events_integration_connection_path(@connection), "integration_connection_events"] if @connection.connector.push_events? %>
+<%# document-storage-sync ② — storage connectors: the Storage tab (folder, kinds, progress) instead of Events %>
+<% tabs << ["storage", "Storage", integration_connection_storage_path(@connection), "integration_connection_storage"] if policy(@connection).storage? %>
+<% tabs << ["events", "Events", events_integration_connection_path(@connection), "integration_connection_events"] if @connection.connector.push_events? && !policy(@connection).storage? %>
 <% tabs << ["capture", "Capture", capture_tab_integration_connection_path(@connection), "integration_connection_capture"] if policy(@connection).capture? %>
 <% if policy(@connection).matches? %>
   <% tabs << ["matches", "Matches", integration_connection_matches_path(@connection), "integration_connection_matches"] %>
