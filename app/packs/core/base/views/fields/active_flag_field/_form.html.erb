@@ -1,67 +1,44 @@
+<%#
+  One checkbox per flag, laid out as a compact multi-column table so a long flag list
+  (Entity#permissions has 40+) fits on a screen instead of one flag per row.
+
+  The flag list comes from the model's flag column (EntitySetting.custom_flags, User.permissions,
+  Entity.permissions / support_agents / enabled_integrations / customization_flags, Fund.features).
+  EntitySetting is edited nested under its entity, so its param name is not its own param key.
+%>
+<% columns = 4 %>
+<% model_class = f.object.class %>
+<% attribute = field.attribute %>
+<% flags = model_class.respond_to?(attribute) && model_class.public_send(attribute).respond_to?(:pairs) ? model_class.public_send(attribute).pairs.to_a : nil %>
+<% param_name = model_class.name == "EntitySetting" ? "entity[entity_setting_attributes][#{attribute}][]" : "#{model_class.model_name.param_key}[#{attribute}][]" %>
+
 <div class="field-unit__label">
-  <%= f.label field.attribute %>
+  <%= f.label attribute %>
 </div>
 <div class="field-unit__field">
-  <% if f.object.class.name == "EntitySetting" %>
-    <% EntitySetting.custom_flags.pairs.each do |key, val| %>
-        <div class="form-group col">
-          <%= f.label :custom_flags, key.titleize, class: "no-wrap" %>
-          <%= f.check_box :custom_flags, {name: "entity[entity_setting_attributes][custom_flags][]",
-              val: val, id: "custom_flags_#{val}", class: "form-check-input"}, val %>
-        </div>
-    <% end %>
-  <% elsif f.object.class.name == "User" %>
-    <% User.permissions.pairs.each do |key, val| %>
-        <div class="form-group col">
-          <%= f.label :permissions, key.titleize, class: "no-wrap" %>
-          <%= f.check_box :permissions, {name: "user[permissions][]",
-              val: val, id: "permissions_#{val}", class: "form-check-input"}, val %>
-        </div>
-    <% end %>
-  <% elsif f.object.class.name == "Entity" && field.attribute == :permissions %>
-    <% Entity.permissions.pairs.each do |key, val| %>
-        <div class="form-group col">
-          <%= f.label :permissions, key.titleize, class: "no-wrap" %>
-          <%= f.check_box :permissions, {name: "entity[permissions][]",
-              val: val, id: "permissions_#{val}", class: "form-check-input"}, val %>
-        </div>
-    <% end %>
-  <% elsif f.object.class.name == "Entity" && field.attribute == :support_agents %>
-    <% Entity.support_agents.pairs.each do |key, val| %>
-        <div class="form-group col">
-          <%= f.label :support_agents, key.titleize, class: "no-wrap" %>
-          <%= f.check_box :support_agents, {name: "entity[support_agents][]",
-              val: val, id: "support_agents_#{val}", class: "form-check-input"}, val %>
-        </div>
-    <% end %>
-  <% elsif f.object.class.name == "Entity" && field.attribute == :enabled_integrations %>
-    <%# Integrations the firm may connect, one switch per connector (integration-entitlements) %>
-    <% Entity.enabled_integrations.pairs.each do |key, val| %>
-        <div class="form-group col">
-          <%= f.label :enabled_integrations, key.titleize, class: "no-wrap" %>
-          <%= f.check_box :enabled_integrations, {name: "entity[enabled_integrations][]",
-              val: val, id: "enabled_integrations_#{val}", class: "form-check-input"}, val %>
-        </div>
-    <% end %>
-  <% elsif f.object.class.name == "Entity" && field.attribute == :customization_flags %>
-    <% Entity.customization_flags.pairs.each do |key, val| %>
-        <div class="form-group col">
-          <%= f.label :customization_flags, key.titleize, class: "no-wrap" %>
-          <%= f.check_box :customization_flags, {name: "entity[customization_flags][]",
-              val: val, id: "customization_flags_#{val}", class: "form-check-input"}, val %>
-        </div>
-    <% end %>
-  <% elsif f.object.class.name == "Fund" && field.attribute == :features %>
-    <%# Fund feature switches (FundEnabled) — openspec fund-market-data, card ① %>
-    <% Fund.features.pairs.each do |key, val| %>
-        <div class="form-group col">
-          <%= f.label :features, key.titleize, class: "no-wrap" %>
-          <%= f.check_box :features, {name: "fund[features][]",
-              val: val, id: "features_#{val}", class: "form-check-input"}, val %>
-        </div>
-    <% end %>
+  <% if flags %>
+    <table class="table table-sm table-bordered mb-0 active-flag-table" style="table-layout: fixed;">
+      <tbody>
+        <% flags.each_slice(columns) do |row| %>
+          <tr>
+            <% row.each do |key, val| %>
+              <% checkbox_id = "#{attribute}_#{val}" %>
+              <td class="py-1 px-2">
+                <div class="form-check mb-0">
+                  <%= f.check_box attribute, { name: param_name, id: checkbox_id, class: "form-check-input" }, val %>
+                  <label class="form-check-label small" for="<%= checkbox_id %>"><%= key.to_s.titleize %></label>
+                </div>
+              </td>
+            <% end %>
+            <% (columns - row.size).times do %>
+              <td></td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
   <% else %>
     Edit ActiveFlagField _form partial to add custom fields
-    <%= f.text_field field.attribute, disabled: true %>
+    <%= f.text_field attribute, disabled: true %>
   <% end %>
 </div>

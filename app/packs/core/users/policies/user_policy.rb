@@ -175,6 +175,7 @@ class UserPolicy < ApplicationPolicy
 
   # D7 — the acting support / super user has no verified method (required from day one)
   def login_as_needs_two_factor?
-    !user.two_factor_verified?
+    # Off in development unless REQUIRE_2FA_IN_DEV is set (RequiredTwoFactor.enforced?)
+    RequiredTwoFactor.enforced? && !user.two_factor_verified?
   end
 end

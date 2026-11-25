@@ -192,7 +192,8 @@ module TwoFactorAuthenticatable
   #
   # @return [Boolean]
   def two_factor_required?
-    two_factor_required_role?
+    # Off in development unless REQUIRE_2FA_IN_DEV is set (RequiredTwoFactor.enforced?)
+    RequiredTwoFactor.enforced? && two_factor_required_role?
   end
 
   # Does two-factor apply to this sign-in? The user's own switch (voluntary 2FA, E13) OR the
