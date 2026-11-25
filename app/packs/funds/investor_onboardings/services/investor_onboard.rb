@@ -127,7 +127,7 @@ class InvestorOnboard
   def send_notification
     if onboarding.notify_kyc_required?
       @investor_kyc.update_column(:send_kyc_form_to_user, true)
-      SendKycFormJob.perform_later(@investor_kyc.id)
+      SendKycFormJob.perform_later(@investor_kyc.id, custom_notification_id: onboarding.kyc_required_notification_id)
     elsif onboarding.notify_adhoc?
       onboarding.fund.adhoc_notification(onboarding.custom_notification_id, investor_kyc_ids: [@investor_kyc.id], triggered_by_user_id: user.id)
     end

@@ -19,6 +19,20 @@ Scenario: Onboard a stakeholder through the wizard with a commitment and an advi
   And "zed@example.com" should receive the KYC required email
   And "ada@vise.com" should receive the KYC required email
 
+Scenario: Pick which of the company's KYC required notifications the wizard sends
+  Given the company has a KYC required notification "Please complete your GIFT KYC"
+  And the company has a KYC required notification "Please complete your Mauritius KYC"
+  And there is an investor advisor "ada@vise.com" named "Ada" "Vise" at "Vise Advisors"
+  And in the wizard I pick the KYC required notification "Please complete your GIFT KYC"
+  When I onboard "Pick LP" with email "pick@example.com" through the wizard with a commitment and the advisor "ada@vise.com"
+  Then I should see the onboarding notice "The KYC email is being sent."
+  And "pick@example.com" should receive an email with subject containing "Please complete your GIFT KYC"
+  And "pick@example.com" should not receive an email with subject containing "Please complete your Mauritius KYC"
+
+Scenario: A KYC required notification that isn't the company's is refused
+  When I onboard "Stray LP" with "add_user=true;kyc_required_notification_id=999999"
+  Then the onboarding should fail with "KYC required notification must be one of your company's KYC required notifications"
+
 Scenario: Onboard only the stakeholder and its KYC
   When I onboard "Solo LP" with "add_user=true;kyc_type=Non Individual;add_commitment=false;send_notification=false"
   Then the onboarding should succeed

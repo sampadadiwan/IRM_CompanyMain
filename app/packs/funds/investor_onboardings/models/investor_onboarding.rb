@@ -10,6 +10,7 @@ class InvestorOnboarding
 
   NOTIFICATION_KINDS = %w[kyc_required adhoc].freeze
   ADHOC_KYC_EMAIL_METHOD = "adhoc_kyc_notification".freeze
+  KYC_REQUIRED_EMAIL_METHOD = "notify_kyc_required".freeze
 
   attr_accessor :current_user
 
@@ -20,7 +21,7 @@ class InvestorOnboarding
   attribute :tag_list, :string
 
   # 2. Login for the primary email
-  attribute :add_user, :boolean, default: true
+  attribute :add_user, :boolean, default: false
   attribute :first_name, :string
   attribute :last_name, :string
   attribute :call_code, :string
@@ -51,9 +52,13 @@ class InvestorOnboarding
   NEW_FIRM = "other".freeze
 
   # 6. Notification
-  attribute :send_notification, :boolean, default: true
+  attribute :send_notification, :boolean, default: false
   attribute :notification_kind, :string, default: "kyc_required"
+  # The ad-hoc email (one of the fund's adhoc_notifications)
   attribute :custom_notification_id, :integer
+  # The KYC required email (one of the company's kyc_required_notifications). Blank does
+  # what InvestorKyc#send_kyc_form does without one: the latest of them, or CapHive's standard email if none
+  attribute :kyc_required_notification_id, :integer
 
   # Stripped, and blank becomes nil, so "  " is caught by the presence checks
   %i[investor_name primary_email first_name last_name advisor_email advisor_first_name advisor_last_name advisor_entity_name folio_id fund_close].each do |attr|
@@ -91,12 +96,14 @@ class InvestorOnboarding
   validate :advisor_needs_commitment
   validate :notification_has_recipients
   validate :adhoc_notification_is_valid
+  validate :kyc_required_notification_is_valid
   validate :stakeholder_is_new
 
   # Error messages use the wizard's own labels ("Folio ID can't be blank", not "Folio ...")
   ATTRIBUTE_LABELS = {
     investor_name: "Stakeholder name", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
     orig_folio_committed_amount: "Amount", advisor_entity_name: "Advisor firm", custom_notification_id: "Notification",
+    kyc_required_notification_id: "KYC required notification",
     add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification"
   }.freeze
 
@@ -136,6 +143,15 @@ class InvestorOnboarding
     return CustomNotification.none unless fund
 
     fund.custom_notifications.enabled.where(email_method: ADHOC_KYC_EMAIL_METHOD)
+  end
+
+  # The company's own "KYC required" emails, for the Notify step's dropdown. Looked up the way
+  # InvestorKycMailer looks them up (enabled, for_type InvestorKyc), so the one picked is the one sent.
+  # With none, CapHive's standard "Kindly update your KYC details" email goes out.
+  def kyc_required_notifications
+    return CustomNotification.none unless entity
+
+    entity.custom_notifications.enabled.for_type("InvestorKyc").where(email_method: KYC_REQUIRED_EMAIL_METHOD)
   end
 
   # The firm's stakeholder already holding this name or primary email (attr :investor_name / :primary_email),
@@ -183,6 +199,12 @@ class InvestorOnboarding
   end
 
   private
+
+  def kyc_required_notification_is_valid
+    return unless notify_kyc_required? && kyc_required_notification_id.present?
+
+    errors.add(:kyc_required_notification_id, "must be one of your company's KYC required notifications") unless kyc_required_notifications.exists?(id: kyc_required_notification_id)
+  end
 
   def advisor_firm_is_known
     return if advisor_entity_id.blank? || new_advisor_firm?

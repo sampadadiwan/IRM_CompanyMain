@@ -14,7 +14,7 @@ export default class extends Controller {
     "addCommitment", "commitmentFields",
     "advisorSection", "advisorNeedsCommitment", "addAdvisor", "advisorFields",
     "advisorFirstName", "advisorLastName", "advisorEntityName", "advisorEntitySelect", "advisorEntityNameGroup",
-    "sendNotification", "notificationFields", "adhocOption", "adhocFields"
+    "sendNotification", "notificationFields", "kycRequiredFields", "adhocOption", "adhocFields"
   ]
 
   static values = {
@@ -54,6 +54,7 @@ export default class extends Controller {
     this.show(this.adhocOptionTarget, commitment)
     this.show(this.notificationFieldsTarget, this.checked(this.sendNotificationTarget))
     this.show(this.adhocFieldsTarget, commitment && this.notificationKind() === "adhoc")
+    this.show(this.kycRequiredFieldsTarget, this.notificationKind() === "kyc_required")
   }
 
   primaryEmailChanged() {
