@@ -472,6 +472,31 @@ Then("the export covers only {string}") do |month|
   expect([@tally_result.months, @tally_result.company]).to eq([[month_of(month)], "Rhea Tech Pvt Ltd"])
 end
 
+# ── Showcase (business-rules § 6) ─────────────────────────────────────────────────────────────────
+
+Then("Alpha's showcase has {string} with the standard KPIs and a simulated {string} connection") do |name, label|
+  showcase = IntegrationShowcase.find_by!(entity: integration_entity)
+  connection = showcase.books_connection(books(label)[:key])
+  expect([connection.owner.investor_name, connection.simulated?, connection.status]).to eq([name, true, "connected"])
+  expect(InvestorKpiMapping.unscope(:order).where(investor: connection.owner).pluck(:standard_kpi_name))
+    .to match_array(IntegrationAccountMapping::STANDARD_KPIS.map(&:first))
+end
+
+Given("the showcase was prepared before the accounting connectors") do
+  showcase = IntegrationShowcase.find_by!(entity: integration_entity)
+  IntegrationShowcase::BOOKS_KEYS.each { |key| showcase.books_connection(key)&.update_columns(status: "disconnected") }
+  @xero_before = showcase.data["xero_connection_id"]
+  showcase.update!(data: showcase.data.except(*IntegrationShowcase::BOOKS_KEYS.map { |key| "#{key}_connection_id" }))
+end
+
+Then("Alpha's showcase has its three accounting connections and kept its Xero connection") do
+  showcase = IntegrationShowcase.find_by!(entity: integration_entity)
+  expect(showcase).to be_complete
+  expect(IntegrationShowcase::BOOKS_KEYS.map { |key| [showcase.books_connection(key)&.status, showcase.books_connection(key)&.simulated?] })
+    .to eq([["connected", true]] * 3)
+  expect(showcase.data["xero_connection_id"]).to eq(@xero_before)
+end
+
 # ── Security (business-rules § 5) ─────────────────────────────────────────────────────────────────
 
 module IntegrationsAccountingSecuritySteps

@@ -116,7 +116,8 @@ class TallyProvider < IntegrationProvider
 
   # An upload: the export (files, or a Result already read) must be this company's; it is kept on a queued pass (the
   # Activity entry) and the pass runs. @return [IntegrationSyncRun]
-  def upload!(connection, files_or_result, user:)
+  # run_now: run the pass here rather than in a job (the showcase, whose steps show each result)
+  def upload!(connection, files_or_result, user:, run_now: false)
     result = files_or_result.is_a?(TallyExportParser::Result) ? files_or_result : read_export(files_or_result)
     expected = connection.settings_hash["company_name"].to_s
     if result.company.present? && self.class.company_id(result.company) != connection.external_account_id
@@ -129,7 +130,7 @@ class TallyProvider < IntegrationProvider
                                      status: "queued", queued_at: now, created_by: user, payload: { "export" => result.to_export })
     connection.update_columns(settings: connection.settings_hash.merge("tally_export_run_id" => run.id, "tally_export_at" => now.iso8601),
                               updated_at: now)
-    IntegrationPassJob.perform_later(connection.id, "manual", user&.id, run.id)
+    run_now ? IntegrationPassJob.perform_now(connection.id, "manual", user&.id, run.id) : IntegrationPassJob.perform_later(connection.id, "manual", user&.id, run.id)
     run
   end
 

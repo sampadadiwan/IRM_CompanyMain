@@ -36,10 +36,12 @@ class TallyExportParser
   ELEMENTS = %w[GROUP LEDGER VOUCHER].freeze
 
   Result = Data.define(:company, :accounts, :totals, :months, :ledgers, :vouchers) do
-    # What the upload's Activity entry keeps (JSON: dates and amounts as strings)
+    # What the upload's Activity entry keeps (JSON: dates and amounts as strings). Zero figures are left out (a missing
+    # figure reads as 0), so a large chart of accounts with few active ledgers stays small.
     def to_export
+      kept = totals.transform_values { |by_month| by_month.reject { |_, amount| amount.zero? }.to_h { |month, amount| [month.iso8601, amount.to_s("F")] } }
       { "company" => company, "accounts" => accounts, "months" => months.map(&:iso8601), "ledgers" => ledgers, "vouchers" => vouchers,
-        "totals" => totals.transform_values { |by_month| by_month.to_h { |month, amount| [month.iso8601, amount.to_s("F")] } } }
+        "totals" => kept.reject { |_, by_month| by_month.empty? } }
     end
   end
 

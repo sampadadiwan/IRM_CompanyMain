@@ -22,7 +22,11 @@ module IntegrationShowcaseCatalogue
     "lp_pays_to_hubspot" => "ShowcaseLpPaysToHubspot",
     "deal_won_to_draft_lp_hubspot" => "ShowcaseDealWonToDraftLpHubspot",
     "lp_pays_to_dynamics" => "ShowcaseLpPaysToDynamics",
-    "opportunity_won_to_draft_lp_dynamics" => "ShowcaseOpportunityWonToDraftLpDynamics"
+    "opportunity_won_to_draft_lp_dynamics" => "ShowcaseOpportunityWonToDraftLpDynamics",
+    # accounting-connectors ⑥
+    "portco_books_to_kpis_quickbooks" => "ShowcasePortcoBooksToKpisQuickbooks",
+    "portco_books_to_kpis_zoho_books" => "ShowcasePortcoBooksToKpisZohoBooks",
+    "portco_books_to_kpis_tally" => "ShowcasePortcoBooksToKpisTally"
   }.freeze
 
   COMING = [].freeze
@@ -39,7 +43,9 @@ module IntegrationShowcaseCatalogue
       "ShowcaseLpPaysToHubspot" => ShowcaseLpPaysToHubspot, "ShowcaseDealWonToDraftLpHubspot" => ShowcaseDealWonToDraftLpHubspot,
       "ShowcaseLpPaysToDynamics" => ShowcaseLpPaysToDynamics,
       "ShowcaseOpportunityWonToDraftLpDynamics" => ShowcaseOpportunityWonToDraftLpDynamics,
-      "ShowcaseFundBooksBothWays" => ShowcaseFundBooksBothWays }
+      "ShowcaseFundBooksBothWays" => ShowcaseFundBooksBothWays,
+      "ShowcasePortcoBooksToKpisQuickbooks" => ShowcasePortcoBooksToKpisQuickbooks,
+      "ShowcasePortcoBooksToKpisZohoBooks" => ShowcasePortcoBooksToKpisZohoBooks, "ShowcasePortcoBooksToKpisTally" => ShowcasePortcoBooksToKpisTally }
   end
 
   def fetch(key)
