@@ -14,6 +14,24 @@ Code: `app/packs/integrations/salesforce/`. Firm-facing setup: [salesforce_setup
 - [ ] Every manual test in section 7 run and recorded
 - [ ] The `integrations:live:report` file attached to the sign-off, with the manual table filled in
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For Salesforce:
+
+- **Tunnel on development:** Yes. Salesforce sends the browser back after **Connect**, and Instant sync makes Salesforce call `<address>/integrations/push/<id>`.
+- **Vendor app:** Use your own free Developer Edition org and connected app for development. Staging uses the team's staging connected app. A connected app takes several callback URLs, but keep development and staging apps apart so their keys stay apart.
+- On development, figures go out only with Sidekiq running, and won opportunities arrive only on **Sync now** or a manual sweep (no schedule).
+
+Register these with the vendor. `readiness` prints them from `BASE_URL`.
+
+| URL | Development | Staging |
+|---|---|---|
+| Callback URL (connected app) | `https://yourname.ngrok-free.app/integrations/oauth/salesforce/callback` | `https://dev.altconnects.com/integrations/oauth/salesforce/callback` (and `.us`) |
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 - **A Salesforce Developer Edition org** (free, developer.salesforce.com/signup). Do **not** use a Salesforce

@@ -24,6 +24,25 @@ guide: [../zoho_books_setup.md](../zoho_books_setup.md).
 - [ ] The probe (all GET contracts `[ok]`), exercise and report output, and the manual table filled in.
 - [ ] Clean-up done.
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For Zoho Books:
+
+- **Tunnel on development:** Yes. Zoho sends the browser back after **Connect** and after a founder's connect link.
+- **Vendor app:** Register the client in the same Zoho data centre as your test organisation, and set `accounts_host` to it, on both environments. One client per developer for development.
+- On development, books arrive only on **Sync now** or a manual sweep.
+
+Register these with the vendor. `readiness` prints them from `BASE_URL`.
+
+| URL | Development | Staging |
+|---|---|---|
+| Authorized redirect URI: admin connect | `https://yourname.ngrok-free.app/integrations/oauth/zoho_books/callback` | `https://dev.altconnects.com/integrations/oauth/zoho_books/callback` (and `.us`) |
+| Authorized redirect URI: founder connect link | `https://yourname.ngrok-free.app/integrations/connect/zoho_books/callback` | `https://dev.altconnects.com/integrations/connect/zoho_books/callback` (and `.us`) |
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 | Item | Notes |

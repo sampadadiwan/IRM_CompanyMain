@@ -15,6 +15,24 @@ connection's **Review** tab. Code: `app/packs/integrations/hubspot/`. Firm-facin
 - [ ] Every manual test in section 7 run and recorded
 - [ ] The `integrations:live:report` file attached to the sign-off, with the manual table filled in
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For HubSpot:
+
+- **Tunnel on development:** Yes. HubSpot sends the browser back after **Connect**, and Instant sync makes a HubSpot workflow call `<address>/integrations/push/<id>`.
+- **Vendor app:** One HubSpot public app per developer, from your own developer account, with your own test portal. One app for staging.
+- On development, figures go out only with Sidekiq running, and won deals arrive only on **Sync now** or a manual sweep.
+
+Register these with the vendor. `readiness` prints them from `BASE_URL`.
+
+| URL | Development | Staging |
+|---|---|---|
+| Redirect URL (app Auth settings) | `https://yourname.ngrok-free.app/integrations/oauth/hubspot/callback` | `https://dev.altconnects.com/integrations/oauth/hubspot/callback` (and `.us`) |
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 - **A HubSpot developer account** (free, developers.hubspot.com) and, inside it, a **developer test account**

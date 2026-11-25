@@ -12,6 +12,25 @@ Slack messages into CapHive as notes, tasks or calendar events on an investor (*
 - [ ] Every row in [section 7](#7-manual-tests) passed or failed, with notes
 - [ ] The `integrations:live:report` file attached to the ticket, its **Manual review** table filled in
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For Slack:
+
+- **Tunnel on development:** Yes. Slack sends the browser back after **Connect**, and posts every `/caphive` command, shortcut and Investor search to CapHive.
+- **Vendor app:** Create **one Slack app per developer** (for example `CapHive dev – <you>`) and one per staging region (`CapHive staging`). A Slack app has one request URL, so two people can't share one. Create each from the manifest with `<host>` set to that address.
+- On development, run Sidekiq: event messages are delivered by it.
+
+Register these with the vendor. `readiness` prints them from `BASE_URL`.
+
+| URL | Development | Staging |
+|---|---|---|
+| Redirect URL (OAuth & Permissions) | `https://yourname.ngrok-free.app/integrations/oauth/slack/callback` | `https://dev.altconnects.com/integrations/oauth/slack/callback` (and `.us`) |
+| Slash command, Interactivity request URL, Select menus options URL | `https://yourname.ngrok-free.app/integrations/inbound/slack` | `https://dev.altconnects.com/integrations/inbound/slack` (and `.us`) |
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 | Item | Detail |
@@ -37,14 +56,8 @@ One app per region. Its URLs point at that region's host.
 2. Go to <https://api.slack.com/apps> › **Create New App** › **From an app manifest**. Pick the test workspace.
 3. Paste the manifest from [`slack_app_manifest.md`](../slack_app_manifest.md) with `<host>` set to the staging
    host. Name it `CapHive staging` so nobody mixes it up with production.
-4. **Add the options URL.** The manifest file has no `message_menu_options_url`. Without it, the **Investor** search
-   in the **Save to CapHive** form has nothing to call. Under `settings.interactivity` add:
-
-   ```yaml
-       message_menu_options_url: https://<host>/integrations/inbound/slack
-   ```
-
-   (In the Slack UI: **Interactivity & Shortcuts** › **Select Menus** › **Options Load URL**, the same address.)
+4. Check the manifest has `message_menu_options_url` under `settings.interactivity`. The **Investor** search in the
+   **Save to CapHive** form calls it. (In the Slack UI: **Interactivity & Shortcuts** › **Select Menus** › **Options Load URL**.)
 5. Create the app. Check **OAuth & Permissions** › **Redirect URLs** has the redirect URI, and **Bot Token Scopes**
    has `incoming-webhook`, `commands`, `users:read`, `users:read.email`.
 6. Check **Slash Commands** has `/caphive` and **Interactivity & Shortcuts** has the request URL and the

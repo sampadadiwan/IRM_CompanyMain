@@ -17,6 +17,24 @@ worked examples `openspec/changes/document-storage-sync/business-rules.md`. Code
 - [ ] The manual table in section 7 filled in, attached to the report (section 9)
 - [ ] Clean-up done (section 8)
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For Box:
+
+- **Tunnel on development:** Yes. Box sends the browser back after **Connect**.
+- **Vendor app:** One Box custom app per developer for development, one for staging.
+- On development, documents are copied only with Sidekiq running. Use **Copy all now** instead of waiting for the catch-up.
+
+Register these with the vendor. `readiness` prints them from `BASE_URL`.
+
+| URL | Development | Staging |
+|---|---|---|
+| Redirect URI (custom app › Configuration) | `https://yourname.ngrok-free.app/integrations/oauth/box/callback` | `https://dev.altconnects.com/integrations/oauth/box/callback` (and `.us`) |
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 - **A Box account for the developer console.** A free Box developer sign-up works. A Box Business trial is better

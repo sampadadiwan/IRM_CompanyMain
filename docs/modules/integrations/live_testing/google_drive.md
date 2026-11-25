@@ -19,6 +19,24 @@ Deep detail: [document_storage_sync.md](../document_storage_sync.md), firm setup
 - [ ] The manual table in section 7 filled in, attached to the report (section 9)
 - [ ] Clean-up done (section 8)
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For Google Drive:
+
+- **Tunnel on development:** Yes. Google sends the browser back after **Connect**.
+- **Vendor app:** One Google Cloud project per developer for development, consent screen **Internal** in your test Workspace. One for staging. Google also accepts several redirect URIs on one client.
+- On development, documents are copied only with Sidekiq running. Use **Copy all now** instead of waiting for the catch-up.
+
+Register these with the vendor. `readiness` prints them from `BASE_URL`.
+
+| URL | Development | Staging |
+|---|---|---|
+| Authorized redirect URI (OAuth client) | `https://yourname.ngrok-free.app/integrations/oauth/google_drive/callback` | `https://dev.altconnects.com/integrations/oauth/google_drive/callback` (and `.us`) |
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 - **A Google Workspace test domain you administer.** The 14-day trial is fine. Pick an edition that has **shared

@@ -19,6 +19,24 @@ Deep detail: [document_storage_sync.md](../document_storage_sync.md), firm setup
 - [ ] The manual table in section 7 filled in, attached to the report (section 9)
 - [ ] Clean-up done (section 8)
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For SharePoint / OneDrive:
+
+- **Tunnel on development:** Yes. Microsoft sends the browser back after **Connect**.
+- **Vendor app:** A separate Entra app registration for development (in your Microsoft 365 developer tenant) and for staging.
+- On development, documents are copied only with Sidekiq running. The hourly catch-up doesn't run, so use **Copy all now**.
+
+Register these with the vendor. `readiness` prints them from `BASE_URL`.
+
+| URL | Development | Staging |
+|---|---|---|
+| Redirect URI (Entra app registration › Authentication › Web) | `https://yourname.ngrok-free.app/integrations/oauth/sharepoint/callback` | `https://dev.altconnects.com/integrations/oauth/sharepoint/callback` (and `.us`) |
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 - **A Microsoft 365 tenant you control**, with SharePoint and OneDrive. A Microsoft 365 Developer Program sandbox

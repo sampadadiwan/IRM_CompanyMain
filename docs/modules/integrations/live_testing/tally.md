@@ -25,6 +25,18 @@ accountant's export steps and the reading rules: [../tally_setup.md](../tally_se
 - [ ] The exercise and report output, and the manual table filled in.
 - [ ] Clean-up done.
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For Tally:
+
+- **Tunnel on development:** No. Tally has no cloud API: the company's books arrive as an uploaded XML export, the same on development and staging.
+- **Vendor app:** No app registration and no credentials.
+- On development, an upload is applied through the KPI import, which runs in Sidekiq. A founder's upload link works through `localhost` too.
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 | Item | Notes |

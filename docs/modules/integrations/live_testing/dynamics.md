@@ -15,6 +15,24 @@ Firm-facing setup: [dynamics_setup.md](../dynamics_setup.md).
 - [ ] Every manual test in section 7 run and recorded
 - [ ] The `integrations:live:report` file attached to the sign-off, with the manual table filled in
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For Dynamics 365:
+
+- **Tunnel on development:** Yes. Microsoft sends the browser back after **Connect**, and Instant sync makes a Power Automate flow call `<address>/integrations/push/<id>`.
+- **Vendor app:** An Entra app registration takes several redirect URIs, but use a separate registration for development (in your trial tenant) and for staging.
+- On development, figures go out only with Sidekiq running, and won opportunities arrive only on **Sync now** or a manual sweep.
+
+Register these with the vendor. `readiness` prints them from `BASE_URL`.
+
+| URL | Development | Staging |
+|---|---|---|
+| Redirect URI (Entra app registration › Authentication › Web) | `https://yourname.ngrok-free.app/integrations/oauth/dynamics/callback` | `https://dev.altconnects.com/integrations/oauth/dynamics/callback` (and `.us`) |
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 - **A Dynamics 365 Sales trial** (30 days, extendable once) signed up with a **work or school** account, not a

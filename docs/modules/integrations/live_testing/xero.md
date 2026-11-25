@@ -16,6 +16,26 @@ Overview of every connector and the rake tasks: [README.md](README.md). Design a
 - [ ] Probe, exercise and report output, and the manual table below filled in.
 - [ ] Clean-up done.
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For Xero:
+
+- **Tunnel on development:** Yes. Xero sends the browser back after **Connect** and after a founder's connect link.
+- **Vendor app:** One Xero app per developer for development (Xero apps are free and connect the Demo Company). One for staging. Add all the redirect URIs to the same app.
+- On development, books arrive only on **Sync now** or a manual sweep. Figures go through the KPI import, which runs in Sidekiq.
+
+Register these with the vendor. `readiness` prints them from `BASE_URL`.
+
+| URL | Development | Staging |
+|---|---|---|
+| Redirect URI: admin connect | `https://yourname.ngrok-free.app/integrations/oauth/xero/callback` | `https://dev.altconnects.com/integrations/oauth/xero/callback` (and `.us`) |
+| Redirect URI: founder connect link | `https://yourname.ngrok-free.app/integrations/connect/xero/callback` | `https://dev.altconnects.com/integrations/connect/xero/callback` (and `.us`) |
+| Redirect URI: fund books, if you test xero_ledger with the same app | `https://yourname.ngrok-free.app/integrations/oauth/xero_ledger/callback` | `https://dev.altconnects.com/integrations/oauth/xero_ledger/callback` (and `.us`) |
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 | Item | Notes |

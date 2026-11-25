@@ -12,6 +12,18 @@ CapHive keeps it encrypted and only ever shows its host and the end of its path.
 - [ ] Every row in [section 7](#7-manual-tests) passed or failed, with notes
 - [ ] The `integrations:live:report` file attached to the ticket, its **Manual review** table filled in
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For Microsoft Teams:
+
+- **Tunnel on development:** No. CapHive only posts to Teams. The **Open in CapHive** button in each card uses `BASE_URL`; on development it opens your local address, which is fine.
+- **Vendor app:** No app registration. A Teams channel's Workflows address works the same from development and staging.
+- On development, cards need Sidekiq running.
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 | Item | Detail |

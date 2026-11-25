@@ -29,6 +29,25 @@ Deep detail: [../xero_ledger_sync.md](../xero_ledger_sync.md), `openspec/changes
 - [ ] The probe, exercise and report output, and the manual table filled in.
 - [ ] Clean-up done.
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For Xero · fund books:
+
+- **Tunnel on development:** Yes. Xero sends the browser back after **Connect** on the fund's page.
+- **Vendor app:** The same Xero app as the `xero` connector, with the fund-books redirect URI added. Development and staging use separate apps.
+- On development, journals move only on **Sync now** or a manual sweep. Run Sidekiq.
+
+Register these with the vendor. `readiness` prints them from `BASE_URL`.
+
+| URL | Development | Staging |
+|---|---|---|
+| Redirect URI: fund books | `https://yourname.ngrok-free.app/integrations/oauth/xero_ledger/callback` | `https://dev.altconnects.com/integrations/oauth/xero_ledger/callback` (and `.us`) |
+| Also, on the same app, for portfolio company books | `https://yourname.ngrok-free.app/integrations/oauth/xero/callback` | `https://dev.altconnects.com/integrations/oauth/xero/callback` (and `.us`) |
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 | Item | Notes |

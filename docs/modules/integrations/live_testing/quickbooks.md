@@ -21,6 +21,25 @@ business-rules.md). Admin guide: [../quickbooks_setup.md](../quickbooks_setup.md
 - [ ] The probe, exercise and report output, and the manual table filled in.
 - [ ] Clean-up done.
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For QuickBooks Online:
+
+- **Tunnel on development:** Yes. Intuit sends the browser back after **Connect** and after a founder's connect link.
+- **Vendor app:** Use the app's **Development** keys with `environment: sandbox` on both development and staging. Production keys are for production only. One app per developer for development.
+- On development, books arrive only on **Sync now** or a manual sweep.
+
+Register these with the vendor. `readiness` prints them from `BASE_URL`.
+
+| URL | Development | Staging |
+|---|---|---|
+| Redirect URI: admin connect | `https://yourname.ngrok-free.app/integrations/oauth/quickbooks/callback` | `https://dev.altconnects.com/integrations/oauth/quickbooks/callback` (and `.us`) |
+| Redirect URI: founder connect link | `https://yourname.ngrok-free.app/integrations/connect/quickbooks/callback` | `https://dev.altconnects.com/integrations/connect/quickbooks/callback` (and `.us`) |
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 | Item | Notes |

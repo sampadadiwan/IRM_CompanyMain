@@ -29,6 +29,61 @@ clean-up and sign-off.
 | Google Drive | `google_drive` | [google_drive.md](google_drive.md) | Google Workspace test domain with a shared drive | | |
 | Box | `box` | [box.md](box.md) | Box developer account | | |
 
+## Development or staging
+
+Every guide works on either. Set up **development** on your own machine to build and debug a connector.
+Use **staging** for the test sign-off. Each guide's section 0 lists what differs for that connector.
+
+| | Development (your machine) | Staging |
+|---|---|---|
+| CapHive address | Your tunnel, for example `https://yourname.ngrok-free.app`. See below. | `https://dev.altconnects.com` (`staging.in`) or `https://dev.altconnects.us` (`staging.us`) |
+| `BASE_URL` | `.env.development` | `.env.staging.in` / `.env.staging.us` (already set) |
+| App credentials | `config/credentials/development.yml.enc`. The key, `config/credentials/development.key`, is not in git; ask the team for it. | `config/credentials/staging.in.yml.enc` / `staging.us.yml.enc`, committed and deployed |
+| Edit credentials | `EDITOR=nano bin/rails credentials:edit --environment development` | `RAILS_ENV=staging EDITOR=nano bin/rails credentials:edit --environment staging.in` (needs the staging key), then commit and `cap staging_in deploy` |
+| Vendor app | **One per developer.** Each app's URLs point at your own tunnel. | One per region, named for example `CapHive staging`. Never the production app. |
+| Restart after `.env` or credentials changes | Stop and start `bin/dev` (port 3001) and Sidekiq (`bundle exec sidekiq`) | The deploy restarts them. By hand: `sudo systemctl restart puma_IRM_staging sidekiq_IRM_staging` |
+| Background jobs | Run Sidekiq locally. Without it, event deliveries stay **Queued**. | Running |
+| Scheduled fetches (every 5 minutes) | **Off.** Scheduled jobs aren't registered in development. Use **Sync now**, or run one sweep with `bin/rails runner 'IntegrationSweepJob.perform_now'`. | On |
+| Rake tasks | `bin/rails "integrations:live:readiness[slack]"` | On the server, in the app folder: `RAILS_ENV=staging bin/rails "integrations:live:readiness[slack]"` |
+| Switch the connector on | `http://localhost:3001/admin/entities` (or via the tunnel) › your firm › **Enable Integrations** and the connector under **Enabled integrations** | Admin › Entities on staging, the same way |
+
+### A tunnel for development
+
+Most vendors send the browser back to CapHive after sign-in, and some call CapHive directly: Slack commands and
+shortcuts, and Instant sync from a CRM. Both need a public HTTPS address. Use one fixed address so you register
+it with the vendor once.
+
+1. Sign up at ngrok.com, then under **Domains** claim your free static domain, for example `yourname.ngrok-free.app`.
+2. Install ngrok and add your token:
+   ```bash
+   sudo snap install ngrok
+   ngrok config add-authtoken <token>
+   ```
+3. Start the tunnel and keep it running while you test:
+   ```bash
+   ngrok http --domain=yourname.ngrok-free.app 3001
+   ```
+4. In `.env.development`, set `BASE_URL=https://yourname.ngrok-free.app`, then restart `bin/dev` and Sidekiq. Rails
+   already accepts `*.ngrok-free.app` hosts (`config/environments/development.rb`).
+5. **Use CapHive through the tunnel address**, not `localhost:3001`, whenever you connect. The sign-in keeps its
+   state in your session, and the cookie for `localhost` isn't sent to the tunnel address, so a connect started on
+   `localhost` fails when the vendor sends you back.
+6. Run `bin/rails "integrations:live:readiness[<key>]"`. It prints the exact URLs to register with the vendor, built
+   from `BASE_URL`.
+
+Teams, Webhook and Tally don't need a tunnel for CapHive itself (section 0 of their guides).
+
+### Keep your own app's secrets out of git (development)
+
+`development.yml.enc` is shared in git, but your vendor apps are your own. After adding your keys, stop git from
+picking up the file:
+
+```bash
+git update-index --skip-worktree config/credentials/development.yml.enc
+```
+
+Undo it with `--no-skip-worktree` before pulling a change someone else made to that file, then add your keys again.
+
 ## The steps, for every connector
 
 1. **Readiness.** Register CapHive's app with the vendor and put its credentials in the environment's credentials

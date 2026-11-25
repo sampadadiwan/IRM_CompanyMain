@@ -13,6 +13,18 @@ against a real receiver on the internet.
 - [ ] Every row in [section 7](#7-manual-tests) passed or failed, with notes
 - [ ] The `integrations:live:report` file attached to the ticket, its **Manual review** table filled in
 
+## 0. Development or staging
+
+Shared set-up for both environments, including the tunnel, credentials, restarts and commands, is in
+[README › Development or staging](README.md#development-or-staging). For Webhook:
+
+- **Tunnel on development:** No, for CapHive itself. But the **receiver** must be a public HTTPS address. CapHive refuses `localhost` and private-network addresses ("That address is on a private network…"), so use webhook.site, or run the receiver from section 2 behind its own tunnel (for example `ngrok http 8000` in a second terminal).
+- **Vendor app:** No app registration.
+- On development, deliveries need Sidekiq running. Retries also run through Sidekiq.
+
+Below, commands are written for staging (`RAILS_ENV=staging` on the server). On development, run them in your
+checkout without `RAILS_ENV`, and edit `development` credentials instead of `staging.in`.
+
 ## 1. What you need
 
 | Item | Detail |
