@@ -136,12 +136,18 @@ class KpiReport < ApplicationRecord
     end
   end
 
-  # Fund-side "reopen and ask for re-upload": back to draft_saved, clear submission markers, re-send the link.
+  # Fund-side "reopen and ask for re-upload": reset to link_sent, clear submission markers, re-send
+  # the magic link. Sets link_sent (not draft_saved) because SendPortcoNotification immediately
+  # re-sends the portco notification — the report is waiting on the portco, not in a draft state.
+  #
+  # @param entity_id_for_notification [Integer] the fund entity id for notification routing
+  # @param actor [User, nil] the user performing the reopen (for journey audit)
+  # @return [void]
   def reopen_for_portco!(entity_id_for_notification, actor: nil)
     # An undo for the KPI report journey: back to "Submit KPIs", later sign-offs reset, and the
     # completion email can be sent again (E12)
     journey_undo(note: "Reopened for the portco to upload again", actor:) do
-      update_columns(status: 'draft_saved', submitted_at: nil, import_status: nil, fund_notified_at: nil)
+      update_columns(status: 'link_sent', submitted_at: nil, import_status: nil, fund_notified_at: nil)
     end
     SendPortcoNotification.call(model: self, entity_id: entity_id_for_notification)
   end

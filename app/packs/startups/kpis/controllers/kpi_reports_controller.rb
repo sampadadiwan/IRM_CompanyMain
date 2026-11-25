@@ -597,16 +597,34 @@ class KpiReportsController < ApplicationController
     true
   end
 
-  # Determines the status transition for the update action based on submit_action param.
-  # "final" submits the report; anything else advances from shell/link_sent to draft_saved.
+  # Determines the correct status for a KPI report after a save action.
+  # Fund workflow (enable_portco_upload=false): files present → submitted, no files → no change.
+  # Portco workflow: shell_created/link_sent → draft_saved on first save (unchanged).
+  # A forward-only ordinal guard prevents status regression on re-saves.
+  #
+  # @param submit_action [String, nil] 'final' when portco clicks "Submit Report", nil otherwise
+  # @return [Hash] status attributes to merge into the update params, or {} for no change
   def resolve_status_transition(submit_action)
-    if submit_action == 'final'
-      { status: 'submitted', submitted_at: Time.current }
-    elsif @kpi_report.status_shell_created? || @kpi_report.status_link_sent?
-      { status: 'draft_saved' }
-    else
-      {}
-    end
+    # Portco explicit submit — always valid, bypasses ordinal guard
+    return { status: 'submitted', submitted_at: Time.current } if submit_action == 'final'
+
+    # Compute the proposed status based on workflow type
+    proposed = if !@kpi_report.enable_portco_upload
+                 # Fund workflow: uploading files IS submitting — no separate submit step
+                 @kpi_report.kpi_files.any? ? 'submitted' : nil
+               elsif @kpi_report.status_shell_created? || @kpi_report.status_link_sent?
+                 # Portco workflow: first non-final save moves to draft_saved
+                 'draft_saved'
+               end
+
+    return {} unless proposed
+
+    # Forward-only guard: never regress status on a re-save
+    status_order = KpiReport.statuses.keys
+    current_ordinal = status_order.index(@kpi_report.status)
+    proposed_ordinal = status_order.index(proposed)
+
+    proposed_ordinal >= current_ordinal ? { status: proposed } : {}
   end
 
   # Notifies fund employees when a portco submits their KPI report.
