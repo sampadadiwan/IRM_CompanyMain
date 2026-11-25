@@ -194,7 +194,8 @@ Feature: Portco KPI Self-Reporting Workflow
     And I upload a KPI XLSX with no date-like headers
     # Changed: validation errors now on Validate step (4) in 5-step wizard
     And I go to the "Validate KPIs" step of the KPI report wizard
-    Then I should see "Please fix these errors before submitting"
+    # Changed: multi-file validation layout says "Errors in this file:" instead of "Please fix..."
+    Then I should see "Errors in this file"
     And I go to the "Additional Details" step of the KPI report wizard
     And the "Save Draft" button should be disabled
     And the "Submit Report" button should be disabled
@@ -221,7 +222,8 @@ Feature: Portco KPI Self-Reporting Workflow
     And the "Submit Report" button should be enabled
     # Changed: coverage info now on Validate step (4) in 5-step wizard
     And I go to the "Validate KPIs" step of the KPI report wizard
-    And I should see "1 of 1 expected KPIs found"
+    # Changed: compact coverage layout shows "1/1 KPIs" instead of "1 of 1 expected KPIs found"
+    And I should see "1/1 KPIs"
 
   # ─────────────────────────────────────────────────────────
   # 16. Re-send notification — idempotency (Manual QA 1.6)
@@ -288,7 +290,8 @@ Feature: Portco KPI Self-Reporting Workflow
     When I upload a KPI XLSX with no date-like headers
     # Changed: validation errors now on Validate step (4) in 5-step wizard
     And I go to the "Validate KPIs" step of the KPI report wizard
-    Then the workbook check panel shows "Please fix these errors before submitting"
+    # Changed: multi-file validation layout says "Errors in this file:" instead of "Please fix..."
+    Then the workbook check panel shows "Errors in this file"
     And I go to the "Additional Details" step of the KPI report wizard
     And the "Save" button should be disabled
     When I upload a KPI XLSX with valid date headers

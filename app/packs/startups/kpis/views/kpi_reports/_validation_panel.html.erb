@@ -54,10 +54,21 @@
   end
 %>
 
+<%# Server-side pre-compute: warnings are "acked" when there are none to tick (Stimulus refreshAckState
+    would reach the same conclusion, but setting the initial value here avoids a brief window where
+    warningsAckedValue defaults to false before the controller's connect() fires applyGuard). %>
+<% warnings_pre_acked = if is_multi_file
+                           total_displayed_warnings == 0
+                         elsif verdict.present?
+                           (defined?(displayed_warnings) ? displayed_warnings : []).empty?
+                         else
+                           true
+                         end %>
 <div id="kpi_validation_panel" class="mt-3"
      data-controller="kpi-validation-panel"
      data-kpi-validation-panel-errors-value="<%= is_multi_file ? total_errors : (verdict.present? ? errors.size : 0) %>"
-     data-kpi-validation-panel-checked-value="<%= verdict.present? %>">
+     data-kpi-validation-panel-checked-value="<%= verdict.present? %>"
+     data-kpi-validation-panel-warnings-acked-value="<%= warnings_pre_acked %>">
 
   <% if verdict.blank? %>
     <%# ── No verdict yet — show upload prompt + pre-upload checklist ──── %>

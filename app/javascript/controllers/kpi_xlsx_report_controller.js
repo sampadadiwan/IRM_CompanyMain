@@ -1,15 +1,19 @@
 import { Controller } from "@hotwired/stimulus";
 
-// KPI workbook check — validates all uploaded files as a consolidated batch.
+// KPI workbook check — validates uploaded files as a consolidated batch.
 //
-// Validation triggers when Step 4 (Validate KPIs) becomes visible in the wizard,
-// not on each individual file upload. This ensures the user sees a single
-// consolidated verdict across all files.
+// Validation triggers on the `upload:complete` event fired by the file-upload component after each
+// file upload. The turbo_stream response replaces #kpi_validation_panel (which lives on Step 4 —
+// Validate KPIs), so the user sees results when they navigate there.
 //
 // For persisted reports (Edit page): POSTs validate_all=true which iterates
 // kpi_report.kpi_files server-side.
 // For new reports (New page): collects kpi_file_data[] from hidden fields and
 // sends them as file_data_array[] for server-side batch validation from cache.
+//
+// The panel's own controller (kpi-validation-panel) toggles the submit guard from the server's
+// error count. No regexes, no counting, no rules here — by design
+// (docs/modules/portfolio/kpis/kpi_portco_upload_validation_review.md §2.3).
 export default class extends Controller {
   static targets = ["spinner"];
   static values = {
@@ -20,19 +24,20 @@ export default class extends Controller {
   };
 
   connect() {
-    this.observeStepVisibility();
+    // Listen for file upload completions — each upload triggers consolidated validation across all
+    // files (multi-file) or single-file validation, depending on the page mode.
+    this.handleUploadBound = this.handleUpload.bind(this);
+    document.addEventListener("upload:complete", this.handleUploadBound);
 
-    // A document exists but nothing has been checked yet — if already visible, validate now.
-    if (this.urlValue && this.hasDocumentValue && !this.hasVerdictValue && this.isVisible()) {
+    // A document exists but nothing has been checked yet (e.g. attached before this feature) —
+    // ask the server for a verdict so the panel and guard reflect reality on load.
+    if (this.urlValue && this.hasDocumentValue && !this.hasVerdictValue) {
       this.validateAll();
     }
   }
 
   disconnect() {
-    if (this.observer) {
-      this.observer.disconnect();
-      this.observer = null;
-    }
+    document.removeEventListener("upload:complete", this.handleUploadBound);
   }
 
   // "Re-check file" button — re-validates all attached KPI files.
@@ -41,24 +46,38 @@ export default class extends Controller {
     this.validateAll();
   }
 
-  // Watches for the step container becoming visible (the wizard toggles display:none/block).
-  // When Step 4 is shown, triggers consolidated validation across all files.
-  observeStepVisibility() {
-    const stepDiv = this.element.closest(".setup-content");
-    if (!stepDiv) return;
+  // Handles the `upload:complete` event from the file-upload component. Sends the uploaded file
+  // (Shrine cache JSON or raw File blob) to the server for validation. The turbo_stream response
+  // replaces #kpi_validation_panel on Step 4, so the user sees results when they navigate there.
+  handleUpload(event) {
+    const { file, uploadId, uploadedData } = event.detail || {};
+    const controllerUploadId = this.element.dataset.uploadId;
+    const targetId = event.target?.id || event.target?.closest?.("[id]")?.id;
 
-    this.observer = new MutationObserver(() => {
-      if (this.isVisible()) {
-        this.validateAll();
-      }
-    });
-    this.observer.observe(stepDiv, { attributes: true, attributeFilter: ["style"] });
-  }
+    // Accept the event when uploadId matches exactly, or when uploadId is absent
+    // but the event target's id matches (fallback for upload libs that omit uploadId).
+    const idMatches = uploadId && controllerUploadId && uploadId === controllerUploadId;
+    const fallbackMatches =
+      !uploadId &&
+      controllerUploadId &&
+      (targetId === controllerUploadId ||
+        targetId?.includes(controllerUploadId) ||
+        controllerUploadId.includes(targetId || ""));
+    if (!idMatches && !fallbackMatches) return;
+    if (!this.urlValue) return;
 
-  // Whether this controller's step container is currently visible.
-  isVisible() {
-    const stepDiv = this.element.closest(".setup-content");
-    return stepDiv && stepDiv.style.display !== "none" && stepDiv.offsetParent !== null;
+    const body = new FormData();
+    this.appendFormContext(body);
+    if (uploadedData) {
+      // Normal path: Uppy already put the file in the Shrine cache; send the reference only.
+      body.append("file_data", uploadedData);
+    } else if (file) {
+      // Fallback (tests / upload libs without cached data): send the bytes themselves.
+      body.append("file", file, file.name);
+    } else {
+      return;
+    }
+    this.post(body);
   }
 
   // Triggers consolidated validation across all uploaded files.
