@@ -17,9 +17,9 @@
         </span>
       <% elsif provider.connect_by_form? && policy(IntegrationConnection.new(entity_id: current_user.entity_id)).add_endpoint? %>
         <%# integration-webhook-out D2 — a form, not a sign-in %>
-        <%= link_to new_integration_webhook_path, class: "btn btn-outline-primary btn-sm align-self-start",
+        <%= link_to new_integration_webhook_path(provider: provider.key), class: "btn btn-outline-primary btn-sm align-self-start",
               id: "integration_connect_#{provider.key}" do %>
-          <i class="ti ti-plus"></i> Add endpoint
+          <i class="ti ti-plus"></i> <%= provider.form_text[:button] %>
         <% end %>
       <% elsif IntegrationProviders.connectable?(provider) && provider.respond_to?(:connect_prompt) &&
                policy(IntegrationConnection.new(entity_id: current_user.entity_id)).connect? %>

@@ -187,8 +187,14 @@ class IntegrationProvider
   def deliver_run(connection, run) = deliver_event(connection, run.payload)
   def test_run(connection, _run) = test_message(connection)
 
-  # Connectors added by a form rather than a sign-in (webhook endpoints)
+  # Connectors added by a form rather than a sign-in (webhook endpoints, Teams channels)
   def connect_by_form? = false
+
+  # Form connectors whose messages carry a signature from a secret CapHive issues (webhook); Teams has none
+  def signs_messages? = false
+
+  # What the connection page shows as a form connector's address (the webhook's URL; Teams: its host only)
+  def display_address(connection) = connection.settings_hash["url"]
 
   # ── Capture (slack-capture card ⑦): connectors that accept "save this to CapHive" requests ──
   def capture? = false

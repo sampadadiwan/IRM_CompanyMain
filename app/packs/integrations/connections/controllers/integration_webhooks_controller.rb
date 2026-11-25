@@ -1,9 +1,12 @@
 # Adds webhook endpoints, shows their signing secret once, rotates it and reconnects an endpoint that
 # refused (openspec/changes/integration-webhook-out D2, D3, D9). A form, not a sign-in: the address is
 # checked here (D8) and again before every delivery (WebhookClient).
+# Also adds Microsoft Teams channels (teams-alerts D1): the same form, a Workflows address, no secret.
 # Worked examples H1, H4, X1–X5, X9.
 class IntegrationWebhooksController < ApplicationController
   SUPPORT_MESSAGE = "Webhook endpoints can't be added while CapHive support is signed in as you.".freeze
+  # The connectors added by this form (never constantized from the parameter)
+  FORM_PROVIDERS = %w[webhook teams].freeze
 
   after_action :verify_authorized
   before_action :set_connection, only: %i[secret rotate reconnect]
@@ -29,13 +32,15 @@ class IntegrationWebhooksController < ApplicationController
     return render_form_error if @error
 
     connection = create_endpoint
-    redirect_to secret_integration_webhook_path(connection), notice: "#{connection.name} added"
+    return redirect_to secret_integration_webhook_path(connection), notice: "#{connection.name} added" if provider.signs_messages?
+
+    redirect_to integration_connection_path(connection), notice: "#{connection.name} added. Choose its events, then send a test message."
   end
 
   # GET — the secret, once (D3); a reload shows that it was already shown
   def secret
     authorize @connection, :show?
-    raise ActiveRecord::RecordNotFound unless @connection.connector.connect_by_form?
+    raise ActiveRecord::RecordNotFound unless @connection.connector.signs_messages?
 
     @secret = WebhookSecretReveal.take!(@connection, current_user)
     @bread_crumbs = { Settings: nil, Integrations: integration_connections_path,
@@ -56,7 +61,7 @@ class IntegrationWebhooksController < ApplicationController
   # is Connected; the secret is kept (rotate it if the receiver lost it)
   def reconnect
     authorize @connection, :reconnect?
-    WebhookAddress.check!(@connection.settings_hash["url"]) unless @connection.simulated?
+    @connection.connector.check_address!(@connection)
     @connection.with_lock { @connection.update!(status: "connected", first_failed_at: nil, last_error: nil) }
     SecurityEvents.record("integration.reconnected", user: current_user, entity_id: @connection.entity_id,
                                                      details: { "system" => @connection.provider_label, "account" => @connection.name })
@@ -73,8 +78,9 @@ class IntegrationWebhooksController < ApplicationController
   end
 
   def provider
-    @provider ||= IntegrationProviders.fetch("webhook")
+    @provider ||= IntegrationProviders.fetch(params[:provider].presence_in(FORM_PROVIDERS) || "webhook")
   end
+  helper_method :provider
 
   def simulated?
     params[:simulated] == "1"
@@ -92,7 +98,7 @@ class IntegrationWebhooksController < ApplicationController
   end
 
   def set_form_crumbs
-    @bread_crumbs = { Settings: nil, Integrations: integration_connections_path, 'Add webhook endpoint': nil }
+    @bread_crumbs = { Settings: nil, Integrations: integration_connections_path, provider.form_text[:title] => nil }
   end
 
   def render_form_error
@@ -107,7 +113,7 @@ class IntegrationWebhooksController < ApplicationController
   end
 
   def address_error
-    WebhookAddress.check!(@url)
+    provider.check_url!(@url)
     nil
   rescue WebhookAddress::Invalid => e
     e.message

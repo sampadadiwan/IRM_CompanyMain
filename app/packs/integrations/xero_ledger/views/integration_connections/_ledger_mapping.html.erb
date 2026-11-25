@@ -54,11 +54,14 @@
 
   <div class="card shadow-sm border-0">
     <div class="card-body">
-      <%= form_with url: integration_connection_account_mappings_path(connection), method: :get, data: { turbo_frame: "integration_connection_mapping" },
-            class: "d-flex gap-2 mb-2", id: "integration_mapping_filter" do %>
-        <%= select_tag :status, options_for_select([["All", "all"], ["Mapped", "mapped"], ["Not mapped", "unmapped"], ["Ignored", "ignored"]], status),
-              class: "form-select form-select-sm w-auto", onchange: "this.form.requestSubmit()" %>
-      <% end %>
+      <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+        <%= form_with url: integration_connection_account_mappings_path(connection), method: :get, data: { turbo_frame: "integration_connection_mapping" },
+              class: "d-flex gap-2", id: "integration_mapping_filter" do %>
+          <%= select_tag :status, options_for_select([["All", "all"], ["Mapped", "mapped"], ["Not mapped", "unmapped"], ["Ignored", "ignored"]], status),
+                class: "form-select form-select-sm w-auto", onchange: "this.form.requestSubmit()" %>
+        <% end %>
+        <%= render "integration_connections/mapping_copy", connection:, copy_sources: %>
+      </div>
       <% if rows.empty? %>
         <p class="text-muted mb-0" id="integration_mapping_empty">
           <%= status == "all" ? "No accounts yet. They appear after the first fetch (Sync now)." : "No accounts here." %>

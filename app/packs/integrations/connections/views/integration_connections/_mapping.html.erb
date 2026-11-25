@@ -24,7 +24,8 @@
            title="Each day CapHive reads the last three closed months, adds up each KPI's accounts and sends the figures through the KPI import as unapproved KPIs."></i>
       </div>
       <% if conn_policy.update? %>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
+          <%= render "integration_connections/mapping_copy", connection:, copy_sources: %>
           <% if missing_standard.any? %>
             <%= button_to "Add standard KPIs", standard_kpis_integration_connection_account_mappings_path(connection), class: "btn btn-outline-secondary btn-sm",
                   form: { data: { turbo_stream: true } }, id: "integration_standard_kpis",

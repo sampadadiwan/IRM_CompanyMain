@@ -176,7 +176,7 @@ class IntegrationConnectionPolicy < ApplicationPolicy
 
   # H4, X9 — rotating issues a new credential: the firm's own admin, a form-connected endpoint
   def rotate_secret?
-    connect? && own_record? && !record.disconnected? && record.connector.connect_by_form?
+    connect? && own_record? && !record.disconnected? && record.connector.signs_messages?
   end
 
   private

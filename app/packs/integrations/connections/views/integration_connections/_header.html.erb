@@ -78,7 +78,7 @@
               <% if connection.connector.connect_by_form? %>
                 <div class="col-12">
                   <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Address</label>
-                  <div class="fs-5 fw-medium text-break" id="integration_webhook_address"><%= connection.settings_hash["url"] %></div>
+                  <div class="fs-5 fw-medium text-break" id="integration_webhook_address"><%= connection.connector.display_address(connection) %></div>
                 </div>
               <% end %>
               <% if connection.external_account_name.present? && !connection.connector.connect_by_form? && connection.external_account_name != connected_to %>

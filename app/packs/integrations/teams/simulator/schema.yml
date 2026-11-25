@@ -1,0 +1,10 @@
+# The simulated Teams channel's records (openspec/changes/teams-alerts D5): one Message per card that arrived.
+record_types:
+  Message:
+    label: Messages
+    id_format: guid
+    display: [text, link]
+    fields:
+      text: { type: string, required: true, max_length: 2000, help: "The card's sentence as the channel shows it (**bold** for names)" }
+      link: { type: string, max_length: 500, help: "The Open in CapHive button's address" }
+      card: { type: json, help: "The Adaptive Card, as received" }

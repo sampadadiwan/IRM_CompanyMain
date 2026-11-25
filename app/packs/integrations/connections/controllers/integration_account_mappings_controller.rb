@@ -34,6 +34,25 @@ class IntegrationAccountMappingsController < ApplicationController
     respond("Clearing accounts saved")
   end
 
+  # integration-portfolio-scale H1 — fill Not mapped accounts from a sibling connection's mapping
+  def copy
+    authorize @connection, :update?
+    source = IntegrationAccountMapping.copy_sources(@connection).merge(policy_scope(IntegrationConnection)).find_by(id: params[:source_id])
+    return respond("Choose a connection to copy from", level: :alert) unless source
+
+    result = IntegrationAccountMapping.copy_from!(@connection, source)
+    message = if result[:copied].zero? && result[:skipped].empty?
+                "Nothing to copy: no Not mapped account here has a counterpart in #{source.name}"
+              else
+                "#{result[:copied]} #{result[:copied] == 1 ? 'account' : 'accounts'} copied from #{source.name}"
+              end
+    if result[:skipped].any?
+      message += ". Not copied (no matching #{@connection.owner_type == 'Fund' ? 'ledger account' : 'KPI'} here): " \
+                 "#{result[:skipped].first(5).to_sentence}#{" and #{result[:skipped].size - 5} more" if result[:skipped].size > 5}"
+    end
+    respond(message, level: result[:copied].positive? ? :notice : :alert)
+  end
+
   # H5 — computed, shown with ticks, saved only by Confirm
   def suggest
     authorize @connection, :update?
@@ -108,13 +127,19 @@ class IntegrationAccountMappingsController < ApplicationController
     have = kpis.to_set { |name, _| name.to_s.downcase }
     missing_standard = IntegrationAccountMapping::STANDARD_KPIS.map(&:first).reject { |name| have.include?(name.downcase) }
     { connection: @connection, rows:, kpis:, counts:, status:, suggestions:, missing_standard:, conn_policy: policy(@connection),
-      message: nil, level: :notice }
+      message: nil, level: :notice, copy_sources: copy_sources }
   end
 
   def ledger_locals(all, counts, rows, status)
     { connection: @connection, rows:, all_rows: all.order(:code).limit(BATCH).to_a, counts:, status:,
       directions: all.mapped.group(:direction).count, conn_policy: policy(@connection), message: nil, level: :notice,
-      ledger_accounts: FinancialStatementAccount.where(fund_id: @connection.owner_id).order(:name).to_a }
+      ledger_accounts: FinancialStatementAccount.where(fund_id: @connection.owner_id).order(:name).to_a, copy_sources: }
+  end
+
+  def copy_sources
+    return [] unless policy(@connection).update?
+
+    IntegrationAccountMapping.copy_sources(@connection).merge(policy_scope(IntegrationConnection)).order(:name).pluck(:name, :id)
   end
 
   def respond(message, level: :notice, **locals)

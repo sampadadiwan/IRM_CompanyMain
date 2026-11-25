@@ -68,3 +68,28 @@ Feature: Xero — access and isolation
     And a Xero fetch ran
     When an employee of my firm posts a confirm of account "200" to "Revenue" directly
     Then account "200" is "unmapped"
+
+  # integration-portfolio-scale X1 — Error case: a mapping is never copied from another firm's connection
+  @security @integrations @rack_test
+  Scenario: X8 Copy from another firm's connection
+    Given "Rhea Tech" has KPIs "Revenue"
+    And "Rhea Tech" has a simulated Xero connection with the shared amounts
+    And a Xero fetch ran
+    And there is another tenant "Beta Partners" with a fund "Beta Fund"
+    And "Beta Partners" has a portfolio company "Nova" with a mapped Xero connection
+    When I post a copy of the mapping of "Nova" directly
+    Then the answer says "Choose a connection to copy from"
+    And account "200" is "unmapped"
+
+  # integration-portfolio-scale X2 — Error case: an employee can't copy a mapping
+  @security @integrations @rack_test
+  Scenario: X9 Employee copies
+    Given my entity has portfolio companies "Orbit Labs"
+    And "Orbit Labs" has KPIs "Revenue"
+    And "Orbit Labs" has a simulated Xero connection with the shared amounts
+    And a Xero fetch ran
+    And the Xero accounts are mapped by suggestion
+    And "Rhea Tech" has KPIs "Revenue"
+    And "Rhea Tech" has a second simulated Xero connection
+    When an employee of my firm posts a copy of the mapping of "Orbit Labs" directly
+    Then account "200" is "unmapped"

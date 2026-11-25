@@ -4,7 +4,8 @@
 class IntegrationSimulatedApiCall < ApplicationRecord
   KEEP = 1_000
   BODY_LIMIT = 16.kilobytes
-  SECRET_PARAMS = %w[code client_secret access_token token refresh_token].freeze
+  # sig: a Teams Workflows address's signature (teams-alerts X5)
+  SECRET_PARAMS = %w[code client_secret access_token token refresh_token sig].freeze
 
   belongs_to :entity
   belongs_to :integration_connection, optional: true

@@ -147,6 +147,90 @@ class IntegrationAccountMapping < ApplicationRecord
     end
   end
 
+  # integration-portfolio-scale H1–H3, E1–E3 — fill this connection's Not mapped accounts from another
+  # connection of the same system in the same entity: accounts are paired by code (by name when either has
+  # no code); a KPI target is paired by its name on this company, a ledger target by its name in this fund.
+  # Rows already mapped or ignored here are never changed. Targets go through the model's own checks.
+  # @return [Hash] copied: Integer, skipped: Array<String> (labels whose target has no counterpart here)
+  def self.copy_from!(connection, source)
+    raise ArgumentError, "not a sibling connection" unless copy_sources(connection).exists?(id: source.id)
+
+    source_rows = where(integration_connection_id: source.id, status: %w[mapped ignored]).to_a
+    by_code = source_rows.select { |r| r.code.present? }.index_by(&:code)
+    by_name = source_rows.index_by { |r| r.name.to_s.strip.downcase }
+    targets = copy_targets(connection, source, source_rows)
+    copied = 0
+    skipped = []
+    transaction do
+      where(integration_connection_id: connection.id, status: "unmapped").order(:code, :name).find_each do |row|
+        from = (row.code.present? && by_code[row.code]) || by_name[row.name.to_s.strip.downcase]
+        next unless from
+
+        if from.status == "ignored"
+          row.set!("ignored")
+        elsif (target_id = targets[[from.target_type, from.target_id]])
+          row.update!(status: "mapped", target_type: from.target_type, target_id:, direction: from.direction)
+        else
+          next skipped << row.label
+        end
+        copied += 1
+      rescue ActiveRecord::RecordInvalid
+        skipped << row.label
+      end
+      copy_clearing!(connection, source) if connection.owner_type == "Fund"
+    end
+    { copied:, skipped: }
+  end
+
+  # The other connections a mapping can be copied from: same entity, same system, still connected, with a mapping
+  def self.copy_sources(connection)
+    IntegrationConnection.not_disconnected.where(entity_id: connection.entity_id, provider: connection.provider)
+                         .where.not(id: connection.id)
+                         .where(id: mapped.or(where(status: "ignored")).select(:integration_connection_id))
+  end
+
+  # { [target_type, source target id] => this connection's target id } — paired by name
+  def self.copy_targets(connection, source, source_rows)
+    kpi_ids = source_rows.select { |r| r.target_type == "InvestorKpiMapping" }.map(&:target_id)
+    ledger_ids = source_rows.select { |r| r.target_type == "FinancialStatementAccount" }.map(&:target_id)
+    out = {}
+    if kpi_ids.any?
+      mine = kpi_mappings_of(connection).pluck(:id, :standard_kpi_name, :reported_kpi_name)
+                                        .each_with_object({}) { |(id, s, r), h| [s, r].compact.each { |n| h[n.strip.downcase] ||= id } }
+      kpi_mappings_of(source).where(id: kpi_ids).pluck(:id, :standard_kpi_name, :reported_kpi_name).each do |id, s, r|
+        match = [s, r].compact.lazy.map { |n| mine[n.strip.downcase] }.find(&:itself)
+        out[["InvestorKpiMapping", id]] = match if match
+      end
+    end
+    if ledger_ids.any?
+      mine = FinancialStatementAccount.where(fund_id: connection.owner_id).pluck(:name, :id).to_h { |n, id| [n.to_s.strip.downcase, id] }
+      FinancialStatementAccount.where(id: ledger_ids, fund_id: source.owner_id).pluck(:id, :name).each do |id, name|
+        out[["FinancialStatementAccount", id]] = mine[name.to_s.strip.downcase] if mine[name.to_s.strip.downcase]
+      end
+    end
+    out
+  end
+  private_class_method :copy_targets
+
+  # A fund's clearing accounts, when this connection has none yet (the Xero code as is; the ledger account by name)
+  def self.copy_clearing!(connection, source)
+    mine = connection.settings_hash
+    theirs = source.settings_hash
+    add = {}
+    add["xero_clearing_code"] = theirs["xero_clearing_code"] if mine["xero_clearing_code"].blank? && theirs["xero_clearing_code"].present?
+    if mine["clearing_account_id"].blank? && theirs["clearing_account_id"].present?
+      name = FinancialStatementAccount.where(id: theirs["clearing_account_id"], fund_id: source.owner_id).pick(:name)
+      add["clearing_account_id"] = FinancialStatementAccount.where(fund_id: connection.owner_id, name:).pick(:id) if name
+    end
+    add.compact!
+    rows = mapped.where(integration_connection_id: connection.id)
+    add.delete("xero_clearing_code") if add["xero_clearing_code"] && rows.exists?(code: add["xero_clearing_code"])
+    add.delete("clearing_account_id") if add["clearing_account_id"] && rows.exists?(target_type: "FinancialStatementAccount",
+                                                                                    target_id: add["clearing_account_id"])
+    connection.update!(settings: mine.merge(add)) if add.any?
+  end
+  private_class_method :copy_clearing!
+
   def self.kpi_mappings_of(connection)
     InvestorKpiMapping.unscope(:order).where(entity_id: connection.entity_id, investor_id: connection.owner_id)
   end

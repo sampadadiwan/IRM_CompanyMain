@@ -24,6 +24,26 @@ class WebhookProvider < IntegrationProvider
 
   def simulated_connection_name = "Webhook · simulated receiver (simulated)"
 
+  # Each message is signed with the endpoint's secret (shown once, rotatable)
+  def signs_messages? = true
+
+  # The form's words (integration_webhooks/new; teams-alerts shares the form)
+  def form_text
+    { title: "Add webhook endpoint", simulated_title: "Add a simulated webhook receiver", button: "Add endpoint",
+      placeholder: "https://hooks.example.com/caphive",
+      address_help: "Must start with https:// and be reachable on the public internet. CapHive never follows redirects, so give the final address.",
+      name_placeholder: "e.g. Northwind notices",
+      next_steps: ["CapHive shows the endpoint's signing secret <strong>once</strong>. Give it to the developer who runs the receiver.",
+                   "On the Events tab, choose which events to send.", "Use <strong>Send test message</strong> to check the receiver answers 200."] }
+  end
+
+  def check_url!(url) = WebhookAddress.check!(url)
+
+  # Checked again on Reconnect
+  def check_address!(connection)
+    WebhookAddress.check!(connection.settings_hash["url"]) unless connection.simulated?
+  end
+
   # H1 — what a new endpoint is created from; the secret is returned once to the controller to show
   def grant_for(name:, url:, simulated: false)
     secret = WebhookSignature.generate_secret

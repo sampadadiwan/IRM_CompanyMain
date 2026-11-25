@@ -29,6 +29,8 @@ resources :integration_connections, only: %i[index show update destroy] do
       post :standard_kpis
       # xero-fund-ledger-sync ③ — the clearing accounts of a fund's Xero
       post :clearing
+      # integration-portfolio-scale H1
+      post :copy
     end
   end
   resources :review_items, controller: "integration_review_items", only: %i[index] do

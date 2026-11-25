@@ -88,7 +88,7 @@ class WebhookClient
       raise IntegrationProvider::Transient.new("HTTP #{status}", plain: "The endpoint was unavailable (#{status})",
                                                                  retry_after: retry_after_seconds(answer.retry_after))
     end
-    raise IntegrationProvider::Refused, "HTTP #{status}" if REFUSED_STATUSES.include?(status) # X6
+    raise IntegrationProvider::Refused, "HTTP #{status}" if self.class::REFUSED_STATUSES.include?(status) # X6
     raise IntegrationProvider::Rejected.new("HTTP #{status}", plain: REDIRECTED) if (300..399).cover?(status) # X8
 
     raise IntegrationProvider::Rejected.new("HTTP #{status}", plain: "The endpoint rejected it (#{status})") # X7
