@@ -1,0 +1,20 @@
+<tr id="<%= dom_id(connection) %>">
+  <td><%= connection.provider_label %><%= integration_simulated_badge(connection) %></td>
+  <td>
+    <%= link_to integration_connected_to(connection), integration_connection_path(connection) %>
+    <% if connection.external_account_name.present? && connection.external_account_name != integration_connected_to(connection) %>
+      <div class="text-muted small"><%= connection.external_account_name %></div>
+    <% end %>
+  </td>
+  <td><%= connection.owner.is_a?(Entity) ? connection.owner.name : connection.owner.to_s %></td>
+  <td><%= integration_health_badge(connection) %>
+    <%# integration-usability H4 — why it needs attention, without opening it %>
+    <% if connection.needs_attention? && connection.last_error.present? %>
+      <div class="text-danger small text-truncate" style="max-width: 16rem" title="<%= connection.last_error %>" id="<%= dom_id(connection, :last_error) %>"><%= connection.last_error %></div>
+    <% end %>
+  </td>
+  <td><%= integration_last_activity(connection) %></td>
+  <td class="text-end">
+    <%= render "integration_connections/actions", connection: connection %>
+  </td>
+</tr>

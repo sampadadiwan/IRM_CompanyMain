@@ -1,0 +1,4 @@
+<%= render layout: "integration_connect_links/card" do %>
+  <h4 class="mb-3"><i class="ti ti-circle-check me-1 text-success"></i>Connected</h4>
+  <p id="connect_link_done"><%= @link.investor.investor_name %>'s <%= @link.connector.label %> is connected. You can close this page.</p>
+<% end %>

@@ -902,6 +902,9 @@ ul.vesting_schedule {
   background-color: #4e73df !important;
   h5 {color: white !important;}
   font-weight: bold;
+  // Subtitles written as .text-muted vanish grey-on-blue; keep them legible on the theme header
+  .text-muted { color: rgba(255, 255, 255, 0.85) !important; }
+  .btn-close { filter: invert(1) grayscale(1) brightness(2); }
 }
 
 .modal-body {

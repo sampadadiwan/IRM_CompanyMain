@@ -1,0 +1,107 @@
+<%# Connect links in bulk (integration-portfolio-scale § 2): every portfolio company for one company-owned connector,
+    its connection and link status (Connected / Link opened / Link sent / Link expired / Not sent), and links sent to the
+    chosen companies at once. Stats filter the table. %>
+<% provider = @provider %>
+<div class="container-fluid mw-100 p-3">
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800"><%= provider.label %> · portfolio companies
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
+         title="Send each founder a link to connect their company's <%= provider.label %>. They need no CapHive account; a link works once, for 7 days. Chase the ones who haven't connected."></i>
+    </h1>
+    <div class="d-flex gap-2">
+      <% if @providers.size > 1 %>
+        <% @providers.each do |p| %>
+          <%= link_to p.label, integration_portfolio_links_path(provider: p.key),
+                class: "btn btn-sm #{p.key == provider.key ? 'btn-primary' : 'btn-outline-primary'}", id: "portfolio_provider_#{p.key}" %>
+        <% end %>
+      <% end %>
+      <%= link_to integration_connections_path, class: "btn btn-outline-secondary" do %><i class="ti ti-arrow-left"></i> Back to Integrations<% end %>
+    </div>
+  </div>
+
+  <% unless @enabled %>
+    <div class="alert alert-warning" id="portfolio_not_enabled">
+      <%= provider.label %> isn't enabled for your firm. <%= link_to "Ask to enable it", integration_system_path(provider.key) %>.
+      <%= " You can still send simulated links." if @can_simulate %>
+    </div>
+  <% end %>
+
+  <div class="row mb-3" id="portfolio_stats">
+    <% IntegrationPortfolioLinks::STATUSES.each do |key, (label, colour)| %>
+      <div class="col-6 col-md mb-2">
+        <%= link_to integration_portfolio_links_path(provider: provider.key, status: (key unless @status == key)),
+              class: "card shadow-sm h-100 text-decoration-none #{'border-primary' if @status == key}", id: "portfolio_stat_#{key}" do %>
+          <div class="card-body py-3">
+            <div class="fs-4 fw-semibold text-<%= colour %>"><%= @counts[key] %></div>
+            <div class="small text-muted"><%= label %></div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <% if @rows.empty? %>
+        <p class="text-muted mb-0" id="portfolio_empty"><%= @status ? "No companies here." : "No portfolio companies yet." %></p>
+      <% else %>
+        <%= form_with url: integration_portfolio_links_path(provider: provider.key), method: :post, data: { turbo: false }, id: "portfolio_links_form" do %>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-2" id="portfolio_links">
+              <thead><tr><th></th><th>Company</th><th>Status</th><th>Founder's email</th><th class="d-none d-md-table-cell">Last link</th></tr></thead>
+              <tbody>
+                <% @rows.each do |row| %>
+                  <% label, colour = IntegrationPortfolioLinks::STATUSES.fetch(row.status) %>
+                  <tr id="portfolio_row_<%= row.investor.id %>">
+                    <td>
+                      <% if @can_send && row.status != "connected" %>
+                        <label class="ios-toggle ios-toggle--sm" for="portfolio_select_<%= row.investor.id %>">
+                          <%= check_box_tag "selected[]", row.investor.id, false, id: "portfolio_select_#{row.investor.id}", role: "switch",
+                                "aria-label": "Send a link to #{row.investor.investor_name}" %>
+                          <span class="ios-toggle__track" aria-hidden="true"></span>
+                        </label>
+                      <% end %>
+                    </td>
+                    <td><%= link_to row.investor.investor_name, investor_path(row.investor) %></td>
+                    <td>
+                      <span class="badge bg-<%= colour %>-subtle text-<%= colour %>"><%= label %></span>
+                      <% if row.connection %><%= link_to "Open", integration_connection_path(row.connection), class: "small ms-1" %><% end %>
+                    </td>
+                    <td>
+                      <% if @can_send && row.status != "connected" %>
+                        <%= email_field_tag "emails[#{row.investor.id}]", row.email, class: "form-control form-control-sm", placeholder: "cfo@company.com",
+                              id: "portfolio_email_#{row.investor.id}", "aria-label": "Founder's email for #{row.investor.investor_name}" %>
+                      <% else %>
+                        <%= row.email %>
+                      <% end %>
+                    </td>
+                    <td class="small text-muted d-none d-md-table-cell">
+                      <% if row.link %>
+                        Sent <%= l(row.link.created_at.to_date) %><%= " by #{row.link.sent_by.full_name}" if row.link.sent_by %>
+                        <%= "· opened #{l(row.link.opened_at.to_date)}" if row.link.opened_at %>
+                        <%= "· simulated" if row.link.simulated %>
+                      <% else %>—<% end %>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+          <% if @can_send && (@real || @can_simulate) %>
+            <div class="d-flex flex-wrap gap-3 align-items-center">
+              <%= submit_tag "Send links to selected", class: "btn btn-outline-primary btn-sm", id: "portfolio_send" %>
+              <% unless @real %>
+                <label class="ios-toggle ios-toggle--sm" for="portfolio_simulated">
+                  <%= check_box_tag :simulated, "1", true, id: "portfolio_simulated", role: "switch" %>
+                  <span class="ios-toggle__track" aria-hidden="true"></span>
+                  <span class="ios-toggle__label">Simulated links</span>
+                </label>
+              <% end %>
+              <span class="small text-muted">A new link replaces the company's earlier one. At most <%= IntegrationPortfolioLinks::MAX_SEND %> at a time.</span>
+            </div>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+</div>

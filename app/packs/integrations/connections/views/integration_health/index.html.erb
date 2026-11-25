@@ -1,0 +1,77 @@
+<%# Integrations health across firms (integration-health-console H1–H3): CapHive staff see the connections that need
+    attention before the firm notices. Stats are the counts of each issue; each filters the table. Read-only. %>
+<div class="container-fluid mw-100 p-3">
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+      Integrations health
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
+         title="Every firm's connections that need attention: refused access, failing, quiet for two days, API limit low, switched off for the firm, or paused for a month. Simulated connections are left out unless you include them."></i>
+    </h1>
+    <%= link_to integration_simulators_path, class: "btn btn-outline-secondary" do %>
+      <i class="ti ti-flask"></i> Simulators
+    <% end %>
+  </div>
+
+  <div class="row mb-3" id="integration_health_stats">
+    <% IntegrationHealth::ISSUES.each do |key, label| %>
+      <div class="col-6 col-md-4 col-xl-2 mb-2">
+        <%= link_to integration_health_path(issue: (key unless @issue == key), simulated: (1 if @simulated), all: (1 if @all)),
+              class: "card shadow-sm h-100 text-decoration-none #{'border-primary' if @issue == key}", id: "integration_health_stat_#{key}" do %>
+          <div class="card-body py-3">
+            <div class="fs-4 fw-semibold <%= @counts[key].positive? ? 'text-danger' : 'text-muted' %>"><%= @counts[key] %></div>
+            <div class="small text-muted"><%= label %></div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <%= form_with url: integration_health_path, method: :get, class: "d-flex flex-wrap gap-3 align-items-center mb-3", id: "integration_health_filter" do %>
+        <%= hidden_field_tag :issue, @issue if @issue %>
+        <label class="ios-toggle ios-toggle--sm" for="integration_health_all">
+          <%= check_box_tag :all, "1", @all, id: "integration_health_all", role: "switch", onchange: "this.form.requestSubmit()" %>
+          <span class="ios-toggle__track" aria-hidden="true"></span>
+          <span class="ios-toggle__label">Show healthy connections too</span>
+        </label>
+        <label class="ios-toggle ios-toggle--sm" for="integration_health_simulated">
+          <%= check_box_tag :simulated, "1", @simulated, id: "integration_health_simulated", role: "switch", onchange: "this.form.requestSubmit()" %>
+          <span class="ios-toggle__track" aria-hidden="true"></span>
+          <span class="ios-toggle__label">Include simulated</span>
+        </label>
+        <noscript><%= submit_tag "Apply", class: "btn btn-outline-primary btn-sm" %></noscript>
+      <% end %>
+
+      <% if @rows.empty? %>
+        <p class="text-muted mb-0" id="integration_health_empty">Nothing needs attention.</p>
+      <% else %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0" id="integration_health_table">
+            <thead>
+              <tr><th>Firm</th><th>System</th><th>Connection</th><th>Health</th><th>Needs attention</th><th>Last success</th><th class="d-none d-lg-table-cell">Last error</th></tr>
+            </thead>
+            <tbody>
+              <% @rows.each do |row| %>
+                <% connection = row.connection %>
+                <tr id="integration_health_row_<%= connection.id %>">
+                  <td><%= row.entity_name %> <span class="small text-muted">#<%= connection.entity_id %></span></td>
+                  <td><%= IntegrationProviders.registry.key?(connection.provider) ? connection.provider_label : connection.provider %></td>
+                  <td><%= connection.name %> <%= integration_simulated_badge(connection) %></td>
+                  <td><%= integration_health_badge(connection) %></td>
+                  <td>
+                    <% row.issues.each do |issue| %>
+                      <span class="badge bg-danger-subtle text-danger me-1"><%= IntegrationHealth::ISSUES[issue] %></span>
+                    <% end %>
+                  </td>
+                  <td class="text-nowrap"><%= connection.last_success_at ? l(connection.last_success_at, format: :abbr_date_time) : "—" %></td>
+                  <td class="small text-muted d-none d-lg-table-cell"><%= connection.last_error.to_s.truncate(120) %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

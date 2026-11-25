@@ -1,0 +1,44 @@
+# QuickBooks Online contract checks (integration-simulated-systems D8): each QuickbooksClient read and the answer
+# shape Intuit documents (https://developer.intuit.com/app/developer/qbo/docs/api/accounting). Live run with
+# integrations.quickbooks.sandbox credentials: { credentials: { access_token }, settings: { api_host:
+# sandbox-quickbooks.api.intuit.com }, external_account_id: <the sandbox company's realmId> }.
+contracts:
+  - name: company info
+    covers: company_info
+    request:
+      method: GET
+      url: "https://{{settings.api_host}}/v3/company/{{connection.external_account_id}}/companyinfo/{{connection.external_account_id}}?minorversion=75"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Accept: application/json }
+    expect: { status: 200, body_shape: { CompanyInfo: { CompanyName: string, Id: string }, time: string } }
+  - name: chart of accounts
+    covers: accounts
+    request:
+      method: GET
+      url: "https://{{settings.api_host}}/v3/company/{{connection.external_account_id}}/query?query=SELECT+*+FROM+Account+STARTPOSITION+1+MAXRESULTS+1000&minorversion=75"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Accept: application/json }
+    expect: { status: 200, body_shape: { QueryResponse: { Account: [{ Id: string, Name: string, AccountType: string, Classification: "string?" }] } } }
+  - name: monthly profit and loss
+    covers: profit_and_loss
+    request:
+      method: GET
+      url: "https://{{settings.api_host}}/v3/company/{{connection.external_account_id}}/reports/ProfitAndLoss?start_date=2026-08-01&end_date=2026-10-31&summarize_column_by=Month&accounting_method=Accrual&minorversion=75"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Accept: application/json }
+    expect:
+      status: 200
+      body_shape:
+        Header: { ReportName: string, StartPeriod: string, EndPeriod: string, SummarizeColumnsBy: "string?" }
+        Columns: { Column: [{ ColTitle: string, ColType: string }] }
+        Rows: { Row: array }
+  - name: monthly balance sheet
+    covers: balance_sheet
+    request:
+      method: GET
+      url: "https://{{settings.api_host}}/v3/company/{{connection.external_account_id}}/reports/BalanceSheet?start_date=2026-08-01&end_date=2026-10-31&summarize_column_by=Month&accounting_method=Accrual&minorversion=75"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Accept: application/json }
+    expect: { status: 200, body_shape: { Header: { ReportName: string }, Columns: { Column: array }, Rows: { Row: array } } }
+  - name: another company's realm is refused
+    request:
+      method: GET
+      url: "https://{{settings.api_host}}/v3/company/1/query?query=SELECT+*+FROM+Account&minorversion=75"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Accept: application/json }
+    expect: { status: 403, body_shape: { Fault: { Error: [{ Message: string, code: string }], type: string } } }

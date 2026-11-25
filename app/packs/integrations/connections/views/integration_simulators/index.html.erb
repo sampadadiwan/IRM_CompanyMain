@@ -1,0 +1,75 @@
+<%# Simulators (design D17): CapHive staff run a connector's simulator for one entity. One lazy pill tab
+    per connector that ships a simulator (funds/_owner_fund_details pattern). H21, E47–E49, X20–X22. %>
+<div class="container-fluid mw-100 p-3">
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+      Simulators
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
+         title="Create simulated connections for a firm and make them fail or recover. Simulators never contact the real system; their connections are badged Simulated wherever they appear."></i>
+    </h1>
+  </div>
+
+  <% if @choose_entity %>
+  <%= render FormCard.new(title: "Firm", note: "Enter the entity id of the firm to simulate for.") do %>
+    <%= form_with url: integration_simulators_path, method: :get, local: true, id: "integration_simulator_entity_form" do |form| %>
+      <div class="row g-2 align-items-end">
+        <div class="col-sm-4">
+          <%= form.label :entity_id, "Entity id", class: "form-label" %>
+          <%= form.number_field :entity_id, value: @entity_id, min: 1, class: "form-control", id: "simulator_entity_id" %>
+        </div>
+        <div class="col-sm-3">
+          <%= form.submit "Show", class: "btn btn-outline-primary", name: nil %>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+  <% end %>
+
+  <% if @entity_id && @entity.nil? %>
+    <div class="alert alert-warning mt-3" id="simulator_entity_missing">No entity <%= @entity_id %>.</div>
+  <% elsif @entity && !@entity_allowed %>
+    <div class="alert alert-danger mt-3" id="simulator_entity_refused">
+      You can't simulate for <%= @entity.name %>. Support users need an enabled support mapping for the firm.
+    </div>
+  <% elsif @entity %>
+    <div class="mt-3 mb-2" id="simulator_entity_summary">
+      <strong><%= @entity.name %></strong> <span class="text-muted">(entity <%= @entity.id %>)</span>
+      <% unless @entity.permissions.enable_integrations? %>
+        <span class="badge bg-warning-subtle text-warning ms-2" data-bs-toggle="tooltip"
+              title="Simulated connections are created, but the firm's admins can't see Settings › Integrations until Integrations is switched on in the admin console.">
+          Integrations is off for this firm
+        </span>
+      <% end %>
+    </div>
+
+    <div data-controller="tabs">
+      <nav class="nav nav-pills p-3 mb-3 rounded align-items-center card flex-row" role="tablist">
+        <% @tabs.each_with_index do |tab, index| %>
+          <a class="nav-link <%= 'active' if index.zero? %>" data-bs-toggle="pill" href="#simulator-<%= tab.key %>"
+             id="simulator_tab_<%= tab.key %>">
+            <i class="ti ti-plug-connected me-1"></i><%= tab.label %>
+          </a>
+        <% end %>
+        <a class="nav-link" data-bs-toggle="pill" href="#simulator-scenarios" id="simulator_tab_scenarios">
+          <i class="ti ti-player-play me-1"></i>Scenarios
+        </a>
+      </nav>
+      <div class="tab-content">
+        <% @tabs.each_with_index do |tab, index| %>
+          <div id="simulator-<%= tab.key %>" class="tab-pane fade in <%= 'show active' if index.zero? %>">
+            <%= turbo_frame_tag tab.frame_id, loading: :lazy,
+                  src: tab_integration_simulators_path(provider: tab.key, entity_id: @entity.id) do %>
+              <%= render "/layouts/loading" %>
+            <% end %>
+          </div>
+        <% end %>
+        <div id="simulator-scenarios" class="tab-pane fade in">
+          <%= turbo_frame_tag IntegrationShowcaseScenariosController::FRAME, loading: :lazy,
+                src: integration_showcase_scenarios_path(entity_id: @entity.id) do %>
+            <%= render "/layouts/loading" %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>

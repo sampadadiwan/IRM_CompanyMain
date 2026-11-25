@@ -1,0 +1,109 @@
+<%# Activity tab (H7, X11): every exchange, newest first, 25 a page; plain-words detail only.
+    integration-usability H1–H3: a result filter, Retry on a failed delivery, Retry all failed. %>
+<% filter = local_assigns[:filter] %>
+<% conn_policy = local_assigns[:conn_policy] || policy(connection) %>
+<% retryable_count = local_assigns.fetch(:retryable_count, 0) %>
+<%= turbo_frame_tag "integration_connection_activity" do %>
+  <% if local_assigns[:message].present? %>
+    <div class="alert alert-<%= local_assigns[:level] == :alert ? 'danger' : 'success' %> py-2" id="integration_activity_message"><%= message %></div>
+  <% end %>
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <%= form_with url: activity_integration_connection_path(connection), method: :get, data: { turbo_frame: "integration_connection_activity" },
+              id: "integration_activity_filter" do %>
+          <%= select_tag :result, options_for_select([["All results", ""], ["Failed", "failed"], ["Delivered / completed", "succeeded"], ["Skipped", "skipped"]], filter),
+                class: "form-select form-select-sm w-auto", onchange: "this.form.requestSubmit()", "aria-label": "Filter by result",
+                id: "integration_activity_result" %>
+        <% end %>
+        <% if retryable_count.positive? && conn_policy.retry_failed? %>
+          <%= button_to retry_failed_integration_connection_path(connection), class: "btn btn-outline-primary btn-sm", id: "integration_retry_failed",
+                form: { data: { turbo_frame: "integration_connection_activity" } },
+                title: "Failed deliveries of the last 7 days that haven't gone through since" do %>
+            <i class="ti ti-reload"></i> Retry all failed (<%= retryable_count %>)
+          <% end %>
+        <% end %>
+      </div>
+      <% if conn_policy.replay? && !filter %>
+        <%# webhook-out-v2 H2 — send the events of a date range again %>
+        <details class="mb-2" id="integration_replay">
+          <summary class="small text-primary">Replay events…</summary>
+          <%= form_with url: replay_integration_connection_path(connection), method: :post, data: { turbo_frame: "integration_connection_activity" },
+                class: "row g-2 align-items-end mt-1", id: "integration_replay_form" do %>
+            <div class="col-sm-4">
+              <%= label_tag :from, "From", class: "form-label small mb-1" %>
+              <%= date_field_tag :from, (Time.zone.today - 7).iso8601, class: "form-control form-control-sm", id: "integration_replay_from" %>
+            </div>
+            <div class="col-sm-4">
+              <%= label_tag :to, "To", class: "form-label small mb-1" %>
+              <%= date_field_tag :to, Time.zone.today.iso8601, class: "form-control form-control-sm", id: "integration_replay_to" %>
+            </div>
+            <div class="col-sm-4">
+              <%= submit_tag "Replay", class: "btn btn-outline-primary btn-sm w-100", id: "integration_replay_submit" %>
+            </div>
+            <div class="col-12 small text-muted">
+              Each event delivered or failed in the range is sent once more as a new entry (at most 500, 92 days).
+              <%= "Webhook messages keep their delivery id and carry X-CapHive-Replay: 1." if connection.connector.respond_to?(:signs_messages?) && connection.connector.signs_messages? %>
+            </div>
+          <% end %>
+        </details>
+      <% end %>
+      <% if runs.empty? %>
+        <p class="text-muted mb-0" id="integration_activity_empty"><%= filter ? "No entries with this result." : "Nothing sent or fetched yet." %></p>
+      <% else %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0" id="integration_activity">
+            <thead><tr><th>Time</th><th>Event</th><th>Result</th><th>Detail</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+              <% runs.each do |run| %>
+                <tr id="<%= dom_id(run) %>">
+                  <td class="text-nowrap"><%= l(run.created_at) %></td>
+                  <td><%= run.display_event %>
+                    <% if run.payload.is_a?(Hash) && run.payload["replay"] %><span class="badge bg-info-subtle text-info ms-1">Replay</span>
+                    <% elsif run.payload.is_a?(Hash) && run.payload["retry_of"] %><span class="badge bg-info-subtle text-info ms-1">Retry</span><% end %>
+                  </td>
+                  <td>
+                    <% colour = { "succeeded" => "success", "failed" => "danger", "skipped" => "secondary" }.fetch(run.status, "info") %>
+                    <span class="badge bg-<%= colour %>-subtle text-<%= colour %>"><%= run.display_status %></span>
+                  </td>
+                  <td>
+                    <% if run.kind == "pass" && run.status == "succeeded" %>
+                      <span class="text-muted">read <%= run.read_count %> · written <%= run.written_count %> · skipped <%= run.skipped_count %> · failed <%= run.failed_count %></span>
+                    <% elsif run.kind == "event_delivery" && (run.written_count + run.skipped_count + run.failed_count).positive? %>
+                      <span class="text-muted"><%= run.written_count %> sent · <%= run.skipped_count %> skipped<%= " · #{run.failed_count} failed" if run.failed_count.positive? %></span>
+                    <% end %>
+                    <%= run.error_message %>
+                    <%# xero-connector ⑦ — a fetch that sent figures links to its KPI import %>
+                    <% if run.subject_type == "ImportUpload" && run.subject_id %>
+                      <%= link_to "View import", import_upload_path(run.subject_id), class: "small ms-1", data: { turbo_frame: "_top" } %>
+                    <% end %>
+                    <% if run.attempts > 1 %><span class="text-muted small">(<%= run.attempts %> attempts)</span><% end %>
+                    <%# webhook-out-v2 H3 — what was sent %>
+                    <% if (preview = connection.connector.message_preview(connection, run)) %>
+                      <details class="small mt-1" id="integration_message_<%= run.id %>">
+                        <summary class="text-primary">Message</summary>
+                        <pre class="bg-light border rounded p-2 mt-1 mb-0 small text-wrap"><%= preview %></pre>
+                      </details>
+                    <% end %>
+                  </td>
+                  <td class="text-end">
+                    <% if run.status == "failed" && run.kind == "event_delivery" && conn_policy.retry_run? && run.retryable? %>
+                      <%= button_to retry_run_integration_connection_path(connection, run_id: run.id), class: "btn btn-outline-primary btn-sm",
+                            id: "integration_retry_#{run.id}", form: { data: { turbo_frame: "integration_connection_activity" } } do %>
+                        <i class="ti ti-reload"></i> Retry
+                      <% end %>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <% if more %>
+          <%= link_to "Older", activity_integration_connection_path(connection, page: page + 1, result: filter), class: "btn btn-outline-secondary btn-sm mt-2",
+                id: "integration_activity_older" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

@@ -1,0 +1,38 @@
+<%# Rotate secret — "Immediate Actions" layout (integration-webhook-out H4, D9) %>
+<div class="modal fade" id="<%= dom_id(connection, :rotate_modal) %>" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-key me-1"></i> Rotate the signing secret of <%= connection.name %>?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen immediately when you click <strong>Rotate secret</strong>:</div>
+        </div>
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--blue">
+            <span class="action-summary__icon"><i class="ti ti-key"></i></span>
+            <div>
+              <div class="action-summary__title">A new secret is issued and shown once</div>
+              <div class="action-summary__desc">Copy it on the next page and give it to the receiver's developer.</div>
+            </div>
+          </div>
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-clock"></i></span>
+            <div>
+              <div class="action-summary__title">The old secret keeps working for 24 hours</div>
+              <div class="action-summary__desc">Messages carry a signature with each secret until then, so no event is missed while the receiver switches.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_to "Rotate secret", rotate_integration_webhook_path(connection), class: "btn btn-outline-primary",
+              id: "confirm_rotate_#{connection.id}", form: { data: { turbo: false } } %>
+      </div>
+    </div>
+  </div>
+</div>

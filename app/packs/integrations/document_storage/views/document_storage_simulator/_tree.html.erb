@@ -1,0 +1,21 @@
+<%# The simulated storage as a folder tree (document-storage-sync ⑧): each library / drive, its folders, then its
+    files with size and version — what CapHive has copied, as the fund manager would see it. %>
+<% store = DocumentStorageSimulatedDrive.new(connection) %>
+<% roots = case connection.provider
+           when "sharepoint" then store.records("drives").order(:id).map { |d| [d.fields["name"], "root:#{d.external_id}"] }
+           when "google_drive" then [["My Drive", "root"]] + store.records("drives").order(:id).map { |d| ["#{d.fields['name']} (shared drive)", d.external_id] }
+           else [["All Files", "0"]]
+           end %>
+<div class="card shadow-sm border-0 mb-3" id="document_storage_tree">
+  <div class="card-body">
+    <h6 class="card-title">Folder tree
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Every folder and file in the simulated <%= connection.provider_label %>, as its owner would browse it (at most 500 items)."></i>
+    </h6>
+    <% roots.each do |name, id| %>
+      <div class="mb-2">
+        <i class="ti ti-database text-primary me-1"></i><span class="fw-medium"><%= name %></span>
+        <%= render "document_storage_simulator/tree_nodes", nodes: store.tree(id) %>
+      </div>
+    <% end %>
+  </div>
+</div>

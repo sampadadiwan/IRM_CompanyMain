@@ -1,0 +1,49 @@
+<%# Console of a simulated connection (integration-simulated-systems card ⑧): the fake vendor product's
+    records, the API call log, faults and reset. Lazy pill tabs (funds/_owner_fund_details pattern). %>
+<% tabs = @schema.record_types.map { |type| [type, @schema.label(type)] } + [%w[api_calls API\ log], %w[faults Faults]] %>
+<% active = params[:tab].presence_in(tabs.map(&:first)) || tabs.first.first %>
+<div class="container-fluid mw-100 p-3">
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800">
+      Console: <%= @connection.name %> <%= integration_simulated_badge(@connection) %>
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
+         title="What the simulated <%= @connection.provider_label %> holds, every request CapHive made to it, and faults to make it fail. Use sample data only."></i>
+    </h1>
+    <div class="d-flex gap-2">
+      <%= link_to integration_connection_path(@connection), class: "btn btn-outline-primary" do %>
+        <i class="ti ti-plug-connected"></i> Connection
+      <% end %>
+      <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#simulator_reset_modal"
+              id="simulator_console_reset_btn"><i class="ti ti-restore"></i> Reset to starting data</button>
+    </div>
+  </div>
+
+  <% if (fault = IntegrationSimulatorFault.current(@connection)) %>
+    <div class="alert alert-danger" id="simulator_console_fault_banner">Fault on: <%= IntegrationSimulatorFault.describe(fault) %></div>
+  <% end %>
+
+  <div data-controller="tabs">
+    <nav class="nav nav-pills p-3 mb-3 rounded align-items-center card flex-row" role="tablist">
+      <% tabs.each do |key, label| %>
+        <a class="nav-link <%= 'active' if key == active %>" data-bs-toggle="pill" href="#console-<%= key %>" id="console_tab_<%= key %>"><%= label %></a>
+      <% end %>
+    </nav>
+    <div class="tab-content">
+      <% tabs.each do |key, _label| %>
+        <div id="console-<%= key %>" class="tab-pane fade in <%= 'show active' if key == active %>">
+          <% src = case key
+                   when "api_calls" then integration_simulator_console_api_calls_path(@connection)
+                   when "faults" then integration_simulator_console_faults_path(@connection)
+                   else integration_simulator_console_records_path(@connection, record_type: key)
+                   end %>
+          <% frame = key.in?(%w[api_calls faults]) ? "integration_simulator_console_#{key}" : "integration_simulator_console_records_#{key}" %>
+          <%= turbo_frame_tag frame, loading: :lazy, src: src do %>
+            <%= render "/layouts/loading" %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<%= render "integration_simulator_console/reset_modal", connection: @connection %>

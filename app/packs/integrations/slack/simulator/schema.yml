@@ -1,0 +1,39 @@
+# Slack's record rules for the simulated workspace (openspec/changes/integration-simulated-systems, D6).
+# Limits follow Slack's documentation:
+#   - message text: 40,000 characters (https://api.slack.com/methods/chat.postMessage#truncating)
+#   - channel names: lowercase, at most 80 characters (https://api.slack.com/methods/conversations.create)
+record_types:
+  Channel:
+    label: Channels
+    id_format: slack_channel
+    display: [name, kind]
+    fields:
+      name: { type: string, required: true, max_length: 80, help: "Channel name, e.g. #simulated" }
+      kind: { type: picklist, values: [public, private], help: "Public or private channel" }
+  User:
+    label: Users
+    id_format: slack_user
+    display: [name, email]
+    fields:
+      name: { type: string, required: true, max_length: 80, help: "Display name in Slack" }
+      email: { type: string, required: true, max_length: 255, help: "Must match a CapHive user for Slack actions to map to them" }
+  Message:
+    label: Messages
+    id_format: slack_ts
+    display: [channel, text]
+    console_partial: slack_simulator_capture/messages_tools
+    fields:
+      channel: { type: string, required: true, max_length: 80, help: "Channel the message was posted to" }
+      user: { type: string, max_length: 20, help: "Who posted it: a simulated user's id (U…)" }
+      text: { type: text, max_length: 40000, help: "Message text as Slack shows it" }
+      blocks: { type: json, help: "Block Kit blocks, as posted" }
+  View:
+    label: Forms
+    id_format: guid
+    display: [user, status]
+    console_partial: slack_simulator_capture/forms
+    fields:
+      user: { type: string, max_length: 20, help: "The simulated user the form was opened for" }
+      view: { type: json, help: "The Block Kit modal CapHive opened (views.open)" }
+      status: { type: picklist, values: [open, submitted, closed], help: "Whether the form was submitted" }
+      result: { type: text, max_length: 2000, help: "What CapHive answered when it was submitted" }

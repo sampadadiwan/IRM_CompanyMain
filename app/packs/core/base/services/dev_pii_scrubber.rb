@@ -37,7 +37,16 @@ class DevPiiScrubber
     "esign_logs" => { "response_data" => :empty },
     "investors" => { "pan" => :pan },
     "entities" => { "pan" => :pan },
-    "capital_commitments" => { "virtual_bank_account" => :digits }
+    "capital_commitments" => { "virtual_bank_account" => :digits },
+    # Third-party grants (tokens, Slack webhook URLs) restored from production (integration-connections, item 21)
+    "integration_connections" => { "credentials" => :empty },
+    # Simulated vendor data and API logs can hold typed names / mirrored emails (integration-simulated-systems)
+    "integration_simulated_records" => { "fields" => :empty_json },
+    "integration_simulated_api_calls" => { "request_body" => :empty, "response_body" => :empty },
+    # Pulled CRM records (names, amounts, owners) waiting for review (salesforce-connector)
+    "integration_review_items" => { "fields" => :empty_json },
+    # Founders' email addresses on connect links (xero-connector)
+    "integration_connect_links" => { "email" => :empty }
   }.freeze
 
   # Tables whose json_fields (custom fields) may hold identity numbers
@@ -119,6 +128,11 @@ class DevPiiScrubber
       if kind == :empty
         # One statement per batch: empty the whole column for these rows
         changed += @connection.exec_update("UPDATE #{quoted_table} SET #{quoted_column} = NULL WHERE id IN (#{ids.join(',')})")
+        next
+      end
+      if kind == :empty_json
+        # A NOT NULL json column: an empty object instead of NULL
+        changed += @connection.exec_update("UPDATE #{quoted_table} SET #{quoted_column} = '{}' WHERE id IN (#{ids.join(',')})")
         next
       end
 

@@ -1,0 +1,35 @@
+<%#
+  Explains an access screen on the stakeholder page (Manage menu): a tinted header with the screen's
+  question and a one-line summary, then each point as a small icon tile. Styles: custom/access_pane_intro.scss
+  locals:
+    investor: the stakeholder the screen is about
+    kind:     :employee_access or :investor_access (keys under investor_access_help)
+    icon:     the header's Tabler icon, matching the Manage menu item
+%>
+<%
+  scope = "investor_access_help.#{kind}"
+  name = investor.investor_name
+  # One icon per point, in the order of the locale's points list
+  point_icons = {
+    employee_access: %w[ti-user-plus ti-arrows-exchange],
+    investor_access: %w[ti-share ti-history ti-users]
+  }.fetch(kind.to_sym)
+  tone = kind.to_sym == :employee_access ? "team" : "investor"
+%>
+<section class="access-intro access-intro--<%= tone %> mb-4" aria-label="<%= t("investor_details_nav.#{kind}") %>">
+  <header class="access-intro__head">
+    <span class="access-intro__badge"><i class="ti <%= icon %>"></i></span>
+    <div>
+      <h2 class="access-intro__title"><%= t("#{scope}.title", name:) %></h2>
+      <p class="access-intro__summary"><%= t("#{scope}.summary", name:) %></p>
+    </div>
+  </header>
+  <ul class="access-intro__points">
+    <% t("#{scope}.points", name:).each_with_index do |point, i| %>
+      <li class="access-intro__point">
+        <span class="access-intro__point-icon"><i class="ti <%= point_icons[i] || 'ti-info-circle' %>"></i></span>
+        <span><%= point %></span>
+      </li>
+    <% end %>
+  </ul>
+</section>

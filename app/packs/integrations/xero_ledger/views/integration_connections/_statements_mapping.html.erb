@@ -1,0 +1,129 @@
+<%# Mapping tab of a statements-only fund's Xero (xero-statements-funds D3, H1, X1–X3): each Xero account → one of the
+    fund's mapping rules with a direction (From Xero / To Xero), Ignore or Not mapped; an optional balancing rule and the
+    Xero clearing account. Says which mode the connection is in, and that it stops once the ledger is on (D10). %>
+<% system = connection.provider_label %>
+<% fund = connection.owner %>
+<%= turbo_frame_tag "integration_connection_mapping" do %>
+  <% if message.present? %>
+    <div class="alert alert-<%= level == :alert ? 'danger' : 'success' %> py-2" id="integration_mapping_message"><%= message %></div>
+  <% end %>
+  <% if mismatch %>
+    <div class="alert alert-warning py-2" id="integration_books_mismatch">
+      <i class="ti ti-alert-triangle"></i> <%= XeroLedgerProvider.mismatch_message(connection) %> Nothing syncs until then;
+      the account entries already brought in stay.
+    </div>
+  <% end %>
+  <div class="alert alert-info py-2 small" id="integration_books_mode">
+    <strong>Statements mode.</strong> <%= fund.name %> keeps its financial statements without the ledger, so each Xero
+    account maps to one of its <%= link_to "mapping rules", financial_statement_mappings_path(fund_id: fund.id), data: { turbo_frame: "_top" } %>.
+    <strong>From Xero:</strong> each closed month becomes a fund-level account entry under the rule (entry type and name; an
+    "any name" rule takes the Xero account's name), which the statements pick up through it.
+    <strong>To Xero:</strong> the rule's monthly total in the statements is posted as one manual journal, then only the difference.
+  </div>
+  <div class="row mb-2" id="integration_mapping_stats">
+    <%= render(NumberStatsComponent.new(path: nil, amount: directions.fetch("in", 0).to_s, subtitle: "From Xero", progress_bar_color: "primary",
+                                        tooltip: "Xero is the record: each closed month becomes account entries under the rule", fs_size: 3)) %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: directions.fetch("out", 0).to_s, subtitle: "To Xero", progress_bar_color: "success",
+                                        tooltip: "CapHive is the record: each closed month of the rule is posted to Xero as one manual journal", fs_size: 3)) %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: counts.fetch("unmapped", 0).to_s, subtitle: "Not mapped", progress_bar_color: "warning",
+                                        tooltip: "Accounts that never move — new accounts in Xero arrive here", fs_size: 3)) %>
+    <%= render(NumberStatsComponent.new(path: nil, amount: counts.fetch("ignored", 0).to_s, subtitle: "Ignored", progress_bar_color: "secondary",
+                                        tooltip: "Accounts you chose not to use", fs_size: 3)) %>
+  </div>
+
+  <% rule_label = ->(rule) { "#{rule.key_label} (#{rule.account&.name})" } %>
+  <div class="card shadow-sm border-0 mb-3" id="integration_ledger_clearing">
+    <div class="card-body">
+      <h6 class="card-title mb-1">Clearing accounts
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           title="To Xero needs a Xero account to balance each manual journal. In CapHive a balancing rule is optional: when chosen, each month's Xero entries get one more entry under it so the balance sheet still balances."></i>
+      </h6>
+      <% if conn_policy.update? %>
+        <%= form_with url: clearing_integration_connection_account_mappings_path(connection), method: :post, data: { turbo_stream: true },
+              class: "row g-2 align-items-end", id: "integration_ledger_clearing_form" do %>
+          <div class="col-md-5">
+            <%= label_tag :clearing_rule_id, "Balancing rule in CapHive (optional)", class: "form-label small mb-1" %>
+            <%= select_tag :clearing_rule_id, options_for_select([["None", ""]] + rules.map { |r| [rule_label.call(r), r.id.to_s] },
+                                                                 connection.settings_hash["clearing_rule_id"].to_s),
+                  class: "form-select form-select-sm", id: "integration_statements_clearing_rule" %>
+          </div>
+          <div class="col-md-5">
+            <%= label_tag :xero_clearing_code, "In #{system}", class: "form-label small mb-1" %>
+            <%= select_tag :xero_clearing_code, options_for_select([["Choose…", ""]] + all_rows.select(&:code).map { |r| [r.label, r.code] },
+                                                                   connection.settings_hash["xero_clearing_code"].to_s),
+                  class: "form-select form-select-sm", id: "integration_ledger_xero_clearing" %>
+          </div>
+          <div class="col-md-2">
+            <%= submit_tag "Save", class: "btn btn-outline-primary btn-sm w-100", id: "integration_ledger_clearing_save" %>
+          </div>
+        <% end %>
+      <% else %>
+        <div class="small text-muted">
+          CapHive: <%= rules.find { |r| r.id == connection.settings_hash["clearing_rule_id"].to_i }&.key_label || "none" %> ·
+          <%= system %>: <%= connection.settings_hash["xero_clearing_code"].presence || "not chosen" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+        <%= form_with url: integration_connection_account_mappings_path(connection), method: :get, data: { turbo_frame: "integration_connection_mapping" },
+              class: "d-flex gap-2", id: "integration_mapping_filter" do %>
+          <%= select_tag :status, options_for_select([["All", "all"], ["Mapped", "mapped"], ["Not mapped", "unmapped"], ["Ignored", "ignored"]], status),
+                class: "form-select form-select-sm w-auto", onchange: "this.form.requestSubmit()" %>
+        <% end %>
+        <%= render "integration_connections/mapping_copy", connection:, copy_sources: %>
+      </div>
+      <% if rules.empty? %>
+        <p class="text-muted small" id="integration_statements_no_rules">
+          <%= fund.name %> has no mapping rules that send entries to a statement account yet.
+          <%= link_to "Add rules", financial_statement_mappings_path(fund_id: fund.id), data: { turbo_frame: "_top" } %> first.
+        </p>
+      <% end %>
+      <% if rows.empty? %>
+        <p class="text-muted mb-0" id="integration_mapping_empty">
+          <%= status == "all" ? "No accounts yet. They appear after the first fetch (Sync now)." : "No accounts here." %>
+        </p>
+      <% else %>
+        <% labels = rules.to_h { |r| [r.id, rule_label.call(r)] } %>
+        <% choices = [["Not mapped", "unmapped"], ["Ignore", "ignored"]] +
+                     IntegrationAccountMapping::DIRECTIONS.flat_map { |dir, label| rules.map { |r| ["#{label} → #{rule_label.call(r)}", "#{dir}:#{r.id}"] } } %>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0" id="integration_mapping">
+            <thead><tr><th>Code</th><th>Account</th><th class="d-none d-md-table-cell">Type</th><th>Mapping rule and direction</th></tr></thead>
+            <tbody>
+              <% rows.each do |row| %>
+                <tr id="integration_account_<%= row.id %>">
+                  <td><%= row.code %></td>
+                  <td><%= row.name %>
+                    <% if row.code.present? && row.code == connection.settings_hash["xero_clearing_code"] %>
+                      <span class="badge bg-info-subtle text-info ms-1">Clearing</span>
+                    <% end %>
+                  </td>
+                  <td class="small text-muted d-none d-md-table-cell"><%= row.account_type %></td>
+                  <td>
+                    <% current = row.status == "mapped" ? "#{row.direction}:#{row.target_id}" : row.status %>
+                    <% if conn_policy.update? %>
+                      <%= form_with url: integration_connection_account_mapping_path(connection, row), method: :patch, data: { turbo_stream: true },
+                            id: "integration_account_form_#{row.id}" do %>
+                        <%= select_tag :target, options_for_select(choices, current), class: "form-select form-select-sm",
+                              onchange: "this.form.requestSubmit()", id: "integration_account_target_#{row.id}", "aria-label": "Mapping rule for #{row.label}" %>
+                      <% end %>
+                    <% elsif row.status == "mapped" %>
+                      <%= IntegrationAccountMapping::DIRECTIONS[row.direction] %> → <%= labels[row.target_id] || "a rule that was removed" %>
+                    <% else %>
+                      <span class="badge bg-<%= row.status == 'ignored' ? 'secondary' : 'warning' %>-subtle text-<%= row.status == 'ignored' ? 'secondary' : 'warning' %>">
+                        <%= row.status == "ignored" ? "Ignored" : "Not mapped" %></span>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

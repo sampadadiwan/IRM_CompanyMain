@@ -1,0 +1,45 @@
+<%# Prepare showcase — "Immediate Actions" confirmation (integration-showcase H1). %>
+<div class="modal fade" id="showcase_prepare_modal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-sparkles me-1"></i> Prepare the showcase for <%= entity.name %>?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen when you click <strong>Prepare</strong>:</div>
+        </div>
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--amber">
+            <span class="action-summary__icon"><i class="ti ti-building-bank"></i></span>
+            <div>
+              <div class="action-summary__title">Create <%= IntegrationShowcaseSeed::FUND_NAME %> with 20 sample LPs in <%= entity.name %></div>
+              <div class="action-summary__desc">It appears in the firm's funds list. Scenarios only ever touch this fund and its LPs.</div>
+            </div>
+          </div>
+          <div class="action-summary__item action-summary__item--blue">
+            <span class="action-summary__icon"><i class="ti ti-plug-connected"></i></span>
+            <div>
+              <div class="action-summary__title">Create simulated Slack, Salesforce, HubSpot and Dynamics 365 connections</div>
+              <div class="action-summary__desc">Slack's simulated users are this firm's users; each simulated CRM has an account per sample LP. Nothing is sent to any of them.</div>
+            </div>
+          </div>
+          <div class="action-summary__item action-summary__item--blue">
+            <span class="action-summary__icon"><i class="ti ti-building-store"></i></span>
+            <div>
+              <div class="action-summary__title">Create <%= IntegrationShowcaseSeed::PORTCO_NAME %> with a simulated Xero, and Showcase Retail, Showcase SaaS and Showcase Traders with simulated QuickBooks Online, Zoho Books and Tally</div>
+              <div class="action-summary__desc">Portfolio companies with the standard KPIs (Revenue, COGS, Gross profit, Operating expenses, Net profit, Cash) and simulated books. Nothing is sent to any accounting system.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_to "Prepare", prepare_integration_showcase_scenarios_path(entity_id: entity.id), class: "btn btn-outline-primary",
+              id: "showcase_prepare_confirm", form: { data: { turbo_stream: true } } %>
+      </div>
+    </div>
+  </div>
+</div>

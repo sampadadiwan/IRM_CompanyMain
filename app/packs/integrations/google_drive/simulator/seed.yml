@@ -1,0 +1,15 @@
+# Starting data for a simulated Google Drive: a shared drive with an "Investor Documents" folder to choose as
+# CapHive's root, and a folder in My Drive.
+records:
+  - record_type: drives
+    external_id: "0ASIMfundops0000000000Uk9PVA"
+    fields: { name: "Fund Operations" }
+  - record_type: folders
+    external_id: "1SIMinvestordocs000000000000000000"
+    fields: { name: "Investor Documents", parent_id: "0ASIMfundops0000000000Uk9PVA" }
+  - record_type: folders
+    external_id: "1SIMmydrivegeneral00000000000000000"
+    fields: { name: "General", parent_id: "root" }
+  - record_type: files
+    external_id: "1SIMreadme000000000000000000000000"
+    fields: { name: "Read me", parent_id: "1SIMinvestordocs000000000000000000", size: "1200", mime_type: "text/plain", version: "1" }

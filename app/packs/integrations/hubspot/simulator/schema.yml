@@ -1,0 +1,65 @@
+# HubSpot's record rules for the simulated portal (crm-connectors-hubspot-dynamics ⑥). Record types are HubSpot
+# object type names as the CRM API takes them (companies, deals, p_<custom object>); field names are property internal
+# names. HubSpot returns every property value as a string. hs_object_id, createdate and hs_lastmodifieddate are the
+# record's id and times, not stored fields. Fields marked association: true are associations (shown in the console,
+# read and written through the associations API), not properties.
+record_types:
+  companies:
+    label: Companies
+    id_format: hubspot_id
+    display: [name, domain]
+    fields:
+      name: { type: string, required: true, max_length: 255, help: "Company name" }
+      domain: { type: string, max_length: 255 }
+      industry: { type: string, max_length: 100 }
+      pan: { type: string, max_length: 20, help: "The investor's tax id as the fund keeps it (field mapping: match key)" }
+      tax_id: { type: string, max_length: 20, help: "A US-style tax id (EIN/SSN) as the fund keeps it" }
+      caphive_investor_id: { type: string, max_length: 40, external_id: true, help: "CapHive's investor id (unique; field mapping: match key)" }
+  contacts:
+    label: Contacts
+    id_format: hubspot_id
+    display: [lastname, email]
+    fields:
+      firstname: { type: string, max_length: 100 }
+      lastname: { type: string, max_length: 100 }
+      email: { type: string, max_length: 254 }
+      associatedcompanyid: { type: string, max_length: 20, reference_to: companies, help: "The primary company's id" }
+  deals:
+    label: Deals
+    id_format: hubspot_id
+    display: [dealname, dealstage]
+    console_partial: integration_crm_simulator/won_tools
+    fields:
+      dealname: { type: string, required: true, max_length: 255 }
+      amount: { type: decimal, help: "In major units, e.g. 20000000" }
+      commitment_amount: { type: decimal, help: "A fund's own commitment amount property (field mapping: inbound)" }
+      deal_currency_code: { type: string, max_length: 3 }
+      closedate: { type: date, help: "YYYY-MM-DD" }
+      dealstage: { type: picklist, required: true, values: [appointmentscheduled, qualifiedtobuy, presentationscheduled, decisionmakerboughtin, contractsent, signed, closedwon, closedlost] }
+      hubspot_owner_id: { type: string, max_length: 20, reference_to: owners, help: "The owner's id (Owners tab)" }
+      associatedcompanyid: { type: string, max_length: 20, reference_to: companies, association: true, help: "The deal's primary company (an association)" }
+  p_caphive_commitment:
+    label: CapHive commitments
+    id_format: hubspot_id
+    display: [fund, paid]
+    fields:
+      caphive_id: { type: string, required: true, max_length: 40, external_id: true, help: "Unique property: CH-<commitment id>" }
+      fund: { type: string, max_length: 255 }
+      folio: { type: string, max_length: 80 }
+      currency: { type: string, max_length: 3 }
+      committed: { type: decimal }
+      called: { type: decimal }
+      paid: { type: decimal }
+      unfunded: { type: decimal }
+      distributed: { type: decimal }
+      caphive_url: { type: string, max_length: 255 }
+      caphive_note: { type: string, max_length: 255, help: "A text property, to show a wrong-type mapping being refused" }
+      associatedcompanyid: { type: string, max_length: 20, reference_to: companies, association: true, help: "The LP's company (an association)" }
+  owners:
+    label: Owners
+    id_format: hubspot_id
+    display: [firstName, lastName]
+    fields:
+      firstName: { type: string, max_length: 100 }
+      lastName: { type: string, required: true, max_length: 100 }
+      email: { type: string, max_length: 254 }

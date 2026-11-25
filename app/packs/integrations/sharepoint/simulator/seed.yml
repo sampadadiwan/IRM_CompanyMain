@@ -1,0 +1,19 @@
+# Starting data for a simulated Microsoft 365 tenant: the user's OneDrive and one SharePoint site's document library
+# with an "Investor Documents" folder to choose as CapHive's root, and a file someone already keeps there.
+records:
+  - record_type: drives
+    external_id: "b!SIMonedrive0000000000000000000000"
+    fields: { name: "OneDrive", drive_type: business }
+  - record_type: drives
+    external_id: "b!SIMfundops00000000000000000000000"
+    fields: { name: "Fund Operations / Documents", drive_type: documentLibrary, site: "Fund Operations" }
+  - record_type: folders
+    external_id: "01SIMINVESTORDOCS000000000000000AA"
+    fields: { name: "Investor Documents", parent_id: "root:b!SIMfundops00000000000000000000000", drive_id: "b!SIMfundops00000000000000000000000" }
+  - record_type: folders
+    external_id: "01SIMARCHIVE000000000000000000000AA"
+    fields: { name: "Archive", parent_id: "root:b!SIMfundops00000000000000000000000", drive_id: "b!SIMfundops00000000000000000000000" }
+  - record_type: files
+    external_id: "01SIMREADME0000000000000000000000AA"
+    fields: { name: "Read me.docx", parent_id: "01SIMINVESTORDOCS000000000000000AA", drive_id: "b!SIMfundops00000000000000000000000",
+              size: "18000", mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", version: "3" }

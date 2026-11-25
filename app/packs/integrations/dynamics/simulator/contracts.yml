@@ -1,0 +1,51 @@
+# What DynamicsClient relies on from the Dataverse Web API v9.2 (integration-simulated-systems D8;
+# crm-connectors-hubspot-dynamics ⑤). Each contract names the client method it covers.
+contracts:
+  - name: Table definition with columns and alternate keys
+    covers: entity
+    request:
+      method: GET
+      url: "{{settings.instance_url}}/api/data/v9.2/EntityDefinitions(LogicalName='cap_commitment')?$select=LogicalName,EntitySetName&$expand=Attributes($select=LogicalName,AttributeType),Keys($select=LogicalName,KeyAttributes)"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", OData-Version: "4.0" }
+    expect: { status: 200, body_shape: { LogicalName: string, EntitySetName: string, Attributes: [{ LogicalName: string, AttributeType: string }], Keys: [{ KeyAttributes: array }] } }
+  - name: Entity set name of a table
+    covers: entity_set
+    request:
+      method: GET
+      url: "{{settings.instance_url}}/api/data/v9.2/EntityDefinitions(LogicalName='account')?$select=LogicalName,EntitySetName"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", OData-Version: "4.0" }
+    expect: { status: 200, body_shape: { LogicalName: string, EntitySetName: string } }
+  - name: Query with $select, $filter, $expand and paging
+    covers: query
+    request:
+      method: GET
+      url: "{{settings.instance_url}}/api/data/v9.2/opportunities?$select=opportunityid,name,modifiedon&$filter=statecode eq 0&$expand=parentaccountid($select=accountid,name)&$orderby=modifiedon asc"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", OData-Version: "4.0", Prefer: "odata.maxpagesize=100" }
+    expect: { status: 200, body_shape: { "@odata.context": string, value: [{ opportunityid: string, name: string, modifiedon: string, parentaccountid: "object?" }] } }
+  - name: UpsertMultiple by alternate key
+    covers: upsert_multiple
+    request:
+      method: POST
+      url: "{{settings.instance_url}}/api/data/v9.2/cap_commitments/Microsoft.Dynamics.CRM.UpsertMultiple"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json, OData-Version: "4.0" }
+      body: { Targets: [{ "@odata.type": Microsoft.Dynamics.CRM.cap_commitment, cap_caphiveid: CH-CONTRACT-1, cap_fund: Contract Fund, cap_paid: 100 }] }
+    expect: { status: 200, body_shape: { Ids: array } }
+  # crm-two-way-read-back — accounts by id (an unquoted GUID literal) and rows by the alternate key, lookups as _<column>_value
+  - name: Accounts by accountid (read back)
+    covers: query
+    request:
+      method: GET
+      url: "{{settings.instance_url}}/api/data/v9.2/accounts?$select=accountid&$filter=accountid eq a1000000-0000-4000-8000-000000000001 or accountid eq a1000000-0000-4000-8000-0000000000ff"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", OData-Version: "4.0" }
+    expect: { status: 200, body_shape: { value: [{ accountid: string }] } }
+  - name: Rows by the alternate key (read back)
+    covers: query
+    request:
+      method: GET
+      url: "{{settings.instance_url}}/api/data/v9.2/cap_commitments?$select=cap_caphiveid,cap_paid,_cap_accountid_value&$filter=cap_caphiveid eq 'CH-CONTRACT-1'"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", OData-Version: "4.0" }
+    expect: { status: 200, body_shape: { value: [{ cap_caphiveid: string, cap_paid: "number?", _cap_accountid_value: "string?" }] } }
+  - name: WhoAmI names the organisation
+    covers: who_am_i
+    request: { method: GET, url: "{{settings.instance_url}}/api/data/v9.2/WhoAmI", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { BusinessUnitId: string, UserId: string, OrganizationId: string } }

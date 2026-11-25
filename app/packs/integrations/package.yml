@@ -1,0 +1,9 @@
+metadata:
+      stewards:
+      - "@CapHive/integrations"
+      slack_channels:
+      - "#integrations"
+      enforce_privacy: true  # will make everything private that is not in
+      dependencies:
+        - app/packs/core
+        - app/packs/funds

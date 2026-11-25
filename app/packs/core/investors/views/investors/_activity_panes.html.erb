@@ -1,7 +1,7 @@
 <%#
-  The Activity dropdown's panes (Notes, Tasks, Emails), shared by the stakeholder and portfolio company tab bars.
+  The Activity dropdown's panes (Notes, Tasks, Calendar, Emails), shared by the stakeholder and portfolio company tab bars.
   locals:
-    investor:    the stakeholder whose notes, tasks and emails are listed
+    investor:    the stakeholder whose notes, tasks, events and emails are listed
     show_emails: whether the Emails pane is rendered (company admins who may list incoming emails)
 %>
 <div id="notes-tab" class="tab-pane fade">
@@ -15,6 +15,17 @@
 <div id="tasks-tab" class="tab-pane fade">
   <div id="tasks" class="associated_entity">
     <%= turbo_frame_tag "task_list", target: "_top", src: tasks_path(owner_id: investor.id, owner_type: "Investor"), loading: :lazy do %>
+      <%= render "/layouts/loading" %>
+    <% end %>
+  </div>
+</div>
+
+<%# The stakeholder's events calendar, embedded: navigation and saves stay inside this pane and
+    never change the page URL (EventCalendar embedded mode, as on the deal and fund pages) %>
+<div id="calendar-tab" class="tab-pane fade">
+  <div class="associated_entity">
+    <%= turbo_frame_tag "events_calendar", loading: :lazy,
+          src: events_path(owner_type: "Investor", owner_id: investor.id, embedded: 1) do %>
       <%= render "/layouts/loading" %>
     <% end %>
   </div>

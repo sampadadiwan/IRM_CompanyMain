@@ -1,0 +1,35 @@
+# Tally's record rules for a simulated company (accounting-connectors ④). A ledger's Parent is a group: one of Tally's
+# reserved primary groups (Sales Accounts, Indirect Expenses, Bank Accounts …) or a Group record (which has its own
+# Parent). The export (Masters + Day Book) is built from these: one Journal voucher per ledger and month against
+# "Suspense A/c"; a Bank Accounts / Cash-in-Hand ledger's amount is its month-end balance.
+record_types:
+  Company:
+    label: Company
+    id_format: guid
+    display: [Name, BooksFrom]
+    fields:
+      Name: { type: string, required: true, max_length: 100 }
+      Currency: { type: string, max_length: 3 }
+      BooksFrom: { type: date, help: "The date the books begin (the Day Book export starts here)" }
+  Group:
+    label: Groups
+    id_format: guid
+    display: [Name, Parent]
+    fields:
+      Name: { type: string, required: true, max_length: 100 }
+      Parent: { type: string, required: true, max_length: 100 }
+  Ledger:
+    label: Ledgers
+    id_format: guid
+    display: [Name, Parent]
+    fields:
+      Name: { type: string, required: true, max_length: 100 }
+      Parent: { type: string, required: true, max_length: 100, help: "A primary group (e.g. Sales Accounts) or a group above" }
+  MonthlyAmount:
+    label: Monthly amounts
+    id_format: guid
+    display: [Ledger, Month, Amount]
+    fields:
+      Ledger: { type: string, required: true, max_length: 100 }
+      Month: { type: string, required: true, max_length: 7, help: "YYYY-MM" }
+      Amount: { type: decimal, required: true, help: "The month's total; for a bank or cash ledger, its month-end balance" }

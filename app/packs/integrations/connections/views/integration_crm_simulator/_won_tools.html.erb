@@ -1,0 +1,25 @@
+<%# A simulated CRM's console: fundraising marks a deal won (crm-connectors-hubspot-dynamics HS H14, DY H15). %>
+<% connector = connection.connector %>
+<% open = records.reject { |r| connector.simulated_won?(r.fields) } %>
+<div class="card shadow-sm border-0 mb-3" id="crm_sim_tools">
+  <div class="card-body">
+    <h6 class="card-title"><%= connector.simulated_win_label %>
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+         title="As fundraising would in <%= connector.label %>. CapHive picks it up on its next fetch (hourly, or Sync now on the connection)."></i>
+    </h6>
+    <% if open.any? %>
+      <%= form_with url: integration_crm_simulator_mark_won_path(connection), method: :post, data: { turbo: false }, id: "crm_sim_won_form" do %>
+        <div class="row g-2 align-items-end">
+          <div class="col-md-8">
+            <label class="form-label small mb-1" for="crm_sim_deal"><%= connector.deal_word.capitalize %></label>
+            <%= select_tag :record_id, options_for_select(open.map { |r| [connector.simulated_deal_name(r.fields), r.id] }),
+                  class: "form-select form-select-sm", id: "crm_sim_deal" %>
+          </div>
+          <div class="col-auto"><%= submit_tag connector.simulated_win_label, class: "btn btn-outline-primary btn-sm", id: "crm_sim_mark_won" %></div>
+        </div>
+      <% end %>
+    <% else %>
+      <p class="text-muted mb-0">Every <%= connector.deal_word %> is won. Add one below to try again.</p>
+    <% end %>
+  </div>
+</div>

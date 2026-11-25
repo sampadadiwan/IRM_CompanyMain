@@ -14,6 +14,10 @@ Rails.application.config.filter_parameters += [/\Acode\z/, :challenge]
 # E8: the Zoho Self Client grant code redeemed on the company's Zoho eSign panel (client_secret is
 # already covered by "secret" above).
 Rails.application.config.filter_parameters += [:grant_code]
+# Integration connections (openspec/changes/integration-connections, Security item 21): the encrypted
+# grant (tokens, Slack webhook URLs) never appears in logs, exception mail or #inspect. The OAuth
+# callback's code is covered by \Acode\z above.
+Rails.application.config.filter_parameters += %i[credentials webhook_url]
 # L8-H / L8-1 (docs/security/security_review_2026_10.md, L8): KYC and bank PII, shown as [FILTERED]
 # in request logs, exception mail and ActiveRecord #inspect (Rails copies this list into
 # ActiveRecord::Base.filter_attributes). Symbols match as substrings, so the short keys are anchored

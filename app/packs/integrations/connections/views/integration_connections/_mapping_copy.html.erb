@@ -1,0 +1,10 @@
+<%# integration-portfolio-scale H1 — fill this connection's Not mapped accounts from another connection of the same system %>
+<% if copy_sources.any? %>
+  <%= form_with url: copy_integration_connection_account_mappings_path(connection), method: :post, data: { turbo_stream: true },
+        class: "d-flex gap-2 align-items-center", id: "integration_mapping_copy_form" do %>
+    <%= select_tag :source_id, options_for_select([["Copy mapping from…", ""]] + copy_sources), class: "form-select form-select-sm w-auto",
+          id: "integration_mapping_copy_source", "aria-label": "Connection to copy the mapping from" %>
+    <%= submit_tag "Copy", class: "btn btn-outline-secondary btn-sm", id: "integration_mapping_copy",
+          title: "Fills Not mapped accounts only, paired by account code (or name). Accounts already mapped or ignored here are left alone." %>
+  <% end %>
+<% end %>

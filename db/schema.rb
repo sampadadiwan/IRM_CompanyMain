@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_27_110000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2257,6 +2257,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_120000) do
     t.string "domain"
     t.boolean "white_label", default: false
     t.string "custom_css", limit: 20
+    t.bigint "enabled_integrations", default: 0, null: false
     t.index ["deleted_at"], name: "index_entities_on_deleted_at"
     t.index ["domain"], name: "index_entities_on_domain"
     t.index ["name"], name: "index_entities_on_name"
@@ -2342,6 +2343,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_120000) do
     t.boolean "weekly_task_digest_enabled", default: false, null: false
     t.json "evergreen_labels"
     t.boolean "approval_maker_checker", default: false, null: false
+    t.json "integration_enable_requests"
     t.index ["deleted_at"], name: "index_entity_settings_on_deleted_at"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id"
     t.index ["entity_id"], name: "index_entity_settings_on_entity_id_unique", unique: true
@@ -3465,6 +3467,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_120000) do
     t.date "latest_period"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "direction", limit: 3
     t.index ["entity_id"], name: "index_integration_account_mappings_on_entity_id"
     t.index ["integration_connection_id", "external_id"], name: "idx_integration_account_mappings_external", unique: true
     t.index ["integration_connection_id", "status"], name: "idx_integration_account_mappings_status"
@@ -3485,6 +3488,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "simulated", default: false, null: false
+    t.datetime "opened_at"
     t.index ["entity_id"], name: "index_integration_connect_links_on_entity_id"
     t.index ["integration_connection_id"], name: "index_integration_connect_links_on_integration_connection_id"
     t.index ["investor_id", "provider"], name: "index_integration_connect_links_on_investor_id_and_provider"

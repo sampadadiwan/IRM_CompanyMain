@@ -23,12 +23,13 @@
     ({ pane: investor_access_pane_id, icon: "ti-shield-lock", label: t('investor_details_nav.investor_access'), hint: t('investor_details_nav_hints.investor_access') } if can_update),
     { pane: "investors-tab", icon: "ti-users", label: t('investor_details_nav.users'), hint: t('investor_details_nav_hints.users'), id: "stakeholder_users_tab" }
   ].compact
-  # Activity holds what's been logged against the company: notes, tasks and (admins) filed emails
+  # Activity holds what's been logged against the company: notes, tasks, calendar events and (admins) filed emails
   # (panes in investors/_activity_panes, shared with the stakeholder page)
   show_emails = current_user.has_cached_role?(:company_admin) && policy(IncomingEmail.new).index?
   activity_tabs = [
     { pane: "notes-tab", icon: "ti-notes", label: t('investor_details_nav.notes'), hint: t('investor_details_nav_hints.notes') },
     { pane: "tasks-tab", icon: "ti-list-check", label: t('investor_details_nav.tasks'), hint: t('investor_details_nav_hints.tasks') },
+    { pane: "calendar-tab", icon: "ti-calendar-event", label: t('investor_details_nav.calendar'), hint: t('investor_details_nav_hints.calendar'), id: "investor_calendar_tab" },
     ({ pane: "emails-tab", icon: "ti-mail", label: t('investor_details_nav.emails'), hint: t('investor_details_nav_hints.emails') } if show_emails)
   ].compact
 %>

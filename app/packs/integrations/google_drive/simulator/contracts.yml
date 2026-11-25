@@ -1,0 +1,81 @@
+# What GoogleDriveClient relies on from the Google Drive API v3 (integration-simulated-systems D8;
+# document-storage-sync ⑤). Each contract names the client method it covers; the shapes are Drive's documented
+# answers (about, drive, file, fileList, and its { error: { code, message, errors: [{ reason }] } } error body).
+contracts:
+  - name: The signed-in user
+    covers: about
+    request: { method: GET, url: "https://www.googleapis.com/drive/v3/about?fields=user", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { user: { displayName: string, emailAddress: string, permissionId: string } } }
+  - name: Shared drives
+    covers: locations
+    request: { method: GET, url: "https://www.googleapis.com/drive/v3/drives?pageSize=100", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { drives: [{ id: string, name: string }], nextPageToken: "string?" } }
+  - name: Folders in a shared drive
+    covers: folders
+    request:
+      method: GET
+      url: "https://www.googleapis.com/drive/v3/files?q=%270ASIMfundops0000000000Uk9PVA%27+in+parents+and+mimeType+%3D+%27application%2Fvnd.google-apps.folder%27+and+trashed+%3D+false&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives"
+      headers: { Authorization: "Bearer {{credentials.access_token}}" }
+    expect: { status: 200, body_shape: { files: [{ id: string, name: string, mimeType: string }], nextPageToken: "string?" } }
+  - name: A folder by id
+    covers: folder_name
+    request: { method: GET, url: "https://www.googleapis.com/drive/v3/files/1SIMinvestordocs000000000000000000?supportsAllDrives=true", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 200, body_shape: { id: string, name: string, mimeType: string, trashed: boolean } }
+  - name: A child folder by name
+    covers: child_folder
+    request:
+      method: GET
+      url: "https://www.googleapis.com/drive/v3/files?q=name+%3D+%27Investor+Documents%27+and+%270ASIMfundops0000000000Uk9PVA%27+in+parents+and+trashed+%3D+false&supportsAllDrives=true&includeItemsFromAllDrives=true&corpora=allDrives"
+      headers: { Authorization: "Bearer {{credentials.access_token}}" }
+    expect: { status: 200, body_shape: { files: [{ id: string, name: string }] } }
+  - name: A child file by name, with a quote escaped
+    covers: child_file
+    request:
+      method: GET
+      url: "https://www.googleapis.com/drive/v3/files?q=name+%3D+%27O%5C%27Brien.pdf%27+and+%271SIMinvestordocs000000000000000000%27+in+parents+and+trashed+%3D+false&supportsAllDrives=true"
+      headers: { Authorization: "Bearer {{credentials.access_token}}" }
+    expect: { status: 200, body_shape: { files: array } }
+  - name: A query Drive doesn't understand
+    covers: child_file
+    request: { method: GET, url: "https://www.googleapis.com/drive/v3/files?q=fullText+contains+%27x%27", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 400, body_shape: { error: { code: number, message: string, errors: [{ reason: string }] } } }
+  - name: A folder created
+    covers: create_folder
+    request:
+      method: POST
+      url: "https://www.googleapis.com/drive/v3/files?supportsAllDrives=true"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
+      body: { name: "Contract check", mimeType: application/vnd.google-apps.folder, parents: ["1SIMinvestordocs000000000000000000"] }
+    expect: { status: 200, body_shape: { id: string, name: string, mimeType: string, parents: array } }
+  - name: A missing file is notFound
+    covers: file_exists?
+    request: { method: GET, url: "https://www.googleapis.com/drive/v3/files/1NoSuchFile000000000000000000000?supportsAllDrives=true", headers: { Authorization: "Bearer {{credentials.access_token}}" } }
+    expect: { status: 404, body_shape: { error: { code: number, message: string, errors: [{ reason: string }] } } }
+  - name: A small file uploaded (multipart)
+    covers: upload_new
+    request:
+      method: POST
+      url: "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: "multipart/related; boundary=contract" }
+      body: "--contract\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{\"name\":\"Contract check.txt\",\"parents\":[\"1SIMinvestordocs000000000000000000\"]}\r\n--contract\r\nContent-Type: text/plain\r\n\r\ncontract check\r\n--contract--"
+    expect: { status: 200, body_shape: { id: string, name: string, mimeType: string, parents: array, size: string } }
+  - name: A new version (media)
+    covers: upload_version
+    request:
+      method: PATCH
+      url: "https://www.googleapis.com/upload/drive/v3/files/1SIMreadme000000000000000000000000?uploadType=media&supportsAllDrives=true"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: text/plain }
+      body: "version two"
+    expect: { status: 200, body_shape: { id: string, name: string, version: string } }
+  - name: A resumable upload started
+    covers: start_resumable
+    request:
+      method: POST
+      url: "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json, X-Upload-Content-Type: application/pdf, X-Upload-Content-Length: "10485760" }
+      body: { name: "Large contract check.pdf", parents: ["1SIMinvestordocs000000000000000000"] }
+    expect: { status: 200, body_shape: "string" }
+  - name: A request without a valid token
+    covers: about
+    request: { method: GET, url: "https://www.googleapis.com/drive/v3/about?fields=user", headers: { Authorization: "Bearer expired" } }
+    expect: { status: 401, body_shape: { error: { code: number, message: string, errors: array } } }

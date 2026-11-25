@@ -1,0 +1,38 @@
+<%# Resend all figures — "Immediate Actions" layout (salesforce-two-way-sync H4) %>
+<div class="modal fade" id="<%= dom_id(connection, :resend_modal) %>" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ti ti-repeat me-1"></i> Resend every record's figures to <%= connection.provider_label %>?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen immediately when you click <strong>Resend all</strong>:</div>
+        </div>
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--blue">
+            <span class="action-summary__icon"><i class="ti ti-upload"></i></span>
+            <div>
+              <div class="action-summary__title">Every matched investor's figures are sent again</div>
+              <div class="action-summary__desc">Including records whose figures haven't changed, overwriting anything edited by hand in <%= connection.provider_label %>.</div>
+            </div>
+          </div>
+          <div class="action-summary__item action-summary__item--amber">
+            <span class="action-summary__icon"><i class="ti ti-gauge"></i></span>
+            <div>
+              <div class="action-summary__title">It uses <%= connection.provider_label %> API calls</div>
+              <div class="action-summary__desc">One request per batch of records (up to 200 in Salesforce, 100 in HubSpot and Dynamics 365). Send all figures (unchanged ones skipped) is usually enough.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+        <%= button_to "Resend all", send_all_integration_connection_path(connection, force: 1), class: "btn btn-outline-primary",
+              id: "confirm_resend_#{connection.id}", form: { data: { turbo_stream: true } } %>
+      </div>
+    </div>
+  </div>
+</div>

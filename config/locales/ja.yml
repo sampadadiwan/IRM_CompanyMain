@@ -187,6 +187,20 @@ ja:
     create: 投資家アクセス権が付与されました
     destroy: 投資家アクセス権が削除されました
     update: 投資家アクセス権が更新されました
+  investor_access_help:
+    employee_access:
+      title: "社内アクセス — %{name} を閲覧できるチームメンバー"
+      summary: "会社管理者とステークホルダー閲覧権限を持つ従業員は、すべてのステークホルダーを閲覧できます。それ以外のメンバーは、ここに登録されている場合のみ %{name} を閲覧できます。"
+      points:
+        - "「アクセス付与」から従業員または投資アドバイザーを追加し、このステークホルダーに対する権限を選択します。"
+        - "ここでは社内メンバーのアクセスを管理します。%{name} が閲覧できる内容は変わりません（投資家アクセスタブで管理します）。"
+    investor_access:
+      title: "投資家アクセス — %{name} が閲覧できる項目"
+      summary: "%{name} に共有しているファンド、案件、書類などの一覧です。ステークホルダーユーザーはログイン時にここにある項目をすべて閲覧できます。"
+      points:
+        - "アクセスは各項目（ファンドや案件のアクセスタブなど）から、%{name} 個別またはカテゴリ全体（例：すべてのLP）に付与します。カテゴリ単位の付与もここに表示されます。"
+        - "取り消したアクセスも履歴として表示されます。"
+        - "アクセスは会社単位で管理されます。%{name} のログインユーザーはステークホルダーユーザータブで管理します。"
   investor_details_nav_hints:
     notes: このステークホルダーのノート
     kyc: このステークホルダーのKYC記録
@@ -194,10 +208,11 @@ ja:
     units: 割り当てられたファンドユニット
     investments: 行った投資
     tasks: このステークホルダーのタスク
+    calendar: このステークホルダーとの会議・通話・イベント
     emails: このステークホルダーのメール
-    employee_access: アクセス権のあるチームメンバー
+    employee_access: このステークホルダーを閲覧できる社内メンバー
     instruments: 保有している金融商品
-    investor_access: 付与されたアクセス
+    investor_access: このステークホルダーに共有している項目
     kpi_mapping: 報告名と自社KPIの対応
     kpis: 受け取ったKPIレポート
     portfolio_income: 受け取った収益
@@ -212,6 +227,7 @@ ja:
     access_rights: アクセス権
     corporate_actions: コーポレートアクション
     commitments: コミットメント
+    calendar: カレンダー
     emails: Eメール
     employee_access: 従業員アクセス
     instruments: 金融商品

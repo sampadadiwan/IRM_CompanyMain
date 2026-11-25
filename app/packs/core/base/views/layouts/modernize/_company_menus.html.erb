@@ -6,8 +6,7 @@
         <a class="nav-link nav-icon-hover" href="javascript:void(0)" id="drop3" data-bs-toggle="dropdown"
             aria-expanded="false" aria-haspopup="true" aria-label="Open company menu"
             data-bs-title="<%= t('top_menus.company_menu') %>" data-bs-placement="bottom" data-bs-trigger="hover">
-            <%# ti-building, not ti-home: this opens the company menu, it doesn't go home %>
-            <i class="ti ti-building"></i>
+            <i class="ti ti-home"></i>
             <div class="bg-primary rounded-circle"></div>
         </a>
     <% end %>
@@ -155,6 +154,21 @@
                 <div class="w-75 d-inline-block v-middle ps-3">
                 <h6 class="mb-1 fs-3 fw-semibold lh-base">Security Events</h6>
                 <span class="fs-2 d-block text-body-secondary">Sign-ins, role and support access, exports</span>
+                </div>
+            </a>
+            <% end %>
+
+            <%# Settings › Integrations (openspec/changes/integration-connections). Policy looked up by
+                symbol so core never names an integrations constant. Company admins of firms with
+                Integrations or market data on. %>
+            <% if policy(:integration_connection).index? %>
+            <a href="<%= integration_connections_path %>" class="py-8 px-7 d-flex align-items-center" id="integrations_menu">
+                <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                <i class="ti ti-plug-connected"></i>
+                </span>
+                <div class="w-75 d-inline-block v-middle ps-3">
+                <h6 class="mb-1 fs-3 fw-semibold lh-base">Integrations</h6>
+                <span class="fs-2 d-block text-body-secondary">Slack and other connected systems, data feeds</span>
                 </div>
             </a>
             <% end %>

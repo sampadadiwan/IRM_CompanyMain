@@ -1,0 +1,5 @@
+# Starting data for a new or reset simulated Slack workspace: one channel, no messages.
+records:
+  - record_type: Channel
+    external_id: CSIM00001
+    fields: { name: "#simulated", kind: public }

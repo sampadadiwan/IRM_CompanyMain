@@ -1,0 +1,89 @@
+<%# The common simulator controls for one connector and one entity: create, fail, recover, remove.
+    Only simulated connections are listed (real ones are never shown or touched here). %>
+<% connections = IntegrationConnection.where(entity_id: entity.id, provider: tab.key).order(id: :desc).to_a.select(&:simulated?) %>
+<% base = { provider: tab.key, entity_id: entity.id } %>
+<div class="card shadow-sm border-0" id="simulator_pane_<%= tab.key %>">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="card-title mb-0">
+        Simulated <%= tab.label %> connections
+        <i class="ti ti-info-circle text-muted fs-6" data-bs-toggle="tooltip"
+           title="These behave like real <%= tab.label %> connections in CapHive but never contact <%= tab.label %>."></i>
+      </h5>
+      <%# Connectors owned by a portfolio company or a fund (Xero, QuickBooks, Zoho, Xero fund books) can't start
+          a sign-in without picking that owner, so they use the console's connect, which picks the firm's first
+          company or fund-books fund and says so if there is none %>
+      <% if entity.id == current_user.entity_id && !policy(:integration_simulator).choose_entity? &&
+            (tab.provider.owner_types.include?("Entity") || tab.provider.uploads_exports?) %>
+        <%# A firm's own admin signs in through the simulated consent page, like a real connection
+            (integration-simulated-systems H1) %>
+        <% if tab.provider.uploads_exports? %>
+          <%# accounting-connectors ④ — no sign-in (Tally): a simulated company on the firm's first portfolio company %>
+          <%= button_to tally_connections_path(simulated: 1), class: "btn btn-outline-primary btn-sm",
+                id: "simulator_connect_#{tab.key}", form: { data: { turbo: false } } do %>
+            <i class="ti ti-plus"></i> Create simulated <%= tab.label %> connection
+          <% end %>
+        <% elsif tab.provider.connect_by_form? %>
+          <%# integration-webhook-out D10 — a simulated receiver is added by the same form, with only a name %>
+          <%= link_to new_integration_webhook_path(simulated: 1, provider: tab.key), class: "btn btn-outline-primary btn-sm",
+                id: "simulator_connect_#{tab.key}", data: { turbo_frame: "_top" } do %>
+            <i class="ti ti-plus"></i> Create simulated <%= tab.label %> connection
+          <% end %>
+        <% else %>
+          <%= button_to integration_connect_path(tab.key, simulated: 1), class: "btn btn-outline-primary btn-sm",
+                id: "simulator_connect_#{tab.key}", form: { data: { turbo: false } } do %>
+            <i class="ti ti-plus"></i> Create simulated <%= tab.label %> connection
+          <% end %>
+        <% end %>
+      <% else %>
+        <%# Staff acting for another firm, or a company/fund-owned connector: the same sign-in, completed headlessly %>
+        <%= button_to connect_integration_simulators_path(base), class: "btn btn-outline-primary btn-sm",
+              id: "simulator_connect_#{tab.key}", form: { data: { turbo_stream: true } } do %>
+          <i class="ti ti-plus"></i> Create simulated <%= tab.label %> connection
+        <% end %>
+      <% end %>
+    </div>
+
+    <% if connections.empty? %>
+      <p class="text-muted mb-0" id="simulator_empty_<%= tab.key %>">No simulated <%= tab.label %> connections for this firm yet.</p>
+    <% else %>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Connection</th><th>Health</th><th>Created</th><th class="text-end">Simulate</th></tr></thead>
+          <tbody>
+            <% connections.each do |connection| %>
+              <tr id="<%= dom_id(connection, :simulator) %>">
+                <td><%= connection.name %></td>
+                <td><%= integration_health_badge(connection) %></td>
+                <td><%= l(connection.connected_at) %></td>
+                <td class="text-end">
+                  <%= link_to "Open console", integration_simulator_console_path(connection), class: "btn btn-outline-primary btn-sm mb-1",
+                        id: dom_id(connection, :console), data: { turbo_frame: "_top" } %>
+                  <% unless connection.disconnected? %>
+                    <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                      <%= button_to "Refusal", fail_integration_simulators_path(base.merge(connection_id: connection.id, mode: "refused")),
+                            class: "btn btn-outline-danger btn-sm", form: { data: { turbo_stream: true } },
+                            title: "The system refuses CapHive's access: Needs reconnecting, admins alerted once" %>
+                      <%= button_to "Temporary failure", fail_integration_simulators_path(base.merge(connection_id: connection.id, mode: "transient")),
+                            class: "btn btn-outline-warning btn-sm", form: { data: { turbo_stream: true } },
+                            title: "A temporary failure; after 24 hours without success it becomes Sync failing" %>
+                      <%= button_to "Recover", recover_integration_simulators_path(base.merge(connection_id: connection.id)),
+                            class: "btn btn-outline-success btn-sm", form: { data: { turbo_stream: true } } %>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal"
+                              data-bs-target="#<%= dom_id(connection, :simulator_remove) %>">Remove</button>
+                    </div>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<%# Remove confirmations sit outside the card (modals inside .card stacking contexts flicker) %>
+<% connections.reject(&:disconnected?).each do |connection| %>
+  <%= render "integration_simulators/remove_modal", connection: connection, path: remove_integration_simulators_path(base.merge(connection_id: connection.id)) %>
+<% end %>

@@ -1,0 +1,58 @@
+<%# Folder browser (document-storage-sync ② H2): the locations of the signed-in account, then one folder's
+    subfolders. Open goes one level down; Use this folder saves it as CapHive's folder. %>
+<%= turbo_frame_tag "integration_document_storage_browser" do %>
+  <div class="border rounded p-2 mt-3" id="document_storage_browser">
+    <% if error %>
+      <div class="alert alert-danger py-2 mb-0" id="document_storage_browser_error"><%= error %></div>
+    <% elsif location_id.nil? %>
+      <div class="small text-muted mb-1"><%= connection.connector.location_word.pluralize %> in <%= connection.provider_label %></div>
+      <% if locations.blank? %>
+        <p class="text-muted mb-0">No <%= connection.connector.location_word.downcase.pluralize %> found for this account.</p>
+      <% else %>
+        <ul class="list-group list-group-flush">
+          <% locations.each do |location| %>
+            <li class="list-group-item px-1 py-1">
+              <%= link_to browse_integration_connection_storage_path(connection, location_id: location["id"], location_name: location["name"]),
+                    class: "text-decoration-none", id: "document_storage_location_#{location['id'].parameterize}" do %>
+                <i class="ti ti-database me-1"></i><%= location["name"] %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    <% else %>
+      <% here = trail.last %>
+      <div class="d-flex flex-wrap align-items-center gap-1 small mb-2" id="document_storage_breadcrumb">
+        <%= link_to connection.provider_label, browse_integration_connection_storage_path(connection) %> /
+        <%= link_to location_name, browse_integration_connection_storage_path(connection, location_id:, location_name:) %>
+        <% trail.each_with_index do |step, i| %>
+          / <%= link_to step["name"], browse_integration_connection_storage_path(connection, location_id:, location_name:, folder_id: step["id"],
+                                                                                 trail: trail.first(i + 1).to_json) %>
+        <% end %>
+      </div>
+      <% if folders.blank? %>
+        <p class="text-muted small mb-2" id="document_storage_no_folders">No folders here.</p>
+      <% else %>
+        <ul class="list-group list-group-flush mb-2" id="document_storage_folders">
+          <% folders.each do |folder| %>
+            <li class="list-group-item px-1 py-1">
+              <%= link_to browse_integration_connection_storage_path(connection, location_id:, location_name:, folder_id: folder["id"],
+                                                                     trail: (trail + [{ "id" => folder["id"], "name" => folder["name"] }]).to_json),
+                    class: "text-decoration-none", id: "document_storage_folder_#{folder['id'].parameterize}" do %>
+                <i class="ti ti-folder me-1 text-warning"></i><%= folder["name"] %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+      <% if here %>
+        <%= button_to root_integration_connection_storage_path(connection), params: { location_id:, location_name:, folder_id: here["id"], trail: trail.to_json },
+              class: "btn btn-primary btn-sm", id: "document_storage_use_folder", form: { data: { turbo_stream: true } } do %>
+          <i class="ti ti-check"></i> Use <%= here["name"] %>
+        <% end %>
+      <% else %>
+        <p class="small text-muted mb-0">Open a folder to use it. CapHive doesn't copy into the top of a <%= connection.connector.location_word.downcase %>.</p>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

@@ -1,0 +1,45 @@
+<%# Simulated Slack: a person uses /caphive, or Save to CapHive on a message (slack-capture card ⑦). %>
+<% users = connection.integration_simulated_records.live.of_type("User").order(:id).map { |u| ["#{u.fields['name']} (#{u.fields['email']})", u.external_id] } %>
+<div class="card shadow-sm border-0 mb-3" id="slack_sim_command">
+  <div class="card-body">
+    <h6 class="card-title">Type in Slack
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+         title="Sent to CapHive exactly as Slack sends it, signed by the simulated Slack app. CapHive saves as the CapHive user with the same email."></i>
+    </h6>
+    <%= form_with url: slack_simulator_command_path(connection), method: :post, data: { turbo: false } do %>
+      <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label small mb-1" for="slack_sim_command_user">As</label>
+          <%= select_tag :as_user, options_for_select(users), class: "form-select form-select-sm", id: "slack_sim_command_user" %>
+        </div>
+        <div class="col-md-7">
+          <label class="form-label small mb-1" for="slack_sim_command_text">/caphive</label>
+          <%= text_field_tag :text, nil, class: "form-control form-control-sm", id: "slack_sim_command_text",
+                placeholder: "note Showcase LP 01: called about Fund II" %>
+        </div>
+        <div class="col-auto"><%= submit_tag "Send", class: "btn btn-outline-primary btn-sm", id: "slack_sim_command_send" %></div>
+      </div>
+    <% end %>
+  </div>
+</div>
+<% if records.any? %>
+  <div class="card shadow-sm border-0 mb-3" id="slack_sim_shortcut">
+    <div class="card-body">
+      <h6 class="card-title">Save to CapHive (message shortcut)</h6>
+      <%= form_with url: slack_simulator_shortcut_path(connection), method: :post, data: { turbo: false } do %>
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label small mb-1" for="slack_sim_shortcut_user">As</label>
+            <%= select_tag :as_user, options_for_select(users), class: "form-select form-select-sm", id: "slack_sim_shortcut_user" %>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label small mb-1" for="slack_sim_shortcut_message">Message</label>
+            <%= select_tag :message_id, options_for_select(records.map { |m| [m.fields["text"].to_s.truncate(90), m.id] }),
+                  class: "form-select form-select-sm", id: "slack_sim_shortcut_message" %>
+          </div>
+          <div class="col-auto"><%= submit_tag "Save to CapHive", class: "btn btn-outline-primary btn-sm", id: "slack_sim_shortcut_send" %></div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

@@ -1,0 +1,65 @@
+<%# Review tab (salesforce-connector card ⑦): pulled records waiting for Accept or Dismiss. %>
+<% system = connection.provider_label %>
+<% deals = connection.deal_word.pluralize %>
+<% word = connection.connector.account_word %>
+<%= turbo_frame_tag "integration_connection_review" do %>
+  <% if message.present? %>
+    <div class="alert alert-success py-2" id="integration_review_message"><%= message %></div>
+  <% end %>
+  <div class="row mb-2" id="integration_review_stats">
+    <% [["pending", "To review", "warning"], ["accepted", "Accepted", "success"], ["dismissed", "Dismissed", "secondary"]].each do |key, label, colour| %>
+      <%= render(NumberStatsComponent.new(path: integration_connection_review_items_path(connection, status: key), amount: counts.fetch(key, 0).to_s,
+                                          subtitle: label, progress_bar_color: colour, tooltip: "#{label} — won #{deals} from #{system}", fs_size: 4)) %>
+    <% end %>
+  </div>
+  <div class="card shadow-sm border-0">
+    <div class="card-body">
+      <h6 class="card-title"><%= { "pending" => "To review", "accepted" => "Accepted", "dismissed" => "Dismissed" }[status] %>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           title="<%= deals.capitalize %> marked won in <%= system %>. Nothing is created in CapHive until you accept one."></i>
+      </h6>
+      <% if items.empty? %>
+        <p class="text-muted mb-0" id="integration_review_empty">
+          <%= { "pending" => "Nothing to review. Won #{deals} appear here after the next fetch (hourly, or Sync now).",
+                "accepted" => "Nothing accepted yet. Accepted #{deals} are listed here with who accepted them.",
+                "dismissed" => "Nothing dismissed." }[status] %>
+        </p>
+      <% else %>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0" id="integration_review">
+            <thead><tr><th><%= connection.deal_word.capitalize %></th><th><%= word %></th><th>Amount</th><th>Close date</th><th>Owner</th><th></th></tr></thead>
+            <tbody>
+              <% items.each do |item| %>
+                <% f = item.fields %>
+                <tr id="<%= dom_id(item) %>">
+                  <td>
+                    <%= f["name"] %>
+                    <% if item.changed_since_accept %><div><span class="badge bg-warning-subtle text-warning">Changed in <%= system %> since you accepted it</span></div><% end %>
+                  </td>
+                  <td><%= f["account_name"] %></td>
+                  <td class="text-nowrap"><%= integration_amount(f["amount"], f["currency"], connection.entity.currency) %></td>
+                  <td><%= f["close_date"].present? ? l(Date.parse(f["close_date"])) : "—" %></td>
+                  <td><%= f["owner"] %></td>
+                  <td class="text-end text-nowrap">
+                    <% if item.pending? && conn_policy.update? %>
+                      <%= link_to "Accept", accept_form_integration_connection_review_item_path(connection, item), class: "btn btn-outline-primary btn-sm",
+                            data: { turbo_frame: dom_id(item, :accept) }, id: dom_id(item, :accept_link) %>
+                      <%= button_to "Dismiss", dismiss_integration_connection_review_item_path(connection, item), class: "btn btn-outline-secondary btn-sm",
+                            form_class: "d-inline", form: { data: { turbo_stream: true } }, id: dom_id(item, :dismiss) %>
+                    <% elsif item.reviewed_by %>
+                      <span class="text-muted small"><%= item.status.capitalize %> by <%= item.reviewed_by.full_name %>, <%= l(item.reviewed_at.to_date) %></span>
+                    <% end %>
+                  </td>
+                </tr>
+                <tr><td colspan="6" class="p-0 border-0"><%= turbo_frame_tag dom_id(item, :accept) %></td></tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <% if more %>
+          <%= link_to "Next", integration_connection_review_items_path(connection, status:, page: page + 1), class: "btn btn-outline-secondary btn-sm mt-2" %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% end %>

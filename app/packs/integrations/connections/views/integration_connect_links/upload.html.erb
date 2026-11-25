@@ -1,0 +1,28 @@
+<%# accounting-connectors ④ — a founder's link for books that arrive as an export (Tally): upload it, no sign-in.
+    Public (the link is the credential); shows the fund's and the company's names only. %>
+<%= render layout: "integration_connect_links/card" do %>
+  <h4 class="mb-3"><i class="ti ti-upload me-1 text-primary"></i>Send <%= @link.connector.label %> books</h4>
+  <p id="connect_link_request"><strong><%= @link.entity.name %></strong> asks <strong><%= @link.investor.investor_name %></strong> to share its books from <%= @link.connector.label %>.</p>
+  <% if @error %>
+    <div class="alert alert-danger py-2" id="connect_link_upload_error"><%= @error %></div>
+  <% end %>
+  <ol class="small text-muted ps-3">
+    <li>In TallyPrime, open the company and press <strong>Alt+E</strong> (Export) › <strong>Masters</strong>. Format: <strong>XML (Data Interchange)</strong>. Export.</li>
+    <li>Press <strong>Alt+E</strong> › <strong>Transactions</strong> › <strong>Day Book</strong>. Set the period from the date your books begin to the last closed month. Format: <strong>XML (Data Interchange)</strong>. Export.</li>
+    <li>Choose both files (Master.xml and DayBook.xml) below.</li>
+  </ol>
+  <%= form_with url: connect_link_upload_path(@token), method: :post, multipart: true, data: { turbo: false }, id: "connect_link_upload_form" do %>
+    <div class="mb-2">
+      <%= label_tag :company_name, "Company name in Tally (if the export doesn't say)", class: "form-label small" %>
+      <%= text_field_tag :company_name, params[:company_name], class: "form-control", maxlength: 100, id: "connect_link_company_name" %>
+    </div>
+    <div class="mb-3">
+      <%= file_field_tag "files[]", multiple: true, accept: ".xml,text/xml,application/xml", class: "form-control", required: true, id: "connect_link_files" %>
+    </div>
+    <ul class="small text-muted">
+      <li>CapHive reads ledger totals by month. It never changes your books, and only reads what you upload.</li>
+      <li>No CapHive account is needed. This link works once.</li>
+    </ul>
+    <%= submit_tag "Upload", class: "btn btn-outline-primary w-100", id: "connect_link_upload" %>
+  <% end %>
+<% end %>
