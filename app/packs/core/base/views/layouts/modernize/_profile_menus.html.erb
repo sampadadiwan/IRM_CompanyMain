@@ -85,6 +85,19 @@
             </a>
         <% end %>
 
+        <%# Integrations health across firms (openspec/changes/integration-health-console): CapHive staff as themselves %>
+        <% if policy(:integration_health).index? %>
+            <a href="<%= integration_health_path %>" class="py-8 px-7 d-flex align-items-center" id="integration_health_menu">
+                <span class="d-flex align-items-center justify-content-center text-bg-light rounded-1 p-6 text-primary">
+                <i class="ti ti-heart-rate-monitor"></i>
+                </span>
+                <div class="w-75 d-inline-block v-middle ps-3">
+                <h6 class="mb-1 fs-3 fw-semibold lh-base">Integrations health</h6>
+                <span class="fs-2 d-block text-body-secondary">Connections that need attention, across firms</span>
+                </div>
+            </a>
+        <% end %>
+
         <%# Simulators page (openspec/changes/integration-connections, D17): CapHive support and super users
             acting as themselves. Policy looked up by symbol so core never names an integrations constant. %>
         <% if policy(:integration_simulator).index? %>

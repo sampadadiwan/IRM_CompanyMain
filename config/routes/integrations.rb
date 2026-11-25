@@ -141,6 +141,9 @@ post "integration_simulators/connections/:connection_id/salesforce/opportunities
 post "integration_simulators/connections/:connection_id/crm/won",
      to: "integration_crm_simulator#mark_won", as: :integration_crm_simulator_mark_won, constraints: { connection_id: /\d+/ }
 
+# integration-health-console — connections that need attention across firms (CapHive staff)
+get "integrations/health", to: "integration_health#index", as: :integration_health
+
 # integration-entitlements H4 — about one integration (listed whether or not it is enabled for the firm)
 get "integrations/systems/:key", to: "integration_systems#show", as: :integration_system, constraints: { key: /[a-z0-9_]{1,30}/ }
 
