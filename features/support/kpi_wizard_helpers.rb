@@ -1,8 +1,9 @@
-# The KPI report form (kpi_reports/_form.html.erb) is a 4-step wizard: What to Expect, Report
-# Details, Upload & Validate KPIs, Additional Details. Only the current step's .setup-content is
-# visible at a time (wizard_controller.js hides the rest), so any Capybara interaction with a field
-# that now lives on a later step must advance the wizard there first.
-KPI_WIZARD_STEPS = { report_details: 2, upload: 3, additional_details: 4 }.freeze
+# The KPI report form (kpi_reports/_form.html.erb) is a 5-step wizard: What to Expect, Report
+# Details, Upload KPIs, Validate KPIs, Additional Details. Only the current step's .setup-content
+# is visible at a time (wizard_controller.js hides the rest), so any Capybara interaction with a
+# field that now lives on a later step must advance the wizard there first.
+# Changed: step 3 split into Upload (3) and Validate (4); Additional Details moved from 4 → 5.
+KPI_WIZARD_STEPS = { report_details: 2, upload: 3, validate: 4, additional_details: 5 }.freeze
 
 # Jumps straight to the requested step by driving the DOM directly (JS), rather than by clicking
 # .nextBtn / the nav-bar links through wizard_controller.js — clicking through proved unreliable to
@@ -15,7 +16,7 @@ def advance_kpi_wizard_to(step)
   target = step.is_a?(Symbol) ? KPI_WIZARD_STEPS.fetch(step) : step
   return unless page.has_css?(".wizard_container", wait: Capybara.default_max_wait_time)
 
-  # target is always one of KPI_WIZARD_STEPS' fixed integer values (2/3/4) — never user input —
+  # target is always one of KPI_WIZARD_STEPS' fixed integer values (2/3/4/5) — never user input —
   # so interpolating it directly is safe, and avoids depending on this project's custom Playwright
   # driver correctly supporting execute_script's optional-argument-passing convention.
   page.execute_script(<<~JS)
@@ -35,9 +36,16 @@ end
 # Gherkin-level equivalent, for scenarios that need to name the step explicitly (e.g. right before
 # checking the Save Draft / Submit Report buttons, or a field that only exists on a later step than
 # wherever the previous UI action left the wizard).
+# Changed: added "Validate KPIs" for the new step 4; kept "Upload & Validate KPIs" as alias for :upload.
 When('I go to the {string} step of the KPI report wizard') do |label|
-  key = { "Report Details" => :report_details, "Upload & Validate KPIs" => :upload, "Additional Details" => :additional_details }.fetch(label) do
-    raise "Unknown KPI wizard step #{label.inspect} — expected one of Report Details, Upload & Validate KPIs, Additional Details"
+  key = {
+    "Report Details" => :report_details,
+    "Upload & Validate KPIs" => :upload,
+    "Upload KPIs" => :upload,
+    "Validate KPIs" => :validate,
+    "Additional Details" => :additional_details
+  }.fetch(label) do
+    raise "Unknown KPI wizard step #{label.inspect} — expected one of Report Details, Upload KPIs, Validate KPIs, Upload & Validate KPIs, Additional Details"
   end
   advance_kpi_wizard_to(key)
 end

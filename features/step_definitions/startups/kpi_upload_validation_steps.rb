@@ -147,7 +147,7 @@ When('I pick a KPI workbook file with a formatted revenue value for June 2026 in
     p.serialize(tmp.path)
   end
   @picked_workbook_tmp = tmp
-  advance_kpi_wizard_to(:upload) # the file input lives on the wizard's "Upload & Validate KPIs" step
+  advance_kpi_wizard_to(:upload) # the file input lives on the wizard's "Upload KPIs" step (step 3)
   attach_file('files[]', File.absolute_path(tmp.path), make_visible: true)
 end
 
@@ -453,7 +453,7 @@ Then('the cell {string} carries tag {string}') do |ref, tag|
 end
 
 When('I pick the sample KPI workbook {string} in the file picker') do |file|
-  advance_kpi_wizard_to(:upload) # the file input lives on the wizard's "Upload & Validate KPIs" step
+  advance_kpi_wizard_to(:upload) # the file input lives on the wizard's "Upload KPIs" step (step 3)
   attach_file('files[]', SAMPLE_KPI_UPLOADS_DIR.join(file).to_s, make_visible: true)
 end
 
@@ -474,7 +474,7 @@ end
 # kpi_validation_panel_controller.js gates the wizard's "final" buttons (Submit Report / Confirm)
 # on every warning checkbox being ticked, not just on the error count — ticking "Acknowledge all"
 # checks every individual warning to match (see toggleAll in that controller). Must run while the
-# "Upload & Validate KPIs" step is still the visible wizard step, since that is where the panel
+# "Validate KPIs" step (step 4) is the visible wizard step, since that is where the panel
 # (and its checkboxes) live; the wizard only ever hides steps via CSS, so the ticked state survives
 # navigating to a later step afterwards.
 When('I acknowledge all KPI warnings') do
