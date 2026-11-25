@@ -118,4 +118,5 @@ Exactly as for Salesforce. The Fields tab starts from the connector's own defaul
 
 - HubSpot company-properties fallback (A1); HubSpot private-app tokens; HubSpot webhooks (we poll, like Salesforce).
 - Dynamics government clouds (A6); Dynamics Business Central (roadmap 2.x, a different product); Dataverse plug-ins.
-- Two-way sync of figures (the CRM never writes figures back into CapHive).
+- Two-way sync of figures (the CRM never writes figures back into CapHive). Reading CapHive's own figures back and
+  putting right edits made in the CRM came later, in [`crm-two-way-read-back`](../crm-two-way-read-back/proposal.md).

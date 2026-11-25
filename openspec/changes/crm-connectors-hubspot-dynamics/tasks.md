@@ -38,3 +38,8 @@
 - [x] 4.4 `post_deploy_steps/crm-connectors-hubspot-dynamics.md`; `bin/rails post_deploy:lint`.
 - [x] 4.5 All integrations features related to this change green; real showcase path on dev; commit.
 - [ ] 4.6 (QA) Run qa-checklist.md on staging and record the sign-off.
+
+## Follow-ups
+
+- [x] F1 Two-way read-back for HubSpot and Dynamics 365 (edits put right, companies / accounts gone, Resend all that
+  really resends): done in [`crm-two-way-read-back`](../crm-two-way-read-back/proposal.md).
