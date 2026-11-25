@@ -5,6 +5,8 @@
 <div id="<%= dom_id(connection, :header) %>">
   <%
     health_label, health_colour = IntegrationConnectionsHelper::HEALTH.fetch(connection.status, [connection.status.humanize, "secondary"])
+    # integration-entitlements E1 — switched off for the firm, whatever the last status was
+    health_label, health_colour = ["Not enabled", "warning"] unless connection.provider_enabled?
     cards = [
       { stat: health_label, subtitle: "Health", colour: health_colour,
         tooltip: "Whether CapHive can talk to #{connection.provider_label} right now" },
@@ -15,6 +17,10 @@
          # document-storage-sync ② — what a storage connection has copied
          { stat: connection.integration_record_links.where(local_type: "Document").count.to_s, subtitle: "Documents copied", colour: "primary",
            tooltip: "CapHive documents with a copy in #{connection.provider_label}" }
+       elsif connection.connector.try(:uploads_exports?)
+         # accounting-connectors — Tally's books arrive as uploads, never fetched on a schedule
+         { stat: "By upload", subtitle: "Books arrive", colour: "primary",
+           tooltip: "#{connection.provider_label} has no cloud connection: each export uploaded here is read at once" }
        elsif connection.connector.push_events?
          { stat: connection.subscribed_events_list.size.to_s, subtitle: "Events subscribed", colour: "primary",
            tooltip: "Business events this connection receives" }
