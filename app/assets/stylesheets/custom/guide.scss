@@ -11,23 +11,40 @@
 
 .is-hidden { display: none !important; }
 
-/* Wider than caphive.css's own .wrap (1180px) — the guide index list reads as a
-   dense reference table, not marketing copy, so it earns the extra body width. */
-.wrap-wide { max-width: 1440px; margin: 0 auto; padding: 0 24px; }
+/* Wider than caphive.css's own .wrap (1180px) — the guide/FAQ lists read as
+   dense reference tables, not marketing copy, so they earn the extra body width.
+   1280px cap minus 24px+24px padding = 1232px content, which is exactly the
+   floating .nav pill's width (min(1232px, 100% - 48px)), so the hero card, search
+   and guide table all line up with the header bar at every window size. */
+.wrap-wide { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+
+/* The /user_guides index only: a little wider than the nav pill so the title
+   column gets more room. Hero card, search and table share it, so they still
+   line up with each other. */
+.wrap-wide.wrap-guides { max-width: 1440px; }
 
 /* .article's own grid (150px date / 1fr / 44px arrow, from caphive.css — built
    for a blog list's "Mar 31, 2026" date column) crushes a guide title into that
-   150px column instead. Widen column 1 for a title, and let rows top-align so a
-   4-line title and a 2-3 line description don't get vertically centered against
-   each other. */
-.guide-article {
-  grid-template-columns: minmax(260px, 340px) 1fr 44px;
+   150px column instead. Give column 1 a compact title width (with a smaller title
+   font so most titles fit on 1-2 lines), and let rows top-align so a multi-line
+   title and a 2-3 line description don't get vertically centered against each
+   other. `.articles` prefix outranks caphive.css's `.article` regardless of order. */
+.articles .guide-article {
+  grid-template-columns: minmax(220px, 320px) 1fr 44px;
   align-items: start;
   padding-top: 28px;
   padding-bottom: 28px;
 }
 
-.guide-article h3 { line-height: 1.3; }
+/* Mirror caphive.css's phone layout, which the stronger selector above would
+   otherwise override: the description drops under the title. */
+@media (max-width: 760px) {
+  .articles .guide-article { grid-template-columns: 1fr 44px; }
+  .articles .guide-article p { grid-column: 1; }
+  .articles .guide-article .go { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+.articles .guide-article h3 { font-size: 18px; line-height: 1.3; }
 .guide-article p { line-height: 1.55; }
 .guide-article .go { margin-top: 4px; }
 
