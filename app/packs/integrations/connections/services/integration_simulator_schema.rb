@@ -15,7 +15,7 @@ class IntegrationSimulatorSchema
   TYPES = %w[string text integer decimal boolean date datetime picklist json].freeze
   MAX_RECORDS = 5_000
   MAX_FIELDS_BYTES = 16.kilobytes
-  ID_FORMATS = %w[slack_ts slack_channel slack_user salesforce_id hubspot_id guid].freeze
+  ID_FORMATS = %w[slack_ts slack_channel slack_user salesforce_id hubspot_id guid graph_item google_drive_id box_id].freeze
 
   def self.for(key)
     @cache ||= {}
@@ -82,6 +82,10 @@ class IntegrationSimulatorSchema
     when "salesforce_id" then "#{record_type!(type).fetch('id_prefix')}#{SecureRandom.alphanumeric(12)}SIM"
     # HubSpot: a numeric id (crm-connectors-hubspot-dynamics ⑥)
     when "hubspot_id" then (10_000_000_000 + SecureRandom.random_number(89_999_999_999)).to_s
+    # document-storage-sync — Graph drive item ids (34 base32 characters), Drive file ids (33), Box ids (numeric)
+    when "graph_item" then "01#{SecureRandom.base58(32).upcase.tr('0O1IL', 'ABCDE')}"
+    when "google_drive_id" then "1#{SecureRandom.alphanumeric(32)}"
+    when "box_id" then (100_000_000_000 + SecureRandom.random_number(899_999_999_999)).to_s
     else SecureRandom.uuid
     end
   end

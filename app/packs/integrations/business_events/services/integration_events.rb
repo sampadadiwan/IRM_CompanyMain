@@ -25,7 +25,8 @@ module IntegrationEvents
   end
 
   # Not a business event: a connector's "Send all figures" delivery (salesforce-connector D2)
-  def label(key) = key.to_s == "figures.all" ? "Send all figures" : fetch(key)&.label
+  # document-storage-sync ③ — the document events of storage connectors have their own catalogue
+  def label(key) = key.to_s == "figures.all" ? "Send all figures" : fetch(key)&.label || IntegrationDocumentEvents.label(key)
 
   def for_model(model_name)
     CATALOGUE.select { |event| event.model == model_name }

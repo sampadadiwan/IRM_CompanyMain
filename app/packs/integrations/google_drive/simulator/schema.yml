@@ -1,0 +1,45 @@
+# The simulated Google Drive (document-storage-sync ⑧): shared drives, folders and files as Drive returns them, and
+# resumable upload sessions. A folder or file points at its parent: "root" (My Drive), a shared drive's id (its
+# top), or a folder id. Names are case-sensitive and may repeat, as in Drive. Files keep their size, SHA-256 and
+# version count, never their bytes.
+record_types:
+  drives:
+    label: Shared drives
+    id_format: google_drive_id
+    display: [name]
+    fields:
+      name: { type: string, required: true, max_length: 255 }
+  folders:
+    label: Folders
+    id_format: google_drive_id
+    display: [name, parent_id]
+    console_partial: document_storage_simulator/tree
+    fields:
+      name: { type: string, required: true, max_length: 255 }
+      parent_id: { type: string, required: true, max_length: 64, help: "root (My Drive), a shared drive's id, or a folder's id" }
+      trashed: { type: picklist, values: ["true", "false"] }
+  files:
+    label: Files
+    id_format: google_drive_id
+    display: [name, version]
+    fields:
+      name: { type: string, required: true, max_length: 255 }
+      parent_id: { type: string, required: true, max_length: 64 }
+      size: { type: integer, help: "Bytes" }
+      sha256: { type: string, max_length: 64 }
+      mime_type: { type: string, max_length: 100 }
+      version: { type: integer, help: "1 for the first upload, +1 for each new revision" }
+      trashed: { type: picklist, values: ["true", "false"] }
+  upload_sessions:
+    label: Upload sessions
+    id_format: guid
+    display: [name, received]
+    fields:
+      parent_id: { type: string, max_length: 64 }
+      name: { type: string, max_length: 255 }
+      file_id: { type: string, max_length: 64 }
+      mime_type: { type: string, max_length: 100 }
+      size: { type: integer }
+      received: { type: integer }
+      chunks: { type: integer }
+      digest: { type: string, max_length: 64 }

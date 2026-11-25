@@ -1,0 +1,36 @@
+# The simulated Box account (document-storage-sync ⑧): folders and files as Box returns them (numeric ids) and
+# chunked upload sessions. A folder or file points at its parent folder; "0" is All Files. Names are unique in a
+# folder without regard to case. Files keep their size, SHA-256 and version count, never their bytes.
+record_types:
+  folders:
+    label: Folders
+    id_format: box_id
+    display: [name, parent_id]
+    console_partial: document_storage_simulator/tree
+    fields:
+      name: { type: string, required: true, max_length: 255 }
+      parent_id: { type: string, required: true, max_length: 20, help: "The parent folder's id; 0 is All Files" }
+  files:
+    label: Files
+    id_format: box_id
+    display: [name, version]
+    fields:
+      name: { type: string, required: true, max_length: 255 }
+      parent_id: { type: string, required: true, max_length: 20 }
+      size: { type: integer, help: "Bytes" }
+      sha256: { type: string, max_length: 64 }
+      mime_type: { type: string, max_length: 100 }
+      version: { type: integer, help: "1 for the first upload, +1 for each new version" }
+  upload_sessions:
+    label: Upload sessions
+    id_format: guid
+    display: [name, received]
+    fields:
+      parent_id: { type: string, max_length: 20 }
+      name: { type: string, max_length: 255 }
+      file_id: { type: string, max_length: 20 }
+      size: { type: integer }
+      part_size: { type: integer }
+      received: { type: integer }
+      chunks: { type: integer }
+      digest: { type: string, max_length: 64 }

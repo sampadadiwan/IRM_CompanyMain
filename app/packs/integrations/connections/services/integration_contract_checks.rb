@@ -19,7 +19,8 @@ class IntegrationContractChecks
 
   # Client classes and the connectors whose contracts cover them (E12: every public method has a contract)
   CLIENTS = { "SlackClient" => %w[slack], "SalesforceClient" => %w[salesforce], "XeroClient" => %w[xero xero_ledger],
-              "WebhookClient" => %w[webhook], "HubspotClient" => %w[hubspot], "DynamicsClient" => %w[dynamics] }.freeze
+              "WebhookClient" => %w[webhook], "HubspotClient" => %w[hubspot], "DynamicsClient" => %w[dynamics],
+              "SharepointClient" => %w[sharepoint], "GoogleDriveClient" => %w[google_drive], "BoxClient" => %w[box] }.freeze
 
   TYPES = { "string" => String, "number" => Numeric, "boolean" => [TrueClass, FalseClass], "object" => Hash, "array" => Array,
             "null" => NilClass }.freeze

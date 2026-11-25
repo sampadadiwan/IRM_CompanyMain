@@ -2,4 +2,5 @@
 # never references integrations (openspec/changes/integration-connections D5).
 Rails.application.config.to_prepare do
   IntegrationEventObserver.attach!
+  IntegrationDocumentEvents.attach! # document-storage-sync ③
 end

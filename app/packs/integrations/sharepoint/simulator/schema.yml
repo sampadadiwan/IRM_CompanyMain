@@ -1,0 +1,47 @@
+# The simulated Microsoft 365 tenant's drives (document-storage-sync ⑧): document libraries and a OneDrive, their
+# folders and files as Microsoft Graph returns them (driveItem ids), and resumable upload sessions. A folder or file
+# points at its parent item; a library's top is "root:<drive id>". Files keep their size, SHA-256 and version count,
+# never their bytes.
+record_types:
+  drives:
+    label: Libraries
+    id_format: graph_item
+    display: [name, drive_type]
+    fields:
+      name: { type: string, required: true, max_length: 255, help: "As Graph names it: OneDrive, or Site / Library" }
+      drive_type: { type: picklist, required: true, values: [personal, business, documentLibrary] }
+      site: { type: string, max_length: 255, help: "The SharePoint site, for a document library" }
+  folders:
+    label: Folders
+    id_format: graph_item
+    display: [name, parent_id]
+    console_partial: document_storage_simulator/tree
+    fields:
+      name: { type: string, required: true, max_length: 255 }
+      parent_id: { type: string, required: true, max_length: 80, help: "The parent folder's id, or root:<library id>" }
+      drive_id: { type: string, required: true, max_length: 80, reference_to: drives }
+  files:
+    label: Files
+    id_format: graph_item
+    display: [name, version]
+    fields:
+      name: { type: string, required: true, max_length: 255 }
+      parent_id: { type: string, required: true, max_length: 80 }
+      drive_id: { type: string, required: true, max_length: 80, reference_to: drives }
+      size: { type: integer, help: "Bytes" }
+      sha256: { type: string, max_length: 64 }
+      mime_type: { type: string, max_length: 100 }
+      version: { type: integer, help: "1 for the first upload, +1 for each new version" }
+  upload_sessions:
+    label: Upload sessions
+    id_format: guid
+    display: [name, received]
+    fields:
+      drive_id: { type: string, required: true, max_length: 80 }
+      parent_id: { type: string, max_length: 80, help: "For a new file: the folder it goes in" }
+      name: { type: string, max_length: 255 }
+      file_id: { type: string, max_length: 80, help: "For a new version: the file it replaces" }
+      size: { type: integer }
+      received: { type: integer, help: "Bytes received so far" }
+      chunks: { type: integer }
+      digest: { type: string, max_length: 64, help: "A running digest of the chunks received" }
