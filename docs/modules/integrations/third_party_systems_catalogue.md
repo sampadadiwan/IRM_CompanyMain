@@ -4,8 +4,8 @@ Research note, written 2026-11-19. **No code, no commitment.** This lists the sy
 prospective clients (VC and PE managers, their fund administrators and their portfolio
 companies) already run, and what connecting each one would take.
 
-Companion: [Integration roadmap](integration_roadmap.md) is the plan for connecting to these
-systems with CapHive as the hub. The existing notes go into more depth on two parts:
+Companion: the [Integrations overview](README.md) and [architecture](architecture.md) describe what CapHive has
+built to connect to these systems. The existing notes go into more depth on two parts:
 [Xero use cases](xero_integration_use_cases.md) (inbound) and
 [Outbound data feeds](outbound_data_feeds_architecture.md) (push).
 

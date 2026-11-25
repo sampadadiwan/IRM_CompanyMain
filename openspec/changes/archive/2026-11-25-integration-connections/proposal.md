@@ -20,7 +20,7 @@
 - **We need demo connectors soon, and they must not be throw-away.** This change builds that
   plumbing **once**, for every kind of system: those we *send* to, those we *fetch* from, and
   those we do both with. It then proves it with Slack, the smallest real connector.
-- Background: [Integration roadmap](../../../docs/modules/integrations/integration_roadmap.md)
+- Background: [Integration roadmap](../../../docs/modules/integrations/architecture.md)
   and the [systems catalogue](../../../docs/modules/integrations/third_party_systems_catalogue.md).
 
 ```mermaid

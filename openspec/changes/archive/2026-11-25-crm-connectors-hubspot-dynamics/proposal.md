@@ -5,7 +5,7 @@
 > Builds on [`salesforce-connector`](../salesforce-connector/proposal.md) (figures out, won deals in, matches, review),
 > [`integration-field-mapping`](../integration-field-mapping/proposal.md) (choose the fields) and
 > [`integration-simulated-systems`](../integration-simulated-systems/proposal.md) (every connector usable with no real account).
-> Roadmap items 1.2 (HubSpot) and 2.2 (Dynamics 365) in `docs/modules/integrations/integration_roadmap.md`.
+> Roadmap items 1.2 (HubSpot) and 2.2 (Dynamics 365) in `docs/modules/integrations/architecture.md`.
 
 ---
 

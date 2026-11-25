@@ -96,6 +96,7 @@ expire, so prefer the long-lived ones a connector supports, or refresh the block
 
 ## Related
 
+- The feature as a whole: [Integrations overview](../README.md) and [architecture](../architecture.md).
 - Per-connector app registration detail: `../<key>_setup.md`, and `post_deploy_steps/*.md` for each deploy.
 - How the connectors work: `openspec/changes/<change>/` (design, business rules, worked examples).
 - Simulators and mock APIs: `../adding_a_mock_api.md`.
