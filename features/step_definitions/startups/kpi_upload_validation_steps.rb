@@ -477,9 +477,18 @@ end
 # "Validate KPIs" step (step 4) is the visible wizard step, since that is where the panel
 # (and its checkboxes) live; the wizard only ever hides steps via CSS, so the ticked state survives
 # navigating to a later step afterwards.
+# Changed: multi-file layout has a global "kpi_warnings_ack_all"; single-file has per-file
+# "kpi_file_ack_all_0" (2+ warnings) or only individual checkboxes (1 warning). Try each in order.
 When('I acknowledge all KPI warnings') do
   within('#kpi_validation_panel') do
-    check('kpi_warnings_ack_all') if page.has_field?('kpi_warnings_ack_all', wait: 5)
+    if page.has_field?('kpi_warnings_ack_all', wait: 2)
+      check('kpi_warnings_ack_all')
+    elsif page.has_field?('kpi_file_ack_all_0', wait: 1)
+      check('kpi_file_ack_all_0')
+    else
+      # Single warning: no "ack all" checkbox exists — tick each individual warning checkbox
+      all('[data-kpi-validation-panel-target="warningCheckbox"]', wait: 1).each { |cb| cb.set(true) }
+    end
   end
 end
 
