@@ -107,7 +107,7 @@ class IntegrationSyncRun < ApplicationRecord
   # What the Event column says
   def display_event
     return "Test message" if kind == "test_message"
-    return "Sync" if kind == "pass"
+    return trigger == "inbound" ? "Sync (instant)" : "Sync" if kind == "pass"
     return "Saved from #{integration_connection.provider_label}" if kind == "capture"
 
     IntegrationEvents.label(event_name) || event_name.to_s.humanize

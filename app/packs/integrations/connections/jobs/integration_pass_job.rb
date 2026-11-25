@@ -7,11 +7,13 @@ class IntegrationPassJob < ApplicationJob
   queue_as :low
 
   WAITS = [1, 2, 5, 10, 15].map(&:minutes).freeze
-  TRIGGERS = %w[schedule manual].freeze
+  TRIGGERS = %w[schedule manual inbound].freeze # inbound: Instant sync (integration-instant-sync)
 
   def perform(connection_id, trigger = "schedule", user_id = nil, run_id = nil)
     connection = IntegrationConnection.find_by(id: connection_id)
     return unless connection
+
+    clear_push_pending(connection) if trigger == "inbound"
 
     run = run_id && connection.integration_sync_runs.find_by(id: run_id)
     return if run&.terminal?
@@ -27,6 +29,13 @@ class IntegrationPassJob < ApplicationJob
   end
 
   private
+
+  # integration-instant-sync D3 — the delayed fetch is running: the next push may schedule another
+  def clear_push_pending(connection)
+    return unless connection.settings_hash.key?("push_pending_until")
+
+    connection.update_columns(settings: connection.settings_hash.except("push_pending_until"), updated_at: Time.current)
+  end
 
   def skip_reason(connection)
     return "Integrations switched off" unless connection.entity.permissions.enable_integrations? # E8

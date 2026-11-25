@@ -8,20 +8,21 @@ module WebhookSecretReveal
 
   module_function
 
-  def hold!(connection, user, secret)
-    Sidekiq.redis { |redis| redis.call("SET", key(connection, user), encryptor.encrypt_and_sign(secret, purpose: PURPOSE), "EX", TTL.to_i) }
+  # kind: "webhook_secret", or "push_token" (integration-instant-sync D2)
+  def hold!(connection, user, secret, kind: "webhook_secret")
+    Sidekiq.redis { |redis| redis.call("SET", key(connection, user, kind), encryptor.encrypt_and_sign(secret, purpose: PURPOSE), "EX", TTL.to_i) }
   end
 
   # The secret the first time, then nil
-  def take!(connection, user)
-    sealed = Sidekiq.redis { |redis| redis.call("GETDEL", key(connection, user)) }
+  def take!(connection, user, kind: "webhook_secret")
+    sealed = Sidekiq.redis { |redis| redis.call("GETDEL", key(connection, user, kind)) }
     sealed && encryptor.decrypt_and_verify(sealed, purpose: PURPOSE)
   rescue ActiveSupport::MessageEncryptor::InvalidMessage
     nil
   end
 
-  def key(connection, user)
-    "integrations:webhook_secret:#{connection.id}:#{user.id}"
+  def key(connection, user, kind = "webhook_secret")
+    "integrations:#{kind}:#{connection.id}:#{user.id}"
   end
 
   def encryptor

@@ -37,6 +37,16 @@ class DynamicsProvider < IntegrationProvider
   def send_all? = true
   def matching? = true
   def owner_types = ["Entity"]
+
+  # integration-instant-sync — a Power Automate flow calls CapHive when an opportunity is won
+  def push_sync? = true
+
+  def push_setup_steps
+    [["Create a flow", "Power Automate › Automated cloud flow › Dataverse “When a row is added, modified or deleted” on Opportunities, filtered to statecode eq 1."],
+     ["Add an HTTP action", "Method POST, URI = the push address below, header X-CapHive-Token = the token. No body is needed."],
+     ["Save and test", "Win an opportunity; CapHive syncs within a minute."]]
+  end
+
   def pass_interval = 60.minutes
   def authorize_host = LOGIN_HOST
 

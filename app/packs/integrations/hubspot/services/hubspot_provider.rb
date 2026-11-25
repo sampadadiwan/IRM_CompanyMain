@@ -30,6 +30,16 @@ class HubspotProvider < IntegrationProvider
   def send_all? = true
   def matching? = true
   def owner_types = ["Entity"]
+
+  # integration-instant-sync — a HubSpot workflow's "Send a webhook" action calls CapHive when a deal is won
+  def push_sync? = true
+
+  def push_setup_steps
+    [["Create a workflow", "Automation › Workflows › Deal-based, enrolled when Deal stage is Closed won."],
+     ["Add Send a webhook", "Method POST, the push address below; Authentication: API key in a request header named X-CapHive-Token with the token."],
+     ["Turn it on", "Review and turn on the workflow. CapHive syncs within a minute of each call."]]
+  end
+
   def pass_interval = 60.minutes
   def authorize_host = AUTHORIZE_HOST
 

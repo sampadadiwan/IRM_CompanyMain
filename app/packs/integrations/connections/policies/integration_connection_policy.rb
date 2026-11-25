@@ -103,6 +103,20 @@ class IntegrationConnectionPolicy < ApplicationPolicy
     retry_run?
   end
 
+  # integration-instant-sync — the tab for connectors that take pushes; turning it on issues a credential, so the
+  # firm's own admin (never support signed in as them)
+  def push_tab?
+    update? && record.connector.push_sync?
+  end
+
+  def push_enable?
+    push_tab? && user.support_user_id.blank?
+  end
+
+  def push_disable?
+    push_tab?
+  end
+
   # webhook-out-v2 H2 — same rule as Retry
   def replay?
     retry_run?

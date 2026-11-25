@@ -60,6 +60,10 @@ resources :integration_connections, only: %i[index show update destroy] do
     post :retry_failed
     # webhook-out-v2 H2
     post :replay
+    # integration-instant-sync H1, H3, E4
+    get :push_tab
+    post :push_enable
+    delete :push_disable
     post :sync_now
     post :send_all
   end
@@ -78,6 +82,9 @@ get "integrations/connect/:token/simulated", to: "integration_connect_links#simu
 post "integrations/connect/:token/simulated", to: "integration_connect_links#simulated_allow", as: :simulated_connect_link_allow,
                                               constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
 resources :integration_organisation_choices, only: %i[show create], path: "integrations/organisation"
+
+# integration-instant-sync — the other system says "sync now" (no session; the push token is the credential)
+post "integrations/push/:id", to: "integration_push#create", as: :integration_push, constraints: { id: /\d{1,20}/ }
 
 # slack-capture D1 — signed requests from another system (no session)
 post "integrations/inbound/:provider", to: "integration_inbound#create", as: :integration_inbound,

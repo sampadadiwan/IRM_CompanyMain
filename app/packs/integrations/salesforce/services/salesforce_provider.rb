@@ -19,6 +19,16 @@ class SalesforceProvider < IntegrationProvider
   def read_back? = true
   def matching? = true
   def owner_types = ["Entity"]
+
+  # integration-instant-sync — a record-triggered Flow calls CapHive when an opportunity is won
+  def push_sync? = true
+
+  def push_setup_steps
+    [["Create a named credential", "Setup › Named Credentials › New: URL = the push address below; add a custom header X-CapHive-Token with the token."],
+     ["Create a Flow", "Setup › Flows › New › Record-Triggered Flow on Opportunity, when IsWon becomes true."],
+     ["Add an HTTP callout", "Action › Create HTTP Callout › POST to the named credential. No body is needed."]]
+  end
+
   def pass_interval = 60.minutes
   def authorize_host = LOGIN_HOST
 

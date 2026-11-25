@@ -12,6 +12,7 @@
 <% end %>
 <% tabs << ["mapping", "Mapping", integration_connection_account_mappings_path(@connection), "integration_connection_mapping"] if policy(@connection).mapping? %>
 <% tabs << ["reconcile", "Reconcile", reconcile_integration_connection_path(@connection), "integration_connection_reconcile"] if policy(@connection).reconcile? %>
+<% tabs << ["push", "Instant sync", push_tab_integration_connection_path(@connection), "integration_connection_push"] if policy(@connection).push_tab? %>
 <% tabs << ["activity", "Activity", activity_integration_connection_path(@connection), "integration_connection_activity"] %>
 <% active = params[:tab].presence_in(tabs.map(&:first)) || tabs.first.first %>
 <div class="container-fluid mw-100 p-3">

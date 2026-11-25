@@ -190,6 +190,12 @@ class IntegrationProvider
   # Connectors added by a form rather than a sign-in (webhook endpoints, Teams channels)
   def connect_by_form? = false
 
+  # integration-instant-sync — the other system can tell CapHive to sync now (a Flow, workflow or Power Automate call)
+  def push_sync? = false
+
+  # The steps shown on the Instant sync tab: [[title, text]]
+  def push_setup_steps = []
+
   # webhook-out-v2 H1 — notification connectors may be limited to some of the firm's funds (Slack, Teams, webhook)
   def fund_filter? = false
 

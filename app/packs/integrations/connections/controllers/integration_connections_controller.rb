@@ -9,7 +9,7 @@ class IntegrationConnectionsController < ApplicationController
 
   REPLAY_DAYS = 92
 
-  before_action :set_connection, only: %i[show update pause resume destroy test_message activity events investor_details capture capture_tab sync_now send_all reconcile correct_edits retry_run retry_failed replay]
+  before_action :set_connection, only: %i[show update pause resume destroy test_message activity events investor_details capture capture_tab sync_now send_all reconcile correct_edits retry_run retry_failed replay push_tab push_enable push_disable]
   after_action :verify_authorized
   after_action :verify_policy_scoped, only: :index
 
@@ -222,12 +222,35 @@ class IntegrationConnectionsController < ApplicationController
 
   ACTIVITY_FILTERS = %w[failed succeeded skipped].freeze
 
+  # GET …/push_tab — integration-instant-sync H1 (lazy tab frame; the token once, after Turn on / New token)
+  def push_tab
+    render_push
+  end
+
+  # POST …/push_enable — H1, E4: a new token (the old one stops working), shown once
+  def push_enable
+    token = IntegrationPush.enable!(@connection, current_user)
+    WebhookSecretReveal.hold!(@connection, current_user, token, kind: "push_token")
+    render_push(message: "Instant sync is on. Copy the token now: it won't be shown again.")
+  end
+
+  # DELETE …/push_disable — H3
+  def push_disable
+    IntegrationPush.disable!(@connection)
+    render_push(message: "Instant sync is off. Pushes are refused; the hourly sync carries on.")
+  end
+
   private
 
   def parse_date(value)
     Date.iso8601(value.to_s)
   rescue ArgumentError
     nil
+  end
+
+  def render_push(message: nil)
+    token = WebhookSecretReveal.take!(@connection, current_user, kind: "push_token")
+    render partial: "integration_connections/push", locals: { connection: @connection.reload, token:, message:, conn_policy: policy(@connection) }
   end
 
   def render_activity(message: nil, level: :notice)

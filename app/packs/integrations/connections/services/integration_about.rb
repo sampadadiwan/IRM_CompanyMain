@@ -45,6 +45,7 @@ module IntegrationAbout
       • Send figures — committed, called, paid, unfunded and distributed per commitment, to the CapHive commitment object (or your own fields).
       • Two-way — each sync reads the figures back and puts right any edited or deleted in Salesforce; an Account deleted or merged there is unmatched with one alert.
       • Won opportunities — fetched every hour into a review list; Accept creates a draft commitment.
+      • Instant sync — optionally, a Salesforce Flow tells CapHive when an opportunity is won and CapHive fetches within a minute.
 
       Setting it up: match investors on the Matches tab; choose the object and fields on the Fields tab; the hourly sync runs by itself.
     DESC
@@ -55,6 +56,7 @@ module IntegrationAbout
       • Match investors to Companies — suggested by name or your own match keys, confirmed by you.
       • Send figures — committed, called, paid, unfunded and distributed per commitment, associated with the company.
       • Won deals — fetched every hour into a review list; Accept creates a draft commitment.
+      • Instant sync — optionally, a HubSpot workflow tells CapHive when a deal is won and CapHive fetches within a minute.
 
       Setting it up: HubSpot custom objects need an Enterprise portal; match on the Matches tab, fields on the Fields tab.
     DESC
@@ -65,6 +67,7 @@ module IntegrationAbout
       • Match investors to Accounts — suggested by name or your own match keys, confirmed by you.
       • Send figures — committed, called, paid, unfunded and distributed per commitment.
       • Won opportunities — fetched every hour into a review list; Accept creates a draft commitment.
+      • Instant sync — optionally, a Power Automate flow tells CapHive when an opportunity is won and CapHive fetches within a minute.
 
       Setting it up: type your organisation's address (yourorg.crm.dynamics.com) when connecting; match on the Matches tab, fields on the Fields tab.
     DESC
