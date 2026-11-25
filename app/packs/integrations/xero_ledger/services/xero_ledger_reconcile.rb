@@ -14,6 +14,9 @@ class XeroLedgerReconcile
   end
 
   def call
+    # xero-statements-funds D12 — a fund connected without the ledger reconciles its mapping rules
+    return XeroStatementsReconcile.new(@connection).call if XeroLedgerProvider.statements_books?(@connection)
+
     months = @provider.months_for(@connection).last(XeroLedgerProvider::NIGHTLY_MONTHS)
     return [] if months.empty?
 

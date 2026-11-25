@@ -18,6 +18,12 @@
             · <%= mapped["in"].to_i %> From Xero, <%= mapped["out"].to_i %> To Xero
             <%= integration_simulated_badge(connection) %>
           </div>
+          <% if XeroLedgerProvider.statements_books?(connection) %>
+            <%# xero-statements-funds D10 — connected while the ledger was off: it stops until Xero is connected again %>
+            <div class="small text-warning mt-1" id="fl_xero_books_mismatch">
+              <i class="ti ti-alert-triangle"></i> <%= XeroLedgerProvider.mismatch_message(connection) %>
+            </div>
+          <% end %>
         <% else %>
           <div class="small text-muted">Not connected. CapHive reads monthly figures from Xero and posts one manual journal a month for the accounts you choose.</div>
         <% end %>

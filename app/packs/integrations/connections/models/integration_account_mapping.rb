@@ -41,6 +41,7 @@ class IntegrationAccountMapping < ApplicationRecord
   validates :direction, inclusion: { in: DIRECTIONS.keys }, allow_nil: true
   validate :target_of_the_company
   validate :ledger_rules, if: -> { target_type == "FinancialStatementAccount" }
+  validate :statement_rule_rules, if: -> { target_type == "FinancialStatementMappingRule" }
 
   scope :mapped, -> { where(status: "mapped") }
   scope :inbound, -> { mapped.where(direction: "in") }
@@ -120,6 +121,16 @@ class IntegrationAccountMapping < ApplicationRecord
     update!(status: "mapped", target_type: "FinancialStatementAccount", target_id: account_id, direction:)
   end
 
+  # xero-statements-funds D3 — one account to a mapping rule of a statements-only fund, with a direction
+  def set_rule!(rule_id, direction)
+    update!(status: "mapped", target_type: "FinancialStatementMappingRule", target_id: rule_id, direction:)
+  end
+
+  # The Mapping tab's choice for a fund's connection: a rule in statements mode, a ledger account otherwise
+  def set_books_target!(target_id, direction)
+    XeroLedgerProvider.statements_books?(integration_connection) ? set_rule!(target_id, direction) : set_ledger!(target_id, direction)
+  end
+
   # A balance-sheet account's monthly figure is its month-end balance (movement = change); P&L: the month's amount
   def balance_sheet? = BALANCE_SHEET_TYPES.include?(account_type)
 
@@ -187,9 +198,15 @@ class IntegrationAccountMapping < ApplicationRecord
 
   # The other connections a mapping can be copied from: same entity, same system, still connected, with a mapping
   def self.copy_sources(connection)
-    IntegrationConnection.not_disconnected.where(entity_id: connection.entity_id, provider: connection.provider)
-                         .where.not(id: connection.id)
-                         .where(id: mapped.or(where(status: "ignored")).select(:integration_connection_id))
+    sources = IntegrationConnection.not_disconnected.where(entity_id: connection.entity_id, provider: connection.provider)
+                                   .where.not(id: connection.id)
+                                   .where(id: mapped.or(where(status: "ignored")).select(:integration_connection_id))
+    return sources unless connection.owner_type == "Fund"
+
+    # xero-statements-funds D11 — a fund's mapping copies only between connections of the same mode (ledger
+    # accounts and mapping rules don't pair); a firm has a handful of fund connections, so read here
+    statements = XeroLedgerProvider.statements_books?(connection)
+    sources.where(id: sources.select { |c| XeroLedgerProvider.statements_books?(c) == statements }.map(&:id))
   end
 
   # { [target_type, source target id] => this connection's target id } — paired by name
@@ -211,8 +228,22 @@ class IntegrationAccountMapping < ApplicationRecord
         out[["FinancialStatementAccount", id]] = mine[name.to_s.strip.downcase] if mine[name.to_s.strip.downcase]
       end
     end
+    rule_ids = source_rows.select { |r| r.target_type == "FinancialStatementMappingRule" }.map(&:target_id)
+    out.merge!(copy_rule_targets(connection.owner_id, source.owner_id, rule_ids)) if rule_ids.any?
     out
   end
+
+  # xero-statements-funds D11 — { ["FinancialStatementMappingRule", source rule id] => this fund's rule id }, paired by
+  # entry type and name (case and spaces ignored)
+  def self.copy_rule_targets(fund_id, source_fund_id, rule_ids)
+    key = ->(type, name) { [type.to_s.strip.downcase, name.to_s.strip.downcase] }
+    mine = FinancialStatementMappingRule.where(fund_id:, excluded: false).pluck(:entry_type, :name, :id).to_h { |t, n, id| [key.call(t, n), id] }
+    FinancialStatementMappingRule.where(id: rule_ids, fund_id: source_fund_id).pluck(:id, :entry_type, :name).each_with_object({}) do |(id, type, name), out|
+      match = mine[key.call(type, name)]
+      out[["FinancialStatementMappingRule", id]] = match if match
+    end
+  end
+  private_class_method :copy_rule_targets
   private_class_method :copy_targets
 
   # A fund's clearing accounts, when this connection has none yet (the Xero code as is; the ledger account by name)
@@ -225,11 +256,15 @@ class IntegrationAccountMapping < ApplicationRecord
       name = FinancialStatementAccount.where(id: theirs["clearing_account_id"], fund_id: source.owner_id).pick(:name)
       add["clearing_account_id"] = FinancialStatementAccount.where(fund_id: connection.owner_id, name:).pick(:id) if name
     end
+    # xero-statements-funds D5 — a statements fund's balancing rule, paired by entry type and name
+    add["clearing_rule_id"] = copy_rule_targets(connection.owner_id, source.owner_id, [theirs["clearing_rule_id"]]).values.first if mine["clearing_rule_id"].blank? && theirs["clearing_rule_id"].present?
     add.compact!
     rows = mapped.where(integration_connection_id: connection.id)
     add.delete("xero_clearing_code") if add["xero_clearing_code"] && rows.exists?(code: add["xero_clearing_code"])
     add.delete("clearing_account_id") if add["clearing_account_id"] && rows.exists?(target_type: "FinancialStatementAccount",
                                                                                     target_id: add["clearing_account_id"])
+    add.delete("clearing_rule_id") if add["clearing_rule_id"] && rows.exists?(target_type: "FinancialStatementMappingRule",
+                                                                              target_id: add["clearing_rule_id"])
     connection.update!(settings: mine.merge(add)) if add.any?
   end
   private_class_method :copy_clearing!
@@ -246,7 +281,13 @@ class IntegrationAccountMapping < ApplicationRecord
     return if target_id.blank?
 
     owner_id = integration_connection&.owner_id
-    if integration_connection&.owner_type == "Fund"
+    if integration_connection&.owner_type == "Fund" && XeroLedgerProvider.statements_books?(integration_connection)
+      # xero-statements-funds X3 — a statements connection maps to the fund's own rules that send entries to an account
+      ok = target_type == "FinancialStatementMappingRule" &&
+           FinancialStatementMappingRule.where(excluded: false).where.not(financial_statement_account_id: nil)
+                                        .exists?(id: target_id, entity_id:, fund_id: owner_id)
+      errors.add(:target, "must be one of this fund's mapping rules that sends entries to a statement account") unless ok
+    elsif integration_connection&.owner_type == "Fund"
       ok = target_type == "FinancialStatementAccount" && FinancialStatementAccount.exists?(id: target_id, entity_id:, fund_id: owner_id)
       errors.add(:target, "must be one of this fund's ledger accounts") unless ok
     else
@@ -269,5 +310,21 @@ class IntegrationAccountMapping < ApplicationRecord
 
     name = FinancialStatementAccount.where(id: target_id).pick(:name)
     errors.add(:base, direction == "out" ? "#{name} already receives from Xero on this connection" : "#{name} already goes to Xero on this connection")
+  end
+
+  # xero-statements-funds X1, X2 — a direction; one rule never both ways on a connection; the balancing rule and the
+  # Xero clearing account never mapped. Several Xero accounts may feed one rule From Xero (their amounts add up).
+  def statement_rule_rules
+    return errors.add(:direction, "must be From Xero or To Xero") if direction.blank?
+
+    settings = integration_connection.settings_hash
+    errors.add(:base, "#{code} is the Xero clearing account; it can't be mapped") if code.present? && code == settings["xero_clearing_code"]
+    errors.add(:base, "That rule is the balancing rule; it can't be mapped") if target_id.to_i == settings["clearing_rule_id"].to_i
+    other = self.class.mapped.where(integration_connection_id:, target_type: "FinancialStatementMappingRule", target_id:)
+                .where.not(id:).where.not(direction:).exists?
+    return unless other
+
+    label = FinancialStatementMappingRule.find_by(id: target_id)&.key_label
+    errors.add(:base, direction == "out" ? "#{label} already receives from Xero on this connection" : "#{label} already goes to Xero on this connection")
   end
 end

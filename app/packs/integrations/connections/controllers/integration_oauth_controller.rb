@@ -85,8 +85,8 @@ class IntegrationOauthController < ApplicationController
     authorize current_user.entity, :simulate?, policy_class: IntegrationSimulatorPolicy
     raise ActiveRecord::RecordNotFound unless provider.simulatable?
     raise ActiveRecord::RecordNotFound if connection && !(connection.simulated? && connection.reconnectable?)
-    # xero-fund-ledger-sync E1 — a fund's books only once its ledger is on
-    raise ActiveRecord::RecordNotFound if @owner.is_a?(Fund) && !FundLedgerSetting.find_by(fund_id: @owner.id)&.active?
+    # xero-fund-ledger-sync E1 — a fund's books only once its ledger is on, or (xero-statements-funds E1) its statements are set up
+    raise ActiveRecord::RecordNotFound if @owner.is_a?(Fund) && !XeroLedgerProvider.fund_books?(@owner)
   end
 
   def finish_sign_in(provider, connection, simulated: false, extra: {})
