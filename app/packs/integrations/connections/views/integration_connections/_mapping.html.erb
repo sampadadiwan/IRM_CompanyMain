@@ -21,7 +21,7 @@
       <div class="text-muted small">
         <%= system %> accounts of <strong><%= company %></strong> and the KPI each feeds.
         <i class="ti ti-info-circle" data-bs-toggle="tooltip"
-           title="Each day CapHive reads the last three closed months, adds up each KPI's accounts and sends the figures through the KPI import as unapproved KPIs."></i>
+           title="<%= connection.connector.mapping_note %>"></i>
       </div>
       <% if conn_policy.update? %>
         <div class="d-flex gap-2">
@@ -78,7 +78,7 @@
       <% end %>
       <% if rows.empty? %>
         <p class="text-muted mb-0" id="integration_mapping_empty">
-          <%= status == "all" ? "No accounts yet. They appear after the first fetch (Sync now)." : "No accounts here." %>
+          <%= status == "all" ? connection.connector.mapping_empty_note : "No accounts here." %>
         </p>
       <% else %>
         <div class="table-responsive">

@@ -25,6 +25,9 @@ class XeroProvider < IntegrationProvider
 
   # Xero lists the organisations a sign-in can see; one is chosen per connection (D4)
   def chooses_organisation? = true
+  def account_suggestions = IntegrationAccountMapping::SUGGESTIONS
+  # Also the fund-books connector's (XeroLedgerProvider)
+  def vendor_name = "Xero"
 
   # Its accounts are mapped to the company's KPIs on the connection's Mapping tab (⑤)
   def maps_accounts? = true
@@ -137,7 +140,7 @@ class XeroProvider < IntegrationProvider
     totals = pl.merge(bs)
     IntegrationAccountMapping.upsert_seen!(connection, accounts, latest: totals.transform_values { |m| m[months.first] }.compact,
                                                                  period: months.first)
-    result = XeroKpiSheet.import!(connection, IntegrationAccountMapping.kpi_totals(connection, totals, months))
+    result = IntegrationKpiSheet.import!(connection, IntegrationAccountMapping.kpi_totals(connection, totals, months))
     run.update_columns(subject_type: "ImportUpload", subject_id: result[:import_upload].id) if result[:import_upload]
     { read: months.size, written: result[:written], skipped: result[:skipped], failed: 0 }
   end

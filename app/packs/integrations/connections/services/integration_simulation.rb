@@ -32,7 +32,8 @@ class IntegrationSimulation
     choice = provider.chooses_organisation? ? { "organisations" => 2 } : provider.simulated_default_choice
     code = IntegrationSimulatedConsent.issue!(provider_key: provider.key, entity_id: entity.id, user_id: @actor&.id,
                                               redirect_uri: provider.redirect_uri, choice:)
-    grant = provider.exchange_code(code:, simulated: true, entity_id: entity.id)
+    callback = provider.callback_params(provider.simulated_callback_params(entity_id: entity.id, choice:)) # QuickBooks: realmId
+    grant = provider.exchange_code_for(code:, simulated: true, entity_id: entity.id, extra: callback)
     connection = if provider.chooses_organisation?
                    IntegrationOrganisationChoice.connect!(provider:, grant:, tenant: free_tenant(entity, provider, grant), owner:, user: @actor)
                  else
@@ -40,7 +41,7 @@ class IntegrationSimulation
                  end
     say("Created #{connection.name} (connection #{connection.id}) for #{entity.name} (#{entity.id}).", connection)
   rescue IntegrationOrganisationChoice::Taken => e
-    raise Error, "That #{provider.label} organisation is already connected to #{e.owner_name}"
+    raise Error, "That #{provider.organisation_phrase} is already connected to #{e.owner_name}"
   rescue IntegrationProvider::Error => e
     raise Error, "The #{provider_key} mock refused the simulated sign-in: #{e.message}"
   end
@@ -80,7 +81,7 @@ class IntegrationSimulation
 
   # integration-webhook-out D10 — a simulated endpoint; its secret is never printed
   def connect_by_form(provider, entity, owner)
-    grant, _secret = provider.grant_for(name: provider.simulated_connection_name, url: nil, simulated: true)
+    grant, _secret = provider.simulated_form_grant(owner)
     connection = IntegrationConnection.create_from_grant!(entity:, owner:, provider:, grant:, user: @actor)
     say("Created #{connection.name} (connection #{connection.id}) for #{entity.name} (#{entity.id}).", connection)
   end

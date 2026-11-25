@@ -1,0 +1,34 @@
+# QuickBooks Online's record rules for a simulated company (accounting-connectors ②). Account types and
+# classifications follow Intuit's Account entity
+# (https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account). Reports (ProfitAndLoss,
+# BalanceSheet by month) are computed from MonthlyAmount rows; a Bank account's amount is its month-end balance.
+record_types:
+  Company:
+    label: Company
+    id_format: quickbooks_id
+    display: [CompanyName, Currency]
+    fields:
+      CompanyName: { type: string, required: true, max_length: 255 }
+      Country: { type: string, max_length: 2 }
+      Currency: { type: string, max_length: 3 }
+  Account:
+    label: Chart of accounts
+    id_format: quickbooks_id
+    display: [AcctNum, Name, AccountType]
+    fields:
+      AcctNum: { type: string, required: true, max_length: 20 }
+      Name: { type: string, required: true, max_length: 100 }
+      AccountType:
+        type: picklist
+        required: true
+        values: [Income, Other Income, Cost of Goods Sold, Expense, Other Expense, Bank, Accounts Receivable, Other Current Asset,
+                 Fixed Asset, Other Asset, Accounts Payable, Credit Card, Other Current Liability, Long Term Liability, Equity]
+      Classification: { type: picklist, values: [Revenue, Expense, Asset, Liability, Equity] }
+  MonthlyAmount:
+    label: Monthly amounts
+    id_format: guid
+    display: [AcctNum, Month, Amount]
+    fields:
+      AcctNum: { type: string, required: true, max_length: 20 }
+      Month: { type: string, required: true, max_length: 7, help: "YYYY-MM" }
+      Amount: { type: decimal, required: true, help: "In the company's currency; for a Bank account, its month-end balance" }

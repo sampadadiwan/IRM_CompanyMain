@@ -15,7 +15,7 @@ class IntegrationSimulatorSchema
   TYPES = %w[string text integer decimal boolean date datetime picklist json].freeze
   MAX_RECORDS = 5_000
   MAX_FIELDS_BYTES = 16.kilobytes
-  ID_FORMATS = %w[slack_ts slack_channel slack_user salesforce_id hubspot_id guid].freeze
+  ID_FORMATS = %w[slack_ts slack_channel slack_user salesforce_id hubspot_id guid quickbooks_id zoho_id].freeze
 
   def self.for(key)
     @cache ||= {}
@@ -82,6 +82,9 @@ class IntegrationSimulatorSchema
     when "salesforce_id" then "#{record_type!(type).fetch('id_prefix')}#{SecureRandom.alphanumeric(12)}SIM"
     # HubSpot: a numeric id (crm-connectors-hubspot-dynamics ⑥)
     when "hubspot_id" then (10_000_000_000 + SecureRandom.random_number(89_999_999_999)).to_s
+    # QuickBooks Online: a small number per company; Zoho Books: a long number (accounting-connectors ②③)
+    when "quickbooks_id" then (100 + SecureRandom.random_number(900_000)).to_s
+    when "zoho_id" then (460_000_000_000_000 + SecureRandom.random_number(999_999_999)).to_s
     else SecureRandom.uuid
     end
   end

@@ -104,10 +104,40 @@ class IntegrationProvider
   # signed state; raises Rejected (with plain words) when it isn't acceptable
   def sign_in_extra(_params, _connection) = {}
   def authorize_url_for(state:, extra: {}) = authorize_url(state:)
-  def exchange_code_for(code:, simulated:, entity_id:, extra: {}) = exchange_code(code:, simulated:, entity_id:)
+
+  # accounting-connectors ① — `extra` also carries what the vendor adds to the sign-in callback (callback_params);
+  # redirect_uri is the founder's return address for a connect link
+  def exchange_code_for(code:, simulated:, entity_id:, extra: {}, redirect_uri: nil)
+    redirect_uri ? exchange_code(code:, simulated:, entity_id:, redirect_uri:) : exchange_code(code:, simulated:, entity_id:)
+  end
+
+  # accounting-connectors ① — what the vendor sends back beside code and state (QuickBooks: realmId; Zoho: the
+  # accounts server of the user's data centre), checked; raises Rejected when it isn't acceptable. Hash-like params.
+  def callback_params(_params) = {}
+
+  # What CapHive's copy of the vendor's consent page adds to the callback for a simulated sign-in (string keys)
+  # (entity_id:, choice:)
+  def simulated_callback_params(**) = {}
 
   # Connectors whose accounts are mapped to CapHive targets on a Mapping tab (Xero: accounts → KPIs)
   def maps_accounts? = false
+
+  # ── Company books (accounting-connectors ①): each accounting system's own words. Xero's are the defaults,
+  # so a Xero connection reads exactly as before. ──
+  # The vendor's own name and what it calls the books a sign-in can see, for messages
+  # ("That Xero organisation is already connected to Orbit Labs", "That QuickBooks company …")
+  def vendor_name = label
+  def organisation_word = "organisation"
+  def organisation_phrase = "#{vendor_name} #{organisation_word}"
+  # The system's account type → the standard KPI it suggests on the Mapping tab
+  def account_suggestions = IntegrationAccountMapping::SUGGESTIONS
+  # The Mapping tab's explanation of when figures arrive, and its empty-list hint
+  def mapping_note = "Each day CapHive reads the last three closed months, adds up each KPI's accounts and sends the figures through the KPI import as unapproved KPIs."
+  def mapping_empty_note = "No accounts yet. They appear after the first fetch (Sync now)."
+  # Books that arrive as an uploaded export rather than through an API (Tally)
+  def uploads_exports? = false
+  # The sweep starts a pass when one is due (false: passes run only on Sync now or an upload)
+  def scheduled_passes? = true
 
   # Connectors that keep records in step in the other system (Salesforce): "Send all figures"
   def send_all? = false
@@ -189,6 +219,9 @@ class IntegrationProvider
 
   # Connectors added by a form rather than a sign-in (webhook endpoints)
   def connect_by_form? = false
+
+  # A simulated connection of a form connector (IntegrationSimulation): [grant, secret or nil]
+  def simulated_form_grant(_owner) = grant_for(name: simulated_connection_name, url: nil, simulated: true)
 
   # ── Capture (slack-capture card ⑦): connectors that accept "save this to CapHive" requests ──
   def capture? = false

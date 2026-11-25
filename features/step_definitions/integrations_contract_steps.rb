@@ -6,9 +6,10 @@ module IntegrationsContractSteps
   def contract_connection(key)
     @contract_connections ||= {}
     @contract_connections[key] ||= begin
-      owner = case key
-              when "xero" then make_portfolio_company(integration_entity, "Contract Portco").id
-              when "xero_ledger" then contract_ledger_fund.id
+      owner = if key == "xero_ledger" then contract_ledger_fund.id
+              # a portfolio company's books (Xero; accounting-connectors: QuickBooks, Zoho Books, Tally)
+              elsif IntegrationProviders.fetch(key).owner_types.include?("Investor")
+                make_portfolio_company(integration_entity, "Contract Portco").id
               end
       IntegrationSimulation.new(execute: true, out: StringIO.new).connect(key, integration_entity.id, owner_id: owner).connection
     end

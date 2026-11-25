@@ -26,7 +26,9 @@ module IntegrationProviders
   def registry
     { "slack" => SlackProvider, "salesforce" => SalesforceProvider, "xero" => XeroProvider,
       "webhook" => WebhookProvider, "hubspot" => HubspotProvider, "dynamics" => DynamicsProvider,
-      "xero_ledger" => XeroLedgerProvider }.merge(test_registry).freeze
+      "xero_ledger" => XeroLedgerProvider,
+      # accounting-connectors — portfolio company books, like Xero
+      "quickbooks" => QuickbooksProvider }.merge(test_registry).freeze
   end
 
   # X7 — Error case: an unknown key is refused (404), never constantized

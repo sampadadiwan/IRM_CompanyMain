@@ -5,7 +5,8 @@ module IntegrationMockApis
 
   REGISTRY = { "slack" => "SlackMockApi", "salesforce" => "SalesforceMockApi", "xero" => "XeroMockApi",
                "webhook" => "WebhookMockApi", "hubspot" => "HubspotMockApi", "dynamics" => "DynamicsMockApi",
-               "xero_ledger" => "XeroLedgerMockApi" }.freeze
+               "xero_ledger" => "XeroLedgerMockApi",
+               "quickbooks" => "QuickbooksMockApi" }.freeze
 
   module_function
 
@@ -13,7 +14,8 @@ module IntegrationMockApis
     name = REGISTRY[key.to_s] || raise(Unknown, "No mock API for #{key.to_s.truncate(40)}")
     { "SlackMockApi" => SlackMockApi, "SalesforceMockApi" => SalesforceMockApi, "XeroMockApi" => XeroMockApi,
       "WebhookMockApi" => WebhookMockApi, "HubspotMockApi" => HubspotMockApi, "DynamicsMockApi" => DynamicsMockApi,
-      "XeroLedgerMockApi" => XeroLedgerMockApi }.fetch(name).new
+      "XeroLedgerMockApi" => XeroLedgerMockApi,
+      "QuickbooksMockApi" => QuickbooksMockApi }.fetch(name).new
   end
 
   def keys = REGISTRY.keys

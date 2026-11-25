@@ -1,10 +1,11 @@
-# Xero's month totals as a KPI sheet that goes through the existing KPI import (xero-connector card ⑦, D7).
+# A company's books, as month totals per KPI, in a KPI sheet that goes through the existing KPI import
+# (xero-connector card ⑦, D7; shared by every accounting connector since accounting-connectors ①: the note,
+# the import's name and the messages name the connection's system, so Xero's read exactly as before).
 # The sheet has the KPI template's columns (ImportKpi::STANDARD_HEADERS); the import, not this class,
 # creates and updates KPI reports and KPIs, with its own rules (D8): unapproved updated, approved never
 # changed, a different value staged beside it. Figures equal to what CapHive already holds aren't sent,
 # so an unchanged day creates no import. Worked examples H7, E9–E12, X11.
-module XeroKpiSheet
-  NOTE = "From Xero".freeze
+module IntegrationKpiSheet
   TAG = "Actual".freeze
   PERIOD = "Month".freeze
 
@@ -14,7 +15,8 @@ module XeroKpiSheet
   # @return [Hash] written (rows sent), skipped (unchanged), import_upload (or nil)
   def import!(connection, totals)
     user = connection.connected_by
-    raise IntegrationProvider::Skip.new("no user", plain: "Reconnect Xero: no one to run the import as") unless user # X11
+    label = connection.provider_label
+    raise IntegrationProvider::Skip.new("no user", plain: "Reconnect #{label}: no one to run the import as") unless user # X11
 
     company = connection.owner
     names = InvestorKpiMapping.unscope(:order).where(id: totals.values.flat_map(&:keys).uniq, investor_id: company.id)
@@ -29,13 +31,13 @@ module XeroKpiSheet
         if held[[month.end_of_month, kpi_id]] == amount.round(2)
           skipped += 1
         else
-          rows << [names[kpi_id], PERIOD, amount.round(2).to_f, month.end_of_month, NOTE]
+          rows << [names[kpi_id], PERIOD, amount.round(2).to_f, month.end_of_month, "From #{label}"]
         end
       end
     end
     return { written: 0, skipped:, import_upload: nil } if rows.empty?
 
-    { written: rows.size, skipped:, import_upload: create_upload(company, user, rows, rows.pluck(3).uniq) }
+    { written: rows.size, skipped:, import_upload: create_upload(company, user, rows, rows.pluck(3).uniq, label) }
   end
 
   # { [as_of, kpi_mapping_id] => value } — the unapproved value where there is one (the import updates
@@ -53,8 +55,8 @@ module XeroKpiSheet
     end
   end
 
-  def create_upload(company, user, rows, months)
-    file = Tempfile.new(["xero_kpis", ".xlsx"])
+  def create_upload(company, user, rows, months, label)
+    file = Tempfile.new(["integration_kpis", ".xlsx"])
     package = Axlsx::Package.new
     package.workbook.add_worksheet(name: "KPIs") do |sheet|
       sheet.add_row(ImportKpi::STANDARD_HEADERS)
@@ -64,7 +66,7 @@ module XeroKpiSheet
     # Named after the months it actually carries (a one-month correction reads "Oct 2026")
     File.open(file.path) do |io|
       ImportUpload.create!(entity_id: company.entity_id, owner: company, user:, import_type: "Kpi",
-                           name: "Xero · #{company.investor_name} · #{month_range(months)}".truncate(250), import_file: io)
+                           name: "#{label} · #{company.investor_name} · #{month_range(months)}".truncate(250), import_file: io)
     end
   ensure
     file&.close
@@ -74,9 +76,9 @@ module XeroKpiSheet
   # "Aug–Oct 2026", "Dec 2026–Feb 2027", "Oct 2026"
   def month_range(months)
     first, last = months.minmax
-    label = ->(d, year) { I18n.l(d, format: year ? "%b %Y" : "%b", locale: :en) }
-    return label.call(last, true) if first == last
+    fmt = ->(d, year) { I18n.l(d, format: year ? "%b %Y" : "%b", locale: :en) }
+    return fmt.call(last, true) if first == last
 
-    "#{label.call(first, first.year != last.year)}–#{label.call(last, true)}"
+    "#{fmt.call(first, first.year != last.year)}–#{fmt.call(last, true)}"
   end
 end

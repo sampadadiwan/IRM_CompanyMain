@@ -79,9 +79,11 @@ class IntegrationConnectLinksController < ApplicationController
     return redirect_to("#{callback}&error=access_denied", status: :see_other) unless params[:decision] == "allow" # E4
 
     picked = provider.simulated_consent_choices.find { |c| c["value"] == params[:choice].to_s }
+    choice = picked ? picked["choice"] : provider.simulated_default_choice
     code = IntegrationSimulatedConsent.issue!(provider_key: provider.key, entity_id: link.entity_id, user_id: nil,
-                                              redirect_uri: provider.link_redirect_uri, choice: picked ? picked["choice"] : provider.simulated_default_choice)
-    redirect_to "#{callback}&code=#{CGI.escape(code)}", status: :see_other
+                                              redirect_uri: provider.link_redirect_uri, choice:)
+    extra = provider.simulated_callback_params(entity_id: link.entity_id, choice:) # as the vendor adds (QuickBooks: realmId)
+    redirect_to "#{callback}&#{URI.encode_www_form({ 'code' => code }.merge(extra))}", status: :see_other
   end
 
   # GET /integrations/connect/:provider/callback — H2, H3, E4
@@ -92,8 +94,8 @@ class IntegrationConnectLinksController < ApplicationController
     return render(:cancelled) if params[:error].present?
 
     provider = link.connector
-    grant = provider.exchange_code(code: params[:code].to_s, simulated: link.simulated, entity_id: link.entity_id,
-                                   redirect_uri: provider.link_redirect_uri)
+    grant = provider.exchange_code_for(code: params[:code].to_s, simulated: link.simulated, entity_id: link.entity_id,
+                                       extra: provider.callback_params(params), redirect_uri: provider.link_redirect_uri)
     tenants = Array(grant.settings["tenants"])
     return connect_and_finish(link, provider, grant, tenants.first) if tenants.size == 1
 
@@ -104,6 +106,7 @@ class IntegrationConnectLinksController < ApplicationController
     expired
   rescue IntegrationProvider::Error => e
     Rails.logger.warn("[integrations] link sign-in failed link=#{link&.id} error=#{e.class}")
+    @message = "#{link&.connector&.vendor_name || 'Xero'} didn't accept the sign-in. Please open the link again."
     render :failed
   end
 
@@ -147,7 +150,7 @@ class IntegrationConnectLinksController < ApplicationController
     @link = link
     render :done
   rescue IntegrationOrganisationChoice::Taken => e
-    @message = "That Xero organisation is already connected to #{e.owner_name}."
+    @message = "That #{provider.organisation_phrase} is already connected to #{e.owner_name}."
     render :failed
   rescue IntegrationOrganisationChoice::Expired
     expired

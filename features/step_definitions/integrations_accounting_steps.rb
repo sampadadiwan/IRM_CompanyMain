@@ -1,0 +1,303 @@
+# frozen_string_literal: true
+
+# Accounting connectors: QuickBooks Online, Zoho Books, Tally (openspec/changes/accounting-connectors/business-rules.md).
+# The system is always named in quotes ("QuickBooks", "Zoho Books", "Tally"), so these never clash with the Xero steps.
+# Reused: integrations_xero_steps.rb (portfolio_company, make_portfolio_company, founder, connect_link_token, kpis_for,
+# month_of, "today is Nov 20, 2026", "{string} has KPIs {string}", KPI checks), integrations_pass_steps.rb (passes).
+
+module IntegrationsAccountingSteps
+  # label → connector key, the simulator's amount record and the field naming its account
+  BOOKS = {
+    "QuickBooks" => { key: "quickbooks", amount_field: "AcctNum", sales: "4000" },
+    "Zoho Books" => { key: "zoho_books", amount_field: "account_code", sales: "4000" },
+    "Tally" => { key: "tally", amount_field: "Ledger", sales: "Sales" }
+  }.freeze
+
+  def books(label) = BOOKS.fetch(label) { raise "unknown accounting system #{label}" }
+  def books_provider(label) = IntegrationProviders.fetch(books(label)[:key])
+  def books_conn = (@books_connection || raise("no accounting connection")).reload
+
+  def books_connection_for(company_name, label)
+    IntegrationConnection.where(provider: books(label)[:key], owner: portfolio_company(company_name)).not_disconnected.first
+  end
+
+  def connect_simulated_books(label, company)
+    connection = IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @user)
+                                      .connect(books(label)[:key], company.entity_id, owner_id: company.id).connection
+    @books_label = label
+    @books_connection = @connection = connection
+  end
+
+  def books_records(type) = books_conn.integration_simulated_records.live.of_type(type)
+
+  def books_account_row(code)
+    rows = IntegrationAccountMapping.where(integration_connection_id: books_conn.id)
+    rows.find_by(code:) || rows.find_by!(name: code)
+  end
+
+  def books_imports(label) = ImportUpload.where(import_type: "Kpi").where("name LIKE ?", "#{books_provider(label).label} · %").order(:id)
+
+  def books_token_calls = books_conn.integration_simulated_api_calls.where("url LIKE ? OR url LIKE ?", "%oauth2/v1/tokens%", "%oauth/v2/token%")
+
+  # The pass, and the KPI import it hands to ImportUploadJob (not run automatically in test), as Sidekiq would
+  def run_books_fetch
+    books_conn.update_columns(sync_started_at: nil)
+    IntegrationPassJob.perform_now(books_conn.id, "manual", @user&.id)
+    run = IntegrationSyncRun.where(integration_connection_id: books_conn.id, kind: "pass").order(:id).last
+    ImportUploadJob.perform_now(run.subject_id) if run&.subject_type == "ImportUpload"
+  end
+
+  # Every simulated monthly amount set to the account's base (the shared amounts of business-rules.md)
+  def share_amounts!(label)
+    spec = books(label)
+    base = books_provider(label).class::STANDARD_ACCOUNTS.to_h { |code, *, amount| [code, amount] }
+    books_records(simulated_amount_type(label)).each do |record|
+      amount = base.fetch(record.fields[spec[:amount_field]])
+      record.update!(fields: record.fields.merge("Amount" => amount.to_s))
+    end
+  end
+
+  def simulated_amount_type(_label) = "MonthlyAmount"
+end
+World(IntegrationsAccountingSteps)
+
+# ── Connections ───────────────────────────────────────────────────────────────────────────────────
+
+Given("{string} has a simulated {string} connection") do |company, label|
+  connect_simulated_books(label, portfolio_company(company))
+end
+
+Given("{string} has a simulated {string} connection with the shared amounts") do |company, label|
+  connect_simulated_books(label, portfolio_company(company))
+  share_amounts!(label)
+end
+
+When("I send a simulated {string} connect link for {string} to {string}") do |label, company, email|
+  key = books(label)[:key]
+  ActionMailer::Base.deliveries.clear
+  visit investor_path(portfolio_company(company))
+  within("#connect_#{key}_link_form") do
+    fill_in "connect_#{key}_email", with: email
+    check "connect_#{key}_simulated" if page.has_field?("connect_#{key}_simulated", visible: :all)
+    click_button "connect_#{key}_send"
+  end
+  # Regions with the app's credentials (as in test) send a real link; a simulated one is what these scenarios use
+  IntegrationConnectLink.where(investor: portfolio_company(company)).order(:id).last&.update_columns(simulated: true)
+end
+
+Given("a simulated {string} connect link was sent for {string} to {string}") do |label, company, email|
+  link, token = IntegrationConnectLink.issue!(entity: integration_entity, investor: portfolio_company(company), provider: books(label)[:key],
+                                              email:, user: @user)
+  link.update_columns(simulated: true)
+  @connect_link = link
+  @connect_link_token = token
+end
+
+When(/^the founder (?:opens|opened) the link and allow(?:s|ed) "([^"]*)" with "([^"]*)"$/) do |_label, choice|
+  founder do
+    visit connect_link_path(connect_link_token)
+    click_button "connect_link_start"
+    select choice, from: "simulated_consent_channel"
+    click_button "simulated_consent_allow"
+  end
+  @connect_link ||= IntegrationConnectLink.order(:id).last
+end
+
+When("the founder opens the link and cancels at {string}") do |_label|
+  founder do
+    visit connect_link_path(connect_link_token)
+    click_button "connect_link_start"
+    click_button "simulated_consent_cancel"
+  end
+end
+
+Then("{string} has a {string} connection to {string}, connected via the link") do |company, label, name|
+  connection = books_connection_for(company, label)
+  expect(connection.external_account_name).to eq(name)
+  expect(connection.settings_hash["connected_via_link"]).to eq(@connect_link.id)
+end
+
+Then("{string} has a {string} connection to {string}, connected by Meera") do |company, label, name|
+  connection = books_connection_for(company, label)
+  expect([connection.external_account_name, connection.connected_by]).to eq([name, @user])
+  @books_connection = @connection = connection
+end
+
+Then("{string} has no {string} connection") do |company, label|
+  expect(books_connection_for(company, label)).to be_nil
+end
+
+# QuickBooks QB2 — Intuit's real hosts stubbed
+When("I connect QuickBooks for {string} myself and Intuit grants realm {string} named {string}") do |company, realm, name|
+  stub_request(:post, QuickbooksProvider::TOKEN_URL).to_return(
+    status: 200, headers: { "Content-Type" => "application/json" },
+    body: { token_type: "bearer", expires_in: 3600, refresh_token: "qb-refresh", x_refresh_token_expires_in: 8_726_400, access_token: "qb-access" }.to_json
+  )
+  @companyinfo = stub_request(:get, %r{\Ahttps://quickbooks\.api\.intuit\.com/v3/company/#{realm}/companyinfo/#{realm}})
+                 .with(headers: { "Authorization" => "Bearer qb-access" })
+                 .to_return(status: 200, headers: { "Content-Type" => "application/json" },
+                            body: { CompanyInfo: { CompanyName: name, Id: "1" }, time: Time.current.iso8601 }.to_json)
+  rack_browser.post integration_connect_path("quickbooks", owner_id: portfolio_company(company).id)
+  location = rack_browser.last_response.headers["Location"].to_s
+  expect(location).to start_with("https://appcenter.intuit.com/connect/oauth2")
+  @sign_in_state = Rack::Utils.parse_query(URI(location).query.to_s)["state"]
+  visit "/integrations/oauth/quickbooks/callback?#{URI.encode_www_form(code: 'qb-code', state: @sign_in_state, realmId: realm)}"
+end
+
+Then("the {string} connection reads from {string}") do |label, host|
+  expect(@books_connection.settings_hash["api_host"]).to eq(host) if books(label)[:key] == "quickbooks"
+  expect(@books_connection.settings_hash["api_domain"]).to eq(host) if books(label)[:key] == "zoho_books"
+end
+
+# ── Fetch and mapping ─────────────────────────────────────────────────────────────────────────────
+
+When(/^a "([^"]*)" fetch (?:runs|ran)$/) do |_label|
+  run_books_fetch
+end
+
+Given("the {string} accounts are mapped by suggestion") do |_label|
+  suggestions = IntegrationAccountMapping.suggest(books_conn)
+  IntegrationAccountMapping.confirm!(books_conn, suggestions.to_h { |s| [s.mapping_id, s.kpi_mapping_id] })
+end
+
+When("I open the Mapping tab of the {string} connection") do |_label|
+  visit integration_connection_account_mappings_path(books_conn)
+end
+
+Then("{int} {string} accounts are suggested") do |count, _label|
+  expect(page).to have_css("#integration_mapping_suggestions input[type=checkbox][checked]", count:)
+  expect(IntegrationAccountMapping.where(integration_connection_id: books_conn.id, status: "mapped")).to be_none
+end
+
+Then("the {string} accounts are mapped:") do |_label, table|
+  table.raw.each do |code, kpi|
+    row = books_account_row(code)
+    expect([row.status, row.target&.standard_kpi_name]).to eq(["mapped", kpi]), "#{code}: #{row.status}"
+  end
+end
+
+Then("the newest {string} KPI import is {string} with {int} row(s)") do |label, name, rows|
+  upload = books_imports(label).last
+  expect([upload&.name, upload&.status, upload&.processed_row_count, upload&.user]).to eq([name, "Completed", rows, @user])
+end
+
+Then(/^there (?:is|are) (\d+) "([^"]*)" KPI imports?$/) do |count, label|
+  expect(books_imports(label).count).to eq(count.to_i)
+end
+
+Given("the {string} accountant changes {string} Sales to {int}") do |label, month, amount|
+  spec = books(label)
+  record = books_records("MonthlyAmount").find { |r| r.fields[spec[:amount_field]] == spec[:sales] && r.fields["Month"] == month_of(month).strftime("%Y-%m") }
+  record.update!(fields: record.fields.merge("Amount" => amount.to_s))
+end
+
+# ── Sessions and faults ───────────────────────────────────────────────────────────────────────────
+
+Given("the {string} session has expired") do |_label|
+  @token_calls_before = books_token_calls.count
+  @refresh_before = books_conn.credentials_hash["refresh_token"]
+  books_conn.update!(settings: books_conn.settings_hash.merge("simulated_expired_token" => books_conn.credentials_hash["access_token"]))
+end
+
+Given("the {string} renewal token has been revoked") do |_label|
+  books_conn.update!(settings: books_conn.settings_hash.merge("simulated_refresh_revoked" => true))
+end
+
+Then("the {string} token endpoint was called {int} time(s) since then") do |_label, count|
+  expect(books_token_calls.count - @token_calls_before).to eq(count)
+end
+
+Then("the {string} renewal token was rotated") do |_label|
+  expect(books_conn.credentials_hash["refresh_token"]).to be_present
+  expect(books_conn.credentials_hash["refresh_token"]).not_to eq(@refresh_before)
+end
+
+Then("the {string} renewal token was kept") do |_label|
+  expect(books_conn.credentials_hash["refresh_token"]).to eq(@refresh_before)
+end
+
+Given("the simulated {string} answers {string} on every call") do |_label, kind|
+  IntegrationSimulatorFault.set!(books_conn, kind:, scope: "every")
+end
+
+Given("the simulated {string} answers {string} on the next call") do |_label, kind|
+  IntegrationSimulatorFault.set!(books_conn, kind:, scope: "next")
+end
+
+Then("no request left CapHive for {string}") do |_label|
+  expect(a_request(:any, //)).not_to have_been_made
+end
+
+# ── QuickBooks report parsing (QB6) ───────────────────────────────────────────────────────────────
+
+When("a QuickBooks profit and loss with a parent account, a sub-account and section totals is parsed") do
+  month = { "ColTitle" => "Oct 2026", "ColType" => "Money", "MetaData" => [{ "Name" => "StartDate", "Value" => "2026-10-01" }] }
+  report = {
+    "Columns" => { "Column" => [{ "ColTitle" => "", "ColType" => "Account" }, month, { "ColTitle" => "Total", "ColType" => "Money" }] },
+    "Rows" => { "Row" => [{
+      "type" => "Section", "Header" => { "ColData" => [{ "value" => "Income" }, { "value" => "" }, { "value" => "" }] },
+      "Rows" => { "Row" => [{
+        "type" => "Section", "Header" => { "ColData" => [{ "value" => "Services", "id" => "10" }, { "value" => "" }, { "value" => "" }] },
+        "Rows" => { "Row" => [
+          { "type" => "Data", "ColData" => [{ "value" => "Services", "id" => "10" }, { "value" => "700.00" }, { "value" => "700.00" }] },
+          { "type" => "Data", "ColData" => [{ "value" => "Consulting", "id" => "11" }, { "value" => "300.00" }, { "value" => "300.00" }] }
+        ] },
+        "Summary" => { "ColData" => [{ "value" => "Total Services" }, { "value" => "1,000.00" }, { "value" => "1,000.00" }] }
+      }] },
+      "Summary" => { "ColData" => [{ "value" => "Total Income" }, { "value" => "1,000.00" }, { "value" => "1,000.00" }] }
+    }] }
+  }
+  @parsed = QuickbooksReportParser.totals(report)
+end
+
+Then("account {string} has {int} and account {string} has {int} for {string} and nothing else is counted") do |a, amount_a, b, amount_b, month|
+  m = month_of(month)
+  expect(@parsed).to eq(a => { m => BigDecimal(amount_a) }, b => { m => BigDecimal(amount_b) })
+end
+
+# ── Security (business-rules § 5) ─────────────────────────────────────────────────────────────────
+
+module IntegrationsAccountingSecuritySteps
+  def start_quickbooks_sign_in(company)
+    rack_browser.post integration_connect_path("quickbooks", owner_id: portfolio_company(company).id)
+    Rack::Utils.parse_query(URI(rack_browser.last_response.headers["Location"].to_s).query.to_s)["state"]
+  end
+
+  def stub_quickbooks_token
+    @qb_token = stub_request(:post, QuickbooksProvider::TOKEN_URL).to_return(
+      status: 200, headers: { "Content-Type" => "application/json" },
+      body: { token_type: "bearer", expires_in: 3600, refresh_token: "qb-refresh", access_token: "qb-access" }.to_json
+    )
+  end
+end
+World(IntegrationsAccountingSecuritySteps)
+
+When("I connect QuickBooks for {string} myself and the callback says realm {string}") do |company, realm|
+  stub_quickbooks_token
+  state = start_quickbooks_sign_in(company)
+  visit "/integrations/oauth/quickbooks/callback?#{URI.encode_www_form(code: 'qb-code', state:, realmId: realm)}"
+end
+
+When("I connect QuickBooks for {string} myself and the callback names realm {string} that Intuit refuses") do |company, realm|
+  stub_quickbooks_token
+  stub_request(:get, %r{\Ahttps://quickbooks\.api\.intuit\.com/v3/company/#{realm}/companyinfo/}).to_return(
+    status: 403, headers: { "Content-Type" => "application/json" },
+    body: { Fault: { Error: [{ Message: "message=ApplicationAuthorizationFailed; errorCode=003100; statusCode=403", code: "3100" }],
+                     type: "AUTHORIZATION" } }.to_json
+  )
+  state = start_quickbooks_sign_in(company)
+  visit "/integrations/oauth/quickbooks/callback?#{URI.encode_www_form(code: 'qb-code', state:, realmId: realm)}"
+end
+
+Then("Intuit's token endpoint was not called") do
+  expect(@qb_token).not_to have_been_requested
+end
+
+When("an employee of my firm posts a {string} connect link for {string} directly") do |label, company|
+  employee = FactoryBot.create(:user, entity: integration_entity)
+  employee.add_role :employee
+  session = ActionDispatch::Integration::Session.new(Rails.application)
+  integration_sign_in(session, employee)
+  session.post integration_connect_links_path, params: { investor_id: portfolio_company(company).id, email: "x@y.example",
+                                                         provider: books(label)[:key] }
+end
