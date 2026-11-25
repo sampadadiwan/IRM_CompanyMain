@@ -26,6 +26,9 @@ Feature: Simulator contract checks — mocks can't drift from the systems they i
       | sharepoint  |
       | google_drive |
       | box         |
+      | quickbooks  |
+      | zoho_books  |
+      | tally       |
 
   # E12 — Edge case: every mock declares contracts covering its client's requests; a wrong shape is reported
   @integrations @rack_test

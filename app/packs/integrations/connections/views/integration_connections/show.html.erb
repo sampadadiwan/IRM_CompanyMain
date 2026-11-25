@@ -19,6 +19,8 @@
 <% active = params[:tab].presence_in(tabs.map(&:first)) || tabs.first.first %>
 <div class="container-fluid mw-100 p-3">
   <%= render "integration_connections/header", connection: @connection %>
+  <%# accounting-connectors ④ — books that arrive as an uploaded export (Tally) %>
+  <%= render "integration_connections/export_upload", connection: @connection if @connection.connector.uploads_exports? && policy(@connection).update? && @connection.deliverable? %>
 
   <div class="mt-3" data-controller="tabs">
     <nav class="nav nav-pills p-3 mb-3 rounded align-items-center card flex-row" role="tablist">

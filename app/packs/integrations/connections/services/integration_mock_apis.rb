@@ -7,7 +7,8 @@ module IntegrationMockApis
                "webhook" => "WebhookMockApi", "hubspot" => "HubspotMockApi", "dynamics" => "DynamicsMockApi",
                "xero_ledger" => "XeroLedgerMockApi", "teams" => "TeamsMockApi",
                # document-storage-sync ⑧
-               "sharepoint" => "SharepointMockApi", "google_drive" => "GoogleDriveMockApi", "box" => "BoxMockApi" }.freeze
+               "sharepoint" => "SharepointMockApi", "google_drive" => "GoogleDriveMockApi", "box" => "BoxMockApi",
+               "quickbooks" => "QuickbooksMockApi", "zoho_books" => "ZohoBooksMockApi", "tally" => "TallyMockApi" }.freeze
 
   module_function
 
@@ -16,7 +17,8 @@ module IntegrationMockApis
     { "SlackMockApi" => SlackMockApi, "SalesforceMockApi" => SalesforceMockApi, "XeroMockApi" => XeroMockApi,
       "WebhookMockApi" => WebhookMockApi, "HubspotMockApi" => HubspotMockApi, "DynamicsMockApi" => DynamicsMockApi,
       "XeroLedgerMockApi" => XeroLedgerMockApi, "TeamsMockApi" => TeamsMockApi, "SharepointMockApi" => SharepointMockApi,
-      "GoogleDriveMockApi" => GoogleDriveMockApi, "BoxMockApi" => BoxMockApi }.fetch(name).new
+      "GoogleDriveMockApi" => GoogleDriveMockApi, "BoxMockApi" => BoxMockApi,
+      "QuickbooksMockApi" => QuickbooksMockApi, "ZohoBooksMockApi" => ZohoBooksMockApi, "TallyMockApi" => TallyMockApi }.fetch(name).new
   end
 
   def keys = REGISTRY.keys

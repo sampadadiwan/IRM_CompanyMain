@@ -14,14 +14,17 @@ class IntegrationShowcase < ApplicationRecord
   # Prepared with every milestone's parts; a firm prepared before M2/M3 is ready but not complete,
   # and Prepare (shown again) adds what's missing (E1)
   CRM_KEYS = %w[hubspot dynamics].freeze # crm-connectors-hubspot-dynamics ⑦
+  # accounting-connectors ⑥ — a Showcase Portco per accounting system, each with its simulated books
+  BOOKS_KEYS = %w[quickbooks zoho_books tally].freeze
 
   # Every stage of Prepare has run (ledger_seeded is false in production, where the fund team turns the ledger on)
   def complete?
-    ready? && (%w[salesforce_connection_id xero_connection_id webhook_connection_id] + CRM_KEYS.map { |k| "#{k}_connection_id" })
+    ready? && (%w[salesforce_connection_id xero_connection_id webhook_connection_id] + (CRM_KEYS + BOOKS_KEYS).map { |k| "#{k}_connection_id" })
       .all? { |key| data[key].present? } && data.key?("ledger_seeded")
   end
 
   def crm_connection(key) = IntegrationConnection.find_by(id: data["#{key}_connection_id"], entity_id:)
+  def books_connection(key) = IntegrationConnection.find_by(id: data["#{key}_connection_id"], entity_id:)
   def fund = Fund.find_by(id: data["fund_id"], entity_id:)
   def slack_connection = IntegrationConnection.find_by(id: data["slack_connection_id"], entity_id:)
   def salesforce_connection = IntegrationConnection.find_by(id: data["salesforce_connection_id"], entity_id:)

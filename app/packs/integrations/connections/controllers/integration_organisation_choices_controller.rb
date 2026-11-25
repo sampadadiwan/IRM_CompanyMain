@@ -32,7 +32,7 @@ class IntegrationOrganisationChoicesController < ApplicationController
     expired
   rescue IntegrationOrganisationChoice::Taken => e
     redirect_to(owner.is_a?(Fund) ? fund_ledger_setting_path(fund_id: owner.id) : investor_path(owner),
-                alert: "That Xero organisation is already connected to #{e.owner_name}.")
+                alert: "That #{provider&.organisation_phrase || 'Xero organisation'} is already connected to #{e.owner_name}.")
   end
 
   private

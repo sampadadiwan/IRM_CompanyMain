@@ -28,8 +28,13 @@ module IntegrationConnectionsHelper
   # Slack: the channel; Salesforce: the org's host; otherwise the account
   # integration-usability E1 — when a fetching connection's next scheduled pass is due (nil when it doesn't fetch
   # on its own: paused, needing reconnecting, disconnected)
+  # accounting-connectors ① — the systems a portfolio company's books connect from (Xero first, then the rest)
+  def integration_company_books_providers
+    IntegrationProviders.all.select { |p| !p.coming_soon? && p.owner_types.include?("Investor") && p.maps_accounts? }
+  end
+
   def integration_next_sync(connection)
-    return nil unless connection.connector.pull? && connection.deliverable?
+    return nil unless connection.connector.pull? && connection.connector.scheduled_passes? && connection.deliverable?
 
     last = connection.last_pass_started_at || connection.connected_at
     [last + connection.connector.pass_interval, Time.current].max

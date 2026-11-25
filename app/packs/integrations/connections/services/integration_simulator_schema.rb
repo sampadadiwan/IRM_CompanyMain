@@ -15,7 +15,8 @@ class IntegrationSimulatorSchema
   TYPES = %w[string text integer decimal boolean date datetime picklist json].freeze
   MAX_RECORDS = 5_000
   MAX_FIELDS_BYTES = 16.kilobytes
-  ID_FORMATS = %w[slack_ts slack_channel slack_user salesforce_id hubspot_id guid graph_item google_drive_id box_id].freeze
+  ID_FORMATS = %w[slack_ts slack_channel slack_user salesforce_id hubspot_id guid graph_item google_drive_id box_id quickbooks_id
+                  zoho_id].freeze
 
   def self.for(key)
     @cache ||= {}
@@ -86,6 +87,9 @@ class IntegrationSimulatorSchema
     when "graph_item" then "01#{SecureRandom.base58(32).upcase.tr('0O1IL', 'ABCDE')}"
     when "google_drive_id" then "1#{SecureRandom.alphanumeric(32)}"
     when "box_id" then (100_000_000_000 + SecureRandom.random_number(899_999_999_999)).to_s
+    # QuickBooks Online: a small number per company; Zoho Books: a long number (accounting-connectors ②③)
+    when "quickbooks_id" then (100 + SecureRandom.random_number(900_000)).to_s
+    when "zoho_id" then (460_000_000_000_000 + SecureRandom.random_number(999_999_999)).to_s
     else SecureRandom.uuid
     end
   end

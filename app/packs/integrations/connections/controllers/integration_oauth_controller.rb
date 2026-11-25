@@ -90,7 +90,9 @@ class IntegrationOauthController < ApplicationController
   end
 
   def finish_sign_in(provider, connection, simulated: false, extra: {})
-    grant = provider.exchange_code_for(code: params[:code].to_s, simulated:, entity_id: current_user.entity_id, extra: extra || {})
+    # accounting-connectors ① — what the vendor adds to the callback (QuickBooks: realmId), checked by the connector
+    extra = (extra || {}).merge(provider.callback_params(params))
+    grant = provider.exchange_code_for(code: params[:code].to_s, simulated:, entity_id: current_user.entity_id, extra:)
     return finish_with_organisation(provider, connection, grant) if provider.chooses_organisation?
 
     # The callback is a GET, which DatabaseSelector (config/initializers/multi_db.rb) runs on the
@@ -119,7 +121,7 @@ class IntegrationOauthController < ApplicationController
     tenants = Array(grant.settings["tenants"])
     if connection
       tenant = tenants.find { |t| t["tenant_id"] == connection.external_account_id }
-      return redirect_to(integration_connection_path(connection), alert: "That Xero sign-in can't see #{connection.external_account_name}.") unless tenant
+      return redirect_to(integration_connection_path(connection), alert: "That #{provider.vendor_name} sign-in can't see #{connection.external_account_name}.") unless tenant
 
       ActiveRecord::Base.connected_to(role: :writing) { connection.reconnect!(provider.grant_for(grant, tenant, connection.owner), current_user) }
       return redirect_to(integration_connection_path(connection), notice: "#{provider.label} reconnected")
@@ -139,7 +141,7 @@ class IntegrationOauthController < ApplicationController
     redirect_to integration_connection_path(connected), notice: "#{provider.label} connected to #{tenants.first['name']}"
   rescue IntegrationOrganisationChoice::Taken => e
     redirect_to(@owner.is_a?(Fund) ? fund_ledger_setting_path(fund_id: @owner.id) : investor_path(@owner),
-                alert: "That Xero organisation is already connected to #{e.owner_name}.")
+                alert: "That #{provider.organisation_phrase} is already connected to #{e.owner_name}.")
   end
 
   # Connectors owned by a portfolio company (Xero) or a fund (xero_ledger) take it from the request (start) — never

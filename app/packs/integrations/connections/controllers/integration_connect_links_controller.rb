@@ -5,7 +5,7 @@
 #   names, nothing else, and act only through a valid, unused link. Excluded from verify_authorized for
 #   that reason. Worked examples H1–H3, E1–E4, X1–X5.
 class IntegrationConnectLinksController < ApplicationController
-  PUBLIC = %w[show start simulated_consent simulated_allow callback choose chosen].freeze
+  PUBLIC = %w[show start simulated_consent simulated_allow callback choose chosen upload].freeze
   EXPIRED = "This link has expired. Ask %<fund>s for a new one.".freeze
   SUPPORT_MESSAGE = "Connect links can't be sent while CapHive support is signed in as you.".freeze
 
@@ -45,6 +45,41 @@ class IntegrationConnectLinksController < ApplicationController
     # integration-portfolio-scale § 2 — first opened (a GET: the write goes to the primary explicitly)
     ActiveRecord::Base.connected_to(role: :writing) { @link.mark_opened! }
     @token = params[:token]
+    # accounting-connectors ④ — books that arrive as an export (Tally): the founder uploads it here instead of signing in
+    render :upload if @link.connector.uploads_exports?
+  end
+
+  # POST /integrations/connect/:token/upload (company_name, files[]) — Tally: the link connects the company and brings
+  # in its first export; the link is used up only when both succeed
+  def upload
+    link = IntegrationConnectLink.find_valid(params[:token])
+    return expired unless link && !switched_off?(link)
+
+    provider = link.connector
+    raise ActiveRecord::RecordNotFound unless provider.uploads_exports?
+
+    result = provider.read_export(Array(params[:files]).select { |f| f.respond_to?(:read) })
+    name = result.company.presence || params[:company_name].to_s.squish.presence
+    return upload_again(link, "Name the company as it appears in Tally") if name.blank? || name.length > 100
+
+    @connection = ActiveRecord::Base.connected_to(role: :writing) do
+      IntegrationConnectLink.transaction do
+        connection = provider.connect!(owner: link.investor, company_name: name, user: link.sent_by, simulated: link.simulated, link:)
+        raise IntegrationOrganisationChoice::Expired, "link used" unless link.consume!(connection)
+
+        connection
+      end
+    end
+    provider.upload!(@connection, result, user: link.sent_by)
+    @link = link
+    render :done
+  rescue TallyExportParser::Invalid => e
+    upload_again(link, e.plain)
+  rescue IntegrationOrganisationChoice::Taken => e
+    @message = "That #{provider.organisation_phrase} is already connected to #{e.owner_name}."
+    render :failed
+  rescue IntegrationOrganisationChoice::Expired
+    expired
   end
 
   # POST /integrations/connect/:token — to Xero (or the simulated consent page)
@@ -52,8 +87,10 @@ class IntegrationConnectLinksController < ApplicationController
     link = IntegrationConnectLink.find_valid(params[:token])
     return expired unless link && !switched_off?(link)
 
-    state = IntegrationOauthState.issue_for_link(session:, link:)
     provider = link.connector
+    return redirect_to(connect_link_path(params[:token]), status: :see_other) if provider.uploads_exports? # no sign-in (Tally)
+
+    state = IntegrationOauthState.issue_for_link(session:, link:)
     return redirect_to(simulated_connect_link_consent_path(params[:token], state:), status: :see_other) if link.simulated
 
     redirect_to connector_authorize_url(provider, state), allow_other_host: true, status: :see_other
@@ -82,9 +119,11 @@ class IntegrationConnectLinksController < ApplicationController
     return redirect_to("#{callback}&error=access_denied", status: :see_other) unless params[:decision] == "allow" # E4
 
     picked = provider.simulated_consent_choices.find { |c| c["value"] == params[:choice].to_s }
+    choice = picked ? picked["choice"] : provider.simulated_default_choice
     code = IntegrationSimulatedConsent.issue!(provider_key: provider.key, entity_id: link.entity_id, user_id: nil,
-                                              redirect_uri: provider.link_redirect_uri, choice: picked ? picked["choice"] : provider.simulated_default_choice)
-    redirect_to "#{callback}&code=#{CGI.escape(code)}", status: :see_other
+                                              redirect_uri: provider.link_redirect_uri, choice:)
+    extra = provider.simulated_callback_params(entity_id: link.entity_id, choice:) # as the vendor adds (QuickBooks: realmId)
+    redirect_to "#{callback}&#{URI.encode_www_form({ 'code' => code }.merge(extra))}", status: :see_other
   end
 
   # GET /integrations/connect/:provider/callback — H2, H3, E4
@@ -96,8 +135,8 @@ class IntegrationConnectLinksController < ApplicationController
     return render(:cancelled) if params[:error].present?
 
     provider = link.connector
-    grant = provider.exchange_code(code: params[:code].to_s, simulated: link.simulated, entity_id: link.entity_id,
-                                   redirect_uri: provider.link_redirect_uri)
+    grant = provider.exchange_code_for(code: params[:code].to_s, simulated: link.simulated, entity_id: link.entity_id,
+                                       extra: provider.callback_params(params), redirect_uri: provider.link_redirect_uri)
     tenants = Array(grant.settings["tenants"])
     return connect_and_finish(link, provider, grant, tenants.first) if tenants.size == 1
 
@@ -108,6 +147,7 @@ class IntegrationConnectLinksController < ApplicationController
     expired
   rescue IntegrationProvider::Error => e
     Rails.logger.warn("[integrations] link sign-in failed link=#{link&.id} error=#{e.class}")
+    @message = "#{link&.connector&.vendor_name || 'Xero'} didn't accept the sign-in. Please open the link again."
     render :failed
   end
 
@@ -151,7 +191,7 @@ class IntegrationConnectLinksController < ApplicationController
     @link = link
     render :done
   rescue IntegrationOrganisationChoice::Taken => e
-    @message = "That Xero organisation is already connected to #{e.owner_name}."
+    @message = "That #{provider.organisation_phrase} is already connected to #{e.owner_name}."
     render :failed
   rescue IntegrationOrganisationChoice::Expired
     expired
@@ -174,6 +214,13 @@ class IntegrationConnectLinksController < ApplicationController
     @fund = IntegrationConnectLink.find_by(token_digest: IntegrationConnectLink.digest(params[:token]))&.entity&.name if params[:token].present?
     @message = format(EXPIRED, fund: @fund.presence || "the fund")
     render :expired, status: :ok
+  end
+
+  def upload_again(link, message)
+    @link = link
+    @token = params[:token]
+    @error = message
+    render :upload, status: :unprocessable_content
   end
 
   def refuse(message)

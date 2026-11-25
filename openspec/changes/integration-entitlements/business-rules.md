@@ -19,3 +19,4 @@
 | H4 | About page | A Slack connection | Click Slack on its card | "Enabled for your firm", what it does, Sends to Slack, the three events, the connection, Connect |
 | H5 | About page while off | Xero · fund books off | Open its page | "Not enabled for your firm", Fetches from…, Each fund; Ask to enable works from the page |
 | X5 | About access | — | Unknown key; an employee | 404; denied |
+| X6 | Tally while off | Tally off | POST a Tally connection by company name | "…isn't enabled for your firm."; no connection |

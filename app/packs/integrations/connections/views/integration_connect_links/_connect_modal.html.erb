@@ -1,55 +1,82 @@
-<%# Connect Xero on a portfolio company (xero-connector ①): send the founder a link, or connect directly. %>
-<% provider = IntegrationProviders.fetch("xero") %>
-<% connection = IntegrationConnection.where(entity_id: investor.entity_id, owner: investor, provider: "xero").not_disconnected.first %>
+<%# Connect a portfolio company's books (xero-connector ①; every accounting system since accounting-connectors ①):
+    send the founder a link, or connect directly. Books that arrive as an uploaded export (Tally) are connected by
+    naming the company in Tally; the founder's link opens an upload page instead of a sign-in. %>
+<% provider ||= IntegrationProviders.fetch("xero") %>
+<% key = provider.key %>
+<% label = provider.label %>
+<% connection = IntegrationConnection.where(entity_id: investor.entity_id, owner: investor, provider: key).not_disconnected.first %>
 <%# integration-entitlements H1 — off for the firm: only a simulated link, and a pointer to Ask to enable %>
 <% enabled = IntegrationProviders.enabled?(current_user.entity, provider) %>
 <% real = IntegrationProviders.connectable?(provider) && enabled %>
 <% can_simulate = provider.simulatable? && IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate? %>
-<div class="modal fade" id="connect-xero-modal" tabindex="-1" aria-hidden="true">
+<% uploads = provider.uploads_exports? %>
+<div class="modal fade" id="connect-<%= key %>-modal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog" role="document">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title"><i class="ti ti-plug-connected me-1"></i> Connect <%= investor.investor_name %>'s Xero</h5>
+        <h5 class="modal-title"><i class="ti ti-plug-connected me-1"></i> Connect <%= investor.investor_name %>'s <%= label %></h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <% if connection %>
-          <p id="connect_xero_existing"><%= connection.name %> · <%= integration_health_badge(connection) %>
+          <p id="connect_<%= key %>_existing"><%= connection.name %> · <%= integration_health_badge(connection) %>
             <%= link_to "Open", integration_connection_path(connection), class: "ms-2" %></p>
         <% end %>
         <% unless enabled %>
-          <div class="alert alert-warning py-2 small" id="connect_xero_not_enabled">
+          <div class="alert alert-warning py-2 small" id="connect_<%= key %>_not_enabled">
             <%= provider.label %> isn't enabled for your firm. A company admin can ask CapHive to enable it from
             <%= link_to "Integrations", integration_connections_path %>.<%= " You can still try a simulated connection." if can_simulate %>
           </div>
         <% end %>
         <h6>Send the company a connect link</h6>
-        <p class="small text-muted">They sign in to Xero and allow read access. No CapHive account needed. The link works once, for 7 days.</p>
-        <%= form_with url: integration_connect_links_path, method: :post, data: { turbo: false }, id: "connect_xero_link_form" do %>
+        <p class="small text-muted">
+          <% if uploads %>
+            They upload <%= label %>'s export of the company's books (masters and day book, XML). No CapHive account needed. The link works once, for 7 days.
+          <% else %>
+            They sign in to <%= label %> and allow read access. No CapHive account needed. The link works once, for 7 days.
+          <% end %>
+        </p>
+        <%= form_with url: integration_connect_links_path, method: :post, data: { turbo: false }, id: "connect_#{key}_link_form" do %>
           <%= hidden_field_tag :investor_id, investor.id, id: nil %>
-          <%= hidden_field_tag :provider, "xero", id: nil %>
+          <%= hidden_field_tag :provider, key, id: nil %>
           <div class="input-group mb-2">
-            <%= email_field_tag :email, nil, class: "form-control", placeholder: "cfo@company.com", required: true, id: "connect_xero_email" %>
-            <%= submit_tag "Send link", class: "btn btn-outline-primary", id: "connect_xero_send" %>
+            <%= email_field_tag :email, nil, class: "form-control", placeholder: "cfo@company.com", required: true, id: "connect_#{key}_email" %>
+            <%= submit_tag "Send link", class: "btn btn-outline-primary", id: "connect_#{key}_send" %>
           </div>
           <% if !real && can_simulate %>
-            <label class="ios-toggle ios-toggle--sm" for="connect_xero_simulated">
-              <%= check_box_tag :simulated, "1", true, id: "connect_xero_simulated", role: "switch" %>
+            <label class="ios-toggle ios-toggle--sm" for="connect_<%= key %>_simulated">
+              <%= check_box_tag :simulated, "1", true, id: "connect_#{key}_simulated", role: "switch" %>
               <span class="ios-toggle__track" aria-hidden="true"></span>
-              <span class="ios-toggle__label">Simulated Xero (<%= enabled ? "this region has no Xero app yet" : "Xero isn't enabled for your firm" %>)</span>
+              <span class="ios-toggle__label">Simulated <%= label %> (<%= enabled ? "this region has no #{label} app yet" : "#{label} isn't enabled for your firm" %>)</span>
             </label>
           <% end %>
         <% end %>
         <hr>
         <h6>Or connect it yourself</h6>
-        <p class="small text-muted">If you can sign in to the company's Xero.</p>
-        <% if real %>
-          <%= button_to "Connect Xero", integration_connect_path("xero", owner_id: investor.id), class: "btn btn-outline-primary btn-sm",
-                form: { data: { turbo: false } }, id: "connect_xero_direct" %>
-        <% end %>
-        <% if can_simulate %>
-          <%= button_to "Try a simulated connection", integration_connect_path("xero", owner_id: investor.id, simulated: 1),
-                class: "btn btn-outline-secondary btn-sm mt-1", form: { data: { turbo: false } }, id: "connect_xero_simulated_direct" %>
+        <% if uploads %>
+          <p class="small text-muted">Name the company as it appears in <%= label %> (Gateway of Tally › company name). Then upload its export on the connection page.</p>
+          <%= form_with url: tally_connections_path, method: :post, data: { turbo: false }, id: "connect_#{key}_direct_form" do %>
+            <%= hidden_field_tag :owner_id, investor.id, id: nil %>
+            <div class="input-group input-group-sm">
+              <%= text_field_tag :company_name, nil, class: "form-control", placeholder: "#{investor.investor_name} Pvt Ltd", required: true,
+                    maxlength: 100, id: "connect_#{key}_company_name", "aria-label": "Company name in #{label}" %>
+              <%= submit_tag "Connect #{label}", class: "btn btn-outline-primary", id: "connect_#{key}_direct" %>
+            </div>
+          <% end %>
+          <% if can_simulate %>
+            <%= button_to "Try a simulated connection", tally_connections_path(owner_id: investor.id, simulated: 1),
+                  class: "btn btn-outline-secondary btn-sm mt-2", form: { data: { turbo: false } }, id: "connect_#{key}_simulated_direct" %>
+          <% end %>
+        <% else %>
+          <p class="small text-muted">If you can sign in to the company's <%= label %>.</p>
+          <% if real %>
+            <%= button_to "Connect #{label}", integration_connect_path(key, owner_id: investor.id), class: "btn btn-outline-primary btn-sm",
+                  form: { data: { turbo: false } }, id: "connect_#{key}_direct" %>
+          <% end %>
+          <% if can_simulate %>
+            <%= button_to "Try a simulated connection", integration_connect_path(key, owner_id: investor.id, simulated: 1),
+                  class: "btn btn-outline-secondary btn-sm mt-1", form: { data: { turbo: false } }, id: "connect_#{key}_simulated_direct" %>
+          <% end %>
         <% end %>
       </div>
     </div>

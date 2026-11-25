@@ -13,7 +13,13 @@
       <% if entity.id == current_user.entity_id && !policy(:integration_simulator).choose_entity? %>
         <%# A firm's own admin signs in through the simulated consent page, like a real connection
             (integration-simulated-systems H1) %>
-        <% if tab.provider.connect_by_form? %>
+        <% if tab.provider.uploads_exports? %>
+          <%# accounting-connectors ④ — no sign-in (Tally): a simulated company on the firm's first portfolio company %>
+          <%= button_to tally_connections_path(simulated: 1), class: "btn btn-outline-primary btn-sm",
+                id: "simulator_connect_#{tab.key}", form: { data: { turbo: false } } do %>
+            <i class="ti ti-plus"></i> Create simulated <%= tab.label %> connection
+          <% end %>
+        <% elsif tab.provider.connect_by_form? %>
           <%# integration-webhook-out D10 — a simulated receiver is added by the same form, with only a name %>
           <%= link_to new_integration_webhook_path(simulated: 1, provider: tab.key), class: "btn btn-outline-primary btn-sm",
                 id: "simulator_connect_#{tab.key}", data: { turbo_frame: "_top" } do %>

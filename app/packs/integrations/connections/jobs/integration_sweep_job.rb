@@ -30,7 +30,8 @@ class IntegrationSweepJob < ApplicationJob
 
   # Due: a pull connector, Connected or Sync failing, last pass older than its interval (or never)
   def enqueue_due_passes(enabled)
-    pull = IntegrationProviders.registry.select { |_key, klass| klass.new.pull? }
+    # accounting-connectors — books fed by an uploaded export (Tally) pass only on an upload or Sync now
+    pull = IntegrationProviders.registry.select { |_key, klass| (provider = klass.new).pull? && provider.scheduled_passes? }
     return if pull.empty?
 
     IntegrationConnection.where(entity_id: enabled, status: IntegrationConnection::DELIVERABLE, provider: pull.keys)

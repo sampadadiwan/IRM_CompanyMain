@@ -146,3 +146,11 @@ end
 Then("the page is not found") do
   expect(page.status_code).to eq(404)
 end
+
+When("I post a Tally connection for {string} named {string} directly") do |company, name|
+  page.driver.submit :post, tally_connections_path, { owner_id: portfolio_company(company).id, company_name: name }
+end
+
+Then("{string} has no Tally connection") do |company|
+  expect(IntegrationConnection.where(provider: "tally", owner: portfolio_company(company))).to be_none
+end

@@ -47,6 +47,9 @@ module IntegrationHealth
     return false unless connection.status == "connected"
 
     connector = connection.connector
+    # Tally fetches nothing on its own (its books arrive as uploads)
+    return false if connector.respond_to?(:scheduled_passes?) && !connector.scheduled_passes?
+
     connector.pull? && (connection.last_success_at || connection.connected_at) < now - QUIET_AFTER
   rescue IntegrationProviders::Unknown
     false

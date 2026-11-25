@@ -1,0 +1,28 @@
+# Tally contract checks (integration-simulated-systems D8): TallyClient's "Export Data" requests to TallyPrime's XML
+# server and its answers (https://help.tallysolutions.com/integrate-with-tallyprime/ — XML requests on port 9000). The
+# answers are XML, so the shape is "string"; TallyExportParser's own scenarios check their layout. There is no Tally
+# sandbox on the internet, so there are no live checks (integrations.tally.sandbox is never set).
+contracts:
+  - name: masters export
+    covers: export_masters
+    request:
+      method: POST
+      url: http://tally.simulated.caphive.test:9000/
+      headers: { Content-Type: "text/xml; charset=utf-8" }
+      body: "<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Data</TYPE><ID>All Masters</ID></HEADER><BODY><DESC><STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><SVCURRENTCOMPANY>{{connection.external_account_name}}</SVCURRENTCOMPANY></STATICVARIABLES></DESC></BODY></ENVELOPE>"
+    expect: { status: 200, body_shape: string }
+  - name: day book export
+    covers: export_day_book
+    request:
+      method: POST
+      url: http://tally.simulated.caphive.test:9000/
+      headers: { Content-Type: "text/xml; charset=utf-8" }
+      body: "<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Data</TYPE><ID>Day Book</ID></HEADER><BODY><DESC><STATICVARIABLES><SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT><SVCURRENTCOMPANY>{{connection.external_account_name}}</SVCURRENTCOMPANY><SVFROMDATE>20260401</SVFROMDATE><SVTODATE>20261031</SVTODATE></STATICVARIABLES></DESC></BODY></ENVELOPE>"
+    expect: { status: 200, body_shape: string }
+  - name: another company is refused with a line error
+    request:
+      method: POST
+      url: http://tally.simulated.caphive.test:9000/
+      headers: { Content-Type: "text/xml; charset=utf-8" }
+      body: "<ENVELOPE><HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Data</TYPE><ID>Day Book</ID></HEADER><BODY><DESC><STATICVARIABLES><SVCURRENTCOMPANY>Someone Else Pvt Ltd</SVCURRENTCOMPANY></STATICVARIABLES></DESC></BODY></ENVELOPE>"
+    expect: { status: 200, body_shape: string }

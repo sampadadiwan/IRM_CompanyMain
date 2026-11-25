@@ -5,7 +5,8 @@
 class IntegrationAccountMapping < ApplicationRecord
   STATUSES = %w[unmapped mapped ignored].freeze
 
-  # Xero account type → the standard KPI it suggests (design ⑤)
+  # Xero account type → the standard KPI it suggests (design ⑤); other systems' own come from their connector
+  # (IntegrationProvider#account_suggestions — accounting-connectors ①)
   SUGGESTIONS = {
     "REVENUE" => "Revenue", "SALES" => "Revenue", "OTHERINCOME" => "Revenue",
     "DIRECTCOSTS" => "COGS",
@@ -50,7 +51,8 @@ class IntegrationAccountMapping < ApplicationRecord
 
   # The fetch saw these accounts (Xero's Accounts list), with the latest month's amounts.
   # New accounts arrive Not mapped (E6); known ones keep their mapping and get fresh names/amounts.
-  # @param accounts [Array<Hash>] Xero Account JSON
+  # @param accounts [Array<Hash>] Xero Account JSON — other systems' accounts are put in the same shape by their
+  #   connector (AccountID, Code, Name, Type, Class; accounting-connectors ①)
   # @param latest [Hash{String => BigDecimal}] AccountID → the latest month's amount
   # @return [Integer] accounts seen
   def self.upsert_seen!(connection, accounts, latest: {}, period: nil)
@@ -82,8 +84,9 @@ class IntegrationAccountMapping < ApplicationRecord
     by_name = kpis.each_with_object({}) do |(id, standard, reported), out|
       [standard, reported].compact.each { |n| out[n.to_s.strip.downcase] ||= [id, standard.presence || reported] }
     end
+    suggestions = connection.connector.account_suggestions
     where(integration_connection_id: connection.id, status: "unmapped").order(:code, :name).filter_map do |row|
-      kpi_id, kpi_name = by_name[SUGGESTIONS[row.account_type].to_s.downcase]
+      kpi_id, kpi_name = by_name[suggestions[row.account_type].to_s.downcase]
       Suggestion.new(row.id, row.label, kpi_id, kpi_name) if kpi_id
     end
   end

@@ -1,7 +1,7 @@
 # Adding a simulated system (mock API) for a connector
 
 > Design: [`openspec/changes/integration-simulated-systems`](../../../openspec/changes/integration-simulated-systems/design.md).
-> Worked examples in the code: `slack/`, `salesforce/`, `xero/`, `xero_ledger/`, `webhook/` under `app/packs/integrations/`.
+> Worked examples in the code: `slack/`, `salesforce/`, `xero/`, `xero_ledger/`, `webhook/`, `quickbooks/`, `zoho_books/`, `tally/` under `app/packs/integrations/`.
 
 A simulated connection runs the connector's **real** provider and client; only the HTTP connection is swapped for
 an in-process mock (`IntegrationProvider#http_for` → `IntegrationMockTransport`). Nothing leaves CapHive.

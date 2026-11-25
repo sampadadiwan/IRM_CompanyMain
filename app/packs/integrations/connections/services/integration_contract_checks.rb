@@ -21,7 +21,8 @@ class IntegrationContractChecks
   CLIENTS = { "SlackClient" => %w[slack], "SalesforceClient" => %w[salesforce], "XeroClient" => %w[xero xero_ledger],
               "WebhookClient" => %w[webhook], "HubspotClient" => %w[hubspot], "DynamicsClient" => %w[dynamics],
               "TeamsClient" => %w[teams], "SharepointClient" => %w[sharepoint], "GoogleDriveClient" => %w[google_drive],
-              "BoxClient" => %w[box] }.freeze
+              "BoxClient" => %w[box],
+              "QuickbooksClient" => %w[quickbooks], "ZohoBooksClient" => %w[zoho_books], "TallyClient" => %w[tally] }.freeze
 
   TYPES = { "string" => String, "number" => Numeric, "boolean" => [TrueClass, FalseClass], "object" => Hash, "array" => Array,
             "null" => NilClass }.freeze

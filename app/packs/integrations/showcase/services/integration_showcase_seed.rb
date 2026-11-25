@@ -8,6 +8,8 @@ class IntegrationShowcaseSeed
   LP_COUNT = 20
   NOTE = "Integration showcase demo data (Simulators › Scenarios).".freeze
   PORTCO_NAME = "Showcase Portco".freeze
+  # accounting-connectors ⑥ — one portfolio company per accounting system
+  BOOKS_PORTCO_NAMES = { "quickbooks" => "Showcase Retail", "zoho_books" => "Showcase SaaS", "tally" => "Showcase Traders" }.freeze
 
   def initialize(entity:, actor: nil)
     @entity = entity
@@ -50,6 +52,11 @@ class IntegrationShowcaseSeed
     # crm-connectors-hubspot-dynamics ⑦ — simulated HubSpot and Dynamics 365, a company / account per LP
     IntegrationShowcase::CRM_KEYS.each do |key|
       data["#{key}_connection_id"] ||= IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor).connect(key, @entity.id).connection.id
+      showcase.update!(data:)
+    end
+    # accounting-connectors ⑥ — a portfolio company per accounting system, with the standard KPIs and simulated books
+    IntegrationShowcase::BOOKS_KEYS.each do |key|
+      data["#{key}_connection_id"] ||= create_books_connection(key).id
       showcase.update!(data:)
     end
     # xero-fund-ledger-sync H6 — a ledger on Showcase Fund I (demo data; never in production, where the fund
@@ -124,6 +131,21 @@ class IntegrationShowcaseSeed
 
   def create_xero_connection(portco_id)
     connection = IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor).connect("xero", @entity.id, owner_id: portco_id).connection
+    IntegrationAccountMapping.add_standard_kpis!(connection)
+    connection
+  end
+
+  # Showcase Retail (QuickBooks Online), Showcase SaaS (Zoho Books), Showcase Traders (Tally); found again by its
+  # showcase email if renamed
+  def create_books_connection(key)
+    # Short: the investor's email names a MySQL user-level lock, which may be at most 64 characters
+    email = "showcase+books-#{Digest::MD5.hexdigest("#{@entity.id}-#{key}").first(10)}@example.com"
+    name = BOOKS_PORTCO_NAMES.fetch(key)
+    portco = @entity.investors.find_by(investor_name: name, category: "Portfolio Company") || @entity.investors.find_by(primary_email: email) || begin
+      investor_entity = Entity.find_by(primary_email: email) || Entity.create!(name:, entity_type: "Company", primary_email: email)
+      @entity.investors.create!(investor_name: name, investor_entity:, category: "Portfolio Company", primary_email: email, city: "Bengaluru")
+    end
+    connection = IntegrationSimulation.new(execute: true, out: StringIO.new, actor: @actor).connect(key, @entity.id, owner_id: portco.id).connection
     IntegrationAccountMapping.add_standard_kpis!(connection)
     connection
   end

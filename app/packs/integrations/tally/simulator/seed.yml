@@ -1,0 +1,3 @@
+# A simulated Tally company's starting data comes from TallyProvider#simulated_dynamic_seed (the company, a group,
+# ledgers and the last three closed months plus the current one).
+records: []

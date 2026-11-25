@@ -28,7 +28,9 @@ module IntegrationProviders
       "webhook" => WebhookProvider, "hubspot" => HubspotProvider, "dynamics" => DynamicsProvider,
       "xero_ledger" => XeroLedgerProvider, "teams" => TeamsProvider,
       # document-storage-sync ①
-      "sharepoint" => SharepointProvider, "google_drive" => GoogleDriveProvider, "box" => BoxProvider }.merge(test_registry).freeze
+      "sharepoint" => SharepointProvider, "google_drive" => GoogleDriveProvider, "box" => BoxProvider,
+      # accounting-connectors — portfolio company books, like Xero
+      "quickbooks" => QuickbooksProvider, "zoho_books" => ZohoBooksProvider, "tally" => TallyProvider }.merge(test_registry).freeze
   end
 
   # X7 — Error case: an unknown key is refused (404), never constantized

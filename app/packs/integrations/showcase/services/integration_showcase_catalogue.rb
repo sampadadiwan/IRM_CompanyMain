@@ -25,7 +25,11 @@ module IntegrationShowcaseCatalogue
     "opportunity_won_to_draft_lp_dynamics" => "ShowcaseOpportunityWonToDraftLpDynamics",
     # document-storage-sync ⑨
     "notice_to_sharepoint" => "ShowcaseNoticeToSharepoint", "notice_to_google_drive" => "ShowcaseNoticeToGoogleDrive",
-    "notice_to_box" => "ShowcaseNoticeToBox"
+    "notice_to_box" => "ShowcaseNoticeToBox",
+    # accounting-connectors ⑥
+    "portco_books_to_kpis_quickbooks" => "ShowcasePortcoBooksToKpisQuickbooks",
+    "portco_books_to_kpis_zoho_books" => "ShowcasePortcoBooksToKpisZohoBooks",
+    "portco_books_to_kpis_tally" => "ShowcasePortcoBooksToKpisTally"
   }.freeze
 
   COMING = [].freeze
@@ -44,7 +48,9 @@ module IntegrationShowcaseCatalogue
       "ShowcaseOpportunityWonToDraftLpDynamics" => ShowcaseOpportunityWonToDraftLpDynamics,
       "ShowcaseFundBooksBothWays" => ShowcaseFundBooksBothWays,
       "ShowcaseNoticeToSharepoint" => ShowcaseNoticeToSharepoint, "ShowcaseNoticeToGoogleDrive" => ShowcaseNoticeToGoogleDrive,
-      "ShowcaseNoticeToBox" => ShowcaseNoticeToBox }
+      "ShowcaseNoticeToBox" => ShowcaseNoticeToBox,
+      "ShowcasePortcoBooksToKpisQuickbooks" => ShowcasePortcoBooksToKpisQuickbooks,
+      "ShowcasePortcoBooksToKpisZohoBooks" => ShowcasePortcoBooksToKpisZohoBooks, "ShowcasePortcoBooksToKpisTally" => ShowcasePortcoBooksToKpisTally }
   end
 
   def fetch(key)

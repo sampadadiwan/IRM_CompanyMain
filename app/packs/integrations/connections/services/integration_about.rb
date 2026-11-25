@@ -91,6 +91,37 @@ module IntegrationAbout
 
       Setting it up: connect from the fund's Financial statements › Ledger once its ledger is on; map each Xero account From Xero or To Xero and choose the clearing accounts.
     DESC
+    "quickbooks" => <<~DESC,
+      Reads a portfolio company's monthly books from QuickBooks Online into its KPIs, so founders don't have to upload them.
+
+      What it does:
+      • Connect — by the founder through a connect link (no CapHive account needed), or by you if you can sign in to their QuickBooks.
+      • Map — each QuickBooks account feeds one of the company's KPIs, suggested by account type; copy a mapping from another company.
+      • Fetch daily — the last three closed months of profit and loss and bank balances, sent through the KPI import as unapproved KPIs.
+
+      Setting it up: connect from the portfolio company's page, or send links to many companies from Integrations › QuickBooks Online › Portfolio companies.
+    DESC
+    "zoho_books" => <<~DESC,
+      Reads a portfolio company's monthly books from Zoho Books into its KPIs — India, US, EU and other Zoho data centres.
+
+      What it does:
+      • Connect — by the founder through a connect link, or by you; the company's organisation is chosen after sign-in.
+      • Map — each Zoho Books account feeds one of the company's KPIs, suggested by account type; copy a mapping from another company.
+      • Fetch daily — the last three closed months of profit and loss and month-end balances, sent through the KPI import as unapproved KPIs.
+
+      Setting it up: connect from the portfolio company's page, or send links to many companies from the Portfolio companies page.
+    DESC
+    "tally" => <<~DESC,
+      Brings a portfolio company's monthly books from Tally into its KPIs, from Tally's own XML export — Tally has no cloud connection.
+
+      What it does:
+      • Connect — name the company as it appears in Tally, or send the founder a link to an upload page (no CapHive account needed).
+      • Upload — the founder or you upload Tally's export (masters and day book, XML) on the connection page; each upload is read at once.
+      • Map — each Tally ledger feeds one of the company's KPIs, suggested by its Tally group; copy a mapping from another company.
+      • KPIs — the closed months in the export (up to 12) go through the KPI import as unapproved KPIs.
+
+      Setting it up: in Tally, Gateway › Export › Masters and Day Book as XML; upload both files on the connection page each month.
+    DESC
     "sharepoint" => <<~DESC,
       Copies the fund's investor documents into the firm's own SharePoint or OneDrive, filed by fund and investor.
 

@@ -36,7 +36,8 @@ class IntegrationSimulatedConsentController < ApplicationController
     choice = picked ? picked["choice"] : @provider.simulated_default_choice
     code = IntegrationSimulatedConsent.issue!(provider_key: @provider.key, entity_id: current_user.entity_id,
                                               user_id: current_user.id, redirect_uri: @provider.redirect_uri, choice:)
-    redirect_to callback_url(code:), status: :see_other
+    # accounting-connectors ① — what the vendor adds to its callback (QuickBooks: realmId; Zoho: accounts-server)
+    redirect_to callback_url({ code: }.merge(@provider.simulated_callback_params(entity_id: current_user.entity_id, choice:))), status: :see_other
   end
 
   private

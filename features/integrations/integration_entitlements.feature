@@ -136,3 +136,12 @@ Feature: Each integration switched on per firm
     Given I am not a company admin
     When I open the About page of "slack"
     Then I am denied access
+
+  # X6 — Error case: with Tally off, a real Tally connection can't be made by naming the company
+  @integrations @rack_test
+  Scenario: X6 Tally while off
+    Given my entity has portfolio companies "Rhea Tech"
+    And "tally" is switched off for my firm
+    When I post a Tally connection for "Rhea Tech" named "Rhea Tech Pvt Ltd" directly
+    Then I should see "isn't enabled for your firm."
+    And "Rhea Tech" has no Tally connection
