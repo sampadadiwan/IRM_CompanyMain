@@ -1,0 +1,12 @@
+<%# RecordReferenceField: "Fund #12", linked to its admin page when the model still exists and has one %>
+<% if field.type_name %>
+  <% route_key = field.admin_route_key %>
+  <% if route_key && field.record_id && valid_action?(:show, route_key) %>
+    <%= link_to field.to_s, "/#{namespace}/#{route_key}/#{field.record_id}" %>
+  <% else %>
+    <%= field.to_s %>
+  <% end %>
+  <% if field.removed_model? %>
+    <span class="badge bg-secondary-subtle text-secondary ms-1" title="This model no longer exists in the app">model removed</span>
+  <% end %>
+<% end %>

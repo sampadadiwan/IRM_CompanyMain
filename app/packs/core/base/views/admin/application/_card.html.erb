@@ -1,0 +1,18 @@
+<%#
+  Page shell for every Administrate screen, in the app's card style (see FormCard).
+  Used as a layout: render(layout: "card", locals: { actions: capture { ... } }) { body }
+
+  - `actions`: optional HTML for the buttons on the right of the header.
+  - The header reads content_for(:title), which each page sets.
+%>
+<div class="card shadow mb-4 admin-page">
+  <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <h6 class="m-0 font-weight-bold text-primary" id="page-title"><%= content_for(:title) %></h6>
+    <% if local_assigns[:actions].present? %>
+      <div class="admin-page__actions d-flex flex-wrap align-items-center gap-2"><%= actions %></div>
+    <% end %>
+  </div>
+  <div class="card-body">
+    <%= yield %>
+  </div>
+</div>

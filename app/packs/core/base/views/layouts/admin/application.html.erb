@@ -9,7 +9,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
-    <%= render "stylesheet" %>
+    <%# No Administrate stylesheet: it restyled body, tables, buttons and forms, so admin pages looked
+        unlike the app. They use the app's styles only (custom/admin_pages.scss + AdminFormBuilder). %>
     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
     <%= render "/layouts/locale_date_meta" %>
     <%= javascript_importmap_tags %>
@@ -21,67 +22,26 @@
   <link rel="stylesheet" href="/modernize/css/styles.css" />
 
 
-  <script src="/modernize/libs/jquery/dist/jquery.min.js"></script>
-  <script src="/modernize/libs/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-
-    <script src="https://code.jquery.com/ui/1.13.1/jquery-ui.js" integrity="sha384-KUSBBRKMO05pX3xNidXAX5N1p4iNwntmhHY4iugl7mINOyOXFL4KZWceJtMj7M0A" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="//code.jquery.com/ui/1.13.1/themes/base/jquery-ui.css">
-    <!-- For sorting deal activities -->
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js" integrity="sha384-DgmC6Xe2bSN2WjTDXzWYbUbxyhNP+NNkGDR/g78pCXV7E7rcVTGxVg0uIVCUUcBc" crossorigin="anonymous"></script>
-
-    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/typeahead.js/0.11.1/typeahead.bundle.min.js" integrity="sha384-BdjsH97+KNxfKcYg/6SnokfwHP6QlMxt/Feedfq5IhIM7QHtYve/dYyKz0sc84fD" crossorigin="anonymous"></script>
-
-    <!-- For playing videos in docs -->
-    <link href="https://vjs.zencdn.net/7.17.0/video-js.css" rel="stylesheet" />
-
-    <!-- Datatables -->
-    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/v/bs4/dt-1.11.4/b-2.2.2/fc-4.0.1/datatables.min.css"/>
-    <script type="text/javascript" src="https://cdn.datatables.net/v/bs4/dt-1.11.4/b-2.2.2/fc-4.0.1/datatables.min.js" integrity="sha384-Ze/43THNf9ZcEbwzck/pfmKRvRNjiHqBgj2SdI0unMfFT96kpTl16sPNXFbBoLNS" crossorigin="anonymous"></script>
-
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js" integrity="sha384-d3UHjPdzJkZuk5H3qKYMLRyWLAQBJbby2yr2Q58hXXtAGF8RSNO9jpLDlKKPv5v3" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.0.0/dist/chart.min.js" integrity="sha384-NrTx3UpB/Lun6R+okoctOeSXZ6oG2Zhg7qAoA+U30iygtuKUWIT/Ru6sbLN18HRi" crossorigin="anonymous"></script>
-
-    <!-- PDFTron -->
-    <script src='/lib/webviewer.min.js'></script>
-    <script src='/lib/core/webviewer-core.min.js'></script>
-    <script src='/lib/core/pdf/PDFNet.js'></script>
-
-    <script src="https://releases.transloadit.com/uppy/v2.12.1/uppy.min.js" integrity="sha384-T5gS9EYYY3BWP+1PDlBhE7NvhzNT4yt1feuZ5rGwGa7+PY8QrPytT9Hqsl11fp5B" crossorigin="anonymous"></script>
-
-    <link href="https://releases.transloadit.com/uppy/v2.12.1/uppy.min.css" rel="stylesheet">
+    <%# Same libraries as the app (layouts/modernize/_vendor_head). No bootstrap.bundle.min.js: Bootstrap
+        comes from the importmap (application.js sets window.bootstrap); loading the UMD bundle as well
+        registered a second set of data-api handlers, so every topbar dropdown opened and shut on one click. %>
+    <%= render "/layouts/modernize/vendor_head" %>
 
 
-    <script type="text/javascript" src="https://unpkg.com/xlsx@0.15.1/dist/xlsx.full.min.js" integrity="sha384-FSNKwoRRElS36Img/Nh+oxru75vBHBPlLDEJagESqi7F5j4/SeezDqckVNXvqPpw" crossorigin="anonymous"></script>
-
-
-     <!-- Include the JS for AG Grid -->
-    <script src="https://cdn.jsdelivr.net/npm/ag-grid-enterprise@30.2.1/dist/ag-grid-enterprise.min.js" integrity="sha384-k75LVrr0bZJipEZUFDoFGdK1Kwwl8pWSlkbh1lPAXzZom4nM4Qvl2ZxF7NNhYUKj" crossorigin="anonymous"></script>
-
-    <!-- Include the core CSS, this is needed by the grid.
-         CSS pinned to 32.3.9: last release shipping the legacy quartz theme (grids get their
-         theme class from AgGridHelper#get_ag_theme, which always emits ag-theme-quartz);
-         v33+ removed legacy theme CSS and quartz does not exist in v30. -->
-    <link rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/ag-grid-community@32.3.9/styles/ag-grid.css"/>
-    <!-- Include the theme CSS, only need to import the theme you are going to use -->
-    <link rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/ag-grid-community@32.3.9/styles/ag-theme-quartz.css"/>
-
-    <link rel="stylesheet" type="text/css" href="https://unpkg.com/trix@2.0.0/dist/trix.css">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" type="text/css">
-
-
-    <script>
-        $( document ).on('turbo:load', function() {
-            setTimeout(function() {$('select').select2()}, 500);
-        });
-    </script>
+    <%# Dropdowns become select2 through the app's own handler (custom/select2_handler.js, on every
+        Turbo load): AdminFormBuilder gives admin selects the .select2 class. This replaced a
+        setTimeout($('select').select2(), 500) that let every dropdown flash unstyled first. %>
 
   <title>CapHive</title>
 </head>
 
 
-<body data-controller="confirm" data-turbo-prefetch="false">
+<%# Same body controllers as modernize.html.erb (the shared topbar's search button needs app-palette,
+    its hover hints need tooltip), plus admin-destroy for the delete confirmation below. %>
+<body data-controller="confirm tooltip app-palette admin-destroy" data-turbo-prefetch="false"
+      data-app-palette-user-id-value="<%= current_user&.id %>"
+      data-app-palette-role-value="<%= current_user&.curr_role %>"
+      data-app-palette-i18n-value="<%= t('palette.js').to_json %>">
   <!-- Preloader -->
   <div class="preloader">
     <%# /img/favicon.png never existed (a guaranteed 404 per admin page load); the real icon is /favicon.png %>
@@ -103,11 +63,7 @@
           <%= turbo_stream_from "user_alert_#{current_user.id}" if current_user %>
           <div id="user_alert"></div>
 
-          <% flash.each do |type, message| %>
-            <div class="alert alert-<%= type == "alert" ? "danger" : "info" %>">
-              <%= message %>
-            </div>
-          <% end %>
+          <%= render "/layouts/alerts" %>
 
           <%= render "/users/reset_password" if (current_user && current_user.reset_password?) %>
           <%= render "/layouts/accept_terms" if (current_user && !current_user.accept_terms) %>
@@ -122,6 +78,8 @@
 
     </div>
 
+    <%= render "/layouts/app_palette" if current_user %>
+    <%= render "admin/application/destroy_modal" if current_user %>
     <%= render "/layouts/logout_modal" %>
     <%= render "/layouts/confirm" %>
     <%= render "/layouts/terms" if (current_user && !current_user.accept_terms) %>
@@ -133,7 +91,8 @@
   <script src="/modernize/js/app.min.js"></script>
   <script src="/modernize/js/app.init.js"></script>
   <script src="/modernize/libs/simplebar/dist/simplebar.min.js"></script>
-  <script src="/modernize/js/sidebarmenu.js"></script>
+  <%# No sidebarmenu.js: the admin menu uses the app's sidebar-nav Stimulus controller
+      (admin/application/_navigation.html.erb). %>
 
 
 </body>

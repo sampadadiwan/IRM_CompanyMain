@@ -14,18 +14,19 @@ and renders all form fields for a resource's editable attributes.
 [1]: http://www.rubydoc.info/gems/administrate/Administrate/Page/Form
 %>
 
-<%= form_for([namespace, page.resource], html: { class: "form" }) do |f| %>
+<%# AdminFormBuilder adds the Bootstrap input classes the field partials leave out %>
+<%= form_for([namespace, page.resource], builder: AdminFormBuilder, html: { class: "admin-form" }) do |f| %>
   <% if page.resource.errors.any? %>
-    <div id="error_explanation">
-      <h2>
+    <div id="error_explanation" class="alert alert-danger">
+      <h6 class="alert-heading">
         <%= t(
           "administrate.form.errors",
           pluralized_errors: pluralize(page.resource.errors.count, t("administrate.form.error")),
           resource_name: display_resource_name(page.resource_name, singular: true)
         ) %>
-      </h2>
+      </h6>
 
-      <ul>
+      <ul class="mb-0">
         <% page.resource.errors.full_messages.each do |message| %>
           <li class="flash-error"><%= message %></li>
         <% end %>
@@ -33,13 +34,21 @@ and renders all form fields for a resource's editable attributes.
     </div>
   <% end %>
 
+  <%# Two columns on wide screens; wide fields (text, JSON, flag tables, nested records) span both
+      (custom/admin_pages.scss). Invalid inputs are marked in place by the app's field_error_proc. %>
+  <div class="admin-form__fields">
   <% page.attributes(controller.action_name).each do |attribute| -%>
     <div class="field-unit field-unit--<%= attribute.html_class %> field-unit--<%= requireness(attribute) %>">
       <%= render_field attribute, f: f %>
     </div>
   <% end -%>
 
-  <div class="form-actions">
+  </div>
+
+  <div class="form-actions mt-4 d-flex gap-2">
     <%= f.submit class: "btn btn-outline-primary" %>
+    <%= link_to "Cancel",
+                page.resource.persisted? ? polymorphic_path([namespace, page.resource]) : url_for(action: :index),
+                class: "btn btn-outline-secondary" %>
   </div>
 <% end %>

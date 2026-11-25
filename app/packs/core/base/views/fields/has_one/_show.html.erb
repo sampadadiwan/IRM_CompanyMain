@@ -1,0 +1,34 @@
+<%#
+  HasOne show partial (overrides Administrate's): the associated record's attributes as a compact
+  two-column table, matching the parent show page's attribute table (admin/application/_attributes),
+  instead of the gem's <fieldset>/<dl>, which relied on Administrate's stylesheet.
+  Used for e.g. Entity -> entity_setting.
+%>
+<% if field.linkable? %>
+  <div class="admin-nested">
+    <div class="admin-nested__title">
+      <%= link_to_if(
+        accessible_action?(field.data, :show),
+        field.display_associated_resource,
+        [namespace, field.data],
+      ) %>
+    </div>
+    <table class="table table-sm table-bordered admin-attributes mb-0">
+      <tbody>
+        <% field.nested_show.attributes.each do |attribute| -%>
+          <tr>
+            <th scope="row" class="attribute-label">
+              <%= t(
+                "helpers.label.#{field.associated_class_name.underscore}.#{attribute.name}",
+                default: attribute.name.titleize,
+              ) %>
+            </th>
+            <td class="attribute-data attribute-data--<%= attribute.html_class %>">
+              <%= render_field attribute, { page: page } %>
+            </td>
+          </tr>
+        <% end -%>
+      </tbody>
+    </table>
+  </div>
+<% end %>

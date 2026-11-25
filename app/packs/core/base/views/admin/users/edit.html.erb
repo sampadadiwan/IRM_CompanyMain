@@ -1,42 +1,26 @@
 <%#
-# Edit
+# Edit (Admin::Users)
 
-This view is the template for the edit page.
-
-It displays a header, and renders the `_form` partial to do the heavy lifting.
-
-## Local variables:
-
-- `page`:
-  An instance of [Administrate::Page::Form][1].
-  Contains helper methods to help display a form,
-  and knows which attributes should be displayed in the resource's form.
-
-[1]: http://www.rubydoc.info/gems/administrate/Administrate/Page/Form
+The shared admin edit page plus the "Edit Password" link (password fields are only shown in
+the form when ?password=true). `page` is an Administrate::Page::Form.
 %>
 
 <% content_for(:title) { t("administrate.actions.edit_resource", name: page.page_title) } %>
 
-<header class="main-content__header" role="banner">
-  <h1 class="main-content__page-title">
-    <%= content_for(:title) %>
-  </h1>
+<% actions = capture do %>
+  <%= link_to(
+    t("administrate.actions.show_resource", name: page.page_title),
+    [namespace, page.resource],
+    class: "btn btn-outline-primary btn-sm",
+  ) if valid_action?(:show) && show_action?(:show, page.resource) %>
 
-  <div>
-    <%= link_to(
-      t("administrate.actions.show_resource", name: page.page_title),
-      [namespace, page.resource],
-      class: "btn btn-outline-primary",
-    ) if valid_action?(:show) && show_action?(:show, page.resource) %>
-
-    <%= link_to(
+  <%= link_to(
     t("Edit Password", name: page.page_title),
-      [:edit, namespace, page.resource, password: true],
-      class: "btn btn-outline-success",
-    ) if valid_action?(:edit) && show_action?(:edit, page.resource) %>
-  </div>
-</header>
+    [:edit, namespace, page.resource, password: true],
+    class: "btn btn-outline-success btn-sm",
+  ) if valid_action?(:edit) && show_action?(:edit, page.resource) %>
+<% end %>
 
-<section class="main-content__body">
+<%= render layout: "card", locals: { actions: actions } do %>
   <%= render "form", page: page %>
-</section>
+<% end %>

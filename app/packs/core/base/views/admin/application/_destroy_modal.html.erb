@@ -1,0 +1,73 @@
+<%#
+  Delete confirmation for every admin screen, in the app's "Immediate Actions" style. Rendered once
+  by the admin layout, directly in <body> (a modal inside a theme card is clipped). Each Destroy
+  button (AdminDestroyHelper#admin_destroy_button) carries the record's facts; admin_destroy_controller.js
+  copies them in with textContent and shows only the cards that apply.
+%>
+<div class="modal fade" id="adminDestroyModal" tabindex="-1" aria-labelledby="adminDestroyModalLabel" aria-hidden="true"
+     data-admin-destroy-target="modal">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="adminDestroyModalLabel">
+          <i class="ti ti-trash me-1" aria-hidden="true"></i>
+          Delete <span data-admin-destroy-target="model"></span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <%= form_with url: "#", method: :delete, data: { admin_destroy_target: "form" } do |f| %>
+        <div class="modal-body">
+          <div class="action-summary__intro">
+            <div class="fw-bold text-dark">Immediate Actions</div>
+            <div class="text-muted">The following will happen immediately when you click <strong>Delete</strong>:</div>
+          </div>
+
+          <div class="action-summary__list">
+            <div class="action-summary__item action-summary__item--red">
+              <span class="action-summary__icon"><i class="ti ti-trash"></i></span>
+              <div>
+                <div class="action-summary__title"><span data-admin-destroy-target="name"></span> is deleted</div>
+                <div class="action-summary__desc" data-admin-destroy-target="softText" hidden>
+                  It is soft-deleted: the row stays in the database with a deleted date, and disappears from every screen.
+                </div>
+                <div class="action-summary__desc" data-admin-destroy-target="hardText" hidden>
+                  The row is removed from the database permanently. This cannot be undone.
+                </div>
+              </div>
+            </div>
+
+            <div class="action-summary__item action-summary__item--red" data-admin-destroy-target="dependentsCard" hidden>
+              <span class="action-summary__icon"><i class="ti ti-stack-2"></i></span>
+              <div>
+                <div class="action-summary__title">Its related records are deleted with it</div>
+                <div class="action-summary__desc">Any <span data-admin-destroy-target="dependents"></span> belonging to it are deleted too.</div>
+              </div>
+            </div>
+
+            <div class="action-summary__item action-summary__item--amber" data-admin-destroy-target="restrictsCard" hidden>
+              <span class="action-summary__icon"><i class="ti ti-lock"></i></span>
+              <div>
+                <div class="action-summary__title">Refused while related records exist</div>
+                <div class="action-summary__desc">The delete fails if it still has any <span data-admin-destroy-target="restricts"></span>.</div>
+              </div>
+            </div>
+
+            <div class="action-summary__item action-summary__item--grey" data-admin-destroy-target="auditedCard" hidden>
+              <span class="action-summary__icon"><i class="ti ti-history"></i></span>
+              <div>
+                <div class="action-summary__title">Recorded in the audit trail</div>
+                <div class="action-summary__desc">The deletion, and who made it, is kept in the record's audit history.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <%= f.submit "Delete", class: "btn btn-danger", data: { turbo_submits_with: "Deleting..." } %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -13,9 +13,11 @@ class CapitalDistributionPaymentDashboard < Administrate::BaseDashboard
     capital_distribution: Field::BelongsTo,
     investor: Field::BelongsTo,
     id: Field::Number,
-    amount_cents: Field::String.with_options(searchable: false),
+    # The model has no amount_cents/properties (both were dropped); these are its monetized amounts.
+    # Money#to_s renders major units. Not sortable: Administrate only sorts real columns.
+    net_payable: Field::String.with_options(searchable: false),
+    gross_payable: Field::String.with_options(searchable: false),
     payment_date: Field::Date,
-    properties: Field::Text,
     created_at: Field::DateTime,
     updated_at: Field::DateTime,
     completed: Field::Boolean,
@@ -33,7 +35,7 @@ class CapitalDistributionPaymentDashboard < Administrate::BaseDashboard
     capital_distribution
     investor
     payment_date
-    amount_cents
+    net_payable
   ].freeze
 
   # SHOW_PAGE_ATTRIBUTES
@@ -44,9 +46,9 @@ class CapitalDistributionPaymentDashboard < Administrate::BaseDashboard
     capital_distribution
     investor
     id
-    amount_cents
+    gross_payable
+    net_payable
     payment_date
-    properties
     created_at
     updated_at
     completed
@@ -61,7 +63,6 @@ class CapitalDistributionPaymentDashboard < Administrate::BaseDashboard
     entity
     capital_distribution
     investor
-    amount_cents
     payment_date
     completed
   ].freeze

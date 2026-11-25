@@ -11,13 +11,14 @@ module Audited
     ATTRIBUTE_TYPES = {
       id: Field::Number,
       action: Field::String,
-      associated: Field::Polymorphic,
-      auditable: Field::Polymorphic,
+      # Type + id, never the loaded record: audits outlive their models (RecordReferenceField)
+      associated_type: RecordReferenceField.with_options(id_attribute: :associated_id),
+      auditable_type: RecordReferenceField.with_options(id_attribute: :auditable_id),
       audited_changes: Field::Text,
       comment: Field::String,
       remote_address: Field::String,
       request_uuid: Field::String,
-      user: Field::Polymorphic,
+      user_type: RecordReferenceField.with_options(id_attribute: :user_id),
       username: Field::String,
       version: Field::Number,
       created_at: Field::DateTime
@@ -31,10 +32,10 @@ module Audited
     COLLECTION_ATTRIBUTES = %i[
       id
       action
-      associated
-      auditable
+      associated_type
+      auditable_type
       audited_changes
-      user
+      user_type
       created_at
     ].freeze
 
@@ -43,13 +44,13 @@ module Audited
     SHOW_PAGE_ATTRIBUTES = %i[
       id
       action
-      associated
-      auditable
+      associated_type
+      auditable_type
       audited_changes
       comment
       remote_address
       request_uuid
-      user
+      user_type
       username
       version
       created_at
@@ -58,17 +59,9 @@ module Audited
     # FORM_ATTRIBUTES
     # an array of attributes that will be displayed
     # on the model's form (`new` and `edit`) pages.
+    # Audits are history: only the free-text comment is editable
     FORM_ATTRIBUTES = %i[
-      action
-      associated
-      auditable
-      audited_changes
       comment
-      remote_address
-      request_uuid
-      user
-      username
-      version
     ].freeze
 
     # COLLECTION_FILTERS

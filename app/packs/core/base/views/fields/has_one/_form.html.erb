@@ -1,0 +1,14 @@
+<%#
+  HasOne form partial (overrides Administrate's): the associated record's fields as a nested form,
+  in a bordered group so they read as belonging to the association (e.g. Entity -> entity_setting).
+%>
+<%= f.fields_for field.attribute, field.data || field.nested_form.resource.class.new do |has_one_f| %>
+  <fieldset class="field-unit--nested admin-nested">
+    <legend class="admin-nested__title"><%= t "helpers.label.#{f.object_name}.#{field.name}", default: field.name.titleize %></legend>
+    <% field.nested_form.attributes.each do |attribute| -%>
+      <div class="field-unit field-unit--<%= attribute.html_class %>">
+        <%= render_field attribute, f: has_one_f %>
+      </div>
+    <% end -%>
+  </fieldset>
+<% end %>
