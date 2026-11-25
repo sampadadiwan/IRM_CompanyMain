@@ -499,7 +499,7 @@ en:
     imports: Imports
     light_theme: Light
     log_out: Log Out
-    manage_dashboard_widgets: Manage and customize dashboard widgets
+    manage_dashboard_widgets: Customize dashboard widgets
     manage_exchange_rates: Manage Exchange Rates
     messages_notifications: Messages & Notifications
     my_inbox: My Inbox
@@ -517,7 +517,7 @@ en:
     frequently_asked_questions: Frequently asked questions
     release_notes: Release Notes
     internal_docs: Internal Docs
-    internal_docs_subtitle: Marketing and strategy documentation
+    internal_docs_subtitle: Marketing and strategy docs
     website_leads: Website Leads
     website_leads_subtitle: Demo requests from caphive.com
     learn_how_to_use: Learn how to use CapHive
