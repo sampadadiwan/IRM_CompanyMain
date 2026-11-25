@@ -279,6 +279,23 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
     Then the SharePoint console's folder tree shows "Side letter.pdf"
     And the SharePoint console's folder tree shows "Showcase LP 01"
 
+  # E15 — Edge case: the chosen folder deleted in storage is noticed by the daily check, even with no document changes
+  @integrations @rack_test
+  Scenario: E15 Folder deleted in storage
+    Given my entity has a simulated Box connection copying into its investor folder
+    And the Box investor folder is deleted in Box
+    When a Box catch-up pass runs
+    Then the newest Box pass is "Failed" with detail "The folder All Files / Investor Relations no longer exists in Box. Choose another on the Storage tab"
+
+  # X2 — Error case: access revoked is noticed by the daily check → Needs reconnecting, one alert
+  @integrations @rack_test
+  Scenario: X2 Access revoked, noticed by the hourly pass
+    Given my entity has a simulated SharePoint connection copying into its investor folder
+    And the simulated SharePoint answers "refused" on every call
+    When a SharePoint catch-up pass runs
+    Then the newest SharePoint pass is "Failed" with detail "SharePoint / OneDrive refused CapHive's access"
+    And the SharePoint connection is "needs_reconnect" with 1 alert to Meera
+
   # X1 — Error case: the folder's permission is removed → Needs reconnecting, one alert
   @integrations @rack_test
   Scenario Outline: X1 Permission revoked

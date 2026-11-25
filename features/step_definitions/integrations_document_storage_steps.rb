@@ -433,3 +433,24 @@ Then("each answers 401 and no request left CapHive") do
   expect(@unknown_token_statuses).to eq([401, 401, 401])
   expect(a_request(:any, //)).not_to have_been_made
 end
+
+Then("my entity has {int} {storage} connection(s)") do |count, label|
+  expect(IntegrationConnection.where(entity_id: integration_entity.id, provider: storage_spec(label)[:key]).not_disconnected.count).to eq(count)
+end
+
+Then("step {int} of {string} shows {string} in the vendor column") do |number, key, text|
+  result = latest_run(key).results[number - 1]
+  expect(result["ok"]).to be(true)
+  expect(result["vendor"]).to include(text)
+  scenarios_page
+  within("#showcase_steps_#{key}") { expect(page).to have_text(text) }
+end
+
+Given("the {storage} investor folder is deleted in {storage}") do |label, _same|
+  storage_records(label, "folders").find_by!(external_id: storage_spec(label)[:folder]).update!(deleted_at: Time.current)
+end
+
+Then("the newest {storage} pass is {string} with detail {string}") do |label, result, detail|
+  run = storage_passes(label).last
+  expect([run.display_status, run.error_message]).to eq([result, detail])
+end

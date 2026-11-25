@@ -28,7 +28,32 @@ class DocumentStorageProvider < IntegrationProvider
   def storage_client(_connection, _root = nil) = raise(NotImplementedError)
 
   def deliver_run(connection, run) = DocumentStorageSync.new(connection, self).deliver(run)
-  def sync_pass(connection, run) = DocumentStorageBackfill.new(connection).call(run)
+
+  def sync_pass(connection, run)
+    check_access(connection)
+    DocumentStorageBackfill.new(connection).call(run)
+  end
+
+  CHECK_EVERY = 1.day
+
+  # Once a day the pass asks the vendor for the chosen folder (or the locations, before one is chosen): a revoked
+  # access or a deleted folder shows on the connection even while no document changes (E15), and the session is
+  # renewed — Box's refresh token expires after 60 days unused.
+  def check_access(connection)
+    checked = connection.settings_hash["access_checked_at"].presence
+    return if checked && Time.zone.parse(checked.to_s) > CHECK_EVERY.ago
+
+    root = DocumentStorageSettings.root(connection)
+    client = storage_client(connection, root)
+    if root.nil?
+      client.locations
+    elsif client.folder_name(root["location_id"], root["folder_id"]).nil?
+      raise IntegrationProvider::Rejected.new("root folder gone",
+                                              plain: "The folder #{root['path']} no longer exists in #{label}. Choose another on the Storage tab")
+    end
+
+    DocumentStorageSettings.merge!(connection, "access_checked_at" => Time.current.iso8601)
+  end
 
   # Used by IntegrationOauthSession to renew an expired access token
   def token_request(connection, **params) = post_token(http_for(connection), connection.simulated?, **params)
