@@ -127,7 +127,7 @@
       <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1">
         <h6 class="card-title mb-0">Won deals fetched from <%= system %>
           <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
-             title="Sync now and the daily fetch read these deals into Review; an admin accepts each into a draft investor and commitment."></i>
+             title="Sync now and the hourly fetch read these deals into Review; an admin accepts each into a draft investor and commitment."></i>
         </h6>
         <% if inbound.saved && conn_policy.update? %>
           <%= button_to "Reset to defaults", reset_integration_connection_field_mappings_path(connection, direction: "inbound"), class: "btn btn-outline-secondary btn-sm",

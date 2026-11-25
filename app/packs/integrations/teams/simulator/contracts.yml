@@ -1,6 +1,6 @@
 # Teams contract checks (openspec/changes/teams-alerts D5): what Microsoft documents for a Workflows
 # "When a Teams webhook request is received" trigger. Sandbox: a Workflows address in a test team
-# (integrations.teams.sandbox: { url }).
+# (integrations.teams.sandbox: { credentials: { url } }).
 contracts:
   - name: an Adaptive Card message is accepted
     covers: post
