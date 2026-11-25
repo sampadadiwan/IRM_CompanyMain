@@ -410,7 +410,7 @@ end
 
 When('I upload the kpi workbook {string} for validation') do |workbook_file|
   @import_file = workbook_file
-  advance_kpi_wizard_to(:upload) # the file input lives on the wizard's "Upload & Validate KPIs" step
+  advance_kpi_wizard_to(:upload) # the file input lives on the wizard's "Upload KPIs" step (step 3)
   attach_file('files[]', File.absolute_path("./public/sample_uploads/#{@import_file}"), make_visible: true)
 end
 
