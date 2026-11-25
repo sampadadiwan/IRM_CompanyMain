@@ -73,6 +73,16 @@ post "integrations/connect/:token/simulated", to: "integration_connect_links#sim
                                               constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
 resources :integration_organisation_choices, only: %i[show create], path: "integrations/organisation"
 
+# accounting-connectors ④ — Tally: connected by naming the company in Tally; the books arrive as Tally's uploaded export
+resources :tally_connections, only: :create, path: "integrations/tally" do
+  member do
+    post :upload
+    get :sample
+  end
+end
+post "integrations/connect/:token/upload", to: "integration_connect_links#upload", as: :connect_link_upload,
+                                           constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
+
 # slack-capture D1 — signed requests from another system (no session)
 post "integrations/inbound/:provider", to: "integration_inbound#create", as: :integration_inbound,
                                        constraints: { provider: /[a-z0-9_]{1,30}/ }

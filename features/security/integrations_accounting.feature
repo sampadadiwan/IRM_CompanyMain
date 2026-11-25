@@ -48,6 +48,7 @@ Feature: Accounting connectors — access and isolation (QuickBooks Online, Zoho
       | system     |
       | QuickBooks |
       | Zoho Books |
+      | Tally      |
 
   # S4 — Error case: a simulated accounting connection never reaches the network
   @security @integrations @rack_test
@@ -60,3 +61,31 @@ Feature: Accounting connectors — access and isolation (QuickBooks Online, Zoho
       | system     |
       | QuickBooks |
       | Zoho Books |
+      | Tally      |
+
+  # S7 — Error case: an uploaded file with a DTD or entity declaration (XML bomb, external entity) is refused unread
+  @security @integrations @rack_test
+  Scenario: S7 XML with entities
+    Given "Rhea Tech" has a simulated "Tally" connection
+    When I upload a file containing "<?xml version=\"1.0\"?><!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><ENVELOPE>&e;</ENVELOPE>" on the connection page
+    Then I should see "That file isn't a Tally XML export"
+    And the connection has no passes
+
+  # S8 — Error case: an employee can't upload books, and another firm's admin can't reach the connection
+  @security @integrations @rack_test
+  Scenario: S8 Who may upload
+    Given "Rhea Tech" has a simulated "Tally" connection
+    When an employee of my firm posts the simulated Tally company's export to the connection directly
+    Then the connection has no passes
+    Given there is another tenant "Beta Partners" with a fund "Beta Fund"
+    When an admin of "Beta Partners" posts the simulated Tally company's export to the connection directly
+    Then the connection has no passes
+
+  # S9 — Error case: a founder's Tally link uploads once; a second upload is refused
+  @security @integrations @rack_test
+  Scenario: S9 Link used once
+    Given a simulated "Tally" connect link was sent for "Rhea Tech" to "kiran@rheatech.in"
+    And the founder opens the link and uploads the simulated Tally company's export
+    When the founder posts the export to the link again
+    Then the founder sees "This link has expired. Ask Alpha Capital for a new one."
+    And "Rhea Tech" has 1 "Tally" connection

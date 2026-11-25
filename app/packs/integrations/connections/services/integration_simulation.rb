@@ -25,7 +25,8 @@ class IntegrationSimulation
     return say("Dry run: would create #{name} for #{owner.try(:investor_name) || entity.name} (#{entity.id}). Re-run with EXECUTE=1.") unless @execute
 
     # Connectors added by a form (webhook endpoints) have no sign-in: the simulated receiver's address
-    return connect_by_form(provider, entity, owner) if provider.connect_by_form?
+    # (and books that arrive as an uploaded export — Tally, accounting-connectors ④)
+    return connect_by_form(provider, entity, owner) if provider.connect_by_form? || provider.uploads_exports?
 
     # Connectors with organisations (Xero): sign in seeing two, and take the first one the firm hasn't
     # connected yet, so a second simulated company (e.g. Showcase Portco beside a demo one) still connects

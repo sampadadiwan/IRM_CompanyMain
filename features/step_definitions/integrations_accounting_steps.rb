@@ -318,6 +318,160 @@ Then("the parser finds {int} accounts totalling {int}") do |count, total|
   expect([@parsed.size, @parsed.values.sum.to_i]).to eq([count, total])
 end
 
+# ── Tally (business-rules § 4) ────────────────────────────────────────────────────────────────────
+
+module IntegrationsTallySteps
+  def tally = TallyProvider.new
+
+  # The simulated Tally company's export as Tally writes it, from a simulated connection (a throwaway one when the
+  # scenario's connection isn't simulated; disconnected again so the company name stays free)
+  def tally_sample_files(connection = nil)
+    return tally.sample_export(connection) if connection&.simulated?
+
+    source = make_portfolio_company(integration_entity, "Sample Source #{SecureRandom.hex(3)}")
+    temp = IntegrationSimulation.new(execute: true, out: StringIO.new).connect("tally", integration_entity.id, owner_id: source.id).connection
+    files = tally.sample_export(temp)
+    temp.disconnect!(nil)
+    files
+  end
+
+  def tally_tmp_files(files)
+    dir = Rails.root.join("tmp", "tally_upload_#{SecureRandom.hex(4)}")
+    FileUtils.mkdir_p(dir)
+    files.map do |name, bytes|
+      path = dir.join(name)
+      File.binwrite(path, bytes)
+      path.to_s
+    end
+  end
+
+  # The pass ran inline with the upload; its KPI import runs in its own job (not automatically in test), as Sidekiq would
+  def run_tally_imports(connection)
+    connection.integration_sync_runs.where(kind: "pass", subject_type: "ImportUpload").pluck(:subject_id).each do |id|
+      upload = ImportUpload.find(id)
+      ImportUploadJob.perform_now(id) unless upload.status == "Completed"
+    end
+  end
+
+  def upload_on_connection_page(paths)
+    visit integration_connection_path(books_conn)
+    attach_file "integration_export_files", paths
+    click_button "integration_export_upload_submit"
+    run_tally_imports(books_conn)
+  end
+end
+World(IntegrationsTallySteps)
+
+When("I connect Tally for {string} naming the company {string}") do |company, name|
+  visit investor_path(portfolio_company(company))
+  within("#connect_tally_direct_form") do
+    fill_in "connect_tally_company_name", with: name
+    click_button "connect_tally_direct"
+  end
+end
+
+Given("{string} has a Tally connection to {string}") do |company, name|
+  @books_connection = @connection = tally.connect!(owner: portfolio_company(company), company_name: name, user: @user)
+end
+
+Then("the connection page offers the export upload") do
+  visit integration_connection_path(@books_connection)
+  expect(page).to have_css("#integration_export_upload_form")
+  expect(page).to have_no_css("#integration_export_samples") # a real connection has no sample export
+end
+
+When("the founder opens the link and uploads the simulated Tally company's export") do
+  paths = tally_tmp_files(tally_sample_files)
+  founder do
+    visit connect_link_path(connect_link_token)
+    attach_file "connect_link_files", paths
+    click_button "connect_link_upload"
+  end
+  @connect_link ||= IntegrationConnectLink.order(:id).last
+end
+
+Then("the connection's upload pass is {string} with read {int}") do |status, read|
+  connection = IntegrationConnection.find(@connect_link.reload.integration_connection_id)
+  run = connection.integration_sync_runs.where(kind: "pass").order(:id).last
+  expect([run.display_status, run.read_count, run.created_by]).to eq([status, read, @user])
+end
+
+When("I upload the simulated Tally company's sample export on the connection page") do
+  upload_on_connection_page(tally_tmp_files(tally_sample_files(books_conn)))
+end
+
+When("I upload only the simulated Tally company's Master.xml on the connection page") do
+  upload_on_connection_page(tally_tmp_files(tally_sample_files(books_conn).slice("Master.xml")))
+end
+
+When("I upload a file containing {string} on the connection page") do |content|
+  upload_on_connection_page(tally_tmp_files("export.xml" => content.gsub('\n', "\n")))
+end
+
+When("the simulated Tally company's export was uploaded") do
+  tally.upload!(books_conn, tally_sample_files(books_conn).values, user: @user)
+  run_tally_imports(books_conn)
+end
+
+Then("the {string} account {string} is {string}") do |_label, name, status|
+  expect(books_account_row(name).status).to eq(status)
+end
+
+Given("the Tally connection's last pass was {int} days ago") do |days|
+  books_conn.update_columns(last_pass_started_at: days.days.ago)
+end
+
+# TA7 — a hand-written export with Tally's own details (UTF-16 with a byte-order mark, as Tally writes it)
+When("a Tally export with a cancelled voucher, an optional voucher, an invoice-mode sale, a foreign-currency entry and a nested group is read") do
+  msg = ->(inner) { %(<TALLYMESSAGE xmlns:UDF="TallyUDF">#{inner}</TALLYMESSAGE>) }
+  entry = ->(list, ledger, amount) { "<#{list}><LEDGERNAME>#{ledger}</LEDGERNAME><AMOUNT>#{amount}</AMOUNT></#{list}>" }
+  voucher = lambda do |extra, *entries|
+    msg.call(%(<VOUCHER VCHTYPE="Journal" ACTION="Create"><DATE>20261015</DATE>#{extra}#{entries.join}</VOUCHER>))
+  end
+  masters = [
+    msg.call(%(<GROUP NAME="Logistics"><PARENT>Indirect Expenses</PARENT></GROUP>)),
+    msg.call(%(<LEDGER NAME="Sales"><GUID>g-sales</GUID><PARENT>Sales Accounts</PARENT></LEDGER>)),
+    msg.call(%(<LEDGER NAME="Freight"><GUID>g-freight</GUID><PARENT>Logistics</PARENT></LEDGER>)),
+    msg.call(%(<LEDGER NAME="ICICI Bank"><GUID>g-icici</GUID><PARENT>Bank Accounts</PARENT><OPENINGBALANCE>-200000.00</OPENINGBALANCE></LEDGER>)),
+    msg.call(%(<LEDGER NAME="Acme Traders"><GUID>g-acme</GUID><PARENT>Sundry Debtors</PARENT></LEDGER>))
+  ]
+  party = entry.call("LEDGERENTRIES.LIST", "Acme Traders", "-100000.00")
+  allocation = entry.call("ACCOUNTINGALLOCATIONS.LIST", "Sales", "100000.00")
+  invoice = msg.call([%(<VOUCHER VCHTYPE="Sales" ACTION="Create" OBJVIEW="Invoice Voucher View"><DATE>20261012</DATE>), party,
+                      "<ALLINVENTORYENTRIES.LIST><STOCKITEMNAME>Widget</STOCKITEMNAME>", allocation, "</ALLINVENTORYENTRIES.LIST></VOUCHER>"].join)
+  vouchers = [
+    invoice,
+    voucher.call("", entry.call("ALLLEDGERENTRIES.LIST", "Sales", "50,000.00"), entry.call("ALLLEDGERENTRIES.LIST", "Acme Traders", "-50000.00")),
+    voucher.call("<ISCANCELLED>Yes</ISCANCELLED>", entry.call("ALLLEDGERENTRIES.LIST", "Sales", "999999.00")),
+    voucher.call("<ISOPTIONAL>Yes</ISOPTIONAL>", entry.call("ALLLEDGERENTRIES.LIST", "Sales", "777.00")),
+    voucher.call("", entry.call("ALLLEDGERENTRIES.LIST", "Freight", "-100.00 USD @ &#8377; 83.00/USD = -8300.00"),
+                 entry.call("ALLLEDGERENTRIES.LIST", "ICICI Bank", "8300.00"))
+  ]
+  xml = %(<?xml version="1.0" encoding="UTF-16"?><ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY><IMPORTDATA>) +
+        %(<REQUESTDESC><REPORTNAME>All Masters</REPORTNAME><STATICVARIABLES><SVCURRENTCOMPANY>Rhea Tech Pvt Ltd</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC>) +
+        %(<REQUESTDATA>#{masters.join}#{vouchers.join}&#4; </REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>)
+  @tally_result = TallyExportParser.new(["\xFF\xFE".b + xml.encode(Encoding::UTF_16LE).b]).call
+end
+
+Then("ledger {string} has {int} for {string}") do |name, amount, month|
+  account = @tally_result.accounts.find { |a| a["Name"] == name }
+  expect(@tally_result.totals.dig(account["AccountID"], month_of(month))).to eq(BigDecimal(amount))
+end
+
+Then("ledger {string} of type {string} has {int} for {string}") do |name, type, amount, month|
+  account = @tally_result.accounts.find { |a| a["Name"] == name }
+  expect([account["Type"], @tally_result.totals.dig(account["AccountID"], month_of(month))]).to eq([type, BigDecimal(amount)])
+end
+
+Then("ledger {string} has a month-end balance of {int} for {string}") do |name, amount, month|
+  account = @tally_result.accounts.find { |a| a["Name"] == name }
+  expect([account["Class"], @tally_result.totals.dig(account["AccountID"], month_of(month))]).to eq(["Balance sheet", BigDecimal(amount)])
+end
+
+Then("the export covers only {string}") do |month|
+  expect([@tally_result.months, @tally_result.company]).to eq([[month_of(month)], "Rhea Tech Pvt Ltd"])
+end
+
 # ── Security (business-rules § 5) ─────────────────────────────────────────────────────────────────
 
 module IntegrationsAccountingSecuritySteps
@@ -354,6 +508,44 @@ end
 
 Then("Intuit's token endpoint was not called") do
   expect(@qb_token).not_to have_been_requested
+end
+
+module IntegrationsTallySecuritySteps
+  def post_tally_export_as(user)
+    session = ActionDispatch::Integration::Session.new(Rails.application)
+    integration_sign_in(session, user)
+    files = tally_tmp_files(tally_sample_files(books_conn)).map { |path| Rack::Test::UploadedFile.new(path, "application/xml") }
+    session.post upload_tally_connection_path(books_conn), params: { files: }
+    session
+  end
+end
+World(IntegrationsTallySecuritySteps)
+
+When("an employee of my firm posts the simulated Tally company's export to the connection directly") do
+  employee = FactoryBot.create(:user, entity: integration_entity)
+  employee.add_role :employee
+  post_tally_export_as(employee)
+end
+
+When("an admin of {string} posts the simulated Tally company's export to the connection directly") do |tenant|
+  entity = Entity.find_by!(name: tenant)
+  set_entity_flag(entity, :enable_integrations)
+  admin = FactoryBot.create(:user, entity:)
+  admin.add_role :company_admin
+  post_tally_export_as(admin)
+end
+
+When("the founder posts the export to the link again") do
+  paths = tally_tmp_files(tally_sample_files)
+  founder do
+    page.driver.browser.post connect_link_upload_path(connect_link_token),
+                             files: paths.map { |path| Rack::Test::UploadedFile.new(path, "application/xml") }
+    visit connect_link_path(connect_link_token) if page.driver.browser.last_response.redirect?
+  end
+end
+
+Then("{string} has {int} {string} connection(s)") do |company, count, label|
+  expect(IntegrationConnection.where(provider: books(label)[:key], owner: portfolio_company(company)).not_disconnected.count).to eq(count)
 end
 
 When("an employee of my firm posts a {string} connect link for {string} directly") do |label, company|
