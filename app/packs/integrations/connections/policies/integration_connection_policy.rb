@@ -169,9 +169,9 @@ class IntegrationConnectionPolicy < ApplicationPolicy
 
   # xero-fund-ledger-sync H1, E1, X4 — connect a fund's own books: a company admin of the fund's firm,
   # Integrations on, the fund's ledger on, never while support is signed in as the admin
+  # xero-statements-funds H1, E1 — or, with the ledger off, a fund whose financial statements are set up (statements mode)
   def connect_fund_books?
-    connect? && record.is_a?(Fund) && record.entity_id == user.entity_id &&
-      FundLedgerSetting.find_by(fund_id: record.id)&.active? == true
+    connect? && record.is_a?(Fund) && record.entity_id == user.entity_id && XeroLedgerProvider.fund_books?(record)
   end
 
   # X6 — Error case: no new grants while support is signed in as the user

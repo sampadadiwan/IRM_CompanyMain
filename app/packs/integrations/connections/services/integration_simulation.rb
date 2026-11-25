@@ -118,9 +118,14 @@ class IntegrationSimulation
     return entity if provider.owner_types.include?("Entity")
 
     if provider.owner_types.include?("Fund")
-      funds = Fund.where(entity_id: entity.id, id: FundLedgerSetting.where(entity_id: entity.id).select(:fund_id)).select { |f| FundLedgerSetting.find_by(fund_id: f.id)&.active? }
+      # xero-statements-funds D2 — a fund with its ledger on, or with financial statements set up (statements mode)
+      candidates = Fund.where(entity_id: entity.id)
+      candidates = candidates.where(id: FundLedgerSetting.where(entity_id: entity.id).select(:fund_id))
+                             .or(candidates.where(id: FinancialStatementSetting.where(entity_id: entity.id).select(:fund_id)))
+      funds = candidates.select { |f| XeroLedgerProvider.fund_books?(f) }
       return (owner_id ? funds.find { |f| f.id == owner_id.to_i } : funds.min_by(&:id)) ||
-             raise(Error, "#{provider.label} connects a fund whose ledger is on; #{entity.name} has none#{" with id #{owner_id}" if owner_id}")
+             raise(Error, "#{provider.label} connects a fund whose ledger is on or whose financial statements are set up; " \
+                          "#{entity.name} has none#{" with id #{owner_id}" if owner_id}")
     end
 
     companies = Investor.where(entity_id: entity.id, category: "Portfolio Company")

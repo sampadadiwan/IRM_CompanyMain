@@ -32,10 +32,12 @@ Feature: Xero · fund books — connecting and mapping
     And Xero account "270" is mapped "From Xero" to "Interest income"
     And Xero account "300" is mapped "To Xero" to "Unit capital contributed"
 
-  # E1 — Edge case: no Xero for a fund whose ledger is off
+  # E1 — Edge case: no Xero for a fund whose ledger is off (and, since xero-statements-funds, whose financial
+  # statements aren't set up either — with statements set up it connects in statements mode from the Statements tab)
   @integrations @rack_test
   Scenario: E1 Ledger off
     Given the ledger is not on
+    And Alpha AIF I has no financial statements settings
     Then there is no Xero card on the Ledger tab
     When I post a simulated Xero connect for Alpha AIF I directly
     Then the request is refused and no Xero connection is made

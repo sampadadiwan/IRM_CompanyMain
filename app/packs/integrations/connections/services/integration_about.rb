@@ -79,14 +79,15 @@ module IntegrationAbout
       Setting it up: connect from the portfolio company's page (Misc › Connect Xero); map accounts on the Mapping tab.
     DESC
     "xero_ledger" => <<~DESC
-      Keeps a fund's books in CapHive and Xero in step, account by account, both ways.
+      Keeps a fund's books in CapHive and Xero in step, account by account, both ways — through the fund's ledger when it is on (ledger mode), or through its financial statements' account entries when it is off (statements mode).
 
       What it does:
-      • From Xero — each closed month becomes a ledger journal in CapHive, waiting for a second person to approve; later corrections become adjusting journals.
-      • To Xero — each closed month of CapHive's ledger is posted as one Xero manual journal, then only the difference.
-      • Safeguards — figures never loop back; a month locked in Xero fails alone; the Reconcile tab compares both sides.
+      • From Xero, ledger mode — each closed month becomes a ledger journal in CapHive, waiting for a second person to approve; later corrections become adjusting journals.
+      • From Xero, statements mode — each closed month becomes fund-level account entries under the mapping rule you choose, so the statements pick them up; a corrected month replaces only those entries, never ones your team entered.
+      • To Xero — each closed month of the ledger (ledger mode) or of each mapping rule's total (statements mode) is posted as one Xero manual journal, then only the difference.
+      • Safeguards — figures never loop back; a month locked in Xero, or in locked CapHive statements, fails alone; the Reconcile tab compares both sides.
 
-      Setting it up: connect from the fund's Financial statements › Ledger once its ledger is on; map each Xero account From Xero or To Xero and choose the clearing accounts.
+      Setting it up: a fund with its ledger on connects from Financial statements › Ledger and maps Xero accounts to ledger accounts; a fund without the ledger connects from Financial statements › Statements and maps them to mapping rules. The mode is fixed when you connect: switching the ledger on later stops a statements connection until Xero is connected again.
     DESC
   }.freeze
 

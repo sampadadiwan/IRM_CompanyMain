@@ -68,7 +68,7 @@ class XeroLedgerOutbound
     return :unchanged if delta.empty?
 
     corrections = have.empty? ? nil : count_journals(month)
-    lines = delta.map { |code, amount| { AccountCode: code, LineAmount: amount.to_f, Description: "CapHive ledger" } }
+    lines = delta.map { |code, amount| { AccountCode: code, LineAmount: amount.to_f, Description: line_description } }
     lines << { AccountCode: clearing, LineAmount: -delta.values.sum.to_f, Description: "CapHive clearing" }
     journal = @api.create_manual_journal(narration: narration(month, corrections), date: month.end_of_month, lines:)
     link!(month, journal, corrections)
@@ -86,10 +86,15 @@ class XeroLedgerOutbound
     corrections ? "#{text} · correction #{corrections}" : text
   end
 
+  def line_description = "CapHive ledger"
+
+  # The CapHive record a posted journal is linked to (xero-statements-funds: the statements setting instead)
+  def link_local = FundLedgerSetting.find_by(fund_id: @fund.id)
+
   def link!(month, journal, corrections)
     return unless journal
 
-    setting = FundLedgerSetting.find_by(fund_id: @fund.id)
+    setting = link_local
     IntegrationRecordLink.create!(entity_id: @connection.entity_id, integration_connection: @connection, local: setting,
                                   external_type: "ManualJournal #{month.strftime('%Y-%m')} ##{(corrections || 0) + 1}",
                                   external_id: journal["ManualJournalID"].to_s, origin: "caphive", last_synced_at: Time.current)

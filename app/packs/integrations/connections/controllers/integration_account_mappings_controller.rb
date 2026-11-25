@@ -18,6 +18,8 @@ class IntegrationAccountMappingsController < ApplicationController
   # xero-fund-ledger-sync ③ — the two accounts that balance each month's journal (neither may be mapped)
   def clearing
     authorize @connection, :update?
+    return statements_clearing if statements_books?
+
     account_id = params[:clearing_account_id].presence&.to_i
     code = params[:xero_clearing_code].presence&.to_s&.first(20)
     rows = IntegrationAccountMapping.mapped.where(integration_connection_id: @connection.id)
@@ -47,7 +49,11 @@ class IntegrationAccountMappingsController < ApplicationController
                 "#{result[:copied]} #{result[:copied] == 1 ? 'account' : 'accounts'} copied from #{source.name}"
               end
     if result[:skipped].any?
-      message += ". Not copied (no matching #{@connection.owner_type == 'Fund' ? 'ledger account' : 'KPI'} here): " \
+      target = if statements_books? then "mapping rule"
+               elsif @connection.owner_type == "Fund" then "ledger account"
+               else "KPI"
+               end
+      message += ". Not copied (no matching #{target} here): " \
                  "#{result[:skipped].first(5).to_sentence}#{" and #{result[:skipped].size - 5} more" if result[:skipped].size > 5}"
     end
     respond(message, level: result[:copied].positive? ? :notice : :alert)
@@ -86,8 +92,9 @@ class IntegrationAccountMappingsController < ApplicationController
     if value.in?(%w[ignored unmapped])
       row.set!(value)
     elsif @connection.connector.try(:maps_ledger?)
-      direction, account_id = value.split(":", 2)
-      row.set_ledger!(account_id.to_i, direction)
+      direction, target_id = value.split(":", 2)
+      # a ledger account, or a mapping rule for a statements-only fund (xero-statements-funds D3)
+      row.set_books_target!(target_id.to_i, direction)
     else
       row.set!("mapped", value.to_i)
     end
@@ -112,7 +119,32 @@ class IntegrationAccountMappingsController < ApplicationController
   end
 
   def partial_name
+    return "integration_connections/statements_mapping" if statements_books?
+
     @connection.connector.try(:maps_ledger?) ? "integration_connections/ledger_mapping" : "integration_connections/mapping"
+  end
+
+  # xero-statements-funds D1 — a fund's Xero connected while its ledger was off: targets are mapping rules
+  def statements_books?
+    @connection.owner_type == "Fund" && XeroLedgerProvider.statements_books?(@connection)
+  end
+
+  # xero-statements-funds D5 — the optional balancing rule (CapHive) and the Xero clearing account (neither mapped)
+  def statements_clearing
+    rule_id = params[:clearing_rule_id].presence&.to_i
+    code = params[:xero_clearing_code].presence&.to_s&.first(20)
+    rows = IntegrationAccountMapping.mapped.where(integration_connection_id: @connection.id)
+    error = if rule_id && !FinancialStatementMappingRule.where(excluded: false).exists?(id: rule_id, fund_id: @connection.owner_id)
+              "That isn't one of #{@connection.owner.name}'s mapping rules"
+            elsif rule_id && rows.exists?(target_type: "FinancialStatementMappingRule", target_id: rule_id)
+              "That rule is mapped; choose a rule no Xero account feeds"
+            elsif code && rows.exists?(code:)
+              "#{code} is mapped; set it to Not mapped first"
+            end
+    return respond(error, level: :alert) if error
+
+    @connection.update!(settings: @connection.settings_hash.merge("clearing_rule_id" => rule_id, "xero_clearing_code" => code))
+    respond("Clearing accounts saved")
   end
 
   def tab_locals(suggestions: [])
@@ -131,9 +163,15 @@ class IntegrationAccountMappingsController < ApplicationController
   end
 
   def ledger_locals(all, counts, rows, status)
-    { connection: @connection, rows:, all_rows: all.order(:code).limit(BATCH).to_a, counts:, status:,
-      directions: all.mapped.group(:direction).count, conn_policy: policy(@connection), message: nil, level: :notice,
-      ledger_accounts: FinancialStatementAccount.where(fund_id: @connection.owner_id).order(:name).to_a, copy_sources: }
+    locals = { connection: @connection, rows:, all_rows: all.order(:code).limit(BATCH).to_a, counts:, status:,
+               directions: all.mapped.group(:direction).count, conn_policy: policy(@connection), message: nil, level: :notice,
+               ledger_accounts: FinancialStatementAccount.where(fund_id: @connection.owner_id).order(:name).to_a, copy_sources: }
+    return locals unless statements_books?
+
+    # Rules that send entries to an account (Excluded rules feed nothing), with their account for the label
+    locals.merge(rules: FinancialStatementMappingRule.where(fund_id: @connection.owner_id, excluded: false).where.not(financial_statement_account_id: nil)
+                                                     .includes(:account).order(:entry_type, :name).to_a,
+                 mismatch: XeroLedgerProvider.books_mismatch?(@connection))
   end
 
   def copy_sources
