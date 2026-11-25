@@ -29,6 +29,15 @@ contracts:
       headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
       body: { properties: [name], inputs: [{ id: "18200000001" }] }
     expect: { status: 200, body_shape: { status: string, results: [{ id: string, properties: object }] } }
+  # crm-two-way-read-back — after the upsert above, so CH-CONTRACT-1 exists; HubSpot answers 207 for values it lacks
+  - name: Batch read records by a unique property (idProperty)
+    covers: batch_read_by
+    request:
+      method: POST
+      url: "https://api.hubapi.com/crm/v3/objects/p_caphive_commitment/batch/read"
+      headers: { Authorization: "Bearer {{credentials.access_token}}", Content-Type: application/json }
+      body: { idProperty: caphive_id, properties: [caphive_id, fund, paid], inputs: [{ id: CH-CONTRACT-1 }] }
+    expect: { status: 200, body_shape: { status: string, results: [{ id: string, properties: { caphive_id: string, paid: "string?" } }] } }
   - name: Associate records with companies (default association)
     covers: associate_companies
     request:

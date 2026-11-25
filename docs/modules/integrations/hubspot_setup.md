@@ -58,6 +58,30 @@ Integrations › HubSpot › Matches › **Check again** shows "Installed".
   company and owner, into the Review tab. A firm whose won stage has another internal value (a custom pipeline) sets it
   on the Fields tab.
 
+## Two-way: keeping HubSpot honest
+
+> openspec/changes/crm-two-way-read-back (the same rules as Salesforce's, salesforce-two-way-sync)
+
+- **CapHive owns the figures it sends** (committed, called, paid, unfunded, distributed, link). Every hourly sync
+  reads the CapHive commitment records back by `caphive_id`; a property someone **edited** in HubSpot, or a record
+  someone **deleted**, is sent again (a recreated record is associated with the LP's company again). Activity's pass
+  entry says so, e.g. "1 edited, 1 deleted in HubSpot, put right (paid)". HubSpot answers numbers as text, so
+  `1000` and `1000.0` are the same figure.
+- **Put right edits made in HubSpot** (connection › Attributes) switches the correction off; edits are then only
+  counted in Activity.
+- **Companies gone:** a matched company deleted or merged in HubSpot is unmatched, and the admins get one alert
+  ("1 HubSpot Company to match again"). Match the investor again on the Matches tab.
+- **Resend all figures** (connection actions) sends every matched record again, even unchanged ones.
+- No extra scopes: the read back uses the companies and custom-object read scopes CapHive already asks for.
+
+**Q: Why did HubSpot change my edit to a CapHive figure back?**
+CapHive is the record for the figures it sends; the next sync puts them back. Change the figure in CapHive, or switch
+off "Put right edits made in HubSpot" on the connection.
+
+**Q: Why are an investor's figures no longer sent to HubSpot?**
+Their company was deleted, or merged into another, in HubSpot, so CapHive unmatched it (admins were alerted). Match
+them again on the Matches tab and click Send all figures.
+
 ## Limits CapHive respects
 
 HubSpot allows about 110 requests per 10 seconds per app and portal. CapHive sends up to 100 records per request and,

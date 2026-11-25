@@ -16,6 +16,7 @@ record_types:
       cap_pan: { type: string, max_length: 20, help: "The investor's tax id as the fund keeps it (field mapping: match key)" }
       cap_taxid: { type: string, max_length: 20, help: "A US-style tax id (EIN/SSN) as the fund keeps it" }
       cap_caphiveinvestorid: { type: string, max_length: 40, external_id: true, help: "CapHive's investor id (alternate key; match key)" }
+      merged: { type: boolean, help: "Set when this account was merged into another (Dataverse deactivates it; CapHive's read back unmatches it)" }
   contact:
     label: Contacts
     entity_set: contacts

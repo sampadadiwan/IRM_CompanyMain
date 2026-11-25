@@ -15,3 +15,6 @@
 Files: `salesforce/services/salesforce_read_back.rb`, `salesforce_provider.rb` (hook, `send_rows`, `read_back?`, force),
 `integration_send_all.rb`, `integration_connection.rb#notify_accounts_gone!`, notifier + mailer `accounts_gone`,
 header toggle, `_resend_modal`.
+
+Later: `crm-two-way-read-back` generalised `SalesforceReadBack` into `IntegrationCrmReadBack` with connector hooks
+(Salesforce's SOQL now lives in `SalesforceProvider#existing_account_ids` / `#read_back_records`); behaviour unchanged.

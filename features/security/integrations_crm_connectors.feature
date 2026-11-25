@@ -1,5 +1,6 @@
 Feature: HubSpot and Dynamics 365 — isolation and sign-in safety
-  Worked examples: openspec/changes/crm-connectors-hubspot-dynamics/business-rules.md (X7, X13–X16)
+  Worked examples: openspec/changes/crm-connectors-hubspot-dynamics/business-rules.md (X7, X13–X16);
+  read-back: openspec/changes/crm-two-way-read-back/business-rules.md (X1, X2)
 
   Background:
     Given Im logged in as a user "first_name=Meera" for an entity "name=Alpha Capital;entity_type=Investment Fund"
@@ -44,3 +45,29 @@ Feature: HubSpot and Dynamics 365 — isolation and sign-in safety
     When I reconnect it signing in to portal 999
     Then the page says "That sign-in is for a different HubSpot account (Portal 999). Sign in to Portal 4417012 to reconnect."
     And the HubSpot connection keeps its grant
+
+  # X1 (crm-two-way-read-back) — Error case: another firm's admin can't switch off Put right edits or resend all
+  @security @integrations @rack_test
+  Scenario Outline: Read-back X1 Another firm's connection
+    Given my entity has a simulated <crm> connection
+    When an admin of another firm switches Put right edits off and resends all figures on my <crm> connection
+    Then every one of those requests is refused
+    And Put right edits is still on and nothing was resent on the <crm> connection
+
+    Examples:
+      | crm          |
+      | HubSpot      |
+      | Dynamics 365 |
+
+  # X2 (crm-two-way-read-back) — Error case: an employee can't switch off Put right edits or resend all
+  @security @integrations @rack_test
+  Scenario Outline: Read-back X2 Employee
+    Given my entity has a simulated <crm> connection
+    When an employee of my firm switches Put right edits off and resends all figures on my <crm> connection
+    Then every one of those requests is refused
+    And Put right edits is still on and nothing was resent on the <crm> connection
+
+    Examples:
+      | crm          |
+      | HubSpot      |
+      | Dynamics 365 |

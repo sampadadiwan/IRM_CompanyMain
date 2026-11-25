@@ -123,12 +123,34 @@ class SalesforceProvider < IntegrationProvider
     advance_cursor(connection, records)
     connection.notify_new_items!(new_items) if new_items.positive? # H13
     # salesforce-two-way-sync — Accounts still there; figures edited in Salesforce put right
-    read_back = SalesforceReadBack.new(connection, api, self).call
+    read_back = IntegrationCrmReadBack.call(connection, api)
     store_usage(connection, api)
-    counts.merge(written: counts[:written] + read_back.corrected, detail: read_back.detail)
+    read_back.merge_into(counts)
   end
 
-  # Sends rows (≤ 200 a request) and remembers the accepted ones; returns the failure messages
+  # ── Read back hooks (IntegrationCrmReadBack; salesforce-two-way-sync D2–D4), ≤ 200 Ids a query ──
+
+  # D2 — a deleted or merged-away Account is not returned by Id
+  def existing_account_ids(_connection, api, ids)
+    ids.each_slice(SalesforceClient::BATCH).flat_map do |batch|
+      api.query("SELECT Id FROM Account WHERE Id IN (#{batch.map { |id| SalesforceSoql.quote(id) }.join(', ')})").map { |r| r["Id"] }
+    end
+  end
+
+  # D3 — the external id and the mapped fields of the records CapHive sent, by external id
+  def read_back_records(_connection, api, mapping, external_ids)
+    fields = ([mapping.external_id_field] + mapping.rows.map(&:external_field)).uniq
+    soql_name!(mapping.object)
+    fields.each { |f| soql_name!(f) }
+    external_ids.each_slice(SalesforceClient::BATCH).flat_map do |batch|
+      api.query("SELECT #{fields.join(', ')} FROM #{mapping.object} WHERE #{mapping.external_id_field} IN (#{batch.map { |id| SalesforceSoql.quote(id) }.join(', ')})")
+    end.index_by { |r| r[mapping.external_id_field].to_s }
+  end
+
+  # Salesforce keeps its own rows (SalesforceCommitmentRows reads the effective mapping itself)
+  def read_back_rows(connection, scope, _mapping) = SalesforceCommitmentRows.for(connection, scope)
+
+  # D4 — sends rows (≤ 200 a request) and remembers the accepted ones; returns the failure messages
   def send_rows(connection, api, rows, mapping)
     rows.each_slice(SalesforceClient::BATCH).flat_map { |batch| send_batch(connection, api, batch, mapping) }
   end

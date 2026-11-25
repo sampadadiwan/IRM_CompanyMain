@@ -255,9 +255,25 @@ class HubspotMockApi
     return object_not_found(object) unless object?(object)
 
     body = parse_json(request) || {}
-    ids = Array(body["inputs"]).filter_map { |i| i["id"].to_s.presence }.first(BATCH_MAX)
-    records = store.of_type(object).where(external_id: ids).to_a
-    json(200, status: "COMPLETE", results: records.map { |r| result(object, row(r), Array(body["properties"])) })
+    ids = Array(body["inputs"]).filter_map { |i| i["id"].to_s.presence }
+    return validation_error("Batch input must have at most #{BATCH_MAX} inputs") if ids.size > BATCH_MAX
+
+    # crm-two-way-read-back — idProperty reads by a unique property's values instead of record ids
+    id_property = body["idProperty"].to_s.presence
+    return validation_error("#{id_property} is not a unique property") if id_property && !schema.fields(object).dig(id_property, "external_id")
+
+    records = id_property ? store.of_type(object).where(json_value_in(id_property, ids)).to_a : store.of_type(object).where(external_id: ids).to_a
+    wanted = Array(body["properties"])
+    wanted |= [id_property] if id_property
+    results = records.map { |r| result(object, row(r), wanted) }
+    found = id_property ? records.map { |r| r.fields[id_property].to_s } : records.map(&:external_id)
+    missing = ids - found
+    return json(200, status: "COMPLETE", results:) if missing.empty?
+
+    # HubSpot's partial answer: 207 with the ids it couldn't find (a deleted record is archived, not returned)
+    json(207, status: "COMPLETE", results:, numErrors: 1,
+              errors: [{ status: "error", category: "OBJECT_NOT_FOUND", message: "Could not get some #{object.upcase} objects, they may be deleted or not exist. Check that ids are valid.",
+                         context: { ids: missing }, subCategory: "crm.objects.OBJECT_NOT_FOUND" }])
   end
 
   # Default associations: the "from" record keeps its primary company in associatedcompanyid

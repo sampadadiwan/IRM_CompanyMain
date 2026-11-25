@@ -28,7 +28,9 @@
 
 - Investor details from Salesforce Accounts into CapHive (addresses, contacts): a later change, with a review step.
 - Following a merge to the surviving Account automatically (needs Salesforce's deleted-records API).
-- HubSpot and Dynamics: they adopt the same read-back when their connectors land (`read_back?`).
+- HubSpot and Dynamics: they adopt the same read-back when their connectors land (`read_back?`) — done in
+  [`crm-two-way-read-back`](../crm-two-way-read-back/proposal.md), which also moved the read-back to
+  `IntegrationCrmReadBack`.
 
 ## Behavior Rules
 
