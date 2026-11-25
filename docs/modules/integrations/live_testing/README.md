@@ -14,20 +14,53 @@ clean-up and sign-off.
 
 | Connector | Key | Guide | Vendor account needed | Developer | Status |
 |---|---|---|---|---|---|
-| Slack | `slack` | [slack.md](slack.md) | A Slack workspace where you can install apps | | |
-| Microsoft Teams | `teams` | [teams.md](teams.md) | A Microsoft 365 tenant with Teams | | |
+| Slack | `slack` | [slack.md](slack.md) | Free Slack workspace | | |
+| Microsoft Teams | `teams` | [teams.md](teams.md) | Microsoft 365 test tenant (shared with SharePoint and Dynamics) | | |
 | Webhook | `webhook` | [webhook.md](webhook.md) | None (a test HTTPS receiver) | | |
 | Salesforce | `salesforce` | [salesforce.md](salesforce.md) | Salesforce Developer Edition org | | |
-| HubSpot | `hubspot` | [hubspot.md](hubspot.md) | HubSpot developer account and test portal | | |
-| Dynamics 365 | `dynamics` | [dynamics.md](dynamics.md) | Dynamics 365 trial with an Entra tenant | | |
+| HubSpot | `hubspot` | [hubspot.md](hubspot.md) | Free HubSpot account and a developer test account | | |
+| Dynamics 365 | `dynamics` | [dynamics.md](dynamics.md) | Dynamics 365 Sales 30-day trial in the Microsoft 365 test tenant | | |
 | Xero (portfolio company books) | `xero` | [xero.md](xero.md) | Xero developer account and the Demo Company | | |
 | Xero · fund books | `xero_ledger` | [xero_ledger.md](xero_ledger.md) | The same Xero app; a second Xero organisation | | |
 | QuickBooks Online | `quickbooks` | [quickbooks.md](quickbooks.md) | Intuit developer account and sandbox company | | |
-| Zoho Books | `zoho_books` | [zoho_books.md](zoho_books.md) | Zoho Books trial organisation | | |
+| Zoho Books | `zoho_books` | [zoho_books.md](zoho_books.md) | Zoho Books (India free plan) and a zoho.com account | | |
 | Tally | `tally` | [tally.md](tally.md) | TallyPrime (educational mode is enough) | | |
-| SharePoint / OneDrive | `sharepoint` | [sharepoint.md](sharepoint.md) | Microsoft 365 tenant (developer program) | | |
-| Google Drive | `google_drive` | [google_drive.md](google_drive.md) | Google Workspace test domain with a shared drive | | |
-| Box | `box` | [box.md](box.md) | Box developer account | | |
+| SharePoint / OneDrive | `sharepoint` | [sharepoint.md](sharepoint.md) | Microsoft 365 test tenant | | |
+| Google Drive | `google_drive` | [google_drive.md](google_drive.md) | Two Gmail accounts, or a Workspace 14-day trial for shared drives | | |
+| Box | `box` | [box.md](box.md) | Two free Box accounts | | |
+
+## Free test accounts
+
+Each guide's section 1 has a **Set up the … side** subsection: step by step, how to make the vendor account, the
+users and the test data. Every connector can be tested without paying. A few trials ask for a card, but don't
+charge it if you cancel in time.
+
+| Vendor | What to get | Card? | How long it lasts |
+|---|---|---|---|
+| Slack | Free workspace | No | No end date. Free plan: at most 10 apps installed. |
+| Microsoft (Teams, SharePoint, Dynamics) | The E5 developer sandbox if you have Visual Studio Pro or Enterprise; otherwise a Microsoft 365 Business Basic trial. Add the Dynamics 365 Sales trial to the same tenant. | Business Basic: **yes**. Dynamics: no. | Business Basic: one month, so **cancel by day 25**. Dynamics: 30 days. Sandbox: renews while your Visual Studio subscription is active. |
+| Salesforce | Developer Edition org | No | No end date while you sign in now and then |
+| HubSpot | Free account plus a developer test account (Enterprise trials) | No | 90 days without API calls, then renewable |
+| Xero | Developer account, Demo Company and a trial organisation | No | Demo Company resets about every 28 days. The trial becomes read-only after 30 days. |
+| QuickBooks | Intuit developer account and sandbox companies | No | Long-lived; you can reset them |
+| Zoho Books | India sign-up (trial, then the Free plan) and a zoho.com account | No | Free plan: no end date |
+| Tally | TallyPrime Educational mode | No | No end date |
+| Google Drive | Two Gmail accounts (My Drive only), or a Workspace trial (shared drives) | Workspace: **yes**, and you need a domain | Workspace: 14 days, so **cancel by day 12** |
+| Box | Two free Individual accounts | No | No end date |
+| Webhook | Nothing: the receiver runs on your machine | No | — |
+
+Rules for all of them:
+
+- **Sign up with the team test mailbox**, using `+` aliases for extra users (for example `qa+slack2@…`). Never use
+  your personal accounts, and never a client's.
+- **Save every login** in the team password manager, with the date the trial started and when it ends.
+- **One shared Microsoft test tenant** covers Teams, SharePoint and Dynamics. Before you make a new one, ask whether
+  the team already has one: each new trial tenant is another card and another reminder.
+- **Card-required trials:** use the card the team uses for vendor trials. Set a calendar reminder to cancel. Don't add
+  paid add-ons or a custom domain.
+- **Never put real investor data** into a test account. Use the test firm's made-up names, such as "LT Rhea Tech".
+- **When a trial ends,** the connection goes to **Needs reconnecting** or starts failing. That is expected: make a
+  fresh trial, reconnect and note it in the sign-off.
 
 ## Development or staging
 
@@ -86,16 +119,17 @@ Undo it with `--no-skip-worktree` before pulling a change someone else made to t
 
 ## The steps, for every connector
 
-1. **Readiness.** Register CapHive's app with the vendor and put its credentials in the environment's credentials
+1. **Vendor account.** Set up the vendor's free test account (the guide's section 1).
+2. **Readiness.** Register CapHive's app with the vendor and put its credentials in the environment's credentials
    file (`config/credentials/staging.<region>.yml.enc`). Then run the readiness check until it shows no `[MISSING]`.
    Commit the credentials file and deploy: each release links it from the repository, so an edit made only on the
    server is lost at the next deploy.
-2. **Switch it on for the test firm** in Admin › Entities. The firm needs the Integrations permission
+3. **Switch it on for the test firm** in Admin › Entities. The firm needs the Integrations permission
    (`enable_integrations`) and this connector ticked under **Enabled integrations**.
-3. **Connect for real** from Settings › Integrations, a portfolio company's page or a fund's Ledger page, as the guide says.
-4. **Automated checks:** probe, then exercise (with `EXECUTE=1`), then the report.
-5. **Manual tests:** the guide's table, including changes you make in the external system.
-6. **Sign off.** Fill in the report's **Manual review** table, attach the report to the ticket and clean up.
+4. **Connect for real** from Settings › Integrations, a portfolio company's page or a fund's Ledger page, as the guide says.
+5. **Automated checks:** probe, then exercise (with `EXECUTE=1`), then the report.
+6. **Manual tests:** the guide's table, including changes you make in the external system.
+7. **Sign off.** Fill in the report's **Manual review** table, attach the report to the ticket and clean up.
 
 ## The rake tasks
 

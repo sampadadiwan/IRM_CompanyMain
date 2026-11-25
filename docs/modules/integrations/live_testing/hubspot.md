@@ -46,6 +46,21 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 - **Admin access to staging** (`/admin/entities`), ssh to the staging box, and the staging credentials key.
 - **Cost:** none.
 
+### Set up the HubSpot side (free)
+
+1. Go to **developers.hubspot.com** › **Get started** (Create a developer account). Sign up with the team test mailbox.
+   Since March 2026 this is a standard HubSpot account on the free tier, with the **Development** menu. No card is
+   asked. If the team already has one, ask to be added as a user instead.
+2. In that account: **Development** › **Testing** › **Test accounts** › **Create developer test account** › name
+   `CapHive test <yourname>`. Keep the default: Enterprise trials of every hub. One account can hold up to 10 test
+   accounts.
+3. Open the test account from that list. You are its **super admin**. Do everything below in the **test account**, not
+   the parent account: the parent's free tier has no custom objects or workflows.
+4. A test account **expires after 90 days without API calls**. A connected staging connection's hourly sync keeps it
+   alive. To renew one, use the same Test accounts page, no more than 30 days before it expires.
+5. Add two **Companies** (CRM › Companies › **Create company**), for example "LT Test Capital" and "LT Orbit
+   Partners". You fill in their PAN once the `pan` property below exists.
+
 **Create in the test account** (defaults in `HubspotProvider::DEFAULTS`):
 
 1. Settings › Data Management › Objects › Custom Objects › **Create custom object**: singular/plural CapHive

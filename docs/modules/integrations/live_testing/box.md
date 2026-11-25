@@ -49,6 +49,18 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 - **CapHive super admin** access to `/admin/entities` (section 4), and ssh to the staging server.
 - **Cost:** none on a free account. A Business trial is free for its trial period.
 
+### Set up the Box side (free)
+
+1. User A: box.com › **Pricing** › **Individual** › **Sign up free** (10 GB, 250 MB per file) with the team test mailbox.
+   No card is asked.
+2. User B: a second free account with another address, for example `qa+boxb@…`.
+3. As user A: **All Files** › **New** › **Folder** › `Investor Documents` › **Share** › **Invite people**: user B as
+   **Editor**. Accept the invite as user B.
+4. Open the developer console (app.box.com/developers/console) as **user B**, the one who connects. Section 2 creates
+   the app there.
+5. Optional: test the enterprise admin steps (app approval, storage limit per user) on a **Box Business trial**
+   (14 days). It may ask for a card; set a reminder to cancel. Free accounts skip those tests.
+
 ## 2. Register CapHive with Box
 
 Do this once per region. Never reuse an app's credentials across regions.

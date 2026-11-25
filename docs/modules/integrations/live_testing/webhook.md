@@ -37,6 +37,11 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 | Admin access | A CapHive super-admin login for Admin › Entities. |
 | Cost / approval | None. Don't point a test endpoint at a third party's system. |
 
+### The other side
+
+There is no vendor account. The receiver in §2 is the other side, and it runs on your machine for free. Don't point
+CapHive at a hosted request bin you don't control: event payloads carry investor names and amounts.
+
 ## 2. Stand up a test receiver
 
 CapHive only posts to public HTTPS addresses. `localhost`, private and link-local addresses are refused on save and

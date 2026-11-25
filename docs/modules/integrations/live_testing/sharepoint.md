@@ -50,7 +50,43 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 - **A CapHive test firm on staging** with at least one fund, two investors with commitments, a capital call you
   can generate notices for, and a KYC. You need a user who is **company admin** and **approver** in that firm.
 - **CapHive super admin** access to `/admin/entities` (section 4), and ssh to the staging server.
-- **Cost:** only the tenant licence. Graph calls are free.
+- **Cost:** none: a developer sandbox, or a trial cancelled in time (below). Graph calls are free.
+
+### Set up the Microsoft side (free)
+
+**Get a Microsoft 365 test tenant.** Make **one** test tenant and use it for Teams, SharePoint/OneDrive and
+Dynamics 365. If someone on the team already has one, ask for a user in it instead of making another. See
+[README › Free test accounts](README.md#free-test-accounts).
+
+1. **If you have a Visual Studio Professional or Enterprise subscription**, try the free E5 developer sandbox first:
+   developer.microsoft.com/microsoft-365/dev-program › **Join now**, sign in with the account that holds the
+   subscription, and choose **Set up E5 subscription** › **Instant sandbox**. It comes with 25 licences and sample users,
+   and it renews as long as the Visual Studio subscription is active. Many accounts get "You don't currently qualify".
+   If you do, use step 2.
+2. **Otherwise, start a Microsoft 365 Business Basic one-month trial** (microsoft.com › Microsoft 365 › Business ›
+   Business Basic › **Try free for one month**).
+   - Sign up with the team test mailbox, not your own. When asked, choose a new tenant name, for example
+     `caphivetest<yourname>`, which gives you `admin@caphivetest<yourname>.onmicrosoft.com`. You become its global admin.
+   - **The trial asks for a card. It is not charged if you cancel within the trial.** Use the card the team uses
+     for vendor trials.
+   - Set a reminder for day 25 to cancel: admin.microsoft.com › **Billing** › **Your products** › the subscription ›
+     **Cancel subscription**.
+   - Don't add a custom domain. The `onmicrosoft.com` name is enough.
+   - The trial includes 25 licences.
+3. **Add the second user.** admin.microsoft.com › **Users** › **Active users** › **Add a user**, for example
+   `caphive.test2@caphivetest<yourname>.onmicrosoft.com`, with a Business Basic (or E5) licence. Sign in once as that
+   user in a private window and set the password.
+4. **Don't use** a personal Microsoft account (outlook.com / hotmail.com) or free Teams: neither has a work tenant.
+
+**Then set up SharePoint and OneDrive in it:**
+
+5. Sign in at `https://caphivetest<yourname>.sharepoint.com` as the admin › **+ Create site** › **Team site** › name
+   `Fund Operations`. Add the connecting user as a **Member**. Members can edit.
+6. In the site › **Documents** › **+ New** › **Folder** › `Investor Documents`. Upload a PDF or two so the folder isn't
+   empty.
+7. Sign in to OneDrive (office.com › OneDrive) once as **each** user. A user's OneDrive is created the first time they
+   open it, and the OneDrive tests fail with "not found" until then.
+8. The second user shares and removes access in the manual tests. Don't make them a site owner.
 
 ## 2. Register CapHive with Microsoft (Entra app registration)
 

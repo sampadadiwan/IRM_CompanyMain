@@ -45,6 +45,22 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 - **The staging credentials key** (`config/credentials/staging.in.key` or `staging.us.key`) to edit credentials.
 - **Cost:** none. Developer Edition allows 15,000 API calls a day; CapHive's hourly sync uses a handful.
 
+### Set up the Salesforce side (free)
+
+1. Go to **developer.salesforce.com/signup**. It may show an "Agentforce" Developer Edition form; any Developer
+   Edition is fine.
+2. Fill in the form with the team test mailbox as **Email**. The **Username** must look like an email and be unique
+   across all of Salesforce, but it doesn't have to receive mail, for example `caphive.test.<yourname>@example.dev`.
+   No card is asked.
+3. Open the verification email, set a password and save the username in the team password manager.
+4. Note the org's domain: **Setup** › **My Domain**. A Developer Edition host looks like
+   `<name>-dev-ed.develop.my.salesforce.com`, which CapHive accepts.
+5. Add two **Accounts** (App Launcher › Accounts › **New**), for example "LT Test Capital" and "LT Orbit Partners". You
+   add their PAN after creating `PAN__c` below.
+6. Developer Edition orgs never expire while in use, but Salesforce deactivates orgs nobody signs in to for months.
+   Sign in now and then. Developer Edition has two full user licences, so you can add a second user if a test needs
+   one.
+
 **Create in the org** (Setup › Object Manager), exactly these API names (defaults in
 `IntegrationFieldCatalogue::OUTBOUND`):
 

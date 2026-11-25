@@ -52,6 +52,18 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 | A mailbox | For the connect link. The firm's **Sandbox** entity setting reroutes the email. |
 | Cost and approvals | Development keys and sandboxes are free. **Production keys need Intuit's app assessment**: don't request them for staging, and never put production keys in staging. The credentials change goes through a PR. |
 
+### Set up the Intuit side (free)
+
+1. Go to **developer.intuit.com** › **Sign up** with the team test mailbox. No card is asked.
+2. In the developer portal, open **Sandboxes** (from your account menu or the dashboard) › **Add a sandbox** ›
+   **QuickBooks Online Plus** (or Advanced) › country **United States**. Repeat for the second sandbox.
+3. Open each sandbox (**Go to company**) and rename it, for example `LT Rhea Tech` and `LT Orbit Labs`: gear ›
+   **Account and settings** › **Company name**. The connection name in CapHive comes from it.
+4. Each sandbox comes with sample customers, invoices and expenses. Add one invoice and one expense in the **current
+   month**, so the latest month has figures.
+5. Sandboxes are free and last a long time, and you can **reset** one from the Sandboxes page. A reset keeps the
+   company id, but the data goes back to the sample set.
+
 ## 2. Register CapHive with Intuit
 
 1. Get the URIs. `integrations:live:readiness[quickbooks]` prints the admin one. The founder's one has the same base:

@@ -44,6 +44,25 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 | Cost | None. |
 | Approval | The workspace owner, if the workspace restricts app installs. Ask whoever owns credentials for the region before adding keys. |
 
+### Set up the Slack side (free)
+
+1. Go to **slack.com/get-started** › **Create a new workspace**. Sign in with the team test mailbox, or a
+   `+slack` alias of it, for example `qa+slack@…`. Don't use your own work Slack.
+2. Name the workspace `CapHive test <yourname>` and skip inviting teammates. The **free plan** is enough. If Slack
+   offers a Pro trial, it doesn't need a card, and the tests don't depend on it.
+3. Create the channels: sidebar › **Channels** › **+** › **Create channel** › `caphive-test`, **Public**. Do the same
+   for `caphive-test-2`.
+4. Invite the second member: the workspace name › **Invite people to …** › an address that is **not** a CapHive user,
+   for example `qa+slack2@…`. Accept the invite in a private window and finish the profile.
+5. You created the workspace, so you are its **Workspace Owner**, and the app installs in section 2 won't wait for
+   approval.
+6. Free plan limits that matter here:
+   - At most **10 apps and integrations** can be installed. Remove old test apps (workspace name › **Tools & settings** ›
+     **Manage apps**) if section 2 refuses the install.
+   - Only the last **90 days** of history is visible. That doesn't affect the tests.
+7. Make your CapHive company admin's email the same as your Slack login email (or add it as a second address), so
+   the user match in the manual tests finds you.
+
 ## 2. Register CapHive with Slack
 
 One app per region. Its URLs point at that region's host.

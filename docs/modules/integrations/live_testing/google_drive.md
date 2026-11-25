@@ -58,7 +58,36 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 - **A CapHive test firm on staging** with at least one fund, two investors with commitments, a capital call you
   can generate notices for, and a KYC. You need a user who is **company admin** and **approver** there.
 - **CapHive super admin** access to `/admin/entities` (section 4), and ssh to the staging server.
-- **Cost:** the Workspace licence (per user per month after the trial). Drive API calls are free within quota.
+- **Cost:** none with personal Gmail accounts. A Workspace trial is free if you cancel within 14 days. Drive API calls are free within quota.
+
+### Set up the Google side
+
+Choose one of these:
+
+**A. Free, no card: two personal Gmail accounts.** Covers My Drive tests only.
+
+1. Create two Gmail accounts (accounts.google.com › **Create account**), for example `caphive.test.a@gmail.com` and
+   `caphive.test.b@gmail.com`.
+2. Create the Google Cloud project with account A (console.cloud.google.com › **New project**). No billing account is
+   needed for the Drive API.
+3. On the OAuth consent screen, choose **External**, leave it in **Testing** and add both accounts as **test users**.
+   Expect a reconnect every **7 days**, because Google expires Testing tokens.
+4. In account A's My Drive, create **Investor Documents** and share it with account B as **Editor**.
+5. Mark the shared-drive tests "n/a: personal accounts" in the sign-off.
+
+**B. Full test, card needed but not charged: a Google Workspace 14-day trial.** Covers shared drives and an Internal
+consent screen.
+
+1. workspace.google.com › **Get started** › **Business Standard**. Up to 10 users are free for 14 days.
+2. You need a domain or subdomain the team controls, and DNS access to verify it. Ask ops for one, for example
+   `gtest.<our domain>`. Don't buy one for this.
+3. Google asks for a payment method; it isn't charged until the trial ends. Set a reminder for day 12 to cancel:
+   admin.google.com › **Billing** › **Subscriptions** › **Cancel subscription**.
+4. Admin console › **Directory** › **Users** › **Add new user** for the second user.
+5. drive.google.com › **Shared drives** › **New** › `Fund Operations`. Create the folder **Investor Documents** in it, and
+   add the connecting user as **Content manager**.
+6. Create the Google Cloud project while signed in as a Workspace user, so it belongs to that organisation and
+   **Internal** is offered.
 
 ## 2. Register CapHive with Google
 

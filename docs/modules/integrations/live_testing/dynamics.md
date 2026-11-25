@@ -49,6 +49,51 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 - **Cost:** none on the trial. Instant sync uses Power Automate's HTTP action, a premium connector; if the trial
   doesn't let you add it, start a Power Automate Premium trial.
 
+### Set up the Dynamics side (free)
+
+**Get a Microsoft 365 test tenant** (or reuse the team's). Make **one** test tenant and use it for Teams, SharePoint/OneDrive and
+Dynamics 365. If someone on the team already has one, ask for a user in it instead of making another. See
+[README › Free test accounts](README.md#free-test-accounts).
+
+1. **If you have a Visual Studio Professional or Enterprise subscription**, try the free E5 developer sandbox first:
+   developer.microsoft.com/microsoft-365/dev-program › **Join now**, sign in with the account that holds the
+   subscription, and choose **Set up E5 subscription** › **Instant sandbox**. It comes with 25 licences and sample users,
+   and it renews as long as the Visual Studio subscription is active. Many accounts get "You don't currently qualify".
+   If you do, use step 2.
+2. **Otherwise, start a Microsoft 365 Business Basic one-month trial** (microsoft.com › Microsoft 365 › Business ›
+   Business Basic › **Try free for one month**).
+   - Sign up with the team test mailbox, not your own. When asked, choose a new tenant name, for example
+     `caphivetest<yourname>`, which gives you `admin@caphivetest<yourname>.onmicrosoft.com`. You become its global admin.
+   - **The trial asks for a card. It is not charged if you cancel within the trial.** Use the card the team uses
+     for vendor trials.
+   - Set a reminder for day 25 to cancel: admin.microsoft.com › **Billing** › **Your products** › the subscription ›
+     **Cancel subscription**.
+   - Don't add a custom domain. The `onmicrosoft.com` name is enough.
+   - The trial includes 25 licences.
+3. **Add the second user.** admin.microsoft.com › **Users** › **Active users** › **Add a user**, for example
+   `caphive.test2@caphivetest<yourname>.onmicrosoft.com`, with a Business Basic (or E5) licence. Sign in once as that
+   user in a private window and set the password.
+4. **Don't use** a personal Microsoft account (outlook.com / hotmail.com) or free Teams: neither has a work tenant.
+
+**Then add the Dynamics 365 Sales trial to the same tenant:**
+
+5. Sign in to the browser as the tenant's global admin. Then open the Dynamics 365 Sales free trial page
+   (dynamics.microsoft.com › Sales › **Try for free**, or Microsoft Learn's "Sign up for a free Dynamics 365 Sales
+   trial") and enter the admin's `onmicrosoft.com` address.
+   - It is **30 days and needs no card**.
+   - If you enter an address outside a tenant, Microsoft makes a new tenant for you. That works for Dynamics alone, but
+     Teams and SharePoint then live in a different tenant.
+6. Wait for **Launch trial** (a few minutes). Pick the region nearest the staging region; India gives a `crm8` host.
+7. In the Power Platform admin centre (admin.powerplatform.microsoft.com) › **Environments** › the trial environment,
+   copy the **Environment URL**. That is the org URL above.
+8. Optional: install sample data so you have ready Accounts. In Dynamics, go to **Settings** › **Advanced settings** ›
+   **Data management** › **Sample data** › **Install sample data**. Add two Accounts of your own with a PAN in
+   `cap_pan` (after the next step creates the column).
+9. Only one active trial per app per tenant. You can't reset it, so when it ends, delete the environment and start
+   another tenant's trial, or ask for a paid sandbox.
+10. For Instant sync, Power Automate offers a **Premium trial** the first time you add the HTTP action. Accept it: it
+    is free and needs no card.
+
 **Create in the environment** (make.powerapps.com › the environment › Solutions › **New solution** with a publisher
 whose prefix is `cap`; defaults in `DynamicsProvider::DEFAULTS`):
 

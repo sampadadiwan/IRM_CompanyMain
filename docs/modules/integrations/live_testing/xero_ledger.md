@@ -55,10 +55,17 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 | The staging Xero app | From [xero.md](xero.md) §2, with `<BASE_URL>/integrations/oauth/xero_ledger/callback` registered. |
 | **Two** Xero organisations | The Demo Company for the ledger fund, and a 30-day trial organisation for the statements fund. A Xero organisation can belong to only one fund of the firm ("That Xero organisation is already connected to …"). |
 | Accounts in each Xero organisation | Add these in **Accounting › Chart of accounts › Add Account**: `899 CapHive clearing` (Current Liability), which balances each journal CapHive posts, and `300 Partners' capital` (Equity). Also have at least two expense accounts, for example 404 Audit fees and 412 Legal fees. The contract check posts to codes 300 and 899. |
-| **Fund A** (ledger mode) | The firm has **Enable Fund Ledger** (Admin › Entities › Permissions). Switch the fund's ledger on: Financial Statements › **Ledger** › **Setup**. Use a go-live date on or before **Aug 1 2026**, because months before go-live are never synced. The ledger needs a liability account to clear against, for example "Xero clearing". |
+| **Fund A** (ledger mode) | The firm has **Enable Fund Ledger** (Admin › Entities › Permissions). Switch the fund's ledger on: Financial Statements › **Ledger** › **Setup**. Set the **Ledger start date** on or before **Aug 1 2026**, because months before it are never synced. The ledger needs a liability account to clear against, for example "Xero clearing". |
 | **Fund B** (statements mode) | Ledger **off**. Financial Statements is set up, with mapping rules such as "Non Deal Expense · Audit Fees → Professional fees". Add an optional balancing rule that sends to a liability, for example "Xero · Clearing → Xero clearing". |
 | Two company admins | The admin who connects Xero prepares the inbound journals. A **different** admin must approve them. |
 | Staging access, cost | As in [xero.md](xero.md) §1. Everything is free. |
+
+### Set up the Xero side (free)
+
+Use the login, Demo Company and trial organisation from [xero.md](xero.md) §1 › **Set up the Xero side**. If you're
+testing both connectors, make a **third** trial organisation for the statements fund (Fund B): **My Xero** › **Add an
+organisation**. A Xero organisation can belong to only one connection. Then add the two accounts in the table above
+to each organisation. A Demo Company reset deletes those accounts, so add them again after one.
 
 ## 2. Register CapHive with Xero
 
@@ -151,7 +158,7 @@ EXECUTE=1 bin/rails "integrations:live:exercise[<A>,reconcile]"
 # [ok]      reconcile: 9 account-months compared, all settled
 ```
 
-- `read` is the number of months: 12 on the first pass, then 3. Fewer means the go-live date or the connection date
+- `read` is the number of months: 12 on the first pass, then 3. Fewer means the ledger start date or the connection date
   limits it.
 - `written` and `skipped` count months per direction.
 - `failed` greater than 0 gives a `[warn]` line with the first month's reason (see Troubleshooting).
@@ -238,5 +245,5 @@ table with XL-M1…XL-M26. Attach them to the ticket with the probe, exercise an
 | "… has a rule of its own, so the statements wouldn't put … where it is mapped; map it to that rule" | An any-name rule clashes with an exact-name rule | Map the Xero account to the exact rule |
 | "The balancing rule is no longer one of …'s rules: choose it again on the Mapping tab" | The rule was deleted or excluded | Choose it again |
 | "…'s ledger is on now, and this connection brings Xero in as account entries…" | A statements connection on a fund whose ledger is now on | Disconnect, and connect again from the Ledger tab |
-| Reconcile: "Nothing to reconcile yet: map accounts and wait for a month to close." | Nothing is mapped with a direction, or every month is before go-live | Map accounts. Check the go-live date. |
+| Reconcile: "Nothing to reconcile yet: map accounts and wait for a month to close." | Nothing is mapped with a direction, or every month is before the ledger start date | Map accounts. Check the ledger start date. |
 | Skipped "Xero API limit low (N% left)" | Under 10% of Xero's daily calls are left | Wait for the next day |

@@ -34,8 +34,45 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 | CapHive | Staging (`staging.in` or `staging.us`), a test firm with a fund, a capital call with remittances and a distribution. |
 | CapHive users | A company admin of the test firm (your own sign-in, not support's "Login as"). |
 | Admin access | A CapHive super-admin login for Admin › Entities. |
-| Cost | None beyond the licence. |
+| Cost | None: a developer sandbox, or a trial cancelled in time (below). |
 | Approval | The tenant's Teams admin, if Workflows or third-party webhooks are blocked by policy. |
+
+### Set up the Microsoft side (free)
+
+**Get a Microsoft 365 test tenant.** Make **one** test tenant and use it for Teams, SharePoint/OneDrive and
+Dynamics 365. If someone on the team already has one, ask for a user in it instead of making another. See
+[README › Free test accounts](README.md#free-test-accounts).
+
+1. **If you have a Visual Studio Professional or Enterprise subscription**, try the free E5 developer sandbox first:
+   developer.microsoft.com/microsoft-365/dev-program › **Join now**, sign in with the account that holds the
+   subscription, and choose **Set up E5 subscription** › **Instant sandbox**. It comes with 25 licences and sample users,
+   and it renews as long as the Visual Studio subscription is active. Many accounts get "You don't currently qualify".
+   If you do, use step 2.
+2. **Otherwise, start a Microsoft 365 Business Basic one-month trial** (microsoft.com › Microsoft 365 › Business ›
+   Business Basic › **Try free for one month**).
+   - Sign up with the team test mailbox, not your own. When asked, choose a new tenant name, for example
+     `caphivetest<yourname>`, which gives you `admin@caphivetest<yourname>.onmicrosoft.com`. You become its global admin.
+   - **The trial asks for a card. It is not charged if you cancel within the trial.** Use the card the team uses
+     for vendor trials.
+   - Set a reminder for day 25 to cancel: admin.microsoft.com › **Billing** › **Your products** › the subscription ›
+     **Cancel subscription**.
+   - Don't add a custom domain. The `onmicrosoft.com` name is enough.
+   - The trial includes 25 licences.
+3. **Add the second user.** admin.microsoft.com › **Users** › **Active users** › **Add a user**, for example
+   `caphive.test2@caphivetest<yourname>.onmicrosoft.com`, with a Business Basic (or E5) licence. Sign in once as that
+   user in a private window and set the password.
+4. **Don't use** a personal Microsoft account (outlook.com / hotmail.com) or free Teams: neither has a work tenant.
+
+**Then set up Teams in it:**
+
+5. Sign in at teams.microsoft.com as the tenant admin. **Teams** › **+** (Join or create a team) › **Create team** ›
+   **From scratch** › **Public** › name `CapHive test`. Teams makes a **General** channel. Add a channel `CapHive test`
+   (team **•••** › **Add channel**) and another `CapHive test 2`.
+6. Check that **Workflows** is allowed: in Teams, **Apps** › search "Workflows". If it is blocked, open the Teams admin
+   centre (admin.teams.microsoft.com) › **Teams apps** › **Manage apps** › Workflows › **Allow**. Then wait up to a few
+   hours for the policy to apply.
+7. Add the second user to the team (team **•••** › **Add member**), so the manual tests can check what another
+   member sees.
 
 ## 2. Get a Teams Workflows address
 

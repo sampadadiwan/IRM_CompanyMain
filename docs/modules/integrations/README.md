@@ -13,6 +13,8 @@ This page is the starting point. It links to everything written about the featur
 | Know what each part must do | [Specs](#specs): `openspec/specs/integrations/` |
 | Know why and how a part was built | [Design history](#design-history): the archived openspec changes |
 | Set up and test a real connection | [live_testing/](live_testing/README.md): one guide per connector |
+| Get a free vendor test account (Slack workspace, Microsoft tenant, HubSpot test account…) | [live_testing › Free test accounts](live_testing/README.md#free-test-accounts), then the guide's section 1 |
+| Read what firm admins see (the end-user guides, in-app under User Guides › Integrations) | [docs/user_guides/integrations/](../../user_guides/integrations/integrations_user_guide.md): overview, messaging, CRM, document storage, portfolio accounting, Xero fund books |
 | Add a connector | [architecture.md § 7](architecture.md#7-adding-a-connector) and [adding_a_mock_api.md](adding_a_mock_api.md) |
 | Deploy a connector | [Deploy steps](#deploy-steps) |
 | Explain it to a user | User guide: [docs/user_guides/integration.md](../../user_guides/integration.md), and the About page of each connector in the app (`/integrations/systems/<key>`) |

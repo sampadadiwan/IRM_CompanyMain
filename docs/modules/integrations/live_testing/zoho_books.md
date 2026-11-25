@@ -52,6 +52,20 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 | Staging access, test firm, two portfolio companies, a mailbox | As in [xero.md](xero.md) §1. Log in as the company admin directly. |
 | Cost and approvals | Free (trials). Register a separate staging client; never reuse production's. The credentials change goes through a PR. |
 
+### Set up the Zoho side (free)
+
+1. Go to **zoho.in/books** › **Sign up** with the team test mailbox (India data centre). No card is asked.
+   - Organisation location **India**. GST registration is optional; leave it off unless you test GST.
+   - Sign-up starts a trial of a paid plan. When it ends, choose the **Free** plan, which is permanent in India for
+     small turnovers. Don't buy a plan.
+2. Second organisation: the organisation name (top right) › **Manage organisations** / **New organisation** ›
+   `LT Orbit Labs`.
+3. Another data centre: sign up at **zoho.com/books** (US) with a **different** address, for example `qa+zohous@…`. This
+   tests Multi-DC and the region. One email can belong to only one data centre.
+4. In each organisation, add a few invoices (**Sales** › **Invoices**) and expenses (**Purchases** › **Expenses**)
+   dated across the last three months and the current month.
+5. Save the logins in the team password manager.
+
 ## 2. Register CapHive with Zoho
 
 1. The URIs. Readiness prints the admin one:

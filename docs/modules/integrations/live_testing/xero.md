@@ -49,6 +49,21 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 | A mailbox you can read | For the founder's connect link. If the firm's entity setting **Sandbox** is on, the email goes to the firm's sandbox addresses, not the address you type. |
 | Cost and approvals | All free. An uncertified Xero app can connect at most 25 organisations, which is enough for testing. Create a separate staging app. Never reuse the production app or its keys. The credentials change goes through a PR. |
 
+### Set up the Xero side (free)
+
+1. Go to **developer.xero.com** › **Sign up** with the team test mailbox. The same login works in xero.com. No card is
+   asked.
+2. **Demo Company:** login.xero.com › the organisation menu (top left) › **My Xero** › **Try the Demo Company**. Pick
+   the region (UK, US, AU…).
+   - It comes with contacts, invoices and bills in recent months.
+   - Xero **resets the Demo Company** about every 28 days, and whenever you reset it yourself. After a reset, its
+     organisation id changes: disconnect and reconnect in CapHive, and expect old record links to go.
+3. **Second organisation:** **My Xero** › **Add an organisation** › name it `LT Orbit Labs` › **Start trial**. It is
+   free for 30 days, and no card is needed.
+   - Add a few invoices and bills dated in the last three months (**Business** › **Invoices** › **New**).
+   - After 30 days it becomes read-only. Add a fresh trial organisation then.
+4. Save the login in the team password manager. Don't connect your own or a client's Xero organisation.
+
 ## 2. Register CapHive with Xero
 
 1. Get the redirect URIs. Run this on the staging server (Section 3 explains the command). The readiness check prints the

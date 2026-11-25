@@ -47,6 +47,15 @@ checkout without `RAILS_ENV`, and edit `development` credentials instead of `sta
 | Staging access, test firm, two portfolio companies, a mailbox | As in [xero.md](xero.md) §1. The admin connect is refused while support is signed in as you. |
 | Cost and approvals | None. TallyPrime educational mode is free, and there is no vendor app. |
 
+### Set up the Tally side (free)
+
+1. Download **TallyPrime** from tallysolutions.com › **Download** and install it on a Windows machine or a Windows VM.
+   A free Windows evaluation VM from Microsoft works.
+2. On first start, choose **Work in Educational Mode**. You don't need a licence or an account. You can enter vouchers
+   only on the 1st, 2nd and 31st of a month, so date everything on the 1st and 2nd.
+3. Create the two companies and the ledgers and vouchers in the table above.
+4. There is no vendor app and no cloud account: CapHive receives the XML you export (§2).
+
 ## 2. Register CapHive with Tally
 
 Nothing to register. `TallyProvider#configured?` is always true, so Tally is connectable in every region.
