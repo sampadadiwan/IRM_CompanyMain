@@ -197,11 +197,26 @@ When('I drag {string} below {string} in the form editor') do |dragged, target|
 end
 
 When('I drag {string} onto the {string} heading in the form editor') do |dragged, heading|
-  page.driver.with_playwright_page do |pw|
-    head = pw.locator("xpath=//div[@data-fcf-step-head][span[1][normalize-space()='#{heading}']]")
-    head.evaluate("el => el.scrollIntoView({ block: 'center' })") # clear of the sticky Save bar (see above)
-    pw.locator("xpath=#{cfe_row_xpath(dragged)}").drag_to(head, targetPosition: { x: 20, y: 5 })
-  end
+  # The editor's own HTML5 drag events, as in the reorder step above and for the same reason: Playwright's drag_to
+  # scrolls the field list's own container between mouse-down and mouse-move, Chromium never starts a drag, and the
+  # drop silently does nothing — the field then saves on its old step. The heading's drop handler ignores the
+  # pointer position, so the event coordinates only need to land on the heading.
+  head_xpath = "//div[@data-fcf-step-head][span[1][normalize-space()='#{heading}']]"
+  page.execute_script(<<~JS, cfe_row_xpath(dragged), head_xpath)
+    const [draggedXpath, headXpath] = arguments
+    const node = (xpath) => document.evaluate(xpath, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue
+    const source = node(draggedXpath)
+    const head = node(headXpath)
+    head.scrollIntoView({ block: "center", behavior: "instant" })
+    const box = head.getBoundingClientRect()
+    const transfer = new DataTransfer()
+    const fire = (el, type, y) => el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer, clientX: box.left + 20, clientY: y }))
+    fire(source, "dragstart", source.getBoundingClientRect().top + 5)
+    fire(head, "dragover", box.top + 5)
+    fire(head, "drop", box.top + 5)
+  JS
+  # Fail here, not after Save, if the drop did not move the row under that heading
+  expect(page).to have_xpath("#{head_xpath}/following-sibling::ul[1]//div[contains(@class,'fcf-row-label')][normalize-space()='#{dragged}']")
 end
 
 # ── What was stored ────────────────────────────────────────────────────────────────────────────────────────────

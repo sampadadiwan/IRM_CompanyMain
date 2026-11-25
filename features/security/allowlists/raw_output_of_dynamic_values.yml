@@ -231,6 +231,8 @@ app/packs/funds/portfolios/views/portfolio_reports/_setup_roadmap.html.erb | <%=
 app/packs/funds/portfolios/views/portfolio_reports/_setup_roadmap.html.erb | <%== ( roadmap_icon(sections_ok) ) %>: Helper returns a fixed icon span chosen in code.
 app/packs/funds/portfolios/views/portfolio_reports/_setup_roadmap.html.erb | <%== ( roadmap_icon(templates_ok) ) %>: Helper returns a fixed icon span chosen in code.
 app/packs/funds/portfolios/views/stock_conversions/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+? 'app/packs/integrations/connections/views/integration_simulator_console/_records.html.erb | <%== ( ''style="min-width: 18rem"'' if rule["type"] == "json" ) %>'
+: 'A conditional string literal: the only possible outputs are the fixed attribute text or nil; no user data reaches it.'
 app/packs/misc/form_custom_fields/views/form_custom_fields/_check_box.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_custom_fields/views/form_custom_fields/_data_list.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).
 app/packs/misc/form_custom_fields/views/form_custom_fields/_date_field.html.erb | field.data_attributes.html_safe: Attribute string built by FormCustomField#data_attributes, which HTML-escapes every value (fixed 2026-11-05).

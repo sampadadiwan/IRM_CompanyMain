@@ -314,7 +314,24 @@
               <div class="form-check">
                 <%= form.radio_button :notification_kind, "kyc_required", class: "form-check-input", data: { action: "investor-onboarding#refresh" } %>
                 <%= form.label :notification_kind_kyc_required, "KYC required notification", class: "form-check-label" %>
-                <small class="text-muted d-block">The standard "Kindly update your KYC details" email with a link to the KYC.</small>
+                <small class="text-muted d-block">The "Kindly update your KYC details" email with a link to the KYC.</small>
+              </div>
+              <%# The company's own KYC required emails (KYC Forms → custom notifications); the last one is what
+                  InvestorKyc#send_kyc_form sends when none is named, so it is the one preselected %>
+              <% kyc_required_notifications = onboarding.kyc_required_notifications.order(:id).to_a %>
+              <div class="form-group ms-4 mt-2" data-investor-onboarding-target="kycRequiredFields">
+                <% if kyc_required_notifications.any? %>
+                  <%= form.label :kyc_required_notification_id, raw('<i class="ti ti-mail me-1"></i>Which KYC required email') %>
+                  <%= form.select :kyc_required_notification_id,
+                                  kyc_required_notifications.map { |cn| [cn.tag.present? ? "#{cn.subject} (#{cn.tag})" : cn.subject, cn.id] },
+                                  { selected: onboarding.kyc_required_notification_id || kyc_required_notifications.last.id },
+                                  class: "form-select" %>
+                <% else %>
+                  <p class="text-muted small mb-0">
+                    <i class="ti ti-info-circle me-1"></i>CapHive's standard KYC required email is sent. Your company has no custom KYC required notifications
+                    (email method <code>notify_kyc_required</code>) to choose from.
+                  </p>
+                <% end %>
               </div>
               <div class="form-check mt-2" data-investor-onboarding-target="adhocOption">
                 <%= form.radio_button :notification_kind, "adhoc", class: "form-check-input", data: { action: "investor-onboarding#refresh" } %>

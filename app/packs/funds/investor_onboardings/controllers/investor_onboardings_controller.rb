@@ -107,7 +107,7 @@ class InvestorOnboardingsController < ApplicationController
       :kyc_type, :form_type_id,
       :add_commitment, :fund_id, :commitment_date, :orig_folio_committed_amount, :unit_type, :fund_close, :folio_id,
       :add_advisor, :advisor_email, :advisor_first_name, :advisor_last_name, :advisor_entity_id, :advisor_entity_name,
-      :send_notification, :notification_kind, :custom_notification_id
+      :send_notification, :notification_kind, :custom_notification_id, :kyc_required_notification_id
     )
   end
 end

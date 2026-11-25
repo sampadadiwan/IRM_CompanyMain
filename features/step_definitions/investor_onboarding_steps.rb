@@ -13,6 +13,15 @@ Given('the fund has an ad-hoc KYC notification {string}') do |subject|
                                                             email_method: "adhoc_kyc_notification", for_type: "Fund", enabled: true)
 end
 
+Given('the company has a KYC required notification {string}') do |subject|
+  @kyc_required_notification = @entity.custom_notifications.create!(entity_id: @entity.id, subject:, body: "<p>Please fill in your KYC</p>",
+                                                                    email_method: "notify_kyc_required", for_type: "InvestorKyc", enabled: true)
+end
+
+Given('in the wizard I pick the KYC required notification {string}') do |subject|
+  @kyc_required_pick = subject
+end
+
 Given('the fund has a commitment with folio id {string}') do |folio_id|
   investor = Investor.create!(entity: @fund.entity, investor_name: "Taken LP", primary_email: "taken-lp@example.com", category: "Prospective")
   CapitalCommitmentCreate.call(capital_commitment: CapitalCommitment.new(
@@ -41,7 +50,8 @@ def onboard_through_service(name, args, extra = {})
     first_name: "First", last_name: slug.titleize, kyc_type: "Individual",
     fund_id: @fund.id, commitment_date: Time.zone.today, orig_folio_committed_amount: 0, fund_close: "First Close", folio_id: "F-#{slug}",
     advisor_first_name: "Advisor", advisor_last_name: "Person", advisor_entity_id: "other", advisor_entity_name: "Some Advisors",
-    send_notification: true, notification_kind: "kyc_required", custom_notification_id: @custom_notification&.id
+    send_notification: true, notification_kind: "kyc_required", custom_notification_id: @custom_notification&.id,
+    kyc_required_notification_id: @kyc_required_notification&.id
   )
   # Not key_values: it logs model.id, which a form object doesn't have
   @onboarding.assign_attributes(args.split(";").to_h { |kv| kv.split("=", 2) }.merge(extra))
@@ -70,7 +80,8 @@ When('I onboard {string} with email {string} through the wizard with a commitmen
   fill_in("investor_onboarding_tag_list", with: "Onboarded")
   click_on("Next")
 
-  # 3. User (on by default)
+  # 3. User (off by default)
+  find("label.ios-toggle:has(#investor_onboarding_add_user)").click
   fill_in("investor_onboarding_first_name", with: "Zed")
   fill_in("investor_onboarding_last_name", with: "Partner")
   click_on("Next")
@@ -98,8 +109,11 @@ When('I onboard {string} with email {string} through the wizard with a commitmen
   fill_in("investor_onboarding_advisor_entity_name", with: "Vise Advisors")
   click_on("Next")
 
-  # 7. Notify (KYC required, on by default)
+  # 7. Notify (off by default; KYC required once switched on)
+  expect(page).to have_unchecked_field("investor_onboarding_send_notification", visible: :all)
+  find("label.ios-toggle:has(#investor_onboarding_send_notification)").click
   expect(page).to have_checked_field("investor_onboarding_notification_kind_kyc_required")
+  select(@kyc_required_pick, from: "investor_onboarding_kyc_required_notification_id") if @kyc_required_pick
   click_on("Onboard")
 end
 
@@ -177,6 +191,10 @@ end
 
 Then('{string} should receive an email with subject containing {string}') do |email, subject_part|
   onboarding_mails_to(email, subject_part).should_not be_empty
+end
+
+Then('{string} should not receive an email with subject containing {string}') do |email, subject_part|
+  ActionMailer::Base.deliveries.select { |m| Array(m.to).include?(email) && m.subject.to_s.include?(subject_part) }.should be_empty
 end
 
 # ── Advisor lookup ───────────────────────────────────────────────────────────

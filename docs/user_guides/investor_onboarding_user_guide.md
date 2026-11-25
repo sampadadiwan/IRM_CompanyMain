@@ -12,11 +12,11 @@ Without the wizard, onboarding an LP takes several screens: create the stakehold
 |---|---|---|
 | 1. What to Expect | Nothing; an overview | — |
 | 2. Stakeholder | Stakeholder name, primary email, category, tags | Always |
-| 3. User | First name, last name, country code, mobile number for the primary email | Switch **Add the primary email as a user** (on by default) |
+| 3. User | First name, last name, country code, mobile number for the primary email | Switch **Add the primary email as a user** (off by default) |
 | 4. KYC | Type (Individual / Non Individual) and **KYC Form** (Default, or your other KYC forms such as GIFT or Mauritius) | Always |
 | 5. Commitment | Fund, commitment date, amount (0 by default), folio ID, fund close, unit type | Switch **Add a commitment** |
 | 6. Investor Advisor | Advisor email, first name, last name, advisor firm | Switch **Add an investor advisor**; needs a commitment |
-| 7. Send KYC Notification | **KYC required notification** or **Ad-hoc KYC notification** | Switch **Send the KYC email** (on by default) |
+| 7. Send KYC Notification | **KYC required notification** (and which of your KYC required emails) or **Ad-hoc KYC notification** | Switch **Send the KYC email** (off by default) |
 
 ### All or nothing
 
@@ -50,7 +50,7 @@ The fund list shows only the funds you have update access on. Ask your company a
 ### Creating, updating and managing onboardings
 
 **How do I onboard a new investor and send them a KYC in one go?**
-Use **Onboard** on the Stakeholders page. Enter the stakeholder's name and primary email, keep **Add the primary email as a user** on and enter their name, choose the KYC type and form, optionally add a commitment and an advisor, keep **Send the KYC email** on, and click **Onboard** on the last step.
+Use **Onboard** on the Stakeholders page. Enter the stakeholder's name and primary email, switch on **Add the primary email as a user** and enter their name, choose the KYC type and form, optionally add a commitment and an advisor, switch on **Send the KYC email**, and click **Onboard** on the last step.
 
 **How do I choose between Individual and Non Individual KYC?**
 In step 4 pick **Individual** for a person and **Non Individual** for a company, trust, fund or other entity. The **KYC Form** list then shows the KYC forms set up for that type.
@@ -93,10 +93,16 @@ The stakeholder, the user (if switched on), the blank KYC, the commitment and th
 Nothing is saved. The wizard stays open with your entries and lists the problems at the top, for example a folio ID already used in the fund. Fix them and click **Onboard** again.
 
 **What happens when I send the KYC required notification?**
-The KYC is marked as sent and the standard "Request to add KYC" email, with a link to the KYC, goes to the stakeholder's new user and to the advisor. Users tagged for other topics only are skipped, as for **Send KYC to Stakeholder**.
+The KYC is marked as sent and the KYC required email, with a link to the KYC, goes to the stakeholder's new user and to the advisor. Users tagged for other topics only are skipped, as for **Send KYC to Stakeholder**.
+
+**How do I choose which KYC required email is sent?**
+In step 7, with **KYC required notification** selected, pick it from **Which KYC required email**. The list shows your company's enabled KYC required custom notifications by subject (and tag), with the most recently added one preselected, the same one **Send KYC Required Notification** sends when you don't pick. If your company has none, the list is replaced by a note and CapHive's standard "Request to add KYC" email is sent. Add one in your company's custom notifications with email method `notify_kyc_required`.
 
 **What happens when I send the ad-hoc KYC notification?**
 The fund's ad-hoc KYC email you picked is sent for the new KYC, to the stakeholder's user and advisor. It needs a commitment, because ad-hoc KYC emails belong to a fund.
+
+**Why are Add the primary email as a user and Send the KYC email off when I open the wizard?**
+Both are off by default so that nothing reaches the investor until you choose it. Switch them on in steps 3 and 7 when you want the investor to get a login and the KYC email now.
 
 **What happens when I switch off Send the KYC email?**
 Everything is still created, but no email is sent and the KYC stays not sent. Send it later from the stakeholder's **KYC** tab.

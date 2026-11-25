@@ -38,6 +38,8 @@ DocumentsController#signature_progress: 'Provider webhook: authenticated by its 
 GrafanaAlertsController#alert: 'Provider webhook: authenticated by its own token / HMAC, not a user session (webhook_auth.feature, sendgrid_inbound.feature).'
 GridViewPreferencesController#update_column_sequence: Signed-in JSON endpoint without a CSRF token. Safe only while the session cookie is SameSite=Lax (pinned by SG-5 in security_surface_drift_guard.feature).
 IncomingEmailsController#sendgrid: 'Provider webhook: authenticated by its own token / HMAC, not a user session (webhook_auth.feature, sendgrid_inbound.feature).'
+IntegrationInboundController#create: 'Slack inbound (ActionController::API): no cookies or session, so no CSRF surface; authenticated by the Slack request signature (SlackProvider#verify_inbound!).'
+IntegrationPushController#create: 'Instant-sync push (ActionController::API): no cookies or session, so no CSRF surface; authenticated by the connection''s push token (IntegrationPush.valid?).'
 KanbanCardsController#move_kanban_card: Signed-in JSON endpoint without a CSRF token. Safe only while the session cookie is SameSite=Lax (pinned by SG-5 in security_surface_drift_guard.feature).
 KanbanCardsController#update_sequence: Signed-in JSON endpoint without a CSRF token. Safe only while the session cookie is SameSite=Lax (pinned by SG-5 in security_surface_drift_guard.feature).
 KanbanColumnsController#delete_column: Signed-in JSON endpoint without a CSRF token. Safe only while the session cookie is SameSite=Lax (pinned by SG-5 in security_surface_drift_guard.feature).
