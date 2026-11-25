@@ -71,12 +71,14 @@ class IntegrationConnectionPolicy < ApplicationPolicy
 
   # A test message needs a connection that can receive messages and is healthy enough to try
   def test_message?
-    update? && record.deliverable? && record.connector.test_message?
+    # integration-entitlements — nothing is sent for a connector switched off for the firm (simulated ones still are)
+    update? && record.deliverable? && record.provider_enabled? && record.connector.test_message?
   end
 
   # salesforce-connector E3 — fetch now, for connectors that read from another system
   def sync_now?
-    update? && record.deliverable? && record.connector.pull?
+    # integration-entitlements — nothing is fetched for a connector switched off for the firm
+    update? && record.deliverable? && record.provider_enabled? && record.connector.pull?
   end
 
   # salesforce-connector ②⑦ — Matches and Review tabs (view); changes need update? (X8)

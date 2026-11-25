@@ -35,6 +35,7 @@ settings:
   interactivity:
     is_enabled: true
     request_url: https://<host>/integrations/inbound/slack
+    message_menu_options_url: https://<host>/integrations/inbound/slack   # the Investor search in Save to CapHive
   org_deploy_enabled: false
   socket_mode_enabled: false
 ```
