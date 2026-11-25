@@ -115,10 +115,6 @@ end
 
 # ── Actions ───────────────────────────────────────────────────────────────────────────────────────
 
-When("I open the Statements tab") do
-  visit financial_statements_path(fund_id: @fund.id)
-end
-
 When("I connect a simulated Xero from the Statements tab") do
   visit financial_statements_path(fund_id: @fund.id)
   click_button "fs_xero_simulate"

@@ -108,6 +108,14 @@ Feature: Xero · fund books for statements-only funds — From Xero
     Then the newest Xero sync is "Failed" with detail containing "270 Interest income: its mapping rule was removed"
     And last month has the Xero entries "Non Deal Expense · Audit Fees=50,000, Xero · Clearing=50,000"
 
+  # X13 — Error case: the rule's entries are reported as a running total — the statements would ignore Xero's movements
+  @integrations @rack_test
+  Scenario: X13 Running-total rule
+    Given a running total "Non Deal Expense · Audit Fees" of "10,000" at the end of 6 months ago
+    When the Xero sync runs
+    Then the newest Xero sync is "Failed" with detail containing "Non Deal Expense · Audit Fees is reported as a running total in CapHive"
+    And last month has no Xero entries
+
   # X11 — Error case: Xero refuses CapHive's access
   @integrations @rack_test
   Scenario: X11 Access refused

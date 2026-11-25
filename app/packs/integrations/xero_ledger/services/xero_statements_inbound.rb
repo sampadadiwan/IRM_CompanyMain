@@ -12,7 +12,8 @@
 #   - entries made in CapHive already feed the same rule that month (it would count twice)
 #   - the month is inside locked statements and something would change
 #   - an any-name rule would write a name another rule of the type claims (the statements would route it elsewhere)
-# Worked examples H2–H4, E1–E6, X5–X7.
+#   - the entry key is reported as a running total (the statements would read only those rows)
+# Worked examples H4, H5, E3–E7, X7–X11, X13.
 class XeroStatementsInbound < XeroLedgerInbound
   CLEARING_NAME = "Xero clearing".freeze
 
@@ -163,7 +164,16 @@ class XeroStatementsInbound < XeroLedgerInbound
       return "#{rule.key_label} already has entries made in CapHive for this month, so Xero's figure would be counted twice. " \
              "Remove them, or map the Xero account to another rule"
     end
-    nil
+    running_total_for(want.keys)
+  end
+
+  # X13 — a key reported as a running total: the statements read only its running-total rows, so Xero's monthly
+  # movements would be ignored silently
+  def running_total_for(keys)
+    key = keys.find { |type, name| AccountEntry.exists?(fund_id: @fund.id, capital_commitment_id: nil, entry_type: type, name:, cumulative: true) }
+    return unless key
+
+    "#{key.join(' · ')} is reported as a running total in CapHive, and Xero sends monthly movements; map the Xero account to a rule for movements"
   end
 
   def write!(month, changes, want, links, entries)

@@ -54,6 +54,7 @@ Feature: `features/integrations/xero_statements_inbound.feature`. Background: H1
 | X9 | Name another rule claims | Rule Interest · Interest income → Professional fees exists | Sync runs | Failed "Interest · Interest income has a rule of its own…"; no entries last month | XS: Mapping | xero_statements_inbound |
 | X10 | Rule removed | Interest · (any) deleted after mapping | Sync runs | Failed "270 Interest income: its mapping rule was removed…"; Audit Fees still written | XS: Mapping | xero_statements_inbound |
 | X11 | Access refused | Fault refused | Sync runs | Needs reconnecting; one alert | XS: From Xero | xero_statements_inbound |
+| X13 | Running-total rule | Someone reports Non Deal Expense · Audit Fees as a running total (10,000, six months ago) | Sync runs | Failed "Non Deal Expense · Audit Fees is reported as a running total in CapHive, and Xero sends monthly movements…" (the statements read only running-total rows for a pair that has them, so Xero's movements would vanish); no entries last month | XS: Never twice | xero_statements_inbound |
 
 ## 3. To Xero
 
@@ -84,7 +85,7 @@ Feature: `features/integrations/xero_statements_mode.feature`.
 | Section | H | E | X | Feature files |
 |---|---|---|---|---|
 | 1 Connect, map | 3 | 2 | 6 | xero_statements_connect, security/integrations_xero_statements |
-| 2 From Xero | 2 | 5 | 5 | xero_statements_inbound |
+| 2 From Xero | 2 | 5 | 6 | xero_statements_inbound |
 | 3 To Xero, reconcile | 2 | 4 | 1 | xero_statements_outbound |
 | 4 Mode | 0 | 3 | 0 | xero_statements_mode |
-| **Total** | **7** | **14** | **12** | **33 scenarios** |
+| **Total** | **7** | **14** | **13** | **34 scenarios** |

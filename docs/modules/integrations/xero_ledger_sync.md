@@ -89,6 +89,11 @@ rule; the next sync (or Sync now) brings the month in.
 The month is inside locked statements and Xero's figure changed. Locked statements never change silently: unlock the
 period, sync, regenerate and lock again — or leave it and book the difference in an open period.
 
+**Why did the sync fail with "… is reported as a running total in CapHive"?**
+That entry type and name is uploaded as a running total (cumulative), and the statements read only the running
+total for it — Xero's monthly movements would be ignored. Map the Xero account to a rule whose entries are monthly
+movements (or a new rule).
+
 **What happens if I edit or delete an entry that came from Xero?**
 Xero is the record for From Xero accounts, so the next sync of that month puts the entry back to Xero's figure.
 Correct the figure in Xero instead.

@@ -35,7 +35,7 @@ A changed month SHALL update exactly the entries the connection wrote for it (in
 - **THEN** the same entries carry the new figures and other entries are untouched
 
 ### Requirement: Never twice
-A month SHALL be refused, alone, when entries not written by the connection already feed a mapped rule that month, or when it falls inside locked statements and would change.
+A month SHALL be refused, alone, when entries not written by the connection already feed a mapped rule that month, when the entry key is reported as a running total, or when it falls inside locked statements and would change.
 
 #### Scenario: Would count twice
 - **WHEN** people already entered the rule's figures for the month
