@@ -19,7 +19,12 @@ class IntegrationConnection < ApplicationRecord
   belongs_to :connected_by, class_name: "User", optional: true
   belongs_to :paused_by, class_name: "User", optional: true
   belongs_to :disconnected_by, class_name: "User", optional: true
-  has_many :integration_sync_runs, dependent: :destroy
+  # Activity entries are read-only once finished (IntegrationSyncRun#readonly?), so they go with one
+  # DELETE rather than per-row destroy; mappings and connect links have foreign keys to this row too
+  has_many :integration_sync_runs, dependent: :delete_all
+  has_many :integration_account_mappings, dependent: :delete_all
+  has_many :integration_field_mappings, dependent: :delete_all
+  has_many :integration_connect_links, dependent: :nullify
   has_many :integration_record_links, dependent: :destroy
   has_many :integration_review_items, dependent: :destroy
   has_many :integration_simulated_records, dependent: :delete_all

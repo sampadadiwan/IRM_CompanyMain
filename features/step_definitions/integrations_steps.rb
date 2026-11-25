@@ -472,3 +472,11 @@ Then("there are {int} Slack connections named {string}, one disconnected") do |c
   expect(rows.count).to eq(count)
   expect(rows.where(status: "disconnected").count).to eq(1)
 end
+
+# Integrations page tabs: Available systems first and open by default; each tab has an icon and a count
+Then('the Integrations tabs are {string} with {string} open') do |labels, open|
+  tabs = all("#integration_index_tabs nav a.nav-link")
+  expect(tabs.map { |t| t.text.sub(/\s*\d+\z/, "").strip }).to eq(labels.split(", "))
+  tabs.each { |t| expect(t).to have_css("i.ti") }
+  expect(find("#integration_index_tabs nav a.nav-link.active").text).to start_with(open)
+end

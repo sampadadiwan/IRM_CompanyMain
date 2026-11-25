@@ -17,7 +17,8 @@ Feature: Integration connections — connect, health and actions
     And I see the "dynamics" system with a Connect button
     And I see the "hubspot" system with a Connect button
     And I see the "salesforce" system with a Connect button
-    And I should see "No connections yet. Connect a system below to get started."
+    And I should see "No connections yet. Connect a system from Available systems to get started."
+    And the Integrations tabs are "Available systems, Connections" with "Available systems" open
 
   # H2 — Happy path: signing in to Slack creates a Connected connection, recorded as a security event
   @integrations @rack_test

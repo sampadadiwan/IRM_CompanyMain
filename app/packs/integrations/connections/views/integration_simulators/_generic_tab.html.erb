@@ -10,7 +10,11 @@
         <i class="ti ti-info-circle text-muted fs-6" data-bs-toggle="tooltip"
            title="These behave like real <%= tab.label %> connections in CapHive but never contact <%= tab.label %>."></i>
       </h5>
-      <% if entity.id == current_user.entity_id && !policy(:integration_simulator).choose_entity? %>
+      <%# Connectors owned by a portfolio company or a fund (Xero, QuickBooks, Zoho, Xero fund books) can't start
+          a sign-in without picking that owner, so they use the console's connect, which picks the firm's first
+          company or fund-books fund and says so if there is none %>
+      <% if entity.id == current_user.entity_id && !policy(:integration_simulator).choose_entity? &&
+            (tab.provider.owner_types.include?("Entity") || tab.provider.uploads_exports?) %>
         <%# A firm's own admin signs in through the simulated consent page, like a real connection
             (integration-simulated-systems H1) %>
         <% if tab.provider.uploads_exports? %>
@@ -32,7 +36,7 @@
           <% end %>
         <% end %>
       <% else %>
-        <%# Staff acting for another firm: the same sign-in, completed headlessly %>
+        <%# Staff acting for another firm, or a company/fund-owned connector: the same sign-in, completed headlessly %>
         <%= button_to connect_integration_simulators_path(base), class: "btn btn-outline-primary btn-sm",
               id: "simulator_connect_#{tab.key}", form: { data: { turbo_stream: true } } do %>
           <i class="ti ti-plus"></i> Create simulated <%= tab.label %> connection

@@ -208,3 +208,37 @@ Then("that Simulators page is fixed to {string}") do |entity_name|
   expect(simulator_html.at_css("#simulator_entity_id")).to be_nil
   expect(simulator_html.at_css("#simulator_entity_summary")&.text.to_s).to include(entity_name)
 end
+
+Given("my firm has a portfolio company {string}") do |name|
+  make_portfolio_company(integration_entity, name)
+end
+
+When("I click Create simulated connection on my Simulators page's {string} tab") do |key|
+  visit "/integration_simulators/tab/#{key}?entity_id=#{integration_entity.id}"
+  click_button "simulator_connect_#{key}"
+end
+
+Then("{string} has a simulated Xero connection, connected by me") do |name|
+  connection = IntegrationConnection.where(provider: "xero", owner: portfolio_company(name)).not_disconnected.sole
+  expect(connection).to be_simulated
+  expect(connection.connected_by_id).to eq(@user.id)
+end
+
+Given("the connection has a finished Activity entry and an account mapping") do
+  IntegrationSyncRun.create!(entity_id: @connection.entity_id, integration_connection: @connection, kind: "event_delivery",
+                             trigger: "event", event_name: "capital_call.approved", status: "succeeded", attempts: 1,
+                             queued_at: 1.hour.ago, started_at: 1.hour.ago, finished_at: 1.hour.ago, payload: {})
+  IntegrationAccountMapping.create!(entity_id: @connection.entity_id, integration_connection: @connection, external_id: "acct-1",
+                                    code: "200", name: "Sales", account_type: "REVENUE", status: "unmapped")
+end
+
+When("the connection is deleted") do
+  @deleted_id = @connection.id
+  IntegrationConnection.find(@deleted_id).destroy!
+end
+
+Then("the connection, its Activity entries and its account mappings are gone") do
+  expect(IntegrationConnection.exists?(@deleted_id)).to be(false)
+  expect(IntegrationSyncRun.where(integration_connection_id: @deleted_id)).to be_empty
+  expect(IntegrationAccountMapping.where(integration_connection_id: @deleted_id)).to be_empty
+end

@@ -122,3 +122,20 @@ Feature: Simulators page
   Scenario: X24 Support signed in as a client
     When CapHive support signed in as me opens the Simulators page
     Then that Simulators page is fixed to "Alpha Capital"
+
+  # H25 — Happy path: a company admin creates a simulated Xero (owned by a portfolio company) from the tab's
+  # button; the simulator picks the firm's first portfolio company (the button used to 404 without one chosen)
+  @integrations @rack_test
+  Scenario: H25 Company admin simulates Xero from the tab
+    Given my firm has a portfolio company "Simulator Portco"
+    When I click Create simulated connection on my Simulators page's "xero" tab
+    Then "Simulator Portco" has a simulated Xero connection, connected by me
+
+  # E50 — Edge case: a simulated connection with finished Activity entries and account mappings can be
+  # deleted outright (finished entries are read-only, so they go with one DELETE)
+  @integrations @rack_test
+  Scenario: E50 Delete a connection with finished Activity
+    Given my entity has 1 simulated Slack connections
+    And the connection has a finished Activity entry and an account mapping
+    When the connection is deleted
+    Then the connection, its Activity entries and its account mappings are gone
