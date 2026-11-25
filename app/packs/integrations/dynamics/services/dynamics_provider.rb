@@ -10,6 +10,8 @@ class DynamicsProvider < IntegrationProvider
   ORG_HINT = "Enter your Dynamics 365 org URL, like https://yourorg.crm.dynamics.com".freeze
   PUSH_EVENTS = %w[capital_call.approved capital_remittance.paid capital_distribution.approved].freeze
   NAME = IntegrationFieldMapping::NAME
+  GUID = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i
+  READ_BATCH = 50 # ids per $filter (or-ed), keeping the URL short
   # Option-set columns take numbers, so CapHive's text and fixed values go only to text columns (design ①)
   COMPATIBLE = IntegrationFieldMappingCheck::COMPATIBLE.merge("text" => %w[string textarea url email phone], "fixed" => %w[string textarea]).freeze
   TYPES = { "String" => "string", "Memo" => "textarea", "Money" => "currency", "Decimal" => "double", "Double" => "double",
@@ -35,6 +37,7 @@ class DynamicsProvider < IntegrationProvider
   def supported_events = PUSH_EVENTS
   def default_subscriptions = PUSH_EVENTS
   def send_all? = true
+  def read_back? = true
   def matching? = true
   def owner_types = ["Entity"]
   def pass_interval = 60.minutes
@@ -140,19 +143,40 @@ class DynamicsProvider < IntegrationProvider
   # H9, H10, E9, X9, X10 — changed commitments upserted by the alternate key; the account as a lookup binding
   def deliver_event(connection, payload)
     api = client(connection)
-    IntegrationCrmFigures.deliver(connection, payload, batch_size: DynamicsClient::BATCH) do |batch, mapping|
-      api_name!(mapping.object)
-      account = mapping.field_for("account")
-      api_name!(account) if account
-      account_set = api.entity_set("account") if account
-      targets = batch.map do |row|
-        fields = row.fields.dup
-        fields["#{account}@odata.bind"] = "/#{account_set}(#{fields.delete(account)})" if account && fields[account].present?
-        fields
-      end
-      api.upsert_multiple(mapping.object, targets)
-      [batch, []]
-    end
+    IntegrationCrmFigures.deliver(connection, payload, batch_size: DynamicsClient::BATCH) { |batch, mapping| send_batch(api, batch, mapping) }
+  end
+
+  # ── Read back (crm-two-way-read-back): accounts still there; rows edited or deleted in Dynamics 365 put right ──
+
+  # RB E4, E5 — accounts by accountid (≤ 50 a query). A deleted account isn't answered; a merged one is (Dataverse's
+  # merge deactivates the subordinate account and sets `merged`), so it counts as gone too. Account ids are GUIDs:
+  # anything else can't be asked about, so it is kept (never unmatched on a technicality).
+  def existing_account_ids(_connection, api, ids)
+    guids, other = ids.partition { |id| id.to_s.match?(GUID) }
+    found = guids.each_slice(READ_BATCH).flat_map do |batch|
+      api.query("accounts", select: %w[accountid merged], filter: batch.map { |id| "accountid eq #{id.downcase}" }.join(" or "))
+         .reject { |r| r["merged"] == true }.map { |r| r["accountid"].to_s.downcase }
+    end.to_set
+    other + guids.select { |id| found.include?(id.downcase) }
+  end
+
+  # RB H1, H2 — the custom table's rows by the alternate key column (≤ 50 a query), only the mapped columns. The
+  # account lookup is read as _<column>_value (Dataverse's rule) and handed back under the column's own name; money
+  # comes back as a number.
+  def read_back_records(_connection, api, mapping, external_ids)
+    account = mapping.field_for("account")
+    columns = ([mapping.external_id_field] + mapping.rows.map(&:external_field)).uniq
+    ([mapping.object] + columns).each { |name| api_name!(name) }
+    select = columns.map { |column| column == account ? "_#{column}_value" : column }
+    set = api.entity_set(mapping.object)
+    external_ids.each_slice(READ_BATCH).flat_map do |batch|
+      api.query(set, select:, filter: any_of(mapping.external_id_field, batch))
+    end.to_h { |r| [r[mapping.external_id_field].to_s, account ? r.merge(account => r["_#{account}_value"]) : r] }
+  end
+
+  # RB H1, H2 — the same UpsertMultiple as a delivery
+  def send_rows(connection, api, rows, mapping)
+    IntegrationCrmFigures.send_rows(connection, rows, mapping, batch_size: DynamicsClient::BATCH) { |batch| send_batch(api, batch, mapping) }
   end
 
   # ── Won opportunities in ────────────────────────────────────────────────────────────────────────
@@ -178,7 +202,8 @@ class DynamicsProvider < IntegrationProvider
       end
       IntegrationCrmWonDeals::Deal.new(external_id: row[primary].to_s, fields: values, modified_at: row["modifiedon"] && Time.zone.parse(row["modifiedon"]))
     end
-    IntegrationCrmWonDeals.store(connection, inbound.object, inbound.object, deals)
+    counts = IntegrationCrmWonDeals.store(connection, inbound.object, inbound.object, deals)
+    IntegrationCrmReadBack.call(connection, api).merge_into(counts) # crm-two-way-read-back
   end
 
   # ── Matching helpers ────────────────────────────────────────────────────────────────────────────
@@ -253,6 +278,22 @@ class DynamicsProvider < IntegrationProvider
   private
 
   def client(connection) = DynamicsClient.new(http: http_for(connection), session: IntegrationOauthSession.new(connection, self))
+
+  # One UpsertMultiple by the alternate key (all-or-nothing); the account as a lookup binding.
+  # @return [accepted rows, failure messages]
+  def send_batch(api, batch, mapping)
+    api_name!(mapping.object)
+    account = mapping.field_for("account")
+    api_name!(account) if account
+    account_set = api.entity_set("account") if account
+    targets = batch.map do |row|
+      fields = row.fields.dup
+      fields["#{account}@odata.bind"] = "/#{account_set}(#{fields.delete(account)})" if account && fields[account].present?
+      fields
+    end
+    api.upsert_multiple(mapping.object, targets)
+    [batch, []]
+  end
 
   def any_of(column, values) = values.map { |v| "#{column} eq #{DynamicsClient.quote(v)}" }.join(" or ")
 

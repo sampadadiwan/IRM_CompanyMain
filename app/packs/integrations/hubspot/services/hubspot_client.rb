@@ -53,6 +53,15 @@ class HubspotClient
     end
   end
 
+  # Records of `object` by a unique property's values rather than their ids (crm-two-way-read-back). HubSpot answers
+  # 207 with an error entry for values it doesn't hold; only the records found are returned.
+  def batch_read_by(object, id_property, values, properties)
+    values.each_slice(BATCH).flat_map do |batch|
+      body = { idProperty: id_property, properties:, inputs: batch.map { |value| { id: value.to_s } } }
+      Array(request(:post, "/crm/v3/objects/#{object}/batch/read", body:)["results"])
+    end
+  end
+
   # Default (primary) associations from `object` records to companies: [[from id, company id]]
   def associate_companies(object, pairs)
     pairs.each_slice(BATCH) do |batch|

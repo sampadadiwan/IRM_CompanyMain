@@ -28,6 +28,7 @@ class HubspotProvider < IntegrationProvider
   def supported_events = PUSH_EVENTS
   def default_subscriptions = PUSH_EVENTS
   def send_all? = true
+  def read_back? = true
   def matching? = true
   def owner_types = ["Entity"]
   def pass_interval = 60.minutes
@@ -101,15 +102,30 @@ class HubspotProvider < IntegrationProvider
   # H3–H5, E2, E3, X3, X4 — changed commitments upserted by the unique property; new ones associated with the company
   def deliver_event(connection, payload)
     api = client(connection)
-    IntegrationCrmFigures.deliver(connection, payload, batch_size: HubspotClient::BATCH) do |batch, mapping|
-      api_name!(mapping.object)
-      api_name!(mapping.external_id_field)
-      inputs = batch.map { |row| { id: row.external_id, properties: row.fields.except(mapping.external_id_field) } }
-      results = api.batch_upsert(mapping.object, mapping.external_id_field, inputs).index_by { |r| r.dig("properties", mapping.external_id_field).to_s }
-      created = batch.filter_map { |row| [results[row.external_id]["id"], row.account_id] if results[row.external_id]&.dig("new") }
-      api.associate_companies(mapping.object, created) if created.any? # A2
-      [batch.select { |row| results.key?(row.external_id) }, batch.reject { |row| results.key?(row.external_id) }.map { |row| "no answer for #{row.external_id}" }]
-    end
+    IntegrationCrmFigures.deliver(connection, payload, batch_size: HubspotClient::BATCH) { |batch, mapping| send_batch(api, batch, mapping) }
+  end
+
+  # ── Read back (crm-two-way-read-back): companies still there; records edited or deleted in HubSpot put right ──
+
+  # RB E4 — companies by id (≤ 100 a request); a deleted (archived) or merged-away company isn't answered by its id.
+  # HubSpot ids are numbers: anything else can't be asked about, so it is kept (never unmatched on a technicality).
+  def existing_account_ids(_connection, api, ids)
+    numeric, other = ids.partition { |id| id.to_s.match?(/\A\d{1,20}\z/) }
+    other + api.batch_read("companies", numeric, ["name"]).map { |c| c["id"].to_s }
+  end
+
+  # RB H1, H2 — the custom object's records by its unique property (idProperty), only the mapped properties;
+  # HubSpot answers every value as a string
+  def read_back_records(_connection, api, mapping, external_ids)
+    properties = ([mapping.external_id_field] + mapping.rows.map(&:external_field)).uniq
+    ([mapping.object] + properties).each { |name| api_name!(name) }
+    api.batch_read_by(mapping.object, mapping.external_id_field, external_ids, properties)
+       .to_h { |r| [r.dig("properties", mapping.external_id_field).to_s, r["properties"].to_h] }
+  end
+
+  # RB H1, H2 — the same upsert as a delivery, so a record recreated after a delete is associated with its company again
+  def send_rows(connection, api, rows, mapping)
+    IntegrationCrmFigures.send_rows(connection, rows, mapping, batch_size: HubspotClient::BATCH) { |batch| send_batch(api, batch, mapping) }
   end
 
   # ── Won deals in ────────────────────────────────────────────────────────────────────────────────
@@ -134,7 +150,8 @@ class HubspotProvider < IntegrationProvider
       values = IntegrationCrmWonDeals.item_fields(inbound) { |field| value_of(props, r["id"].to_s, field, related) }
       IntegrationCrmWonDeals::Deal.new(external_id: r["id"].to_s, fields: values, modified_at: parse_time(props["hs_lastmodifieddate"]))
     end
-    IntegrationCrmWonDeals.store(connection, inbound.object, inbound.object, deals)
+    counts = IntegrationCrmWonDeals.store(connection, inbound.object, inbound.object, deals)
+    IntegrationCrmReadBack.call(connection, api).merge_into(counts) # crm-two-way-read-back
   end
 
   # ── Matching helpers ────────────────────────────────────────────────────────────────────────────
@@ -210,6 +227,18 @@ class HubspotProvider < IntegrationProvider
   private
 
   def client(connection) = HubspotClient.new(http: http_for(connection), session: IntegrationOauthSession.new(connection, self))
+
+  # One batch upserted by the unique property (all-or-nothing); records HubSpot created are associated with the LP's
+  # company (A2). @return [accepted rows, failure messages]
+  def send_batch(api, batch, mapping)
+    api_name!(mapping.object)
+    api_name!(mapping.external_id_field)
+    inputs = batch.map { |row| { id: row.external_id, properties: row.fields.except(mapping.external_id_field) } }
+    results = api.batch_upsert(mapping.object, mapping.external_id_field, inputs).index_by { |r| r.dig("properties", mapping.external_id_field).to_s }
+    created = batch.filter_map { |row| [results[row.external_id]["id"], row.account_id] if results[row.external_id]&.dig("new") }
+    api.associate_companies(mapping.object, created) if created.any? # A2
+    [batch.select { |row| results.key?(row.external_id) }, batch.reject { |row| results.key?(row.external_id) }.map { |row| "no answer for #{row.external_id}" }]
+  end
 
   # The deals' companies (only the properties the mapping reads) and the owners, when the mapping reads them
   def related_records(api, object, results, fields)

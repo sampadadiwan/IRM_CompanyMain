@@ -63,6 +63,30 @@ Integrations › Dynamics 365 › Matches › **Check again** shows "Installed".
   with their account (`parentaccountid`) and owner, into the Review tab. The amount is the **Actual revenue**
   (`actualvalue`); a firm that records commitments elsewhere (e.g. `cap_commitmentamount`) maps it on the Fields tab.
 
+## Two-way: keeping Dynamics 365 honest
+
+> openspec/changes/crm-two-way-read-back (the same rules as Salesforce's, salesforce-two-way-sync)
+
+- **CapHive owns the figures it sends** (committed, called, paid, unfunded, distributed, link, and the account
+  lookup). Every hourly sync reads the CapHive commitment rows back by `cap_caphiveid`; a column someone **edited** in
+  Dynamics 365 (including pointing a row at another account), or a row someone **deleted**, is sent again. Activity's
+  pass entry says so, e.g. "1 edited in Dynamics 365, put right (cap_called)". Money columns come back as numbers, so
+  `1000` and `1000.00` are the same figure.
+- **Put right edits made in Dynamics 365** (connection › Attributes) switches the correction off; edits are then only
+  counted in Activity.
+- **Accounts gone:** a matched account deleted (or merged away) in Dynamics 365 is unmatched, and the admins get one
+  alert. Match the investor again on the Matches tab.
+- **Resend all figures** (connection actions) sends every matched row again, even unchanged ones.
+- No extra privileges: the read back uses the Read on CapHive commitment and Account the security role already has.
+
+**Q: Why did Dynamics 365 change my edit to a CapHive figure back?**
+CapHive is the record for the figures it sends; the next sync puts them back. Change the figure in CapHive, or switch
+off "Put right edits made in Dynamics 365" on the connection.
+
+**Q: Why are an investor's figures no longer sent to Dynamics 365?**
+Their account was deleted in Dynamics 365, so CapHive unmatched it (admins were alerted). Match them again on the
+Matches tab and click Send all figures.
+
 ## Limits CapHive respects
 
 Dataverse's service protection limits (6,000 requests per 5 minutes per user). CapHive sends up to 100 rows per

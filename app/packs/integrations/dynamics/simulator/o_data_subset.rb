@@ -6,8 +6,9 @@ class ODataSubset
   class MalformedQuery < StandardError; end
 
   OPERATORS = %w[eq ne gt ge lt le].freeze
-  KINDS = %i[lp rp comma str word lit].freeze
-  TOKEN = /\s*(?:(?<lp>\()|(?<rp>\))|(?<comma>,)|(?<str>'(?:[^']|'')*')|(?<word>[A-Za-z_][\w.@]*)|(?<lit>[-0-9][0-9A-Za-z:.+-]*))/
+  KINDS = %i[lp rp comma str guid word lit].freeze
+  # A GUID is tried before a word, so one starting with a letter (a5000000-…) is a literal, not a column
+  TOKEN = /\s*(?:(?<lp>\()|(?<rp>\))|(?<comma>,)|(?<str>'(?:[^']|'')*')|(?<guid>\h{8}-\h{4}-\h{4}-\h{4}-\h{12}(?![\w-]))|(?<word>[A-Za-z_][\w.@]*)|(?<lit>[-0-9][0-9A-Za-z:.+-]*))/
 
   # @return a predicate: row (Hash of column → value) → true / false
   def self.parse(text)
@@ -118,7 +119,7 @@ class ODataSubset
     in [:str, text] then string(text)
     in [:word, "null"] then nil
     in [:word, "true" | "false" => flag] then flag
-    in [:lit, text] then text
+    in [:lit | :guid, text] then text
     else raise MalformedQuery, "Syntax error at '#{token.last}'."
     end
   end
