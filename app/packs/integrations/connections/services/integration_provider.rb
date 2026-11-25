@@ -115,6 +115,16 @@ class IntegrationProvider
   # CRMs whose sent records are read back each pass and put right when edited there (salesforce-two-way-sync)
   def read_back? = false
 
+  # ── Read back (crm-two-way-read-back; IntegrationCrmReadBack runs them with the pass's API client) ──
+  # The given matched account ids that the CRM still answers (a deleted or merged-away one is left out)
+  def existing_account_ids(_connection, _api, _ids) = raise(NotImplementedError)
+  # The records CapHive sent, read by the mapping's external id: { external id => { mapped field => value } }
+  def read_back_records(_connection, _api, _mapping, _external_ids) = raise(NotImplementedError)
+  # The rows CapHive would send now for these commitments: [rows, not matched count]
+  def read_back_rows(connection, scope, mapping) = IntegrationCrmRows.for(connection, scope, mapping)
+  # Sends rows and remembers the accepted ones (their fingerprints); @return the failure messages
+  def send_rows(_connection, _api, _rows, _mapping) = raise(NotImplementedError)
+
   # Connectors whose Send test message makes sense (Slack); CRMs have none
   def test_message? = false
 

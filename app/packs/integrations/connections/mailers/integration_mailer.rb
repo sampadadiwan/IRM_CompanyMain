@@ -29,12 +29,14 @@ class IntegrationMailer < ApplicationMailer
     send_mail(subject: "#{@entity.name} asks #{@link.investor.investor_name} to connect #{@provider_label}")
   end
 
-  # salesforce-two-way-sync E1 — matched Accounts deleted or merged in the other system, now unmatched
+  # salesforce-two-way-sync E1 — matched Accounts deleted or merged in the other system, now unmatched. In the CRM's
+  # own word (HubSpot: Company; crm-two-way-read-back E4); the link opens the Matches tab.
   def accounts_gone
     setup_defaults
-    load_connection
+    load_connection(tab: "matches")
     @count = params[:count].to_i
-    send_mail(subject: "#{@count} #{@connection.provider_label} #{@count == 1 ? 'Account' : 'Accounts'} to match again")
+    @accounts = @count == 1 ? @connection.connector.account_word : @connection.connector.account_word.pluralize
+    send_mail(subject: "#{@count} #{@connection.provider_label} #{@accounts} to match again")
   end
 
   # salesforce-connector H13 — records pulled in, waiting for review
@@ -59,12 +61,11 @@ class IntegrationMailer < ApplicationMailer
 
   # Scoped to the email's entity; the link uses the firm's sub-domain only when it is a safe single
   # label (Entity#safe_sub_domain), else the main site (security item 15).
-  def load_connection
+  def load_connection(tab: params[:count] ? "review" : nil)
     @connection = IntegrationConnection.find_by!(id: params[:integration_connection_id], entity_id: @entity.id)
     sub_domain = @entity.safe_sub_domain
     base = URI.parse(ENV.fetch("BASE_URL", "http://localhost:3000"))
     host = sub_domain ? "#{sub_domain}.#{ENV.fetch('DOMAIN', base.host)}" : base.host
-    @connection_url = integration_connection_url(@connection, host:, protocol: base.scheme, port: base.port,
-                                                              tab: (params[:count] ? "review" : nil))
+    @connection_url = integration_connection_url(@connection, host:, protocol: base.scheme, port: base.port, tab:)
   end
 end
