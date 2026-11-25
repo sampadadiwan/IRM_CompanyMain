@@ -67,9 +67,9 @@
 
                <% unless current_user.curr_role == "investor" %>
                   <div class="dropdown">
-                     <button class="btn btn-outline-primary dropdown-toggle" type="button" id="sendDocumentDropdown" data-bs-toggle="dropdown" aria-expanded="false"
-                             data-bs-title="Email this document to the people who can see it, using one of your Send Document notifications">
-                        <i class="ti ti-send"></i> Send Document
+                     <button class="btn btn-outline-primary dropdown-toggle" type="button" id="sendDocumentDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <%# Tooltip on an inner span: Bootstrap keeps one component per element, and the button is the dropdown %>
+                        <span data-bs-title="Email this document to the people who can see it, using one of your Send Document notifications"><i class="ti ti-send"></i> Send Document</span>
                      </button>
                      <div class="dropdown-menu" aria-labelledby="sendDocumentDropdown">
                         <% query_params = ransack_query_params_multiple([

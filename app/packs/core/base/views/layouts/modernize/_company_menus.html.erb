@@ -3,11 +3,12 @@
 <li class="nav-item dropdown">
 
     <% if current_user && current_user.entity %>
+        <%# The tooltip sits on an inner span covering the button: Bootstrap keeps one component per element, and the <a> is the dropdown %>
         <a class="nav-link nav-icon-hover" href="javascript:void(0)" id="drop3" data-bs-toggle="dropdown"
-            aria-expanded="false" aria-haspopup="true" aria-label="Open company menu"
-            data-bs-title="<%= t('top_menus.company_menu') %>" data-bs-placement="bottom" data-bs-trigger="hover">
+            aria-expanded="false" aria-haspopup="true" aria-label="Open company menu">
             <i class="ti ti-home"></i>
             <div class="bg-primary rounded-circle"></div>
+            <span class="position-absolute top-0 start-0 w-100 h-100" data-bs-title="<%= t('top_menus.company_menu') %>" data-bs-placement="bottom" data-bs-trigger="hover"></span>
         </a>
     <% end %>
 

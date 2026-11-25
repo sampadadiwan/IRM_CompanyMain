@@ -23,9 +23,9 @@
       <div class="btn-group">
         <div class="dropdown">
           <button class="btn btn-outline-primary dropdown-toggle" type="button"
-                  data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
-                  data-bs-title="See the emails this investor receives, opened in a new tab. Nothing is sent.">
-            <i class="ti ti-mail-search"></i> Preview Notifications
+                  data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <%# Tooltip on an inner span: Bootstrap keeps one component per element, and the button is the dropdown %>
+            <span data-bs-title="See the emails this investor receives, opened in a new tab. Nothing is sent."><i class="ti ti-mail-search"></i> Preview Notifications</span>
           </button>
           <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
             <%= link_to "Preview New Notification", preview_approval_response_path(@approval_response.id, email_method: "notify_new_approval"), target: "_blank", class: "dropdown-item ti ti-mail" %>
