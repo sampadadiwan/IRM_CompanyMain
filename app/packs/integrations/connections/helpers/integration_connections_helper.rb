@@ -9,6 +9,9 @@ module IntegrationConnectionsHelper
   }.freeze
 
   def integration_health_badge(connection)
+    # integration-entitlements E1 — switched off for the firm says so, whatever the last status was
+    return tag.span("Not enabled", class: "badge bg-warning-subtle text-warning", id: dom_id(connection, :health)) unless connection.provider_enabled?
+
     label, colour = HEALTH.fetch(connection.status, [connection.status.to_s.humanize, "secondary"])
     tag.span(label, class: "badge bg-#{colour}-subtle text-#{colour}", id: dom_id(connection, :health))
   end

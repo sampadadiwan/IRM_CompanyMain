@@ -40,6 +40,11 @@ class IntegrationConnectionPolicy < ApplicationPolicy
   end
 
   # Connections, the catalogue and every connection action need Integrations switched on
+  # integration-entitlements H2, X1 — a company admin of a firm with Integrations on; not support signed in as them
+  def request_enable?
+    self.class.admin_with_integrations?(user) && user.support_user_id.blank?
+  end
+
   def connections?
     self.class.admin_with_integrations?(user)
   end

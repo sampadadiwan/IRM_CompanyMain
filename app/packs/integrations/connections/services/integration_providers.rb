@@ -42,6 +42,22 @@ module IntegrationProviders
   end
 
   # E9 — Edge case: a connector without region credentials shows "Coming soon"
+  # integration-entitlements D1 — whether the firm may use this connector for real (Entity#enabled_integrations,
+  # switched by CapHive support). Simulated connections don't need it: trying one is how a firm finds out.
+  # Connectors with no flag (test stand-ins) are always enabled.
+  def enabled?(entity, provider)
+    key = (provider.respond_to?(:key) ? provider.key : provider).to_s
+    return false if entity.nil?
+    return true unless Entity.enabled_integrations.keys.map(&:to_s).include?(key)
+
+    entity.enabled_integrations.public_send(:"#{key}?")
+  end
+
+  # The words shown when a connector is off for the firm
+  def not_enabled_message(provider)
+    "#{provider.label} isn't enabled for your firm. A company admin can ask CapHive to enable it from the Integrations page."
+  end
+
   def connectable?(provider)
     !provider.coming_soon? && provider.configured?
   end

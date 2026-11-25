@@ -25,6 +25,24 @@ class IntegrationConnectionsController < ApplicationController
     @bread_crumbs = { Settings: nil, Integrations: nil }
   end
 
+  # POST /integration_connections/request_enable?provider=teams — integration-entitlements H2, E3: emails CapHive
+  # support once a week at most per connector; the card then shows who asked and when
+  def request_enable
+    authorize IntegrationConnection, :request_enable?
+    provider = IntegrationProviders.fetch(params[:provider])
+    entity = current_user.entity
+    return redirect_to(integration_connections_path, notice: "#{provider.label} is already enabled.") if IntegrationProviders.enabled?(entity, provider)
+
+    if (asked = IntegrationEnableRequests.recent(entity, provider.key))
+      return redirect_to(integration_connections_path, notice: "#{provider.label} was already requested on #{l(asked[:at].to_date)}.")
+    end
+
+    IntegrationEnableRequests.record!(entity, provider, current_user)
+    redirect_to integration_connections_path, notice: "Request sent. CapHive will let you know when #{provider.label} is enabled."
+  rescue IntegrationProviders::Unknown
+    head :not_found
+  end
+
   def show
     @bread_crumbs = { Settings: nil, Integrations: integration_connections_path, @connection.name => nil }
   end

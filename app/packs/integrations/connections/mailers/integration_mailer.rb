@@ -45,6 +45,16 @@ class IntegrationMailer < ApplicationMailer
     send_mail(subject: "#{@count} won #{@connection.deal_word.pluralize(@count)} to review in #{@connection.provider_label}")
   end
 
+  # integration-entitlements H2 — a firm asks CapHive support to enable a connector (to support, not the firm)
+  def enable_request
+    @entity = Entity.find(params[:entity_id])
+    @requester = User.find_by(id: params[:user_id], entity_id: @entity.id)
+    @provider_label = IntegrationProviders.fetch(params[:provider_key]).label
+    @provider_key = params[:provider_key]
+    mail(to: ENV.fetch("SUPPORT_EMAIL_TO", "support@caphive.com"), reply_to: @requester&.email,
+         subject: "#{@entity.name} asks to enable #{@provider_label}")
+  end
+
   private
 
   # Scoped to the email's entity; the link uses the firm's sub-domain only when it is a safe single

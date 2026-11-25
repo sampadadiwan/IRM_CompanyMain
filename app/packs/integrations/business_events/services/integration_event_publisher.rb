@@ -14,7 +14,8 @@ module IntegrationEventPublisher
     return unless entity.permissions.enable_integrations?
 
     subscribers = IntegrationConnection.where(entity_id: entity.id, status: STATUSES).to_a.select do |connection|
-      connection.subscribed_to?(key) && supports?(connection, key)
+      # integration-entitlements E1 — a connector switched off for the firm gets nothing
+      connection.subscribed_to?(key) && supports?(connection, key) && connection.provider_enabled?
     end
     return if subscribers.empty?
 

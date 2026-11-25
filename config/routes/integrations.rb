@@ -1,6 +1,8 @@
 # Integrations (openspec/changes/integration-connections): the Integrations page, connection
 # actions, and signing in to other systems.
 resources :integration_connections, only: %i[index show update destroy] do
+  # integration-entitlements H2 — ask CapHive to enable a connector that is off for the firm
+  post :request_enable, on: :collection
   # salesforce-connector ② ⑦ — matches (investor ↔ account) and the review list
   resources :matches, controller: "integration_matches", only: %i[index destroy] do
     collection do
@@ -138,6 +140,9 @@ post "integration_simulators/connections/:connection_id/salesforce/opportunities
 # Simulated HubSpot / Dynamics 365 console: mark a deal won (crm-connectors-hubspot-dynamics HS H14, DY H15)
 post "integration_simulators/connections/:connection_id/crm/won",
      to: "integration_crm_simulator#mark_won", as: :integration_crm_simulator_mark_won, constraints: { connection_id: /\d+/ }
+
+# integration-entitlements H4 — about one integration (listed whether or not it is enabled for the firm)
+get "integrations/systems/:key", to: "integration_systems#show", as: :integration_system, constraints: { key: /[a-z0-9_]{1,30}/ }
 
 # Webhook endpoints (integration-webhook-out D2): added by a form; the secret page shows it once
 resources :integration_webhooks, only: %i[new create], path: "integrations/webhooks" do

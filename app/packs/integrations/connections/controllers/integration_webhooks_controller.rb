@@ -16,6 +16,8 @@ class IntegrationWebhooksController < ApplicationController
     return refuse_support_session if !simulated? && support_session?
 
     authorize_add
+    return redirect_to(integration_connections_path, alert: IntegrationProviders.not_enabled_message(provider)) unless simulated? || enabled?
+
     @name = ""
     @url = ""
     set_form_crumbs
@@ -26,6 +28,8 @@ class IntegrationWebhooksController < ApplicationController
     return refuse_support_session if !simulated? && support_session?
 
     authorize_add
+    return redirect_to(integration_connections_path, alert: IntegrationProviders.not_enabled_message(provider)) unless simulated? || enabled?
+
     @name = params[:name].to_s.strip
     @url = params[:url].to_s.strip
     @error = name_error || (simulated? ? nil : address_error)
@@ -61,6 +65,8 @@ class IntegrationWebhooksController < ApplicationController
   # is Connected; the secret is kept (rotate it if the receiver lost it)
   def reconnect
     authorize @connection, :reconnect?
+    return redirect_to(integration_connection_path(@connection), alert: IntegrationProviders.not_enabled_message(@connection.connector)) unless @connection.provider_enabled?
+
     @connection.connector.check_address!(@connection)
     @connection.with_lock { @connection.update!(status: "connected", first_failed_at: nil, last_error: nil) }
     SecurityEvents.record("integration.reconnected", user: current_user, entity_id: @connection.entity_id,
@@ -81,6 +87,8 @@ class IntegrationWebhooksController < ApplicationController
     @provider ||= IntegrationProviders.fetch(params[:provider].presence_in(FORM_PROVIDERS) || "webhook")
   end
   helper_method :provider
+
+  def enabled? = IntegrationProviders.enabled?(current_user.entity, provider)
 
   def simulated?
     params[:simulated] == "1"

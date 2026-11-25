@@ -25,6 +25,7 @@ class IntegrationOauthController < ApplicationController
 
     authorize_sign_in(connection)
     raise ActiveRecord::RecordNotFound unless IntegrationProviders.connectable?(provider) # E9
+    return redirect_to(integration_connections_path, alert: IntegrationProviders.not_enabled_message(provider)) unless enabled?(provider)
 
     # crm-connectors-hubspot-dynamics S3, X7 — the connector's sign-in input (Dynamics: the org URL), checked before
     # any state or redirect
@@ -49,6 +50,8 @@ class IntegrationOauthController < ApplicationController
     connection = state[:connection_id] && policy_scope(IntegrationConnection).find(state[:connection_id])
     @owner = owner_from_state(state)
     state[:simulated] ? authorize_simulated(provider, connection) : authorize_sign_in(connection)
+    # integration-entitlements X2 — switched off between the start and the return
+    return redirect_to(integration_connections_path, alert: IntegrationProviders.not_enabled_message(provider)) unless state[:simulated] || enabled?(provider)
 
     # E1 — Edge case: cancelled on the other system (checked after the state is consumed)
     return redirect_to(integration_connections_path, notice: "Connection cancelled. Nothing was saved.") if params[:error].present?
@@ -57,6 +60,8 @@ class IntegrationOauthController < ApplicationController
   end
 
   private
+
+  def enabled?(provider) = IntegrationProviders.enabled?(current_user.entity, provider)
 
   # The connector's checked sign-in input, or nil with @sign_in_refusal set to its plain words
   def sign_in_extra(provider, connection)

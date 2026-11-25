@@ -27,6 +27,13 @@ module EntityEnabled
     #   Appended last so no existing flag's bit moves.
     flag :permissions, %i[enable_documents enable_deals enable_investments enable_unused enable_secondary_sale enable_funds enable_inv_opportunities enable_options enable_captable enable_investors enable_account_entries enable_units enable_fund_portfolios enable_kpis enable_kycs enable_support enable_approvals enable_reports enable_whatsapp enable_kanban enable_import_uploads enable_investor_advisors enable_form_types enable_user_llm_chat enable_doc_llm_validation enable_compliance enable_sebi_fields enable_ai_chat enable_snapshots enable_data_rooms enable_ckyc enable_kra enable_tracking_currency enable_mcp enable_workflow_templates enable_evergreen_funds enable_market_rates enable_market_prices enable_derivatives enable_embedded_esign enable_fund_ledger enable_integrations]
 
+    # Which integrations the firm may connect, one bit per connector key, separate from :permissions
+    # (openspec/changes/integration-entitlements). Switched by CapHive support at /admin/entities; Integrations
+    # itself still needs permissions.enable_integrations. A connector that is off is still listed on the
+    # Integrations page, with "Ask to enable". Add new connectors to the end only.
+    flag :enabled_integrations, %i[slack teams webhook salesforce hubspot dynamics xero xero_ledger quickbooks zoho_books tally
+                                   sharepoint google_drive box]
+
     flag :customization_flags, %i[investor_kyc_custom_cols capital_commitment_custom_cols capital_remittance_custom_cols capital_distribution_payment_custom_cols investor_custom_cols enable_exchange_rate_commitment_adjustment]
 
     # List of agents enabled for this entity. Add new support agent flags to the end of this list

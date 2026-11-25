@@ -30,6 +30,7 @@ class IntegrationPassJob < ApplicationJob
 
   def skip_reason(connection)
     return "Integrations switched off" unless connection.entity.permissions.enable_integrations? # E8
+    return "#{connection.provider_label} not enabled for your firm" unless connection.provider_enabled? # integration-entitlements E2
     return "Paused" if connection.paused?
     return "Not connected" unless connection.deliverable? # E2
 

@@ -27,6 +27,7 @@ class IntegrationDeliveryJob < ApplicationJob
   # The connection may have changed since the entry was queued
   def skipped?(run, connection)
     reason = if !connection.entity.permissions.enable_integrations? then "Integrations switched off"
+             elsif !connection.provider_enabled? then "#{connection.provider_label} not enabled for your firm" # integration-entitlements E1
              elsif connection.paused? then "Paused"
              elsif !connection.deliverable? then "Not connected"
              end

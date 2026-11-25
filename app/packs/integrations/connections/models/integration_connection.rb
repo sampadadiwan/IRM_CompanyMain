@@ -118,6 +118,12 @@ class IntegrationConnection < ApplicationRecord
   def sync_failing? = status == "sync_failing"
 
   # Reconnect is offered when access was refused or the connection keeps failing
+  # integration-entitlements D2 — a real connection runs only while its connector is enabled for the firm;
+  # simulated ones always may
+  def provider_enabled?
+    simulated? || IntegrationProviders.enabled?(entity, provider)
+  end
+
   def reconnectable?
     status.in?(%w[needs_reconnect sync_failing])
   end

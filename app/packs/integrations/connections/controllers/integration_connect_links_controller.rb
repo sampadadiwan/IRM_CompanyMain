@@ -25,6 +25,7 @@ class IntegrationConnectLinksController < ApplicationController
 
     simulated = params[:simulated] == "1" && provider.simulatable? && IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate?
     raise ActiveRecord::RecordNotFound unless simulated || IntegrationProviders.connectable?(provider)
+    return refuse(IntegrationProviders.not_enabled_message(provider)) unless simulated || IntegrationProviders.enabled?(current_user.entity, provider)
 
     link, token = IntegrationConnectLink.issue!(entity: current_user.entity, investor:, provider: provider.key, email: params[:email].to_s,
                                                 user: current_user)
@@ -47,7 +48,7 @@ class IntegrationConnectLinksController < ApplicationController
   # POST /integrations/connect/:token — to Xero (or the simulated consent page)
   def start
     link = IntegrationConnectLink.find_valid(params[:token])
-    return expired unless link
+    return expired unless link && !switched_off?(link)
 
     state = IntegrationOauthState.issue_for_link(session:, link:)
     provider = link.connector
@@ -89,6 +90,7 @@ class IntegrationConnectLinksController < ApplicationController
     state = IntegrationOauthState.consume_for_link(session:, token: params[:state])
     link = IntegrationConnectLink.find_by(id: state[:link_id])
     return expired unless link&.usable? && link.provider == params[:provider] && state[:provider_key] == link.provider
+    return expired if switched_off?(link)
     return render(:cancelled) if params[:error].present?
 
     provider = link.connector
@@ -151,6 +153,11 @@ class IntegrationConnectLinksController < ApplicationController
     render :failed
   rescue IntegrationOrganisationChoice::Expired
     expired
+  end
+
+  # integration-entitlements X3 — a real link stops working while its connector is off for the fund's firm
+  def switched_off?(link)
+    !link.simulated && !IntegrationProviders.enabled?(link.entity, link.provider)
   end
 
   # Only ever the connector's own sign-in host (the link decides which connector, never the URL)

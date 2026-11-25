@@ -34,6 +34,15 @@
               val: val, id: "support_agents_#{val}", class: "form-check-input"}, val %>
         </div>
     <% end %>
+  <% elsif f.object.class.name == "Entity" && field.attribute == :enabled_integrations %>
+    <%# Integrations the firm may connect, one switch per connector (integration-entitlements) %>
+    <% Entity.enabled_integrations.pairs.each do |key, val| %>
+        <div class="form-group col">
+          <%= f.label :enabled_integrations, key.titleize, class: "no-wrap" %>
+          <%= f.check_box :enabled_integrations, {name: "entity[enabled_integrations][]",
+              val: val, id: "enabled_integrations_#{val}", class: "form-check-input"}, val %>
+        </div>
+    <% end %>
   <% elsif f.object.class.name == "Entity" && field.attribute == :customization_flags %>
     <% Entity.customization_flags.pairs.each do |key, val| %>
         <div class="form-group col">

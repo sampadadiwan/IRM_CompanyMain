@@ -28,7 +28,11 @@
             <i class="ti ti-external-link"></i> Open connection
           <% end %>
         <% else %>
-          <% if IntegrationProviders.connectable?(provider) && conn_policy.connect_fund_books? %>
+          <% if !IntegrationProviders.enabled?(current_user.entity, provider) %>
+            <%# integration-entitlements H1 %>
+            <span class="small text-muted align-self-center" id="fl_xero_not_enabled">
+              Xero · fund books isn't enabled for your firm — <%= link_to "ask to enable it", integration_connections_path %>.</span>
+          <% elsif IntegrationProviders.connectable?(provider) && conn_policy.connect_fund_books? %>
             <%= button_to integration_connect_path("xero_ledger", owner_id: fund.id), class: "btn btn-outline-primary btn-sm",
                   id: "fl_xero_connect", form: { data: { turbo: false } } do %>
               <i class="ti ti-plug"></i> Connect Xero

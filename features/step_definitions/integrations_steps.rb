@@ -12,6 +12,8 @@ module IntegrationsSteps
   def set_entity_flag(entity, flag, on: true)
     entity.permissions.public_send(on ? :set : :unset, flag)
     Entity.where(id: entity.id).update_all(permissions: entity.read_attribute(:permissions))
+    # integration-entitlements — a firm with Integrations on gets every connector unless a scenario says otherwise
+    Entity.where(id: entity.id).update_all(enabled_integrations: (1 << Entity.enabled_integrations.keys.size) - 1) if flag == :enable_integrations && on
   end
 
   def slack_connection_named(name)

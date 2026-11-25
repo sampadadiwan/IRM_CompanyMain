@@ -1,0 +1,10 @@
+<%# To CapHive support: a firm asks for a connector to be enabled (integration-entitlements H2). %>
+<p>
+  <strong><%= @entity.name %></strong> (entity <%= @entity.id %>) asks to enable <strong><%= @provider_label %></strong>.
+</p>
+<p>Requested by <%= @requester&.full_name || "a company admin" %><%= " (#{@requester.email})" if @requester %> on <%= l(Time.zone.today) %>.</p>
+<p>
+  To enable it: Admin › Entities › <%= @entity.name %> › Edit › Enabled integrations › <%= @provider_label %>
+  (flag <code><%= @provider_key %></code>), then let the firm know. Integrations itself must also be on
+  (Permissions › Enable integrations).
+</p>

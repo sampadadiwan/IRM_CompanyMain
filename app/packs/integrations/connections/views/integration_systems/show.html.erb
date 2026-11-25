@@ -1,0 +1,141 @@
+<%# About one integration (integration-entitlements H4): the same layout as a support agent's page — details on the
+    left, what it does and the actions on the right — and the firm's connections of it below. %>
+<% provider = @provider %>
+<% firm_policy = policy(IntegrationConnection.new(entity_id: current_user.entity_id)) %>
+<% can_simulate = provider.simulatable? && !provider.coming_soon? && IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate? %>
+<% belongs = if provider.owner_types.include?("Fund") then "Each fund (from its Ledger page)"
+             elsif provider.owner_types.include?("Investor") then "Each portfolio company (from its page)"
+             else "Your firm"
+             end %>
+<% connects = if provider.connect_by_form? then "A form: a name and an address"
+              elsif provider.owner_types.include?("Investor") then "A connect link to the founder, or signing in to #{provider.label} yourself"
+              else "Signing in to #{provider.label}"
+              end %>
+<div class="container-fluid mw-100 p-3" id="integration_system_<%= provider.key %>">
+  <div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800"><%= provider.label %></h1>
+    <%= link_to integration_connections_path, class: "btn btn-outline-secondary" do %>
+      <i class="ti ti-arrow-left"></i> Back to Integrations
+    <% end %>
+  </div>
+
+  <div class="row g-4 align-items-start">
+    <div class="col-md-5">
+      <div class="card border-0 shadow-sm h-100" style="border-radius: 12px; overflow: hidden;">
+        <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+          <i class="ti ti-list-details text-primary fs-5"></i>
+          <h5 class="mb-0 fw-semibold">Details</h5>
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-bordered dataTable agent-detail-table mb-0" id="integration_system_details">
+            <colgroup><col style="width: 150px;"><col></colgroup>
+            <tr><td class="align-top">System</td><td><%= provider.label %></td></tr>
+            <tr><td class="align-top">In short</td><td><%= provider.description %></td></tr>
+            <tr>
+              <td class="align-top">Direction</td>
+              <td>
+                <% if provider.push_events? %><span class="badge bg-primary-subtle text-primary me-1">Sends to <%= provider.label %></span><% end %>
+                <% if provider.pull? %><span class="badge bg-info-subtle text-info">Fetches from <%= provider.label %></span><% end %>
+              </td>
+            </tr>
+            <tr><td class="align-top">Belongs to</td><td><%= belongs %></td></tr>
+            <tr><td class="align-top">Connected by</td><td><%= connects %></td></tr>
+            <% if provider.push_events? && provider.supported_events.any? %>
+              <tr>
+                <td class="align-top">Events</td>
+                <td><ul class="mb-0 ps-3"><% provider.supported_events.each do |key| %><li><%= IntegrationEvents.label(key) %></li><% end %></ul></td>
+              </tr>
+            <% end %>
+            <% if provider.pull? %>
+              <tr><td class="align-top">Fetches</td><td>Every <%= distance_of_time_in_words(provider.pass_interval) %>, and on Sync now</td></tr>
+            <% end %>
+            <tr>
+              <td class="align-top">Simulator</td>
+              <td><%= provider.simulatable? ? "Yes — try it without a real #{provider.label} account" : "—" %></td>
+            </tr>
+            <tr>
+              <td class="align-top">This region</td>
+              <td><%= provider.configured? ? "Set up" : "Not set up yet (simulated connections only)" %></td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-7">
+      <div class="card border-0 shadow-sm" style="border-radius: 12px; overflow: hidden;">
+        <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+          <i class="ti ti-info-circle text-primary fs-5"></i>
+          <h5 class="mb-0 fw-semibold">About this integration</h5>
+          <span class="ms-auto badge <%= @enabled ? 'bg-success' : 'bg-warning text-dark' %>" id="integration_system_enabled">
+            <%= @enabled ? "Enabled for your firm" : "Not enabled for your firm" %></span>
+        </div>
+        <div class="card-body p-4" id="integration_system_about">
+          <%= render "support_agents/agent_description_content", short_desc: provider.description, long_desc: IntegrationAbout.for(provider) %>
+        </div>
+        <div class="card-footer bg-white border-top d-flex flex-wrap align-items-center gap-2 py-3" id="integration_system_actions">
+          <% if !@enabled %>
+            <% if @asked %>
+              <span class="small text-muted" id="integration_system_requested">
+                <i class="ti ti-clock me-1"></i>Requested by <%= @asked[:by_name] %> on <%= l(@asked[:at].to_date) %></span>
+            <% elsif policy(IntegrationConnection).request_enable? %>
+              <%= button_to request_enable_integration_connections_path(provider: provider.key), class: "btn btn-outline-primary",
+                    id: "integration_system_request_enable", form: { data: { turbo: false } } do %>
+                <i class="ti ti-send"></i> Ask to enable
+              <% end %>
+            <% end %>
+          <% elsif provider.owner_types.include?("Entity") && provider.connect_by_form? && firm_policy.add_endpoint? %>
+            <%= link_to new_integration_webhook_path(provider: provider.key), class: "btn btn-outline-primary", id: "integration_system_connect" do %>
+              <i class="ti ti-plus"></i> <%= provider.form_text[:button] %>
+            <% end %>
+          <% elsif provider.owner_types.include?("Entity") && IntegrationProviders.connectable?(provider) && !provider.respond_to?(:connect_prompt) && firm_policy.connect? %>
+            <%= button_to integration_connect_path(provider.key), class: "btn btn-outline-primary", id: "integration_system_connect",
+                  form: { data: { turbo: false } } do %>
+              <i class="ti ti-plug"></i> Connect
+            <% end %>
+          <% elsif provider.owner_types.include?("Entity") %>
+            <%= link_to "Connect from the Integrations page", integration_connections_path(anchor: "integration_catalogue_#{provider.key}"),
+                  class: "btn btn-outline-primary", id: "integration_system_connect" %>
+          <% end %>
+          <% if can_simulate && provider.owner_types.include?("Entity") %>
+            <% if provider.connect_by_form? %>
+              <%= link_to new_integration_webhook_path(simulated: 1, provider: provider.key), class: "btn btn-outline-secondary",
+                    id: "integration_system_simulate" do %>
+                <i class="ti ti-flask"></i> Try a simulated connection
+              <% end %>
+            <% else %>
+              <%= button_to integration_connect_path(provider.key, simulated: 1), class: "btn btn-outline-secondary",
+                    id: "integration_system_simulate", form: { data: { turbo: false } } do %>
+                <i class="ti ti-flask"></i> Try a simulated connection
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow-sm mt-4" id="integration_system_connections">
+    <div class="card-header bg-white border-bottom py-3">
+      <h5 class="mb-0 fw-semibold"><i class="ti ti-plug-connected text-primary me-2"></i>Your <%= provider.label %> connections</h5>
+    </div>
+    <div class="card-body">
+      <% if @connections.empty? %>
+        <p class="text-muted mb-0" id="integration_system_no_connections">None yet.</p>
+      <% else %>
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Connection</th><th>Belongs to</th><th>Health</th></tr></thead>
+          <tbody>
+            <% @connections.each do |connection| %>
+              <tr>
+                <td><%= link_to connection.name, integration_connection_path(connection) %> <%= integration_simulated_badge(connection) %></td>
+                <td><%= connection.owner.is_a?(Entity) ? connection.owner.name : connection.owner.to_s %></td>
+                <td><%= integration_health_badge(connection) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    </div>
+  </div>
+</div>

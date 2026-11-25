@@ -20,7 +20,7 @@ module IntegrationCaptureConnectionFinder
   end
 
   def refusal(provider, connection)
-    return :integrations_off unless connection.entity.permissions.enable_integrations? # X7
+    return :integrations_off unless connection.entity.permissions.enable_integrations? && connection.provider_enabled? # X7
     return :needs_attention unless connection.deliverable? # X6
     return :missing_permissions unless provider.capture_ready?(connection) # X15
 

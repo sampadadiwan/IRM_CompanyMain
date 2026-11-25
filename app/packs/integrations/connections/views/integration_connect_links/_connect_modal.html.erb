@@ -1,7 +1,9 @@
 <%# Connect Xero on a portfolio company (xero-connector ①): send the founder a link, or connect directly. %>
 <% provider = IntegrationProviders.fetch("xero") %>
 <% connection = IntegrationConnection.where(entity_id: investor.entity_id, owner: investor, provider: "xero").not_disconnected.first %>
-<% real = IntegrationProviders.connectable?(provider) %>
+<%# integration-entitlements H1 — off for the firm: only a simulated link, and a pointer to Ask to enable %>
+<% enabled = IntegrationProviders.enabled?(current_user.entity, provider) %>
+<% real = IntegrationProviders.connectable?(provider) && enabled %>
 <% can_simulate = provider.simulatable? && IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate? %>
 <div class="modal fade" id="connect-xero-modal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog" role="document">
@@ -14,6 +16,12 @@
         <% if connection %>
           <p id="connect_xero_existing"><%= connection.name %> · <%= integration_health_badge(connection) %>
             <%= link_to "Open", integration_connection_path(connection), class: "ms-2" %></p>
+        <% end %>
+        <% unless enabled %>
+          <div class="alert alert-warning py-2 small" id="connect_xero_not_enabled">
+            <%= provider.label %> isn't enabled for your firm. A company admin can ask CapHive to enable it from
+            <%= link_to "Integrations", integration_connections_path %>.<%= " You can still try a simulated connection." if can_simulate %>
+          </div>
         <% end %>
         <h6>Send the company a connect link</h6>
         <p class="small text-muted">They sign in to Xero and allow read access. No CapHive account needed. The link works once, for 7 days.</p>
@@ -28,7 +36,7 @@
             <label class="ios-toggle ios-toggle--sm" for="connect_xero_simulated">
               <%= check_box_tag :simulated, "1", true, id: "connect_xero_simulated", role: "switch" %>
               <span class="ios-toggle__track" aria-hidden="true"></span>
-              <span class="ios-toggle__label">Simulated Xero (this region has no Xero app yet)</span>
+              <span class="ios-toggle__label">Simulated Xero (<%= enabled ? "this region has no Xero app yet" : "Xero isn't enabled for your firm" %>)</span>
             </label>
           <% end %>
         <% end %>
