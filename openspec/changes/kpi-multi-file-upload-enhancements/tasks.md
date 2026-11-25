@@ -506,34 +506,48 @@
 
 ## Phase 4 — Cucumber scenarios for all enhancements
 
-### T17: Write Cucumber scenarios
+### T17: Write Cucumber scenarios 🔧 IN PROGRESS (2026-11-25)
 
 **Files:**
-- `features/startup/kpi_multi_file_enhancements.feature` (new file)
+- `features/startup/kpi_multi_file_upload.feature` (new — 16 scenarios)
+- `features/step_definitions/kpi_multi_file_upload_steps.rb` (new — step definitions + helpers)
+- `features/support/kpi_wizard_helpers.rb` (updated — 5-step wizard mapping)
+- `features/startup/portco_kpi_workflow.feature` (updated — Validate KPIs step references)
+- `features/startup/kpi_upload_validation_extended.feature` (updated — Validate KPIs step references)
+- `features/startup/kpi_upload_sample_files.feature` (updated — Validate KPIs step references)
+- `features/step_definitions/kpi.rb` (updated — comment fix)
+- `features/step_definitions/kpi_upload_validation_steps.rb` (updated — comment fixes)
 
-**Scenarios to cover:**
+**Scenarios written (kpi_multi_file_upload.feature):**
 
-| ID | Scenario | Proposal Item |
-|----|----------|---------------|
-| EN-1 | Wizard shows 5 steps with correct labels | #1 |
-| EN-2 | Step 3 shows only file upload, no validation panel | #1 |
-| EN-3 | Step 4 shows consolidated validation panel | #1, #2 |
-| EN-4 | Consolidated KPI summary merges KPIs from all files | #2 |
-| EN-5 | Consolidated period detection across files | #2 |
-| EN-6 | "How we read your file" table shows source file column | #2 |
-| EN-7 | XLSX preview shows file tabs for multi-file upload | #3 |
-| EN-8 | Arrow reorder tooltip visible | #4 |
-| EN-9 | Edit page: remove file works without JS error | #5 |
-| EN-10 | Edit page: save after file manipulation succeeds | #6 |
-| EN-11 | Reject-all with no approved KPIs auto-deletes report | #7 |
-| EN-12 | Reject-all with approved KPIs keeps report | #7 |
-| EN-13 | Warning popup on revised file upload (Edit page) | #8 |
-| EN-14 | Auto-refresh after saving revised files via Edit | #9 |
-| EN-15 | Edit button tooltip visible on show page | #10 |
-| EN-16 | Overwrite: silent when no approved KPIs exist | #11 |
-| EN-17 | Overwrite: warning when approved KPIs exist | #11 |
-| EN-18 | Validation auto-triggers on entering Step 4 | #1, #2 |
-| EN-19 | Back from Step 4 to Step 3 and return re-triggers validation | #1 |
+| # | Tag | Mode | Scenario | Covers |
+|---|-----|------|----------|--------|
+| 1 | @kpi_add_file | browser | Client-side upload on New page | D7 |
+| 2 | @kpi_add_file | browser | Multiple client-side uploads on New page | D7 |
+| 3 | @kpi_remove_file | rack_test | Remove file, remaining renumbered | E5 |
+| 4 | @kpi_reorder | rack_test | Reorder files, positions updated | E4 |
+| 5 | @kpi_max_files | rack_test | Max files limit rejected | E2 |
+| 6 | @kpi_batch_confirm | browser | Batch confirm dialog fires once | T14 |
+| 7 | @kpi_tooltip | rack_test | Edit tooltip "date or file" | T15 |
+| 8 | @kpi_validation_tabs | rack_test | Multi-file validation tab-per-file | T5 |
+| 9 | @kpi_accordion | browser | View raw file / How we read accordion | T5 |
+| 10 | @kpi_coverage | browser | Per-file coverage badge table | T5 |
+| 11 | @kpi_magic_link | browser | Multi-upload controller on magic link page | D7 |
+| 12 | @kpi_locked | rack_test | Portco refused upload after submission | E8 |
+| 13 | @kpi_fund_edit | rack_test | Fund admin can add to submitted report | E8 |
+| 14 | @kpi_reorder | rack_test | Tampered reorder IDs rejected | E4 |
+| 15 | @kpi_remove_file | rack_test | Remove last file clears validation | E7 |
+| 16 | @kpi_status | rack_test | Add file does not change status | — |
+
+**Status:** 10 rack_test scenarios pass. 6 browser scenarios pass (1, 2, 6, 9, 10, 11).
+Existing portco_kpi_workflow.feature has 11 remaining failures due to Submit Report button
+being disabled after acknowledge — requires investigation of Stimulus `applyGuard()` timing
+when wizard steps are navigated via JS. Will revisit.
+
+**Wizard helper fix:** Updated `KPI_WIZARD_STEPS` from 4-step to 5-step mapping
+(`additional_details: 4` → `5`, added `validate: 4`). Updated 10 lines in
+`portco_kpi_workflow.feature` and 3 lines in other feature files that navigated to
+"Upload & Validate KPIs" when the next assertion required the Validate KPIs step (step 4).
 
 **Effort:** M
 **Dependencies:** T1–T16
@@ -542,6 +556,6 @@
 
 ## Final checks
 
-- [ ] Run full KPI feature suite: `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/startup/kpi_upload_validation.feature features/startup/kpi_multi_file_enhancements.feature`
+- [ ] Run full KPI feature suite: `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/startup/kpi_upload_validation.feature features/startup/kpi_multi_file_upload.feature`
 - [ ] Brakeman clean: `bundle exec brakeman -q`
 - [ ] Bundler audit clean: `bundle exec bundle-audit check --update`

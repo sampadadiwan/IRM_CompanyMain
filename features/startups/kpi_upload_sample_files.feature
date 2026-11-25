@@ -158,7 +158,8 @@ Feature: Sample portco KPI workbooks — what the portco sees on the magic link
     Then the "Submit Report" button should be disabled
     When I force a final submit of the KPI report form
     Then I should see "Not submitted"
-    And I go to the "Upload & Validate KPIs" step of the KPI report wizard
+    # Changed: validation/workbook check now on Validate step (4) in 5-step wizard
+    And I go to the "Validate KPIs" step of the KPI report wizard
     And the workbook check panel shows "You were asked for Jun 2026 (Month), but no column in the file is that period"
     And the KPI report for "TestStartup" should have status "draft_saved"
     And the fund admin receives no submission email
