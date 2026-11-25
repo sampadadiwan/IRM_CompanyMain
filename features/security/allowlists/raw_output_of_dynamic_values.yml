@@ -116,11 +116,10 @@ app/packs/ai/support_agents/views/deals_report_mailer/send_report.html.erb | "<s
 ? 'app/packs/core/access_rights/views/access_rights/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame}" data-remote="true")))'
 : Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/access_rights/views/access_rights/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
-'app/packs/core/base/views/admin/application/index.html.erb | raw(pagy_bootstrap_nav(@pagy, param_name: ''_page''))': Pagy pagination HTML built by the gem from page numbers; no user text.
+'app/packs/core/base/views/admin/application/_pager.html.erb | <%== ( pagy_bootstrap_nav(pagy, param_name: param_name) ) %>': Pagy pagination HTML built by the gem from page numbers (shared footer for admin index and has_many tables); no user text.
 app/packs/core/base/views/dashboard_widgets/_index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 ? 'app/packs/core/base/views/doorkeeper/authorizations/new.html.erb | raw(t(''doorkeeper.authorizations.new.prompt'', client_name: content_tag(:strong, class: ''text-info'') { @pre_auth.client.name }))'
 : Translation text from config/locales (developer-written).
-'app/packs/core/base/views/fields/has_many/_show.html.erb | raw(pagy_bootstrap_nav(@pagy, param_name: "#{field_name}[page]"))': Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/base/views/layouts/_audit_timeline_tab.html.erb | <%== ( pagy_bootstrap_nav(pagy) ) %>: Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/base/views/layouts/deleted_index.html.erb | <%== ( pagy_bootstrap_nav(@pagy) ) %>: Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/base/views/outlook_addin/oauth_start.html.erb | raw(json_escape(@token_payload.to_json)): JSON for a script/data attribute from our own records; ActiveSupport escapes <, > and & in to_json (escape_html_entities_in_json), so a value cannot close the tag.

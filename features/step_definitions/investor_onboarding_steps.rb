@@ -251,7 +251,9 @@ end
 
 Then('the wizard should be on the User step') do
   expect(page).to have_css("#step-3", visible: :visible)
-  expect(page).to have_field("investor_onboarding_first_name")
+  # The user fields stay hidden until "Add the primary email as a user" is switched on (off by
+  # default), so the step's own toggle is what shows we arrived
+  within("#step-3") { expect(page).to have_content("Add the primary email as a user") }
 end
 
 # ── Advisor firm ─────────────────────────────────────────────────────────────
