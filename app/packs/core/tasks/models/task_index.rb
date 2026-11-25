@@ -1,7 +1,7 @@
 class TaskIndex < Chewy::Index
   SEARCH_FIELDS = %i[owner_type for_entity_name entity_name user_full_name details tags].freeze
 
-  index_scope Task.includes(:user, :for_entity, :entity)
+  index_scope Task.with_rich_text_details.includes(:user, :for_entity, :entity)
   field :entity_name, value: ->(h) { h.entity.name }
   field :for_entity_name, value: ->(h) { h.for_entity&.name }
   field :entity_id

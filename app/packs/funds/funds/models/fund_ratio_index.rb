@@ -1,7 +1,7 @@
 class FundRatioIndex < Chewy::Index
   SEARCH_FIELDS = %i[entity_name name fund_name end_date scenario computation_context_name computation_context_id label].freeze
 
-  index_scope FundRatio.includes(:entity, :fund)
+  index_scope FundRatio.includes(:entity, :fund, :computation_context)
   field :fund_id
   field :valuation_id
   field :name
