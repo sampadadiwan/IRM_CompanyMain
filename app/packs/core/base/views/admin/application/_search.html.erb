@@ -1,0 +1,16 @@
+<%# Overrides Administrate's search partial (its SVG icons and search__ classes need the gem's stylesheet). %>
+<form class="admin-search" role="search">
+  <div class="input-group input-group-sm">
+    <span class="input-group-text"><i class="ti ti-search" aria-hidden="true"></i></span>
+    <input class="form-control" id="search" type="search" name="search"
+           aria-label="<%= t("administrate.search.label", resource: resource_name) %>"
+           placeholder="<%= t("administrate.search.label", resource: resource_name) %>"
+           value="<%= search_term %>">
+    <% if search_term.present? %>
+      <%= link_to clear_search_params, class: "btn btn-outline-secondary", title: t("administrate.search.clear"),
+                  aria: { label: t("administrate.search.clear") } do %>
+        <i class="ti ti-x" aria-hidden="true"></i>
+      <% end %>
+    <% end %>
+  </div>
+</form>

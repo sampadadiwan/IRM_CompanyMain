@@ -42,7 +42,7 @@ from the associated resource class's dashboard.
     table_title: field.name,
   ) %>
 
-  <%= raw pagy_bootstrap_nav(@pagy, param_name: "#{field_name}[page]")  if @pagy  %>
+  <%= render "pager", pagy: @pagy, param_name: "#{field_name}[page]" %>
   
 <% else %>
   <%= t("administrate.fields.has_many.none", default: "–") %>

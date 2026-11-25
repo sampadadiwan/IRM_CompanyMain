@@ -7,35 +7,35 @@ class InvestmentDashboard < Administrate::BaseDashboard
   # Each different type represents an Administrate::Field object,
   # which determines how the attribute is displayed
   # on pages throughout the dashboard.
+  # Investment is now a cap-table entry: the investor is a name (investor_name) on a portfolio
+  # company, and status/investor_type/investment_instrument and auditing are gone.
   ATTRIBUTE_TYPES = {
-    # audits: Field::HasMany,
-    investor: Field::BelongsTo,
+    portfolio_company: Field::BelongsTo,
     entity: Field::BelongsTo,
     id: Field::Number,
-    investment_type: Field::String,
-    investor_type: Field::String,
-    status: Field::String,
-    investment_instrument: Field::String,
-    quantity: ObfuscatedField,
-    amount_cents: ObfuscatedField,
-    price_cents: ObfuscatedField,
-    created_at: Field::DateTime,
-    updated_at: Field::DateTime,
     category: Field::String,
-    audits: Field::HasMany
+    investor_name: Field::String,
+    investment_type: Field::String,
+    funding_round: Field::String,
+    instrument_name: Field::String,
+    investment_date: Field::Date,
+    currency: Field::String,
+    quantity: ObfuscatedField,
+    price_cents: ObfuscatedField,
+    amount_cents: ObfuscatedField,
+    notes: Field::Text,
+    created_at: Field::DateTime,
+    updated_at: Field::DateTime
   }.freeze
 
   # COLLECTION_ATTRIBUTES
   # an array of attributes that will be displayed on the model's index page.
-  #
-  # By default, it's limited to four items to reduce clutter on index pages.
-  # Feel free to add, remove, or rearrange items.
   COLLECTION_ATTRIBUTES = %i[
     id
+    portfolio_company
+    investor_name
     investment_type
-    investor
-    entity
-    investment_instrument
+    instrument_name
     quantity
   ].freeze
 
@@ -43,23 +43,32 @@ class InvestmentDashboard < Administrate::BaseDashboard
   # an array of attributes that will be displayed on the model's show page.
   SHOW_PAGE_ATTRIBUTES = %i[
     id
-    category
-    investor
     entity
+    portfolio_company
+    category
+    investor_name
     investment_type
-    status
-    investment_instrument
+    funding_round
+    instrument_name
+    investment_date
+    currency
     quantity
+    price_cents
+    amount_cents
+    notes
     created_at
     updated_at
-    audits
   ].freeze
 
   # FORM_ATTRIBUTES
   # an array of attributes that will be displayed
   # on the model's form (`new` and `edit`) pages.
+  # Descriptive fields only (the old form edited `status`, which no longer exists); amounts and
+  # the portfolio company stay with the app's own screens.
   FORM_ATTRIBUTES = %i[
-    status
+    category
+    investment_type
+    notes
   ].freeze
 
   # COLLECTION_FILTERS

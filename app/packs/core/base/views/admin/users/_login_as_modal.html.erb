@@ -1,0 +1,64 @@
+<%#
+  "Click To Login" (support impersonation) confirmation, in the app's "Immediate Actions" style.
+  Locals: user - the User to sign in as. Posts to UsersController#login_as, which re-checks
+  UserPolicy#login_as? and records the support.signed_in_as security event.
+  Rendered outside the page card (a modal inside a theme card is clipped).
+%>
+<div class="modal fade" id="loginAsModal" tabindex="-1" aria-labelledby="loginAsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="loginAsModalLabel">
+          <i class="ti ti-login me-1" aria-hidden="true"></i>
+          Sign in as <%= user.full_name %>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="action-summary__intro">
+          <div class="fw-bold text-dark">Immediate Actions</div>
+          <div class="text-muted">The following will happen immediately when you click <strong>Sign in as <%= user.first_name %></strong>:</div>
+        </div>
+
+        <div class="action-summary__list">
+          <div class="action-summary__item action-summary__item--blue">
+            <span class="action-summary__icon"><i class="ti ti-user-share"></i></span>
+            <div>
+              <div class="action-summary__title">You are signed in as <%= user.full_name %> (<%= user.email %>)</div>
+              <div class="action-summary__desc">
+                Your session switches to their account at <%= user.entity&.name %>: you see what they see and act with their permissions.
+                Sign out to leave their account.
+              </div>
+            </div>
+          </div>
+
+          <div class="action-summary__item action-summary__item--amber">
+            <span class="action-summary__icon"><i class="ti ti-shield-half"></i></span>
+            <div>
+              <div class="action-summary__title">Their two-factor check is not asked for</div>
+              <div class="action-summary__desc">
+                Access rests on your own signed-in session and the entity's support mapping, so treat everything you do as done on the client's behalf.
+              </div>
+            </div>
+          </div>
+
+          <div class="action-summary__item action-summary__item--grey">
+            <span class="action-summary__icon"><i class="ti ti-history"></i></span>
+            <div>
+              <div class="action-summary__title">Recorded with you as the actor</div>
+              <div class="action-summary__desc">
+                The sign-in is logged as a support security event, and changes you make while signed in are attributed to you in audit trails.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <%= button_to "Sign in as #{user.first_name}", login_as_user_path(user), method: :post, class: "btn btn-primary" %>
+      </div>
+    </div>
+  </div>
+</div>
