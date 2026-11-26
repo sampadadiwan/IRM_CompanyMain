@@ -45,6 +45,24 @@
   > .nav-small-cap:first-of-type { margin-top: 0.75rem; }
 }
 
+// Sub-menus: the theme pads sub-items exactly like their parent (and their 16px icon box
+// sits left of the parent's icon), so a group's children read as siblings. Indent the list
+// under the parent's icon and draw a faint guide line down its left edge. Vertical sidebar
+// only: the horizontal layout (.with-horizontal) shows groups as dropdowns.
+// Margin, not link padding: the density modes (layout.scss) force link padding with
+// !important, and the margin also carries the current-page pill and accent bar inward.
+.left-sidebar:not(.with-horizontal) #sidebarnav ul.first-level {
+  margin-left: 0.375rem;
+  padding-left: 0.25rem;
+  border-left: 1px solid var(--bs-border-color);
+}
+// Collapsed (87px, icons only) mini sidebar: no room for an indent until it expands on hover
+body[data-sidebartype=mini-sidebar] .left-sidebar:not(:hover) #sidebarnav ul.first-level {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+
 // "Find in menu" filter (sidebar_nav_controller.js). It hides items with [hidden];
 // make sure no theme display rule wins.
 .left-sidebar .sidebar-filter input[type="search"] { border-radius: 7px; }
