@@ -66,16 +66,16 @@ export default class extends Controller {
     if (!idMatches && !fallbackMatches) return;
     if (!this.urlValue) return;
 
-    // Changed: when kpi-multi-upload controller is active, it handles validation after adding
-    // the file (New page: validateAll via hidden fields; Edit page: validateAll after addFileServer).
-    // This controller should not also send a competing single-file request that would race and
-    // replace the multi-file tab panel with a single-file result.
-    if (document.querySelector('[data-controller~="kpi-multi-upload"]')) {
-      if (!this.persistedValue) {
-        // New page: validate all files as a batch so the panel shows multi-file tabs.
-        this.validateAll();
-      }
-      // Edit page: kpi-multi-upload.addFileServer calls validateAll after persisting the file.
+    // Changed: when kpi-multi-upload controller is active AND the event carries uploadedData
+    // (Shrine cache JSON from Uppy), the multi-upload controller handles the file add.
+    // This controller waits briefly for the add to complete, then validates all files as a
+    // batch so the panel shows multi-file tabs. Events with only a file blob (e.g. legacy
+    // single-file dispatch) are not handled by kpi-multi-upload (it requires uploadedData),
+    // so this controller must still validate them via the single-file path below.
+    if (uploadedData && document.querySelector('[data-controller~="kpi-multi-upload"]')) {
+      // Wait for kpi-multi-upload to finish adding the file (addFileServer/addFileClient),
+      // then validate all files as a batch. The delay lets the Turbo Stream append complete.
+      setTimeout(() => this.validateAll(), this.persistedValue ? 1500 : 100);
       return;
     }
 
