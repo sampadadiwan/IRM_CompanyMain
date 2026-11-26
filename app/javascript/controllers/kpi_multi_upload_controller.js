@@ -207,7 +207,9 @@ export default class extends Controller {
   async removeFileServer(documentId) {
     if (!this.removeUrlValue) return;
 
-    const url = `${this.removeUrlValue}?document_id=${documentId}`;
+    // Changed: use & when the URL already has query params (e.g. signed_id for magic-link users)
+    const separator = this.removeUrlValue.includes("?") ? "&" : "?";
+    const url = `${this.removeUrlValue}${separator}document_id=${documentId}`;
     try {
       const response = await this.fetchWithCSRF(url, "DELETE");
       if (response.ok) {
