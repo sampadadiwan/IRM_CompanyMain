@@ -759,6 +759,8 @@ erDiagram
 
 No new notifications. The existing `notify_fund_of_submission!` fires once after all files are imported — same as today. The `EntityMailer.send_report` email already includes a summary of errors/warnings — it now includes errors from all files, keyed by filename.
 
+**Backward-compat: submitted_notification mailer.** The `KpiReportsMailer#submitted_notification` template reads `validation_result.dig('summary', 'cells_ok')` to show "Staged for your review: N values across M KPIs." The multi-file verdict structure moves per-file summaries under `files[doc_id]['summary']` — the top-level `summary` key no longer exists. `ImportKpiWorkbookJob#build_merged_verdict` must aggregate `cells_ok` and `kpis_found` across all per-file summaries and expose them at a top-level `summary` key so the mailer (and the fund show page, which reads the same path) continue working without template changes.
+
 | Notification | Trigger | Recipients | Channel | Customisable | Default | Sent once? |
 |---|---|---|---|---|---|---|
 | Import errors/warnings email | `ImportKpiWorkbookJob` completes with errors | Uploading user | Email | No | On | Yes — per job run |
