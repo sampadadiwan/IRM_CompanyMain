@@ -66,13 +66,25 @@ export default class extends Controller {
     if (!idMatches && !fallbackMatches) return;
     if (!this.urlValue) return;
 
+    // Changed: when kpi-multi-upload controller is active, it handles validation after adding
+    // the file (New page: validateAll via hidden fields; Edit page: validateAll after addFileServer).
+    // This controller should not also send a competing single-file request that would race and
+    // replace the multi-file tab panel with a single-file result.
+    if (document.querySelector('[data-controller~="kpi-multi-upload"]')) {
+      if (!this.persistedValue) {
+        // New page: validate all files as a batch so the panel shows multi-file tabs.
+        this.validateAll();
+      }
+      // Edit page: kpi-multi-upload.addFileServer calls validateAll after persisting the file.
+      return;
+    }
+
+    // Fallback: no multi-upload controller (legacy single-file pages) — send individual file.
     const body = new FormData();
     this.appendFormContext(body);
     if (uploadedData) {
-      // Normal path: Uppy already put the file in the Shrine cache; send the reference only.
       body.append("file_data", uploadedData);
     } else if (file) {
-      // Fallback (tests / upload libs without cached data): send the bytes themselves.
       body.append("file", file, file.name);
     } else {
       return;

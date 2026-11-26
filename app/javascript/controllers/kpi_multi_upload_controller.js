@@ -145,6 +145,9 @@ export default class extends Controller {
         if (window.Turbo) window.Turbo.renderStreamMessage(html);
         this.updateUI();
         this.markFilesChanged();
+        // Changed: re-validate all persisted files so the panel shows multi-file tabs
+        // after each file is added, not just the last uploaded file's single-file result.
+        this.validateAll();
       } else {
         const data = await response.json().catch(() => ({}));
         this.showError(data.error || `Upload failed (HTTP ${response.status})`);
