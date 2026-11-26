@@ -108,8 +108,10 @@
 
   // Ensure deals grid maintains fixed height and proper row visibility
   #deals_list_grid.deals-list-grid {
-    height: 800px !important;
-    min-height: 800px !important;
+    // The tallest it gets; deals_list_ag_grid_controller#fitHeightToRows sets an inline
+    // height that shrinks it to its rows, so neither may be !important
+    height: 800px;
+    min-height: 0;
     width: 100%;
     min-width: 1500px;
     display: block !important;
@@ -391,8 +393,6 @@
   /* Responsive Grid Adjustments */
   @media (max-width: 767px) {
     #deals_list_grid {
-      height: 800px !important; //Force the grid to have a minimum height
-      min-height: 800px !important;
       min-width: 1000px !important; // Force minimum width to trigger scroll
     }
 
