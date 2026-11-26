@@ -172,50 +172,40 @@
         </a>
         <ul aria-expanded="false" class="collapse first-level">
           <li class="sidebar-item">
-            <a class="sidebar-link has-arrow" href="/tasks" data-action="sidebar-nav#toggle" aria-expanded="false">
-              <div class="round-16 d-flex align-items-center justify-content-center">
-                <i class="ti ti-list-details sidebar-sub-icon"></i>
-              </div>
-              <span class="hide-menu"><%= t('sidebar.all_tasks') %></span>
-            </a>
-            <ul aria-expanded="false" class="collapse two-level">
-              <li class="sidebar-item">
-                <a class="sidebar-link" href="/tasks">
-                  <div class="round-16 d-flex align-items-center justify-content-center">
-                    <i class="ti ti-point sidebar-sub-icon"></i>
-                  </div>
-                  <span class="hide-menu"><%= t('sidebar.all_tasks') %></span>
-                </a>
-              </li>
-              <% Task::CATEGORIES.each do |category| %>
-                <li class="sidebar-item">
-                  <%# tasks_path rather than a hand-built query string: category names
-                      can contain spaces ("Portfolio Company"), which must be encoded %>
-                  <a class="sidebar-link" href="<%= tasks_path(q: { category_eq: category }) %>">
-                    <div class="round-16 d-flex align-items-center justify-content-center">
-                      <i class="ti ti-point sidebar-sub-icon"></i>
-                    </div>
-                    <span class="hide-menu"><%= t('sidebar.category_tasks', category: category) %></span>
-                  </a>
-                </li>
-              <% end %>
-              <%# Aggregated Deal Tasks Link %>
-              <li class="sidebar-item">
-                <a class="sidebar-link" href="/tasks/deal_tasks" data-hint="<%= t('sidebar.deal_tasks_hint') %>">
-                  <div class="round-16 d-flex align-items-center justify-content-center">
-                    <i class="ti ti-point sidebar-sub-icon"></i>
-                  </div>
-                  <span class="hide-menu"><%= t('sidebar.deal_tasks') %></span>
-                </a>
-              </li>
-            </ul>
-          </li>
-          <li class="sidebar-item">
             <a class="sidebar-link" href="/tasks?assigned_to_id=<%=current_user.id%>">
               <div class="round-16 d-flex align-items-center justify-content-center">
                 <i class="ti ti-user-check sidebar-sub-icon"></i>
               </div>
               <span class="hide-menu"><%= t('sidebar.my_tasks') %></span>
+            </a>
+          </li>
+          <li class="sidebar-item">
+            <a class="sidebar-link" href="/tasks">
+              <div class="round-16 d-flex align-items-center justify-content-center">
+                <i class="ti ti-list-details sidebar-sub-icon"></i>
+              </div>
+              <span class="hide-menu"><%= t('sidebar.all_tasks') %></span>
+            </a>
+          </li>
+          <% Task::CATEGORIES.each do |category| %>
+            <li class="sidebar-item">
+              <%# tasks_path rather than a hand-built query string: category names
+                  can contain spaces ("Portfolio Company"), which must be encoded %>
+              <a class="sidebar-link" href="<%= tasks_path(q: { category_eq: category }) %>">
+                <div class="round-16 d-flex align-items-center justify-content-center">
+                  <i class="ti ti-point sidebar-sub-icon"></i>
+                </div>
+                <span class="hide-menu"><%= t('sidebar.category_tasks', category: category) %></span>
+              </a>
+            </li>
+          <% end %>
+          <%# Aggregated Deal Tasks Link %>
+          <li class="sidebar-item">
+            <a class="sidebar-link" href="/tasks/deal_tasks" data-hint="<%= t('sidebar.deal_tasks_hint') %>">
+              <div class="round-16 d-flex align-items-center justify-content-center">
+                <i class="ti ti-point sidebar-sub-icon"></i>
+              </div>
+              <span class="hide-menu"><%= t('sidebar.deal_tasks') %></span>
             </a>
           </li>
           <% if current_user.support? %>
