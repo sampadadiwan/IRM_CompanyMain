@@ -5,8 +5,6 @@
     entity_id ||= current_user.entity_id
     dashboard_names ||= []
 
-    admin_settings = JSON.parse(cookies[:adminSettings]) rescue {}
-    theme = admin_settings["Theme"] == "dark" ? "bg-dark" : "bg-light"
     # M15 (OWASP 2026-11): pages that hold an authorized owner pass `owner:`; otherwise (the generic dashboard page,
     # whose uri_params come from the web address) it is looked up within the user's scope, from allowed types only
     owner ||= dashboard_owner(uri_params)
@@ -27,7 +25,9 @@
 %>
 
 <% unless !show_nav || dashboard_name == "Portfolio Dashboard" || !(logo.present? || show_menu_row) %>
-<nav class="dashboard-nav sticky-top <%= theme %> shadow-sm d-none d-md-block" style="top:70px; z-index: 1000;">
+<%# Same look as the app's other tab bars (e.g. the fund / deal page tabs): a rounded card holding nav-pills,
+    on the card background so dark mode follows - not a full-width bg-light strip %>
+<nav class="dashboard-nav card rounded shadow-sm p-2 mb-3 sticky-top d-none d-md-block" style="top:70px; z-index: 1000;">
 
     <!-- Header row: logo + name on left, label/value on right -->
     <%# Currently only shows if logo is present as otherwise it doesnt look good %>
@@ -57,7 +57,7 @@
 
     <!-- Nav pills row -->
     <% if show_menu_row %>
-    <ul class="nav nav-pills flex-nowrap align-items-center <%= theme %> mb-4" data-controller="nav-overflow" data-nav-overflow-target="nav">
+    <ul class="nav nav-pills flex-nowrap align-items-center mb-0" data-controller="nav-overflow" data-nav-overflow-target="nav">
         <!-- Add a link to the dashboard widgets -->
         <% menu_widgets.each_with_index do |(name, dashboard_widget), index| %>
             <li class="nav-item" data-nav-overflow-target="item">

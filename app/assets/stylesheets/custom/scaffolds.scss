@@ -1793,7 +1793,8 @@ button:disabled {
 }
 
 .dashboard-nav {
-  background-color: var(--bs-primary); /* fallback to dark gray */
+  // A card like the other tab bars (dashboard_widgets/_dashboard); bg-light used to paint over this
+  background-color: var(--bs-card-bg);
 }
 
 .customizer-btn .ti {

@@ -1,7 +1,8 @@
 <% if dashboard_names.length > 1 %>
   <li class="nav-item dropdown ms-auto" data-nav-overflow-target="dashboardSelector">
-    <a class="nav-link px-3 py-2 text-primary fw-medium rounded-pill border border-primary-subtle dropdown-toggle text-center" href="#" id="dashboardSelectorDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="width: 180px;">
-      <%= current_name %>
+    <%# A menu item like the bar's More / Reports, not an outlined button; the icon marks it as the layout %>
+    <a class="nav-link py-2 dropdown-toggle text-center" href="#" id="dashboardSelectorDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Dashboard layout">
+      <i class="ti ti-layout-dashboard me-1"></i><%= current_name %>
     </a>
     <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="dashboardSelectorDropdown">
       <% dashboard_names.each do |n| %>
