@@ -151,23 +151,31 @@ class ReportDraftGenerator
     "\nCurrent report spec (keep everything the instruction doesn't change):\n#{@spec.to_json}\nInstruction: #{@instruction}\n"
   end
 
+  # The firm's custom fields are listed too — names, labels and types only, never values (H8, X5)
   def own_columns(klass)
-    config = ReportBuilderConfig.new("root_model" => klass.name)
-    ReportBuilderColumnCatalog.columns_for(klass).map do |col|
+    config = ReportBuilderConfig.new({ "root_model" => klass.name }, entity: @entity, custom_fields: custom_fields)
+    ReportBuilderColumnCatalog.columns_for(klass, custom_fields: custom_fields).map do |col|
       key = col[:key].to_s.split(";").first.strip
-      "#{key} | #{col[:label]} | #{config.column_type.base_type(key)}"
+      "#{key} | #{col[:label]} | #{config.column_type.base_type(key)}#{' (custom)' if col[:custom]}"
     end.join("\n")
+  end
+
+  # One lookup of this firm's custom fields per draft (report-builder-custom-fields D2)
+  def custom_fields
+    @custom_fields ||= ReportBuilderCustomFields.new(@entity)
   end
 
   def related_data(klass)
     ReportBuilderModelDiscovery.associations_for(klass, entity: @entity).filter_map do |assoc|
       relation = assoc[:name]
-      config = ReportBuilderConfig.new("root_model" => klass.name, "joins" => [{ "relation" => relation }])
+      config = ReportBuilderConfig.new({ "root_model" => klass.name, "joins" => [{ "relation" => relation }] })
       strategy = config.column_type.strategy_for(relation)
       next unless strategy
 
       related = ReportBuilderColumnCatalog.related_class(klass, relation)
-      keys = ReportBuilderColumnCatalog.related_columns_for(related).map { |c| c[:key].to_s.split(";").first.strip }
+      # Custom fields only for related data with one record per row (H8; D8)
+      keys = ReportBuilderColumnCatalog.related_columns_for(related, custom_fields: custom_fields, one_per_row: strategy == :anchored_one)
+                                       .map { |c| c[:key].to_s.split(";").first.strip }
       "#{relation} (#{strategy == :grouped ? 'many' : 'one'}): #{keys.join(', ')}"
     end.join("\n")
   end

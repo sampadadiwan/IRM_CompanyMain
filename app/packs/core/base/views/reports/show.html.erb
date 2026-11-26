@@ -160,8 +160,17 @@
     <%= button_to t_common(:delete), @report, method: :delete, class: "btn btn-outline-danger ti ti-trash", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  %>
 
 
-    <%= link_to configure_grids_grid_view_preferences_path(owner_type: 'Report', owner_id: @report.id), method: :get, class: "btn btn-outline-secondary" do %>
-      <i class="ti ti-settings"></i> Configure Grids
+    <%# A Report Builder report's columns live in the builder — Configure Grids can't read them
+        (report-builder-custom-fields D10; H9, E11, X7) %>
+    <% if @report.report_builder? %>
+      <%= link_to edit_report_builder_path(@report, tab: "columns"), class: "btn btn-outline-secondary",
+            data: { bs_toggle: "tooltip" }, title: "Opens the builder on its Columns tab" do %>
+        <i class="ti ti-columns"></i> Edit columns
+      <% end %>
+    <% else %>
+      <%= link_to configure_grids_grid_view_preferences_path(owner_type: 'Report', owner_id: @report.id), method: :get, class: "btn btn-outline-secondary" do %>
+        <i class="ti ti-settings"></i> Configure Grids
+      <% end %>
     <% end %>
 
     <% if report_analysis_agent_enabled %>

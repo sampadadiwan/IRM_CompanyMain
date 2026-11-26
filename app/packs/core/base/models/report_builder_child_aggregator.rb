@@ -31,12 +31,15 @@ class ReportBuilderChildAggregator
   # aggregates   – Hash { "relation.col" => "sum"|"count"|... } (clean keys, no col-type suffix)
   # gvp_keys     – GridViewPreference#key values belonging to this relation (raw, may have "; col-type")
   # user         – whose Pundit scope of the child model limits the rows aggregated (M16-2)
-  def initialize(join_config:, root_ids:, aggregates:, gvp_keys:, user:)
-    @join_config = join_config.with_indifferent_access
-    @root_ids    = root_ids
-    @aggregates  = aggregates
-    @gvp_keys    = gvp_keys
-    @user        = user
+  # custom_fields – the firm's ReportBuilderCustomFields, so "<path>.custom_fields.<name>" keys of
+  #                 one-per-row related data read the related row's json_fields (report-builder-custom-fields D7)
+  def initialize(join_config:, root_ids:, aggregates:, gvp_keys:, user:, custom_fields: nil)
+    @join_config   = join_config.with_indifferent_access
+    @root_ids      = root_ids
+    @aggregates    = aggregates
+    @gvp_keys      = gvp_keys
+    @user          = user
+    @custom_fields = custom_fields
   end
 
   # Returns Hash { root_id => { gvp_key => value } }
@@ -77,7 +80,26 @@ class ReportBuilderChildAggregator
   # keeps column names safe to interpolate as raw SQL identifiers below —
   # mirrors ReportBuilderPivotAggregator#valid_columns?.
   def valid_gvp_keys
-    @valid_gvp_keys ||= gvp_keys.select { |k| column_path_valid?(bare_col(k)) }
+    @valid_gvp_keys ||= gvp_keys.select do |k|
+      col = bare_col(k)
+      ref = custom_ref(col)
+      # A custom field is read only as the single value of one-per-row related data (D7, D8; X2),
+      # and only while the firm still has it (E10)
+      ref ? aggregates[clean_key(k)] == "value" && ref[:field].present? : column_path_valid?(col)
+    end
+  end
+
+  # For "<path>.custom_fields.<name>": { klass:, field: } with the firm's field (nil once deleted — E10);
+  # nil for any other column. The name is only ever used as a quoted JSON path, never an identifier.
+  def custom_ref(col)
+    @custom_refs ||= {}
+    return @custom_refs[col] if @custom_refs.key?(col)
+
+    match = ReportBuilderColumnType::CUSTOM_KEY.match(col.to_s)
+    @custom_refs[col] = match && begin
+      klass = match[:relation].to_s.split(".").reduce(child_class) { |k, part| k&.reflect_on_association(part.to_sym)&.klass }
+      { klass: klass, field: klass && @custom_fields&.field(klass, match[:name]) }
+    end
   end
 
   def column_path_valid?(col)
@@ -232,6 +254,13 @@ class ReportBuilderChildAggregator
   # Returns the actual DB column, falling back to _cents for monetized attributes.
   # Handles joined columns by prefixing with table name if needed.
   def db_col(col)
+    # H4 — a custom field of the related row: its json_fields value as text, typed afterwards by
+    # Field#cast exactly as a root value is (E21 — a SQL number cast would turn "1,000" into 1)
+    if (ref = custom_ref(col))
+      table = Arel::Table.new(ref[:klass].table_name)
+      return WithCustomField.json_value_node(table, ref[:field].name, as: :text).to_sql
+    end
+
     if col.include?(".")
       # e.g. "fund.name"
       parts = col.split(".")
@@ -294,6 +323,8 @@ class ReportBuilderChildAggregator
   def read_value(col, raw, agg)
     # A count is a number of rows, never money — even of an amount column (H2)
     return raw if agg.to_s == "count"
+    # H4 — a custom value typed by its field (MySQL hands back text, SQLite may hand back numbers)
+    return custom_ref(col)[:field].cast(raw) if custom_ref(col)
     return cents_to_amount(raw) if monetized?(col)
     return raw unless %w[min max latest value].include?(agg.to_s)
 

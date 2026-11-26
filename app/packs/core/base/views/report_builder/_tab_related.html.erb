@@ -14,7 +14,8 @@
   <% @config.joins.each do |join| %>
     <% pivot    = (join[:pivot] || {}).with_indifferent_access %>
     <% join_rel = join[:relation].to_s %>
-    <% join_cols = @joined_columns[join_rel] || [] %>
+    <%# Pivots on custom fields aren't built (report-builder-custom-fields D8) %>
+    <% join_cols = (@joined_columns[join_rel] || []).reject { |c| c[:custom] } %>
     <% grouped = @config.column_type.strategy_for(join_rel) == :grouped %>
     <%# H13 — the popup names the columns that go with it; Undo brings them back %>
     <% join_labels = gvps.select { |g| g.key.start_with?("#{join_rel}.") }.map { |g| g.label.presence || g.name } %>

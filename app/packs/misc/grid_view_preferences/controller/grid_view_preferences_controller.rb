@@ -61,6 +61,11 @@ class GridViewPreferencesController < ApplicationController
     # on a column for the parent, as #create does - not built through the association, which would put
     # an unsaved column into the list the screen shows (M15-4, M15-H)
     authorize GridViewPreference.new(owner: @parent, entity_id: @parent.entity_id), :configure_grids?
+    # A Report Builder report's columns (joins, formulas, pivots) are edited in the builder: send the user
+    # there instead of failing as "Access Denied" (report-builder-custom-fields D10; H10). Another firm's
+    # report was refused above (X6); the builder checks the right to edit it (X7).
+    return redirect_to edit_report_builder_path(@parent, tab: "columns") if @parent.is_a?(Report) && @parent.report_builder?
+
     # D19 — the same columns editor as the side panel, embedded, for this form type or report (its saved columns,
     # or the record type's standard ones); saved rows also get Show / Edit / Delete
     # (openspec/changes/grid-columns-inline-settings — H16, H17, E26, E27, X20)

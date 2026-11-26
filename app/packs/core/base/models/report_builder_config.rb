@@ -1,8 +1,13 @@
 # Wraps the Report#template JSON into a typed value object.
 class ReportBuilderConfig
-  attr_reader :root_model, :joins, :aggregates, :root_filters, :sort, :currency, :formulas, :group_rows_by
+  attr_reader :root_model, :joins, :aggregates, :root_filters, :sort, :currency, :formulas, :group_rows_by, :entity
 
-  def initialize(template)
+  # entity / custom_fields — the firm whose custom fields the report may use (design D2, D4): pass
+  # the request's ReportBuilderCustomFields to share one lookup, or the entity to build one. With
+  # neither, no custom field is known and every existing behaviour is unchanged.
+  def initialize(template, entity: nil, custom_fields: nil)
+    @entity        = entity
+    @custom_fields = custom_fields
     t = (template || {}).with_indifferent_access
 
     @root_model    = t[:root_model].to_s
@@ -42,6 +47,11 @@ class ReportBuilderConfig
   # default for its type. Worked examples E3, H7.
   def effective_aggregate(gvp_key)
     aggregate_for(gvp_key) || column_type.default_aggregate(strip_col_type(gvp_key.to_s))
+  end
+
+  # The firm's custom fields per table (H1, X3) — never another firm's
+  def custom_fields
+    @custom_fields ||= ReportBuilderCustomFields.new(entity)
   end
 
   # The one resolver for column types and default totals for this report.

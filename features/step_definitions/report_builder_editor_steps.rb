@@ -182,7 +182,7 @@ Then("Add selected is disabled") do
 end
 
 Then("the {string} column picker shows {string} with the hints {string}") do |model, label, hints|
-  config = ReportBuilderConfig.new("root_model" => model)
+  config = ReportBuilderConfig.new({ "root_model" => model })
   cols = ReportBuilderColumnCatalog.grouped_for(config).flat_map { |g| g[:columns] }.select { |c| c[:label].casecmp?(label) }
   expect(cols.pluck(:hint).sort).to eq(hints.split(",").map(&:strip).sort)
 end

@@ -1,0 +1,4 @@
+<%# A column that is one of the firm's own custom fields — every column picker shows the same tag; its tooltip
+    names the forms it is on (locals: title). report-builder-custom-fields H1, H2, E19 %>
+<span class="badge bg-info-subtle text-info fw-normal py-0 ms-1" data-bs-toggle="tooltip"
+      title="<%= local_assigns[:title].presence || "A field your firm added to this form" %>">Custom</span>

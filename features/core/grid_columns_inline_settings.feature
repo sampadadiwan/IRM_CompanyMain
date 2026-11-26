@@ -296,3 +296,35 @@ Feature: Table columns in place
     And the column "fund_name" should be locked
     When I save the columns
     Then my firm's "CapitalCommitment" columns should be "folio_id, investor_name, committed_amount"
+
+  # H9 (report-builder-custom-fields) — Happy path: a Report Builder report's page offers Edit columns, which opens the builder's Columns tab
+  Scenario: Report Builder report page offers Edit columns
+    Given a Report Builder report "Folios with KYC risk"
+    When I open the report's page
+    Then the report page should offer Edit columns and no Configure Grids
+    When I click Edit columns
+    Then I should be on the builder's Columns tab of the report
+
+  # H10 (report-builder-custom-fields) — Happy path: the old Configure Grids address of a Report Builder report lands on the builder, not Access Denied
+  Scenario: Old Configure Grids address for a Report Builder report
+    Given a Report Builder report "Folios with KYC risk"
+    When I open Configure Grids for the Report Builder report
+    Then I should be on the builder's Columns tab of the report
+
+  # E11 (report-builder-custom-fields) — Edge case: a classic report keeps Configure Grids
+  Scenario: Classic report keeps Configure Grids
+    Given a report "All LPs" on "/investors" with no columns
+    When I open the report's page
+    Then the report page should offer Configure Grids and no Edit columns
+
+  # X6 (report-builder-custom-fields) — Error case: Configure Grids for another firm's Report Builder report is refused
+  Scenario: Another firm's Report Builder report refused at Configure Grids
+    Given another firm has a Report Builder report "Beta folios"
+    When I open Configure Grids for the other firm's Report Builder report
+    Then I should not see the other firm's report builder
+
+  # X7 (report-builder-custom-fields) — Error case: the builder address Edit columns opens is refused for another firm's report
+  Scenario: Edit columns enforced at the builder
+    Given another firm has a Report Builder report "Beta folios"
+    When I open the builder's Columns tab for the other firm's Report Builder report
+    Then I should not see the other firm's report builder

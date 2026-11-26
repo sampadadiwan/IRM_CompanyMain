@@ -91,7 +91,7 @@ class ReportSpecApplier
     def template_for(spec)
       root = spec["root_model"].to_s.constantize
       joins = Array(spec["joins"]).map { |join| join_for(root, join) }
-      config = ReportBuilderConfig.new("root_model" => root.name, "joins" => joins)
+      config = ReportBuilderConfig.new({ "root_model" => root.name, "joins" => joins })
 
       {
         "version" => 1, "root_model" => root.name, "joins" => joins,
@@ -116,7 +116,8 @@ class ReportSpecApplier
     def aggregates_for(spec, config)
       Array(spec["columns"]).each_with_object({}) do |col, aggregates|
         key = col["key"].to_s.split(";").first.to_s.strip
-        next unless key.include?(".")
+        # Root columns, root custom fields included, never get a total (report-builder-custom-fields H8)
+        next if config.column_type.root_key?(key)
 
         total = col["total"].presence || config.column_type.default_aggregate(key)
         aggregates[key] = total if total
@@ -153,7 +154,8 @@ class ReportSpecApplier
 
     # One row per column in spec order; formulas and pivots as position rows (Phase 1)
     def create_columns(report, spec, template)
-      config = ReportBuilderConfig.new(template)
+      # The report's firm, so a custom field column is labelled from its form (H8)
+      config = ReportBuilderConfig.new(template, entity: report.entity)
       formulas = Array(spec["formulas"]).index_by { |f| f["key"].to_s }
       Array(spec["columns"]).each_with_index do |col, i|
         key, label = column_row(col, formulas, config)

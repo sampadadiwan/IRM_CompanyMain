@@ -39,11 +39,12 @@ class ReportBuilderColumnCatalog
   }.freeze
 
   class << self
-    # Columns that can be shown on the report's own rows (H6, E12, E14)
-    def columns_for(klass)
+    # Columns that can be shown on the report's own rows (H6, E12, E14), plus the firm's
+    # custom fields when custom_fields (a ReportBuilderCustomFields) is given (H1, X3)
+    def columns_for(klass, custom_fields: nil)
       return [] unless klass
 
-      candidates(klass).select { |c| readable?(klass, c[:key]) }
+      with_custom(candidates(klass).select { |c| readable?(klass, c[:key]) }, klass, custom_fields)
     end
 
     # Searchable fields with no readable value — offered as filters only (E12)
@@ -60,18 +61,30 @@ class ReportBuilderColumnCatalog
       candidates(klass)
     end
 
-    # Related data is totalled in SQL, so only stored columns can be offered (E13)
-    def related_columns_for(klass)
+    # Related data is totalled in SQL, so only stored columns can be offered (E13). Custom
+    # fields only for related data with one record per row (H4); many-per-row ones need
+    # totals of custom values, which are not built (design D8, E6)
+    def related_columns_for(klass, custom_fields: nil, one_per_row: false)
       return [] unless klass
 
       stored = klass.column_names.to_set
-      candidates(klass).select { |c| stored.include?(c[:key]) || stored.include?("#{c[:key]}_cents") }
+      cols = candidates(klass).select { |c| stored.include?(c[:key]) || stored.include?("#{c[:key]}_cents") }
+      one_per_row ? with_custom(cols, klass, custom_fields) : cols
     end
 
     # Associations to preload on the root query for the selected root columns
     def preloads_for(klass, keys)
       readers = READERS[klass.name] || {}
       keys.filter_map { |k| readers.dig(k, :preload) }.flatten.uniq
+    end
+
+    # A root custom field's value from the row's own json_fields, typed by the field
+    # (design D6) — no query. Errors read as blank, never break the report.
+    def read_custom(record, field)
+      field.cast(record.json_fields&.[](field.name))
+    rescue StandardError => e
+      Rails.logger.warn "[ReportBuilder] could not read custom_fields.#{field.name} #{record.class.name} id=#{record.id}: #{e.message}"
+      nil
     end
 
     # A root column's value: the record's own attribute or method, else the
@@ -104,8 +117,14 @@ class ReportBuilderColumnCatalog
       klass = relation ? related_class(config.root_class, relation) : config.root_class
       return [] unless klass
 
-      cols = relation ? related_columns_for(klass) : columns_for(klass)
-      cols = cols.reject { |c| c[:key].end_with?("_id", "_cents") }
+      cols = if relation
+               related_columns_for(klass, custom_fields: config.custom_fields,
+                                          one_per_row: config.column_type.strategy_for(relation) == :anchored_one)
+             else
+               columns_for(klass, custom_fields: config.custom_fields)
+             end
+      # A custom field is kept even when its name ends like an id (E7)
+      cols = cols.reject { |c| !c[:custom] && c[:key].end_with?("_id", "_cents") }
       duplicate_labels = cols.group_by { |c| c[:label].downcase }.select { |_, v| v.size > 1 }.keys
 
       entries = cols.map do |c|
@@ -113,7 +132,8 @@ class ReportBuilderColumnCatalog
         type = config.column_type.base_type(full_key)
         { key: full_key, raw_key: relation ? "#{relation}.#{c[:raw_key]}" : c[:raw_key], label: c[:label],
           hint: (c[:key] if duplicate_labels.include?(c[:label].downcase)), type: type,
-          icon: TYPE_ICONS[type] || "ti-abc" }
+          icon: icon_for(type), custom: c[:custom], form_hint: c[:form_hint], source_title: c[:source_title],
+          sources: c[:sources] }
       end
 
       KIND_GROUPS.filter_map do |kind, label, types|
@@ -122,6 +142,11 @@ class ReportBuilderColumnCatalog
         end
         { kind: kind, label: label, columns: members } if members.any?
       end
+    end
+
+    # The picker icon for a column type (custom fields included — H1)
+    def icon_for(type)
+      TYPE_ICONS[type] || "ti-abc"
     end
 
     # The model at the end of a related-data path, or nil
@@ -137,6 +162,11 @@ class ReportBuilderColumnCatalog
     # from here, never from the browser)
     def label_for(config, key)
       clean = key.to_s.split(";").first.to_s.strip
+      # A custom field is labelled by its form definition (H1, H4)
+      if (ref = config.column_type.custom_field_ref(clean))
+        return ref[:field]&.label || ref[:name].humanize
+      end
+
       parts = clean.split(".")
       field = parts.pop
       klass = parts.any? ? related_class(config.root_class, parts.join(".")) : config.root_class
@@ -157,6 +187,21 @@ class ReportBuilderColumnCatalog
     end
 
     private
+
+    # The list plus the firm's custom fields for klass, sorted by label as the catalog sorts;
+    # unchanged when the firm has none for klass (design D2, D4). form_hint / source_title say
+    # which of the table's forms a field is on (E19)
+    def with_custom(cols, klass, custom_fields)
+      fields = custom_fields&.fields_for(klass) || []
+      return cols if fields.empty?
+
+      custom = fields.map do |f|
+        key = "#{ReportBuilderCustomFields::CUSTOM_FIELDS}.#{f.name}"
+        { label: f.label, key: key, raw_key: key, raw_label: f.label, custom: true, field_type: f.field_type,
+          form_hint: f.hint, source_title: f.source_title, sources: f.sources }
+      end
+      (cols + custom).sort_by { |c| c[:label] }
+    end
 
     # The candidate list (same sources and shape as the old
     # ReportBuilderController#columns_for_model): ransackable attributes, then

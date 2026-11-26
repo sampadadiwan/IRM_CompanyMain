@@ -65,7 +65,8 @@
               <i class="ti ti-table-column"></i> <%= relation.humanize %> by <%= group.downcase %>
               <span class="badge bg-white text-success ms-1 py-0 px-1">Pivot · <%= ReportBuilderColumnType.aggregate_label(pivot[:aggregate].presence || "sum") %></span>
             </span>
-          <% elsif key.include?(".") %>
+          <%# A root custom field ("custom_fields.x") is the row's own column, not related data (report-builder-custom-fields E15) %>
+          <% elsif !@config.column_type.root_key?(key) %>
             <% relation = @config.column_type.relation_for(key) %>
             <% many = relation && @config.column_type.strategy_for(relation) == :grouped %>
             <% agg = many ? @config.effective_aggregate(key) : nil %>
@@ -77,7 +78,7 @@
             </span>
           <% else %>
             <span class="badge bg-primary-subtle text-primary fw-normal" data-bs-toggle="tooltip"
-                  title="The <%= wizard_model_label(@root_class.name).downcase %>'s <%= key.humanize.downcase %>">
+                  title="The <%= wizard_model_label(@root_class.name).downcase %>'s <%= (@config.column_type.custom_field_ref(key) ? label_of.call(gvp) : key.humanize).downcase %>">
               <i class="ti <%= type_icon.call(key, label_of.call(gvp)) %>"></i> <%= label_of.call(gvp) %>
             </span>
           <% end %>

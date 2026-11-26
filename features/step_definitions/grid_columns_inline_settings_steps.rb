@@ -561,3 +561,62 @@ end
 Then("the AG grid should show the column {string}") do |label|
   expect(page).to have_css(".ag-header-cell-text, .ag-column-select-column-label", text: label, visible: :all, wait: 30)
 end
+
+# --- Report Builder reports: Edit columns instead of Configure Grids --------------------------------------------
+# openspec/changes/report-builder-custom-fields — D10; worked examples H9, H10, E11, X6, X7
+
+def gcs_builder_report(name, entity: @entity, user: @user)
+  Report.create!(name:, url: "/report_builder", entity:, user:, curr_role: user.curr_role, report_builder: true,
+                 template: { "version" => 1, "root_model" => "Investor", "joins" => [] })
+end
+
+Given("a Report Builder report {string}") do |name|
+  @gcs_report = gcs_builder_report(name)
+end
+
+Given("another firm has a Report Builder report {string}") do |name|
+  other_user = FactoryBot.create(:user, entity: gcs_other_entity)
+  @gcs_other_report = gcs_builder_report(name, entity: gcs_other_entity, user: other_user)
+end
+
+When("I open the report's page") do
+  visit report_path(@gcs_report)
+end
+
+Then("the report page should offer Edit columns and no Configure Grids") do
+  expect(page).to have_link("Edit columns", wait: 20)
+  expect(page).to have_no_link("Configure Grids")
+end
+
+Then("the report page should offer Configure Grids and no Edit columns") do
+  expect(page).to have_link("Configure Grids", wait: 20)
+  expect(page).to have_no_link("Edit columns")
+end
+
+When("I click Edit columns") do
+  click_link("Edit columns")
+end
+
+When("I open Configure Grids for the Report Builder report") do
+  visit configure_grids_grid_view_preferences_path(owner_type: "Report", owner_id: @gcs_report.id)
+end
+
+When("I open Configure Grids for the other firm's Report Builder report") do
+  visit configure_grids_grid_view_preferences_path(owner_type: "Report", owner_id: @gcs_other_report.id)
+end
+
+When("I open the builder's Columns tab for the other firm's Report Builder report") do
+  visit edit_report_builder_path(@gcs_other_report, tab: "columns")
+end
+
+Then("I should be on the builder's Columns tab of the report") do
+  expect(page).to have_current_path(edit_report_builder_path(@gcs_report, tab: "columns"), wait: 20)
+  expect(page).to have_css("#rb-tab-columns.active", wait: 20)
+end
+
+Then("I should not see the other firm's report builder") do
+  # WithAuthentication#deny_access sends a refused page to the home page with "Access Denied"
+  expect(page).to have_current_path(root_path, wait: 20)
+  expect(page).to have_no_css("#rb-tab-columns")
+  expect(page).to have_no_text(@gcs_other_report.name)
+end

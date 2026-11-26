@@ -189,7 +189,7 @@ Given("a report builder config with root model {string}") do |model|
     @report.save!(validate: false)
     @config = ReportBuilderConfig.new(@report.template)
   else
-    @config = ReportBuilderConfig.new("root_model" => model)
+    @config = ReportBuilderConfig.new({ "root_model" => model })
   end
 end
 

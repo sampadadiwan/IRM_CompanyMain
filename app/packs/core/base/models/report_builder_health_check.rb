@@ -15,11 +15,13 @@ class ReportBuilderHealthCheck
   class_attribute :export_info_rows, default: EXPORT_INFO_ROWS
 
   # user — whose rows the checks count: the person looking at the builder (M16)
-  def initialize(report:, entity:, user:)
+  # custom_fields — the request's ReportBuilderCustomFields (report-builder-custom-fields D2);
+  # built from entity when not given
+  def initialize(report:, entity:, user:, custom_fields: nil)
     @report = report
     @entity = entity
     @user   = user
-    @config = ReportBuilderConfig.new(report.template)
+    @config = ReportBuilderConfig.new(report.template, entity: entity, custom_fields: custom_fields)
   end
 
   # [{ level: :warning | :info, message:, tab: }], warnings first
@@ -41,7 +43,8 @@ class ReportBuilderHealthCheck
   private
 
   def engine
-    @engine ||= ReportBuilderQueryEngine.new(report: @report, entity: @entity, user: @user)
+    @engine ||= ReportBuilderQueryEngine.new(report: @report, entity: @entity, user: @user,
+                                             custom_fields: @config.custom_fields)
   end
 
   def row_count
@@ -78,10 +81,27 @@ class ReportBuilderHealthCheck
   def blank_columns
     gvps.filter_map do |gvp|
       key = clean(gvp)
+      ref = column_type.custom_field_ref(key)
+      # H11 — a root custom field the firm still has is fine; E10 — one it deleted reads blank
+      if ref && ref[:relation].nil?
+        next if ref[:field]
+
+        table = ReportBuilder::Wizard.model_label(@config.root_model).downcase
+        next warning("#{label(gvp)} will be blank — #{ref[:name]} isn't a custom field of #{table}", "columns")
+      end
       next unless key.include?(".")
 
       relation = column_type.relation_for(key)
       next warning("#{label(gvp)} will be blank — its related data no longer exists", "related") unless column_type.strategy_for(relation)
+
+      # A related custom field the firm still has is fine; one it deleted reads blank (E10); one on
+      # related data with several rows per row is never read (D8), e.g. from an old template (E24)
+      if ref
+        next warning("#{label(gvp)} will be blank — #{ref[:name]} isn't a custom field of #{relation.humanize.downcase}", "columns") unless ref[:field]
+        next if column_type.strategy_for(relation) == :anchored_one
+
+        next warning("#{label(gvp)} will be blank — custom fields are shown only for related data with one record per row", "columns")
+      end
 
       klass = ReportBuilderColumnCatalog.related_class(@config.root_class, relation)
       field = key.delete_prefix("#{relation}.")
@@ -132,14 +152,14 @@ class ReportBuilderHealthCheck
   # The currencies of the funds behind a summed money column, or nil when it
   # isn't summed or its rows have no fund
   def currencies_behind(key)
-    if key.include?(".")
+    if column_type.root_key?(key)
+      # A root money column is summed in the totals row
+      scope = engine.rows_scope
+    else
       relation = column_type.relation_for(key)
       return nil unless column_type.strategy_for(relation) == :grouped && @config.effective_aggregate(key) == "sum"
 
       scope = engine.related_scope(relation)
-    else
-      # A root money column is summed in the totals row
-      scope = engine.rows_scope
     end
     return nil unless scope.klass.column_names.include?("fund_id")
 
@@ -152,7 +172,8 @@ class ReportBuilderHealthCheck
 
     @config.root_filters.filter_map do |pred_key, value|
       alone = Report.new(template: @report.template.merge("root_filters" => { pred_key => value }))
-      matching = ReportBuilderQueryEngine.new(report: alone, entity: @entity, user: @user).count # an Integer of rows
+      matching = ReportBuilderQueryEngine.new(report: alone, entity: @entity, user: @user,
+                                              custom_fields: @config.custom_fields).count # an Integer of rows
       next if matching.positive?
 
       warning("No rows match #{filter_words(pred_key, value)}", "filters")
@@ -189,7 +210,7 @@ class ReportBuilderHealthCheck
   def default_totals
     gvps.filter_map do |gvp|
       key = clean(gvp)
-      next unless key.include?(".") && @config.aggregate_for(gvp.key).nil?
+      next if column_type.root_key?(key) || @config.aggregate_for(gvp.key)
 
       default = column_type.default_aggregate(key)
       next unless default

@@ -12,7 +12,8 @@ class ReportBuilderXlsxExporter
   def initialize(report:, rows:, columns: nil)
     @report    = report
     @rows      = rows
-    @config    = ReportBuilderConfig.new(report.template)
+    # The report's firm, so custom field columns export with their types (H7)
+    @config    = ReportBuilderConfig.new(report.template, entity: report.entity)
     @columns   = columns || report.grid_view_preferences.reorder(:sequence, :id).to_a
     @formatter = ReportBuilderValueFormatter.new(config: @config, entity: report.entity)
     @styles    = {}
@@ -117,7 +118,8 @@ class ReportBuilderXlsxExporter
   # Only many-per-row related columns carry a total in their header
   def header_aggregate(col)
     key = clean_key(col)
-    return nil if col.is_a?(ReportBuilderDynamicColumn) || key.exclude?(".")
+    # A root column — a root custom field ("custom_fields.x") included — has no total (E25)
+    return nil if col.is_a?(ReportBuilderDynamicColumn) || config.column_type.root_key?(key)
     return nil if config.column_type.strategy_for(config.column_type.relation_for(key)) == :anchored_one
 
     config.effective_aggregate(key)

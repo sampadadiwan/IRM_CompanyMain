@@ -27,6 +27,9 @@ class ReportBuilderController < ApplicationController
   # Rows shown in the builder's preview (P4: the page copy says the same number)
   PREVIEW_LIMIT = 20
 
+  # The health panel partial builds its check with the request's custom field list (D2)
+  helper_method :report_custom_fields
+
   # GET /report_builder/models
   def models
     authorize Report, :index?
@@ -105,7 +108,7 @@ class ReportBuilderController < ApplicationController
 
     # The reader's own filters for this visit: only on the report's filter
     # fields, never over a filter the report sets itself (H10, E9, E10)
-    @config = ReportBuilderConfig.new(@report.template)
+    @config = builder_config
     @reader_filters = ReportBuilderReaderFilters.new(config: @config, entity: current_user.entity, q: params[:q])
 
     # A clicked column header sorts this visit only; the engine ignores a key
@@ -115,6 +118,7 @@ class ReportBuilderController < ApplicationController
       report: @report,
       entity: current_user.entity,
       user: current_user,
+      custom_fields: report_custom_fields,
       external_filters: @reader_filters.applied,
       sort_override: params[:sort].present? ? { key: params[:sort].to_s, dir: params[:dir].to_s } : nil
     )
@@ -252,7 +256,7 @@ class ReportBuilderController < ApplicationController
           next
         end
 
-        name = bulk ? ReportBuilderColumnCatalog.label_for(ReportBuilderConfig.new(@report.template), key) : (params[:name].presence || clean.split(".").last.humanize)
+        name = bulk ? ReportBuilderColumnCatalog.label_for(builder_config, key) : (params[:name].presence || clean.split(".").last.humanize)
         last_sequence += 1
         @report.grid_view_preferences.create!(key: key, name: name, label: (bulk ? nil : params[:label].presence) || name,
                                               entity_id: @report.entity_id, sequence: last_sequence)
@@ -301,7 +305,8 @@ class ReportBuilderController < ApplicationController
   def pivot_preview
     authorize @report, :update?
 
-    engine = ReportBuilderQueryEngine.new(report: @report, entity: current_user.entity, user: current_user)
+    engine = ReportBuilderQueryEngine.new(report: @report, entity: current_user.entity, user: current_user,
+                                          custom_fields: report_custom_fields)
     result = engine.pivot_preview(params[:relation].to_s, Array(params[:group_bys]).compact_blank, params[:value_col].to_s)
     return render json: { error: result[:error] }, status: :unprocessable_entity if result[:error]
 
@@ -530,7 +535,7 @@ class ReportBuilderController < ApplicationController
     authorize @report, :update?
 
     relation = params[:relation].to_s.strip
-    config   = ReportBuilderConfig.new(@report.template)
+    config   = builder_config
 
     # X9 — unknown relation, or one-per-row / multi-step related data
     many_per_row = config.join_for(relation) && config.column_type.strategy_for(relation) == :grouped
@@ -610,7 +615,8 @@ class ReportBuilderController < ApplicationController
     return render json: { ok: false, error: "Unknown column(s): #{bad.join(', ')}. Only selected report columns can be used in formulas." } if bad.any?
 
     # M16 — the sample rows come from the viewer's own scope
-    engine = ReportBuilderQueryEngine.new(report: @report, entity: current_user.entity, user: current_user)
+    engine = ReportBuilderQueryEngine.new(report: @report, entity: current_user.entity, user: current_user,
+                                          custom_fields: report_custom_fields)
     rows   = engine.run(limit: 5)
     sample_row = rows.first || {}
     sample_row = referenced.index_with(0) if sample_row.empty?
@@ -631,12 +637,40 @@ class ReportBuilderController < ApplicationController
     @report = Report.find(params[:id])
   end
 
+  # The signed-in firm's custom fields, looked up once per request and shared by every config,
+  # engine and health check this request builds — never kept on a class (design D2; H1, X3)
+  def report_custom_fields
+    @report_custom_fields ||= ReportBuilderCustomFields.new(current_user.entity)
+  end
+
+  # A custom field column: one of this firm's fields on the row table (H3, X1), or on related data
+  # with one record per row (H4); never on many-per-row related data (D8, X2)
+  def custom_column_allowed?(config, ref)
+    return false unless ref[:klass] && ref[:field]
+    return true if ref[:relation].nil?
+
+    config.column_type.strategy_for(ref[:relation]) == :anchored_one
+  end
+
+  # Related data's columns, with the firm's custom fields when it has one record per row (H4, E6)
+  def related_columns_with_custom(klass, relation)
+    ReportBuilderColumnCatalog.related_columns_for(
+      klass, custom_fields: report_custom_fields,
+             one_per_row: builder_config.column_type.strategy_for(relation) == :anchored_one
+    )
+  end
+
+  # The report's config with the firm's custom fields (design D4)
+  def builder_config(template = @report.template)
+    ReportBuilderConfig.new(template, entity: current_user.entity, custom_fields: report_custom_fields)
+  end
+
   # The report page's address after Narrow down's Apply: the visit's `q` plus
   # "<field>_<operator>" = value, keeping its sort and page size. An operator
   # the field doesn't offer is dropped (delivery H10).
   def narrowed_params
     field  = params[:nf].to_s
-    info   = ReportBuilderFilterField.new(config: ReportBuilderConfig.new(@report.template), key: field, entity: current_user.entity)
+    info   = ReportBuilderFilterField.new(config: builder_config, key: field, entity: current_user.entity)
     op     = params[:nop].to_s
     q      = (params[:q]&.to_unsafe_h || {}).dup
     if info.operators.any? { |_, o| o == op }
@@ -655,8 +689,14 @@ class ReportBuilderController < ApplicationController
     clean = key.to_s.split(";").first.strip
     return false if clean.blank?
 
-    config = ReportBuilderConfig.new(@report.template)
+    config = builder_config
     return false unless config.valid?
+
+    # H3 — a root custom field must be one of this firm's fields on the row table; X1 — another
+    # firm's (or a made-up) field is refused like any unknown column
+    if (ref = config.column_type.custom_field_ref(clean))
+      return custom_column_allowed?(config, ref)
+    end
 
     if clean.include?(".")
       parts         = clean.split(".")
@@ -680,7 +720,7 @@ class ReportBuilderController < ApplicationController
   # column, formatted as the preview would show it (blank when it can't be
   # worked out, e.g. dividing by zero). Worked example H10.
   def formula_samples(expression, rows, columns)
-    config    = ReportBuilderConfig.new(@report.template)
+    config    = builder_config
     formatter = ReportBuilderValueFormatter.new(config: config, entity: current_user.entity)
     first     = columns.first
     sample    = ReportBuilderDynamicColumn.new(key: "_sample", label: "Result")
@@ -696,11 +736,13 @@ class ReportBuilderController < ApplicationController
   # that related data first — only for the curated, pack-allowed first-level
   # associations offered in the pickers (wizard step 2). Worked example H20.
   def auto_join_for(clean_key)
+    config = builder_config
+    # H4 — "investor_kyc.custom_fields.risk_rating" joins investor_kyc, like "investor_kyc.full_name"
+    ref = config.column_type.custom_field_ref(clean_key)
     parts = clean_key.split(".")
-    return unless parts.size == 2
+    return unless ref ? ref[:relation].present? && ref[:relation].exclude?(".") : parts.size == 2
 
-    relation = parts.first
-    config = ReportBuilderConfig.new(@report.template)
+    relation = ref ? ref[:relation] : parts.first
     return if config.join_for(relation) || !config.valid?
 
     assoc = ReportBuilderModelDiscovery.associations_for(config.root_class, entity: current_user.entity)
@@ -728,9 +770,10 @@ class ReportBuilderController < ApplicationController
   # the wizard shows what is really stored. Worked examples H7, E2, H25.
   def store_default_aggregate(key)
     clean = key.to_s.split(";").first.strip
-    return unless clean.include?(".")
+    config = builder_config
+    # Root columns, root custom fields included, never get a total (H3)
+    return if config.column_type.root_key?(clean)
 
-    config = ReportBuilderConfig.new(@report.template)
     return if config.aggregate_for(clean)
 
     default = config.column_type.default_aggregate(clean)
@@ -743,7 +786,7 @@ class ReportBuilderController < ApplicationController
   # Everything the builder's settings panel needs: the config, the table, the
   # related data that can be added and the column lists
   def load_builder_state
-    @config     = ReportBuilderConfig.new(@report.template)
+    @config     = builder_config
     @root_class = begin
       @config.root_class
     rescue StandardError
@@ -759,13 +802,13 @@ class ReportBuilderController < ApplicationController
   # report page; a sample of a larger report says "Total (these N rows)" (trust
   # H24, E20). An engine error becomes @preview_error, shown in the frame (E19).
   def load_preview_state(limit: PREVIEW_LIMIT)
-    @config    = ReportBuilderConfig.new(@report.template)
+    @config    = builder_config
     @formatter = ReportBuilderValueFormatter.new(config: @config, entity: current_user.entity)
     @preview_error = nil
 
     # M16 — the preview shows only the rows the viewer may see
     engine   = ReportBuilderQueryEngine.new(report: @report, entity: current_user.entity, user: current_user,
-                                            external_filters: params[:q])
+                                            external_filters: params[:q], custom_fields: report_custom_fields)
     @rows    = engine.run(limit: limit)
     @columns = engine.columns
     @total   = engine.count
@@ -784,7 +827,7 @@ class ReportBuilderController < ApplicationController
   # (@root_columns / @joined_columns) and what can be filtered on
   # (@root_filter_columns / @joined_filter_columns). Worked examples E12, E13.
   def load_builder_columns
-    @root_columns        = ReportBuilderColumnCatalog.columns_for(@root_class)
+    @root_columns        = ReportBuilderColumnCatalog.columns_for(@root_class, custom_fields: report_custom_fields)
     @root_filter_columns = ReportBuilderColumnCatalog.filter_columns_for(@root_class)
 
     # Ensure all models are loaded so constantize works for joined models
@@ -799,7 +842,7 @@ class ReportBuilderController < ApplicationController
         next
       end
 
-      @joined_columns[j[:relation].to_s] = ReportBuilderColumnCatalog.related_columns_for(klass)
+      @joined_columns[j[:relation].to_s] = related_columns_with_custom(klass, j[:relation].to_s)
       @joined_filter_columns[j[:relation].to_s] = ReportBuilderColumnCatalog.filter_columns_for(klass)
     end
   end
@@ -827,6 +870,6 @@ class ReportBuilderController < ApplicationController
   # Readable columns of a model (the catalog decides; kept for the JSON
   # /report_builder/models endpoint)
   def columns_for_model(klass)
-    ReportBuilderColumnCatalog.columns_for(klass)
+    ReportBuilderColumnCatalog.columns_for(klass, custom_fields: report_custom_fields)
   end
 end
