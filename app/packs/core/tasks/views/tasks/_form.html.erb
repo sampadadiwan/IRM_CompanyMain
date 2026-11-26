@@ -53,8 +53,16 @@
                             !effective_owner_type.in?(%w[User Investor DealInvestor])
 
         investor_owner_options = current_user.entity.investors.includes(:investor_entity).sort_by { |investor| investor.investor_name }.map { |investor| [investor.investor_name, investor.id] }
+        # An LP's query on their deal investor (the Queries button on the LP's deal card): the owner is fixed.
+        # The LP's owner types are User / Investor, so a visible select would post the first one (User) and
+        # re-own the query to the LP; and the "For" list would be the LP firm's own deal investors. Carry both
+        # as hidden fields instead (TasksController#assign_lp_query_entities, TaskPolicy#lp_query?)
+        lp_query = current_user.curr_role_investor? && effective_owner_type == "DealInvestor" && task.owner_id.present?
+
         owner_options = nil
-        if effective_owner_type == "DealInvestor"
+        if lp_query
+          owner_options = nil
+        elsif effective_owner_type == "DealInvestor"
           if params[:deal_id].present?
             deal = current_user.entity.deals.find_by(id: params[:deal_id])
             owner_options = deal&.deal_investors&.includes(:investor)&.sort_by { |di| di.investor_name }&.map { |di| [di.investor_name, di.id] }
@@ -69,7 +77,7 @@
           owner_options = investor_owner_options
         end
 
-        owner_type_disabled = restricted_embedded_context || record_owner_type
+        owner_type_disabled = restricted_embedded_context || record_owner_type || lp_query
         owner_type_options = if task_context.blank?
           [["User", "User"], ["Investor", "Investor"]]
         elsif effective_owner_type == "Investor"
