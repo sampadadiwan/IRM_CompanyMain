@@ -351,7 +351,9 @@ def dispatch_kpi_multi_upload(b64, filename)
       for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
       const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const file = new File([blob], '#{filename}', { type: blob.type });
-      const uploadedData = JSON.stringify({ id: "cache/#{filename}", storage: "cache", metadata: { filename: "#{filename}", size: bytes.length, mime_type: blob.type } });
+      // Changed: Shrine cache ID should not include "cache/" prefix — Shrine resolves the
+      // ID within the cache storage directory, so "cache/x" becomes "cache/cache/x" (double prefix).
+      const uploadedData = JSON.stringify({ id: "#{filename}", storage: "cache", metadata: { filename: "#{filename}", size: bytes.length, mime_type: blob.type } });
       const el = document.querySelector('[data-controller~="kpi-multi-upload"]');
       const uploadId = el ? el.dataset.kpiMultiUploadUploadIdValue : undefined;
       document.dispatchEvent(new CustomEvent('upload:complete', {
