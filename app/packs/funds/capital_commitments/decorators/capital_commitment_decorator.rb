@@ -1,4 +1,9 @@
 class CapitalCommitmentDecorator < ApplicationDecorator
+  # Grid columns reach the KYC through this ("investor_kyc.aml_status", "investor_kyc.verified"), so return it
+  # decorated: AML Status then shows the same "No Match" / "Potential Match" badge as the KYC grid, not the raw
+  # "no_match" value
+  decorates_association :investor_kyc
+
   def investor_kyc_full_name
     h.link_to(capital_commitment.investor_kyc.full_name, h.investor_kyc_path(id: capital_commitment.investor_kyc)) if capital_commitment.investor_kyc
   end
