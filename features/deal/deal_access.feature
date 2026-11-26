@@ -180,6 +180,8 @@ Scenario: Investor Deal and Deal Document Folder access
   Given I log in with email "<email>"
   When I go to the deal investors page
   Then I should see the deal card "<deal>"
+  When I raise the deal query "Please share the data room link" from the deal card
+  Then the deal query "Please share the data room link" should be filed with the deal for my firm
   When I go to investor deal overview
   Then I can see the deal preview details
   And I click Deal Documents in the overview

@@ -111,6 +111,7 @@ class TasksController < ApplicationController
     @task.owner_type ||= params[:owner_type]
     @task.owner_type ||= "User" if params[:embedded_task_context].blank?
     @task.owner_type = "Investor" if @task.owner_id.present? && @task.owner_type.blank?
+    assign_lp_query_entities(@task)
     @task.for_entity_id ||= current_user.entity_id
     @task.entity_id ||= current_user.entity_id
     @task.due_date = Time.zone.today + 1.week
@@ -140,6 +141,7 @@ class TasksController < ApplicationController
     normalized_params = normalized_task_params
     @task = Task.new(normalized_params)
     @task.owner_type = "Investor" if @task.owner_id.present? && @task.owner_type.blank?
+    assign_lp_query_entities(@task)
     @task.entity_id ||= current_user.entity_id
     @task.for_entity_id ||= current_user.entity_id
     @task.user = current_user
@@ -372,6 +374,18 @@ class TasksController < ApplicationController
   end
 
   private
+
+  # An LP's query on their own deal investor (the "Queries" button on the LP's deal card): file it in the deal's
+  # firm, addressed to the LP, as the Task model intends (entity_id = whose task, for_entity_id = who logged it), so
+  # the GP sees it in their deal tasks and the LP in theirs. Defaulting both to the LP's firm put the task outside
+  # the deal's firm and TaskPolicy#create? refused it. TaskPolicy#lp_query? checks the same shape.
+  def assign_lp_query_entities(task)
+    return unless current_user.curr_role_investor? && task.owner.is_a?(DealInvestor)
+    return unless task.owner.investor&.investor_entity_id == current_user.entity_id
+
+    task.entity_id = task.owner.entity_id
+    task.for_entity_id = current_user.entity_id
+  end
 
   # What this board covers, for the heading: every board otherwise renders as a
   # bare "Tasks Board", so a deal's board, one stakeholder's board and the

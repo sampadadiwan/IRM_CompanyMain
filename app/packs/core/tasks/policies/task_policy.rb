@@ -37,6 +37,7 @@ class TaskPolicy < ApplicationPolicy
 
   def create?
     return true if support?
+    return true if lp_query?
     return false unless belongs_to_entity?(user, record)
     # D: the parent is in one of the user's firms (funds_api_security_policy_plan.md)
     return false unless parent_in_users_firms?(record.owner)
@@ -75,5 +76,19 @@ class TaskPolicy < ApplicationPolicy
 
   def destroy_series?
     destroy?
+  end
+
+  private
+
+  # An LP's query on their own deal investor (TasksController#assign_lp_query_entities): the task sits in the
+  # deal's firm and is addressed to the LP's firm. Allowed only for an investor user whose firm is that deal
+  # investor's investor and who can see the deal investor - never a support task.
+  def lp_query?
+    owner = record.owner
+    return false unless user.curr_role_investor? && owner.is_a?(DealInvestor)
+    return false if record.for_support
+    return false unless record.entity_id == owner.entity_id && record.for_entity_id == user.entity_id
+
+    belongs_to_investor_entity?(user, owner) && Pundit.policy!(user, owner).show?
   end
 end

@@ -1077,3 +1077,25 @@ Then('the deal {string} should show a {string} status badge {string}') do |name,
   row = find("table#deals tbody tr", text: name)
   expect(row).to have_css("span.badge.#{css}", text: status)
 end
+
+# LP queries: the "Queries" button on an LP's deal card lists the tasks on their deal investor; New Task
+# there must be allowed and file the task in the deal's firm, addressed to the LP's firm
+# (TasksController#assign_lp_query_entities, TaskPolicy#lp_query?)
+When('I raise the deal query {string} from the deal card') do |details|
+  click_link("Queries", match: :first)
+  click_on("New Task", match: :first)
+  find(TASK_FORM_EDITOR).set(details)
+  click_on("Save")
+  page.has_no_css?(TASK_FORM_EDITOR)
+end
+
+Then('the deal query {string} should be filed with the deal for my firm') do |details|
+  expect(page).to have_no_content("Access Denied")
+  task = Task.order(:id).last
+  expect(task.details.body.to_plain_text).to include(details)
+  expect(task.owner).to be_a(DealInvestor)
+  expect(task.owner.investor.investor_entity_id).to eq(@user.entity_id)
+  expect(task.entity_id).to eq(task.owner.entity_id)
+  expect(task.for_entity_id).to eq(@user.entity_id)
+  expect(task.user_id).to eq(@user.id)
+end
