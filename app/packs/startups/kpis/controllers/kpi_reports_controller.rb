@@ -300,6 +300,23 @@ class KpiReportsController < ApplicationController
       format.json { render json: @verdict }
       format.html { redirect_to(@kpi_report.persisted? ? edit_kpi_report_url(@kpi_report, signed_id: params[:signed_id]) : new_kpi_report_url) }
     end
+  # Changed: gracefully handle expired/missing cache files instead of raising a 500 —
+  # the Shrine cache can expire between upload and validation, or a fake cache reference
+  # (e.g. from a confirm-dialog-only test) won't have a real file backing it.
+  rescue Shrine::FileNotFound => e
+    Rails.logger.warn("validate_upload: #{e.message}")
+    @verdict = { "ok" => false, "errors" => ["The uploaded file could not be found — it may have expired. Please re-upload."] }
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.replace(
+          "kpi_validation_panel",
+          partial: "kpi_reports/validation_panel",
+          locals: { verdict: @verdict, kpi_report: @kpi_report }
+        )
+      end
+      format.json { render json: @verdict }
+      format.html { redirect_to(@kpi_report.persisted? ? edit_kpi_report_url(@kpi_report, signed_id: params[:signed_id]) : new_kpi_report_url) }
+    end
   end
 
   # POST /kpi_reports/:id/add_kpi_file — multi-file upload: attach a new KPI workbook to the report.
