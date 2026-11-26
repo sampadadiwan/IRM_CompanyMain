@@ -591,6 +591,8 @@ When('I create a KPI report for {string} as of {string} period {string} with the
   select(period, from: "kpi_report_period")
   advance_kpi_wizard_to(:upload)
   attach_file("files[]", SAMPLE_KPI_UPLOADS_DIR.join(file).to_s, make_visible: true)
+  # Changed: 5-step wizard — validation panel is on Step 4 (Validate), not Step 3 (Upload)
+  advance_kpi_wizard_to(:validate)
   within("#kpi_validation_panel") { expect(page).to have_content("No blocking errors", wait: 20) }
   # The panel has rendered (line above), so whether it has warnings to acknowledge is already settled
   check("kpi_warnings_ack_all") if page.has_field?("kpi_warnings_ack_all", wait: 0)

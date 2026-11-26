@@ -35,7 +35,9 @@
 ## Review Summary
 
 - The `position` column on `documents` is nullable integer with no default — existing documents get `nil` and sort first via `ORDER BY position, created_at` — see [Schema Detail](#schema-detail)
-- `validation_result` JSON shape changes from flat Hash to `{ files: { doc_id => verdict }, aggregate: { ok:, ... } }` — all existing readers must handle both shapes — see [Method Contracts: KpiUploadValidate](#kpiuploadvalidate-service)
+- `validation_result` JSON shape changes from flat Hash to `{ files: { doc_id => verdict }, aggregate: { ok:, ... }, summary: { cells_ok:, kpis_found:, ... } }` — all existing readers must handle both shapes — see [Method Contracts: KpiUploadValidate](#kpiuploadvalidate-service)
+- `ImportKpiWorkbookJob#build_merged_verdict` must include a top-level `summary` aggregated from per-file summaries (cells_ok, cells_changed, kpis_found, kpis_missing) — the `submitted_notification` mailer and the fund show page read `validation_result.dig('summary', 'cells_ok')` to show "Staged for your review"
+- `WorkflowChecks::KpiReport::Import#call` must handle both verdict shapes: multi-file verdicts have no top-level `document_id` (check `verdict["files"].key?(workbook_id)` instead) and no top-level `ok` (read `verdict.dig("aggregate", "ok")` with fallback) — without this the journey "Import workbook" step never passes after a multi-file import
 - `ImportKpiWorkbookJob#run_import` changes from `.first` to a loop — the existing KPI overwrite behavior (find_or_initialize_by on mapping+report+period+tag) provides last-file-wins without new code — see [Background Jobs](#background-jobs)
 - Three new controller actions (`add_kpi_file`, `remove_kpi_file`, `reorder_kpi_files`) all call `authorize @kpi_report` using existing `KpiReportPolicy` — no new policy methods needed — see [Controllers](#controllers-params-and-responses)
 - Cross-file dedup runs entirely client-side in Stimulus — no server endpoint — see design.md [card ④](design.md#④-cross-file-dedup)

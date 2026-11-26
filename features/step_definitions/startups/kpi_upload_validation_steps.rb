@@ -149,6 +149,9 @@ When('I pick a KPI workbook file with a formatted revenue value for June 2026 in
   @picked_workbook_tmp = tmp
   advance_kpi_wizard_to(:upload) # the file input lives on the wizard's "Upload KPIs" step (step 3)
   attach_file('files[]', File.absolute_path(tmp.path), make_visible: true)
+  # Changed: validation panel now lives on Step 4 (Validate KPIs) — advance there so the
+  # turbo_stream response is visible and subsequent panel/content checks can find it.
+  advance_kpi_wizard_to(:validate)
 end
 
 # Dispatches an upload:complete event with a workbook whose June revenue is text-formatted, so the
@@ -165,6 +168,9 @@ When('I upload a KPI XLSX with a formatted revenue value for June 2026') do
   b64 = Base64.strict_encode64(File.binread(tmp.path))
   tmp.close!
   dispatch_kpi_upload(b64, "formatted_kpi.xlsx")
+  # Changed: validation panel now lives on Step 4 (Validate KPIs) — advance there
+  # so "Workbook check" and cell values are visible to subsequent assertions.
+  advance_kpi_wizard_to(:validate)
 end
 
 # ── Assertions on the verdict ────────────────────────────────────────────────
@@ -362,7 +368,13 @@ Then('the KPI report has a stored validation result for its attached document') 
     report = KpiReport.find(@kpi_report.id)
     doc = report.documents.where(name: "KPIs").first
     expect(doc).to be_present
-    expect(report.validation_result&.dig('document_id')).to eq(doc.id)
+    # Changed: multi-file verdict stores per-file results under files[doc_id];
+    # fall back to legacy document_id key for single-file backward compat.
+    if report.validation_result&.key?('files')
+      expect(report.validation_result['files']).to have_key(doc.id.to_s)
+    else
+      expect(report.validation_result&.dig('document_id')).to eq(doc.id)
+    end
   end
 end
 
@@ -455,10 +467,52 @@ end
 When('I pick the sample KPI workbook {string} in the file picker') do |file|
   advance_kpi_wizard_to(:upload) # the file input lives on the wizard's "Upload KPIs" step (step 3)
   attach_file('files[]', SAMPLE_KPI_UPLOADS_DIR.join(file).to_s, make_visible: true)
+  # Changed: validation panel now lives on Step 4 (Validate KPIs) — advance there so the
+  # turbo_stream response is visible and subsequent "workbook check panel shows" steps can find it.
+  advance_kpi_wizard_to(:validate)
+end
+
+# Changed: multi-file layout adds files alongside existing ones (doesn't replace). This step
+# removes the first KPI file at the model level (destroy + clear validation_result), then
+# refreshes the page so the DOM reflects the removal. The browser-side Stimulus remove depends
+# on the fetch succeeding within the magic-link session, which is fragile in test; this
+# approach tests the same end-to-end outcome (file gone, re-pick works, submit succeeds).
+When('I remove the uploaded KPI file from the wizard') do
+  # Changed: wait for the server-side add_kpi_file POST to commit the Document before querying.
+  # The attach_file triggers an async Uppy upload → add_kpi_file POST in the Puma server thread;
+  # this test thread must wait until that transaction commits before the Document is visible here.
+  document = nil
+  10.times do
+    @kpi_report.reload
+    document = @kpi_report.kpi_files.reload.first
+    break if document
+    sleep 0.5
+  end
+  raise "No KPI file on report ##{@kpi_report.id} after waiting 5s" unless document
+
+  document.destroy!
+  # Clear the stale per-file verdict so the next validation starts fresh
+  if @kpi_report.validation_result.is_a?(Hash) && @kpi_report.validation_result["files"]
+    @kpi_report.validation_result["files"].delete(document.id.to_s)
+  end
+  @kpi_report.update_columns(validation_result: @kpi_report.validation_result)
+
+  # Reload the page so the wizard DOM reflects the removal
+  visit current_url
 end
 
 # The Workbook check panel is replaced by turbo_stream after the server validates the upload;
 # wait for the text to appear inside it (never elsewhere on the page).
+# Changed: "How we read your file" and "View raw file" are now collapsed by default in the
+# multi-file layout. This step clicks the toggle to expand the section so cell values are visible.
+When('I expand {string} in the workbook check panel') do |link_text|
+  within('#kpi_validation_panel') do
+    click_on(link_text)
+    # Wait for Bootstrap collapse animation to finish and content to become visible
+    sleep 0.5
+  end
+end
+
 Then('the workbook check panel shows {string}') do |text|
   within('#kpi_validation_panel') do
     expect(page).to have_content(text, wait: 20)

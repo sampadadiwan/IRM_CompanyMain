@@ -117,15 +117,30 @@ class ImportKpiWorkbookJob < ApplicationJob
   # Builds a merged verdict structure for multi-file display. Single-file reports produce the same
   # structure for consistency — the view partials handle both shapes.
   # @return [Hash] merged verdict with per-file results and aggregate summary
+  # Builds a merged verdict from per-file verdicts for multi-file display.
+  # Includes a top-level 'summary' aggregated from per-file summaries so that
+  # existing readers (submitted_notification mailer, fund show page) that read
+  # validation_result.dig('summary', 'cells_ok') continue working.
+  # @param kpi_files [ActiveRecord::Relation] the report's KPI documents
+  # @param file_verdicts [Hash] per-file verdict hashes keyed by document id
+  # @return [Hash] merged verdict with files, aggregate, and summary keys
   def build_merged_verdict(kpi_files, file_verdicts)
     total_errors = 0
     total_warnings = 0
     all_ok = true
+    # Changed: aggregate per-file summary fields for mailer/show page backward compat
+    total_cells_ok = 0
+    total_cells_changed = 0
+    all_kpis_found = []
 
     file_verdicts.each_value do |verdict|
       all_ok = false if verdict['ok'] == false
       total_errors += Array(verdict['errors']).count { |e| e['severity'] == 'error' }
       total_warnings += Array(verdict['warnings']).size
+      # Changed: sum cells_ok/cells_changed and union kpis_found across all files
+      total_cells_ok += verdict.dig('summary', 'cells_ok').to_i
+      total_cells_changed += verdict.dig('summary', 'cells_changed').to_i
+      all_kpis_found |= Array(verdict.dig('summary', 'kpis_found'))
     end
 
     {
@@ -135,6 +150,12 @@ class ImportKpiWorkbookJob < ApplicationJob
         'file_count' => kpi_files.size,
         'errors_count' => total_errors,
         'warnings_count' => total_warnings
+      },
+      # Changed: top-level summary for submitted_notification mailer and fund show page
+      'summary' => {
+        'cells_ok' => total_cells_ok,
+        'cells_changed' => total_cells_changed,
+        'kpis_found' => all_kpis_found
       },
       'source' => 'import',
       'generated_at' => Time.current.iso8601

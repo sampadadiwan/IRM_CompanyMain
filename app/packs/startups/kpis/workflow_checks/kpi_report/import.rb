@@ -31,11 +31,20 @@ module WorkflowChecks
         # stored verdict must be about the current workbook; it comes from the import job ("import") or,
         # until the import has finished, from the edit page's re-check of the same document ("document").
         # A re-check never replaces the import's verdict (KpiReport#store_verdict!).
+        # Multi-file verdicts store per-file results under 'files' keyed by document id,
+        # with no top-level 'document_id'. Check both shapes for backward compatibility.
         verdict = report.validation_result || {}
-        checked = %w[import document].include?(verdict["source"]) && verdict["document_id"].to_i == workbook.id
+        valid_source = %w[import document].include?(verdict["source"])
+        if verdict["files"].is_a?(Hash)
+          checked = valid_source && verdict["files"].key?(workbook.id.to_s)
+        else
+          checked = valid_source && verdict["document_id"].to_i == workbook.id
+        end
         return fail_with(message: "Import running") if report.import_status == "pending" || !checked
 
-        unless verdict["ok"]
+        # Changed: multi-file verdicts store ok under 'aggregate' → 'ok'; single-file has top-level 'ok'
+        verdict_ok = verdict.dig("aggregate", "ok").nil? ? verdict["ok"] : verdict.dig("aggregate", "ok")
+        unless verdict_ok
           return fail_with(message: "Import had blocking errors — fix the workbook and upload it again",
                            action_label: "Edit report", action_path: edit_report_path(report))
         end

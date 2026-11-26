@@ -301,6 +301,7 @@ Feature: Server-side validation of portco KPI workbooks
     And I upload a KPI XLSX with a formatted revenue value for June 2026
     Then I should see "Workbook check"
     And I should see "How we read your file"
+    And I expand "How we read your file" in the workbook check panel
     And I should see "1,250,000"
     And I should see "You were asked for Jun 2026 (Month)"
     And I acknowledge all KPI warnings

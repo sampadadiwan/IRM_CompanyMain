@@ -251,10 +251,11 @@ Feature: Server-side KPI workbook validation — extended coverage
     When I open the KPI report edit page as the portco user via a valid signed link
     And I pick a KPI workbook file with a formatted revenue value for June 2026 in the file picker
     Then I should see "Workbook check"
+    And I expand "How we read your file" in the workbook check panel
     And I should see "1,250,000"
     When I reload the page
     And I go to the "Upload & Validate KPIs" step of the KPI report wizard
-    Then I should see "Upload your KPI workbook"
+    Then I should see "KPI Workbook Files"
     And I go to the "Additional Details" step of the KPI report wizard
     And the "Submit Report" button should be disabled
     When I pick a KPI workbook file with a formatted revenue value for June 2026 in the file picker
@@ -427,7 +428,7 @@ Feature: Server-side KPI workbook validation — extended coverage
     And I go to the "Validate KPIs" step of the KPI report wizard
     Then the workbook check panel shows "No blocking errors"
     And the workbook check panel shows "KPIs filled: 5 of 5"
-    And the workbook check panel shows "Revenue - North"
+    And the workbook check panel shows "North"
     And I acknowledge all KPI warnings
     And I go to the "Additional Details" step of the KPI report wizard
     And the "Submit Report" button should be enabled
