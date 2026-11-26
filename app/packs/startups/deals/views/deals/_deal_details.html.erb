@@ -1,5 +1,5 @@
 <%# Deal details partial — tabbed view for a single deal:
-    Charts (Charts / Deal / Deal Steps) · Deal Investors · Documents · Warehouse ·
+    Deal (Charts / Details / Steps) · Deal Investors · Documents · Warehouse ·
     Planner (Tasks / Calendar / Reminders / Custom Notifications) · Manage (Access Rights / Agent Settings).
     @param deal [Deal] the deal record
     @param show_deal [String] "Yes"/"No" toggle for deal section visibility
@@ -14,8 +14,8 @@
     # Charts is the landing screen; the deal's own record and its step template sit with it
     charts_tabs = [
       { pane: "charts-tab", icon: "ti-chart-bar", label: "Charts", hint: "Pipeline and progress charts", id: "deal_charts_tab" },
-      ({ pane: "deal-tab", icon: "ti-briefcase", label: "Deal", hint: "Deal details", id: "deal_tab" } if show_deal == "Yes"),
-      { pane: "activities-tab", icon: "ti-route", label: "Deal Steps", hint: "Steps each deal investor goes through" }
+      ({ pane: "deal-tab", icon: "ti-briefcase", label: "Details", hint: "The deal's own record", id: "deal_tab" } if show_deal == "Yes"),
+      { pane: "activities-tab", icon: "ti-route", label: "Steps", hint: "Steps each deal investor goes through" }
     ].compact
     # Day-to-day follow-up: what to do, when, and who gets nudged
     planner_tabs = [
@@ -35,7 +35,7 @@
     warehouse_count = deal.warehouse_items.pending.count
   %>
   <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
-    <%= render "layouts/dropdown_tab", icon: "ti-chart-bar", label: "Charts", items: charts_tabs, active: "charts-tab" %>
+    <%= render "layouts/dropdown_tab", icon: "ti-briefcase", label: "Deal", items: charts_tabs, active: "charts-tab" %>
     <% if show_investors == "Yes" %>
       <a id="deal_investments" class="nav-link" data-bs-toggle="pill" href="#investors-tab"><i class="ti ti-users me-1"></i>Deal Investors</a>
     <% end %>

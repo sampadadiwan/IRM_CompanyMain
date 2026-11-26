@@ -541,7 +541,7 @@ Then('deal and cards should be updated') do
   element = all('.show_details_link').last
   element.click
   #sleep(0.5)
-  click_tab("Deal")
+  click_tab("Details")
   #sleep(0.5)
   expect(page).to have_content("Deal Tag")
   expect(page).to have_content(@deal.reload.card_view_attrs&.map(&:titleize)&.join(", "))
@@ -557,7 +557,7 @@ When('i click on deal details i should see the tabs "{string}"') do |string|
     if tab == "Access Rights"
       expect(page).to have_content("Grant Access")
     end
-    if tab == "Deal"
+    if tab == "Details"
       expect(page).to have_content("#{@deal.entity.name}")
       expect(page).to have_content("Card View Attributes")
       expect(page).to have_content("Start Date")
@@ -566,7 +566,7 @@ When('i click on deal details i should see the tabs "{string}"') do |string|
 end
 
 When('i should see be able to edit the deal from deal tab') do
-  click_tab("Deal")
+  click_tab("Details")
   #sleep(0.5)
   element = find("#deal_show")
   within(element) do
@@ -582,7 +582,7 @@ When('i should see be able to edit the deal from deal tab') do
   element = all('.show_details_link').last
   element.click
   #sleep(0.5)
-  click_tab("Deal")
+  click_tab("Details")
   #sleep(0.5)
   expect(page).to have_content("New Deal Name")
   expect(page).to have_content("New Status")
