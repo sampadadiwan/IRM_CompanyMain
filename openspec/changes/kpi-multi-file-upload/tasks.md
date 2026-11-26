@@ -155,6 +155,19 @@
   (LLD: Background Jobs; design.md card ⑥ D5)
   `# H5 submit imports all files; H6 last-file-wins dedup; X3 partial import on crash`
 
+- [ ] 4.1b Fix `ImportKpiWorkbookJob#build_merged_verdict` to include a top-level `summary` key:
+  - Aggregate `cells_ok` (sum), `cells_changed` (sum), `kpis_found` (union), `kpis_missing` (union minus found) across all per-file `summary` hashes
+  - This restores backward compatibility for `submitted_notification.html.erb` (reads `summary['cells_ok']`) and `kpi_reports/show.html.erb` (reads `summary['cells_ok']`, `summary['cells_changed']`)
+  - Without this, the fund admin's submission email loses the "Staged for your review: N values across M KPIs" line
+  `# H5 mailer compat; existing test: kpi_upload_validation_extended.feature:300`
+
+- [ ] 4.1c Fix `WorkflowChecks::KpiReport::Import#call` for multi-file verdict shape:
+  - The `checked` guard (`verdict["document_id"].to_i == workbook.id`) fails because multi-file verdicts have no top-level `document_id` — per-file results live under `verdict["files"][doc_id]`
+  - Check `verdict["files"].key?(workbook.id.to_s)` when `verdict["files"]` is a Hash; fall back to legacy `document_id` check otherwise
+  - Similarly, `verdict["ok"]` doesn't exist on multi-file verdicts — read `verdict.dig("aggregate", "ok")` with fallback to `verdict["ok"]`
+  - Without this, the journey "Import workbook" step never passes after a multi-file import
+  `# H16/H17 journey compat; existing test: kpi_report_journey_end_to_end.feature`
+
 - [ ] 4.2 Write Cucumber scenarios for H6 (later file overwrites earlier file's KPI value) and X3 (import crash after partial import — developer-assisted scenario with error injection).
 
 - [ ] 4.3 UI review: no screens changed in this phase (import job runs in background).

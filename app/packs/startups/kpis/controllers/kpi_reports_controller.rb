@@ -10,7 +10,9 @@ class KpiReportsController < ApplicationController
   # G24 (client onboarding): skip only when BOTH hold. Written as only: + if:, Rails folded the two into
   # the skip's conditions and skipped when EITHER held, so these actions never authenticated: the website
   # still worked off the session, but a bearer-token caller got no user and a 500
-  SIGNED_ID_ACTIONS = %w[show edit update validate_upload template].freeze
+  # Changed: added multi-file actions (add/remove/reorder) so magic-link portco users can manage
+  # workbook files without a session — the signed_id in the URL authenticates these requests.
+  SIGNED_ID_ACTIONS = %w[show edit update validate_upload template add_kpi_file remove_kpi_file reorder_kpi_files].freeze
   skip_before_action :authenticate_user!, if: -> { action_name.in?(SIGNED_ID_ACTIONS) && params[:signed_id].present? }
   # validate_upload is called by JS after Uppy finishes; the magic link's signed_id keeps it usable
   # by unauthenticated portco users, and CSRF is enforced by the token the form page carries.
@@ -201,7 +203,13 @@ class KpiReportsController < ApplicationController
         merged = merged.except(:status, :submitted_at)
         merged[:status] = 'draft_saved' if @kpi_report.status_shell_created? || @kpi_report.status_link_sent?
         status_attrs = {}
-        error_count = Array(verdict['errors']).size
+        # Changed: multi-file verdicts nest errors under verdict['files'][doc_id]['errors'];
+        # merged_summary aggregates them. Fall back to top-level errors for single-file verdicts.
+        error_count = if verdict['merged_summary'].present?
+                        verdict['merged_summary']['total_errors'].to_i
+                      else
+                        Array(verdict['errors']).size
+                      end
         flash[:alert] = "Not submitted — the KPI workbook has #{helpers.pluralize(error_count, 'blocking error')}. " \
                         "Your changes were saved as a draft; please fix the errors shown below and submit again."
       end
@@ -744,21 +752,38 @@ class KpiReportsController < ApplicationController
   # G30 (client onboarding): the KPIs workbook this request submits, as KpiUploadValidate's source —
   # the website sends Uppy's cached-file JSON (file_data:), an API client a multipart file (file:).
   # Passing the multipart file as file_data called to_h on an UploadedFile → 500. {} when none.
+  # Changed: multi-file uploads don't use documents_attributes — files are managed via add_kpi_file
+  # (Edit page) or collected as kpi_file_data[] hidden fields (New page). Added fallbacks for both
+  # so gate_verdict / uploaded_workbook_blocked? still validate the workbook server-side at save time.
   def submitted_workbook_source
+    # --- Original single-file path: Uppy sends documents_attributes with the form ---
     docs = params.dig(:kpi_report, :documents_attributes)
-    return {} unless docs.respond_to?(:values)
+    if docs.respond_to?(:values)
+      kpi_doc = docs.values.find { |d| d[:name].to_s == "KPIs" && d[:file].present? }
+      if kpi_doc
+        file = kpi_doc[:file]
+        return { file_data: file } unless file.respond_to?(:original_filename)
 
-    kpi_doc = docs.values.find { |d| d[:name].to_s == "KPIs" && d[:file].present? }
-    return {} unless kpi_doc
+        # A multipart file: once the document is built from documents_attributes (create), Shrine has
+        # cached it and closed the request's tempfile — read the cached copy, as for an Uppy upload.
+        # Not built yet (update checks before assigning): the tempfile is still open.
+        built = @kpi_report.documents.find { |d| d.new_record? && d.name.to_s == "KPIs" && d.file_data.present? }
+        return built ? { file_data: built.file_data } : { file: file }
+      end
+    end
 
-    file = kpi_doc[:file]
-    return { file_data: file } unless file.respond_to?(:original_filename)
+    # Changed: multi-file New page — files collected client-side as kpi_file_data[] hidden fields.
+    # The create action receives these; gate_verdict / uploaded_workbook_blocked? must validate them
+    # server-side before allowing the save, same as the old single-file guard.
+    file_data_array = params[:kpi_file_data]
+    return { file_data_array: Array(file_data_array) } if file_data_array.present?
 
-    # A multipart file: once the document is built from documents_attributes (create), Shrine has
-    # cached it and closed the request's tempfile — read the cached copy, as for an Uppy upload.
-    # Not built yet (update checks before assigning): the tempfile is still open.
-    built = @kpi_report.documents.find { |d| d.new_record? && d.name.to_s == "KPIs" && d.file_data.present? }
-    built ? { file_data: built.file_data } : { file: file }
+    # Changed: multi-file Edit page — files already persisted via add_kpi_file endpoint.
+    # No documents_attributes in the form submit; validate all persisted kpi_files instead.
+    return { validate_all: true } if @kpi_report.persisted? && @kpi_report.kpi_files.exists?
+
+    # No workbook source found — no file to check
+    {}
   end
 
   # When this request attaches a NEW KPIs workbook (Shrine cached JSON in documents_attributes), run the
@@ -772,7 +797,13 @@ class KpiReportsController < ApplicationController
     return nil if verdict.blank? || verdict['ok']
 
     @verdict = verdict
-    "Not saved — the KPI workbook has #{helpers.pluralize(Array(verdict['errors']).size, 'blocking error')}. Please fix the errors shown in the workbook check and try again."
+    # Changed: multi-file verdicts nest errors under merged_summary; fall back to top-level for single-file.
+    error_count = if verdict['merged_summary'].present?
+                    verdict['merged_summary']['total_errors'].to_i
+                  else
+                    Array(verdict['errors']).size
+                  end
+    "Not saved — the KPI workbook has #{helpers.pluralize(error_count, 'blocking error')}. Please fix the errors shown in the workbook check and try again."
   end
 
   # A workbook with blocking errors: the website re-renders the form; an API client gets a 422 with the
