@@ -172,14 +172,15 @@
 | `KpiReportsController#add_kpi_file` (POST) | `file_data: {}` (Shrine cache JSON) | `update?` on `@kpi_report` | Turbo Stream: append file row + trigger validation | 422 JSON error |
 | `KpiReportsController#remove_kpi_file` (DELETE) | `document_id:` (Integer) | `update?` on `@kpi_report` | Turbo Stream: remove file row, replace panel | 404 if document not found |
 | `KpiReportsController#reorder_kpi_files` (PATCH) | `document_ids: []` (Array of Integers) | `update?` on `@kpi_report` | Turbo Stream: replace file list | 422 if ids don't match |
-| `KpiReportsController#validate_upload` (existing, modified) | `file_data:, document_id:, validate_all:` | `update?` on `@kpi_report` | Turbo Stream: replace `kpi_validation_panel` | 422 + verdict with errors |
+| `KpiReportsController#validate_upload` (existing, modified) | `file_data:, document_id:, validate_all:` | `update?` on `@kpi_report` | Turbo Stream: replace `kpi_validation_panel` | 422 + verdict with errors; rescues `Shrine::FileNotFound` with a friendly "file expired" verdict instead of 500 |
 | `KpiReportsController#create` (existing, modified) | `kpi_report_params` + `kpi_file_data: []` (Array of Shrine cache JSON strings) | — | Redirect to edit | 422 render new |
 
 **`add_kpi_file` detail:**
 - Validates file count ≤ 10 (server-side) — returns 422 "Maximum 10 files per report" if exceeded
 - Creates Document: `@kpi_report.documents.create!(name: "KPIs", entity_id: @kpi_report.entity_id, user: acting_user, position: next_position)`
 - `next_position = (@kpi_report.kpi_files.maximum(:position) || 0) + 1`
-- After creating document, automatically triggers `validate_upload` for the new file (Turbo Stream includes both the file row and the updated panel)
+- After creating document, returns a Turbo Stream appending the file row. Validation is triggered separately by `kpi_xlsx_report_controller.js` (the validation controller) which calls `validateAll()` after a short delay — this avoids coupling file-add to validation and prevents race conditions with fake cache references in tests
+- Magic-link users (portco) pass `signed_id` as a query param in the URL; the `removeFileServer` JS method uses `&` (not `?`) when appending `document_id` to avoid corrupting the existing `signed_id` query param
 
 **`remove_kpi_file` detail:**
 - Finds document: `@kpi_report.documents.where(name: "KPIs").find(params[:document_id])`
