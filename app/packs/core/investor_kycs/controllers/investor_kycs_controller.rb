@@ -126,14 +126,10 @@ class InvestorKycsController < ApplicationController
 
   # GET /investor_kycs/new
   def new
-    # The KYC Type dropdown reloads the page with a top-level kyc_type, which wins over the menu link's
-    # investor_kyc[kyc_type]. An unknown value falls back to Individual rather than raising.
-    kyc_type = kyc_type_key(params[:kyc_type]) || kyc_type_key(investor_kyc_params[:kyc_type]) || "individual"
+    kyc_type = investor_kyc_params[:kyc_type] || "Individual"
 
-    # Create the appropriate KYC type based on the kyc_type parameter. form_type_id is not mass-assigned:
-    # it is resolved below, against this KYC's firm and type.
-    kyc_class = kyc_type == "individual" ? IndividualKyc : NonIndividualKyc
-    @investor_kyc = kyc_class.new(investor_kyc_params.except(:kyc_type, :form_type_id).merge(kyc_type:))
+    # Create the appropriate KYC type based on the kyc_type parameter
+    @investor_kyc = kyc_type == "Individual" ? IndividualKyc.new(investor_kyc_params) : NonIndividualKyc.new(investor_kyc_params)
     @investor_kyc.entity_id ||= current_user&.entity_id # needed for Pundit belongs_to_entity? check
     @investor_kyc.type = @investor_kyc.type_from_kyc_type
 
@@ -145,8 +141,9 @@ class InvestorKycsController < ApplicationController
     @investor_kyc.full_name = @investor_kyc.investor.investor_name if @investor_kyc.investor.present? && @investor_kyc.individual?
     authorize(@investor_kyc)
 
-    # The form type the New KYC menu link asked for, if it is this firm's and of this type; else the firm's last one
-    @investor_kyc.form_type = kyc_form_type_for(@investor_kyc, investor_kyc_params[:form_type_id])
+    # Set up custom fields for the KYC model. Sometimes we need to force the form type based on the form_type_id parameter
+    form_type = current_user.entity.form_types.where(id: investor_kyc_params[:form_type_id]).last
+    setup_custom_fields(@investor_kyc, type: @investor_kyc.type, force_form_type: form_type)
   end
 
   def edit_my_kyc
@@ -224,9 +221,17 @@ class InvestorKycsController < ApplicationController
     return render :doc_first_for_edit if doc_first_wizard_for_edit?
 
     @bread_crumbs[:Edit] = nil
-    # An unknown kyc_type is ignored: the KYC keeps its type
-    kyc_type = kyc_type_key(params[:kyc_type])
-    switch_kyc_type(kyc_type) if kyc_type.present?
+    if params[:kyc_type].present?
+      ActiveRecord::Base.connected_to(role: :writing) do
+        # The form is reloaded if the user changes the kyc type
+        # when switching from individual to non individual the kyc form custom fields dont work properly as the custom fields have the initial kyc type_custom_field and the js cannot update it as it looks for the updated custom field.
+        # explaination of becomes - https://nts.strzibny.name/rails-activerecord-becomes/
+        @investor_kyc.kyc_type = params[:kyc_type]
+        @investor_kyc.type = @investor_kyc.type_from_kyc_type
+        @investor_kyc = @investor_kyc.becomes(@investor_kyc.type.constantize)
+        @investor_kyc.save(validate: false)
+      end
+    end
     setup_custom_fields(@investor_kyc, type: @investor_kyc.type)
 
     @form = "form"
@@ -724,37 +729,6 @@ class InvestorKycsController < ApplicationController
   end
 
   private
-
-  # The kyc_type enum key for a submitted value: the key ("non_individual", which the KYC Type dropdown sends) or
-  # the label ("Non Individual", which the New KYC menu links send). nil for anything else, so an unknown value is
-  # never assigned (assigning one raises ArgumentError).
-  def kyc_type_key(value)
-    value = value.to_s
-    InvestorKyc.kyc_types.key?(value) ? value : InvestorKyc.kyc_types.key(value)
-  end
-
-  # The form type for the KYC's current type: the one asked for when it is this KYC firm's form type of that type,
-  # else the firm's last one of that type (nil when the firm has none). Never another firm's form type.
-  def kyc_form_type_for(kyc, requested_id = nil)
-    form_types = kyc.entity.form_types.where(name: kyc.type)
-    (requested_id.presence && form_types.find_by(id: requested_id)) || form_types.last
-  end
-
-  # Edit reloads with ?kyc_type= when the user changes the KYC Type: the KYC becomes the new subclass and moves to
-  # the new type's form type, so the page renders that type's custom fields (the JS cannot swap them in place).
-  # setup_custom_fields only fills a blank form type, so it cannot do this. A legacy "InvestorKyc" form type fits
-  # both types and is kept. The old type's json_fields values stay in the row.
-  # explanation of becomes - https://nts.strzibny.name/rails-activerecord-becomes/
-  def switch_kyc_type(kyc_type)
-    ActiveRecord::Base.connected_to(role: :writing) do
-      @investor_kyc.kyc_type = kyc_type
-      @investor_kyc.type = @investor_kyc.type_from_kyc_type
-      @investor_kyc = @investor_kyc.becomes(@investor_kyc.type.constantize)
-      form_type_name = @investor_kyc.form_type&.name
-      @investor_kyc.form_type = kyc_form_type_for(@investor_kyc) if form_type_name.present? && [@investor_kyc.type, "InvestorKyc"].exclude?(form_type_name)
-      @investor_kyc.save(validate: false)
-    end
-  end
 
   # Use callbacks to share common setup or constraints between actions.
   def set_investor_kyc
