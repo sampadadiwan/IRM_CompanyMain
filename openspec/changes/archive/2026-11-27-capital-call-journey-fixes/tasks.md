@@ -65,4 +65,4 @@
 - [x] 5.2 Security checklist: each of the 24 rows in design.md's Security table is implemented as written and its test is green (or its `N/A — <reason>` still holds); `bundle exec brakeman` and `bundle exec bundler-audit` clean for the change (docs/security/feature_security_checklist.md)
 - [x] 5.3 Post-deploy steps: write `post_deploy_steps/capital-call-journey-fixes.md` with `None — no migrations, flags or data fixes; the change applies to existing journeys as soon as the code is deployed`; run `bin/rails post_deploy:lint` and `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green
 - [x] 5.4 Reconcile design.md with the build: add a "Changed during the build" table for any decision that changed, so design.md never contradicts the code
-- [ ] 5.5 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off
+- [x] 5.5 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off

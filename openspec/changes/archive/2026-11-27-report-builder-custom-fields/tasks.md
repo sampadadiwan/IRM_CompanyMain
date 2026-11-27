@@ -157,4 +157,4 @@
       no flags, data changes or rake tasks`; run `bin/rails post_deploy:lint` and
       `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green.
 - [x] 5.7 Update design.md with a "Changed during the build" table for anything the build changed.
-- [ ] 5.8 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off.
+- [x] 5.8 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off.

@@ -24,5 +24,5 @@
 
 - [x] 2.1 Coverage: the IDs in design.md's Worked examples (H1–H3, E1–E6, X1) equal the `# <ID> —` comments in `features/fund/portfolio_income_column.feature` — no ID without a scenario, no scenario without an ID
 - [x] 2.2 Security checklist: each of the 24 rows in design.md's [Security](design.md#security) table is implemented as written and its test is green (or its `N/A — <reason>` still holds); `bundle exec brakeman` and `bundle exec bundler-audit` clean for the change (docs/security/feature_security_checklist.md)
-- [ ] 2.3 Post-deploy steps: write `post_deploy_steps/portfolio-income-grid-column.md` from design.md's [Post-deploy steps](design.md#post-deploy-steps) (`None — firms opt in by adding the column; no flags, data fixes or messages`); run `bin/rails post_deploy:lint` and `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green
-- [ ] 2.4 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off
+- [x] 2.3 Post-deploy steps: write `post_deploy_steps/portfolio-income-grid-column.md` from design.md's [Post-deploy steps](design.md#post-deploy-steps) (`None — firms opt in by adding the column; no flags, data fixes or messages`); run `bin/rails post_deploy:lint` and `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green
+- [x] 2.4 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off
