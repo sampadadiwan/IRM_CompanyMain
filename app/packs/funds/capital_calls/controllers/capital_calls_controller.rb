@@ -3,7 +3,7 @@ class CapitalCallsController < ApplicationController
   include WithJourneyPanel # show's journey evaluation and the journey action
   include ActionView::Helpers::TextHelper # pluralize, for the bulk-confirm flash
 
-  before_action :set_capital_call, only: %i[show journey stats allocation edit update destroy reminder approve unapprove request_approval notify generate_docs allocate_units recompute_fees
+  before_action :set_capital_call, only: %i[show journey stats allocation edit update destroy reminder approve unapprove request_approval notify generate_docs allocate_units recompute_fees generate_remittances
                                             confirm_reconciliation_deposit reassign_reconciliation_deposit undo_reconciliation_deposit
                                             confirm_all_exact_reconciliation_deposits]
   before_action :set_workflowable, only: [:show] # runs after set_capital_call so @capital_call is available
@@ -30,6 +30,16 @@ class CapitalCallsController < ApplicationController
   def recompute_fees
     CapitalRemittancesRecomputeFeesJob.perform_later(@capital_call.id, current_user.id)
     redirect_to capital_call_path(@capital_call), notice: "Recompute Call job started."
+  end
+
+  # PATCH /capital_calls/1/generate_remittances — Actions › Generate Remittances (and journey step 1's
+  # button): creates the remittances still missing on a generated call, in the background on the serial
+  # queue. CapitalCallJob skips commitments that already have one, so a second click creates nothing (E17).
+  # Authorised by generate_remittances? in set_capital_call (X7 upload call, X13 view-only, X15 other firm).
+  # openspec/changes/capital-call-journey-fixes/business-rules.md
+  def generate_remittances
+    CapitalCallJob.perform_later(@capital_call.id, "Generate", current_user.id)
+    redirect_to capital_call_path(@capital_call), notice: "Generating remittances. You'll be notified when it finishes."
   end
 
   # GET /capital_calls/1 or /capital_calls/1.json

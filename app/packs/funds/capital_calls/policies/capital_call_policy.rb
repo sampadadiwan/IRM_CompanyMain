@@ -70,6 +70,13 @@ class CapitalCallPolicy < FundBasePolicy
     update?
   end
 
+  # Actions › Generate Remittances: creates the missing remittances of a generated call. Upload calls have
+  # no generator, so the item is hidden and a direct request is refused (X6, X7); view-only users and other
+  # firms are refused by update? (X13, X15). openspec/changes/capital-call-journey-fixes/business-rules.md
+  def generate_remittances?
+    update? && record.call_basis != "Upload"
+  end
+
   def generate_docs?
     !record.approved && update?
   end

@@ -9,6 +9,8 @@
       noun        — what the record is called in tooltips ("call", "distribution")
       warnings    — callable returning readiness warning strings; only called when a journey shows
       warning_tip — tooltip on each warning (who it affects)
+      approve_partial — optional: the partial that draws the approve step's buttons for the viewer
+                    (capital calls and distributions pass maker_checker/journey_approve_actions)
     Presentation (icons, tooltips, progress) lives in JourneyHelper.
     Tooltips are initialised by the page-level `tooltip` Stimulus controller on the modernize <body>,
     which re-scans on turbo:frame-load — i.e. after this frame is replaced below.
@@ -117,6 +119,8 @@
         <% owners = step_data[:kind].to_s != "human" ? WorkflowAutoReminderJob.owners_for(instance, step_data) : [] %>
         <% days = instance.current_step_since ? (Date.current - instance.current_step_since.to_date).to_i : nil %>
         <% now_view = journey_now_view(current) %>
+        <%# A system step whose failure may be accepted with a reason (capital-call-journey-fixes H1, E10) %>
+        <% reviewable = current[:reviewable] && current[:kind] == "system" && instance.instance_active? && policy(record).update? %>
 
         <div class="cc-now <%= now_view[:modifier] %>" id="journey_panel">
           <div class="cc-now-icon"><i class="ti <%= now_view[:icon] %>" aria-hidden="true"></i></div>
@@ -126,6 +130,12 @@
             <div class="cc-now-msg" id="journey_message">
               <strong><%= current[:name] %>:</strong> <%= current[:message] %>
             </div>
+            <%# A stale step whose failure could be reviewed: Mark reviewed comes back once the refresh has run (E2) %>
+            <% if current[:review_note].present? %>
+              <div class="small text-muted mt-1" id="journey_review_note">
+                <i class="ti ti-info-circle" aria-hidden="true"></i> <%= current[:review_note] %>
+              </div>
+            <% end %>
 
             <%# Meta chips: where in the journey this is, who is chased about it, how long it has sat %>
             <div class="cc-meta">
@@ -194,7 +204,19 @@
                 <%= current[:review_action_label] %> <i class="ti ti-arrow-right" aria-hidden="true"></i>
               <% end %>
             <% end %>
-            <% if current[:kind] != "acknowledge" && current[:action_path].present? %>
+            <%# Opens the reason field below (_journey_review_form), beside the step's own button (H1, H4) %>
+            <% if reviewable %>
+              <button type="button" class="btn btn-sm btn-outline-primary px-3 me-1" id="journey_review_toggle"
+                      data-bs-toggle="collapse" data-bs-target="#journey_review_form"
+                      aria-expanded="false" aria-controls="journey_review_form">
+                <i class="ti ti-check" aria-hidden="true"></i> Mark reviewed
+              </button>
+            <% end %>
+            <%# An approve step on a type that draws its own approve options (capital calls, distributions:
+                maker_checker/_journey_approve_actions) — what THIS viewer can do, never a link that does nothing (H9) %>
+            <% if current[:approval_step] && local_assigns[:approve_partial].present? %>
+              <%= render approve_partial, record:, current: %>
+            <% elsif current[:kind] != "acknowledge" && current[:action_path].present? %>
               <%# When the task's real control is on this page (Approve, Send Notification, a tab),
                   action_target names it and the journey-action controller clicks it instead of
                   navigating — following action_path would just reload the page we are on. The
@@ -212,6 +234,7 @@
             <% end %>
           </div>
         </div>
+        <%= render("workflow_instances/journey_review_form", instance:, current:, frame_id:) if reviewable %>
       <% end %>
 
       <%# Readiness warnings (each type decides until when; calls and distributions: until investors are emailed).

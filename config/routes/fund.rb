@@ -264,6 +264,7 @@ resources :capital_calls do
   patch 'generate_docs', on: :member
   patch 'allocate_units', on: :member
   patch 'recompute_fees', on: :member
+  patch 'generate_remittances', on: :member # Actions › Generate Remittances (capital-call-journey-fixes)
   get 'journey', on: :member # journey panel only, reloaded in place by real-time updates
   get 'stats', on: :member # stats cards only, reloaded in place once CapitalRemittancesCountersJob fixes the totals
   get 'allocation', on: :member # Allocation tab: stored breakdown of each investor's amount (capital-call-excluded-investors ⑦)

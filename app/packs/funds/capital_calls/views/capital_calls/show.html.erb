@@ -65,6 +65,22 @@
             No pending count is shown next to the label: that would mean a COUNT over documents
             (a large table) on every render of this page, for a number the linked list itself
             shows anyway. %>
+        <%# Creates the remittances still missing on a generated call; journey step 1 ("Create remittances")
+            clicks this item when remittances are missing. The confirmation gives the count only (H7, H8),
+            or says none are missing (E16); upload calls never offer it (X6).
+            openspec/changes/capital-call-journey-fixes/business-rules.md %>
+        <% if policy(@capital_call).generate_remittances? %>
+          <% missing_count = @capital_call.missing_remittance_commitments.count %>
+          <%= button_to generate_remittances_capital_call_path(@capital_call), id: "capital_call_generate_remittances_btn", method: :patch,
+                class: "dropdown-item ti ti-users-plus", form_class: "deleteButton",
+                data: { action: "click->confirm#popup", turbo: false, method: :patch, notification: "no", title: "Generate Remittances", workflow_gate_label: "Generate Remittances",
+                        bs_toggle: "tooltip", bs_container: "body",
+                        bs_title: "Creates a remittance for every investor in the call who doesn't have one yet. Existing remittances are not changed.",
+                        msg: missing_count.zero? ? "No remittances are missing" : "This will create #{pluralize(missing_count, 'missing remittance')}" } do %>
+            Generate Remittances
+          <% end %>
+        <% end %>
+
         <% if policy(@capital_call).update? %>
           <%
             # hint= tells the documents index which contextual banner to show - a known key, not

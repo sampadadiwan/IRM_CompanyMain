@@ -8,4 +8,6 @@
            record:, journey:, instance: local_assigns[:instance], frame_id: "capital_call_journey", noun: "call",
            # Readiness warnings, only worked out when the card shows (they hold until notices are sent)
            warnings: -> { WorkflowChecks::CapitalCallWarnings.new(record).to_a },
-           warning_tip: "These investors will not receive the call notice email" %>
+           warning_tip: "These investors will not receive the call notice email",
+           # The approve step shows what this viewer can do (capital-call-journey-fixes H9, E19, E21)
+           approve_partial: "maker_checker/journey_approve_actions" %>

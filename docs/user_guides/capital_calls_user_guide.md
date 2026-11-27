@@ -2,7 +2,7 @@
 
 A **capital call** is how a fund draws down the capital that investors have already promised. When the fund is ready to invest or pay expenses, it "calls" a portion of each investor's commitment and asks them to wire the money by a deadline.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Calls** tab. Create one with **New Call** on that tab; open a call to reach its **Actions** dropdown (Generate Documents, Approve, Send Notification, Allocate Units, Recompute Call). Needs the **Funds** module plus an access right on the fund with create/update permission; approving also needs the **approver** role.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Calls** tab. Create one with **New Call** on that tab; open a call to reach its **Actions** dropdown (Generate Documents, Generate Remittances, Approve, Send Notification, Allocate Units, Recompute Call). Needs the **Funds** module plus an access right on the fund with create/update permission; approving also needs the **approver** role.
 
 This guide walks you through the full journey - issuing a call, working out each investor's share, sending notices, recording the money that comes in, and confirming receipt. No technical background is needed; everything is described in fund-operations terms.
 
@@ -122,7 +122,7 @@ flowchart LR
 
 | Task (Full) | Done when | Not applicable when | Moves back when |
 |---|---|---|---|
-| Create remittances | every commitment in the call's closes with a committed amount has a remittance (or, for an Upload call, the remittance upload has finished) | — | the call's percentage, amount, closes or date change: run **Recompute Call** |
+| Create remittances | every commitment in the call's closes with a committed amount has a remittance (or, for an Upload call, the remittance upload has finished), or someone clicked **Mark reviewed** with a reason while some were missing | — | the call's percentage, amount, closes or date change: run **Recompute Call**; after a review, a new remittance is created |
 | Add call notice template | the fund has a call notice template | the call is imported or set not to notify | the fund's template is removed |
 | Generate notices | every investor who is emailed has a notice; an investor with unverified KYC gets none, and the panel says so | as above | Recompute Call ran after the notices were made |
 | Approve notices | every generated notice is approved on the Documents screen | as above | a notice is unapproved |
@@ -145,6 +145,16 @@ flowchart LR
 ### The CFO sign-off
 
 The Full journey includes a **CFO sign-off** approval step before **Approve call**, set up with no approver. To use it, a company admin opens the Full journey under the [workflow templates](/workflow_templates), edits the **CFO sign-off** step and picks the approver(s); any one approval passes it, and a rejection sends the call back a step. Until someone is picked the step shows as n/a ("No approver set"), so no call waits on it. Approvers are fixed when a call's journey starts, so picking them affects calls created afterwards; to drop the step, delete it from the template.
+
+### When an investor is left out of a call
+
+**Create remittances** shows how many remittances exist, for example "11 of 12 remittances created".
+
+- If an investor should be in the call, click **Generate Remittances** (in the panel or the **Actions** dropdown). It creates every missing remittance and leaves the existing ones unchanged; its confirmation says how many it will create.
+- If the investor is deliberately left out (their remittance was deleted), click **Mark reviewed**, type a reason and **Save**. The task is ticked; hovering it shows who reviewed it and why.
+- The review stops counting when a new remittance is created on the call, a new investor joins without one, or the call's figures change; the task then asks again. Deleting another remittance doesn't end it.
+- After a figures change, run **Recompute Call** first. If a remittance is still missing, the panel says "Mark reviewed is available after Recompute Call".
+- **Recompute Call** recalculates existing remittances only; it never creates missing ones.
 
 ### When work is undone
 
@@ -858,7 +868,13 @@ Sidebar → [**Funds → Funds**](/funds), open the fund, then click the **Calls
 The call page shows a stats strip and the call details, then **Edit**, **Delete** and an **Actions** dropdown, then the tabs **Remittances** (default), **Notification** (this call's own email templates), **Workflow** (company admins only, when workflow templates are enabled) and **Reconciliation** (only when the Remittance Reconciliation agent is enabled). See [Understanding Remittances](#understanding-remittances).
 
 **Where are the approve, notify, allocate-units and recompute actions?**
-Open the call and click the **Actions** dropdown next to Edit and Delete. It contains **Generate Documents** and **View Generated Documents** (unapproved calls only), **Approve** (or **Unapprove** once approved, approvers only), **Send Notification** (approved calls), **Allocate Units** (approved calls with unit prices), **Recompute Call**, and **Run Call Notice Check** / **Run Reconciliation**, which show a lock icon until the matching support agent is enabled for your company.
+Open the call and click the **Actions** dropdown next to Edit and Delete. It contains **Generate Documents** and **View Generated Documents** (unapproved calls only), **Generate Remittances** (creates any missing remittances; not on Upload calls), **Approve** (or **Unapprove** once approved, approvers only), **Send Notification** (approved calls), **Allocate Units** (approved calls with unit prices), **Recompute Call**, and **Run Call Notice Check** / **Run Reconciliation**, which show a lock icon until the matching support agent is enabled for your company.
+
+**A call deliberately leaves an investor out. How do I finish its journey?**
+On the call's journey, **Create remittances** shows something like "11 of 12 remittances created". Click **Mark reviewed**, type why (for example "Rohan Capital is not in this call") and **Save**. The task is ticked and the journey moves on. A new remittance on the call, or a change to the call's figures, asks for the review again. See [When an investor is left out of a call](#when-an-investor-is-left-out-of-a-call).
+
+**Does Recompute Call create missing remittances?**
+No. **Recompute Call** recalculates the amounts and fees of the remittances that already exist. To create missing ones, use **Actions → Generate Remittances**; its confirmation says how many it will create.
 
 **Where do I see and work on the remittances of a call?**
 Open the call; its **Remittances** tab (the default tab) lists one row per folio. Click a row to open the remittance, where the **Actions** dropdown offers **Verify / Unverify**, **Allocate Fund Units**, **Generate Documents**, **Send Call Notification / Send Call Reminder** and **Create Arrears Adjustment**, and the **Payments** tab has the **New Payment** button. See [Understanding Remittances](#understanding-remittances).

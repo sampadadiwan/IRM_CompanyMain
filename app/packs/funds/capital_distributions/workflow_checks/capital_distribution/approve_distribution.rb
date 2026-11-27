@@ -18,7 +18,9 @@ module WorkflowChecks
       def call(dist)
         unless dist.approved
           return fail_with(message: not_approved_message(dist), action_label: "Approve",
-                           action_path: distribution_path(dist), action_target: APPROVE_BTN)
+                           action_path: distribution_path(dist), action_target: APPROVE_BTN,
+                           # H9, H10 — the panel shows this viewer's own approve options (capital-call-journey-fixes)
+                           approval_step: true)
         end
 
         pass(message: "Distribution approved", passed_since: approved_at(dist))

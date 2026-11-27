@@ -176,11 +176,14 @@ class WorkflowInstancesController < ApplicationController
     authorize @instance, :show?
     authorize @instance.workflowable, :update?
 
+    # params[:note] is the reason a reviewed system step needs (capital-call-journey-fixes H1, X1, X2); plain text, copied
+    # into the new response by WorkflowAcknowledge, never mass-assigned
     result = WorkflowAcknowledge.call(instance: @instance, step_position: params[:step_position].to_i,
-                                      user: current_user)
+                                      user: current_user, note: params[:note])
     respond_to do |format|
-      # The panel re-renders either way: on failure it shows the step's current state
-      format.turbo_stream { render_journey_frame }
+      # The panel re-renders either way: on failure it shows the step's current state, and the reason it was
+      # refused (X1 "A reason is required", X3/X5 "not waiting for a review")
+      format.turbo_stream { render_journey_frame(alert: (result[:errors] unless result.success?)) }
       format.html do
         flash_key, flash_message = result.success? ? [:notice, "Marked as reviewed."] : [:alert, result[:errors]]
         redirect_back_or_to workflow_instance_path(@instance), flash_key => flash_message
@@ -282,12 +285,14 @@ class WorkflowInstancesController < ApplicationController
   private
 
   # Re-renders the record's journey panel in place (capital calls today)
-  def render_journey_frame
+  def render_journey_frame(alert: nil)
     record = @instance.workflowable
     journey = WorkflowEvaluator.for(record, cause: :progress)
-    render turbo_stream: turbo_stream.replace(record.journey_frame_id,
-                                              partial: "#{record.workflowable_type_name.underscore.pluralize}/journey",
-                                              locals: { record:, journey: journey&.[](:results), instance: @instance.reload })
+    streams = [turbo_stream.replace(record.journey_frame_id,
+                                    partial: "#{record.workflowable_type_name.underscore.pluralize}/journey",
+                                    locals: { record:, journey: journey&.[](:results), instance: @instance.reload })]
+    streams << turbo_stream.update("user_alert", partial: "layouts/alerts", locals: { alert: }) if alert.present?
+    render turbo_stream: streams
   end
 
   # Safely resolve the workflowable from params, rejecting unknown types

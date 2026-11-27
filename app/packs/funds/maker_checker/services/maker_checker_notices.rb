@@ -26,8 +26,11 @@ module MakerCheckerNotices
   # Approver role and edit access to its fund, who did not prepare it. ≤ 3 queries whatever the firm's size: the users
   # with their roles, then one access-rights read for the fund (no per-user policy query, LLD "Queries").
   def checkers(record)
-    preparer_ids = record.preparer_ids
-    approvers_with_access(record).reject { |user| preparer_ids.include?(user.id) }
+    # Once per request: the call page asks from the Actions menu and from the journey panel's approve step
+    ApprovalMakerCache.checkers(record) do
+      preparer_ids = record.preparer_ids
+      approvers_with_access(record).reject { |user| preparer_ids.include?(user.id) }
+    end
   end
 
   # H18 / H20 — Request approval: tell every checker. E34 — none: send nothing and say how to fix it. E35 / E36 —

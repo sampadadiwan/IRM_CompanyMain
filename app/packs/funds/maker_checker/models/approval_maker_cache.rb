@@ -9,11 +9,13 @@
 #   record (a remittance edit withdraws its call through a freshly locked row, H21–H23).
 # - exempt: whether a parent is an open-ended settlement, once per parent — a generation job loads the parent afresh
 #   for every remittance / payment it creates, so a per-instance memo alone would ask once per row (Prosopite).
+# - checker_lists: who Request approval would ask, once per record — the call page asks twice (the Actions menu and the
+#   journey panel's approve step, capital-call-journey-fixes design D8), and both must name the same people.
 #
 # Kept out of Current, which by its own rule holds only the acting user (like LpPortfolioVisibilityCache). Rails
 # clears every CurrentAttributes at the start and end of each request and job.
 class ApprovalMakerCache < ActiveSupport::CurrentAttributes
-  attribute :seen, :withdrawn, :exempt
+  attribute :seen, :withdrawn, :exempt, :checker_lists
 
   class << self
     # E8 / E9 — has this person already been recorded for this record in this request / job?
@@ -46,6 +48,15 @@ class ApprovalMakerCache < ActiveSupport::CurrentAttributes
       return exempt[key] if exempt.key?(key)
 
       exempt[key] = yield
+    end
+
+    # The checkers of this record (MakerCheckerNotices.checkers), worked out once per request / job
+    def checkers(record)
+      self.checker_lists ||= {}
+      key = record_key(record)
+      return checker_lists[key] if checker_lists.key?(key)
+
+      checker_lists[key] = yield
     end
 
     private

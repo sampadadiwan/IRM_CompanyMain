@@ -25,6 +25,8 @@ module WorkflowChecks
       NOTIFY_BTN = "capital_call_notify_btn".freeze
       ALLOCATE_UNITS_BTN = "capital_call_allocate_units_btn".freeze
       RECOMPUTE_BTN = "capital_call_recompute_fees_btn".freeze
+      # Actions › Generate Remittances (capital-call-journey-fixes H4): creates the missing remittances
+      GENERATE_REMITTANCES_BTN = "capital_call_generate_remittances_btn".freeze
       REMITTANCES_TAB = "#remittances-tab".freeze
       # The Remittances tab's "Verify Pending Remittances" (capital_remittances/_bulk_actions)
       BULK_VERIFY_BTN = "capital_remittances_bulk_verify_btn".freeze

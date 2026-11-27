@@ -124,6 +124,16 @@ class CapitalCall < ApplicationRecord
     excluded_commitment_ids.empty? ? scope : scope.where.not(id: excluded_commitment_ids)
   end
 
+  # Participating commitments that have no remittance in this call yet: what the journey's "Create
+  # remittances" step reports as missing and the count Generate Remittances' confirmation shows. Callers
+  # count it; nothing loads the rows. H7, E16 count shown in the confirmation; E18 an excluded investor is
+  # never missing. The job itself walks applicable_to when the call has no exclusions (CapitalCallJob), so it
+  # also tries zero-amount commitments; their remittances fail to save (X8) and none is created.
+  # openspec/changes/capital-call-journey-fixes/business-rules.md
+  def missing_remittance_commitments
+    participating_commitments.where.not(id: capital_remittances.select(:capital_commitment_id))
+  end
+
   # One plan per call instance; the jobs build one and hand it to every remittance (design D1).
   def allocation_plan
     @allocation_plan ||= CapitalCallAllocation.call(self)

@@ -172,6 +172,10 @@ class WorkflowEvaluator < Trailblazer::Operation
         row.merge!(outcome.slice(:review_action_label, :review_action_path, :review_action_target, :review_action_new_tab).compact)
         # The main button opens in a new tab — likewise only when the check asked (KPI approvals, H19)
         row[:action_new_tab] = true if outcome[:action_new_tab]
+        # A reviewable failure (Mark reviewed with a reason), the "available after" note of a stale reviewable
+        # step, and an approve step (the viewer's own approve options) — only when set, so every other
+        # journey's stored results stay byte-identical. H1, E2, H9 — capital-call-journey-fixes business rules
+        row.merge!(outcome.slice(:reviewable, :review_note, :approval_step).compact)
         results << row
       end
     end
@@ -288,21 +292,76 @@ class WorkflowEvaluator < Trailblazer::Operation
   end
 
   def judge_system(step, record, history)
-    result = WorkflowChecks::Registry.fetch(step[:check_key]).call(record)
-    return current_from(result) unless result.passed?
+    check = WorkflowChecks::Registry.fetch(step[:check_key])
+    result = check.call(record)
+    invalidated_at = history.last_at(step[:position], "invalidated")
+
+    # E2, E13 — a check whose failures may be reviewed waits for its refresh first: while stale, no review is
+    # offered (even if the data now fails) and, when the data shows a reviewable failure, the panel says Mark
+    # reviewed comes after the refresh. Other checks keep today's order.
+    # capital-call-journey-fixes business rules
+    return stale_outcome(check, record, result, history, step, review_note: result.reviewable) if check.reviewable_for?(record) && stale?(step, result, invalidated_at, history)
+    return failing_outcome(step, result, invalidated_at, history) unless result.passed?
 
     # After an invalidation, the evidence (or a refresh marker such as "recomputed") must be newer
-    invalidated_at = history.last_at(step[:position], "invalidated")
-    if invalidated_at
-      fresh = [result.fresh_since, history.last_at(step[:position], "recomputed")].compact.max
-      unless fresh && fresh > invalidated_at
-        return { status: "current", message: history.last_note(step[:position], "invalidated") || "Needs to be done again",
-                 action_label: result.action_label, action_path: result.action_path, action_target: result.action_target,
-                 action_new_tab: (true if result.new_tab) }
-      end
-    end
+    return stale_outcome(check, record, result, history, step) if stale?(step, result, invalidated_at, history)
 
     { status: "passed", message: result.message, passed_since: result.passed_since }
+  end
+
+  # Invalidated, with neither evidence nor a refresh marker newer than the invalidation. A failing result has
+  # no evidence of its own, so for it only the marker counts.
+  def stale?(step, result, invalidated_at, history)
+    return false unless invalidated_at
+
+    fresh = [result.fresh_since, history.last_at(step[:position], "recomputed")].compact.max
+    !(fresh && fresh > invalidated_at)
+  end
+
+  # A stale step: the invalidation reason, and the check's refresh action when it names one (H5 Recompute
+  # Call), else the result's own action as before (E12). review_note only while the data itself shows a
+  # reviewable failure (E2) — never when nothing (H5) or everything (E4) is missing.
+  def stale_outcome(check, record, result, history, step, review_note: false)
+    outcome = { status: "current", message: history.last_note(step[:position], "invalidated") || "Needs to be done again" }
+    refresh = check.refresh_action(record)
+    if refresh
+      outcome.merge!(action_label: refresh[:label], action_path: refresh[:path], action_target: refresh[:target])
+      outcome[:review_note] = "Mark reviewed is available after #{refresh[:label]}" if review_note
+    else
+      outcome.merge!(action_label: result.action_label, action_path: result.action_path, action_target: result.action_target,
+                     action_new_tab: (true if result.new_tab))
+    end
+    outcome
+  end
+
+  # A failing result: current, unless the check marked the failure reviewable and a review still counts (H1).
+  # Otherwise a reviewable failure carries reviewable: true, so the panel offers Mark reviewed (E10).
+  def failing_outcome(step, result, invalidated_at, history)
+    outcome = current_from(result)
+    return outcome unless result.reviewable
+
+    response = review_of_failure(step, result, invalidated_at, history)
+    return reviewed_failure(response, result) if response
+
+    outcome.merge(reviewable: true)
+  end
+
+  # The latest active review of a reviewable failure that still counts: given after the step was last
+  # invalidated (E2, E3) and after the check's evidence last changed (H2, E9 — a tie counts as a change).
+  # A deletion doesn't move changed_at, so it never ends a review (E1).
+  def review_of_failure(step, result, invalidated_at, history)
+    response = history.last_response(step[:position])
+    return nil unless response
+    return nil if invalidated_at && response.responded_at <= invalidated_at
+    return nil if result.changed_at && response.responded_at <= result.changed_at
+
+    response
+  end
+
+  # A reviewed failure passes; the reviewer and their reason show on hover and in history (H1, X4)
+  def reviewed_failure(response, result)
+    { status: "passed", message: "Reviewed by #{response.actor&.full_name}: #{result.message} — #{response.note}",
+      passed_since: response.responded_at, response: }
   end
 
   # Worked examples H4, E12 — openspec/changes/archive/2026-10-02-capital-call-journey/design.md#worked-examples
@@ -383,8 +442,11 @@ class WorkflowEvaluator < Trailblazer::Operation
   end
 
   def current_from(result)
-    { status: "current", message: result.message, action_label: result.action_label, action_path: result.action_path,
-      action_target: result.action_target, action_new_tab: (true if result.new_tab) }
+    outcome = { status: "current", message: result.message, action_label: result.action_label, action_path: result.action_path,
+                action_target: result.action_target, action_new_tab: (true if result.new_tab) }
+    # H9 — an approve step: the panel draws the viewer's own approve options
+    outcome[:approval_step] = true if result.approval_step
+    outcome
   end
 
   # The skip check's result for a step (nil when it has none); a passing result means "n/a" and its

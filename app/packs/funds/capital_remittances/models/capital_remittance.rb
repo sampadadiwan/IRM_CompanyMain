@@ -35,9 +35,11 @@ class CapitalRemittance < ApplicationRecord
     "Payment Date; date-col" => "payment_date; date-col"
   }.freeze
 
+  # Notification Sent: whether the investor was sent the call notice (capital-call-journey-fixes H12, E23)
   ADDITIONAL_COLUMNS = {
     "Tracking Committed; num-col" => "tracking_committed_amount; num-col",
-    "Tracking Called; num-col" => "tracking_call_amount; num-col"
+    "Tracking Called; num-col" => "tracking_call_amount; num-col",
+    "Notification Sent; text-col" => "notification_sent; text-col"
   }.freeze
 
   # LPs see collections on the verified basis (as the commitment counters do): a payment counts as
@@ -67,7 +69,8 @@ class CapitalRemittance < ApplicationRecord
     "collected_amount" => "Every payment recorded for this call, verified or not",
     "payment_date" => "When the payment was received",
     "call_amount" => "The amount this capital call asks for, before fees",
-    "other_fee" => "Fees charged with this call, on top of the call amount"
+    "other_fee" => "Fees charged with this call, on top of the call amount",
+    "notification_sent" => "Whether the investor has been sent the call notice (by Send Notification, or marked sent)"
   }.freeze
 
   FOR_COMMITMENT_COLUMNS = {

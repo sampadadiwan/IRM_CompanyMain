@@ -31,6 +31,11 @@ class CapitalRemittanceDecorator < ApplicationDecorator
     h.display_boolean object.verified
   end
 
+  # The Notification Sent column (ADDITIONAL_COLUMNS): Yes / No like Verified, not a raw true / false (H12)
+  def notification_sent
+    h.display_boolean object.notification_sent
+  end
+
   # Status badge colours for the LP grid - the same solid bg-* badges as the Completed column
   # (DisplayBooleanComponent); an unknown status falls back to a neutral badge
   LP_STATUS_BADGES = { "Paid" => "bg-success", "Overpaid" => "bg-info", "Pending" => "bg-warning", "Overdue" => "bg-danger" }.freeze
