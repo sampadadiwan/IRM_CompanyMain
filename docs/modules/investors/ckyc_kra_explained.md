@@ -1,0 +1,429 @@
+# CKYC & KRA — how it works in CapHive (plain-English guide)
+
+> Branch: `ckyc-kra-review` · Written 2026-11-27 · Scope: read-through + review notes, no code changed yet.
+
+---
+
+## 1. What are CKYC and KRA? (30-second version)
+
+In India, an investor's KYC (name, address, PAN, photo…) has often **already been done
+somewhere else**. Two government-backed registries keep a copy:
+
+| | **KRA** (KYC Registration Agency) | **CKYC** (Central KYC Registry) |
+|---|---|---|
+| Who uses it | SEBI world (mutual funds, brokers, AIFs) | All financial sectors (banks, insurance, SEBI) |
+| What we send | **PAN + Date of Birth** | **PAN**, then an **OTP** to the investor's mobile |
+| Investor involvement | None — one call, instant answer | Investor must read out / type the OTP |
+| What we get back | Name, addresses, email, phone, KYC status ("Validated" / code `007`) | Name, addresses, email, phone, CKYC number, **images** (PAN card, photo…) |
+
+**Why we use them:** instead of the investor typing everything, we *pull* their details and
+**pre-fill** the KYC form. Less typing, fewer typos, and the data comes from an official source.
+
+We don't talk to KRA/CKYC directly. We call **Digio** (a vendor), and Digio talks to the registries.
+Every call is **paid**.
+
+```mermaid
+flowchart LR
+    U[User / Investor] -->|PAN, DOB, mobile| APP[CapHive]
+    APP -->|HTTPS + Basic auth| DIGIO[Digio API]
+    DIGIO --> KRA[(KRA registry)]
+    DIGIO --> CKYC[(CKYC registry)]
+    CKYC -. OTP SMS .-> PHONE[Investor's mobile]
+```
+
+---
+
+## 2. Switching it on
+
+Per entity (fund manager), in **Entity → Permissions**:
+
+- `enable_kra` and/or `enable_ckyc` — flags in `app/packs/core/entities/models/concerns/entity_enabled.rb:28`
+- An **FI code** (`entity_setting.fi_code`) is **required** if either is on (validation at line 46).
+  The FI code is the fund's ID with the registry — it's sent on every CKYC call.
+- `Entity#ckyc_or_kra_enabled?` (`entity.rb:220`) is the "is either on?" shortcut used everywhere.
+
+If both are off, the KYC form behaves exactly as it did before — no extra steps.
+
+---
+
+## 3. The pieces (who does what)
+
+```mermaid
+flowchart TB
+    subgraph Screens
+      F1[Initial form<br/>PAN · DOB · Mobile]
+      F2[KRA result screen<br/>fetch_kra_data.html.erb]
+      F3[Enter OTP screen<br/>enter_ckyc_otp.html.erb]
+      F4[Compare CKYC vs KRA<br/>compare_ckyc_kra.html.erb]
+      F5[Normal KYC edit form]
+    end
+
+    subgraph Controllers
+      C1[InvestorKycsController<br/>compare_kyc_datas · download_kra_data<br/>fetch_ckyc_data · assign_kyc_data]
+      C2[KycDatasController<br/>send_ckyc_otp · download_ckyc_with_otp<br/>refresh · compare_ckyc_kra · CRUD]
+    end
+
+    subgraph Logic
+      S[CkycKraService<br/>the 'what to do next' brain]
+      V[KycVerify<br/>thin HTTP client for Digio]
+    end
+
+    M[(KycData table<br/>one row per source per KYC)]
+
+    F1 --> C1
+    C1 --> S
+    C2 --> S
+    S --> V
+    V --> DIGIO[Digio]
+    S --> M
+    V -. logs request/response .-> M
+```
+
+| File | Job, in one line |
+|---|---|
+| `app/packs/core/investor_kycs/services/kyc_verify.rb` | Makes the raw HTTP calls to Digio. Also does PAN-card OCR and bank verification (not CKYC/KRA). |
+| `app/packs/core/investor_kycs/services/ckyc_kra_service.rb` | Finds/creates the `KycData` row, calls `KycVerify`, decides success/failure, sets `status`. |
+| `app/packs/core/investor_kycs/models/kyc_data.rb` | Stores the answer and knows how to **read** it (name, addresses, "does it match the KYC?"). |
+| `app/packs/core/investor_kycs/controllers/investor_kycs_controller.rb` | The *guided* flow during KYC creation (lines ~326–500). |
+| `app/packs/core/investor_kycs/controllers/kyc_datas_controller.rb` | The OTP steps, refresh, the compare screen, plus plain CRUD on `KycData`. |
+| `app/packs/core/investor_kycs/policies/kyc_data_policy.rb` | Who may see / fetch / delete. Always defers to the parent KYC's policy. |
+| `app/packs/core/investor_kycs/services/CKYC_KRA_Workflow_Design.md` | The original design doc (longer, more formal). |
+| `features/misc/ckyc_kra.feature` | Happy paths + validations (Digio is stubbed). |
+| `features/security/kyc_data_access.feature` | Cross-firm / permission checks (C7-*). |
+
+---
+
+## 4. The `KycData` table — what one row means
+
+One row = **"what one registry said about one KYC"**. A KYC can have a KRA row and a CKYC row.
+
+```mermaid
+erDiagram
+    INVESTOR_KYC ||--o{ KYC_DATA : "has_many (dependent: destroy)"
+    ENTITY ||--o{ KYC_DATA : owns
+    KYC_DATA {
+      string source "kra | ckyc"
+      string PAN "10 chars, validated format"
+      datetime birth_date "required for KRA"
+      string phone "10 digits, required for CKYC"
+      string external_identifier "CKYC number (filled after search)"
+      string status "OTP Sent / Success / Failed / Not Found ..."
+      json response "the FINAL good answer - what screens read"
+      json request_data "log: every request, keyed by timestamp"
+      json response_data "log: every response, keyed by timestamp"
+      int otp_resend_count "(not used yet - see review)"
+      datetime otp_sent_at "(not used yet - see review)"
+    }
+```
+
+Rules on the row:
+- `PAN` must be unique **per source per KYC** → at most one KRA row and one CKYC row per KYC.
+- `response` vs `response_data`: `response` holds only the **final successful** payload;
+  `response_data` is the full **history** of every call (good or bad).
+- A row with `status = "Success"` **cannot be deleted** (`KycDataPolicy#destroy?`) — it's our audit
+  proof of what the registry said.
+
+The model's reader methods (`full_name`, `perm_address`, `corr_address`, `email`, `ckyc_number`,
+`kra_status`…) all hide the fact that KRA and CKYC JSON look completely different:
+
+```
+KRA  → response["personal_information"]["name"]
+CKYC → response["download_response"]["personal_details"]["full_name"]
+```
+
+---
+
+## 5. The main journey — creating a KYC
+
+### 5a. The big picture
+
+```mermaid
+flowchart TD
+    A[Click 'New KYC'] --> B{CKYC or KRA<br/>enabled?}
+    B -- no --> EDIT[Normal KYC edit form]
+    B -- yes --> IF[Initial form:<br/>PAN always,<br/>DOB if KRA on,<br/>Mobile if CKYC on]
+    IF -->|'Continue without CKYC/KRA'<br/>or no PAN| EDIT
+    IF -->|Submit| SAVE[compare_kyc_datas:<br/>save the KYC first]
+    SAVE --> K{KRA on?}
+    K -- yes --> KRA[download_kra_data<br/>one call, instant]
+    K -- no --> C{CKYC on?}
+    KRA --> KR[KRA result screen]
+    KR -->|CKYC off:<br/>'Select KRA Data'| ASSIGN
+    KR -->|'Continue to CKYC'| CK
+    KR -->|'Continue to Edit'| EDIT
+    C -- yes --> CK[fetch_ckyc_data:<br/>search + send OTP]
+    C -- no --> EDIT
+    CK -->|OTP sent| OTP[Enter OTP screen]
+    CK -->|failed| CMP
+    OTP -->|submit OTP| DL[download_ckyc_with_otp]
+    DL --> CMP[Compare CKYC vs KRA screen]
+    CMP -->|'Select CKYC' or 'Select KRA'| ASSIGN[assign_kyc_data:<br/>copy name + addresses<br/>+ PAN image into the KYC]
+    CMP -->|skip| EDIT
+    ASSIGN --> EDIT
+```
+
+Key idea: **the KYC is saved first**, then we fetch. The fetched data only lands in the KYC
+when someone clicks **Select** (`assign_kyc_data`). Nothing is copied automatically.
+
+### 5b. KRA — one call
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant C as InvestorKycsController
+    participant S as CkycKraService
+    participant V as KycVerify
+    participant D as Digio/KRA
+
+    U->>C: GET download_kra_data
+    alt no DOB on the KYC
+        C-->>U: "KRA can't be fetched, DOB missing"
+    else
+        C->>S: fetch_kra_data(create: true)
+        S-->>C: KycData row (found or new)
+        C->>S: get_kra_data(row)
+        S->>V: get_kra_pan_response
+        V->>D: POST /kra/get_pan_details {pan_no, dob}
+        D-->>V: JSON
+        V-->>S: JSON (also logged in response_data)
+        alt status_description says "successfully verified"
+            S->>S: row.status = Success, row.response = JSON
+        else
+            S->>S: row.status = Failed
+        end
+        C-->>U: KRA result screen
+    end
+```
+
+"Success" is decided by **text matching** the message *"KYC details have been successfully verified"*.
+
+### 5c. CKYC — three calls with the investor in the loop
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant P as Investor's phone
+    participant S as CkycKraService
+    participant D as Digio/CKYC
+
+    Note over U,D: Step 1 — Search
+    U->>S: fetch_ckyc_data (PAN + mobile)
+    S->>D: POST /ckyc/search {PAN, fi_code}
+    D-->>S: ckyc_number
+    S->>S: save as external_identifier
+
+    Note over U,D: Step 2 — Send OTP
+    S->>D: POST /ckyc/get_otp {ckyc_number, mobile}
+    D-->>P: SMS with OTP
+    D-->>S: request_id
+    S-->>U: Enter OTP screen (request_id in the form)
+
+    Note over U,D: Step 3 — Download
+    U->>S: PUT download_ckyc_with_otp {otp, request_id}
+    S->>D: POST /ckyc/download {otp, request_id, fi_code}
+    D-->>S: full record + images
+    S->>S: status = Success, response = JSON
+    S-->>U: Compare screen
+```
+
+If we already have the CKYC number (e.g. on a retry), step 1 is skipped (`send_ckyc_otp`
+checks `external_identifier`).
+
+### 5d. What "Select" actually copies — `InvestorKyc#assign_kyc_data` (`investor_kyc.rb:461`)
+
+Only these:
+- `full_name`
+- `address` ← permanent address
+- `corr_address` ← correspondence address
+- For CKYC: the **PAN image** is saved as an "Upload Pan Card" document. Other images are skipped.
+
+Email, phone and DOB are **shown** on the compare screen but **not copied**.
+
+---
+
+## 6. Other ways in
+
+| Path | What happens |
+|---|---|
+| **Investor fills their own KYC** (sent a blank KYC by email) | On first `edit`, if CKYC/KRA is on and no data exists yet, they see the initial form instead of the full one (`investor_kycs_controller.rb:240`). Same flow as above. |
+| **KycData screens directly** (`/kyc_datas/new`, `edit`) | Create/edit a row with PAN/DOB/phone. KRA fetches straight away; CKYC goes to the OTP step. Used to re-try with a corrected DOB or phone. |
+| **Refresh** button | KRA: fetch again. CKYC: restart the OTP flow. |
+| **API** (bearer token) | `create`/`update` answer with JSON (`kra_fetched`, `kra_failed`, `otp_required` + `next` URL) instead of redirects. |
+
+---
+
+## 7. Who can do what (security)
+
+```mermaid
+flowchart LR
+    R[Any KycData action] --> P[KycDataPolicy]
+    P -->|show / compare| S1[InvestorKycPolicy#show?<br/>of the parent KYC]
+    P -->|create / edit / refresh /<br/>send OTP / download| S2[InvestorKycPolicy#create?<br/>of the parent KYC]
+    P -->|destroy| S3[create? AND status != Success]
+```
+
+Everything is checked against the **parent KYC**, so another firm (or an employee limited to a
+different fund) can't read or trigger paid calls on someone else's KYC by guessing an id. These
+were tightened in the Oct-2026 security review (C7-*). Dev DB scrubbing empties `response` /
+`response_data` and fakes the PAN (`dev_pii_scrubber.rb:35`).
+
+---
+
+## 8. Review notes — things I noticed while reading
+
+These are **observations to verify on the branch**, not confirmed bugs. Ordered roughly by how
+much they matter.
+
+### Likely broken
+1. **"Resend OTP" button probably 404s.** The form in `enter_ckyc_otp.html.erb` submits with
+   `method: :put`, but the route is `get 'send_ckyc_otp'` only (`config/routes/core.rb:242`).
+   No feature covers resend.
+2. **OTP resend limits aren't enforced on the server.** `KycData#can_resend_otp?` (max 3, 90 s
+   apart) and the `otp_resend_count` / `otp_sent_at` columns exist, but **nothing writes or checks
+   them**. Only the JS timer limits resends, so anyone can call the endpoint repeatedly (each call is
+   paid, and each sends an SMS to the investor).
+3. **Changing DOB or phone in the guided flow can make a "ghost" row.** `fetch_kra_data` looks up by
+   PAN **+ DOB** (and `fetch_ckyc_data` by PAN **+ phone**), but uniqueness is PAN per source per KYC.
+   If a KRA row exists with the old DOB, the lookup misses, `KycData.create` fails validation and
+   returns an **unsaved** record. It's still `present?`, so we go on and make the **paid** API call,
+   then `update` silently fails. Worth reproducing.
+4. **Editing the PAN on a CKYC row keeps the old CKYC number.** `external_identifier` isn't cleared
+   on update, so `send_ckyc_otp` skips the search and sends an OTP for the **old** person's CKYC number.
+
+### Worth a look
+5. **Non-production uses PRODUCTION Digio credentials for CKYC** (`KycVerify#digio_credentials`),
+   but KRA uses the normal env credentials. So staging/dev CKYC calls are real, paid, and
+   reach real registries. That may be on purpose (Digio's sandbox may not support CKYC), but it should
+   be written down. KRA and CKYC behaving differently here is surprising.
+6. **KRA DOB is sent as `%m/%d/%Y`** (US order). Check this against Digio's spec. If they expect
+   `dd/mm/yyyy`, KRA would fail for any date where day ≤ 12 means something different.
+7. **Success is decided by matching English text** (`"KYC details have been successfully verified"`)
+   rather than the status code (`007`). If Digio changes the wording, every KRA fetch turns into "Failed".
+   The service and `KycData#kra_success` also match slightly different strings.
+8. **`request_id` travels in the URL** of the OTP form (`download_ckyc_with_otp_kyc_data_path(request_id: …)`).
+   It isn't secret, but it would be cleaner stored on the row.
+9. **The request/response log is only saved by a later `update`.** `store_kyc_data` changes the
+   object in memory. If an exception happens before the next `update`, that call's log is lost.
+10. **`debug_output $stdout` on `KycVerify`** looks like it would print PAN, OTP and auth headers.
+    It probably does nothing, because the calls use `HTTParty.post` and not `self.class.post`. Either
+    way it should go.
+11. Small things: the error text "Failed to send OTP for CKYC number #{phone}" shows the phone, not
+    the CKYC number. `KycData#address_match` compares both addresses while `corr_address_match` compares
+    one, which looks redundant. Several `.blank?`/`present?` calls are on single records (fine, not relations).
+12. **Only the PAN image is kept from CKYC.** Photo, signature and address-proof images are
+    dropped. Could be a product decision, so confirm before changing.
+
+### Test coverage gaps
+- No scenario for **Resend OTP**, **wrong OTP**, **CKYC search not found**, or the **DOB/phone
+  change** case in (3).
+- Digio is stubbed with `allow_any_instance_of(KycVerify)` (`features/step_definitions/kyc_data.rb:12`),
+  so the HTTP layer (`digio_credentials`, date format, headers) is never exercised.
+
+---
+
+## 9. Suggested order for the review/update work
+
+1. Reproduce (1), (3) and (4) on dev; they're the most likely real bugs.
+2. Server-side OTP throttling (2), using the columns that already exist.
+3. Decide on (5) and (6) with whoever owns the Digio contract.
+4. Use status codes instead of text for success (7), and tidy up (9–11).
+5. Add the missing Cucumber scenarios alongside each fix.
+
+---
+
+## 10. Improvement plan — UX, edge cases, error cases
+
+Tick the items you want; ✅ = done on this branch.
+
+### 10.1 Main (happy) path — UX
+
+| # | Today | Proposal |
+|---|---|---|
+| U1 | User can't see how many steps there are (initial form → KRA → OTP → compare → edit). | A **stepper** on each screen: `Details → KRA → CKYC (OTP) → Review → Complete KYC`, hiding steps the entity hasn't enabled. |
+| U2 ✅ | OTP screen is a bare text box. | "OTP sent to ••••••1234", numeric input with `autocomplete="one-time-code"`, "Wrong number? Change mobile", attempts left. |
+| U3 ✅ | **Wrong OTP** bounces to compare screen; retrying needs a new OTP (another paid call + SMS). | Stay on the OTP screen with "Incorrect OTP, try again", same `request_id`. |
+| U4 | Compare = two raw tables + "Select CKYC/KRA" which **silently overwrites** name/addresses. | A **review screen**: one row per field, columns *Current / KRA / CKYC*, differences highlighted, pick per field, one "Use selected" button. |
+| U5 ✅ | PAN "Match" badge is always green — `pan_match` compares the KYC's PAN with the PAN *we sent*. | Compare with `response_pan`; add a real **name match** (case/space-insensitive). |
+| U6 ✅ | Errors are raw Digio text. | Plain-English message + next action; raw detail in a collapsible box for staff. |
+| U7 | Only name + addresses copied; email/phone shown but dropped; CKYC keeps only the PAN image. | Offer email/phone in the review screen; confirm with product whether photo/address-proof images should be saved. |
+| U8 | Non-individual KYC still says "Date of birth". | "Date of incorporation" for non-individuals. |
+
+### 10.2 Edge cases
+
+| # | Case | Today | Fix |
+|---|---|---|---|
+| E1 ✅ | Investor clicks "Continue without CKYC/KRA" | `edit` shows the initial form whenever no KycData exists → they may see it every time (verify). | Remember "skipped" on the KYC; don't show the initial form again. |
+| E2 ✅ | Invalid/missing mobile on initial form | KYC saved, KRA runs, then "Continue to CKYC" is disabled with no way to fix the mobile. | Validate PAN/mobile/DOB on the initial form before saving; editable mobile next to "Continue to CKYC". |
+| E3 ✅ | PAN in lowercase / with spaces | KYC accepts it; KycData requires uppercase → unsaved record, yet we still make the **paid call**. | Normalise PAN; never call Digio for an unsaved KycData. |
+| E4 ✅ | DOB or mobile changed on retry | Lookup includes DOB/phone → misses → create fails uniqueness → paid call on unsaved record (verify). | Look up by PAN + source only, then update DOB/phone on that row. |
+| E5 ✅ | PAN edited on a CKYC row | Old `external_identifier` kept → OTP for the **old** CKYC number. | Clear `external_identifier` + status when PAN changes. |
+| E6 ✅ | Browser refresh/back on KRA result | `download_kra_data` is a GET → refresh repeats the paid call. | Fetch on POST, redirect to a GET result page (or reuse a recent success). |
+| E7 ✅ | Resend OTP | Form PUTs, route is GET-only → likely broken; 3-resend/90 s limits exist but unused. | Fix the route; enforce `can_resend_otp?` server-side, update `otp_resend_count` / `otp_sent_at`. |
+| E8 | CKYC search returns several matches | We take the last silently. | Show a choice or at least log it. |
+| E9 ✅ | Later KYC saves rewrite KycData's DOB | `InvestorKycUpdate#update_kyc_data` overwrites what was actually queried (+ `.blank?` on a relation). | Leave fetched rows untouched; mark them "stale" when PAN/DOB changes. |
+
+### 10.3 Error cases — what the user should see
+
+| Failure | Message / action |
+|---|---|
+| Digio down / timeout / 5xx | "The KYC registry isn't responding right now." → **Try again** · **Continue without**. Add explicit HTTP timeouts (none set today). |
+| KRA: PAN not found | "No KRA record for this PAN." → **Try CKYC** · **Continue manually**. |
+| KRA: found but not "Validated" (On Hold / Rejected / Under process) | "KRA has a record but its status is *On Hold* — the investor needs to update their KYC with the KRA." Still show the data to staff. |
+| KRA: DOB mismatch | "PAN found but the date of birth doesn't match." → inline DOB field + retry. |
+| CKYC: not found | "No CKYC record for this PAN." → **Continue with KRA data** (if any) · **Continue manually**. |
+| CKYC: mobile not registered | "This mobile isn't the one registered with CKYC — ask the investor which number they gave their bank/registry." → editable mobile. |
+| OTP wrong / expired | Stay on OTP screen (U3); offer **Resend** when expired. |
+| Resend limit reached | "Too many OTP attempts. Try again in X minutes or continue manually." |
+
+### 10.4 Order of work
+
+1. **Correctness:** E3, E4, E5, E7, U5 — plus nicer icons/tooltips/info messages on the screens touched.
+2. **Errors:** §10.3 messages, HTTP timeouts, U3.
+3. **UX:** E1, E2, E6, U2.
+4. **Redesign:** U4, U1, U7.
+
+Every item gets a Cucumber scenario (none exist today for resend, wrong OTP, CKYC not found, DOB/phone change).
+
+### 10.5 Progress log
+
+**Step 1 — correctness (done):** E3, E4, E5, E7, E9, U5, plus icons/tooltips/info messages on the
+initial form, KRA result, OTP, compare and KycData screens.
+Also found while testing: **"Select CKYC/KRA Data" on a *verified* KYC** wrote the data and then hit
+"access denied" on the edit page. `InvestorKycPolicy#assign_kyc_data?` now requires `update?` (verified
+KYCs are read-only); the screens show a 🔒 notice instead of the Select buttons.
+
+**Step 2 — errors (done):**
+- `KycVerify`: 10 s connect / 30 s read timeouts; timeouts, connection errors, 5xx and non-JSON bodies
+  raise `KycVerify::RegistryUnavailable` → "The KRA/CKYC registry isn't responding right now…" and
+  status **Unavailable**. Removed the dead `debug_output $stdout`.
+- Plain-English messages for every failure in §10.3, with Digio's own text kept in brackets.
+  Unexpected exceptions no longer show their text to the user (logged with backtrace instead).
+- KRA success = status code `007` **or** the "successfully verified" text (one shared check,
+  `KycData.kra_verified?`); a KRA record in another state (On Hold, …) is explained with its status.
+- Wrong / blank OTP keeps the user on the OTP screen with the same `request_id` (U3).
+- Several CKYC search results are logged (E8, logging only).
+
+**To verify against real Digio responses** (their docs are JS-rendered and dev's response history is
+scrubbed): the error *wording* the matchers look for (`mobile|auth factor`, `expir`, `otp|invalid`,
+`dob|date of birth`), that `007` is the only "validated" KRA code we care about, and the KRA DOB format
+(`%m/%d/%Y` today — item 6 in §8).
+
+**Step 3 — flow (done):**
+- E1: "Continue without CKYC/KRA" is remembered for the KYC in the browser session, so an investor goes
+  straight to the full form on later edits instead of the lookup form every time. (Session, not a DB
+  column: on another device they see the lookup form once more and can skip again.)
+- E2: the initial form checks PAN format, a 10-digit mobile (when CKYC is on and one is given) and a
+  non-future DOB **before saving**, with errors next to each field. Blank DOB / mobile still allowed.
+- E6: refreshing the KRA step reuses a verified answer from the last hour instead of calling KRA again;
+  refreshing / going back to the OTP step re-shows the pending OTP (up to 10 min, request_id read from
+  `response_data`) instead of sending a new one. Only the **Resend OTP** button asks for a new OTP.
+- U2: masked mobile, attempts left, numeric one-time-code input, "Change it" / "Skip for now" (step 1).
+
+**Tests:** `features/misc/ckyc_kra_errors.feature` (22 scenarios) covers §10.2/§10.3: registry down
+(timeout, 5xx, non-JSON), KRA on hold / DOB mismatch / not found / code 007, CKYC mobile mismatch, wrong
+and expired OTP, OTP limits and reset, DOB/PAN changes, lower-case PAN, invalid rows never sent, wrong OTP
+staying on screen, verified-KYC lock, mobile validation, KRA/OTP refresh, investor skip. Digio is faked
+at the HTTP layer (`KycVerify#api_*`) so `KycVerify`'s parsing and timeouts run for real.
+
+**Remaining (step 4):** U4 per-field review screen, U1 stepper, U7 email/phone + other CKYC images,
+U8 "Date of incorporation" for non-individuals, item 6 (KRA DOB format) and the Digio wording checks.
