@@ -239,7 +239,8 @@ resources :kyc_datas do
   get 'search', on: :collection
   # No `fetch_ckyc_data` collection route: KycDatasController has no such action. CKYC data is fetched
   # through the investor_kycs member route of the same name (F5-4)
-  get 'send_ckyc_otp', on: :member
+  # GET from the redirects that start the OTP step; PUT from the OTP screen's "Resend OTP" button
+  match 'send_ckyc_otp', on: :member, via: %i[get put]
   put 'download_ckyc_with_otp', on: :member
   put 'refresh', on: :member
   get 'compare_ckyc_kra', on: :collection

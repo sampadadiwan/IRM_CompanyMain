@@ -1,4 +1,5 @@
 <% datatype = kyc_data.source&.upcase || "KYC" %>
+<% registry = kyc_data.ckyc? ? "CKYC" : "KRA" %>
 <%= render ToggleCard.new(title: "#{datatype} Data: #{kyc_data.full_name}", css_class: "show_inv_entities_#{datatype}") do %>
 
   <table class="table table-bordered dataTable">
@@ -33,11 +34,7 @@
       </td>
       <td>
         <%= kyc_data.PAN %>
-        <% if kyc_data.pan_match %>
-          <span class="badge bg-success">Match</span>
-        <% else %>
-          <span class="badge bg-warning">No Match</span>
-        <% end %>
+        <%= render "/kyc_datas/match_badge", match: kyc_data.pan_match, what: "PAN", registry: %>
       </td>
     </tr>
 
@@ -46,12 +43,9 @@
         DOB
       </td>
       <td>
-        <%= kyc_data.birth_date ? l(kyc_data.birth_date) : "" %>
-        <% if kyc_data.birth_date_match %>
-          <span class="badge bg-success">Match</span>
-        <% else %>
-          <span class="badge bg-warning">No Match</span>
-        <% end %>
+        <% shown_dob = kyc_data.birth_date&.to_date || kyc_data.response_birth_date %>
+        <%= shown_dob ? l(shown_dob) : "" %>
+        <%= render "/kyc_datas/match_badge", match: kyc_data.birth_date_match, what: "date of birth", registry: %>
       </td>
     </tr>
 
@@ -60,7 +54,7 @@
         Status
       </td>
       <td>
-        <%= kyc_data.status %>
+        <%= render "/kyc_datas/status_badge", kyc_data: %>
       </td>
     </tr>
 
@@ -70,11 +64,7 @@
       </td>
       <td>
         <%= kyc_data.full_name %>
-        <% if kyc_data.full_name_match %>
-          <span class="badge bg-success">Match</span>
-        <% else %>
-          <span class="badge bg-warning">No Match</span>
-        <% end %>
+        <%= render "/kyc_datas/match_badge", match: kyc_data.full_name_match, what: "name", registry: %>
       </td>
     </tr>
 
@@ -111,6 +101,9 @@
     <tr>
       <td>
         Phone
+        <% if kyc_data.ckyc? %>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The mobile number the CKYC OTP is sent to. It must be the one registered with CKYC."></i>
+        <% end %>
       </td>
       <td>
         <%= kyc_data.phone %>
@@ -123,11 +116,7 @@
       </td>
       <td>
         <%= kyc_data.corr_address %>
-        <% if kyc_data.corr_address_match %>
-          <span class="badge bg-success">Match</span>
-        <% else %>
-          <span class="badge bg-warning">No Match</span>
-        <% end %>
+        <%= render "/kyc_datas/match_badge", match: kyc_data.corr_address_match, what: "correspondence address", registry: %>
       </td>
     </tr>
 
@@ -137,11 +126,7 @@
       </td>
       <td>
         <%= kyc_data.perm_address %>
-        <% if kyc_data.address_match %>
-          <span class="badge bg-success">Match</span>
-        <% else %>
-          <span class="badge bg-warning">No Match</span>
-        <% end %>
+        <%= render "/kyc_datas/match_badge", match: kyc_data.perm_address_match, what: "permanent address", registry: %>
       </td>
     </tr>
 

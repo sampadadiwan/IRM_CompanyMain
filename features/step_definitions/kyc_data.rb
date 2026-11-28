@@ -155,7 +155,7 @@ end
 Then('I should be on the KYC data edit page') do
   expect(page).to have_current_path(/kyc_datas\/.*\/edit/, wait: 15)
   expect(page).to have_content("Investor kyc")
-  expect(page).to have_content("Pan")
+  expect(page).to have_content(/\bpan\b/i) # label reads "PAN"
 end
 
 Then('I should be on the Investor KYC edit page') do

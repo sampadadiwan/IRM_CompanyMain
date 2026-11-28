@@ -47,25 +47,47 @@
                         <%= form.select :investor_kyc_id, kyc_data.entity.investor_kycs.map{|i| [i.investor_name, i.id]}, {selected: kyc_data.investor_kyc.investor_name}, class: "form-control select2", disabled: true  %>
                     </div>
 
+                    <% if kyc_data.persisted? %>
+                    <div class="alert alert-info d-flex align-items-start gap-2 small" role="status">
+                        <i class="ti ti-info-circle fs-5"></i>
+                        <div>
+                            Saving fetches the <%= datatype %> record again<%= " (a new OTP is sent to the mobile)" if kyc_data.ckyc? %>.
+                            Changing the PAN<%= kyc_data.kra? ? " or date of birth" : " or mobile" %> clears the data fetched earlier.
+                        </div>
+                    </div>
+                    <% end %>
+
                     <div class="form-group">
-                        <%= form.label :PAN %>
-                        <%= form.text_field :PAN, class: "form-control"  %>
+                        <%= form.label :PAN do %>
+                            PAN
+                            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="10 characters, e.g. ABCDE1234F. Lower case is converted to capitals."></i>
+                        <% end %>
+                        <%= form.text_field :PAN, class: "form-control text-uppercase", placeholder: "ABCDE1234F", autocomplete: "off"  %>
                     </div>
 
                     <% if kyc_data.kra? %>
                     <div class="form-group">
-                        <%= form.label :date_of_birth %>
+                        <%= form.label :birth_date do %>
+                            Date of birth
+                            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="KRA only returns a record when the PAN and date of birth both match what the investor gave their KRA."></i>
+                        <% end %>
                         <%= form.date_field :birth_date, class: "form-control"  %>
+                        <small class="form-text text-muted"><i class="ti ti-building-bank"></i> Required for KRA.</small>
                     </div>
-                    <small class="form-text text-muted"> Required for KRA </small>
                     <% end %>
 
                     <% if kyc_data.ckyc? %>
                     <div class="form-group">
-                        <%= form.label :mobile_number %>
-                        <%= form.text_field :phone, class: "form-control"  %>
+                        <%= form.label :phone do %>
+                            Mobile number
+                            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Must be the mobile registered with CKYC (usually the one given to their bank). The OTP is sent there."></i>
+                        <% end %>
+                        <div class="input-group">
+                            <span class="input-group-text">+91</span>
+                            <%= form.text_field :phone, class: "form-control", inputmode: "numeric", autocomplete: "tel-national", placeholder: "98200 12345" %>
+                        </div>
+                        <small class="form-text text-muted"><i class="ti ti-device-mobile-message"></i> Required to send the CKYC OTP.</small>
                     </div>
-                    <small class="form-text text-muted"> Required to send CKYC OTP. Please enter mobile number without country code (it is assumed to be +91).</small>
                     <% end %>
 
 
