@@ -58,6 +58,13 @@ module CommitmentDocuments
     dedupe_templates_by_name(commitment_templates + fund_templates)
   end
 
+  # The templates this commitment's KYC may generate (Document#allows_generation_for?): every template for a verified
+  # KYC, only the unticked ones for an unverified KYC, none without a KYC. Feeds the Actions menu and the statement
+  # form (template-kyc-verification-toggle H4, E5, E6).
+  def generatable_templates(owner_tag)
+    templates(owner_tag).select { |template| template.allows_generation_for?(investor_kyc) }
+  end
+
   private
 
   # Keeps one Document per name, the most recently created (highest id). Commitment-level

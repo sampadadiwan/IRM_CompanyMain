@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2157,6 +2157,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_110000) do
     t.integer "esign_reminder_period"
     t.datetime "esign_expires_at"
     t.boolean "esign_email_reminders", default: true, null: false
+    t.boolean "require_kyc_verified", default: true, null: false
     t.index ["approved_by_id"], name: "index_documents_on_approved_by_id"
     t.index ["deleted_at"], name: "index_documents_on_deleted_at"
     t.index ["entity_id"], name: "index_documents_on_entity_id"
@@ -2617,14 +2618,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_110000) do
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.string "title", null: false
-    t.string "url", null: false
-    t.string "favoritable_type"
-    t.bigint "favoritable_id"
-    t.string "favoritor_type"
-    t.bigint "favoritor_id"
-    t.string "scope", default: "favorite", null: false
-    t.boolean "blocked", default: false, null: false
-    t.index ["user_id", "url"], name: "index_favorites_on_user_id_and_url", unique: true
+    t.text "url", null: false
+    t.bigint "entity_id", null: false
+    t.string "level", limit: 10, default: "user", null: false
+    t.bigint "report_id"
+    t.string "target_digest", limit: 64, null: false
+    t.index ["entity_id", "level"], name: "index_favorites_on_entity_id_and_level"
+    t.index ["entity_id"], name: "index_favorites_on_entity_id"
+    t.index ["report_id"], name: "index_favorites_on_report_id"
+    t.index ["user_id", "entity_id", "level", "target_digest"], name: "index_favorites_on_owner_level_target", unique: true
     t.index ["user_id"], name: "index_favorites_on_user_id"
   end
 
@@ -6438,6 +6440,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_110000) do
   add_foreign_key "expression_of_interests", "users"
   add_foreign_key "expression_of_interests", "users", column: "investor_signatory_id"
   add_foreign_key "faq_threads", "users"
+  add_foreign_key "favorites", "entities"
+  add_foreign_key "favorites", "reports"
   add_foreign_key "favorites", "users"
   add_foreign_key "fees", "entities"
   add_foreign_key "financial_statement_accounts", "entities"

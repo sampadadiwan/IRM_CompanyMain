@@ -12,7 +12,7 @@ class KycLevelSoaGenJob < ApplicationJob
         elsif commitment.investor_kyc.blank?
           @error_msg << { msg: "Commitment #{commitment} has no associated investor KYC", model: commitment.to_s }
           next
-        elsif !commitment.investor_kyc.verified?
+        elsif !kyc_allowed?(commitment, template_id)
           @error_msg << { msg: "Commitment #{commitment} has an associated investor KYC that is not verified", model: commitment.to_s }
           next
         end
@@ -28,6 +28,17 @@ class KycLevelSoaGenJob < ApplicationJob
       end
     end
     notify_user(user_id, start_date, end_date)
+  end
+
+  # template-kyc-verification-toggle E8: an unticked statement template lets an unverified KYC through; X3 the template is
+  # looked up only inside the commitment's own firm (memoised per firm), and a template not found there falls back to
+  # today's "must be verified" rule (KycDocGenJob then reports "No templates found")
+  def kyc_allowed?(commitment, template_id)
+    @templates_by_entity ||= {}
+    template = @templates_by_entity.fetch(commitment.entity_id) do
+      @templates_by_entity[commitment.entity_id] = Document.templates.find_by(id: template_id, entity_id: commitment.entity_id)
+    end
+    template ? template.allows_generation_for?(commitment.investor_kyc) : commitment.investor_kyc.verified?
   end
 
   def notify_user(user_id, start_date, end_date)

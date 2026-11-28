@@ -24,9 +24,14 @@ class CapitalDistributionPaymentDocJob < DocGenJob
   end
 
   # Validates that the capital distribution payment is present and that the investor KYC is verified
-  def validate(capital_distribution_payment)
+  # template-kyc-verification-toggle E7: a ticked distribution template skips an unverified KYC with today's message.
+  # No KYC keeps today's "Investor Kyc not verified".
+  def validate(capital_distribution_payment, template = nil)
     return false, "No Capital Distribution Payment found" if capital_distribution_payment.blank?
-    return false, "Investor Kyc not verified" if capital_distribution_payment.investor_kyc.blank? || !capital_distribution_payment.investor_kyc.verified
+
+    investor_kyc = capital_distribution_payment.investor_kyc
+    allowed = template ? template.allows_generation_for?(investor_kyc) : investor_kyc&.verified
+    return false, "Investor Kyc not verified" unless allowed
 
     [true, ""]
   end

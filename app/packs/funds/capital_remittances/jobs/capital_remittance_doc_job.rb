@@ -19,9 +19,14 @@ class CapitalRemittanceDocJob < DocGenJob
     end
   end
 
-  def validate(capital_remittance)
+  # template-kyc-verification-toggle H5: an unticked call template generates a notice for an unverified KYC.
+  # No KYC keeps today's "InvestorKyc not verified".
+  def validate(capital_remittance, template = nil)
     return false, "No Capital Remittance found" if capital_remittance.blank?
-    return false, "InvestorKyc not verified" if capital_remittance.investor_kyc.blank? || !capital_remittance.investor_kyc.verified
+
+    investor_kyc = capital_remittance.investor_kyc
+    allowed = template ? template.allows_generation_for?(investor_kyc) : investor_kyc&.verified
+    return false, "InvestorKyc not verified" unless allowed
 
     [true, ""]
   end

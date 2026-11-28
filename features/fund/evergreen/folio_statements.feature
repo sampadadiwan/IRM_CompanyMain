@@ -167,6 +167,21 @@ Feature: Evergreen folio statements
     When I open folio "F-099"
     Then the Generate statement button should be disabled
 
+  # X12 — Error case: a folio with an unverified KYC is offered only the statement templates set to generate without
+  # verified KYC; another template is refused (template-kyc-verification-toggle)
+  Scenario: Folio with an unverified KYC
+    Given folio "F-101" has an unverified KYC
+    And the fund has the evergreen statement template "Early Statement"
+    And the template "Early Statement" is set to generate without verified KYC
+    When I open folio "F-101"
+    Then the statement form offers only the template "Early Statement"
+    When a request generates statements for folio "F-101" with template "Evergreen Statement" from "2026-10-01" to "2026-12-31"
+    Then I should see "Template not found"
+    And no statement should have been generated
+    When I open folio "F-101"
+    And I generate statements with template "Early Statement" from "2026-10-01" to "2026-12-31"
+    Then folio "F-101" should have "1" statement for "2026-10-01" to "2026-12-31"
+
   # X11 — Error case: an investor can't open another investor's folio
   Scenario: Another investor's folio
     Given "B LLP" is an investor of the fund with a portal user

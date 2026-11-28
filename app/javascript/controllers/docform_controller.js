@@ -90,6 +90,7 @@ export default class extends Controller {
       $("#stamp_papers").show();
       $("#e_signatures").show();
       $("#template_docs_to_append_div").show();
+      $("#require_kyc_verified_div").show();
       $("#document_name_pattern_help").show();
     } else {
       // The whole eSignatures card, not just its fields, so no empty card header is left behind
@@ -100,6 +101,7 @@ export default class extends Controller {
       $("#stamp_papers").hide();
       $("#e_signatures").hide();
       $("#template_docs_to_append_div").hide();
+      $("#require_kyc_verified_div").hide();
       $("#document_name_pattern_help").hide();
     }
   }

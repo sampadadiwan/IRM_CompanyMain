@@ -1,0 +1,26 @@
+<%= form_with(model: favorite, local: true, data: { turbo: false }) do |form| %>
+  <% if favorite.errors.any? %>
+    <div class="alert alert-danger">
+      <% favorite.errors.full_messages.each do |message| %>
+        <div><%= message %></div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="mb-3">
+    <%= form.label :title, class: "form-label" %>
+    <%= form.text_field :title, class: "form-control" %>
+  </div>
+
+  <%# Shown and accepted only when FavoritePolicy#pin? holds (D7, X3) %>
+  <% if policy(favorite).pin? %>
+    <div class="mb-3 form-check">
+      <%= form.check_box :level, { class: "form-check-input" }, "entity", "user" %>
+      <%= form.label :level, "Pin for everyone in #{current_user.entity&.name}", class: "form-check-label" %>
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+         title="Every employee of <%= current_user.entity&.name %> will see this favorite in their Favorites menu. Only company admins can rename or remove it."></i>
+    </div>
+  <% end %>
+
+  <%= form.submit "Save", class: "btn btn-primary" %>
+<% end %>

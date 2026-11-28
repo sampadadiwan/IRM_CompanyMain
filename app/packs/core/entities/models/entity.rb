@@ -52,6 +52,8 @@ class Entity < ApplicationRecord
   has_many :children, class_name: "Entity", foreign_key: "parent_entity_id", dependent: :destroy
 
   has_many :dashboard_widgets, dependent: :destroy
+  # entity-level-favorites: favorites made in this firm, mine and pinned for everyone
+  has_many :favorites, dependent: :destroy
   has_many :support_client_mappings, dependent: :destroy
   has_one :entity_setting, dependent: :destroy
   # update_only (funds-json-api-hardening P5 — H24): a PATCH of entity_setting_attributes without an id

@@ -236,6 +236,17 @@
                      </div>
                   <% end %>
 
+                  <% if @document.template %>
+                     <%# template-kyc-verification-toggle H1, E1 %>
+                     <div class="col-md-6" id="document_require_kyc_verified">
+                        <label class="text-muted text-uppercase fw-bold fs-1 mb-1">
+                           KYC verification required
+                           <i class="ti ti-info-circle" data-bs-title="Whether documents from this template are generated only for investors whose KYC is verified"></i>
+                        </label>
+                        <div class="fs-4 fw-medium"><%= @document.require_kyc_verified ? "Yes" : "No" %></div>
+                     </div>
+                  <% end %>
+
                   <% if @document.template_docs_to_append.present? %>
                      <div class="col-md-6">
                         <label class="text-muted text-uppercase fw-bold fs-1 mb-1">

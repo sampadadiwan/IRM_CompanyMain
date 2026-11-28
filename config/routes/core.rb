@@ -104,6 +104,7 @@ resources :reminders do
   get :show_deleted, on: :collection
 end
 resources :favorites do
+  get :open, on: :member # entity-level-favorites D6
   put :restore_deleted, on: :member
   get :show_deleted, on: :collection
 end

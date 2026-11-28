@@ -1,6 +1,9 @@
 class CapitalCommitmentPolicy < FundBasePolicy
   include WorkflowablePolicyMethods # journey?, assign_workflow?
 
+  COMMITMENT_TEMPLATE_TAGS = "Commitment Template".freeze
+  STATEMENT_TEMPLATE_TAGS = ["SOA Template", "Investor Statement Template"].freeze
+
   def index?
     user.enable_funds
   end
@@ -67,16 +70,19 @@ class CapitalCommitmentPolicy < FundBasePolicy
     update?
   end
 
+  # A verified KYC: as before (E9 even with no templates, the job then says "No templates found"). An unverified KYC:
+  # only when a commitment template is set to generate without verified KYC (template-kyc-verification-toggle H4, E5)
   def generate_documentation?
-    record.investor_kyc&.verified && update? && !record.esign_completed
+    update? && !record.esign_completed && kyc_may_generate?(COMMITMENT_TEMPLATE_TAGS)
   end
 
   def generate_soa_form?
     generate_soa?
   end
 
+  # As generate_documentation?, for statement templates (template-kyc-verification-toggle E6)
   def generate_soa?
-    record.investor_kyc&.verified && update?
+    update? && kyc_may_generate?(STATEMENT_TEMPLATE_TAGS)
   end
 
   def edit?
@@ -85,5 +91,16 @@ class CapitalCommitmentPolicy < FundBasePolicy
 
   def destroy?
     permissioned_employee?(:destroy)
+  end
+
+  private
+
+  # Verified KYC: yes, without a template query. Unverified: an unticked template of these tags exists. No KYC: no.
+  def kyc_may_generate?(owner_tags)
+    kyc = record.investor_kyc
+    return false if kyc.blank?
+    return true if kyc.verified
+
+    record.generatable_templates(owner_tags).any?
   end
 end

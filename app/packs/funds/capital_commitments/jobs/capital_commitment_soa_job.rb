@@ -15,11 +15,15 @@ class CapitalCommitmentSoaJob < DocGenJob
     end
   end
 
-  def validate(capital_commitment)
+  # template-kyc-verification-toggle E6: an unticked statement template generates for an unverified KYC
+  def validate(capital_commitment, template = nil)
     return false, "No Capital Commitment found" if capital_commitment.blank?
-    return false, "No Investor KYC found" if capital_commitment.investor_kyc.blank?
 
-    [capital_commitment.investor_kyc.verified, "#{capital_commitment.investor_kyc&.full_name} is not verified"]
+    investor_kyc = capital_commitment.investor_kyc
+    return false, "No Investor KYC found" if investor_kyc.blank?
+
+    allowed = template ? template.allows_generation_for?(investor_kyc) : investor_kyc.verified
+    [allowed, "#{investor_kyc.full_name} is not verified"]
   end
 
   def generator

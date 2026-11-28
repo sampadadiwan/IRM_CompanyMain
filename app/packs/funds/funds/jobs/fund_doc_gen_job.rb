@@ -7,7 +7,7 @@ class FundDocGenJob < DocGenJob
     [@fund]
   end
 
-  def validate(_fund)
+  def validate(_fund, _template = nil)
     [true, ""]
   end
 

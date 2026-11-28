@@ -1,0 +1,31 @@
+<%# The favorites heart, in the Filter bar's header beside the collapse button (layouts/_filter) or, on pages without
+    a Filter bar, the page header (layouts/_breadcrumbs) - never both (entity-level-favorites D9). Locals: url, title, report (the report this page is, or nil), style (:breadcrumb / :filter).
+    ♡ adds (H1); ♥ removes my favorite (H5); ♥ disabled = only pinned for everyone (J1.3). The id stays
+    add-to-favorites-button so features/misc/favorite.feature keeps finding it.
+    Links with data-turbo-method, not button_to, so the heart sits inline in either header without a form of its own. %>
+<% style ||= :breadcrumb %>
+<% state, favorite = favorite_state(url, report) %>
+<% css = style == :filter ? "btn btn-outline-danger" : "fs-5 btn mb-1 btn-danger rounded-circle round d-inline-flex align-items-center justify-content-center" %>
+<span id="favorite_button" class="d-inline-flex">
+  <% case state %>
+  <% when :mine %>
+    <%= link_to favorite_path(favorite, style:), id: "add-to-favorites-button", class: css,
+                data: { turbo_method: :delete, bs_toggle: "tooltip" },
+                title: "Remove from favorites", "aria-label": "Remove from favorites" do %>
+      <i class="ti ti-heart-filled"></i>
+    <% end %>
+  <% when :pinned %>
+    <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" title="Pinned for everyone">
+      <button type="button" id="add-to-favorites-button" class="<%= css %>" disabled aria-label="Pinned for everyone">
+        <i class="ti ti-heart-filled"></i>
+      </button>
+    </span>
+  <% else %>
+    <%= link_to favorites_path(favorite: { title: report&.name.presence || title, url: }, report_id: report&.id),
+                id: "add-to-favorites-button", class: css,
+                data: { turbo_method: :post, bs_toggle: "tooltip" },
+                title: "Add to Favorites", "aria-label": "Add to Favorites" do %>
+      <i class="ti ti-heart"></i>
+    <% end %>
+  <% end %>
+</span>

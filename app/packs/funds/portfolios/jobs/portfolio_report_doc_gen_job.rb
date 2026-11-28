@@ -16,7 +16,7 @@ class PortfolioReportDocGenJob < DocGenJob
   end
 
   # Validates the KYC before generating the document
-  def validate(_portfolio_company)
+  def validate(_portfolio_company, _template = nil)
     [true, ""]
   end
 

@@ -1,0 +1,6 @@
+<%# H5 the filled heart removed my favorite: show the empty heart again, for the same page %>
+<%= turbo_stream.replace "favorite_button", partial: "favorites/button",
+                         locals: { url: @favorite.url, title: @favorite.title, report: @favorite.report,
+                                   style: params[:style] == "filter" ? :filter : :breadcrumb } %>
+<%= turbo_stream.remove('page_alerts') %>
+<%= turbo_stream.prepend('user_alert', partial: 'layouts/alerts', locals: { alert: msg }) %>

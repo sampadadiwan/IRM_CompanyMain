@@ -668,4 +668,11 @@ class Document < ApplicationRecord
     (tag_list&.downcase =~ /\b#{Regexp.escape('investor statement')}\b/) ||
     (owner_tag&.downcase =~ /\b#{Regexp.escape('investor statement')}\b/))
   end
+
+  # May documents be generated from this template for this investor KYC? The one rule every doc-gen job and the
+  # commitment Actions menu ask (openspec/changes/archive/2026-11-28-template-kyc-verification-toggle, D2). Reads loaded columns only.
+  # H2 unticked template + unverified KYC generates; X1 no KYC never generates; E3 verified KYC always generates.
+  def allows_generation_for?(investor_kyc)
+    investor_kyc.present? && (investor_kyc.verified || !require_kyc_verified)
+  end
 end

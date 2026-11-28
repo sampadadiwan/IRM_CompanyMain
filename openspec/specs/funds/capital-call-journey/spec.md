@@ -21,7 +21,7 @@ The Full journey steps, in order:
 |---|---|---|---|---|---|
 | 1 | Create remittances | system | generated calls: every commitment in the call's closes with a positive committed amount has a remittance; uploaded calls: the call has remittances and every import that created them has finished without errors. After a figures change, a successful Recompute Call must also have run since | — | — |
 | 2 | Add call notice template | system | the fund has a call notice template (commitment templates only override it by name) | notices not applicable | — |
-| 3 | Generate notices | system | every notifiable remittance has a generated notice (an investor with unverified KYC gets none, so the task stays current and says so) | notices not applicable | — |
+| 3 | Generate notices | system | every notifiable remittance has a generated notice (an investor with unverified KYC gets none while the call notice template is set to "Generate only when KYC is verified", so the task stays current and says so; with that setting unticked the investor gets a notice) | notices not applicable | — |
 | 4 | Approve notices | system | no generated notice on the call is unapproved | notices not applicable | — |
 | 5 | Review email | acknowledge | confirmed after the call email template last changed | notices not applicable, or Send notices has passed | — |
 | 6 | Check preview | acknowledge | confirmed after the call email template last changed | notices not applicable, or Send notices has passed | — |
@@ -48,6 +48,10 @@ with the same rules.
 #### Scenario: Re-running seeding
 - **WHEN** seeding runs again after an admin added a CFO sign-off step to Full
 - **THEN** no template is duplicated and the admin's step is kept
+
+#### Scenario: Unticked notice template passes for unverified investors
+- **WHEN** notices are generated for a call whose notice template is unticked, while 2 investors on the call have unverified KYC
+- **THEN** those 2 investors get notices and "Generate notices" passes with "<n> notices generated"
 
 ### Requirement: Automatic launch
 A capital call created after release SHALL get the entity's default journey launched automatically. The

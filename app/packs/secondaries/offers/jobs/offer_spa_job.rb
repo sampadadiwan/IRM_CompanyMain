@@ -28,7 +28,7 @@ class OfferSpaJob < DocGenJob
     end
   end
 
-  def validate(offer)
+  def validate(offer, _template = nil)
     return false, "No Offer found" if offer.blank?
     return false, "Offer not approved" unless offer.approved
 

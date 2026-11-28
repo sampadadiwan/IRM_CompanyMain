@@ -24,8 +24,10 @@ class KycDocGenJob < DocGenJob
   end
 
   # Validates the KYC before generating the document
-  def validate(investor_kyc)
-    [investor_kyc.verified, "#{investor_kyc.full_name} is not verified"]
+  # template-kyc-verification-toggle H6: an unticked KYC template generates for an unverified KYC
+  def validate(investor_kyc, template = nil)
+    allowed = template ? template.allows_generation_for?(investor_kyc) : investor_kyc.verified
+    [allowed, "#{investor_kyc.full_name} is not verified"]
   end
 
   def generator

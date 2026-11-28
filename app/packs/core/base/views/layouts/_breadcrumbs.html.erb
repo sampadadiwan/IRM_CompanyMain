@@ -27,19 +27,10 @@
         <div class="col-auto d-flex flex-nowrap align-items-center gap-1 breadcrumb-actions">
 
 
-            <%= button_to favorites_path,
-              method: :post,
-              params: {
-                favorite: {
-                  title: favorite_title,
-                  url: favorite_url
-                }
-              },
-              "data-bs-toggle": "tooltip",
-              title: "Add to Favorites",
-              id: "add-to-favorites-button",
-              class: "fs-5 btn mb-1 btn-danger rounded-circle round d-inline-flex align-items-center justify-content-center" do %>
-              <i class="ti ti-heart"></i>
+            <%# The favorites heart (entity-level-favorites ①); on a page with a Filter it sits in the Filter's header instead %>
+            <% if current_user && !@favorite_heart_in_filter %>
+              <%= render "favorites/button", url: favorite_url, title: favorite_title,
+                                             report: favorite_target_report(favorite_url), style: :breadcrumb %>
             <% end %>
 
             <% owner_id = @owner_id || params[:id] %>

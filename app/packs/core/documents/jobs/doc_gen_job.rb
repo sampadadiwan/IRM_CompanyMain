@@ -18,8 +18,9 @@ class DocGenJob < ApplicationJob
     []
   end
 
-  # Validates the model before generating the document
-  def validate(model); end
+  # Validates the model before generating the document from this template. The template is passed so a job can ask
+  # it whether the model's KYC may use it (Document#allows_generation_for?, template-kyc-verification-toggle D3).
+  def validate(model, template = nil); end
 
   def signed_document_already_exists?(model, doc_name)
     # exists? issues SELECT 1 LIMIT 1; present? loaded every matching document row
@@ -87,7 +88,7 @@ class DocGenJob < ApplicationJob
       ActiveRecord::Associations::Preloader.new(records: templates_to_use, associations: %i[e_signatures stamp_papers]).call
       templates_to_use.each do |template|
         # Validate the model before generating the document
-        valid, msg = validate(model)
+        valid, msg = validate(model, template)
         # Squished HERE, at the single call site, rather than inside generate_doc_name: five
         # subclasses override that method (CapitalCommitmentDocJob, CapitalRemittanceDocJob,
         # CapitalDistributionPaymentDocJob, KycDocGenJob, PortfolioReportDocGenJob) and a sixth

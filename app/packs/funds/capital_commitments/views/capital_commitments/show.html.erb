@@ -83,7 +83,8 @@
 
               <div class="dropdown-divider"></div>
 
-              <% @capital_commitment.templates("Commitment Template").each do |template| %>
+              <%# Only the templates this KYC may use: all for a verified KYC (template-kyc-verification-toggle H4) %>
+              <% @capital_commitment.generatable_templates("Commitment Template").each do |template| %>
                 <%= button_to generate_documentation_capital_commitment_path(@capital_commitment, template_id: template.id), id: "capital_commitment_generate_#{template.name.parameterize}_btn",
                     method: :patch, class: "dropdown-item", form_class: "deleteButton",
                     data: {action: "click->confirm#popup", method: :patch,

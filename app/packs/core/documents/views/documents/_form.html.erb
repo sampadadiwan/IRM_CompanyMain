@@ -173,6 +173,13 @@
                   <div class="form-text">Comma separated list of documents to append to generate document</div>
                 </div>
 
+                <%# Shown with the Template toggle (docform#showSignature). Ticked by default; untick for documents such as
+                    a PPM that investors get before their KYC is done (template-kyc-verification-toggle H1, E2) %>
+                <div class="col-md-6" id="require_kyc_verified_div">
+                  <%= render "documents/form_toggle", form:, field: :require_kyc_verified, label: "Generate only when KYC is verified",
+                             help: "Untick for documents such as a PPM that investors get before their KYC is verified." %>
+                </div>
+
                 <%= render "documents/name_pattern_help", document: %>
 
                 <%# Internal-only knob, not for general consumption: only ever shown to someone

@@ -8,21 +8,22 @@ module Evergreen
 
     TEMPLATE_TAGS = ["SOA Template", "Investor Statement Template"].freeze
 
-    # The templates the form offers: a folio's own (overriding the fund's, E11) or the fund's
+    # The templates the form offers: a folio's own (overriding the fund's, E11) or the fund's. For one folio, only
+    # those its KYC may generate (template-kyc-verification-toggle: an unverified KYC gets the unticked ones only)
     def self.templates_for(fund, folio = nil)
-      folio ? folio.templates(TEMPLATE_TAGS) : fund.documents.templates.where(owner_tag: TEMPLATE_TAGS)
+      folio ? folio.generatable_templates(TEMPLATE_TAGS) : fund.documents.templates.where(owner_tag: TEMPLATE_TAGS)
     end
 
     def create
       @folio = @fund.capital_commitments.find(params[:capital_commitment_id]) if params[:capital_commitment_id].present?
-      # X8: one folio needs the existing SOA right (approved KYC + update, X10); the whole fund the
-      # allocation screen's right, which also generates investor statements today
+      # X8: one folio needs the existing SOA right (update, and a KYC that some statement template may generate for,
+      # X10); the whole fund the allocation screen's right, which also generates investor statements today
       @folio ? authorize(@folio, :generate_soa?) : authorize(@fund, :allocate?)
       back = @folio ? evergreen_folio_path(@fund, @folio) : evergreen_investors_path(@fund)
 
       start_date = parse_date(params[:start_date])
       end_date = parse_date(params[:end_date])
-      # X9: only this fund's (or folio's) templates
+      # X9: only this fund's (or folio's) templates, and for one folio only those its KYC may generate
       template = Array(self.class.templates_for(@fund, @folio)).find { |t| t.id == params[:template_id].to_i }
       error = if start_date.nil? || end_date.nil? then "Enter a start date and an end date"
               # X6 (E10: start = end is a one-day period)
@@ -31,7 +32,7 @@ module Evergreen
               end
       return redirect_to(back, alert: error) if error
 
-      # H4 one folio / H5 all folios (nil). The job skips folios without a verified KYC and periods
+      # H4 one folio / H5 all folios (nil). The job skips folios whose KYC the template doesn't allow and periods
       # already approved (E16), and replaces unapproved ones (E12)
       # The job looks the id up among the FUND's templates and then swaps in a folio's own template of the
       # same name (CapitalCommitment#templates), so a folio override is passed as its fund template (E11)
