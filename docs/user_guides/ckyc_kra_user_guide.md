@@ -121,7 +121,7 @@ After downloading CKYC or KRA data, you can review and selectively apply it to t
 5. Click **Use selected** to copy only what you picked. To take everything from one source instead, use **Select KRA Data** or **Select CKYC Data** under that source's details, or **Continue without Selecting**.
 6. You land on the KYC edit form; review the updated record and save.
 
-> Email, phone and date of birth are shown for comparison but not copied — the KYC has no field for the registry's email or phone. A **verified** KYC can't be changed this way: the screen shows a lock notice and **Back to KYC** instead of the table and Select buttons — un-verify the KYC first. The downloaded data is kept in its KYC Data record for audit purposes, even after it is assigned. Each KYC holds at most one CKYC and one KRA record for the same PAN.
+> The registries' email and phone go into custom fields named after their source — **KRA Email**, **KRA Phone**, **CKYC Email**, **CKYC Phone** — which are added to the KYC's form type the first time they are needed, so they show on the KYC form and page. **Use selected** saves them from every source shown; **Select KRA Data** / **Select CKYC Data** saves only that source's. Date of birth is shown for comparison but not copied. A **verified** KYC can't be changed this way: the screen shows a lock notice and **Back to KYC** instead of the table and Select buttons — un-verify the KYC first. The downloaded data is kept in its KYC Data record for audit purposes, even after it is assigned. Each KYC holds at most one CKYC and one KRA record for the same PAN.
 ---
 
 ## Frequently Asked Questions
@@ -131,8 +131,11 @@ After downloading CKYC or KRA data, you can review and selectively apply it to t
 **What happens when I click Use selected on the CKYC/KRA review?**
 Each field (name, permanent address, correspondence address) gets the value you picked in its row; a row left on **Current KYC**, or a value the registry didn't return, is not changed. The PAN card image is added only if its box is ticked. You land on the KYC edit form to review and save, and the fetched records stay unchanged for audit.
 
+**Where do the investor's email and phone from CKYC or KRA go?**
+The KYC has no email or phone field of its own, so they are saved in custom fields named after the registry they came from: **KRA Email**, **KRA Phone**, **CKYC Email** and **CKYC Phone**. The fields are added to the KYC's form type the first time a value is saved, and appear with the KYC's other custom fields; one registry never overwrites the other's.
+
 **What happens when I click Select CKYC Data or Select KRA Data?**
-The KYC's name, permanent address and correspondence address are replaced with that source's values, and for CKYC the PAN card image is added as an **Upload Pan Card** document. Email, phone and date of birth are not copied. You land on the KYC edit form to review and save; the fetched record itself is kept unchanged for audit.
+The KYC's name, permanent address and correspondence address are replaced with that source's values, and for CKYC the PAN card image is added as an **Upload Pan Card** document. The source's email and phone go into its **KRA/CKYC Email** and **Phone** custom fields; date of birth is not copied. You land on the KYC edit form to review and save; the fetched record itself is kept unchanged for audit.
 
 **What happens when I click Continue without CKYC/KRA?**
 The KYC is saved with what you entered and you go straight to the full KYC form; no registry is contacted. For an investor, the lookup form is not shown again on later edits in the same browser session. You can still fetch later from **KYC Actions**.

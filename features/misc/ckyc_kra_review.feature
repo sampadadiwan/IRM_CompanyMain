@@ -60,3 +60,27 @@ Feature: CKYC and KRA - per-field review and step indicator
   Scenario: A non-individual KYC asks for the date of incorporation
     When I navigate to the new non-individual KYC page
     Then I should see the message "Date of incorporation"
+
+  @ckyc @kra
+  Scenario: The registries' email and phone are kept in custom fields named by their source
+    Given the KYC has name "Old Name", permanent address "1 Old Road" and correspondence address "2 Old Lane"
+    And the KYC has KRA data with name "KRA NAME", permanent address "10 KRA ROAD" and correspondence address "11 KRA LANE"
+    And the KYC has CKYC data with name "CKYC NAME", permanent address "20 CKYC Road" and correspondence address "21 CKYC Lane"
+    When I open the CKYC and KRA comparison for the KYC
+    Then I should see the message "KRA Email: kra@example.com"
+    When I click the "Use selected" button
+    Then the KYC's custom field "kra_email" is "kra@example.com"
+    And the KYC's custom field "kra_phone" is "9811111111"
+    And the KYC's custom field "ckyc_email" is "ckyc@example.com"
+    And the KYC's custom field "ckyc_phone" is "9822222222"
+    And the KYC's form type has a custom field labelled "KRA Email"
+    And the KYC's form type has a custom field labelled "CKYC Phone"
+
+  @kra
+  Scenario: Select KRA Data keeps only KRA's email and phone
+    Given the KYC has KRA data with name "KRA NAME", permanent address "10 KRA ROAD" and correspondence address "11 KRA LANE"
+    And the KYC has CKYC data with name "CKYC NAME", permanent address "20 CKYC Road" and correspondence address "21 CKYC Lane"
+    When I open the CKYC and KRA comparison for the KYC
+    And I click the "Select KRA Data" button
+    Then the KYC's custom field "kra_email" is "kra@example.com"
+    And the KYC's custom field "ckyc_email" is ""

@@ -461,12 +461,23 @@ class InvestorKyc < ApplicationRecord
   end
 
   # U4: the KYC fields a CKYC/KRA answer can fill, with each field's label and KycData reader.
-  # (The registries' email and phone have no KYC column to go into, so they are shown, not copied.)
   REGISTRY_FIELDS = {
     full_name: ["Name", :full_name],
     address: ["Permanent address", :perm_address],
     corr_address: ["Correspondence address", :corr_address]
   }.freeze
+
+  # U7: the registries' email and phone have no KYC column, so they are kept in custom fields named after their
+  # source - kra_email, kra_phone, ckyc_email, ckyc_phone (labels "KRA Email", ...) - so it is clear where each
+  # value came from and neither registry overwrites the other.
+  REGISTRY_CONTACT_FIELDS = {
+    email: ["Email", :email],
+    phone: ["Phone", :phone_from_response]
+  }.freeze
+
+  def self.registry_contact_field_name(source, field)
+    "#{source}_#{field}"
+  end
 
   # Used to tell whether a registry value differs from the KYC's in more than case/punctuation
   def self.comparable_registry_value(value)
@@ -482,7 +493,33 @@ class InvestorKyc < ApplicationRecord
       value = source&.public_send(reader)
       public_send("#{field}=", value) if value.present?
     end
+    copy_registry_contacts(sources)
     attach_registry_pan_image(pan_image_from, user) if pan_image_from
+  end
+
+  # Copies each source's email and phone into its own custom fields, creating the field on the KYC's form
+  # type the first time so it shows on the KYC form and page. Values the registry didn't return are skipped.
+  def copy_registry_contacts(sources)
+    self.json_fields ||= {}
+    sources.each do |source, kyc_data|
+      REGISTRY_CONTACT_FIELDS.each do |field, (label, reader)|
+        value = kyc_data&.public_send(reader).presence
+        next unless value
+
+        name = InvestorKyc.registry_contact_field_name(source, field)
+        ensure_registry_custom_field(name, "#{source.upcase} #{label}", source.upcase)
+        json_fields[name] = value
+      end
+    end
+  end
+
+  def ensure_registry_custom_field(name, label, registry)
+    target = form_type || entity.form_types.where(name: self.class.name).last
+    return if target.nil? || target.form_custom_fields.exists?(name:)
+
+    target.form_custom_fields.create(name:, label:, field_type: "TextField",
+                                     position: target.form_custom_fields.maximum(:position).to_i + 1,
+                                     help_text: "Copied from #{registry} when its data was selected for this KYC")
   end
 
   # "Select CKYC Data" / "Select KRA Data": every field from one source, plus its PAN card image

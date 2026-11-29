@@ -12,7 +12,8 @@ Given('the KYC has KRA data with name {string}, permanent address {string} and c
                   response: {
                     "kyc_information" => { "status" => "Validated", "status_code" => "007" },
                     "personal_information" => { "pan_number" => @ckyc_kra_kyc.PAN, "name" => name },
-                    "contact_information" => { "permanent_address" => { "address_line1" => perm },
+                    "contact_information" => { "email_address" => "kra@example.com", "mobile_number" => "9811111111",
+                                               "permanent_address" => { "address_line1" => perm },
                                                "correspondence_address" => { "address_line1" => corr } }
                   })
 end
@@ -23,6 +24,7 @@ Given('the KYC has CKYC data with name {string}, permanent address {string} and 
                   response: { "success" => true,
                               "download_response" => { "personal_details" => {
                                 "pan" => @ckyc_kra_kyc.PAN, "full_name" => name,
+                                "email" => "ckyc@example.com", "mob_code" => "", "mobile_no" => "9822222222",
                                 "perm_address_line1" => perm, "corr_address_line1" => corr
                               } } })
 end
@@ -66,4 +68,12 @@ When('I navigate to the new non-individual KYC page') do
   click_tab("KYC") # under the stakeholder page's Investment Details dropdown
   click_on("New KYC")
   click_on("Non Individual")
+end
+
+Then("the KYC's custom field {string} is {string}") do |name, value|
+  expect(@ckyc_kra_kyc.reload.json_fields[name].to_s).to eq(value)
+end
+
+Then("the KYC's form type has a custom field labelled {string}") do |label|
+  expect(@ckyc_kra_kyc.reload.form_type.form_custom_fields.where(label:)).to exist
 end

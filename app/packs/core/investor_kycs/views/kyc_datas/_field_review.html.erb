@@ -56,6 +56,20 @@
     </table>
   </div>
 
+  <% contacts = sources.flat_map do |key, label, data|
+       InvestorKyc::REGISTRY_CONTACT_FIELDS.filter_map do |field, (field_label, reader)|
+         value = data.public_send(reader).presence
+         ["#{label} #{field_label}", value] if value
+       end
+     end %>
+  <% if contacts.any? %>
+    <div class="small text-muted mb-3" data-testid="registry-contacts">
+      <i class="ti ti-address-book"></i>
+      Also saved to the KYC's custom fields, named by source:
+      <%= safe_join(contacts.map { |label, value| content_tag(:span, "#{label}: #{value}", class: "badge bg-light text-dark border fw-normal me-1") }) %>
+    </div>
+  <% end %>
+
   <% if pan_image %>
     <div class="form-check mb-3">
       <%= check_box_tag "review[pan_image]", "1", true, disabled:, class: "form-check-input", id: "review_pan_image" %>
