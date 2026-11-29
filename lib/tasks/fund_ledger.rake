@@ -57,4 +57,39 @@ namespace :fund_ledger do
 
     builder.run
   end
+
+  # A small fund whose records walk every path of the fund ledger and of statements with the ledger on — the setup
+  # wizard (with its refused Switch-on attempts), every posting rule, the four kinds of split, journals in every state,
+  # the Excel import, a reversal, two locked quarters (one with a reason), an open month, the Day book downloads,
+  # switch off / on, and every refusal recorded. What it builds and why: lib/tasks/support/fund_ledger_showcase_fund.rb;
+  # the business / ops explainer: docs/operations/fund_ledger_showcase_fund.md
+  #
+  #   bin/rails fund_ledger:showcase_fund ENTITY_ID=1972 USER_ID=413 APPROVER_ID=414             # dry run: prints the plan
+  #   bin/rails fund_ledger:showcase_fund ENTITY_ID=1972 USER_ID=413 APPROVER_ID=414 EXECUTE=1   # builds it
+  # Optional: FUND_NAME (default "Ledger Showcase Fund <date time>"); WITH_CONVERSION=1 adds Aurora's stock conversion in
+  # Q2 (off by default: a conversion today corrupts the holding's as-of cost before its date and breaks Q2's continuity
+  # check — see the builder). The maker and approver must be different users.
+  desc "Create a small fund that walks every fund-ledger path (ENTITY_ID, USER_ID, APPROVER_ID; dry run unless EXECUTE=1; never in production)"
+  task showcase_fund: :environment do
+    abort "fund_ledger:showcase_fund never runs in production." if Rails.env.production?
+
+    require Rails.root.join("lib/tasks/support/fund_ledger_showcase_fund")
+    entity = Entity.find_by(id: ENV.fetch("ENTITY_ID") { abort "Give the entity: ENTITY_ID=<id>" }) || abort("No entity #{ENV.fetch('ENTITY_ID', nil)}")
+    # Maker and approver: two different users of the entity (journals are maker–checker)
+    users = User.where(entity_id: entity.id, active: true).order(:id)
+    maker = ENV["USER_ID"].present? ? users.find(ENV["USER_ID"]) : users.first
+    abort "No active user in entity #{entity.id}: pass USER_ID" unless maker
+    approver = ENV["APPROVER_ID"].present? ? users.find(ENV["APPROVER_ID"]) : users.where.not(id: maker.id).first
+    abort "Journals need a second person: pass APPROVER_ID (a different user with the Approver role)" if approver.nil? || approver == maker
+
+    builder = FundLedgerShowcaseFund.new(entity:, maker:, approver:, fund_name: ENV.fetch("FUND_NAME", nil), with_conversion: ENV["WITH_CONVERSION"] == "1")
+    unless ENV["EXECUTE"] == "1"
+      puts "DRY RUN — nothing written. Would:"
+      builder.plan.each { |line| puts "  · #{line}" }
+      puts "Run again with EXECUTE=1 to build it."
+      next
+    end
+
+    builder.run
+  end
 end
