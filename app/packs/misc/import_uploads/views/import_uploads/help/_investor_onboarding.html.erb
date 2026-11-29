@@ -1,32 +1,77 @@
 <%# Help for the Onboard Stakeholder import: how a row maps to the wizard, and every column, drawn from
-    InvestorOnboarding::COLUMNS (the same list the importer and the sample sheet use) %>
-<div class="alert alert-info">
-  <h5 class="alert-heading">One row onboards one stakeholder</h5>
-  <p class="mb-2">
-    Each row does what the <strong>Onboard Stakeholder</strong> wizard does: it creates the stakeholder and, if you fill
-    those columns in, its user, a blank KYC, a commitment, an investor advisor and the KYC email. A row is saved
-    completely or not at all - a row with a problem is reported in the results file and nothing of it is kept, while
-    the other rows still import.
-  </p>
-  <ul class="mb-2">
-    <li>Only <strong><%= ImportInvestorOnboarding::REQUIRED_HEADERS.to_sentence %></strong> are required. A section (user, commitment, advisor) is switched on by its <em>Add ...</em> column, or by filling any of its columns.</li>
-    <li>This import only creates. A stakeholder name or primary email you already have is rejected; use the Stakeholder, KYC or Commitment imports to update.</li>
-    <li>Imports never send the ad-hoc fund KYC email. <em>Send Kyc Email</em> sends the standard "KYC required" email.</li>
-    <li>Delete Imported Data removes the stakeholders, users, KYCs, commitments and advisor grants this upload created.</li>
-  </ul>
-  <details>
-    <summary>Columns</summary>
-    <table class="table table-sm mt-2 mb-0">
-      <thead><tr><th>Column</th><th>Step</th><th>Notes</th></tr></thead>
-      <tbody>
-        <% InvestorOnboarding.columns.each do |column| %>
-          <tr>
-            <td><%= column.header %><%= " *" if ImportInvestorOnboarding::REQUIRED_HEADERS.include?(column.header) %></td>
-            <td><%= column.section.to_s.humanize %></td>
-            <td><%= column.help %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </details>
-</div>
+    InvestorOnboarding::COLUMNS (the same list the importer and the sample sheet use).
+    Same tinted-card look as step 1 of the Onboard Stakeholder wizard. %>
+<% required = ImportInvestorOnboarding::REQUIRED_HEADERS %>
+<% step_icons = { stakeholder: "ti-users", user: "ti-user", kyc: "ti-id", commitment: "ti-file-dollar", advisor: "ti-user-star", notify: "ti-mail" } %>
+<%= render NewCard.new do %>
+  <%= render FormCard.new(title: "One row onboards one stakeholder") do %>
+    <p class="text-muted mb-4">
+      Each row does what the <strong>Onboard Stakeholder</strong> wizard does: it creates the stakeholder and, if you
+      fill those columns in, its user, a blank KYC, a commitment, an investor advisor and the KYC email.
+    </p>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <div class="d-flex align-items-start gap-3 p-3 rounded-3 h-100 bg-primary-subtle">
+          <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 kpi-info-icon bg-white">
+            <i class="ti ti-asterisk fs-5 text-primary-emphasis"></i>
+          </span>
+          <div>
+            <div class="fw-semibold text-dark">Only a few columns are required</div>
+            <div class="text-muted mt-1">
+              <strong><%= required.to_sentence %></strong>. A section (user, commitment, advisor) is switched on by its
+              <em>Add ...</em> column, or by filling any of its columns.
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="d-flex align-items-start gap-3 p-3 rounded-3 h-100 bg-success-subtle">
+          <span class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 kpi-info-icon bg-white">
+            <i class="ti ti-circle-check fs-5 text-success-emphasis"></i>
+          </span>
+          <div>
+            <div class="fw-semibold text-dark">Each row is all or nothing</div>
+            <div class="text-muted mt-1">
+              A row with a problem is reported in the results file and nothing of it is kept. The other rows still import.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ul class="list-group list-group-flush small mb-4">
+      <li class="list-group-item px-0"><i class="ti ti-plus me-2 text-muted"></i>This import <strong>only creates</strong>. A stakeholder name or primary email you already have is rejected; use the Stakeholder, KYC or Commitment imports to update.</li>
+      <li class="list-group-item px-0"><i class="ti ti-mail me-2 text-muted"></i><em>Send Kyc Email</em> sends the standard "KYC required" email. Imports never send the ad-hoc fund KYC email.</li>
+      <li class="list-group-item px-0"><i class="ti ti-trash me-2 text-muted"></i><strong>Delete Imported Data</strong> removes the stakeholders, users, KYCs, commitments and advisor grants this upload created.</li>
+    </ul>
+
+    <details class="border rounded-3">
+      <summary class="px-3 py-2 fw-semibold">
+        <i class="ti ti-table me-1"></i>Columns <span class="text-muted fw-normal small">(<%= InvestorOnboarding.columns.size %>, * = required)</span>
+      </summary>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="table-light"><tr><th class="ps-3">Column</th><th>Notes</th></tr></thead>
+          <tbody>
+            <% InvestorOnboarding.columns.group_by(&:section).each do |section, columns| %>
+              <tr class="table-group-divider">
+                <th colspan="2" class="ps-3 bg-light text-primary">
+                  <i class="ti <%= step_icons.fetch(section.to_sym, "ti-point") %> me-1"></i><%= section.to_s.humanize %>
+                </th>
+              </tr>
+              <% columns.each do |column| %>
+                <tr>
+                  <td class="ps-3 text-nowrap">
+                    <%= column.header %><% if required.include?(column.header) %><span class="text-danger"> *</span><% end %>
+                  </td>
+                  <td class="text-muted"><%= column.help %></td>
+                </tr>
+              <% end %>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  <% end %>
+<% end %>
