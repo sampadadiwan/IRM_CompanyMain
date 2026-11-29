@@ -196,7 +196,7 @@ profiles:
     self_methods: [check!, allowed_entry_names, required_custom_fields, entries_mapped_to_portfolio_investment,
                    fx_rates_present, valuations_present, fund_entries_allocated, fund_entries_tie_to_folios,
                    portfolio_allocations_tie, folio_shares_total, unit_settings_present, since_inception_matches_history,
-                   raise, puts]
+                   ledger_accounts_not_double_counted, ledger_journals_in_run, raise, puts]
 
   # CallFee#calculate_formula: locals capital_call, capital_commitment, capital_remittance
   call_fee:
@@ -232,6 +232,8 @@ fund_formula_locals:
     AllocateAccountEntry-EntryType: *allocate_entry
     AllocateAccountEntryIndividual-Name: *allocate_entry
     AllocateAccountEntryIndividual-EntryType: *allocate_entry
+    AllocateLedgerAccount: *allocate_entry
+    AllocateLedgerAccountIndividual: *allocate_entry
     AllocateForPortfolioCompany: &portco [account_entry_name, account_entry_names, allocation_run_id, bulk_records, capital_commitments_collection, for_folios, fund, fund_ids, portfolio_companies, portfolio_company]
     AllocateForPortfolioCompany-Folio: *portco
     AllocateMasterFundAccountEntry-Name: &master [account_entry, aidx, already_filtered, entries, exchange_rate, feeder_account_entry, feeder_aggregate_entry, feeder_fund_commitments_ids, fund, grouped, master_aggregate_entry, master_fund_account_entries, master_fund_account_entries_array, master_fund_account_entries_by_folio, name_or_entry_type, parent]

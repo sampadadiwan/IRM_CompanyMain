@@ -69,6 +69,10 @@ module AccountEntryAllocation
         purpose: "Each portfolio investment's amount column equals what that portfolio allocation formula wrote to the folios." },
       { signature: 'since_inception_matches_history(["Name", ...])', kind: "either",
         purpose: "Each folio's stored 'Since Inception <Name>' on the end date equals the sum of its <Name> entries to that date." },
+      { signature: "ledger_accounts_not_double_counted(severity: :warning)", kind: "pre",
+        purpose: "No cost is both a GL journal line allocated by an AllocateLedgerAccount formula and an uploaded entry (mapped to the same statement account) allocated by an entry formula." },
+      { signature: "ledger_journals_in_run(severity: :warning)", kind: "post",
+        purpose: "No GL journal for an allocated account was approved after the run started, so none is missing from the allocation." },
       { signature: 'check!(condition, "message")', kind: "either",
         purpose: "Fails with the message unless the condition is true; for one-off checks no helper covers." }
     ].freeze
@@ -439,7 +443,76 @@ module AccountEntryAllocation
                     columns: ["Entry", "Folio", "Stored", "Full history", "Difference"], rows:, filters:, truncated: offenders.size - shown.size)
     end
 
+    # Double counting guard for AllocateLedgerAccount formulas. A cost can reach the fund twice: as an
+    # approved GL journal line (allocated by the ledger formula) and as an uploaded entry that a mapping
+    # rule sends to the same statement account and an AllocateAccountEntry formula also allocates. Both
+    # would charge investors. Warns by default because the uploaded entry may be a different cost.
+    #   ledger_accounts_not_double_counted
+    def ledger_accounts_not_double_counted(severity: :warning)
+      ledger = ledger_allocation_formulas
+      return passed("No GL account allocation formulas are enabled.") if ledger.empty?
+
+      entry_formulas = FundFormula.where(fund_id: @fund.id, enabled: true, rule_type: ENTRY_ALLOCATION_SELECTORS.keys).to_a
+      accounts = FinancialStatementAccount.where(fund_id: @fund.id, name: ledger.map(&:name)).to_a
+      rules = FinancialStatementMappingRule.where(fund_id: @fund.id, financial_statement_account_id: accounts.map(&:id), excluded: false).group_by(&:financial_statement_account_id)
+
+      offenders = ledger.flat_map do |formula|
+        account = accounts.find { |a| a.name == formula.name }
+        Array(account && rules[account.id]).flat_map { |rule| double_counted_rows(account, rule, entry_formulas) }
+      end
+      offenders = offenders.uniq # two mapping rules can send the same entries to one account
+      return passed("No uploaded entry is allocated alongside a GL journal for the same account.") if offenders.empty?
+
+      check_problem(severity, "#{offenders.size} uploaded entry #{'group'.pluralize(offenders.size)} feed#{'s' if offenders.size == 1} a statement account " \
+                              "that is also allocated from GL journals, so investors may be charged twice.",
+                    columns: ["GL account", "Entry name", "Entry type", "Entries", "Total amount", "Allocated by formula"],
+                    rows: offenders.first(ROW_LIMIT), truncated: offenders.size - ROW_LIMIT)
+    end
+
+    # A GL journal for an account allocated by an AllocateLedgerAccount formula was approved after this run
+    # started, so the run missed it: run the period again to include it.
+    #   ledger_journals_in_run
+    def ledger_journals_in_run(severity: :warning)
+      run_id! # before any early return, so misuse as a pre-run check always fails
+      run = @allocation_run
+      ledger = ledger_allocation_formulas
+      return passed("No GL account allocation formulas are enabled.") if ledger.empty?
+
+      accounts = FinancialStatementAccount.where(fund_id: @fund.id, name: ledger.map(&:name)).index_by(&:id)
+      late = FundLedgerJournalLine.joins(:journal)
+                                  .where(financial_statement_account_id: accounts.keys)
+                                  .merge(FundLedgerJournal.approved.where(fund_id: @fund.id, journal_date: @start_date..@end_date)
+                                                          .where.not(kind: "opening").where("fund_ledger_journals.approved_at > ?", run.created_at))
+                                  .order("fund_ledger_journals.journal_date").limit(ROW_LIMIT + 1)
+                                  .pluck("fund_ledger_journals.id", :financial_statement_account_id, "fund_ledger_journals.journal_date",
+                                         "fund_ledger_journals.description", :amount_cents)
+      return passed("Every approved GL journal for the allocated accounts was approved before this run started.") if late.empty?
+
+      rows = late.first(ROW_LIMIT).map { |id, account_id, date, description, cents| [accounts[account_id]&.name, id, I18n.l(date), description, money(cents)] }
+      check_problem(severity, "#{late.size > ROW_LIMIT ? "#{ROW_LIMIT}+" : late.size} GL #{'journal line'.pluralize(late.size)} " \
+                              "w#{late.size == 1 ? 'as' : 'ere'} approved after this run started and not allocated. Run the period again to include them.",
+                    columns: ["GL account", "Journal", "Date", "Description", "Amount"], rows:, truncated: late.size - ROW_LIMIT)
+    end
+
     private
+
+    # The fund's enabled AllocateLedgerAccount / AllocateLedgerAccountIndividual formulas.
+    def ledger_allocation_formulas
+      @ledger_allocation_formulas ||= FundFormula.where(fund_id: @fund.id, enabled: true, rule_type: FundFormula::LEDGER_ACCOUNT_TYPES).to_a
+    end
+
+    # [account, entry name, entry type, count, amount, formula name] for uploaded entries a mapping rule sends to the
+    # account that an enabled entry allocation formula also picks up. Exact name and entry type, as the engine matches.
+    def double_counted_rows(account, rule, entry_formulas)
+      scope = uploaded_entries.where(capital_commitment_id: nil, entry_type: rule.entry_type)
+      scope = scope.where(name: rule.name) unless rule.any_name?
+      exact_groups(scope, :name, :entry_type).filter_map do |(name, entry_type), stats|
+        next unless entry_type == rule.entry_type && (rule.any_name? || name == rule.name)
+
+        picked = entry_formulas.find { |f| f.name == (ENTRY_ALLOCATION_SELECTORS[f.rule_type] == :name ? name : entry_type) }
+        [account.name, name, entry_type, stats[:count], money(stats[:amount_cents]), picked.name] if picked
+      end
+    end
 
     # [days before the end date, how to say it] for the FX rate and valuation windows.
     def check_window(within_days, within_months)

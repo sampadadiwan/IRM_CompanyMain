@@ -209,6 +209,24 @@ Names in `except:` are left out, for entries a fund never allocates on purpose.
 
 **Rows:** Entry name, Entry type, Entries, Total amount.
 
+### `ledger_accounts_not_double_counted(severity: :warning)` (pre-run)
+
+For every enabled `AllocateLedgerAccount` / `AllocateLedgerAccountIndividual` formula, finds uploaded
+fund-level entries in the period that a Financial Statement mapping rule sends to the same account
+**and** that an enabled `AllocateAccountEntry*` formula also allocates (exact name or entry type).
+Those costs would reach investors twice: once from the GL journal, once from the upload. Warns by
+default, because the uploaded entry may be a different cost.
+
+**Rows:** GL account, Entry name, Entry type, Entries, Total amount, Allocated by formula.
+
+### `ledger_journals_in_run(severity: :warning)` (post-run)
+
+Lists approved GL journal lines, in the period, for accounts allocated by a ledger formula, whose
+journal was **approved after this run started**. The run could not see them. Run the period again to
+include them. The opening balance journal is ignored.
+
+**Rows:** GL account, Journal, Date, Description, Amount.
+
 ### `fund_entries_tie_to_folios(tolerance: 1.0, except: [])`
 
 For each entry allocation formula that ran, and for each name it picked up:

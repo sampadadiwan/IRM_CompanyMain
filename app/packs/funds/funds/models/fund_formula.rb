@@ -6,7 +6,7 @@ class FundFormula < ApplicationRecord
   # Make all models searchable
   update_index('fund_formula') { self if index_record? }
 
-  TYPES = %w[AllocateMasterFundAccountEntry-Name AllocateMasterFundAccountEntryIndividual-Name AllocateMasterFundAccountEntry-EntryType AllocateMasterFundAccountEntryIndividual-EntryType AllocateAccountEntry-Name AllocateAccountEntryIndividual-Name AllocateAccountEntry-EntryType AllocateAccountEntryIndividual-EntryType AllocateAggregatePortfolios AllocatePortfolioInvestment AllocatePortfolioInvestment-Proforma AllocateMasterFundPortfolioInvestment AllocateMasterFundPortfolioInvestment-Proforma GenerateAccountEntry GenerateAccountEntryMultiple CumulateAccountEntry GenerateCustomField Percentage GeneratePortfolioNumbersForFund GenerateFinancialStatementLines AllocateForPortfolioCompany AllocateForPortfolioCompany-Folio PreRunCheck PostRunCheck].sort.freeze
+  TYPES = %w[AllocateMasterFundAccountEntry-Name AllocateMasterFundAccountEntryIndividual-Name AllocateMasterFundAccountEntry-EntryType AllocateMasterFundAccountEntryIndividual-EntryType AllocateAccountEntry-Name AllocateAccountEntryIndividual-Name AllocateAccountEntry-EntryType AllocateAccountEntryIndividual-EntryType AllocateLedgerAccount AllocateLedgerAccountIndividual AllocateAggregatePortfolios AllocatePortfolioInvestment AllocatePortfolioInvestment-Proforma AllocateMasterFundPortfolioInvestment AllocateMasterFundPortfolioInvestment-Proforma GenerateAccountEntry GenerateAccountEntryMultiple CumulateAccountEntry GenerateCustomField Percentage GeneratePortfolioNumbersForFund GenerateFinancialStatementLines AllocateForPortfolioCompany AllocateForPortfolioCompany-Folio PreRunCheck PostRunCheck].sort.freeze
 
   # Rule types that assert something about the fund's data instead of computing entries.
   # AccountEntryAllocation::RunFormulas runs them in their own steps -- pre-run checks before
@@ -72,6 +72,19 @@ class FundFormula < ApplicationRecord
   scope :without_run_checks, -> { where(rule_type: nil).or(where.not(rule_type: RUN_CHECK_TYPES)) }
 
   validates :rule_type, length: { maximum: 50 }
+  LEDGER_ACCOUNT_TYPES = %w[AllocateLedgerAccount AllocateLedgerAccountIndividual].freeze
+
+  def ledger_account_rule? = LEDGER_ACCOUNT_TYPES.include?(rule_type)
+
+  # The formula's name is the GL account it allocates, so a rename or typo can never silently match nothing.
+  def ledger_account_exists
+    return if fund_id.blank? || name.blank?
+
+    account = FinancialStatementAccount.find_by(fund_id: fund_id, name: name)
+    errors.add(:name, "must be the name of one of this fund's Financial Statement accounts") unless account
+    errors.add(:name, "must be a movement account (income or expense); balance-sheet accounts cannot be allocated") if account && account.behaviour != "movement"
+  end
+
   # Prevents a typo'd or truncated rule_type (e.g. a copy-paste that dropped the
   # "-Name"/"-EntryType" suffix) from silently matching no branch in
   # AccountEntryAllocation::RunFormula's dispatch and producing zero entries with
@@ -93,6 +106,7 @@ class FundFormula < ApplicationRecord
   delegate :to_s, to: :name
 
   validate :formula_kosher?
+  validate :ledger_account_exists, if: :ledger_account_rule?
   def formula_kosher?
     errors.add(:formula, "You cannot do CRUD operations in a formula") if formula.downcase.match?(SAFE_EVAL_REGEX)
   end

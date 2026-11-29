@@ -178,6 +178,26 @@ There are only three, and none is triggered by saving an event:
 - **The cost:** the rules run again each time someone looks. Each kind of event is one database query, summed in
   the database.
 
+### The allocation engine and the ledger
+
+A common way to put it is: "entries the allocation engine creates (management fees, set-up fees, carry), along
+with capital calls and distributions, are pushed to the GL as journal entries." **That is wrong on four counts.**
+
+1. **Nothing is pushed, and no journals are created.** The ledger is worked out when someone looks (see Layer 1).
+   Journals exist only for what CapHive's records can't say, and people enter and approve them.
+2. **Calls and distributions never go through account entries.** Each has its own fixed rule that reads the call or
+   payout record directly (see ② above).
+3. **The engine's per-investor entries don't reach the ledger at all.** The engine splits fund amounts across
+   investors: each investor's share of the management fee, set-up fee or carry. The ledger is the fund's own books, so it
+   reads only **fund-level** entries. If it also read the investors' shares, every fee would be counted twice.
+4. **Fund-level fees arrive through mapping, not journals.** The fund's 4.72 management fee bill is an uploaded
+   fund-level entry. A mapping rule sends it to *Management fee*, and *settles against* supplies the other side
+   (see ③). The one journal in the story, #7, records only the **payment**, because nothing else records it.
+
+The data actually flows the **other way**. The *Allocate GL Account* rule lets an allocation run read approved GL
+journals (an audit fee, a professional charge) and split them across investors. Concept 1.19 in Layer 3 has the
+detail.
+
 **Next:** Layer 3 has the same story at code level: the classes, the SQL, the background jobs step by step, and every
 edge case.
 
@@ -215,6 +235,7 @@ follows a separate example, in rupees.
   - [1.16 Statements run and the `FS ·` rows](#116-statements-run-and-the-fs--rows)
   - [1.17 Lock and the frozen copy](#117-lock-and-the-frozen-copy)
   - [1.18 Drift ("Changed since locked")](#118-drift-changed-since-locked)
+  - [1.19 Allocation-engine entries and the ledger](#119-allocation-engine-entries-and-the-ledger)
 - [2. The short answer, as a table](#2-the-short-answer-as-a-table)
 - [3. The big picture: the write path and the read path](#3-the-big-picture-the-write-path-and-the-read-path)
 - [4. Code map](#4-code-map)
@@ -723,6 +744,43 @@ ytd         = end − ytd_opening    = −19.77
 - **In the code:** `FinancialStatement#drift`, `#drifted_cached?` (10-minute cache for the list),
   `FinancialStatementCalculator.continuity_check`.
 
+#### 1.19 Allocation-engine entries and the ledger
+
+- **What it is:** the rule for which `account_entries` rows the ledger reads. The allocation engine writes mostly
+  **folio-level** rows (`capital_commitment_id` set): one per investor commitment for management fees, set-up fees,
+  carry and so on. The ledger reads only **fund-level** rows (`capital_commitment_id IS NULL`), and only through a
+  mapping rule (1.11) plus settles against (1.12).
+- **Why:** the GL is the fund's own books. The folio rows are a sub-ledger that splits fund-level amounts across
+  investors. Reading both would count every fee twice: once as the fund's expense, and again as the sum of the
+  investors' shares.
+- **What it is not:**
+  - **Not a push.** No callback, hook or job turns engine output into ledger lines or journals. Lines are derived on
+    read (1.2). Only Generate and Lock save anything (1.16, 1.17).
+  - **Not a journal.** `fund_ledger_journals` holds only journals that people type or import, with maker-checker
+    (1.13). No code creates journals from engine output or from fund events.
+  - **Not the route for calls and distributions.** Those have their own recipes (`calls`, `collections`,
+    `distributions`), which read `capital_calls`, `capital_remittance_payments` and
+    `capital_distribution_payments` directly (1.6). They never pass through `account_entries`.
+- **Worked example: Alpha AIF I's 10 Jun management fee.**
+
+| Row | `capital_commitment_id` | Read by the ledger? | Result |
+|---|---|---|---|
+| Uploaded fee bill: Expense · Management fee · 4.72 | NULL (fund level) | **Yes**, via mapping + settles against Fee payable | Management fee +4.72 · Fee payable +4.72 |
+| Engine output: each investor's share of the 4.72 | set (folio) | **No** (E3) | — (shows on investor statements, not in the GL) |
+| Engine `Financial Statement` lines from a statements run | NULL | **No** (E17) | — (those are the outputs, 1.16) |
+| Journal #7 (approved): Fee payable −4.72 · Bank −4.72 | — | **Yes**, as a journal | records the payment |
+
+- **The edge case:** a formula that writes a **fund-level** row (for example `GeneratePortfolioNumbersForFund`,
+  which passes `capital_commitment: nil`) feeds the ledger **if** a mapping rule matches its type and name. Even
+  then it is read on demand like any uploaded entry, never posted as a journal.
+- **The flow the other way:** the `AllocateLedgerAccount` / `AllocateLedgerAccountIndividual` rule types pull
+  approved GL journal lines for the run period **into** an allocation run, so a journal-only cost can be split
+  across investors. Copying journal lines into `account_entries` was rejected: the copies would go stale on reversal
+  and be counted twice. See `docs/modules/allocation/gl_journal_allocation_plan.md`.
+- **In the code:** `FundLedgerLegs#entries` (`fund_ledger_legs.rb`: `capital_commitment_id: nil,
+  cumulative: [false, nil]`), `FinancialStatementCalculator#scope` (E3 folio rows dropped, E17 `FS_ENTRY_TYPE`
+  excluded), `AccountEntryAllocation::AllocateLedgerAccounts`.
+
 ---
 
 ### 2. The short answer, as a table
@@ -733,6 +791,7 @@ ytd         = end − ytd_opening    = −19.77
 | Is a Sidekiq job enqueued when a distribution is saved or completed? | **No.** | — |
 | Is there a ledger / journal-lines table holding the distribution's lines? | **No.** `fund_ledger_journal_lines` holds only *manual* journals that people type in. | `fund_ledger_journal_line.rb` |
 | So when does the distribution become lines? | **Whenever a reader asks.** The calculator, the Transactions page, the drill-down and the Excel all call the recipes, which read `capital_distribution_payments` with SQL. | `fund_ledger_leg_deriver.rb#distributions`, `fund_ledger_legs.rb#distributions_transactions` |
+| Are allocation-engine entries (management fee, set-up fee, carry) pushed to the GL as journals? | **No.** Nothing is pushed. Per-investor (folio) entries are never read by the ledger. Fund-level entries are read through mapping rules, on demand. | 1.19 |
 | Is anything ever stored? | **Yes, three things, all downstream of the recipes.** (1) Generate stores per-account *statement figures* (`FS ·` rows). (2) The refresh job stores the *checks*. (3) Lock stores the *frozen copy*, and a job stores the *Excel as locked*. | Section 6 |
 
 ---
