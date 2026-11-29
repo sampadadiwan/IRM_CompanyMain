@@ -30,7 +30,7 @@ CKYC lookup requires a three-step process with OTP verification:
 1. Open the KYC record.
 2. Click **KYC Actions → Fetch CKYC Data**. A **New CKYC Data** form opens with the KYC's PAN filled in.
 3. Enter the investor's 10-digit mobile number and click **Save**. The mobile must be the one registered with CKYC (usually the one given to their bank).
-4. CapHive searches CKYC by PAN and, if a record is found, CKYC sends an OTP to that mobile.
+4. CapHive searches CKYC by PAN and, if a record is found, CKYC sends an OTP to that mobile. If CKYC has **several records** for the PAN, the **Choose the investor's CKYC record** screen lists them (name, father's or spouse's name, age, masked CKYC number, KYC date): pick the investor's and click **Send OTP to this record**.
 
 **Step 2: Enter OTP**
 
@@ -144,6 +144,9 @@ The KYC is saved with what you entered and you go straight to the full KYC form;
 Nothing is charged again. A KRA result from the last hour is shown again instead of asking KRA, and an OTP sent in the last 10 minutes is shown again instead of sending a new one. Use **Re-fetch** or **Resend OTP** when you really want a fresh request.
 
 ### Troubleshooting and edge cases
+
+**Why am I asked to choose a CKYC record?**
+CKYC has more than one record for this PAN, for example an old and a new KYC. The screen lists each with the name, father's or spouse's name, age, masked CKYC number and KYC date; pick the one that belongs to this investor and click **Send OTP to this record**. The OTP goes to the mobile registered on that record, and no OTP is sent until you choose.
 
 **Why does the new KYC form reject my PAN or mobile number?**
 The lookup form checks details before saving: the PAN must be 5 letters, 4 digits and 1 letter (lower case is fine), the mobile must have 10 digits (+91 and spaces are accepted), and the date of birth can't be in the future. Leave PAN blank, or click **Continue without CKYC/KRA**, to skip the lookup.

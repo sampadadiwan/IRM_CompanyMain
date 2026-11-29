@@ -359,7 +359,7 @@ Tick the items you want; ✅ = done on this branch.
 | E5 ✅ | PAN edited on a CKYC row | Old `external_identifier` kept → OTP for the **old** CKYC number. | Clear `external_identifier` + status when PAN changes. |
 | E6 ✅ | Browser refresh/back on KRA result | `download_kra_data` is a GET → refresh repeats the paid call. | Fetch on POST, redirect to a GET result page (or reuse a recent success). |
 | E7 ✅ | Resend OTP | Form PUTs, route is GET-only → likely broken; 3-resend/90 s limits exist but unused. | Fix the route; enforce `can_resend_otp?` server-side, update `otp_resend_count` / `otp_sent_at`. |
-| E8 | CKYC search returns several matches | We take the last silently. | Show a choice or at least log it. |
+| E8 ✅ | CKYC search returns several matches | We take the last silently. | Show a choice or at least log it. |
 | E9 ✅ | Later KYC saves rewrite KycData's DOB | `InvestorKycUpdate#update_kyc_data` overwrites what was actually queried (+ `.blank?` on a relation). | Leave fetched rows untouched; mark them "stale" when PAN/DOB changes. |
 
 ### 10.3 Error cases — what the user should see
@@ -440,3 +440,17 @@ U8 "Date of incorporation" for non-individuals, item 6 (KRA DOB format) and the 
   type on first use. Use selected saves every shown source's; Select KRA/CKYC Data only that source's.
   Other CKYC images still need a product decision; E8 (choose between several CKYC search results) not started.
 - Tests: `features/misc/ckyc_kra_review.feature` (7 scenarios).
+
+**Follow-ups (branch `ckyc-kra-followups`):**
+- E8: when CKYC's search returns several records, status becomes **Multiple Found** and the user picks one on
+  **Choose the investor's CKYC record** (kyc_datas#choose_ckyc_record / #select_ckyc_record); only numbers from
+  that search are accepted, and no OTP is sent until then.
+- The OTP request id no longer travels in the OTP form's address: download_ckyc_with_otp reads it from the
+  record's call log (`pending_otp_request_id`), which the service guarantees after sending an OTP.
+- An unexpected error after a registry call keeps the call log (request/response plus the error) via
+  `KycData#persist_call_log!`.
+- The investor "can't replace filled-in name/addresses" rule is enforced in investor_kycs#assign_kyc_data
+  (`InvestorKyc#registry_fill_locked_for?`), not just by the greyed-out buttons.
+- KycData page: **Edit** shows only with edit rights (Delete was already hidden for successful fetches).
+- Tests: `features/misc/ckyc_kra_followups.feature` (4 scenarios).
+

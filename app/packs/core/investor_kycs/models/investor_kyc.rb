@@ -603,6 +603,11 @@ class InvestorKyc < ApplicationRecord
     kyc_datas.kra.where(PAN: KycData.normalize_value_for(:PAN, self.PAN)).last
   end
 
+  # An investor can't replace an already-filled name/address with CKYC/KRA data (the fund's team can)
+  def registry_fill_locked_for?(user)
+    user&.curr_role_investor? && kyc_data_fields_populated
+  end
+
   def kyc_data_fields_populated
     full_name.present? || address.present? || corr_address.present?
   end

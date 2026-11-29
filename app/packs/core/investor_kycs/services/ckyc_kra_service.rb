@@ -32,11 +32,14 @@ class CkycKraService
       return [false, ckyc_failure_message(:search, ckyc_data, response), nil]
     end
 
-    results = Array(response["search_results"])
-    # More than one CKYC record for a PAN is unusual; we use the latest, but leave a trace for support
-    Rails.logger.warn("CKYC search for KycData #{ckyc_data.id} returned #{results.size} records; using the last") if results.size > 1
-    ckyc_data.update(external_identifier: results.last&.dig("ckyc_number"))
+    results = Array(response["search_results"]).select { |result| result.is_a?(Hash) && result["ckyc_number"].present? }
+    if results.size > 1
+      # E8: several CKYC records for one PAN - the user picks one (choose_ckyc_record) before any OTP is sent
+      ckyc_data.update(status: KycData::MULTIPLE_FOUND, external_identifier: nil)
+      return [false, "CKYC has #{results.size} records for PAN #{ckyc_data.PAN}. Choose the investor's record to send the OTP.", nil]
+    end
 
+    ckyc_data.update(external_identifier: results.last&.dig("ckyc_number"))
     send_ckyc_otp(ckyc_data)
   rescue StandardError => e
     [false, unexpected_failure(ckyc_data, "CKYC", "search", e), nil]
@@ -55,6 +58,12 @@ class CkycKraService
     end
 
     ckyc_data.record_otp_sent!
+    # The OTP step reads the request id back from the log (it no longer travels in the page address), so make
+    # sure it is there even if the call log didn't capture this response
+    if response["request_id"].present? && ckyc_data.pending_otp_request_id != response["request_id"]
+      ckyc_data.log_registry_event({ "step" => "send_otp", "request_id" => response["request_id"] })
+      ckyc_data.persist_call_log!
+    end
     [true, response["message"], response["request_id"]]
   rescue StandardError => e
     [false, unexpected_failure(ckyc_data, "CKYC", "send_otp", e), nil]
@@ -95,6 +104,15 @@ class CkycKraService
     [false, unexpected_failure(kra_data, "KRA", "get_pan_details", e)]
   end
 
+  # E8: the user picked one of the records CKYC's search returned; only a number from that search is accepted
+  def choose_ckyc_record_and_send_otp(ckyc_data, ckyc_number)
+    chosen = ckyc_data.ckyc_search_candidates.find { |candidate| candidate["ckyc_number"].to_s == ckyc_number.to_s }
+    return [false, "Please choose one of the CKYC records found for this PAN.", nil] unless chosen
+
+    ckyc_data.update(external_identifier: chosen["ckyc_number"], status: nil)
+    send_ckyc_otp(ckyc_data)
+  end
+
   # Whether a paid CKYC/KRA call may be made for this row: it must be saved, with no unsaved changes
   def fetchable?(kyc_data)
     kyc_data.present? && kyc_data.persisted? && !kyc_data.changed? && kyc_data.errors.empty?
@@ -128,6 +146,12 @@ class CkycKraService
   # Network trouble gets the "try again later" message; anything else is a bug on our side, so it is
   # logged with its backtrace and the user gets a short, honest message instead of the exception text.
   def unexpected_failure(kyc_data, label, step, error)
+    # Keep the call log: what was sent and returned before the error, plus the error itself
+    if kyc_data.respond_to?(:log_registry_event) && kyc_data.persisted?
+      kyc_data.log_registry_event({ "step" => step, "error" => error.message.to_s.truncate(500), "error_class" => error.class.name })
+      kyc_data.persist_call_log!
+    end
+
     if error.is_a?(KycVerify::RegistryUnavailable)
       Rails.logger.warn("#{label} #{step} unavailable for KycData #{kyc_data&.id}: #{error.message}")
       kyc_data&.update(status: "Unavailable") if kyc_data&.persisted?

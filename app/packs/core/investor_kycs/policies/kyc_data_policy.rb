@@ -44,6 +44,15 @@ class KycDataPolicy < ApplicationPolicy
     update?
   end
 
+  # E8: choosing between several CKYC records leads to a paid OTP, so the same right as sending one
+  def choose_ckyc_record?
+    update?
+  end
+
+  def select_ckyc_record?
+    update?
+  end
+
   def new?
     create?
   end

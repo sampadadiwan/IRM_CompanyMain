@@ -95,6 +95,34 @@ class KycData < ApplicationRecord
     nil
   end
 
+  # E8: status while CKYC's search returned several records for the PAN and the user hasn't picked one
+  MULTIPLE_FOUND = "Multiple Found".freeze
+
+  # The records the last CKYC search returned (from the search response logged in response_data), each with
+  # ckyc_number, masked_ckyc_no, name, fathers_name, age, kyc_date, ... - empty when there was no search
+  def ckyc_search_candidates
+    latest = (response_data || {}).sort_by { |at, _| at.to_s }.rfind do |_, logged|
+      logged.is_a?(Hash) && logged["search_results"].is_a?(Array)
+    end
+    Array(latest&.last&.dig("search_results")).select { |result| result.is_a?(Hash) && result["ckyc_number"].present? }
+  end
+
+  # Appends one entry to the call log, keyed by time like KycVerify#store_kyc_data
+  def log_registry_event(entry)
+    log = response_data || {}
+    key = Time.zone.now.to_s
+    key = "#{key} ##{log.keys.count { |k| k.to_s.start_with?(key) } + 1}" if log.key?(key) # never overwrite a same-second entry
+    self.response_data = log.merge(key => entry)
+  end
+
+  # Saves the request/response log alone, without validations or the fetch-input callbacks, so an error
+  # after a registry call doesn't lose the record of what was sent and returned
+  def persist_call_log!
+    return unless persisted? && (will_save_change_to_request_data? || will_save_change_to_response_data?)
+
+    update_columns(request_data:, response_data:, updated_at: Time.current)
+  end
+
   def record_otp_sent!
     update!(otp_resend_count: otp_sends_in_window + 1, otp_sent_at: Time.current, status: "OTP Sent")
   end

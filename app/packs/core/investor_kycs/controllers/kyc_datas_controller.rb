@@ -1,5 +1,5 @@
 class KycDatasController < ApplicationController
-  before_action :set_kyc_data, only: %i[show edit update toggle_approved refresh send_ckyc_otp download_ckyc_with_otp destroy]
+  before_action :set_kyc_data, only: %i[show edit update toggle_approved refresh send_ckyc_otp download_ckyc_with_otp destroy choose_ckyc_record select_ckyc_record]
   after_action :verify_authorized, except: %i[index search show]
 
   def index
@@ -215,6 +215,9 @@ class KycDatasController < ApplicationController
       end
     end
 
+    # E8: CKYC found several records for the PAN - the user picks one before an OTP is sent
+    return redirect_to(choose_ckyc_record_kyc_data_path(@kyc_data, back_to:), notice: msg) if @kyc_data.status == KycData::MULTIPLE_FOUND
+
     if success
       # Show OTP entry page
       flash.now[:notice] = msg
@@ -230,7 +233,10 @@ class KycDatasController < ApplicationController
   # A missing or wrong OTP keeps the user on the OTP screen with the same request_id, so they can retry
   # without a new OTP (each one is a paid call and an SMS). Only success leaves the screen.
   def download_ckyc_with_otp
-    otp, request_id = params.values_at(:otp, :request_id)
+    otp = params[:otp]
+    # The OTP's request id is read from the record (logged when the OTP was sent), not from the page address;
+    # a posted one is still accepted for API callers that saved it from the OTP step
+    request_id = @kyc_data.pending_otp_request_id || params[:request_id]
     back_to = params[:back_to] || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
 
     # Without a request_id there is no OTP to check: the OTP step has to start again
@@ -241,6 +247,28 @@ class KycDatasController < ApplicationController
     return render_otp_screen(request_id, back_to, msg) unless success
 
     redirect_to back_to, notice: msg
+  end
+
+  # E8: CKYC returned several records for the PAN; show them so the user can pick the investor's
+  def choose_ckyc_record
+    @candidates = @kyc_data.ckyc_search_candidates
+    back_to = params[:back_to] || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
+    return redirect_to(back_to, alert: "There are no CKYC records to choose from. Please search again.") if @candidates.empty?
+
+    render :choose_ckyc_record, locals: { ckyc_data: @kyc_data, candidates: @candidates, back_to: }
+  end
+
+  # E8: the chosen record gets the OTP
+  def select_ckyc_record
+    back_to = params[:back_to] || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
+    success, msg, request_id = CkycKraService.new.choose_ckyc_record_and_send_otp(@kyc_data, params[:ckyc_number])
+
+    if success
+      flash.now[:notice] = msg
+      render :enter_ckyc_otp, locals: { ckyc_data: @kyc_data.reload, request_id:, back_to: }
+    else
+      redirect_to choose_ckyc_record_kyc_data_path(@kyc_data, back_to:), alert: msg
+    end
   end
 
   # Used to re-fetch CKYC or KRA data again based on existing KycData record

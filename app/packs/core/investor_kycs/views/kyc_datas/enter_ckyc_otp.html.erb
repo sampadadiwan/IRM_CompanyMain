@@ -1,5 +1,5 @@
 <% ckyc_data ||= @ckyc_data || @kyc_data %>
-<% request_id ||= @request_id %>
+<%# request_id is not put in the form: download_ckyc_with_otp reads it from the record (KycData#pending_otp_request_id) %>
 <% back_to ||= params[:back_to] %>
 <% wait_seconds = ckyc_data.otp_wait_seconds %>
 <% attempts_left = ckyc_data.remaining_otp_attempts %>
@@ -20,7 +20,7 @@
         </div>
       </div>
 
-      <%= form_tag download_ckyc_with_otp_kyc_data_path(id: ckyc_data.id, request_id: request_id, back_to: back_to), method: :put, class: "w-100" do %>
+      <%= form_tag download_ckyc_with_otp_kyc_data_path(id: ckyc_data.id, back_to: back_to), method: :put, class: "w-100" do %>
         <div class="form-group text-center">
           <%= label_tag :otp, "OTP" %>
           <%= text_field_tag :otp, nil,
