@@ -196,6 +196,15 @@ class KycDatasController < ApplicationController
 
   # Sends OTP to retrieve CKYC data, either by searching or directly using identifier
   def send_ckyc_otp
+    back_to = params[:back_to] || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
+
+    # E6: a GET (a redirect, refresh or Back) re-shows a pending OTP instead of sending another; only the
+    # Resend OTP button (PUT) asks for a new one
+    if request.get? && (pending_request_id = @kyc_data.pending_otp_request_id)
+      flash.now[:notice] = "An OTP was already sent to #{@kyc_data.masked_phone}. Enter it below, or use Resend OTP."
+      return render :enter_ckyc_otp, locals: { ckyc_data: @kyc_data, request_id: pending_request_id, back_to: }
+    end
+
     success, msg, request_id = ActiveRecord::Base.connected_to(role: :writing) do
       if @kyc_data.external_identifier.blank?
         # If CKYC Number is not present, search by PAN and send OTP
@@ -205,8 +214,6 @@ class KycDatasController < ApplicationController
         CkycKraService.new.send_ckyc_otp(@kyc_data)
       end
     end
-
-    back_to = params[:back_to] || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
 
     if success
       # Show OTP entry page
@@ -219,24 +226,21 @@ class KycDatasController < ApplicationController
     end
   end
 
-  # After user enters OTP, this action is triggered to download CKYC data
+  # After user enters OTP, this action is triggered to download CKYC data.
+  # A missing or wrong OTP keeps the user on the OTP screen with the same request_id, so they can retry
+  # without a new OTP (each one is a paid call and an SMS). Only success leaves the screen.
   def download_ckyc_with_otp
     otp, request_id = params.values_at(:otp, :request_id)
     back_to = params[:back_to] || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
 
-    # Check for presence of both required fields
-    if otp.blank? || request_id.blank?
-      missing = []
-      missing << "Request ID" if request_id.blank?
-      missing << "OTP" if otp.blank?
-      redirect_to back_to, alert: "#{missing.join(' and ')} required."
-      return
-    end
+    # Without a request_id there is no OTP to check: the OTP step has to start again
+    return redirect_to(back_to, alert: "This OTP session has ended. Please request a new OTP.") if request_id.blank?
+    return render_otp_screen(request_id, back_to, "Please enter the OTP sent to the investor's mobile.") if otp.blank?
 
-    # Fetch CKYC data using OTP and request ID
-    success, msg = CkycKraService.new.get_ckyc_data(otp, @kyc_data, request_id)
-    flash[success ? :notice : :alert] = msg
-    redirect_to back_to
+    success, msg = CkycKraService.new.get_ckyc_data(otp.to_s.strip, @kyc_data, request_id)
+    return render_otp_screen(request_id, back_to, msg) unless success
+
+    redirect_to back_to, notice: msg
   end
 
   # Used to re-fetch CKYC or KRA data again based on existing KycData record
@@ -270,6 +274,11 @@ class KycDatasController < ApplicationController
   end
 
   private
+
+  def render_otp_screen(request_id, back_to, alert)
+    flash.now[:alert] = alert
+    render :enter_ckyc_otp, status: :unprocessable_entity, locals: { ckyc_data: @kyc_data.reload, request_id:, back_to: }
+  end
 
   def set_kyc_data
     @kyc_data = KycData.find(params[:id])

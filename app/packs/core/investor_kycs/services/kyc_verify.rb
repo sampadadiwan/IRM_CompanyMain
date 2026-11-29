@@ -1,7 +1,14 @@
 class KycVerify
   include HTTParty
 
-  debug_output $stdout
+  # Raised when Digio can't be reached or answers with something that isn't a usable reply (timeout,
+  # connection error, 5xx, non-JSON). CkycKraService turns it into "the registry isn't responding".
+  class RegistryUnavailable < StandardError; end
+
+  # Without these a hung Digio call held the web request for Net::HTTP's 60 s default
+  TIMEOUTS = { open_timeout: 10, read_timeout: 30 }.freeze
+  NETWORK_ERRORS = [Net::OpenTimeout, Net::ReadTimeout, Errno::ECONNREFUSED, Errno::ECONNRESET, Errno::EHOSTUNREACH,
+                    SocketError, OpenSSL::SSL::SSLError, EOFError].freeze
 
   BASE_URL = ENV.fetch("DIGIO_BASE_URL", nil)
   AUTH_TOKEN = Base64.strict_encode64("#{Rails.application.credentials[:DIGIO_CLIENT_ID]}:#{Rails.application.credentials[:DIGIO_SECRET]}")
@@ -38,8 +45,7 @@ class KycVerify
       unique_request_id: SecureRandom.hex(10)
     }
 
-    response = api_search_ckyc(request_body)
-    json_response = JSON.parse(response.body)
+    json_response = parse_registry_response { api_search_ckyc(request_body) }
     store_kyc_data(ckyc_data, json_response, request: request_body)
     json_response
   end
@@ -57,8 +63,7 @@ class KycVerify
       auth_factor_value: ckyc_data.phone
     }
 
-    response = api_send_otp(request_body)
-    json_response = JSON.parse(response.body)
+    json_response = parse_registry_response { api_send_otp(request_body) }
     store_kyc_data(ckyc_data, json_response, request: request_body)
     json_response
   end
@@ -74,8 +79,7 @@ class KycVerify
       request_id: request_id
     }
 
-    response = api_download_ckyc_response(request_body)
-    json_response = JSON.parse(response.body)
+    json_response = parse_registry_response { api_download_ckyc_response(request_body) }
     store_kyc_data(ckyc_data, json_response, request: request_body)
     Rails.logger.error("CKYC data not found. Error: #{json_response['error']}") if json_response["success"] == false
     json_response
@@ -89,8 +93,7 @@ class KycVerify
       unique_request_id: SecureRandom.hex(10)
     }
 
-    response = api_get_kra_pan_response(request_body)
-    json_response = JSON.parse(response.body)
+    json_response = parse_registry_response { api_get_kra_pan_response(request_body) }
     store_kyc_data(kra_data, json_response, request: request_body)
     json_response
   end
@@ -121,6 +124,23 @@ class KycVerify
     end
   end
 
+  # Runs one Digio call and returns its JSON body. A 4xx with a JSON body is a normal "no" from the
+  # registry (not found, wrong OTP, ...) and is returned for the caller to explain; anything else is
+  # RegistryUnavailable.
+  def parse_registry_response
+    response = yield
+    raise RegistryUnavailable, "Digio returned HTTP #{response.code}" if response.code.to_i >= 500
+
+    parsed = JSON.parse(response.body.to_s)
+    raise RegistryUnavailable, "Digio returned an unexpected body" unless parsed.is_a?(Hash)
+
+    parsed
+  rescue JSON::ParserError
+    raise RegistryUnavailable, "Digio returned a non-JSON body (HTTP #{response&.code})"
+  rescue *NETWORK_ERRORS => e
+    raise RegistryUnavailable, "Digio could not be reached: #{e.class}"
+  end
+
   # Stores the request and response data in the KYC data object
   def store_kyc_data(kyc_data, response, request: nil)
     now = Time.zone.now
@@ -142,20 +162,20 @@ class KycVerify
 
   def api_search_ckyc(request_body)
     base_url, auth_token = digio_credentials
-    HTTParty.post("#{base_url}/v3/client/kyc/ckyc/search", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json)
+    HTTParty.post("#{base_url}/v3/client/kyc/ckyc/search", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json, **TIMEOUTS)
   end
 
   def api_send_otp(request_body)
     base_url, auth_token = digio_credentials
-    HTTParty.post("#{base_url}/v3/client/kyc/ckyc/get_otp", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json)
+    HTTParty.post("#{base_url}/v3/client/kyc/ckyc/get_otp", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json, **TIMEOUTS)
   end
 
   def api_download_ckyc_response(request_body)
     base_url, auth_token = digio_credentials
-    HTTParty.post("#{base_url}/v3/client/kyc/ckyc/download", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json)
+    HTTParty.post("#{base_url}/v3/client/kyc/ckyc/download", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json, **TIMEOUTS)
   end
 
   def api_get_kra_pan_response(request_body)
-    HTTParty.post("#{BASE_URL}/v3/client/kyc/kra/get_pan_details", headers: auth_headers_json, body: request_body.to_json)
+    HTTParty.post("#{BASE_URL}/v3/client/kyc/kra/get_pan_details", headers: auth_headers_json, body: request_body.to_json, **TIMEOUTS)
   end
 end

@@ -226,8 +226,11 @@ class InvestorKycPolicy < ApplicationPolicy
     kyc_approver? && user.entity.entity_setting.aml_enabled
   end
 
+  # Copying CKYC/KRA data writes the KYC's name and addresses, so it needs the same right as editing the
+  # KYC: a verified KYC can't be changed this way. (It was create?(:investor_kyc_update), which let the
+  # data be written onto a verified KYC and then bounced the user off the edit page with "access denied".)
   def assign_kyc_data?
-    create?(:investor_kyc_update)
+    update?
   end
 
   def compare_kyc_datas?

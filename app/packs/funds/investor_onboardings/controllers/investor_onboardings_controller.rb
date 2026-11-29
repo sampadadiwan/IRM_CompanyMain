@@ -100,14 +100,9 @@ class InvestorOnboardingsController < ApplicationController
     @bread_crumbs = { Stakeholders: investors_path, 'Onboard Stakeholder': nil }
   end
 
+  # Every attribute the form posts (InvestorOnboarding.form_attributes), so a field added to the model
+  # is submittable without a second list to keep in step - and importable, via InvestorOnboardingColumns
   def onboarding_params
-    params.require(:investor_onboarding).permit(
-      :investor_name, :primary_email, :category, :tag_list,
-      :add_user, :first_name, :last_name, :call_code, :phone,
-      :kyc_type, :form_type_id,
-      :add_commitment, :fund_id, :commitment_date, :orig_folio_committed_amount, :unit_type, :fund_close, :folio_id,
-      :add_advisor, :advisor_email, :advisor_first_name, :advisor_last_name, :advisor_entity_id, :advisor_entity_name,
-      :send_notification, :notification_kind, :custom_notification_id, :kyc_required_notification_id
-    )
+    params.require(:investor_onboarding).permit(*InvestorOnboarding.form_attributes)
   end
 end

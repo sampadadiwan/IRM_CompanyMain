@@ -3,7 +3,8 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
     static targets = ["button", "timer", "form"]
-    static values = { waitTime: Number }
+    // waitTime: seconds until the server allows another OTP (0 = now); blocked: the attempt limit is reached
+    static values = { waitTime: { type: Number, default: 90 }, blocked: Boolean }
 
     connect() {
         this.startCooldown()
@@ -12,24 +13,39 @@ export default class extends Controller {
     handleSubmit(event) {
         event.preventDefault() // Prevent default submission
 
-        this.startCooldown()  // Restart 90-second cooldown
+        this.startCooldown(90)  // The server's wait (KycData::OTP_RESEND_WAIT) restarts with this send
         this.formTarget.submit() // Submit the form manually
     }
 
-    startCooldown() {
-        let remaining = this.waitTimeValue || 90
+    startCooldown(seconds = this.waitTimeValue) {
+        if (this.blockedValue) {
+            this.buttonTarget.disabled = true
+            this.timerTarget.textContent = ""
+            return
+        }
+
+        let remaining = seconds
+        clearInterval(this.interval)
+        if (remaining <= 0) {
+            this.enableButton()
+            return
+        }
 
         this.disableButton(remaining)
 
-        const interval = setInterval(() => {
+        this.interval = setInterval(() => {
             remaining--
             if (remaining <= 0) {
-                clearInterval(interval)
+                clearInterval(this.interval)
                 this.enableButton()
             } else {
                 this.updateTimer(remaining)
             }
         }, 1000)
+    }
+
+    disconnect() {
+        clearInterval(this.interval)
     }
 
     disableButton(seconds) {

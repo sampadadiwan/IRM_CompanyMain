@@ -1,0 +1,107 @@
+Feature: Onboard Stakeholder import
+  One spreadsheet row does what the Onboard Stakeholder wizard does (ImportInvestorOnboarding). The
+  columns come from InvestorOnboarding::COLUMNS and the rules from InvestorOnboarding itself, so
+  the import and the form cannot disagree. A row is all or nothing; the other rows still import.
+
+# No browser login here: the importer is a service, and logging in visits a page, which starts Puma
+# and Chromium (headed under BROWSER=1) for every scenario. Only the browser scenario signs in.
+Background:
+  Given there is a user "" for an entity "entity_type=Investment Fund;enable_funds=true"
+  Given the user has role "company_admin"
+  Given there is a fund "name=Onboard Fund" for the entity
+
+Scenario: A full row onboards the stakeholder, user, KYC and commitment like the wizard
+  Given an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email    | Category    | First Name | Last Name | Fund         | Fund Close  | Folio Id | Committed Amount |
+    | Import LP        | lp@example.com   | Prospective | Imp        | Orter     | Onboard Fund | First Close | F-IMP-1  | 0                |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 1 row and failed 0
+  And the stakeholder "Import LP" should have an approved user "lp@example.com"
+  And the stakeholder "Import LP" should have a blank "Individual" KYC
+  And the stakeholder "Import LP" should have a commitment of 0 in the fund linked to its KYC
+  And everything onboarded for "Import LP" should be stamped with the upload
+
+Scenario: Only the stakeholder columns are needed, and sections switch on from their columns
+  Given an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email  | Category    |
+    | Bare LP          | bare@example.com | Prospective |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 1 row and failed 0
+  And the stakeholder "Bare LP" should have a blank "Individual" KYC
+  And the stakeholder "Bare LP" should have no commitments
+
+Scenario: A bad row is reported with the wizard's message and leaves nothing behind
+  Given an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email   | Category    | Fund        |
+    | Good LP          | good@example.com | Prospective |             |
+    | Lost LP          | lost@example.com | Prospective | Not A Fund  |
+    | Good LP          | other@example.com | Prospective |            |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 1 row and failed 2
+  And onboarding import row 3 should be reported with "fund 'Not A Fund' not found"
+  And onboarding import row 4 should be reported with "Stakeholder name is already the name of a stakeholder in your firm"
+  And there should be no stakeholder "Lost LP"
+
+Scenario: An advisor without a commitment is refused as in the wizard
+  Given an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email      | Category    | Advisor Email   | Advisor First Name | Advisor Last Name | Advisor Firm |
+    | Adv LP           | adv@example.com    | Prospective | ad@example.com  | Ad                 | Visor             | New Firm LLP |
+  When the onboarding sheet is imported
+  Then onboarding import row 2 should be reported with "needs a commitment"
+  And there should be no stakeholder "Adv LP"
+
+Scenario: A column that is not part of the import is rejected up front
+  Given an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email    | Category    | Favourite Colour |
+    | Typo LP          | typo@example.com | Prospective | Blue             |
+  When the onboarding sheet is imported
+  Then the onboarding import status should be "Column(s) not recognised: Favourite Colour"
+  And there should be no stakeholder "Typo LP"
+
+Scenario Outline: Commitment dates are read in the app's locale
+  Given the app locale is "<locale>"
+  And an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email    | Category    | First Name | Last Name | Fund         | Fund Close  | Folio Id | Commitment Date |
+    | Dated LP         | dated@example.com | Prospective | Da         | Ted       | Onboard Fund | First Close | F-DATED  | <cell>          |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 1 row and failed 0
+  And the commitment of "Dated LP" should be dated "<date>"
+
+  Examples:
+    | locale | cell       | date       |
+    | en     | 03/12/2026 | 2026-12-03 |
+    | en-US  | 03/12/2026 | 2026-03-12 |
+    | en     | 2026-12-03 | 2026-12-03 |
+    | en-US  | 2026-12-03 | 2026-12-03 |
+
+Scenario: Delete Imported Data takes back everything the upload created
+  Given an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email  | Category    | First Name | Last Name | Fund         | Fund Close  | Folio Id |
+    | Undo LP          | undo@example.com | Prospective | Un         | Do        | Onboard Fund | First Close | F-UNDO   |
+  When the onboarding sheet is imported
+  And the imported data is deleted
+  Then there should be no stakeholder "Undo LP"
+  And the onboarding upload should have no imported records
+
+Scenario: Import from Excel in the browser, with good and bad rows, from the wizard's button to the results page
+  Given an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email         | Category    | First Name | Last Name | Fund         | Fund Close  | Folio Id  |
+    | Browser One      | one@example.com       | Prospective | Bro        | One       | Onboard Fund | First Close | F-BROW-1  |
+    | Browser Two      | two@example.com       | Prospective |            |           |              |             |           |
+    | Browser Three    | three@example.com     | Prospective | Bro        | Three     |              |             |           |
+    | Browser Bad Fund | badfund@example.com   | Prospective |            |           | Not A Fund   |             |           |
+    | Browser One      | duplicate@example.com | Prospective |            |           |              |             |           |
+  And I am signed in as the current user
+  When I open the onboarding wizard and click Import from Excel
+  Then I see the onboarding upload page with its help and sample
+  When I upload the onboarding sheet from the browser
+  And the queued onboarding import runs with 3 imported and 2 failed
+  Then the stakeholder "Browser One" should have an approved user "one@example.com"
+  And the stakeholder "Browser One" should have a commitment of 0 in the fund linked to its KYC
+  And the stakeholder "Browser Two" should have no commitments
+  And the stakeholder "Browser Three" should have an approved user "three@example.com"
+  And there should be no stakeholder "Browser Bad Fund"
+  And the upload page shows 3 imported and 2 failed rows, listing "Browser One", "Browser Two" and "Browser Three" but not "Browser Bad Fund"
+
+Scenario: Every field of the wizard is either importable or explicitly excluded
+  Then every onboarding form attribute should be an import column or listed as excluded

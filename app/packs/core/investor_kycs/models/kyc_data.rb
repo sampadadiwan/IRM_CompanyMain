@@ -17,6 +17,27 @@ class KycData < ApplicationRecord
 
   enum :source, { kra: "kra", ckyc: "ckyc" }
 
+  # CKYC OTP limits, enforced on the server (the 90 s timer on the OTP screen is only a hint).
+  # At most OTP_MAX_SENDS OTPs per OTP_WINDOW, at least OTP_RESEND_WAIT apart. A successful download
+  # uses the OTP up, so it clears the counter (see #clear_otp_state!).
+  OTP_MAX_SENDS = 3
+  OTP_RESEND_WAIT = 90.seconds
+  OTP_WINDOW = 30.minutes
+
+  # Honorifics ignored when comparing names ("MR DINESH RATHORE" matches "Dinesh Rathore")
+  NAME_PREFIXES = %w[mr mrs ms miss dr shri smt kum kumari].freeze
+
+  # PAN is sent to the registry as-is and the format check below wants upper case, so "abcde1234f " is
+  # stored as "ABCDE1234F" instead of failing validation after the KYC was already saved.
+  normalizes :PAN, with: ->(pan) { pan.to_s.gsub(/\s+/, "").upcase }
+  # "+91 98200 12345" / "098200 12345" -> "9820012345". Only a leading 91 / 0 is dropped, so a mistyped
+  # longer number stays wrong (and fails the 10-digit check) instead of being cut to some other number.
+  normalizes :phone, with: ->(phone) { phone.to_s.gsub(/\D/, "").sub(/\A(?:91|0)(?=\d{10}\z)/, "") }
+
+  # The fetched answer belongs to the inputs it was fetched with; when those change it no longer
+  # describes this investor, so it is dropped (the full history stays in request_data/response_data).
+  before_save :reset_fetched_data, if: :fetch_inputs_changed?
+
   validates :source, :PAN, presence: true
   validates :birth_date, presence: true, if: :kra?
   validates :phone, presence: true, if: :ckyc?
@@ -28,19 +49,69 @@ class KycData < ApplicationRecord
   validates :PAN, uniqueness: { scope: %i[source investor_kyc_id], message: "should be unique for the same source and KYC" }
   validates :status, length: { maximum: 20 }, allow_blank: true
 
-  def can_resend_otp?
-    return false if otp_resend_count.to_i >= 3
-    return true if otp_sent_at.nil?
+  def otp_sends_in_window
+    return 0 if otp_sent_at.nil? || otp_sent_at < OTP_WINDOW.ago
 
-    Time.current - otp_sent_at >= 90.seconds
+    otp_resend_count.to_i
   end
 
   def remaining_otp_attempts
-    3 - otp_resend_count.to_i
+    [OTP_MAX_SENDS - otp_sends_in_window, 0].max
+  end
+
+  # Seconds until another OTP may be sent (0 = now)
+  def otp_wait_seconds
+    return 0 if otp_sent_at.nil?
+
+    [(otp_sent_at + OTP_RESEND_WAIT - Time.current).ceil, 0].max
+  end
+
+  def can_resend_otp?
+    otp_block_reason.nil?
+  end
+
+  # Why an OTP can't be sent right now, in words the user can act on; nil when it can
+  def otp_block_reason
+    if remaining_otp_attempts.zero?
+      minutes = ((otp_sent_at + OTP_WINDOW - Time.current) / 60).ceil
+      "Too many OTP requests for this PAN. Please try again in #{minutes} minute#{'s' if minutes != 1}, or continue without CKYC."
+    elsif otp_wait_seconds.positive?
+      "An OTP was sent a moment ago. Please wait #{otp_wait_seconds} seconds before requesting another."
+    end
+  end
+
+  # How long a sent OTP is treated as still usable: within this, reloading the OTP step shows the same
+  # OTP screen again instead of sending (and paying for) a new OTP
+  OTP_PENDING_FOR = 10.minutes
+
+  # The request_id of the OTP sent last, while it is still pending (nil once used or too old).
+  # Read from the send_otp response logged in response_data, whose keys are timestamps.
+  def pending_otp_request_id
+    return if otp_sent_at.nil? || otp_sent_at < OTP_PENDING_FOR.ago
+
+    (response_data || {}).sort_by { |at, _| at.to_s }.reverse_each do |_, logged|
+      return logged["request_id"] if logged.is_a?(Hash) && logged["request_id"].present?
+    end
+    nil
+  end
+
+  def record_otp_sent!
+    update!(otp_resend_count: otp_sends_in_window + 1, otp_sent_at: Time.current, status: "OTP Sent")
+  end
+
+  def clear_otp_state!
+    update!(otp_resend_count: 0, otp_sent_at: nil)
+  end
+
+  # "9820012345" -> "••••••2345"
+  def masked_phone
+    return if phone.blank?
+
+    "#{'•' * (phone.length - 4)}#{phone.last(4)}"
   end
 
   def response_pan
-    return nil if response.blank? || (response["success"] == false && ckyc?) || (kra? && !kra_success)
+    return nil unless usable_response?
 
     if source == "ckyc"
       response.dig("download_response", "personal_details", "pan")
@@ -50,7 +121,7 @@ class KycData < ApplicationRecord
   end
 
   def full_name
-    return nil if response.blank? || (response["success"] == false && ckyc?) || (kra? && !kra_success)
+    return nil unless usable_response?
 
     if source == "ckyc"
       response.dig('download_response', 'personal_details', 'full_name')&.gsub(/\s+/, " ")&.titleize
@@ -60,7 +131,7 @@ class KycData < ApplicationRecord
   end
 
   def email
-    return nil if response.blank? || (response["success"] == false && ckyc?) || (kra? && !kra_success)
+    return nil unless usable_response?
 
     if source == "ckyc"
       response.dig("download_response", "personal_details", "email")
@@ -70,7 +141,7 @@ class KycData < ApplicationRecord
   end
 
   def phone_from_response
-    return nil if response.blank? || (response["success"] == false && ckyc?) || (kra? && !kra_success)
+    return nil unless usable_response?
 
     if source == "ckyc"
       "#{response.dig('download_response', 'personal_details', 'mob_code')&.strip}#{response.dig('download_response', 'personal_details', 'mobile_no')&.strip}"
@@ -80,7 +151,7 @@ class KycData < ApplicationRecord
   end
 
   def corr_address
-    return nil if response.blank? || (response["success"] == false && ckyc?) || (kra? && !kra_success)
+    return nil unless usable_response?
 
     corr_address = []
     if source == "ckyc"
@@ -96,7 +167,7 @@ class KycData < ApplicationRecord
   end
 
   def perm_address
-    return nil if response.blank? || (response["success"] == false && ckyc?) || (kra? && !kra_success)
+    return nil unless usable_response?
 
     perm_address = []
     if source == "ckyc"
@@ -138,45 +209,84 @@ class KycData < ApplicationRecord
     response.dig("kyc_information", "status_description")
   end
 
-  # does pan match with the one in investor_kyc
+  # The match helpers compare what the REGISTRY returned with what is on the KYC.
+  # true = same, false = different, nil = can't tell (no usable answer, or the field wasn't returned).
+
   def pan_match
-    return false if response.blank? || (response["success"] == false && ckyc?) || (kra? && !kra_success)
+    return unless usable_response?
 
-    investor_kyc.PAN == self.PAN
+    returned = response_pan.to_s.gsub(/\s+/, "").upcase
+    return if returned.blank?
+
+    returned == KycData.normalize_value_for(:PAN, investor_kyc.PAN)
   end
 
-  # does phone match with the one in investor_kyc
+  def response_birth_date
+    return unless usable_response?
+
+    raw = ckyc? ? response.dig("download_response", "personal_details", "dob") : response.dig("personal_information", "dob")
+    parse_registry_date(raw)
+  end
+
   def birth_date_match
-    return false if response.blank? || (response["success"] == false && ckyc?) || (kra? && !kra_success)
+    returned = response_birth_date
+    return if returned.nil? || investor_kyc.birth_date.blank?
 
-    investor_kyc.birth_date == birth_date
+    returned == investor_kyc.birth_date.to_date
   end
 
-  # does name match with the one in investor_kyc
   def full_name_match
-    return false if response.blank? || (response["success"] == false && ckyc?) || (kra? && !kra_success)
+    return unless usable_response?
+    return if full_name.blank? || investor_kyc.full_name.blank?
 
-    investor_kyc.full_name == full_name
+    comparable_name(full_name) == comparable_name(investor_kyc.full_name)
   end
 
-  # does address match with the one in investor_kyc
+  # Both addresses (kept for callers that want one answer)
   def address_match
-    return false if response.blank? || (response["success"] == false && ckyc?) || (kra? && !kra_success)
+    perm = perm_address_match
+    corr = corr_address_match
+    return if perm.nil? || corr.nil?
 
-    investor_kyc.address == perm_address && investor_kyc.corr_address == corr_address
+    perm && corr
   end
 
-  # does correspondence address match with the one in investor_kyc
-  def corr_address_match
-    return false if response.blank? || (response["success"] == false && ckyc?) || (kra? && !kra_success)
+  def perm_address_match
+    return unless usable_response?
+    return if perm_address.blank? || investor_kyc.address.blank?
 
-    investor_kyc.corr_address == corr_address
+    comparable_address(perm_address) == comparable_address(investor_kyc.address)
+  end
+
+  def corr_address_match
+    return unless usable_response?
+    return if corr_address.blank? || investor_kyc.corr_address.blank?
+
+    comparable_address(corr_address) == comparable_address(investor_kyc.corr_address)
+  end
+
+  # A registry answer worth reading: a successful CKYC download or a verified KRA record
+  def usable_response?
+    return false if response.blank?
+
+    ckyc? ? response["success"] != false : kra_success.present?
   end
 
   def kra_success
     return false if response.blank? || ckyc?
 
-    response.dig("kyc_information", "status_description")&.include?("KYC details have been successfully verified. Customer can start investing")
+    KycData.kra_verified?(response)
+  end
+
+  # KRA_VALIDATED_CODE is the KRA "KYC validated" code. The text check is kept as a fallback so a KRA that
+  # omits the code still counts; before this only the (slightly different, in two places) text was matched.
+  KRA_VALIDATED_CODE = "007".freeze
+  def self.kra_verified?(response)
+    return false unless response.is_a?(Hash)
+
+    info = response["kyc_information"] || {}
+    info["status_code"].to_s.strip == KRA_VALIDATED_CODE ||
+      info["status_description"].to_s.include?("KYC details have been successfully verified")
   end
 
   def get_json_table
@@ -193,5 +303,44 @@ class KycData < ApplicationRecord
     else
       []
     end
+  end
+
+  private
+
+  # "MR  Dinesh  RATHORE." -> "dinesh rathore"
+  def comparable_name(name)
+    words = name.to_s.downcase.gsub(/[^a-z\s]/, " ").split
+    words.shift while words.size > 1 && NAME_PREFIXES.include?(words.first)
+    words.join(" ")
+  end
+
+  def comparable_address(address)
+    address.to_s.downcase.gsub(/[^a-z0-9]/, "")
+  end
+
+  def parse_registry_date(raw)
+    return if raw.blank?
+
+    %w[%d/%m/%Y %d-%m-%Y %Y-%m-%d].each do |format|
+      return Date.strptime(raw.to_s.strip, format)
+    rescue Date::Error
+      next
+    end
+    nil
+  end
+
+  def fetch_inputs_changed?
+    return false if new_record?
+
+    will_save_change_to_PAN? || (kra? && will_save_change_to_birth_date?) || (ckyc? && will_save_change_to_phone?)
+  end
+
+  def reset_fetched_data
+    self.status = nil
+    self.response = nil
+    # The CKYC number belongs to the PAN that was searched; an OTP for the old number would go to someone else
+    self.external_identifier = nil if will_save_change_to_PAN?
+    self.otp_resend_count = 0
+    self.otp_sent_at = nil
   end
 end

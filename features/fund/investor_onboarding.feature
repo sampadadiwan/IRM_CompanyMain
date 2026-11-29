@@ -3,12 +3,16 @@ Feature: Onboard Stakeholder
   user, a blank KYC, a commitment and an investor advisor, then sends the KYC email.
   All or nothing: a failure in any part leaves nothing behind.
 
+# No browser login here: most scenarios call the service, and logging in visits a page, which starts
+# Puma and Chromium (headed under BROWSER=1) for every scenario. The scenarios that drive the wizard
+# or fetch one of its pages add "I am signed in as the current user".
 Background:
-  Given Im logged in as a user "" for an entity "entity_type=Investment Fund;enable_funds=true"
+  Given there is a user "" for an entity "entity_type=Investment Fund;enable_funds=true"
   Given the user has role "company_admin"
   Given there is a fund "name=Onboard Fund" for the entity
 
 Scenario: Onboard a stakeholder through the wizard with a commitment and an advisor
+  Given I am signed in as the current user
   Given there is an investor advisor "ada@vise.com" named "Ada" "Vise" at "Vise Advisors"
   When I onboard "Zed Capital" with email "zed@example.com" through the wizard with a commitment and the advisor "ada@vise.com"
   Then I should see the onboarding notice "Stakeholder, user, KYC, commitment, and investor advisor created."
@@ -20,6 +24,7 @@ Scenario: Onboard a stakeholder through the wizard with a commitment and an advi
   And "ada@vise.com" should receive the KYC required email
 
 Scenario: Pick which of the company's KYC required notifications the wizard sends
+  Given I am signed in as the current user
   Given the company has a KYC required notification "Please complete your GIFT KYC"
   And the company has a KYC required notification "Please complete your Mauritius KYC"
   And there is an investor advisor "ada@vise.com" named "Ada" "Vise" at "Vise Advisors"
@@ -60,6 +65,7 @@ Scenario: The KYC email needs someone to send it to
   And there should be no stakeholder "Nobody LP"
 
 Scenario: The advisor step prefills only advisors the company already works with
+  Given I am signed in as the current user
   Given there is an investor advisor "ada@vise.com" named "Ada" "Vise" at "Vise Advisors"
   And there is an investor advisor "otto@elsewhere.com" named "Otto" "Else" at "Elsewhere Advisors"
   When I onboard "Known LP" with "add_user=true;add_commitment=true;add_advisor=true;advisor_email=ada@vise.com"
@@ -85,6 +91,7 @@ Scenario Outline: A stakeholder name or primary email already in the firm is ref
     | Old LP | fresh@example.com   | Stakeholder name is already the name of a stakeholder in your firm       |
 
 Scenario: The Stakeholder step flags a primary email already in the firm and holds Next
+  Given I am signed in as the current user
   When I onboard "Old LP" with "add_user=false;add_commitment=false;send_notification=false"
   Then the onboarding should succeed
   When I start onboarding "New LP" with the email "old-lp@example.com"

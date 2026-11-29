@@ -1,4 +1,7 @@
 class InvestorKycsController < ApplicationController
+  # E6: a verified KRA answer this recent is shown again on a refresh of the KRA step instead of re-fetching
+  KRA_REUSE_FOR = 1.hour
+
   include WithCustomFieldFilter
   include HasWorkflowable
   include WithJourneyPanel # show's journey evaluation and the journey action (investor-kyc-journey)
@@ -237,7 +240,10 @@ class InvestorKycsController < ApplicationController
     @form = "form"
     # Show CKYC/KRA form if CKYC or KRA is enabled for the entity and the current user is not the owner of the kyc and the kyc does not have any ckyc or kra data
     # This means the first time around after the investor is sent the KYC for completion they will see the CKYC/KRA form
-    @form = "initial_form" if @investor_kyc.entity.ckyc_or_kra_enabled? && current_user.entity_id != @investor_kyc.entity_id && @investor_kyc.ckyc_data.blank? && @investor_kyc.kra_data.blank?
+    # E1: once they choose "Continue without CKYC/KRA" (remembered for this browser session), they go
+    # straight to the full form instead of being shown the initial form again on every edit.
+    @form = "initial_form" if @investor_kyc.entity.ckyc_or_kra_enabled? && current_user.entity_id != @investor_kyc.entity_id &&
+                              @investor_kyc.ckyc_data.blank? && @investor_kyc.kra_data.blank? && !registry_skipped?(@investor_kyc)
 
     render :edit, locals: { form: @form }
   end
@@ -334,6 +340,21 @@ class InvestorKycsController < ApplicationController
     # Ensure current user is authorized to perform this action
     authorize(@investor_kyc)
 
+    # params[:commit] rather than commit_param: an API caller may not send one, and that is not a skip
+    skipping = params[:commit] == "Continue without CKYC/KRA" || investor_kyc_params[:PAN].blank?
+
+    # E2: check the lookup inputs before anything is saved, so a typo is fixed on this form instead of
+    # surfacing later as a disabled "Continue to CKYC" button or a failed (paid) registry call
+    unless skipping
+      input_errors = registry_input_errors(@investor_kyc.entity)
+      if input_errors.any?
+        @investor_kyc.assign_attributes(investor_kyc_params.slice(:PAN, :birth_date, :phone))
+        input_errors.each { |attr, msg| @investor_kyc.errors.add(attr, msg) }
+        flash.now[:alert] = "Please correct the highlighted details."
+        return render(@investor_kyc.persisted? ? :edit : :new, status: :unprocessable_entity, locals: { form: "initial_form" })
+      end
+    end
+
     # Run service object to upsert (create or update) the InvestorKyc
     # M14 E9 — the upserter saves the KYC it loads: tell it who and how, for the bank change guard
     result = InvestorKycUpserter.call(params: investor_kyc_params, current_user: current_user,
@@ -345,7 +366,8 @@ class InvestorKycsController < ApplicationController
 
     if result.success?
       # Case when user opts to skip CKYC/KRA or PAN is not provided
-      if commit_param == "Continue without CKYC/KRA" || investor_kyc_params[:PAN].blank?
+      if skipping
+        remember_registry_skip(@investor_kyc)
         msg = "CKYC/KRA skipped"
         msg += " as PAN is not provided." if investor_kyc_params[:PAN].blank?
         redirect_to edit_investor_kyc_path(@investor_kyc), notice: msg
@@ -388,8 +410,11 @@ class InvestorKycsController < ApplicationController
         # Create the KRA data object
         @kra_data = CkycKraService.new.fetch_kra_data(@investor_kyc, phone: params[:phone], create: true)
 
-        # If object created, attempt to fetch actual KRA data
-        kra_success, kra_msg = if @kra_data.present?
+        # E6: this is a GET, so a browser refresh or Back would repeat the paid call. A verified answer
+        # for the same PAN + DOB from the last hour is shown again instead.
+        kra_success, kra_msg = if @kra_data.present? && @kra_data.kra_success && @kra_data.updated_at > KRA_REUSE_FOR.ago
+                                 [true, "KRA Data found for PAN: #{@kra_data.PAN}"]
+                               elsif @kra_data.present?
                                  UserAlert.new(message: "Fetching KRA Data...", user_id: current_user.id, level: "info").broadcast if current_user.present?
                                  CkycKraService.new.get_kra_data(@kra_data)
                                else
@@ -415,15 +440,23 @@ class InvestorKycsController < ApplicationController
 
   # Step 2: CKYC Data Fetch + OTP Trigger Flow
   def fetch_ckyc_data
-    # Validate phone number before proceeding
-    if params[:phone].blank? || params[:phone].length != 10
-      redirect_to compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id), alert: "Phone number is required to fetch CKYC data using OTP."
+    # Validate phone number before proceeding ("+91 98200 12345" is accepted and stored as 10 digits)
+    phone = KycData.normalize_value_for(:phone, params[:phone]) if params[:phone].present?
+    if phone.blank? || phone.length != 10
+      redirect_to compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id), alert: "A 10-digit mobile number is needed to send the CKYC OTP."
     else
       ActiveRecord::Base.connected_to(role: :writing) do
         UserAlert.new(message: "Initialising CKYC Data Object...", user_id: current_user.id, level: "info").broadcast if current_user.present?
 
         # Create CKYC data record for the investor
-        @ckyc_data = CkycKraService.new.fetch_ckyc_data(@investor_kyc, phone: params[:phone], create: true)
+        @ckyc_data = CkycKraService.new.fetch_ckyc_data(@investor_kyc, phone:, create: true)
+
+        # E6: a refresh / Back on this GET must not send another OTP while one is still pending
+        if (pending_request_id = @ckyc_data&.pending_otp_request_id)
+          flash.now[:notice] = "An OTP was already sent to #{@ckyc_data.masked_phone}. Enter it below, or use Resend OTP."
+          return render "kyc_datas/enter_ckyc_otp", locals: { ckyc_data: @ckyc_data, request_id: pending_request_id,
+                                                              back_to: compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id) }
+        end
 
         UserAlert.new(message: "Searching CKYC Data...", user_id: current_user.id, level: "info").broadcast if current_user.present?
 
@@ -875,6 +908,42 @@ class InvestorKycsController < ApplicationController
 
   def commit_param
     params.require(:commit)
+  end
+
+  # E1: "Continue without CKYC/KRA" is remembered per KYC for this browser session
+  def registry_skip_key(investor_kyc)
+    "ckyc_kra_skipped_#{investor_kyc.id}"
+  end
+
+  def remember_registry_skip(investor_kyc)
+    session[registry_skip_key(investor_kyc)] = true if investor_kyc&.persisted?
+  end
+
+  def registry_skipped?(investor_kyc)
+    session[registry_skip_key(investor_kyc)].present?
+  end
+
+  # E2: format checks on the initial form's lookup inputs. Blank DOB / mobile are allowed (the flow
+  # explains what is skipped); a value that is present must be usable.
+  def registry_input_errors(entity)
+    errors = []
+    pan = KycData.normalize_value_for(:PAN, investor_kyc_params[:PAN])
+    errors << [:PAN, "must look like ABCDE1234F (5 letters, 4 digits, 1 letter)"] unless pan.match?(/\A[A-Z]{5}[0-9]{4}[A-Z]\z/)
+
+    if entity.permissions.enable_ckyc? && investor_kyc_params[:phone].present?
+      phone = KycData.normalize_value_for(:phone, investor_kyc_params[:phone])
+      errors << [:phone, "must be a 10-digit mobile number"] unless phone.length == 10
+    end
+
+    dob = investor_kyc_params[:birth_date]
+    errors << [:birth_date, "can't be in the future"] if entity.permissions.enable_kra? && dob.present? && parse_date(dob)&.future?
+    errors
+  end
+
+  def parse_date(value)
+    Date.parse(value.to_s)
+  rescue Date::Error
+    nil
   end
 
   def authenticate_api_caller

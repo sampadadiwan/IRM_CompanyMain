@@ -8,7 +8,8 @@ class ImportUploadDeleteAllJob < ApplicationJob
     Chewy.strategy(:sidekiq) do
       Audited.audit_class.as_user(user) do
         import_upload = ImportUpload.find(import_upload_id)
-        import_upload.imported_data.each(&:destroy)
+        # In batches, one model at a time (a type may span several, see ImportUpload::IMPORTED_DATA_MODELS)
+        import_upload.imported_data_relations.each { |records| records.find_each(&:destroy) }
         import_upload.update(status:, processed_row_count: 0, error_text: nil)
       end
       send_notification(status, user_id)

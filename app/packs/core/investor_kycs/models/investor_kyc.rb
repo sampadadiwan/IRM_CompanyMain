@@ -180,6 +180,8 @@ class InvestorKyc < ApplicationRecord
   validates :ifsc_code, :agreement_unit_type, length: { maximum: 20 }
   validates :full_name, length: { maximum: 255 }
   normalizes :full_name, with: ->(full_name) { full_name.strip.squeeze(" ") }
+  # Upper case so the KYC's PAN matches what CKYC/KRA store and return (see KycData's own PAN normalizer)
+  normalizes :PAN, with: ->(pan) { pan.strip.upcase }
   validates :kyc_type, length: { maximum: 15 }
   validates :bank_name, length: { maximum: 100 }
   validates :bank_branch, length: { maximum: 255 }
@@ -528,11 +530,11 @@ class InvestorKyc < ApplicationRecord
   end
 
   def ckyc_data
-    kyc_datas.ckyc.where(PAN: self.PAN).last
+    kyc_datas.ckyc.where(PAN: KycData.normalize_value_for(:PAN, self.PAN)).last
   end
 
   def kra_data
-    kyc_datas.kra.where(PAN: self.PAN).last
+    kyc_datas.kra.where(PAN: KycData.normalize_value_for(:PAN, self.PAN)).last
   end
 
   def kyc_data_fields_populated
