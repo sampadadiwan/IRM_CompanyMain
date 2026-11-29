@@ -6,8 +6,9 @@
   <% ordered_fields = @form_type.form_custom_fields.reorder(:step, :position) %>
   <% multi_step = ordered_fields.map(&:step).uniq.compact.size > 1 %>
 
-  <%# Step labels section: shows current labels + inline edit via turbo-frame %>
-  <% if multi_step %>
+  <%# Step labels section: shows current labels + inline edit via turbo-frame. Always on KYC form types, whose
+      steps 1-3 (Identity, Address & Bank, Documents & Other) can be renamed even with every field on one step %>
+  <% if multi_step || @form_type.kyc? %>
     <div id="step_labels_section" class="mb-3 border rounded p-3">
       <%= render "step_labels_panel", form_type: @form_type %>
     </div>

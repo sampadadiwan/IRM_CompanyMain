@@ -4,8 +4,8 @@
 <% kra_data_shown = (!@ckyc_enabled || ckyc_phone_invalid) && @kra_result[:success] && @kra_data&.full_name.present? %>
 
 <%= render NewCard.new(col_md: "col-md-8") do %>
-<%= render FormCard.new(title: "<i class='ti ti-building-bank'></i> KRA lookup") do %>
 <%= render "/kyc_datas/lookup_steps", investor_kyc: @investor_kyc, current: :kra %>
+<%= render FormCard.new(title: "<i class='ti ti-building-bank'></i> KRA lookup") do %>
 
 <% if @kra_result[:success] %>
   <div class="alert alert-success d-flex align-items-start gap-2" role="status">

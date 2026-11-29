@@ -1,0 +1,43 @@
+<% if @variant == :tabs %>
+<%# Tabs: icon over label, spread evenly with a chevron in the space between; each has its own underline
+    (grey / green done / primary current), so the gaps break the line; long labels wrap %>
+<%# data-step-tabs-static: the wizard JS leaves a form alone when its tabs are rendered here %>
+<nav aria-label="<%= @label %>" class="step-tabs mb-3 w-100" data-step-tabs-static>
+  <ol class="list-unstyled d-flex mb-0" data-testid="<%= @testid %>">
+    <% @steps.each_with_index do |(key, label, icon, hint), index| %>
+      <% state = state_for(index) %>
+      <li class="step-tab step-tab-<%= state %>" data-step="<%= key %>" data-bs-toggle="tooltip" title="<%= hint || label %>"
+          <%= 'aria-current="step"'.html_safe if state == :current %>>
+        <i class="ti <%= state == :done ? 'ti-circle-check' : icon %>"></i>
+        <span class="step-tab-label"><%= label %></span>
+      </li>
+      <% if index < @steps.size - 1 %>
+        <li class="step-tab-sep" aria-hidden="true" role="presentation"><i class="ti ti-chevron-right"></i></li>
+      <% end %>
+    <% end %>
+  </ol>
+</nav>
+<% else %>
+<%# One row, steps spread evenly; each arrow is its own item so it sits centred in the gap.
+    With many steps, the labels of the other steps collapse to icons below xl so the row never wraps;
+    the current step keeps its label, and every pill shows its name (or hint) on hover. %>
+<% compact = @steps.size > 4 %>
+<nav aria-label="<%= @label %>" class="mb-3 w-100">
+  <ol class="list-unstyled d-flex flex-nowrap justify-content-between align-items-center gap-1 mb-0 small w-100" data-testid="<%= @testid %>">
+    <% @steps.each_with_index do |(_key, label, icon, hint), index| %>
+      <% state = state_for(index) %>
+      <li class="d-flex align-items-center text-nowrap" style="min-width: 0" data-step="<%= _key %>" <%= 'aria-current="step"'.html_safe if state == :current %>>
+        <span class="badge rounded-pill px-2 py-2 text-truncate mw-100 <%= STATE_CLASSES[state] %>"
+              data-bs-toggle="tooltip" title="<%= hint || label %>">
+          <i class="ti <%= state == :done ? 'ti-check' : icon %>"></i>
+          <span class="<%= 'd-none d-xl-inline' if compact && state != :current %>"><%= label %></span>
+          <% if compact && state != :current %><span class="visually-hidden d-xl-none"><%= label %></span><% end %>
+        </span>
+      </li>
+      <% if index < @steps.size - 1 %>
+        <li class="d-flex align-items-center" aria-hidden="true" role="presentation"><i class="ti ti-chevron-right text-muted"></i></li>
+      <% end %>
+    <% end %>
+  </ol>
+</nav>
+<% end %>

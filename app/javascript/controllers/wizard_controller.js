@@ -33,6 +33,11 @@ export default class extends Controller {
 
         allWells.hide();
 
+        // The step tabs (StepPills :tabs design) replace the numbered circles on screen; rebuilt here because
+        // fund_type / portfolio_report_extract_editor call initialize() again after adding or moving steps
+        this.buildStepTabs();
+        const controller = this;
+
         navListItems.off("click").on("click", function (e) {
             e.preventDefault();
             console.log("WizardController: navListItem clicked", $(this).attr('href'));
@@ -45,6 +50,7 @@ export default class extends Controller {
                 allWells.hide();
                 $target.show();
                 $target.find('input:eq(0)').focus();
+                controller.markStepTabs($item.attr('href'));
             }
         });
 
@@ -69,6 +75,120 @@ export default class extends Controller {
         });
 
         $('div.setup-panel div a.btn-outline-primary').first().trigger('click');
+    }
+
+    // ---- Step tabs ---------------------------------------------------------------------------------
+    // Every wizard shows the same step row as the KYC form: icon over title, a chevron between steps, each
+    // step underlined (grey upcoming, green done, primary current). Styles: custom/step_tabs.scss.
+    // Title: the step panel's data-step-title, else the circle's caption unless it is just "Step N", else the
+    // panel's card header without its "1." prefix. Icon: data-step-icon, else picked from the title's words.
+    buildStepTabs() {
+        const root = this.element;
+        if (root.querySelector("[data-step-tabs-static]")) return; // server-rendered tabs (KYC form)
+        root.querySelectorAll("nav[data-wizard-step-tabs]").forEach((n) => n.remove());
+
+        const setupPanel = root.querySelector("div.setup-panel");
+        const bar = setupPanel?.closest(".stepwizard");
+        if (!bar) return;
+        const links = Array.from(setupPanel.querySelectorAll(".stepwizard-step a[href^='#']"));
+        if (links.length < 2) return;
+
+        const nav = document.createElement("nav");
+        nav.setAttribute("data-wizard-step-tabs", "");
+        nav.setAttribute("aria-label", "Form steps");
+        // Same column as the circles it replaces, so it lines up with the step cards
+        const cols = Array.from(bar.classList).filter((c) => /^(col|offset)-/.test(c));
+        // With many steps (an open-ended fund's New Fund has ~13) only the current step shows its title
+        nav.className = ["step-tabs", "mb-3", ...cols, links.length > 7 ? "step-tabs-compact" : null].filter(Boolean).join(" ");
+        const ol = document.createElement("ol");
+        ol.className = "list-unstyled d-flex mb-0";
+        ol.setAttribute("data-testid", "wizard-step-tabs");
+
+        links.forEach((link, index) => {
+            const href = link.getAttribute("href");
+            const panel = root.querySelector(href) || document.querySelector(href);
+            const title = this.stepTitle(link, panel, index);
+            const icon = panel?.dataset.stepIcon || link.dataset.stepIcon || this.stepIcon(title);
+
+            const li = document.createElement("li");
+            li.className = "step-tab";
+            li.dataset.step = href;
+            li.dataset.icon = icon;
+            li.title = title;
+            const i = document.createElement("i");
+            i.className = `ti ${icon}`;
+            const label = document.createElement("span");
+            label.className = "step-tab-label";
+            label.textContent = title;
+            li.append(i, label);
+            ol.appendChild(li);
+
+            if (index < links.length - 1) {
+                const sep = document.createElement("li");
+                sep.className = "step-tab-sep";
+                sep.setAttribute("aria-hidden", "true");
+                sep.setAttribute("role", "presentation");
+                sep.innerHTML = '<i class="ti ti-chevron-right"></i>';
+                ol.appendChild(sep);
+            }
+        });
+
+        nav.appendChild(ol);
+        bar.classList.add("d-none"); // the circles stay in the page: the step navigation runs through them
+        bar.after(nav);
+        this.markStepTabs(links[0].getAttribute("href"));
+    }
+
+    stepTitle(link, panel, index) {
+        if (panel?.dataset.stepTitle) return panel.dataset.stepTitle;
+        // A caption that is just a word and a number ("Step 2", or a translated "Step") says nothing
+        const caption = link.parentElement?.querySelector("p")?.textContent.replace(/\s+/g, " ").trim();
+        if (caption && !/^\D{0,20}\d+$/.test(caption)) return caption;
+        const linkTitle = link.getAttribute("title")?.trim();
+        if (linkTitle && !/^\D{0,20}\d+$/.test(linkTitle)) return linkTitle;
+        const header = panel?.querySelector(".card-header")?.textContent.replace(/\s+/g, " ").trim();
+        const fromHeader = header?.replace(/^\d+\.\s*/, "").trim();
+        return fromHeader || `Step ${index + 1}`;
+    }
+
+    stepIcon(title) {
+        const t = title.toLowerCase();
+        const rules = [
+            [/expect|intro|overview/, "ti-info-circle"],
+            [/review|confirm|summary/, "ti-checklist"],
+            [/attach|document|upload|file/, "ti-paperclip"],
+            [/notif|email|recipient|send/, "ti-mail"],
+            [/compose|message/, "ti-message"],
+            [/fee/, "ti-receipt"],
+            [/amount|price|quantit|unit/, "ti-coins"],
+            [/sign/, "ti-writing-sign"],
+            [/ratio|percent/, "ti-percentage"],
+            [/commit/, "ti-file-certificate"],
+            [/kyc|identity/, "ti-id"],
+            [/advisor/, "ti-user-star"],
+            [/stakeholder|investor/, "ti-users"],
+            [/user|personal/, "ti-user"],
+            [/kpi|report|chart/, "ti-chart-bar"],
+            [/sale|offer|interest/, "ti-arrows-exchange"],
+            [/basis|calculat/, "ti-calculator"],
+            [/feature|setting|option/, "ti-adjustments"],
+            [/detail/, "ti-file-description"],
+        ];
+        return (rules.find(([re]) => re.test(t)) || [null, "ti-circle-dot"])[1];
+    }
+
+    markStepTabs(href) {
+        const tabs = Array.from(this.element.querySelectorAll("nav[data-wizard-step-tabs] .step-tab"));
+        const current = tabs.findIndex((tab) => tab.dataset.step === href);
+        if (current < 0) return;
+        tabs.forEach((tab, index) => {
+            const state = index < current ? "done" : index === current ? "current" : "todo";
+            tab.classList.remove("step-tab-done", "step-tab-current", "step-tab-todo");
+            tab.classList.add(`step-tab-${state}`);
+            if (state === "current") tab.setAttribute("aria-current", "step");
+            else tab.removeAttribute("aria-current");
+            tab.querySelector("i").className = `ti ${state === "done" ? "ti-circle-check" : tab.dataset.icon}`;
+        });
     }
 
     // Returns true when the click should not submit (moved to the next step, or invalid).
