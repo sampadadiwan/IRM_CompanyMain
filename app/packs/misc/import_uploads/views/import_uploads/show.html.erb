@@ -12,7 +12,7 @@
           <%= button_to delete_data_import_upload_path(@import_upload),
                     class: "btn btn-outline-danger", form_class: "deleteButton",
                     data: { action: "click->confirm#popup", method: :delete,
-                    msg: "This will delete all the imported data. Delete #{@import_upload.imported_data.count} rows?"}  do %>
+                    msg: "This will delete all the imported data. Delete #{@import_upload.imported_records_count} rows?"}  do %>
             <i class="ti ti-trash"></i> Delete Imported Data
           <% end %>
         <% end %>

@@ -7,12 +7,17 @@
 class InvestorOnboarding
   include ActiveModel::Model
   include ActiveModel::Attributes
+  # Sheet columns <-> attributes, for the Excel import (see the module's header)
+  include InvestorOnboardingColumns
 
   NOTIFICATION_KINDS = %w[kyc_required adhoc].freeze
   ADHOC_KYC_EMAIL_METHOD = "adhoc_kyc_notification".freeze
   KYC_REQUIRED_EMAIL_METHOD = "notify_kyc_required".freeze
 
   attr_accessor :current_user
+  # The company being onboarded into. The wizard leaves it unset (it is the user's own company); an
+  # import sets it to the upload's entity, which is what the upload was authorised against
+  attr_writer :entity
 
   # 1. Stakeholder
   attribute :investor_name, :string
@@ -112,7 +117,7 @@ class InvestorOnboarding
   end
 
   def entity
-    current_user&.entity
+    @entity || current_user&.entity
   end
 
   def fund

@@ -2,7 +2,7 @@
 
 Onboard Stakeholder is a step-by-step wizard that sets up a new investor (stakeholder) and gets them a KYC to fill in, in one go: it creates the stakeholder, a user for its primary email, a blank KYC, a commitment in a fund, an investor advisor on that commitment, and sends the KYC email.
 
-> **Where to find it:** Sidebar → [**Funds → Onboard Stakeholder**](/investor_onboardings/new), just below **KYCs**. It is also on Sidebar → [**Stakeholders → View Stakeholders**](/investors) as **Onboard** (next to **New**), and on a fund's **Commitments** tab as **Onboard Stakeholder**, which starts with that fund's commitment switched on. Needs the *Investor Create* permission (or the company admin role); adding a commitment needs update access on the fund, and adding an advisor needs the company admin role.
+> **Where to find it:** Sidebar → [**Funds → Onboard Stakeholder**](/investor_onboardings/new), just below **KYCs**. It is also on Sidebar → [**Stakeholders → View Stakeholders**](/investors) as **Onboard** (next to **New**), and on a fund's **Commitments** tab as **Onboard Stakeholder**, which starts with that fund's commitment switched on. To onboard many stakeholders at once, use **Import from Excel** at the top of the wizard (see [Onboarding many stakeholders from Excel](#onboarding-many-stakeholders-from-excel)). Needs the *Investor Create* permission (or the company admin role); adding a commitment needs update access on the fund, and adding an advisor needs the company admin role.
 
 ## What the wizard does
 
@@ -30,6 +30,27 @@ Everything is saved together. If any part cannot be saved (for example the folio
 - **Commitment**: a commitment in the fund, linked to the new KYC. The amount defaults to 0; change it later with a Commitment Adjustment.
 - **Investor advisor**: the same as **Add Investor Advisor** on a commitment. The advisor gets access to the fund and becomes an approved user of the stakeholder.
 - **KYC email**: sent to the new user and the advisor.
+
+## Onboarding many stakeholders from Excel
+
+**Import from Excel** (top right of the wizard) does what the wizard does for a whole spreadsheet: **one row onboards one stakeholder**, with its user, blank KYC, commitment, investor advisor and KYC email, using the same rules as the form. Download the sample from the upload screen; its columns follow the wizard's steps.
+
+| Columns | Wizard step | Needed? |
+|---|---|---|
+| Stakeholder Name, Primary Email, Category, Tags | 2. Stakeholder | Name, email and category |
+| Add User, First Name, Last Name, Country Code, Phone | 3. User | Only for a user |
+| Kyc Type, Form Tag | 4. KYC | Optional (Individual, your latest KYC form) |
+| Add Commitment, Fund, Commitment Date, Committed Amount, Unit Type, Fund Close, Folio Id | 5. Commitment | Only for a commitment |
+| Add Advisor, Advisor Email, Advisor First Name, Advisor Last Name, Advisor Firm | 6. Investor Advisor | Only for an advisor (needs a commitment) |
+| Send Kyc Email, Kyc Email Template | 7. Send KYC Notification | Optional |
+
+- A section is switched on by its **Add ...** column, or simply by filling in any of its columns.
+- Dates are read in your locale's format, the same as on your screens: `dd/mm/yyyy` for English, `mm/dd/yyyy` for US English. `yyyy-mm-dd` is accepted in any locale.
+- Funds, KYC forms, advisor firms and KYC emails are entered by **name**, not id. An **Advisor Firm** that is not one you already work with creates a new firm.
+- Each row is all or nothing, like the wizard. A row with a problem is reported in the results file with the wizard's own message, nothing of it is saved, and the other rows still import.
+- The import only creates stakeholders. To change existing ones, use the Stakeholder, KYC and Commitment imports.
+- The ad-hoc fund KYC email is not available in the import; **Send Kyc Email = Yes** sends the standard KYC required email (or the one named in **Kyc Email Template**).
+- **Delete Imported Data** on the upload removes the stakeholders, users, KYCs, commitments and advisor grants that upload created.
 
 ## Frequently Asked Questions
 
@@ -85,6 +106,21 @@ It replaces five or six screens with one form, and it saves everything together,
 A commitment's KYC is what the fund's KYC lists, ad-hoc KYC emails and commitment documents use. Linking it at onboarding means the investor's KYC shows under the fund straight away.
 
 ### What happens when I …
+
+**How do I onboard many stakeholders at once?**
+On the wizard, click **Import from Excel**, download the sample, fill one row per stakeholder and upload it. Each row is onboarded as if you had gone through the wizard, and the upload screen shows how many rows succeeded and failed.
+
+**Why did one row of my onboarding import fail while the others worked?**
+Every row is saved on its own, all or nothing. The results file shows the reason for the failed row in the wizard's own words (for example "Fund 'X' not found" or "Stakeholder name is already the name of a stakeholder in your firm"). Nothing from that row was saved, so fix it and upload just the failed rows.
+
+**Why does the import reject my file with "Column(s) not recognised"?**
+The import has fixed columns and, unlike other imports, no custom-field columns, so a misspelled or extra heading is refused up front rather than ignored. Compare your headings with the sample.
+
+**Can I use the import to update or add a commitment to a stakeholder I already have?**
+No. Onboarding only creates, and a name or primary email you already have is rejected. Use the Stakeholder, KYC or Capital Commitment imports for existing stakeholders.
+
+**What happens when I delete the imported data of an onboarding import?**
+Everything that upload created is removed: the stakeholders, their users, KYCs, commitments and investor advisor grants. An advisor who already existed before the upload is not removed.
 
 **What happens when I click Onboard?**
 The stakeholder, the user (if switched on), the blank KYC, the commitment and the advisor (if switched on) are created together, then the KYC email is sent if you chose to send it. You are taken to the new stakeholder's page with a message listing what was created.

@@ -47,9 +47,10 @@ class ImportUpload < ApplicationRecord
               "DEAL_ACTIVITY_TEMPLATES_SAMPLE" => "/sample_uploads/deal_activity_templates.xlsx",
               "SHAREHOLDER_POSITION_SAMPLE" => "/sample_uploads/shareholder_positions.xlsx",
               "DOC_CHECK_SAMPLE" => "/sample_uploads/doc_checks.xlsx",
-              "FUND_LEDGER_JOURNAL_SAMPLE" => "/sample_uploads/fund_ledger_journals.xlsx" }.freeze
+              "FUND_LEDGER_JOURNAL_SAMPLE" => "/sample_uploads/fund_ledger_journals.xlsx",
+              "INVESTOR_ONBOARDING_SAMPLE" => "/sample_uploads/investor_onboardings.xlsx" }.freeze
 
-  TYPES = %w[InvestorAccess Investor CapitalCommitment CapitalCall CapitalRemittance CapitalRemittancePayment CapitalDistribution CapitalDistributionPayment Documents PortfolioInvestment PortfolioIncome Valuation FundDocs FundUnitSetting FundUnit AccountEntry InvestorKyc InvestorAdvisor Offer OfferDocs Kpi KycDocs Fund ExchangeRate Allocation FundRatio InvestmentInstrument Investment InvestorKpiMapping FormCustomField DashboardWidget AgentChart Task DealInvestor RatioFormula DealActivityTemplate ShareholderPosition DocCheck FundLedgerJournal].sort.freeze
+  TYPES = %w[InvestorAccess Investor CapitalCommitment CapitalCall CapitalRemittance CapitalRemittancePayment CapitalDistribution CapitalDistributionPayment Documents PortfolioInvestment PortfolioIncome Valuation FundDocs FundUnitSetting FundUnit AccountEntry InvestorKyc InvestorAdvisor Offer OfferDocs Kpi KycDocs Fund ExchangeRate Allocation FundRatio InvestmentInstrument Investment InvestorKpiMapping FormCustomField DashboardWidget AgentChart Task DealInvestor RatioFormula DealActivityTemplate ShareholderPosition DocCheck FundLedgerJournal InvestorOnboarding].sort.freeze
 
   DOC_TYPES = %w[Documents FundDocs KycDocs OfferDocs].freeze
 
@@ -141,6 +142,28 @@ class ImportUpload < ApplicationRecord
     "FundLedgerJournal" => ->(records) { records.where.not(status: "approved") }
   }.freeze
 
+  # Import types whose one row creates records in SEVERAL tables (InvestorOnboarding is not a table
+  # at all). Each model is stamped with import_upload_id, and they are listed child-first so Delete
+  # Imported Data takes them back in a dependency-safe order. model_class (below) is the one the
+  # upload's screen lists, so imported_data stays that model's rows.
+  IMPORTED_DATA_MODELS = {
+    "InvestorOnboarding" => %w[InvestorAdvisor CapitalCommitment InvestorKyc InvestorAccess Investor]
+  }.freeze
+
+  # Everything this upload imported, one relation per model, in the order it should be deleted.
+  # For a single-model type this is just [imported_data].
+  def imported_data_relations
+    names = IMPORTED_DATA_MODELS[import_type]
+    return [imported_data] unless names
+
+    names.map { |name| name.constantize.where(import_upload_id: id) }
+  end
+
+  # How many records Delete Imported Data would remove, across every model of the type
+  def imported_records_count
+    imported_data_relations.sum(&:count)
+  end
+
   def imported_data
     # A retired type (DocQuestion) has no model any more: its old uploads still open, with nothing to list
     return ImportUpload.none if model_class.nil?
@@ -154,6 +177,8 @@ class ImportUpload < ApplicationRecord
   def model_class
     # DealActivityTemplate is not a model class; templates are stored as DealActivity records.
     return DealActivity if import_type == "DealActivityTemplate"
+    # An onboarding row creates a stakeholder, its KYC, commitment ...; the stakeholders are what the screen lists
+    return Investor if import_type == "InvestorOnboarding"
 
     DOC_TYPES.include?(import_type) ? Document : import_type.safe_constantize
   end

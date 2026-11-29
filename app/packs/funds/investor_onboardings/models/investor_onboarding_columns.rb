@@ -1,0 +1,203 @@
+# The spreadsheet face of InvestorOnboarding: which sheet column feeds which form attribute, and how
+# a cell is read. It is the ONE place the import's shape is declared, so the form and the import
+# cannot drift apart:
+#
+#   * ImportInvestorOnboarding takes its STANDARD_HEADERS and its row reading from here
+#   * the sample workbook and the import help screen are drawn from it (OnboardingSampleSheet)
+#   * the controller's permitted params come from the model's attributes, and
+#     features/investor_onboardings/import_drift.feature fails if an attribute is neither listed
+#     here nor in IMPORT_EXCLUDED - so a field added to the wizard cannot be forgotten by the import
+#
+# Validation is deliberately NOT here. A row is checked by InvestorOnboarding's own validations
+# (and saved by InvestorOnboard), exactly as the wizard does, so there is one set of rules.
+module InvestorOnboardingColumns
+  extend ActiveSupport::Concern
+
+  # Raised while reading a row: a cell that names something that does not exist, or is not a
+  # yes/no, a date or a number. Its message is what the results sheet shows for the row.
+  class RowError < StandardError; end
+
+  # attribute - the InvestorOnboarding attribute the cell fills
+  # header   - the column heading in the sheet (matched after ImportUtil#get_headers titleizes it)
+  # type     - :string, :bool (Yes/No), :date, :decimal, :phone (digits only), or one of the
+  #            :lookup_* types, where the cell holds a NAME and the form holds an id
+  # section  - :stakeholder, :user, :kyc, :commitment, :advisor or :notify: the wizard step it belongs to
+  # help     - one line for the import screen and the sample sheet
+  Column = Struct.new(:attribute, :header, :type, :section, :help, keyword_init: true)
+
+  COLUMNS = [
+    Column.new(attribute: :investor_name, header: "Stakeholder Name", type: :string, section: :stakeholder, help: "Required. Must be new to your firm."),
+    Column.new(attribute: :primary_email, header: "Primary Email", type: :string, section: :stakeholder, help: "Required. Must be new to your firm."),
+    Column.new(attribute: :category, header: "Category", type: :string, section: :stakeholder, help: "Required. One of your stakeholder categories."),
+    Column.new(attribute: :tag_list, header: "Tags", type: :string, section: :stakeholder, help: "Comma separated."),
+
+    Column.new(attribute: :add_user, header: "Add User", type: :bool, section: :user, help: "Yes gives the primary email a login. Blank means Yes when any user column is filled."),
+    Column.new(attribute: :first_name, header: "First Name", type: :string, section: :user, help: "Needed when a user is added."),
+    Column.new(attribute: :last_name, header: "Last Name", type: :string, section: :user, help: "Needed when a user is added."),
+    Column.new(attribute: :call_code, header: "Country Code", type: :phone, section: :user, help: "E.g. 91. Blank uses the default."),
+    Column.new(attribute: :phone, header: "Phone", type: :phone, section: :user, help: "Digits only, up to 15."),
+
+    Column.new(attribute: :kyc_type, header: "Kyc Type", type: :kyc_type, section: :kyc, help: "Individual (default) or Non Individual."),
+    Column.new(attribute: :form_type_id, header: "Form Tag", type: :lookup_form_type, section: :kyc, help: "The tag of the KYC form to use. Blank uses your latest KYC form of that type."),
+
+    Column.new(attribute: :add_commitment, header: "Add Commitment", type: :bool, section: :commitment, help: "Yes adds a commitment. Blank means Yes when any commitment column is filled."),
+    Column.new(attribute: :fund_id, header: "Fund", type: :lookup_fund, section: :commitment, help: "Fund name, as in your funds list."),
+    Column.new(attribute: :commitment_date, header: "Commitment Date", type: :date, section: :commitment, help: "In your locale's date format (dd/mm/yyyy, or mm/dd/yyyy for US), or yyyy-mm-dd. Blank means today."),
+    Column.new(attribute: :orig_folio_committed_amount, header: "Committed Amount", type: :decimal, section: :commitment, help: "In the fund's currency. Usually 0 at onboarding."),
+    Column.new(attribute: :unit_type, header: "Unit Type", type: :string, section: :commitment, help: "Optional."),
+    Column.new(attribute: :fund_close, header: "Fund Close", type: :string, section: :commitment, help: "Needed when a commitment is added."),
+    Column.new(attribute: :folio_id, header: "Folio Id", type: :string, section: :commitment, help: "Blank takes the fund's next folio id when the fund numbers folios itself."),
+
+    Column.new(attribute: :add_advisor, header: "Add Advisor", type: :bool, section: :advisor, help: "Yes adds an investor advisor. Needs a commitment. Blank means Yes when any advisor column is filled."),
+    Column.new(attribute: :advisor_email, header: "Advisor Email", type: :string, section: :advisor, help: "Needed when an advisor is added."),
+    Column.new(attribute: :advisor_first_name, header: "Advisor First Name", type: :string, section: :advisor, help: "Needed when an advisor is added."),
+    Column.new(attribute: :advisor_last_name, header: "Advisor Last Name", type: :string, section: :advisor, help: "Needed when an advisor is added."),
+    Column.new(attribute: :advisor_entity_id, header: "Advisor Firm", type: :lookup_advisor_firm, section: :advisor, help: "A firm you already work with, or any other name to create a new firm."),
+
+    Column.new(attribute: :send_notification, header: "Send Kyc Email", type: :bool, section: :notify, help: "Yes queues the KYC email. Needs a user or an advisor on the row. Blank means No."),
+    Column.new(attribute: :kyc_required_notification_id, header: "Kyc Email Template", type: :lookup_kyc_notification, section: :notify, help: "Subject of one of your KYC required emails. Blank uses the latest.")
+  ].freeze
+
+  # Wizard attributes a sheet cannot fill, each with the reason. The drift guard requires every
+  # attribute to be in COLUMNS or here.
+  IMPORT_EXCLUDED = {
+    advisor_entity_name: "set from the Advisor Firm column when the name is a new firm",
+    notification_kind: "imports only send the KYC required email; the ad-hoc kind is a fund-specific wizard choice",
+    custom_notification_id: "ad-hoc notifications are not importable (see notification_kind)"
+  }.freeze
+
+  # Sections that are switched on by a toggle column (Add User, ...) and the toggle's attribute
+  TOGGLES = { user: :add_user, commitment: :add_commitment, advisor: :add_advisor }.freeze
+
+  class_methods do
+    def columns
+      COLUMNS
+    end
+
+    # Every attribute the wizard form posts. The controller permits exactly these, so adding an
+    # attribute makes it submittable with no second list to edit.
+    def form_attributes
+      attribute_names.map(&:to_sym)
+    end
+
+    def column_for_header(header)
+      COLUMNS.find { |c| c.header.downcase.titleize == header }
+    end
+  end
+
+  # Fill this onboarding from one sheet row, a Hash of titleized header => cell (blank cells are
+  # blank strings or nil). Columns missing from the row are left at their defaults.
+  # Raises RowError for a cell that cannot be read; every other problem is left to #valid?.
+  def assign_from_row(row)
+    COLUMNS.each do |column|
+      value = row[column.header.downcase.titleize].to_s.strip
+      next if value.blank?
+
+      public_send(:"#{column.attribute}=", read_cell(column, value))
+    rescue RowError => e
+      raise RowError, "#{column.header}: #{e.message}"
+    end
+    infer_section_toggles(row)
+    # The wizard pre-fills today (the controller); a sheet that leaves the cell blank gets the same
+    self.commitment_date ||= Time.zone.today if add_commitment
+    self
+  end
+
+  private
+
+  # A section whose toggle cell is blank is on when any of its other columns has a value, so a row
+  # that fills in the fund does not also need "Add Commitment = Yes".
+  def infer_section_toggles(row)
+    TOGGLES.each do |section, toggle|
+      toggle_column = COLUMNS.find { |c| c.attribute == toggle }
+      next if row[toggle_column.header.downcase.titleize].to_s.strip.present?
+
+      filled = COLUMNS.any? { |c| c.section == section && c != toggle_column && row[c.header.downcase.titleize].to_s.strip.present? }
+      public_send(:"#{toggle}=", true) if filled
+    end
+  end
+
+  def read_cell(column, value)
+    case column.type
+    when :string then value
+    when :bool then read_bool(value)
+    when :date then read_date(value)
+    when :decimal then read_decimal(value)
+    when :phone then read_phone(value)
+    when :kyc_type then read_kyc_type(value)
+    when :lookup_fund then read_fund(value)
+    when :lookup_form_type then read_form_type(value)
+    when :lookup_advisor_firm then read_advisor_firm(value)
+    when :lookup_kyc_notification then read_kyc_notification(value)
+    else raise ArgumentError, "unknown column type #{column.type}"
+    end
+  end
+
+  def read_bool(value)
+    return true if %w[yes y true 1].include?(value.downcase)
+    return false if %w[no n false 0].include?(value.downcase)
+
+    raise RowError, "'#{value}' is not Yes or No"
+  end
+
+  # Read in the app's locale, as every screen and the other imports do (Date.local_parse, which uses
+  # date.formats.default): dd/mm/yyyy for en, mm/dd/yyyy for en-US. yyyy-mm-dd is read in any locale.
+  # The locale is the uploader's (ActiveJob runs the import in the locale of the request that queued it)
+  def read_date(value)
+    Date.local_parse(value)
+  rescue StandardError
+    raise RowError, "'#{value}' is not a date. Use #{Time.zone.today.strftime(I18n.t('date.formats.default'))} (day, month and year in that order) or yyyy-mm-dd"
+  end
+
+  def read_decimal(value)
+    BigDecimal(value.delete(","))
+  rescue ArgumentError
+    raise RowError, "'#{value}' is not a number"
+  end
+
+  # Spreadsheets turn 9876543210 into 9876543210.0 and "+91" into text: keep only the digits
+  def read_phone(value)
+    value.delete_suffix('.0').gsub(/\D/, "")
+  end
+
+  def read_kyc_type(value)
+    kyc_type = value.split.map(&:capitalize).join(" ")
+    return kyc_type if InvestorKyc.kyc_types.value?(kyc_type)
+
+    raise RowError, "'#{value}' is not valid. Use Individual or Non Individual"
+  end
+
+  def read_fund(value)
+    fund = entity&.funds&.find_by(name: value)
+    raise RowError, "fund '#{value}' not found" unless fund
+
+    fund.id
+  end
+
+  # The wizard lists a blank-tag form as "Default"; a sheet may say that or leave the cell blank.
+  # Read after Kyc Type (COLUMNS order), since the form must be of the row's KYC class.
+  def read_form_type(value)
+    form_types = entity&.form_types&.where(name: kyc_class_name)
+    form_type = form_types&.detect { |ft| (ft.tag.presence || "Default").casecmp?(value) }
+    raise RowError, "no #{kyc_type} KYC form is tagged '#{value}'" unless form_type
+
+    form_type.id
+  end
+
+  # A firm the company already works with is chosen by id; any other name is a new firm, as "Other"
+  # is in the wizard (the name is then matched or created by AddFolioInvestorAdvisor)
+  def read_advisor_firm(value)
+    firm = advisor_firms.detect { |f| f.name.casecmp?(value) }
+    return firm.id.to_s if firm
+
+    self.advisor_entity_name = value
+    InvestorOnboarding::NEW_FIRM
+  end
+
+  def read_kyc_notification(value)
+    notification = kyc_required_notifications.find_by(subject: value)
+    raise RowError, "no KYC required email with subject '#{value}'" unless notification
+
+    notification.id
+  end
+end

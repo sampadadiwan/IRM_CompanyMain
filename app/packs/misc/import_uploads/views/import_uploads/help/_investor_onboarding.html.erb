@@ -1,0 +1,32 @@
+<%# Help for the Onboard Stakeholder import: how a row maps to the wizard, and every column, drawn from
+    InvestorOnboarding::COLUMNS (the same list the importer and the sample sheet use) %>
+<div class="alert alert-info">
+  <h5 class="alert-heading">One row onboards one stakeholder</h5>
+  <p class="mb-2">
+    Each row does what the <strong>Onboard Stakeholder</strong> wizard does: it creates the stakeholder and, if you fill
+    those columns in, its user, a blank KYC, a commitment, an investor advisor and the KYC email. A row is saved
+    completely or not at all - a row with a problem is reported in the results file and nothing of it is kept, while
+    the other rows still import.
+  </p>
+  <ul class="mb-2">
+    <li>Only <strong><%= ImportInvestorOnboarding::REQUIRED_HEADERS.to_sentence %></strong> are required. A section (user, commitment, advisor) is switched on by its <em>Add ...</em> column, or by filling any of its columns.</li>
+    <li>This import only creates. A stakeholder name or primary email you already have is rejected; use the Stakeholder, KYC or Commitment imports to update.</li>
+    <li>Imports never send the ad-hoc fund KYC email. <em>Send Kyc Email</em> sends the standard "KYC required" email.</li>
+    <li>Delete Imported Data removes the stakeholders, users, KYCs, commitments and advisor grants this upload created.</li>
+  </ul>
+  <details>
+    <summary>Columns</summary>
+    <table class="table table-sm mt-2 mb-0">
+      <thead><tr><th>Column</th><th>Step</th><th>Notes</th></tr></thead>
+      <tbody>
+        <% InvestorOnboarding.columns.each do |column| %>
+          <tr>
+            <td><%= column.header %><%= " *" if ImportInvestorOnboarding::REQUIRED_HEADERS.include?(column.header) %></td>
+            <td><%= column.section.to_s.humanize %></td>
+            <td><%= column.help %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </details>
+</div>

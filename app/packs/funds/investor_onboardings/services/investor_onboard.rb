@@ -8,6 +8,7 @@
 # KYC that was rolled back.
 #
 #   result = InvestorOnboard.call(onboarding:)
+#   result = InvestorOnboard.call(onboarding:, import_upload:) # from ImportInvestorOnboarding
 #   result.success? # => true / false (errors are on onboarding.errors)
 #   result.investor, result.investor_kyc, ...
 class InvestorOnboard
@@ -17,11 +18,16 @@ class InvestorOnboard
     end
   end
 
-  def self.call(onboarding:)
-    new(onboarding).call
+  # import_upload: the upload whose row this is, or nil for the wizard. When given, every record
+  # created is stamped with it (import_upload_id), which is how the upload lists and, on request,
+  # deletes what it imported (ImportUpload::IMPORTED_DATA_MODELS), and the stakeholder is flagged
+  # imported, as ImportInvestor does, so it does not send the "stakeholder added" email.
+  def self.call(onboarding:, import_upload: nil)
+    new(onboarding, import_upload).call
   end
 
-  def initialize(onboarding)
+  def initialize(onboarding, import_upload = nil)
+    @import_upload = import_upload
     @onboarding = onboarding
     @user = onboarding.current_user
     @entity = onboarding.entity
@@ -50,11 +56,17 @@ class InvestorOnboard
 
   private
 
-  attr_reader :onboarding, :user, :entity
+  attr_reader :onboarding, :user, :entity, :import_upload
+
+  # Attributes that mark a record as made by the upload; empty for the wizard
+  def import_attrs
+    import_upload ? { import_upload_id: import_upload.id } : {}
+  end
 
   def create_investor
     @investor = Investor.new(entity:, investor_name: onboarding.investor_name, primary_email: onboarding.primary_email,
-                             category: onboarding.category, tag_list: onboarding.tag_list)
+                             category: onboarding.category, tag_list: onboarding.tag_list, **import_attrs,
+                             imported: import_upload.present?)
     return denied("add stakeholders") unless allowed?(@investor, :create?)
 
     save_record(@investor, "Stakeholder")
@@ -65,7 +77,7 @@ class InvestorOnboard
 
     @investor_access = InvestorAccess.new(investor: @investor, entity_id: @investor.entity_id, email: onboarding.primary_email,
                                           first_name: onboarding.first_name, last_name: onboarding.last_name,
-                                          phone: onboarding.phone.presence, approved: true, email_enabled: true, granted_by: user.id)
+                                          phone: onboarding.phone.presence, approved: true, email_enabled: true, granted_by: user.id, **import_attrs)
     @investor_access.call_code = onboarding.call_code if onboarding.call_code.present?
     # Same rule as the "Add user" screen (InvestorAccessesController#create): an advisor's login
     # is added through the advisor step, not as the stakeholder's own user
@@ -78,7 +90,7 @@ class InvestorOnboard
   def create_kyc
     form_type_id = onboarding.form_type_id || entity.form_types.where(name: onboarding.kyc_class_name).last&.id
     @investor_kyc = InvestorKyc.new(entity:, investor: @investor, kyc_type: onboarding.kyc_type, form_type_id:,
-                                    full_name: onboarding.investor_name)
+                                    full_name: onboarding.investor_name, **import_attrs)
     @investor_kyc.bank_change_actor = user
     @investor_kyc.bank_change_source = "screen"
     return denied("create KYCs") unless allowed?(@investor_kyc, :create?)
@@ -96,7 +108,8 @@ class InvestorOnboard
     @capital_commitment = CapitalCommitment.new(entity_id: fund.entity_id, fund:, investor: @investor, investor_kyc: @investor_kyc,
                                                 commitment_date: onboarding.commitment_date, fund_close: onboarding.fund_close,
                                                 unit_type: onboarding.unit_type.presence, folio_id: onboarding.folio_id,
-                                                folio_currency: fund.currency, orig_folio_committed_amount: onboarding.orig_folio_committed_amount)
+                                                folio_currency: fund.currency, orig_folio_committed_amount: onboarding.orig_folio_committed_amount,
+                                                **import_attrs)
     return denied("add commitments") unless allowed?(@capital_commitment, :create?)
 
     run_operation(CapitalCommitmentCreate.call(capital_commitment: @capital_commitment), @capital_commitment, "Commitment")
@@ -111,6 +124,7 @@ class InvestorOnboard
     return denied("add investor advisors") unless allowed
 
     @investor_advisor = InvestorAdvisor.build_for_folio(investor: @investor, fund:, email: onboarding.advisor_email, acting_user: user)
+    @investor_advisor.import_upload_id = import_upload&.id
     # A firm picked from the company's own goes by id; "Other" passes only a name, which
     # AddFolioInvestorAdvisor matches among the company's firms or creates as a new one
     firm = onboarding.advisor_firm
