@@ -382,7 +382,11 @@ When('I confirm the distribution date change') do
   within('#distributionDateChangeModal') do
     click_on('Change Distribution Date')
   end
-  expect(page).to have_content('Capital distribution was successfully updated')
+  # Wait for the save's redirect to the distribution's page, not for its flash. About one run in three the
+  # redirected page arrives without the notice: the session cookie carrying the flash is overwritten in the
+  # test browser between the PATCH and the GET (seen 2026-11-29: the PATCH ends with flash [:notice], the GET
+  # starts with an empty one, and no request runs in between). The cascade itself is checked by the next step.
+  expect(page).to have_current_path(capital_distribution_path(@capital_distribution), wait: 30)
 end
 
 Then("every capital distribution payment's payment date should be {string}") do |new_date|
