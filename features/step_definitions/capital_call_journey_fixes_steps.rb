@@ -107,22 +107,10 @@ Then("I should be told I am not authorised") do
 end
 
 # Job notices (ApplicationJob#send_notification) are broadcast from an unsaved UserAlert, so they are
-# recorded here as they go out rather than read back from the table
-module CcjfAlertSpy
-  mattr_accessor :sent, default: []
-
-  def broadcast
-    CcjfAlertSpy.sent += [[user_id, message.to_s]]
-    super
-  end
-end
-UserAlert.prepend(CcjfAlertSpy) unless UserAlert <= CcjfAlertSpy
-
-Before { CcjfAlertSpy.sent = [] }
-
+# recorded as they go out (features/support/user_alert_spy.rb) rather than read back from the table
 Then("my latest alert should say {string}") do |text|
-  mine = CcjfAlertSpy.sent.select { |user_id, _| user_id == @user.id }
-  expect(mine.last&.last.to_s).to include(text)
+  mine = UserAlertSpy.sent.select { |alert| alert[:user_id] == @user.id }
+  expect(mine.last&.dig(:message).to_s).to include(text)
 end
 
 # ── Reviewing "Create remittances" (business-rules.md §§ 1–2) ──────────────────

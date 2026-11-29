@@ -1168,13 +1168,11 @@ end
 # them invisible to a table query, which is how the capital-call paths went live with no
 # on-screen alert at all: they simply never passed a user_id, and nothing failed. Capturing the
 # broadcast is the only way to assert it.
+# UserAlertSpy (features/support/user_alert_spy.rb) records every broadcast; start from an empty list here and
+# keep a reference to it, so the alerts sent after this step are the ones asserted.
 Given('in-app alerts are captured') do
-  @captured_alerts = []
-  captured = @captured_alerts
-  allow_any_instance_of(UserAlert).to receive(:broadcast) do |alert|
-    captured << { user_id: alert.user_id, level: alert.level, message: alert.message.to_s }
-    true
-  end
+  UserAlertSpy.sent.clear
+  @captured_alerts = UserAlertSpy.sent
 end
 
 Then('the triggering user gets a danger in-app alert mentioning {string}') do |text|

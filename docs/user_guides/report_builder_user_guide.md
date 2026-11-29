@@ -640,9 +640,7 @@ Only amounts, numbers and **Sum** or **Count** totals are added up. **Average**,
 The report page shows one page of rows at a time and totals the rows you can see, so it says so. The Excel export always totals every row.
 
 **Why can't I find one of our custom fields?**
-- It belongs to related data with **many** rows per row (e.g. a KYC report's commitments). Custom fields are offered only for the report's own rows and for one-per-row related data — start the report from that table instead (a report on **Capital commitment** with the **Investor KYC** added gives one row per commitment with its KYC's custom fields).
-- It is a file upload, a heading or a layout field — these hold no value to show.
-- It was deleted from the form. A column already in the report then shows blank, and the report check says so.
+Custom fields are offered only for the report's own rows and for one-per-row related data, so a field on related data with **many** rows per row (e.g. a KYC report's commitments) is not listed — start the report from that table instead (a report on **Capital commitment** with the **Investor KYC** added gives one row per commitment with its KYC's custom fields). File uploads, headings and layout fields hold no value to show, so they are never offered. A field deleted from the form is no longer offered either; a column already in the report then shows blank, and the report check says so.
 
 **What happened to Configure Grids on a builder report?**
 A builder report's page shows **Edit columns** instead; it opens the report builder on its **Columns** tab, where the report's columns are managed. An old Configure Grids link for a builder report opens the same place.

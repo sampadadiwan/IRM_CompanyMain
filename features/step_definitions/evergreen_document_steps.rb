@@ -35,12 +35,11 @@ def evergreen_doc_settled_fills(date)
 end
 
 # The job's "N documents generated…" message goes to the user who clicked as a UserAlert broadcast
-# (never saved), so capture each broadcast message. The stub is global, so it also sees a job that
-# runs inline on the app server's thread.
+# (never saved), so capture each broadcast message. UserAlertSpy (features/support/user_alert_spy.rb) is
+# prepended to UserAlert, so it also sees a job that runs inline on the app server's thread.
 def evergreen_capture_job_alerts
-  @evergreen_job_alerts = []
-  alerts = @evergreen_job_alerts
-  allow_any_instance_of(UserAlert).to receive(:broadcast) { |ua| alerts << ua.message.to_s }
+  UserAlertSpy.sent.clear
+  @evergreen_job_alerts = UserAlertSpy.sent
 end
 
 # A signed-in HTTP session (no browser) to post a form the screen does not offer
@@ -318,11 +317,11 @@ end
 
 # The job's own alert to the user who clicked Generate documents
 Then('I should get the job alert {string}') do |text|
-  expect(@evergreen_job_alerts.join("\n")).to include(text), "job alerts: #{@evergreen_job_alerts.inspect}"
+  expect(@evergreen_job_alerts.pluck(:message).join("\n")).to include(text), "job alerts: #{@evergreen_job_alerts.inspect}"
 end
 
 Then('the job alert should also say {string}') do |text|
-  expect(@evergreen_job_alerts.join("\n")).to include(text), "job alerts: #{@evergreen_job_alerts.inspect}"
+  expect(@evergreen_job_alerts.pluck(:message).join("\n")).to include(text), "job alerts: #{@evergreen_job_alerts.inspect}"
 end
 
 Then('no job alert should have been sent') do
