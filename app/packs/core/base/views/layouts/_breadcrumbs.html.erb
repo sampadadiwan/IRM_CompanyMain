@@ -254,7 +254,8 @@
                     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger events-badge"><%= upcoming.size %></span>
                   <% end %>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end">
+                <%# breadcrumb-more-menu: form_type_fields_controller adds its "Custom fields" item here %>
+                <ul class="dropdown-menu dropdown-menu-end breadcrumb-more-menu">
                   <% if event_owner %>
                     <li>
                       <%= link_to new_event_path(event_owner.merge(source: "breadcrumb")), class: "dropdown-item d-flex align-items-center gap-2",
