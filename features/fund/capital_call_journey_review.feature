@@ -363,9 +363,12 @@ Feature: Capital call journey — reviewing "Create remittances" and its buttons
     And "Create remittances" should have 0 archived reviews
 
   # Query budget (design › Performance): the call page with a reviewable step 1
+  # 65 = 64 + 1 for the sidebar Favorites menu (layouts/modernize/_favs.html.erb), which since e988a1552c
+  # loads "Pinned for everyone" and "Mine" as two LIMIT 10 queries so pins never push mine out (E14).
+  # A fixed one-per-page cost, not an N+1 - the budget guards the journey panel's queries.
   @rack_test
   Scenario: Call page query budget with a reviewable step
     Given there is a capital call "percentage_called=10"
     And the remittance of investor 1 on the call is deleted
     And the call's journey is evaluated
-    Then opening the call page runs at most 64 database queries
+    Then opening the call page runs at most 65 database queries
