@@ -1673,20 +1673,7 @@ iframe {
   margin-right: 0.0rem !important;
 }
 
-// Remove the default breadcrumb divider ("/") and spacing between breadcrumb items to not be read by screen readers as "slash" or "forward slash" which can be confusing for accessibility purposes
-.breadcrumbs .breadcrumb {
-  --bs-breadcrumb-divider: "";
-}
-
-// Remove the . to be read by screen readers as "dot" which can be confusing for accessibility purposes
-.breadcrumbs .breadcrumb-item + .breadcrumb-item::before {
-  display: none;
-}
-
-.breadcrumbs .breadcrumb-dot {
-  color: var(--bs-secondary-color);
-  margin: 0 0.4rem 0 0.1rem;
-}
+// The trail's divider, chevrons and spacing live in custom/breadcrumbs.scss
 
 .sort-icons {
   margin-left: 2px;

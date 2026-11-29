@@ -443,10 +443,13 @@ export default class extends Controller {
     const key = this.recentKey()
     const path = window.location.pathname
     if (!key || !/^\/[a-z_]+\/\d+$/.test(path)) return
-    const crumbs = [...document.querySelectorAll("#page_breadcrumbs .breadcrumb-item a")]
+    // .breadcrumb-text: each crumb's label, link or not (this page's own crumb is plain text,
+    // layouts/_breadcrumbs); the house icon and the phone-only "…" menu are not crumbs
+    const crumbs = [...document.querySelectorAll("#page_breadcrumbs .breadcrumb-item .breadcrumb-text")]
       .map(a => a.textContent.trim()).filter(Boolean)
-    if (crumbs.length < 2) return
-    const entry = { url: path, label: crumbs[crumbs.length - 1], sublabel: crumbs[crumbs.length - 2] }
+    // "Home" is an icon now, no longer a crumb with text: a one-crumb page keeps "Home" as its sublabel
+    if (crumbs.length < 1) return
+    const entry = { url: path, label: crumbs[crumbs.length - 1], sublabel: crumbs[crumbs.length - 2] || "Home" }
     const list = [entry, ...this.readRecent().filter(r => r.url !== path)].slice(0, RECENT_MAX)
     try { localStorage.setItem(key, JSON.stringify(list)) } catch { /* storage unavailable */ }
   }
