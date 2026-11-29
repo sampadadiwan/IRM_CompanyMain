@@ -468,7 +468,10 @@ class InvestorKycsController < ApplicationController
                                                 end
       end
 
-      if @ckyc_success
+      if @ckyc_data&.status == KycData::MULTIPLE_FOUND
+        # E8: CKYC found several records for the PAN - the user picks one before an OTP is sent
+        redirect_to choose_ckyc_record_kyc_data_path(@ckyc_data, back_to: compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id)), notice: @ckyc_msg
+      elsif @ckyc_success
         # OTP sent successfully, render OTP input view
         flash.now[:notice] = @ckyc_msg
         render "kyc_datas/enter_ckyc_otp", locals: { ckyc_data: @ckyc_data, request_id: @request_id, back_to: compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id) }
@@ -514,6 +517,13 @@ class InvestorKycsController < ApplicationController
     # M28: kyc_data_id is a selector posted by the "Select CKYC / KRA Data" buttons, not a KYC column,
     # so it is read here rather than permitted for mass assignment (where it only raised a 500)
     kyc_data_id = params.dig(:investor_kyc, :kyc_data_id)
+    # The screens grey out Select / Use selected for an investor whose KYC already has a name and addresses;
+    # the same rule here, so a direct request can't overwrite them either
+    if (params[:review].present? || kyc_data_id.present?) && @investor_kyc.registry_fill_locked_for?(current_user)
+      return redirect_to edit_investor_kyc_path(@investor_kyc),
+                         alert: "Your name and addresses are already filled in, so they can't be replaced with CKYC/KRA data. Edit them on the form if they need to change."
+    end
+
     if params[:review].present?
       # U4: the per-field review form - each field from the KYC as it is, KRA or CKYC
       assign_reviewed_fields(params[:review])

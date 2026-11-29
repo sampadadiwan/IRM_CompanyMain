@@ -243,6 +243,9 @@ resources :kyc_datas do
   # GET from the redirects that start the OTP step; PUT from the OTP screen's "Resend OTP" button
   match 'send_ckyc_otp', on: :member, via: %i[get put]
   put 'download_ckyc_with_otp', on: :member
+  # E8: pick one of several CKYC records found for a PAN
+  get 'choose_ckyc_record', on: :member
+  put 'select_ckyc_record', on: :member
   put 'refresh', on: :member
   get 'compare_ckyc_kra', on: :collection
 end
