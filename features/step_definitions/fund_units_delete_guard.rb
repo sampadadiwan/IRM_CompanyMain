@@ -87,7 +87,8 @@ end
 
 Then('Delete All reports {string} instead of completing') do |reason|
   last = @delete_all_notifications.last
-  expect(last).to include("could not be deleted")
+  # All refused -> "Nothing was deleted: none of the N ..."; some refused -> "Deleted D of N ...; R could not be deleted"
+  expect(last).to match(/\ANothing was deleted: none of the \d+ |\ADeleted \d+ of \d+ .*could not be deleted/)
   expect(last).to include(reason)
   expect(@delete_all_notifications.grep(/\ACompleted deleting/)).to be_empty
 end
