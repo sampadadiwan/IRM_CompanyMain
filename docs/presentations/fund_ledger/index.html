@@ -61,6 +61,13 @@ h1.title { font-size: var(--t-title); line-height: 1.2; margin: 0 0 8px; font-we
 .value { margin-top: 20px; display: flex; gap: 16px; align-items: flex-start; background: var(--card);
   border: 1px solid var(--line); border-left: 5px solid var(--success); border-radius: 12px; padding: 16px 22px; font-size: var(--t-body); line-height: 1.45; }
 .value b { color: var(--success-ink); white-space: nowrap; }
+/* Two-part strip: "What it is" (or "What happens") beside "Why it matters", each label above its text */
+.value:has(> div) { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 10px 22px; margin-top: 12px; font-size: var(--t-small); line-height: 1.4;
+  border-left-color: var(--primary); }
+.value > div { display: flex; flex-direction: column; gap: 2px; }
+.value > div + div { border-left: 1px solid var(--line); padding-left: 24px; margin-left: 24px; }
+.value > div b { font-size: var(--t-tiny); text-transform: uppercase; letter-spacing: .05em; }
+.value b.what { color: var(--primary); }
 
 /* ---------- title slide ---------- */
 .s-title { background: linear-gradient(135deg, #ffffff 0%, var(--primary-soft) 100%); justify-content: center; }
@@ -321,7 +328,7 @@ body.overview #overview { display: grid; }
       <p class="small" style="margin:14px 0 0"><span class="pill bad">Off by ₹2 L</span> <span class="muted">Someone has to find it, by hand, every quarter.</span></p>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The P&amp;L can look right while the Balance Sheet is wrong, and the gap only shows when someone reconciles the bank by hand.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Today a fund uploads only one side of each transaction to CapHive: the expense, or the income.</span></div><div><b>Why it matters</b><span>The P&amp;L can look right while the Balance Sheet is wrong, and the gap only shows when someone reconciles the bank by hand.</span></div></div>
   <aside class="notes">A single, small example. 480 owned vs 478 owed-plus-investors: the ₹2 L is the missing bank side. Every one of the fund's transactions has this problem without the ledger. The figures are simplified from Alpha AIF I's opening position.</aside>
 </section>
 
@@ -349,7 +356,7 @@ body.overview #overview { display: grid; }
     <div class="card"><h3>No trail</h3><p class="small muted" style="margin:0">A figure on the statements can't be opened to see the records behind it. The auditor asks; someone digs.</p></div>
     <div class="card"><h3>Who approved it?</h3><p class="small muted" style="margin:0">Adjustments made in a spreadsheet carry no record of who prepared them and who checked them.</p></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The quarter-end close is spent re-entering and reconciling data the fund already has, not reviewing it.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>The fund's real double-entry books live in a spreadsheet or accounting package beside CapHive, fed by retyping.</span></div><div><b>Why it matters</b><span>The quarter-end close is spent re-entering and reconciling data the fund already has, not reviewing it.</span></div></div>
   <aside class="notes">Don't name competitors or customers. This is the generic workaround; most people in the room will recognise steps 2–5. Steps 3 and 4 are the ones the ledger removes.</aside>
 </section>
 
@@ -371,7 +378,7 @@ body.overview #overview { display: grid; }
       <tr><td><b>What if something changes after sign-off?</b></td><td class="muted">Usually noticed late, or never</td><td>The locked quarter shows <b>Changed since locked</b>; the next quarter won't lock until it's resolved</td></tr>
     </table>
   </div>
-  <div class="value"><b>Why it matters</b><span>The books come from the same records the fund is run on, so they can't drift from them.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>With the ledger on, CapHive writes the missing side of every transaction it already records. People type only what it can't know.</span></div><div><b>Why it matters</b><span>The books come from the same records the fund is run on, so they can't drift from them.</span></div></div>
   <aside class="notes">This table is the promise; the rest of the deck shows each row happening on a real screen. Row 3 → the cash check slide; row 4 → drill-down; row 5 → maker–checker; row 6 → Part 7.</aside>
 </section>
 
@@ -397,7 +404,7 @@ body.overview #overview { display: grid; }
       <div class="later"><h4>Starts at 0, appears as the quarter's events happen</h4><ul class="marks dot"><li>This quarter's profit adds to it <span class="tip" tabindex="0" data-tip="Gains: 20 L on a sale + 5 L rise in value. Costs: 4.72 L fee + 2 L audit + 0.05 L bank charge. Profit belongs to the investors, so their share grows.">i</span><span class="ex">Gains 25 L − costs 6.77 L = <b>+18.23 L</b></span></li><li>Payouts take from it <span class="tip" tabindex="0" data-tip="A payout is the investors' own money going back to them. It is not an expense, so it never touches the profit.">i</span><span class="ex">Paid out to investors = <b>−50 L</b></span></li></ul></div></div>
   </div>
   <div class="card after"><b>Every event keeps the two sides equal.</b> The 50 L payout: what it owns <b>−48 L</b> (cash out) = what it owes <b>+2 L</b> (tax held back) + investors' share <b>−50 L</b>. <span class="tip" tabindex="0" data-tip="After all eight events of the quarter (Part 4), on 30 Jun: what it owns 550.23 L = what it owes 7 L + investors' share 543.23 L.">i</span></div>
-  <div class="value"><b>Why it matters</b><span>If the two sides don't match, something is missing or counted twice. The ledger keeps them equal, and the <b>Balance</b> check proves it on every statement.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>The Balance Sheet rule: everything the fund owns equals what it owes plus what belongs to its investors.</span></div><div><b>Why it matters</b><span>If the two sides don't match, something is missing or counted twice. The ledger keeps them equal, and the <b>Balance</b> check proves it on every statement.</span></div></div>
   <aside class="notes">These are Alpha AIF I's audited figures on 31 Mar 2026, the day before go-live. Every event slide later has this equation at the bottom of its Balance Sheet panel, with a tick. The "Starts at 0" lines are zero on 31 Mar and appear as the quarter's events happen; each shows its own sum, and the i gives the reason. The figures come from the quarter told in Part 4. If asked for the 30 Jun totals: owned 30.23 bank + 5 still owed on the call + 480 investments at cost + 35 above cost = 550.23; owed 5 bills + 2 tax = 7; investors 450 + 100 called − 50 paid out + 25 earlier profit + 18.23 this quarter = 543.23.</aside>
 </section>
 
@@ -429,7 +436,7 @@ body.overview #overview { display: grid; }
       <div class="card small"><b>The same table lists</b> distributions, valuations, uploaded bills and manual journals, in the fund's own account names. It's on the Ledger tab, for every fund.</div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The rules are fixed and visible. Nobody decides, transaction by transaction, which accounts to touch.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Double entry: each event moves two accounts by the same amount, by one fixed rule per kind of event.</span></div><div><b>Why it matters</b><span>The rules are fixed and visible. Nobody decides, transaction by transaction, which accounts to touch.</span></div></div>
   <aside class="notes">Accountants call this double entry. We'll use arrows (↑ ↓) instead of debit and credit; each event slide puts the debit/credit wording in one small line for the accountants in the room.</aside>
 </section>
 
@@ -464,7 +471,7 @@ body.overview #overview { display: grid; }
       </ul>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Most of the work moves to CapHive. People only add what CapHive can't know, and every addition is visible and approved.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>System accounts (Bank, Drawdown receivable …) are filled by CapHive. The fund's other accounts are filled by uploads, journals and splits.</span></div><div><b>Why it matters</b><span>Most of the work moves to CapHive. People only add what CapHive can't know, and every addition is visible and approved.</span></div></div>
   <aside class="notes">"System account" is not a user role. It says which of the fund's accounts CapHive uses as the Bank, the TDS payable and so on. The list of eleven is fixed because each one is filled by a CapHive record; anything else is the fund's own account.</aside>
 </section>
 
@@ -490,7 +497,7 @@ body.overview #overview { display: grid; }
     <div class="card"><h3>Before the lock: always current</h3><ul class="marks ok"><li>Correct a payment in CapHive → the next Generate shows it. No ledger to repair.</li><li>Nothing is stored that could go stale.</li></ul></div>
     <div class="card"><h3>After the lock: never moves</h3><ul class="marks ok"><li>Locked figures, the PDF and the Excel never change.</li><li>If records change later, CapHive <b>says so</b> (Changed since locked) and the next quarter's Continuity check stops the gap being carried forward.</li></ul></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Drafts are always up to date and closed quarters can't change, so the ledger is always current and still auditable.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Ledger lines are worked out from the records each time statements are generated, and frozen only when a statement is locked.</span></div><div><b>Why it matters</b><span>Drafts are always up to date and closed quarters can't change, so the ledger is always current and still auditable.</span></div></div>
   <aside class="notes">This is the design choice that makes everything else simple: no ledger table to keep in sync. Part 7 shows the "after the lock" half in action, with a ₹10,000 bill that arrives late.</aside>
 </section>
 
@@ -544,7 +551,7 @@ body.overview #overview { display: grid; }
       <div class="card small"><span class="pill warn">Switch on</span>&nbsp; stays disabled, with the reason in its tooltip, until all five are done.</div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Setup is a checklist that says what's missing. Nobody needs an accounting consultant to get a fund started.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>A one-time setup per fund: chart of accounts, system accounts, settles against, go-live date and opening balance.</span></div><div><b>Why it matters</b><span>Setup is a checklist that says what's missing. Nobody needs an accounting consultant to get a fund started.</span></div></div>
   <aside class="notes">The screenshot is the real card mid-setup: 2 of 5 done, orange text on the steps still open. The next four slides take steps 2, 3 and 5 one at a time.</aside>
 </section>
 
@@ -574,7 +581,7 @@ body.overview #overview { display: grid; }
       <div class="card small"><b>Alpha AIF I's choices:</b> Drawdown receivable · Investments – cost · Fair value adjustment · Unit capital contributed · Distributions to unitholders · Realised gain on investments · Change in unrealised gain · TDS payable u/s 194LBB · Management fee payable.</div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The fund keeps its own chart of accounts and names. Setup just links them to what CapHive knows.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Linking each fixed part CapHive knows (bank, receivable, capital …) to one of the fund's own accounts.</span></div><div><b>Why it matters</b><span>The fund keeps its own chart of accounts and names. Setup just links them to what CapHive knows.</span></div></div>
   <aside class="notes">A one-time mapping. If the fund opens a second bank account later, Change moves the Bank part to it from the next generation; locked quarters keep their figures.</aside>
 </section>
 
@@ -609,7 +616,7 @@ body.overview #overview { display: grid; }
       </table>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Meera keeps doing her uploads exactly as before. One setting per account turns each upload into a complete, balanced transaction.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>One setting per expense or income account: is an uploaded bill paid from the bank straight away, or owed until paid?</span></div><div><b>Why it matters</b><span>Meera keeps doing her uploads exactly as before. One setting per account turns each upload into a complete, balanced transaction.</span></div></div>
   <aside class="notes">Setup step 3 shows "1 account without one" until every income and expense account has a settles-against choice. Switching on is refused while any is missing.</aside>
 </section>
 
@@ -637,7 +644,7 @@ body.overview #overview { display: grid; }
       <div class="card small"><b>The 13 steps:</b> the opening balance, a call, payments, a purchase, a sale, a distribution, bills, a journal, a revaluation… then what is fixed and what is the fund's own.</div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>New staff learn the ledger in the product, on the fund they work on, without a separate training deck.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>A built-in walkthrough, opened from the bulb on System accounts, that plays one quarter on the fund's own accounts.</span></div><div><b>Why it matters</b><span>New staff learn the ledger in the product, on the fund they work on, without a separate training deck.</span></div></div>
   <aside class="notes">This deck borrows the walkthrough's idea, a live Balance Sheet after each event. Note the walkthrough uses an example label "Accrued expenses"; Alpha AIF I's account is called "Payables".</aside>
 </section>
 
@@ -666,7 +673,7 @@ body.overview #overview { display: grid; }
     </div>
     <div class="card bs" data-balance-sheet="plain" data-title="Balance Sheet at 31 Mar 2026"></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The fund doesn't re-enter years of history. The audited closing figures become the ledger's starting point, checked by a second person.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>One journal, dated the day before go-live, holding the audited Balance Sheet. Everything earlier is summed up in it.</span></div><div><b>Why it matters</b><span>The fund doesn't re-enter years of history. The audited closing figures become the ledger's starting point, checked by a second person.</span></div></div>
   <aside class="notes">From here on, the panel on the right is the running Balance Sheet. It starts at 480 = 5 + 475 and every event slide updates it. Opening Dr/Cr: Bank 50, Investments 400, FV 30 on the left; Payables 5, Unit capital 450, Accumulated P&amp;L 25 on the right.</aside>
 </section>
 
@@ -713,7 +720,7 @@ body.overview #overview { display: grid; }
       <div class="cap" style="padding:0 12px 10px">Who prepared it, who approved it and when, plus the full audit trail.</div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>No single person can change the books. Every adjustment carries a preparer, an approver and a trail an auditor can read.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Maker-checker: one person prepares a journal, and a different person with the Approver role approves it before it counts.</span></div><div><b>Why it matters</b><span>No single person can change the books. Every adjustment carries a preparer, an approver and a trail an auditor can read.</span></div></div>
   <aside class="notes">The rule is in the policy, not in the screen: even an admin with the Approver role can't approve a journal they created or edited. Rejection needs a reason and sends the journal back to Draft; we see that on a real journal in Part 5.</aside>
 </section>
 
@@ -752,7 +759,7 @@ body.overview #overview { display: grid; }
       </ol>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>CapHive won't switch on while something would be counted twice. The problem shows with a fix button, not as a wrong figure months later.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Before switching on, CapHive checks for anything that would be counted twice or left unbalanced, and stops with a fix button.</span></div><div><b>Why it matters</b><span>CapHive won't switch on while something would be counted twice. The problem shows with a fix button, not as a wrong figure months later.</span></div></div>
   <aside class="notes">Switch on is also refused while an expense has no settles-against choice, or while a statement after go-live is locked (switching on would change its figures). The last strip shows the state after switching on: 15 accounts, 9 of 9 system accounts, "Both sides — every transaction".</aside>
 </section>
 
@@ -784,7 +791,7 @@ body.overview #overview { display: grid; }
     </div>
     <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Calls count from their due date, and what's still unpaid stays on the Balance Sheet as a receivable, so there's no separate "calls outstanding" list to keep.</span></div>
+  <div class="value"><div><b class="what">What happens</b><span>A capital call falls due. CapHive records that the investor owes the fund, and that investors' capital has gone up.</span></div><div><b>Why it matters</b><span>Calls count from their due date, and what's still unpaid stays on the Balance Sheet as a receivable, so there's no separate "calls outstanding" list to keep.</span></div></div>
   <aside class="notes">Both sides go up: the fund owns more (a receivable) and investors' capital is higher. The equation still holds: 580 = 5 + 575.</aside>
 </section>
 
@@ -815,7 +822,7 @@ body.overview #overview { display: grid; }
     </div>
     <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The bank line is worked out from payments CapHive already holds: no cash figure uploaded by hand, and a missed payment doesn't wait for a reconciliation to surface.</span></div>
+  <div class="value"><div><b class="what">What happens</b><span>A payment is received against the call. CapHive raises the bank and lowers what the investor owes.</span></div><div><b>Why it matters</b><span>The bank line is worked out from payments CapHive already holds: no cash figure uploaded by hand, and a missed payment doesn't wait for a reconciliation to surface.</span></div></div>
   <aside class="notes">Point at the right-hand panel: only two lines change, and the total of what the fund owns (580 L) does not. That is the whole idea of double entry in one picture. The audience never has to say "debit": the arrows carry it. The ₹5 L still owed stays as Drawdown receivable until it's paid.</aside>
 </section>
 
@@ -846,7 +853,7 @@ body.overview #overview { display: grid; }
     </div>
     <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The trade and its payment are one record. The bank and the investments can't disagree, because they come from the same entry.</span></div>
+  <div class="value"><div><b class="what">What happens</b><span>A portfolio investment (a buy). CapHive moves the money out of the bank and into investments at cost.</span></div><div><b>Why it matters</b><span>The trade and its payment are one record. The bank and the investments can't disagree, because they come from the same entry.</span></div></div>
   <aside class="notes">What the fund owns stays at 580 L: 120 L moved from Bank to Investments. Bank is now 25 L. A split on "Paid from the bank" could send part of it elsewhere, e.g. a deal fee paid with the purchase.</aside>
 </section>
 
@@ -878,7 +885,7 @@ body.overview #overview { display: grid; }
     </div>
     <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The gain is worked out from the trade's own cost, with no cost-of-sales schedule to keep. Its tax type (LTCG) is set once on the account.</span></div>
+  <div class="value"><div><b class="what">What happens</b><span>A sale. CapHive raises the bank by the proceeds, removes the holding's cost, and books the difference as a gain.</span></div><div><b>Why it matters</b><span>The gain is worked out from the trade's own cost, with no cost-of-sales schedule to keep. Its tax type (LTCG) is set once on the account.</span></div></div>
   <aside class="notes">PortCo B had been valued 10 L above cost on 31 Mar. That extra value is now realised, so it comes out of Fair value adjustment at the 30 Jun valuation (event 8): one figure per period, not one per trade.</aside>
 </section>
 
@@ -910,7 +917,7 @@ body.overview #overview { display: grid; }
     </div>
     <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The tax owed shows up as a liability straight away, so it can't get lost in a bank difference. It stays there until the deposit journal clears it.</span></div>
+  <div class="value"><div><b class="what">What happens</b><span>A completed distribution. Investors' capital goes down by the gross, the bank by the net paid, and the tax withheld is owed.</span></div><div><b>Why it matters</b><span>The tax owed shows up as a liability straight away, so it can't get lost in a bank difference. It stays there until the deposit journal clears it.</span></div></div>
   <aside class="notes">Deducting other money from a distribution (e.g. carry kept back) also works: it goes to Fee payable, or with a split to Carry payable (Part 5). The ₹2 L is deposited on 7 Jul, in Q2: journal #10, waiting for Ravi.</aside>
 </section>
 
@@ -942,7 +949,7 @@ body.overview #overview { display: grid; }
     </div>
     <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The quarter's only typed transaction is this payment, and it doesn't count until someone other than Meera approves it.</span></div>
+  <div class="value"><div><b class="what">What happens</b><span>The fee bill is uploaded as today (owed to the manager). A journal records the payment, approved by someone else.</span></div><div><b>Why it matters</b><span>The quarter's only typed transaction is this payment, and it doesn't count until someone other than Meera approves it.</span></div></div>
   <aside class="notes">Why a payable at all? Because the bill and the payment can fall in different quarters. If the fee were unpaid at 30 Jun, the Balance Sheet would show 4.72 L owed: exactly right. The panel's payable line is hidden because it nets to 0.</aside>
 </section>
 
@@ -973,7 +980,7 @@ body.overview #overview { display: grid; }
     </div>
     <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Nothing changes in how Meera works. The upload she already does now gives a complete, balanced transaction.</span></div>
+  <div class="value"><div><b class="what">What happens</b><span>An expense is uploaded as today. Its settles-against setting supplies the other side: paid from the bank.</span></div><div><b>Why it matters</b><span>Nothing changes in how Meera works. The upload she already does now gives a complete, balanced transaction.</span></div></div>
   <aside class="notes">Remember this bank figure: 30.28 L. The real bank says 30.23 L. A ₹5,000 bank charge was never uploaded; the cash check finds it in Part 6.</aside>
 </section>
 
@@ -1009,7 +1016,7 @@ body.overview #overview { display: grid; }
     </div>
     <div class="card bs" style="grid-area: bs" data-balance-sheet></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Holdings on the Balance Sheet always match the latest valuations: cost 480 + adjustment 35 = 515 L. Nobody has to post a revaluation entry.</span></div>
+  <div class="value"><div><b class="what">What happens</b><span>New valuations. CapHive raises the holdings' value above cost and records the paper gain.</span></div><div><b>Why it matters</b><span>Holdings on the Balance Sheet always match the latest valuations: cost 480 + adjustment 35 = 515 L. Nobody has to post a revaluation entry.</span></div></div>
   <aside class="notes">+15 on PortCo A, −10 because PortCo B's extra value was realised in the sale: net +5. Valuations aren't itemised one by one; the change in "fair value minus cost" is one transaction on the period's last date.</aside>
 </section>
 
@@ -1036,7 +1043,7 @@ body.overview #overview { display: grid; }
     </div>
     <div class="card bs" data-balance-sheet="plain" data-title="Balance Sheet, 30 Jun"></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The books are ready the day the quarter ends, already balanced, from the records the fund runs on.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Eight events: seven from records the fund already keeps, one typed journal.</span></div><div><b>Why it matters</b><span>The books are ready, already balanced, the day the quarter ends.</span></div></div>
   <aside class="notes">This is the Balance Sheet as CapHive sees it on 30 Jun: Bank 30.28 L. It balances, but balancing isn't the same as being right. Next: Meera closes the quarter, and the cash check compares 30.28 L with the bank statement.</aside>
 </section>
 
@@ -1070,7 +1077,7 @@ body.overview #overview { display: grid; }
       </ol>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Drafts and pending journals can't move the figures. Statements only ever use what a second person has approved.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Manual journals: balanced lines typed for what CapHive has no record of, such as a bill paid or tax deposited.</span></div><div><b>Why it matters</b><span>Drafts and pending journals can't move the figures. Statements only ever use what a second person has approved.</span></div></div>
   <aside class="notes">Five journals, two counted. The ₹50,000 legal fee and the auditor's ₹1 L adjustment are visible here but have no effect on Q1 until approved. The status cards at the top (2 Draft, 1 Waiting, 2 Approved) are the quarter-end to-do list.</aside>
 </section>
 
@@ -1112,7 +1119,7 @@ body.overview #overview { display: grid; }
       <div class="card small"><b>Debit or credit?</b> The journal form explains it next to the lines, with a worked example: "fee paid to the manager: Debit Management fee payable, Credit Bank".</div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Errors are caught before they reach the statements, and the reason for every rejection stays on the journal.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>The approval flow for everyday journals: approve, reject with a reason, or leave waiting. Only approved ones count.</span></div><div><b>Why it matters</b><span>Errors are caught before they reach the statements, and the reason for every rejection stays on the journal.</span></div></div>
   <aside class="notes">Rejecting needs a reason; the preparer is told. Approved journals are never edited: Reverse creates the opposite draft, which itself needs approval. A journal dated inside a locked quarter can't be approved until that quarter is unlocked.</aside>
 </section>
 
@@ -1143,7 +1150,7 @@ body.overview #overview { display: grid; }
       <div class="card small"><b>Lines you can split:</b> a call's Other Fees · a distribution's gross, tax or other deductions · a purchase's or sale's bank amount. <b>How much:</b> a fee by name, a number field, or a choice field's value.</div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Recurring detail (carry, default interest, exit costs) is set up once and applied to every past and future event, with nothing to approve each time.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>A split moves part of a line CapHive writes (e.g. carry held back from a distribution) to an account you choose.</span></div><div><b>Why it matters</b><span>Recurring detail (carry, default interest, exit costs) is set up once and applied to every past and future event, with nothing to approve each time.</span></div></div>
   <aside class="notes">Splits vs journals: a journal is for one-off amounts CapHive has no record of; a split re-labels part of something CapHive does record, every time. A split never takes more than its line has; the rest stays and the statements warn "Splits that didn't fit". Locked statements don't change.</aside>
 </section>
 
@@ -1176,7 +1183,7 @@ body.overview #overview { display: grid; }
       <div class="card small"><b>Before generating:</b> the period's accounting allocation run must have finished ("Built from accounting run #1900").</div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The quarter's statements exist minutes after quarter end, so the close is spent reviewing figures, not building them.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Generating statements: CapHive works out every account for the period and saves the figures with their checks.</span></div><div><b>Why it matters</b><span>The quarter's statements exist minutes after quarter end, so the close is spent reviewing figures, not building them.</span></div></div>
   <aside class="notes">The ₹0 in the "As at 31/03/2026" column is a known display gap for ledger funds today, not missing data: the opening figures are in the ledger, as the trial balance shows. If asked, say so plainly.</aside>
 </section>
 
@@ -1212,7 +1219,7 @@ body.overview #overview { display: grid; }
       <p class="small muted" style="margin:12px 0 4px">Also in the panel, <b>Warnings</b> for what the ledger can't get right on its own: unexplained distribution deductions, splits that didn't fit, dividends or interest from portfolio companies, an account no entry feeds.</p>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Mistakes are caught by the system at close, with the reason shown, before anyone signs.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Automatic checks on every statement, each asking one plain question, such as: does the Balance Sheet balance?</span></div><div><b>Why it matters</b><span>Mistakes are caught by the system at close, with the reason shown, before anyone signs.</span></div></div>
   <aside class="notes">Skipped means "not tested", never "passed". NAV and capital tie-outs need an entry chosen on the Settings tab. Continuity is skipped in the first ledger quarter because there is no locked quarter before it; it matters in Part 7.</aside>
 </section>
 
@@ -1247,7 +1254,7 @@ body.overview #overview { display: grid; }
       </div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The gap is found the day the quarter is closed, with the lines to explain it, not months later by the auditor.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>The cash check compares CapHive's bank figure with the bank statement balance the fund uploads.</span></div><div><b>Why it matters</b><span>The gap is found the day the quarter is closed, with the lines to explain it, not months later by the auditor.</span></div></div>
   <aside class="notes">Walk the markers 1 → 4. The key line: CapHive's bank figure is not uploaded, it is derived. That is what makes a comparison with the real bank meaningful. Lock is still allowed with a difference, but it asks for a written reason (see Lock, below).</aside>
 </section>
 
@@ -1280,7 +1287,7 @@ body.overview #overview { display: grid; }
       </ol>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The auditor's "show me" takes one click: every figure leads back to the records it comes from, with nothing in between to explain.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Drill-down: every figure on a statement is a link to the lines behind it, each linked to its record.</span></div><div><b>Why it matters</b><span>The auditor's "show me" takes one click: every figure leads back to the records it comes from, with nothing in between to explain.</span></div></div>
   <aside class="notes">Works for every ledger account on every statement, not just the Bank. Valuation changes show as one line per period. The Excel download carries the same lines on its Ledger sheet.</aside>
 </section>
 
@@ -1316,7 +1323,7 @@ body.overview #overview { display: grid; }
       <div class="card small"><b>Totals:</b> all 12 transactions, debits = credits = ₹9,21,49,000, <span class="pill ok">Balanced</span>. <b>Download Excel</b> builds exactly what's on screen, in the background, and emails a link.</div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Drill-down answers "what makes up this figure"; the Transactions page answers "what did this event do", e.g. a distribution paying net from the bank and leaving the tax as TDS payable.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>The Transactions page (the day book): every transaction the ledger counts, with both its sides.</span></div><div><b>Why it matters</b><span>Drill-down answers "what makes up this figure"; the Transactions page answers "what did this event do", e.g. a distribution paying net from the bank and leaving the tax as TDS payable.</span></div></div>
   <aside class="notes">Filters: From, To, Source, Account, Search. 50 per page. An uploaded entry whose account has no settles-against rule shows "One side only", and the totals show the difference: a gap can't hide here either.</aside>
 </section>
 
@@ -1343,7 +1350,7 @@ body.overview #overview { display: grid; }
     </div>
     <div class="card bs" data-balance-sheet="plain" data-title="The running panel"></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Each figure on the statements can be traced back through the events that made it, in this deck and in the product.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>The generated Q1 statements, matching the figures built up in this deck.</span></div><div><b>Why it matters</b><span>Every figure traces back to the events that made it, here and in the product.</span></div></div>
   <aside class="notes">Brackets on the screen mark credit balances (liabilities, distributions, expenses); the panel shows them as plain amounts in their group. The P&amp;L's prior-year column is ₹0 because Alpha had no ledger last year.</aside>
 </section>
 
@@ -1381,7 +1388,7 @@ body.overview #overview { display: grid; }
       <div class="card small"><b>For AIF pass-through reporting</b> (Forms 64C / 64D): fund-level totals for this period and the year to date. Accounts without a tax type show as "Not tagged".</div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The tax split comes from the same ledger as the statements, so the two always agree.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Two more outputs of the same ledger: the movement in partners' capital, and income by tax type.</span></div><div><b>Why it matters</b><span>The tax split comes from the same ledger as the statements, so the two always agree.</span></div></div>
   <aside class="notes">Tax types: Interest, Dividend, STCG, LTCG, Business income, Not taxable until realised. Set on Mapping › Edit › Ledger box. The Excel has an Income by tax type sheet too.</aside>
 </section>
 
@@ -1420,7 +1427,7 @@ body.overview #overview { display: grid; }
       <div class="card small"><h3>Not itemised</h3>A last column, empty here, for uploaded running totals, so every row agrees with the statements.</div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>The auditor's standard starting point comes out of the statements download. Nobody has to compile it.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>The trial balance sheet in the statements Excel: every account's opening, debits, credits and closing.</span></div><div><b>Why it matters</b><span>The auditor's standard starting point comes out of the statements download. Nobody has to compile it.</span></div></div>
   <aside class="notes">Figures are exactly the seeded fund's Trial balance sheet (in the Excel and in the support file filed on lock), converted to lakh. Expenses and gains show their result since go-live.</aside>
 </section>
 
@@ -1460,7 +1467,7 @@ body.overview #overview { display: grid; }
       </div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Lock saves the audit file as the books stood that day, even if records change later. Investors and advisors never see it.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Locking freezes the statement's figures and files an Excel of the books exactly as they stood that day.</span></div><div><b>Why it matters</b><span>Lock saves the audit file as the books stood that day, even if records change later. Investors and advisors never see it.</span></div></div>
   <aside class="notes">Meera locked after the fix, so no reason was needed for Q1. The support file is private to the fund team. Also on lock: the period's allocation runs are protected; unlocking them warns first.</aside>
 </section>
 
@@ -1495,7 +1502,7 @@ body.overview #overview { display: grid; }
       <div class="card small"><b>What doesn't change:</b> the locked Q1 figures, its PDF and Excel, and its <b>Ledger support as locked</b>. Its drill-down says the lines now come from today's records and links the file as locked.</div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>A locked quarter never changes without anyone noticing: the change is named, with the figures before and after.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Drift: a record changed under a locked quarter. CapHive keeps the signed figures and names what moved.</span></div><div><b>Why it matters</b><span>A locked quarter never changes without anyone noticing: the change is named, with the figures before and after.</span></div></div>
   <aside class="notes">The same would happen if someone corrected a call payment or a trade dated in Q1. The ledger is derived, so it sees every such change; the lock keeps the published figures; the banner shows the difference.</aside>
 </section>
 
@@ -1531,7 +1538,7 @@ body.overview #overview { display: grid; }
       </div>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Quarters chain: each opens exactly where the last one closed, so a difference can't slip quietly into the next quarter.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>The Continuity check: each quarter must open exactly where the last locked quarter closed.</span></div><div><b>Why it matters</b><span>Quarters chain: each opens exactly where the last one closed, so a difference can't slip quietly into the next quarter.</span></div></div>
   <aside class="notes">Note the Q2 cash check itself matches (₹30,13,000 both sides at 30 Sep): only Continuity can see that the change belongs to a quarter that is already closed. Either fix is a decision for the CFO, which is the point.</aside>
 </section>
 
@@ -1553,7 +1560,7 @@ body.overview #overview { display: grid; }
     <div class="card"><h3>Locked statements</h3><p class="small muted" style="margin:0">Keep their frozen figures and their support files. Nothing published changes.</p></div>
     <div class="card"><h3>Setup and journals</h3><p class="small muted" style="margin:0">System accounts, rules, splits and journals are all kept. Switch on again and everything is back.</p></div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Trying the ledger is low-risk: one fund at a time, with a clean way back, and nothing already locked ever moves.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>Switching off returns drafts to upload-only statements. Locked statements, settings and journals are all kept.</span></div><div><b>Why it matters</b><span>Trying the ledger is low-risk: one fund at a time, with a clean way back, and nothing already locked ever moves.</span></div></div>
   <aside class="notes">Users tagged Fund accounting are told when a fund's ledger is switched on or off. Funds that never switch it on are not affected at all.</aside>
 </section>
 
@@ -1611,7 +1618,7 @@ body.overview #overview { display: grid; }
       </ul>
     </div>
   </div>
-  <div class="value"><b>Why it matters</b><span>Every gap is either flagged by a warning or explained by a rule. None of them fails silently.</span></div>
+  <div class="value"><div><b class="what">What it is</b><span>The ledger's edges: what it works out for you, and what still needs an upload, a journal or a split.</span></div><div><b>Why it matters</b><span>Every gap is either flagged by a warning or explained by a rule. None of them fails silently.</span></div></div>
   <aside class="notes">Source: the Fund Ledger user guide, "How the figures are worked out" and "Not recorded by the ledger" (also shown on the Ledger tab under How each event is recorded).</aside>
 </section>
 

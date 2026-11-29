@@ -6,6 +6,8 @@ The fund ledger is an optional add-on to Financial Statements. When it is on, Ca
 
 > **Concepts, with examples and screens:** [Financial statements, mapping and the fund ledger — the concepts, one at a time](/guides/fund_ledger_concepts/index.html?v=20261113) (a slide deck: why each concept is needed, how it's set up and used, what it results in, and how it links to the others).
 
+> **For operations teams, step by step:** [The Fund Ledger, step by step](/guides/fund_ledger_ops_guide/index.html?v=20261129) (what each step is, why it exists, what you get and what goes wrong without it, with one fund's quarter worked through to a balancing, locked statement).
+
 ---
 
 ## Table of Contents
