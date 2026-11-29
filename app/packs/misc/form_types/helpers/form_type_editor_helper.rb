@@ -64,13 +64,19 @@ module FormTypeEditorHelper
     FormCustomField.steps.keys.index_with do |key|
       number = FormCustomField.steps[key]
       case key
-      when "end" then "Step 3 (Default)"
-      when "one", "two", "three" then "Step #{number}"
+      when "end" then [fcf_named_step(form_type, 3), "(Default)"].join(" ")
+      when "one", "two", "three" then fcf_named_step(form_type, number)
       else
         custom = form_type.step_labels.presence&.fetch(number.to_s, nil)
         custom.present? ? "Step #{number} · #{custom}" : "Step #{number} (Extra)"
       end
     end
+  end
+
+  # "Step 1" or, when a KYC form type has renamed step 1, "Step 1 · Investor details"
+  def fcf_named_step(form_type, number)
+    custom = form_type.custom_step_label(number)
+    custom.present? ? "Step #{number} · #{custom}" : "Step #{number}"
   end
 
   # [label, key] pairs for the Step dropdown, in the order the list shows the steps (the stored step number)

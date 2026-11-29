@@ -5,8 +5,8 @@
 <% dob_label = @investor_kyc.non_individual? ? "date of incorporation" : "date of birth" %>
 
 <%= render NewCard.new(col_md: "col-md-8") do %>
-<%= render FormCard.new(title: "<i class='ti ti-id-badge-2'></i> Look up #{registries}") do %>
 <%= render "/kyc_datas/lookup_steps", investor_kyc: @investor_kyc, current: :details %>
+<%= render FormCard.new(title: "<i class='ti ti-id-badge-2'></i> Look up #{registries}") do %>
 
 <div class="alert alert-info d-flex align-items-start gap-2" role="status">
   <i class="ti ti-id-badge-2 fs-5"></i>

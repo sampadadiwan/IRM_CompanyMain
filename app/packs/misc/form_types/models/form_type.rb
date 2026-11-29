@@ -11,6 +11,7 @@ class FormType < ApplicationRecord
   # Only enforce uniqueness if the form type is not in the multiple allowed list
   validates :name, uniqueness: { scope: :entity_id }, unless: ->(record) { MULTIPLE_FORM_TYPES_ALLOWED.include?(record.name) }
   validates :tag, length: { maximum: 50 }
+  validate :step_labels_valid
   validates :tag, uniqueness: { scope: %i[entity_id name] }, allow_blank: true
 
   scope :with_deleted, -> { unscope(where: :deleted_at) }
@@ -172,6 +173,37 @@ class FormType < ApplicationRecord
     write_attribute(:step_labels, val.present? ? val.compact_blank.presence : nil)
   end
 
+  # Step names shown in the KYC form's step tabs when the form type hasn't renamed them (step_labels "1"-"3",
+  # "regulatory"). Extra steps 4-9 default to "More details". Admins rename any of them under Customize Forms ->
+  # the form type -> Step Labels.
+  KYC_STEP_DEFAULTS = {
+    "1" => "Identity",
+    "2" => "Address & Bank",
+    "3" => "Documents & Other",
+    "regulatory" => "Reporting Fields"
+  }.freeze
+  EXTRA_STEP_DEFAULT = "More details".freeze
+  STEP_LABEL_KEYS = (%w[1 2 3 4 5 6 7 8 9] + ["regulatory"]).freeze
+  STEP_LABEL_MAX = 40
+
+  def kyc?
+    %w[IndividualKyc NonIndividualKyc InvestorKyc].include?(name)
+  end
+
+  # The steps whose names this form type can change, with each one's default: every KYC step, or just the
+  # extra steps 4-9 for other forms (their fixed steps are named in code)
+  def renamable_steps
+    extras = (4..9).to_h { |n| [n.to_s, EXTRA_STEP_DEFAULT] }
+    return extras unless kyc?
+
+    KYC_STEP_DEFAULTS.slice("1", "2", "3").merge(extras).merge(KYC_STEP_DEFAULTS.slice("regulatory"))
+  end
+
+  # The name set by the admin for a step key ("1".."9", "regulatory"), or nil
+  def custom_step_label(key)
+    (step_labels.presence || {})[key.to_s].presence
+  end
+
   # Human-readable label for a given step integer (4–9).
   # Falls back to "Step N" when no label is configured in step_labels (column may be NULL in MySQL).
   def label_for_step(step_num)
@@ -184,5 +216,16 @@ class FormType < ApplicationRecord
     else
       "#{name} - #{tag}"
     end
+  end
+
+  private
+
+  def step_labels_valid
+    return if step_labels.blank?
+
+    unknown = step_labels.keys.map(&:to_s) - STEP_LABEL_KEYS
+    errors.add(:step_labels, "has unknown steps: #{unknown.join(', ')}") if unknown.any?
+    too_long = step_labels.select { |_, label| label.to_s.length > STEP_LABEL_MAX }.keys
+    errors.add(:step_labels, "must be at most #{STEP_LABEL_MAX} characters (step #{too_long.join(', ')})") if too_long.any?
   end
 end

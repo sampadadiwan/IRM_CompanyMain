@@ -54,17 +54,17 @@ Extra steps appear **only when at least one custom field is assigned to that ste
 
 The wizard will now display that many extra pages when an investor or admin opens the KYC edit form.
 
-### Naming extra steps
+### Naming the steps
 
-By default extra steps are labelled *Step 4*, *Step 5*, etc. in the wizard card header. You can replace these with meaningful names:
+The KYC form shows its steps as tabs above the form: **Identity**, **Address & Bank**, **Documents & Other**, then any extra steps (named **More details** until you name them) and, for your team only, **Reporting Fields**. You can give any of them your own name:
 
 1. Open the KYC Form Type's page (**Show** on the [Form Types](/form_types) list).
-2. Find the **Step Labels** section at the top (it appears once the fields span more than one step) and click its **Edit**.
-3. Enter a label for each step you want to rename (e.g. *Beneficial Ownership*, *FATCA Declarations*).
-4. Leave a field blank to keep the default *Step N* label.
-5. Click **Save**.
+2. Find the **Step Labels** section at the top and click its **Edit**.
+3. Enter a name for each step you want to rename (e.g. *Investor details*, *Beneficial Ownership*, *FATCA Declarations*), up to 40 characters. Each box shows the name used today.
+4. Leave a box blank to keep the default name.
+5. Click **Save Labels**.
 
-The labels appear in the step card header when the investor fills in the form.
+The names appear in the step tabs of every KYC that uses this form type, for your team and for investors. They also appear in the **Step** list when you place a custom field on a step.
 
 ### Wizard navigation flow
 
@@ -196,8 +196,8 @@ Yes. Include the SEBI custom field columns in your spreadsheet alongside the sta
 **How do I add more pages to the KYC wizard?**
 Assign custom fields to steps 4–9 in the Form Type configuration. The wizard automatically adds a navigation circle and page for each step that has at least one field. See [Dynamic Wizard Steps](#dynamic-wizard-steps-steps-49) for the full walk-through.
 
-**Can I give the extra wizard steps meaningful names instead of "Step 4", "Step 5", etc.?**
-Yes. Open the KYC Form Type's page and click **Edit** in the **Step Labels** section at the top (shown once fields span more than one step). Enter a label for each numbered step you want to rename. Blank entries fall back to the default *Step N* label.
+**Can I give the KYC form's steps meaningful names?**
+Yes, every step. Open the KYC Form Type's page, click **Edit** in the **Step Labels** section at the top and type a name (up to 40 characters) for each step you want to rename — Identity, Address & Bank, Documents & Other, the extra steps 4–9 and the Reporting step. Blank boxes keep the default name, shown inside each box.
 
 **I assigned a field to Step 5 but the wizard only shows 4 pages.**
 Check that the step was saved correctly by opening the Form Type show page and switching to the **Tabs by Step** view. If the field does not appear under the Step 5 tab, re-edit the field and confirm the Step dropdown is set to *Step 5 (Extra)*.

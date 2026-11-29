@@ -158,8 +158,12 @@ end
 # ─────────────────────────────────────────────────────────────────────────────
 
 Then('the step wizard shows {int} navigation circles') do |expected_count|
-  # .stepwizard-step circles are rendered for each step (fixed + extra + optional regulatory).
-  expect(page).to have_css('.stepwizard-step', count: expected_count)
+  # One step pill per step (fixed + extra + optional regulatory), shown above the visible step's card.
+  # The old numbered .stepwizard-step circles are still rendered (the wizard JS navigates through them) but hidden.
+  # Every step panel carries its own copy of the row, so count the distinct steps rather than the elements
+  steps = all("[data-testid='kyc-wizard-steps'] [data-step]", visible: :all).pluck("data-step").uniq
+  expect(steps.size).to eq(expected_count)
+  expect(page).to have_css('.stepwizard-step', count: expected_count, visible: :all)
 end
 
 Then('all dynamic custom field values are saved in the investor kyc properties') do

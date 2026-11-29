@@ -12,20 +12,22 @@
   <% end %>
 </div>
 
-<%
-  labels = (form_type.step_labels.presence || {})
-           .select { |_, v| v.present? }
-           .sort_by { |k, _| k.to_i }
-%>
+<%# Renamed steps first, in step order; KYC form types also show the defaults still in use %>
+<% labels = form_type.renamable_steps.filter_map { |key, default| [key, form_type.custom_step_label(key), default] if form_type.custom_step_label(key) } %>
 
 <% if labels.any? %>
   <ul class="list-unstyled mb-0">
-    <% labels.each do |n, label| %>
-      <li><span class="text-muted">Step <%= n %>:</span> <%= label %></li>
+    <% labels.each do |key, label, default| %>
+      <li>
+        <span class="text-muted"><%= key == "regulatory" ? "Reporting step" : "Step #{key}" %>:</span> <%= label %>
+        <small class="text-muted">(default: <%= default %>)</small>
+      </li>
     <% end %>
   </ul>
 <% else %>
-  <p class="text-muted small mb-0">No custom step labels set.</p>
+  <p class="text-muted small mb-0">
+    No steps renamed<%= " — the KYC form uses #{FormType::KYC_STEP_DEFAULTS.values_at('1', '2', '3').join(', ')}" if form_type.kyc? %>.
+  </p>
 <% end %>
 
 <%# Frame must live here so it survives turbo stream replacements of step_labels_section %>

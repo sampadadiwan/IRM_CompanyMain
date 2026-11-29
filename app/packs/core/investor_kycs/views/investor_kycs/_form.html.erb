@@ -8,9 +8,33 @@
   extra_step_numbers                = investor_kyc.form_type&.extra_step_numbers || []
   regulatory_display_step           = 3 + extra_step_numbers.count + 1
   last_non_regulatory_display_step  = 3 + extra_step_numbers.count
+
+  # The step tabs shown above each step's card (StepPills :tabs). Each step's name is the form type's own label
+  # (Customize Forms -> the form type -> Step Labels) or its default (FormType::KYC_STEP_DEFAULTS, "More details").
+  # Keys are the display step numbers used by the step-N panels below.
+  kyc_form_type = investor_kyc.form_type
+  step_name = ->(key, default) { kyc_form_type&.custom_step_label(key) || default }
+  staff_view = !(current_user&.curr_role_investor? || params[:signed_id].present?)
+  rename_hint = "Rename this step under Customize Forms → the form type → Step Labels." if staff_view
+  wizard_steps = [
+    [1, step_name.("1", FormType::KYC_STEP_DEFAULTS["1"]), "ti-id", rename_hint],
+    [2, step_name.("2", FormType::KYC_STEP_DEFAULTS["2"]), "ti-building-bank", rename_hint],
+    [3, step_name.("3", FormType::KYC_STEP_DEFAULTS["3"]), "ti-files", rename_hint]
+  ]
+  # Unnamed extra steps read "More details", numbered only when there are several
+  unnamed_extra_steps = extra_step_numbers.reject { |step_num| kyc_form_type&.custom_step_label(step_num) }
+  extra_step_numbers.each_with_index do |step_num, idx|
+    label = kyc_form_type&.custom_step_label(step_num)
+    label ||= unnamed_extra_steps.size > 1 ? "#{FormType::EXTRA_STEP_DEFAULT} #{unnamed_extra_steps.index(step_num) + 1}" : FormType::EXTRA_STEP_DEFAULT
+    wizard_steps << [3 + idx + 1, label, "ti-forms", rename_hint]
+  end
+  wizard_steps << [regulatory_display_step, step_name.("regulatory", FormType::KYC_STEP_DEFAULTS["regulatory"]), "ti-clipboard-list", rename_hint] if show_regulatory_step
+  step_pills = ->(current) { render(StepPills.new(steps: wizard_steps, current:, testid: "kyc-wizard-steps", label: "KYC form steps", variant: :tabs)) }
 %>
   <div class="row justify-content-md-center">
-    <div class="stepwizard hidden col-md-6">
+    <%# The numbered circles drive the wizard JS (wizard_controller.js navigates through them); the step pills in
+        each card are what the user sees, so the circles stay in the page but hidden %>
+    <div class="stepwizard d-none col-md-6" aria-hidden="true">
         <div class="stepwizard-row setup-panel">
             <div class="stepwizard-step">
                 <a href="#step-1" type="button" class="btn btn-outline-primary btn-outline-primary btn-outline-circle">1</a>
@@ -98,8 +122,9 @@
 
   <div class="col-md-6 setup-content" id="step-1">
     <div class="">
+      <%= step_pills.(1) %>
       <div class="card">
-        <div class="card-header"> 1. KYC Details </div>
+        <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
             <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
@@ -199,8 +224,9 @@
 
   <div class="col-md-6 setup-content" id="step-2">
     <div class="">
+      <%= step_pills.(2) %>
       <div class="card">
-        <div class="card-header"> 2. KYC Details </div>
+        <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
 
@@ -298,8 +324,9 @@
 
   <div class="col-md-6 setup-content" id="step-3">
     <div class="">
+      <%= step_pills.(3) %>
       <div class="card">
-        <div class="card-header"> 3. KYC Details </div>
+        <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
           <% if investor_kyc.entity_id == current_user&.entity_id %>
@@ -377,8 +404,9 @@
   <% is_last_extra = idx == extra_step_numbers.count - 1 %>
   <div class="col-md-6 setup-content" id="step-<%= display_step %>">
     <div class="">
+      <%= step_pills.(display_step) %>
       <div class="card">
-        <div class="card-header"> <%= display_step %>. <%= investor_kyc.form_type.label_for_step(step_num) %> </div>
+        <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
           <%= custom_form_fields(investor_kyc, form, step: step_num, required: is_investor) %>
@@ -411,8 +439,9 @@
   <% if show_regulatory_step %>
   <div class="col-md-6 setup-content" id="step-<%= regulatory_display_step %>">
     <div class="">
+      <%= step_pills.(regulatory_display_step) %>
       <div class="card">
-        <div class="card-header"> <%= regulatory_display_step %>. Reporting Fields </div>
+        <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
           <% if regulatory_custom_fields.present? %>
