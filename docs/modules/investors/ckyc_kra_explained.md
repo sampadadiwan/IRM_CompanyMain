@@ -339,14 +339,14 @@ Tick the items you want; ✅ = done on this branch.
 
 | # | Today | Proposal |
 |---|---|---|
-| U1 | User can't see how many steps there are (initial form → KRA → OTP → compare → edit). | A **stepper** on each screen: `Details → KRA → CKYC (OTP) → Review → Complete KYC`, hiding steps the entity hasn't enabled. |
+| U1 ✅ | User can't see how many steps there are (initial form → KRA → OTP → compare → edit). | A **stepper** on each screen: `Details → KRA → CKYC (OTP) → Review → Complete KYC`, hiding steps the entity hasn't enabled. |
 | U2 ✅ | OTP screen is a bare text box. | "OTP sent to ••••••1234", numeric input with `autocomplete="one-time-code"`, "Wrong number? Change mobile", attempts left. |
 | U3 ✅ | **Wrong OTP** bounces to compare screen; retrying needs a new OTP (another paid call + SMS). | Stay on the OTP screen with "Incorrect OTP, try again", same `request_id`. |
-| U4 | Compare = two raw tables + "Select CKYC/KRA" which **silently overwrites** name/addresses. | A **review screen**: one row per field, columns *Current / KRA / CKYC*, differences highlighted, pick per field, one "Use selected" button. |
+| U4 ✅ | Compare = two raw tables + "Select CKYC/KRA" which **silently overwrites** name/addresses. | A **review screen**: one row per field, columns *Current / KRA / CKYC*, differences highlighted, pick per field, one "Use selected" button. |
 | U5 ✅ | PAN "Match" badge is always green — `pan_match` compares the KYC's PAN with the PAN *we sent*. | Compare with `response_pan`; add a real **name match** (case/space-insensitive). |
 | U6 ✅ | Errors are raw Digio text. | Plain-English message + next action; raw detail in a collapsible box for staff. |
-| U7 | Only name + addresses copied; email/phone shown but dropped; CKYC keeps only the PAN image. | Offer email/phone in the review screen; confirm with product whether photo/address-proof images should be saved. |
-| U8 | Non-individual KYC still says "Date of birth". | "Date of incorporation" for non-individuals. |
+| U7 ✅ (email/phone) | Only name + addresses copied; email/phone shown but dropped; CKYC keeps only the PAN image. | Offer email/phone in the review screen; confirm with product whether photo/address-proof images should be saved. |
+| U8 ✅ | Non-individual KYC still says "Date of birth". | "Date of incorporation" for non-individuals. |
 
 ### 10.2 Edge cases
 
@@ -427,3 +427,16 @@ at the HTTP layer (`KycVerify#api_*`) so `KycVerify`'s parsing and timeouts run 
 
 **Remaining (step 4):** U4 per-field review screen, U1 stepper, U7 email/phone + other CKYC images,
 U8 "Date of incorporation" for non-individuals, item 6 (KRA DOB format) and the Digio wording checks.
+
+**Step 4 — UX (partly done):**
+- U4: **Choose each field** table on the compare screen — Current KYC / KRA / CKYC per field (name, both
+  addresses), differences highlighted, defaults keep the current value or take CKYC for empty fields,
+  optional PAN image; **Use selected** copies only the picks. Select KRA/CKYC Data still copy a whole source.
+- U1: step indicator (Details → KRA → CKYC (OTP) → Review → Complete KYC) on all lookup screens, which now sit
+  in NewCard/FormCard columns.
+- U8: "Date of incorporation" for non-individual KYCs on the lookup and KRA data forms.
+- U7: the KYC has no email/phone column, so the registries' email/phone are saved in custom fields named by
+  source (`kra_email`, `kra_phone`, `ckyc_email`, `ckyc_phone`; labels "KRA Email" …), created on the KYC's form
+  type on first use. Use selected saves every shown source's; Select KRA/CKYC Data only that source's.
+  Other CKYC images still need a product decision; E8 (choose between several CKYC search results) not started.
+- Tests: `features/misc/ckyc_kra_review.feature` (7 scenarios).

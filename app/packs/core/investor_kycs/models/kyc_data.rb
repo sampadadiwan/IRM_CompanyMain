@@ -297,12 +297,11 @@ class KycData < ApplicationRecord
     end
   end
 
+  # Always an array: a CKYC answer without images has no "images" key, and callers iterate it
   def get_image_data
-    if source == "ckyc" && response.present?
-      response.dig('download_response', 'images')
-    else
-      []
-    end
+    return [] unless ckyc? && response.present?
+
+    Array(response.dig('download_response', 'images'))
   end
 
   private

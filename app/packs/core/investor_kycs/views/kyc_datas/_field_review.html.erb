@@ -1,0 +1,88 @@
+<%# U4: pick each field's value from the KYC as it is, KRA or CKYC, then copy only those.
+    locals: investor_kyc, kra_data (or nil), ckyc_data (or nil), disabled (true when the investor's fields are already filled) %>
+<% sources = [["kra", "KRA", kra_data], ["ckyc", "CKYC", ckyc_data]].select { |_, _, data| data&.full_name.present? } %>
+<% pan_image = ckyc_data&.full_name.present? && ckyc_data.get_image_data.any? { |image| image["image_type"].to_s.casecmp?("pan") } %>
+
+<%= form_with url: assign_kyc_data_investor_kyc_path(investor_kyc), method: :put, data: { turbo: false }, id: "kyc_field_review_form" do %>
+  <%= hidden_field_tag "investor_kyc[id]", investor_kyc.id %>
+  <% sources.each do |key, _, data| %>
+    <%= hidden_field_tag "review[#{key}_id]", data.id %>
+  <% end %>
+
+  <div class="table-responsive">
+    <table class="table align-middle mb-2" data-testid="field-review">
+      <thead>
+        <tr>
+          <th style="width: 18%">Field</th>
+          <th>
+            Current KYC
+            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="What the KYC holds now. Keep it to leave the field unchanged."></i>
+          </th>
+          <% sources.each do |_, label, _| %>
+            <th><%= label %></th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <% InvestorKyc::REGISTRY_FIELDS.each do |field, (label, reader)| %>
+          <% current = investor_kyc.public_send(field).presence %>
+          <% offered = sources.map { |key, _, data| [key, data.public_send(reader).presence] } %>
+          <%# Keep what the KYC has; an empty field takes CKYC's value first (the fuller record), else KRA's %>
+          <% offered_keys = offered.select { |_, value| value }.map(&:first) %>
+          <% default = current ? "current" : (%w[ckyc kra].find { |key| offered_keys.include?(key) } || "current") %>
+          <tr>
+            <th scope="row"><%= label %></th>
+            <td>
+              <label class="d-flex gap-2 align-items-start mb-0">
+                <%= radio_button_tag "review[#{field}]", "current", default == "current", disabled:, id: "review_#{field}_current" %>
+                <span class="<%= 'text-muted fst-italic' unless current %>"><%= current || "empty" %></span>
+              </label>
+            </td>
+            <% offered.each do |key, value| %>
+              <% differs = value && current && InvestorKyc.comparable_registry_value(value) != InvestorKyc.comparable_registry_value(current) %>
+              <td class="<%= 'bg-warning-subtle' if differs %>">
+                <label class="d-flex gap-2 align-items-start mb-0">
+                  <%= radio_button_tag "review[#{field}]", key, default == key, disabled: disabled || value.nil?, id: "review_#{field}_#{key}" %>
+                  <span class="<%= 'text-muted fst-italic' unless value %>"><%= value || "not returned" %></span>
+                  <% if differs %>
+                    <i class="ti ti-alert-triangle text-warning-emphasis" data-bs-toggle="tooltip" title="Differs from the KYC's current value"></i>
+                  <% end %>
+                </label>
+              </td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <% contacts = sources.flat_map do |key, label, data|
+       InvestorKyc::REGISTRY_CONTACT_FIELDS.filter_map do |field, (field_label, reader)|
+         value = data.public_send(reader).presence
+         ["#{label} #{field_label}", value] if value
+       end
+     end %>
+  <% if contacts.any? %>
+    <div class="small text-muted mb-3" data-testid="registry-contacts">
+      <i class="ti ti-address-book"></i>
+      Also saved to the KYC's custom fields, named by source:
+      <%= safe_join(contacts.map { |label, value| content_tag(:span, "#{label}: #{value}", class: "badge bg-light text-dark border fw-normal me-1") }) %>
+    </div>
+  <% end %>
+
+  <% if pan_image %>
+    <div class="form-check mb-3">
+      <%= check_box_tag "review[pan_image]", "1", true, disabled:, class: "form-check-input", id: "review_pan_image" %>
+      <label class="form-check-label" for="review_pan_image">
+        Add the PAN card image from CKYC as an <strong>Upload Pan Card</strong> document
+      </label>
+    </div>
+  <% end %>
+
+  <span class="d-inline-block" data-bs-toggle="tooltip"
+        title="<%= disabled ? "Name and addresses are already filled on this KYC." : "Copies the values you picked into the KYC; you can still edit them afterwards" %>">
+    <%= button_tag type: "submit", class: "btn btn-primary", disabled: do %>
+      <i class="ti ti-checks"></i> Use selected
+    <% end %>
+  </span>
+<% end %>

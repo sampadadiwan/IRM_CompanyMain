@@ -2,12 +2,18 @@
 <% ckyc_enabled = @investor_kyc.entity.permissions.enable_ckyc? %>
 <% registries = [("KRA" if kra_enabled), ("CKYC" if ckyc_enabled)].compact.to_sentence %>
 
+<% dob_label = @investor_kyc.non_individual? ? "date of incorporation" : "date of birth" %>
+
+<%= render NewCard.new(col_md: "col-md-8") do %>
+<%= render FormCard.new(title: "<i class='ti ti-id-badge-2'></i> Look up #{registries}") do %>
+<%= render "/kyc_datas/lookup_steps", investor_kyc: @investor_kyc, current: :details %>
+
 <div class="alert alert-info d-flex align-items-start gap-2" role="status">
   <i class="ti ti-id-badge-2 fs-5"></i>
   <div>
     <strong>Fill this KYC from <%= registries %></strong>
     <div class="small mt-1">
-      Enter the investor's PAN<%= " and date of birth" if kra_enabled %><%= " and mobile number" if ckyc_enabled %>.
+      Enter the investor's PAN<%= " and #{dob_label}" if kra_enabled %><%= " and mobile number" if ckyc_enabled %>.
       We'll look up their existing KYC record so you can pre-fill name and addresses instead of typing them.
       <% if ckyc_enabled %>CKYC also sends an OTP to the investor's mobile, so keep them at hand.<% end %>
       Nothing is copied into the KYC until you choose to.
@@ -57,11 +63,11 @@
   <% if kra_enabled %>
   <div class="form-group">
     <%= form.label :birth_date do %>
-      Date of birth
-      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="KRA only returns a record when the PAN and date of birth both match what the investor gave their KRA."></i>
+      <%= dob_label.capitalize %>
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="KRA only returns a record when the PAN and <%= dob_label %> both match what the investor gave their KRA."></i>
     <% end %>
     <%= form.date_field :birth_date, class: "form-control#{' is-invalid' if field_error.(:birth_date)}"  %>
-    <% if field_error.(:birth_date) %><div class="invalid-feedback d-block">Date of birth <%= field_error.(:birth_date) %></div><% end %>
+    <% if field_error.(:birth_date) %><div class="invalid-feedback d-block"><%= dob_label.capitalize %> <%= field_error.(:birth_date) %></div><% end %>
     <small class="form-text text-muted"><i class="ti ti-building-bank"></i> Required for KRA.</small>
   </div>
   <% end %>
@@ -98,4 +104,6 @@
       <i class="ti ti-player-skip-forward"></i> Continue without CKYC/KRA
     <% end %>
   </div>
+<% end %>
+<% end %>
 <% end %>

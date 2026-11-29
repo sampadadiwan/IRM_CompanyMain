@@ -514,7 +514,10 @@ class InvestorKycsController < ApplicationController
     # M28: kyc_data_id is a selector posted by the "Select CKYC / KRA Data" buttons, not a KYC column,
     # so it is read here rather than permitted for mass assignment (where it only raised a 500)
     kyc_data_id = params.dig(:investor_kyc, :kyc_data_id)
-    if kyc_data_id.present?
+    if params[:review].present?
+      # U4: the per-field review form - each field from the KYC as it is, KRA or CKYC
+      assign_reviewed_fields(params[:review])
+    elsif kyc_data_id.present?
       # Find and assign the selected KYC data, from this KYC's own rows only
       @kyc_data = @investor_kyc.kyc_datas.find(kyc_data_id)
       @investor_kyc.assign_kyc_data(@kyc_data, current_user)
@@ -908,6 +911,18 @@ class InvestorKycsController < ApplicationController
 
   def commit_param
     params.require(:commit)
+  end
+
+  # U4: applies the per-field review. Sources are this KYC's own KRA/CKYC rows (looked up by source, so a
+  # posted id can't point at another KYC's data or the wrong registry); unknown picks are ignored.
+  def assign_reviewed_fields(review)
+    sources = %w[kra ckyc].each_with_object({}) do |key, found|
+      id = review["#{key}_id"]
+      found[key] = @investor_kyc.kyc_datas.public_send(key).find(id) if id.present?
+    end
+    picks = review.permit(*InvestorKyc::REGISTRY_FIELDS.keys).to_h.select { |_, pick| %w[current kra ckyc].include?(pick) }
+    pan_image_from = sources["ckyc"] if review[:pan_image] == "1"
+    @investor_kyc.assign_registry_fields(picks, sources, current_user, pan_image_from:)
   end
 
   # E1: "Continue without CKYC/KRA" is remembered per KYC for this browser session

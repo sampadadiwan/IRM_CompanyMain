@@ -7,6 +7,9 @@
 <% disabled_hint = "Name and addresses are already filled on this KYC." %>
 <% back_here = compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id) %>
 
+<%= render NewCard.new(col_md: "col-lg-11 col-xxl-10") do %>
+<%= render "/kyc_datas/lookup_steps", investor_kyc: @investor_kyc, current: :review %>
+
 <div class="alert alert-info d-flex align-items-start gap-2" role="status">
   <i class="ti ti-arrows-left-right fs-5"></i>
   <div>
@@ -15,8 +18,9 @@
       <span class="badge bg-success-subtle text-success-emphasis"><i class="ti ti-circle-check"></i> Match</span>
       means the registry value is the same as the KYC's,
       <span class="badge bg-warning-subtle text-warning-emphasis"><i class="ti ti-alert-triangle"></i> No Match</span>
-      means it differs. Selecting a source copies its <strong>name and both addresses</strong> into the KYC
-      <%= "(and the PAN card image, for CKYC)" if show_ckyc %>, and you can still edit them afterwards.
+      means it differs. Pick each field's value in the table and click <strong>Use selected</strong>, or copy
+      everything from one source with <strong>Select KRA Data</strong> / <strong>Select CKYC Data</strong>
+      <%= "(which also adds the PAN card image)" if show_ckyc %>. You can still edit the KYC afterwards.
     </div>
   </div>
 </div>
@@ -30,6 +34,16 @@
         You can still review what CKYC/KRA returned. To change the KYC's details, mark it as unverified from the
         <%= link_to "KYC page", investor_kyc_path(@investor_kyc) %> first.
       </div>
+    </div>
+  </div>
+<% end %>
+
+<% if can_assign && ((show_kra && @kra_data.full_name.present?) || (show_ckyc && @ckyc_data.full_name.present?)) %>
+  <div class="card mb-3">
+    <div class="card-header py-2"><strong><i class="ti ti-list-check"></i> Choose each field</strong></div>
+    <div class="card-body">
+      <%= render "/kyc_datas/field_review", investor_kyc: @investor_kyc,
+                 kra_data: (@kra_data if show_kra), ckyc_data: (@ckyc_data if show_ckyc), disabled: %>
     </div>
   </div>
 <% end %>
@@ -79,4 +93,5 @@
       <i class="ti ti-player-skip-forward"></i> Continue without Selecting
     <% end %>
   </div>
+<% end %>
 <% end %>

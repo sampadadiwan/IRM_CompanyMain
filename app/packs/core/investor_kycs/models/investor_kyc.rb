@@ -460,24 +460,90 @@ class InvestorKyc < ApplicationRecord
     expiry_date ? expiry_date < Time.zone.today : false
   end
 
+  # U4: the KYC fields a CKYC/KRA answer can fill, with each field's label and KycData reader.
+  REGISTRY_FIELDS = {
+    full_name: ["Name", :full_name],
+    address: ["Permanent address", :perm_address],
+    corr_address: ["Correspondence address", :corr_address]
+  }.freeze
+
+  # U7: the registries' email and phone have no KYC column, so they are kept in custom fields named after their
+  # source - kra_email, kra_phone, ckyc_email, ckyc_phone (labels "KRA Email", ...) - so it is clear where each
+  # value came from and neither registry overwrites the other.
+  REGISTRY_CONTACT_FIELDS = {
+    email: ["Email", :email],
+    phone: ["Phone", :phone_from_response]
+  }.freeze
+
+  def self.registry_contact_field_name(source, field)
+    "#{source}_#{field}"
+  end
+
+  # Used to tell whether a registry value differs from the KYC's in more than case/punctuation
+  def self.comparable_registry_value(value)
+    value.to_s.downcase.gsub(/[^a-z0-9]/, "")
+  end
+
+  # Copies the picked source's value into each field. picks: { "full_name" => "kra" | "ckyc" | "current" };
+  # sources: { "kra" => KycData, "ckyc" => KycData }. "current", an unknown source or a value the
+  # registry didn't return leaves the field as it is.
+  def assign_registry_fields(picks, sources, user, pan_image_from: nil)
+    REGISTRY_FIELDS.each do |field, (_label, reader)|
+      source = sources[picks[field.to_s].to_s]
+      value = source&.public_send(reader)
+      public_send("#{field}=", value) if value.present?
+    end
+    copy_registry_contacts(sources)
+    attach_registry_pan_image(pan_image_from, user) if pan_image_from
+  end
+
+  # Copies each source's email and phone into its own custom fields, creating the field on the KYC's form
+  # type the first time so it shows on the KYC form and page. Values the registry didn't return are skipped.
+  def copy_registry_contacts(sources)
+    self.json_fields ||= {}
+    sources.each do |source, kyc_data|
+      REGISTRY_CONTACT_FIELDS.each do |field, (label, reader)|
+        value = kyc_data&.public_send(reader).presence
+        next unless value
+
+        name = InvestorKyc.registry_contact_field_name(source, field)
+        ensure_registry_custom_field(name, "#{source.upcase} #{label}", source.upcase)
+        json_fields[name] = value
+      end
+    end
+  end
+
+  def ensure_registry_custom_field(name, label, registry)
+    target = form_type || entity.form_types.where(name: self.class.name).last
+    return if target.nil? || target.form_custom_fields.exists?(name:)
+
+    target.form_custom_fields.create(name:, label:, field_type: "TextField",
+                                     position: target.form_custom_fields.maximum(:position).to_i + 1,
+                                     help_text: "Copied from #{registry} when its data was selected for this KYC")
+  end
+
+  # "Select CKYC Data" / "Select KRA Data": every field from one source, plus its PAN card image
   def assign_kyc_data(kyc_data, user)
-    self.full_name = kyc_data.full_name
-    self.address = kyc_data.perm_address
-    self.corr_address = kyc_data.corr_address
-    # add below images as attached documents
+    picks = REGISTRY_FIELDS.keys.to_h { |field| [field.to_s, kyc_data.source] }
+    assign_registry_fields(picks, { kyc_data.source => kyc_data }, user, pan_image_from: kyc_data)
+  end
+
+  # Saves the registry's PAN card image (CKYC only returns images) as an "Upload Pan Card" document
+  def attach_registry_pan_image(kyc_data, user)
     kyc_data.get_image_data.each do |image_data|
       imgtype = image_data['image_type']
-      file_name = "#{kyc_data.source.upcase}Data-#{id}-#{full_name.delete('/')}-#{imgtype}.png"
+      next unless imgtype.to_s.casecmp?("pan")
+
+      file_name = "#{kyc_data.source.upcase}Data-#{id}-#{full_name.to_s.delete('/')}-#{imgtype}.png"
       file_path = "tmp/#{file_name}"
-      if imgtype.casecmp?("pan")
-        Rails.logger.debug { "Uploading new image - #{file_name}" }
+      begin
         Rails.root.join(file_path).binwrite(Base64.decode64(image_data['data']))
         Document.create!(name: "Upload Pan Card", entity_id:, owner: self, user:, file: File.open(file_path, "rb"))
+      rescue StandardError => e # caught as kyc can have improper base64 data
+        Rails.logger.error { "Error while uploading file #{file_name} #{e.message}" }
+      ensure
+        FileUtils.rm_f(file_path)
       end
-
-      FileUtils.rm_f(file_path)
-    rescue StandardError => e # caught as kyc can have improper base64 data
-      Rails.logger.error { "Error while uploading file #{file_name} #{e.message}" }
     end
   end
 
