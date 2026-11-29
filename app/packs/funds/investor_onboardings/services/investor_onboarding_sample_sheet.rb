@@ -11,8 +11,9 @@ module InvestorOnboardingSampleSheet
     { "Stakeholder Name" => "Asha Rao", "Primary Email" => "asha@example.com", "Category" => "Prospective" },
     { "Stakeholder Name" => "Meridian Family Office", "Primary Email" => "ops@meridian.example.com", "Category" => "Prospective",
       "Tags" => "HNI, Referral", "First Name" => "Ravi", "Last Name" => "Menon", "Country Code" => "91", "Phone" => "9876543210",
-      "Kyc Type" => "Non Individual", "Fund" => "Your Fund Name", "Commitment Date" => "2026-12-01", "Committed Amount" => "0",
-      "Fund Close" => "First Close", "Folio Id" => "F-001", "Advisor Email" => "advisor@example.com",
+      "Kyc Type" => "Non Individual", "Investor Signatory Emails" => "ravi@meridian.example.com, cfo@meridian.example.com",
+      "Fund" => "Your Fund Name", "Commitment Date" => "2026-12-01", "Committed Amount" => "0",
+      "Fund Close" => "First Close", "Folio Id" => "F-001", "Commitment Template" => "Commitment Agreement", "Advisor Email" => "advisor@example.com",
       "Advisor First Name" => "Priya", "Advisor Last Name" => "Nair", "Advisor Firm" => "Nair Advisory LLP", "Send Kyc Email" => "Yes" }
   ].freeze
 

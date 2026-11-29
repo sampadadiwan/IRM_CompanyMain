@@ -414,6 +414,9 @@ The commitment is soft-deleted together with its remittances, remittance payment
 **What happens when I click Generate All Documents?**
 A background job builds a document from each **Commitment Template** (a commitment-level template overrides a fund template of the same name) using KYC and fund data, deletes earlier unsigned generated copies with that template name, and stores the new document on the commitment's **Documents** tab. It needs a verified KYC; signed documents are never deleted. Investors are not notified; e-signing is a separate step.
 
+**Why does a commitment get only one of the fund's commitment templates?**
+It was given that template at onboarding (**Commitment Template** in the Onboard Stakeholder wizard or import), so the fund's other agreements are not generated for it, from the fund's **Generate** menu or from **Generate All Documents**. **Generate [template name]** on the commitment still makes any template you pick. See [Onboard Stakeholder](investor_onboarding_user_guide#who-signs-and-which-agreement-they-get).
+
 **What happens when I upload commitments?**
 Each row creates a commitment (or updates one when **Update Only** is Yes; a duplicate folio without it is rejected). After the whole file is processed, percentages are recalculated per fund, remittances are created for existing calls, access to the fund is granted, and you get one alert naming investors with nobody subscribed to Capital Call notifications. No investor email is sent.
 

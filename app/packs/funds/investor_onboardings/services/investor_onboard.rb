@@ -90,7 +90,7 @@ class InvestorOnboard
   def create_kyc
     form_type_id = onboarding.form_type_id || entity.form_types.where(name: onboarding.kyc_class_name).last&.id
     @investor_kyc = InvestorKyc.new(entity:, investor: @investor, kyc_type: onboarding.kyc_type, form_type_id:,
-                                    full_name: onboarding.investor_name, **import_attrs)
+                                    full_name: onboarding.investor_name, esign_emails: onboarding.esign_emails, **import_attrs)
     @investor_kyc.bank_change_actor = user
     @investor_kyc.bank_change_source = "screen"
     return denied("create KYCs") unless allowed?(@investor_kyc, :create?)
@@ -109,7 +109,10 @@ class InvestorOnboard
                                                 commitment_date: onboarding.commitment_date, fund_close: onboarding.fund_close,
                                                 unit_type: onboarding.unit_type.presence, folio_id: onboarding.folio_id,
                                                 folio_currency: fund.currency, orig_folio_committed_amount: onboarding.orig_folio_committed_amount,
-                                                **import_attrs)
+                                                esign_emails: onboarding.esign_emails, **import_attrs)
+    # Generating commitment documents then makes only this template for it (CapitalCommitmentDocJob)
+    template = onboarding.commitment_template_document
+    @capital_commitment.commitment_template_name = template.name if template
     return denied("add commitments") unless allowed?(@capital_commitment, :create?)
 
     run_operation(CapitalCommitmentCreate.call(capital_commitment: @capital_commitment), @capital_commitment, "Commitment")

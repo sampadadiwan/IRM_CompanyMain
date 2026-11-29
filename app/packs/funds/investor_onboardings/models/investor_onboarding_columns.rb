@@ -39,6 +39,7 @@ module InvestorOnboardingColumns
 
     Column.new(attribute: :kyc_type, header: "Kyc Type", type: :kyc_type, section: :kyc, help: "Individual (default) or Non Individual."),
     Column.new(attribute: :form_type_id, header: "Form Tag", type: :lookup_form_type, section: :kyc, help: "The tag of the KYC form to use. Blank uses your latest KYC form of that type."),
+    Column.new(attribute: :esign_emails, header: "Investor Signatory Emails", type: :string, section: :kyc, help: "Who signs for the investor. Comma separated. Saved on the KYC and copied to the commitment, so its documents go to them for eSign."),
 
     Column.new(attribute: :add_commitment, header: "Add Commitment", type: :bool, section: :commitment, help: "Yes adds a commitment. Blank means Yes when any commitment column is filled."),
     Column.new(attribute: :fund_id, header: "Fund", type: :lookup_fund, section: :commitment, help: "Fund name, as in your funds list."),
@@ -47,6 +48,7 @@ module InvestorOnboardingColumns
     Column.new(attribute: :unit_type, header: "Unit Type", type: :string, section: :commitment, help: "Optional."),
     Column.new(attribute: :fund_close, header: "Fund Close", type: :string, section: :commitment, help: "Needed when a commitment is added."),
     Column.new(attribute: :folio_id, header: "Folio Id", type: :string, section: :commitment, help: "Blank takes the fund's next folio id when the fund numbers folios itself."),
+    Column.new(attribute: :commitment_template, header: "Commitment Template", type: :string, section: :commitment, help: "Name of the fund's commitment template to generate for this investor. Blank generates all of them."),
 
     Column.new(attribute: :add_advisor, header: "Add Advisor", type: :bool, section: :advisor, help: "Yes adds an investor advisor. Needs a commitment. Blank means Yes when any advisor column is filled."),
     Column.new(attribute: :advisor_email, header: "Advisor Email", type: :string, section: :advisor, help: "Needed when an advisor is added."),

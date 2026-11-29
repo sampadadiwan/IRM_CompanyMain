@@ -351,6 +351,17 @@ class CapitalCommitment < ApplicationRecord
     AccessRight.create(entity_id:, owner: fund, investor:, access_type: "Fund", metadata: "Investor")
   end
 
+  # The one Commitment Template to generate for this commitment (set by the Onboard Stakeholder
+  # wizard or import), or nil for all of the fund's templates. Kept in json_fields, like skip_doc_gen, so a
+  # firm can show and edit it by adding a "commitment_template" custom field to its commitment form.
+  def commitment_template_name
+    json_fields.to_h["commitment_template"].to_s.strip.presence
+  end
+
+  def commitment_template_name=(name)
+    self.json_fields = json_fields.to_h.merge("commitment_template" => name.to_s.strip.presence).compact
+  end
+
   def skip_doc_gen?
     json_fields["skip_doc_gen"].to_s.strip.downcase == "yes"
   end

@@ -119,3 +119,47 @@ Then('the upload page shows {int} imported and {int} failed rows, listing {strin
   listed.each { |name| expect(page).to have_text(name, wait: 15) }
   expect(page).to have_no_text(unlisted)
 end
+
+Given('the onboarding fund has commitment templates {string} and {string}') do |first, second|
+  [first, second].each do |name|
+    Document.create!(name:, owner_tag: "Commitment Template", owner: @fund, entity_id: @fund.entity_id, user: @user,
+                     file: File.new("public/sample_uploads/Commitment Agreement Template.docx", "r"))
+  end
+end
+
+Then('the KYC and the commitment of {string} should have the signatories {string}') do |name, emails|
+  investor = Investor.find_by!(entity_id: @entity.id, investor_name: name)
+  expect(InvestorKyc.find_by!(investor_id: investor.id).esign_emails).to eq(emails)
+  expect(CapitalCommitment.find_by!(investor_id: investor.id).esign_emails).to eq(emails)
+end
+
+# The template's own name is stored, whatever case the sheet used
+Then('the commitment of {string} should be set to generate only {string}') do |name, template|
+  investor = Investor.find_by!(entity_id: @entity.id, investor_name: name)
+  expect(CapitalCommitment.find_by!(investor_id: investor.id).commitment_template_name).to eq(template)
+end
+
+# The template selection of a fund-wide run (no template picked), without rendering anything
+Then('generating commitment documents for the fund should use only {string} for {string}') do |template, name|
+  investor = Investor.find_by!(entity_id: @entity.id, investor_name: name)
+  commitment = CapitalCommitment.find_by!(investor_id: investor.id)
+  job = CapitalCommitmentDocJob.new
+  job.instance_variable_set(:@fund, commitment.fund)
+  expect(Array(job.templates(commitment)).map(&:name)).to eq([template])
+  # The fund itself still offers both, so the run starts
+  expect(job.templates.map(&:name)).to contain_exactly("Class A Agreement", "Class B Agreement")
+  # ... and the end-of-run warning names the skipped template and the folio
+  expect(job.designated_template_skip_message).to eq(
+    "Skipped Class A Agreement for 1 folio given a different commitment template at onboarding: #{commitment} (#{template})"
+  )
+end
+
+# The shipped sample shows the newer optional columns, with a value in the full example row (row 3)
+Then('the onboarding sample sheet should have the columns {string} and {string} filled in its full example') do |*headers|
+  sheet = Roo::Spreadsheet.open(InvestorOnboardingSampleSheet::PATH.to_s).sheet(0)
+  headers.each do |header|
+    index = sheet.row(1).index(header)
+    expect(index).to be_present, "#{header} is not a column of the sample sheet"
+    expect(sheet.row(3)[index]).to be_present, "the sample's full example leaves #{header} blank"
+  end
+end

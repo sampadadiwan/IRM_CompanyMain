@@ -35,6 +35,9 @@ class InvestorOnboarding
   # 3. KYC
   attribute :kyc_type, :string, default: "Individual"
   attribute :form_type_id, :integer
+  # Who signs for the investor (comma separated). Saved on the KYC and copied to the commitment,
+  # whose esign_emails are the signatories of the documents generated for it
+  attribute :esign_emails, :string
 
   # 4. Commitment
   attribute :add_commitment, :boolean, default: false
@@ -44,6 +47,10 @@ class InvestorOnboarding
   attribute :unit_type, :string
   attribute :fund_close, :string
   attribute :folio_id, :string
+  # The name of one of the fund's Commitment Templates. Saved on the commitment
+  # (CapitalCommitment#commitment_template_name), so generating commitment documents makes only
+  # this one for it, not every template the fund has
+  attribute :commitment_template, :string
 
   # 5. Investor advisor
   attribute :add_advisor, :boolean, default: false
@@ -66,7 +73,7 @@ class InvestorOnboarding
   attribute :kyc_required_notification_id, :integer
 
   # Stripped, and blank becomes nil, so "  " is caught by the presence checks
-  %i[investor_name primary_email first_name last_name advisor_email advisor_first_name advisor_last_name advisor_entity_name folio_id fund_close].each do |attr|
+  %i[investor_name primary_email first_name last_name advisor_email advisor_first_name advisor_last_name advisor_entity_name folio_id fund_close commitment_template].each do |attr|
     define_method(:"#{attr}=") { |value| super(value.to_s.strip.presence) }
   end
 
@@ -74,6 +81,7 @@ class InvestorOnboarding
   validates :primary_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :tag_list, length: { maximum: 120 }
   validates :kyc_type, inclusion: { in: InvestorKyc.kyc_types.values }
+  validate :esign_emails_are_valid
 
   with_options if: :add_user do
     validates :first_name, :last_name, presence: true
@@ -98,6 +106,7 @@ class InvestorOnboarding
   validates :notification_kind, inclusion: { in: NOTIFICATION_KINDS }, if: :send_notification
   validate :form_type_matches_kyc_type
   validate :fund_is_ours
+  validate :commitment_template_is_the_funds
   validate :advisor_needs_commitment
   validate :notification_has_recipients
   validate :adhoc_notification_is_valid
@@ -107,7 +116,7 @@ class InvestorOnboarding
   # Error messages use the wizard's own labels ("Folio ID can't be blank", not "Folio ...")
   ATTRIBUTE_LABELS = {
     investor_name: "Stakeholder name", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
-    orig_folio_committed_amount: "Amount", advisor_entity_name: "Advisor firm", custom_notification_id: "Notification",
+    orig_folio_committed_amount: "Amount", esign_emails: "Investor signatory emails", commitment_template: "Commitment template", advisor_entity_name: "Advisor firm", custom_notification_id: "Notification",
     kyc_required_notification_id: "KYC required notification",
     add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification"
   }.freeze
@@ -124,6 +133,19 @@ class InvestorOnboarding
     return @fund if defined?(@fund) && @fund&.id == fund_id
 
     @fund = fund_id.present? && entity ? entity.funds.find_by(id: fund_id) : nil
+  end
+
+  # Spaces dropped, as InvestorKyc and CapitalCommitment normalize them
+  def esign_emails=(value)
+    super(value.to_s.gsub(/\s+/, "").presence)
+  end
+
+  # The fund's Commitment Template named commitment_template (case as the sheet gives it does not
+  # matter), or nil. Its own name is what the commitment stores.
+  def commitment_template_document
+    return nil if commitment_template.blank? || fund.nil?
+
+    fund.documents.templates.where(owner_tag: "Commitment Template").detect { |t| t.name.casecmp?(commitment_template) }
   end
 
   def kyc_class_name
@@ -209,6 +231,24 @@ class InvestorOnboarding
     return unless notify_kyc_required? && kyc_required_notification_id.present?
 
     errors.add(:kyc_required_notification_id, "must be one of your company's KYC required notifications") unless kyc_required_notifications.exists?(id: kyc_required_notification_id)
+  end
+
+  # Checked here, not left to InvestorKyc: a fund user's KYC save skips the KYC's own validations
+  def esign_emails_are_valid
+    return if esign_emails.blank?
+
+    invalid = esign_emails.split(",").compact_blank.grep_v(URI::MailTo::EMAIL_REGEXP)
+    errors.add(:esign_emails, "contains invalid email(s): #{invalid.join(', ')}") if invalid.any?
+  end
+
+  # Checked only with a commitment. Without one it is ignored like every other commitment field: the
+  # wizard still posts a hidden step's fields when Add a commitment is switched off, so refusing it
+  # would block a user who picked a template and then dropped the commitment.
+  def commitment_template_is_the_funds
+    return if commitment_template.blank? || !add_commitment
+    return if fund.nil? || commitment_template_document
+
+    errors.add(:commitment_template, "'#{commitment_template}' is not a commitment template of #{fund.name}")
   end
 
   def advisor_firm_is_known

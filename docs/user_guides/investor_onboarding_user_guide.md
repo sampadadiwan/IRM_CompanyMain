@@ -13,8 +13,8 @@ Without the wizard, onboarding an LP takes several screens: create the stakehold
 | 1. What to Expect | Nothing; an overview | — |
 | 2. Stakeholder | Stakeholder name, primary email, category, tags | Always |
 | 3. User | First name, last name, country code, mobile number for the primary email | Switch **Add the primary email as a user** (off by default) |
-| 4. KYC | Type (Individual / Non Individual) and **KYC Form** (Default, or your other KYC forms such as GIFT or Mauritius) | Always |
-| 5. Commitment | Fund, commitment date, amount (0 by default), folio ID, fund close, unit type | Switch **Add a commitment** |
+| 4. KYC | Type (Individual / Non Individual), **KYC Form** (Default, or your other KYC forms such as GIFT or Mauritius) and, optionally, **Investor Signatory Emails** | Always (signatory emails optional) |
+| 5. Commitment | Fund, commitment date, amount (0 by default), folio ID, fund close, unit type and, optionally, **Commitment Template** | Switch **Add a commitment** |
 | 6. Investor Advisor | Advisor email, first name, last name, advisor firm | Switch **Add an investor advisor**; needs a commitment |
 | 7. Send KYC Notification | **KYC required notification** (and which of your KYC required emails) or **Ad-hoc KYC notification** | Switch **Send the KYC email** (off by default) |
 
@@ -26,10 +26,39 @@ Everything is saved together. If any part cannot be saved (for example the folio
 
 - **Stakeholder**: the same record as **New Stakeholder** creates, with its investor entity.
 - **Stakeholder User**: an approved user for the primary email, with email notifications on.
-- **KYC**: a blank Individual or Non Individual KYC in the KYC form you picked, for the stakeholder to complete.
-- **Commitment**: a commitment in the fund, linked to the new KYC. The amount defaults to 0; change it later with a Commitment Adjustment.
+- **KYC**: a blank Individual or Non Individual KYC in the KYC form you picked, for the stakeholder to complete, with the investor signatory emails if you entered them.
+- **Commitment**: a commitment in the fund, linked to the new KYC, with the same investor signatory emails and the commitment template you picked. The amount defaults to 0; change it later with a Commitment Adjustment.
 - **Investor advisor**: the same as **Add Investor Advisor** on a commitment. The advisor gets access to the fund and becomes an approved user of the stakeholder.
 - **KYC email**: sent to the new user and the advisor.
+
+## Who signs, and which agreement they get
+
+Two optional fields let you settle, at onboarding, **who signs for the investor** and **which commitment agreement they sign**: **Investor Signatory Emails** (step 4) and **Commitment Template** (step 5). Both are also columns of the Excel import.
+
+### Why
+
+A fund often has more than one commitment agreement, uploaded on the fund as Commitment Templates, for example **Class A Agreement** and **Class B Agreement**, and each investor must sign only one of them. Without a template chosen per investor, picking **Class A Agreement** from the fund's **Generate** menu makes it for *every* folio, so Class B investors get the wrong agreement and someone has to delete it by hand. And unless someone typed in each investor's signatories separately, the generated agreement has no investor signatory to send it to for eSign.
+
+### What happens, step by step
+
+Example: Meridian Family Office must sign **Class B Agreement**, signed by Ravi and the CFO.
+
+1. **Onboarding.** In the wizard (or the import row) enter **Investor Signatory Emails** `ravi@meridian.com, cfo@meridian.com` and pick **Commitment Template** **Class B Agreement**.
+2. **Saving.** The signatory emails are saved on Meridian's KYC and copied to the commitment. **Class B Agreement** is saved on the commitment, because commitment templates belong to the fund the commitment is in. A template the fund does not have, or an invalid email, is refused and nothing is saved.
+3. **KYC.** Meridian fills in and you verify the KYC, as before. Nothing new happens here.
+4. **Generating.** On the fund's **Commitments** tab, **Generate → Class B Agreement** makes the agreement for Meridian. **Generate → Class A Agreement** now *skips* Meridian, because Meridian was given Class B, and the run ends with a warning naming the skipped folios, for example *Skipped Class A Agreement for 1 folio given a different commitment template at onboarding: Meridian Family Office - F-001 (Class B Agreement)*. The skip is intended, so it is not counted as an error and no error email is sent. On Meridian's own commitment page, **Generate All Documents** makes only Class B.
+5. **eSign.** The Class B agreement is sent for signature to Ravi and the CFO, because their emails are the commitment's investor signatory emails.
+
+### What changes, and what does not
+
+| | Before | Now |
+|---|---|---|
+| Commitment with a template chosen at onboarding | Every template run gave it every agreement | Only its chosen template is generated for it; runs of other templates skip it and say so in an end-of-run warning |
+| Commitment with no template chosen (all existing commitments) | Every template | Every template. **Nothing changes** |
+| **Generate <template name>** picked on that one commitment's page | Generated | Still generated: choosing a template by hand on the commitment wins over the onboarding choice |
+| Investor signatory emails | Entered separately on the KYC or commitment | Can be entered at onboarding; saved on both |
+
+The chosen template is not shown on the commitment page unless your company adds a commitment custom field named `commitment_template` via Company menu → [**Customize Forms**](/form_types). With that field, you can see and change the choice, or clear it so the commitment gets every template again.
 
 ## Onboarding many stakeholders from Excel
 
@@ -39,13 +68,14 @@ Everything is saved together. If any part cannot be saved (for example the folio
 |---|---|---|
 | Stakeholder Name, Primary Email, Category, Tags | 2. Stakeholder | Name, email and category |
 | Add User, First Name, Last Name, Country Code, Phone | 3. User | Only for a user |
-| Kyc Type, Form Tag | 4. KYC | Optional (Individual, your latest KYC form) |
-| Add Commitment, Fund, Commitment Date, Committed Amount, Unit Type, Fund Close, Folio Id | 5. Commitment | Only for a commitment |
+| Kyc Type, Form Tag, Investor Signatory Emails | 4. KYC | Optional (Individual, your latest KYC form, no signatories) |
+| Add Commitment, Fund, Commitment Date, Committed Amount, Unit Type, Fund Close, Folio Id, Commitment Template | 5. Commitment | Only for a commitment (Commitment Template optional) |
 | Add Advisor, Advisor Email, Advisor First Name, Advisor Last Name, Advisor Firm | 6. Investor Advisor | Only for an advisor (needs a commitment) |
 | Send Kyc Email, Kyc Email Template | 7. Send KYC Notification | Optional |
 
 - A section is switched on by its **Add ...** column, or simply by filling in any of its columns.
 - Dates are read in your locale's format, the same as on your screens: `dd/mm/yyyy` for English, `mm/dd/yyyy` for US English. `yyyy-mm-dd` is accepted in any locale.
+- **Investor Signatory Emails** are comma separated. **Commitment Template** is the template's name as it appears on the fund (upper or lower case does not matter); see [Who signs, and which agreement they get](#who-signs-and-which-agreement-they-get).
 - Funds, KYC forms, advisor firms and KYC emails are entered by **name**, not id. An **Advisor Firm** that is not one you already work with creates a new firm.
 - Each row is all or nothing, like the wizard. A row with a problem is reported in the results file with the wizard's own message, nothing of it is saved, and the other rows still import.
 - The import only creates stakeholders. To change existing ones, use the Stakeholder, KYC and Commitment imports.
@@ -91,6 +121,12 @@ Step 5 lists the closes already used by the fund's commitments; choose one, or c
 **How do I add an investor advisor while onboarding?**
 Switch on **Add a commitment** in step 5, then in step 6 switch on **Add an investor advisor** and enter the advisor's email, first name, last name and firm. If the advisor already works with your company, their name and firm are filled in when you leave the email field.
 
+**How do I set who signs for the investor (investor signatory emails) when onboarding?**
+In step 4 enter the emails in **Investor Signatory Emails**, comma separated, or fill the **Investor Signatory Emails** column of the import. They are saved on the KYC and copied to the commitment, so the commitment's generated documents go to these people for eSign. The field is optional.
+
+**How do I choose which commitment agreement (commitment template) an investor gets?**
+In step 5, after picking the fund, choose one of the fund's templates in **Commitment Template**, or put the template's name in the import's **Commitment Template** column. Leave it on **All of the fund's templates** for the usual behaviour. The field shows only when the fund has commitment templates.
+
 **Can I change the stakeholder, KYC or commitment after onboarding?**
 Yes. Everything the wizard creates is an ordinary stakeholder, Stakeholder User, KYC, commitment and advisor, so edit each one from its own screen. The wizard itself is only for creating.
 
@@ -104,6 +140,12 @@ It replaces five or six screens with one form, and it saves everything together,
 
 **Why does the wizard link the KYC to the commitment?**
 A commitment's KYC is what the fund's KYC lists, ad-hoc KYC emails and commitment documents use. Linking it at onboarding means the investor's KYC shows under the fund straight away.
+
+**Why choose a commitment template for each investor at onboarding?**
+When a fund has several commitment agreements (for example Class A and Class B), each investor should get only theirs. Choosing it at onboarding means generating the fund's agreements later gives each investor the right one, instead of every investor getting every agreement and the wrong ones being deleted by hand.
+
+**Why enter investor signatory emails at onboarding?**
+The generated commitment agreement is sent for eSign to the commitment's investor signatory emails. Entering them at onboarding puts them on the KYC and the commitment in one go, so the agreement can go out for signature as soon as it is generated.
 
 ### What happens when I …
 
@@ -149,6 +191,15 @@ An approved Stakeholder User is created for the primary email. If that email has
 **What happens when I add an investor advisor during onboarding?**
 The advisor is given access to the commitment's fund and becomes an approved user of the new stakeholder, just like **Add Investor Advisor** on a commitment. If the email has no login, a user and an advisory firm are created with the name and firm you entered.
 
+**What happens when I generate commitment documents for an investor who was given a commitment template?**
+Only that template is generated for them. On the fund's **Commitments** tab, **Generate** with any other template skips this investor and ends with a warning listing the skipped folios and the template each was given; on their commitment page, **Generate All Documents** makes only their template. Picking another template by hand with **Generate <template name>** on their commitment page still generates it, because a choice made on the commitment itself wins.
+
+**What happens to investors onboarded without a commitment template?**
+Nothing changes for them: generating any of the fund's templates makes it for them, as before. The same is true of every commitment that existed before this field was added.
+
+**Where do the investor signatory emails go after onboarding?**
+They are saved on the stakeholder's new KYC and copied to the new commitment. Later changes to the KYC's emails do not reach the commitment, so edit the commitment's **Investor Signatory Emails** too and regenerate the document if the signatories change.
+
 **What does the investor see after onboarding?**
 The stakeholder's user and the advisor receive the KYC email (if sent) and, after signing in, see the blank KYC to complete. With a commitment, the advisor also sees the fund.
 
@@ -178,11 +229,20 @@ Another commitment in the fund already uses that folio ID. Enter a different fol
 **Why does onboarding fail with a stakeholder name or email already taken?**
 Stakeholder names and primary emails must be unique within your company. If the investor already exists, onboard them from their existing stakeholder page instead of the wizard.
 
+**Why did generating a commitment agreement skip one of my investors?**
+That investor was given a different commitment template at onboarding, so only that template is generated for them. The warning at the end of the run, "Skipped … given a different commitment template at onboarding", lists each skipped folio with its template (the first 10, then a count). Generate their template instead, or use **Generate <template name>** on their commitment page to make this one anyway. A firm with a `commitment_template` commitment custom field can see or clear the choice on the commitment.
+
+**Why does onboarding say the commitment template is not a commitment template of the fund?**
+The name doesn't match any template tagged **Commitment Template** on that fund. Check the spelling against the fund's templates (upper or lower case does not matter), or leave it blank to use all of them. Without a commitment the template is ignored, like the other commitment fields.
+
+**Why does onboarding say the investor signatory emails contain invalid emails?**
+One of the comma-separated entries is not an email address, and the message names it. Fix or remove it and click **Onboard** again; for an import, fix the row and upload it again.
+
 ## Related Guides
 
 - [Stakeholders](investors_user_guide) — the stakeholder record the wizard creates.
 - [Investor Access & Permissions](investor_access_tutorial) — Stakeholder Users and notification topics.
 - [Investor KYC](investor_kyc_user_guide) — completing, reviewing and verifying the KYC afterwards.
-- [Capital Commitments](capital_commitments_user_guide) — the commitment, folio IDs and commitment adjustments.
+- [Capital Commitments](capital_commitments_user_guide) — the commitment, folio IDs, signatory emails, commitment adjustments and generating agreements.
 - [Investor Advisor](investor_advisor_user_guide) — what an advisor can see and do.
 - [Custom Notifications](custom_notifications_user_guide) — setting up a fund's ad-hoc KYC email.

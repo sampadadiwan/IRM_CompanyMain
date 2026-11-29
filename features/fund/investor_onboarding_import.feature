@@ -50,6 +50,30 @@ Scenario: An advisor without a commitment is refused as in the wizard
   Then onboarding import row 2 should be reported with "needs a commitment"
   And there should be no stakeholder "Adv LP"
 
+Scenario: Investor signatory emails go on the KYC and the commitment, and the chosen template on the commitment
+  Given the onboarding fund has commitment templates "Class A Agreement" and "Class B Agreement"
+  And an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email     | Category    | Investor Signatory Emails        | Fund         | Fund Close  | Folio Id | Commitment Template |
+    | Signed LP        | signed@example.com | Prospective | s1@example.com, s2@example.com  | Onboard Fund | First Close | F-SIGN-1 | class b agreement   |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 1 row and failed 0
+  And the KYC and the commitment of "Signed LP" should have the signatories "s1@example.com,s2@example.com"
+  And the commitment of "Signed LP" should be set to generate only "Class B Agreement"
+  And generating commitment documents for the fund should use only "Class B Agreement" for "Signed LP"
+
+Scenario: A template the fund does not have and a bad signatory email are refused
+  Given the onboarding fund has commitment templates "Class A Agreement" and "Class B Agreement"
+  And an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email      | Category    | Investor Signatory Emails | Fund         | Fund Close  | Folio Id | Commitment Template |
+    | Wrong Tpl LP     | wrongtpl@example.com | Prospective |                           | Onboard Fund | First Close | F-WT-1   | Class C Agreement   |
+    | Bad Sign LP      | badsign@example.com  | Prospective | s1@example.com, not-email |              |             |          |                     |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 0 row and failed 2
+  And onboarding import row 2 should be reported with "'Class C Agreement' is not a commitment template of Onboard Fund"
+  And onboarding import row 3 should be reported with "Investor signatory emails contains invalid email(s): not-email"
+  And there should be no stakeholder "Wrong Tpl LP"
+  And there should be no stakeholder "Bad Sign LP"
+
 Scenario: A column that is not part of the import is rejected up front
   Given an onboarding import sheet with the rows
     | Stakeholder Name | Primary Email    | Category    | Favourite Colour |
@@ -84,13 +108,14 @@ Scenario: Delete Imported Data takes back everything the upload created
   And the onboarding upload should have no imported records
 
 Scenario: Import from Excel in the browser, with good and bad rows, from the wizard's button to the results page
-  Given an onboarding import sheet with the rows
-    | Stakeholder Name | Primary Email         | Category    | First Name | Last Name | Fund         | Fund Close  | Folio Id  |
-    | Browser One      | one@example.com       | Prospective | Bro        | One       | Onboard Fund | First Close | F-BROW-1  |
-    | Browser Two      | two@example.com       | Prospective |            |           |              |             |           |
-    | Browser Three    | three@example.com     | Prospective | Bro        | Three     |              |             |           |
-    | Browser Bad Fund | badfund@example.com   | Prospective |            |           | Not A Fund   |             |           |
-    | Browser One      | duplicate@example.com | Prospective |            |           |              |             |           |
+  Given the onboarding fund has commitment templates "Class A Agreement" and "Class B Agreement"
+  And an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email         | Category    | First Name | Last Name | Investor Signatory Emails | Fund         | Fund Close  | Folio Id  | Commitment Template |
+    | Browser One      | one@example.com       | Prospective | Bro        | One       | sig1@example.com          | Onboard Fund | First Close | F-BROW-1  | Class A Agreement   |
+    | Browser Two      | two@example.com       | Prospective |            |           |                           |              |             |           |                     |
+    | Browser Three    | three@example.com     | Prospective | Bro        | Three     |                           |              |             |           |                     |
+    | Browser Bad Fund | badfund@example.com   | Prospective |            |           |                           | Not A Fund   |             |           |                     |
+    | Browser One      | duplicate@example.com | Prospective |            |           |                           |              |             |           |                     |
   And I am signed in as the current user
   When I open the onboarding wizard and click Import from Excel
   Then I see the onboarding upload page with its help and sample
@@ -98,6 +123,8 @@ Scenario: Import from Excel in the browser, with good and bad rows, from the wiz
   And the queued onboarding import runs with 3 imported and 2 failed
   Then the stakeholder "Browser One" should have an approved user "one@example.com"
   And the stakeholder "Browser One" should have a commitment of 0 in the fund linked to its KYC
+  And the KYC and the commitment of "Browser One" should have the signatories "sig1@example.com"
+  And the commitment of "Browser One" should be set to generate only "Class A Agreement"
   And the stakeholder "Browser Two" should have no commitments
   And the stakeholder "Browser Three" should have an approved user "three@example.com"
   And there should be no stakeholder "Browser Bad Fund"
@@ -105,3 +132,4 @@ Scenario: Import from Excel in the browser, with good and bad rows, from the wiz
 
 Scenario: Every field of the wizard is either importable or explicitly excluded
   Then every onboarding form attribute should be an import column or listed as excluded
+  And the onboarding sample sheet should have the columns "Investor Signatory Emails" and "Commitment Template" filled in its full example

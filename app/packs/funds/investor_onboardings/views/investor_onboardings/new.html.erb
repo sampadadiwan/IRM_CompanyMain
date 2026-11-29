@@ -201,6 +201,11 @@
                             data: { "investor-onboarding-target": "formType", selected: onboarding.form_type_id } %>
             <small class="text-muted">The KYC forms set up for your company, e.g. GIFT or Mauritius</small>
           </div>
+          <div class="form-group">
+            <%= form.label :esign_emails, raw('<i class="ti ti-signature me-1"></i>Investor Signatory Emails <span class="text-muted fw-normal">(optional)</span>') %>
+            <%= form.text_field :esign_emails, class: "form-control", placeholder: "e.g. ravi@example.com, cfo@example.com" %>
+            <small class="text-muted">Who signs for the investor, comma separated. Also copied to the commitment, so its documents go to them for eSign</small>
+          </div>
 
           <button class="btn btn-outline-secondary prevBtn" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
           <button class="btn btn-outline-primary nextBtn btn-lg" type="button"><%= t_common(:next) %></button>

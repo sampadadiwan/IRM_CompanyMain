@@ -43,6 +43,16 @@
         <%= form.select :unit_type, unit_types, { include_blank: true }, class: "form-select" %>
       </div>
     <% end %>
+
+    <%# Optional: the one Commitment Template to generate for this commitment (CapitalCommitment#commitment_template_name) %>
+    <% template_names = fund.documents.templates.where(owner_tag: "Commitment Template").order(:name).distinct.pluck(:name) %>
+    <% if template_names.any? %>
+      <div class="form-group">
+        <%= form.label :commitment_template, raw('<i class="ti ti-file-text me-1"></i>Commitment Template <span class="text-muted fw-normal">(optional)</span>') %>
+        <%= form.select :commitment_template, template_names, { include_blank: "All of the fund's templates" }, class: "form-select" %>
+        <small class="text-muted">Generating commitment documents then makes only this one for the investor</small>
+      </div>
+    <% end %>
   <% else %>
     <p class="text-muted"><i class="ti ti-info-circle me-1"></i>Pick a fund to fill in the commitment.</p>
   <% end %>
