@@ -67,9 +67,10 @@
 
                     <% if kyc_data.kra? %>
                     <div class="form-group">
+                        <% dob_label = kyc_data.investor_kyc&.non_individual? ? "Date of incorporation" : "Date of birth" %>
                         <%= form.label :birth_date do %>
-                            Date of birth
-                            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="KRA only returns a record when the PAN and date of birth both match what the investor gave their KRA."></i>
+                            <%= dob_label %>
+                            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="KRA only returns a record when the PAN and <%= dob_label.downcase %> both match what the investor gave their KRA."></i>
                         <% end %>
                         <%= form.date_field :birth_date, class: "form-control"  %>
                         <small class="form-text text-muted"><i class="ti ti-building-bank"></i> Required for KRA.</small>

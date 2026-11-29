@@ -5,7 +5,8 @@
 <% attempts_left = ckyc_data.remaining_otp_attempts %>
 
 <%= render NewCard.new do %>
-  <%= render FormCard.new(title: "CKYC — Enter OTP") do %>
+  <%= render FormCard.new(title: "<i class='ti ti-device-mobile-message'></i> CKYC — Enter OTP") do %>
+    <%= render "/kyc_datas/lookup_steps", investor_kyc: ckyc_data.investor_kyc, current: :otp %>
     <div class="d-flex flex-column align-items-center gap-3 mx-auto" style="max-width: 420px;">
 
       <div class="alert alert-info d-flex align-items-start gap-2 w-100 mb-0" role="status">
