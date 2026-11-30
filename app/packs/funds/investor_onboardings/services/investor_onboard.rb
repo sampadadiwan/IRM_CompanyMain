@@ -11,6 +11,9 @@
 #   result = InvestorOnboard.call(onboarding:, import_upload:) # from ImportInvestorOnboarding
 #   result.success? # => true / false (errors are on onboarding.errors)
 #   result.investor, result.investor_kyc, ...
+#
+# A Tax ID already on another stakeholder's KYC is NOT refused (InvestorOnboarding.existing_tax_id_kyc):
+# the wizard only warns about it while it is typed.
 class InvestorOnboard
   Result = Struct.new(:success, :investor, :investor_access, :investor_kyc, :capital_commitment, :investor_advisor, keyword_init: true) do
     def success?
@@ -89,8 +92,12 @@ class InvestorOnboard
 
   def create_kyc
     form_type_id = onboarding.form_type_id || entity.form_types.where(name: onboarding.kyc_class_name).last&.id
+    # PAN: the Tax ID, when given - the LP sees it already filled in on the KYC form. With PAN
+    # verification on, InvestorKycCreate's validate_pan_card queues VerifyPanJob for it (held until
+    # COMMIT, see #call), as it does when a fund user types a PAN on the KYC screen.
     @investor_kyc = InvestorKyc.new(entity:, investor: @investor, kyc_type: onboarding.kyc_type, form_type_id:,
-                                    full_name: onboarding.investor_name, esign_emails: onboarding.esign_emails, **import_attrs)
+                                    full_name: onboarding.investor_name, esign_emails: onboarding.esign_emails,
+                                    PAN: onboarding.pan, **import_attrs)
     @investor_kyc.bank_change_actor = user
     @investor_kyc.bank_change_source = "screen"
     return denied("create KYCs") unless allowed?(@investor_kyc, :create?)

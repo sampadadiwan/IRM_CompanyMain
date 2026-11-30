@@ -19,7 +19,7 @@ module InvestorOnboardingColumns
 
   # attribute - the InvestorOnboarding attribute the cell fills
   # header   - the column heading in the sheet (matched after ImportUtil#get_headers titleizes it)
-  # type     - :string, :bool (Yes/No), :date, :decimal, :phone (digits only), or one of the
+  # type     - :string, :bool (Yes/No), :date, :decimal, :phone (digits only), :tax_id, or one of the
   #            :lookup_* types, where the cell holds a NAME and the form holds an id
   # section  - :stakeholder, :user, :kyc, :commitment, :advisor or :notify: the wizard step it belongs to
   # help     - one line for the import screen and the sample sheet
@@ -39,6 +39,8 @@ module InvestorOnboardingColumns
 
     Column.new(attribute: :kyc_type, header: "Kyc Type", type: :kyc_type, section: :kyc, help: "Individual (default) or Non Individual."),
     Column.new(attribute: :form_type_id, header: "Form Tag", type: :lookup_form_type, section: :kyc, help: "The tag of the KYC form to use. Blank uses your latest KYC form of that type."),
+    # Same header as the KYC import (ImportInvestorKyc), so one client sheet's column works for both
+    Column.new(attribute: :pan, header: "Pan/Tax Id", type: :tax_id, section: :kyc, help: "Optional. The investor's PAN, EIN, SSN/TIN or other tax id, up to 15 characters. Saved on the KYC; the investor sees it filled in. A tax id already on another stakeholder's KYC is not refused."),
     Column.new(attribute: :esign_emails, header: "Investor Signatory Emails", type: :string, section: :kyc, help: "Who signs for the investor. Comma separated. Saved on the KYC and copied to the commitment, so its documents go to them for eSign."),
 
     Column.new(attribute: :add_commitment, header: "Add Commitment", type: :bool, section: :commitment, help: "Yes adds a commitment. Blank means Yes when any commitment column is filled."),
@@ -126,6 +128,7 @@ module InvestorOnboardingColumns
     when :date then read_date(value)
     when :decimal then read_decimal(value)
     when :phone then read_phone(value)
+    when :tax_id then read_tax_id(value)
     when :kyc_type then read_kyc_type(value)
     when :lookup_fund then read_fund(value)
     when :lookup_form_type then read_form_type(value)
@@ -160,6 +163,13 @@ module InvestorOnboardingColumns
   # Spreadsheets turn 9876543210 into 9876543210.0 and "+91" into text: keep only the digits
   def read_phone(value)
     value.delete_suffix('.0').gsub(/\D/, "")
+  end
+
+  # A tax id is text, but a cell typed as a number (a US SSN or EIN without dashes) comes back as
+  # 123456789.0: drop that suffix and keep every other character as written (InvestorOnboarding#pan=
+  # trims and upper-cases it)
+  def read_tax_id(value)
+    value.delete_suffix(".0")
   end
 
   def read_kyc_type(value)

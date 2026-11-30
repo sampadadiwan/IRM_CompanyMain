@@ -60,6 +60,22 @@ class InvestorOnboardingsController < ApplicationController
     render json: InvestorOnboarding::DUPLICATE_MESSAGES.keys.index_with { |attr| duplicate_problem(attr) if params.key?(attr) }.compact_blank
   end
 
+  # POST /investor_onboardings/tax_id_check {pan:} (json) - the KYC step's live Tax ID check
+  # (investor_onboarding_controller.js#checkTaxId). {} when no KYC in the firm has it, else a warning: not an
+  # error, since the same tax id on two stakeholders can be right (InvestorOnboarding.existing_tax_id_kyc).
+  # POST so the tax id is in the body, which the parameter filter (pan) hides, not in an access-logged URL.
+  # Names and links the stakeholder only when this user may open that KYC, as #stakeholder_check does.
+  def tax_id_check
+    authorize_onboarding
+    kyc = InvestorOnboarding.existing_tax_id_kyc(current_user.entity, params[:pan])
+    return render(json: {}) unless kyc
+
+    message = "#{InvestorOnboarding.tax_id_label} is already on the KYC of another stakeholder in your firm. You can still onboard, but check this isn't the same investor"
+    return render(json: { message: }) unless policy(kyc).show?
+
+    render json: { message:, name: kyc.investor.investor_name, url: investor_kyc_path(kyc) }
+  end
+
   private
 
   def duplicate_problem(attr)

@@ -13,7 +13,7 @@ Without the wizard, onboarding an LP takes several screens: create the stakehold
 | 1. What to Expect | Nothing; an overview | — |
 | 2. Stakeholder | Stakeholder name, primary email, category, tags | Always |
 | 3. User | First name, last name, country code, mobile number for the primary email | Switch **Add the primary email as a user** (off by default) |
-| 4. KYC | Type (Individual / Non Individual), **KYC Form** (Default, or your other KYC forms such as GIFT or Mauritius) and, optionally, **Investor Signatory Emails** | Always (signatory emails optional) |
+| 4. KYC | Type (Individual / Non Individual), **KYC Form** (Default, or your other KYC forms such as GIFT or Mauritius) and, optionally, **PAN / Tax ID** and **Investor Signatory Emails** | Always (Tax ID and signatory emails optional) |
 | 5. Commitment | Fund, commitment date, amount (0 by default), folio ID, fund close, unit type and, optionally, **Commitment Template** | Switch **Add a commitment** |
 | 6. Investor Advisor | Advisor email, first name, last name, advisor firm | Switch **Add an investor advisor**; needs a commitment |
 | 7. Send KYC Notification | **KYC required notification** (and which of your KYC required emails) or **Ad-hoc KYC notification** | Switch **Send the KYC email** (off by default) |
@@ -26,7 +26,7 @@ Everything is saved together. If any part cannot be saved (for example the folio
 
 - **Stakeholder**: the same record as **New Stakeholder** creates, with its investor entity.
 - **Stakeholder User**: an approved user for the primary email, with email notifications on.
-- **KYC**: a blank Individual or Non Individual KYC in the KYC form you picked, for the stakeholder to complete, with the investor signatory emails if you entered them.
+- **KYC**: a blank Individual or Non Individual KYC in the KYC form you picked, for the stakeholder to complete, with the Tax ID and the investor signatory emails if you entered them.
 - **Commitment**: a commitment in the fund, linked to the new KYC, with the same investor signatory emails and the commitment template you picked. The amount defaults to 0; change it later with a Commitment Adjustment.
 - **Investor advisor**: the same as **Add Investor Advisor** on a commitment. The advisor gets access to the fund and becomes an approved user of the stakeholder.
 - **KYC email**: sent to the new user and the advisor.
@@ -68,7 +68,7 @@ The chosen template is not shown on the commitment page unless your company adds
 |---|---|---|
 | Stakeholder Name, Primary Email, Category, Tags | 2. Stakeholder | Name, email and category |
 | Add User, First Name, Last Name, Country Code, Phone | 3. User | Only for a user |
-| Kyc Type, Form Tag, Investor Signatory Emails | 4. KYC | Optional (Individual, your latest KYC form, no signatories) |
+| Kyc Type, Form Tag, Pan/Tax Id, Investor Signatory Emails | 4. KYC | Optional (Individual, your latest KYC form, no Tax ID, no signatories) |
 | Add Commitment, Fund, Commitment Date, Committed Amount, Unit Type, Fund Close, Folio Id, Commitment Template | 5. Commitment | Only for a commitment (Commitment Template optional) |
 | Add Advisor, Advisor Email, Advisor First Name, Advisor Last Name, Advisor Firm | 6. Investor Advisor | Only for an advisor (needs a commitment) |
 | Send Kyc Email, Kyc Email Template | 7. Send KYC Notification | Optional |
@@ -76,6 +76,7 @@ The chosen template is not shown on the commitment page unless your company adds
 - A section is switched on by its **Add ...** column, or simply by filling in any of its columns.
 - Dates are read in your locale's format, the same as on your screens: `dd/mm/yyyy` for English, `mm/dd/yyyy` for US English. `yyyy-mm-dd` is accepted in any locale.
 - **Investor Signatory Emails** are comma separated. **Commitment Template** is the template's name as it appears on the fund (upper or lower case does not matter); see [Who signs, and which agreement they get](#who-signs-and-which-agreement-they-get).
+- **Pan/Tax Id** has the same heading as the KYC import, so one column of your sheet works for both. Any tax id (PAN, EIN, SSN/TIN) up to 15 characters is accepted; a number-formatted cell such as an SSN without dashes is read as typed. A Tax ID already on another stakeholder's KYC is not refused.
 - Funds, KYC forms, advisor firms and KYC emails are entered by **name**, not id. An **Advisor Firm** that is not one you already work with creates a new firm.
 - Each row is all or nothing, like the wizard. A row with a problem is reported in the results file with the wizard's own message, nothing of it is saved, and the other rows still import.
 - The import only creates stakeholders. To change existing ones, use the Stakeholder, KYC and Commitment imports.
@@ -121,6 +122,9 @@ Step 5 lists the closes already used by the fund's commitments; choose one, or c
 **How do I add an investor advisor while onboarding?**
 Switch on **Add a commitment** in step 5, then in step 6 switch on **Add an investor advisor** and enter the advisor's email, first name, last name and firm. If the advisor already works with your company, their name and firm are filled in when you leave the email field.
 
+**How do I record the investor's Tax ID (PAN, EIN or SSN) when onboarding?**
+In step 4 type it in **PAN / Tax ID** (shown as **Tax ID** on US sites), or fill the **Pan/Tax Id** column of the import. It is optional, takes any tax id up to 15 characters, and is saved on the new KYC in upper case with spaces trimmed. Leave it blank and the investor enters it on the KYC instead.
+
 **How do I set who signs for the investor (investor signatory emails) when onboarding?**
 In step 4 enter the emails in **Investor Signatory Emails**, comma separated, or fill the **Investor Signatory Emails** column of the import. They are saved on the KYC and copied to the commitment, so the commitment's generated documents go to these people for eSign. The field is optional.
 
@@ -143,6 +147,9 @@ A commitment's KYC is what the fund's KYC lists, ad-hoc KYC emails and commitmen
 
 **Why choose a commitment template for each investor at onboarding?**
 When a fund has several commitment agreements (for example Class A and Class B), each investor should get only theirs. Choosing it at onboarding means generating the fund's agreements later gives each investor the right one, instead of every investor getting every agreement and the wrong ones being deleted by hand.
+
+**Why enter the investor's Tax ID (PAN) at onboarding?**
+It is saved on the KYC straight away, so the investor finds it already filled in, your team can search KYCs by it, and a Tax ID already on another stakeholder's KYC is flagged while you type, which catches an investor who is already in your firm under another name.
 
 **Why enter investor signatory emails at onboarding?**
 The generated commitment agreement is sent for eSign to the commitment's investor signatory emails. Entering them at onboarding puts them on the KYC and the commitment in one go, so the agreement can go out for signature as soon as it is generated.
@@ -200,8 +207,14 @@ Nothing changes for them: generating any of the fund's templates makes it for th
 **Where do the investor signatory emails go after onboarding?**
 They are saved on the stakeholder's new KYC and copied to the new commitment. Later changes to the KYC's emails do not reach the commitment, so edit the commitment's **Investor Signatory Emails** too and regenerate the document if the signatories change.
 
+**What happens when the Tax ID I enter is already on another stakeholder's KYC?**
+Step 4 shows a warning under the field, naming that stakeholder with a link to their KYC when you are allowed to open it. It is only a warning: **Next** and **Onboard** still work, because one person can rightly hold through two stakeholders. Check the link first, and if it is the same investor, onboard them from their existing stakeholder instead.
+
+**What happens to PAN verification when I enter a Tax ID at onboarding?**
+If your company has PAN verification switched on, the check runs as soon as the KYC is saved, the same as when the Tax ID is typed on the KYC screen. As the investor has not uploaded their PAN card yet, the KYC shows "No PAN card uploaded" and the warning "PAN verification failed". The check runs again when the KYC is saved with a changed Tax ID, name or date of birth.
+
 **What does the investor see after onboarding?**
-The stakeholder's user and the advisor receive the KYC email (if sent) and, after signing in, see the blank KYC to complete. With a commitment, the advisor also sees the fund.
+The stakeholder's user and the advisor receive the KYC email (if sent) and, after signing in, see the blank KYC to complete, with the Tax ID already filled in if you entered one (they can correct it). With a commitment, the advisor also sees the fund.
 
 ### Troubleshooting and edge cases
 
@@ -234,6 +247,12 @@ That investor was given a different commitment template at onboarding, so only t
 
 **Why does onboarding say the commitment template is not a commitment template of the fund?**
 The name doesn't match any template tagged **Commitment Template** on that fund. Check the spelling against the fund's templates (upper or lower case does not matter), or leave it blank to use all of them. Without a commitment the template is ignored, like the other commitment fields.
+
+**Why does onboarding say the PAN / Tax ID is too long?**
+The KYC holds a Tax ID of at most 15 characters, so a longer one is refused and nothing is saved. Check for an extra character or a value pasted into the wrong field; for an import, fix the row's **Pan/Tax Id** and upload it again.
+
+**Why didn't the wizard warn me about a Tax ID I know is already in the firm?**
+The warning compares the Tax ID with every KYC in your company exactly as stored, ignoring upper or lower case and surrounding spaces, so "12-3456789" and "123456789" count as different. The import does not warn at all: a Tax ID already in the firm is simply saved.
 
 **Why does onboarding say the investor signatory emails contain invalid emails?**
 One of the comma-separated entries is not an email address, and the message names it. Fix or remove it and click **Onboard** again; for an import, fix the row and upload it again.

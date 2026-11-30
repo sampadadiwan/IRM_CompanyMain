@@ -38,6 +38,13 @@ class InvestorOnboarding
   # Who signs for the investor (comma separated). Saved on the KYC and copied to the commitment,
   # whose esign_emails are the signatories of the documents generated for it
   attribute :esign_emails, :string
+  # The investor's tax id (PAN in India, EIN or SSN/TIN in the US, ...), saved on the new KYC's PAN column -
+  # the one Tax ID field the KYC form, the KYC import and the CRM matcher already use. Optional: the LP
+  # still fills in the rest of the KYC. Named pan, not tax_id, so the parameter filter (/\Apan\z/i in
+  # filter_parameter_logging.rb) keeps it out of the logs.
+  attribute :pan, :string
+  # InvestorKyc's PAN column is 15 characters
+  PAN_MAX_LENGTH = 15
 
   # 4. Commitment
   attribute :add_commitment, :boolean, default: false
@@ -80,6 +87,9 @@ class InvestorOnboarding
   validates :investor_name, :primary_email, :category, presence: true
   validates :primary_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :tag_list, length: { maximum: 120 }
+  # Checked here, not left to InvestorKyc: a fund user's KYC save skips the KYC's own validations, so a
+  # longer value would only fail at the database. No format check - PAN, EIN, SSN and GIFT/Mauritius ids all differ.
+  validates :pan, length: { maximum: PAN_MAX_LENGTH }
   validates :kyc_type, inclusion: { in: InvestorKyc.kyc_types.values }
   validate :esign_emails_are_valid
 
@@ -122,7 +132,20 @@ class InvestorOnboarding
   }.freeze
 
   def self.human_attribute_name(attr, options = {})
+    # The Tax ID's label is the KYC form's own, per the app's locale ("PAN / Tax ID", or "Tax ID" for en-US)
+    return tax_id_label if attr.to_sym == :pan
+
     ATTRIBUTE_LABELS[attr.to_sym] || super
+  end
+
+  # Same lookup as LocaleHelper#sys_t('investor_kyc.tax_id'), which views use for this label
+  def self.tax_id_label
+    I18n.t("investor_kyc.tax_id", locale: ENV.fetch("APP_LOCALE", "en").to_sym, default: "Tax ID")
+  end
+
+  # Spaces trimmed and upper case, as InvestorKyc normalizes its PAN; blank becomes nil
+  def pan=(value)
+    super(value.to_s.strip.upcase.presence)
   end
 
   def entity
@@ -196,6 +219,17 @@ class InvestorOnboarding
 
   def existing_stakeholder(attr)
     self.class.existing_stakeholder(entity, attr, public_send(attr))
+  end
+
+  # A KYC in the firm already holding this Tax ID (attr :pan), or nil. Unlike the name and email this
+  # is not refused - one person can hold through two stakeholders - but it usually means the investor
+  # is already here under another name, so the KYC step warns about it as it is typed
+  # (InvestorOnboardingsController#tax_id_check). Compared as InvestorKyc stores it (trimmed, upper case).
+  def self.existing_tax_id_kyc(entity, value)
+    value = value.to_s.strip.upcase
+    return nil if entity.nil? || value.blank?
+
+    InvestorKyc.where(entity_id: entity.id, PAN: value).order(:id).first
   end
 
   DUPLICATE_MESSAGES = {

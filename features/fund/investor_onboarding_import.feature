@@ -74,6 +74,23 @@ Scenario: A template the fund does not have and a bad signatory email are refuse
   And there should be no stakeholder "Wrong Tpl LP"
   And there should be no stakeholder "Bad Sign LP"
 
+# Pan/Tax Id (same header as the KYC import) goes on the KYC's PAN. A number-typed cell (an SSN or
+# EIN without dashes) is read back without Excel's ".0"; a too-long one fails only its own row.
+Scenario: The Pan/Tax Id column goes on the KYC, whatever kind of tax id it is
+  Given an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email       | Category    | Pan/Tax Id       |
+    | Pan LP           | pan@example.com     | Prospective | abcde1234f       |
+    | Ssn LP           | ssn@example.com     | Prospective | 123456789        |
+    | Ein LP           | ein@example.com     | Prospective | 12-3456789       |
+    | Long LP          | long@example.com    | Prospective | 1234567890123456 |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 3 row and failed 1
+  And the KYC of "Pan LP" should have the Tax ID "ABCDE1234F"
+  And the KYC of "Ssn LP" should have the Tax ID "123456789"
+  And the KYC of "Ein LP" should have the Tax ID "12-3456789"
+  And onboarding import row 5 should be reported with "is too long (maximum is 15 characters)"
+  And there should be no stakeholder "Long LP"
+
 Scenario: A column that is not part of the import is rejected up front
   Given an onboarding import sheet with the rows
     | Stakeholder Name | Primary Email    | Category    | Favourite Colour |
@@ -133,3 +150,4 @@ Scenario: Import from Excel in the browser, with good and bad rows, from the wiz
 Scenario: Every field of the wizard is either importable or explicitly excluded
   Then every onboarding form attribute should be an import column or listed as excluded
   And the onboarding sample sheet should have the columns "Investor Signatory Emails" and "Commitment Template" filled in its full example
+  And the onboarding sample sheet should have the columns "Pan/Tax Id" and "Kyc Type" filled in its full example

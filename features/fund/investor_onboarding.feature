@@ -120,3 +120,44 @@ Scenario: The advisor firm list is the firms the company already works with
   When I onboard "Second LP" with "add_user=true;add_commitment=true;add_advisor=true;advisor_email=new-vise@vise.com" picking the advisor firm "Vise Advisors"
   Then the onboarding should succeed
   And the advisor "new-vise@vise.com" should belong to the firm "Vise Advisors"
+
+# The Tax ID (KYC step) is saved on the new KYC's PAN, trimmed and upper case as InvestorKyc keeps it
+Scenario: The Tax ID entered at onboarding is saved on the KYC
+  When I onboard "Taxed LP" with "add_user=false;add_commitment=false;send_notification=false;pan=  abcde1234f "
+  Then the onboarding should succeed
+  And the KYC of "Taxed LP" should have the Tax ID "ABCDE1234F"
+
+Scenario: Without a Tax ID the KYC is left blank for the investor
+  When I onboard "No Tax LP" with "add_user=false;add_commitment=false;send_notification=false"
+  Then the onboarding should succeed
+  And the KYC of "No Tax LP" should have no Tax ID
+
+# The KYC's PAN column is 15 characters and a fund user's KYC save skips the KYC's validations,
+# so the wizard refuses a longer one itself rather than failing at the database
+Scenario: A Tax ID longer than 15 characters is refused and nothing is saved
+  When I onboard "Long Tax LP" with "add_user=false;add_commitment=false;send_notification=false;pan=1234567890123456"
+  Then the onboarding should fail with "is too long (maximum is 15 characters)"
+  And there should be no stakeholder "Long Tax LP"
+
+# Unlike the name and email, a Tax ID already in the firm is allowed: one person can hold through two stakeholders
+Scenario: A Tax ID already on another stakeholder's KYC is not refused
+  When I onboard "First Holder" with "add_user=false;add_commitment=false;send_notification=false;pan=ABCDE1234F"
+  Then the onboarding should succeed
+  When I onboard "Second Holder" with "add_user=false;add_commitment=false;send_notification=false;pan=abcde1234f"
+  Then the onboarding should succeed
+  And the KYC of "Second Holder" should have the Tax ID "ABCDE1234F"
+
+# ... but the KYC step warns about it as it is typed (POST tax_id_check), without holding Next
+Scenario: The KYC step warns about a Tax ID already in the firm but still moves on
+  Given I am signed in as the current user
+  When I onboard "Old LP" with "add_user=false;add_commitment=false;send_notification=false;pan=ABCDE1234F"
+  Then the onboarding should succeed
+  When I start onboarding "New LP" with the email "new-lp@example.com"
+  And I go on to the KYC step and enter the Tax ID "abcde1234f"
+  Then the KYC step should warn that the Tax ID is on the KYC of "Old LP"
+  When I change the Tax ID to "ZZZZZ9999Z"
+  Then the KYC step should show no Tax ID warning
+  When I change the Tax ID to "ABCDE1234F"
+  Then the KYC step should warn that the Tax ID is on the KYC of "Old LP"
+  When I click Next on the KYC step
+  Then the wizard should be on the Commitment step

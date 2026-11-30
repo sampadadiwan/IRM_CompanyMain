@@ -8,7 +8,8 @@
      data-investor-onboarding-form-types-value="<%= onboarding.kyc_form_type_options.to_json %>"
      data-investor-onboarding-fund-fields-url-value="<%= fund_fields_investor_onboardings_path %>"
      data-investor-onboarding-advisor-lookup-url-value="<%= advisor_lookup_investor_onboardings_path %>"
-     data-investor-onboarding-stakeholder-check-url-value="<%= stakeholder_check_investor_onboardings_path %>">
+     data-investor-onboarding-stakeholder-check-url-value="<%= stakeholder_check_investor_onboardings_path %>"
+     data-investor-onboarding-tax-id-check-url-value="<%= tax_id_check_investor_onboardings_path %>">
 
   <div class="row justify-content-md-center mb-2">
     <div class="col-md-8">
@@ -200,6 +201,16 @@
             <%= form.select :form_type_id, [], {}, class: "form-select",
                             data: { "investor-onboarding-target": "formType", selected: onboarding.form_type_id } %>
             <small class="text-muted">The KYC forms set up for your company, e.g. GIFT or Mauritius</small>
+          </div>
+          <%# Saved on the KYC's PAN (InvestorOnboard#create_kyc). Checked as typed against the firm's KYCs
+              (investor-onboarding#checkTaxId → InvestorOnboardingsController#tax_id_check): a match is only a
+              warning, so it never holds Next or Onboard. %>
+          <div class="form-group">
+            <%= form.label :pan, raw(%(<i class="ti ti-receipt-tax me-1"></i>#{ERB::Util.html_escape(InvestorOnboarding.tax_id_label)} <span class="text-muted fw-normal">(optional)</span>)) %>
+            <%= form.text_field :pan, class: "form-control", maxlength: InvestorOnboarding::PAN_MAX_LENGTH, autocomplete: "off",
+                                data: { "investor-onboarding-target": "taxId", action: "input->investor-onboarding#checkTaxId" } %>
+            <small class="text-muted d-block">PAN, EIN, SSN/TIN or other tax id. Saved on the KYC, so the investor sees it already filled in</small>
+            <div class="form-text text-warning-emphasis d-none" id="tax_id_duplicate" data-investor-onboarding-target="taxIdDuplicate"></div>
           </div>
           <div class="form-group">
             <%= form.label :esign_emails, raw('<i class="ti ti-signature me-1"></i>Investor Signatory Emails <span class="text-muted fw-normal">(optional)</span>') %>

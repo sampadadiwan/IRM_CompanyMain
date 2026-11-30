@@ -275,3 +275,49 @@ end
 Then("the onboarding wizard's advisor firms should be {string}") do |names|
   InvestorOnboarding.new(current_user: @user).advisor_firms.pluck(:name).should == names.split(",").map(&:strip)
 end
+
+# ── Tax ID ───────────────────────────────────────────────────────────────────
+
+Then('the KYC of {string} should have the Tax ID {string}') do |name, pan|
+  InvestorKyc.find_by!(investor_id: onboarded_investor(name).id).PAN.should == pan
+end
+
+Then('the KYC of {string} should have no Tax ID') do |name|
+  InvestorKyc.find_by!(investor_id: onboarded_investor(name).id).PAN.should be_blank
+end
+
+# From the Stakeholder step (I start onboarding ...): past the User step (left off) to the KYC step
+When('I go on to the KYC step and enter the Tax ID {string}') do |pan|
+  within("#step-2") { click_on("Next") }
+  within("#step-3") { click_on("Next") }
+  expect(page).to have_css("#step-4", visible: :visible)
+  fill_in("investor_onboarding_pan", with: pan)
+end
+
+When('I change the Tax ID to {string}') do |pan|
+  fill_in("investor_onboarding_pan", with: pan)
+end
+
+# A warning, not an error: the field is not marked invalid. The stakeholder is named and linked to the
+# KYC holding the Tax ID because this company admin may open that KYC.
+Then('the KYC step should warn that the Tax ID is on the KYC of {string}') do |name|
+  kyc = InvestorKyc.find_by!(investor_id: onboarded_investor(name).id)
+  within("#tax_id_duplicate") do
+    expect(page).to have_content("is already on the KYC of another stakeholder in your firm")
+    expect(page).to have_link(name, href: investor_kyc_path(kyc))
+  end
+  expect(page).to have_no_css("#investor_onboarding_pan.is-invalid")
+end
+
+Then('the KYC step should show no Tax ID warning') do
+  expect(page).to have_css("#tax_id_duplicate.d-none", visible: :all)
+end
+
+When('I click Next on the KYC step') do
+  within("#step-4") { click_on("Next") }
+end
+
+Then('the wizard should be on the Commitment step') do
+  expect(page).to have_css("#step-5", visible: :visible)
+  within("#step-5") { expect(page).to have_content("Add a commitment") }
+end

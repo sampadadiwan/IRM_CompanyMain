@@ -112,6 +112,8 @@ resources :investor_onboardings, only: %i[new create] do
   get 'fund_fields', on: :collection
   get 'advisor_lookup', on: :collection
   get 'stakeholder_check', on: :collection
+  # POST, not GET: the tax id stays out of the URL, so out of the web server and load balancer access logs
+  post 'tax_id_check', on: :collection
 end
 
 resources :investor_advisors do
