@@ -115,6 +115,9 @@
                       <% if policy(kpi).reject? %>
                         <%= button_to reject_kpi_path(kpi), method: :delete, class: "btn btn-sm btn-danger ti ti-x", form_class: "rejectButton",
                                                     data: { action: "click->confirm#popup", turbo: false, method: :delete, notification: "no",
+                                                            rejection_name: kpi.name,
+                                                            rejection_period: "#{kpi.kpi_report&.as_of} (#{kpi.kpi_report&.period&.titleize})",
+                                                            rejection_value: kpi.display_value.presence || kpi.value,
                                                             msg: "Are you sure you want to reject and delete the unapproved value for #{kpi.name}? This action cannot be undone." } do %>
                           Reject
                         <% end %>
