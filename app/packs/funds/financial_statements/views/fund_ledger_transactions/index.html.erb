@@ -8,7 +8,7 @@
 <% base = { fund_id: @fund.id, from: @from&.iso8601, to: @to&.iso8601, source: @source, account_id: @account&.id, search: @search, txn: @txn } %>
 <% here = ->(changes = {}) { fund_ledger_transactions_path(base.merge(changes).compact) } %>
 <%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "accounts" } do %>
-<%# The Accounts pills (Accounts · Upload rules · How CapHive records events · All transactions), this page's buttons on the right %>
+<%# The Accounts pills (Accounts · Mapping rules · How CapHive records events · All transactions), this page's buttons on the right %>
 <%= render layout: "fund_ledger_settings/subnav", locals: { fund: @fund, setting: @setting, active: "day_book" } do %>
   <%# E67: the Excel of exactly these filters (every page), built in the background — a link arrives when ready %>
   <% if @setting.active? %>

@@ -1,18 +1,18 @@
 <%# Accounts (fund-ledger-simplify K3, mocks/simplify/02_accounts.html; was the Mapping tab, journey steps A4 + A6) — the same page
     for every fund (D4). Under the Accounts pills:
       view=accounts (default): every account grouped as the statements print it, with what fills it and its other side (ledger on)
-      view=rules: Upload rules — For review (rows no rule takes) · Placed · Excluded
+      view=rules: Mapping rules — For review (rows no rule takes) · Placed · Excluded
     The toolbar (preview period, Suggest mapping, Preview statements, Add account) and a one-line checks summary sit on both.
     Figures are a live preview for the chosen period: nothing here runs or saves. %>
 <% can_edit = policy(FinancialStatementMappingRule.new(fund: @fund, entity_id: @fund.entity_id)).create? %>
 <% here = request.fullpath %>
 <% ledger_setting = FundLedgerSetting.find_by(fund_id: @fund.id) %>
 <%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "accounts" } do %>
-<%= render layout: "fund_ledger_settings/subnav", locals: { fund: @fund, setting: ledger_setting, active: @view == "rules" ? "upload_rules" : "accounts" } do %>
+<%= render layout: "fund_ledger_settings/subnav", locals: { fund: @fund, setting: ledger_setting, active: @view == "rules" ? "mapping_rules" : "accounts" } do %>
   <% if can_edit %>
     <%= link_to new_financial_statement_account_path(fund_id: @fund.id, return_to: here), class: "btn btn-sm btn-outline-primary", id: "fs_add_account" do %><i class="ti ti-plus"></i> Add account<% end %>
     <% if @accounts.any? %>
-      <%= link_to new_financial_statement_mapping_rule_path(fund_id: @fund.id, return_to: here), class: "btn btn-sm btn-outline-primary", id: "fs_add_rule" do %><i class="ti ti-plus"></i> Add upload rule<% end %>
+      <%= link_to new_financial_statement_mapping_rule_path(fund_id: @fund.id, return_to: here), class: "btn btn-sm btn-outline-primary", id: "fs_add_rule" do %><i class="ti ti-plus"></i> Add mapping rule<% end %>
     <% end %>
   <% end %>
 <% end %>

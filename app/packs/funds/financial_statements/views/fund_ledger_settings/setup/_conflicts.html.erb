@@ -1,5 +1,5 @@
 <%# Conflicts and accounts without an offset account (fund-ledger-simplify K9, moved from the old Overview to Setup): an
-    upload rule feeding an account the ledger fills itself would count it twice — Exclude it, or for the bank balance
+    mapping rule feeding an account the ledger fills itself would count it twice — Exclude it, or for the bank balance
     use it as the balance as per bank; an income or expense account with no other side needs one.
     Locals: fund, check (FundLedgerSwitchCheck), conflict_names ({ rule id => entry names }), can_edit %>
 <% conflicts = check.conflicts %>

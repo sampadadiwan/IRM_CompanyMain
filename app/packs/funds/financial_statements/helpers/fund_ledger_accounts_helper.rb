@@ -50,7 +50,7 @@ module FundLedgerAccountsHelper
     end
   end
 
-  # One source as a small square icon whose tooltip says exactly what feeds the account, e.g. "Upload rule: Fees · Management Fee"
+  # One source as a small square icon whose tooltip says exactly what feeds the account, e.g. "Mapping rule: Fees · Management Fee"
   def fla_source_icon(source, detail)
     icon, tint, label = FLA_SOURCES.fetch(source)
     classes = tint == "light" ? "bg-light text-body border" : "bg-#{tint}-subtle text-#{tint}"

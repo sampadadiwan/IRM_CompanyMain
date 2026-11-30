@@ -62,14 +62,14 @@ Feature: Fund ledger — availability, settings, system accounts and switching o
     And the rule "Cash In Hand · Cash In Hand" is excluded
     And the conflict list does not name "Cash In Hand · Cash In Hand"
 
-  # H38 — Happy path: with the ledger on, the top of the Accounts tab says upload rules cover uploads only, and its
+  # H38 — Happy path: with the ledger on, the top of the Accounts tab says mapping rules cover uploads only, and its
   # button opens How CapHive records events (the posting rules)
   @javascript
   Scenario: H38 The Accounts tab points to how CapHive records events while the ledger is on
     Given the ledger is on
     And I am logged in as Meera for the ledger
     When I open the Financial Statements Accounts tab
-    Then the top of the Accounts tab says "Upload rules are for uploaded rows only"
+    Then the top of the Accounts tab says "Mapping rules are for uploaded entries only"
     When I click How CapHive records events on the Accounts tab
     Then I see How CapHive records events
 

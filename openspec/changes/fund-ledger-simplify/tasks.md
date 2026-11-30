@@ -16,7 +16,7 @@ fund 395 compared with the mock, the UI self-review checklist, rubocop, and the 
 
 ## Phase 2 — Accounts (K3, K5)
 - [x] 2.1 Accounts page = Mapping tab renamed, for every fund; Type, Behaviour, Filled by (icons), Other side, Dr/Cr, Tally group sections
-- [x] 2.2 Pills: Accounts · Upload rules (For review / Placed / Excluded) · How CapHive records events · All transactions
+- [x] 2.2 Pills: Accounts · Mapping rules (For review / Placed / Excluded) · How CapHive records events · All transactions
 - [x] 2.3 How CapHive records events: Fixed cards, adjustments under their line, Adjust form (three kinds)
 - [x] 2.4 One "needs attention" line (unmapped, no other side, counted twice)
 

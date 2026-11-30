@@ -13,7 +13,7 @@
     <i class="ti ti-bulb fs-5"></i>
     <div class="flex-grow-1">
       For each event CapHive keeps a record of, these are the lines it works out in your account names. Each event's lines balance.
-      They are <strong>fixed</strong> — the same for every fund — and they are not <%= link_to "upload rules", financial_statement_mappings_path(fund_id: @fund.id, view: "rules"), target: "_top" %>.
+      They are <strong>fixed</strong> — the same for every fund — and they are not <%= link_to "mapping rules", financial_statement_mappings_path(fund_id: @fund.id, view: "rules"), target: "_top" %>.
       What you can change: which account does each job (Setup), and <strong>adjustments</strong>, which move part of a line to an account you pick.
       <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Accounting term: <%= fl_t(:posting_rules).downcase %>. In Tally terms, each card is a voucher class that always posts to the same ledgers."></i>
     </div>
@@ -95,8 +95,8 @@
         <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-arrows-left-right"></i> Not CapHive's records, so not on this page</h6></div>
         <ul class="list-group list-group-flush small">
           <li class="list-group-item d-flex align-items-center gap-2"><i class="ti ti-upload text-muted"></i>
-            <span class="flex-grow-1"><strong>Uploaded bills and income</strong>: the upload rule picks the account; the account's other side gives the second line</span>
-            <%= link_to financial_statement_mappings_path(fund_id: @fund.id, view: "rules"), class: "btn btn-sm btn-outline-secondary", target: "_top" do %><i class="ti ti-upload"></i> Upload rules<% end %></li>
+            <span class="flex-grow-1"><strong>Uploaded bills and income</strong>: the mapping rule picks the account; the account's other side gives the second line</span>
+            <%= link_to financial_statement_mappings_path(fund_id: @fund.id, view: "rules"), class: "btn btn-sm btn-outline-secondary", target: "_top" do %><i class="ti ti-upload"></i> Mapping rules<% end %></li>
           <li class="list-group-item d-flex align-items-center gap-2"><i class="ti ti-notebook text-muted"></i>
             <span class="flex-grow-1"><strong><%= fl_t(:journals) %></strong>: every line as typed, once approved</span>
             <%= link_to fund_ledger_journals_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-secondary", target: "_top" do %><i class="ti ti-notebook"></i> <%= fl_t(:journals) %><% end %></li>

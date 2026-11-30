@@ -67,7 +67,7 @@ Each concept links to where **this** guide shows it on screen; the last column l
 | Fund words (commitment, call, distribution, TDS, carry, NAV) | — | [The words](fund_ledger_showcase_fund.md#the-words) |
 | Balance Sheet, P&L, the close | [Close the period](#9-closing-q1-on-close-the-period) | [Financial statements](fund_ledger_showcase_fund.md#2-financial-statements-in-five-minutes) |
 | Double entry, debit and credit | [One account's ledger](#one-account-ledger-first) | [Double entry](fund_ledger_showcase_fund.md#3-double-entry-in-five-minutes) |
-| Account entry (upload) and upload rule (mapping rule) | [Upload rules](#upload-rules) | [Three words to know first](fund_ledger_showcase_fund.md#three-words-to-know-first-account-entry-mapping-rule-offset-account) |
+| Account entry (upload) and mapping rule (mapping rule) | [Mapping rules](#upload-rules) | [Three words to know first](fund_ledger_showcase_fund.md#three-words-to-know-first-account-entry-mapping-rule-offset-account) |
 | Other side (offset account) | [Accounts, Other side column](#the-accounts-page) and [How it's filled](#one-account-ledger-first) | [Offset account](fund_ledger_showcase_fund.md#three-words-to-know-first-account-entry-mapping-rule-offset-account) |
 | The four sources | [The four sources, on screen](#3-the-four-sources-on-screen) | [The four sources](fund_ledger_showcase_fund.md#the-four-sources-and-who-does-what) |
 | Posting rules (How CapHive records events) | [How CapHive records events](#how-caphive-records-events) | [The posting rules](fund_ledger_showcase_fund.md#the-posting-rules-what-caphive-works-out-for-each-event) |
@@ -120,7 +120,7 @@ flowchart LR
   end
   G["⚙ Setup<br/>(button, top right)"]
   A --> A1["Accounts"]
-  A --> A2["Upload rules"]
+  A --> A2["Mapping rules"]
   A --> A3["How CapHive records events<br/>(ledger on)"]
   A --> A4["All transactions<br/>(ledger on)"]
 ```
@@ -130,7 +130,7 @@ flowchart LR
 | **Close the period** | Close a quarter or month | Six steps for the newest period, a Periods list on the right | October 2026, draft, 3 of 6 steps done |
 | **Statements** | Read and download statements | The statement sets; each one with its checks in one line, every figure traceable | Q1 and Q2 locked, October draft |
 | **Journal vouchers** | Record what CapHive has no record of | Opens on *your* work: drafts for a preparer, approvals for an approver | 1 waiting (JV #73), 2 drafts, 10 approved |
-| **Accounts** | See and arrange the accounts | Accounts · Upload rules · How CapHive records events · All transactions | 21 accounts, 9 upload rules, 4 adjustments |
+| **Accounts** | See and arrange the accounts | Accounts · Mapping rules · How CapHive records events · All transactions | 21 accounts, 9 mapping rules, 4 adjustments |
 | **⚙ Setup** | Set up once, change rarely | Ledger on/off, the setup answers, layouts, settings, system accounts | Ledger on from 01/04/2026 |
 
 - **Funds without the ledger** get the same design minus the ledger: **Statements · Accounts** and ⚙ Setup.
@@ -151,7 +151,7 @@ flowchart LR
 | Ledger → **Journal vouchers** | **Journal vouchers** tab |
 | Ledger → **Settings** | **⚙ Setup** → Ledger settings, Balance as per bank |
 | **Mapping** tab: accounts | **Accounts** tab |
-| Mapping tab: rules and Unmapped entries | **Accounts → Upload rules** (For review · Placed · Excluded) |
+| Mapping tab: rules and Unmapped entries | **Accounts → Mapping rules** (For review · Placed · Excluded) |
 | Account **Edit** form | The account page's **Settings** tab |
 | **Layout** tab | **⚙ Setup** → Layouts |
 | **Settings** tab (statements) | **⚙ Setup** → Statement settings |
@@ -168,7 +168,7 @@ The new screens show them with the same icon everywhere:
 | Source | Icon (badge colour) | Where you see it |
 |---|---|---|
 | CapHive records | building (blue) | *Filled by* on Accounts; **Type** column of every ledger (Collection, Purchase, Sale, Distribution…); How CapHive records events |
-| Uploads | upload arrow (grey) | *Filled by*; **Type: Upload**; Upload rules |
+| Uploads | upload arrow (grey) | *Filled by*; **Type: Upload**; Mapping rules |
 | Journal vouchers | notebook (green) | *Filled by*; **Type: Payment / Receipt / Journal / Contra / Reversal / Opening balances** |
 | Adjustments (splits) | split arrows (neutral) | *Filled by*; indented under the line they change on How CapHive records events |
 
@@ -271,7 +271,7 @@ For fund 395 the page says **"4 of 4 answered"**, with these one-line summaries:
 
 ### Question 4: Anything counted twice?
 
-- **Context:** two old upload rules still fed accounts the ledger now fills itself.
+- **Context:** two old mapping rules still fed accounts the ledger now fills itself.
 - **What we did:** *Cash In Hand · HDFC statement balance* → **Use it as the balance as per bank**; *Gain · Realised Gain*
   → **Stop counting it**. Then **Switch the ledger on**, which asks first with four action-summary cards.
 - **Why:** otherwise the bank and the gains would be counted twice.
@@ -303,7 +303,7 @@ For fund 395 the page says **"4 of 4 answered"**, with these one-line summaries:
 
 **On screen:** Accounts → **Accounts**. [Open it for Q1](http://localhost:3001/financial_statement_mappings?fund_id=395&period_start=2026-04-01&period_end=2026-06-30).
 
-At the top, with the ledger on, a blue note: **"Upload rules are for uploaded rows only. Capital calls, payments,
+At the top, with the ledger on, a blue note: **"Mapping rules are for uploaded rows only. Capital calls, payments,
 distributions, purchases, sales and valuations need no rule: CapHive records them itself…"** with a button to How
 CapHive records events. Below it:
 
@@ -345,9 +345,9 @@ CapHive records events. Below it:
   Here every row says it: *Filled by* is the mapping-rule and posting-rule side, *Other side* is the offset account.
 - **Each row's buttons:** **Ledger** (the account page), Edit, Delete.
 
-### Upload rules
+### Mapping rules
 
-**On screen:** Accounts → **Upload rules**. [Open it for Q1](http://localhost:3001/financial_statement_mappings?fund_id=395&view=rules&period_start=2026-04-01&period_end=2026-06-30).
+**On screen:** Accounts → **Mapping rules**. [Open it for Q1](http://localhost:3001/financial_statement_mappings?fund_id=395&view=rules&period_start=2026-04-01&period_end=2026-06-30).
 
 Three tabs: **For review (0)** · **Placed (5)** · **Excluded (4)**.
 
@@ -371,7 +371,7 @@ The 💡 on each rule still opens "How this rule works".
 
 **On screen:** Accounts → **How CapHive records events**. [Open it](http://localhost:3001/fund_ledger_setting/events?fund_id=395).
 
-The intro says these lines are **fixed, the same for every fund, and not upload rules**; what you can change is which
+The intro says these lines are **fixed, the same for every fund, and not mapping rules**; what you can change is which
 account does each job (⚙ Setup) and **adjustments**. Fund 395 has **4 adjustments**. One card per event:
 
 | Event (Fixed) | Lines (account · goes · by) | Adjustment under it | Last real event | See all |
@@ -409,7 +409,7 @@ Subtotals on top: *Opening ₹1,50,000 · Uploads ₹1,50,000 · Journals ₹30,
   CapHive records: none (calls, payments, distributions and trades only fill the accounts doing CapHive's jobs) ·
   Uploads: rows named Non Deal Expense · Audit Fees · Journals: 3 approved · Adjustments: none. Then **Other side of
   uploads: paid from HDFC Current A/c 0123**, explained with the account's own 30/09 upload, which becomes Professional
-  fees ₹1,50,000 (upload rule) and HDFC ₹1,50,000 (this setting). *"Journal entries don't use this: whoever types one
+  fees ₹1,50,000 (mapping rule) and HDFC ₹1,50,000 (this setting). *"Journal entries don't use this: whoever types one
   picks both sides."*
 - **Settings:** name, type, behaviour, other side, flip sign, tax type, Delete (the old Edit form).
 
@@ -441,7 +441,7 @@ Nothing about recording them changed; what changed is where you **see** them.
 | Aurora bought (10/05) | CapHive records | HDFC ledger, Type *Purchase* | Investments – cost +80, HDFC −80 |
 | Northwind sold, exit cost (20/05) | CapHive records + adjustment | HDFC ledger, Type *Sale*; Deal and exit costs' ledger | HDFC +173, exit cost 2, realised gain 25 |
 | Distribution 1 (05/06) | CapHive records + adjustment | HDFC ledger, Type *Distribution*; Carry payable's ledger | HDFC −42, TDS +2, carry +1, reinvested +5 |
-| Quarter-end uploads (30/06) | Uploads | Upload rules → Placed; HDFC ledger, Type *Upload* | Fee 5.90 owed; audit 1.50, charges 0.05 paid; interest 1.20 received |
+| Quarter-end uploads (30/06) | Uploads | Mapping rules → Placed; HDFC ledger, Type *Upload* | Fee 5.90 owed; audit 1.50, charges 0.05 paid; interest 1.20 received |
 | Valuations (30/06) | CapHive records | How CapHive records events → Valuation | FV adjustment −5 |
 
 ### The trace panel: where a figure comes from
@@ -658,7 +658,7 @@ Development server, signed in as Meera (or Ravi for approvals).
 | New journal voucher | http://localhost:3001/fund_ledger_journals/new?fund_id=395 |
 | JV #62 – #75 | http://localhost:3001/fund_ledger_journals/62 … /75 |
 | Accounts | http://localhost:3001/financial_statement_mappings?fund_id=395 |
-| Upload rules | http://localhost:3001/financial_statement_mappings?fund_id=395&view=rules |
+| Mapping rules | http://localhost:3001/financial_statement_mappings?fund_id=395&view=rules |
 | How CapHive records events | http://localhost:3001/fund_ledger_setting/events?fund_id=395 |
 | All transactions | http://localhost:3001/fund_ledger_transactions?fund_id=395 |
 | Account pages | HDFC [344](http://localhost:3001/financial_statement_accounts/344) · Professional fees [345](http://localhost:3001/financial_statement_accounts/345) · Interest income [346](http://localhost:3001/financial_statement_accounts/346) · Realised gain [347](http://localhost:3001/financial_statement_accounts/347) · Dividend income [362](http://localhost:3001/financial_statement_accounts/362) · Management fee [363](http://localhost:3001/financial_statement_accounts/363) · Bank charges [365](http://localhost:3001/financial_statement_accounts/365) · Deal and exit costs [369](http://localhost:3001/financial_statement_accounts/369) |
@@ -701,7 +701,7 @@ things are and how many clicks they take.
 | L8 | Plain words on the India site (Tally words are the labels) | Non-accountants | A tooltip on every label |
 | L9 | +/− on balances (Dr/Cr on the India site) | Newcomers | The journal preview still says "goes down" |
 | L10 | The *Adjustment* journal kind (old ones show as Journal) | Anyone filtering by type | Filter by Journal |
-| L11 | The "How the mapping works" card | New mappers | The Upload rules tooltip |
+| L11 | The "How the mapping works" card | New mappers | The Mapping rules tooltip |
 | L12 | Old bookmarks | Anyone with saved links | Old links redirect |
 
 ## 15. Known gaps on this branch
@@ -720,7 +720,7 @@ and posting rules are pills under **Accounts**, and everything set up once is be
 
 **Where do I see the posting rules now?**
 Accounts → **How CapHive records events**, one card per event. The blue note at the top of Accounts links there, and says
-plainly that upload rules are only for uploaded rows.
+plainly that mapping rules are only for uploaded rows.
 
 **Where do I set an account's other side (offset account)?**
 On the account page's **Settings** tab, or for several accounts at once in setup question 2. The Accounts page shows it in

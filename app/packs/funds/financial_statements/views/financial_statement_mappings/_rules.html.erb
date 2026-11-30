@@ -1,4 +1,4 @@
-<%# Upload rules (fund-ledger-simplify K3; accounting term: mapping rules), in three tabs like a bank feed:
+<%# Mapping rules (fund-ledger-simplify K3, renamed back from "Upload rules" 30/11/2026), in three tabs like a bank feed:
       For review — uploaded rows no rule takes (today's Unmapped), each with Map / Exclude
       Placed     — the rules that send rows to an account (with the 💡 "how this rule works" story and, ledger on, the other side)
       Excluded   — rules that keep rows off the statements on purpose, and what those rows are used for instead
@@ -17,9 +17,9 @@
 
 <div class="card shadow-sm mb-3" id="fs_rules" data-controller="tooltip">
   <div class="card-header bg-white">
-    <h6 class="mb-0"><i class="ti ti-upload"></i> Upload rules
+    <h6 class="mb-0"><i class="ti ti-arrows-split"></i> Mapping rules <span class="text-muted fw-normal small">· uploaded entries → accounts</span>
       <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip"
-         data-bs-title="A rule sends uploaded rows with an entry type (and, optionally, an exact name) to one account, or excludes them. A rule with no name catches every name of its type, including names uploaded later; an exact name wins over it. Rows with amounts and no rule wait under For review: statements can't be locked until none are left. Rules match the fund's own entry names; nothing is renamed. Accounting term: mapping rules."></i></h6>
+         data-bs-title="A rule sends uploaded rows with an entry type (and, optionally, an exact name) to one account, or excludes them. A rule with no name catches every name of its type, including names uploaded later; an exact name wins over it. Rows with amounts and no rule wait under For review: statements can't be locked until none are left. Rules match the fund's own entry names; nothing is renamed."></i></h6>
   </div>
   <%# The three tabs, with their counts in the label (a badge disappears on the active pill) %>
   <div class="px-3 pt-3">
@@ -69,7 +69,7 @@
       <% list = @rules_tab == "placed" ? placed : excluded %>
       <% if list.empty? %>
         <p class="text-muted mb-0"><%= @rules_tab == "placed" ? "No rules place rows yet." : "No rules exclude rows." %>
-          <% if can_edit && @accounts.any? %>Use <strong>Map</strong> on a row for review, or <strong>Add upload rule</strong>.<% end %></p>
+          <% if can_edit && @accounts.any? %>Use <strong>Map</strong> on a row for review, or <strong>Add mapping rule</strong>.<% end %></p>
       <% else %>
         <table class="table table-bordered dataTable action_table hover mb-0" id="fs_rules_table">
           <thead><tr><th style="width: 1%"></th><th>Entry type</th><th>Name</th>

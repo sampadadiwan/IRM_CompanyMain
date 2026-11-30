@@ -205,7 +205,7 @@ Given('I am logged in as Meera') do
 end
 
 # fund-ledger-simplify: the Mapping tab is now Accounts. Its rows waiting for a rule ("For review", once Unmapped) and the
-# rules themselves sit under the Upload rules pill (view=rules); these helpers move between the two, keeping the
+# rules themselves sit under the Mapping rules pill (view=rules); these helpers move between the two, keeping the
 # preview period the scenario opened
 module FinancialStatementAccountsWorld
   def fs_period_params

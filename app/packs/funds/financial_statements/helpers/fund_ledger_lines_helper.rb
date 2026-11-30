@@ -149,7 +149,7 @@ module FundLedgerLinesHelper
     periods
   end
 
-  # Ledger off: the fund-level entries the account's upload rules send here in the period (exact name beats any name,
+  # Ledger off: the fund-level entries the account's mapping rules send here in the period (exact name beats any name,
   # as in the calculator) — only the columns shown (CLAUDE.md large-table hygiene)
   def fl_account_mapped_entries(account, from, to)
     rules = FinancialStatementMappingRule.where(fund_id: account.fund_id).to_a

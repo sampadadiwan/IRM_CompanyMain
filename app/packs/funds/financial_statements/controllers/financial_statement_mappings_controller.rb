@@ -1,5 +1,5 @@
 # Accounts (fund-ledger-simplify K3; was the Mapping tab): the fund's accounts grouped as the statements print them, and —
-# with view=rules — the Upload rules (For review · Placed · Excluded), the checks and a live preview of every account for a
+# with view=rules — the Mapping rules (For review · Placed · Excluded), the checks and a live preview of every account for a
 # chosen period. Computed on each request by the calculator; nothing is run or saved. The same page for every fund (D4);
 # with the ledger on it adds what fills each account and each income / expense account's other side.
 # Worked examples H4, H5, H6, H7, H8, E2, E3, E17, E22 — openspec/changes/fund-financial-statements/design.md#worked-examples
@@ -24,7 +24,7 @@ class FinancialStatementMappingsController < ApplicationController
     @rules = FinancialStatementMappingRule.where(fund_id: @fund.id).includes(:account).order(:entry_type, :name)
     # Per-rule "what did this rule pick up" column
     @rule_previews = rule_previews
-    # Accounts (default) or Upload rules (view=rules, with its For review / Placed / Excluded tab)
+    # Accounts (default) or Mapping rules (view=rules, with its For review / Placed / Excluded tab)
     @view = params[:view] == "rules" ? "rules" : "accounts"
     @rules_tab = if %w[review placed excluded].include?(params[:tab])
                    params[:tab]
@@ -51,7 +51,7 @@ class FinancialStatementMappingsController < ApplicationController
     @placements = FinancialStatementLayoutRow.joins(:definition).where(fund_id: @fund.id, row_type: "account")
                                              .pluck(:financial_statement_account_id, Arel.sql("financial_statement_definitions.name"))
                                              .group_by(&:first).transform_values { |rows| rows.map(&:last).uniq }
-    fund_breadcrumbs(@view == "rules" ? "Upload rules" : "Accounts")
+    fund_breadcrumbs(@view == "rules" ? "Mapping rules" : "Accounts")
   end
 
   # GET /financial_statement_mappings/preview?fund_id=&period_start=&period_end=
@@ -94,9 +94,9 @@ class FinancialStatementMappingsController < ApplicationController
                                               .select { |e| e[:lines].any? { |line| line.first == kind } }.map { |e| FundLedgerHelper.fill(e[:event]) }
       sources[account_id] << [:records, "#{events.to_sentence} (the #{FundLedgerSystemAccount.label(kind)} job)"] if events.any?
     end
-    # Uploads: the upload rules that place rows here, and the accounts whose uploads settle against this one
+    # Uploads: the mapping rules that place rows here, and the accounts whose uploads settle against this one
     @rules.reject(&:excluded).group_by(&:financial_statement_account_id).each do |account_id, rules|
-      sources[account_id] << [:uploads, "upload #{'rule'.pluralize(rules.size)} #{rules.map(&:key_label).to_sentence}"]
+      sources[account_id] << [:uploads, "mapping #{'rule'.pluralize(rules.size)} #{rules.map(&:key_label).to_sentence}"]
     end
     @settles.group_by { |_from, to| to }.each do |account_id, pairs|
       sources[account_id] << [:uploads, "the other side of uploads into #{pairs.filter_map { |from, _| names[from] }.to_sentence}"]

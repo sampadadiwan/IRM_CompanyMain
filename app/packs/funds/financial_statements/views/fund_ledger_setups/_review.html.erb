@@ -18,13 +18,13 @@
   <%# Already on: nothing to answer here %>
   <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0" id="fl_setup_on">
     <span><i class="ti ti-circle-check"></i> The <%= fl_t(:ledger).downcase %> is on from <%= l(@setting.go_live_date) %>.
-      <%= conflicts.any? ? "#{pluralize(conflicts.size, 'upload rule')} below still count figures twice." : "Nothing is counted twice." %></span>
+      <%= conflicts.any? ? "#{pluralize(conflicts.size, 'mapping rule')} below still count figures twice." : "Nothing is counted twice." %></span>
     <%= link_to fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-success", id: "fl_setup_done" do %><i class="ti ti-checklist"></i> Close the period<% end %>
   </div>
 <% else %>
   <%= render "fund_ledger_setups/help", guide: "switching-the-ledger-on", guide_label: "What switching on does",
-             title: "Old upload rules that would count a figure twice",
-             body: "Once the ledger is on, CapHive works out the bank and the gains itself. An upload rule that still sends figures into those accounts would count them twice: tell CapHive what each one is now for." %>
+             title: "Old mapping rules that would count a figure twice",
+             body: "Once the ledger is on, CapHive works out the bank and the gains itself. An mapping rule that still sends figures into those accounts would count them twice: tell CapHive what each one is now for." %>
 <% end %>
 
 <%# The conflicts, one card each %>
@@ -68,7 +68,7 @@
     <% end %>
   </div>
 <% elsif !@setting.enabled %>
-  <div class="alert alert-success small mb-0 mt-1" id="fl_setup_no_conflicts"><i class="ti ti-circle-check"></i> Nothing is counted twice: no upload rule sends figures into an account CapHive fills itself.</div>
+  <div class="alert alert-success small mb-0 mt-1" id="fl_setup_no_conflicts"><i class="ti ti-circle-check"></i> Nothing is counted twice: no mapping rule sends figures into an account CapHive fills itself.</div>
 <% end %>
 
 <% unless @setting.enabled %>

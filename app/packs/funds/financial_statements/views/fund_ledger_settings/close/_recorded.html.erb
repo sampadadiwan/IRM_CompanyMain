@@ -19,7 +19,7 @@
 <%= render layout: "fund_ledger_settings/close/step", locals: { step:, badge:, open:, summary:, actions: } do %>
   <% if unmapped.positive? %>
     <div class="mb-2"><strong>What to do:</strong> give each uploaded row a rule, or exclude it. Lock stays off until none are left.</div>
-    <%= link_to financial_statement_mappings_path(fund_id: fund.id), class: "btn btn-sm btn-outline-primary", id: "fl_close_map" do %><i class="ti ti-upload"></i> Upload rules<% end %>
+    <%= link_to financial_statement_mappings_path(fund_id: fund.id), class: "btn btn-sm btn-outline-primary", id: "fl_close_map" do %><i class="ti ti-upload"></i> Mapping rules<% end %>
   <% end %>
   <% if portfolio && open %>
     <div class="d-flex flex-wrap align-items-center gap-2 <%= 'mt-2' if unmapped.positive? %>" id="fl_close_portfolio_income">

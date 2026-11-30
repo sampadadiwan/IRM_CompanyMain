@@ -1,11 +1,11 @@
 <%# Second-level row under the Financial Statements tabs (fund-ledger-simplify, mocks/simplify 02/04/08).
     The ledger's old pills (Overview · Day book · Journal vouchers · Settings) are gone: those pages are now the
     Close the period tab, the Accounts pills, the Journal vouchers tab and ⚙ Setup. What is left:
-      - on the Accounts pages (active: accounts | upload_rules | events | day_book): the Accounts pills —
-        Accounts · Upload rules · How CapHive records events · All transactions (the last two only while the ledger is on)
+      - on the Accounts pages (active: accounts | mapping_rules | events | day_book): the Accounts pills —
+        Accounts · Mapping rules · How CapHive records events · All transactions (the last two only while the ledger is on)
       - on any page: the page's own buttons, passed as the block, on the right
     Locals: fund, setting (FundLedgerSetting, may be nil or unsaved), active %>
-<% accounts_pages = %w[accounts upload_rules events day_book] %>
+<% accounts_pages = %w[accounts mapping_rules events day_book] %>
 <% ledger_on = setting&.active? %>
 <% embedded = turbo_frame_request? && params[:embedded].present? %>
 <% pill_params = embedded ? { embedded: 1 } : {} %>
@@ -19,7 +19,7 @@
   <% if accounts_pages.include?(active) %>
     <nav class="nav nav-pills" id="fs_accounts_pills">
       <%= pill.("accounts", financial_statement_mappings_path(fund_id: fund.id, **pill_params), "ti-list-details", "Accounts", "fs_pill_accounts") %>
-      <%= pill.("upload_rules", financial_statement_mappings_path(fund_id: fund.id, view: "rules", **pill_params), "ti-upload", "Upload rules", "fs_pill_rules") %>
+      <%= pill.("mapping_rules", financial_statement_mappings_path(fund_id: fund.id, view: "rules", **pill_params), "ti-arrows-split", "Mapping rules", "fs_pill_rules") %>
       <% if ledger_on %>
         <%= pill.("events", events_fund_ledger_setting_path(fund_id: fund.id, **pill_params), "ti-building-bank", "How CapHive records events", "fs_pill_events") %>
         <%= pill.("day_book", fund_ledger_transactions_path(fund_id: fund.id, **pill_params), "ti-arrows-exchange", "All transactions", "fs_pill_day_book") %>

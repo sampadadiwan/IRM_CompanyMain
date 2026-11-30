@@ -134,7 +134,7 @@ flowchart LR
 
 | # | Question | Decision |
 |---|---|---|
-| D1 | Rename on screen? | **Approved, refined in v2:** one label per site (Tally words in India, Xero / QuickBooks in the US); the plain explanation and accounting term in the tooltip |
+| D1 | Rename on screen? | **Approved, refined in v2** (and 30/11/2026: "Upload rules" renamed back to **Mapping rules · uploaded entries → accounts**): one label per site (Tally words in India, Xero / QuickBooks in the US); the plain explanation and accounting term in the tooltip |
 | D2 | Setup as a four-question wizard | **Approved** |
 | D3 | Checks off the statement page | **Approved:** one line there, the detail on Close the period |
 | D4 | Mapping tab for ledger-off funds | **Revised and confirmed 30/11/2026:** one design for every fund (Statements · Accounts + ⚙ Setup when off); ledger-only tabs and columns appear when the ledger is on. Accepts loss L1 |

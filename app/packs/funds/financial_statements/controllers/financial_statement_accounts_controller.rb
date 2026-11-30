@@ -45,7 +45,7 @@ class FinancialStatementAccountsController < ApplicationController
   # GET /financial_statement_accounts/:id — fund-ledger-simplify K4 (mocks/simplify/03_account.html): the account page.
   #   ?tab=ledger (default) · filled · settings;  ?from= &to= the period (default: the newest statement set)
   # Ledger on: the account's lines from the day book (FundLedgerDayBook — the same transactions as the statements and
-  # All transactions), with the opening balance before From. Ledger off: the fund-level entries its upload rules send here.
+  # All transactions), with the opening balance before From. Ledger off: the fund-level entries its mapping rules send here.
   ACCOUNT_TABS = %w[ledger filled settings].freeze
   LEDGER_PER_PAGE = 200
 

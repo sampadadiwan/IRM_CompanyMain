@@ -1,8 +1,8 @@
 <%# Needs attention (fund-ledger-simplify K3): one line when all is clear; otherwise one card listing each thing to fix, with the
     button that fixes it —
-      - uploaded rows no upload rule takes (today's Unmapped): fixed on Upload rules → For review
+      - uploaded rows no mapping rule takes (today's Unmapped): fixed on Mapping rules → For review
       - ledger on: income / expense accounts with no other side (their uploads would have one side only)
-      - ledger on: counted twice — an upload rule feeding an account the ledger fills itself (today's Conflicts)
+      - ledger on: counted twice — an mapping rule feeding an account the ledger fills itself (today's Conflicts)
     Locals: can_edit, here %>
 <% unmapped = @result.unmapped %>
 <% unruled = @ledger_on ? @check.unruled : [] %>
@@ -18,7 +18,7 @@
     <ul class="list-group list-group-flush small">
       <% if unmapped.any? %>
         <li class="list-group-item d-flex flex-wrap align-items-center gap-2" id="fs_attention_unmapped">
-          <span class="flex-grow-1"><strong id="fs_unmapped_count"><%= unmapped.size %></strong> uploaded <%= "row".pluralize(unmapped.size) %> with no upload rule
+          <span class="flex-grow-1"><strong id="fs_unmapped_count"><%= unmapped.size %></strong> uploaded <%= "row".pluralize(unmapped.size) %> with no mapping rule
             <span class="text-muted">· left off every statement until a rule places or excludes <%= unmapped.size == 1 ? "it" : "them" %>; statements can't be locked meanwhile</span></span>
           <%= link_to financial_statement_mappings_path(fund_id: @fund.id, view: "rules", tab: "review", period_start: @period_start, period_end: @period_end),
                       class: "btn btn-sm btn-outline-primary", id: "fs_attention_review" do %><i class="ti ti-upload"></i> Review them<% end %>

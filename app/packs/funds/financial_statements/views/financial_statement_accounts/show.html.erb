@@ -1,6 +1,6 @@
 <%# fund-ledger-simplify K4 (mocks/simplify/03_account.html): one account's page — Ledger (default, the shared lines component
     for a period) · How it's filled (the four sources and the other side) · Settings (the account form). Ledger off: the
-    Ledger tab lists the fund-level entries the account's upload rules send here; How it's filled shows the rules only.
+    Ledger tab lists the fund-level entries the account's mapping rules send here; How it's filled shows the rules only.
     Copies capital_calls/show (title row, nav-pills tabs) and fund_ledger_transactions (filters, lines). %>
 <% kind = @account.ledger_system_accounts.pick(:kind) %>
 <% statement_name, group, _name = fl_account_drill_path(@account, kind) %>
@@ -94,7 +94,7 @@
     <% end %>
 
   <% when "filled" %>
-    <% upload_rules = @rules.reject(&:excluded) %>
+    <% mapping_rules = @rules.reject(&:excluded) %>
     <div class="row g-3">
       <div class="col-lg-7">
         <div class="card shadow-sm h-100" id="fl_acct_sources">
@@ -113,14 +113,14 @@
                 <tr id="fl_acct_source_uploads">
                   <td class="text-nowrap"><%= fl_line_source_icon(:uploads) %> Uploads</td>
                   <td>
-                    <% if upload_rules.any? %>
-                      Rows named <%= safe_join(upload_rules.map { |r| tag.strong("#{r.entry_type} · #{r.name.presence || '(any name)'}") }, ", ") %> come here (upload rules).
-                    <% else %><span class="text-muted">No upload rule sends rows here.</span><% end %>
+                    <% if mapping_rules.any? %>
+                      Rows named <%= safe_join(mapping_rules.map { |r| tag.strong("#{r.entry_type} · #{r.name.presence || '(any name)'}") }, ", ") %> come here (mapping rules).
+                    <% else %><span class="text-muted">No mapping rule sends rows here.</span><% end %>
                     <% if @offset_for.any? %>
                       <div class="mt-1">The <strong>other side</strong> of uploads into <%= @offset_for.map(&:name).to_sentence %>.</div>
                     <% end %>
                   </td>
-                  <td><%= link_to new_financial_statement_mapping_rule_path(fund_id: @fund.id, return_to: request.fullpath), class: "btn btn-sm btn-outline-primary text-nowrap" do %><i class="ti ti-plus"></i> Add upload rule<% end if policy(@account).update? %></td>
+                  <td><%= link_to new_financial_statement_mapping_rule_path(fund_id: @fund.id, return_to: request.fullpath), class: "btn btn-sm btn-outline-primary text-nowrap" do %><i class="ti ti-plus"></i> Add mapping rule<% end if policy(@account).update? %></td>
                 </tr>
                 <% if @ledger_on || @setting&.enabled %>
                   <tr id="fl_acct_source_journals">
@@ -144,7 +144,7 @@
         <div class="col-lg-5">
           <div class="card shadow-sm h-100" id="fl_acct_other_side">
             <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-arrows-left-right"></i> Other side of uploads
-              <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="A setting on this account (<%= fl_t(:offset_account).downcase %>), not a second upload rule: it gives every upload into this account its second line."></i></h6></div>
+              <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="A setting on this account (<%= fl_t(:offset_account).downcase %>), not a second mapping rule: it gives every upload into this account its second line."></i></h6></div>
             <div class="card-body small">
               <% if @other_side %>
                 <div class="mb-2"><strong><%= @other_side.account_type == "asset" ? "Paid from" : "Owed in" %> <%= @other_side.name %></strong>
@@ -156,7 +156,7 @@
                       target moves with that effect, a liability target against it %>
                   <% mirror = (@other_side.account_type == "asset" ? 1 : -1) * (@account.account_type == "income" ? 1 : -1) * amount %>
                   <div class="border rounded p-2 bg-body-tertiary">The <%= l(date) %> upload "<%= type %> · <%= name %>" becomes two lines:<br>
-                    <i class="ti ti-arrow-<%= amount.positive? ? 'up' : 'down' %>"></i> <%= @account.name %> <%= fs_amount(amount.abs, @fund, decimals: 2) %> <span class="text-muted">(upload rule)</span><br>
+                    <i class="ti ti-arrow-<%= amount.positive? ? 'up' : 'down' %>"></i> <%= @account.name %> <%= fs_amount(amount.abs, @fund, decimals: 2) %> <span class="text-muted">(mapping rule)</span><br>
                     <i class="ti ti-arrow-<%= mirror.positive? ? 'up' : 'down' %>"></i> <%= @other_side.name %> <%= fs_amount(amount.abs, @fund, decimals: 2) %> <span class="text-muted">(this setting)</span></div>
                 <% end %>
               <% else %>
