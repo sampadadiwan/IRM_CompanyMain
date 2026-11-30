@@ -10,6 +10,10 @@ class DocumentPageReadsController < ApplicationController
   skip_before_action :authenticate_user!, only: :create
 
   READING_TOKEN_PURPOSE = "doc_share_reading".freeze
+
+  # The frames are swapped into the Viewed By tab: no page layout around them (the layout's menu,
+  # favourites and bell counts cost queries the frame never shows)
+  layout false
   READERS_PER_PAGE = 25
 
   # POST /document_page_reads

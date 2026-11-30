@@ -45,12 +45,13 @@ class DocumentPageReadRecorder
     end.sort.first(MAX_PAGES_PER_UPDATE).to_h
   end
 
-  # seconds = seconds + n, atomically, on this reader's row for the page - created on first read.
-  # Two updates racing to create the same row: the loser finds the winner's row (E18).
+  # seconds = seconds + n on this reader's row for the page, with the page count and time, in ONE
+  # atomic UPDATE - created on first read. Two updates racing to create the same row: the loser finds
+  # the winner's row (E18). Cost per page: one SELECT + one UPDATE (two INSERT-path queries the first time).
   def add(page, seconds)
     row = find_or_create_row(page)
-    DocumentPageRead.update_counters(row.id, seconds: seconds)
-    row.update_columns(page_count: @page_count, last_read_at: Time.current)
+    DocumentPageRead.where(id: row.id)
+                    .update_all(["seconds = seconds + ?, page_count = ?, last_read_at = ?", seconds, @page_count, Time.current])
   end
 
   def find_or_create_row(page)
