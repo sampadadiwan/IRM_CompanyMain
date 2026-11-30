@@ -1,10 +1,9 @@
-# Spec Delta
+# documents/viewer-reading-stats Specification
 
 ## Purpose
-
 Records which pages of a document each reader opened in the viewer and for how long, shows it to the owning firm's staff on the document's Viewed by tab, and tells outside readers that their reading is visible.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Reading time is recorded per reader per page
 The system SHALL record, for every reader of a document in the viewer - fund staff, LPs, other users and emailed-link readers - the total time each page was the current page while the browser tab was in the foreground, keeping one running total per reader per page.
@@ -33,7 +32,7 @@ The system SHALL accept a reading update only for a document the sender is curre
 - **THEN** the update is refused and nothing is recorded
 
 ### Requirement: Fund-side users see reading activity
-The system SHALL show, on the document's Viewed by tab (visible only to the owning firm's users, as today), a Reading activity table with one row per reader - reader, pages read as "n of total", total time, last read - sorted by last read newest first, where each row expands to time per page and lists pages never opened.
+The system SHALL show, on the document's Viewed by tab (visible only to the owning firm's users, as today), one table with one row per person who opened or read the document - reader, number of opens, pages read as "n of total", total time as minutes:seconds, last read - sorted by latest activity newest first, where each row with reading time expands to time per page and lists pages never opened; a person who opened the document but read nothing in the viewer is listed with dashes for pages, time and last read.
 
 #### Scenario: Fund manager checks a 12-page LPA
 - **WHEN** Meera opens the Viewed by tab after Priya read pages 1-9 for a total of 840 seconds
