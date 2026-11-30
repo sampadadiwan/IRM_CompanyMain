@@ -52,6 +52,18 @@
         <%= form.select :commitment_template, template_names, { include_blank: "All of the fund's templates" }, class: "form-select" %>
         <small class="text-muted">Generating commitment documents then makes only this one for the investor</small>
       </div>
+      <%# Generate that template now, once Onboard has saved everything (InvestorOnboard#generate_commitment_document).
+          Same toggle-row look as the step's own "Add a commitment" switch. %>
+      <div class="toggle-row mb-3">
+        <div>
+          <%= form.label :generate_documents, raw('<i class="ti ti-file-export me-1"></i>Generate this document now'), class: "toggle-row-label" %>
+          <small class="form-text text-muted d-block">Generates the template picked above for the new commitment as soon as you click Onboard. Not for a template set to generate only when the KYC is verified: the new KYC isn't verified yet.</small>
+        </div>
+        <label class="ios-toggle">
+          <%= form.check_box :generate_documents, class: "ios-toggle-input" %>
+          <span class="ios-toggle-slider"></span>
+        </label>
+      </div>
     <% end %>
   <% else %>
     <p class="text-muted"><i class="ti ti-info-circle me-1"></i>Pick a fund to fill in the commitment.</p>

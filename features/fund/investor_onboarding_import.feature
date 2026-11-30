@@ -91,6 +91,44 @@ Scenario: The Pan/Tax Id column goes on the KYC, whatever kind of tax id it is
   And onboarding import row 5 should be reported with "is too long (maximum is 15 characters)"
   And there should be no stakeholder "Long LP"
 
+# Generate Document = Yes generates the row's Commitment Template for the new commitment once the row
+# is saved (commitment documents only). A template that generates only for verified KYCs (the default)
+# is skipped for the new, unverified KYC: the row still imports, with a warning on the upload.
+Scenario: Generate Document = Yes generates the commitment template's document right after the row is imported
+  Given the onboarding fund has commitment templates "Class A Agreement" and "Class B Agreement"
+  And the fund's template "Class A Agreement" generates for unverified KYCs
+  And an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email       | Category    | Fund         | Fund Close  | Folio Id | Commitment Template | Generate Document |
+    | Gen LP           | gen@example.com     | Prospective | Onboard Fund | First Close | F-GEN-1  | Class A Agreement   | Yes               |
+    | Later LP         | later@example.com   | Prospective | Onboard Fund | First Close | F-GEN-2  | Class A Agreement   | No                |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 2 row and failed 0
+  And the commitment of "Gen LP" should have a generated "Class A Agreement" document
+  And the commitment of "Gen LP" should have no generated "Class B Agreement" document
+  And the commitment of "Later LP" should have no generated "Class A Agreement" document
+
+Scenario: A template that generates only for verified KYCs is not generated, and the upload says so
+  Given the onboarding fund has commitment templates "Class A Agreement" and "Class B Agreement"
+  And an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email       | Category    | Fund         | Fund Close  | Folio Id | Commitment Template | Generate Document |
+    | Locked LP        | locked@example.com  | Prospective | Onboard Fund | First Close | F-LOCK-1 | Class B Agreement   | Yes               |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 1 row and failed 0
+  And the commitment of "Locked LP" should have no generated "Class B Agreement" document
+  And the onboarding import status should be "Imported, but the commitment document was not generated for 1 stakeholder (Locked LP). The results file says why for each row."
+  And the uploader should have a warning alert containing "commitment document was not generated"
+
+Scenario: Generate Document needs a Commitment Template, and No on a row without a commitment asks for nothing
+  Given an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email      | Category    | Fund         | Fund Close  | Folio Id | Generate Document |
+    | No Tpl LP        | notpl@example.com  | Prospective | Onboard Fund | First Close | F-NT-1   | Yes               |
+    | Plain LP         | plain@example.com  | Prospective |              |             |          | No                |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 1 row and failed 1
+  And onboarding import row 2 should be reported with "Commitment template is needed to generate the document"
+  And there should be no stakeholder "No Tpl LP"
+  And the stakeholder "Plain LP" should have no commitments
+
 Scenario: A column that is not part of the import is rejected up front
   Given an onboarding import sheet with the rows
     | Stakeholder Name | Primary Email    | Category    | Favourite Colour |

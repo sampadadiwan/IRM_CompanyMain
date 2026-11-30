@@ -23,6 +23,8 @@ class InvestorOnboardingsController < ApplicationController
     result = InvestorOnboard.call(onboarding: @onboarding)
 
     if result.success?
+      # What was not done although the onboarding succeeded (a document not generated) - amber, stays until dismissed
+      flash[:warning] = result.warnings.map { |warning| "#{warning}." }.join(" ") if result.warnings.any?
       redirect_to investor_path(result.investor), notice: success_message(result)
     else
       set_bread_crumbs
@@ -109,6 +111,8 @@ class InvestorOnboardingsController < ApplicationController
                ("investor advisor" if result.investor_advisor)].compact
     message = "#{created.to_sentence} created."
     message += " The KYC email is being sent." if @onboarding.send_notification
+    # Generate document queued (the "Document generated" alert follows); why it was not is in flash[:warning]
+    message += " #{result.capital_commitment.commitment_template_name} is being generated." if @onboarding.generate_documents && result.capital_commitment && result.warnings.empty?
     message
   end
 

@@ -48,9 +48,42 @@ class ImportInvestorOnboarding < ImportUtil
     onboarding.assign_from_row(user_data)
 
     result = InvestorOnboard.call(onboarding:, import_upload:)
-    return true if result.success?
+    if result.success?
+      # Saved, but something asked for did not happen (a document not generated): the row says
+      # "Success with warnings" in the results sheet, and post_process sums them up for the upload
+      result.warnings.each do |warning|
+        warn_row(warning)
+        (@documents_not_generated ||= []) << onboarding.investor_name
+      end
+      return true
+    end
 
     # The messages are the wizard's own, e.g. "Folio ID can't be blank"
     raise onboarding.errors.full_messages.to_sentence.presence || "The row could not be onboarded"
+  end
+
+  MAX_NAMES_IN_ALERT = 10
+
+  def post_process(ctx, import_upload:, **)
+    warn_about_documents_not_generated(import_upload)
+    super
+  end
+
+  private
+
+  # The per-row warnings are only in the results sheet. Like ImportCapitalRemittancePayment's
+  # warn_about_skipped_verifications, the upload's status and an on-screen warning alert also say it,
+  # since those are what the import summary shows. The rows themselves were still imported.
+  def warn_about_documents_not_generated(import_upload)
+    names = @documents_not_generated.to_a.uniq
+    return if names.empty?
+
+    listed = names.first(MAX_NAMES_IN_ALERT).join(", ")
+    listed += " and #{names.size - MAX_NAMES_IN_ALERT} more" if names.size > MAX_NAMES_IN_ALERT
+    message = "Imported, but the commitment document was not generated for #{names.size} " \
+              "#{'stakeholder'.pluralize(names.size)} (#{listed}). The results file says why for each row."
+    import_upload.status = message
+    import_upload.save
+    UserAlert.create!(user_id: import_upload.user_id, entity_id: import_upload.entity_id, level: "warning", message: message.truncate(255))
   end
 end

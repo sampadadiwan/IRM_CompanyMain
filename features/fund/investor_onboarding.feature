@@ -161,3 +161,22 @@ Scenario: The KYC step warns about a Tax ID already in the firm but still moves 
   Then the KYC step should warn that the Tax ID is on the KYC of "Old LP"
   When I click Next on the KYC step
   Then the wizard should be on the Commitment step
+
+# Generate this document now (step 5): the picked Commitment Template is generated once Onboard has saved
+# everything - or, for a template that generates only for verified KYCs, an amber warning says why not
+Scenario: The wizard generates the picked commitment template when asked
+  Given the onboarding fund has commitment templates "Class A Agreement" and "Class B Agreement"
+  And the fund's template "Class A Agreement" generates for unverified KYCs
+  When I onboard "Doc LP" with "add_user=false;add_commitment=true;send_notification=false;commitment_template=Class A Agreement;generate_documents=true"
+  Then the onboarding should succeed
+  And the onboarding should have no warnings
+  And the commitment of "Doc LP" should have a generated "Class A Agreement" document
+
+Scenario: The wizard says why a template that needs a verified KYC was not generated
+  Given I am signed in as the current user
+  Given the onboarding fund has commitment templates "Class A Agreement" and "Class B Agreement"
+  When I onboard "Wait LP" through the wizard with the commitment template "Class B Agreement" generated now
+  Then I should see the onboarding notice "Stakeholder, KYC, and commitment created."
+  And I should see the onboarding warning "Class B Agreement was not generated for"
+  And I should see the onboarding warning "the template generates only for verified KYCs"
+  And the commitment of "Wait LP" should have no generated "Class B Agreement" document

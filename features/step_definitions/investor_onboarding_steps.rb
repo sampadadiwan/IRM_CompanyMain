@@ -321,3 +321,60 @@ Then('the wizard should be on the Commitment step') do
   expect(page).to have_css("#step-5", visible: :visible)
   within("#step-5") { expect(page).to have_content("Add a commitment") }
 end
+
+# ── Generate document ────────────────────────────────────────────────────────
+
+# Switches off "Generate only when KYC is verified" on the template (Document#require_kyc_verified)
+Given("the fund's template {string} generates for unverified KYCs") do |name|
+  @fund.documents.templates.find_by!(name:).update!(require_kyc_verified: false)
+end
+
+# Generated documents carry the template's name (CapitalCommitmentDocJob#generate_doc_name, or a name pattern
+# containing it); templates themselves are excluded
+def generated_commitment_documents(name, template)
+  commitment = CapitalCommitment.find_by!(investor_id: onboarded_investor(name).id)
+  commitment.documents.not_templates.where("documents.name LIKE ?", "%#{template}%")
+end
+
+Then('the commitment of {string} should have a generated {string} document') do |name, template|
+  expect(generated_commitment_documents(name, template).count).to eq(1)
+end
+
+Then('the commitment of {string} should have no generated {string} document') do |name, template|
+  expect(generated_commitment_documents(name, template)).to be_empty
+end
+
+Then('the onboarding should have no warnings') do
+  expect(@onboarding_result.warnings).to eq([])
+end
+
+Then('the uploader should have a warning alert containing {string}') do |text|
+  expect(UserAlert.where(user_id: @user.id, level: "warning").pluck(:message).join(" | ")).to include(text)
+end
+
+Then('I should see the onboarding warning {string}') do |text|
+  within(".alert-warning") { expect(page).to have_content(text) }
+end
+
+# Steps 2 → 5 with a commitment in the onboarding fund, the template picked and "Generate this document now" on
+When('I onboard {string} through the wizard with the commitment template {string} generated now') do |name, template|
+  visit(new_investor_onboarding_path)
+  click_on("Let's get started")
+  fill_in("investor_onboarding_investor_name", with: name)
+  fill_in("investor_onboarding_primary_email", with: "#{name.parameterize}@example.com")
+  within("#step-2") { click_on("Next") }
+  within("#step-3") { click_on("Next") }
+  within("#step-4") { click_on("Next") }
+
+  # 5. Commitment: the template select and the toggle arrive with the fund's fields (turbo-stream)
+  find("label.ios-toggle:has(#investor_onboarding_add_commitment)").click
+  select(@fund.name, from: "investor_onboarding_fund_id")
+  expect(page).to have_select("investor_onboarding_commitment_template")
+  fill_in("investor_onboarding_fund_close", with: "First Close")
+  fill_in("investor_onboarding_folio_id", with: "F-#{name.parameterize}")
+  select(template, from: "investor_onboarding_commitment_template")
+  find("label.ios-toggle:has(#investor_onboarding_generate_documents)").click
+  within("#step-5") { click_on("Next") }
+  within("#step-6") { click_on("Next") }
+  click_on("Onboard")
+end

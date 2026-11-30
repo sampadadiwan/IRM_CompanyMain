@@ -58,6 +58,12 @@ class InvestorOnboarding
   # (CapitalCommitment#commitment_template_name), so generating commitment documents makes only
   # this one for it, not every template the fund has
   attribute :commitment_template, :string
+  # Generate that template's document for the new commitment as soon as the onboarding is saved
+  # (InvestorOnboard#generate_commitment_document), instead of waiting for someone to click Generate.
+  # Commitment documents only. Needs commitment_template; ignored without a commitment, like the other
+  # commitment fields. The template's own "Generate only when KYC is verified" still applies, and the
+  # new KYC is never verified yet - so for such a template nothing is generated and a warning says why.
+  attribute :generate_documents, :boolean, default: false
 
   # 5. Investor advisor
   attribute :add_advisor, :boolean, default: false
@@ -102,6 +108,8 @@ class InvestorOnboarding
     validates :fund_id, :commitment_date, :fund_close, presence: true
     validates :orig_folio_committed_amount, numericality: { greater_than_or_equal_to: 0 }
     validates :folio_id, presence: true, unless: -> { fund&.auto_folio_id? }
+    # Nothing to generate without a template: say so rather than silently generating nothing
+    validates :commitment_template, presence: { message: "is needed to generate the document: pick the template, or don't ask for the document to be generated" }, if: :generate_documents
   end
 
   with_options if: :add_advisor do
@@ -127,7 +135,7 @@ class InvestorOnboarding
   ATTRIBUTE_LABELS = {
     investor_name: "Stakeholder name", advisor_entity_id: "Advisor firm", form_type_id: "KYC form", fund_id: "Fund", folio_id: "Folio ID",
     orig_folio_committed_amount: "Amount", esign_emails: "Investor signatory emails", commitment_template: "Commitment template", advisor_entity_name: "Advisor firm", custom_notification_id: "Notification",
-    kyc_required_notification_id: "KYC required notification",
+    kyc_required_notification_id: "KYC required notification", generate_documents: "Generate document",
     add_advisor: "Investor advisor", send_notification: "KYC email", notification_kind: "Notification"
   }.freeze
 

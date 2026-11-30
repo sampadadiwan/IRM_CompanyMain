@@ -14,8 +14,13 @@
 #
 # A Tax ID already on another stakeholder's KYC is NOT refused (InvestorOnboarding.existing_tax_id_kyc):
 # the wizard only warns about it while it is typed.
+#
+# With generate_documents, the commitment's template is generated after the commit too
+# (#generate_commitment_document). Anything that stopped it is in result.warnings - the onboarding
+# itself still succeeded.
 class InvestorOnboard
-  Result = Struct.new(:success, :investor, :investor_access, :investor_kyc, :capital_commitment, :investor_advisor, keyword_init: true) do
+  # warnings: things that did not happen although the onboarding succeeded (e.g. a document not generated)
+  Result = Struct.new(:success, :investor, :investor_access, :investor_kyc, :capital_commitment, :investor_advisor, :warnings, keyword_init: true) do
     def success?
       success
     end
@@ -34,6 +39,7 @@ class InvestorOnboard
     @onboarding = onboarding
     @user = onboarding.current_user
     @entity = onboarding.entity
+    @warnings = []
   end
 
   def call
@@ -54,6 +60,7 @@ class InvestorOnboard
     return result(false) unless created
 
     send_notification
+    generate_commitment_document
     result(true)
   end
 
@@ -157,6 +164,34 @@ class InvestorOnboard
     end
   end
 
+  # After commit only, like the KYC email: the job loads the commitment and its KYC from the database.
+  # The same job and arguments as "Generate <template name>" on the commitment page, so the fund's own
+  # Commitment Template rules (CapitalCommitmentDocJob#resolve_templates) and the template's document
+  # name pattern apply, and the uploader / wizard user gets the usual "Document generated" alert.
+  def generate_commitment_document
+    # Only when asked for and a commitment was made (generate_documents is ignored without one)
+    return unless onboarding.generate_documents && @capital_commitment
+
+    # Validated before saving, so the fund has it; nil only if it was deleted in the meantime
+    template = onboarding.commitment_template_document
+    return @warnings << "#{onboarding.commitment_template} was not generated: the fund no longer has that template" unless template
+
+    # The new KYC is blank and never verified yet, so a template that generates only for verified KYCs
+    # (Document#require_kyc_verified, on by default) would only be refused by the job. Say why here
+    # instead of queuing a job that is bound to fail.
+    unless template.allows_generation_for?(@investor_kyc)
+      return @warnings << "#{template.name} was not generated for #{@capital_commitment}: the template generates only for verified KYCs. " \
+                          "Generate it once the KYC is verified, or switch off Generate only when KYC is verified on the template"
+    end
+
+    # The same rule as the commitment page's Generate (CapitalCommitmentPolicy#generate_documentation?). Today
+    # onboarding a commitment already needs update access on the fund, which implies it; asking the policy
+    # keeps the two from drifting apart if either rule changes.
+    return @warnings << "#{template.name} was not generated for #{@capital_commitment}: you are not allowed to generate its documents" unless allowed?(@capital_commitment, :generate_documentation?)
+
+    CapitalCommitmentDocJob.perform_later(@capital_commitment.fund_id, @capital_commitment.id, user.id, template_id: template.id)
+  end
+
   def allowed?(record, query)
     Pundit.policy!(user, record).public_send(query)
   end
@@ -187,6 +222,6 @@ class InvestorOnboard
 
   def result(success)
     Result.new(success:, investor: @investor, investor_access: @investor_access, investor_kyc: @investor_kyc,
-               capital_commitment: @capital_commitment, investor_advisor: @investor_advisor)
+               capital_commitment: @capital_commitment, investor_advisor: @investor_advisor, warnings: @warnings)
   end
 end

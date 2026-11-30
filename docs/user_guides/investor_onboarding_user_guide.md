@@ -14,7 +14,7 @@ Without the wizard, onboarding an LP takes several screens: create the stakehold
 | 2. Stakeholder | Stakeholder name, primary email, category, tags | Always |
 | 3. User | First name, last name, country code, mobile number for the primary email | Switch **Add the primary email as a user** (off by default) |
 | 4. KYC | Type (Individual / Non Individual), **KYC Form** (Default, or your other KYC forms such as GIFT or Mauritius) and, optionally, **PAN / Tax ID** and **Investor Signatory Emails** | Always (Tax ID and signatory emails optional) |
-| 5. Commitment | Fund, commitment date, amount (0 by default), folio ID, fund close, unit type and, optionally, **Commitment Template** | Switch **Add a commitment** |
+| 5. Commitment | Fund, commitment date, amount (0 by default), folio ID, fund close, unit type and, optionally, **Commitment Template** and **Generate this document now** | Switch **Add a commitment** |
 | 6. Investor Advisor | Advisor email, first name, last name, advisor firm | Switch **Add an investor advisor**; needs a commitment |
 | 7. Send KYC Notification | **KYC required notification** (and which of your KYC required emails) or **Ad-hoc KYC notification** | Switch **Send the KYC email** (off by default) |
 
@@ -60,6 +60,17 @@ Example: Meridian Family Office must sign **Class B Agreement**, signed by Ravi 
 
 The chosen template is not shown on the commitment page unless your company adds a commitment custom field named `commitment_template` via Company menu → [**Customize Forms**](/form_types). With that field, you can see and change the choice, or clear it so the commitment gets every template again.
 
+## Generating the agreement at onboarding
+
+Switch on **Generate this document now** in step 5 (shown under **Commitment Template** when the fund has commitment templates), or put **Yes** in the import's **Generate Document** column, to generate the chosen commitment template for the new commitment straight away instead of waiting for someone to click **Generate**. Only commitment documents are generated this way, never KYC documents.
+
+| The template's **Generate only when KYC is verified** | What happens after **Onboard** (or the row is imported) |
+|---|---|
+| Off | The document is generated in the background and appears on the commitment's **Documents** tab; you get the usual "Document generated" alert |
+| On (the default for every template) | Nothing is generated, because the new KYC is not verified yet. Everything else is still saved. The wizard shows an amber warning; the import marks the row **Success with warnings** and the upload's status lists the stakeholders |
+
+The document is filled from what is known at onboarding: the commitment (amount usually 0) and a blank KYC, so fields such as address, PAN and bank details are empty. Generate it again once the KYC is complete; the new copy replaces the earlier unsigned one. **Generate Document** needs a **Commitment Template**; without one the row (or the form) is refused and nothing is saved.
+
 ## Onboarding many stakeholders from Excel
 
 **Import from Excel** (top right of the wizard) does what the wizard does for a whole spreadsheet: **one row onboards one stakeholder**, with its user, blank KYC, commitment, investor advisor and KYC email, using the same rules as the form. Download the sample from the upload screen; its columns follow the wizard's steps.
@@ -69,7 +80,7 @@ The chosen template is not shown on the commitment page unless your company adds
 | Stakeholder Name, Primary Email, Category, Tags | 2. Stakeholder | Name, email and category |
 | Add User, First Name, Last Name, Country Code, Phone | 3. User | Only for a user |
 | Kyc Type, Form Tag, Pan/Tax Id, Investor Signatory Emails | 4. KYC | Optional (Individual, your latest KYC form, no Tax ID, no signatories) |
-| Add Commitment, Fund, Commitment Date, Committed Amount, Unit Type, Fund Close, Folio Id, Commitment Template | 5. Commitment | Only for a commitment (Commitment Template optional) |
+| Add Commitment, Fund, Commitment Date, Committed Amount, Unit Type, Fund Close, Folio Id, Commitment Template, Generate Document | 5. Commitment | Only for a commitment (Commitment Template and Generate Document optional) |
 | Add Advisor, Advisor Email, Advisor First Name, Advisor Last Name, Advisor Firm | 6. Investor Advisor | Only for an advisor (needs a commitment) |
 | Send Kyc Email, Kyc Email Template | 7. Send KYC Notification | Optional |
 
@@ -77,6 +88,7 @@ The chosen template is not shown on the commitment page unless your company adds
 - Dates are read in your locale's format, the same as on your screens: `dd/mm/yyyy` for English, `mm/dd/yyyy` for US English. `yyyy-mm-dd` is accepted in any locale.
 - **Investor Signatory Emails** are comma separated. **Commitment Template** is the template's name as it appears on the fund (upper or lower case does not matter); see [Who signs, and which agreement they get](#who-signs-and-which-agreement-they-get).
 - **Pan/Tax Id** has the same heading as the KYC import, so one column of your sheet works for both. Any tax id (PAN, EIN, SSN/TIN) up to 15 characters is accepted; a number-formatted cell such as an SSN without dashes is read as typed. A Tax ID already on another stakeholder's KYC is not refused.
+- **Generate Document** = Yes generates the row's **Commitment Template** for the new commitment as soon as the row is imported; see [Generating the agreement at onboarding](#generating-the-agreement-at-onboarding). A **No** in this column does not switch the commitment on.
 - Funds, KYC forms, advisor firms and KYC emails are entered by **name**, not id. An **Advisor Firm** that is not one you already work with creates a new firm.
 - Each row is all or nothing, like the wizard. A row with a problem is reported in the results file with the wizard's own message, nothing of it is saved, and the other rows still import.
 - The import only creates stakeholders. To change existing ones, use the Stakeholder, KYC and Commitment imports.
@@ -131,6 +143,9 @@ In step 4 enter the emails in **Investor Signatory Emails**, comma separated, or
 **How do I choose which commitment agreement (commitment template) an investor gets?**
 In step 5, after picking the fund, choose one of the fund's templates in **Commitment Template**, or put the template's name in the import's **Commitment Template** column. Leave it on **All of the fund's templates** for the usual behaviour. The field shows only when the fund has commitment templates.
 
+**How do I generate the commitment agreement as soon as I onboard an investor?**
+In step 5 pick the **Commitment Template** and switch on **Generate this document now**, or in the import set **Commitment Template** and put **Yes** in **Generate Document**. The document is generated for the new commitment right after it is saved, as long as the template's **Generate only when KYC is verified** setting is switched off.
+
 **Can I change the stakeholder, KYC or commitment after onboarding?**
 Yes. Everything the wizard creates is an ordinary stakeholder, Stakeholder User, KYC, commitment and advisor, so edit each one from its own screen. The wizard itself is only for creating.
 
@@ -150,6 +165,9 @@ When a fund has several commitment agreements (for example Class A and Class B),
 
 **Why enter the investor's Tax ID (PAN) at onboarding?**
 It is saved on the KYC straight away, so the investor finds it already filled in, your team can search KYCs by it, and a Tax ID already on another stakeholder's KYC is flagged while you type, which catches an investor who is already in your firm under another name.
+
+**Why generate the commitment document at onboarding?**
+For documents the investor should get before their KYC is done, such as a PPM or an agreement that needs no KYC details, it saves someone going to the fund's **Generate** menu after every onboarding. For an agreement filled from the KYC, wait until the KYC is verified instead, so the document has the investor's details.
 
 **Why enter investor signatory emails at onboarding?**
 The generated commitment agreement is sent for eSign to the commitment's investor signatory emails. Entering them at onboarding puts them on the KYC and the commitment in one go, so the agreement can go out for signature as soon as it is generated.
@@ -213,6 +231,12 @@ Step 4 shows a warning under the field, naming that stakeholder with a link to t
 **What happens to PAN verification when I enter a Tax ID at onboarding?**
 If your company has PAN verification switched on, the check runs as soon as the KYC is saved, the same as when the Tax ID is typed on the KYC screen. As the investor has not uploaded their PAN card yet, the KYC shows "No PAN card uploaded" and the warning "PAN verification failed". The check runs again when the KYC is saved with a changed Tax ID, name or date of birth.
 
+**What happens when I switch on Generate this document now (or set Generate Document to Yes)?**
+After everything is saved, the chosen commitment template is generated for the new commitment in the background, the same as **Generate <template name>** on the commitment page, and you get a "Document generated" alert. If the template generates only for verified KYCs, nothing is generated and a warning says so; the stakeholder, KYC and commitment are still created.
+
+**What happens to a document generated at onboarding when the KYC is completed later?**
+Nothing automatically: it keeps the blank KYC details it was generated with. Generate the template again from the commitment page or the fund's **Generate** menu once the KYC is verified; the new copy replaces the earlier one unless that one was already signed.
+
 **What does the investor see after onboarding?**
 The stakeholder's user and the advisor receive the KYC email (if sent) and, after signing in, see the blank KYC to complete, with the Tax ID already filled in if you entered one (they can correct it). With a commitment, the advisor also sees the fund.
 
@@ -247,6 +271,12 @@ That investor was given a different commitment template at onboarding, so only t
 
 **Why does onboarding say the commitment template is not a commitment template of the fund?**
 The name doesn't match any template tagged **Commitment Template** on that fund. Check the spelling against the fund's templates (upper or lower case does not matter), or leave it blank to use all of them. Without a commitment the template is ignored, like the other commitment fields.
+
+**Why was the commitment document not generated although I asked for it at onboarding?**
+The template has **Generate only when KYC is verified** switched on (the default), and a just-onboarded KYC is never verified. Generate it once the KYC is verified, or, for a document that needs no KYC details, edit the template on the fund's **Documents** tab and switch that setting off before onboarding.
+
+**Why does onboarding say the commitment template is needed to generate the document?**
+**Generate this document now** (or **Generate Document** = Yes) generates the chosen **Commitment Template**, so one must be picked. Pick the template, or switch generation off; nothing is saved until you do.
 
 **Why does onboarding say the PAN / Tax ID is too long?**
 The KYC holds a Tax ID of at most 15 characters, so a longer one is refused and nothing is saved. Check for an extra character or a value pasted into the wrong field; for an import, fix the row's **Pan/Tax Id** and upload it again.

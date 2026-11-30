@@ -51,6 +51,7 @@ module InvestorOnboardingColumns
     Column.new(attribute: :fund_close, header: "Fund Close", type: :string, section: :commitment, help: "Needed when a commitment is added."),
     Column.new(attribute: :folio_id, header: "Folio Id", type: :string, section: :commitment, help: "Blank takes the fund's next folio id when the fund numbers folios itself."),
     Column.new(attribute: :commitment_template, header: "Commitment Template", type: :string, section: :commitment, help: "Name of the fund's commitment template to generate for this investor. Blank generates all of them."),
+    Column.new(attribute: :generate_documents, header: "Generate Document", type: :bool, section: :commitment, help: "Yes generates the Commitment Template's document for the new commitment as soon as the row is imported. Needs a Commitment Template. Skipped, with a warning, when the template generates only for verified KYCs. Blank means No."),
 
     Column.new(attribute: :add_advisor, header: "Add Advisor", type: :bool, section: :advisor, help: "Yes adds an investor advisor. Needs a commitment. Blank means Yes when any advisor column is filled."),
     Column.new(attribute: :advisor_email, header: "Advisor Email", type: :string, section: :advisor, help: "Needed when an advisor is added."),
@@ -116,9 +117,19 @@ module InvestorOnboardingColumns
       toggle_column = COLUMNS.find { |c| c.attribute == toggle }
       next if row[toggle_column.header.downcase.titleize].to_s.strip.present?
 
-      filled = COLUMNS.any? { |c| c.section == section && c != toggle_column && row[c.header.downcase.titleize].to_s.strip.present? }
+      filled = COLUMNS.any? { |c| c.section == section && c != toggle_column && fills_section?(c, row[c.header.downcase.titleize]) }
       public_send(:"#{toggle}=", true) if filled
     end
+  end
+
+  # Whether a cell switches its section on. A Yes/No cell saying No asks for nothing, so "Generate
+  # Document = No" on a row with no commitment must not turn the commitment on (and then fail it for
+  # want of a fund); any other filled cell does.
+  def fills_section?(column, cell)
+    value = cell.to_s.strip
+    return false if value.blank?
+
+    !(column.type == :bool && %w[no n false 0].include?(value.downcase))
   end
 
   def read_cell(column, value)
