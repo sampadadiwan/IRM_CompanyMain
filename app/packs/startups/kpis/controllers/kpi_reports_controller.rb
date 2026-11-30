@@ -8,7 +8,7 @@ class KpiReportsController < ApplicationController
   skip_before_action :authenticate_user!, if: -> { action_name.in?(SIGNED_ID_ACTIONS) && params[:signed_id].present? }
   # validate_upload is called by JS after Uppy finishes; the magic link's signed_id keeps it usable
   # by unauthenticated portco users, and CSRF is enforced by the token the form page carries.
-  before_action :set_kpi_report, only: %i[show edit update destroy recompute_percentage_change recompute_cumulative recompute_fx_conversion analyze refresh_import mark_reviewed reopen journey send_completion_email]
+  before_action :set_kpi_report, only: %i[show edit update destroy recompute_percentage_change recompute_cumulative recompute_fx_conversion analyze refresh_import mark_reviewed reopen notify_rejection journey send_completion_email]
   before_action :set_kpi_report_for_validation, only: %i[validate_upload template]
   # edit.html.erb shows a portfolio company the submitted page instead of the wizard by the same rule
   helper_method :portco_actor?
@@ -269,6 +269,40 @@ class KpiReportsController < ApplicationController
     authorize @kpi_report
     @kpi_report.reopen_for_portco!(current_user.entity_id, actor: current_user)
     redirect_to kpi_report_url(@kpi_report), notice: "Report reopened and the portfolio company has been asked to upload again."
+  end
+
+  # POST /kpi_reports/:id/notify_rejection — send a rejection notification email to
+  # portco users with the list of rejected KPIs and a reason.
+  #
+  # @see openspec/changes/kpi-rejection-notification/design.md box ④
+  def notify_rejection
+    authorize @kpi_report, :reopen?
+    rejected_kpis = params.require(:rejected_kpis)
+    reason = params.require(:reason)
+
+    # Reopen the report so the portco can edit and re-submit — same status reset as
+    # reopen_for_portco! but without the standard reminder email (we send the rejection
+    # notification instead, which already includes the magic link).
+    if @kpi_report.enable_portco_upload && @kpi_report.status.in?(%w[submitted reviewed])
+      @kpi_report.journey_undo(note: "Reopened after KPI rejection", actor: current_user) do
+        @kpi_report.update_columns(status: 'link_sent', submitted_at: nil, import_status: nil, fund_notified_at: nil)
+      end
+    end
+
+    recipients = @kpi_report.portfolio_company.notification_users(@kpi_report, with_tag: 'Kpi')
+    recipients.each do |user|
+      KpiReportRejectionNotifier.with(
+        record: @kpi_report,
+        entity_id: @kpi_report.entity_id,
+        rejected_kpis: rejected_kpis.map { |kpi| kpi.permit(:name, :period, :value).to_h },
+        reason: reason
+      ).deliver_later(user)
+    end
+
+    respond_to do |format|
+      format.html { redirect_back_or_to kpi_report_url(@kpi_report), notice: "Report reopened and rejection notification sent to #{@kpi_report.for_name}." }
+      format.json { head :ok }
+    end
   end
 
   # GET /kpi_reports/:id/template.xlsx (or /kpi_reports/template.xlsx before the report is saved) —

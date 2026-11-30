@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-11-30
+goal: >
+  Let fund managers notify portfolio companies about rejected KPIs —
+  track rejections client-side during review, show a summary panel,
+  and send one notification email with the list + reason + magic link.
+skip_specs: true
