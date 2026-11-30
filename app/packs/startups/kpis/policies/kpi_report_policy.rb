@@ -130,6 +130,9 @@ class KpiReportPolicy < KpiPolicyBase
     mark_reviewed?
   end
 
+  # Fund-only: send rejection notification to portco (same permission as reopen).
+  alias notify_rejection? reopen?
+
   # The journey panel is for the fund only — never the portfolio company's users, who can open the
   # report itself (WorkflowablePolicyMethods#journey? would otherwise follow show?).
   # Worked examples R1 — openspec/changes/kpi-report-journey/qa-checklist.md#role-sweep

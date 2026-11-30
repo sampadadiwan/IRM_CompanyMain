@@ -34,6 +34,7 @@ resources :kpi_reports do
   delete "remove_kpi_file", on: :member      # multi-file upload: detach and destroy a workbook (E3, E7)
   patch "reorder_kpi_files", on: :member     # multi-file upload: update file positions after drag (H4)
   patch "reopen", on: :member              # fund: reopen a submitted report and ask the portco to re-upload
+  post "notify_rejection", on: :member     # fund: send rejection notification email to portco with rejected KPIs list + reason
   get "template", on: :member              # pre-filled KPI workbook template (portco + fund)
   get "template", on: :collection          # same, for the New page (report context from form fields)
   get "portco_pending", on: :collection
