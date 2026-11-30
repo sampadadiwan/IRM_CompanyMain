@@ -175,10 +175,10 @@ Feature: Fund ledger — Transactions page (day book; All transactions under Acc
       | Non Deal Expense | Audit Fees | 2026-06-30 | 1      |            |
       | Non Deal Expense | Audit Fees | 2026-06-30 | 5      | yes        |
       | Non Deal Expense | Audit Fees | 2026-05-31 | 7      | no         |
-    When I open how the transaction "Entry: Non Deal Expense · Audit Fees" was worked out
-    And I follow the explanation's record link to the account entries
+    When I open how the transaction "Entry: Non Deal Expense · Audit Fees" dated "2026-06-30" was worked out
+    Then the explanation's entry name opens the same search
+    When I follow the explanation's record link to the account entries
     Then the account entries listed are 2 entries adding up to "3", all dated "2026-06-30"
-    And the explanation's entry name opens the same search
 
   # E101 — Edge case: the line is ONE entry (the fixture's Management Fee 4 on 30 Jun), so its name in the record opens
   #        that entry itself, not a search; the button still says "View 1 entry". On the Transactions page the card's

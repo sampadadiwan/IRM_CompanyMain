@@ -9,6 +9,13 @@ When('I open how the transaction {string} was worked out') do |label|
   visit explain_fund_ledger_transactions_path(fund_id: @fund.id, txn: txn.key)
 end
 
+# E100: two transactions can share a label (the same upload on two dates): pick the one on this date
+When('I open how the transaction {string} dated {string} was worked out') do |label, date|
+  txn = fl_ledger_transactions.find { |t| t.label == label && t.date == Date.parse(date) }
+  expect(txn).not_to be_nil, "no ledger transaction labelled #{label} on #{date}"
+  visit explain_fund_ledger_transactions_path(fund_id: @fund.id, txn: txn.key)
+end
+
 # Step 1 — the record: an Other Fee by name, in rupees as the page prints them
 Then('the explanation\'s record shows {string} of {string}') do |fee_name, lakh|
   # The record's figures list each fee by name (the per-investor table repeats it): the first row naming it
