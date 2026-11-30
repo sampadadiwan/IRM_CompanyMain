@@ -105,7 +105,7 @@ module FundLedgerExplainHelper
     when "collection" then fl_explain_collection(fund, id, txn.date)
     when "distribution" then fl_explain_distribution(fund, id, txn.date)
     when "trade" then fl_explain_trade(fund, id)
-    when "entries" then fl_explain_entry(txn, id, extra)
+    when "entries" then fl_explain_entry(txn, fund, id, extra)
     when "journal" then fl_explain_journal(fund, id)
     when "valuation"
       { title: txn.label, rows: [["What it is", "The holdings' fair value minus their remaining cost, compared with the day before the period. Valuations aren't itemised one by one."]] }
@@ -195,15 +195,35 @@ module FundLedgerExplainHelper
     { title: "#{buy ? 'Purchase' : 'Sale'} — #{pi.portfolio_company&.investor_name}", link: portfolio_investment_path(pi), rows: }
   end
 
-  # An uploaded entry (grouped by type, name and date): the mapping rule that places it, and its account's offset account
-  def fl_explain_entry(txn, type, name)
+  # An uploaded entry (grouped by type, name and date): the mapping rule that places it, and its account's offset account.
+  # The transaction is a SUM of entries (FundLedgerLegs#entry_transactions), so there is no single record to open: the
+  # title links to the Account Entries search for exactly the rows summed — same type, name and date, fund-level
+  # (no commitment), not cumulative (false or blank) — as FundLedgerLegs#entries reads them
+  def fl_explain_entry(txn, fund, type, name)
     mapped = txn.lines.find { |line| line.note.blank? }
     offset = txn.lines.find { |line| line.note == "offset account" }
     accounts = FinancialStatementAccount.where(id: txn.lines.map(&:account_id)).pluck(:id, :name).to_h
     rows = [["Uploaded entry", "#{type} · #{name}"], ["Dated", l(txn.date)],
             ["Mapping rule", "#{type} · #{name} → #{accounts[mapped&.account_id]}"],
             [fl_t(:offset_account), offset ? accounts[offset.account_id] : "none set: this entry has one side only"]]
-    { title: txn.label, rows: }
+    # The entries the line adds up, as a button of its own (the title link alone was easy to miss), opening in a new window
+    # so the ledger stays where it was. One COUNT for this one transaction, only when the panel opens; same rows as
+    # FundLedgerLegs#entries (deleted ones dropped by the default scope)
+    path = fl_explain_entry_search_path(fund, type, name, txn.date)
+    count = AccountEntry.where(fund_id: fund.id, capital_commitment_id: nil, cumulative: [false, nil],
+                               entry_type: type, name:, reporting_date: txn.date).count
+    rows << ["Account entries", link_to(safe_join([tag.i(class: "ti ti-external-link"), " View #{pluralize(count, 'entry')}"]), path,
+                                        target: "_blank", rel: "noopener", id: "fl_explain_entries_link",
+                                        class: "btn btn-sm btn-outline-primary py-0")]
+    { title: txn.label, rows:, link: path }
+  end
+
+  # The Account Entries list, searched (Ransack) for the entries one ledger transaction sums
+  def fl_explain_entry_search_path(fund, type, name, date)
+    q = { entry_type_eq: type, name_eq: name, reporting_date_eq: date.iso8601, capital_commitment_id_null: 1,
+          # Not cumulative: false or blank (a plain cumulative_false would drop the blank ones the ledger counts)
+          g: { "0" => { m: "or", cumulative_false: 1, cumulative_null: 1 } } }
+    account_entries_path(fund_id: fund.id, q:)
   end
 
   # A journal: its type, who prepared and approved it, and its attachments

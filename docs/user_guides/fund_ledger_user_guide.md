@@ -284,6 +284,7 @@ With **Balance as per bank** set (⚙ Setup), every statement compares CapHive's
 - **Periods and filters:** **This quarter**, **Last quarter**, **This financial year**, **Since ledger start date**; **From** and **To**, **Source**, **Account**, **Search**. 50 transactions a page.
 - **One account:** pick it under **Account** (or click an account name): the transactions that touch it in the same table as the account's ledger, with **Open the account**; **All accounts** goes back.
 - **Valuations:** the change in the holdings' fair value minus cost is one transaction on the last date shown.
+- **How was this worked out?** on an uploaded entry: **View N entries** (next to *Account entries* in the record) opens **Account Entries** in a new window, searched for exactly the entries the line adds up — the same type, name and date, fund-level, not cumulative. One line can be several uploads, so it opens a search, not a single entry.
 - **Single-sided entry:** an uploaded entry whose account has no other side has none here; its card says **Single-sided entry** and the totals show the difference.
 - **Download Excel:** builds the file of exactly what the page shows, in the background. You get "Your Excel download is being prepared…", then an alert with a link (valid for one day) and the same file by email.
 

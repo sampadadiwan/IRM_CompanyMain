@@ -482,6 +482,7 @@ behaviour the rework added; the earlier rows above keep their meaning on the new
 | E95 | Old Ledger tab address while off | the ledger is off | open Close the period (the old Ledger tab's address) | ⚙ Setup opens: Layouts, Statement settings, and the ledger "Off" | — (K9) | setup |
 | E96 | Old wizard step links | six-step links in old emails and bookmarks | open ?step=system_accounts / offsets / start_date | the wizard opens on bank / bank / opening (the question that now asks it) | — (K9 / D2) | setup_wizard |
 | E97 | The call page breaks Other Fees down by name | Drawdown 3 charged Other Fees "Default Interest" 0.5 | open the capital call | Financials → Other Fees ₹50,000.00, and under it "Default Interest (1 investor) ₹50,000.00", added up from the remittances' fee lines (CapitalCallFeesHelper) | — (fund-ledger-simplify, option A) | splits |
+| E100 | An uploaded entry links to the entries it sums | Q1 FY27 + Audit Fees 1 (cumulative blank) and 5 (cumulative) on 30 Jun, 7 on 31 May | All transactions → "Entry: Non Deal Expense · Audit Fees" → How was this worked out? → the record's link | the Account Entries list, searched for that type, name and date, fund-level, cumulative false or blank: 2 entries, 3 — the line (one ledger transaction is a sum of entries, so there is no single entry to open; fl_explain_entry_search_path) | — (fund-ledger-simplify) | day_book |
 
 ## Coverage
 

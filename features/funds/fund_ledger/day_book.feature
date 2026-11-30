@@ -146,6 +146,21 @@ Feature: Fund ledger — Transactions page (day book; All transactions under Acc
     Then the Transactions page lists 1 transaction
     And the transaction "Valuation change since" is not listed
 
+  # E100 — Edge case: an uploaded entry's line is a SUM of entries (same type, name and date), so its record has no
+  #        single entry to open: it links to the Account Entries search for exactly the rows summed — the fixture's
+  #        Audit Fees 2 and a second upload of 1 with cumulative left blank (both counted: the line is 3), not the
+  #        cumulative Audit Fees 5 the same day (the ledger skips it) nor the Audit Fees 7 dated 31 May (its own line)
+  @rack_test
+  Scenario: E100 An uploaded entry links to the entries it sums
+    Given the fund also has the account entries:
+      | type             | name       | date       | amount | cumulative |
+      | Non Deal Expense | Audit Fees | 2026-06-30 | 1      |            |
+      | Non Deal Expense | Audit Fees | 2026-06-30 | 5      | yes        |
+      | Non Deal Expense | Audit Fees | 2026-05-31 | 7      | no         |
+    When I open how the transaction "Entry: Non Deal Expense · Audit Fees" was worked out
+    And I follow the explanation's record link to the account entries
+    Then the account entries listed are 2 entries adding up to "3", all dated "2026-06-30"
+
   # E66 — Edge case: with the ledger off there is nothing to list; the Accounts tab has no All transactions pill
   @rack_test
   Scenario: E66 Ledger off
