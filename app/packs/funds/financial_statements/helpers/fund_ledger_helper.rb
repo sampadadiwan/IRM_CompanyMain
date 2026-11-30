@@ -274,10 +274,14 @@ module FundLedgerHelper
     end
   end
 
-  # What a transaction (or a drill-down leg) came from, linked to its record in the whole window (uploaded entries and
-  # valuations have no single record: plain text)
-  def fl_source_link(label, source)
-    kind, id = source
+  # What a transaction (or a drill-down leg) came from, linked to its record in the whole window. An uploaded entry opens
+  # the Account Entries search for the entries it sums (new window); a valuation has no record: plain text
+  def fl_source_link(label, source, fund_id: nil, date: nil)
+    kind, id, name = source
+    # An upload is a sum of entries (no one record): its label opens the Account Entries search for exactly those
+    # entries, in a new window as the explanation's "View N entries" does. No query: the search is built from the key
+    return link_to(label, fl_explain_entry_search_path(fund_id, id, name, date), target: "_blank", rel: "noopener") if kind == :entries && fund_id && date
+
     path = case kind
            when :capital_call then capital_call_path(id)
            when :capital_distribution then capital_distribution_path(id)

@@ -98,3 +98,32 @@ Then('the account entries listed are {int} entries adding up to {string}, all da
   expect(@aeiq_rows.pluck("reporting_date").uniq).to eq([date])
   expect(@aeiq_rows.sum { |row| row["amount"].to_d * 100 }.round(2)).to eq(fl_cents(lakh))
 end
+
+# E100: several entries — the entry's name opens the same search as the button
+Then('the explanation\'s entry name opens the same search') do
+  expect(find("#fl_explain_entry_link")[:href]).to eq(find("#fl_explain_entries_link")[:href])
+end
+
+# E101: one entry — the entry's name opens that entry's own page
+Then('the explanation\'s entry name opens the {string} {string} entry dated {string}') do |entry_type, name, date|
+  entry = AccountEntry.find_by!(fund_id: @fund.id, entry_type:, name:, reporting_date: Date.parse(date), capital_commitment_id: nil)
+  expect(find("#fl_explain_entry_link")[:href]).to eq(account_entry_path(entry))
+end
+
+Then('the explanation\'s entries button says {string}') do |words|
+  expect(find("#fl_explain_entries_link")).to have_text(words)
+end
+
+# E101: the Transactions page card's label — the same search as the explanation's button, in a new window
+Then('the card {string} opens the account entries search for {string} {string} on {string}') do |label, entry_type, name, date|
+  link = find("a", text: label, exact_text: true)
+  expect(link[:target]).to eq("_blank")
+  uri = URI.parse(link[:href])
+  expect(uri.path).to eq(account_entries_path)
+  params = Rack::Utils.parse_nested_query(uri.query)
+  expect(params["fund_id"]).to eq(@fund.id.to_s)
+  # Exactly the rows the ledger sums: this type, name and date, fund-level, cumulative false or blank
+  expect(params["q"].slice("entry_type_eq", "name_eq", "reporting_date_eq", "capital_commitment_id_null"))
+    .to eq("entry_type_eq" => entry_type, "name_eq" => name, "reporting_date_eq" => date, "capital_commitment_id_null" => "1")
+  expect(params["q"]["g"]["0"]).to eq("m" => "or", "cumulative_false" => "1", "cumulative_null" => "1")
+end

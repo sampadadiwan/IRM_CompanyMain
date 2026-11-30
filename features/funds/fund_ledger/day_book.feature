@@ -178,6 +178,18 @@ Feature: Fund ledger — Transactions page (day book; All transactions under Acc
     When I open how the transaction "Entry: Non Deal Expense · Audit Fees" was worked out
     And I follow the explanation's record link to the account entries
     Then the account entries listed are 2 entries adding up to "3", all dated "2026-06-30"
+    And the explanation's entry name opens the same search
+
+  # E101 — Edge case: the line is ONE entry (the fixture's Management Fee 4 on 30 Jun), so its name in the record opens
+  #        that entry itself, not a search; the button still says "View 1 entry". On the Transactions page the card's
+  #        label opens the Account Entries search in a new window (built from the line's key: no query per card)
+  @rack_test
+  Scenario: E101 A one-entry line links to the entry itself
+    When I open how the transaction "Entry: Fees · Management Fee" was worked out
+    Then the explanation's entry name opens the "Fees" "Management Fee" entry dated "2026-06-30"
+    And the explanation's entries button says "View 1 entry"
+    When I open the Transactions page from "2026-03-31" to "2026-06-30"
+    Then the card "Entry: Fees · Management Fee" opens the account entries search for "Fees" "Management Fee" on "2026-06-30"
 
   # E66 — Edge case: with the ledger off there is nothing to list; the Accounts tab has no All transactions pill
   @rack_test

@@ -163,7 +163,7 @@
               <%= fl_icon_square(icon, tint) %>
               <div>
                 <div class="small text-muted" data-date><%= l(row.txn.date) %></div>
-                <div><%= fl_source_link(row.txn.label, row.txn.source) %>
+                <div><%= fl_source_link(row.txn.label, row.txn.source, fund_id: @fund.id, date: row.txn.date) %>
                   <% if row.txn.kind == "valuation" %><i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="The holdings' fair value minus their remaining cost, now compared with the day before the From date. Valuations aren't itemised one by one: this is one line on the last date shown."></i><% end %></div>
                 <% if (hint = fl_txn_hint(row, opening_id)) %><div class="small text-muted"><%= hint %></div><% end %>
                 <%# The same Type and No. as the lines component (fund-ledger-simplify K8) %>

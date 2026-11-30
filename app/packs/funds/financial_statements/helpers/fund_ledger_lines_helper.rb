@@ -102,7 +102,7 @@ module FundLedgerLinesHelper
       adjusted = fl_explain_adjusted_parts(row.lines, account.fund_id)
       LineItem.new(key: txn.key, date: txn.date, group: fl_line_group(txn.kind),
                    type: fl_line_type(txn.kind, txn.label, txn.source, opening_id, kinds),
-                   particulars: row.other_side(account.id), what: fl_source_link(txn.label, txn.source),
+                   particulars: row.other_side(account.id), what: fl_source_link(txn.label, txn.source, fund_id: account.fund_id, date: txn.date),
                    no: fl_line_no(txn.kind, txn.source), natural_cents: natural,
                    both_sides: (both_sides.call(txn) if both_sides && txn.kind != "valuation"),
                    reason: fl_line_reason(txn_kind: txn.kind, label: txn.label, source: txn.source, natural_cents: natural, note:, job:,
@@ -126,7 +126,7 @@ module FundLedgerLinesHelper
                end
       LineItem.new(key: leg.key, date: leg.date, group: fl_line_group(txn_kind),
                    type: fl_line_type(txn_kind, leg.label, leg.source, opening_id, kinds),
-                   particulars: Array(other_sides[leg.key]), what: fl_source_link(leg.label, leg.source),
+                   particulars: Array(other_sides[leg.key]), what: fl_source_link(leg.label, leg.source, fund_id: fund.id, date: leg.date),
                    no: fl_line_no(txn_kind, leg.source), natural_cents: leg.amount_cents, both_sides: both, reason:)
     end
   end
