@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viewer — fund-side review comments</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<link rel="stylesheet" href="mock.css">
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+  <p class="mb-2"><a href="index.html"><i class="ti ti-arrow-left"></i> All mocks</a></p>
+  <h1 class="h4 mb-1">Mock 1 — Fund-side user reviewing a draft (Arjun, Golden Capital)</h1>
+  <p class="text-muted small mb-3">The Comments panel is WebViewer's own (switched on, not rebuilt). Same document page as today (<code>documents/show</code>). New parts are outlined in dashed green. Example data: Ledger Showcase Fund LPA, 12 pages.</p>
+
+  <!-- Breadcrumb card, as on documents/show today -->
+  <div class="card shadow-sm mb-3"><div class="card-body py-2 small">
+    <i class="ti ti-home"></i> › Documents › Ledger Showcase Fund › <strong>LPA – Ledger Showcase Fund (draft v1)</strong>
+  </div></div>
+
+  <!-- Header card, unchanged -->
+  <div class="card shadow-sm mb-3"><div class="card-body">
+    <h5 class="mb-3"><i class="ti ti-file-type-pdf text-danger"></i> LPA – Ledger Showcase Fund (draft v1)</h5>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-primary fw-semibold shadow-sm px-4"><i class="ti ti-download"></i> Download</button>
+      <button class="btn btn-outline-primary"><i class="ti ti-edit"></i> Edit</button>
+      <button class="btn btn-outline-primary"><i class="ti ti-send"></i> Send Document</button>
+      <button class="btn btn-outline-danger"><i class="ti ti-trash"></i> Delete</button>
+    </div>
+  </div></div>
+
+  <!-- Viewer card -->
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-light"><h6 class="m-0 text-primary fw-bold">Viewing: LPA – Ledger Showcase Fund (draft v1)</h6></div>
+    <div class="card-body">
+      <div class="wv">
+        <div class="wv-bar">
+          <span class="wv-btn active" title="Outline / thumbnails"><i class="ti ti-layout-sidebar"></i></span>
+          <span class="wv-zoom">100% <i class="ti ti-chevron-down"></i></span>
+          <span class="wv-btn"><i class="ti ti-zoom-out"></i></span><span class="wv-btn"><i class="ti ti-zoom-in"></i></span>
+          <span class="border-start mx-1" style="height:22px"></span>
+          <span class="wv-btn"><i class="ti ti-hand-stop"></i></span>
+          <span class="wv-btn"><i class="ti ti-text-recognition"></i></span>
+          <span class="new-box d-inline-flex gap-1 ms-2 px-1">
+            <span class="badge bg-success new-tag">NEW</span>
+            <span class="wv-btn active" title="Highlight text"><i class="ti ti-highlight"></i></span>
+            <span class="wv-btn" title="Add a note"><i class="ti ti-note"></i></span>
+          </span>
+          <span class="ms-auto"></span>
+          <span class="wv-btn"><i class="ti ti-search"></i></span>
+          <span class="new-box d-inline-flex"><span class="badge bg-success new-tag">NEW</span><span class="wv-btn active" title="Comments"><i class="ti ti-messages"></i></span></span>
+          <span class="wv-btn" title="Full screen"><i class="ti ti-maximize"></i></span>
+          <span class="wv-btn" title="Settings"><i class="ti ti-settings"></i></span>
+        </div>
+        <div class="wv-body">
+          <div class="wv-left">
+            <div class="fw-semibold mb-1">Outline</div>
+            <div class="outline-item">1. Definitions</div><div class="outline-item">2. The Fund</div><div class="outline-item">3. Commitments</div>
+            <div class="outline-item cur">4. Management Fee</div><div class="outline-item">5. Distributions</div><div class="outline-item">6. Distribution Waterfall</div>
+            <div class="outline-item text-muted">… 12 sections</div>
+          </div>
+          <div class="wv-pagewrap">
+            <div class="wv-page">
+              <div class="wm-header">Arjun Mehta · arjun@goldencap.in · 30/11/2026 16:05</div>
+              <div class="wm-diag">Arjun Mehta · arjun@goldencap.in · 30/11/2026 16:05</div>
+              <h6 class="fw-bold">4. Management Fee</h6>
+              <p>4.1 The Manager shall be entitled to receive, in respect of each Limited Partner, an annual management fee equal to <span class="hl new-box">2.5% <span class="callout ms-1">①</span></span> of that Limited Partner's Capital Commitment during the Commitment Period.</p>
+              <p>4.2 After the Commitment Period the fee shall be calculated on Net Invested Capital.</p>
+              <p>4.3 The fee is payable quarterly in advance on the first Business Day of each calendar quarter.</p>
+              <p class="text-muted">4.4 Lorem ipsum dolor sit amet, consectetur adipiscing elit…</p>
+            </div>
+          </div>
+          <div class="wv-right new-box">
+            <span class="badge bg-success new-tag">NEW</span>
+            <div class="d-flex justify-content-between align-items-center mb-2"><span class="fw-semibold">Comments</span><span class="text-muted">2</span></div>
+            <div class="comment">
+              <div class="d-flex justify-content-between"><span><span class="callout me-1">①</span><span class="who">Arjun Mehta</span></span><span class="text-muted">p.4 · 16:05</span></div>
+              <div class="mt-1">Should be 2%, not 2.5% — per term sheet.</div>
+              <div class="d-flex justify-content-between align-items-center mt-1"><span class="badge bg-light text-dark border">your comment</span><span class="wv-btn" style="width:24px;height:24px" title="Edit / Delete (viewer's own menu)"><i class="ti ti-dots"></i></span></div>
+              <div class="reply">
+                <div class="d-flex justify-content-between"><span class="who">Meera Iyer</span><span class="text-muted">16:20</span></div>
+                <div>Fixed in v2.</div>
+                <div class="text-muted small mt-1">No ⋯ menu — not your comment</div>
+              </div>
+              <div class="mt-2"><input class="form-control form-control-sm" placeholder="Reply…"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100"><div class="card-header bg-white"><h6 class="mb-0">What Arjun does</h6></div>
+        <table class="table table-sm mb-0 notes-col">
+          <thead><tr><th>Step</th><th>The user…</th><th>They see</th></tr></thead>
+          <tbody>
+            <tr><td><span class="callout">①</span></td><td>Picks <i class="ti ti-highlight"></i>, selects "2.5%", types the note</td><td>Yellow highlight; note in Comments, saved at once (no Save button)</td></tr>
+            <tr><td>—</td><td>Opens the document tomorrow</td><td>Same highlight + Meera's reply</td></tr>
+            <tr><td>—</td><td>Downloads or prints</td><td>Copy has <strong>no</strong> highlights or notes</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100 new-box"><span class="badge bg-success new-tag">NEW</span>
+        <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-bell"></i> Meera's bell (in-app only, no email)</h6></div>
+        <div class="list-group list-group-flush small">
+          <div class="list-group-item"><i class="ti ti-message-circle text-primary"></i> <strong>Arjun Mehta</strong> commented on <strong>LPA – Ledger Showcase Fund (draft v1)</strong> (page 4) <span class="text-muted float-end">16:05</span></div>
+        </div>
+        <div class="card-body small text-muted">Sent to: the document's uploader + everyone who commented earlier, never the author. LPs and link readers are never notified.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

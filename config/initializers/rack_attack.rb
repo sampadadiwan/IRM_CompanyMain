@@ -198,6 +198,13 @@ module Rack
       req.ip unless logged_in?(req)
     end
 
+    # Reading updates from the document viewer (pdf-viewer-enhancements D11): an open viewer sends about
+    # 2 a minute, so 30 a minute per IP only stops a script inflating reading time. Applies to signed-in
+    # readers too - the general throttle above exempts them.
+    throttle('page_reads/ip', limit: 30, period: 1.minute) do |req|
+      req.ip if req.post? && req.path == "/document_page_reads"
+    end
+
     ### Prevent Brute-Force Login Attacks ###
 
     # The most common brute-force login attack is a brute-force password

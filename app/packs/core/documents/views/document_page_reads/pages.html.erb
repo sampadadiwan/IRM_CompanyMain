@@ -1,0 +1,11 @@
+<%# One reader's time on every page of the document, in page order; pages never opened say so (H9) %>
+<%= turbo_frame_tag "reading_#{@reader_key}_pages_frame" do %>
+  <div class="row g-1 small" id="reading_pages_<%= @reader_key %>">
+    <% (1..@page_count).each do |page| %>
+      <% seconds = @seconds_by_page[page].to_i %>
+      <div class="col-6 col-md-3 <%= 'text-muted' if seconds.zero? %>">
+        Page <%= page %>: <%= seconds.zero? ? "not opened" : reading_page_time(seconds) %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

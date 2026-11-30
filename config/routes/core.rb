@@ -423,6 +423,14 @@ resources :documents do
   put 'restore_deleted', on: :member
   get 'show_deleted', on: :collection
   get 'verify_accessibility', on: :member # New route for verifying PDF accessibility
+  # Fund-side review comments in the viewer, one per WebViewer annotation (pdf-viewer-enhancements ③)
+  resources :document_comments, only: %i[index create update destroy], param: :annotation_id,
+                                constraints: { annotation_id: %r{[^/]+} }
+end
+
+# Reading time per page from the viewer, and the Viewed By tab's Reading activity (pdf-viewer-enhancements ⑦⑧)
+resources :document_page_reads, only: %i[index create] do
+  get 'pages', on: :collection
 end
 
 # Top-level route for viewing shared documents

@@ -29,6 +29,10 @@ class Document < ApplicationRecord
   has_one :esign_log, dependent: :destroy
   has_many :viewed_bies, as: :owner, dependent: :destroy
   has_many :doc_shares, dependent: :destroy
+  # Document viewer: fund-side review comments (destroy, so their bell notifications go too) and
+  # per-page reading records - both deleted with the document (pdf-viewer-enhancements H13, H18)
+  has_many :document_comments, dependent: :destroy
+  has_many :document_page_reads, dependent: :delete_all
   belongs_to :user
 
   belongs_to :entity

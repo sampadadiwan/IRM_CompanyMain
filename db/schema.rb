@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_150000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2060,6 +2060,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_090000) do
     t.index ["document_id"], name: "index_doc_shares_on_document_id"
   end
 
+  create_table "document_comments", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "document_id", null: false
+    t.bigint "user_id", null: false
+    t.string "annotation_id", limit: 64, null: false
+    t.string "in_reply_to", limit: 64
+    t.integer "page_number", null: false
+    t.text "xfdf", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["document_id", "annotation_id"], name: "index_document_comments_on_document_id_and_annotation_id", unique: true
+    t.index ["document_id", "in_reply_to"], name: "index_document_comments_on_document_id_and_in_reply_to"
+    t.index ["entity_id"], name: "index_document_comments_on_entity_id"
+    t.index ["user_id"], name: "index_document_comments_on_user_id"
+  end
+
   create_table "document_facts", force: :cascade do |t|
     t.bigint "entity_id", null: false
     t.bigint "document_reading_id", null: false
@@ -2079,6 +2095,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_090000) do
     t.index ["deleted_at"], name: "index_document_facts_on_deleted_at"
     t.index ["document_reading_id", "fact_key"], name: "idx_doc_facts_unique", unique: true
     t.index ["entity_id"], name: "index_document_facts_on_entity_id"
+  end
+
+  create_table "document_page_reads", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "document_id", null: false
+    t.string "reader_key", limit: 24, null: false
+    t.bigint "user_id"
+    t.bigint "doc_share_id"
+    t.integer "page_number", null: false
+    t.integer "seconds", default: 0, null: false
+    t.integer "page_count", null: false
+    t.datetime "last_read_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["doc_share_id"], name: "index_document_page_reads_on_doc_share_id"
+    t.index ["document_id", "last_read_at"], name: "index_document_page_reads_on_document_id_and_last_read_at"
+    t.index ["document_id", "reader_key", "page_number"], name: "index_document_page_reads_on_doc_reader_page", unique: true
+    t.index ["entity_id"], name: "index_document_page_reads_on_entity_id"
+    t.index ["user_id"], name: "index_document_page_reads_on_user_id"
   end
 
   create_table "document_readings", force: :cascade do |t|
@@ -6450,9 +6485,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_090000) do
   add_foreign_key "doc_check_runs", "users", on_delete: :nullify
   add_foreign_key "doc_checks", "entities"
   add_foreign_key "doc_shares", "documents"
+  add_foreign_key "document_comments", "documents"
+  add_foreign_key "document_comments", "entities"
+  add_foreign_key "document_comments", "users"
   add_foreign_key "document_facts", "document_readings"
   add_foreign_key "document_facts", "entities"
   add_foreign_key "document_facts", "users", column: "confirmed_by_id"
+  add_foreign_key "document_page_reads", "documents"
+  add_foreign_key "document_page_reads", "entities"
   add_foreign_key "document_readings", "documents"
   add_foreign_key "document_readings", "entities"
   add_foreign_key "document_signoffs", "documents"
