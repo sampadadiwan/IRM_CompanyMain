@@ -37,6 +37,12 @@ export default class extends Controller {
     this.clearUppyResult();
   }
 
+  // Stimulus target lifecycle: called when a fileRow target is added to the DOM
+  // (e.g. by a Turbo Stream append from add_kpi_file). Ensures the dropzone/button
+  // state stays in sync even when the DOM mutation happens asynchronously.
+  fileRowTargetConnected() { this.updateUI(); }
+  fileRowTargetDisconnected() { this.updateUI(); }
+
   disconnect() {
     document.removeEventListener("upload:complete", this.handleUploadBound);
   }
