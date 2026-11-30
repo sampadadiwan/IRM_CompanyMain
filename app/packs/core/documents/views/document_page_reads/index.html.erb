@@ -1,0 +1,66 @@
+<%# The Viewed By tab's one table (pdf-viewer-enhancements, design card ⑧): one row per person who opened
+    or read the document - opens, pages read, time - newest first, 25 a page; "Pages" opens that
+    reader's time per page in place. Worked examples H9, E20-E24, E28 %>
+<%= turbo_frame_tag "reading_activity" do %>
+  <% if @readers.empty? %>
+    <p class="text-muted small mb-0">No one has opened this document yet.</p>
+  <% else %>
+    <div class="table-responsive">
+      <table class="table table-bordered table-sm align-middle mb-2" id="reading_activity_table">
+        <thead>
+          <tr>
+            <th>Reader <i class="ti ti-info-circle text-muted" data-bs-title="The signed-in user, or the email address a view-only link was sent to"></i></th>
+            <th>Firm</th>
+            <th>Kind <i class="ti ti-info-circle text-muted" data-bs-title="Staff = your firm. LP = anyone outside your firm who opened it, e.g. an investor, an advisor or another firm. Emailed link = a view-only link sent by email"></i></th>
+            <th class="text-end">Opens <i class="ti ti-info-circle text-muted" data-bs-title="How many times they opened the document page or link"></i></th>
+            <th class="text-end">Pages read <i class="ti ti-info-circle text-muted" data-bs-title="Pages with any time recorded in the viewer, out of the pages in the document"></i></th>
+            <th class="text-end">Time spent <i class="ti ti-info-circle text-muted" data-bs-title="This reader's time on all pages added together, in minutes:seconds"></i></th>
+            <th>Last read <i class="ti ti-info-circle text-muted" data-bs-title="The last time a page was on their screen. — means opened but not read in the viewer"></i></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @readers.each do |row| %>
+            <% user = @users[row.user_id] %>
+            <% share = @doc_shares[row.doc_share_id] %>
+            <% row_id = "reading_#{row.reader_key}" %>
+            <tr id="<%= row_id %>">
+              <td>
+                <% if row.link? %>
+                  <%= share&.email || "Removed link" %>
+                <% else %>
+                  <%= user&.full_name || "Removed user" %>
+                <% end %>
+              </td>
+              <td><%= user&.entity&.name || "—" %></td>
+              <td><%= reading_kind(row, user, @firm_id) %></td>
+              <td class="text-end"><%= row.opens %></td>
+              <td class="text-end"><%= row.read? ? "#{row.pages_read} of #{@page_count}" : "—" %></td>
+              <td class="text-end"><%= row.read? ? reading_total_time(row.total_seconds) : "—" %></td>
+              <td><%= row.last_read_at ? l(row.last_read_at.to_time) : "—" %></td>
+              <td>
+                <% if row.read? %>
+                  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="collapse" data-bs-target="#<%= row_id %>_pages"
+                          aria-expanded="false" data-bs-title="Time on each page">
+                    <i class="ti ti-chevron-down"></i> Pages
+                  </button>
+                <% end %>
+              </td>
+            </tr>
+            <% if row.read? %>
+              <tr class="collapse" id="<%= row_id %>_pages">
+                <td colspan="8">
+                  <%# Loads when the row is opened %>
+                  <%= turbo_frame_tag "#{row_id}_pages_frame", src: pages_document_page_reads_path(document_id: @document.id, reader_key: row.reader_key), loading: :lazy do %>
+                    <%= render "/layouts/loading" %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= raw pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="reading_activity")) if @pagy.pages > 1 %>
+  <% end %>
+<% end %>

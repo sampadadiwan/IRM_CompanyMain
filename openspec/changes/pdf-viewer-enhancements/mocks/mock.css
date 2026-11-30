@@ -1,0 +1,27 @@
+/* Shared look for the pdf-viewer-enhancements mocks: the document show page + WebViewer chrome */
+body { background: #f5f7fb; font-size: .9rem; }
+.new-box { outline: 2px dashed #198754; outline-offset: 3px; position: relative; }
+.new-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 5; }
+.wv { border: 1px solid #e3e6ea; background: #fff; }
+.wv-bar { display: flex; align-items: center; gap: .35rem; padding: .35rem .6rem; border-bottom: 1px solid #e3e6ea; background: #fff; }
+.wv-btn { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; color: #485056; font-size: 1.15rem; }
+.wv-btn.active { background: #e7eefc; color: #0d6efd; }
+.wv-zoom { font-size: .8rem; color: #485056; padding: 0 .3rem; }
+.wv-body { display: flex; background: #eef0f3; min-height: 520px; }
+.wv-left { width: 190px; background: #fff; border-right: 1px solid #e3e6ea; padding: .6rem; font-size: .8rem; }
+.wv-right { width: 270px; background: #fff; border-left: 1px solid #e3e6ea; padding: .6rem; font-size: .8rem; }
+.wv-pagewrap { flex: 1; padding: 1rem; overflow: hidden; }
+.wv-page { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.15); margin: 0 auto; max-width: 620px; min-height: 480px; padding: 2.2rem 2.6rem; position: relative; overflow: hidden; font-family: Georgia, serif; font-size: .85rem; color: #222; }
+.wm-header { position: absolute; top: 6px; left: 0; right: 0; text-align: center; font-family: sans-serif; font-size: .55rem; color: rgba(128,128,128,.6); }
+.wm-diag { position: absolute; top: 52%; left: 50%; transform: translate(-50%,-50%) rotate(-35deg); white-space: nowrap; font-family: sans-serif; font-size: 1.35rem; color: rgba(128,128,128,.32); pointer-events: none; }
+.hl { background: rgba(255, 213, 0, .55); }
+.comment { border: 1px solid #e3e6ea; border-radius: 6px; padding: .45rem .55rem; margin-bottom: .5rem; }
+.comment .who { font-weight: 600; }
+.comment .reply { border-left: 2px solid #e3e6ea; margin: .4rem 0 0 .3rem; padding-left: .5rem; }
+.outline-item { padding: .2rem .3rem; border-radius: 4px; }
+.outline-item.cur { background: #e7eefc; }
+.callout { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: #0d6efd; color: #fff; font-size: .7rem; align-items: center; justify-content: center; font-weight: 600; }
+.notes-col { font-size: .82rem; }
+/* Tags on clipped areas sit inside the outline instead of above it */
+.wv-pagewrap.new-box .new-tag { top: 6px; right: 8px; }
+.card-header .new-box { padding-right: 3.2rem !important; }

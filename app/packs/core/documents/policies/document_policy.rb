@@ -240,6 +240,14 @@ class DocumentPolicy < ApplicationPolicy
     (!record.sent_for_esign || record.esign_expired? || record.esign_failed? || record.esign_voided?)) || support?
   end
 
+  # The owning firm's staff reading their own document: an employee of the document's firm (or of its
+  # parent group company) who can open it. The ONE rule behind review comments, the reading notice
+  # and the Viewed By tab (pdf-viewer-enhancements D1). Cheap tests first, so an LP costs no queries.
+  # Worked examples E29, E33, E47, X8, X10 - openspec/changes/pdf-viewer-enhancements/business-rules.md
+  def fund_side?
+    user.present? && user.curr_role_employee? && belongs_to_entity?(user, record) && show?
+  end
+
   def show_investor?
     not_generated_or_approved && Document.for_investor(user, record.entity)
                                          .where("documents.id=?", record.id).first.present?

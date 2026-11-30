@@ -1,7 +1,8 @@
 <% @doc_share ||= nil %>
 <% @document ||= document %>
 <% if @document.present? %>
-<div id="pdf_viewer" data-controller="pdf" class="card">
+<%# Who is reading decides the comment tools and where reading time goes (DocumentViewerHelper) %>
+<div id="pdf_viewer" data-controller="pdf" class="card" <%= tag.attributes(data: pdf_viewer_values(@document, @doc_share)) %>>
 
    <input id="viewer_content_type" , value="<%=@document.file.content_type%>" hidden="hidden"></input>
    <input id="viewer_link" , value="<%=@document.file_url()%>" hidden="hidden"></input>
@@ -9,15 +10,46 @@
    <input type="text" id="printing_document" hidden="hidden" value="<%= @document.printing %>" />
    <input type="text" id="viewer_filename" hidden="hidden" value="<%= @document.name_with_extension %>" />
 
-   <% if current_user %>
-      <input id="viewer_watermark" value="<%= current_user.entity.name %>" hidden="hidden" />
-   <% elsif @doc_share.present? %>
-      <input id="viewer_watermark" value="<%= @doc_share.email %>" hidden="hidden" />
+   <%# The watermark names the reader: "name · email", or the link's email; the viewer adds the time %>
+   <input id="viewer_watermark" value="<%= viewer_watermark_identity(@doc_share) %>" hidden="hidden" />
+
+   <%# Resume reading: the last page is remembered in this browser per reader + document.
+       Logged-in users are keyed by user id, share-link viewers by the share id. %>
+   <% resume_reader = current_user ? "u#{current_user.id}" : (@doc_share.present? ? "s#{@doc_share.id}" : nil) %>
+   <% if resume_reader %>
+      <input type="text" id="viewer_resume_key" hidden="hidden" value="<%= resume_reader %>:d<%= @document.id %>" />
    <% end %>
 
    <div class="card-header d-none d-sm-block">
       <h6 class="m-0 font-weight-bold text-primary">Viewing: <%= @document.name %>
       </h6>
+   </div>
+
+   <%# Outside readers (LPs, other firms, emailed links) are told their reading is recorded (H10, H11) %>
+   <% unless viewer_fund_side?(@document, @doc_share) %>
+      <div id="viewer_reading_notice" class="card-body pb-0">
+         <div class="alert alert-info mb-0 py-2">
+            <i class="ti ti-info-circle me-1"></i>Your reading activity on this document is visible to <%= @document.entity.name %>.
+         </div>
+      </div>
+   <% end %>
+
+   <%# Shown by pdf_controller#downloadStamped when the watermark cannot be stamped - no file is given (X1) %>
+   <div id="viewer_download_error" class="card-body pb-0 d-none">
+      <div class="alert alert-danger mb-0 py-2">
+         This document could not be prepared for download. Please contact <%= @document.entity.name %>.
+      </div>
+   </div>
+
+   <%# Filled in and shown by pdf_controller#offerResume when the reader stopped part-way last time %>
+   <div id="viewer_resume_bar" class="card-body pb-0 d-none">
+      <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0">
+         <span>You stopped on page <span data-resume-page></span> of <span data-resume-total></span> last time.</span>
+         <span class="d-flex gap-2">
+            <button type="button" class="btn btn-primary btn-sm" data-resume-go>Resume at that page</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-resume-dismiss>Start from page 1</button>
+         </span>
+      </div>
    </div>
 
    <div id="viewer_label" class="card-body viewer_label">
