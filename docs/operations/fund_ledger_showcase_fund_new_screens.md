@@ -31,6 +31,8 @@ Amounts are in **₹ lakh** (1 lakh = ₹1,00,000) unless they show the ₹ sign
 ## Contents
 
 **Start here**
+- [If you know the old screens: read this first](#if-you-know-the-old-screens-read-this-first)
+- [What changed from the previous screens, at a glance](#what-changed-from-the-previous-screens-at-a-glance)
 - [Concepts index](#concepts-index): every concept, with a link to where it's explained
 - [How to read this guide](#how-to-read-this-guide)
 
@@ -58,6 +60,136 @@ Amounts are in **₹ lakh** (1 lakh = ₹1,00,000) unless they show the ₹ sign
 
 ---
 
+## If you know the old screens: read this first
+
+**The one idea:** nothing you learned in [the original guide](fund_ledger_showcase_fund.md) changes. The four sources,
+posting rules, mapping rules, offset accounts, journals, checks and locking all work exactly as it explains. What changed
+is how the screens are grouped: before, one page per kind of setting or record; now, **one tab per job you do**.
+
+```mermaid
+flowchart LR
+  subgraph JOB["The job"]
+    j1["Close a quarter<br/>(guide §9)"]
+    j2["Read the statements"]
+    j3["Record what CapHive can't see<br/>(journals)"]
+    j4["Understand where a figure<br/>comes from (guide §4)"]
+    j5["Set things up once<br/>(guide §8)"]
+  end
+  subgraph TAB["The tab"]
+    t1["Close the period"]
+    t2["Statements"]
+    t3["Journal vouchers"]
+    t4["Accounts"]
+    t5["⚙ Setup"]
+  end
+  j1 --> t1
+  j2 --> t2
+  j3 --> t3
+  j4 --> t4
+  j5 --> t5
+```
+
+### The original guide's sections, and where you now see them
+
+| In the original guide | What it taught | On the new screens |
+|---|---|---|
+| [Three words: account entry, mapping rule, offset account](fund_ledger_showcase_fund.md#three-words-to-know-first-account-entry-mapping-rule-offset-account) | An upload → its mapping rule gives line 1 → the account's offset account gives line 2 | **Accounts → Mapping rules** (the rules); the **Other side** column on each account; the **account page → How it's filled** shows all of it for one account (Professional fees: "Rows named Non Deal Expense · Audit Fees come here", paid from HDFC) |
+| [The relationship, drawn](fund_ledger_showcase_fund.md#the-relationship-drawn) | How the three fit together | The **Accounts** list draws it per row: *Filled by* icons (where figures come from), *Other side* (where line 2 goes) |
+| [The posting rules](fund_ledger_showcase_fund.md#the-posting-rules-what-caphive-works-out-for-each-event) and [how a posting rule works](fund_ledger_showcase_fund.md#how-a-posting-rule-works-inputs-the-steps-outputs) | Fixed recipes for CapHive's own records | **Accounts → How CapHive records events**: one Fixed card per event, with the fund's last real one |
+| [System accounts](fund_ledger_showcase_fund.md#system-accounts-the-jobs-the-posting-rules-write-to) | Which account does the Bank job, and the other ten | A badge on the account in **Accounts** (HDFC Current A/c 0123 shows "Bank"); change them in **⚙ Setup → System accounts** |
+| [Splits](fund_ledger_showcase_fund.md#splits-how-a-split-changes-a-posted-line) | Move part of a line to another account | Called **Adjustments**: indented under the line they change on How CapHive records events, with **Adjust** |
+| [A journal's life](fund_ledger_showcase_fund.md#a-journals-life-draft-to-approved) | Draft → waiting → approved | **Journal vouchers**, opening on your own work: Meera sees her drafts, Ravi what waits for him |
+| [From lines to a statement figure](fund_ledger_showcase_fund.md#from-lines-to-a-statement-figure) | Opening + lines = closing | **Account page → Ledger**: HDFC in Q1 runs from ₹95,00,000 to ₹2,30,71,000 Dr, line by line |
+| [What each check compares](fund_ledger_showcase_fund.md#what-each-check-compares) | Every check is "A vs B" | **Close the period → step 5** shows exactly that: ledger says, compared with, difference |
+| [Time: start date, opening balance, periods and locks](fund_ledger_showcase_fund.md#time-start-date-opening-balance-periods-and-locks) | Locked periods are frozen | **Close the period → Periods**: Q1 and Q2 locked (Check now, Audit support, Unlock), October open |
+| [Setting the ledger up: the six steps](fund_ledger_showcase_fund.md#8-setting-the-ledger-up-the-six-steps) | Template, system accounts, offsets, start date, opening balance, conflicts | **⚙ Setup → setup wizard**: four questions (steps 2+3 and 4+5 merged); once on, Setup is a settings list |
+| [Closing Q1](fund_ledger_showcase_fund.md#q1-close-step-1-generating-the-statements) (generate, checks, lock with a reason) | The close, step by step | **Close the period**: the same steps, on one page |
+| [The Day book and the downloads](fund_ledger_showcase_fund.md#15-the-day-book-and-the-downloads) and the drill-down | Every transaction; the lines behind a figure | **Accounts → All transactions**, and the **trace** you get by clicking a statement figure; both use the same table as the account ledger |
+
+### One quarter end to end (Q1 FY27, fund 395)
+
+| # | What happens | Then (old screens) | Now (new screens) |
+|---|---|---|---|
+| 1 | **Set up** (guide §8) | Six wizard steps on the Ledger tab | **⚙ Setup → four questions**. Question 2 asks, on one screen, "HDFC Current A/c 0123 is your bank" and paid or owed for each bill (Professional fees paid from HDFC, Management fee owed) |
+| 2 | **Events happen** (guide §9, Q1-A to Q1-H) | Read them in the Day book or the drill-down | **Accounts → HDFC Current A/c 0123 → Ledger**: the same eight lines as the guide's "bank, line by line" table, each with its **Type** (Collection, Purchase, Sale, Distribution, Upload, Payment) and the other side under **Particulars** |
+| 3 | **A bill is uploaded** (guide §4, Source 2) | The Mapping tab | **Accounts → Professional fees → How it's filled**: the mapping rule and "paid from HDFC" side by side — the guide's three-step picture on one screen |
+| 4 | **The manager is paid** (JV #65) | A blank Debit / Credit grid | **Journal vouchers → New → "What happened?" → Paid the manager**: it fills Management fee payable and HDFC, shows each balance before → after (₹5,90,000 → ₹0), and Ravi approves with a popup that says what approving does |
+| 5 | **Close Q1** (guide §9 close steps) | This period card on one tab, Lock on the statement page | **Close the period**: step 3 the bank reconciliation with the ₹10,000 as a "not explained" row; step 5 the checks as A vs B; step 6 Lock, asking for the reason exactly as the guide describes |
+| 6 | **Read a figure** (guide §15) | The drill-down popup | Click HDFC's figure on the Q1 Balance Sheet: the trace shows the path Balance Sheet → Bank Accounts → HDFC, subtotals by source, then the lines, ending at ₹2,30,71,000 |
+
+### What will feel different at first
+
+| The original guide's word | On the new screens |
+|---|---|
+| Offset account | **Other side** |
+| Posting rules | **How CapHive records events** |
+| Split | **Adjustment** |
+| Conflict | **Counted twice** |
+| Mapping tab | **Accounts** (the rules: **Mapping rules** pill) |
+| Ledger tab | Gone: its pieces are on the tabs by job ([§2](#2-where-things-moved) lists every old place and its new home) |
+
+- The guide's word is in the **tooltip** of each new label.
+- On the India site the wording follows **Tally**: Particulars, Books beginning from, balances with **Dr / Cr**.
+
+---
+
+## What changed from the previous screens, at a glance
+
+**In one line:** every ledger concept and calculation is the same; the screens are organised by the job people do, the
+names are plainer, and journals gain a voucher type. The details are in the tour below; this is the summary.
+
+### Navigation
+
+| Before | Now |
+|---|---|
+| Statements · Mapping · Layout · Settings · Ledger → Overview · Day book · Journal vouchers · Settings (9 places, two called Settings) | Ledger on: **Close the period · Statements · Journal vouchers · Accounts** + **⚙ Setup** |
+| Funds without the ledger: Statements · Mapping · Layout · Settings | **Statements · Accounts** + ⚙ Setup (one design for every fund) |
+| — | Accounts pills: Accounts · Mapping rules · How CapHive records events · All transactions |
+
+### Screen by screen
+
+| Screen | What changed |
+|---|---|
+| **Close the period** (new home, replaces the Overview) | Six steps; done ones collapse to one line, open ones say what to do. Bank reconciliation as per books / not yet in the bank / as per bank. Checks as "A vs B". A continuity break offers both ways out. Periods list with Check now, Audit support, Unlock |
+| **Accounts** (was Mapping) | Grouped by Tally group (India) or account class (US); *Filled by* and *Other side* columns; Dr/Cr in India; the posting-rules note at the top |
+| **Mapping rules** pill | For review (today's Unmapped) · Placed · Excluded; Excluded says what each upload is kept for |
+| **How CapHive records events** (was the posting rules card) | One Fixed card per event, adjustments under the line they change, the fund's last real event |
+| **Account page** (new) | Ledger (default) · How it's filled · Settings |
+| **One lines table** | Account ledger, the trace on a statement and All transactions (was Day book): Date · Particulars · Type · No. · Debit · Credit · Balance |
+| **Statement page** | Checks panel → one expandable line on ledger funds (ledger-off funds keep the full panel) |
+| **Journal vouchers** | Opens on your own work (Needs my approval / My drafts); new entries start from "What happened?"; popups say what Approve, Reject and Reverse do |
+| **Setup** | Four questions while off; one settings list once on |
+
+### Names on screen
+
+| Concept | Before | Now |
+|---|---|---|
+| Mapping rules | Mapping rules | **Mapping rules** · uploaded entries → accounts |
+| Posting rules | Posting rules | **How CapHive records events** |
+| Offset account | Offset account / settles against | **Other side** |
+| Split | Split | **Adjustment** |
+| Conflict | Conflicts | **Counted twice** |
+| India-site words | — | Tally's: Particulars, Books beginning from, Dr/Cr (US: Xero / QuickBooks words, [§4](#4-words-on-the-two-sites)) |
+
+### Data and behaviour
+
+- **Journal voucher types:** Payment, Receipt, Journal and **Contra** (money moved between the fund's own bank accounts),
+  beside Opening balance and Reversal. Old "Adjustment" journals show as Journal; the Excel import accepts the new types.
+  No migration.
+- **Redirects:** old links (Overview, old wizard steps) land on the new pages; fixing a conflict, changing a system account,
+  saving settings and switching on or off return to the page you came from.
+
+### Unchanged
+
+Posting rules, mapping rules, offset accounts, the 11 system accounts and splits; lines worked out each time, never
+stored; journals approved by a second person; start date, opening balance, checks, locking with a reason, continuity
+and audit support.
+
+What the new screens give up is in [§14](#14-what-we-lose-with-the-new-screens); what isn't finished is in
+[§15](#15-known-gaps-on-this-branch).
+
+---
+
 ## Concepts index
 
 Each concept links to where **this** guide shows it on screen; the last column links to the original guide's explanation.
@@ -67,7 +199,7 @@ Each concept links to where **this** guide shows it on screen; the last column l
 | Fund words (commitment, call, distribution, TDS, carry, NAV) | — | [The words](fund_ledger_showcase_fund.md#the-words) |
 | Balance Sheet, P&L, the close | [Close the period](#9-closing-q1-on-close-the-period) | [Financial statements](fund_ledger_showcase_fund.md#2-financial-statements-in-five-minutes) |
 | Double entry, debit and credit | [One account's ledger](#one-account-ledger-first) | [Double entry](fund_ledger_showcase_fund.md#3-double-entry-in-five-minutes) |
-| Account entry (upload) and mapping rule (mapping rule) | [Mapping rules](#upload-rules) | [Three words to know first](fund_ledger_showcase_fund.md#three-words-to-know-first-account-entry-mapping-rule-offset-account) |
+| Account entry (upload) and mapping rule | [Mapping rules](#mapping-rules) | [Three words to know first](fund_ledger_showcase_fund.md#three-words-to-know-first-account-entry-mapping-rule-offset-account) |
 | Other side (offset account) | [Accounts, Other side column](#the-accounts-page) and [How it's filled](#one-account-ledger-first) | [Offset account](fund_ledger_showcase_fund.md#three-words-to-know-first-account-entry-mapping-rule-offset-account) |
 | The four sources | [The four sources, on screen](#3-the-four-sources-on-screen) | [The four sources](fund_ledger_showcase_fund.md#the-four-sources-and-who-does-what) |
 | Posting rules (How CapHive records events) | [How CapHive records events](#how-caphive-records-events) | [The posting rules](fund_ledger_showcase_fund.md#the-posting-rules-what-caphive-works-out-for-each-event) |
@@ -303,7 +435,7 @@ For fund 395 the page says **"4 of 4 answered"**, with these one-line summaries:
 
 **On screen:** Accounts → **Accounts**. [Open it for Q1](http://localhost:3001/financial_statement_mappings?fund_id=395&period_start=2026-04-01&period_end=2026-06-30).
 
-At the top, with the ledger on, a blue note: **"Mapping rules are for uploaded rows only. Capital calls, payments,
+At the top, with the ledger on, a blue note: **"Mapping rules are for uploaded entries only. Capital calls, payments,
 distributions, purchases, sales and valuations need no rule: CapHive records them itself…"** with a button to How
 CapHive records events. Below it:
 
@@ -711,6 +843,7 @@ things are and how many clicks they take.
 - **A trace of more than 200 lines** restarts its running balance on each page.
 - **Step 3's upload button** opens the general account-entry upload, not a shortcut for the bank balance.
 - **Staging still runs the old screens**, so the original guide's links (fund 382) show the old layout.
+- **The Fund Ledger and Financial Statements user guides** still describe the old screens.
 
 ## 16. Frequently Asked Questions
 
