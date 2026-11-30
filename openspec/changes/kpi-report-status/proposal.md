@@ -210,6 +210,7 @@ flowchart TD
 **Acceptance criteria:**
 - Clicking "Reopen" on a submitted portco-upload report (`enable_portco_upload = true`) sets status to "Link Sent"
 - Clicking "Reopen" on a reviewed portco-upload report also sets status to "Link Sent"
+- The confirmation dialog text reads: "A notification will be shared to the portco asking them to reupload files and the status will change to Link Sent. Proceed?"
 - The portco notification is re-sent (existing behaviour, unchanged)
 - `submitted_at`, `import_status`, `fund_notified_at` are cleared (existing behaviour, unchanged)
 
@@ -266,7 +267,8 @@ No new validation rules. Status is set programmatically, not via user input.
 | FM creates report, uploads Excel, saves | Status: "Submitted" |
 | FM re-edits "Submitted" report, changes metadata, saves | Status stays: "Submitted" (no regression) |
 | FM re-edits "Submitted" report, adds more files, saves | Status stays: "Submitted" |
-| FM clicks "Close report" on "Submitted" report | Status: "Reviewed" |
+| FM approves all KPIs (individually or bulk) | Status: auto-"Reviewed" (no Close Report button in FM flow) |
+| FM approves some but not all KPIs | Status stays: "Submitted" (pending KPIs remain) |
 | FM re-edits "Shell Created" report, no files, saves | Status stays: "Shell Created" (no premature advance) |
 | **Portco workflow (Phase 2)** | |
 | FM clicks "Reopen" on a "Submitted" portco report | Status: "Link Sent" (portco re-notified) |
@@ -286,6 +288,7 @@ No new validation rules. Status is set programmatically, not via user input.
 | 3 | Should re-saving a report regress status? | No — status should only advance forward or be explicitly reset by actions like "Reopen". |
 | 4 | What status should reopen/reject land on? | "Link Sent" — because `reopen_for_portco!` re-sends the portco notification in the same action, so the portco immediately gets a fresh magic link. The intermediate `draft_saved` from `update_columns` is overwritten by `SendPortcoNotification` to `link_sent`. We make this explicit by setting `link_sent` directly. |
 | 5 | Should reopen from "Reviewed" also go to "Link Sent"? | Yes — same logic applies. The portco is re-notified regardless of whether the report was submitted or reviewed. |
+| 6 | Should "Close Report" button appear for FM-flow reports? | No — FM flow should auto-review when all KPIs are approved. The FM is both uploader and reviewer, so a separate Close step is unnecessary. Close Report stays for portco flow only. |
 
 ---
 

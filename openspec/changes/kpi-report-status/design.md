@@ -112,6 +112,7 @@ Colour = footprint: **amber** modified, **grey** reused unchanged.
 | ③ | Guard | Inline ordinal comparison in resolve method | Ensures proposed status is same or higher ordinal than current | Inside resolve_status_transition | Allow or block the status change | [card ③ →](#③-guard) |
 | ④ | Persist | `@kpi_report.update!` in #update | Writes status (among other attrs) to DB | After resolve returns | N/A | Reused unchanged |
 | ⑤ | Reopen | `KpiReport#reopen_for_portco!` | Resets status to link_sent, clears markers, re-notifies portco | FM clicks "Reopen" button | link_sent (was draft_saved) | [card ⑤ →](#⑤-reopen) |
+| ⑥ | Auto-review FM flow | `auto_review_fm_flow_report` in KpisController, `auto_review_fm_flow_reports` in KpiApproveAllJob | Auto-sets status to reviewed when all KPIs are approved in FM flow | After approve (individual or bulk) | reviewed if no pending KPIs remain and `enable_portco_upload == false` | Close Report button hidden for FM flow |
 
 ### One run, end to end
 
@@ -153,7 +154,7 @@ stateDiagram-v2
 
 ### What users see
 
-No screen changes. The status badge already renders correctly for all five statuses. The only user-visible change is **which status value** appears after a fund save.
+The status badge already renders correctly for all five statuses. The only user-visible changes are **which status value** appears after a fund save, and the **reopen confirmation dialog text**.
 
 **At a glance**
 
@@ -161,6 +162,7 @@ No screen changes. The status badge already renders correctly for all five statu
 |---|---|---|---|
 | KPI Report show page — Status badge | "Shell Created" or "Draft Saved" after fund upload | "Submitted" after fund upload with files | Fund managers |
 | KPI Reports index — Status column | Same | Same | Fund managers |
+| KPI Report show page — Reopen confirmation dialog | "This puts the report back to Draft Saved and emails the portfolio company a fresh upload link. Proceed?" | "A notification will be shared to the portco asking them to reupload files and the status will change to Link Sent. Proceed?" | Fund managers |
 
 ### Design decisions
 
