@@ -175,12 +175,19 @@ class CapitalCallsController < ApplicationController
     end
   end
 
+  # Rule messages can name many investors (and entity-defined rules can say anything), but the flash
+  # lives in the 4KB cookie session. Past the limit the redirect raises CookieOverflow — a 500 on a
+  # call that was already approved. The user saw the full messages in the review modal before confirming.
+  # H1 short messages pass unchanged; H2/X1 long warnings, X2 entity wording, X3 escalated blocker are cut.
+  APPROVE_FLASH_LIMIT = 500
+
   def approve
     # Rules, then CapitalCallApprove — the same service the bulk approve uses (P12). Blockers prevent
     # approval entirely; warnings are surfaced in the success notice.
     result = CapitalCallApproval.call(capital_call: @capital_call, user: current_user)
     if result.blocked?
-      redirect_to capital_call_url(@capital_call), alert: result.errors
+      # X3 — an entity-escalated blocker can name every investor
+      redirect_to capital_call_url(@capital_call), alert: result.errors.to_s.truncate(APPROVE_FLASH_LIMIT)
       return
     end
 
@@ -189,10 +196,10 @@ class CapitalCallsController < ApplicationController
       if result.success?
         notice = "Capital call was successfully approved."
         notice += " Warning: #{warnings.map(&:message).join(' ')}" if warnings.any?
-        format.html { redirect_to capital_call_url(@capital_call), notice: notice }
+        format.html { redirect_to capital_call_url(@capital_call), notice: notice.truncate(APPROVE_FLASH_LIMIT) }
         format.json { render :show, status: :created, location: @capital_call }
       else
-        format.html { redirect_to capital_call_url(@capital_call), alert: "Call not approved: #{result[:errors]}" }
+        format.html { redirect_to capital_call_url(@capital_call), alert: "Call not approved: #{result[:errors]}".truncate(APPROVE_FLASH_LIMIT) }
         format.json { render json: @capital_call.errors, status: :unprocessable_entity }
       end
     end

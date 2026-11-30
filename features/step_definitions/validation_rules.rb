@@ -299,6 +299,25 @@ Given('the capital call has a remittance without a generated notice') do
   remittance = create_rule_test_remittance(investor)
 end
 
+Given('the capital call has {int} remittances without a generated notice for investor {string}') do |count, name|
+  investor = @entity.investors.find_by(investor_name: name) || create_unsubscribed_investor(name)
+  count.times { create_rule_test_remittance(investor) }
+end
+
+Given('the capital call has remittances without a generated notice for {int} investors') do |count|
+  count.times do |i|
+    investor = FactoryBot.create(:investor, entity: @entity, investor_entity: FactoryBot.create(:entity),
+                                            investor_name: format("Bulk Investor %02d", i + 1))
+    create_rule_test_remittance(investor)
+  end
+end
+
+Then('the rule {string} message includes {string} exactly once') do |rule_name, text|
+  match = @rule_results.find { |r| r.rule.name == rule_name }
+  expect(match).not_to be_nil, "Expected rule '#{rule_name}' to fire. Got: #{@rule_results.map { |r| r.rule.name }.join(', ')}"
+  expect(match.message.scan(text).size).to eq(1), "Expected '#{text}' once in: #{match.message}"
+end
+
 # Creates a minimal CapitalRemittance plus a generated-but-unapproved Document.
 Given('the capital call has a remittance with an unapproved generated notice') do
   investor = FactoryBot.create(:investor, entity: @entity, investor_entity: @entity)
