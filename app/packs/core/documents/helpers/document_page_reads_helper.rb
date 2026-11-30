@@ -1,8 +1,9 @@
 # Labels for the Reading activity table (pdf-viewer-enhancements, design card ⑧)
 module DocumentPageReadsHelper
-  # Total time in whole minutes, rounded down: 840 s → "14 min"; under a minute → "under 1 min" (E20)
+  # Total time as m:ss, the same as each page's time so the two add up visibly: 840 s → "14:00",
+  # 4 s → "0:04" (E20)
   def reading_total_time(seconds)
-    seconds < 60 ? "under 1 min" : "#{seconds / 60} min"
+    reading_page_time(seconds)
   end
 
   # Time on one page as m:ss: 250 s → "4:10"

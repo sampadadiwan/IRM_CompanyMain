@@ -51,7 +51,7 @@ flowchart LR
 - Every scenario carries a comment above it: `# E12 — Edge case: …`.
 - **Times:**
   - Times are the reader's local time in the `en` format (`%d/%m/%Y %H:%M`) unless the row says otherwise.
-  - "14 min" is whole minutes, rounded down.
+  - Time spent is minutes:seconds, the same as each page's time (840 s = "14:00").
 - **Separator:** the watermark separator is ` · ` (a middle dot with a space on each side).
 
 ---
@@ -126,7 +126,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | H7 | An LP's page time adds up across visits | Priya on the LPA | Updates send `reads[6]` = 60, 60, 60 (visit 1) then 60, 10 (visit 2) | One row u<Priya> p6 = 250 s; reading update query budget ≤ 6 | RS: LP reads a page | reading |
 | H8 | A link reader is recorded under the link | Share s93 | Updates send `reads[1]=30` with its reading token | Row `s93` p1 = 30; Viewed by shows "legal@abc-law.com", Kind "Emailed link" | RS: Emailed-link reader recorded | reading |
-| H9 | Meera checks the 12-page LPA | Priya rows p1–p9 = 40, 65, 70, 120, 90, 250, 105, 55, 45 (840 s), last read 16:24, page_count 12; 29 other readers | Meera opens **Viewed By**, then **Pages** on Priya's row | Priya's row: "9 of 12", "14 min", "30/11/2026 16:24"; the pages list sums to 840 s; p10–p12 "not opened"; frame queries ≤ 8, pages frame ≤ 5 | RS: Fund manager checks a 12-page LPA | reading |
+| H9 | Meera checks the 12-page LPA | Priya rows p1–p9 = 40, 65, 70, 120, 90, 250, 105, 55, 45 (840 s), last read 16:24, page_count 12; 29 other readers | Meera opens **Viewed By**, then **Pages** on Priya's row | Priya's row: "9 of 12", "14:00", "30/11/2026 16:24"; the pages list sums to 840 s; p10–p12 "not opened"; frame queries ≤ 8, pages frame ≤ 5 | RS: Fund manager checks a 12-page LPA | reading |
 | H10 | An LP sees the notice | Priya | She opens the LPA | "Your reading activity on this document is visible to Golden Capital." above the viewer; page queries ≤ today's + 3 | RS: LP sees the notice | reading |
 | H11 | A link reader sees the notice | Share s93 | They open the link | Same notice text | RS: LP sees the notice | reading |
 | H12 | Fund staff see no notice | Meera | She opens the LPA | No reading notice | RS: Fund-side user does not see the notice | reading |
@@ -144,8 +144,8 @@ flowchart LR
 | E17 | Only 10 pages per update count | Priya | One update with pages 1–11 at 5 s each | Pages 1–10 gain 5 s; p11 has no row; queries ≤ 24 | RS: Oversized update capped | reading |
 | E18 | Two updates race on a new page | No row for Priya p3 | Two updates of 20 s each arrive at once | One row, p3 = 40 | RS: LP reads a page | reading |
 | E19 | One reader in two browsers | Priya in Chrome and Firefox | Each sends `reads[5]=30` | One row, p5 = 60 | RS: LP reads a page | reading |
-| E20 | A very short read is still listed | Rohan read p1 for 4 s | Meera opens Viewed By | Rohan: "1 of 12", "under 1 min" | RS: Fund manager checks a 12-page LPA | reading |
-| E21 | Fund staff reading is recorded | Arjun read pp.1–5 for 360 s | Meera opens Viewed By | Arjun: Kind "Staff", "5 of 12", "6 min" | RS: Fund manager checks a 12-page LPA | reading |
+| E20 | A very short read is still listed | Rohan read p1 for 4 s | Meera opens Viewed By | Rohan: "1 of 12", "0:04" | RS: Fund manager checks a 12-page LPA | reading |
+| E21 | Fund staff reading is recorded | Arjun read pp.1–5 for 360 s | Meera opens Viewed By | Arjun: Kind "Staff", "5 of 12", "6:00" | RS: Fund manager checks a 12-page LPA | reading |
 | E22 | Another firm's staff on a public document | Kavya opens the Fund Factsheet | She reads p1 for 30 s | She sees the notice naming Golden Capital; her row shows Firm "Banyan Capital", Kind "LP" | RS: LP sees the notice | reading |
 | E23 | Many readers are sorted and paged | 30 readers with distinct last-read times | Meera opens Viewed By, then page 2 | Page 1 has the 25 newest, newest first; page 2 has the 5 oldest; paging stays inside the frame | RS: Fund manager checks a 12-page LPA | reading |
 | E24 | The file was replaced with fewer pages | Priya has rows p1–p12; new file, latest page_count 10 | Meera opens Viewed By | Priya: "10 of 10" (p11, p12 not counted) | RS: Fund manager checks a 12-page LPA | reading |
@@ -153,6 +153,7 @@ flowchart LR
 | E26 | An expired reading token is ignored quietly | Share s93 page open for 13 hours | An update arrives with the old token | 404; no row change; the viewer keeps working; a reload issues a new token | RS: Emailed-link reader recorded | reading |
 | E27 | A signed-in user on a share link is recorded as the link | Arjun signed in | He reads p1 through share s93 | Row `s93` p1 gains time; no `u<Arjun>` row | RS: Emailed-link reader recorded | reading |
 | E28 | A deleted share keeps its history | s93 rows exist | Meera deletes share s93 | Rows stay; Reader "Removed link" | RS: Fund manager checks a 12-page LPA | reading |
+| E48 | Opened but not read is still listed (merged Viewed By table) | Arjun opened the LPA twice; s93 opened 4 times; neither read in the viewer | Meera opens Viewed By | One row each: Arjun "Staff · 2 · — · —", legal@abc-law.com "Emailed link · 4 · — · —"; no second list below | RS: Fund manager checks a 12-page LPA | reading |
 | E29 | The parent group company counts as fund-side | Neel (Golden Group) | He opens the LPA | No notice; the Viewed By tab is shown | RS: Fund-side user does not see the notice | reading |
 
 ### Error cases
@@ -228,15 +229,15 @@ flowchart LR
 ```mermaid
 flowchart LR
     S["32 spec scenarios<br/>(3 specs)"] --> R["Every scenario named in<br/>≥ 1 Spec scenario cell"]
-    R --> F["86 rows → 86 Cucumber scenarios<br/>with '# ID — path' comment"]
+    R --> F["87 rows → 87 Cucumber scenarios<br/>with '# ID — path' comment"]
 ```
 
 | Group | H | E | X | Total |
 |---|---|---|---|---|
 | 1 Watermark and stamped copy | 6 | 11 | 2 | 19 |
-| 2 Reading records, notice, activity | 7 | 18 | 7 | 32 |
+| 2 Reading records, notice, activity | 7 | 19 | 7 | 33 |
 | 3 Review comments and alerts | 7 | 18 | 10 | 35 |
-| **Total** | 20 | 47 | 19 | **86** |
+| **Total** | 20 | 48 | 19 | **87** |
 
 | Spec | Scenarios | Rows naming each |
 |---|---|---|

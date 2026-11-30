@@ -22,18 +22,17 @@ class DocumentPageReadsController < ApplicationController
     head :no_content
   end
 
-  # GET /document_page_reads?document_id= - Reading activity (the Viewed By tab's lazy frame)
+  # GET /document_page_reads?document_id= - the Viewed By tab's one table (lazy frame): who opened the
+  # document, how often, and how much of it they read
   def index
     @document = Document.find(params[:document_id])
     authorize @document, :fund_side?
     skip_policy_scope
 
-    # The page count every reader's "n of N" is measured against (D13)
-    @page_count = DocumentPageRead.latest_page_count(@document) || 0
-    summary = DocumentPageRead.summary_for(@document, @page_count)
-    # A grouped relation: pagy is told the reader count, then pages the summary rows (E23)
-    reader_count = DocumentPageRead.where(document_id: @document.id).distinct.count(:reader_key)
-    @pagy, @readers = pagy(summary, count: reader_count, limit: READERS_PER_PAGE)
+    # Opens and reading put together, one row per person, newest first (DocumentReadingActivity)
+    activity = DocumentReadingActivity.call(@document)
+    @page_count = activity.page_count
+    @pagy, @readers = page_of(activity.rows)
 
     # Names and firms for the shown rows only, in two queries (no per-row lookups)
     @users = User.includes(:entity).where(id: @readers.filter_map(&:user_id)).index_by(&:id)
@@ -54,6 +53,13 @@ class DocumentPageReadsController < ApplicationController
   end
 
   private
+
+  # 25 rows a page; a page number past the end shows the last page (E23)
+  def page_of(rows)
+    pages = [(rows.size / READERS_PER_PAGE.to_f).ceil, 1].max
+    pagy = Pagy.new(count: rows.size, page: params[:page].to_i.clamp(1, pages), limit: READERS_PER_PAGE)
+    [pagy, rows[pagy.offset, pagy.limit] || []]
+  end
 
   # [document, reader] from a share page's reading token; nil when no token was sent
   def reading_from_token

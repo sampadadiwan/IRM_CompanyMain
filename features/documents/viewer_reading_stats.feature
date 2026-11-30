@@ -26,33 +26,35 @@ Feature: Reading stats in the document viewer
     Then the request is answered with status 204
     And the link reader's reading of page 1 totals 30 seconds
 
-  # H9 — Happy path: Meera's Reading activity, and Priya's pages
+  # H9 — Happy path: the Viewed By table puts Priya's opens and reading on one row, and lists her pages
   Scenario: Meera checks how far Priya got through the 12-page LPA
-    Given Priya has read the LPA for "1=40,2=65,3=70,4=120,5=90,6=250,7=105,8=55,9=45"
+    Given Priya has opened the LPA 3 times
+    And Priya has read the LPA for "1=40,2=65,3=70,4=120,5=90,6=250,7=105,8=55,9=45"
     When Meera opens the LPA's reading activity
     Then the request is answered with status 200
-    And the reading activity row for "Priya Shah" shows "Sunrise Family Office | LP | 9 of 12 | 14 min | 29/11/2026 16:24"
+    And the reading activity row for "Priya Shah" shows "Sunrise Family Office | LP | 3 | 9 of 12 | 14:00 | 29/11/2026 16:24"
+    And the reading activity lists 1 readers, the first read on "29/11/2026 16:24"
     When Meera opens Priya's pages
     Then the pages list shows "Page 6: 4:10 | Page 9: 0:45 | Page 10: not opened | Page 12: not opened"
 
   # E20 — Edge case: a few seconds still list the reader
-  Scenario: A 4-second read shows as under a minute
+  Scenario: A 4-second read is listed as 0:04
     Given Priya has read the LPA for "1=4"
     When Meera opens the LPA's reading activity
-    Then the reading activity row for "Priya Shah" shows "1 of 12 | under 1 min"
+    Then the reading activity row for "Priya Shah" shows "1 of 12 | 0:04"
 
   # E21 — Edge case: the firm's own staff are recorded too, as Staff
   Scenario: Arjun's reading is listed as Staff
     Given Arjun has read the LPA for "1=60,2=60,3=60,4=60,5=120"
     When Meera opens the LPA's reading activity
-    Then the reading activity row for "Arjun Mehta" shows "Golden Capital | Staff | 5 of 12 | 6 min"
+    Then the reading activity row for "Arjun Mehta" shows "Golden Capital | Staff | 5 of 12 | 6:00"
 
   # H8, E28 — Edge case: the link reader is listed by email; a deleted link keeps its history
   Scenario: The link reader is listed by email, and as a removed link once deleted
     Given the LPA was emailed to "legal@abc-law.com" as a view-only link
     And the link reader has read the LPA for "1=600,2=600"
     When Meera opens the LPA's reading activity
-    Then the reading activity row for "legal@abc-law.com" shows "— | Emailed link | 2 of 12 | 20 min"
+    Then the reading activity row for "legal@abc-law.com" shows "— | Emailed link | 2 of 12 | 20:00"
     When the link is deleted
     And Meera opens the LPA's reading activity
     Then the reading activity row for "Removed link" shows "Emailed link | 2 of 12"
@@ -73,10 +75,19 @@ Feature: Reading stats in the document viewer
     And Meera opens the LPA's reading activity
     Then the reading activity row for "Priya Shah" shows "10 of 10"
 
-  # Empty state
-  Scenario: No one has read the LPA yet
+  # E48 — Edge case: someone who opened the document but read nothing in the viewer is still listed
+  Scenario: Someone who opened the LPA but read nothing in the viewer is still listed
+    Given Arjun has opened the LPA 2 times
+    And the LPA was emailed to "legal@abc-law.com" as a view-only link
+    And the link reader has opened the LPA 4 times
     When Meera opens the LPA's reading activity
-    Then the reading activity says "No one has read this document in the viewer yet."
+    Then the reading activity row for "Arjun Mehta" shows "Golden Capital | Staff | 2 | — | — | —"
+    And the reading activity row for "legal@abc-law.com" shows "Emailed link | 4 | — | —"
+
+  # Empty state
+  Scenario: No one has opened the LPA yet
+    When Meera opens the LPA's reading activity
+    Then the reading activity says "No one has opened this document yet."
 
   # E13, E14 — Edge case: at most 60 seconds per page per update; exactly 60 is kept
   Scenario: Oversized page times are capped at 60 seconds

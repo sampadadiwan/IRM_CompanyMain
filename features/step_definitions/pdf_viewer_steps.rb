@@ -309,6 +309,15 @@ Given("the link reader has read the LPA for {string}") do |reads|
   end
 end
 
+# Opens as documents#show counts them (the existing viewed_bies record)
+Given("{word} has opened the LPA {int} times") do |name, count|
+  ViewedBy.create!(owner: @lpa, user: viewer_user(name), entity_id: @golden.id, count:)
+end
+
+Given("the link reader has opened the LPA {int} times") do |count|
+  @share.update_columns(view_count: count, viewed_at: Time.zone.parse("29/11/2026 17:00"))
+end
+
 Given("{int} other readers have read page 1 of the LPA") do |count|
   count.times do |i|
     reader = FactoryBot.create(:user, entity: @golden, first_name: "Reader#{i}", last_name: "Test")

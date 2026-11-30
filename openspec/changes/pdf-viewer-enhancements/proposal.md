@@ -51,7 +51,7 @@ flowchart LR
 | Review comment | A highlight or sticky note pinned to a spot on a page, with replies | Arjun on page 4: "Fee should be 2%, not 2.5%" |
 | Personal watermark | Faint text across each page naming who is reading and when | "Priya Shah · priya@sunrise.in · 30/11/2026 16:10" |
 | Burned-in | The watermark is part of the downloaded file, not just drawn on screen | The saved PDF still shows Priya's name when opened in any PDF reader |
-| Reading record | Which pages a reader opened and how long each was on screen | Priya: pages 1–9 of 12, 14 min, longest on page 6 (4 min) |
+| Reading record | Which pages a reader opened and how long each was on screen | Priya: pages 1–9 of 12, 14:00, longest on page 6 (4:10) |
 | Reading notice | A one-line note in the viewer telling outside readers their reading is visible | "Your reading activity on this document is visible to Golden Capital." |
 
 **Review comment — rules**
@@ -64,7 +64,7 @@ flowchart LR
 - **What:** for each reader and page, the total seconds the page was on screen while the browser tab was in front.
 - **Why:** shows whether a document was actually read, not just opened.
 - **Does NOT cover:** what the reader did outside CapHive (a downloaded copy is not tracked); alerts when someone reads.
-- **Example:** the 12-page LPA shows "Priya Shah — 9 of 12 pages · 14 min · last read 30/11/2026 16:24".
+- **Example:** the 12-page LPA shows "Priya Shah — 9 of 12 pages · 14:00 · last read 30/11/2026 16:24".
 
 ### Flow Diagram
 
@@ -115,7 +115,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    A["Meera opens Viewed by tab"] --> B["Reading activity:<br/>'Priya — 9 of 12 pages · 14 min'"]:::new --> C["Expands Priya's row:<br/>page 6 (waterfall) 4 min"]:::new
+    A["Meera opens Viewed by tab"] --> B["Reading activity:<br/>'Priya — 9 of 12 pages · 14:00'"]:::new --> C["Expands Priya's row:<br/>page 6 (waterfall) 4:10"]:::new
     classDef new fill:#d4edda,stroke:#2e7d32,color:#000
 ```
 
@@ -208,7 +208,7 @@ Nothing new needs switching on — all three features apply to every document op
 |---|---|---|---|---|---|
 | C1 | Meera | Documents › LPA › **Viewed by** tab | Opens the tab | Sums each reader's reading records | "Reading activity" table above the existing opens list |
 | C2 | Meera | Viewed by › Reading activity | Reads the table | — | One row per reader: pages read, total time, last read |
-| C3 | Meera | Reading activity › Priya › **Pages** | Expands the row | Lists time per page | Page 6 — 4 min 10 s (longest) |
+| C3 | Meera | Reading activity › Priya › **Pages** | Expands the row | Lists time per page | Page 6 — 4:10 (longest) |
 
 ### What you see
 
@@ -246,17 +246,17 @@ Reading activity  ⓘ Pages opened and time on screen, per reader. Readers are t
 ┌──────────────────────┬──────────────┬────────────┬───────────────────┬────────┐
 │ Reader               │ Pages read   │ Time spent │ Last read         │        │
 ├──────────────────────┼──────────────┼────────────┼───────────────────┼────────┤
-│ Priya Shah (LP)      │ 9 of 12      │ 14 min     │ 30/11/2026 16:24 │ [Pages]│
-│ legal@abc-law.com    │ 12 of 12     │ 41 min     │ 30/11/2026 17:43 │ [Pages]│
-│ Arjun (Golden Cap.)  │ 5 of 12      │ 6 min      │ 30/11/2026 16:06 │ [Pages]│
+│ Priya Shah (LP)      │ 9 of 12      │ 14:00      │ 30/11/2026 16:24 │ [Pages]│
+│ legal@abc-law.com    │ 12 of 12     │ 41:00      │ 30/11/2026 17:43 │ [Pages]│
+│ Arjun (Golden Cap.)  │ 5 of 12      │ 6:00       │ 30/11/2026 16:06 │ [Pages]│
 └──────────────────────┴──────────────┴────────────┴───────────────────┴────────┘
  Priya — time per page (pages 1–9 read; 10–12 never opened)
    p1 0:40  p2 1:05  p3 1:10  p4 2:00  p5 1:30  p6 4:10  p7 1:45  p8 0:55  p9 0:45
-   40+65+70+120+90+250+105+55+45 s = 840 s = 14 min 0 s  ✓ matches "14 min"
+   40+65+70+120+90+250+105+55+45 s = 840 s = 14:00  ✓ matches "14:00"
 ```
 
 - **"Pages read"** = pages with any recorded time ÷ the document's page count.
-- **"Time spent"** = the sum of that reader's per-page times, rounded down to whole minutes.
+- **"Time spent"** = the sum of that reader's per-page times, shown as minutes:seconds, like each page's time.
 
 ### What goes wrong
 
@@ -400,7 +400,7 @@ Viewed by
 **Behavior notes:**
 - Reading activity is sorted by last read, newest first.
 - **Pages** expands inline (no page reload) to time per page; pages never opened are listed as "not opened".
-- A reader with under 5 seconds in total is still listed (they opened it), with "under 1 min".
+- A reader with under 5 seconds in total is still listed (they opened it), with its seconds, e.g. "0:04".
 
 ---
 

@@ -71,18 +71,15 @@
 
         <% if viewer_fund_side?(document, nil) %>
           <div id="viewed-by-tab" class="tab-pane fade">
-            <p class="text-muted small mb-2"><i class="ti ti-info-circle"></i> Who has opened this document, and when.</p>
-            <%# Pages read and time on each, per reader - loaded when the tab is opened (design card ⑧) %>
-            <div id="reading_activity_section" class="mb-4">
-              <h6 class="mb-2">Reading activity
-                <i class="ti ti-info-circle text-muted" data-bs-title="Pages opened and time on screen, per reader, recorded in the viewer while the reader's browser tab was in front. Readers outside your firm are told this is recorded."></i>
-              </h6>
+            <p class="text-muted small mb-2">
+              <i class="ti ti-info-circle"></i> Who has opened this document, how often, and how much of it they read
+              <i class="ti ti-info-circle text-muted" data-bs-title="Pages and time are recorded in the viewer while the reader's browser tab is in front. Readers outside your firm are told this is recorded."></i>
+            </p>
+            <%# One row per person: opens + pages read + time - loaded when the tab is opened (design card ⑧) %>
+            <div id="viewed_by" class="associated_entity">
               <%= turbo_frame_tag "reading_activity", src: document_page_reads_path(document_id: document.id), loading: :lazy do %>
                 <%= render "/layouts/loading" %>
               <% end %>
-            </div>
-            <div id="viewed_by" class="associated_entity">
-              <%= render "/viewed_bies/index", viewed_bies: policy_scope(document.viewed_bies) %>
             </div>
           </div>
         <% end %>

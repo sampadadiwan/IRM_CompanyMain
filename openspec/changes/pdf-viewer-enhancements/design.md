@@ -127,7 +127,7 @@ flowchart TB
 | Reading update | One batch of seconds per page sent by the browser | `{6: 30}` every 30 s | Not stored (it adds to records) |
 | Reading token | A signed, 12-hour token naming the share link that sends reading updates | `DocShareTokenService` purpose `doc_share_reading` | Not stored |
 | Reading notice | The fixed line above the viewer for outside readers | "Your reading activity on this document is visible to Golden Capital." | Not stored |
-| Reading activity | The table on the Viewed by tab that sums reading records per reader | "Priya Shah — 9 of 12 — 14 min" | Derived from `document_page_reads` |
+| Reading activity | The table on the Viewed by tab that sums reading records per reader | "Priya Shah — 9 of 12 — 14:00" | Derived from `document_page_reads` |
 
 #### Fund-side user — one rule for three features
 
@@ -259,7 +259,7 @@ timeline
 | # | When | What happens | Behind the scenes | Result |
 |---|---|---|---|---|
 | 1 | 16:05 | Arjun opens the LPA | the document page (①) finds Arjun fund-side; the viewer (②) shows Highlight, Note and Comments | Comments: ○ none<br>Reading rows: ○ none |
-| 2 | 16:05 | Arjun highlights "2.5%" on p.4 and types "Should be 2%" | the viewer (②) sends the annotation to the comment store (③), which stores it as author `u4512`, page 4 | **Comments: ✓ Arjun p.4 "Should be 2%"**<br>Reading rows: ✓ Arjun pp.1–5 (6 min by 16:06) |
+| 2 | 16:05 | Arjun highlights "2.5%" on p.4 and types "Should be 2%" | the viewer (②) sends the annotation to the comment store (③), which stores it as author `u4512`, page 4 | **Comments: ✓ Arjun p.4 "Should be 2%"**<br>Reading rows: ✓ Arjun pp.1–5 (6:00 by 16:06) |
 | 3 | 16:05 | Meera's bell shows "Arjun Mehta commented on LPA – Ledger Showcase Fund (page 4)" | the comment store (③) queues the comment alert (④), whose recipients are the uploader (Meera) minus the author | Same as row 2 + **Meera: 1 alert** |
 | 4 | 16:12 | **Mistake:** Arjun's note had a typo. He edits it to "Should be 2.0%" | the viewer (②) sends a PATCH. The comment store (③) checks Arjun is the author | **Comments: ✓ Arjun p.4 "Should be 2.0%"** |
 | 5 | 16:20 | Meera clicks the alert and replies "Fixed in v2" | the comment store (③) stores the reply with `in_reply_to` = Arjun's annotation. The comment alert (④) goes to Arjun only | Comments: ✓ Arjun p.4<br>**✓ Meera reply "Fixed in v2"**<br>**Arjun: 1 alert** |
@@ -279,7 +279,7 @@ timeline
 
 | # | When | What happens | Behind the scenes | Result |
 |---|---|---|---|---|
-| 12 | 18:00 | Meera opens **Viewed by** | reading activity (⑧) runs one grouped query over the reading store (⑦) | Rows: legal@abc-law.com 12 of 12 · 41 min<br>**Priya Shah 9 of 12 · 14 min**<br>Arjun Mehta 5 of 12 · 6 min |
+| 12 | 18:00 | Meera opens **Viewed by** | reading activity (⑧) runs one grouped query over the reading store (⑦) | Rows: legal@abc-law.com 12 of 12 · 41:00<br>**Priya Shah 9 of 12 · 14:00**<br>Arjun Mehta 5 of 12 · 6:00 |
 | 13 | 18:01 | Meera clicks **Pages** on Priya's row | a nested frame of reading activity (⑧) lists Priya's 12 pages | p6 4:10 longest · pp.10–12 not opened |
 
 **Key moment — Meera's Viewed by tab:**
@@ -289,11 +289,11 @@ Reading activity ⓘ
 ┌──────────────────┬────────────────┬──────────────┬──────────┬───────┬──────────────────┬─────────┐
 │ Reader           │ Firm           │ Kind         │ Pages    │ Time  │ Last read        │         │
 ├──────────────────┼────────────────┼──────────────┼──────────┼───────┼──────────────────┼─────────┤
-│ legal@abc-law.com│ —              │ Emailed link │ 12 of 12 │ 41 min│ 30/11/2026 17:43 │ [Pages] │
-│ Priya Shah       │ Sunrise Family │ LP           │  9 of 12 │ 14 min│ 30/11/2026 16:24 │ [Pages] │
+│ legal@abc-law.com│ —              │ Emailed link │ 12 of 12 │ 41:00 │ 30/11/2026 17:43 │ [Pages] │
+│ Priya Shah       │ Sunrise Family │ LP           │  9 of 12 │ 14:00 │ 30/11/2026 16:24 │ [Pages] │
 │   p1 0:40 p2 1:05 p3 1:10 p4 2:00 p5 1:30 p6 4:10 p7 1:45 p8 0:55 p9 0:45 · p10–12 not opened │
 └──────────────────┴────────────────┴──────────────┴──────────┴───────┴──────────────────┴─────────┘
-  40+65+70+120+90+250+105+55+45 = 840 s = 14 min
+  40+65+70+120+90+250+105+55+45 = 840 s = 14:00
 ```
 
 **What to notice**
@@ -470,7 +470,7 @@ Documents › Ledger Showcase Fund › LPA – Ledger Showcase Fund
  ⓘ Who has opened this document, and when.
  Reading activity ⓘ②
  ┌ Reader ─────────┬ Firm ─────────┬ Kind ───────┬ Pages read ┬ Time ──┬ Last read ───────┬────────┐
- │ Priya Shah      │ Sunrise FO    │ LP          │ 9 of 12    │ 14 min │ 30/11/2026 16:24 │[Pages]③│
+ │ Priya Shah      │ Sunrise FO    │ LP          │ 9 of 12    │ 14:00  │ 30/11/2026 16:24 │[Pages]③│
  │  └ p1 0:40 … p6 4:10 … p9 0:45 · p10–12 not opened                                  ④        │
  └─────────────────┴───────────────┴─────────────┴────────────┴────────┴──────────────────┴────────┘
  Opens (existing list, unchanged)
@@ -520,6 +520,14 @@ The journeys for the fund-side viewer and the outside reader are in card [②](#
 | D14 | Reading activity is a lazy frame in the existing tab | The document page pays nothing until the tab is opened |
 | D15 | Comment alerts are built in a job | The recipient checks run outside the request |
 | D16 | Delivery is in three phases: watermark → reading → comments | Each phase ships alone; the riskiest browser work comes first |
+
+**Changed during the build**
+
+| Log # | What changed | Why |
+|---|---|---|
+| B1 | The Viewed By tab is now ONE table: the old "User · Views · On" list was merged into Reading activity as an **Opens** column (`DocumentReadingActivity` joins `viewed_bies`, `doc_shares.view_count` and `document_page_reads`); people who opened but never read in the viewer show "—" | Two tables listing the same people read as a duplicate (user review, 30/11/2026) |
+| B2 | Time spent is shown as m:ss ("14:00"), not whole minutes | It must add up visibly to the per-page m:ss times (user review) |
+| B3 | Highlight and Note sit just before Search, next to the Comments button, not after the select tool | WebViewer names tool buttons itself; next to Comments groups the comment controls |
 
 #### D1. One fund-side rule
 
@@ -1061,7 +1069,8 @@ flowchart TD
 | Firm | `user.entity.name`; "—" for links |
 | Kind | Staff (`user.entity_id` in the document's firms) · Emailed link (`s…`) · LP (anyone else, see the tooltip) |
 | Pages read | count of pages with `seconds > 0` and ≤ the latest `page_count`, "n of N" |
-| Time spent | `sum(seconds)` in whole minutes; under 60 s shows "under 1 min" |
+| Opens | `viewed_bies.count` (users) or `doc_shares.view_count` (links) |
+| Time spent | `sum(seconds)` as m:ss, like the per-page times ("14:00", "0:04") |
 | Last read | `max(last_read_at)` via `l(…)` |
 
 **Worked examples:** H9, E20, E21, E23, E24, X8, X9 ([business-rules §2](business-rules.md#2-reading-records-notice-and-activity--phase-2))

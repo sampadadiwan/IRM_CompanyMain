@@ -37,7 +37,7 @@ The system SHALL show, on the document's Viewed by tab (visible only to the owni
 
 #### Scenario: Fund manager checks a 12-page LPA
 - **WHEN** Meera opens the Viewed by tab after Priya read pages 1-9 for a total of 840 seconds
-- **THEN** Priya's row shows "9 of 12", "14 min" and her last read time, and expanding it lists per-page times that add up to 840 seconds and pages 10-12 as not opened
+- **THEN** Priya's row shows "9 of 12", "14:00" and her last read time, and expanding it lists per-page times that add up to 840 seconds and pages 10-12 as not opened
 
 #### Scenario: Outside reader cannot see stats
 - **WHEN** an LP opens the document page
