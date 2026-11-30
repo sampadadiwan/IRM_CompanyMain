@@ -1,26 +1,31 @@
-<%# ⑩ A split (H30–H33): which line of an event, how its amount is found (a fee, a number field, a choice field), and the
-    account it moves to. Right half: what a split does, with the fund's own fees and custom fields to pick from. %>
+<%# ⑩ An adjustment (accounting term: split; H30–H33; fund-ledger-simplify K5): which line of an event, how much of it moves (a fee by
+    its name, a number field on the record, or every record with a chosen value), and the account it moves to. Right half: what an
+    adjustment does, with the fund's own fees and custom fields to pick from. %>
 <% amt = ->(units, sign = "") { "#{sign}#{fs_amount_rupees(units)}" } %>
-<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "ledger" } do %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "accounts" } do %>
 <div class="row" data-controller="tooltip">
   <div class="col-lg-6 mb-4">
     <%= render FormCard.new(title:) do %>
       <div class="alert alert-info small d-flex gap-2"><i class="ti ti-bulb"></i>
-        <div>A split moves part of one line CapHive records into an account you pick — e.g. the carry kept back from a distribution
-          into <strong>Carry payable</strong> instead of Fee payable. The line gives up exactly what the split takes, so the transaction
-          still balances and the Bank doesn't change.</div></div>
+        <div>An adjustment moves part of one line CapHive records into an account you pick — e.g. the carry kept back from a distribution
+          into <strong>Carry payable</strong> instead of Fee payable. The line gives up exactly what the adjustment takes, so the transaction
+          still balances and the Bank doesn't change. <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Accounting term: a split."></i></div></div>
       <%= form_with(model: @split, url: @split.persisted? ? fund_ledger_split_path(@split) : fund_ledger_splits_path, id: "fl_split_form") do |form| %>
         <%= form.hidden_field :fund_id, value: @fund.id unless @split.persisted? %>
         <%= render "financial_statement_accounts/errors", record: @split %>
         <div class="form-group mb-3">
-          <%= form.label :part do %><i class="ti ti-arrows-split"></i> Line to split
+          <%= form.label :part do %><i class="ti ti-arrows-split"></i> Line to adjust
             <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="The line of an event CapHive records, e.g. a distribution's other deductions (they go to Fee payable unless split)."></i><% end %>
           <%= form.select :part, FundLedgerSplit::PARTS.map { |key, p| ["#{p[:event]} — #{p[:label]}", key] }, {}, class: "form-select" %>
         </div>
         <div class="form-group mb-3">
           <%= form.label :basis do %><i class="ti ti-filter"></i> How much moves
             <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="A fee: that fee's amount on each payment or remittance. A number field: the field's value on each record. A choice field: the whole line of every record with that value."></i><% end %>
-          <%= form.select :basis, FundLedgerSplit::BASES.map { |key, label| [label, key] }, {}, class: "form-select" %>
+          <%# The three kinds, in plain words (the model's labels are the short accounting names) %>
+          <%= form.select :basis, { "fee" => "A fee, by its name: that fee's amount on each payment",
+                                    "amount" => "A number field on the record, e.g. an exit cost on a sale",
+                                    "category" => "Every record with a chosen value: the whole line moves, e.g. Distribution Type = Return of capital" }
+                                  .slice(*FundLedgerSplit::BASES.keys).map { |key, label| [label, key] }, {}, class: "form-select" %>
           <div class="form-text">Fees only on Other Fees (calls), Tax withheld and Other deductions (distributions).</div>
         </div>
         <div class="form-group mb-3">
@@ -46,23 +51,23 @@
           <%= form.select :financial_statement_account_id,
                           @accounts.group_by(&:account_type).map { |type, list| [FinancialStatementAccount::TYPE_LABELS[type], list.map { |a| [a.name, a.id] }] },
                           { include_blank: "Choose an account" }, class: "form-select" %>
-          <div class="form-text">No suitable account? Add one on the Mapping tab, then come back.</div>
+          <div class="form-text">No suitable account? Add one on the Accounts tab, then come back.</div>
         </div>
         <%= form.button type: "submit", class: "btn btn-outline-primary", id: "fl_split_save" do %><i class="ti ti-device-floppy"></i> Save<% end %>
-        <%= link_to "Cancel", fund_ledger_setting_path(fund_id: @fund.id, anchor: "fl_events"), class: "btn btn-link" %>
+        <%= link_to events_fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-outline-secondary" do %><i class="ti ti-x"></i> Cancel<% end %>
       <% end %>
     <% end %>
   </div>
   <div class="col-lg-6 mb-4">
     <div class="card shadow-sm mb-3" id="fl_split_help">
-      <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-bulb text-info"></i> How a split works — an example</h6></div>
+      <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-bulb text-info"></i> How an adjustment works — an example</h6></div>
       <div class="card-body small">
         <p class="mb-2">A distribution of <%= amt.(10_00_000) %> keeps back <%= amt.(30_000) %> tax, <%= amt.(50_000) %> carry and
-          <%= amt.(5_000) %> admin charge, and pays <%= amt.(9_15_000) %>. Without a split the <%= amt.(55_000) %> of deductions all go to
+          <%= amt.(5_000) %> admin charge, and pays <%= amt.(9_15_000) %>. Without an adjustment the <%= amt.(55_000) %> of deductions all go to
           <strong>Fee payable</strong>.</p>
-        <p class="mb-2">Split <em>Other deductions</em> by the Expense fee <em>"Carry Paid in distribution"</em> to <strong>Carry payable</strong>:</p>
+        <p class="mb-2">Adjust <strong>Other deductions</strong> by the Expense fee "Carry Paid in distribution" to <strong>Carry payable</strong>:</p>
         <table class="table table-sm mb-2">
-          <thead><tr><th>Account</th><th class="text-end">Without</th><th class="text-end">With the split</th></tr></thead>
+          <thead><tr><th>Account</th><th class="text-end">Without</th><th class="text-end">With the adjustment</th></tr></thead>
           <tbody>
             <tr><td>Distributions</td><td class="text-end"><%= amt.(10_00_000, "−") %></td><td class="text-end"><%= amt.(10_00_000, "−") %></td></tr>
             <tr><td>Bank</td><td class="text-end"><%= amt.(9_15_000, "−") %></td><td class="text-end"><%= amt.(9_15_000, "−") %></td></tr>
@@ -72,7 +77,7 @@
           </tbody>
         </table>
         <ul class="mb-0 ps-3">
-          <li>A split never takes more than its line has; the rest stays, and the statements warn (<em>Splits that didn't fit</em>).</li>
+          <li>An adjustment never takes more than its line has; the rest stays, and the statements warn (Splits that didn't fit).</li>
           <li>It applies to every event of that kind from go-live — past ones too — once draft statements are regenerated.</li>
           <li>Unsplit, everything stays where CapHive puts it today.</li>
         </ul>

@@ -15,6 +15,8 @@ en-US:
       tax_withheld_long: "withholding tax"
       tax_deposit: "withholding tax payment"
       tax_summary_hint: "pass-through to partners, Schedule K-1"
+      # fund-ledger-simplify K10: a journal entry's description (Xero / QuickBooks word)
+      narration: "Description"
       realised: "realized"
       unrealised: "unrealized"
     system_accounts:
@@ -39,6 +41,9 @@ en-US:
       ltcg: "Long-term capital gain"
       business: "Ordinary business income"
       unrealised: "Not taxable until realized"
+    # fund-ledger-simplify D5: a Contra is a "Transfer" between cash accounts in Xero / QuickBooks
+    voucher_types:
+      contra: "Transfer"
     presets:
       tax_deposited: "Withholding tax paid over"
       bill_paid: "Bill paid in cash"

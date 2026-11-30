@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger simplified v2: All transactions</title>
+<!-- Hand-made mock, v2. Patterns copied from: fund_ledger_transactions/index (filters, Download Excel, balanced footer).
+     Same lines component as 03 and 06, here one transaction per block with both sides. Data: the showcase fund. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: var(--bs-tertiary-bg); }
+  .mock-new { outline: 2px dashed var(--bs-success); outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 2; }
+  .mock-note { font-size: .8rem; }
+  .mock-us { border: 1px dashed var(--bs-info); border-radius: .25rem; padding: 0 .3rem; font-size: .75rem; color: var(--bs-info-text-emphasis); }
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .src { display: inline-flex; width: 1.5rem; height: 1.5rem; align-items: center; justify-content: center; border-radius: .25rem; margin-right: .15rem; }
+  td:has(> .src) { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+  <div class="alert alert-secondary mock-note">
+    <i class="ti ti-info-circle"></i> <strong>v2 · All transactions</strong> (today's Day book), a pill under Accounts instead of a top tab. Same columns as an account's
+    ledger, one transaction per block with both sides. Filters, Download Excel and the balanced check stay. <a href="index.html">All mocks</a>
+  </div>
+
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0">Financial Statements <span class="text-muted fs-5">· <a href="#">Ledger Showcase Fund</a></span></h1>
+    <a href="07_setup.html" class="btn btn-sm btn-outline-secondary"><i class="ti ti-settings"></i> Setup</a>
+  </div>
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row">
+    <a href="01_close.html" class="nav-link"><i class="ti ti-checklist"></i> Close the period</a>
+    <a href="06_statement.html" class="nav-link"><i class="ti ti-file-spreadsheet"></i> Statements</a>
+    <a href="05_journals.html" class="nav-link"><i class="ti ti-notebook"></i> Journal vouchers <span class="badge rounded-pill bg-info-subtle text-info">1</span></a>
+    <a href="02_accounts.html" class="nav-link active"><i class="ti ti-list-details"></i> Accounts</a>
+  </nav>
+  <nav class="nav nav-pills mb-3">
+    <a class="nav-link" href="02_accounts.html"><i class="ti ti-list-details"></i> Accounts</a>
+    <a class="nav-link" href="02_accounts.html#rules"><i class="ti ti-upload"></i> Upload rules</a>
+    <a class="nav-link" href="04_events.html"><i class="ti ti-building-bank"></i> How CapHive records events</a>
+    <a class="nav-link active" href="08_daybook.html"><i class="ti ti-arrows-exchange"></i> All transactions</a>
+  </nav>
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-body d-flex flex-wrap align-items-end gap-2 small">
+      <div><label class="form-label mb-0">From</label><input class="form-control form-control-sm" value="31/03/2026"></div>
+      <div><label class="form-label mb-0">To</label><input class="form-control form-control-sm" value="31/10/2026"></div>
+      <div><label class="form-label mb-0">Account</label><select class="form-select form-select-sm"><option>Every account</option></select></div>
+      <div><label class="form-label mb-0">Type</label><select class="form-select form-select-sm"><option>Every type</option><option>CapHive records</option><option>Uploads</option><option>Journals</option></select></div>
+      <button class="btn btn-sm btn-outline-primary"><i class="ti ti-filter"></i> Show</button>
+      <button class="btn btn-sm btn-outline-secondary ms-auto"><i class="ti ti-file-spreadsheet"></i> Download Excel</button>
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-white d-flex justify-content-between small">
+      <span>30 transactions · <span class="src bg-info-subtle text-info"><i class="ti ti-building-bank"></i></span>10 · <span class="src bg-secondary-subtle text-secondary"><i class="ti ti-upload"></i></span>10 · <span class="src bg-success-subtle text-success"><i class="ti ti-notebook"></i></span>10</span>
+      <span class="text-success"><i class="ti ti-equal"></i> Debits = credits = ₹10,17,85,000 · Balanced</span>
+    </div>
+    <div class="card-body p-0">
+      <table class="table table-bordered mb-0 align-middle small">
+        <thead><tr><th>Date</th><th>Particulars</th><th>Type</th><th>No.</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+        <tbody>
+          <tr class="table-light"><td>25/04/2026</td><td><strong>Banyan pays Drawdown 2</strong></td><td><span class="src bg-info-subtle text-info"><i class="ti ti-building-bank"></i></span>Collection</td><td><a href="#">DD2</a></td><td></td><td></td></tr>
+          <tr><td></td><td class="ps-4">HDFC Current A/c 0123</td><td></td><td></td><td class="num">₹60,06,000</td><td></td></tr>
+          <tr><td></td><td class="ps-4">Drawdown receivable</td><td></td><td></td><td></td><td class="num">₹60,06,000</td></tr>
+          <tr class="table-light"><td>05/06/2026</td><td><strong>Distribution 1 paid</strong></td><td><span class="src bg-info-subtle text-info"><i class="ti ti-building-bank"></i></span>Distribution</td><td><a href="#">D1</a></td><td></td><td></td></tr>
+          <tr><td></td><td class="ps-4">Distributions to unitholders</td><td></td><td></td><td class="num">₹50,00,000</td><td></td></tr>
+          <tr><td></td><td class="ps-4">HDFC Current A/c 0123</td><td></td><td></td><td></td><td class="num">₹42,00,000</td></tr>
+          <tr><td></td><td class="ps-4">TDS payable</td><td></td><td></td><td></td><td class="num">₹2,00,000</td></tr>
+          <tr><td></td><td class="ps-4">Carry payable <span class="src bg-light text-body border" title="Adjustment: carry fee"><i class="ti ti-arrows-split"></i></span></td><td></td><td></td><td></td><td class="num">₹1,00,000</td></tr>
+          <tr><td></td><td class="ps-4">Unit capital contributed</td><td></td><td></td><td></td><td class="num">₹5,00,000</td></tr>
+          <tr class="table-light"><td>10/07/2026</td><td><strong>Management fee paid</strong> <span class="text-muted">· invoice attached</span></td><td><span class="src bg-success-subtle text-success"><i class="ti ti-notebook"></i></span>Payment</td><td><a href="#">65</a></td><td></td><td></td></tr>
+          <tr><td></td><td class="ps-4">Management fee payable</td><td></td><td></td><td class="num">₹5,90,000</td><td></td></tr>
+          <tr><td></td><td class="ps-4">HDFC Current A/c 0123</td><td></td><td></td><td></td><td class="num">₹5,90,000</td></tr>
+          <tr><td colspan="6" class="text-muted">… 27 more</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer bg-white small text-muted">Click an account name for its ledger; click a No. for the record or voucher. <span class="mock-us">Mock note · US site: page name "Journal report"</span></div>
+  </div>
+
+</div>
+</body>
+</html>

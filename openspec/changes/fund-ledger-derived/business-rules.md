@@ -15,6 +15,9 @@
 - [4. Chart builder — Phase 4](#4-chart-builder--phase-4)
 - [5. Security — all phases](#5-security--all-phases)
 - [6. Transactions page — Phase 5](#6-transactions-page--phase-5)
+- [7. Splits and event checks — Phase 6](#7-splits-and-event-checks--phase-6)
+- [8. CFO review — Phase 7](#8-cfo-review--phase-7)
+- [9. Simplified screens — fund-ledger-simplify](#9-simplified-screens--fund-ledger-simplify)
 - [Coverage](#coverage)
 
 ---
@@ -433,6 +436,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | H36 | Trial balance | Q1 FY27 generated | read the trial balance (statements Excel → **Trial balance**) | Bank: opening Dr 50, debits 155, credits 174.72, closing Dr 30.28; Unit capital: opening Cr 450, credits 100, closing Cr 550; nothing not itemised; opening, period and closing totals each Dr = Cr | — (added after the build) | cfo_review |
 | H37 | Debit / Credit on the journal form | — | post: Management fee payable Debit 4,72,000; Bank Debit 100 and Credit 4,72,100 | stored −4.72 and −4.72 (natural sign; a line with both is netted); the journal page shows Debit / Credit columns and totals; the JS form says "Balanced: debits 472,000.00 = credits 472,000.00" (H10) | — | cfo_review, journals |
+| H38 | Accounts tab points to how CapHive records events | the ledger is on | open the Accounts tab (once Mapping); click **How CapHive records events** in the note at its top | the note, above the toolbar on both Accounts views, says "Mapping rules are for uploaded entries only" (calls, payments, distributions, purchases, sales and valuations need no rule; approved journal vouchers go straight to their accounts); the button opens Accounts → How CapHive records events | — (added after the build; mock `mocks/mapping_posting_rules_pointer.html`, then fund-ledger-simplify) | setup |
 
 ### Edge cases
 
@@ -443,6 +447,7 @@ flowchart LR
 | E88 | Not itemised | an account fed by an uploaded running-total entry | trial balance | its row's **Not itemised** column holds the difference, so the row still reconciles to the statements (FundLedgerTrialBalance) | — | (unit of H36) |
 | E89 | Support filed at lock | Q1 generated | lock with a reason | a Document "Ledger support as locked — Alpha AIF I — 01/04/2026 – 30/06/2026 (locked …)" owned by the set, in the firm's private **Ledger support** folder (no access rights); sheets: the statements, Checks (with the lock reason — D1), Trial balance, Ledger, Income by tax type, Transactions (every transaction since go-live); the PDF prints the reason too | — | cfo_review |
 | E90 | Support on the page; drifted drill-down | E89, then the April collection corrected | open the locked set; click Bank | **Ledger support as locked** button; the drill-down says its lines are worked out from today's records and links the support | — | cfo_review |
+| E92 | No posting rules note with the ledger off | the ledger is off | open the Accounts tab | the Accounts tab has no posting rules note: uploads are the only source of figures | — (added after the build) | setup |
 
 ### Error cases
 
@@ -451,6 +456,36 @@ flowchart LR
 | X29 | Another firm's user fetches the support | Omar (Silver Partners) | direct GET of the support link | refused (the set isn't found in his firm) | — | cfo_review |
 
 ---
+
+
+## 9. Simplified screens — fund-ledger-simplify
+
+The ledger screens reworked around what people do (openspec/changes/fund-ledger-simplify; mocks
+`mocks/simplify/`): Close the period · Statements · Journal vouchers · Accounts, with ⚙ Setup. Rows here cover the
+behaviour the rework added; the earlier rows above keep their meaning on the new screens.
+
+### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H39 | Journals list opens on your own work | Meera's payment JV submitted; another of hers in draft | Ravi (Approver role) opens the list; Meera opens it | Ravi lands on **Needs my approval** listing the submitted JV only; Meera on **My drafts** listing her draft only | — (fund-ledger-simplify K7) | journals |
+| H40 | Bank reconciliation itemises what the bank doesn't show yet | Q1 FY27 records; the bank statement balance uploaded is 37 on 31 May | generate Q1; open Close the period | step 3: balance as per books ₹30,28,000.00, Add: payment not yet in the bank statement · 10/06/2026 ₹4,72,000.00 and · 30/06/2026 ₹2,00,000.00, balance as per bank ₹37,00,000.00, no unexplained row; Lock asks "Why does the bank differ?" | — (fund-ledger-simplify K2) | close_period |
+| H41 | A difference no line explains | Q1 FY27 records (bank statement 30.23 on 30 Jun) | generate Q1; open Close the period | step 3 has the row "Less: not explained by any line" ₹5,000.00; Lock asks for a reason | — (K2) | close_period |
+| H42 | How a transaction was worked out | Drawdown 3 charged Other Fees "Default Interest" 0.5; the split "call_other_fees" by fee "Default Interest" → Interest income | open "How was this worked out?" on the call's transaction (All transactions) | 1 the record: the amount called and Other Fees by name (Default Interest ₹50,000.00); 2 the date; 3 the fixed recipe; 4 your accounts (job → account); 5 your adjustments: Default Interest → Interest income; each line says why it's there (Drawdown receivable "up by the amount called, and Other Fees"; Interest income "your adjustment moves it here") | — (option B, Layer 1 + 2) | day_book |
+
+### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E93 | Receipt and Contra from Excel | the journal import | import a Receipt journal and a Transfer journal | 0 failed rows; the journals keep the types receipt and contra (Transfer is the US site's word for Contra) | — (D5) | journal_import |
+| E94 | Lock reason only when needed | Q1 FY27; the bank statement agrees (30.28 on 30 Jun) | generate Q1; open Close the period | step 3 Agrees; no reason box; Lock opens the action-summary popup | — (K1) | close_period |
+| E95 | Old Ledger tab address while off | the ledger is off | open Close the period (the old Ledger tab's address) | ⚙ Setup opens: Layouts, Statement settings, and the ledger "Off" | — (K9) | setup |
+| E96 | Old wizard step links | six-step links in old emails and bookmarks | open ?step=system_accounts / offsets / start_date | the wizard opens on bank / bank / opening (the question that now asks it) | — (K9 / D2) | setup_wizard |
+| E97 | The call page breaks Other Fees down by name | Drawdown 3 charged Other Fees "Default Interest" 0.5 | open the capital call | Financials → Other Fees ₹50,000.00, and under it "Default Interest (1 investor) ₹50,000.00", added up from the remittances' fee lines (CapitalCallFeesHelper) | — (fund-ledger-simplify, option A) | splits |
+| E98 | Declared but not yet paid | Q1 FY27; bank agrees (30.28 on 30 Jun); a distribution of 6 approved 20 Jun, its payment completed 5 Jul | generate Q1; open Close the period | step 1 stays done (one line) and adds "₹6,00,000.00 declared, not yet paid: Distribution 2026-06-20" (linked; tooltip "Declared but not yet paid: ₹6,00,000.00 across 1 payment (…) — not in these figures; they count on their payment dates"); Lock asks for no reason — a reminder only (FundLedgerClose#declared_unpaid) | — (fund-ledger-simplify) | close_period |
+| E99 | The valuation change, holding by holding | Q1 FY27 with real valuations: Others 360 at cost 360 valued 1.05 (31 Mar); PortCo B 50 at cost 40 valued 1.04 (31 Mar), all sold 20 May; PortCo A bought 2 May 100 for 120, valued 1.37 (30 Jun) | All transactions → the valuation change → How was this worked out? | one row per holding: Others 18 → 18; PortCo B 12 → *not held* (sold: that paper gain moved to realised gain); PortCo A *not held* → 17; total = Fair value adjustment 30 → 35, change 5 = the transaction's line (fl_explain_valuation, the ledger's as-of logic) | — (fund-ledger-simplify) | day_book |
+| E100 | An uploaded entry links to the entries it sums | Q1 FY27 + Audit Fees 1 (cumulative blank) and 5 (cumulative) on 30 Jun, 7 on 31 May | All transactions → "Entry: Non Deal Expense · Audit Fees" → How was this worked out? → the record's link | the Account Entries list, searched for that type, name and date, fund-level, cumulative false or blank: 2 entries, 3 — the line; the entry's name in the record opens the same search (one ledger transaction is a sum of entries, so there is no single entry to open; fl_explain_entry_search_path) | — (fund-ledger-simplify) | day_book |
+| E101 | A one-entry line links to the entry itself | Q1 FY27: Fees · Management Fee 4 on 30 Jun (one entry) | All transactions → "Entry: Fees · Management Fee" → How was this worked out? | the record's *Uploaded entry* name opens that account entry's own page; the button says "View 1 entry"; on the Transactions page (and in an account's lines) the card's label opens the Account Entries search in a new window | — (fund-ledger-simplify) | day_book |
 
 ## Coverage
 
@@ -474,6 +509,7 @@ flowchart LR
 | 5 Security | 0 | 0 | 4 | 4 |
 | Found in review | 0 | 11 | 0 | 11 |
 | 6 Transactions page, journal import, help | 6 | 19 | 5 | 30 |
-| 7 Splits and event checks | 6 | 7 | 1 | 14 |
-| 8 CFO review | 2 | 5 | 1 | 8 |
-| **Total** | **36** | **90** | **29** | **155** |
+| 7 Splits and event checks | 6 | 8 | 1 | 15 |
+| 8 CFO review | 3 | 6 | 1 | 10 |
+| 9 Simplified screens | 4 | 7 | 0 | 11 |
+| **Total** | **41** | **99** | **29** | **169** |

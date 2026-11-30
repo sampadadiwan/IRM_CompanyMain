@@ -1,0 +1,47 @@
+<%# Accounts / Mapping rules toolbar (kept from the Mapping tab): the preview period every figure on the page is for, the AI draft of
+    the mapping, the statements preview, and a one-line summary of the checks with the full checks one click away (loss L2:
+    the checks still update live as rules change). Locals: can_edit %>
+<% checks = @result.checks %>
+<% failed = checks.count { |c| c["status"] == "failed" } %>
+<% warned = checks.count { |c| c["status"] == "warning" } %>
+<% agreed = checks.count { |c| c["status"] == "passed" } %>
+<div class="card shadow-sm mb-3" id="fs_accounts_toolbar" data-controller="tooltip">
+  <div class="card-body">
+    <%= form_with url: financial_statement_mappings_path, method: :get, class: "row g-2 align-items-end", id: "fs_preview_form" do %>
+      <%= hidden_field_tag :fund_id, @fund.id %>
+      <%# Keep the view (and Mapping rules tab) when the period changes %>
+      <%= hidden_field_tag :view, @view if @view == "rules" %>
+      <%= hidden_field_tag :tab, @rules_tab if @view == "rules" %>
+      <div class="col-auto"><label class="form-label mb-0 small">Figures from
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Every figure on this page is worked out live for these dates from the fund's uploads (and, with the ledger on, its records and journals). Change a rule and the figures change with it."></i></label><%= date_field_tag :period_start, @period_start %></div>
+      <div class="col-auto"><label class="form-label mb-0 small">to</label><%= date_field_tag :period_end, @period_end %></div>
+      <div class="col-auto"><%= submit_tag "Show", class: "btn btn-outline-primary", name: nil, id: "fs_preview_btn" %></div>
+      <div class="col-auto ms-auto d-flex flex-wrap gap-2 justify-content-end">
+        <%# The AI draft of the mapping from the fund's existing statements %>
+        <% if policy(FinancialStatementMappingSuggestion.new(fund: @fund, entity_id: @fund.entity_id)).create? %>
+          <%= link_to new_financial_statement_mapping_suggestion_path(fund_id: @fund.id), class: "btn btn-outline-info", id: "fs_suggest_mapping", target: "_top" do %>
+            <i class="ti ti-robot-face"></i> Suggest mapping from statements
+          <% end %>
+        <% end %>
+        <%# Opens the statements preview in its own browser tab, for this period %>
+        <%= link_to preview_financial_statement_mappings_path(fund_id: @fund.id, period_start: @period_start, period_end: @period_end),
+                    class: "btn btn-outline-secondary", id: "fs_preview_statements", target: "_blank", rel: "noopener" do %>
+          <i class="ti ti-external-link"></i> Preview statements
+        <% end %>
+      </div>
+    <% end %>
+
+    <%# L2: the checks, one line here, the full panel on Show %>
+    <div class="d-flex flex-wrap align-items-center gap-2 small mt-3" id="fs_checks_summary">
+      <span class="text-muted"><i class="ti ti-checklist"></i> Checks for these dates:</span>
+      <% if agreed.positive? %><span class="badge bg-success-subtle text-success" id="fs_checks_passed"><i class="ti ti-equal"></i> <%= agreed %> agree</span><% end %>
+      <% if failed.positive? %><span class="badge bg-danger-subtle text-danger" id="fs_checks_failed"><i class="ti ti-circle-x"></i> <%= failed %> failing</span><% end %>
+      <% if warned.positive? %><span class="badge bg-info-subtle text-info" id="fs_checks_warned"><i class="ti ti-alert-triangle"></i> <%= pluralize(warned, "warning") %></span><% end %>
+      <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#fs_checks_detail" aria-expanded="false" id="fs_checks_toggle">
+        <i class="ti ti-chevron-down"></i> Show the checks</button>
+    </div>
+    <div class="collapse mt-2" id="fs_checks_detail">
+      <%= render "financial_statements/checks", checks: @result.checks, fund: @fund, ledger: @result.ledger.present? %>
+    </div>
+  </div>
+</div>

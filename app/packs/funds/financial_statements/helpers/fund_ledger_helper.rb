@@ -64,7 +64,9 @@ module FundLedgerHelper
               ["other_fees", :up, "Other Fees (stamp duty, setup fees…)", "call_other_fees"]] },
     { key: "collection", source: "collection", icon: "ti-cash", event: "Investor pays", from: "remittance payment (payment date)",
       lines: [["bank", :up, "the amount paid", nil], ["drawdown_receivable", :down, "the amount paid", nil]] },
-    { key: "distribution", source: "distribution", icon: "ti-arrow-back-up", event: "Distribution", from: "completed distribution payment (payment date)",
+    { key: "distribution", source: "distribution", icon: "ti-arrow-back-up", event: "Distribution paid", from: "completed distribution payment (payment date)",
+      # A distribution is two steps in CapHive (approved, then each payment completed); only the second moves money
+      note: "Recorded when each payment is completed — nothing is recorded when a distribution is approved.",
       lines: [["distributions", :down, "the gross amount", "distribution_gross"], ["bank", :down, "the amount paid (net)", nil],
               ["tds_payable", :up, "the tax withheld (Tax fees)", "distribution_tax"], ["contributions", :up, "the amount reinvested", nil],
               ["fee_payable", :up, "everything else deducted (Expense fees)", "distribution_deductions"]] },
@@ -272,10 +274,14 @@ module FundLedgerHelper
     end
   end
 
-  # What a transaction (or a drill-down leg) came from, linked to its record in the whole window (uploaded entries and
-  # valuations have no single record: plain text)
-  def fl_source_link(label, source)
-    kind, id = source
+  # What a transaction (or a drill-down leg) came from, linked to its record in the whole window. An uploaded entry opens
+  # the Account Entries search for the entries it sums (new window); a valuation has no record: plain text
+  def fl_source_link(label, source, fund_id: nil, date: nil)
+    kind, id, name = source
+    # An upload is a sum of entries (no one record): its label opens the Account Entries search for exactly those
+    # entries, in a new window as the explanation's "View N entries" does. No query: the search is built from the key
+    return link_to(label, fl_explain_entry_search_path(fund_id, id, name, date), target: "_blank", rel: "noopener") if kind == :entries && fund_id && date
+
     path = case kind
            when :capital_call then capital_call_path(id)
            when :capital_distribution then capital_distribution_path(id)

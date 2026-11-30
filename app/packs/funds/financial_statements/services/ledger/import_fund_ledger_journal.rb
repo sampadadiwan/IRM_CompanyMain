@@ -19,7 +19,10 @@
 class ImportFundLedgerJournal < ImportUtil
   STANDARD_HEADERS = ["Journal Ref", "Date", "Kind", "Description", "Account", "Debit", "Credit"].freeze
   # The Kind column: the form's labels (and the stored keys), any capitals
-  KIND_NAMES = { "payment" => "payment", "adjustment" => "adjustment", "opening balance" => "opening", "opening" => "opening" }.freeze
+  # fund-ledger-simplify D5: the voucher types (Payment, Receipt, Journal, Contra — "Transfer" on US sites) beside the
+  # older Adjustment, which still imports as it always did
+  KIND_NAMES = { "payment" => "payment", "receipt" => "receipt", "journal" => "journal", "contra" => "contra", "transfer" => "contra",
+                 "adjustment" => "adjustment", "opening balance" => "opening", "opening" => "opening" }.freeze
 
   def standard_headers
     STANDARD_HEADERS
@@ -98,7 +101,7 @@ class ImportFundLedgerJournal < ImportUtil
     return "its rows have different dates" if dates.uniq.size > 1
 
     kinds = rows.map { |row| KIND_NAMES[sanitize_cell(row["Kind"]).to_s.downcase] }
-    return "Kind must be Payment, Adjustment or Opening balance" if kinds.any?(&:nil?)
+    return "Kind must be Payment, Receipt, Journal, #{FundLedgerJournal.kind_label('contra')}, Adjustment or Opening balance" if kinds.any?(&:nil?)
     return "its rows have different kinds" if kinds.uniq.size > 1
 
     descriptions = rows.map { |row| sanitize_cell(row["Description"]) }

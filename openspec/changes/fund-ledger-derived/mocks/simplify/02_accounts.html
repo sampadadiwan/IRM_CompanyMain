@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger simplified v2: Accounts</title>
+<!-- Hand-made mock, v2. Patterns copied from: financial_statement_mappings/index (preview form, Statement accounts and
+     Mapping rules cards, action_table, 💡 rule flow, Unmapped Map/Exclude), fund_ledger_settings/_subnav (pills).
+     New things outlined in dashed green; dashed blue boxes are mock notes only. Data: the showcase fund, Q1 FY27. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: var(--bs-tertiary-bg); }
+  .mock-new { outline: 2px dashed var(--bs-success); outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 2; }
+  .mock-note { font-size: .8rem; }
+  .mock-us { border: 1px dashed var(--bs-info); border-radius: .25rem; padding: 0 .3rem; font-size: .75rem; color: var(--bs-info-text-emphasis); }
+  .mock-state { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid var(--bs-border-color); }
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .src { display: inline-flex; width: 1.5rem; height: 1.5rem; align-items: center; justify-content: center; border-radius: .25rem; margin-right: .15rem; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+  <div class="alert alert-secondary mock-note">
+    <i class="ti ti-info-circle"></i> <strong>v2 · Accounts</strong>, the same page for <em class="fst-normal">every</em> fund (the Mapping tab, renamed). With the ledger
+    on it gains two columns: <strong>Filled by</strong> (source icons, details in the tooltip) and <strong>Other side</strong>. Section names follow the site
+    (Tally groups in India). Type and Behaviour are back; the preview period, <strong>Suggest mapping</strong> and <strong>Preview statements</strong> stay.
+    The pills hold Upload rules, How CapHive records events and All transactions (the Day book).
+    <a href="index.html">All mocks</a> · next: <a href="03_account.html">One account</a>
+  </div>
+
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0">Financial Statements <span class="text-muted fs-5">· <a href="#">Ledger Showcase Fund</a></span></h1>
+    <div class="d-flex align-items-center gap-2"><span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check"></i> Ledger on from 01/04/2026</span>
+      <a href="07_setup.html" class="btn btn-sm btn-outline-secondary"><i class="ti ti-settings"></i> Setup</a></div>
+  </div>
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row">
+    <a href="01_close.html" class="nav-link"><i class="ti ti-checklist"></i> Close the period</a>
+    <a href="06_statement.html" class="nav-link"><i class="ti ti-file-spreadsheet"></i> Statements</a>
+    <a href="05_journals.html" class="nav-link"><i class="ti ti-notebook"></i> Journal vouchers <span class="badge rounded-pill bg-info-subtle text-info">1</span></a>
+    <a href="02_accounts.html" class="nav-link active"><i class="ti ti-list-details"></i> Accounts</a>
+  </nav>
+
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <nav class="nav nav-pills mock-new"><span class="badge bg-success mock-tag">NEW: Day book lives here</span>
+      <a class="nav-link active" href="02_accounts.html"><i class="ti ti-list-details"></i> Accounts</a>
+      <a class="nav-link" href="#rules"><i class="ti ti-upload"></i> Upload rules</a>
+      <a class="nav-link" href="04_events.html"><i class="ti ti-building-bank"></i> How CapHive records events</a>
+      <a class="nav-link" href="08_daybook.html"><i class="ti ti-arrows-exchange"></i> All transactions</a>
+    </nav>
+  </div>
+
+  <!-- Kept from the Mapping tab: preview period + AI suggest + preview statements -->
+  <div class="card shadow-sm mb-3">
+    <div class="card-body d-flex flex-wrap align-items-end gap-2">
+      <div><label class="form-label small mb-0">Figures for</label><select class="form-select form-select-sm"><option>Q1 FY27 · 01/04/2026 – 30/06/2026</option></select></div>
+      <div class="ms-auto d-flex flex-wrap gap-2">
+        <button class="btn btn-sm btn-outline-info"><i class="ti ti-robot-face"></i> Suggest mapping from statements</button>
+        <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-external-link"></i> Preview statements</button>
+        <button class="btn btn-sm btn-outline-primary"><i class="ti ti-plus"></i> Add account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Needs attention: shown only when something is non-zero; here all clear, so one line -->
+  <div class="alert alert-success small py-2 mock-new"><span class="badge bg-success mock-tag">NEW: one line when all is clear</span>
+    <i class="ti ti-circle-check"></i> Nothing needs you: no uploads waiting for a rule, every income and expense account has its other side, nothing counted twice.
+    <span class="text-muted">When something does, each count appears here with a button to fix it.</span>
+  </div>
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+      <h6 class="mb-0"><i class="ti ti-scale"></i> Balance Sheet</h6>
+      <span class="small text-muted">Filled by: <span class="src bg-info-subtle text-info"><i class="ti ti-building-bank"></i></span>CapHive records
+        <span class="src bg-secondary-subtle text-secondary"><i class="ti ti-upload"></i></span>uploads
+        <span class="src bg-success-subtle text-success"><i class="ti ti-notebook"></i></span>journals
+        <span class="src bg-light text-body border"><i class="ti ti-arrows-split"></i></span>adjustments</span>
+    </div>
+    <div class="card-body p-0">
+      <table class="table table-bordered mb-0 align-middle small">
+        <thead><tr><th>Account</th><th>Type</th><th>Behaviour <i class="ti ti-info-circle" title="Balance: a value at a date. Movement: a total for the period."></i></th><th class="mock-new">Filled by <span class="badge bg-success mock-tag">icons</span></th><th class="num">This period</th><th class="num">Balance 30/06</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr class="table-light"><td colspan="7">Bank Accounts</td></tr>
+          <tr><td><a href="03_account.html">HDFC Current A/c 0123</a> <span class="badge bg-info-subtle text-info" title="Does CapHive's Bank job: collections, purchases, sales and distributions move it">Bank</span></td><td>Asset</td><td>Balance</td>
+            <td><span class="src bg-info-subtle text-info" title="Payments from investors, purchases, sales, distributions"><i class="ti ti-building-bank"></i></span><span class="src bg-secondary-subtle text-secondary" title="Other side of uploads into 5 accounts"><i class="ti ti-upload"></i></span><span class="src bg-success-subtle text-success" title="Journals: JV #63"><i class="ti ti-notebook"></i></span></td>
+            <td class="num">₹1,35,71,000</td><td class="num">₹2,30,71,000 Dr</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr class="table-light"><td colspan="7">Current Assets</td></tr>
+          <tr><td>Drawdown receivable <span class="badge bg-info-subtle text-info">Drawdown receivable</span></td><td>Asset</td><td>Balance</td>
+            <td><span class="src bg-info-subtle text-info" title="Calls (up), payments (down)"><i class="ti ti-building-bank"></i></span></td>
+            <td class="num">₹10,24,000</td><td class="num">₹10,24,000 Dr</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr class="table-light"><td colspan="7">Investments</td></tr>
+          <tr><td>Investments – cost <span class="badge bg-info-subtle text-info">Investments at cost</span></td><td>Asset</td><td>Balance</td>
+            <td><span class="src bg-info-subtle text-info" title="Purchases (up), sales (down by the cost sold)"><i class="ti ti-building-bank"></i></span></td>
+            <td class="num">(₹70,00,000)</td><td class="num">₹2,30,00,000 Dr</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td>Fair value adjustment <span class="badge bg-info-subtle text-info">Fair value adjustment</span></td><td>Asset</td><td>Balance</td>
+            <td><span class="src bg-info-subtle text-info" title="Valuations"><i class="ti ti-building-bank"></i></span></td>
+            <td class="num">(₹5,00,000)</td><td class="num">₹15,00,000 Dr</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr class="table-light"><td colspan="7">Current Liabilities</td></tr>
+          <tr><td>Management fee payable <span class="badge bg-info-subtle text-info">Fee payable</span></td><td>Liability</td><td>Balance</td>
+            <td><span class="src bg-secondary-subtle text-secondary" title="Other side of Management fee uploads (owed)"><i class="ti ti-upload"></i></span><span class="src bg-info-subtle text-info" title="Deductions from distributions"><i class="ti ti-building-bank"></i></span><span class="src bg-success-subtle text-success" title="Journals pay it"><i class="ti ti-notebook"></i></span></td>
+            <td class="num">₹5,90,000</td><td class="num">₹5,90,000 Cr</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td>Carry payable</td><td>Liability</td><td>Balance</td>
+            <td><span class="src bg-light text-body border" title="Adjustment: the 'Carry Paid in distribution' fee on distributions"><i class="ti ti-arrows-split"></i></span><span class="src bg-success-subtle text-success" title="Journals pay it"><i class="ti ti-notebook"></i></span></td>
+            <td class="num">₹1,00,000</td><td class="num">₹1,00,000 Cr</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td>Other fees collected <span class="badge bg-info-subtle text-info">Other fees collected</span></td><td>Liability</td><td>Balance</td>
+            <td><span class="src bg-info-subtle text-info" title="Other Fees on calls"><i class="ti ti-building-bank"></i></span><span class="src bg-light text-body border" title="Adjustment: Default Interest moved out to Interest income"><i class="ti ti-arrows-split"></i></span></td>
+            <td class="num">₹10,000</td><td class="num">₹10,000 Cr</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td>Accrued expenses</td><td>Liability</td><td>Balance</td>
+            <td><span class="src bg-success-subtle text-success" title="Opening balances; journals"><i class="ti ti-notebook"></i></span></td>
+            <td class="num">(₹5,00,000)</td><td class="num">₹0</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr class="table-light"><td colspan="7">Duties &amp; Taxes</td></tr>
+          <tr><td>TDS payable <span class="badge bg-info-subtle text-info">TDS payable</span></td><td>Liability</td><td>Balance</td>
+            <td><span class="src bg-info-subtle text-info" title="Tax withheld from distributions"><i class="ti ti-building-bank"></i></span><span class="src bg-success-subtle text-success" title="Journals pay it"><i class="ti ti-notebook"></i></span></td>
+            <td class="num">₹2,00,000</td><td class="num">₹2,00,000 Cr</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr class="table-light"><td colspan="7">Capital Account</td></tr>
+          <tr><td>Unit capital contributed <span class="badge bg-info-subtle text-info">Contributions</span></td><td>Capital</td><td>Balance</td>
+            <td><span class="src bg-info-subtle text-info" title="Calls, reinvestments"><i class="ti ti-building-bank"></i></span></td>
+            <td class="num">₹1,05,00,000</td><td class="num">₹5,05,00,000 Cr</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td>Distributions to unitholders <span class="badge bg-info-subtle text-info">Distributions</span></td><td>Capital</td><td>Balance</td>
+            <td><span class="src bg-info-subtle text-info" title="Distributions, gross"><i class="ti ti-building-bank"></i></span></td>
+            <td class="num">(₹50,00,000)</td><td class="num">₹50,00,000 Dr</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td>Return of capital</td><td>Capital</td><td>Balance</td>
+            <td><span class="src bg-light text-body border" title="Adjustment: Distribution Type = Return of capital"><i class="ti ti-arrows-split"></i></span></td>
+            <td class="num">₹0</td><td class="num">₹0</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td>Accumulated P&amp;L</td><td>Capital</td><td>Balance</td>
+            <td><span class="src bg-success-subtle text-success" title="Opening balances"><i class="ti ti-notebook"></i></span></td>
+            <td class="num">₹0</td><td class="num">₹10,00,000 Cr</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer bg-white small text-muted">Section names are Tally's groups, worked out from each account's type and job (no new data to enter). <span class="mock-us">Mock note · US site: Assets · Liabilities · Equity, balances without Dr/Cr</span></div>
+  </div>
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center"><h6 class="mb-0"><i class="ti ti-chart-line"></i> Profit &amp; Loss</h6></div>
+    <div class="card-body p-0">
+      <table class="table table-bordered mb-0 align-middle small">
+        <thead><tr><th>Account</th><th>Type</th><th>Filled by</th><th class="mock-new">Other side <span class="badge bg-success mock-tag">one setting, explained in the tooltip</span> <i class="ti ti-info-circle" title="Where the second line of every upload into this account goes: paid from the bank, or owed. Set on the account; journals don't use it. Accounting term: offset account."></i></th><th class="num">This period</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr class="table-light"><td colspan="6">Indirect Incomes</td></tr>
+          <tr><td>Interest income <span class="badge bg-secondary-subtle text-secondary">Interest</span></td><td>Income</td><td><span class="src bg-secondary-subtle text-secondary" title="Upload rule: Income · Interest"><i class="ti ti-upload"></i></span><span class="src bg-light text-body border" title="Adjustment: Default Interest from Other Fees"><i class="ti ti-arrows-split"></i></span></td><td>Received into HDFC</td><td class="num">₹1,40,000</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td>Realised gain on investments <span class="badge bg-secondary-subtle text-secondary">LTCG</span> <span class="badge bg-info-subtle text-info">Realised gain</span></td><td>Gain / Loss</td><td><span class="src bg-info-subtle text-info" title="Sales: proceeds − cost"><i class="ti ti-building-bank"></i></span></td><td class="text-muted">—</td><td class="num">₹25,00,000</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td>Change in unrealised gain <span class="badge bg-secondary-subtle text-secondary">Not taxable until realised</span></td><td>Gain / Loss</td><td><span class="src bg-info-subtle text-info" title="Valuations"><i class="ti ti-building-bank"></i></span></td><td class="text-muted">—</td><td class="num">(₹5,00,000)</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td>Dividend income <span class="badge bg-secondary-subtle text-secondary">Dividend</span></td><td>Income</td><td><span class="src bg-success-subtle text-success" title="Journals (Receipt vouchers)"><i class="ti ti-notebook"></i></span></td><td>Received into HDFC</td><td class="num">₹0</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr class="table-light"><td colspan="6">Indirect Expenses</td></tr>
+          <tr><td>Management fee (incl. GST)</td><td>Expense</td><td><span class="src bg-secondary-subtle text-secondary" title="Upload rules: Fees · Management Fee, Fees · GST on Mgmt Fee"><i class="ti ti-upload"></i></span></td><td>Owed: Management fee payable</td><td class="num">₹5,90,000</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td><a href="03_account.html">Professional fees</a></td><td>Expense</td><td><span class="src bg-secondary-subtle text-secondary" title="Upload rule: Non Deal Expense · Audit Fees"><i class="ti ti-upload"></i></span><span class="src bg-success-subtle text-success" title="Journals"><i class="ti ti-notebook"></i></span></td><td>Paid from HDFC</td><td class="num">₹1,50,000</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td>Bank and custody charges <span class="badge bg-light text-muted">sign flipped</span></td><td>Expense</td><td><span class="src bg-secondary-subtle text-secondary" title="Upload rule: Non Deal Expense · Bank Charges"><i class="ti ti-upload"></i></span></td><td>Paid from HDFC</td><td class="num">₹5,000</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr><td>Deal and exit costs</td><td>Expense</td><td><span class="src bg-light text-body border" title="Adjustment: exit cost on sales"><i class="ti ti-arrows-split"></i></span></td><td>Paid from HDFC</td><td class="num">₹2,00,000</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="03_account.html"><i class="ti ti-book"></i> Ledger</a> <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i> Edit</button></td></tr>
+          <tr class="table-light"><td colspan="4"><strong>Profit this period</strong>, which goes into investors' capital</td><td class="num"><strong>₹11,95,000</strong></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Upload rules pill -->
+  <div class="mock-state" id="rules">
+    <h5 class="mb-3">Upload rules pill</h5>
+    <div class="card shadow-sm mb-3 mock-new"><span class="badge bg-success mock-tag">NEW: bank-feed style tabs; rules kept as today</span>
+      <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <nav class="nav nav-pills small"><a class="nav-link" href="#">For review <span class="badge rounded-pill bg-secondary-subtle text-secondary">0</span></a><a class="nav-link active" href="#">Placed <span class="badge rounded-pill bg-secondary-subtle text-secondary">5</span></a><a class="nav-link" href="#">Excluded <span class="badge rounded-pill bg-secondary-subtle text-secondary">4</span></a></nav>
+        <button class="btn btn-sm btn-outline-primary"><i class="ti ti-plus"></i> Add rule</button>
+      </div>
+      <div class="card-body small">
+        <p class="text-muted mb-2">A rule says: uploaded rows with this entry type (and name) go to this account. Leave the name blank to catch every name of the type; an exact name wins. <i class="ti ti-info-circle" title="Accounting term: mapping rules. Like bank rules in Xero."></i></p>
+        <table class="table table-bordered mb-0 align-middle">
+          <thead><tr><th></th><th>Entry type</th><th>Name</th><th>Goes to</th><th>Other side</th><th class="num">Q1 FY27</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr><td><i class="ti ti-bulb text-warning" title="How this rule works"></i></td><td>Non Deal Expense</td><td>Audit Fees</td><td>Professional fees</td><td>Paid from HDFC</td><td class="num">₹1,50,000</td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary">Edit</button> <button class="btn btn-sm btn-outline-danger">Delete</button></td></tr>
+            <tr><td><i class="ti ti-bulb text-warning"></i></td><td>Non Deal Expense</td><td>Bank Charges</td><td>Bank and custody charges</td><td>Paid from HDFC</td><td class="num">(₹5,000)</td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary">Edit</button> <button class="btn btn-sm btn-outline-danger">Delete</button></td></tr>
+            <tr><td><i class="ti ti-bulb text-warning"></i></td><td>Fees</td><td>Management Fee</td><td>Management fee (incl. GST)</td><td>Owed: Management fee payable</td><td class="num">₹5,00,000</td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary">Edit</button> <button class="btn btn-sm btn-outline-danger">Delete</button></td></tr>
+            <tr><td><i class="ti ti-bulb text-warning"></i></td><td>Fees</td><td>GST on Mgmt Fee</td><td>Management fee (incl. GST)</td><td>Owed: Management fee payable</td><td class="num">₹90,000</td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary">Edit</button> <button class="btn btn-sm btn-outline-danger">Delete</button></td></tr>
+            <tr><td><i class="ti ti-bulb text-warning"></i></td><td>Income</td><td>Interest</td><td>Interest income</td><td>Received into HDFC</td><td class="num">₹1,20,000</td><td class="text-nowrap"><button class="btn btn-sm btn-outline-primary">Edit</button> <button class="btn btn-sm btn-outline-danger">Delete</button></td></tr>
+          </tbody>
+        </table>
+        <div class="text-muted mt-2"><strong>For review</strong> lists rows no rule matches, each with <strong>Map</strong> and <strong>Exclude</strong> (today's Unmapped). <strong>Excluded</strong> lists rows kept off on purpose: the bank balance, NAV, capital and gains uploaded only for the checks. <span class="mock-us">Mock note · US site: For review · Categorized · Excluded</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ledger off -->
+  <div class="mock-state">
+    <h5 class="mb-2">Ledger off: the same page, without Filled by and Other side</h5>
+    <p class="small text-muted mb-0">Funds without the ledger see exactly this page minus those two columns, minus the "How CapHive records events" pill, and with
+      balances as uploaded. One page to learn, and nothing moves when the ledger is switched on.</p>
+  </div>
+
+</div>
+</body>
+</html>

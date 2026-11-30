@@ -36,6 +36,8 @@ end
 # Fund financial statements from account entries — see openspec/changes/fund-financial-statements
 resources :financial_statements, only: %i[index show create] do
   post 'setup', on: :collection
+  # fund-ledger-simplify K9: the ⚙ Setup page (layouts, statement settings, ledger setup and settings, Xero)
+  get 'setup_home', on: :collection
   post 'regenerate', on: :member
   patch 'lock', on: :member
   # "Changed since locked": compare a locked statement with today's records now (FinancialStatementDriftJob)
@@ -49,7 +51,8 @@ resources :financial_statement_mappings, only: %i[index] do
   # Statements preview, opened in its own browser tab from the Mapping tab
   get 'preview', on: :collection
 end
-resources :financial_statement_accounts, only: %i[new create edit update destroy]
+# fund-ledger-simplify K4: show = the account page (Ledger · How it's filled · Settings)
+resources :financial_statement_accounts, only: %i[show new create edit update destroy]
 resources :financial_statement_mapping_rules, only: %i[new create edit update destroy]
 resources :financial_statement_definitions, only: %i[index new create edit update destroy]
 resources :financial_statement_layout_rows, only: %i[new create edit update destroy] do
@@ -65,6 +68,8 @@ resource :fund_ledger_setting, only: %i[show edit update] do
   post 'copy_chart'
   # Setup wizard step 3 (and the Overview before it): offset accounts for several accounts at once
   post 'set_offsets'
+  # fund-ledger-simplify K5: How CapHive records events (the posting rules and splits), a pill under Accounts
+  get 'events'
 end
 resources :fund_ledger_system_accounts, only: %i[edit update], param: :kind do
   post 'create_account', on: :member
@@ -85,6 +90,8 @@ resources :fund_ledger_splits, only: %i[new create edit update destroy]
 resources :fund_ledger_transactions, only: %i[index] do
   # Excel of the page's filters, built in a background job
   post 'download', on: :collection
+  # fund-ledger-simplify: "How was this worked out?" — one transaction's five steps, loaded lazily into its card
+  get 'explain', on: :collection
 end
 resources :financial_statement_mapping_suggestions, only: %i[new create show] do
   patch 'approve', on: :member

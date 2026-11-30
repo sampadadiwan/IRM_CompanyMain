@@ -1,4 +1,4 @@
-# Steps of features/funds/fund_ledger/setup_wizard.feature (W1–W9): the ledger Setup wizard. Uses FundLedgerWorld
+# Steps of features/funds/fund_ledger/setup_wizard.feature (W1–W11): the ledger Setup wizard, four questions. Uses FundLedgerWorld
 # (fund_ledger_steps.rb) for @fund, fl_account, fl_named_fund, fl_setting.
 
 When("I open the setup wizard") do
@@ -17,9 +17,14 @@ Then("the setup wizard is on step {string}") do |step|
   expect(page).to have_css("#fl_setup_wizard[data-step='#{step}']")
 end
 
-# The step's main button (Save and continue, Send for approval…) — it submits the step's form
+# The question's main button (Save and continue, Send for approval…) — it submits the question's form
 When("I save the step") do
   find("#fl_setup_next").click
+end
+
+# W6: question 3's Save draft — saves the dates and keeps any balances as a draft (nobody is told)
+When("I save the step as a draft") do
+  find("#fl_setup_opening_draft").click
 end
 
 When("I click {string} in the setup wizard") do |label|
@@ -103,13 +108,13 @@ Then("Switch on is offered in the setup wizard") do
   expect(page).to have_css("#fl_setup_switch_on")
 end
 
-# W9
-Then("the Overview says {string}") do |text|
-  expect(page).to have_css("#fl_continue_setup", text:)
+# W9: ⚙ Setup's ledger card says how far setup is, and its button opens the next question
+Then("Setup says {string}") do |text|
+  expect(page).to have_css("#fl_status", text:)
 end
 
-When("I click {string} on the Overview") do |label|
-  within("#fl_continue_setup") { click_on label }
+When("I click {string} on Setup") do |label|
+  within("#fl_status") { click_on label }
 end
 
 # W3: the system account points at a newly created account of that type and name

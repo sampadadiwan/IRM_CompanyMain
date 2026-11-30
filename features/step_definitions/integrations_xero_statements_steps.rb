@@ -275,9 +275,9 @@ Then("the Mapping tab warns that the ledger is on") do
   expect(page).to have_css("#integration_books_mismatch", text: "ledger is on now")
 end
 
-Then("the Ledger card warns that the connection must be made again") do
-  visit fund_ledger_setting_path(fund_id: @fund.id)
-  expect(page).to have_css("#fl_xero_books_mismatch", text: "connect Xero again from the Ledger tab")
+Then("the Xero card on Setup warns that the connection must be made again") do
+  visit setup_home_financial_statements_path(fund_id: @fund.id)
+  expect(page).to have_css("#fl_xero_books_mismatch", text: "connect Xero again from ⚙ Setup")
 end
 
 Then("the Mapping tab offers ledger accounts") do

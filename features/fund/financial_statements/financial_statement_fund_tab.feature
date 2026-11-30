@@ -1,7 +1,7 @@
 @financial_statements
 Feature: Financial statements on the fund page — Financials ▾ Statements
   The fund page's Financials dropdown holds Ratios and Statements. Statements embeds the Financial
-  Statements pages themselves, with their own Statements / Mapping / Layout / Settings / Ledger tabs.
+  Statements pages themselves, with their own tabs (Statements · Accounts, + Close the period and Journal vouchers with the ledger on, and ⚙ Setup).
   Switching those tabs stays inside the pane and keeps the fund page's URL; anything else in them
   (opening a statement set, editing a rule) opens the full page, as in the fund page's other tabs.
 
@@ -38,16 +38,16 @@ Feature: Financial statements on the fund page — Financials ▾ Statements
     Then I am on the statement set
 
   # FT2 — Edge case: switching tabs inside the pane swaps only the pane and keeps the fund page's URL
-  Scenario: Switching to Mapping inside the pane
+  Scenario: Switching to Accounts inside the pane
     Given Alpha Fund I is set up for financial statements
     And the fund has statement accounts:
       | name              | type    |
       | Professional fees | expense |
     And I am logged in as Meera
     When I open Financials ▾ Statements on the fund page
-    And I click the embedded "Mapping" tab
-    Then the embedded "Mapping" tab is active
-    And the embedded pages show "Statement accounts"
+    And I click the embedded "Accounts" tab
+    Then the embedded "Accounts" tab is active
+    And the embedded pages show "Profit & Loss"
     And I am still on the fund page
 
   # FT3 — Edge case: a fund that is not set up shows the set-up choices in the pane

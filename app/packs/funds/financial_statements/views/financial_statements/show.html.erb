@@ -56,6 +56,35 @@
             <% end %>
           </div>
         <% end %>
+        <%# fund-ledger-simplify K2 / loss L3 (mocks/simplify/06_statement.html): with the ledger, the checks are one line here —
+            the detail opens below, and the full close (what to do about each) is on Close the period. Funds without the
+            ledger keep the Checks panel beside the statements, as before %>
+        <% if @ledger && %w[ready locked].include?(state) %>
+          <% list = statement.checks_list %>
+          <% compared = list.reject { |c| c["status"] == "warning" || c["key"] == "cash" } %>
+          <% agree = compared.count { |c| c["status"] == "passed" } %>
+          <% apart = compared.count { |c| c["status"] == "failed" } %>
+          <% cash = statement.cash_check %>
+          <% warn_count = statement.warning_checks.count { |c| c["key"] != "cash" } %>
+          <div class="small mt-2 d-flex flex-wrap align-items-center gap-2" id="fs_checks_line" data-controller="tooltip">
+            <span class="badge bg-success-subtle text-success" id="fs_checks_agree"><i class="ti ti-equal"></i> <%= agree %> of <%= compared.size %> checks agree</span>
+            <% if apart.positive? %><span class="badge bg-danger-subtle text-danger" id="fs_checks_apart"><i class="ti ti-alert-triangle"></i> <%= apart %> apart</span><% end %>
+            <% if cash && cash["status"] == "warning" %>
+              <span class="badge bg-danger-subtle text-danger" id="fs_checks_bank"><i class="ti ti-building-bank"></i> <%= fl_t(:bank_rec) %>: <%= fs_amount(cash["diff"].to_d.abs, @fund) %> apart<%= ", explained at lock" if statement.locked? && statement.lock_reason.present? %></span>
+            <% elsif cash && cash["status"] == "passed" %>
+              <span class="badge bg-success-subtle text-success" id="fs_checks_bank"><i class="ti ti-building-bank"></i> <%= fl_t(:bank_rec) %> agrees</span>
+            <% end %>
+            <% if warn_count.positive? %><span class="badge bg-secondary-subtle text-secondary" id="fs_checks_warnings"><i class="ti ti-alert-triangle"></i> <%= pluralize(warn_count, "warning") %></span><% end %>
+            <% if statement.locked? %>
+              <span class="badge <%= statement.drifted? ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success' %>" id="fs_checks_drift"><i class="ti ti-refresh-dot"></i>
+                <%= statement.drifted? ? "Changed since locked" : (statement.drift_checked_at ? "Today's records still give these figures" : "Not compared with today's records yet") %></span>
+            <% end %>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#fs_checks_collapse" aria-expanded="false" id="fs_checks_show">
+              <i class="ti ti-chevron-down"></i> Show checks</button>
+            <%= link_to fund_ledger_setting_path(fund_id: @fund.id, statement_id: statement.id), class: "btn btn-sm btn-outline-secondary", target: "_top", id: "fs_checks_close_link" do %>
+              <i class="ti ti-checklist"></i> Close the period<% end %>
+          </div>
+        <% end %>
       </div>
       <div class="d-flex gap-2 mt-2 mt-sm-0">
         <%# Review A3 / E90: the Excel as it stood when locked — statements, trial balance, every transaction %>
@@ -143,8 +172,18 @@
   <% end %>
 
   <% if %w[ready locked].include?(state) %>
+    <% bank_id = @ledger&.system_account_id("bank") %>
+    <% checks_panel = capture do %>
+      <%# Ledger: the cash check's "See Bank's lines" opens the Bank's drill-down (polish mock B) %>
+      <%= render "financial_statements/checks", checks: statement.checks_list, fund: @fund, ledger: @ledger.present?,
+                 cash_drill_path: (bank_id && legs_financial_statement_path(statement, account_id: bank_id, column: "balance")) %>
+    <% end %>
+    <%# Ledger: the checks open from the summary line in the header (loss L3: the detail is one click away) %>
+    <% if @ledger %>
+      <div class="collapse mb-3" id="fs_checks_collapse"><div class="row"><div class="col-lg-5"><%= checks_panel %></div></div></div>
+    <% end %>
     <div class="row">
-      <div class="col-lg-9 mb-3">
+      <div class="<%= @ledger ? 'col-12' : 'col-lg-9' %> mb-3">
         <%# ---- Statement switcher ---- %>
         <%# Same tab bar as the fund details page: justified, equal-width pills %>
         <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" id="fs_switcher">
@@ -157,12 +196,9 @@
         <%# Fund ledger: income by tax type (AIF pass-through) %>
         <%= render "financial_statements/tax_summary", statement:, fund: @fund if @ledger %>
       </div>
-      <div class="col-lg-3 mb-3">
-        <%# Ledger: the cash check's "See Bank's lines" opens the Bank's drill-down (polish mock B) %>
-        <% bank_id = @ledger&.system_account_id("bank") %>
-        <%= render "financial_statements/checks", checks: statement.checks_list, fund: @fund, ledger: @ledger.present?,
-                   cash_drill_path: (bank_id && legs_financial_statement_path(statement, account_id: bank_id, column: "balance")) %>
-      </div>
+      <% unless @ledger %>
+        <div class="col-lg-3 mb-3"><%= checks_panel %></div>
+      <% end %>
     </div>
   <% end %>
 </div>

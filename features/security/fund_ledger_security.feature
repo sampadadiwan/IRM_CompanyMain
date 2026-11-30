@@ -24,13 +24,14 @@ Feature: Fund ledger — security
     When I send a direct PATCH to "the Bank system account"
     Then the ledger request is refused
 
-  # X19 — Happy pair: the read-only user can view the Ledger tab
+  # X19 — Happy pair: the read-only user can view the ledger's state on ⚙ Setup (Close the period sends her there while
+  #       the ledger is off)
   @security @rack_test
-  Scenario: X19-H Priya can view the Ledger tab
+  Scenario: X19-H Priya can view the ledger on Setup
     Given Priya has read-only access to Alpha AIF I
     And I am logged in as Priya for the ledger
-    When I send a direct GET to "the Ledger tab"
-    Then I see the Ledger tab says "Off"
+    When I send a direct GET to "Close the period"
+    Then I see the ledger status says "Off"
 
   # X20 — Error case: status and approver can't be set from the form
   @security @rack_test
@@ -52,7 +53,9 @@ Feature: Fund ledger — security
 
     Examples:
       | verb | target            |
-      | GET  | the Ledger tab    |
+      | GET  | Close the period  |
+      | GET  | the Setup page    |
+      | GET  | How CapHive records events |
       | GET  | the journals list |
       | POST | switch on         |
 

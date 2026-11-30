@@ -1,0 +1,40 @@
+<%# Step 4 — statements generated: which run built them, and whether something approved since needs a regenerate.
+    Locals: close (FundLedgerClose), fund, step, can_edit %>
+<% statement = close.statement %>
+<% state = statement&.state %>
+<% since = close.approved_since_generated %>
+<% run = statement&.accounting_allocation_run %>
+<% actions = [] %>
+<% if statement && can_edit && statement.draft? && policy(statement).regenerate? %>
+  <% actions << button_to(regenerate_financial_statement_path(statement), class: "btn btn-sm btn-outline-primary", id: "fl_close_regenerate", form_class: "d-inline",
+                          data: { action: "click->confirm#popup", turbo: false, method: :post, title: "Regenerate statements?",
+                                  msg: fs_regenerate_action_summary(statement) }) { safe_join([tag.i(class: "ti ti-refresh"), "Generate again"], " ") } %>
+<% end %>
+<% if close.generated? %>
+  <% actions << link_to(financial_statement_path(statement, format: :xlsx), class: "btn btn-sm btn-outline-secondary", id: "fl_close_trial_balance",
+                        data: { turbo: false, bs_toggle: "tooltip" },
+                        title: "The statements Excel: statements, checks, the trial balance and every figure's ledger lines") { safe_join([tag.i(class: "ti ti-table"), "Trial balance"], " ") } %>
+  <% actions << link_to(financial_statement_path(statement), class: "btn btn-sm btn-outline-secondary", id: "fl_close_open_statements") { safe_join([tag.i(class: "ti ti-file-spreadsheet"), "Open"], " ") } %>
+<% end %>
+<% summary = if close.generated?
+               # When and by whom (the statements run's user), and the accounting run the period needs
+               by = statement.statements_allocation_run&.user&.full_name
+               [("generated #{l(statement.refreshed_at.to_date)}#{" by #{by}" if by}" if statement.refreshed_at),
+                ("allocation run ##{run.id} covers the period" if run)].compact.join(" · ")
+             end %>
+<% badge = since.positive? ? fl_close_badge("#{pluralize(since, fl_t(:journal).downcase)} approved since: generate again", "secondary", "ti-refresh") : nil %>
+<%= render layout: "fund_ledger_settings/close/step", locals: { step:, badge:, summary:, actions: safe_join(actions, " ") } do %>
+  <% unless close.generated? %>
+    <% if statement.nil? %>
+      <div class="mb-2"><strong>What to do:</strong> generate the first statements since <%= l(close.setting.go_live_date) %> on the Statements tab.
+        CapHive needs an allocation run that covers the period first.</div>
+      <%= link_to financial_statements_path(fund_id: fund.id), class: "btn btn-sm btn-outline-primary", id: "fl_close_generate" do %><i class="ti ti-plus"></i> Generate statements<% end %>
+    <% elsif state == "generating" %>
+      <div><i class="ti ti-loader-2"></i> Generating… refresh in a minute.</div>
+    <% else %>
+      <div class="mb-2 text-danger"><strong>The statements run failed.</strong> <%= statement.run_error.to_s.truncate(300) %></div>
+      <div class="d-flex flex-wrap gap-2"><%= safe_join(actions, " ") %>
+        <%= link_to allocate_form_fund_path(fund, run_allocations: true), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-list"></i> Allocation runs<% end %></div>
+    <% end %>
+  <% end %>
+<% end %>

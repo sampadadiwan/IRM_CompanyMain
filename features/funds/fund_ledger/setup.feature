@@ -7,21 +7,22 @@ Feature: Fund ledger — availability, settings, system accounts and switching o
   Background:
     Given Alpha AIF I is set up for the ledger
 
-  # H1 — Happy path: support enables the permission; the Ledger tab appears showing "Off" and nothing else changes
+  # H1 — Happy path: support enables the permission; ⚙ Setup shows the ledger "Off", and the tabs stay those of a fund
+  # without the ledger (fund-ledger-simplify: Close the period and Journal vouchers appear once it is on)
   @javascript
-  Scenario: H1 The Ledger tab appears when the entity offers the fund ledger
+  Scenario: H1 Setup offers the ledger when the entity has the permission
     Given I am logged in as Meera for the ledger
-    When I open the Financial Statements Mapping tab
-    Then the Ledger tab is shown
-    When I open the Ledger tab
-    Then I see the Ledger tab says "Off"
+    When I open the Financial Statements Accounts tab
+    Then the Financial Statements tabs are "Statements · Accounts"
+    When I open the ledger Setup
+    Then I see the ledger status says "Off"
 
-  # H2 — Happy path: setting a system account from the Ledger tab refreshes the System accounts card
+  # H2 — Happy path: setting a system account from ⚙ Setup comes back to Setup with the System accounts card refreshed
   @javascript
-  Scenario: H2 Meera sets the Bank system account on the Ledger tab
+  Scenario: H2 Meera sets the Bank system account on Setup
     Given I am logged in as Meera for the ledger
-    When I open the Ledger tab
-    And I set the "Bank" system account to "HDFC Current A/c 0123" on the Ledger tab
+    When I open the ledger Setup
+    And I set the "Bank" system account to "HDFC Current A/c 0123" on Setup
     Then the system account "Bank" shows "HDFC Current A/c 0123"
 
   # H3 — Happy path: an expense account settles against the bank
@@ -34,15 +35,17 @@ Feature: Fund ledger — availability, settings, system accounts and switching o
     When Meera sets the drawdown fee treatment to "manager"
     Then the drawdown fee treatment is "Collected for the manager"
 
-  # H5 — Happy path: with every precondition met the ledger switches on and Fund accounting is told
+  # H5 — Happy path: with every precondition met the ledger switches on from ⚙ Setup, the fund lands on Close the period
+  # with the ledger's four tabs, and Fund accounting is told
   @javascript
-  Scenario: H5 Switching the ledger on from the Ledger tab
+  Scenario: H5 Switching the ledger on from Setup
     Given the ledger system accounts are set
     And the opening balance is approved
     And I am logged in as Meera for the ledger
-    When I open the Ledger tab
+    When I open the ledger Setup
     And I click Switch on and confirm
-    Then I see the Ledger tab says "On from 01/04/2026"
+    Then the header says the ledger is on from "01/04/2026"
+    And the Financial Statements tabs are "Close the period · Statements · Journal vouchers · Accounts"
     And Ravi has 1 fund ledger notification
     And Ravi's fund ledger notification says "was switched on by Meera"
 
@@ -53,20 +56,48 @@ Feature: Fund ledger — availability, settings, system accounts and switching o
     And the opening balance is approved
     And the mapping rule "Cash In Hand" "Cash In Hand" sends entries to "HDFC Current A/c 0123"
     And I am logged in as Meera for the ledger
-    When I open the Ledger tab
+    When I open the ledger Setup
     And I click Use as bank statement balance for "Cash In Hand · Cash In Hand"
     Then the bank statement balance is "Cash In Hand" "Cash In Hand"
     And the rule "Cash In Hand · Cash In Hand" is excluded
     And the conflict list does not name "Cash In Hand · Cash In Hand"
 
-  # E1 — Edge case: an entity without the permission sees no Ledger tab, and the page itself is refused
+  # H38 — Happy path: with the ledger on, the top of the Accounts tab says mapping rules cover uploads only, and its
+  # button opens How CapHive records events (the posting rules)
   @javascript
-  Scenario: E1 No Ledger tab without the permission
+  Scenario: H38 The Accounts tab points to how CapHive records events while the ledger is on
+    Given the ledger is on
+    And I am logged in as Meera for the ledger
+    When I open the Financial Statements Accounts tab
+    Then the top of the Accounts tab says "Mapping rules are for uploaded entries only"
+    When I click How CapHive records events on the Accounts tab
+    Then I see How CapHive records events
+
+  # E92 — Edge case: with the ledger off, uploads are the only source, so the Accounts tab has no posting rules note
+  @javascript
+  Scenario: E92 No posting rules note while the ledger is off
+    Given I am logged in as Meera for the ledger
+    When I open the Financial Statements Accounts tab
+    Then the Accounts tab has no posting rules note
+
+  # E95 — Edge case: while the ledger is off, Close the period (the old Ledger tab's address, still in emails and
+  #       bookmarks) opens ⚙ Setup, which offers the layouts and statement settings as well as the ledger
+  @rack_test
+  Scenario: E95 With the ledger off, the old Ledger tab address opens Setup
+    Given I am logged in as Meera for the ledger
+    When I open the Close the period tab
+    Then I am on the ledger Setup
+    And Setup lists the layouts and the statement settings
+    And I see the ledger status says "Off"
+
+  # E1 — Edge case: an entity without the permission sees no ledger on Setup, and the ledger page itself is refused
+  @javascript
+  Scenario: E1 No ledger without the permission
     Given the entity does not offer the fund ledger
     And I am logged in as Meera for the ledger
-    When I open the Financial Statements Mapping tab
-    Then the Ledger tab is not shown
-    When I open the Ledger tab
+    When I open the ledger Setup
+    Then Setup does not offer the ledger
+    When I open the Close the period tab
     Then the ledger request is refused
 
   # E3 — Edge case: go-live in the middle of an April financial year is refused, naming the next year start

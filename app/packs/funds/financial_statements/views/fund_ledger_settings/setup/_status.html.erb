@@ -1,0 +1,85 @@
+<%# The ledger on Setup (fund-ledger-simplify K9, moved from the old Overview): on / off, Switch on / off with the
+    action-summary popups, what Switch on still needs (each with a Fix link) and the setup questions' progress.
+    Locals: fund, setting (FundLedgerSetting), check (FundLedgerSwitchCheck), progress (FundLedgerSetupProgress), can_edit %>
+<% blockers = check.blockers %>
+<% total = FundLedgerSetupProgress::KEYS.size %>
+<% current_label = FundLedgerSetupProgress::STEPS.find { |key, *| key == progress.current }&.second %>
+<div class="card shadow-sm mb-3" id="fl_status" data-controller="tooltip">
+  <div class="card-body d-sm-flex align-items-center justify-content-between gap-3">
+    <div>
+      <h5 class="mb-1"><i class="ti ti-book"></i> <%= fl_t(:ledger) %>
+        <% if setting.enabled %>
+          <span class="badge bg-success-subtle text-success" id="fl_status_badge"><i class="ti ti-circle-check"></i> On from <%= l(setting.go_live_date) %></span>
+        <% else %>
+          <span class="badge bg-secondary-subtle text-secondary" id="fl_status_badge"><i class="ti ti-circle-dashed"></i> Off</span>
+        <% end %>
+        <i class="ti ti-info-circle text-muted fs-6" data-bs-toggle="tooltip"
+           data-bs-title="With the ledger on, CapHive works out the other side of every transaction (bank, money owed, money due) from its own records, so the Balance Sheet balances without uploading those figures."></i>
+      </h5>
+      <div class="text-muted small">
+        <% if setting.enabled %>
+          Statements from <%= l(setting.go_live_date) %> include the other side of every transaction and approved <%= fl_t(:journals).downcase %>.
+        <% elsif progress.done_count.zero? %>
+          Statements for this fund are built from mapped account entries only. Setting the ledger up takes <%= total %> short questions; answers are saved as you go.
+        <% else %>
+          Set up: <%= progress.done_count %> of <%= total %> questions answered<%= " · next: #{current_label}" if current_label %>.
+        <% end %>
+      </div>
+      <% unless setting.enabled %>
+        <div class="progress mt-2" style="height: 6px; max-width: 320px;"><div class="progress-bar" style="width: <%= (progress.done_count * 100.0 / total).round %>%"></div></div>
+      <% end %>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-2 mt-sm-0">
+      <% if can_edit %>
+        <%# The setup questions: continue while off; once on, review the answers (each with a Change link) %>
+        <%= link_to fund_ledger_setup_path(fund_id: fund.id, step: setting.enabled ? FundLedgerSetupProgress::KEYS.last : (progress.done_count.zero? ? nil : progress.current)),
+                    class: "btn btn-outline-primary", id: setting.enabled ? "fl_open_setup" : "fl_continue_setup_btn" do %>
+          <i class="ti ti-wand"></i> <%= if setting.enabled then "Review setup answers" elsif progress.done_count.zero? then "Start setup" else "Continue setup" end %>
+        <% end %>
+        <% if setting.enabled %>
+          <%= button_to switch_off_fund_ledger_setting_path(fund_id: fund.id), class: "btn btn-outline-danger", id: "fl_switch_off",
+                        data: { action: "click->confirm#popup", turbo: false, method: :post, title: "Switch off the ledger for #{fund.name}?",
+                                msg: fs_action_summary([
+                                                         ["amber", "ti-file-spreadsheet", "Drafts go back to statements only", "Regenerate a draft to see it built from mapped account entries only"],
+                                                         ["green", "ti-lock", "Locked statements keep their figures", "Nothing frozen changes; switching on again needs them unlocked"],
+                                                         ["blue", "ti-archive", "Setup and #{fl_t(:journals).downcase} are kept", "Nothing you set up is deleted"]
+                                                       ], intro_action: "Switch off") } do %>
+            <i class="ti ti-player-stop"></i> Switch off
+          <% end %>
+        <% elsif blockers.empty? %>
+          <%= button_to switch_on_fund_ledger_setting_path(fund_id: fund.id), class: "btn btn-outline-success", id: "fl_switch_on",
+                        data: { action: "click->confirm#popup", turbo: false, method: :post, title: "Switch on the ledger for #{fund.name}?",
+                                msg: fs_action_summary([
+                                                         ["blue", "ti-scale", "Statements from #{l(setting.go_live_date)} include the other side of every transaction", "Regenerate a draft to see it; the Balance Sheet should balance on its own"],
+                                                         ["green", "ti-lock", "Statements before #{l(setting.go_live_date)} are not touched", "Locked statements keep their frozen figures"],
+                                                         ["amber", "ti-bell", "Fund accounting is notified", "Users tagged FundAccounting get an email and an in-app alert"]
+                                                       ], intro_action: "Switch on") } do %>
+            <i class="ti ti-player-play"></i> Switch on
+          <% end %>
+        <% else %>
+          <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-title="<%= pluralize(blockers.size, 'thing') %> left — listed below" id="fl_switch_on_disabled">
+            <button type="button" class="btn btn-outline-success" disabled><i class="ti ti-player-play"></i> Switch on</button>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+  <%# While off: what Switch on still needs, each linked to where it is fixed (no hover needed) %>
+  <% if !setting.enabled && blockers.any? %>
+    <div class="card-footer bg-white small" id="fl_blockers">
+      <div class="text-muted mb-1"><i class="ti ti-list-check"></i> Before you can switch on — <%= pluralize(blockers.size, "thing") %> left:</div>
+      <ul class="list-unstyled mb-0">
+        <% check.blocker_items.each do |text, step| %>
+          <%# Each fixed in its setup question (conflicts and locked statements where they live) %>
+          <% wizard = ->(key) { fund_ledger_setup_path(fund_id: fund.id, step: key) } %>
+          <% target = { ledger_start: wizard.("opening"), locked: financial_statements_path(fund_id: fund.id),
+                        system_accounts: wizard.("bank"), offsets: wizard.("bank"), opening: wizard.("opening"), conflicts: "#fl_conflicts" }[step] %>
+          <li class="d-flex align-items-center gap-2 py-1" id="fl_blocker_<%= step %>">
+            <i class="ti ti-circle-x text-danger"></i><span><%= text %></span>
+            <%= link_to target, class: "btn btn-sm btn-outline-primary py-0" do %>Fix<% end if target %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+</div>

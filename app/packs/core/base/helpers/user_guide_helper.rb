@@ -9,6 +9,9 @@ module UserGuideHelper
     'fund_ledger_system_accounts' => 'fund_ledger_user_guide.md',
     'fund_ledger_journals' => 'fund_ledger_user_guide.md',
     'fund_ledger_setups' => 'fund_ledger_user_guide.md',
+    # fund-ledger-simplify: All transactions (Day book) and adjustments (splits) are ledger pages too
+    'fund_ledger_transactions' => 'fund_ledger_user_guide.md',
+    'fund_ledger_splits' => 'fund_ledger_user_guide.md',
 
     'deals' => 'deals_management_user_guide.md',
     'deal_activities' => 'deals_management_user_guide.md',
@@ -178,11 +181,19 @@ module UserGuideHelper
     'event_feeds' => 'events_calendar_user_guide.md'
   }.freeze
 
+  # Single pages whose controller serves other pages too (checked before USER_GUIDE_MAPPING), fund-ledger-simplify:
+  # ⚙ Setup serves every fund (layouts and statement settings first; its ledger rows link on to the Fund Ledger guide),
+  # so it opens the Financial Statements guide; the account page (Ledger · How it's filled · Settings) the Fund Ledger guide
+  USER_GUIDE_ACTION_MAPPING = {
+    'financial_statements#setup_home' => 'financial_statements_user_guide.md',
+    'financial_statement_accounts#show' => 'fund_ledger_user_guide.md'
+  }.freeze
+
   def current_user_guide_path
     guide_file = if action_name == 'show_deleted'
                    "data_recovery_user_guide"
                  else
-                   USER_GUIDE_MAPPING[controller_name]&.gsub('.md', '')
+                   (USER_GUIDE_ACTION_MAPPING["#{controller_name}##{action_name}"] || USER_GUIDE_MAPPING[controller_name])&.gsub('.md', '')
                  end
 
     return nil unless guide_file

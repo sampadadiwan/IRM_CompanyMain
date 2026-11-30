@@ -1,0 +1,125 @@
+<%# Mapping rules (fund-ledger-simplify K3, renamed back from "Upload rules" 30/11/2026), in three tabs like a bank feed:
+      For review — uploaded rows no rule takes (today's Unmapped), each with Map / Exclude
+      Placed     — the rules that send rows to an account (with the 💡 "how this rule works" story and, ledger on, the other side)
+      Excluded   — rules that keep rows off the statements on purpose, and what those rows are used for instead
+    The old "How the mapping works" card is the (i) tooltip on the card title (loss L11). Locals: can_edit, here %>
+<% account_index = @accounts.index_by(&:id) %>
+<% period_label = "#{l(@period_start)} – #{l(@period_end)}" %>
+<% placed = @rules.reject(&:excluded) %>
+<% excluded = @rules.select(&:excluded) %>
+<% tab_path = ->(tab) { financial_statement_mappings_path(fund_id: @fund.id, view: "rules", tab:, period_start: @period_start, period_end: @period_end) } %>
+<%# What each excluded rule's rows are kept for: the bank statement balance (bank reconciliation), the NAV and capital tie-outs %>
+<% used_for = {} %>
+<% used_for[@bank_statement] = "#{fl_t(:bank_rec)}: the balance as per bank" if @bank_statement %>
+<% used_for[[@setting.nav_entry_type, @setting.nav_entry_name]] = "NAV tie-out check" if @setting.respond_to?(:nav_entry_type) && @setting.nav_entry_type.present? %>
+<% used_for[[@setting.capital_entry_type, @setting.capital_entry_name]] = "Each investor's capital check" if @setting.respond_to?(:capital_entry_type) && @setting.capital_entry_type.present? %>
+
+
+<div class="card shadow-sm mb-3" id="fs_rules" data-controller="tooltip">
+  <div class="card-header bg-white">
+    <h6 class="mb-0"><i class="ti ti-arrows-split"></i> Mapping rules <span class="text-muted fw-normal small">· uploaded entries → accounts</span>
+      <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip"
+         data-bs-title="A rule sends uploaded rows with an entry type (and, optionally, an exact name) to one account, or excludes them. A rule with no name catches every name of its type, including names uploaded later; an exact name wins over it. Rows with amounts and no rule wait under For review: statements can't be locked until none are left. Rules match the fund's own entry names; nothing is renamed."></i></h6>
+  </div>
+  <%# The three tabs, with their counts in the label (a badge disappears on the active pill) %>
+  <div class="px-3 pt-3">
+    <nav class="nav nav-pills" id="fs_rules_tabs">
+      <%= link_to tab_path.call("review"), class: "nav-link #{'active' if @rules_tab == 'review'}", id: "fs_rules_tab_review" do %>
+        <i class="ti ti-inbox"></i> For review (<%= @result.unmapped.size %>)<% end %>
+      <%= link_to tab_path.call("placed"), class: "nav-link #{'active' if @rules_tab == 'placed'}", id: "fs_rules_tab_placed" do %>
+        <i class="ti ti-circle-check"></i> Placed (<%= placed.size %>)<% end %>
+      <%= link_to tab_path.call("excluded"), class: "nav-link #{'active' if @rules_tab == 'excluded'}", id: "fs_rules_tab_excluded" do %>
+        <i class="ti ti-circle-off"></i> Excluded (<%= excluded.size %>)<% end %>
+    </nav>
+  </div>
+  <div class="card-body">
+    <% case @rules_tab %>
+    <% when "review" %>
+      <%# Rows no rule takes (today's Unmapped): Map sends the name to an account, Exclude keeps it off on purpose %>
+      <div id="fs_unmapped">
+        <% if @result.unmapped.empty? %>
+          <p class="mb-0 text-success" id="fs_unmapped_none"><i class="ti ti-circle-check"></i> Nothing for review: every uploaded row in <%= period_label %> has a rule.</p>
+        <% else %>
+          <p class="small text-muted">Uploaded rows with amounts between <%= period_label %> and no rule. Each is left off every statement until you place or exclude it.</p>
+          <table class="table table-bordered dataTable action_table hover mb-0" id="fs_unmapped_table">
+            <thead><tr><th>Entry type</th><th>Name</th><th class="text-end">This period</th><th class="text-end">Balance</th><% if can_edit %><th>Actions</th><% end %></tr></thead>
+            <tbody>
+              <% @result.unmapped.each do |u| %>
+                <tr>
+                  <td><%= u["entry_type"] %></td>
+                  <td><%= u["name"] %></td>
+                  <td class="text-end"><%= fs_amount(u["period"], @fund) %></td>
+                  <td class="text-end"><%= fs_amount(u["balance"], @fund) %></td>
+                  <% if can_edit %>
+                    <td class="text-nowrap">
+                      <%= link_to new_financial_statement_mapping_rule_path(fund_id: @fund.id, entry_type: u["entry_type"], name: u["name"], return_to: here),
+                                  class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-arrow-right"></i> Map<% end %>
+                      <%= button_to financial_statement_mapping_rules_path(return_to: here), method: :post, class: "btn btn-sm btn-outline-secondary", form_class: "d-inline",
+                                    params: { "financial_statement_mapping_rule[fund_id]" => @fund.id, "financial_statement_mapping_rule[entry_type]" => u["entry_type"],
+                                              "financial_statement_mapping_rule[name]" => u["name"], "financial_statement_mapping_rule[target]" => "excluded" } do %><i class="ti ti-circle-off"></i> Exclude<% end %>
+                    </td>
+                  <% end %>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      </div>
+    <% else %>
+      <% list = @rules_tab == "placed" ? placed : excluded %>
+      <% if list.empty? %>
+        <p class="text-muted mb-0"><%= @rules_tab == "placed" ? "No rules place rows yet." : "No rules exclude rows." %>
+          <% if can_edit && @accounts.any? %>Use <strong>Map</strong> on a row for review, or <strong>Add mapping rule</strong>.<% end %></p>
+      <% else %>
+        <table class="table table-bordered dataTable action_table hover mb-0" id="fs_rules_table">
+          <thead><tr><th style="width: 1%"></th><th>Entry type</th><th>Name</th>
+            <% if @rules_tab == "placed" %>
+              <th>Goes to</th>
+              <% if @ledger_on %><th>Other side <i class="ti ti-info-circle" data-bs-toggle="tooltip"
+                title="Where the other half of each row goes: the account's other side (offset account). Goes to + Other side = the two lines the ledger shows"></i></th><% end %>
+            <% else %>
+              <th>Kept for <i class="ti ti-info-circle" data-bs-toggle="tooltip" title="What the excluded rows are used for instead, if anything (a check reads them)"></i></th>
+            <% end %>
+            <th class="text-end">Names <i class="ti ti-info-circle" data-bs-toggle="tooltip" title="How many different entry names this rule catches in these dates (not how many rows)"></i></th>
+            <th class="text-end"><%= period_label %></th>
+            <% if can_edit %><th>Actions</th><% end %></tr></thead>
+          <tbody>
+            <% list.each do |rule| %>
+              <% preview = @rule_previews[[rule.entry_type, rule.name.to_s]] %>
+              <tr id="fs_rule_<%= rule.id %>">
+                <%# 💡 the rule's flow: what comes in, what it does, what goes out %>
+                <td><button type="button" class="btn btn-sm btn-link p-0 text-warning" id="fs_rule_flow_btn_<%= rule.id %>"
+                            data-bs-toggle="modal" data-bs-target="#fs_rule_flow_<%= rule.id %>" title="How this rule works: what comes in, what it does, what goes out"
+                            aria-label="How this rule works"><i class="ti ti-bulb fs-5"></i></button></td>
+                <td><%= rule.entry_type %></td>
+                <td><%= rule.any_name? ? tag.span("(any name)", class: "text-muted") : rule.name %></td>
+                <% if @rules_tab == "placed" %>
+                  <td><%= rule.account&.name %></td>
+                  <% if @ledger_on %><td><%= rule.account.nil? ? tag.span("—", class: "text-muted") : fs_other_side(rule.account, settles: @settles, accounts: account_index, return_to: here, can_edit:) %></td><% end %>
+                <% else %>
+                  <td><%= used_for[[rule.entry_type, rule.name.to_s]] || used_for.find { |(type, name), _| type == rule.entry_type && rule.name.blank? && name.present? }&.last || tag.span("Left off the statements", class: "text-muted") %></td>
+                <% end %>
+                <td class="text-end"><%= preview["count"] %></td>
+                <td class="text-end"><%= rule.excluded ? "—" : fs_amount(preview["period"], @fund) %></td>
+                <% if can_edit %>
+                  <td class="text-nowrap">
+                    <%= link_to edit_financial_statement_mapping_rule_path(rule, return_to: here), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-edit"></i> Edit<% end %>
+                    <%= button_to financial_statement_mapping_rule_path(rule, return_to: here), method: :delete, class: "btn btn-sm btn-outline-danger", form_class: "d-inline",
+                                  data: { action: "click->confirm#popup", turbo: false, method: :delete, title: "Delete this rule?",
+                                          msg: "Rows it catches (#{ERB::Util.h(rule.key_label)}) go back to For review until another rule covers them." } do %><i class="ti ti-trash"></i> Delete<% end %>
+                  </td>
+                <% end %>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+        <%# One 💡 popup per rule (rendered once, opened by the row's bulb) %>
+        <% list.each do |rule| %>
+          <%= render "financial_statement_mappings/rule_flow", rule:, fund_id: @fund.id, period_start: @period_start, period_end: @period_end,
+                     flow: fs_rule_flow(rule, fund: @fund, preview: @rule_previews[[rule.entry_type, rule.name.to_s]], settles: @settles, accounts: account_index,
+                                              placements: @placements, ledger_on: @ledger_on, period: period_label, bank_statement: @bank_statement) %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

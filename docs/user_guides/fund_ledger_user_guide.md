@@ -2,7 +2,7 @@
 
 The fund ledger is an optional add-on to Financial Statements. When it is on, CapHive works out the other side of every transaction it already records — cash in the bank, money investors owe, fees owed to the manager, tax withheld — so a fund's Balance Sheet balances without uploading those figures by hand. Things CapHive has no record of (the opening balance, paying a bill, depositing TDS) are entered as journal vouchers (journal entries on US sites) that a second person approves.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Financials ▾ → Statements** (or **Actions → Account Entries → Financial Statements**) → **Ledger** tab. The row of buttons under the tab bar switches between the ledger's pages: **Overview** (switch on/off, this period's close, posting rules, and **Start setup** / **Continue setup**, which opens the six-step setup wizard), **Day book** (every transaction with both sides, **Download Excel** — **Journal report** on US sites), **Journal vouchers** (**New journal voucher**, **Import from Excel** — **Journal entries** on US sites) and **Settings**. The tab appears only when CapHive support has switched on **Fund ledger** for your firm. Viewing needs read access to the fund; changing settings, system accounts and journals needs update access; approving journals also needs the **Approver** role.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Financials ▾ → Statements** (or **Actions → Account Entries → Financial Statements**). With the ledger on, the tabs are **Close the period** · **Statements** · **Journal vouchers** · **Accounts**, with **⚙ Setup** at the top right; with it off, **Statements** · **Accounts** and **⚙ Setup**. **Accounts** has four pills: **Accounts**, **Mapping rules**, **How CapHive records events** and **All transactions** (the Day book). Clicking an account opens its page: **Ledger**, **How it's filled**, **Settings**. Switching the ledger on and its setup are under **⚙ Setup**. The ledger appears only when CapHive support has switched on **Fund ledger** for your firm. Viewing needs read access to the fund; changing settings, system accounts and journals needs update access; approving journals also needs the **Approver** role.
 
 > **Concepts, with examples and screens:** [Financial statements, mapping and the fund ledger — the concepts, one at a time](/guides/fund_ledger_concepts/index.html?v=20261113) (a slide deck: why each concept is needed, how it's set up and used, what it results in, and how it links to the others).
 
@@ -14,25 +14,27 @@ The fund ledger is an optional add-on to Financial Statements. When it is on, Ca
 
 1. [What this is for](#what-this-is-for)
 2. [The idea in plain words](#the-idea-in-plain-words)
-3. [Key terms](#key-terms)
-4. [Terms in India and the US](#terms-in-india-and-the-us)
-5. [Before you start](#before-you-start)
-6. [Setting up a fund (once)](#setting-up-a-fund-once)
-7. [Switching the ledger on](#switching-the-ledger-on)
-8. [Journal vouchers (manual journals)](#journal-vouchers-manual-journals)
-9. [How the figures are worked out](#how-the-figures-are-worked-out)
-10. [Bank reconciliation and locking](#bank-reconciliation-and-locking)
-11. [The Overview and closing a period](#the-overview-and-closing-a-period)
-12. [Splits: more detail than the fixed rules](#splits-more-detail-than-the-fixed-rules)
-13. [Drill-down and income by tax type](#drill-down-and-income-by-tax-type)
-14. [The Day book: both sides of every transaction](#the-day-book-both-sides-of-every-transaction)
-15. [Importing journals from Excel](#importing-journals-from-excel)
-16. [Switching the ledger off](#switching-the-ledger-off)
-17. [Worked example: Alpha AIF I goes live](#worked-example-alpha-aif-i-goes-live)
-18. [Who can do what](#who-can-do-what)
-19. [Notifications](#notifications)
-20. [Frequently Asked Questions](#frequently-asked-questions)
-21. [Related Guides](#related-guides)
+3. [The screens: one tab per job](#the-screens-one-tab-per-job)
+4. [Key terms](#key-terms)
+5. [Terms in India and the US](#terms-in-india-and-the-us)
+6. [Before you start](#before-you-start)
+7. [Setting up a fund (once)](#setting-up-a-fund-once)
+8. [Switching the ledger on](#switching-the-ledger-on)
+9. [Journal vouchers (manual journals)](#journal-vouchers-manual-journals)
+10. [How the figures are worked out](#how-the-figures-are-worked-out)
+11. [Accounts: what fills each account](#accounts-what-fills-each-account)
+12. [Close the period](#close-the-period)
+13. [Bank reconciliation and locking](#bank-reconciliation-and-locking)
+14. [Adjustments (splits): more detail than the fixed rules](#adjustments-splits-more-detail-than-the-fixed-rules)
+15. [One account's ledger, the trace and income by tax type](#one-accounts-ledger-the-trace-and-income-by-tax-type)
+16. [All transactions (the Day book)](#all-transactions-the-day-book)
+17. [Importing journals from Excel](#importing-journals-from-excel)
+18. [The Setup page and switching the ledger off](#the-setup-page-and-switching-the-ledger-off)
+19. [Worked example: Alpha AIF I goes live](#worked-example-alpha-aif-i-goes-live)
+20. [Who can do what](#who-can-do-what)
+21. [Notifications](#notifications)
+22. [Frequently Asked Questions](#frequently-asked-questions)
+23. [Related Guides](#related-guides)
 
 ---
 
@@ -40,7 +42,7 @@ The fund ledger is an optional add-on to Financial Statements. When it is on, Ca
 
 - Funds usually upload only one side of each transaction: the expense or the income. The Balance Sheet then can't balance, because nothing records that the money left (or reached) the bank.
 - With the ledger on, every uploaded expense and income gets its other side from a one-time rule, and calls, collections, distributions, purchases, sales and valuations get both sides from fixed recipes.
-- Funds that don't switch it on are not affected at all: their statements work exactly as before.
+- Funds that don't switch it on are not affected: their statements work exactly as before.
 
 ## The idea in plain words
 
@@ -54,35 +56,79 @@ Every transaction changes two things so that **assets = liabilities + capital** 
 
 The ledger never stores these sides: it works them out every time statements are generated, from the records as they are now. Locking a statement freezes the figures, as it always has.
 
+Every figure comes from one of four places, and the screens show which with the same icon everywhere:
+
+```mermaid
+flowchart LR
+  R["CapHive records<br/>calls, payments, distributions,<br/>trades, valuations"] --> L["Lines<br/>worked out each time"]
+  U["Uploads<br/>bills, interest<br/>(mapping rule + other side)"] --> L
+  J["Journal vouchers<br/>typed or imported, approved"] --> L
+  A["Adjustments (splits)<br/>part of a line moved"] --> L
+  L --> S["Statements, each account's ledger,<br/>All transactions"]
+```
+
+## The screens: one tab per job
+
+The Financial Statements pages are organised by the job you are doing:
+
+```mermaid
+flowchart LR
+  subgraph TABS["Tabs (ledger on)"]
+    C["Close the period<br/>this period's close, step by step"]
+    S["Statements<br/>generate, read, lock, download"]
+    J["Journal vouchers<br/>what CapHive has no record of"]
+    A["Accounts<br/>where each figure comes from"]
+  end
+  A --> A1["Accounts"]
+  A --> A2["Mapping rules<br/>uploaded entries → accounts"]
+  A --> A3["How CapHive records events<br/>(posting rules)"]
+  A --> A4["All transactions<br/>(Day book)"]
+  G["⚙ Setup<br/>switch on/off, setup questions,<br/>system accounts, layouts, settings, Xero"]
+```
+
+| Tab or button | What it's for | Shown when |
+|---|---|---|
+| **Close the period** | The close of the newest statements since the ledger start date: six steps, each saying what to do | The ledger is on |
+| **Statements** | Generate a period, read the statements, lock, Excel and PDF | Always |
+| **Journal vouchers** | Journals typed or imported, opening on your own work; the badge counts those waiting for approval | The ledger is on, or a journal exists (the opening balance while setting up) |
+| **Accounts** | Every account with what fills it; the pills hold the mapping rules, the posting rules and every transaction | Always |
+| **⚙ Setup** | Everything set up once: the ledger's status and setup questions, system accounts, Layouts, Statement settings, Ledger settings, Balance as per bank, Xero | Always (the ledger part only with the Fund ledger feature) |
+
+Old links to the ledger's Overview and to the old setup steps open the page that now holds them.
+
 ## Key terms
 
 | Term | Meaning |
 |---|---|
-| **Ledger mode** | A fund either builds statements from mapped entries only (off) or adds the ledger from a go-live date (on) |
-| **Ledger start date** | The first day of a financial year from which the ledger counts (called go-live before 2026-11-13; accountants also say conversion date). Everything before it comes from the opening balance |
-| **System account** | Which of the fund's own accounts plays a fixed part: Bank, Drawdown receivable, Contributions, TDS payable and so on. CapHive fills these accounts itself from its records and journals. There are eleven (Other fees collected was added for fees charged on top of calls), and the list is fixed: you choose which account is each one and what it is called. Not to be confused with a user's role (Approver, Company admin), which controls what a person may do |
-| **Your accounts** | Every other statement account — expenses, income, payables, extra assets, capital lines. They hold what CapHive has no record of, and are filled only by your uploads (mapping rule + offset account), journal vouchers and your splits |
-| **Split** | Your rule that moves part of one line CapHive records (e.g. the carry kept back from a distribution) to an account you pick (Carry payable). The line gives up exactly what the split takes, so the transaction still balances |
-| **Transaction** | One event with all its lines: a collection, a distribution, a trade, one uploaded entry with its other side, one journal. Its debits always equal its credits |
-| **Debit / Credit** | The two sides of a transaction. A debit is an asset or expense going up, or a liability, capital or income going down; a credit is the opposite. The Day book, the journal form and the journal import use them; statements and the journal form show signed amounts instead |
-| **Offset account** | For an income or expense account: where the other side of its uploaded entries goes — the bank (paid straight away) or a payable (paid later). Called "settles against" before 2026-11-13 |
-| **Journal voucher (JV)** | Lines (account and amount) typed in for something CapHive has no record of — a manual journal. They must balance and need a second person's approval. **Journal entry (JE)** on US sites |
-| **Posting rules** | The fixed table of what CapHive writes for each event (call, collection, distribution, trade, valuation, upload, journal), shown on the Overview in your account names |
-| **Day book** | Every transaction the ledger counts, with its debits and credits. **Journal report** on US sites |
-| **Bank reconciliation** | CapHive's Bank figure compared with your uploaded bank statement balance on each statement (was "cash check"). **Cash reconciliation** on US sites |
-| **Single-sided entry** | An uploaded entry whose account has no offset account, so CapHive writes no other side (was "One side only") |
-| **Opening balance** | The journal holding the fund's Balance Sheet on the day before go-live |
-| **Conflict** | A mapping rule that sends uploaded entries to an account the ledger now fills itself, which would count them twice |
+| **Ledger mode** | A fund either builds statements from mapped entries only (off) or adds the ledger from a start date (on) |
+| **Ledger start date** | The first day of a financial year from which the ledger counts; shown as **Books beginning from** in setup (accountants also say conversion date). Everything before it comes from the opening balance |
+| **System account** | Which of the fund's own accounts does one of eleven fixed jobs: Bank, Drawdown receivable, Contributions, TDS payable and so on. CapHive fills these accounts itself. You choose which account does each job and what it is called. Not to be confused with a user's role (Approver, Company admin) |
+| **Your accounts** | Every other statement account — expenses, income, payables, extra capital lines — filled only by your uploads, journal vouchers and adjustments |
+| **Mapping rule** | Sends uploaded entries of an entry type (and optionally an exact name) to an account, or excludes them: **Mapping rules · uploaded entries → accounts** |
+| **Other side** (offset account) | For an income or expense account: where the other side of its uploaded entries goes — the bank (paid straight away) or a payable (owed). A setting on the account, not a second mapping rule |
+| **How CapHive records events** (posting rules) | The fixed recipes for what CapHive writes for each event (call, collection, distribution, trade, valuation), shown in your account names |
+| **Adjustment** (split) | Your rule that moves part of one line CapHive records (for example the carry kept back from a distribution) to an account you pick. The line gives up exactly what the adjustment takes, so the transaction still balances |
+| **Counted twice** (conflict) | A mapping rule that sends uploaded entries to an account the ledger now fills itself |
+| **Transaction** | One event with all its lines. Its debits always equal its credits |
+| **Debit / Credit** | The two sides of a transaction. A debit is an asset or expense going up, or a liability, capital or income going down; a credit is the opposite |
+| **Journal voucher (JV)** | Lines typed in for something CapHive has no record of. They must balance and need a second person's approval. Each has a voucher type: **Payment**, **Receipt**, **Journal**, **Contra** (between two of the fund's bank accounts), **Opening balance** or **Reversal** |
+| **Narration** | A journal voucher's description |
+| **All transactions** (Day book) | Every transaction the ledger counts, with its debits and credits |
+| **Bank reconciliation** | CapHive's Bank figure compared with your uploaded bank statement balance (**Balance as per bank**) |
+| **Single-sided entry** | An uploaded entry whose account has no other side, so CapHive writes none |
+| **Opening balance** | The journal holding the fund's Balance Sheet on the day before the ledger start date |
 
 ## Terms in India and the US
 
-CapHive runs separate sites for India and the US. The ledger uses each market's accounting words, chosen by the site, not by your browser or your firm. Your fund's own account names are never changed: they are yours, and the two starter templates already use each market's names.
+CapHive runs separate sites for India and the US. The ledger uses each market's accounting words, chosen by the site, not by your browser or your firm. Your fund's own account names are never changed.
 
 | What it is | India site | US site |
 |---|---|---|
 | Page of every transaction with both sides | **Day book** | **Journal report** |
 | One account's lines with a running balance | **Account ledger** | **Account transactions** |
 | A manual journal | **Journal voucher** (**JV #12**) | **Journal entry** (**JE #12**) |
+| A journal's description | **Narration** | **Description** |
+| Voucher type for money moved between bank accounts | **Contra** | **Transfer** |
 | The bank system account | **Bank** | **Cash** |
 | Money investors owe on calls | **Drawdown receivable** | **Capital contributions receivable** |
 | Holdings' value above cost | **Fair value adjustment** | **Unrealized appreciation on investments** |
@@ -90,9 +136,11 @@ CapHive runs separate sites for India and the US. The ledger uses each market's 
 | Tax withheld from distributions | **TDS payable** | **Withholding tax payable** |
 | Bank figure against the bank statement | **Bank reconciliation** | **Cash reconciliation** |
 | The Excel filed at lock | **Audit support as locked** | **Close package as locked** |
+| Account groups on **Accounts** | Tally's: Bank Accounts, Current Assets, Investments, Current Liabilities, Duties & Taxes, Capital Account, Indirect Incomes, Indirect Expenses | Cash and bank, Current assets, Investments, Liabilities, Taxes payable, Equity, Revenue, Expenses |
+| Balances on Accounts and in ledgers | With **Dr** / **Cr** (₹2,30,71,000 Dr) | Signed (+ / −) |
 | Tax types | **STCG**, **LTCG**, Business income | **Short-term capital gain**, **Long-term capital gain**, Ordinary business income |
 
-Both sites use the same **Ledger start date**, **Offset account**, **Posting rules** and **Single-sided entry**. This guide uses the India words; read the US word from the table.
+The setup questions' labels (**Books beginning from**, **Opening balances**, **Balance as per bank**) use the India words on both sites for now. This guide uses the India words; read the US word from the table.
 
 ## Before you start
 
@@ -103,155 +151,170 @@ Both sites use the same **Ledger start date**, **Offset account**, **Posting rul
 
 ## Setting up a fund (once)
 
-Setup is a six-step wizard, one question per screen. Open it with **Start setup** (or **Continue setup — step N of 6**) at the top of the ledger's **Overview**; once the ledger is on, **Setup** beside **Switch off** opens its last step, where every answer has a **Change** link. Each step saves when you click its main button, so **Save and exit** loses nothing. **Start setup** opens step 1; **Continue setup** opens the step you stopped at. Every step has a help box with one worked example, and **Back**. New to the ledger? Click **2-minute tour** in the blue box on the Overview first.
+Open **⚙ Setup** and click **Start setup** (or **Continue setup**). Setup asks four questions on one page: the open one shows in full, each other one is one line with a tick, a short summary and **Change** (or its number and **Open**). Each question saves when you click its main button, so leaving loses nothing. Once the ledger is on, **Review setup answers** on Setup opens the same page.
 
 ```mermaid
 flowchart LR
-  A["1 Accounts"] --> B["2 System accounts"] --> C["3 Offset accounts"] --> D["4 Start date & bank"] --> E["5 Opening balance"] --> F["6 Review & switch on"]
+  A["1 Which accounts?"] --> B["2 Your bank, and is each bill<br/>paid or owed?"] --> C["3 Books beginning from,<br/>and opening balances"] --> D["4 Anything counted twice?<br/>then Switch on"]
 ```
 
-1. **Accounts** — the fund's statement accounts. **Use this template** (Indian AIF, or VC / PE US GAAP), **Copy** another fund of your firm you can edit, or **Continue with these accounts**. Accounts the fund already has are skipped, system accounts already set are kept, and journals are never copied.
-2. **System accounts** — one row per system account this fund needs, each with a suggested account and a badge: **same name**, **similar name**, or **only one — check**. Change any that's wrong, or pick **+ Create new**, which uses your account of exactly that name if you have one and otherwise creates it. The ones the fund doesn't need yet are listed folded, with why. Later, the Overview's **System accounts** card still has **Change** (a different account) and **Rename** (same account, new name, e.g. "HDFC Bank A123456").
-3. **Offset accounts** — for each income and expense account, **Paid from the bank** or **Owed** (then pick the payable). **All paid from the bank** sets every row to the Bank. A row with neither picked is left as it is; change one later on the Mapping tab (**Edit** → **Ledger** box).
-4. **Start date & bank** — the ledger start date, picked from the fund's financial years (it can't change while the ledger is on); how fees called with capital are treated; and which uploaded entry is the bank statement balance (or **skip for now**). Settings under the tab bar changes them later.
-5. **Opening balance** — the audited Balance Sheet on the day before the start date, laid out as one: what the fund owns beside what it owes and investors' capital, with a line that turns green when they balance. **Send for approval and continue** sends it to approvers tagged Fund accounting; **Save draft** keeps it. Once sent it is shown read only with a link to the voucher.
-6. **Review & switch on** — your answers with **Change** links, anything still missing with a **Fix** link, and **Switch on the ledger**. While the opening balance waits for approval, Switch on stays off and **Remind approvers** tells them again.
+1. **Which accounts?** — **Use this template** (Indian AIF, or VC / PE US GAAP), **Copy** another fund of your firm you can edit, or keep the accounts you have. Accounts the fund already has are skipped, system accounts already set are kept, and journals are never copied.
+2. **Your bank, and is each bill paid or owed?** — one save covering the account that does the **Bank** job (with **Rename**, for example "HDFC Current A/c 0123"), the other system accounts the fund needs (folded under "other accounts CapHive fills"; **Change any**), and for each income and expense account its **Other side**: paid from the bank, or owed in a payable you pick. **All paid from the bank** sets every row to the bank.
+3. **Books beginning from, and opening balances** — the ledger start date (the first day of a financial year; it can't change while the ledger is on), how fees called with capital are treated, **Balance as per bank** (which uploaded entry holds the bank statement balance, optional), and the audited Balance Sheet on the day before the start date, laid out as what the fund owns beside what it owes and investors' capital, with a line that turns green when they balance. **Save draft** keeps it; **Send for approval** sends it to approvers tagged Fund accounting. While it waits, **Remind approvers** tells them again.
+4. **Anything counted twice?** — each old mapping rule that would count a figure twice, as a card with **Use it as the balance as per bank** (for an uploaded bank balance) or **Stop counting it**; then what else Switch on still needs, each with **Fix**; then **Switch on**.
 
 ## Switching the ledger on
 
-Click **Switch on the ledger** on the wizard's last step, or **Switch on** on the Overview. Both stay disabled until every setup step is done; the Overview's **Before you can switch on** and the wizard's review list each thing left with a **Fix** link to the wizard step that fixes it. The page also lists:
-
-- **Conflicts** — a mapping rule feeding a balance-sheet account or the realised / unrealised gain accounts. Click **Exclude**, or for a rule feeding Bank (for example Cash In Hand) **Use as bank statement balance**, which keeps the entry for the cash comparison instead of counting it as cash.
-- **Accounts without an offset account** — click **Set**.
-- **Locked statements after the ledger start date** — unlock them first; switching on would change their figures.
-
-Once on, regenerate any draft statements to see the derived figures. Users tagged Fund accounting get an email and an in-app alert.
+Click **Switch on** on setup question 4, or on the **⚙ Setup** page. It stays disabled until nothing is missing; the list under it names each thing left — the ledger start date, a system account, an account with no other side, the approved opening balance, something counted twice, or statements locked after the start date — each with a **Fix** link. Clicking it opens a popup saying what will happen: statements from the start date include the other side of every transaction, earlier and locked statements are not touched, and Fund accounting is told. Once on, regenerate any draft statements to see the derived figures, and the **Close the period** tab appears.
 
 ## Journal vouchers (manual journals)
 
-Click **Journal vouchers** under the Ledger tab bar. A number on the button counts the vouchers waiting for approval.
+The **Journal vouchers** tab lists the fund's journals. It opens on your own work: approvers on **Needs my approval** (waiting journals someone else prepared), everyone else on **My drafts** (your drafts and rejected journals). The other views are **Waiting for approval**, **Approved** and **All**, each with its count; search, type, status and upload filters open **All**. Each row shows its voucher type, the narration with each account and which way it moves, the amount, the state and its buttons.
 
-- **New journal voucher**: pick the date, kind (Payment, Adjustment, Opening balance) and description, then the lines. For a common payment click a **Quick fill** button first — **Management fee paid**, **TDS deposited**, **Other fees paid onward**, **Bill paid from the bank** (shown when the fund has the system accounts they use): it fills the two accounts and the description, and the amount you type in the first **Debit** is copied to the second line's **Credit**. Put each line's amount in **Debit** or **Credit**: a debit raises an asset or expense and lowers a liability, partners' capital or income; a credit does the opposite. Under each account the form says which way it moves. The line under the table compares the debits with the credits; **Save draft** is disabled until they are equal. Below it, **What this does** says each account's move in words, for example "Fee payable goes down 4,72,000.00 · Bank goes down 4,72,000.00". The journal's page shows the same Debit and Credit columns.
-- **Submit for approval**: approvers tagged Fund accounting are told.
-- **Approve** / **Reject**: only someone with the Approver role who did not create or edit the journal. Rejecting needs a reason and returns it to Draft.
-- **Reverse**: an approved journal is never edited. Reverse creates a new draft with every line the other way round, which also needs approval.
+- **New journal voucher** starts with **What happened?**, each choice with its voucher type: **Paid the manager**, **Deposited TDS**, **Paid carry**, **Paid other fees onward**, **Paid a bill** (Payment); **Received a dividend** (Receipt); **Moved money** between two of the fund's bank accounts (Contra); **A bill is owed**, **Correct a mistake**, **Something else** (Journal). A choice fills the accounts it can find in the fund's own names and the narration; type the amount. **Type the lines myself** goes straight to the lines.
+- **Lines:** put each amount in **Debit** or **Credit**: a debit raises an asset or expense and lowers a liability, capital or income; a credit does the opposite. Below the lines, the effect shows each account's debit, credit and balance before → after, and a line saying whether debits equal credits. **Save draft** or **Save and send for approval**.
+- **Approve** / **Reject**: only someone with the Approver role who did not create or edit the journal. Approve opens a popup saying it counts in the period's figures, can't be edited afterwards, and the preparer is told. Rejecting needs a reason and returns it to its preparer's drafts.
+- **Reverse** (or **Correct a mistake**): an approved journal is never edited. Reverse creates a new draft with every line the other way round, which also needs approval.
 - **Attachments**: add the invoice, challan or auditor's letter on the journal's page.
-- **Import from Excel**: many journals at once from a spreadsheet — see [Importing journals from Excel](#importing-journals-from-excel).
+- **Import from Excel**: many journals at once — see [Importing journals from Excel](#importing-journals-from-excel).
 
-Only approved journals count in statements. A journal dated inside a locked statement's period can't be approved until that statement is unlocked.
+Only approved journals count in statements. A journal dated inside a locked statement's period can't be approved until that statement is unlocked. Journals entered before voucher types existed as "Adjustment" show as Journal.
 
 ## How the figures are worked out
 
-When statements are generated for a period on or after go-live, CapHive adds to the mapped entries:
+When statements are generated for a period on or after the ledger start date, CapHive adds to the mapped entries:
 
 | Record | Other side |
 |---|---|
-| Expense or income entry | Its account's offset account (Bank, or a payable) |
+| Expense or income entry | Its account's other side (Bank, or a payable) |
 | Capital call (due date) | Drawdown receivable up by the call and any **Other Fees** charged with it, Contributions up by the call, **Other fees collected** up by the Other Fees |
 | Collection (payment date) | Bank up, Drawdown receivable down |
-| Distribution payment (completed, payment date) | Distributions down by the gross amount, Bank down by the net paid, TDS payable up by the tax withheld, Contributions up by any amount reinvested, Fee payable up by any other deductions (Expense fees) |
+| Distribution payment (completed, payment date; approving a distribution records nothing) | Distributions down by the gross amount, Bank down by the net paid, TDS payable up by the tax withheld, Contributions up by any amount reinvested, Fee payable up by any other deductions (Expense fees) |
 | Purchase | Investments at cost up, Bank down |
 | Sale | Bank up by the proceeds, Investments at cost down by the cost sold, Realised gain for the difference |
 | Valuation | Fair value adjustment and Change in unrealised gain move together |
 | Approved journal voucher | As typed |
 | Stock conversion | Nothing: the converted shares carry the cost already paid for the original ones |
-| Dividends or interest from portfolio companies | Nothing: upload them as account entries or enter a journal (the statements warn when there are any) |
+| Dividends or interest from portfolio companies | Nothing: upload them as account entries or enter a journal (Close the period reminds you) |
 
-The Overview shows the same table for your fund, in its own account names: **Posting rules · how each event is recorded**.
+**Accounts → How CapHive records events** shows the same table for your fund, in its own account names: one card per event (the distribution one is **Distribution paid**, recorded when each payment is completed), marked **Fixed**, with the fund's last real event of that kind and **See all** (its transactions). These are not mapping rules: mapping rules only place uploaded entries, and while the ledger is on a note at the top of **Accounts** says so, with a button to this page.
 
 Entries and records dated before the ledger start date don't count; the opening balance stands in for them. A period that starts before the ledger start date and ends after it can't be generated: generate up to the day before, or from the start date.
 
-## Bank reconciliation and locking
+## Accounts: what fills each account
 
-With a bank statement balance set up (Ledger tab → **Settings**), every statement shows a **Bank reconciliation** check (called the cash check before 2026-11-13): CapHive's bank figure against the latest bank statement balance entry on or before the period end.
+**Accounts → Accounts** lists every account the way the statements group it, for every fund.
 
-- **Passed**: they agree to within one unit.
-- **Warning**: they differ. The message says whether there is more or less cash than CapHive expects. Click the bank line to see every transaction behind it.
-- **Skipped**: no bank statement balance is set up, or none was uploaded for the period.
+- **Toolbar:** the dates the figures are for, **Suggest mapping from statements**, **Preview statements**, and the checks for those dates in one line with **Show the checks**.
+- **Needs you:** one line, green when nothing is left; otherwise uploaded rows with no mapping rule (open **For review**), income or expense accounts with no other side (**Set**), and rules counted twice (**Use it to check the bank** / **Stop counting it**).
+- **Columns:** account (with the system job it does, for example **Bank**), type, behaviour, and with the ledger on **Filled by** (an icon per source; hover for exactly what) and **Other side** on income and expense accounts; this period and the balance (with Dr / Cr on the India site); **Ledger**, **Edit** and **Delete**.
+- **Mapping rules** pill: **For review** (uploaded rows no rule takes, each with **Map** and **Exclude**; statements can't be locked while any are left), **Placed** (the rules, with where each goes, its other side and how it works) and **Excluded** (rows kept off on purpose, with what each is kept for: the bank reconciliation, the NAV check, each investor's capital check).
+- **All transactions** pill: see [All transactions](#all-transactions-the-day-book).
 
-A warning doesn't stop you locking, but **Lock** asks why (10–500 characters). The reason is shown on the locked statement, printed with the checks in the PDF and the Excel, and kept with its frozen figures.
+## Close the period
 
-- **Continuity:** every balance-sheet account's opening must equal its closing in the locked statements that end the day before. If something dated in a locked period is corrected after the lock, the next period's **Continuity** check fails, names the accounts with both figures, and Lock stays disabled until you decide where the difference belongs: unlock, regenerate and relock the earlier period, or reverse the correction and book an adjustment journal in the current one. It is skipped for the first period, or when the previous one isn't locked.
-- **Audit support as locked:** locking files an Excel of the statements as they stood — the statements, checks with the lock reason, the trial balance, every figure's ledger lines and every transaction since go-live — with the locked set. Open it with **Audit support as locked** on the statement page. It never changes, even if records are corrected later; the drill-down of a locked set that changed since says its lines are worked out from today's records and links the file.
-- **Trial balance:** the statements Excel has a **Trial balance** sheet: for every account its opening, this period's debits and credits, and its closing, with totals that balance. A **Not itemised** column holds anything the transactions don't list one by one (uploaded running totals), so each row agrees with the statements.
-
-The statements also warn about what the ledger can't get right on its own (Checks panel → **Warnings**; each has a tooltip, and **How checks work** explains them). **Distribution deductions** and **Splits that didn't fit** carry a **Posting rules** button that opens the Overview's posting rules, where splits are added; **Portfolio income** carries a **New journal voucher** button:
-
-| Warning | What it means | What to do |
-|---|---|---|
-| **Distribution deductions** | Money kept back from distributions that no Expense fee or split explains sits in Fee payable as one amount | Set the deduction up as a fee on the distribution, or add a [split](#splits-more-detail-than-the-fixed-rules) |
-| **Negative distribution deductions** | A payment paid more than gross after tax, so Fee payable went down | Check the sign of the Expense fees' account entries |
-| **Splits that didn't fit** | A split asked to move more than its line had; the rest stayed where it was | Check the values in the split's field |
-| **Portfolio income** | Dividends or interest received from portfolio companies, which the ledger doesn't read | Make sure each is uploaded as an account entry or entered as a journal |
-
-Lock asks for a reason with any of the first three, exactly as for a bank reconciliation difference; **Portfolio income** is a reminder only.
-
-## The Overview and closing a period
-
-The **Overview** (first button under the Ledger tab bar) is where the ledger starts. While the ledger is off it leads with **Start setup** / **Continue setup** (the setup wizard) and what Switch on still needs. Once it is on, a **This period** card walks the close of the newest statements since the ledger start date, ticking each step from what the statements last stored:
+**Close the period** is the ledger's home while it is on. It walks the close of the newest statements since the ledger start date (or another period picked from **Periods**), in six steps. A finished step is one line; a step that needs someone opens with **What to do**; the ⓘ beside each title says why it matters.
 
 ```mermaid
 flowchart LR
-  A["1 Bank reconciliation<br/>bank balance uploaded and agrees"] --> B["2 Journal vouchers approved<br/>none waiting"]
-  B --> C["3 Statements generated"]
-  C --> D["4 Checks<br/>none failed; warnings reviewed"]
-  D --> E["5 Locked<br/>figures frozen, audit support filed"]
+  A["1 Nothing left<br/>unrecorded"] --> B["2 Journal vouchers<br/>approved"] --> C["3 Bank<br/>reconciliation"] --> D["4 Statements<br/>generated"] --> E["5 Checks<br/>agree"] --> F["6 Lock"]
 ```
 
-| Step | Ticked when | If not |
+| Step | Done when | If not |
 |---|---|---|
-| **Bank reconciliation** | The statements' bank figure agrees with the uploaded bank statement balance | Not set up → **Set up** opens Settings; differs → the note says by how much; skipped → upload the period's bank balance |
-| **Journal vouchers approved** | None waiting for approval | **View** opens the waiting ones (or the drafts) |
-| **Statements generated** | The newest set's run finished | Create or regenerate on the Statements tab — regenerate after uploading entries or approving vouchers |
-| **Checks** | No check failed | Failed checks keep Lock off; warnings make Lock ask why |
-| **Locked** | The set is locked | Lock it on the statement page |
+| **1 Nothing left unrecorded** | No uploaded row is waiting for a mapping rule | Open **Mapping rules → For review**. Two reminders show here too, neither holding up Lock: a dividend or interest from a portfolio company in the period, with **New journal voucher**; and **Declared but not yet paid** — distributions approved by the period end whose payments weren't completed by then, with the amount and a link to each (they count in the period they are paid) |
+| **2 Journal vouchers approved** | None waiting for approval | The waiting ones are listed with **Review**; drafts and rejected ones don't hold up the close |
+| **3 Bank reconciliation** | CapHive's bank agrees with the bank statement balance | The reconciliation is laid out as balance as per books, payments and receipts not yet in the bank statement, and balance as per bank (see below) |
+| **4 Statements generated** | The set's run finished | **Generate again** after uploading entries or approving journals; **Trial balance** downloads the statements Excel |
+| **5 Checks agree** | No check failed | Each check is shown as what the ledger says, what it's compared with, and the difference |
+| **6 Lock** | The set is locked | **Lock**, with a reason box only when a warning asks for one |
 
-The card's **Open statements** opens that set; **Trial balance (Excel)** downloads its statements Excel, which has the **Trial balance** sheet. The card works nothing out itself, so it is only as fresh as the last regeneration.
+On the right, **Periods** lists every period since the ledger start date: locked ones with **Check now** (compare the locked figures with today's records), **Audit support as locked** and **Unlock**; **Generate any period** opens the Statements tab. The page works nothing out itself beyond the bank lines in step 3, so it is as fresh as the last generation.
 
-## Splits: more detail than the fixed rules
+## Bank reconciliation and locking
 
-Ledger tab → Overview → **Posting rules**. Every event CapHive records is listed with its lines in your account names. On a line you can split, **Split** moves part of that line to an account you pick.
+With **Balance as per bank** set (⚙ Setup), every statement compares CapHive's bank figure with the latest bank statement balance entry on or before the period end. **Close the period → step 3** lays it out:
 
-- **Lines you can split:** a capital call's **Other Fees**; a distribution's **Gross**, **Tax withheld** or **Other deductions (Expense fees)**; a purchase's or a sale's bank amount.
-- **How much moves:** **A fee, by name** — that fee's amount on each remittance or payment (Other Fees, Tax and Expense fees only); **A number custom field** — the field's value on each record (e.g. an exit cost on a sale); **A choice custom field, by value** — the whole line of every record with that value (e.g. Distribution Type = Return of capital).
-- **It always balances:** the line gives up exactly what the split takes, on the same debit or credit side, so the Bank doesn't change. A split never takes more than its line has; the rest stays and the statements warn (**Splits that didn't fit**).
-- **When it applies:** to every event of that kind from the ledger start date, once draft statements are regenerated. Locked statements don't change. Edit or delete a split from the same card.
-- **Example:** carry kept back from a distribution is an Expense fee "Carry Paid in distribution". Without a split it goes to Fee payable with the manager's fees. Split **Other deductions** by that fee to **Carry payable**: Carry payable shows what is owed to the GP; when it is paid, a journal voucher clears it.
-- **Other Fees on calls** (stamp duty, setup fees, default interest) go to the **Other fees collected** system account — passed on, not income. Split the ones that are the fund's own income (default interest) to an income account by name.
+| Line | What it is |
+|---|---|
+| Balance as per books | CapHive's bank at the period end |
+| Add: payments not yet in the bank statement | Bank lines after the statement's date that took money out |
+| Less: receipts not yet in the bank statement | Bank lines after the statement's date that brought money in |
+| Not explained | Whatever those lines don't account for |
+| Balance as per bank | The uploaded bank statement balance |
 
-## Drill-down and income by tax type
+- **Agrees**: within one unit. **Differs**: upload the period's statement balance if the one used is older, or find and record the missing item, or lock with a reason. **Skipped**: no bank statement balance set up, or none uploaded.
+- **Locking with a reason:** a bank difference doesn't stop you locking, but **Lock** asks why (10–500 characters). The reason is shown on the locked statement, printed with the checks in the PDF and the Excel, and kept with its frozen figures. The ledger warnings **Distribution deductions**, **Negative distribution deductions** and **Splits that didn't fit** ask for a reason the same way; **Portfolio income** is a reminder only.
+- **Continuity:** every balance-sheet account's opening must equal its closing in the locked statements that end the day before. If something in a locked period is corrected after the lock, step 5 names each account with both figures and offers both ways out: unlock the earlier period, regenerate and relock it (it belongs there), or leave it locked and book the difference as a journal in this period. It is skipped for the first period, or when the previous one isn't locked.
+- **Audit support as locked:** locking files an Excel of the statements as they stood — statements, checks with the lock reason, the trial balance, every figure's lines and every transaction since the ledger start date. Open it from the locked statement page or **Periods**. It never changes, even if records are corrected later.
+- **Trial balance:** the statements Excel has a **Trial balance** sheet: every account's opening, this period's debits and credits, and its closing. A **Not itemised** column holds anything the transactions don't list one by one (uploaded running totals).
+- **On the statement page:** for ledger funds the checks are one line (how many agree, any apart, the bank, warnings, and whether today's records still give a locked figure) with **Show checks** and a link to **Close the period**; funds without the ledger keep the full Checks panel. **Lock** is on both pages.
 
-- **Drill-down:** on a ledger statement, every figure of an account is a link. Click it to see every transaction behind it — the opening balance, collections, purchases, sales, distributions, journals and entries — each linked to its record. The total is the figure on the statement. Changes in holding values (valuations) show as one line. The **Other side** column names the accounts on the opposite side of each line's transaction, and **Both sides** opens that whole transaction in the [Day book](#the-day-book-both-sides-of-every-transaction) in a new browser tab.
-- **Income by tax type:** set a tax type on income and gain accounts (Mapping tab → **Edit** → Ledger box): Interest, Dividend, STCG, LTCG, Business income, or Not taxable until realised. Each ledger statement then shows an **Income by tax type** panel with this period's and the year-to-date totals; accounts without a type are listed as "Not tagged". It is a fund-level summary for pass-through reporting.
-- **Excel:** the download adds a **Ledger** sheet (every transaction behind each account) and an **Income by tax type** sheet.
+| Warning | What it means | What to do |
+|---|---|---|
+| **Distribution deductions** | Money kept back from distributions that no Expense fee or adjustment explains sits in Fee payable as one amount | Set the deduction up as a fee on the distribution, or add an [adjustment](#adjustments-splits-more-detail-than-the-fixed-rules) |
+| **Negative distribution deductions** | A payment paid more than gross after tax, so Fee payable went down | Check the sign of the Expense fees' account entries |
+| **Splits that didn't fit** | An adjustment asked to move more than its line had; the rest stayed where it was | Check the values in the adjustment's field |
+| **Portfolio income** | Dividends or interest received from portfolio companies, which the ledger doesn't read | Make sure each is uploaded or entered as a journal (**Received a dividend**) |
 
-## The Day book: both sides of every transaction
+## Adjustments (splits): more detail than the fixed rules
 
-Ledger tab → **Day book** (**Journal report** on US sites; this page was called Transactions before 2026-11-13). Available while the ledger is on; with it off the button is greyed out. Read only: nothing on it is typed in or stored.
+**Accounts → How CapHive records events**. Each adjustment is listed indented under the line it changes; lines that can be adjusted have **Adjust**.
 
-- **What it shows:** every transaction the ledger counts, one card each: the date, what happened (linked to the capital call, distribution, trade or journal), a line saying where it comes from, and its lines — **debits first, credits indented** — with notes such as *gross*, *paid (net)*, *tax withheld* or *offset account*, and the transaction's own total "Debits = credits". A totals card at the end shows all the debits and credits and **Balanced**.
-- **Cards:** **All transactions**, **From CapHive records** (calls, collections, distributions, trades, the valuation change), **Uploaded entries**, **Journal vouchers**. Click one to show only that source.
-- **Periods:** one click sets From and To to **This quarter**, **Last quarter**, **This financial year** or **Since ledger start date**, in the fund's own financial year; the one in use is highlighted.
-- **Filters:** **From** and **To** (From never earlier than the day before the ledger start date, so the opening balance comes first; To defaults to today), **Source**, **Account**, **Search** (in what happened). 50 transactions a page.
-- **One account's ledger (account ledger):** click an account name, or pick it in **Account**. Each row is a transaction that touches it, with its **Other side**, **Debit**, **Credit** and running **Balance**, ending on the Balance Sheet figure. A Source or Search filter only hides rows; each row still shows the true balance after it. **Both sides** opens that one transaction; **All accounts** goes back.
-- **Valuations:** the change in the holdings' fair value minus cost is one transaction on the last date shown (Fair value adjustment against Change in unrealised gain), because valuations aren't itemised one by one.
-- **Single-sided entry:** an uploaded entry whose account has no offset account has no other side here; its card says **Single-sided entry** and the totals show the difference.
-- **Download Excel:** builds the file of exactly what the page shows — the same filters, every page — in the background. You get "Your Excel download is being prepared…", then an alert with a link (valid for one day) and the same file by email. From one account's ledger the file is that account's ledger with its running balance.
+- **Lines you can adjust:** a capital call's **Other Fees**; a distribution's **Gross**, **Tax withheld** or **Other deductions (Expense fees)**; a purchase's or a sale's bank amount.
+- **How much moves:** **a fee, by name** — that fee's amount on each remittance or payment (Other Fees, Tax and Expense fees only); **a number field** on the record (for example an exit cost on a sale); **every record with a chosen value** of a choice field — the whole line moves (for example Distribution Type = Return of capital).
+- **It always balances:** the line gives up exactly what the adjustment takes, on the same debit or credit side, so the Bank doesn't change. An adjustment never takes more than its line has; the rest stays and the statements warn (**Splits that didn't fit**).
+- **When it applies:** to every event of that kind from the ledger start date, once draft statements are regenerated. Locked statements don't change. Edit or delete it from the same card.
+- **Example:** carry kept back from a distribution is an Expense fee "Carry Paid in distribution". Without an adjustment it goes to Fee payable with the manager's fees. Adjust **Other deductions** by that fee to **Carry payable**; when the carry is paid, a journal voucher (**Paid carry**) clears it.
+- **Other Fees on calls** (stamp duty, setup fees, default interest) go to the **Other fees collected** system account — passed on, not income. Adjust the ones that are the fund's own income (default interest) to an income account by name.
+
+## One account's ledger, the trace and income by tax type
+
+- **One account's ledger:** click an account on **Accounts** (or **Ledger** on its row). Its page opens on **Ledger**: for the chosen period, an opening row, every line with **Date**, **Particulars** (the account on the other side, with what happened under it), **Type** (Collection, Purchase, Sale, Distribution, Upload, Payment…), **No.** (linked to the journal, call, distribution or record), **Debit**, **Credit** and the running **Balance**, and a closing row equal to the statement figure. Above it, subtotals by source. **How it's filled** shows the system job, the mapping rules that send rows here, the journals and adjustments, and the other side explained with the account's own upload; **Settings** is the account's form.
+- **The trace:** on a ledger statement, every figure is a link. It opens the same table for that figure, with the path (Balance Sheet → group → account), subtotals by source, and **Open the account**. Changes in holding values show as one line. **Both sides** opens that one transaction in All transactions. For a locked set whose records changed since, the trace says its lines come from today's records; the lines as locked are in **Audit support as locked**.
+- **Income by tax type:** set a tax type on income and gain accounts (account page → **Settings** → Ledger box): Interest, Dividend, STCG, LTCG, Business income, or Not taxable until realised. Each ledger statement shows an **Income by tax type** panel with this period's and the year-to-date totals; accounts without a type are listed as "Not tagged".
+- **Excel:** the statements download adds a **Ledger** sheet and an **Income by tax type** sheet.
+
+## All transactions (the Day book)
+
+**Accounts → All transactions** (the Day book; **Journal report** on US sites). Available while the ledger is on. Read only: nothing on it is typed in or stored.
+
+- **What it shows:** every transaction the ledger counts, one card each: the date, its type and number, what happened (linked to the call, distribution, trade or journal), and its lines — **debits first, credits indented** — with notes such as *gross*, *paid (net)*, *tax withheld* or *offset account*. A totals card at the end shows all the debits and credits and **Balanced**.
+- **Cards:** **All transactions**, **From CapHive records**, **Uploaded entries**, **Journal vouchers**. Click one to show only that source.
+- **Periods and filters:** **This quarter**, **Last quarter**, **This financial year**, **Since ledger start date**; **From** and **To**, **Source**, **Account**, **Search**. 50 transactions a page.
+- **One account:** pick it under **Account** (or click an account name): the transactions that touch it in the same table as the account's ledger, with **Open the account**; **All accounts** goes back.
+- **Valuations:** the change in the holdings' fair value minus cost is one transaction on the last date shown.
+- **How was this worked out?** under each card opens the steps behind it: the record, its date, the fixed recipe, your accounts and adjustments. For a valuation change it lists each holding at the opening and end dates — quantity, cost, fair value, the price and valuation date used, and its paper gain (fair value − cost) — with the change per holding; the total is the transaction. A holding bought in between shows *not held* at the opening date; a partial sale says that part's paper gain moved into realised gain; a holding with no valuation yet is carried at cost (no paper gain). Each holding links to its holding page and valuations. For an uploaded entry, **View N entries** (next to *Account entries* in the record) opens **Account Entries**, searched for exactly the entries the line adds up — the same type, name and date, fund-level, not cumulative. One line can be several uploads, so it opens a search; the entry's name in the record opens the entry itself when the line is just one. The card's label (*Entry: type · name*) on the Transactions page and in an account's lines opens the same search.
+- **Single-sided entry:** an uploaded entry whose account has no other side has none here; its card says **Single-sided entry** and the totals show the difference.
+- **Download Excel:** builds the file of exactly what the page shows, in the background. You get "Your Excel download is being prepared…", then an alert with a link (valid for one day) and the same file by email.
 
 ## Importing journals from Excel
 
-Ledger tab → **Journal vouchers** → **Import from Excel**. It opens the standard upload page with a **How the journal import works** card and a **Sample upload format** link.
+**Journal vouchers** → **Import from Excel**. It opens the standard upload page with a **How the journal import works** card and a **Sample upload format** link.
 
-- **The sheet:** one row per journal line, with **Journal Ref**, **Date**, **Kind** (Payment, Adjustment or Opening balance), **Description**, **Account**, **Debit**, **Credit**. Rows with the same Journal Ref are one journal and must share its date, kind and description. Each line has its amount in Debit or in Credit, not both. Accounts are matched by name as on the Mapping tab, ignoring capitals and extra spaces.
+- **The sheet:** one row per journal line, with **Journal Ref**, **Date**, **Kind** (Payment, Receipt, Journal, Contra — **Transfer** also accepted — Adjustment or Opening balance), **Description**, **Account**, **Debit**, **Credit**. Rows with the same Journal Ref are one journal and must share its date, kind and description. Each line has its amount in Debit or in Credit, not both. Accounts are matched by name as on **Accounts**, ignoring capitals and extra spaces.
 - **Checks:** every rule of the journal form applies — the lines must balance, at least two lines, nothing before the ledger start date except the opening balance (once per fund, dated the day before it, balance-sheet accounts only).
 - **Whole journal or nothing:** if any row of a journal is wrong, none of its rows is imported and every one of them says why in the upload's **Results** file. The other journals in the file are still imported.
-- **After the upload:** the upload page counts the rows and failures; **View the imported journals** opens the vouchers list showing only that upload, each marked **Imported**. The imported journals are **Waiting for approval**; you are their preparer, so someone else approves them. Approvers tagged Fund accounting get one email and alert for the whole file.
+- **After the upload:** the imported journals are **Waiting for approval**, each marked **Imported**; you are their preparer, so someone else approves them. Approvers tagged Fund accounting get one email and alert for the whole file.
 - **Twice:** a Journal Ref already imported for the fund is refused, so uploading the same file again can't create the journals twice.
 - **Attachments:** add them on each journal's page afterwards.
 
-## Switching the ledger off
+## The Setup page and switching the ledger off
 
-**Switch off** on the Overview. Draft statements regenerate from mapped entries only; locked statements keep their frozen figures; system accounts, rules and journals are kept, so switching on again restores everything.
+**⚙ Setup** holds everything set up once:
+
+| Row | What it does |
+|---|---|
+| **Ledger** | The status (**On from** the start date, or **Off**), **Switch on** / **Switch off**, **Start setup** / **Continue setup** / **Review setup answers**, and while off what Switch on still needs, each with **Fix** |
+| **Layouts** | How the statements print |
+| **Statement settings** | The financial year, and the NAV and capital uploads the checks compare with |
+| **Ledger settings** | The ledger start date and how fees called with capital are treated |
+| **Balance as per bank** | Which uploaded entry holds the bank statement balance |
+| **Counted twice**, **accounts with no other side** | Shown when there are any, with their buttons |
+| **System accounts** | Which account does each job, with **Change**, **Rename** and **Create account** |
+| **Xero** | Syncing the fund's own books, when connected |
+
+**Switch off** opens a popup, then: draft statements regenerate from mapped entries only; locked statements keep their frozen figures; system accounts, rules, adjustments and journals are kept. Switching on again restores the ledger only while no period since the start date is locked — with locked periods, Switch on asks you to unlock them first, because it would change their figures.
 
 ## Worked example: Alpha AIF I goes live
 
@@ -260,24 +323,25 @@ Alpha AIF I (financial year April–March) goes live on 01/04/2026.
 | Step | Who | What |
 |---|---|---|
 | 1 | CapHive support | Switches on Fund ledger for the firm |
-| 2 | Meera | Sets Bank → HDFC Current A/c 0123 and the other system accounts |
-| 3 | Meera | Setup wizard step 3: Professional fees **Paid from the bank**; Management fee **Owed** → Management fee payable |
-| 4 | Meera | Ledger start date 01/04/2026; opening balance dated 31/03/2026: Bank 50, Investments – cost 400, Fair value adjustment 30, Payables 5, Unit capital 450, Accumulated P&L 25 (₹ lakh) |
-| 5 | Ravi | Approves the opening balance |
-| 6 | Meera | Switch on — refused: Cash In Hand is mapped to Bank. **Use as bank statement balance**, then Switch on again |
-| 7 | Meera, Ravi | Fee paid on 10/06/2026: **New journal voucher** → **Quick fill: Management fee paid**, amount 4.72 → Management fee payable −4.72, Bank −4.72; Ravi approves |
+| 2 | Meera | ⚙ Setup → **Start setup**; question 1: **Use this template → Indian AIF** |
+| 3 | Meera | Question 2: Bank → HDFC Current A/c 0123; Professional fees paid from the bank; Management fee owed → Management fee payable |
+| 4 | Meera | Question 3: books beginning from 01/04/2026; opening balances dated 31/03/2026: Bank 50, Investments – cost 400, Fair value adjustment 30, Payables 5, Unit capital 450, Accumulated P&L 25 (₹ lakh); **Send for approval** |
+| 5 | Ravi | Opens **Journal vouchers** (it opens on **Needs my approval**) and approves the opening balance |
+| 6 | Meera | Question 4: Cash In Hand is mapped to Bank (counted twice) → **Use it as the balance as per bank**; **Switch on** |
+| 7 | Meera, Ravi | Fee paid on 10/06/2026: **Journal vouchers → New journal voucher → Paid the manager**, amount 4.72 → Management fee payable −4.72, Bank −4.72; Ravi approves |
+| 8 | Meera, Ravi | 30/06/2026: **Close the period** — generate, check the bank reconciliation and the checks, Ravi locks |
 
 ## Who can do what
 
 | Action | Read access | Update access | Update access + Approver |
 |---|---|---|---|
-| See the Ledger tab and journals | ✓ | ✓ | ✓ |
-| Change settings, system accounts, rules; switch on/off | — | ✓ | ✓ |
+| See Close the period, Accounts, journals, All transactions, Setup | ✓ | ✓ | ✓ |
+| Change settings, system accounts, mapping rules, other sides; switch on/off | — | ✓ | ✓ |
 | Create, edit, submit journals | — | ✓ | ✓ |
 | Approve, reject, reverse journals | — | — | ✓ (not your own) |
-| See the Day book; Download Excel | ✓ | ✓ | ✓ |
+| Download Excel from All transactions | ✓ | ✓ | ✓ |
 | Import journals from Excel | — | ✓ (with **Enable Import Uploads** on your user) | ✓ |
-| Add, change or delete splits | — | ✓ | ✓ |
+| Add, change or delete adjustments | — | ✓ | ✓ |
 
 ## Notifications
 
@@ -287,8 +351,8 @@ Alpha AIF I (financial year April–March) goes live on 01/04/2026.
 | A journal is approved or rejected | The people who prepared it |
 | The ledger is switched on or off | Users tagged Fund accounting who can see the fund |
 | Journals imported from Excel are waiting for approval | The same approvers as a single journal, once for the whole file (email and in-app alert) |
-| A Day book Excel download is ready | The person who clicked **Download Excel** (in-app alert with the link, and email) |
-| A split is added, changed or deleted | No one; draft statements show it once regenerated |
+| An All transactions Excel download is ready | The person who clicked **Download Excel** (in-app alert with the link, and email) |
+| An adjustment is added, changed or deleted | No one; draft statements show it once regenerated |
 
 Investors are never notified.
 
@@ -296,70 +360,94 @@ Investors are never notified.
 
 ### Navigation and getting there
 
-**Why don't I see the Ledger tab?**
-Your firm doesn't have the Fund ledger feature yet; ask CapHive support. The tab also needs Financial Statements to be set up for the fund.
+**Where did the Ledger tab go?**
+It was split by job. The period close is the **Close the period** tab, journals are the **Journal vouchers** tab, the posting rules and the Day book are pills under **Accounts** (**How CapHive records events**, **All transactions**), and switching on, setup and the ledger's settings are under **⚙ Setup**. Old links to the Ledger tab open the page that now holds them.
 
-**Where can I see both sides of every transaction (the day book, or the transactions page)?**
-Open the fund's Financial Statements, go to the **Ledger** tab and click **Day book** in the row of buttons under the tab bar (**Journal report** on US sites). Every transaction the ledger counts is listed with the accounts it debits and credits, for example a distribution as Distributions to unitholders on one side and Bank plus TDS payable on the other.
+**Why don't I see the Close the period or Journal vouchers tab?**
+Close the period shows only while the fund's ledger is on; Journal vouchers shows while the ledger is on or once a journal exists (the opening balance during setup). Both need your firm to have the Fund ledger feature, which CapHive support switches on.
 
-**Why is the Day book button greyed out (where did the Transactions button go)?**
-The Day book (called Transactions before 2026-11-13) lists the ledger's transactions, and there are none while the ledger is off, so its button is greyed out with a tooltip. Switch the ledger on from the Overview first.
+**Why don't I see the ledger at all (no Setup → Ledger row)?**
+Your firm doesn't have the Fund ledger feature yet; ask CapHive support. Financial Statements must also be set up for the fund.
 
-**Where do I import manual journals (journal vouchers) from Excel?**
-On the **Journal vouchers** list (Ledger tab → **Journal vouchers**; **Journal entries** on US sites), click **Import from Excel**. It opens the standard upload page with a sample file and a card explaining how the import works.
-
-**Why don't I see Import from Excel on the journals list?**
-You need update access to the fund (as for **New journal**) and the **Enable Import Uploads** permission on your user, which a company admin turns on in the user's edit form.
-
-**Where is the explanation of what CapHive fills itself and what is mine?**
-On the Ledger tab's Overview, click **2-minute tour** in the blue box at the top (or the bulb icon in the **System accounts** card's header). **How CapHive fills your accounts** is a 13-step slideshow following one quarter, in your fund's own account names, showing what each event changes and why, and the Balance Sheet after each step.
+**Where is the Mapping tab now?**
+It is the **Accounts** tab, for every fund. The accounts are its first pill; the rules are the **Mapping rules** pill (uploaded entries → accounts), with **For review** (today's unmapped rows), **Placed** and **Excluded**.
 
 **Where can I see how each CapHive event (capital call, distribution, trade) is recorded in the ledger (the posting rules)?**
-Open the fund's Financial Statements, go to the **Ledger** tab's **Overview** and scroll to **Posting rules · how each event is recorded**. Each event is listed with the lines CapHive records for it, in your fund's own account names, the splits you have set up, and the events the ledger doesn't record (such as stock conversions).
+**Accounts → How CapHive records events**. Each event is a card marked **Fixed**, listing the lines CapHive works out for it in your fund's own account names, the adjustments under the line they change, the fund's last real event of that kind and **See all**. The note at the top of Accounts also links there.
 
-**Where do Other Fees charged on a capital call (stamp duty, setup fees) go in the ledger?**
-To the **Other fees collected** system account: the investor owes them with the call from its due date, and paying them clears what is owed. Set which of your accounts is Other fees collected under **System accounts** on the **Ledger** tab; it is needed only when a call since go-live charged Other Fees.
+**Where do I see what is left to close this period?**
+The **Close the period** tab: six steps for the newest statements since the ledger start date — nothing left unrecorded, journal vouchers approved, bank reconciliation, statements generated, checks agree, lock. Done steps are one line; open ones say what to do.
+
+**Where can I see both sides of every transaction (the day book, or the transactions page)?**
+**Accounts → All transactions** (**Journal report** on US sites). Every transaction the ledger counts is listed with the accounts it debits and credits, for example a distribution as Distributions to unitholders on one side and Bank plus TDS payable on the other.
+
+**Where is one account's ledger (account transactions)?**
+Click the account on **Accounts**, or **Ledger** on its row. The account page opens on **Ledger**: every line for the chosen period with the other side, type, number, debit, credit and running balance, ending on the statement figure.
+
+**Where do I switch the ledger on or off, or change its setup?**
+On **⚙ Setup** (top right of the Financial Statements pages). The **Ledger** row has **Switch on** / **Switch off** and **Start setup**, **Continue setup** or **Review setup answers**; the system accounts, ledger settings and the balance as per bank are rows on the same page.
+
+**Where do I import manual journals (journal vouchers) from Excel?**
+On the **Journal vouchers** tab, click **Import from Excel**. It opens the standard upload page with a sample file and a card explaining how the import works.
+
+**Why don't I see Import from Excel on the journals list?**
+You need update access to the fund (as for **New journal voucher**) and the **Enable Import Uploads** permission on your user, which a company admin turns on in the user's edit form.
 
 **Where is the trial balance of a ledger fund?**
-Download the statements as Excel from the statement set's page, or click **Trial balance (Excel)** on the Overview's **This period** card: the **Trial balance** sheet lists every account with its opening, this period's debits and credits, and its closing. A locked set's **Audit support as locked** file has the same sheet as it stood at the lock.
+On **Close the period**, step 4 has **Trial balance**, which downloads the statements Excel; its **Trial balance** sheet lists every account's opening, this period's debits and credits, and its closing. A locked set's **Audit support as locked** file has the same sheet as it stood at the lock.
 
 **Where is the support for locked statements (audit support or close package)?**
-On a locked statement set's page, click **Audit support as locked**. It opens the Excel filed when the set was locked: statements, checks with the lock reason, trial balance, the ledger lines behind every figure and every transaction since go-live.
-
-**What are the buttons under the Ledger tab (Overview, Day book, Journal vouchers, Settings)?**
-They switch between the ledger's pages. **Overview** has setup, Switch on/off, the period close and the posting rules; **Day book** lists every transaction with both sides; **Journal vouchers** lists the journals typed in or imported, with a count of those waiting for approval; **Settings** holds the ledger start date, fee treatment and bank statement balance (update access only).
+On a locked statement set's page, or in **Periods** on Close the period, click **Audit support as locked**. It opens the Excel filed when the set was locked: statements, checks with the lock reason, trial balance, the lines behind every figure and every transaction since the ledger start date.
 
 **Why does the ledger say Journal entries, Cash or Journal report instead of Journal vouchers, Bank or Day book?**
-You are on CapHive's US site, which uses US accounting words; the India site uses India's. The site decides, not your browser or firm. The table in [Terms in India and the US](#terms-in-india-and-the-us) lists each pair; your fund's own account names never change.
+You are on CapHive's US site, which uses US accounting words; the India site uses India's. The site decides, not your browser or firm. [Terms in India and the US](#terms-in-india-and-the-us) lists each pair; your fund's own account names never change.
 
 **Is a journal voucher the same as a manual journal or a journal entry?**
 Yes. Journal voucher (JV) is the India site's name and journal entry (JE) the US site's for the same thing: lines typed in for something CapHive has no record of, approved by a second person. Their numbers read JV #12 or JE #12.
 
-**Where do I see what is left to close this period?**
-On the Ledger tab's **Overview**, the **This period** card (shown while the ledger is on) lists five steps for the newest statements since the ledger start date: bank reconciliation, journal vouchers approved, statements generated, checks and locked, each ticked or saying what to do.
+**Where is the explanation of what CapHive fills itself and what is mine?**
+Click **2-minute tour** at the top of **Close the period** (or the bulb on Setup's **System accounts** card). **How CapHive fills your accounts** is a slideshow following one quarter in your fund's own account names. **How it's filled** on each account's page says the same for one account.
 
 ### Creating, updating and managing the ledger
 
+**How do I set up the ledger step by step (the setup wizard)?**
+On **⚙ Setup**, click **Start setup** (or **Continue setup**). Four questions follow on one page: which accounts, your bank and whether each bill is paid or owed, books beginning from and opening balances, and anything counted twice. Each saves when you click its main button, so you can leave and come back.
+
+**How do I enter a management fee payment or a TDS deposit quickly?**
+On **Journal vouchers**, click **New journal voucher** and choose **Paid the manager** or **Deposited TDS** under **What happened?**. It fills the payable and the bank in your fund's names and the narration; type the amount, check the effect table (before → after), then **Save draft** or **Save and send for approval**.
+
+**How do I record a dividend received from a portfolio company?**
+New journal voucher → **Received a dividend** (a Receipt): the bank goes up and the dividend income account goes up. The ledger doesn't read portfolio dividends, so Close the period's step 1 reminds you when there is one in the period.
+
+**What is a Contra voucher (Transfer on US sites)?**
+A journal for money moved between two of the fund's own bank accounts: one bank goes up and the other down. Choose **Moved money** under What happened?. CapHive's own records (collections, distributions, trades) always use the account that does the Bank job, so Contra is for a second bank account of your own.
+
 **How do I correct an approved journal?**
-Click **Reverse** to create the opposite journal, get it approved, then enter the correct one. Approved journals are never edited.
+Approved journals are never edited. Open it and click **Reverse** (or choose **Correct a mistake** when creating a journal), get the reversal approved, then enter the correct journal. All three stay visible as the audit trail.
 
 **Why won't Save draft enable?**
-The debits don't equal the credits yet, or there are fewer than two lines. The message under the lines shows both totals and the difference; check that each amount is in the right column — paying a bill is a debit on the payable and a credit on the bank.
+The debits don't equal the credits yet, or there are fewer than two lines. The line under the effect table shows both totals and the difference; check that each amount is in the right column — paying a bill is a debit on the payable and a credit on the bank.
+
+**How do I set an account's other side (offset account, settles against)?**
+On the account's page, **Settings** → the Ledger box: paid from the bank, or owed in a payable. For several accounts at once use setup question 2. It is a setting on the account, so every upload into that account gets its second line from it.
+
+**How do I add or change a mapping rule (rule for uploaded entries)?**
+**Accounts → Mapping rules**: **Add mapping rule**, or **Edit** on a rule under **Placed**. For an uploaded row no rule takes yet, use **Map** or **Exclude** on it under **For review**.
 
 **What does Use this template (start from a template) change?**
-It only adds the template's accounts the fund doesn't have yet (names compared ignoring case and extra spaces), with their system accounts, offset accounts and tax types. Nothing you already have is changed.
+It only adds the template's accounts the fund doesn't have yet (names compared ignoring case and extra spaces), with their system accounts, other sides and tax types. Nothing you already have is changed.
 
 **How do I rename the Bank account (or another system account's account)?**
-On the Ledger tab's **System accounts** card, click **Rename** beside it. That opens the account's form; change **Account name** and save. The account stays the Bank; only its name on the statements changes.
+On **⚙ Setup**, in the **System accounts** card, click **Rename** beside it (or use **Rename** in setup question 2). Change **Account name** and save. The account keeps its job; only its name on the statements changes.
 
 **What is the difference between Change and Rename on the System accounts card?**
-**Change** makes a different one of your accounts the system account, for example a new bank account. **Rename** keeps the same account and only gives it a new name.
+**Change** makes a different one of your accounts do the job, for example a new bank account. **Rename** keeps the same account and only gives it a new name.
 
 **How do I add more accounts, such as a second bank account or GST payable?**
-Add them as your own accounts on the Mapping tab with **Add account**. Use them in journal vouchers, as an offset account and as a mapping target. CapHive's own records (collections, distributions, trades) always use the one Bank system account.
+**Accounts → Add account**. Use them in journal vouchers, as an other side and as a mapping target. CapHive's own records always use the account doing the Bank job; move money to a second bank account with a **Contra** voucher.
 
 **How do I import many journals at once from Excel?**
-Click **Import from Excel** on the journals list, download the **Sample upload format**, fill one row per journal line (Journal Ref, Date, Kind, Description, Account, Debit, Credit) and upload it. Rows with the same Journal Ref become one journal.
+**Journal vouchers → Import from Excel**, download the **Sample upload format**, fill one row per journal line (Journal Ref, Date, Kind, Description, Account, Debit, Credit) and upload it. Rows with the same Journal Ref become one journal.
 
 **How do I fill the Debit and Credit columns in the journal import?**
 Put each line's amount in **Debit** or **Credit**, never both, as a positive number. A debit raises an asset or expense or lowers a liability, capital or income; a credit does the opposite. A journal's debits must equal its credits.
@@ -367,78 +455,75 @@ Put each line's amount in **Debit** or **Credit**, never both, as a positive num
 **Can I import the opening balance from Excel?**
 Yes. Use Kind **Opening balance**, date it the day before the ledger start date and use balance-sheet accounts only. A fund has one opening balance, so this works only if none exists yet.
 
-**How do I see one account's transactions with a running balance (account ledger)?**
-In the Day book, click the account's name or choose it under **Account**. Each row shows the other side, the debit or credit and the balance after it; the last balance is the Balance Sheet figure.
-
-**How do I download the day book (transactions) to Excel?**
-Set the filters in the Day book, then click **Download Excel**. The file holds exactly what the page shows, on every page. It is built in the background; a link arrives in an alert and by email.
+**How do I download all transactions (the day book) to Excel?**
+Set the filters on **Accounts → All transactions**, then click **Download Excel**. The file holds exactly what the page shows, on every page. It is built in the background; a link arrives in an alert and by email.
 
 **How do I see a whole transaction from a statement figure?**
-Click the figure on the statement to open what's behind it, then click **Both sides** on a line. The Day book opens in a new browser tab showing only that transaction.
+Click the figure on the statement to open its trace, then click **Both sides** on a line. All transactions opens in a new browser tab showing only that transaction.
 
 **How do I send carry kept back from a distribution to Carry payable instead of Fee payable?**
-On the **Ledger** tab's Overview, under **Posting rules**, click **Split** on the distribution's **Other deductions** line. Choose **A fee, by name**, type the Expense fee's name (for example Carry Paid in distribution), choose **Carry payable** and save. Regenerate draft statements to see it.
+**Accounts → How CapHive records events**, on the distribution card click **Adjust** on the **Other deductions** line. Choose a fee by name, type the Expense fee's name (for example Carry Paid in distribution), choose **Carry payable** and save. Regenerate draft statements to see it.
 
-**How do I split a distribution by a custom field, such as TDS recorded in a field?**
-Click **Split** on the line the amount is part of (for TDS kept back, **Other deductions**), choose **A number custom field**, type the field's name as listed on the form's right-hand card, choose the account (TDS payable) and save. The field must hold numbers; a value bigger than the line is capped and the statements warn.
+**How do I adjust (split) distributions by a field, such as TDS in a field or Distribution Type?**
+Click **Adjust** on the line the amount is part of. For a number field (TDS kept back) choose the number field and the account; for a choice field choose the field and the value (for example Return of capital) and a partners' capital account — every payment with that value then moves whole.
 
-**How do I split distributions by a choice field such as Distribution Type?**
-Click **Split** on the distribution's **Gross** line, choose **A choice custom field, by value**, type the field's name and the value (for example Return of capital), and choose a partners' capital account. Every payment with that value moves whole to that account; the others stay in Distributions.
+**How do I change or delete an adjustment (split)?**
+On **Accounts → How CapHive records events**, use the pencil next to the adjustment to change it, or the bin to delete it after confirming. Deleting puts the amount back on its line once draft statements are regenerated; locked statements don't change.
 
-**How do I change or delete a split?**
-On the **Ledger** tab's Overview, under **Posting rules**, use the pencil next to the split to change it, or the bin to delete it after confirming. Deleting puts the amount back on the line it came from once draft statements are regenerated; locked statements don't change.
+**How do I close a period?**
+Work down **Close the period**: give any rows waiting a mapping rule, get waiting journals approved, make the bank reconciliation agree (or know why not), **Generate again**, check that the checks agree, then **Lock** — with a reason if a warning asks for one.
 
-**How do I set up the ledger step by step (the setup wizard)?**
-On the Ledger tab's **Overview**, click **Start setup** (or **Continue setup**). Six short screens follow: Accounts, System accounts, Offset accounts, Start date & bank, Opening balance, Review & switch on. Each saves when you click its main button, so you can leave and come back where you stopped.
-
-**How do I create a missing system account?**
-In the setup wizard's step 2, pick **+ Create new** in that system account's row and click **Save and continue**. If the fund already has an account of exactly that name and the right type it is used; otherwise a new one is created under its Balance Sheet heading. Rename it later with **Rename** on the Overview.
-
-**How do I set the offset account (settles against) for many accounts at once?**
-Open the setup wizard's step 3 (**Continue setup** on the Overview, or click the third dot in the wizard's progress bar). Each income or expense account has **Paid from the bank** or **Owed** with a payable; click **Save and continue**, or **All paid from the bank** to set every row to the Bank. A row with neither picked is left as it is.
-
-**How do I enter a management fee payment or a TDS deposit quickly?**
-Click **New journal voucher**, then a **Quick fill** button such as **Management fee paid** or **TDS deposited**. It fills the payable on the first line, the Bank on the second and the description; type the amount in the first **Debit** and it is copied to the second line's **Credit**. Check **What this does** under the lines, then **Save draft**.
-
-**How do I show this quarter's transactions in the Day book?**
-Click **This quarter** in the **Period** row above the filters; **Last quarter**, **This financial year** and **Since ledger start date** work the same way. Quarters follow the fund's own financial year, so for an April year this quarter in November is October to today.
+**How do I unlock a locked period?**
+In **Periods** on Close the period, click **Unlock** on the locked period. It uses the allocation run's unlock, which takes the locked statement sets of that run back to Draft so you can regenerate and lock again.
 
 ### Why use the ledger
 
 **Do I have to use the ledger to get financial statements?**
 No. Statements work exactly as before without it. The ledger only adds the figures you would otherwise have to upload by hand.
 
-**Why must the ledger start date (go-live) be the first day of a financial year?**
-Year-to-date columns start at the financial year start. Going live mid-year would leave part of the year without ledger figures.
+**Why are the pages organised as Close the period, Statements, Journal vouchers and Accounts?**
+Each tab is one job: closing a period, reading statements, recording what CapHive can't see, and understanding where a figure comes from. Everything set up once sits behind **⚙ Setup**, so day-to-day work never passes through settings.
+
+**Why does the journal list open on my drafts, or on Needs my approval?**
+It opens on what needs you: an approver lands on journals waiting for their approval that someone else prepared; anyone else on their own drafts and rejected journals. **Waiting for approval**, **Approved** and **All** are one click away.
+
+**Why do balances show Dr and Cr?**
+On the India site balances follow Tally: the amount with **Dr** (debit side, as an asset or expense normally is) or **Cr** (credit side, as a liability, capital or income normally is). The US site shows signed amounts instead.
+
+**Why must the ledger start date (books beginning from) be the first day of a financial year?**
+Year-to-date columns start at the financial year start, and the opening balances must be an audited year-end Balance Sheet. Going live mid-year would leave part of the year without ledger figures.
 
 **Is a system account the same as a user's role?**
-No. A system account says which of the fund's accounts CapHive uses as the Bank, the Drawdown receivable, the TDS payable and so on, so it knows where to write the other side of each transaction. A user's role (Approver, Company admin) decides what a person may do. They were called "roles" before 2026-11-11 and were renamed so the two are never confused.
+No. A system account says which of the fund's accounts CapHive uses as the Bank, the Drawdown receivable, the TDS payable and so on, so it knows where to write the other side of each transaction. A user's role (Approver, Company admin) decides what a person may do.
 
 **Why can't I add more system accounts?**
-Each of the eleven exists because CapHive's own records fill it, for example collections always go to the Bank system account. A new one would never be filled. For anything else, add your own account on the Mapping tab.
+Each of the eleven exists because CapHive's own records fill it, for example collections always go to the account doing the Bank job. A new one would never be filled. For anything else, add your own account on **Accounts**.
 
-**Why do I need my own accounts as well as the system accounts?**
-The statements need a line for everything CapHive has no record of — audit and legal fees, interest, dividends, bills still owed, last year's profit. Your uploads and journal vouchers fill them.
+**Is a posting rule the same as a mapping rule?**
+No. A mapping rule places uploaded entries on an account (one side), and that account's other side gives the second line. A posting rule (How CapHive records events) works out both sides of CapHive's own records — calls, payments, distributions, trades — and is the same for every fund.
 
-**Why use the Day book instead of the drill-down?**
-The drill-down shows one account's lines behind one figure. The Day book shows each transaction whole, every account it debits and credits, so you can see for example that a distribution paid the net from the bank and left the tax owed as TDS payable.
+**Why use All transactions instead of the trace?**
+The trace shows one account's lines behind one figure. All transactions shows each transaction whole, every account it debits and credits, so you can see for example that a distribution paid the net from the bank and left the tax owed as TDS payable.
+
+**Why use an adjustment instead of a journal voucher to move an amount?**
+An adjustment applies to every event of that kind automatically, past and future, from what CapHive already records, and is never approved one by one. A journal is for one-off amounts CapHive has no record of. Use an adjustment when the same kind of amount (carry, default interest, TDS in a field) recurs.
+
+**Why are Other Fees on calls a liability (Other fees collected) and not income?**
+Most of them are passed on: stamp duty to the government, setup fees to the manager, transaction fees to the bank. Counting them as income would overstate the fund's profit. Adjust the ones that are the fund's own income, such as default interest, to an income account by name.
 
 **Why import journals instead of typing them?**
 A long opening balance or a quarter's payments from your accounting system can be uploaded in one go, with the same checks and the same approval as typed journals.
 
-**Why use a split instead of a journal voucher to move an amount?**
-A split applies to every event of that kind automatically, past and future, from what CapHive already records, and is never approved one by one. A journal is for one-off amounts CapHive has no record of. Use a split when the same kind of amount (carry, default interest, TDS in a field) recurs.
-
-**Why are Other Fees on calls a liability (Other fees collected) and not income?**
-Most of them are passed on: stamp duty to the government, setup and management fees to the manager, transaction fees to the bank. Counting them as income would overstate the fund's profit. Split the ones that are the fund's own income, such as default interest, to an income account by name.
-
 ### What happens when I …
 
-**What happens if an expense account has no offset account (settles against)?**
-Switching on is refused and the account is listed. Once the ledger is on, an account added later without a rule makes the Balance check fail, naming the account.
+**What happens when I switch the ledger on?**
+Statements from the ledger start date include both sides of every transaction once regenerated, the **Close the period** tab appears, and users tagged Fund accounting get an email and an in-app alert. Statements before the start date and locked statements are not touched.
 
 **What happens to my journals if I switch the ledger off?**
-They are kept, but don't count in statements while the ledger is off. Switching on again brings them back.
+They are kept, but don't count in statements while the ledger is off. Switching on again brings them back, as long as no period since the start date is locked.
+
+**What happens when I approve a journal voucher?**
+It counts in the figures of its date's period once statements are regenerated, appears in All transactions and the accounts' ledgers, can no longer be edited (only reversed), and its preparers are told.
 
 **What happens when I import journals from Excel?**
 Each balanced journal is saved and goes to **Waiting for approval**, with you as its preparer. Approvers tagged Fund accounting with edit access get one email and alert for the whole file. Nothing counts in statements until each journal is approved.
@@ -449,100 +534,97 @@ That whole journal is left out and every one of its rows says why in the upload'
 **What happens if I upload the same journal file twice?**
 Every journal whose Journal Ref was already imported for the fund is refused with "This Journal Ref was already imported", so nothing is created twice.
 
-**What happens when I click Download Excel in the Day book?**
+**What happens when I click Download Excel on All transactions?**
 You see "Your Excel download is being prepared". The file is built in the background, so the page stays usable. When ready you get an alert with a link valid for one day, and the file by email.
 
-**What happens to the Day book when I approve a journal voucher?**
-The journal appears in the Day book from its date, with all its lines. Draft and waiting journals never appear there, as they don't count in statements.
-
-**What happens when I add a split?**
-From the ledger start date on, every event of that kind moves the split's amount from its line to the account you chose, on the same debit or credit side, so each transaction still balances and the Bank doesn't change. Draft statements show it once regenerated, and so do the Day book and drill-downs; locked statements don't change. No one is notified.
+**What happens when I add an adjustment (split)?**
+From the ledger start date on, every event of that kind moves the adjustment's amount from its line to the account you chose, on the same side, so each transaction still balances and the Bank doesn't change. Draft statements show it once regenerated; locked statements don't change. No one is notified.
 
 **What happens to a stock conversion in the ledger?**
 Nothing is recorded: the converted shares carry the cost already paid for the original ones, so there is no second purchase and no bank movement. Their value still counts through the valuations.
 
-**What happens when I lock statements that show a ledger warning?**
-Lock opens a popup listing each warning (Distribution deductions, Negative distribution deductions, Splits that didn't fit) and asks why, in 10 to 500 characters, as for a bank reconciliation difference. The reason is shown on the locked statement and kept with its frozen figures. The Portfolio income reminder doesn't need a reason.
-
 **What happens when I lock ledger statements?**
-Besides freezing the figures, CapHive files an Excel of the statements as they stood — with the trial balance and every transaction — in a private folder, and the statement page offers it as **Audit support as locked**. Investors and advisors never see it. The next period's **Continuity** check compares its openings with this set's closings.
+The figures freeze, and CapHive files an Excel of the statements as they stood — with the trial balance and every transaction — offered as **Audit support as locked**. Investors and advisors never see it. The next period's continuity check compares its openings with this set's closings.
+
+**What happens when I lock statements that show a bank difference or a ledger warning?**
+Lock asks why, in 10 to 500 characters, and shows the warnings. The reason is shown on the locked statement, printed in its PDF and Excel and kept with its frozen figures. The Portfolio income reminder doesn't need a reason.
+
+**What happens when I answer "Use it as the balance as per bank" or "Stop counting it"?**
+Use it as the balance as per bank excludes the rule and makes its entry the bank statement balance the bank reconciliation compares with. Stop counting it excludes the rule. Either way it no longer counts twice; draft statements change when regenerated.
 
 **What happens when I pick + Create new for a system account?**
-CapHive uses your account of the right type already named with that system account's label (for example TDS payable), or creates it under its Balance Sheet heading. A name taken by an account of another type is reported and nothing is created for that row; the other rows are still saved. Draft statements change when regenerated; no one is notified.
-
-**What happens when I save offset accounts in the setup wizard?**
-Each chosen account's uploaded entries get their other side on the account you picked, from the next regeneration of draft statements. All the rows are saved together: if one can't be saved, none is, and the message says why. Locked statements don't change and no one is notified.
+CapHive uses your account of the right type already named with that job's label (for example TDS payable), or creates it under its Balance Sheet heading. A name taken by an account of another type is reported and nothing is created for that row.
 
 ### Troubleshooting and edge cases
 
-**Why can't I approve a journal I entered?**
-Journals change the fund's figures, so a second person must approve them. Anyone who created or edited a journal can't approve it, even with the Approver role.
+**Why can't I approve a journal I entered, edited or imported?**
+Journals change the fund's figures, so a second person must approve them. Anyone who created, edited or uploaded a journal is its preparer and can't approve it, even with the Approver role.
 
-**Why can't I approve journals I imported from Excel?**
-Uploading makes you their preparer, exactly as typing them would. Someone else with the Approver role and edit access to the fund must approve them.
+**Why is Switch on greyed out?**
+Something in setup is still missing. The list under it names each thing left — the ledger start date, a system account, an account with no other side, the approved opening balance, something counted twice or a statement locked after the start date — each with **Fix**.
 
-**Why is Cash In Hand a conflict?**
-With the ledger on, CapHive works out the bank balance itself. If uploaded cash were still mapped to Bank it would be counted twice. Use it as the bank statement balance instead, so it is compared with CapHive's figure.
+**Why does Switch on ask me to unlock periods first?**
+Switching on again would change the figures of periods locked since the ledger start date, and locked figures never change silently. Unlock them from **Periods** on Close the period (or the Statements tab) first, or leave the ledger off.
+
+**Why is an uploaded bank balance (Cash In Hand) counted twice?**
+With the ledger on, CapHive works out the bank balance itself. If the uploaded balance were still mapped to the bank account it would be counted twice. Choose **Use it as the balance as per bank**, so it is compared with CapHive's figure instead.
 
 **Why does the Balance check name an account?**
-That income or expense account has no offset account, so its other side is missing. Set it in the setup wizard's step 3 or edit the account on the Mapping tab, choose where it settles, and regenerate.
+That income or expense account has no other side, so its uploads have one line only. Set it on the account's **Settings** (or **Set** on Accounts' needs-you line), and regenerate.
 
-**Why is the bank reconciliation (cash check) a warning?**
-CapHive's bank balance differs from your bank statement balance. Usually a bank charge or stamp duty wasn't uploaded, or a payment was recorded twice. Upload or fix it and regenerate, or lock with a reason.
+**Why does Close the period say "Declared but not yet paid"?**
+A distribution was approved on or before the period end, but its payments weren't completed by then. The ledger records a distribution only when each payment is completed, on its payment date — approving it moves no money — so it is in neither this period's figures nor the bank yet. Step 1 shows the total, how many payments and a link to each distribution. It is a reminder only: step 1 stays done and Lock isn't held back. Complete the payments if they were made in the period (then generate again); otherwise they count in the period they are paid.
+
+**How do I see which holdings make up a valuation change?**
+**Accounts → All transactions**, find the *Valuation change* card and click **How was this worked out?**. It lists every holding at the opening and end dates with its quantity, cost, fair value, the price and valuation date used, its paper gain and the change; the total equals the transaction's Fair value adjustment line. Each holding links to its holding page (Unrealized Gain there matches the end-date paper gain when nothing changed since) and its valuations.
+
+**Why does the bank reconciliation show a difference?**
+CapHive's bank differs from the bank statement balance. If the statement used is older than the period end, the lines after it are listed as not yet in the bank statement: upload the period's balance. Otherwise a bank charge or receipt wasn't recorded; record it and regenerate, or lock with a reason.
 
 **Why can't I generate January to June?**
 The period starts before the ledger start date and ends after it. Generate up to the day before the start date, or from it.
 
-**Why does a drill-down have a line about holding values?**
-Fair value adjustment and the change in unrealised gain come from the holdings' valuations, not from single transactions, so the change since the ledger start date shows as one line.
+**Why does a trace or account ledger have a line about holding values?**
+Fair value adjustment and the change in unrealised gain come from the holdings' valuations, not from single transactions, so the change shows as one line.
 
 **Is the tax-type summary split by investor?**
 Not yet. It gives fund-level totals; each investor's share still comes from the allocation run.
 
-**Why does a transaction in the Day book say Single-sided entry (One side only)?**
-It is an uploaded entry whose account has no offset account, so CapHive writes no other side. Set one on the account's form on the Mapping tab, unless its other side is another upload.
+**Why does a transaction in All transactions say Single-sided entry?**
+It is an uploaded entry whose account has no other side, so CapHive writes none. Set one on the account's **Settings**, unless its other side is another upload.
 
-**Why does the Day book start on the day before the ledger start date?**
+**Why does All transactions start on the day before the ledger start date?**
 Nothing before the ledger start date counts; the opening balance, dated the day before it, stands in for it. An earlier From date is moved to that day.
 
-**Why is the valuation change a single line in the Day book?**
-The ledger works out the holdings' fair value minus cost as one change between two dates, not valuation by valuation, so it shows as one transaction on the last date shown.
-
-**Why didn't my Day book (Transactions) Excel download arrive?**
+**Why didn't my All transactions Excel download arrive?**
 It is built in the background; a large fund can take a few minutes. If an error alert says "Error generating the Day book download", it failed — click again, and if it repeats contact support.
 
 **Why does the journal import say an account isn't one of this fund's accounts?**
-The name in the Account column doesn't match any account on the fund's Mapping tab. Capitals and extra spaces are ignored, but spelling isn't; copy the name from the Mapping tab.
+The name in the Account column doesn't match any account on **Accounts**. Capitals and extra spaces are ignored, but spelling isn't; copy the name from Accounts.
 
 **Why did the journal import refuse rows with "its rows have different dates"?**
 All rows with the same Journal Ref make one journal, so they must share one date, kind and description. Fix the rows, or give them different Journal Refs if they are separate journals.
 
 **Why do the statements warn about Distribution deductions?**
-Money was kept back from distributions that no Expense fee or split explains, so it sits in Fee payable as one amount. This happens when the net payable was uploaded without a breakdown, or tax was kept in a custom field. Set the deduction up as a fee on the distribution, or add a split: the warning's **Posting rules** button opens the place to add it.
+Money was kept back from distributions that no Expense fee or adjustment explains, so it sits in Fee payable as one amount. Set the deduction up as a fee on the distribution, or add an adjustment on **How CapHive records events** — the warning's button opens it.
 
 **Why do the statements warn about Negative distribution deductions?**
-A payment paid more than its gross after tax, so Fee payable goes down instead of up. It usually means an Expense fee picked up account entries stored with the opposite sign. Check the distribution's fees and their entries; splits don't apply to such a payment.
+A payment paid more than its gross after tax, so Fee payable goes down instead of up. It usually means an Expense fee picked up account entries stored with the opposite sign. Check the distribution's fees and their entries.
 
 **Why does the warning Splits that didn't fit appear?**
-A split asked to move more than its line had on some payment or trade, for example a custom field holding a value larger than the deductions. The split took what the line had and the rest stayed where it was; the warning names the split. Check the values in that field.
+An adjustment asked to move more than its line had on some payment or trade, for example a field holding a value larger than the deductions. It took what the line had and the rest stayed where it was; the warning names it. Check the values in that field.
 
-**Why do the statements warn about Portfolio income when I already uploaded the dividends?**
-The warning is a reminder: the ledger doesn't read dividends or interest received from portfolio companies, so it can't tell whether you uploaded them as account entries or entered a journal. If you did, nothing is missing and Lock doesn't ask for a reason.
+**Why does Close the period remind me about portfolio income when I already entered the dividend?**
+The ledger doesn't read dividends or interest received from portfolio companies, so it can't tell whether you uploaded them or entered a journal. If you did, nothing is missing and Lock doesn't ask for a reason.
 
-**Why didn't my split change the statements?**
-Draft statements change only when regenerated, and locked ones never change. Also check the name: a fee split needs the fee's name as on the call or distribution, and a field split the field's name (not its label), holding numbers. Splits apply only to events on or after the ledger start date.
-
-**Why does Other fees collected show as needed on the Ledger tab?**
-A capital call since the ledger start date charged Other Fees, so the ledger needs an account to hold them; until it is set the Balance check fails by those fees. Click **Set** to choose an account or **Create account** to make one.
-
-**Why can't I add a split?**
-Adding, changing and deleting splits needs edit access to the fund; with read access you see the splits but not the **Split** buttons.
+**Why didn't my adjustment change the statements?**
+Draft statements change only when regenerated, and locked ones never change. Also check the name: a fee adjustment needs the fee's name as on the call or distribution, and a field adjustment the field's name, holding numbers.
 
 **Why does the Continuity check fail?**
-Something dated in the previous, locked period changed after it was locked, so this period no longer starts where that one ended; the note names each account with both figures. Unlock, regenerate and relock the earlier period if the change belongs there, or reverse it and book an adjustment journal in this period.
+Something in the previous, locked period changed after it was locked, so this period no longer starts where that one ended; step 5 names each account with both figures. Unlock and relock the earlier period if the change belongs there, or leave it and book the difference as a journal in this period.
 
-**Why does the drill-down of a locked statement say its lines are worked out from today's records?**
-Records in its period were corrected after the lock, so today's lines no longer add up to the locked figure and one line makes up the difference. The lines as locked are in **Audit support as locked** on the statement page.
+**Why does the trace of a locked statement say its lines come from today's records?**
+Records in its period were corrected after the lock, so today's lines no longer add up to the locked figure. The lines as locked are in **Audit support as locked**; **Check now** compares the two.
 
 **Why is the Audit support as locked button greyed out?**
 The file is built in the background just after locking; it is usually ready within a minute. Refresh the page.
@@ -550,20 +632,17 @@ The file is built in the background just after locking; it is usually ready with
 **Why does the trial balance have a Not itemised amount?**
 Some of that account's figure comes from uploaded running-total entries, which aren't listed one by one. The Not itemised column holds that part so the row still agrees with the statements.
 
-**Why is Switch on greyed out?**
-Something in setup is still missing. Under the button, **Before you can switch on** lists each thing left — the ledger start date, a system account, an offset account, the approved opening balance, a conflict or a locked statement — each with a **Fix** link to the setup wizard step (or page) that fixes it.
+**Why does setup question 3 say to choose the start date first?**
+The opening balances are dated the day before the ledger start date, so they wait until **Books beginning from** is chosen on the same question.
 
-**Why does the opening balance step say to choose the start date first?**
-The opening balance is dated the day before the ledger start date, so it waits until that date is set. Choose it in the setup wizard's step 4, then come back to step 5.
+**Why is a step on Close the period not ticked although I fixed it?**
+The page reads what the statements last stored, so it changes only when they are regenerated. Click **Generate again** on step 4 and open the page again.
 
-**Why is Switch on the ledger greyed out on the wizard's last step?**
-Something is still missing, usually the opening balance waiting for approval. The step lists each thing left with a **Fix** link; for the opening balance click **Remind approvers**, and come back when it is approved — the Overview's **Continue setup** brings you to this step.
+**Why does Other fees collected show as needed in setup?**
+A capital call since the ledger start date charged Other Fees, so the ledger needs an account to hold them; until it is set the Balance check fails by those fees. Set it in setup question 2 or Setup's **System accounts** card.
 
-**Why don't I see the Quick fill buttons on the journal form?**
-They show only on a new Payment or Adjustment voucher, not on the opening balance or when editing, and each one only when the fund has the system accounts it uses (for example **TDS deposited** needs TDS payable and Bank).
-
-**Why is a step on the This period card not ticked although I fixed it?**
-The card reads what the statements last stored, so it changes only when the statements are regenerated. Regenerate the draft on the Statements tab and open the Overview again.
+**Why can't I add an adjustment?**
+Adding, changing and deleting adjustments needs edit access to the fund; with read access you see them but not the **Adjust** buttons.
 
 ## Related Guides
 

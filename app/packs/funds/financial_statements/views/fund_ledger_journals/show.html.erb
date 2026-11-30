@@ -1,5 +1,7 @@
 <%# ④ One manual journal (mocks/manual_journals.html C–E): header card with lines, Attributes card (Prepared by …),
-    actions row (Submit / Approve / Reject / Reverse / Edit / Delete), attachments. Copies capital_calls/show + _show. %>
+    actions row (Submit / Approve / Reject / Reverse / Edit / Delete), attachments. Copies capital_calls/show + _show.
+    fund-ledger-simplify phase 4: the voucher-type badge; Approve, Reject and Reverse say what they do in the
+    action-summary cards (counts in the period's figures / can't be edited afterwards / the preparer is told). %>
 <% policy = policy(@journal) %>
 <% refusal = policy.approve_refusal %>
 <div class="container-fluid mw-100 p-3" data-controller="tooltip">
@@ -26,8 +28,7 @@
       <% if policy.approve? %>
         <%= button_to approve_fund_ledger_journal_path(@journal), method: :post, class: "btn btn-outline-success", id: "fl_approve",
                       data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Approve #{fl_t(:journal_abbr)} ##{@journal.id}?",
-                              msg: fs_action_summary([["green", "ti-check", "The journal counts in statements", "From #{l(@journal.journal_date)}; regenerate draft statements covering that date to see it"],
-                                                      ["blue", "ti-bell", "#{@journal.preparers.map(&:full_name).to_sentence.presence || 'The preparer'} is told", "Email and in-app alert"]], intro_action: "Approve") } do %>
+                              msg: fl_journal_approve_summary(@journal, @journal.preparers.map(&:full_name).to_sentence) } do %>
           <i class="ti ti-check"></i> Approve
         <% end %>
         <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#fl_reject_modal" id="fl_reject"><i class="ti ti-x"></i> Reject</button>
@@ -67,7 +68,8 @@
             <% debits = sided.select(&:last).sum { |line, _| line.amount_cents.to_d.abs } %>
             <% credits = sided.reject(&:last).sum { |line, _| line.amount_cents.to_d.abs } %>
             <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti ti-calendar"></i> Date</label><div class="fs-5" id="fl_journal_date"><%= l(@journal.journal_date) %></div></div>
-            <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti <%= FundLedgerHelper::JOURNAL_KIND_ICONS.fetch(@journal.kind, 'ti-notebook') %>"></i> Kind</label><div class="fs-5"><%= @journal.kind_label %></div></div>
+            <%# fund-ledger-simplify D5: the voucher type (a pre-D5 Adjustment shows as Journal) %>
+            <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti ti-category"></i> Type</label><div class="fs-5"><%= fl_voucher_badge(@journal.kind, id: "fl_journal_type") %></div></div>
             <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti ti-scale"></i> Size</label><div class="fs-5"><%= fs_amount(debits, @fund, decimals: 2) %></div></div>
             <div class="col-md-3"><label class="text-muted small mb-1"><i class="ti ti-progress"></i> Status</label><div id="fl_journal_status"><%= render "fund_ledger_journals/status_badge", journal: @journal %></div></div>
           </div>
@@ -144,33 +146,21 @@
 </div>
 
 <% if policy.reject? %>
-  <div class="modal fade" id="fl_reject_modal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog"><div class="modal-content">
-      <%= form_with url: reject_fund_ledger_journal_path(@journal), method: :post, data: { turbo: false } do %>
-        <div class="modal-header"><h5 class="modal-title mb-0">Reject journal #<%= @journal.id %>?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-        <div class="modal-body">
-          <%= label_tag :reason, "Reason (the preparer will see this)", class: "form-label" %>
-          <%= text_area_tag :reason, nil, class: "form-control", rows: 2, maxlength: 500, id: "fl_reject_reason" %>
-          <div class="form-text">The journal goes back to Draft and doesn't count in statements.</div>
-        </div>
-        <div class="modal-footer"><button type="button" class="btn btn-link" data-bs-dismiss="modal">Cancel</button><%= submit_tag "Reject", class: "btn btn-outline-danger", id: "fl_reject_confirm" %></div>
-      <% end %>
-    </div></div>
-  </div>
+  <%= render "fund_ledger_journals/reject_modal", journal: @journal, modal_id: "fl_reject_modal", preparer_names: @journal.preparers.map(&:full_name).to_sentence %>
 <% end %>
 
 <% if policy.reverse? %>
   <div class="modal fade" id="fl_reverse_modal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog"><div class="modal-content">
       <%= form_with url: reverse_fund_ledger_journal_path(@journal), method: :post, data: { turbo: false } do %>
-        <div class="modal-header"><h5 class="modal-title mb-0">Reverse journal #<%= @journal.id %>?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-header"><h5 class="modal-title mb-0"><i class="ti ti-arrow-back-up"></i> Reverse <%= fl_t(:journal_abbr) %> #<%= @journal.id %>?</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
         <div class="modal-body">
-          <p class="small">Creates a new <strong>draft</strong> with every line the other way round. <%= fl_t(:journal_abbr) %> #<%= @journal.id %> itself never changes.
-            The reversal still needs approval by someone who didn't prepare it.</p>
+          <%# What reversing does, in the action-summary cards; Create reversal is the confirmation %>
+          <div class="mb-3"><%= fl_journal_reverse_summary(@journal) %></div>
           <%= label_tag :date, "Date of the reversal", class: "form-label" %>
           <%= date_field_tag :date, @journal.journal_date %>
         </div>
-        <div class="modal-footer"><button type="button" class="btn btn-link" data-bs-dismiss="modal">Cancel</button>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
           <%= submit_tag "Create reversal", class: "btn btn-outline-secondary", id: "fl_reverse_confirm", data: { turbo_submits_with: "Creating…" } %></div>
       <% end %>
     </div></div>

@@ -1,4 +1,4 @@
-Feature: Fund ledger — Transactions page (day book)
+Feature: Fund ledger — Transactions page (day book; All transactions under Accounts)
   Every transaction a ledger fund's statements count, with both its sides: what it debits and what it credits, always
   for the same total. One account's view is its ledger with a running balance that ends on the statement figure; the
   drill-down popup names each line's other side and opens the whole transaction.
@@ -10,11 +10,11 @@ Feature: Fund ledger — Transactions page (day book)
     And Alpha AIF I has its Q1 FY27 records
     And I am logged in as Meera for the ledger
 
-  # H23 — Happy path: from the Ledger tab, Q1 FY27 lists 11 transactions, each with its debit and credit lines, and the
-  #       page's debits equal its credits
+  # H23 — Happy path: from Accounts → All transactions, Q1 FY27 lists 11 transactions, each with its debit and credit
+  #       lines, and the page's debits equal its credits
   @rack_test
   Scenario: H23 Every transaction with both sides
-    When I open the Transactions page from the Ledger tab
+    When I open All transactions from the Accounts tab
     And I open the Transactions page from "2026-03-31" to "2026-06-30"
     Then the Transactions page lists 11 transactions
     And the Transactions stats cards count 11 all, 6 from records, 3 entries and 2 journals
@@ -146,13 +146,58 @@ Feature: Fund ledger — Transactions page (day book)
     Then the Transactions page lists 1 transaction
     And the transaction "Valuation change since" is not listed
 
-  # E66 — Edge case: with the ledger off there is nothing to list; the Ledger tab has no Transactions button
+  # E99 — Edge case: "How was this worked out?" on the valuation change lists each holding at both dates — real
+  #       valuations this time (not the stubbed 30 → 35), chosen to give the same figures: Others 360 shares at cost 360,
+  #       valued 1.05 a share → paper gain 18 both dates; PortCo B 50 at cost 40, valued 1.04 → 12 at 31 Mar, all sold
+  #       20 May → not held at 30 Jun; PortCo A bought 2 May (100 for 120), valued 1.37 on 30 Jun → 17. 30 → 35: change 5,
+  #       the transaction's line
+  @rack_test
+  Scenario: E99 The valuation change, holding by holding
+    Given the holdings are valued for real at:
+      | company  | date       | per share |
+      | Others   | 2026-03-31 | 1.05      |
+      | PortCo B | 2026-03-31 | 1.04      |
+      | PortCo A | 2026-06-30 | 1.37      |
+    When I open how the valuation change was worked out
+    Then the explanation lists "Others" with a paper gain of "18" at the opening and "18" at the end
+    And the explanation lists "PortCo B" with a paper gain of "12" at the opening and "not held" at the end
+    And the explanation lists "PortCo A" with a paper gain of "not held" at the opening and "17" at the end
+    And the explanation's holdings add up to "30" at the opening, "35" at the end and a change of "5"
+
+  # E100 — Edge case: an uploaded entry's line is a SUM of entries (same type, name and date), so its record has no
+  #        single entry to open: it links to the Account Entries search for exactly the rows summed — the fixture's
+  #        Audit Fees 2 and a second upload of 1 with cumulative left blank (both counted: the line is 3), not the
+  #        cumulative Audit Fees 5 the same day (the ledger skips it) nor the Audit Fees 7 dated 31 May (its own line)
+  @rack_test
+  Scenario: E100 An uploaded entry links to the entries it sums
+    Given the fund also has the account entries:
+      | type             | name       | date       | amount | cumulative |
+      | Non Deal Expense | Audit Fees | 2026-06-30 | 1      |            |
+      | Non Deal Expense | Audit Fees | 2026-06-30 | 5      | yes        |
+      | Non Deal Expense | Audit Fees | 2026-05-31 | 7      | no         |
+    When I open how the transaction "Entry: Non Deal Expense · Audit Fees" dated "2026-06-30" was worked out
+    Then the explanation's entry name opens the same search
+    When I follow the explanation's record link to the account entries
+    Then the account entries listed are 2 entries adding up to "3", all dated "2026-06-30"
+
+  # E101 — Edge case: the line is ONE entry (the fixture's Management Fee 4 on 30 Jun), so its name in the record opens
+  #        that entry itself, not a search; the button still says "View 1 entry". On the Transactions page the card's
+  #        label opens the Account Entries search in a new window (built from the line's key: no query per card)
+  @rack_test
+  Scenario: E101 A one-entry line links to the entry itself
+    When I open how the transaction "Entry: Fees · Management Fee" was worked out
+    Then the explanation's entry name opens the "Fees" "Management Fee" entry dated "2026-06-30"
+    And the explanation's entries button says "View 1 entry"
+    When I open the Transactions page from "2026-03-31" to "2026-06-30"
+    Then the card "Entry: Fees · Management Fee" opens the account entries search for "Fees" "Management Fee" on "2026-06-30"
+
+  # E66 — Edge case: with the ledger off there is nothing to list; the Accounts tab has no All transactions pill
   @rack_test
   Scenario: E66 Ledger off
     Given the ledger is not on
     When I open the Transactions page with no filters
     Then the Transactions page says the ledger is off
-    And the Ledger tab has no Transactions button
+    And the Accounts tab has no All transactions pill
 
   # E67 — Happy path: Download Excel builds the file in the background, for the page's filters — every transaction
   #       the page lists, one row per line, the same totals
@@ -193,3 +238,17 @@ Feature: Fund ledger — Transactions page (day book)
     Then the account ledger lists 2 transactions
     And the account ledger balances run "25, 85"
     And the account ledger of "HDFC Current A/c 0123" closes on its statement figure for "2026-04-01" to "2026-06-30"
+
+  # H42 — Happy path: "How was this worked out?" on a call: the record (the amount called and its Other Fees by name),
+  #       the date, the fixed recipe, the fund's accounts and the adjustment that moved the default interest, and under
+  #       every line why it is there (the recipe's words)
+  @rack_test
+  Scenario: H42 How a call was worked out
+    Given the fund has an Other fees collected system account
+    And Drawdown 3 also charged Other Fees "Default Interest" of "0.5", paid with the call
+    And Meera adds the split "call_other_fees" by fee "Default Interest" to "Interest income"
+    When I open how the transaction "Capital call — Drawdown 2026-04-01" was worked out
+    Then the explanation's record shows "Default Interest" of "0.5"
+    And the explanation's adjustments name "Interest income"
+    And the line "Interest income" of the explanation says "your adjustment moves it here"
+    And the line "Drawdown receivable" of the explanation says "up by the amount called, and Other Fees"

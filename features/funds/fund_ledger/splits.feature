@@ -21,6 +21,16 @@ Feature: Fund ledger — every event recorded right: Other Fees, stock conversio
     And the ledger figure "HDFC Current A/c 0123" is "30.78"
     And the preview check "balance" is "passed"
 
+  # E97 — Edge case: the call page breaks Other Fees down by fee name, as the remittance page does, so a fee an
+  #       adjustment moves (Default Interest → Interest income) can be found on the call (before: only the total)
+  @javascript
+  Scenario: E97 The capital call shows its Other Fees by name
+    Given Drawdown 3 also charged Other Fees "Default Interest" of "0.5", paid with the call
+    And Drawdown 3's call totals its Other Fees as CapHive's counters do
+    And I am logged in as Meera for the ledger
+    When I open Drawdown 3's capital call
+    Then the call's Other Fees show "Default Interest (1 investor)" of "₹50,000.00"
+
   # E81 — Edge case: Other fees collected is needed at switch-on only when a call since go-live charged Other Fees
   Scenario: E81 Other fees collected is needed only with Other Fees
     Then the gap list does not name "Other fees collected"
@@ -133,16 +143,16 @@ Feature: Fund ledger — every event recorded right: Other Fees, stock conversio
     When Meera locks the statement set with reason "TDS recorded in a custom field; split set up next quarter"
     Then the statement set is locked with reason "TDS recorded in a custom field; split set up next quarter"
 
-  # H35 — Happy path: the Ledger tab shows how each event is recorded, in the fund's account names; a split is added
-  #       from the line it splits and listed under it
+  # H35 — Happy path: Accounts → How CapHive records events shows each event's lines in the fund's account names; an
+  #       adjustment (split) is added from the line it changes (Adjust) and listed right under it
   @rack_test
   Scenario: H35 How each event is recorded, and adding a split
     Given "Carry payable" is a liability account of the fund
     And I am logged in as Meera for the ledger
-    When I open the Ledger tab
+    When I open How CapHive records events
     Then the event "distribution" records "Management fee payable"
     And the event "distribution" records "TDS payable u/s 194LBB"
-    And the Ledger tab lists "Stock conversion" as not recorded
+    And How CapHive records events lists "Stock conversion" as not recorded
     When I add a split on "distribution_deductions" by fee "Carry Paid in distribution" to "Carry payable"
     Then the line "distribution_deductions" lists the split "Expense fee \"Carry Paid in distribution\" → Carry payable"
 

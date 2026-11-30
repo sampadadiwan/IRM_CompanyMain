@@ -387,28 +387,70 @@ Given('I am logged in as {word} for the ledger') do |name|
   )
 end
 
-When('I open the Ledger tab') do
+# fund-ledger-simplify: the old Ledger tab's address is now Close the period, which opens ⚙ Setup while the ledger is
+# off (and is refused without the permission)
+When('I open the Close the period tab') do
   visit fund_ledger_setting_path(fund_id: @fund.id)
 end
 
-Then('I see the Ledger tab says {string}') do |text|
+# ⚙ Setup: the ledger's status, Switch on / off, system accounts, conflicts and every setting
+When('I open the ledger Setup') do
+  visit setup_home_financial_statements_path(fund_id: @fund.id)
+  expect(page).to have_css("#fs_setup_intro")
+end
+
+Then('I see the ledger status says {string}') do |text|
   expect(page).to have_css("#fl_status", text:)
 end
 
-When('I open the Financial Statements Mapping tab') do
+Then('Setup does not offer the ledger') do
+  expect(page).to have_css("#fs_setup_list")
+  expect(page).to have_no_css("#fl_status")
+end
+
+# The header badge every Financial Statements page shows while the ledger is on
+Then('the header says the ledger is on from {string}') do |date|
+  expect(page).to have_css("#fs_ledger_state", text: "on from #{date}")
+end
+
+# The tab bar, left to right, without the waiting-journal counts (e.g. "Close the period · Statements · Journal vouchers · Accounts")
+Then('the Financial Statements tabs are {string}') do |labels|
+  expect(page).to have_css("#fs_tabs")
+  shown = all("#fs_tabs .nav-link").map { |link| link.text.gsub(/\s+\d+\z/, "").strip }
+  expect(shown.join(" · ")).to eq(labels)
+end
+
+When('I open the Financial Statements Accounts tab') do
   visit financial_statement_mappings_path(fund_id: @fund.id)
   expect(page).to have_css("#fs_tabs")
 end
 
-Then('the Ledger tab is shown') do
-  expect(page).to have_css("#fs_ledger_tab")
+# H38 / E92: the Accounts tab's pointer to How CapHive records events, at the top of the tab (only while the ledger is on)
+Then('the top of the Accounts tab says {string}') do |text|
+  expect(page).to have_css("#fs_mapping_posting_note", text:)
+  # Above the toolbar (the figures period and checks): the note comes first in the document
+  following = page.evaluate_script(
+    "document.getElementById('fs_mapping_posting_note').compareDocumentPosition(document.getElementById('fs_accounts_toolbar')) & Node.DOCUMENT_POSITION_FOLLOWING"
+  )
+  expect(following).to be_positive
 end
 
-Then('the Ledger tab is not shown') do
-  expect(page).to have_no_css("#fs_ledger_tab")
+When('I click How CapHive records events on the Accounts tab') do
+  find("#fs_mapping_posting_rules").click
 end
 
-When('I set the {string} system account to {string} on the Ledger tab') do |label, account_name|
+Then('I see How CapHive records events') do
+  expect(page).to have_current_path(events_fund_ledger_setting_path(fund_id: @fund.id))
+  expect(page).to have_css("#fl_events")
+  expect(page).to have_css("#fs_pill_events.active")
+end
+
+Then('the Accounts tab has no posting rules note') do
+  expect(page).to have_css("#fs_accounts")
+  expect(page).to have_no_css("#fs_mapping_posting_note")
+end
+
+When('I set the {string} system account to {string} on Setup') do |label, account_name|
   kind = FundLedgerSystemAccount::KINDS.find { |_, v| v[1] == label }.first
   within("#fl_system_account_#{kind}") { click_on(FundLedgerSystemAccount.exists?(fund_id: @fund.id, kind:) ? "Change" : "Set") }
   select account_name, from: "fund_ledger_system_account[financial_statement_account_id]"
@@ -493,7 +535,9 @@ end
 When('I send a direct {word} to {string}') do |verb, target|
   @fl_journal ||= FundLedgerJournal.where(fund_id: @fund.id).order(:id).last
   path = case target
-         when "the Ledger tab" then fund_ledger_setting_path(fund_id: @fund.id)
+         when "the Ledger tab", "Close the period" then fund_ledger_setting_path(fund_id: @fund.id)
+         when "the Setup page" then setup_home_financial_statements_path(fund_id: @fund.id)
+         when "How CapHive records events" then events_fund_ledger_setting_path(fund_id: @fund.id)
          when "switch on" then switch_on_fund_ledger_setting_path(fund_id: @fund.id)
          when "the Bank system account" then fund_ledger_system_account_path("bank", fund_id: @fund.id)
          when "the journals list" then fund_ledger_journals_path(fund_id: @fund.id)
@@ -1105,12 +1149,18 @@ Then('the journals are gone without an error') do
   expect(FundLedgerJournal.where(fund_id: @fund.id).count).to eq(0)
 end
 
-When('I open the journals list as Meera') do
-  @user = @meera
+When('I open the journals list as {word}') do |name|
+  @user = fl_user(name)
   steps %(
     And I am signed in as the current user
   )
   visit fund_ledger_journals_path(fund_id: @fund.id)
+end
+
+# H39: the tab the list opened on (needs_approval | mine | waiting | approved | all) and how many journals it lists
+Then('the journals list is on {string} with {int} journal(s)') do |view, count|
+  expect(page).to have_css("#fl_view_#{view}.active")
+  expect(page).to have_css("#fl_journals_table tbody tr[id^='fund_ledger_journal_']", count:)
 end
 
 Then('the journals list shows a size of {string}') do |amount|
@@ -1187,10 +1237,10 @@ When('I filter the Transactions page by {word} {string}') do |filter, value|
   fl_day_book_visit((@fl_day_book_params || {}).except(:fund_id).merge(filter.to_sym => value))
 end
 
-When('I open the Transactions page from the Ledger tab') do
-  visit fund_ledger_setting_path(fund_id: @fund.id)
-  # The ledger's sub-nav: Day book (Transactions until 2026-11-13)
-  find("a#fl_nav_day_book").click
+# fund-ledger-simplify: the day book is All transactions, a pill under Accounts
+When('I open All transactions from the Accounts tab') do
+  visit financial_statement_mappings_path(fund_id: @fund.id)
+  find("a#fs_pill_day_book").click
   expect(page).to have_css("#fl_txn_explainer")
 end
 
@@ -1199,14 +1249,17 @@ Then('the Transactions page lists {int} transaction(s)') do |count|
 end
 
 Then('the account ledger lists {int} transaction(s)') do |count|
-  expect(page).to have_css("#fl_txn_account_table tbody tr", count:)
+  # The shared lines table (fund-ledger-simplify K8) opens with a "Balance before …" row: count only the lines
+  expect(page).to have_css("#fl_txn_account_table tbody tr[data-line-key]", count:)
 end
 
 # Every line of the block, in order: | account | debit | credit | (lakh; debits first)
 Then('the transaction {string} has the lines:') do |label, table|
   rows = fl_txn_block(label).all("table.fl-txn-lines tbody tr").map do |tr|
     cells = tr.all("td").last(3).map { |td| td.text.strip }
-    [cells[0].sub(/\s+(gross|paid \(net\)|tax withheld|reinvested|deducted from distribution|offset account|fee)\z/, ""), cells[1], cells[2]]
+    # The account is the cell's link; the line under it says why it is there (fund-ledger-simplify Layer 1)
+    account = tr.all("td").last(3).first.first("a", minimum: 0)&.text || cells[0]
+    [account.sub(/\s+(gross|paid \(net\)|tax withheld|reinvested|deducted from distribution|offset account|fee)\z/, ""), cells[1], cells[2]]
   end
   expected = table.raw.drop(1).map { |account, debit, credit| [account, fl_rupees(debit), fl_rupees(credit)] }
   expect(rows).to eq(expected)
@@ -1241,7 +1294,8 @@ end
 
 # H24: the running balance after each transaction, and the closing balance = the statement figure for the period
 Then('the account ledger balances run {string}') do |lakhs|
-  shown = all("#fl_txn_account_table tbody td[data-balance]").map(&:text)
+  # The India site shows the side after the amount (Tally: "₹50,00,000.00 Dr"); compare the amount only
+  shown = all("#fl_txn_account_table tbody td[data-balance]").map { |td| td.text.sub(/ (Dr|Cr)\z/, "") }
   expect(shown).to eq(lakhs.split(",").map { |l| fl_rupees(l.strip) })
 end
 
@@ -1249,11 +1303,23 @@ Then('the account ledger of {string} closes on its statement figure for {string}
   @fl_preview = nil
   fl_preview(from, to)
   figure = @fl_preview.figures.dig(fl_account(account_name).id, "balance").to_d
-  expect(find("#fl_txn_account_closing").text).to eq(ApplicationController.helpers.fs_amount(figure, @fund, decimals: 2))
+  # Amount only: the India site adds the side ("… Dr")
+  expect(find("#fl_txn_account_closing").text.sub(/ (Dr|Cr)\z/, "")).to eq(ApplicationController.helpers.fs_amount(figure, @fund, decimals: 2))
 end
 
+# The shared lines table (fund-ledger-simplify K8): Particulars is the other side, with what happened in a muted line
+# under it — compare the other side alone
+module FundLedgerLinesWorld
+  def fl_other_side_of(row)
+    cell = row.find("td[data-other-side]")
+    # Under the other side: what happened, then why the line is there (Layer 1) — both muted lines are removed
+    cell.all("div.small").map(&:text).reduce(cell.text) { |text, muted| text.sub(muted, "") }.strip
+  end
+end
+World(FundLedgerLinesWorld)
+
 Then('the {string} row of the account ledger has the other side {string}') do |label, other|
-  expect(find("#fl_txn_account_table tbody tr", text: label, match: :first)).to have_css("td", text: /\A#{Regexp.escape(other)}\z/)
+  expect(fl_other_side_of(find("#fl_txn_account_table tbody tr", text: label, match: :first))).to eq(other)
 end
 
 When('I click Both sides on the {string} row of the account ledger') do |label|
@@ -1270,17 +1336,16 @@ Then('the Transactions page says the ledger is off') do
   expect(page).to have_no_css("#fl_txn_list")
 end
 
-Then('the Ledger tab has no Transactions button') do
-  visit fund_ledger_setting_path(fund_id: @fund.id)
-  expect(page).to have_css("#fl_status")
-  # The sub-nav's Day book pill is disabled (no link) while the ledger is off
-  expect(page).to have_no_css("a#fl_nav_day_book")
+Then('the Accounts tab has no All transactions pill') do
+  visit financial_statement_mappings_path(fund_id: @fund.id)
+  expect(page).to have_css("#fs_accounts_pills")
+  # All transactions (and How CapHive records events) are pills only while the ledger is on
+  expect(page).to have_no_css("a#fs_pill_day_book")
 end
 
 # H25: the popup (rack_test renders its markup) — one line's other side, and its Both sides button
 Then('the drill-down line {string} has the other side {string}') do |label, other|
-  row = find("#fl_legs_table tbody tr", text: label, match: :first)
-  expect(row.find("td[data-other-side]").text).to eq(other)
+  expect(fl_other_side_of(find("#fl_legs_table tbody tr", text: label, match: :first))).to eq(other)
 end
 
 When('I click Both sides on the drill-down line {string}') do |label|
@@ -1462,6 +1527,11 @@ Then('approving was refused with {string}') do |text|
   expect(@fl_result.error).to include(text)
 end
 
+# E93: the voucher type an imported journal keeps (payment | receipt | journal | contra)
+Then('journal {string} has the voucher type {string}') do |ref, kind|
+  expect(fl_imported(ref)&.kind).to eq(kind)
+end
+
 Then('journal {string} is {string}') do |ref, status|
   expect(fl_imported(ref)&.status_label).to eq(status)
 end
@@ -1499,8 +1569,8 @@ Then('the journals list shows only the upload\'s {int} journal(s), marked Import
   expect(page).to have_css("#fl_journals_table tbody tr .badge", text: "Imported", count:)
 end
 
-# H28: the Ledger tab's help — the fixed recipes in the fund's own account names, and Rename beside Change
-Then('the Ledger tab explains how CapHive fills {string}') do |account_name|
+# H28: ⚙ Setup's help — the fixed recipes in the fund's own account names, and Rename beside Change
+Then('Setup explains how CapHive fills {string}') do |account_name|
   expect(page).to have_css("#fl_how_btn[aria-label='How CapHive fills your accounts']")
   # The slideshow: one quarter in 13 steps, in the fund's own account names, each story step ending on a balanced strip
   expect(page).to have_css("#fl_story .carousel-item", count: 13, visible: :all)
@@ -1511,7 +1581,7 @@ Then('the Ledger tab explains how CapHive fills {string}') do |account_name|
   expect(page).to have_css("#fl_how_yours", text: "every other account", visible: :all)
 end
 
-Then('the {string} system account can be renamed from the Ledger tab') do |kind|
+Then('the {string} system account can be renamed from Setup') do |kind|
   rename = find("#fl_rename_#{kind}")
   account = FundLedgerSystemAccount.find_by!(fund_id: @fund.id, kind:).account
   expect(rename[:href]).to start_with(edit_financial_statement_account_path(account))
@@ -1572,6 +1642,25 @@ Given('Drawdown 3 also charged Other Fees {string} of {string}, paid with the ca
                                       amount_cents: fl_cents(lakh), payment_date: Date.new(2026, 4, 15))
 end
 
+# E97: the call's Other Fees total, as CapHive's counter_culture roll-up keeps it (CapitalRemittanceCounters); the step
+# above writes the remittance with update_columns, which skips the counters
+Given('Drawdown 3\'s call totals its Other Fees as CapHive\'s counters do') do
+  call = @fl_drawdown.capital_call
+  # The ledger fixtures' calls carry only a due date; the call page also prints the call date, which real calls always have
+  call.update_columns(other_fee_cents: call.capital_remittances.sum(:other_fee_cents), call_date: call.call_date || (call.due_date - 14))
+end
+
+When('I open Drawdown 3\'s capital call') do
+  visit capital_call_path(@fl_drawdown.capital_call)
+end
+
+Then('the call\'s Other Fees show {string} of {string}') do |label, amount|
+  # The Financials card sits on the call page's details tab, which needn't be the open one: read it whether shown or not
+  box = find("#capital_call_other_fees_breakdown", visible: :all)
+  line = box.all("div.d-flex", visible: :all).map { |row| row.text(:all).squish }.find { |text| text.include?(label) }
+  expect(line).to include(amount)
+end
+
 # StockConverter's new row: the converted cost, dated on the original purchase, with a conversion date
 Given('PortCo A\'s purchase is converted into {int} shares on {string}') do |quantity, date|
   original = PortfolioInvestment.find_by!(fund_id: @fund.id, investment_date: Date.new(2026, 5, 2))
@@ -1624,21 +1713,32 @@ Then('the event {string} records {string}') do |event, account_name|
   expect(find("#fl_event_#{event}")).to have_text(account_name)
 end
 
-Then('the Ledger tab lists {string} as not recorded') do |text|
+# fund-ledger-simplify K5: How CapHive records events, a pill under Accounts (the posting rules and the fund's splits)
+When('I open How CapHive records events') do
+  visit events_fund_ledger_setting_path(fund_id: @fund.id)
+  expect(page).to have_css("#fl_events")
+end
+
+Then('How CapHive records events lists {string} as not recorded') do |text|
   expect(find("#fl_non_events")).to have_text(text)
 end
 
+# The line's Adjust button opens the split form ("Adjust: move part of a line to another account"); saving comes back
+# to How CapHive records events
 When('I add a split on {string} by fee {string} to {string}') do |part, name, account|
   click_link_or_button "fl_add_split_#{part}"
-  expect(page).to have_css("#fl_split_help", text: "How a split works")
-  select "A fee, by name", from: "fund_ledger_split_basis"
+  expect(page).to have_css("#fl_split_help", text: "How an adjustment works")
+  find("#fund_ledger_split_basis option[value='fee']").select_option
   fill_in "fund_ledger_split_name", with: name
   select account, from: "fund_ledger_split_financial_statement_account_id"
   click_on "fl_split_save"
+  expect(page).to have_css("#fl_events")
 end
 
+# A line's adjustments are the rows right under it
 Then('the line {string} lists the split {string}') do |part, text|
-  expect(find("#fl_event_part_#{part}")).to have_text(text)
+  split_row = find("#fl_event_part_#{part}").find(:xpath, "./following-sibling::tr[1]")
+  expect(split_row).to have_text(text)
 end
 
 Then('the fund has no splits') do

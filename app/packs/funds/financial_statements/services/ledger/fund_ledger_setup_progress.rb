@@ -1,25 +1,37 @@
-# The ledger Setup wizard's steps and where a fund is in them (openspec/changes/fund-ledger-derived,
-# mocks/setup_wizard.html). Worked out from the fund's own data every time — nothing about the wizard is stored — so
-# leaving and coming back reopens at the right step ("Continue setup — step 3 of 6"):
-#   accounts         — the fund has statement accounts
-#   system_accounts  — every system account it needs is set (FundLedgerSwitchCheck#gaps)
-#   offsets          — every income / expense account has an offset account (FundLedgerSwitchCheck#unruled)
-#   start_date       — the ledger start date is set
-#   opening          — the opening balance is sent for approval or approved (decision B: the review step can be
-#                      reached while it waits; Switch on stays off until it is approved)
-#   review           — the ledger is switched on
+# The ledger Setup wizard's questions and where a fund is in them (openspec/changes/fund-ledger-simplify K9 / D2,
+# mocks/simplify/07_setup.html). Four questions instead of the six steps of fund-ledger-derived. Worked out from the
+# fund's own data every time — nothing about the wizard is stored — so leaving and coming back reopens at the right one:
+#   accounts — Q1 Which accounts?                         the fund has statement accounts
+#   bank     — Q2 Your bank, and is each bill paid or owed? every system account it needs is set (gaps) and every income /
+#                                                          expense account has an offset account (unruled)
+#   opening  — Q3 Books beginning from, opening balances   the start date is set and the opening balance is sent for
+#                                                          approval or approved (Switch on still waits for the approval)
+#   review   — Q4 Anything counted twice?                  the ledger is switched on
+# The keys "opening" and "review" are the old step keys, and LEGACY maps the others, so links in old emails,
+# notifications and bookmarks (?step=system_accounts …) still land on the right question.
 # Worked examples W1–W8 — features/funds/fund_ledger/setup_wizard.feature
 class FundLedgerSetupProgress
-  # [key, label, icon] in order
+  # [key, label, icon] in order — the label is the question as the wizard asks it
   STEPS = [
-    ["accounts", "Accounts", "ti-list-details"],
-    ["system_accounts", "System accounts", "ti-link"],
-    ["offsets", "Offset accounts", "ti-arrows-exchange"],
-    ["start_date", "Start date & bank", "ti-calendar-event"],
-    ["opening", "Opening balance", "ti-flag"],
-    ["review", "Review & switch on", "ti-player-play"]
+    ["accounts", "Which accounts?", "ti-list-details"],
+    ["bank", "Your bank, and is each bill paid or owed?", "ti-building-bank"],
+    ["opening", "Books beginning from, and opening balances", "ti-calendar-event"],
+    ["review", "Anything counted twice?", "ti-player-play"]
   ].freeze
   KEYS = STEPS.map(&:first).freeze
+
+  # The six-step wizard's keys → the question that now asks them
+  LEGACY = {
+    "system_accounts" => "bank", "offsets" => "bank", "start_date" => "opening"
+  }.freeze
+
+  # A ?step= value as one of KEYS: a current key as it is, an old one mapped, anything else nil
+  def self.normalize(step)
+    key = step.to_s
+    return key if KEYS.include?(key)
+
+    LEGACY[key]
+  end
 
   attr_reader :check, :setting, :fund
 
@@ -38,22 +50,20 @@ class FundLedgerSetupProgress
 
   def done?(key)
     case key
-    when "accounts" then FinancialStatementAccount.exists?(fund_id: fund.id)
-    when "system_accounts" then done?("accounts") && check.gaps.empty?
-    when "offsets" then done?("accounts") && check.unruled.empty?
-    when "start_date" then setting.go_live_date.present?
-    when "opening" then opening.present? && (opening.submitted? || opening.approved?)
+    when "accounts" then accounts?
+    when "bank" then accounts? && check.gaps.empty? && check.unruled.empty?
+    when "opening" then setting.go_live_date.present? && opening.present? && (opening.submitted? || opening.approved?)
     when "review" then setting.enabled
     else false
     end
   end
 
-  # The first step not done (review once everything before it is)
+  # The first question not done (the last one once everything before it is)
   def current
-    @current ||= KEYS.find { |key| !done?(key) } || "review"
+    @current ||= KEYS.find { |key| !done?(key) } || KEYS.last
   end
 
-  # 1-based position of a step
+  # 1-based position of a question
   def number(key) = KEYS.index(key).to_i + 1
 
   def done_count = KEYS.count { |key| done?(key) }
@@ -63,5 +73,13 @@ class FundLedgerSetupProgress
   def previous_step(key)
     index = KEYS.index(key).to_i
     index.zero? ? nil : KEYS[index - 1]
+  end
+
+  private
+
+  def accounts?
+    return @accounts if defined?(@accounts)
+
+    @accounts = FinancialStatementAccount.exists?(fund_id: fund.id)
   end
 end

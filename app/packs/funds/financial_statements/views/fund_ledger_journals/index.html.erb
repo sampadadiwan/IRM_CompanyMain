@@ -1,8 +1,10 @@
-<%# ④ Manual journals of a ledger fund (mocks/manual_journals.html A). Header + outline buttons, stats cards (= grid counts),
-    filter + search, standard action table — copies capital_calls/_index and dashboard_widgets/_stats. %>
-<% can_create = policy(FundLedgerJournal.new(fund: @fund, entity_id: @fund.entity_id)).create? %>
-<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "ledger" } do %>
-<%# The ledger's pages (Overview · Day book · Journals · Settings), this page's buttons on the right %>
+<%# ④ Manual journals of a ledger fund — fund-ledger-simplify phase 4 (mocks/simplify/05_journals.html A, K7):
+    tabs that open on the user's own work, each with its count; search and filters; a Type column (voucher type);
+    rows as the narration with the lines in words; each row's actions (Submit / Edit / Delete a draft, Fix a rejected
+    one, Approve / Reject for an approver who didn't prepare it, View). Copies capital_calls/_index (action table). %>
+<% can_create = @can_create %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "journals" } do %>
+<%# The page's buttons on the right of the second row %>
 <%= render layout: "fund_ledger_settings/subnav", locals: { fund: @fund, setting: @setting, active: "journals" } do %>
   <% if can_create %>
     <%= link_to new_fund_ledger_journal_path(fund_id: @fund.id), class: "btn btn-outline-primary", id: "fl_new_journal" do %><i class="ti ti-plus"></i> New <%= fl_t(:journal).downcase %><% end %>
@@ -18,11 +20,13 @@
   <% end %>
 <% end %>
 
-<%# One-line explainer (polish mock A) %>
-<div class="alert alert-info d-flex align-items-start gap-2" id="fl_journals_explainer">
+<%# One-line explainer: what a journal is for and when it counts (the "why" in the tooltip, U-checklist 19) %>
+<div class="alert alert-info d-flex align-items-start gap-2 py-2" id="fl_journals_explainer">
   <i class="ti ti-bulb fs-5"></i>
-  <div><strong><%= fl_t(:journals) %></strong> record what CapHive has no record of — the opening balance, a bill paid, a <%= fl_t(:tax_deposit) %>, an auditor's adjustment.
-    Someone other than the preparer approves each one; <strong>only approved ones count in statements</strong>.</div>
+  <div><strong><%= fl_t(:journals) %></strong> record money CapHive has no record of: paying the manager, a <%= fl_t(:tax_deposit) %>, a bill, a dividend
+    from a portfolio company. <strong>Only approved ones count</strong>, and someone other than the preparer approves.
+    <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+       data-bs-title="Calls, investor payments, distributions, trades and valuations need no journal: CapHive records them. Bills you upload need none either: the account's other side gives them their second line."></i></div>
 </div>
 
 <% if params[:import_upload_id].present? && @import_upload.nil? %>
@@ -35,78 +39,100 @@
   <%# H26: showing one Excel import's journals %>
   <div class="alert alert-secondary d-flex align-items-center justify-content-between gap-2 py-2" id="fl_journals_import_filter">
     <span><i class="ti ti-file-upload"></i> Journals imported from <strong><%= @import_upload.name %></strong>.</span>
-    <%= link_to fund_ledger_journals_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-x"></i> All <%= fl_t(:journals).downcase %><% end %>
+    <%= link_to fund_ledger_journals_path(fund_id: @fund.id, view: "all"), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-x"></i> All <%= fl_t(:journals).downcase %><% end %>
   </div>
 <% end %>
 
-<% cards = [["draft", "secondary", "ti-pencil", "Draft"], ["submitted", "info", "ti-clock", "Waiting for approval"], ["approved", "success", "ti-circle-check", "Approved"]] %>
-<div class="row row-cols-2 row-cols-md-4 g-2 mb-3" id="fl_journal_stats">
-  <% cards.each do |status, color, icon, label| %>
-    <div class="col">
-      <%= link_to fund_ledger_journals_path(fund_id: @fund.id, status:), class: "text-decoration-none" do %>
-        <div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
-          <div class="p-2 bg-<%= color %>-subtle d-flex align-items-center"><h3 class="text-<%= color %> mb-0 fs-6"><i class="ti <%= icon %>"></i></h3></div>
-          <div class="p-2 text-truncate"><h3 class="text-<%= color %> mb-0 fs-4" id="fl_count_<%= status %>"><%= @counts[status].to_i %></h3>
-            <span class="text-muted small d-block"><%= label %></span></div>
-        </div></div>
-      <% end %>
-    </div>
-  <% end %>
-  <div class="col">
-    <%= link_to fund_ledger_journals_path(fund_id: @fund.id), class: "text-decoration-none" do %>
-      <div class="card overflow-hidden h-100 shadow-none border mb-0"><div class="d-flex flex-row h-100">
-        <div class="p-2 bg-info-subtle d-flex align-items-center"><h3 class="text-info mb-0 fs-6"><i class="ti ti-sum"></i></h3></div>
-        <div class="p-2 text-truncate"><h3 class="text-info mb-0 fs-4"><%= @counts.values.sum %></h3><span class="text-muted small d-block">All <%= fl_t(:journals).downcase %></span></div>
-      </div></div>
+<%# K7: the tabs, opening on the user's own work; each with its count (no stat cards: the counts are on the tabs) %>
+<nav class="nav nav-pills mb-2" id="fl_journal_views">
+  <% fl_journal_views(@approver).each do |view, icon, label| %>
+    <%= link_to fund_ledger_journals_path(fund_id: @fund.id, view:), class: "nav-link #{'active' if @view == view}", id: "fl_view_#{view}" do %>
+      <i class="ti <%= icon %>"></i> <%= label %>
+      <span class="badge rounded-pill bg-info-subtle text-info lh-1 px-2 py-1" id="fl_count_<%= view %>"><%= @counts[view].to_i %></span>
     <% end %>
-  </div>
-</div>
-
-<div class="card shadow-sm mb-3"><div class="card-body py-2">
-  <%= form_with url: fund_ledger_journals_path, method: :get, class: "row g-2 align-items-end", id: "fl_journal_filter" do %>
-    <%= hidden_field_tag :fund_id, @fund.id %>
-    <div class="col-auto"><label class="form-label small mb-0">Status</label>
-      <%= select_tag :status, options_for_select([["All", ""]] + FundLedgerJournal::STATUSES.invert.to_a, params[:status]), class: "form-select form-select-sm" %></div>
-    <div class="col-auto"><label class="form-label small mb-0">Kind</label>
-      <%= select_tag :kind, options_for_select([["All", ""]] + FundLedgerJournal::KINDS.invert.to_a, params[:kind]), class: "form-select form-select-sm" %></div>
-    <div class="col"><label class="form-label small mb-0">Search</label><%= text_field_tag :search, params[:search], class: "form-control form-control-sm", placeholder: "Description or #" %></div>
-    <div class="col-auto"><%= submit_tag "Filter", class: "btn btn-sm btn-outline-primary", name: nil %></div>
   <% end %>
-</div></div>
+</nav>
+
+<%# Search and filters, kept within the tab %>
+<%= form_with url: fund_ledger_journals_path, method: :get, class: "d-flex flex-wrap gap-2 align-items-center mb-2", id: "fl_journal_filter" do %>
+  <%= hidden_field_tag :fund_id, @fund.id %>
+  <%= hidden_field_tag :view, @view %>
+  <%= hidden_field_tag :import_upload_id, params[:import_upload_id] if params[:import_upload_id].present? %>
+  <%= text_field_tag :search, params[:search], class: "form-control form-control-sm w-auto", placeholder: "Search #{fl_t(:narration).downcase} or #", id: "fl_journal_search" %>
+  <%= select_tag :kind, options_for_select([["Every type", ""]] + (FundLedgerJournal::VOUCHER_TYPES + %w[opening reversal]).map { |k| [FundLedgerJournal.kind_label(k), k] }, params[:kind]),
+                 class: "form-select form-select-sm w-auto", id: "fl_journal_kind" %>
+  <%= select_tag :status, options_for_select([["Every status", ""]] + FundLedgerJournal::STATUSES.invert.to_a, params[:status]), class: "form-select form-select-sm w-auto", id: "fl_journal_status" %>
+  <%= button_tag type: "submit", class: "btn btn-sm btn-outline-primary", name: nil do %><i class="ti ti-filter"></i> Filter<% end %>
+<% end %>
 
 <% if @journals.empty? %>
   <div class="card shadow-sm"><div class="card-body text-muted" id="fl_journals_empty">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
       <% if params[:import_upload_id].present? %>
         <span><i class="ti ti-notebook"></i> No journals from this import.</span>
-      <% else %>
+      <% elsif @counts["all"].to_i.zero? %>
         <span><i class="ti ti-notebook"></i> Nothing here yet. Start with the opening balance — the audited Balance Sheet on the day before the <%= fl_t(:ledger_start).downcase %>.</span>
+      <% else %>
+        <span><i class="ti ti-circle-check"></i> <%= { "needs_approval" => "Nothing waits for your approval.", "mine" => "You have no drafts." }.fetch(@view, "None here.") %></span>
       <% end %>
-      <% if can_create && params[:import_upload_id].blank? %>
+      <% if @can_create && params[:import_upload_id].blank? && @counts["all"].to_i.zero? %>
         <%= link_to new_fund_ledger_journal_path(fund_id: @fund.id, kind: "opening"), class: "btn btn-outline-primary" do %><i class="ti ti-flag"></i> Enter opening balance<% end %>
       <% end %>
     </div>
   </div></div>
 <% else %>
   <table class="table table-bordered dataTable action_table hover" id="fl_journals_table">
-    <thead><tr><th>#</th><th>Date</th><th>Kind</th><th>Description</th>
+    <thead><tr><th>#</th><th>Type</th><th>Date</th>
+      <th>What it does <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="The <%= fl_t(:narration).downcase %>, then each line's account and which way it moves."></i></th>
       <th class="text-end">Amount <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Total of the journal's asset lines (its size)."></i></th>
-      <th>Status</th><th>Actions</th></tr></thead>
+      <th>State</th><th>Actions</th></tr></thead>
     <tbody>
       <% @journals.each do |journal| %>
+        <% mine = @mine_ids.include?(journal.id) %>
+        <%# Approver who didn't prepare or edit it, with update access (FundLedgerJournalPolicy#approve?, decided once for the page) %>
+        <% can_approve = journal.submitted? && @approver && @can_create && !mine %>
+        <% rejected = journal.draft? && journal.rejection_reason.present? %>
         <tr id="<%= dom_id(journal) %>">
-          <td><%= journal.id %></td>
-          <td><%= l(journal.journal_date) %></td>
-          <td class="text-nowrap"><%= fl_journal_kind(journal) %></td>
+          <td><%= link_to journal.id, fund_ledger_journal_path(journal) %></td>
+          <td class="text-nowrap"><%= fl_voucher_badge(journal.kind) %></td>
+          <td class="text-nowrap"><%= l(journal.journal_date) %></td>
           <td><%= journal.description %>
-            <% if journal.import_ref %><span class="badge bg-secondary-subtle text-secondary" title="Imported from Excel, Journal Ref <%= journal.import_ref %>"><i class="ti ti-file-upload"></i> Imported · <%= journal.import_ref %></span><% end %></td>
+            <% if journal.import_ref %><span class="badge bg-secondary-subtle text-secondary" title="Imported from Excel, Journal Ref <%= journal.import_ref %>"><i class="ti ti-file-upload"></i> Imported · <%= journal.import_ref %></span><% end %>
+            <div class="small text-muted"><%= fl_journal_effect(@effects[journal.id]) %></div></td>
           <td class="text-end"><%= fs_amount(@sizes[journal.id], @fund, decimals: 2) %></td>
-          <td><%= render "fund_ledger_journals/status_badge", journal: %></td>
-          <td><%= link_to fund_ledger_journal_path(journal), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-eye"></i> View<% end %></td>
+          <td><%= render "fund_ledger_journals/status_badge", journal: %>
+            <% if rejected %><div class="small text-muted" title="The approver's reason">"<%= journal.rejection_reason %>"</div><% end %></td>
+          <td class="text-nowrap">
+            <% if journal.draft? && @can_create && !rejected %>
+              <%= button_to submit_fund_ledger_journal_path(journal), method: :post, class: "btn btn-sm btn-outline-primary", form_class: "d-inline",
+                            data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Submit #{fl_t(:journal_abbr)} ##{journal.id} for approval?",
+                                    msg: fs_action_summary([["blue", "ti-lock", "Locked for editing", "Editing it again sends it back to draft"],
+                                                            ["amber", "ti-bell", "Approvers are told", "Users tagged Fund accounting with the Approver role get an email and an in-app alert"],
+                                                            ["green", "ti-user-check", "You can't approve it yourself", "Someone who didn't prepare it must"]], intro_action: "Submit") } do %><i class="ti ti-send"></i> Submit<% end %>
+            <% end %>
+            <% if journal.draft? && @can_create %>
+              <%= link_to edit_fund_ledger_journal_path(journal), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-pencil"></i> <%= rejected ? "Fix" : "Edit" %><% end %>
+              <%= button_to fund_ledger_journal_path(journal), method: :delete, class: "btn btn-sm btn-outline-danger", form_class: "d-inline",
+                            data: { turbo: false, action: "click->confirm#popup", method: :delete, title: "Delete draft #{fl_t(:journal_abbr)} ##{journal.id}?",
+                                    msg: fs_action_summary([["red", "ti-trash", "The draft is removed", "With its lines and attachments"],
+                                                            ["green", "ti-shield-check", "No figure changes", "A draft never counted in statements"]], intro_action: "Delete") } do %><i class="ti ti-trash"></i> Delete<% end %>
+            <% end %>
+            <% if can_approve %>
+              <%= button_to approve_fund_ledger_journal_path(journal), method: :post, class: "btn btn-sm btn-outline-success", form_class: "d-inline", id: "fl_approve_#{journal.id}",
+                            data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Approve #{fl_t(:journal_abbr)} ##{journal.id}?",
+                                    msg: fl_journal_approve_summary(journal, @preparer_names[journal.id]) } do %><i class="ti ti-check"></i> Approve<% end %>
+              <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#fl_reject_modal_<%= journal.id %>" id="fl_reject_<%= journal.id %>"><i class="ti ti-x"></i> Reject</button>
+            <% end %>
+            <%= link_to fund_ledger_journal_path(journal), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-eye"></i> View<% end %>
+          </td>
         </tr>
       <% end %>
     </tbody>
   </table>
   <%= raw pagy_bootstrap_nav(@pagy) if @pagy.pages > 1 %>
+  <%# One Reject popup per journal the user can reject (only waiting ones): the reason, and what rejecting does %>
+  <% @journals.select { |j| j.submitted? && @approver && @can_create && !@mine_ids.include?(j.id) }.each do |journal| %>
+    <%= render "fund_ledger_journals/reject_modal", journal:, modal_id: "fl_reject_modal_#{journal.id}", preparer_names: @preparer_names[journal.id] %>
+  <% end %>
 <% end %>
 <% end %>

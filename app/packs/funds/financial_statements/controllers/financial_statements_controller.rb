@@ -5,7 +5,7 @@
 class FinancialStatementsController < ApplicationController
   include FinancialStatementFundContext
 
-  before_action :set_fund_from_params, only: %i[index create setup]
+  before_action :set_fund_from_params, only: %i[index create setup setup_home]
   before_action :set_financial_statement, only: %i[show regenerate lock check_drift legs support]
   after_action :verify_authorized
 
@@ -20,6 +20,28 @@ class FinancialStatementsController < ApplicationController
     # Pre-fills the Generate form with the next period to do
     @period_start, @period_end = default_generate_period
     fund_breadcrumbs("Statements")
+  end
+
+  # GET /financial_statements/setup_home?fund_id= — fund-ledger-simplify K9: the ⚙ Setup page. One list of every setting:
+  # layouts, statement settings and, for entities with the fund ledger, the ledger's setup and settings (Xero too)
+  def setup_home
+    authorize FinancialStatement.new(fund: @fund, entity_id: @fund.entity_id), :index?
+    @setting = FinancialStatementSetting.find_by(fund_id: @fund.id)
+    # The ledger part only where the entity offers it (CapHive support switches it on)
+    if @fund.entity.permissions.enable_fund_ledger?
+      @ledger_setting = FundLedgerSetting.find_or_initialize_by(fund_id: @fund.id) { |ls| ls.entity_id = @fund.entity_id }
+      # What Switch on still needs, the conflicts and accounts without an offset account (moved here from the old Overview)
+      @check = FundLedgerSwitchCheck.new(@fund, @ledger_setting)
+      @progress = FundLedgerSetupProgress.new(@fund, @ledger_setting, @check)
+      # An any-name rule feeding Bank: the entry names it catches, to pick the bank statement balance from (H6).
+      # Fund-level rows of one entry type only, de-duplicated in SQL (CLAUDE.md large-table hygiene)
+      @conflict_names = @check.conflicts.select { |c| c[:bank] && c[:rule].name.blank? }.to_h do |c|
+        names = AccountEntry.where(fund_id: @fund.id, capital_commitment_id: nil, deleted_at: nil, entry_type: c[:rule].entry_type)
+                            .unscope(:order).distinct.limit(50).pluck(:name)
+        [c[:rule].id, names.sort]
+      end
+    end
+    fund_breadcrumbs("Setup")
   end
 
   # POST /financial_statements/setup?fund_id= — "Set up manually": settings, core statements, formula

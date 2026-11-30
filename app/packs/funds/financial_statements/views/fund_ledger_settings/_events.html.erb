@@ -1,112 +1,118 @@
-<%# ⑩ "How each event is recorded" (H30–H33): every CapHive event and the lines CapHive writes to the fund's own
-    accounts for it, each as account · which way it moves · by how much. A split is listed under the line it splits
-    (the line gives up what the split takes), with a "Split" button on every line that can be split; "See them"
-    opens the event's transactions on the Transactions page. The in-app copy of
+<%# How CapHive records events (fund-ledger-simplify K5, mocks/simplify/04_events.html; was ⑩ "How each event is recorded", H30–H33;
+    accounting term: posting rules). One Fixed card per event CapHive keeps a record of: its lines in this fund's account names
+    (account · goes up or down · by how much), each adjustment (split) indented under the line it changes, Adjust on every line
+    that can be split, and the fund's last real event of that kind with See all (the Day book filtered to it). Uploads and
+    journals aren't CapHive's records, so they point to their own pages. The in-app copy of
     docs/modules/accounting/fund_ledger_event_mapping.md section 3.
     Locals: names — { system account kind => the fund's account name, or the system account's label }; splits — { part => [split] };
-            can_edit %>
+            can_edit; last_events (optional) — { event key => { text:, count: } } %>
+<% last_events = local_assigns[:last_events] || {} %>
 <% split_count = splits.values.sum(&:size) %>
-<%# One grid for every line: account · goes · by · split button %>
-<% grid = "display: grid; grid-template-columns: minmax(15rem, 1.2fr) 7.5rem minmax(14rem, 2fr) 5.5rem; column-gap: 1rem; align-items: center;" %>
-<div class="card shadow-sm mb-3" id="fl_events">
-  <div class="card-header bg-white d-flex justify-content-between align-items-center">
-    <h6 class="mb-0 d-flex align-items-center gap-2"><%= fl_icon_square("ti-route", "info") %> <%= fl_t(:posting_rules) %>
-      <span class="text-muted fw-normal small">· how each event is recorded</span></h6>
-    <span class="badge rounded-pill bg-secondary-subtle text-secondary fw-normal" data-bs-toggle="tooltip"
-          title="Splits this fund has set up. Each applies to every past and future event of its kind.">
-      <i class="ti ti-arrows-split"></i> <%= split_count %> <%= "split".pluralize(split_count) %></span>
-  </div>
-  <div class="card-body pb-2">
-    <%# The card's intent: what the rules are, how to read a line, and the one thing the fund can change %>
-    <div class="alert alert-info d-flex align-items-start gap-2 small mb-0" id="fl_events_intent">
-      <i class="ti ti-bulb fs-5"></i>
-      <div>
-        <div>For every event, CapHive writes these lines to your accounts. Read each line as
-          <strong>account</strong> · <strong>goes up or down</strong> · <strong>by how much</strong>. Each event's lines balance.</div>
-        <div class="mt-1">The rules are fixed. The one thing you can change is a <strong>split</strong>: it moves part of a line to an
-          account you pick, for every event of that kind (e.g. carry kept back from a distribution → Carry payable).</div>
-      </div>
+<div id="fl_events" data-controller="tooltip">
+  <div class="alert alert-info small d-flex align-items-start gap-2" id="fl_events_intent">
+    <i class="ti ti-bulb fs-5"></i>
+    <div class="flex-grow-1">
+      For each event CapHive keeps a record of, these are the lines it works out in your account names. Each event's lines balance.
+      They are <strong>fixed</strong> — the same for every fund — and they are not <%= link_to "mapping rules", financial_statement_mappings_path(fund_id: @fund.id, view: "rules"), target: "_top" %>.
+      What you can change: which account does each job (Setup), and <strong>adjustments</strong>, which move part of a line to an account you pick.
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Accounting term: <%= fl_t(:posting_rules).downcase %>. In Tally terms, each card is a voucher class that always posts to the same ledgers."></i>
     </div>
+    <span class="badge rounded-pill bg-secondary-subtle text-secondary text-nowrap" id="fl_split_count" data-bs-toggle="tooltip"
+          data-bs-title="Adjustments this fund has set up. Each applies to every past and future event of its kind.">
+      <i class="ti ti-arrows-split"></i> <%= split_count %> <%= "adjustment".pluralize(split_count) %></span>
   </div>
-  <div class="table-responsive">
-    <table class="table table-bordered mb-0 small align-middle">
-      <thead><tr><th style="width: 20%">Event</th>
-        <th>
-          <div style="<%= grid %>">
-            <span>Account <i class="ti ti-info-circle" data-bs-toggle="tooltip" title="Your account the line is written to. Hover a name to see what it holds."></i></span>
-            <span>Goes <i class="ti ti-info-circle" data-bs-toggle="tooltip" title="Which way the account's balance moves for this event, e.g. the Bank goes down when a distribution is paid."></i></span>
-            <span>By <i class="ti ti-info-circle" data-bs-toggle="tooltip" title="How much, taken from the record CapHive already keeps for the event."></i></span>
-            <span></span>
+
+  <div class="row row-cols-1 row-cols-xl-2 g-3 mb-3">
+    <% fla_record_events.each do |event| %>
+      <div class="col">
+        <div class="card shadow-sm h-100" id="fl_event_<%= event[:key] %>">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center gap-2">
+            <h6 class="mb-0 d-flex align-items-center gap-2"><%= fl_icon_square(event[:icon], "info") %> <%= fl_fill(event[:event]) %>
+              <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="Read from the <%= event[:from] %>"></i></h6>
+            <span class="badge bg-secondary-subtle text-secondary" data-bs-toggle="tooltip" data-bs-title="The same for every fund; adjust a line to move part of it elsewhere"><i class="ti ti-lock"></i> Fixed</span>
           </div>
-        </th></tr></thead>
-      <tbody>
-        <% FundLedgerHelper::LEDGER_EVENTS.each do |event| %>
-          <tr id="fl_event_<%= event[:key] %>">
-            <td>
-              <div class="d-flex align-items-start gap-2">
-                <%= fl_icon_square(event[:icon], "info") %>
-                <div>
-                  <div class="fw-semibold"><%= fl_fill(event[:event]) %></div>
-                  <div class="text-muted">from the <%= event[:from] %></div>
-                  <%# Real examples of this event: the Transactions page, filtered to its source %>
-                  <%= link_to fund_ledger_transactions_path(fund_id: @fund.id, source: event[:source]), class: "btn btn-sm btn-outline-secondary mt-2",
-                              id: "fl_event_examples_#{event[:key]}", data: { bs_toggle: "tooltip" },
-                              title: "Open the #{fl_t(:day_book)} with only this kind of event, to see its real lines and amounts" do %><i class="ti ti-arrows-exchange"></i> See them<% end %>
-                </div>
-              </div>
-            </td>
-            <td>
-              <% event[:lines].each do |kind, direction, amount, part, text| %>
-                <% line_splits = part ? Array(splits[part]) : [] %>
-                <%= tag.div(id: part && "fl_event_part_#{part}", class: "py-1") do %>
-                  <div style="<%= grid %>">
-                    <span class="d-flex align-items-center gap-2"><%= fl_event_account(kind, names, fl_fill(text)) %></span>
-                    <span><%= fl_event_direction(direction) %></span>
-                    <span><%= fl_fill(amount) %>
-                      <% if line_splits.any? %>
-                        <span class="text-muted" data-bs-toggle="tooltip" title="The split below takes its share out of this line, so this account gets the rest">
-                          <i class="ti ti-corner-left-down"></i> less the split below</span>
-                      <% end %></span>
-                    <span class="text-end">
+          <div class="card-body small">
+            <% if event[:note] %><p class="text-muted mb-2" id="fl_event_note_<%= event[:key] %>"><i class="ti ti-clock"></i> <%= event[:note] %></p><% end %>
+            <table class="table table-bordered mb-2 align-middle">
+              <thead><tr><th style="width: 36%">Account</th><th style="width: 1%">Goes</th><th>By</th><th style="width: 1%"></th></tr></thead>
+              <tbody>
+                <% event[:lines].each do |kind, direction, amount, part, text| %>
+                  <% line_splits = part ? Array(splits[part]) : [] %>
+                  <tr<%= " id=fl_event_part_#{part}" if part %>>
+                    <td><%= fl_event_account(kind, names, fl_fill(text)) %></td>
+                    <td class="text-nowrap"><%= fl_event_direction(direction) %></td>
+                    <td><%= fl_fill(amount) %>
+                      <% if line_splits.any? %><div class="text-muted"><i class="ti ti-corner-left-down"></i> less the adjustment below</div><% end %></td>
+                    <td class="text-end text-nowrap">
                       <% if part && can_edit %>
-                        <%= link_to new_fund_ledger_split_path(fund_id: @fund.id, part:), class: "btn btn-sm btn-outline-primary", id: "fl_add_split_#{part}",
+                        <%= link_to new_fund_ledger_split_path(fund_id: @fund.id, part:), class: "btn btn-sm btn-outline-primary", id: "fl_add_split_#{part}", target: "_top",
                                     data: { bs_toggle: "tooltip" },
-                                    title: "Move part of this line to an account you pick: by a fee's name, a number custom field, or a choice custom field's value" do %><i class="ti ti-arrows-split"></i> Split<% end %>
+                                    title: "Move part of this line to an account you pick: by a fee's name, a number field on the record, or every record with a chosen value" do %><i class="ti ti-arrows-split"></i> Adjust<% end %>
                       <% end %>
-                    </span>
-                  </div>
-                  <%# The line's splits, right under it: what each one takes goes to its account instead %>
+                    </td>
+                  </tr>
+                  <%# The line's adjustments, right under it: what each one takes goes to its account instead %>
                   <% line_splits.each do |split| %>
-                    <div class="bg-light rounded-2 mt-1 py-1 ps-4" style="<%= grid %>" id="fl_split_<%= split.id %>">
-                      <span class="d-flex align-items-center gap-2"><i class="ti ti-arrows-split text-primary"></i>
-                        <span class="fw-semibold"><%= split.account.name %></span></span>
-                      <span><%= fl_event_direction(direction) %></span>
-                      <span>split: <%= split.rule_label %> → <%= split.account.name %></span>
-                      <span class="text-end text-nowrap">
+                    <tr id="fl_split_<%= split.id %>" class="table-light">
+                      <td class="ps-4" colspan="3"><i class="ti ti-corner-down-right text-muted"></i>
+                        <span class="badge bg-light text-body border"><i class="ti ti-arrows-split"></i> Adjustment</span>
+                        <%= split.rule_label %> → <strong><%= split.account.name %></strong></td>
+                      <td class="text-end text-nowrap">
                         <% if can_edit %>
-                          <%= link_to edit_fund_ledger_split_path(split), class: "btn btn-sm btn-link p-0 me-2", data: { bs_toggle: "tooltip" }, title: "Change this split" do %><i class="ti ti-pencil"></i><% end %>
-                          <%= button_to fund_ledger_split_path(split), method: :delete, class: "btn btn-sm btn-link text-danger p-0", form_class: "d-inline",
+                          <%= link_to edit_fund_ledger_split_path(split), class: "btn btn-sm btn-outline-secondary", target: "_top", data: { bs_toggle: "tooltip" }, title: "Change this adjustment" do %><i class="ti ti-edit"></i><% end %>
+                          <%= button_to fund_ledger_split_path(split), method: :delete, class: "btn btn-sm btn-outline-danger", form_class: "d-inline",
                                         id: "fl_split_delete_#{split.id}",
-                                        data: { turbo: false, action: "click->confirm#popup", method: :delete, title: "Delete this split?",
+                                        data: { turbo: false, action: "click->confirm#popup", method: :delete, title: "Delete this adjustment?",
                                                 msg: "The amount goes back to #{names[kind]}. Draft statements change when regenerated; locked ones don't." } do %><i class="ti ti-trash"></i><% end %>
                         <% end %>
-                      </span>
-                    </div>
+                      </td>
+                    </tr>
                   <% end %>
                 <% end %>
+              </tbody>
+            </table>
+            <div class="d-flex flex-wrap align-items-center gap-2 text-muted">
+              <i class="ti ti-history"></i>
+              <% if (last = last_events[event[:key]]) %>
+                <span>Last: <%= last[:text] %>.</span>
+              <% else %>
+                <span>None since the <%= fl_t(:ledger_start).downcase %> yet.</span>
               <% end %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
+              <%# Real examples of this event: the Day book filtered to its source %>
+              <%= link_to fund_ledger_transactions_path(fund_id: @fund.id, source: event[:source]), class: "btn btn-sm btn-outline-secondary ms-auto",
+                          id: "fl_event_examples_#{event[:key]}", target: "_top", data: { bs_toggle: "tooltip" },
+                          title: "Open All transactions with only this kind of event, to see its real lines and amounts" do %>
+                <i class="ti ti-arrows-exchange"></i> <%= last&.dig(:count) ? "See all #{last[:count]}" : "See them" %><% end %>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% end %>
   </div>
-  <div class="card-footer bg-white small">
-    <div class="text-muted mb-1"><i class="ti ti-circle-minus"></i> Not recorded by the ledger:</div>
-    <ul class="list-unstyled mb-0" id="fl_non_events">
-      <% FundLedgerHelper::LEDGER_NON_EVENTS.each do |icon, title, why| %>
-        <li class="mb-1"><i class="ti <%= icon %> text-muted"></i> <strong><%= title %></strong> <span class="text-muted">— <%= why %></span></li>
-      <% end %>
-    </ul>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100" id="fl_event_not_records">
+        <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-arrows-left-right"></i> Not CapHive's records, so not on this page</h6></div>
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item d-flex align-items-center gap-2"><i class="ti ti-upload text-muted"></i>
+            <span class="flex-grow-1"><strong>Uploaded bills and income</strong>: the mapping rule picks the account; the account's other side gives the second line</span>
+            <%= link_to financial_statement_mappings_path(fund_id: @fund.id, view: "rules"), class: "btn btn-sm btn-outline-secondary", target: "_top" do %><i class="ti ti-upload"></i> Mapping rules<% end %></li>
+          <li class="list-group-item d-flex align-items-center gap-2"><i class="ti ti-notebook text-muted"></i>
+            <span class="flex-grow-1"><strong><%= fl_t(:journals) %></strong>: every line as typed, once approved</span>
+            <%= link_to fund_ledger_journals_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-secondary", target: "_top" do %><i class="ti ti-notebook"></i> <%= fl_t(:journals) %><% end %></li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-circle-minus"></i> Not recorded by the ledger</h6></div>
+        <ul class="list-group list-group-flush small" id="fl_non_events">
+          <% FundLedgerHelper::LEDGER_NON_EVENTS.each do |icon, title, why| %>
+            <li class="list-group-item"><i class="ti <%= icon %> text-muted"></i> <strong><%= title %></strong> <span class="text-muted">— <%= why %></span></li>
+          <% end %>
+        </ul>
+      </div>
+    </div>
   </div>
 </div>

@@ -1,5 +1,5 @@
 Feature: Xero · fund books — connecting and mapping
-  A company admin connects a ledger fund to its Xero organisation from the Ledger tab and maps each Xero account
+  A company admin connects a ledger fund to its Xero organisation from ⚙ Setup and maps each Xero account
   to one of the fund's ledger accounts with a direction (From Xero / To Xero), with a clearing account each side.
   Worked examples: openspec/changes/xero-fund-ledger-sync/business-rules.md § 1
 
@@ -11,10 +11,10 @@ Feature: Xero · fund books — connecting and mapping
     And Alpha AIF I has a ledger account "Xero clearing" of type "liability"
     And I am logged in as Meera for the ledger
 
-  # H1 — Happy path: connect from the Ledger tab; the first sync lists Xero's accounts
+  # H1 — Happy path: connect from ⚙ Setup; the first sync lists Xero's accounts
   @integrations @rack_test
   Scenario: H1 Connect
-    When I connect a simulated Xero from the Ledger tab
+    When I connect a simulated Xero from Setup
     Then Alpha AIF I has a Xero connection "Xero · Alpha AIF I (simulated)" owned by the fund
     When the Xero sync runs
     Then the Mapping tab lists 6 Xero accounts Not mapped
@@ -38,7 +38,7 @@ Feature: Xero · fund books — connecting and mapping
   Scenario: E1 Ledger off
     Given the ledger is not on
     And Alpha AIF I has no financial statements settings
-    Then there is no Xero card on the Ledger tab
+    Then there is no Xero card on Setup
     When I post a simulated Xero connect for Alpha AIF I directly
     Then the request is refused and no Xero connection is made
 

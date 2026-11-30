@@ -1,0 +1,42 @@
+<%# Step 6 — lock. Locked: when, who, the reason, the audit support. Not yet: the Lock button — a reason box only when a
+    warning asks for one (the bank, the ledger's reason warnings), the action-summary popup otherwise; disabled with why
+    while something blocks it. Locals: close (FundLedgerClose), fund, step, can_edit %>
+<% statement = close.statement %>
+<% actions = [] %>
+<% if statement&.locked? %>
+  <% summary = safe_join(["locked #{l(statement.locked_at.to_date) if statement.locked_at}#{" by #{statement.locked_by.full_name}" if statement.locked_by}",
+                          (" · reason: #{statement.lock_reason}" if statement.lock_reason.present?)].compact) %>
+  <% if policy(statement).support? && FundLedgerLockSupportJob.document_for(statement) %>
+    <% actions << link_to(support_financial_statement_path(statement), class: "btn btn-sm btn-outline-secondary", id: "fl_close_support", target: "_blank", rel: "noopener") { safe_join([tag.i(class: "ti ti-file-certificate"), fl_t(:audit_support)], " ") } %>
+  <% end %>
+<% else %>
+  <% summary = "freezes the figures and files the #{fl_t(:audit_support).downcase}" %>
+  <% lockable, why_not = statement ? statement.lockable_with_reason : [false, "Generate the statements first."] %>
+  <% if statement && can_edit && lockable && !statement.reason_required? %>
+    <% actions << button_to(lock_financial_statement_path(statement), method: :patch, class: "btn btn-sm btn-outline-success", form_class: "d-inline", id: "fl_close_lock",
+                            data: { action: "click->confirm#popup", turbo: false, method: :patch, title: "Lock #{statement.period_label}?", msg: fs_lock_action_summary(statement) }) { safe_join([tag.i(class: "ti ti-lock"), "Lock #{statement.period_label}"], " ") } %>
+  <% elsif !(statement && can_edit && lockable) %>
+    <% actions << tag.span(tag.button(safe_join([tag.i(class: "ti ti-lock"), "Lock"], " "), type: "button", class: "btn btn-sm btn-outline-success", disabled: true),
+                           class: "d-inline-block", tabindex: 0, data: { bs_toggle: "tooltip" }, title: why_not || "Only users who can edit the fund lock statements", id: "fl_close_lock_disabled") %>
+  <% end %>
+<% end %>
+<%= render layout: "fund_ledger_settings/close/step", locals: { step:, badge: nil, open: false, summary:, actions: safe_join(actions, " ") } do %>
+  <% if statement && !statement.locked? && !statement.reason_required? && close.waiting_journals.any? %>
+    <div class="text-danger" id="fl_close_lock_waiting"><i class="ti ti-clock"></i> <%= close.waiting_journals.map { |j| "#{fl_t(:journal_abbr)} ##{j.id}" }.to_sentence %> still
+      <%= close.waiting_journals.size == 1 ? "waits" : "wait" %> for approval and won't be in the locked figures.</div>
+  <% end %>
+  <%# The reason box, only when a warning asks why (the bank difference, or a ledger reason warning) %>
+  <% if statement && !statement.locked? && can_edit && statement.lockable? && statement.reason_required? %>
+    <%= form_with url: lock_financial_statement_path(statement), method: :patch, data: { turbo: false }, id: "fl_close_lock_form" do %>
+      <% only_cash = statement.reason_warnings.all? { |c| c["key"] == "cash" } %>
+      <%= label_tag :lock_reason, only_cash ? "Why does the bank differ?" : "Why lock with these warnings?", class: "form-label" %>
+      <span class="text-muted">(10–500 characters; shown on the locked statements and kept with their figures)</span>
+      <%= text_area_tag :lock_reason, nil, class: "form-control mb-2", rows: 2, maxlength: 500, minlength: 10, required: true, id: "fl_close_lock_reason" %>
+      <% if close.waiting_journals.any? %>
+        <div class="text-danger mb-2"><i class="ti ti-clock"></i> <%= close.waiting_journals.map { |j| "#{fl_t(:journal_abbr)} ##{j.id}" }.to_sentence %> still
+          <%= close.waiting_journals.size == 1 ? "waits" : "wait" %> for approval and won't be in the locked figures.</div>
+      <% end %>
+      <%= button_tag type: "submit", class: "btn btn-sm btn-outline-success", id: "fl_close_lock" do %><i class="ti ti-lock"></i> Lock <%= statement.period_label %><% end %>
+    <% end %>
+  <% end %>
+<% end %>

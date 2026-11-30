@@ -2,7 +2,7 @@
 
 Financial Statements produces a fund's Balance Sheet, Profit & Loss and Statement of Changes in Partners' Capital directly from the account entries the fund already keeps in CapHive, checks them, and lets you lock and download them.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Account Entries → Financial Statements**. Viewing and downloading need read access to the fund; setting up, editing the mapping or layout, generating and locking need update access.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Financials ▾ → Statements** (or **Actions → Account Entries → Financial Statements**). The tabs are **Statements** and **Accounts** (the fund's accounts and their **Mapping rules**); layouts and statement settings are behind the **Setup** button at the top right. Funds with the fund ledger also get **Close the period** and **Journal vouchers** tabs ([Fund Ledger](fund_ledger_user_guide)). Viewing and downloading need read access to the fund; setting up, editing the mapping or layout, generating and locking need update access.
 
 > **Concepts, with examples and screens:** [Financial statements, mapping and the fund ledger — the concepts, one at a time](/guides/fund_ledger_concepts/index.html?v=20261113) (a slide deck: why each concept is needed, how it's set up and used, what it results in, and how it links to the others).
 
@@ -17,7 +17,7 @@ Financial Statements produces a fund's Balance Sheet, Profit & Loss and Statemen
 5. [What to expect: the first time, and every period after](#what-to-expect-the-first-time-and-every-period-after)
 6. [Before you start](#before-you-start)
 7. [Key terms](#key-terms)
-8. [The four tabs](#the-four-tabs)
+8. [The tabs and Setup](#the-tabs-and-setup)
 9. [Setting up a fund (once)](#setting-up-a-fund-once)
 10. [Starting from last year's statements (AI draft)](#starting-from-last-years-statements-ai-draft)
 11. [Statement accounts](#statement-accounts)
@@ -73,11 +73,11 @@ flowchart TD
 |---|---|---|---|---|
 | 1 | **Check the entries exist** *(once)* | Make sure the fund has fund-level entries for every line its statements print (cash, investments, payables, contributions, distributions, income, fees, expenses, NAV) | — | The statements only read account entries. A figure that isn't an entry can't appear on a statement, so anything missing is uploaded or created by an allocation formula first |
 | 2 | **Set up the statements** *(once)* | **Suggest from statements** (upload last year's statements for an AI draft) or **Set up by hand** | The Balance Sheet, P&L and Changes in Partners' Capital with standard sections; with the AI, a draft of which entries feed each printed line | CapHive has to know what your statements look like — which lines they print and in what order — before it can produce them |
-| 3 | **Map entries to lines** *(once)* | On the **Mapping** tab, add statement accounts and rules; **Map** or **Exclude** everything under **Unmapped** | The Unmapped list shrinking to zero; each account's figure filling in | This is the seating plan. Every entry must land on exactly one line, or be excluded on purpose, so nothing is double counted and nothing silently drops out |
-| 4 | **Preview** *(once, and whenever you change the mapping)* | Pick a period and open **Preview statements**; set the NAV entry on **Settings** | The statements for that period and the checks, computed live; nothing is saved | So you can see the result — and spot a missing entry or a wrong sign — before generating anything official |
+| 3 | **Map entries to lines** *(once)* | On the **Accounts** tab, add statement accounts; on its **Mapping rules** pill, add rules and **Map** or **Exclude** everything under **For review** | The For review list shrinking to zero; each account's figure filling in | This is the seating plan. Every entry must land on exactly one line, or be excluded on purpose, so nothing is double counted and nothing silently drops out |
+| 4 | **Preview** *(once, and whenever you change the mapping)* | Pick a period on the **Accounts** tab and open **Preview statements**; set the NAV entry in **Setup → Statement settings** | The statements for that period and the checks, computed live; nothing is saved | So you can see the result — and spot a missing entry or a wrong sign — before generating anything official |
 | 5 | **Run the period's allocations** *(every period)* | Run and complete the accounting allocation run as you do today (**Allocate Account Entries**) | The run shows Success (locked or not) | The allocation formulas create many of the entries the statements read (fees, contributions, valuations). Statements must be built from the period's final figures, so Generate refuses until a successful run covers the period |
-| 6 | **Generate statements** *(every period)* | On the **Statements** tab, enter the period and click **Generate statements** | A set showing *Generating…*, then **Draft** | Produces the statement set for that period. It runs separately from the accounting run, so it never changes any accounting entry and works even when that run is locked |
-| 7 | **Review, fix, regenerate** *(every period)* | Read the statements and the **Checks**; map any new entry; fix data if a check fails; **Regenerate** | Checks Passed / Failed with the difference; the Unmapped count; warnings such as a stale balance | Catches problems before anything is published: a new expense nobody mapped, a balance that wasn't uploaded, statements that don't agree with the NAV or the investors' capital |
+| 6 | **Generate statements** *(every period)* | On the **Statements** tab, enter the period and click **Generate statements** (funds with the fund ledger can also work through **Close the period**) | A set showing *Generating…*, then **Draft** | Produces the statement set for that period. It runs separately from the accounting run, so it never changes any accounting entry and works even when that run is locked |
+| 7 | **Review, fix, regenerate** *(every period)* | Read the statements and the **Checks**; map any new entry; fix data if a check fails; **Regenerate** | Checks Passed / Failed with the difference; the unmapped count; warnings such as a stale balance | Catches problems before anything is published: a new expense nobody mapped, a balance that wasn't uploaded, statements that don't agree with the NAV or the investors' capital |
 | 8 | **Lock and download** *(every period)* | **Lock**, then **Excel** or **PDF** | *Locked on … by …*; the downloads | Locking freezes the figures as the published version: downloads and next year's comparatives use exactly these numbers, even if the data is edited later |
 | 9 | **If data changes later** *(only when needed)* | Read the **Changed since locked** warning; unlock the period's allocation runs, re-run, regenerate and lock again | A yellow banner with each changed line; a warning popup when unlocking; Fund accounting is notified | Published figures should never change silently. CapHive keeps what was published, shows what has changed, and makes re-publishing a deliberate, visible step |
 
@@ -113,7 +113,7 @@ A Balance Sheet looks like this (the fund in the [worked example](#worked-exampl
 Alongside the statements you get:
 
 - a **Checks** panel — does it balance, does it match the NAV, do the investors' capital accounts add up, does capital roll forward — each Passed, Failed (with the difference) or Skipped;
-- an **Unmapped** count — entries with amounts that aren't on any line yet;
+- an **Unmapped** count — entries with amounts that aren't on any line yet (they wait under **Accounts → Mapping rules → For review**);
 - **Lock**, which freezes the figures as the published version and uses them as next year's comparatives;
 - **Excel** and **PDF** downloads.
 
@@ -126,7 +126,7 @@ Think of a seating plan for a dinner.
 - The **guests** are the fund's account entries — there can be hundreds of names: *Audit Fees*, *Legal Fees*, *Custody Fees*, one *Deal Expense* per portfolio company, *Bank Balance*…
 - The **tables** are the lines of your statements — a few dozen: *Professional fees*, *Transaction costs*, *Cash*… In CapHive these are called **statement accounts**.
 - The **seating plan** is the **mapping**: *every Non Deal Expense named Audit Fees sits at Professional fees*; *every Deal Expense, whatever its name, sits at Transaction costs*; *Portfolio Allocation entries don't come to dinner* (**Excluded**).
-- Anyone who turns up **without a seat** is listed under **Unmapped** instead of quietly going missing. You can't lock the statements until everyone is seated or deliberately excluded.
+- Anyone who turns up **without a seat** is listed under **For review** (unmapped) instead of quietly going missing. You can't lock the statements until everyone is seated or deliberately excluded.
 
 Once the seating plan exists, CapHive does the adding up for any period, lays the lines out as your statements print, and checks the totals.
 
@@ -145,8 +145,8 @@ Three things CapHive works out for you:
 | | First time (set-up) | Every period after |
 |---|---|---|
 | **What you do** | Set up the statements (AI draft from last year's statements, or by hand); create the statement accounts; map the fund's entries to them; check the layout; set the NAV entry for the NAV check | Make sure the period's accounting allocations have been run; click **Generate statements**; review; map any new entry names; **Lock**; download |
-| **What you'll see** | An empty Mapping tab filling up as you add accounts and rules; the **Unmapped** list shrinking to zero; the **Checks** turning green on the preview | A Draft set appearing within a short while; usually 0 unmapped and all checks passed, unless something new was uploaded |
-| **Typical first-time surprises** | Entries you didn't know the fund had (they show under Unmapped); a sign the wrong way round (fix with **Flip the sign**); the Balance check failing until the last missing entry is mapped | A new expense name under Unmapped; a **Stale balance** warning when a balance (e.g. Cash) wasn't uploaded for the period |
+| **What you'll see** | An empty Accounts tab filling up as you add accounts and rules; the **For review** list shrinking to zero; the **Checks** turning green on the preview | A Draft set appearing within a short while; usually 0 unmapped and all checks passed, unless something new was uploaded |
+| **Typical first-time surprises** | Entries you didn't know the fund had (they show under For review); a sign the wrong way round (fix with **Flip the sign**); the Balance check failing until the last missing entry is mapped | A new expense name under For review; a **Stale balance** warning when a balance (e.g. Cash) wasn't uploaded for the period |
 | **Who** | Someone who knows the fund's statements (fund admin / accountant) | Fund admin generates; accountant reviews and locks |
 
 **The fastest start** is **Suggest from statements**: upload any of the fund's published statements and the AI proposes the accounts, layout and which entries feed each line. Nothing is saved until you approve.
@@ -190,7 +190,7 @@ You also need the period's **accounting allocation run** to have finished succes
 | Account entry | A figure the fund records in CapHive: an entry type, a name, a date and an amount, at fund level or for one investor (folio). Statements use **fund-level** entries only |
 | Statement account | A line your statements print, such as *Professional fees*, with a type (asset, liability, partners' capital, income, expense, gain / loss) |
 | Mapping rule | Sends account entries (by entry type, and optionally an exact name) to a statement account, or excludes them |
-| Unmapped | Entries with amounts that no rule covers. They block locking |
+| Unmapped | Entries with amounts that no rule covers, listed under **Accounts → Mapping rules → For review**. They block locking |
 | Layout | The rows of each statement, in print order: headings, accounts, subtotals, net result, opening / closing capital |
 | Statement set | The fund's statements for one period, generated together |
 | Statements run | The background allocation run Generate starts; it writes the statement lines as account entries of type *Financial Statement*, named "FS · …" |
@@ -199,18 +199,33 @@ You also need the period's **accounting allocation run** to have finished succes
 
 ---
 
-## The four tabs
+## The tabs and Setup
 
-Every Financial Statements page has the same tab bar:
+Every Financial Statements page has the same tab bar, the same for every fund. Things you set up once sit behind the
+**Setup** button at the top right, so the tabs are the work you come back to. Inside the fund page (**Financials ▾ →
+Statements**), where there is no page heading, **Setup** is the last tab instead.
 
-| Tab | What it is for |
+```mermaid
+flowchart LR
+  subgraph TABS["Tabs"]
+    S["Statements<br/>generate, review, lock, download"]
+    A["Accounts<br/>accounts · Mapping rules"]
+    C["Close the period<br/>(fund ledger only)"]
+    J["Journal vouchers<br/>(fund ledger only)"]
+  end
+  SU["Setup button<br/>Layouts · Statement settings<br/>(+ ledger setup and settings)"]
+```
+
+| Where | What it is for |
 |---|---|
-| **Statements** | Generate statements for a period; the list of statement sets with their status, checks and who locked them |
-| **Mapping** | Statement accounts, mapping rules, the Unmapped list, live figures and checks for a preview period, and **Preview statements** |
-| **Layout** | The rows of each statement (headings, accounts, subtotals), the order they print in, renaming statements and adding schedules |
-| **Settings** | Financial year start, and the entries the NAV and partners' capital checks compare with |
+| **Statements** | Generate statements for a period; the list of statement sets with their status, checks, unmapped count and who locked them |
+| **Accounts** | The statement accounts, grouped as the statements print them, with Type, Behaviour, this period's figure and the balance; a **Figures from … to …** period, a one-line checks summary with **Show the checks**, **Suggest mapping from statements**, **Preview statements** and **Add account** |
+| **Accounts → Mapping rules** | The rules that send uploaded entries to accounts, in three tabs: **For review** (entries no rule covers, today's unmapped list), **Placed** and **Excluded** |
+| **Setup → Layouts** | The rows of each statement (headings, accounts, subtotals), the order they print in, renaming statements and adding schedules |
+| **Setup → Statement settings** | Financial year start, and the entries the NAV and partners' capital checks compare with |
+| **Close the period**, **Journal vouchers** | Only for funds with the fund ledger: see the [Fund Ledger User Guide](fund_ledger_user_guide) |
 
-**Suggest mapping from statements** (top right) starts an AI draft from an uploaded statement at any time.
+**Suggest mapping from statements** on the Accounts tab starts an AI draft from an uploaded statement at any time.
 
 ---
 
@@ -221,7 +236,7 @@ The first time you open **Financial Statements** for a fund, you choose how to s
 | Choice | What happens |
 |---|---|
 | **Suggest from statements** | You upload last year's statements; the AI drafts the accounts, layout and mapping; you review and approve. See the next section. |
-| **Set up by hand** | CapHive creates the three core statements with starter layouts, the settings and the statement formula. You then add accounts on the Mapping tab. |
+| **Set up by hand** | CapHive creates the three core statements with starter layouts, the settings and the statement formula. You then add accounts on the Accounts tab. |
 
 **What setting up creates:**
 
@@ -253,7 +268,7 @@ flowchart TD
 
 **Step by step**
 
-1. Click **Suggest mapping from statements** (or **Suggest from statements** on the set-up screen).
+1. Click **Suggest mapping from statements** on the **Accounts** tab (or **Suggest from statements** on the set-up screen).
 2. Choose the file — **PDF or Excel, up to 20 MB**. A scanned PDF (an image with no text) can't be read; use the text PDF or the Excel version. No dates are needed.
 3. Click **Read the statements**. The draft page shows *Reading the statements…* and updates by itself, usually within a minute or two. You also get an in-app alert when it is ready or has failed.
 
@@ -306,7 +321,7 @@ Below the tabs, **Parts of the AI's answer CapHive ignored** lists, for example,
 
 **Why no amounts?** The statement you upload is usually for an earlier period than the fund's entries, so its figures would never agree and every line would look wrong. Whether the figures add up is tested after approving, when you generate statements: the Balance, NAV tie-out, Capital and Roll-forward checks show any gap (see *Checks*).
 
-**Approve draft** saves, in one go: the accounts (an account with the same name is updated, not duplicated), each statement found laid out as printed, the mapping rules and exclusions, and the core statements renamed to their printed titles. You can approve with gaps left; fill them afterwards on the Mapping tab, where the unmapped-entries list and the checks show what's missing.
+**Approve draft** saves, in one go: the accounts (an account with the same name is updated, not duplicated), each statement found laid out as printed, the mapping rules and exclusions, and the core statements renamed to their printed titles. You can approve with gaps left; fill them afterwards on the **Accounts** tab, where **Mapping rules → For review** and the checks show what's missing.
 
 **Discard** throws the draft away; the fund's mapping is not touched. **Retry** (on a failed draft) asks the AI again with the same file.
 
@@ -314,9 +329,15 @@ Below the tabs, **Parts of the AI's answer CapHive ignored** lists, for example,
 
 ## Statement accounts
 
-On the **Mapping** tab, **Statement accounts** lists every account with its figure for the preview period and its balance.
+The **Accounts** tab lists every account in two cards, **Balance Sheet** and **Profit & Loss**, grouped into sections
+worked out from each account's type (on the India site, Tally's groups such as *Bank Accounts*, *Current Liabilities*,
+*Indirect Expenses*). Each row shows the account's **Type**, **Behaviour**, its figure for the chosen period and its
+**Balance** (with *Dr / Cr* on the India site); the Profit & Loss card adds a **Since inception** column and a profit
+line at the foot. **Edit** and **Delete** are on each row. Funds with the fund ledger also see where each account's
+figures come from, its *other side* and a **Ledger** button that opens the account's own page
+([Fund Ledger User Guide](fund_ledger_user_guide)).
 
-**+ Add account** fields:
+**Add account** fields:
 
 | Field | What to enter |
 |---|---|
@@ -344,22 +365,28 @@ A **mapping rule** sends fund-level account entries to an account, or excludes t
 
 When an entry matches both an exact-name rule and an any-name rule, **the exact-name rule wins**. There can be only one rule per entry type and name.
 
-**The Unmapped list** shows every fund-level entry type and name with an amount in the preview period, or a balance, that no rule covers, with its period amount and balance. Entries that net to zero are not listed. Each row has:
+Open them on **Accounts → Mapping rules**. Three tabs, each with its count:
+
+- **For review** — the unmapped list: every fund-level entry type and name with an amount in the chosen period, or a balance, that no rule covers, with its period amount and balance. Entries that net to zero are not listed.
+- **Placed** — every rule that sends entries to an account (see below).
+- **Excluded** — the rules that keep entries off the statements on purpose, with a **Kept for** column saying what reads them instead (for example the NAV check).
+
+Each row under **For review** has:
 
 - **Map** — opens a new rule with the entry type and name filled in. Choose the account under **Goes to** and click **Save rule**. Clear the name to catch every name of that entry type.
 - **Exclude** — creates an Excluded rule in one click.
 
-**Statements can't be locked while anything is Unmapped.** That is how a new expense name can never silently drop out of the statements.
+**Statements can't be locked while anything is under For review.** That is how a new expense name can never silently drop out of the statements. The **Accounts** tab also shows it in one line (*N uploaded rows with no mapping rule*, with **Review them**), or *Nothing needs you* when the list is empty.
 
-**Mapping rules** lists every rule with the number of entries it picked up and their total for the preview period. **Edit** changes where a rule sends entries; **Delete** removes it (the entries become Unmapped again).
+**Placed** lists every rule with the number of entry names it picked up and their total for the chosen period. The 💡 on a rule shows how it works: what comes in, where it goes, and the rows it caught. **Add mapping rule** creates one; **Edit** changes where a rule sends entries; **Delete** removes it (the entries go back to **For review**).
 
-**The preview period** at the top of the Mapping tab (**Preview from … to …**, then **Preview**) decides which period every figure, the Unmapped list and the checks on the tab are computed for. Nothing is run or saved.
+**The period** at the top of the Accounts tab (**Figures from … to …**, then **Show**) decides which period every figure, the For review list and the checks on these pages are computed for. The checks show as one line (*Checks for these dates: … agree … failing …*); **Show the checks** opens the detail. Nothing is run or saved.
 
 ---
 
 ## Laying out the statements
 
-The **Layout** tab shows the fund's statements along the top. Select one to see its rows, with a preview of that statement beside them.
+Open **Setup → Layouts**. The page shows the fund's statements along the top. Select one to see its rows, with a preview of that statement beside them.
 
 **Row types:**
 
@@ -387,19 +414,21 @@ An account can be placed on as many statements as you like; it shows the same fi
 
 ## Settings
 
+Open **Setup → Statement settings**.
+
 | Setting | What it does |
 |---|---|
 | **Financial year starts in** | Year-to-date columns start in this month; the Balance Sheet's prior column is the day before it. Defaults to the fund's own financial year |
 | **NAV tie-out** — Entry type, Name | The fund-level entry that holds the NAV (e.g. *NAV* / *NAV Post Carry*). Partners' capital must equal its latest value on or before the end date. Leave blank to skip the check |
 | **Partners' capital tie-out** — Entry type, Name | The entry that holds each investor's capital balance on every folio (e.g. *Capital* / *Closing Capital*). Their total must equal partners' capital. Leave blank to skip the check |
 
-Exclude the NAV entry in the mapping (a rule with **Goes to: Excluded**) so it doesn't show as Unmapped.
+Exclude the NAV entry in the mapping (a rule with **Goes to: Excluded**) so it doesn't wait under **For review**.
 
 ---
 
 ## Previewing the statements
 
-**Preview statements** on the Mapping tab opens a **new browser tab** for the same period, showing:
+**Preview statements** on the Accounts tab opens a **new browser tab** for the same period, showing:
 
 - one tab per statement, each laid out as it will print;
 - under each statement, **Accounts on this statement** — only the accounts that statement uses, each with its type, the entries feeding it and their amounts, and its period figure and balance. An account nothing feeds says so;
@@ -433,6 +462,8 @@ The set appears as **Generating…** and the page updates by itself when the sta
 
 **Regenerate** (on a draft) runs it again from the current entries and mapping, into the same set.
 
+Funds with the fund ledger can also generate, review and lock from **Close the period**, which walks the close step by step ([Fund Ledger User Guide](fund_ledger_user_guide)).
+
 ### Where the statement lines are stored, and the "FS · " names
 
 Each generated set is also saved as ordinary account entries, so templates and reports can use the figures:
@@ -464,9 +495,9 @@ Click **Open** on a set (or follow the link after generating). The page shows:
 
 - **The header** — the period, the status (**Generating…**, **Draft**, **Failed**, **Locked**, plus **Changed since locked** when relevant), *Built from accounting run #…*, and who locked it and when.
 - **Buttons** — **Regenerate** and **Lock** on drafts; **Excel** and **PDF** once the statements are ready.
-- **Banners** — the run failed (with the reason and a link to the fund's allocation runs); entries aren't mapped (with **Map them**, which opens the Mapping tab for this period); or the data changed since locking.
+- **Banners** — the run failed (with the reason and a link to the fund's allocation runs); entries aren't mapped (with **Map them**, which opens the Accounts tab for this period); or the data changed since locking.
 - **The statement tabs** — one per statement.
-- **The Checks panel** — each check as Passed, Failed (with the difference), Skipped (with why), and any warnings.
+- **The Checks panel** — each check as Passed, Failed (with the difference), Skipped (with why), and any warnings. For funds with the fund ledger it is folded into one line (*N of M checks agree*, warnings, whether today's records still give the figures) with **Show checks** to open it and **Close the period** for the full comparison; other funds see the full panel.
 
 **Columns:**
 
@@ -527,7 +558,7 @@ For example, three investors at 5,000,000 + 3,000,000 + 1,766,700 = 9,766,700 �
 Opening capital + every movement on the Statement of Changes in Partners' Capital − closing capital should be 0.
 10,053,800 opening + 0 contributions − 400,000 distributions + 112,900 net result − 9,766,700 closing = **0 → Passed**. Skipped when the Changes statement has no account rows.
 
-**Before *Director Fees* (8,000) was mapped**, the same fund failed **Balance** and **NAV tie-out** by **8,000**. Cash had already paid the fee, but no statement line showed the expense, so the P&L and partners' capital were 8,000 too high. Unmapped showed 1 entry.
+**Before *Director Fees* (8,000) was mapped**, the same fund failed **Balance** and **NAV tie-out** by **8,000**. Cash had already paid the fee, but no statement line showed the expense, so the P&L and partners' capital were 8,000 too high. For review showed 1 entry.
 
 ### Reading a failed check
 
@@ -535,7 +566,7 @@ The difference a failed check shows usually points straight at the cause:
 
 ```mermaid
 flowchart TD
-    D["A check failed by an amount"] --> Q1["Equals an Unmapped amount?<br/><b>Yes:</b> map that entry"]
+    D["A check failed by an amount"] --> Q1["Equals an amount under For review?<br/><b>Yes:</b> map that entry"]
     Q1 -- "no" --> Q2["Twice one account's figure?<br/><b>Yes:</b> flip that account's sign"]
     Q2 -- "no" --> Q3["Only Roll-forward failed?<br/><b>Yes:</b> add the movement to<br/>the Changes statement"]
     Q3 -- "no" --> Q4["Only NAV failed?<br/><b>Yes:</b> compare the NAV with<br/>the mapping; check its date"]
@@ -545,14 +576,14 @@ flowchart TD
 
 | What you see | Likely cause | Fix |
 |---|---|---|
-| The difference equals an amount under **Unmapped** | That entry isn't on any line | **Map** it (or **Exclude** it if it really doesn't belong) |
+| The difference equals an amount under **For review** | That entry isn't on any line | **Map** it (or **Exclude** it if it really doesn't belong) |
 | The difference is **twice** one account's figure | That account's sign is the wrong way round | Edit the account and tick **Flip the sign** |
-| Balance and NAV fail by the same amount | Something is missing from, or doubled in, the statements | Check Unmapped, the rules and the exclusions |
+| Balance and NAV fail by the same amount | Something is missing from, or doubled in, the statements | Check **For review**, the rules and the exclusions |
 | Balance passes, NAV fails | The statements are consistent but disagree with the NAV formula | Compare what the NAV includes with what is mapped or excluded; check the NAV entry is dated in the period |
-| Only Roll-forward fails, by one capital account's movement | That account isn't on the Statement of Changes in Partners' Capital | **Layout** tab → add it to that statement |
+| Only Roll-forward fails, by one capital account's movement | That account isn't on the Statement of Changes in Partners' Capital | **Setup → Layouts** → add it to that statement |
 | Only Capital tie-out fails | An allocation didn't reach every folio | Check the period's accounting allocation run for that entry |
 
-**Where to investigate:** the **Mapping** tab recomputes the checks live for any period. **Preview statements** shows every account on each statement with the entries feeding it, so you can trace a difference to a specific entry before regenerating.
+**Where to investigate:** the **Accounts** tab recomputes the checks live for any period (**Show the checks**). **Preview statements** shows every account on each statement with the entries feeding it, so you can trace a difference to a specific entry before regenerating.
 
 
 ---
@@ -611,11 +642,11 @@ A USD fund with a January financial year. Its fund-level entries up to 30 Septem
 | Step | Where | What you do | What you see |
 |---|---|---|---|
 | 1 | Set-up screen | **Set up by hand** | The three core statements with starter layouts |
-| 2 | Settings | NAV entry *NAV* / *NAV Post Carry* | NAV tie-out will run |
-| 3 | Mapping → **+ Add account** | Add Investments at fair value, Cash (assets), Accrued expenses (liability), Contributions, Distributions with **Flip the sign** (capital), Dividend income, Interest income (income), Management fees, Professional fees (expense), Change in unrealised gain (gain / loss) | Each placed under its section |
-| 4 | Mapping → Unmapped → **Map** / **Exclude** | Map each entry to its account; **Exclude** NAV | Unmapped shows only *Director Fees 8,000* |
-| 5 | Mapping, preview 01/07/2026 – 30/09/2026 | Look at the checks | **Balance ✗ (8,000)**, **NAV tie-out ✗ (8,000)** — cash paid the fee but no line shows the expense |
-| 6 | Unmapped → **Map** on Director Fees → *Professional fees* | Save | Unmapped empty; all checks pass |
+| 2 | Setup → Statement settings | NAV entry *NAV* / *NAV Post Carry* | NAV tie-out will run |
+| 3 | Accounts → **Add account** | Add Investments at fair value, Cash (assets), Accrued expenses (liability), Contributions, Distributions with **Flip the sign** (capital), Dividend income, Interest income (income), Management fees, Professional fees (expense), Change in unrealised gain (gain / loss) | Each placed under its section |
+| 4 | Accounts → Mapping rules → For review → **Map** / **Exclude** | Map each entry to its account; **Exclude** NAV | For review shows only *Director Fees 8,000* |
+| 5 | Accounts, figures from 01/07/2026 to 30/09/2026 | **Show the checks** | **Balance ✗ (8,000)**, **NAV tie-out ✗ (8,000)** — cash paid the fee but no line shows the expense |
+| 6 | For review → **Map** on Director Fees → *Professional fees* | Save | For review empty; all checks pass |
 | 7 | **Preview statements** | Look through the tabs | The Balance Sheet below |
 | 8 | Statements → **Generate statements** 01/07/2026 – 30/09/2026 | Wait a moment | Draft; checks 3/3 passed (partners' capital tie-out skipped) |
 | 9 | **Lock** → **Proceed** | | *Locked on … by you* |
@@ -646,7 +677,7 @@ The accumulated net result of 166,700 is income 114,400 − expenses 1,947,700 +
 
 | Action | Needs |
 |---|---|
-| Open Financial Statements, view statements, mapping, layout and preview; download Excel / PDF | Read access to the fund |
+| Open Financial Statements (Statements, Accounts, Setup), view statements, mapping, layouts and preview; download Excel / PDF | Read access to the fund |
 | Set up; add or edit accounts, rules, layout, statements and settings; AI draft; generate, regenerate, lock | Update access to the fund |
 | Unlock one allocation run | Update access to the fund |
 | Unlock All allocation runs | Support |
@@ -661,27 +692,42 @@ Investors and advisors never see financial statements. Users of another entity c
 ### Navigation and getting there
 
 **Where do I find a fund's financial statements?**
-Open the fund and choose **Actions → Account Entries → Financial Statements**. The page has four tabs: **Statements**, **Mapping**, **Layout** and **Settings**.
+Open the fund and choose **Financials ▾ → Statements** (or **Actions → Account Entries → Financial Statements**). The tabs are **Statements** and **Accounts**; layouts and statement settings are behind the **Setup** button at the top right. Funds with the fund ledger also show **Close the period** and **Journal vouchers**.
+
+**Where did the Mapping tab go?**
+It is now the **Accounts** tab. The accounts are on its first pill; the mapping rules, including the entries no rule covers, are on the **Mapping rules** pill with the tabs **For review**, **Placed** and **Excluded**. Nothing about how mapping works has changed.
+
+**Where did the Layout and Settings tabs go?**
+Click **Setup** at the top right of any Financial Statements page (inside the fund page it is the last tab). **Layouts** opens the statement layouts and **Statement settings** the financial year and the NAV and capital check entries, exactly as before. They moved there because they are set once and changed rarely.
+
+**Where is the Unmapped list now?**
+On **Accounts → Mapping rules → For review**, with **Map** and **Exclude** on each row as before. The Accounts tab also says in one line how many uploaded rows have no mapping rule, with **Review them**, or *Nothing needs you* when there are none.
+
+**Why does a fund without the fund ledger show an Accounts tab?**
+Every fund uses the same tabs, so nothing moves when a fund switches the fund ledger on. Without the ledger the Accounts tab shows the accounts and mapping rules only; the ledger adds where each figure comes from, the other side and each account's own page.
+
+**What are the Close the period and Journal vouchers tabs?**
+They appear only for funds with the fund ledger switched on. Close the period walks the period's close step by step, and Journal vouchers holds the manual journals. See the [Fund Ledger User Guide](fund_ledger_user_guide).
 
 **Why do I only see a set-up screen?**
 The fund hasn't been set up yet. Choose **Suggest from statements** to start from last year's statements with an AI draft, or **Set up by hand** to get the three core statements with standard sections.
 
 **Where do I see what a statement will look like before generating it?**
-Click **Preview statements** on the Mapping tab. It opens a new browser tab with every statement for the preview period, and under each one the accounts it uses and the entries feeding them. Nothing is run or saved.
+Click **Preview statements** on the **Accounts** tab. It opens a new browser tab with every statement for the preview period, and under each one the accounts it uses and the entries feeding them. Nothing is run or saved.
 
 ### Creating, updating and managing financial statements
 
-**How do I map an expense that shows under Unmapped?**
-Click **Map** on its row, choose the account under **Goes to** and click **Save rule**. Leave the name blank to catch every name of that entry type. Click **Exclude** instead if it shouldn't be on any statement.
+**How do I map an expense that shows under Unmapped (For review)?**
+Open **Accounts → Mapping rules → For review**, click **Map** on its row, choose the account under **Goes to** and click **Save rule**. Leave the name blank to catch every name of that entry type. Click **Exclude** instead if it shouldn't be on any statement.
 
 **How do I add a schedule such as a Schedule of Fund Expenses?**
-On the **Layout** tab click **+ Add schedule**, name it and choose **For a period** or **At a date**. Then add its headings, accounts and subtotals with the **+** buttons. An account can appear on several statements and shows the same figure on each.
+Open **Setup → Layouts** and click **+ Add schedule**, name it and choose **For a period** or **At a date**. Then add its headings, accounts and subtotals with the **+** buttons. An account can appear on several statements and shows the same figure on each.
 
 **How do I make a subtotal add liabilities to partners' capital?**
 Edit the subtotal and set the liabilities row to **Subtract** and the capital row to **Add**. Liabilities print in brackets, so subtracting them adds their amount, which is how the starter *Total liabilities and partners' capital* line works.
 
 **How do I get year-to-date figures for an April financial year?**
-Set **Financial year starts in** to April on the **Settings** tab. Year-to-date columns then run from 1 April, and the Balance Sheet's prior column becomes 31 March.
+Set **Financial year starts in** to April in **Setup → Statement settings**. Year-to-date columns then run from 1 April, and the Balance Sheet's prior column becomes 31 March.
 
 **Distributions show as positive and the roll-forward fails. What do I change?**
 Edit the Distributions account and tick **Flip the sign of the entries**. A distribution reduces partners' capital, so it must be a negative capital amount; flipping turns positive uploads into that.
@@ -689,7 +735,7 @@ Edit the Distributions account and tick **Flip the sign of the entries**. A dist
 ### Why use financial statements
 
 **Why not keep using a Word template that sums entries by name?**
-A template silently misses any name it doesn't list. Here every entry with an amount is mapped, excluded or listed under Unmapped, and each set is checked to balance and tie to the NAV before it can be locked.
+A template silently misses any name it doesn't list. Here every entry with an amount is mapped, excluded or listed under **For review**, and each set is checked to balance and tie to the NAV before it can be locked.
 
 **Does generating statements change my allocations?**
 No. The statements run writes only *Financial Statement* entries and replaces only its own earlier lines for that end date. Ordinary allocation runs never create, delete or allocate statement lines.
@@ -716,11 +762,14 @@ The accounts, the layout of each statement found and the mapping rules are saved
 
 ### Troubleshooting and edge cases
 
+**Why are the checks folded into one line on the statement page?**
+For funds with the fund ledger the statement page shows the checks as one line (*N of M checks agree*, warnings, and whether today's records still give the figures). Click **Show checks** to open them, or **Close the period** to see each check as what the ledger says compared with what it is checked against. Funds without the ledger see the full panel.
+
 **Why is Lock greyed out?**
 Hover over it for the reason: entries are still unmapped, a check failed, or the set is still generating. Map or exclude the entries, fix the data or mapping, then click **Regenerate**.
 
 **Why does the Balance check fail?**
-Usually a line is missing (an unmapped or excluded entry that belongs on the statements), counted twice, or stored with the opposite sign. Check Unmapped first, then the accounts' **Flip the sign** setting. The difference is assets − liabilities − partners' capital.
+Usually a line is missing (an unmapped or excluded entry that belongs on the statements), counted twice, or stored with the opposite sign. Check **Mapping rules → For review** first, then the accounts' **Flip the sign** setting. The difference is assets − liabilities − partners' capital.
 
 **Why does Cash show an old figure with a Stale balance warning?**
 Cash is uploaded as a running total and has no value dated in this period, so the last value is used. Upload the period's balance and click **Regenerate**.

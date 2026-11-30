@@ -1,0 +1,41 @@
+<%# The Periods card (fund-ledger-simplify K1, right column): every statement set since the ledger start date, newest first —
+    pick one to close it here; locked ones offer Check now (compare with today's records), the audit support and Unlock
+    (the allocation runs' unlock, which takes the set back to Draft). Locals: fund, statements, current, opening, locked_runs, setting %>
+<div class="card shadow-sm mb-3" id="fl_close_periods" data-controller="tooltip">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center gap-2">
+    <h6 class="mb-0"><i class="ti ti-calendar"></i> Periods</h6>
+    <%= link_to financial_statements_path(fund_id: fund.id), class: "btn btn-sm btn-outline-primary text-nowrap", id: "fl_close_generate_any",
+                data: { bs_toggle: "tooltip" }, title: "Generate statements for any period on the Statements tab" do %><i class="ti ti-plus"></i> Generate any period<% end %>
+  </div>
+  <ul class="list-group list-group-flush small">
+    <% if statements.empty? %>
+      <li class="list-group-item text-muted">No statements since <%= l(setting.go_live_date) %> yet.</li>
+    <% end %>
+    <% statements.each do |st| %>
+      <% here = current && st.id == current.id %>
+      <li class="list-group-item <%= 'bg-info-subtle' if here %>" id="fl_close_period_<%= st.id %>">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+          <%= link_to st.period_label, fund_ledger_setting_path(fund_id: fund.id, statement_id: st.id), class: "#{'fw-semibold' if here}" %>
+          <span class="d-flex align-items-center gap-1">
+            <% if st.locked? && st.lock_reason.present? %><i class="ti ti-message text-muted" data-bs-toggle="tooltip" title="Locked with a reason: <%= st.lock_reason %>"></i><% end %>
+            <%= fs_state_badge(st, drifted: st.locked? && st.drifted?) %>
+          </span>
+        </div>
+        <% if st.locked? %>
+          <div class="d-flex flex-wrap gap-1 mt-1">
+            <%= fs_check_drift_button(st) if policy(st).check_drift? %>
+            <% if policy(st).support? && FundLedgerLockSupportJob.document_for(st) %>
+              <%= link_to support_financial_statement_path(st), class: "btn btn-sm btn-outline-secondary", target: "_blank", rel: "noopener", id: "fl_close_support_#{st.id}" do %><i class="ti ti-file-certificate"></i> <%= fl_t(:audit_support) %><% end %>
+            <% end %>
+            <% run = fl_close_locked_run(st, locked_runs) %>
+            <%= fl_close_unlock_button(st, run, id: "fl_close_unlock_#{st.id}") if run && policy(run).unlock? %>
+          </div>
+        <% end %>
+      </li>
+    <% end %>
+    <li class="list-group-item d-flex justify-content-between text-muted">
+      <span>Before <%= l(setting.go_live_date) %></span>
+      <span><%= opening ? link_to("Opening balances, #{fl_t(:journal_abbr)} ##{opening.id}", fund_ledger_journal_path(opening)) : "Opening balances" %></span>
+    </li>
+  </ul>
+</div>

@@ -36,7 +36,7 @@ class XeroLedgerProvider < XeroProvider
 
   def self.mismatch_message(connection)
     "#{connection.owner.name}'s ledger is on now, and this connection brings Xero in as account entries. " \
-      "Disconnect it and connect Xero again from the Ledger tab to sync ledger journals."
+      "Disconnect it and connect Xero again from ⚙ Setup to sync ledger journals."
   end
 
   def key = "xero_ledger"

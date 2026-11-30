@@ -82,6 +82,22 @@ Feature: Fund ledger — manual journals
     And I open the journal
     Then I see the journal's Attachments panel
 
+  # H39 — Happy path: the journals list opens on what needs you (fund-ledger-simplify K7) — Ravi, an approver, on Needs
+  #       my approval with Meera's waiting journal; Meera, the preparer, on My drafts with her draft
+  @rack_test
+  Scenario: H39 The journals list opens on your own work
+    When Meera saves a payment journal dated "2026-06-10" with lines:
+      | Management fee payable | -4.72 |
+      | HDFC Current A/c 0123  | -4.72 |
+    And Meera submits the journal
+    And Meera saves a payment journal dated "2026-06-12" with lines:
+      | Professional fees     | 0.5  |
+      | HDFC Current A/c 0123 | -0.5 |
+    And I open the journals list as Ravi
+    Then the journals list is on "needs_approval" with 1 journal
+    When I open the journals list as Meera
+    Then the journals list is on "mine" with 1 journal
+
   # E22 — Edge case: less than a paisa apart balances
   Scenario: E22 A difference under one paisa is accepted
     When Meera saves a payment journal dated "2026-06-10" with lines:

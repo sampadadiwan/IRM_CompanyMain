@@ -204,6 +204,27 @@ Given('I am logged in as Meera') do
   )
 end
 
+# fund-ledger-simplify: the Mapping tab is now Accounts. Its rows waiting for a rule ("For review", once Unmapped) and the
+# rules themselves sit under the Mapping rules pill (view=rules); these helpers move between the two, keeping the
+# preview period the scenario opened
+module FinancialStatementAccountsWorld
+  def fs_period_params
+    query = Rack::Utils.parse_query(URI.parse(page.current_url).query)
+    { period_start: query["period_start"], period_end: query["period_end"] }.compact
+  end
+
+  def fs_open_rules(tab)
+    visit financial_statement_mappings_path(fund_id: @fund.id, view: "rules", tab:, **fs_period_params)
+    expect(page).to have_css("#fs_rules")
+  end
+
+  def fs_open_accounts
+    visit financial_statement_mappings_path(fund_id: @fund.id, **fs_period_params)
+    expect(page).to have_css("#fs_accounts")
+  end
+end
+World(FinancialStatementAccountsWorld)
+
 When('I open the Mapping tab for {string} to {string}') do |from, to|
   visit financial_statement_mappings_path(fund_id: @fund.id, period_start: from, period_end: to)
   expect(page).to have_css("#fs_tabs")
@@ -258,6 +279,7 @@ Then('{string} is on the {string} under {string}') do |account_name, statement_n
 end
 
 Then('the Unmapped list shows {string} {string} with {string}') do |entry_type, name, amount|
+  fs_open_rules("review")
   within("#fs_unmapped_table") do
     row = find("tr", text: name)
     expect(row).to have_content(entry_type)
@@ -266,10 +288,12 @@ Then('the Unmapped list shows {string} {string} with {string}') do |entry_type, 
 end
 
 Then('the Unmapped list is empty') do
+  fs_open_rules("review")
   expect(page).to have_css("#fs_unmapped_none")
 end
 
 When('I click Map on {string}') do |name|
+  fs_open_rules("review") unless page.has_css?("#fs_unmapped_table", wait: 0)
   within("#fs_unmapped_table") { find("tr", text: name).click_on("Map") }
 end
 
@@ -279,17 +303,20 @@ When('I send it to {string}') do |account_name|
 end
 
 Then('the Mapping preview of {string} this period is {string}') do |account_name, amount|
+  fs_open_accounts unless page.has_css?("#fs_account_#{fs_account(account_name).id}", wait: 0)
   within("#fs_account_#{fs_account(account_name).id}") { expect(find(".fs-preview-period")).to have_content(amount) }
 end
 
 When('I change the rule for {string} {string} to {string}') do |entry_type, name, target|
   rule = FinancialStatementMappingRule.find_by!(fund_id: @fund.id, entry_type:, name:)
+  fs_open_rules(rule.excluded ? "excluded" : "placed") unless page.has_css?("#fs_rule_#{rule.id}", wait: 0)
   within("#fs_rule_#{rule.id}") { click_on "Edit" }
   select target, from: "Goes to"
   click_on "Save rule"
 end
 
 When('I delete the account {string}') do |name|
+  fs_open_accounts unless page.has_css?("#fs_account_#{fs_account(name).id}", wait: 0)
   within("#fs_account_#{fs_account(name).id}") { click_on "Delete" }
   within("#confirmModal") { click_on "Proceed" }
 end
@@ -919,7 +946,12 @@ Then('the Settings tab says {string}') do |text|
   within("#fs_nav_status") { expect(page).to have_content(text) }
 end
 
+# The checks sit folded on the Accounts tab (Show the checks) and, for ledger funds, on the statement page (Show checks)
 When('I open How checks work') do
+  unless page.has_css?("#fs_checks_help_link", wait: 0)
+    toggle = first("#fs_checks_toggle, #fs_checks_show", minimum: 0)
+    toggle&.click
+  end
   find("#fs_checks_help_link").click
   expect(page).to have_css("#fs_checks_help", visible: true)
 end

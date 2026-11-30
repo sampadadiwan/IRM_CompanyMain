@@ -1,0 +1,71 @@
+<%# "How checks work" (#fs_checks_help): the full explanation of each check. Opened from the statement's Checks panel and from
+    Close the period. Locals: ledger (the fund ledger is on: continuity and the ledger warnings are explained too) %>
+<% help_cards = { "balance" => ["", "ti-scale"], "nav" => ["fs-accent-green", "ti-chart-line"],
+                  "capital" => ["fs-accent-purple", "ti-users"], "roll_forward" => ["fs-accent-amber", "ti-arrows-right-left"] } %>
+<%# Fund ledger: the continuity check (E86 / E87) is explained only where the ledger is on %>
+<% help_cards = help_cards.merge("continuity" => ["fs-accent-green", "ti-link"]) if local_assigns[:ledger] %>
+<div class="modal fade" id="fs_checks_help" tabindex="-1" aria-labelledby="fs_checks_help_title" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title mb-0" id="fs_checks_help_title">How the checks work</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <%# In the body, not the header: the theme colours modal headers, which made a grey subtitle unreadable %>
+        <p class="mb-3">Every check uses the figures the statements show. <strong>Partners' capital</strong> = contributions − distributions
+          + the P&amp;L result since the fund started.</p>
+        <div class="fs-help-intro">
+          <span class="fs-chip"><i class="ti ti-circle-check text-success"></i> A difference under 1.00 passes</span>
+          <span class="fs-chip"><i class="ti ti-lock text-danger"></i> A failed check keeps Lock disabled</span>
+          <span class="fs-chip"><i class="ti ti-circle-minus text-muted"></i> Skipped = not tested, never counted as passed</span>
+        </div>
+
+        <div class="fs-help-grid">
+          <% help_cards.each do |key, (accent, icon)| %>
+            <% help = FinancialStatementsHelper::CHECK_HELP[key] %>
+            <div class="fs-help-card <%= accent %>">
+              <div class="fs-help-card__head">
+                <span class="fs-help-icon"><i class="ti <%= icon %>"></i></span>
+                <h6 class="fs-help-card__title"><%= FinancialStatementCalculator.check_label(key) %></h6>
+              </div>
+              <div class="fs-help-card__q"><%= help[:question] %></div>
+              <dl class="fs-help-rows">
+                <dt>How it's worked out</dt><dd><%= help[:how] %></dd>
+                <dt>Skipped when</dt><dd><%= help[:skipped] %></dd>
+                <dt>If it fails</dt><dd><%= help[:fails] %></dd>
+              </dl>
+            </div>
+          <% end %>
+        </div>
+
+        <div class="fs-help-section-title">Warnings — they don't block Lock, the Lock popup asks you to confirm them</div>
+        <ul class="fs-help-list">
+          <% %w[stale_balance no_entries mixed_cumulative new_excluded_names].each do |key| %>
+            <li><i class="ti ti-alert-triangle text-warning"></i>
+              <span><strong><%= FinancialStatementCalculator.check_label(key) %></strong> — <%= FinancialStatementsHelper::CHECK_HELP[key][:short] %></span></li>
+          <% end %>
+        </ul>
+        <%# Fund ledger only: what the fixed recipes can't get right on their own (FundLedgerWarnings) %>
+        <% if local_assigns[:ledger] %>
+          <div class="fs-help-section-title">Ledger warnings — Lock asks for a reason for the first three, as for a cash difference</div>
+          <ul class="fs-help-list" id="fs_ledger_warnings_help">
+            <% %w[fl_unexplained_deductions fl_negative_deductions fl_split_misfit fl_portfolio_income fl_unvalued_holdings].each do |key| %>
+              <li><i class="ti ti-alert-triangle text-warning"></i>
+                <span><strong><%= FinancialStatementCalculator.check_label(key) %></strong> — <%= FinancialStatementsHelper::CHECK_HELP[key][:short] %></span></li>
+            <% end %>
+          </ul>
+        <% end %>
+
+        <div class="fs-help-section-title">Reading a failed check's difference</div>
+        <ul class="fs-help-list">
+          <li><span class="fs-step">1</span><span>Equals an amount under <strong>Unmapped</strong>? → map that entry.</span></li>
+          <li><span class="fs-step">2</span><span>Twice one account's figure? → its sign is the wrong way round: tick <strong>Flip the sign</strong>.</span></li>
+          <li><span class="fs-step">3</span><span>Only <strong>Roll-forward</strong> failed? → a capital movement is missing from the Changes statement (Layout tab).</span></li>
+          <li><span class="fs-step">4</span><span>Only <strong>NAV tie-out</strong> failed? → compare what the NAV includes with the mapping; check the NAV entry's date.</span></li>
+          <li><span class="fs-step">5</span><span>Balance and NAV fail by the same amount? → something is missing from, or doubled in, the statements.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>

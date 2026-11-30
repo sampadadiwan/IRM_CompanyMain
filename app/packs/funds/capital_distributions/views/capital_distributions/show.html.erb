@@ -82,6 +82,22 @@
                   <span class="text-muted">Gross Distribution</span>
                   <span class="fw-bold "><%= money_to_currency @capital_distribution.gross_amount, params %></span>
               </li>
+              <%# Gross → net: what was kept back, by fee name, added up from the payments' fee rows (each payment page lists its own) %>
+              <% deductions = capital_distribution_deduction_breakdown(@capital_distribution) %>
+              <% if deductions.any? %>
+                <li class="list-group-item py-3 px-4" id="capital_distribution_deductions">
+                  <div class="text-muted mb-1">Kept back from the gross</div>
+                  <div class="small text-muted bg-light p-2 rounded">
+                    <% deductions.each do |type, name, cents, count| %>
+                      <div class="d-flex justify-content-between">
+                        <span><%= name %> <span class="badge bg-secondary-subtle text-secondary"><%= type %></span>
+                          <span title="Payments with this fee" data-bs-toggle="tooltip">(<%= pluralize(count, "investor") %>)</span></span>
+                        <span>(<%= currency_from_cents(cents, @capital_distribution.fund.currency, params) %>)</span>
+                      </div>
+                    <% end %>
+                  </div>
+                </li>
+              <% end %>
               <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
                   <span class="text-muted">Net Distribution</span>
                   <span class="fw-bold "><%= money_to_currency @capital_distribution.distribution_amount, params %></span>
