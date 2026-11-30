@@ -9,6 +9,11 @@ for every step **which tab, pill and button to use, and what the screen shows fo
   where they're needed, not repeated here.
 - **What's real:** every figure, label and state below was read off the new screens for this fund.
 
+> **Every figure ties to a screen.** Each ledger line of this fund has been checked against the figure shown on the
+> page it came from (call, remittances, distribution payments, sale, entries, journals, commitments and the fund page):
+> [The Ledger Showcase Fund: tick and tie](fund_ledger_showcase_tieout.md). It lists what didn't tie at first and how
+> each was fixed, and has a read-only task to re-run the check.
+
 > **Where these screens exist.** Only on the `fund-ledger-simplify` branch, so this guide links to a **development
 > server** (`http://localhost:3001`, fund **395**). **Staging (fund 382, used by the original guide) still shows the old
 > screens** until this branch is deployed there. The fund is the same in both places; only database ids differ:

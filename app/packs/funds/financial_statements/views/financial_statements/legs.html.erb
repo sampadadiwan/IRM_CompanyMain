@@ -30,7 +30,7 @@
         <% end %>
       </div>
     <% end %>
-    <% items = fl_line_items_from_legs(@legs[:legs], @other_sides, opening_id, @fund) %>
+    <% items = fl_line_items_from_legs(@legs[:legs], @other_sides, opening_id, @fund, account: @account) %>
     <% one_page = @legs[:pages] == 1 %>
     <%# The shared lines component. A balance figure counts from the ledger start date's eve, so its first line is the
         opening balances journal and there is no separate opening row; a period / year-to-date figure has none either %>

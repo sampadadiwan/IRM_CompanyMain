@@ -65,16 +65,22 @@
             <%# Particulars: the other side (as Tally's ledger names it), then what happened on its own line %>
             <td data-other-side style="min-width: 14rem"><%= item.particulars.join(", ").presence || tag.span("—", class: "text-muted") %>
               <div class="small text-muted"><%= item.what %></div>
+              <%# Layer 1: why this line is there, in the recipe's words %>
+              <%= fl_line_reason_tag(item.reason) %>
               <% if item.key.nil? %><i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Holding values and running-total entries aren't itemised: this one line is whatever makes the lines add up to the statement's figure."></i><% end %></td>
             <td class="text-nowrap"><%= fl_line_source_icon(item.group) %> <%= item.type %></td>
             <td class="text-nowrap"><%= item.no %></td>
             <td class="text-end text-nowrap"><%= fs_amount(item.natural_cents.abs, fund, decimals: 2) if debit && item.natural_cents.nonzero? %></td>
             <td class="text-end text-nowrap"><%= fs_amount(item.natural_cents.abs, fund, decimals: 2) if !debit && item.natural_cents.nonzero? %></td>
             <td class="text-end text-nowrap" data-balance><%= fl_balance(balances ? balances[item.key] : running, account, fund) %></td>
-            <td><% if item.both_sides %>
+            <td class="text-nowrap"><% if item.both_sides %>
               <%# Icon-only so the table fits the trace popup; the tooltip and label name it %>
               <%= link_to item.both_sides, class: "btn btn-sm btn-outline-primary", target: "_top", title: "Both sides: the whole transaction in #{fl_t(:day_book)}",
                           data: { bs_toggle: "tooltip" } do %><i class="ti ti-arrows-exchange"></i><span class="visually-hidden">Both sides</span><% end %>
+              <%# Layer 2: the same transaction with "How was this worked out?" already open %>
+              <%= link_to "#{item.both_sides}#{item.both_sides.include?('?') ? '&' : '?'}explain=1", class: "btn btn-sm btn-outline-secondary fl-line-explain",
+                          target: "_top", title: "How was this worked out? The record, the recipe, your accounts and adjustments",
+                          data: { bs_toggle: "tooltip" } do %><i class="ti ti-bulb"></i><span class="visually-hidden">How was this worked out?</span><% end %>
             <% end %></td>
           </tr>
         <% end %>

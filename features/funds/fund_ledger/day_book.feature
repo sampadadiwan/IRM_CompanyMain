@@ -193,3 +193,17 @@ Feature: Fund ledger — Transactions page (day book; All transactions under Acc
     Then the account ledger lists 2 transactions
     And the account ledger balances run "25, 85"
     And the account ledger of "HDFC Current A/c 0123" closes on its statement figure for "2026-04-01" to "2026-06-30"
+
+  # H42 — Happy path: "How was this worked out?" on a call: the record (the amount called and its Other Fees by name),
+  #       the date, the fixed recipe, the fund's accounts and the adjustment that moved the default interest, and under
+  #       every line why it is there (the recipe's words)
+  @rack_test
+  Scenario: H42 How a call was worked out
+    Given the fund has an Other fees collected system account
+    And Drawdown 3 also charged Other Fees "Default Interest" of "0.5", paid with the call
+    And Meera adds the split "call_other_fees" by fee "Default Interest" to "Interest income"
+    When I open how the transaction "Capital call — Drawdown 2026-04-01" was worked out
+    Then the explanation's record shows "Default Interest" of "0.5"
+    And the explanation's adjustments name "Interest income"
+    And the line "Interest income" of the explanation says "your adjustment moves it here"
+    And the line "Drawdown receivable" of the explanation says "up by the amount called, and Other Fees"

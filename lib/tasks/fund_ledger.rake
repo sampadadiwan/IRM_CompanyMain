@@ -92,4 +92,25 @@ namespace :fund_ledger do
 
     builder.run
   end
+
+  # Tick and tie: every ledger transaction of a fund against the figures its source screens display (the call, the
+  # remittances, the distribution payments, the portfolio investments, the account entries + Mapping rules, the
+  # journals). Read only — GET requests as USER_ID, nothing written. Exits 1 when any line doesn't tie.
+  # What it found on the showcase fund and why: docs/operations/fund_ledger_showcase_tieout.md
+  #
+  #   bin/rails fund_ledger:showcase_tieout FUND_ID=395 USER_ID=413
+  desc "Tie every ledger line of a fund to the figure its source screen shows (FUND_ID, USER_ID; read only; never in production)"
+  task showcase_tieout: :environment do
+    abort "fund_ledger:showcase_tieout never runs in production." if Rails.env.production?
+
+    require Rails.root.join("lib/tasks/support/fund_ledger_showcase_tieout")
+    fund = Fund.find_by(id: ENV.fetch("FUND_ID") { abort "Give the fund: FUND_ID=<id>" }) || abort("No fund #{ENV.fetch('FUND_ID', nil)}")
+    abort "Fund #{fund.id} has no ledger setting" unless fund.fund_ledger_setting
+    # The pages are read as a user of the fund's entity, through the app's own Pundit scopes
+    user = User.where(entity_id: fund.entity_id).find_by(id: ENV.fetch("USER_ID") { abort "Give a user of the fund's entity: USER_ID=<id>" })
+    abort "USER_ID must be a user of entity #{fund.entity_id}" unless user
+
+    failed = FundLedgerShowcaseTieout.new(fund:, user:).run
+    exit(1) if failed.positive?
+  end
 end

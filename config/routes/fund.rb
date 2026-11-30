@@ -90,6 +90,8 @@ resources :fund_ledger_splits, only: %i[new create edit update destroy]
 resources :fund_ledger_transactions, only: %i[index] do
   # Excel of the page's filters, built in a background job
   post 'download', on: :collection
+  # fund-ledger-simplify: "How was this worked out?" — one transaction's five steps, loaded lazily into its card
+  get 'explain', on: :collection
 end
 resources :financial_statement_mapping_suggestions, only: %i[new create show] do
   patch 'approve', on: :member

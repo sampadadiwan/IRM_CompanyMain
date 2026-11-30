@@ -11,6 +11,11 @@ ledger switched on.
 - **What's real:** every amount, check result and message below is what CapHive produced for this fund. Nothing was
   typed into this doc by hand.
 
+> **Every figure ties to a screen.** Each ledger line of this fund has been checked against the figure shown on the
+> page it came from (call, remittances, distribution payments, sale, entries, journals, commitments and the fund page):
+> [The Ledger Showcase Fund: tick and tie](fund_ledger_showcase_tieout.md). It lists what didn't tie at first and how
+> each was fixed, and has a read-only task to re-run the check.
+
 ---
 
 ## Contents

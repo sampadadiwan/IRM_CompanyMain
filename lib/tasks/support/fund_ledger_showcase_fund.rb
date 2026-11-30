@@ -74,6 +74,9 @@ class FundLedgerShowcaseFund < FundLedgerDemoFund
 
   # Accounts the story adds by hand (Mapping tab › Add account): [key, name, type]
   ADDED_ACCOUNTS = [[:exit_costs, "Deal and exit costs", "expense"], [:return_of_capital, "Return of capital", "capital"]].freeze
+  # The custom fields the splits read, as an admin would add them under Form Types: [label, field type, options]
+  CUSTOM_FIELDS = { "exit_cost" => ["Exit cost", "NumberField", nil],
+                    "distribution_type" => ["Distribution Type", "Select", "Income,Return of capital"] }.freeze
 
   # Template accounts the story never uses, deleted (Mapping › Delete account) so no statement line sits empty
   UNUSED = ["Interest / dividend receivable", "TDS receivable", "Trustee and administration fees", "Stamp duty", "Other expenses"].freeze
@@ -132,6 +135,7 @@ class FundLedgerShowcaseFund < FundLedgerDemoFund
           refusals
           downloads
           switch_on_refused_with_locks
+          roll_up_counters
         end
       end
     end
@@ -147,6 +151,21 @@ class FundLedgerShowcaseFund < FundLedgerDemoFund
   private
 
   ### 0. Helpers ##################################################################################
+
+  # The records are inserted directly (fixed dates, no callbacks), so the totals CapHive's counter_culture roll-ups
+  # keep — the fund page's Committed / Called / Collected / Distributed, each commitment's, each call's — are worked
+  # out at the end the way the app does after an import: CapitalRemittancesCountersJob for remittances, counter_culture's
+  # own reconciler (scoped the same way) for distribution payments and commitments. Without it the fund page reads ₹0
+  # while the ledger shows the money (docs/operations/fund_ledger_showcase_tieout.md)
+  def roll_up_counters
+    CapitalRemittancesCountersJob.perform_now([fund.id])
+    # Parents with a fund_id (distribution, commitment) by fund; the fund itself by id
+    CapitalDistributionPayment.counter_culture_fix_counts where: { fund_id: fund.id }, exclude: [:fund, %i[capital_commitment investor_kyc]]
+    CapitalDistributionPayment.counter_culture_fix_counts where: { id: fund.id }, only: [:fund]
+    CapitalCommitment.counter_culture_fix_counts where: { id: fund.id }, only: [:fund]
+    say "Roll-ups: fund #{fund.reload.committed_amount_cents / 100} committed, #{fund.call_amount_cents / 100} called, " \
+        "#{fund.collected_amount_cents / 100} collected, #{fund.distribution_amount_cents / 100} distributed"
+  end
 
   def entry(entry_type, name, date, cents, cumulative: false)
     AccountEntry.create!(entity_id: entity.id, fund:, entry_type:, name:, reporting_date: date, amount_cents: cents, cumulative:,
@@ -294,6 +313,7 @@ class FundLedgerShowcaseFund < FundLedgerDemoFund
                                call_basis: "Percentage of Commitment", approved: true, approved_by_user_id: @approver.id, manual_generation: true,
                                call_amount_cents: called_total, amount_to_be_called_cents: called_total)
     collected_total = 0
+    other_total = 0
     @lps.each_with_index do |lp, i|
       called = u(lp[:units] * pct / 100.0)
       lp_fees = fees.fetch(i, [])
@@ -313,9 +333,12 @@ class FundLedgerShowcaseFund < FundLedgerDemoFund
       paid_rows.each { |date, units| remittance_payment(remittance, lp, u(units), date) }
       lp[:called] += called
       collected_total += paid
+      other_total += other
       (@remittances ||= {})[[name, i]] = remittance
     end
-    call.update_columns(collected_amount_cents: collected_total)
+    # The call's totals as CapHive's own remittance roll-up keeps them: the Other Fees too, or the call page hides them and
+    # shows a negative Due Amount (call − collected, with the fees collected on top)
+    call.update_columns(collected_amount_cents: collected_total, other_fee_cents: other_total)
     call
   end
 
@@ -340,21 +363,55 @@ class FundLedgerShowcaseFund < FundLedgerDemoFund
     dist = insert(CapitalDistribution, entity_id: entity.id, fund_id: fund.id, title:, distribution_date: date, gross_amount_cents: gross_total,
                                        distribution_amount_cents: gross_total, completed_distribution_amount_cents: gross_total, completed: true,
                                        approved: true, approved_by_user_id: @approver.id, manual_generation: true)
+    net_total = 0
+    reinvest_total = 0
+    # The custom fields (Distribution Type) show on each payment's page only when the form type has the field
+    form_type_id = json.any? ? custom_fields_form_type(CapitalDistributionPayment, json.keys).id : nil
     @lps.each_with_index do |lp, i|
       r = rows[i]
       gross, tax, carry, reinvest = [r[:gross], r.fetch(:tax, 0), r.fetch(:carry, 0), r.fetch(:reinvest, 0)].map { |v| u(v) }
+      net_total += gross - tax - carry - reinvest
+      reinvest_total += reinvest
       fields = json.dup
-      # The carry kept back is an Expense fee, kept as CapHive keeps it: expense_with_fees + its audit row
-      fields["ae_audit"] = [[["Carry Paid in distribution", date.iso8601, carry.to_f, "Expense"]]] if carry.positive?
+      # Every amount kept back is a fee row, kept as CapHive keeps them (CapitalDistributionFees): [name, date, cents, type]
+      # in ae_audit — the payment page lists them under Other Account Entries — plus the *_with_fees totals below
+      audit = []
+      audit << [["TDS", date.iso8601, tax.to_f, "Tax"]] if tax.positive?
+      audit << [["Carry Paid in distribution", date.iso8601, carry.to_f, "Expense"]] if carry.positive?
+      audit << [["Reinvested in the fund", date.iso8601, reinvest.to_f, "Reinvestment"]] if reinvest.positive?
+      fields["ae_audit"] = audit if audit.any?
       insert(CapitalDistributionPayment, entity_id: entity.id, fund_id: fund.id, capital_distribution_id: dist.id, investor_id: lp[:investor].id,
                                          capital_commitment_id: lp[:commitment].id, investor_name: lp[:investor].investor_name,
                                          folio_id: lp[:commitment].folio_id, payment_date: date, completed: true, percentage: lp[:units] / 10.0,
                                          gross_payable_cents: gross, income_cents: gross, folio_amount_cents: gross, tax_with_fees_cents: tax,
                                          expense_with_fees_cents: carry, reinvestment_with_fees_cents: reinvest,
-                                         net_payable_cents: gross - tax - carry - reinvest, json_fields: fields)
+                                         # As CapitalDistributionFees works them out: net income after tax and expenses;
+                                         # every fee row's effect on the net
+                                         income_with_fees_cents: gross - tax - carry, net_of_account_entries_cents: -(tax + carry + reinvest),
+                                         net_payable_cents: gross - tax - carry - reinvest, json_fields: fields, form_type_id:)
       lp[:distributed] += gross
     end
+    # The distribution's totals as CapHive's payment roll-ups keep them (CapitalDistributionPayment counter_culture): Net
+    # Distribution is the net paid, not the gross; income and reinvestment add up the payments
+    dist.update_columns(distribution_amount_cents: net_total, completed_distribution_amount_cents: net_total, income_cents: gross_total,
+                        reinvestment_cents: reinvest_total)
     dist
+  end
+
+  # The entity's form type for a record class, with a field for each key. A custom field's value is shown on the
+  # record's page (display_custom_fields) only when its form type lists the field — without this the split's figure
+  # (the exit cost, the Return of capital tag) is in the data but on no screen, and the ledger can't be ticked to it
+  def custom_fields_form_type(klass, keys)
+    form_type = entity.form_types.where(name: klass.name).last || FormType.create!(entity:, name: klass.name)
+    keys.each do |key|
+      label, field_type, options = CUSTOM_FIELDS.fetch(key)
+      form_type.form_custom_fields.find_or_create_by!(name: key) do |field|
+        field.label = label
+        field.field_type = field_type
+        field.meta_data = options
+      end
+    end
+    form_type
   end
 
   # Holdings: key => [portfolio company, instrument, the buy, shares held]
@@ -379,7 +436,8 @@ class FundLedgerShowcaseFund < FundLedgerDemoFund
     result = WithValidationRules.skip { PortfolioInvestmentCreate.call(portfolio_investment: pi) }
     raise "Sale: #{pi.errors.full_messages.to_sentence.presence || result[:errors]}" unless result.success?
 
-    pi.update_columns(json_fields: (pi.json_fields || {}).merge(json)) if json.any?
+    # The exit cost is a custom field: the sale's page lists it only when the form type has the field (as an admin adds it)
+    pi.update_columns(json_fields: (pi.json_fields || {}).merge(json), form_type_id: custom_fields_form_type(PortfolioInvestment, json.keys).id) if json.any?
     holdings[key] = [pc, instrument, buy_pi, held - shares]
     pi
   end

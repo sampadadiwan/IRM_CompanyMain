@@ -151,6 +151,9 @@
       </div></div>
 
       <% journal_kinds = fl_line_journal_kinds(@page_rows.map { |r| r.txn.source }) %>
+      <%# Layer 1: which job each account does, and the page's journal approvers — read once for every card %>
+      <% jobs = fl_explain_jobs(@fund) %>
+      <% approvers = fl_explain_journal_approvers(@page_rows.map { |r| r.txn.source }) %>
       <% @page_rows.each do |row| %>
         <% icon, tint = fl_txn_icon(row.txn, opening_id) %>
         <div class="card shadow-sm mb-2 fl-txn" id="fl_txn_<%= row.txn.key.parameterize %>"><div class="card-body py-3 px-3">
@@ -177,11 +180,16 @@
             <div class="col-md-7">
               <table class="fl-txn-lines">
                 <tbody>
+                  <% adjusted = fl_explain_adjusted_parts(row.lines, @fund) %>
                   <% row.lines.each do |entry| %>
                     <tr>
-                      <%# The account opens its page, at these dates (fund-ledger-simplify K4) %>
+                      <%# The account opens its page, at these dates (fund-ledger-simplify K4); under it, why the line is there
+                          (Layer 1, the recipe's words — it says what the raw note said, so the note shows only without a reason) %>
+                      <% reason = fl_line_reason(txn_kind: row.txn.kind, label: row.txn.label, source: row.txn.source, natural_cents: entry.natural_cents,
+                                                 note: entry.note, job: jobs[entry.account.id], adjusted:, approvers:, opening_id:) %>
                       <td class="<%= 'fl-cr' unless entry.debit %>"><%= link_to entry.account.name, financial_statement_account_path(entry.account, from: @from.iso8601, to: @to.iso8601), target: "_top" %>
-                        <% if entry.note %><span class="small text-muted"><%= entry.note %></span><% end %></td>
+                        <% if entry.note && reason.blank? %><span class="small text-muted"><%= entry.note %></span><% end %>
+                        <%= fl_line_reason_tag(reason) %></td>
                       <td class="fl-amt"><%= fs_amount(entry.amount_cents, @fund, decimals: 2) if entry.debit %></td>
                       <td class="fl-amt"><%= fs_amount(entry.amount_cents, @fund, decimals: 2) unless entry.debit %></td>
                     </tr>
@@ -196,6 +204,16 @@
               </table>
             </div>
           </div>
+          <%# Layer 2: the five steps, fetched only when opened (a lazy frame inside a closed <details> doesn't load); opened
+              straight away when the trace or an account ledger sent the reader here with explain=1 %>
+          <details class="mt-2 fl-explain" id="fl_explain_toggle_<%= row.txn.key.parameterize %>" <%= "open" if @txn && params[:explain].present? %>>
+            <summary class="small text-primary" style="cursor: pointer;"><i class="ti ti-bulb"></i> How was this worked out?</summary>
+            <div class="mt-2">
+              <%= turbo_frame_tag "fl_explain_#{row.txn.key.parameterize}", src: explain_fund_ledger_transactions_path(fund_id: @fund.id, txn: row.txn.key), loading: :lazy do %>
+                <div class="small text-muted py-2"><i class="ti ti-loader"></i> Working it out…</div>
+              <% end %>
+            </div>
+          </details>
         </div></div>
       <% end %>
 

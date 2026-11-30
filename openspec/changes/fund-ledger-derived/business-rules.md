@@ -471,6 +471,7 @@ behaviour the rework added; the earlier rows above keep their meaning on the new
 | H39 | Journals list opens on your own work | Meera's payment JV submitted; another of hers in draft | Ravi (Approver role) opens the list; Meera opens it | Ravi lands on **Needs my approval** listing the submitted JV only; Meera on **My drafts** listing her draft only | — (fund-ledger-simplify K7) | journals |
 | H40 | Bank reconciliation itemises what the bank doesn't show yet | Q1 FY27 records; the bank statement balance uploaded is 37 on 31 May | generate Q1; open Close the period | step 3: balance as per books ₹30,28,000.00, Add: payment not yet in the bank statement · 10/06/2026 ₹4,72,000.00 and · 30/06/2026 ₹2,00,000.00, balance as per bank ₹37,00,000.00, no unexplained row; Lock asks "Why does the bank differ?" | — (fund-ledger-simplify K2) | close_period |
 | H41 | A difference no line explains | Q1 FY27 records (bank statement 30.23 on 30 Jun) | generate Q1; open Close the period | step 3 has the row "Less: not explained by any line" ₹5,000.00; Lock asks for a reason | — (K2) | close_period |
+| H42 | How a transaction was worked out | Drawdown 3 charged Other Fees "Default Interest" 0.5; the split "call_other_fees" by fee "Default Interest" → Interest income | open "How was this worked out?" on the call's transaction (All transactions) | 1 the record: the amount called and Other Fees by name (Default Interest ₹50,000.00); 2 the date; 3 the fixed recipe; 4 your accounts (job → account); 5 your adjustments: Default Interest → Interest income; each line says why it's there (Drawdown receivable "up by the amount called, and Other Fees"; Interest income "your adjustment moves it here") | — (option B, Layer 1 + 2) | day_book |
 
 ### Edge cases
 
@@ -480,6 +481,7 @@ behaviour the rework added; the earlier rows above keep their meaning on the new
 | E94 | Lock reason only when needed | Q1 FY27; the bank statement agrees (30.28 on 30 Jun) | generate Q1; open Close the period | step 3 Agrees; no reason box; Lock opens the action-summary popup | — (K1) | close_period |
 | E95 | Old Ledger tab address while off | the ledger is off | open Close the period (the old Ledger tab's address) | ⚙ Setup opens: Layouts, Statement settings, and the ledger "Off" | — (K9) | setup |
 | E96 | Old wizard step links | six-step links in old emails and bookmarks | open ?step=system_accounts / offsets / start_date | the wizard opens on bank / bank / opening (the question that now asks it) | — (K9 / D2) | setup_wizard |
+| E97 | The call page breaks Other Fees down by name | Drawdown 3 charged Other Fees "Default Interest" 0.5 | open the capital call | Financials → Other Fees ₹50,000.00, and under it "Default Interest (1 investor) ₹50,000.00", added up from the remittances' fee lines (CapitalCallFeesHelper) | — (fund-ledger-simplify, option A) | splits |
 
 ## Coverage
 
@@ -505,5 +507,5 @@ behaviour the rework added; the earlier rows above keep their meaning on the new
 | 6 Transactions page, journal import, help | 6 | 19 | 5 | 30 |
 | 7 Splits and event checks | 6 | 7 | 1 | 14 |
 | 8 CFO review | 3 | 6 | 1 | 10 |
-| 9 Simplified screens | 3 | 4 | 0 | 7 |
-| **Total** | **40** | **95** | **29** | **164** |
+| 9 Simplified screens | 4 | 4 | 0 | 8 |
+| **Total** | **41** | **95** | **29** | **165** |

@@ -19,8 +19,9 @@ module FundLedgerLinesHelper
 
   # One transaction as one account sees it. natural_cents: the account's own amount in its natural sign (asset up = +);
   # particulars: the accounts on the other side; what: the record's label (HTML, linked); type: the event or voucher
-  # type ("Collection", "Payment"); no: the number column (HTML); both_sides: a path to the whole transaction, or nil
-  LineItem = Struct.new(:key, :date, :group, :type, :particulars, :what, :no, :natural_cents, :both_sides, keyword_init: true)
+  # type ("Collection", "Payment"); no: the number column (HTML); both_sides: a path to the whole transaction, or nil;
+  # reason: why the line is there, in the recipe's words (FundLedgerExplainHelper#fl_line_reason, Layer 1)
+  LineItem = Struct.new(:key, :date, :group, :type, :particulars, :what, :no, :natural_cents, :both_sides, :reason, keyword_init: true)
 
   # The India site shows balances with Dr / Cr (Tally); the US site with +/− as the statements print them (K10)
   def fl_india_site? = FundLedgerTerms.locale == :en
@@ -91,28 +92,54 @@ module FundLedgerLinesHelper
   # both_sides: a lambda txn_key → path (the Day book's "Both sides"), or nil
   def fl_line_items_from_rows(rows, account, opening_id, both_sides: nil)
     kinds = fl_line_journal_kinds(rows.map { |r| r.txn.source })
+    # Layer 1: the account's job and the page's journal approvers, read once for every row
+    job = fl_explain_jobs(account.fund_id)[account.id]
+    approvers = fl_explain_journal_approvers(rows.map { |r| r.txn.source })
     rows.map do |row|
       txn = row.txn
+      natural = row.natural_for(account.id)
+      note = row.lines.find { |e| e.account.id == account.id }&.note
+      adjusted = fl_explain_adjusted_parts(row.lines, account.fund_id)
       LineItem.new(key: txn.key, date: txn.date, group: fl_line_group(txn.kind),
                    type: fl_line_type(txn.kind, txn.label, txn.source, opening_id, kinds),
                    particulars: row.other_side(account.id), what: fl_source_link(txn.label, txn.source),
-                   no: fl_line_no(txn.kind, txn.source), natural_cents: row.natural_for(account.id),
-                   both_sides: (both_sides.call(txn) if both_sides && txn.kind != "valuation"))
+                   no: fl_line_no(txn.kind, txn.source), natural_cents: natural,
+                   both_sides: (both_sides.call(txn) if both_sides && txn.kind != "valuation"),
+                   reason: fl_line_reason(txn_kind: txn.kind, label: txn.label, source: txn.source, natural_cents: natural, note:, job:,
+                                          adjusted:, approvers:, opening_id:))
     end
   end
 
   # Line items from drill-down legs (the trace panel). other_sides: txn key → account names (FundLedgerLegs#other_sides).
   # The legs' "rest" line (valuations, running totals: no key) becomes one "Other changes" item so the total is the figure
-  def fl_line_items_from_legs(legs, other_sides, opening_id, fund)
+  def fl_line_items_from_legs(legs, other_sides, opening_id, fund, account: nil)
     kinds = fl_line_journal_kinds(legs.map(&:source))
+    # Layer 1: the account's job and the journals' approvers, read once
+    job = account && fl_explain_jobs(fund.id)[account.id]
+    approvers = fl_explain_journal_approvers(legs.map(&:source))
     legs.map do |leg|
       txn_kind = leg.key ? FundLedgerDayBook.kind_for_key(leg.key) : nil
       both = (fund_ledger_transactions_path(fund_id: fund.id, txn: leg.key, from: leg.date.iso8601, to: leg.date.iso8601) if leg.key)
+      reason = if leg.key
+                 fl_line_reason(txn_kind:, label: leg.label, source: leg.source, natural_cents: leg.amount_cents,
+                                note: fl_leg_note(leg.label, txn_kind), job:, approvers:, opening_id:)
+               end
       LineItem.new(key: leg.key, date: leg.date, group: fl_line_group(txn_kind),
                    type: fl_line_type(txn_kind, leg.label, leg.source, opening_id, kinds),
                    particulars: Array(other_sides[leg.key]), what: fl_source_link(leg.label, leg.source),
-                   no: fl_line_no(txn_kind, leg.source), natural_cents: leg.amount_cents, both_sides: both)
+                   no: fl_line_no(txn_kind, leg.source), natural_cents: leg.amount_cents, both_sides: both, reason:)
     end
+  end
+
+  # A drill-down leg's note, read back from the "(…)" its label ends with (FundLedgerLegs names the line that way): a
+  # distribution part ("paid (net)"), an upload's other side ("…, settles here"), or a split's rule ("Other Fees fee …")
+  def fl_leg_note(label, txn_kind)
+    suffix = label.to_s[/\(([^()]*(?:\([^()]*\))?[^()]*)\)\z/, 1]
+    return nil if suffix.blank?
+    return suffix if FundLedgerLegs::DISTRIBUTION_PARTS.value?(suffix)
+    return "offset account" if suffix.end_with?("settles here")
+
+    "split: #{suffix}" if %w[capital_call distribution trade].include?(txn_kind.to_s)
   end
 
   # The trace panel's drill path: the statement, the account's group, the account — Tally's groups on the India site

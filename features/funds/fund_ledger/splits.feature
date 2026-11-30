@@ -21,6 +21,16 @@ Feature: Fund ledger — every event recorded right: Other Fees, stock conversio
     And the ledger figure "HDFC Current A/c 0123" is "30.78"
     And the preview check "balance" is "passed"
 
+  # E97 — Edge case: the call page breaks Other Fees down by fee name, as the remittance page does, so a fee an
+  #       adjustment moves (Default Interest → Interest income) can be found on the call (before: only the total)
+  @javascript
+  Scenario: E97 The capital call shows its Other Fees by name
+    Given Drawdown 3 also charged Other Fees "Default Interest" of "0.5", paid with the call
+    And Drawdown 3's call totals its Other Fees as CapHive's counters do
+    And I am logged in as Meera for the ledger
+    When I open Drawdown 3's capital call
+    Then the call's Other Fees show "Default Interest (1 investor)" of "₹50,000.00"
+
   # E81 — Edge case: Other fees collected is needed at switch-on only when a call since go-live charged Other Fees
   Scenario: E81 Other fees collected is needed only with Other Fees
     Then the gap list does not name "Other fees collected"

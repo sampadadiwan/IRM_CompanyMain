@@ -1257,7 +1257,9 @@ end
 Then('the transaction {string} has the lines:') do |label, table|
   rows = fl_txn_block(label).all("table.fl-txn-lines tbody tr").map do |tr|
     cells = tr.all("td").last(3).map { |td| td.text.strip }
-    [cells[0].sub(/\s+(gross|paid \(net\)|tax withheld|reinvested|deducted from distribution|offset account|fee)\z/, ""), cells[1], cells[2]]
+    # The account is the cell's link; the line under it says why it is there (fund-ledger-simplify Layer 1)
+    account = tr.all("td").last(3).first.first("a", minimum: 0)&.text || cells[0]
+    [account.sub(/\s+(gross|paid \(net\)|tax withheld|reinvested|deducted from distribution|offset account|fee)\z/, ""), cells[1], cells[2]]
   end
   expected = table.raw.drop(1).map { |account, debit, credit| [account, fl_rupees(debit), fl_rupees(credit)] }
   expect(rows).to eq(expected)
@@ -1310,8 +1312,8 @@ end
 module FundLedgerLinesWorld
   def fl_other_side_of(row)
     cell = row.find("td[data-other-side]")
-    what = cell.all("div.small").map(&:text).join
-    cell.text.delete_suffix(what).strip
+    # Under the other side: what happened, then why the line is there (Layer 1) — both muted lines are removed
+    cell.all("div.small").map(&:text).reduce(cell.text) { |text, muted| text.sub(muted, "") }.strip
   end
 end
 World(FundLedgerLinesWorld)
@@ -1638,6 +1640,25 @@ Given('Drawdown 3 also charged Other Fees {string} of {string}, paid with the ca
   @fl_drawdown.update_columns(other_fee_cents: fl_cents(lakh), json_fields: { "other_fees_audit" => [[[fee_name, "2026-04-01", fl_cents(lakh).to_f]]] })
   fl_insert(CapitalRemittancePayment, entity_id: @fund.entity_id, fund_id: @fund.id, capital_remittance_id: @fl_drawdown.id,
                                       amount_cents: fl_cents(lakh), payment_date: Date.new(2026, 4, 15))
+end
+
+# E97: the call's Other Fees total, as CapHive's counter_culture roll-up keeps it (CapitalRemittanceCounters); the step
+# above writes the remittance with update_columns, which skips the counters
+Given('Drawdown 3\'s call totals its Other Fees as CapHive\'s counters do') do
+  call = @fl_drawdown.capital_call
+  # The ledger fixtures' calls carry only a due date; the call page also prints the call date, which real calls always have
+  call.update_columns(other_fee_cents: call.capital_remittances.sum(:other_fee_cents), call_date: call.call_date || (call.due_date - 14))
+end
+
+When('I open Drawdown 3\'s capital call') do
+  visit capital_call_path(@fl_drawdown.capital_call)
+end
+
+Then('the call\'s Other Fees show {string} of {string}') do |label, amount|
+  # The Financials card sits on the call page's details tab, which needn't be the open one: read it whether shown or not
+  box = find("#capital_call_other_fees_breakdown", visible: :all)
+  line = box.all("div.d-flex", visible: :all).map { |row| row.text(:all).squish }.find { |text| text.include?(label) }
+  expect(line).to include(amount)
 end
 
 # StockConverter's new row: the converted cost, dated on the original purchase, with a conversion date

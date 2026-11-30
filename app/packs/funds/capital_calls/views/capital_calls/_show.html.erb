@@ -223,9 +223,23 @@
                     <% end %>
 
                     <% if capital_call.other_fee_cents > 0 %>
-                        <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
-                            <span class="text-muted">Other Fees</span>
-                            <span class="fw-bold "><%= money_to_currency capital_call.other_fee, params %></span>
+                        <li class="list-group-item py-3 px-4" id="capital_call_other_fees">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-muted">Other Fees</span>
+                                <span class="fw-bold "><%= money_to_currency capital_call.other_fee, params %></span>
+                            </div>
+                            <%# By fee name, added up from the remittances' fee lines (each remittance page lists its own) %>
+                            <% breakdown = capital_call_other_fee_breakdown(capital_call) %>
+                            <% if breakdown.any? %>
+                                <div class="small text-muted bg-light p-2 rounded mt-2" id="capital_call_other_fees_breakdown">
+                                    <% breakdown.each do |name, cents, count| %>
+                                        <div class="d-flex justify-content-between">
+                                            <span><%= name %> <span title="Remittances charged this fee" data-bs-toggle="tooltip">(<%= pluralize(count, "investor") %>)</span></span>
+                                            <span><%= currency_from_cents(cents, capital_call.fund.currency, params) %></span>
+                                        </div>
+                                    <% end %>
+                                </div>
+                            <% end %>
                         </li>
                     <% end %>
 

@@ -1,0 +1,120 @@
+<%# fund-ledger-simplify Layer 2 — "How was this worked out?" for ONE transaction (FundLedgerTransactionsController#explain),
+    loaded lazily into the transaction's card (a turbo frame with this id). Five steps with the transaction's own
+    figures, then its lines: 1 the record · 2 the date · 3 the fixed recipe · 4 your accounts · 5 your adjustments.
+    Locals via ivars: @row (FundLedgerDayBook::Row), @fund, @setting, @opening_id, @frame_id. Helpers: FundLedgerExplainHelper. %>
+<% txn = @row.txn %>
+<% record = fl_explain_record(txn, @fund) %>
+<% event_key = fl_explain_event_key(txn.kind, txn.label) %>
+<% event = fl_explain_event(event_key) %>
+<% jobs = fl_explain_jobs(@fund) %>
+<% approvers = fl_explain_journal_approvers([txn.source]) %>
+<%# The fund's adjustments that touched this transaction: its "split: …" lines, matched to the splits by their rule %>
+<% split_lines = @row.lines.select { |e| e.note.to_s.start_with?("split: ") } %>
+<% splits = split_lines.any? ? FundLedgerSplit.where(fund_id: @fund.id).includes(:account).index_by(&:rule_label) : {} %>
+<% adjusted = fl_explain_adjusted_parts(@row.lines, @fund) %>
+<% step = ->(n) { tag.span(n, class: "d-inline-flex align-items-center justify-content-center rounded-circle bg-info-subtle text-info flex-shrink-0", style: "width: 24px; height: 24px;") } %>
+<%= turbo_frame_tag @frame_id do %>
+  <div class="small border rounded p-3 bg-body" id="fl_explain_panel" data-controller="tooltip">
+    <ol class="list-unstyled mb-0">
+      <%# 1 The record: what CapHive already holds, with this transaction's own figures %>
+      <li class="d-flex gap-2 mb-3" id="fl_explain_record">
+        <%= step.("1") %>
+        <div class="flex-grow-1">
+          <div class="fw-semibold mb-1">The record
+            <% if record[:link] %><%= link_to record[:link], target: "_top", class: "ms-1 fw-normal" do %><i class="ti ti-external-link"></i> <%= record[:title] %><% end %><% else %><span class="fw-normal">· <%= record[:title] %></span><% end %></div>
+          <table class="table table-sm table-borderless mb-1 w-auto"><tbody>
+            <% record[:rows].each do |label, value| %>
+              <tr><td class="text-muted pe-3 py-0"><%= label %></td><td class="py-0 text-end text-nowrap"><%= value %></td></tr>
+            <% end %>
+          </tbody></table>
+          <% if record[:table] %>
+            <table class="table table-sm table-bordered mb-0 w-auto" id="fl_explain_record_table">
+              <thead><tr><% record[:table][:head].each_with_index do |h, i| %><th class="<%= 'text-end' if i.positive? %>"><%= h %></th><% end %></tr></thead>
+              <tbody><% record[:table][:rows].each do |cells| %><tr><% cells.each_with_index do |c, i| %><td class="<%= 'text-end' if i.positive? %>"><%= c %></td><% end %></tr><% end %></tbody>
+            </table>
+          <% end %>
+          <% if record[:note] %><div class="text-muted"><%= record[:note] %></div><% end %>
+        </div>
+      </li>
+      <%# 2 The date: which date the lines carry, and that it counts (on or after the ledger start date) %>
+      <li class="d-flex gap-2 mb-3" id="fl_explain_date">
+        <%= step.("2") %>
+        <div><div class="fw-semibold">The date · <%= l(txn.date) %></div>
+          <div class="text-muted">
+            <% if txn.kind == "journal" && Array(txn.source).last == @opening_id %>
+              The opening balances, dated the day before the <%= fl_t(:ledger_start).downcase %> (<%= l(@setting.go_live_date) %>): they stand in for everything before it.
+            <% else %>
+              <%= event ? "Dated from the #{event[:from]}." : "" %> It counts because it is on or after the <%= fl_t(:ledger_start).downcase %> (<%= l(@setting.go_live_date) %>).
+            <% end %></div></div>
+      </li>
+      <%# 3 The fixed recipe: the event's lines, the same for every fund %>
+      <li class="d-flex gap-2 mb-3" id="fl_explain_recipe">
+        <%= step.("3") %>
+        <div class="flex-grow-1"><div class="fw-semibold">The fixed recipe
+          <% if event %><%= link_to events_fund_ledger_setting_path(fund_id: @fund.id, anchor: "fl_event_#{event_key}"), target: "_top", class: "ms-1 fw-normal" do %><i class="ti ti-building-bank"></i> How CapHive records events<% end %><% end %></div>
+          <% if txn.kind == "journal" %>
+            <div class="text-muted">None: a <%= fl_t(:journal).downcase %>'s lines are taken as typed, both sides, once someone other than the preparer approves it.</div>
+          <% elsif txn.kind == "entries" %>
+            <div class="text-muted">Uploads follow your mapping rule (line 1) and the account's <%= fl_t(:offset_account).downcase %> (line 2), not a fixed recipe.</div>
+          <% elsif event %>
+            <ul class="mb-0 ps-3">
+              <% event[:lines].each do |kind, direction, by, _part, text| %>
+                <%# Only the recipe lines this fund uses (e.g. the manager's fee line only when fees go to the manager) %>
+                <% next if kind && !jobs.value?(kind) %>
+                <%# A call's manager-fee line applies only when fees called with capital are collected for the manager %>
+                <% next if event_key == "call" && kind == "fee_payable" && @setting.drawdown_fee_treatment != "manager" %>
+                <li><%= kind ? FundLedgerSystemAccount.label(kind) : text %> · <%= FundLedgerHelper::LEDGER_DIRECTIONS.fetch(direction)[1] %> · by <%= by %></li>
+              <% end %>
+            </ul>
+          <% end %></div>
+      </li>
+      <%# 4 Your accounts: which of the fund's accounts does each job in this transaction %>
+      <li class="d-flex gap-2 mb-3" id="fl_explain_accounts">
+        <%= step.("4") %>
+        <div class="flex-grow-1"><div class="fw-semibold">Your accounts
+          <%= link_to setup_home_financial_statements_path(fund_id: @fund.id, anchor: "fl_system_accounts"), target: "_top", class: "ms-1 fw-normal" do %><i class="ti ti-settings"></i> System accounts<% end %></div>
+          <ul class="mb-0 ps-3">
+            <% @row.lines.map(&:account).uniq.each do |account| %>
+              <% job = jobs[account.id] %>
+              <li><%= job ? "#{FundLedgerSystemAccount.label(job)} job →" : "Your own account:" %> <strong><%= account.name %></strong></li>
+            <% end %>
+          </ul></div>
+      </li>
+      <%# 5 Your adjustments: the splits that moved part of a line %>
+      <li class="d-flex gap-2 mb-3" id="fl_explain_adjustments">
+        <%= step.("5") %>
+        <div class="flex-grow-1"><div class="fw-semibold">Your adjustments</div>
+          <% if split_lines.empty? %>
+            <div class="text-muted">None moved any part of this transaction.</div>
+          <% else %>
+            <ul class="mb-0 ps-3">
+              <% split_lines.each do |entry| %>
+                <% rule = entry.note.delete_prefix("split: ") %>
+                <% split = splits[rule] %>
+                <li><%= rule %> → <strong><%= entry.account.name %></strong> <%= fs_amount(entry.amount_cents, @fund, decimals: 2) %>
+                  <% if split %><%= link_to edit_fund_ledger_split_path(split), target: "_top", class: "ms-1" do %><i class="ti ti-edit"></i> the adjustment<% end %><% end %></li>
+              <% end %>
+            </ul>
+          <% end %></div>
+      </li>
+    </ol>
+    <%# The result: the lines, each with its reason, and debits = credits %>
+    <table class="table table-sm table-bordered mb-0" id="fl_explain_lines">
+      <thead><tr><th>Account</th><th class="text-end">Debit</th><th class="text-end">Credit</th></tr></thead>
+      <tbody>
+        <% @row.lines.each do |entry| %>
+          <tr><td><%= entry.account.name %>
+            <%= fl_line_reason_tag(fl_line_reason(txn_kind: txn.kind, label: txn.label, source: txn.source, natural_cents: entry.natural_cents,
+                                                  note: entry.note, job: jobs[entry.account.id], adjusted:, approvers:, opening_id: @opening_id)) %></td>
+            <td class="text-end text-nowrap"><%= fs_amount(entry.amount_cents, @fund, decimals: 2) if entry.debit %></td>
+            <td class="text-end text-nowrap"><%= fs_amount(entry.amount_cents, @fund, decimals: 2) unless entry.debit %></td></tr>
+        <% end %>
+      </tbody>
+      <tfoot><tr class="fw-semibold">
+        <td><% if @row.balanced? %><i class="ti ti-scale text-success"></i> Debits = credits<% else %><i class="ti ti-alert-circle"></i> One side only<% end %></td>
+        <td class="text-end text-nowrap"><%= fs_amount(@row.debit_cents, @fund, decimals: 2) %></td>
+        <td class="text-end text-nowrap"><%= fs_amount(@row.credit_cents, @fund, decimals: 2) %></td>
+      </tr></tfoot>
+    </table>
+  </div>
+<% end %>
