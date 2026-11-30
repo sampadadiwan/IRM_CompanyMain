@@ -27,6 +27,8 @@ class KpiApproveAllJob < ApplicationJob
 
     KpiApproveService.call(@pending_ids, user_id) if @pending_ids.any?
     KpiReport.journey_progress_for_portco(entity_id, portfolio_company_id, actor: user)
+    # FM flow: auto-review when no pending KPIs remain (no separate Close Report step)
+    auto_review_fm_flow_reports(entity_id, portfolio_company_id) if @pending_ids.any?
 
     if @pending_ids.any?
       # The grid the user clicked from still shows the KPIs as pending until it is reloaded
@@ -45,5 +47,17 @@ class KpiApproveAllJob < ApplicationJob
     done = pending_ids.size - Kpi.unapproved.where(id: pending_ids).count
     send_notification("Approving KPIs for #{company_name} stopped: #{e.message}. #{done} of #{pending_ids.size} were approved.", user_id, "danger")
     raise
+  end
+
+  private
+
+  # @param entity_id [Integer] the fund entity
+  # @param portfolio_company_id [Integer] the portfolio company
+  def auto_review_fm_flow_reports(entity_id, portfolio_company_id)
+    return if Kpi.unapproved.where(entity_id: entity_id, portfolio_company_id: portfolio_company_id).exists?
+
+    KpiReport.where(entity_id: entity_id, portfolio_company_id: portfolio_company_id, enable_portco_upload: false)
+             .where.not(status: :reviewed)
+             .find_each { |report| report.update!(status: 'reviewed') }
   end
 end
