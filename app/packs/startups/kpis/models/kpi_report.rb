@@ -378,7 +378,11 @@ class KpiReport < ApplicationRecord
   end
 
   # @return [Boolean] true when the report has zero KPIs remaining (approved or staged)
+  #   and is not a portco-flow report waiting for re-upload (link_sent status means
+  #   the portco has been asked to upload — deleting it would break their magic link).
   def empty_after_reject?
+    return false if enable_portco_upload && status_link_sent?
+
     kpis.reload.none?
   end
 
