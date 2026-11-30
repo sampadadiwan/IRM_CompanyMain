@@ -400,6 +400,27 @@ When('I open the Financial Statements Mapping tab') do
   expect(page).to have_css("#fs_tabs")
 end
 
+# H38 / E92: the Mapping tab's pointer to the posting rules, at the top of the tab (only while the ledger is on)
+Then('the top of the Mapping tab says {string}') do |text|
+  expect(page).to have_css("#fs_mapping_posting_note", text:)
+  # Above the at-a-glance tiles, not inside the rules card
+  expect(page).to have_no_css("#fs_rules #fs_mapping_posting_note")
+end
+
+When('I click Posting rules on the Mapping tab') do
+  find("#fs_mapping_posting_rules").click
+end
+
+Then('I see the Posting rules card on the Ledger tab') do
+  expect(page).to have_current_path(fund_ledger_setting_path(fund_id: @fund.id))
+  expect(page).to have_css("#fl_events", text: "Posting rules")
+end
+
+Then('the Mapping tab has no posting rules note') do
+  expect(page).to have_css("#fs_rules")
+  expect(page).to have_no_css("#fs_mapping_posting_note")
+end
+
 Then('the Ledger tab is shown') do
   expect(page).to have_css("#fs_ledger_tab")
 end

@@ -433,6 +433,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | H36 | Trial balance | Q1 FY27 generated | read the trial balance (statements Excel → **Trial balance**) | Bank: opening Dr 50, debits 155, credits 174.72, closing Dr 30.28; Unit capital: opening Cr 450, credits 100, closing Cr 550; nothing not itemised; opening, period and closing totals each Dr = Cr | — (added after the build) | cfo_review |
 | H37 | Debit / Credit on the journal form | — | post: Management fee payable Debit 4,72,000; Bank Debit 100 and Credit 4,72,100 | stored −4.72 and −4.72 (natural sign; a line with both is netted); the journal page shows Debit / Credit columns and totals; the JS form says "Balanced: debits 472,000.00 = credits 472,000.00" (H10) | — | cfo_review, journals |
+| H38 | Mapping tab points to the posting rules | the ledger is on | open the Mapping tab; click **Posting rules** in the note at its top | the note, above the at-a-glance tiles, says "Mapping rules are for uploaded entries only" (calls, payments, distributions, purchases, sales and valuations need no rule; approved journal vouchers go straight to their accounts); the button opens the Ledger Overview at the Posting rules card | — (added after the build; mock `mocks/mapping_posting_rules_pointer.html`) | setup |
 
 ### Edge cases
 
@@ -443,6 +444,7 @@ flowchart LR
 | E88 | Not itemised | an account fed by an uploaded running-total entry | trial balance | its row's **Not itemised** column holds the difference, so the row still reconciles to the statements (FundLedgerTrialBalance) | — | (unit of H36) |
 | E89 | Support filed at lock | Q1 generated | lock with a reason | a Document "Ledger support as locked — Alpha AIF I — 01/04/2026 – 30/06/2026 (locked …)" owned by the set, in the firm's private **Ledger support** folder (no access rights); sheets: the statements, Checks (with the lock reason — D1), Trial balance, Ledger, Income by tax type, Transactions (every transaction since go-live); the PDF prints the reason too | — | cfo_review |
 | E90 | Support on the page; drifted drill-down | E89, then the April collection corrected | open the locked set; click Bank | **Ledger support as locked** button; the drill-down says its lines are worked out from today's records and links the support | — | cfo_review |
+| E92 | No posting rules note with the ledger off | the ledger is off | open the Mapping tab | the Mapping tab has no posting rules note: uploads are the only source of figures | — (added after the build) | setup |
 
 ### Error cases
 
@@ -475,5 +477,5 @@ flowchart LR
 | Found in review | 0 | 11 | 0 | 11 |
 | 6 Transactions page, journal import, help | 6 | 19 | 5 | 30 |
 | 7 Splits and event checks | 6 | 7 | 1 | 14 |
-| 8 CFO review | 2 | 5 | 1 | 8 |
-| **Total** | **36** | **90** | **29** | **155** |
+| 8 CFO review | 3 | 6 | 1 | 10 |
+| **Total** | **37** | **91** | **29** | **157** |

@@ -31,6 +31,26 @@
   </div>
 </div>
 
+<%# ---- Mapping rules vs posting rules (ledger on only) ---- %>
+<%# H38 / E92 — at the top of the tab, with the ledger on: mapping rules only cover uploads; CapHive's own records go
+    through the posting rules (Ledger Overview card #fl_events), journals straight to their accounts. Ledger off: no note,
+    because uploads are then the only source (mocks/mapping_posting_rules_pointer.html) %>
+<% if @ledger_on %>
+  <div class="alert alert-info d-flex align-items-start gap-2 small mb-3" id="fs_mapping_posting_note">
+    <i class="ti ti-route fs-5"></i>
+    <div class="flex-grow-1">
+      <strong>Mapping rules are for uploaded entries only.</strong> Capital calls, payments, distributions, purchases,
+      sales and valuations need no rule: with the ledger on, CapHive records them by its fixed <strong><%= fl_t(:posting_rules).downcase %></strong>.
+      Approved <%= fl_t(:journals).downcase %> go straight to the accounts they name.
+    </div>
+    <%= link_to fund_ledger_setting_path(fund_id: @fund.id, anchor: "fl_events"), class: "btn btn-sm btn-outline-info text-nowrap",
+                id: "fs_mapping_posting_rules", data: { turbo_frame: "_top" },
+                title: "Opens the Ledger Overview at its #{fl_t(:posting_rules)} card: every event and the lines CapHive works out for it, in this fund's account names" do %>
+      <i class="ti ti-route"></i> <%= fl_t(:posting_rules) %>
+    <% end %>
+  </div>
+<% end %>
+
 <%# ---- At a glance ---- %>
 <% failed = @result.checks.count { |c| c["status"] == "failed" } %>
 <div class="row mb-3 g-3">

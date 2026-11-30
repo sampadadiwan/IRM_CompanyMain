@@ -157,7 +157,7 @@ When statements are generated for a period on or after go-live, CapHive adds to 
 | Stock conversion | Nothing: the converted shares carry the cost already paid for the original ones |
 | Dividends or interest from portfolio companies | Nothing: upload them as account entries or enter a journal (the statements warn when there are any) |
 
-The Overview shows the same table for your fund, in its own account names: **Posting rules · how each event is recorded**.
+The Overview shows the same table for your fund, in its own account names: **Posting rules · how each event is recorded**. Posting rules aren't mapping rules: mapping rules only place uploaded entries, so while the ledger is on a note at the top of the Mapping tab says so, with a **Posting rules** button that opens this table.
 
 Entries and records dated before the ledger start date don't count; the opening balance stands in for them. A period that starts before the ledger start date and ends after it can't be generated: generate up to the day before, or from the start date.
 

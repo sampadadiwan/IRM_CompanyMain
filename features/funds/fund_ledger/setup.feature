@@ -59,6 +59,24 @@ Feature: Fund ledger — availability, settings, system accounts and switching o
     And the rule "Cash In Hand · Cash In Hand" is excluded
     And the conflict list does not name "Cash In Hand · Cash In Hand"
 
+  # H38 — Happy path: with the ledger on, the top of the Mapping tab says mapping rules cover uploads only, and its
+  # Posting rules button opens the Ledger Overview at the posting rules card
+  @javascript
+  Scenario: H38 The Mapping tab points to the posting rules while the ledger is on
+    Given the ledger is on
+    And I am logged in as Meera for the ledger
+    When I open the Financial Statements Mapping tab
+    Then the top of the Mapping tab says "Mapping rules are for uploaded entries only"
+    When I click Posting rules on the Mapping tab
+    Then I see the Posting rules card on the Ledger tab
+
+  # E92 — Edge case: with the ledger off, uploads are the only source, so the Mapping tab has no posting rules note
+  @javascript
+  Scenario: E92 No posting rules note while the ledger is off
+    Given I am logged in as Meera for the ledger
+    When I open the Financial Statements Mapping tab
+    Then the Mapping tab has no posting rules note
+
   # E1 — Edge case: an entity without the permission sees no Ledger tab, and the page itself is refused
   @javascript
   Scenario: E1 No Ledger tab without the permission

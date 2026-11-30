@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapping tab: posting rules pointer mock</title>
+<!-- Hand-made mock (not rendered from code). Markup copied from:
+     financial_statement_mappings/index.html.erb (Mapping rules card, action_table, Other side column),
+     fund_ledger_settings/_events.html.erb (the Posting rules card's alert-info intent box and ti-route icon).
+     New things outlined in dashed green. Data: fund 395 Ledger Showcase Fund, preview Q1 FY27 (₹). -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: #f5f7fb; }
+  .mock-new { outline: 2px dashed #2e7d32; outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 2; }
+  .mock-note { font-size: .8rem; }
+  .mock-state { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid #cfd8e3; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+  <div class="alert alert-secondary mock-note">
+    <i class="ti ti-info-circle"></i> Mock for <strong>fund-ledger-derived</strong>. One change: when the fund's ledger is on, the
+    Mapping tab gets a short note at its top saying mapping rules are for uploaded entries only, with a
+    <strong>Posting rules</strong> button to the Ledger Overview's posting rules card. With the ledger off, nothing changes (state B).
+    Nothing else on the page moves.
+  </div>
+
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800">Financial Statements <span class="text-muted fs-5">· <a href="#">Ledger Showcase Fund</a></span></h1>
+  </div>
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row">
+    <a href="#" class="nav-link"><i class="ti ti-file-spreadsheet"></i> Statements</a>
+    <a href="#" class="nav-link active"><i class="ti ti-arrows-split"></i> Mapping</a>
+    <a href="#" class="nav-link"><i class="ti ti-layout-list"></i> Layout</a>
+    <a href="#" class="nav-link"><i class="ti ti-settings"></i> Settings</a>
+    <a href="#" class="nav-link"><i class="ti ti-book"></i> Ledger</a>
+  </nav>
+
+  <h5 class="mb-3">A. Ledger on: the note at the top of the Mapping tab (above the at-a-glance tiles)</h5>
+    <!-- NEW: at the top of the Mapping tab, under the preview card, only when the ledger is on. Same alert-info box + icon as the Posting rules card's intent box -->
+    <div class="alert alert-info d-flex align-items-start gap-2 small mb-3 mock-new">
+      <span class="badge bg-success mock-tag">NEW</span>
+      <i class="ti ti-route fs-5"></i>
+      <div class="flex-grow-1">
+        <div><strong>Mapping rules are for uploaded entries only.</strong> Capital calls, payments, distributions, purchases,
+          sales and valuations need no rule: with the ledger on, CapHive records them by its fixed <strong>posting rules</strong>.
+          Approved journal vouchers go straight to the accounts they name.</div>
+      </div>
+      <a href="#" class="btn btn-sm btn-outline-info text-nowrap" title="Opens the Ledger Overview at its Posting rules card: every event and the lines CapHive works out for it, in this fund's account names">
+        <i class="ti ti-route"></i> Posting rules</a>
+    </div>
+  <div class="small text-muted mb-2">… the at-a-glance tiles, Unmapped entries and Statement accounts, as today; then the Mapping rules card, unchanged:</div>
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="card shadow-sm mb-3">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <h6 class="mb-0">Mapping rules</h6>
+          <a href="#" class="btn btn-sm btn-outline-primary">+ Add rule</a>
+        </div>
+        <div class="card-body">
+
+          <p class="small text-muted">A rule with no name catches every name of its entry type, including names uploaded later.
+            A rule for an exact name wins over it.</p>
+          <table class="table table-bordered dataTable action_table hover mb-0">
+            <thead><tr><th style="width: 1%"></th><th>Entry type</th><th>Name</th><th>Goes to</th>
+              <th>Other side <i class="ti ti-info-circle text-muted" title="Where the other half of each entry goes: the account's offset account. Goes to + Other side = the two lines the ledger shows"></i></th>
+              <th class="text-end">Names</th><th class="text-end">01/04/2026 – 30/06/2026</th><th>Actions</th></tr></thead>
+            <tbody>
+              <tr><td><i class="ti ti-bulb fs-5 text-warning"></i></td><td>Non Deal Expense</td><td>Audit Fees</td><td>Professional fees</td><td>HDFC Current A/c 0123</td><td class="text-end">1</td><td class="text-end">1,50,000.00</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="#">Edit</a> <a class="btn btn-sm btn-outline-danger" href="#">Delete</a></td></tr>
+              <tr><td><i class="ti ti-bulb fs-5 text-warning"></i></td><td>Income</td><td>Interest</td><td>Interest income</td><td>HDFC Current A/c 0123</td><td class="text-end">1</td><td class="text-end">1,20,000.00</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="#">Edit</a> <a class="btn btn-sm btn-outline-danger" href="#">Delete</a></td></tr>
+              <tr><td><i class="ti ti-bulb fs-5 text-warning"></i></td><td>Cash In Hand</td><td>HDFC statement balance</td><td><span class="badge bg-light text-muted">Excluded</span></td><td class="text-muted">—</td><td class="text-end">1</td><td class="text-end">—</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="#">Edit</a> <a class="btn btn-sm btn-outline-danger" href="#">Delete</a></td></tr>
+              <tr><td><i class="ti ti-bulb fs-5 text-warning"></i></td><td>Gain</td><td>Realised Gain</td><td><span class="badge bg-light text-muted">Excluded</span></td><td class="text-muted">—</td><td class="text-end">0</td><td class="text-end">—</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="#">Edit</a> <a class="btn btn-sm btn-outline-danger" href="#">Delete</a></td></tr>
+              <tr><td><i class="ti ti-bulb fs-5 text-warning"></i></td><td>Fees</td><td>Management Fee</td><td>Management fee (incl. GST)</td><td>Management fee payable</td><td class="text-end">1</td><td class="text-end">5,00,000.00</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="#">Edit</a> <a class="btn btn-sm btn-outline-danger" href="#">Delete</a></td></tr>
+              <tr><td><i class="ti ti-bulb fs-5 text-warning"></i></td><td>Fees</td><td>GST on Mgmt Fee</td><td>Management fee (incl. GST)</td><td>Management fee payable</td><td class="text-end">1</td><td class="text-end">90,000.00</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="#">Edit</a> <a class="btn btn-sm btn-outline-danger" href="#">Delete</a></td></tr>
+              <tr><td><i class="ti ti-bulb fs-5 text-warning"></i></td><td>Non Deal Expense</td><td>Bank Charges</td><td>Bank and custody charges</td><td>HDFC Current A/c 0123</td><td class="text-end">1</td><td class="text-end">(5,000.00)</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="#">Edit</a> <a class="btn btn-sm btn-outline-danger" href="#">Delete</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card shadow-sm mb-3 border-secondary-subtle">
+        <div class="card-body small text-muted">
+          <div class="fw-semibold text-body mb-1">What the button does</div>
+          <ul class="ps-3 mb-0">
+            <li>Opens the Ledger tab's <strong>Overview</strong> scrolled to <strong>Posting rules · how each event is recorded</strong>
+              (<code>fund_ledger_setting_path(fund_id:, anchor: "fl_events")</code>).</li>
+            <li>Same tab, like the Mapping tab's other links. No new page, no copy of the posting rules here.</li>
+            <li>Shown to everyone who can see the Mapping tab: viewing posting rules needs only read access.</li>
+            <li>US sites: the same words. "Posting rules" is the same term on both sites.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mock-state">
+    <h5 class="mb-3">B. Ledger off (or the Fund ledger feature not enabled): unchanged</h5>
+    <div class="row">
+      <div class="col-lg-8">
+        <div class="card shadow-sm mb-3">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">Mapping rules</h6>
+            <a href="#" class="btn btn-sm btn-outline-primary">+ Add rule</a>
+          </div>
+          <div class="card-body">
+            <p class="small text-muted">A rule with no name catches every name of its entry type, including names uploaded later.
+              A rule for an exact name wins over it.</p>
+            <table class="table table-bordered dataTable action_table hover mb-0">
+              <thead><tr><th style="width: 1%"></th><th>Entry type</th><th>Name</th><th>Goes to</th>
+                <th class="text-end">Names</th><th class="text-end">01/04/2026 – 30/06/2026</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr><td><i class="ti ti-bulb fs-5 text-warning"></i></td><td>Non Deal Expense</td><td>Audit Fees</td><td>Professional fees</td><td class="text-end">1</td><td class="text-end">1,50,000.00</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" href="#">Edit</a> <a class="btn btn-sm btn-outline-danger" href="#">Delete</a></td></tr>
+                <tr><td colspan="7" class="text-muted small">… the other rules, as today</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="card shadow-sm mb-3 border-secondary-subtle">
+          <div class="card-body small text-muted">
+            <div class="fw-semibold text-body mb-1">Why no note here</div>
+            Without the ledger, uploads are the only source of figures, so mapping rules really are the whole story. No posting rules apply.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
