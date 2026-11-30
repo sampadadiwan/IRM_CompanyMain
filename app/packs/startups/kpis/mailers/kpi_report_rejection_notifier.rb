@@ -9,13 +9,11 @@
 class KpiReportRejectionNotifier < BaseNotifier
   required_param :entity_id
 
-  # Email-only: skip WhatsApp and push — no template exists for these channels.
-  deliver_by :whats_app, class: "DeliveryMethods::WhatsApp" do |config|
-    config.if = -> { false }
-  end
-  deliver_by :push, class: "DeliveryMethods::ExpoPush" do |config|
-    config.if = -> { false }
-  end
+  # Email-only: remove WhatsApp and push inherited from BaseNotifier —
+  # no template exists for these channels, and WhatsApp delivery crashes
+  # on recipient.entity being nil for portco users.
+  delivery_methods.delete(:whats_app)
+  delivery_methods.delete(:push)
 
   # @return [Class] the mailer class that sends the rejection email
   def mailer_name(_notification = nil)
