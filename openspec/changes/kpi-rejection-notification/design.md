@@ -52,6 +52,9 @@ FM rejects KPI on grid
    Body: { rejected_kpis: [{name, period, value}, ...], reason: "..." }
         │
         ▼
+   Report reopened (status → Link Sent) so portco can re-upload
+        │
+        ▼
 ⑤ KpiReportsMailer#rejection_notification
    → Email to portco users with list + reason + magic link
         │
@@ -171,22 +174,20 @@ The reject button carries `data-rejection-name`, `data-rejection-period`, `data-
 
 ### ② Tracker badge
 
-Rendered in the grid view, near the Actions dropdown:
+Rendered as a full-width button on its own line below the header area and above the stat cards. The solid warning (orange/yellow) color is attention-grabbing without animation.
 
 ```erb
-<div data-controller="kpi-rejection-tracker"
-     data-kpi-rejection-tracker-portfolio-company-id-value="<%= investor.id %>"
-     data-kpi-rejection-tracker-kpi-report-id-value="<%= last_kpi_report_id %>">
-
-  <button class="btn btn-sm btn-outline-warning d-none"
+<% if has_portco_flow && investor %>
+  <button class="btn btn-warning btn-sm d-none mb-3"
           data-kpi-rejection-tracker-target="badge"
           data-action="click->kpi-rejection-tracker#openPanel">
-    <span data-kpi-rejection-tracker-target="badgeCount">0</span> KPIs rejected
+    <i class="ti ti-alert-triangle me-1"></i>
+    <span data-kpi-rejection-tracker-target="badgeCount">0</span> KPIs rejected — review &amp; notify portco
   </button>
-</div>
+<% end %>
 ```
 
-The badge is hidden (`d-none`) when the rejection count is 0. The Stimulus controller removes `d-none` and updates the count on each rejection.
+The badge is hidden (`d-none`) when the rejection count is 0. The Stimulus controller removes `d-none` and updates the count on each rejection. The `kpi-rejection-tracker` controller is wired on the outermost div of the grid view (alongside the existing `kpi-chart` controller) so reject buttons in child partials are within scope.
 
 ### ③ Summary panel
 
@@ -363,10 +364,22 @@ The modal:
 
 ### ⑦ Reject All + reopen (controller)
 
-Modified `KpisController#approve_all` reject branch:
+Modified `KpisController#approve_all` reject branch.
+
+**Critical ordering**: The portco report must be found and reopened BEFORE destroying KPIs, because `auto_delete_empty_reports` deletes reports with zero remaining KPIs. If we destroy first, the report is gone by the time we try to reopen it.
 
 ```ruby
 if params[:reject] == 'true'
+  # Portco flow: grab and reopen the report BEFORE destroying KPIs —
+  # auto_delete_empty_reports will delete it if no approved KPIs remain.
+  portco_report = nil
+  if params[:reopen] == 'true' && params[:reason].present?
+    portco_report = KpiReport.where(entity_id: entity_id, portfolio_company_id: portfolio_company_id,
+                                    enable_portco_upload: true)
+                             .where(status: %i[submitted reviewed]).first
+    portco_report&.reopen_for_portco!(entity_id, actor: current_user)
+  end
+
   unapproved_kpis.find_each do |kpi|
     authorize kpi, :reject?
     kpi.destroy
@@ -374,18 +387,15 @@ if params[:reject] == 'true'
   auto_delete_empty_reports(entity_id, portfolio_company_id)
   KpiReport.journey_progress_for_portco(entity_id, portfolio_company_id, actor: current_user)
 
-  # Portco flow: auto-reopen and notify with reason
-  if params[:reopen] == 'true' && params[:reason].present?
-    report = KpiReport.find_by(entity_id: entity_id, portfolio_company_id: portfolio_company_id,
-                                enable_portco_upload: true, status: [:submitted, :reviewed])
-    if report
-      report.reopen_for_portco!(entity_id, actor: current_user)
-      # Send rejection email with reason
+  # Portco flow: send rejection notification
+  if portco_report
+    recipients = portco_report.portfolio_company.notification_users(portco_report, with_tag: 'Kpi')
+    recipients.each do |user|
       KpiReportRejectionNotifier.with(
-        record: report, entity_id: entity_id,
-        rejected_kpis: [{ name: "All submitted KPIs", period: report.as_of_label, value: "" }],
+        record: portco_report, entity_id: entity_id,
+        rejected_kpis: [{ name: 'All submitted KPIs', period: portco_report.as_of&.to_s, value: '' }],
         reason: params[:reason]
-      ).deliver(report.portco_notification_recipients)
+      ).deliver_later(user)
     end
     notice = "All pending KPIs rejected. Report reopened and portco notified."
   else
@@ -453,6 +463,14 @@ Follows the same pattern as `KpiReportNotifier`:
 class KpiReportRejectionNotifier < BaseNotifier
   required_param :entity_id
 
+  # Email-only: skip WhatsApp and push — no template exists for these channels.
+  deliver_by :whats_app, class: "DeliveryMethods::WhatsApp" do |config|
+    config.if = -> { false }
+  end
+  deliver_by :push, class: "DeliveryMethods::ExpoPush" do |config|
+    config.if = -> { false }
+  end
+
   def mailer_name(_notification = nil)
     KpiReportsMailer
   end
@@ -475,7 +493,7 @@ class KpiReportRejectionNotifier < BaseNotifier
 
   notification_methods do
     def message
-      "KPIs rejected for #{record.for_name} — #{record.as_of}"
+      "KPIs rejected for #{record.for_name}"
     end
 
     def url
