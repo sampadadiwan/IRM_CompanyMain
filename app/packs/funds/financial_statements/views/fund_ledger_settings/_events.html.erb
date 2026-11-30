@@ -32,6 +32,7 @@
             <span class="badge bg-secondary-subtle text-secondary" data-bs-toggle="tooltip" data-bs-title="The same for every fund; adjust a line to move part of it elsewhere"><i class="ti ti-lock"></i> Fixed</span>
           </div>
           <div class="card-body small">
+            <% if event[:note] %><p class="text-muted mb-2" id="fl_event_note_<%= event[:key] %>"><i class="ti ti-clock"></i> <%= event[:note] %></p><% end %>
             <table class="table table-bordered mb-2 align-middle">
               <thead><tr><th style="width: 36%">Account</th><th style="width: 1%">Goes</th><th>By</th><th style="width: 1%"></th></tr></thead>
               <tbody>

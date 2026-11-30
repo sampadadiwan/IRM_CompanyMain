@@ -107,13 +107,90 @@ module FundLedgerExplainHelper
     when "trade" then fl_explain_trade(fund, id)
     when "entries" then fl_explain_entry(txn, fund, id, extra)
     when "journal" then fl_explain_journal(fund, id)
-    when "valuation"
-      { title: txn.label, rows: [["What it is", "The holdings' fair value minus their remaining cost, compared with the day before the period. Valuations aren't itemised one by one."]] }
+    when "valuation" then fl_explain_valuation(txn, fund)
     else { title: txn.label, rows: [["Source", kind.to_s.humanize]] }
     end
   end
 
   private
+
+  # A valuation change, itemised by holding (fund-ledger-simplify): each holding's quantity, cost and fair value at the
+  # period's opening date and at its end, with the price and valuation date used, its paper gain (value − cost) at each
+  # date and the change. Worked out exactly as the ledger does (FundLedgerLegDeriver#unrealised_at: the holdings bought by
+  # the date; one not valued yet is carried at cost, no paper gain), so the total is the transaction's line by construction.
+  # The transaction's key is "valuation:<opening date>:<end date>" (FundLedgerDayBook)
+  def fl_explain_valuation(txn, fund)
+    _kind, since, to = txn.key.to_s.split(":")
+    since = Date.parse(since)
+    to = Date.parse(to)
+    ids = PortfolioInvestment.where(fund_id: fund.id, investment_date: ..to).distinct.pluck(:aggregate_portfolio_investment_id)
+    holdings = AggregatePortfolioInvestment.where(id: ids).includes(:portfolio_company, :investment_instrument).sort_by { |h| h.portfolio_company&.investor_name.to_s }
+    rows = []
+    total_from = 0.to_d
+    total_to = 0.to_d
+    holdings.each do |holding|
+      before = fl_explain_holding_at(holding, since, fund)
+      after = fl_explain_holding_at(holding, to, fund)
+      next if before.nil? && after.nil?
+
+      total_from += before&.dig(:gain).to_d
+      total_to += after&.dig(:gain).to_d
+      name = safe_join([link_to(holding.portfolio_company&.investor_name, aggregate_portfolio_investment_path(holding), target: "_top"),
+                        tag.div(holding.investment_instrument&.name.to_s.split(" · ").first, class: "text-muted"),
+                        (link_to("valuations", investor_path(holding.portfolio_company), target: "_top", class: "small") if holding.portfolio_company),
+                        fl_explain_holding_note(holding, since, to, fund)].compact)
+      rows << [name, before ? before[:text] : "not held", before ? fs_amount(before[:gain], fund, decimals: 2) : "—",
+               after ? after[:text] : "not held", after ? fs_amount(after[:gain], fund, decimals: 2) : "—",
+               fs_amount(after&.dig(:gain).to_d - before&.dig(:gain).to_d, fund, decimals: 2)]
+    end
+    change = total_to - total_from
+    rows << [tag.strong("Total = Fair value adjustment"), "", tag.strong(fs_amount(total_from, fund, decimals: 2)), "",
+             tag.strong(fs_amount(total_to, fund, decimals: 2)), tag.strong(fs_amount(change, fund, decimals: 2))]
+    # The transaction's amount: its two lines carry the same change (Fair value adjustment and Change in unrealised gain)
+    line = txn.lines.map { |l| l.amount_cents.to_d.abs }.max.to_d
+    note = "Paper gain = fair value − the cost of what is still held, for each holding at each date; the change in the total is " \
+           "this transaction (#{fs_amount(change, fund, decimals: 2)}). A holding with no valuation yet is carried at cost."
+    note = "#{note} The ledger line shows #{fs_amount(line, fund, decimals: 2)}: they differ, so a valuation changed after this was worked out." if line.positive? && (line - change.abs).abs >= 1
+    { title: txn.label, rows: [["Period", "#{l(since)} → #{l(to)}"]], note:,
+      table: { head: ["Holding", "At #{l(since)}", "Paper gain", "At #{l(to)}", "Paper gain", "Change"], rows: } }
+  end
+
+  # One holding at a date, as the ledger values it: nil when nothing was bought yet or nothing is held any more
+  def fl_explain_holding_at(holding, date, fund)
+    return nil unless holding.portfolio_investments.exists?(investment_date: ..date)
+
+    state = holding.as_of(date)
+    return nil if state.quantity.to_d.zero? && state.cost_of_remaining_cents.to_d.zero?
+
+    cost = state.cost_of_remaining_cents.to_d
+    valuation = holding.accepted_valuation_on(date)
+    # Not valued yet: carried at cost, no paper gain (E91, as FundLedgerLegDeriver#unrealised_at)
+    value, gain, price = if valuation
+                           [state.fmv_cents.to_d, state.unrealized_gain_cents.to_d,
+                            "#{fs_amount(valuation.per_share_value_cents.to_d, fund, decimals: 2)} a share, valued #{l(valuation.valuation_date)}"]
+                         else
+                           [cost, 0.to_d, "no valuation yet: carried at cost"]
+                         end
+    text = safe_join(["#{fl_explain_qty(state.quantity)} · cost #{fs_amount(cost, fund, decimals: 2)}", tag.br,
+                      "value #{fs_amount(value, fund, decimals: 2)}", tag.br, tag.span(price, class: "text-muted")])
+    { gain:, text: }
+  end
+
+  # A share count without a trailing ".0" (200, not 200.0)
+  def fl_explain_qty(quantity) = quantity.to_d.to_s("F").delete_suffix(".0")
+
+  # What happened to a holding between the two dates: bought, or partly sold (that part's paper gain became realised gain)
+  def fl_explain_holding_note(holding, since, to, _fund)
+    between = holding.portfolio_investments.where(investment_date: (since + 1)..to).order(:investment_date).pluck(:investment_date, :quantity)
+    notes = between.map do |date, quantity|
+      if quantity.to_d.negative?
+        "sold #{fl_explain_qty(quantity.to_d.abs)} on #{l(date)}: the paper gain on those shares moved into realised gain"
+      else
+        "bought #{fl_explain_qty(quantity)} on #{l(date)}"
+      end
+    end
+    tag.div(notes.join("; "), class: "small text-muted") if notes.any?
+  end
 
   # Other Fees by fee name, from the records' audit rows ([[["Stamp Duty", date, cents]], …]) — json_fields plucked for one record
   def fl_explain_fee_names(json_rows, key)

@@ -45,3 +45,15 @@ Feature: Fund ledger — Close the period
     When I open the Close the period tab
     Then the bank reconciliation step agrees
     And Lock asks for no reason
+
+  # E98 — Edge case: a distribution approved on 20 Jun whose payments are completed only on 5 Jul. The ledger counts a
+  #       distribution on each payment's completed date, so the Q1 figures and the bank don't include it; step 1 says so
+  #       in one line (the amount, the distribution linked) and stays done — a reminder only, Lock isn't held back
+  @rack_test
+  Scenario: E98 Close the period reminds about a distribution declared but not yet paid
+    Given the bank statement balance upload is "30.28" on "2026-06-30"
+    And a distribution of gross "6" approved on "2026-06-20" whose payment is completed on "2026-07-05"
+    And statements are generated for "2026-04-01" to "2026-06-30"
+    When I open the Close the period tab
+    Then step 1 reminds that "₹6,00,000.00" was declared but not yet paid, linking "Distribution 2026-06-20"
+    And Lock asks for no reason

@@ -45,6 +45,7 @@
               The opening balances, dated the day before the <%= fl_t(:ledger_start).downcase %> (<%= l(@setting.go_live_date) %>): they stand in for everything before it.
             <% else %>
               <%= event ? "Dated from the #{event[:from]}." : "" %> It counts because it is on or after the <%= fl_t(:ledger_start).downcase %> (<%= l(@setting.go_live_date) %>).
+              <%= event[:note] if event&.dig(:note) %>
             <% end %></div></div>
       </li>
       <%# 3 The fixed recipe: the event's lines, the same for every fund %>

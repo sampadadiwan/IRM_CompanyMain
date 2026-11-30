@@ -189,7 +189,7 @@ When statements are generated for a period on or after the ledger start date, Ca
 | Expense or income entry | Its account's other side (Bank, or a payable) |
 | Capital call (due date) | Drawdown receivable up by the call and any **Other Fees** charged with it, Contributions up by the call, **Other fees collected** up by the Other Fees |
 | Collection (payment date) | Bank up, Drawdown receivable down |
-| Distribution payment (completed, payment date) | Distributions down by the gross amount, Bank down by the net paid, TDS payable up by the tax withheld, Contributions up by any amount reinvested, Fee payable up by any other deductions (Expense fees) |
+| Distribution payment (completed, payment date; approving a distribution records nothing) | Distributions down by the gross amount, Bank down by the net paid, TDS payable up by the tax withheld, Contributions up by any amount reinvested, Fee payable up by any other deductions (Expense fees) |
 | Purchase | Investments at cost up, Bank down |
 | Sale | Bank up by the proceeds, Investments at cost down by the cost sold, Realised gain for the difference |
 | Valuation | Fair value adjustment and Change in unrealised gain move together |
@@ -197,7 +197,7 @@ When statements are generated for a period on or after the ledger start date, Ca
 | Stock conversion | Nothing: the converted shares carry the cost already paid for the original ones |
 | Dividends or interest from portfolio companies | Nothing: upload them as account entries or enter a journal (Close the period reminds you) |
 
-**Accounts → How CapHive records events** shows the same table for your fund, in its own account names: one card per event, marked **Fixed**, with the fund's last real event of that kind and **See all** (its transactions). These are not mapping rules: mapping rules only place uploaded entries, and while the ledger is on a note at the top of **Accounts** says so, with a button to this page.
+**Accounts → How CapHive records events** shows the same table for your fund, in its own account names: one card per event (the distribution one is **Distribution paid**, recorded when each payment is completed), marked **Fixed**, with the fund's last real event of that kind and **See all** (its transactions). These are not mapping rules: mapping rules only place uploaded entries, and while the ledger is on a note at the top of **Accounts** says so, with a button to this page.
 
 Entries and records dated before the ledger start date don't count; the opening balance stands in for them. A period that starts before the ledger start date and ends after it can't be generated: generate up to the day before, or from the start date.
 
@@ -222,7 +222,7 @@ flowchart LR
 
 | Step | Done when | If not |
 |---|---|---|
-| **1 Nothing left unrecorded** | No uploaded row is waiting for a mapping rule | Open **Mapping rules → For review**. A dividend or interest from a portfolio company in the period shows here too, with **New journal voucher** (a reminder only) |
+| **1 Nothing left unrecorded** | No uploaded row is waiting for a mapping rule | Open **Mapping rules → For review**. Two reminders show here too, neither holding up Lock: a dividend or interest from a portfolio company in the period, with **New journal voucher**; and **Declared but not yet paid** — distributions approved by the period end whose payments weren't completed by then, with the amount and a link to each (they count in the period they are paid) |
 | **2 Journal vouchers approved** | None waiting for approval | The waiting ones are listed with **Review**; drafts and rejected ones don't hold up the close |
 | **3 Bank reconciliation** | CapHive's bank agrees with the bank statement balance | The reconciliation is laid out as balance as per books, payments and receipts not yet in the bank statement, and balance as per bank (see below) |
 | **4 Statements generated** | The set's run finished | **Generate again** after uploading entries or approving journals; **Trial balance** downloads the statements Excel |
@@ -284,7 +284,7 @@ With **Balance as per bank** set (⚙ Setup), every statement compares CapHive's
 - **Periods and filters:** **This quarter**, **Last quarter**, **This financial year**, **Since ledger start date**; **From** and **To**, **Source**, **Account**, **Search**. 50 transactions a page.
 - **One account:** pick it under **Account** (or click an account name): the transactions that touch it in the same table as the account's ledger, with **Open the account**; **All accounts** goes back.
 - **Valuations:** the change in the holdings' fair value minus cost is one transaction on the last date shown.
-- **How was this worked out?** on an uploaded entry: **View N entries** (next to *Account entries* in the record) opens **Account Entries** in a new window, searched for exactly the entries the line adds up — the same type, name and date, fund-level, not cumulative. One line can be several uploads, so it opens a search, not a single entry.
+- **How was this worked out?** under each card opens the steps behind it: the record, its date, the fixed recipe, your accounts and adjustments. For a valuation change it lists each holding at the opening and end dates — quantity, cost, fair value, the price and valuation date used, and its paper gain (fair value − cost) — with the change per holding; the total is the transaction. A holding bought in between shows *not held* at the opening date; a partial sale says that part's paper gain moved into realised gain; a holding with no valuation yet is carried at cost (no paper gain). Each holding links to its holding page and valuations. For an uploaded entry, **View N entries** (next to *Account entries* in the record) opens **Account Entries**, searched for exactly the entries the line adds up — the same type, name and date, fund-level, not cumulative. One line can be several uploads, so it opens a search, not a single entry.
 - **Single-sided entry:** an uploaded entry whose account has no other side has none here; its card says **Single-sided entry** and the totals show the difference.
 - **Download Excel:** builds the file of exactly what the page shows, in the background. You get "Your Excel download is being prepared…", then an alert with a link (valid for one day) and the same file by email.
 
@@ -571,6 +571,12 @@ With the ledger on, CapHive works out the bank balance itself. If the uploaded b
 
 **Why does the Balance check name an account?**
 That income or expense account has no other side, so its uploads have one line only. Set it on the account's **Settings** (or **Set** on Accounts' needs-you line), and regenerate.
+
+**Why does Close the period say "Declared but not yet paid"?**
+A distribution was approved on or before the period end, but its payments weren't completed by then. The ledger records a distribution only when each payment is completed, on its payment date — approving it moves no money — so it is in neither this period's figures nor the bank yet. Step 1 shows the total, how many payments and a link to each distribution. It is a reminder only: step 1 stays done and Lock isn't held back. Complete the payments if they were made in the period (then generate again); otherwise they count in the period they are paid.
+
+**How do I see which holdings make up a valuation change?**
+**Accounts → All transactions**, find the *Valuation change* card and click **How was this worked out?**. It lists every holding at the opening and end dates with its quantity, cost, fair value, the price and valuation date used, its paper gain and the change; the total equals the transaction's Fair value adjustment line. Each holding links to its holding page (Unrealized Gain there matches the end-date paper gain when nothing changed since) and its valuations.
 
 **Why does the bank reconciliation show a difference?**
 CapHive's bank differs from the bank statement balance. If the statement used is older than the period end, the lines after it are listed as not yet in the bank statement: upload the period's balance. Otherwise a bank charge or receipt wasn't recorded; record it and regenerate, or lock with a reason.

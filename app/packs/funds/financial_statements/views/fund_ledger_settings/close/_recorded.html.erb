@@ -1,4 +1,6 @@
-<%# Step 1 — nothing left unrecorded: uploaded rows no rule places (they keep Lock off) and the portfolio-income reminder.
+<%# Step 1 — nothing left unrecorded: uploaded rows no rule places (they keep Lock off), the portfolio-income reminder and
+    the declared-but-unpaid reminder (E98: distributions approved by the period end whose payments weren't completed by
+    then — the ledger counts them on their payment dates; a reminder only, Lock is not held back).
     Locals: close (FundLedgerClose), fund, step %>
 <% unmapped = close.unmapped_count %>
 <% portfolio = close.portfolio_income %>
@@ -9,12 +11,24 @@
              end %>
 <% badge = unmapped.positive? ? fl_close_badge("#{unmapped} waiting for a rule", "danger", "ti-alert-triangle") : nil %>
 <% open = close.generated? && unmapped.positive? && !close.locked? %>
+<% unpaid = close.declared_unpaid %>
+<% if unpaid.any? %>
+  <%# Each distribution linked, by title; the full sentence is the tooltip when collapsed and the line when open %>
+  <% unpaid_links = safe_join(unpaid.map { |u| link_to(u.title.presence || "Distribution #{l(u.date)}", capital_distribution_path(u.id), target: "_top") }, ", ") %>
+  <% unpaid_amount = fs_amount(close.declared_unpaid_cents, fund, decimals: 2) %>
+  <% unpaid_text = "Declared but not yet paid: #{unpaid_amount} across #{pluralize(close.declared_unpaid_count, 'payment')} " \
+                   "(#{unpaid.map { |u| u.title.presence || "Distribution #{l(u.date)}" }.to_sentence}) — not in these figures; " \
+                   "they count on their payment dates" %>
+<% end %>
 <%# Collapsed: the portfolio-income reminder joins the one line in short ("1 portfolio income receipt (₹1,50,000.00)"), the full
     note in its tooltip, with the New journal button beside it — no paragraph under a done step %>
 <% if portfolio && !open %>
   <% short = portfolio["note"].to_s.split(" — ").first %>
   <% summary = safe_join([summary, " · ", tag.span(title: portfolio["note"], data: { bs_toggle: "tooltip" }, id: "fl_close_portfolio_income") { safe_join([tag.i(class: "ti ti-coin"), " #{short}, not read by the ledger"]) }]) %>
   <% actions = link_to(new_fund_ledger_journal_path(fund_id: fund.id), class: "btn btn-sm btn-outline-secondary", id: "fl_close_portfolio_journal") { safe_join([tag.i(class: "ti ti-plus"), " New #{fl_t(:journal).downcase}"]) } %>
+<% end %>
+<% if unpaid.any? && !open %>
+  <% summary = safe_join([summary, " · ", tag.span(title: unpaid_text, data: { bs_toggle: "tooltip" }, id: "fl_close_declared_unpaid") { safe_join([tag.i(class: "ti ti-clock"), " #{unpaid_amount} declared, not yet paid: ", unpaid_links]) }]) %>
 <% end %>
 <%= render layout: "fund_ledger_settings/close/step", locals: { step:, badge:, open:, summary:, actions: } do %>
   <% if unmapped.positive? %>
@@ -25,6 +39,12 @@
     <div class="d-flex flex-wrap align-items-center gap-2 <%= 'mt-2' if unmapped.positive? %>" id="fl_close_portfolio_income">
       <span class="text-muted"><i class="ti ti-coin"></i> <%= portfolio["note"] %></span>
       <%= link_to new_fund_ledger_journal_path(fund_id: fund.id), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-plus"></i> New <%= fl_t(:journal).downcase %><% end %>
+    </div>
+  <% end %>
+  <% if unpaid.any? && open %>
+    <div class="text-muted mt-2" id="fl_close_declared_unpaid">
+      <i class="ti ti-clock"></i> <strong>Declared but not yet paid:</strong> <%= unpaid_amount %> across <%= pluralize(close.declared_unpaid_count, "payment") %>
+      (<%= unpaid_links %>) — not in these figures; they count on their payment dates. Nothing to do here: Lock isn't held back.
     </div>
   <% end %>
 <% end %>

@@ -64,7 +64,9 @@ module FundLedgerHelper
               ["other_fees", :up, "Other Fees (stamp duty, setup fees…)", "call_other_fees"]] },
     { key: "collection", source: "collection", icon: "ti-cash", event: "Investor pays", from: "remittance payment (payment date)",
       lines: [["bank", :up, "the amount paid", nil], ["drawdown_receivable", :down, "the amount paid", nil]] },
-    { key: "distribution", source: "distribution", icon: "ti-arrow-back-up", event: "Distribution", from: "completed distribution payment (payment date)",
+    { key: "distribution", source: "distribution", icon: "ti-arrow-back-up", event: "Distribution paid", from: "completed distribution payment (payment date)",
+      # A distribution is two steps in CapHive (approved, then each payment completed); only the second moves money
+      note: "Recorded when each payment is completed — nothing is recorded when a distribution is approved.",
       lines: [["distributions", :down, "the gross amount", "distribution_gross"], ["bank", :down, "the amount paid (net)", nil],
               ["tds_payable", :up, "the tax withheld (Tax fees)", "distribution_tax"], ["contributions", :up, "the amount reinvested", nil],
               ["fee_payable", :up, "everything else deducted (Expense fees)", "distribution_deductions"]] },

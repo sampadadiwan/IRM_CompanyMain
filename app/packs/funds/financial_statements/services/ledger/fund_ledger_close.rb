@@ -2,7 +2,8 @@
 # since the ledger start date — six steps, each worked out from what is already stored (the set's checks, the journals)
 # plus two small reads: the bank statement balance's date and the Bank's lines after it (the bank reconciliation),
 # and, when continuity broke, the accounts whose opening no longer matches the last locked closing.
-#   1 recorded   — no uploaded entries without a rule; a reminder for portfolio income the ledger doesn't read
+#   1 recorded   — no uploaded entries without a rule; reminders for portfolio income the ledger doesn't read and for
+#                  distributions declared but not yet paid (they count on their payment dates)
 #   2 journals   — none waiting for approval
 #   3 bank       — the bank reconciliation (as per books → not yet in the bank → as per bank)
 #   4 generated  — the set's statements run finished
@@ -43,6 +44,35 @@ class FundLedgerClose
 
   # The portfolio-income reminder, as the statements stored it (nil when none)
   def portfolio_income = check("fl_portfolio_income")
+
+  # Declared but not yet paid (fund-ledger-simplify E98): approved distributions dated on or before the period end whose
+  # payments were not completed by then. The ledger counts a distribution on each payment's completed date, so these are
+  # in neither the figures nor the bank yet — a reminder only, Lock is not held back. One grouped SUM over the period's
+  # payments (CLAUDE.md large tables: aggregate in SQL). [{ id:, title:, date:, cents:, payments: }], biggest first; [] when none
+  Unpaid = Struct.new(:id, :title, :date, :cents, :payments, keyword_init: true)
+
+  def declared_unpaid
+    return [] unless statement
+
+    @declared_unpaid ||= begin
+      end_date = statement.end_date
+      # Not completed, or completed only after the period end (it counts in the period it was paid)
+      payments = CapitalDistributionPayment.arel_table
+      outstanding = payments[:completed].eq(false).or(payments[:payment_date].eq(nil)).or(payments[:payment_date].gt(end_date))
+      CapitalDistributionPayment.joins(:capital_distribution)
+                                .where(fund_id: fund.id, deleted_at: nil, capital_distributions: { approved: true, deleted_at: nil, distribution_date: ..end_date })
+                                .where(outstanding).where.not(gross_payable_cents: 0)
+                                .group("capital_distributions.id", "capital_distributions.title", "capital_distributions.distribution_date")
+                                .pluck("capital_distributions.id", "capital_distributions.title", "capital_distributions.distribution_date",
+                                       Arel.sql("SUM(capital_distribution_payments.gross_payable_cents)"), Arel.sql("COUNT(*)"))
+                                .map { |id, title, date, cents, count| Unpaid.new(id:, title:, date:, cents: cents.to_d, payments: count) }
+                                .sort_by { |u| -u.cents }
+    end
+  end
+
+  def declared_unpaid_cents = declared_unpaid.sum(&:cents)
+
+  def declared_unpaid_count = declared_unpaid.sum(&:payments)
 
   # ---- Step 2: journals ------------------------------------------------------------------------------------------------
   def journal_counts

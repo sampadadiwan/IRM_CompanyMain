@@ -242,7 +242,77 @@ class FundLedgerShowcaseTieout
     urls = buys.map { |pi| "/portfolio_investments/#{pi.id}" }.join(", ")
     txn.lines.map do |line|
       row(@names[line.account_id], "#{urls}; #{opening_url}", "Σ Unrealized Gain − opening Fair value adjustment", unrealised - opening, line.amount_cents.to_d.abs / 100)
+    end + holding_checks(txn)
+  end
+
+  # Per holding: the explain panel's paper gain at the opening and end dates against the same figure worked out from the
+  # source screens — quantity from the purchase / sale pages dated by then, the price from the valuation page in effect,
+  # the cost per share from the holding page (Avg Cost Per Share); not valued yet = carried at cost, no gain. At the end
+  # date the holding page's own Unrealized Gain is checked too when nothing was bought, sold or valued after it.
+  def holding_checks(txn)
+    _kind, since, to = txn.key.split(":")
+    since = Date.parse(since)
+    to = Date.parse(to)
+    panel_url = "/fund_ledger_transactions/explain?fund_id=#{@fund.id}&txn=#{CGI.escape(txn.key)}"
+    panel = panel_holdings(panel_url)
+    AggregatePortfolioInvestment.where(fund_id: @fund.id).includes(:portfolio_company).flat_map do |holding|
+      name = holding.portfolio_company.investor_name
+      shown = panel[name]
+      holding_url = "/aggregate_portfolio_investments/#{holding.id}"
+      rows = [[since, 2], [to, 4]].map do |date, cell|
+        gain, urls = screen_gain(holding, date)
+        row("(check) #{name}: paper gain at #{date}", "#{panel_url}; #{holding_url}; #{urls.join(', ')}", "quantity × (Per Share Value − Avg Cost Per Share)",
+            gain, shown && money(shown[cell]))
+      end
+      later = holding.portfolio_investments.exists?(investment_date: (to + 1)..) ||
+              Valuation.exists?(investment_instrument_id: holding.investment_instrument_id, valuation_date: (to + 1)..)
+      unless later
+        rows << row("(check) #{name}: holding page Unrealized Gain = panel at #{to}", "#{holding_url}; #{panel_url}", "Unrealized Gain",
+                    money_after(holding_url, "Unrealized Gain"), shown && money(shown[4]))
+      end
+      rows
     end
+  end
+
+  # The panel's holdings table: { company => [cells] }, the company being the first link in the first cell.
+  # A release without the panel answers 404: its checks then show ✗ (nothing on the screen) instead of stopping the run
+  def panel_holdings(url)
+    html = panel_doc(url)
+    return {} unless html
+
+    table = html.css("table").find { |t| t.css("thead th").first&.text&.squish == "Holding" }
+    return {} unless table
+
+    table.css("tbody tr").each_with_object({}) do |tr, out|
+      cells = tr.css("td")
+      company = cells.first&.at_css("a")&.text&.squish
+      out[company] = cells.map { |td| td.text.squish } if company
+    end
+  end
+
+  # The panel page, or nil (with a note) when this release doesn't have it
+  def panel_doc(url)
+    doc(url)
+  rescue RuntimeError => e
+    @out.puts "  ! #{e.message}"
+    nil
+  end
+
+  # A holding's paper gain at a date from the screens: [gain, the urls read]
+  def screen_gain(holding, date)
+    format = I18n.t("date.formats.default")
+    trades = holding.portfolio_investments.order(:id).map { |pi| "/portfolio_investments/#{pi.id}" }
+    quantity = trades.sum do |url|
+      dated = Date.strptime(text_after(url, "Investment Date"), format)
+      dated <= date ? lines(url)[lines(url).index("Quantity") + 1].to_d : 0
+    end
+    valuation = Valuation.where(investment_instrument_id: holding.investment_instrument_id, valuation_date: ..date).order(:valuation_date, :id).last
+    holding_url = "/aggregate_portfolio_investments/#{holding.id}"
+    return [0.to_d, trades + [holding_url]] if quantity.zero? || valuation.nil?
+
+    valuation_url = "/valuations/#{valuation.id}"
+    price = text_after(valuation_url, "Per Share Value").to_d
+    [quantity * (price - money_after(holding_url, "Avg Cost Per Share")), trades + [holding_url, valuation_url]]
   end
 
   # ---- uploaded entry: the account entry page (Amount) and the Mapping rules row that places it ----

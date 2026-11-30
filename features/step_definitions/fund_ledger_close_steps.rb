@@ -48,6 +48,22 @@ Then('Lock asks for no reason') do
   expect(page).to have_css("#fl_close_locked #fl_close_lock")
 end
 
+# E98: approved in the period, its payment completed only after it — the ledger counts it on the payment date
+Given('a distribution of gross {string} approved on {string} whose payment is completed on {string}') do |gross, approved_on, paid_on|
+  fl_distribution_payment(paid_on, gross:)
+  CapitalDistribution.where(fund_id: @fund.id, title: "Distribution #{paid_on}")
+                     .update_all(approved: true, distribution_date: Date.parse(approved_on), title: "Distribution #{approved_on}")
+end
+
+# Step 1 stays done (one line) and carries the reminder: the amount, the distribution linked, the full sentence as its tooltip
+Then('step 1 reminds that {string} was declared but not yet paid, linking {string}') do |amount, title|
+  expect(page).to have_css("#fl_close_recorded[data-step-open='false']")
+  reminder = find("#fl_close_declared_unpaid")
+  expect(reminder).to have_text("#{amount} declared, not yet paid")
+  expect(reminder).to have_link(title, href: capital_distribution_path(CapitalDistribution.find_by!(fund_id: @fund.id, title:)))
+  expect(reminder["title"]).to include("Declared but not yet paid: #{amount} across 1 payment", "they count on their payment dates")
+end
+
 # E95: ⚙ Setup — every fund's settings, and the ledger's state where the entity offers it
 Then('I am on the ledger Setup') do
   expect(page).to have_current_path(setup_home_financial_statements_path(fund_id: @fund.id))

@@ -8,7 +8,8 @@ distribution payment pages, the portfolio investment pages, the account entries,
   of CapHive agree, screen for screen.
 - **Where:** staging, fund **382** (`https://dev.altconnects.com`), plus the same fund on development (fund **395**).
 - **Result:** development **120 / 120 lines tie**, on both the fixed fund (395) and a fresh build from the fixed
-  builder (396). Staging **115 / 120**. The 5 that don't tie are the two new
+  builder (396). Fund 395 was re-run after the valuation panel was itemised by holding: **129 / 129** (the 120 plus
+  9 per-holding checks: Northwind, Aurora and Saffron at 31/03 and 31/10, and each holding page's Unrealized Gain). Staging **115 / 120**. The 5 that don't tie are the two new
   breakdown boxes (the call's *Other Fees by name* and the distribution's *Kept back from the gross*). Those boxes
   aren't deployed to staging yet; [§6](#6-the-five-staging-lines-waiting-for-a-deploy) explains them.
 - **Read only:** the check only opens pages. It never writes. It can be re-run at any time
@@ -183,7 +184,7 @@ flowchart LR
 |  | Deal and exit costs (split) | Exit cost | |
 | **Uploaded entry** | the mapped account, and the other side | the entry page's Amount | the Mapping rules row for that entry type and name says *Goes to* that account |
 | **Journal** | each line | the journal page's Debit / Credit | |
-| **Valuation change** | Fair value adjustment, Change in unrealised gain | Σ Unrealized Gain on the purchase pages − the opening Fair value adjustment | |
+| **Valuation change** | Fair value adjustment, Change in unrealised gain | Σ Unrealized Gain on the purchase pages − the opening Fair value adjustment | per holding, at the opening and end dates: the **How was this worked out?** panel's paper gain = quantity (purchase / sale pages dated by then) × (the valuation page's Per Share Value − the holding page's Avg Cost Per Share), 0 when not valued yet; at the end date also = the holding page's Unrealized Gain when nothing was bought, sold or valued after it |
 | **Totals** (not a transaction) | — | — | each commitment page's Called / Collected / Distributed = its remittances / payments; the fund page's four cards = the commitments (to the card's 0.01 Cr); the ledger's Unit capital = Σ Called + reinvested; the ledger's distributions + Return of capital = Σ Distributed |
 
 ---
@@ -216,7 +217,8 @@ bin/rails fund_ledger:showcase_tieout FUND_ID=395 USER_ID=413
 
 - **The data behind them already ties:** the same amounts tick against the remittance and payment pages on staging.
 - **On development**, where the boxes exist, all five tie (120 / 120).
-- **After the next deploy, re-run** and the count should read 120 / 120.
+- **After the next deploy, re-run** and the count should read 129 / 129. Until then the 9 per-holding checks also show ✗
+  on staging: the valuation panel they read isn't on staging's release (the run notes the 404 and carries on).
 
 ---
 

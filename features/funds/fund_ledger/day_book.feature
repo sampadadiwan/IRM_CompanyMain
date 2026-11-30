@@ -146,6 +146,24 @@ Feature: Fund ledger — Transactions page (day book; All transactions under Acc
     Then the Transactions page lists 1 transaction
     And the transaction "Valuation change since" is not listed
 
+  # E99 — Edge case: "How was this worked out?" on the valuation change lists each holding at both dates — real
+  #       valuations this time (not the stubbed 30 → 35), chosen to give the same figures: Others 360 shares at cost 360,
+  #       valued 1.05 a share → paper gain 18 both dates; PortCo B 50 at cost 40, valued 1.04 → 12 at 31 Mar, all sold
+  #       20 May → not held at 30 Jun; PortCo A bought 2 May (100 for 120), valued 1.37 on 30 Jun → 17. 30 → 35: change 5,
+  #       the transaction's line
+  @rack_test
+  Scenario: E99 The valuation change, holding by holding
+    Given the holdings are valued for real at:
+      | company  | date       | per share |
+      | Others   | 2026-03-31 | 1.05      |
+      | PortCo B | 2026-03-31 | 1.04      |
+      | PortCo A | 2026-06-30 | 1.37      |
+    When I open how the valuation change was worked out
+    Then the explanation lists "Others" with a paper gain of "18" at the opening and "18" at the end
+    And the explanation lists "PortCo B" with a paper gain of "12" at the opening and "not held" at the end
+    And the explanation lists "PortCo A" with a paper gain of "not held" at the opening and "17" at the end
+    And the explanation's holdings add up to "30" at the opening, "35" at the end and a change of "5"
+
   # E100 — Edge case: an uploaded entry's line is a SUM of entries (same type, name and date), so its record has no
   #        single entry to open: it links to the Account Entries search for exactly the rows summed — the fixture's
   #        Audit Fees 2 and a second upload of 1 with cumulative left blank (both counted: the line is 3), not the

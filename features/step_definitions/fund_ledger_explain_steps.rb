@@ -30,6 +30,49 @@ Then('the line {string} of the explanation says {string}') do |account, words|
   expect(row.find(".fl-line-reason")).to have_text(words)
 end
 
+# E99: real valuations instead of the Q1 fixture's stubbed holding values (per share in ₹ lakh, as the other amounts)
+Given('the holdings are valued for real at:') do |table|
+  allow_any_instance_of(FundLedgerLegDeriver).to receive(:unrealised_at).and_call_original
+  # The fixture's trades are inserted raw: their cost in the instrument's currency is the amount (all in the fund's currency)
+  PortfolioInvestment.where(fund_id: @fund.id).update_all("base_amount_cents = amount_cents")
+  table.hashes.each do |row|
+    portco, holding = fl_portco(row["company"])
+    # Priced in the fund's currency, as a real instrument would be (fl_portco's has none, so no rate is needed)
+    InvestmentInstrument.where(id: holding.investment_instrument_id).update_all(currency: @fund.currency)
+    fl_insert(Valuation, entity_id: @fund.entity_id, owner_type: "Investor", owner_id: portco.id, investment_instrument_id: holding.investment_instrument_id,
+                         valuation_date: Date.parse(row["date"]), per_share_value_cents: fl_cents(row["per share"]), source: "manual")
+  end
+end
+
+When('I open how the valuation change was worked out') do
+  # The valuation change is a Day book transaction (one per range, on its last date), not a FundLedgerLegs one
+  book = FundLedgerDayBook.new(FundLedgerContext.new(@fund, fl_setting), from: Date.new(2026, 3, 31), to: Date.new(2026, 6, 30))
+  txn = book.rows.map(&:txn).find { |t| t.kind == "valuation" }
+  expect(txn).not_to be_nil, "no valuation change in Q1 FY27"
+  visit explain_fund_ledger_transactions_path(fund_id: @fund.id, txn: txn.key)
+end
+
+# The holdings table of step 1: [holding, at opening, paper gain, at end, paper gain, change]; "not held" shows — as its gain
+Then('the explanation lists {string} with a paper gain of {string} at the opening and {string} at the end') do |company, opening, closing|
+  row = find("#fl_explain_record tbody tr", text: company)
+  cells = row.all("td").map { |td| td.text.squish }
+  [[1, 2, opening], [3, 4, closing]].each do |state, gain, lakh|
+    if lakh == "not held"
+      expect(cells[state]).to eq("not held")
+      expect(cells[gain]).to eq("—")
+    else
+      expect(cells[gain]).to eq(fl_rupees(lakh))
+    end
+  end
+end
+
+Then('the explanation\'s holdings add up to {string} at the opening, {string} at the end and a change of {string}') do |opening, closing, change|
+  cells = find("#fl_explain_record tbody tr", text: "Total = Fair value adjustment").all("td").map { |td| td.text.squish }
+  expect(cells.values_at(2, 4, 5)).to eq([fl_rupees(opening), fl_rupees(closing), fl_rupees(change)])
+  # The ledger's line agrees: no "they differ" note
+  expect(page).to have_no_text("they differ")
+end
+
 # E100: more fund-level uploads for the Q1 fixture (₹ lakh); cumulative "yes"/"no", or blank to leave it unset (nil)
 Given('the fund also has the account entries:') do |table|
   table.hashes.each do |row|
