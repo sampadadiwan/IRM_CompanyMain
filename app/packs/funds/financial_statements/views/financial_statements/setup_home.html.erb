@@ -1,0 +1,77 @@
+<%# ⚙ Setup (fund-ledger-simplify K9, mocks/simplify/07_setup.html "Setup once the ledger is on") — one page for every setting,
+    for every fund: how the statements print (layouts), the statement settings and, where the entity offers the fund ledger,
+    the ledger's state with Switch on / off, its setup questions, settings, system accounts, conflicts and Xero. Replaces
+    the Layout and Settings tabs and the old Ledger Overview's status, system accounts and conflicts cards. %>
+<% ledger = @ledger_setting %>
+<% can_edit_ledger = ledger && policy(ledger).update? %>
+<% can_edit = @setting && policy(@setting).update? %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "setup" } do %>
+<div class="alert alert-info d-flex align-items-start gap-2 small" id="fs_setup_intro">
+  <i class="ti ti-bulb fs-5"></i>
+  <div>Everything that is set up once and changed rarely: how the statements print, the statement settings<%= ledger ? ", and the fund ledger" : "" %>.
+    Day-to-day work is on the tabs above.</div>
+</div>
+
+<%# The ledger first: its state decides which tabs the fund has %>
+<% if ledger %>
+  <%= render "fund_ledger_settings/setup/status", fund: @fund, setting: ledger, check: @check, progress: @progress, can_edit: can_edit_ledger %>
+  <%= render "fund_ledger_settings/setup/conflicts", fund: @fund, check: @check, conflict_names: @conflict_names, can_edit: can_edit_ledger %>
+<% end %>
+
+<%# One list of every setting %>
+<div class="card shadow-sm mb-3" id="fs_setup_list" data-controller="tooltip">
+  <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-list-check"></i> Settings</h6></div>
+  <ul class="list-group list-group-flush small">
+    <% if @setting %>
+      <li class="list-group-item d-flex flex-wrap align-items-center gap-2" id="fs_setup_layouts">
+        <i class="ti ti-layout-list"></i>
+        <span class="flex-grow-1"><strong>Layouts</strong> · how the statements print
+          (<%= pluralize(FinancialStatementDefinition.where(fund_id: @fund.id).count, "statement") %>)</span>
+        <%= link_to financial_statement_definitions_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-edit"></i> Open<% end %>
+      </li>
+      <li class="list-group-item d-flex flex-wrap align-items-center gap-2" id="fs_setup_statement_settings">
+        <i class="ti ti-adjustments"></i>
+        <span class="flex-grow-1"><strong>Statement settings</strong> · financial year, and the NAV and capital uploads the checks compare with</span>
+        <%= link_to edit_financial_statement_setting_path(@setting), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-edit"></i> Open<% end %>
+      </li>
+    <% else %>
+      <li class="list-group-item d-flex flex-wrap align-items-center gap-2" id="fs_setup_not_started">
+        <i class="ti ti-player-play"></i>
+        <span class="flex-grow-1"><strong>Statements aren't set up for this fund yet</strong> · start from last year's statements, or set them up by hand</span>
+        <%= link_to financial_statements_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-arrow-right"></i> Start<% end %>
+      </li>
+    <% end %>
+    <% if ledger %>
+      <li class="list-group-item d-flex flex-wrap align-items-center gap-2" id="fs_setup_ledger_settings">
+        <i class="ti ti-calendar"></i>
+        <span class="flex-grow-1"><strong><%= fl_t(:ledger) %> settings</strong> ·
+          <%= ledger.go_live_date ? "#{fl_t(:ledger_start).downcase} #{l(ledger.go_live_date)}" : "no #{fl_t(:ledger_start).downcase} yet" %> ·
+          fees called with capital: <%= ledger.drawdown_fee_treatment == "manager" ? "collected for the manager" : "part of investors' capital" %>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="The <%= fl_t(:ledger_start).downcase %> can't change while the ledger is on: switch it off first."></i></span>
+        <%= link_to edit_fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-edit"></i> Change<% end if can_edit_ledger %>
+      </li>
+      <li class="list-group-item d-flex flex-wrap align-items-center gap-2" id="fs_setup_bank_balance">
+        <i class="ti ti-building-bank"></i>
+        <span class="flex-grow-1"><strong>Balance as per bank</strong> ·
+          <% if ledger.bank_statement_configured? %>
+            uploaded as <%= ledger.bank_statement_entry_type %> · <%= ledger.bank_statement_entry_name %>
+          <% else %>
+            <span class="text-danger">not set up</span> — the <%= fl_t(:bank_rec).downcase %> is skipped until it is
+          <% end %>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="The real bank's balance, uploaded each period. Close the period compares it with CapHive's <%= FundLedgerSystemAccount.label('bank').downcase %>; it is never added to the figures."></i></span>
+        <%= link_to edit_fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-edit"></i> Change<% end if can_edit_ledger %>
+      </li>
+    <% end %>
+  </ul>
+</div>
+
+<% if ledger %>
+  <%# Which account does each job CapHive fills; Change / Rename / Create account %>
+  <%= render "fund_ledger_settings/setup/system_accounts", fund: @fund, check: @check, can_edit: can_edit_ledger %>
+  <%# The fund's own books in Xero, both ways by account (xero-fund-ledger-sync H1, E1), once the ledger is on %>
+  <%= render "xero_ledger/fund_card", fund: @fund if ledger.active? && defined?(XeroLedgerProvider) %>
+  <%# The 2-minute tour (the System accounts card's bulb), in this fund's own account names %>
+  <% names = FundLedgerSystemAccount::KINDS.keys.index_with { |kind| @check.system_accounts[kind]&.account&.name || FundLedgerSystemAccount.label(kind) } %>
+  <%= render "fund_ledger_settings/how_it_works", fund: @fund, fee_to_manager: ledger.drawdown_fee_treatment == "manager", names: %>
+<% end %>
+<% end %>

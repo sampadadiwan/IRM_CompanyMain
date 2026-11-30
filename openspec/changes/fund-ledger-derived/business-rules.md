@@ -15,6 +15,9 @@
 - [4. Chart builder — Phase 4](#4-chart-builder--phase-4)
 - [5. Security — all phases](#5-security--all-phases)
 - [6. Transactions page — Phase 5](#6-transactions-page--phase-5)
+- [7. Splits and event checks — Phase 6](#7-splits-and-event-checks--phase-6)
+- [8. CFO review — Phase 7](#8-cfo-review--phase-7)
+- [9. Simplified screens — fund-ledger-simplify](#9-simplified-screens--fund-ledger-simplify)
 - [Coverage](#coverage)
 
 ---
@@ -433,7 +436,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | H36 | Trial balance | Q1 FY27 generated | read the trial balance (statements Excel → **Trial balance**) | Bank: opening Dr 50, debits 155, credits 174.72, closing Dr 30.28; Unit capital: opening Cr 450, credits 100, closing Cr 550; nothing not itemised; opening, period and closing totals each Dr = Cr | — (added after the build) | cfo_review |
 | H37 | Debit / Credit on the journal form | — | post: Management fee payable Debit 4,72,000; Bank Debit 100 and Credit 4,72,100 | stored −4.72 and −4.72 (natural sign; a line with both is netted); the journal page shows Debit / Credit columns and totals; the JS form says "Balanced: debits 472,000.00 = credits 472,000.00" (H10) | — | cfo_review, journals |
-| H38 | Mapping tab points to the posting rules | the ledger is on | open the Mapping tab; click **Posting rules** in the note at its top | the note, above the at-a-glance tiles, says "Mapping rules are for uploaded entries only" (calls, payments, distributions, purchases, sales and valuations need no rule; approved journal vouchers go straight to their accounts); the button opens the Ledger Overview at the Posting rules card | — (added after the build; mock `mocks/mapping_posting_rules_pointer.html`) | setup |
+| H38 | Accounts tab points to how CapHive records events | the ledger is on | open the Accounts tab (once Mapping); click **How CapHive records events** in the note at its top | the note, above the toolbar on both Accounts views, says "Upload rules are for uploaded rows only" (calls, payments, distributions, purchases, sales and valuations need no rule; approved journal vouchers go straight to their accounts); the button opens Accounts → How CapHive records events | — (added after the build; mock `mocks/mapping_posting_rules_pointer.html`, then fund-ledger-simplify) | setup |
 
 ### Edge cases
 
@@ -444,7 +447,7 @@ flowchart LR
 | E88 | Not itemised | an account fed by an uploaded running-total entry | trial balance | its row's **Not itemised** column holds the difference, so the row still reconciles to the statements (FundLedgerTrialBalance) | — | (unit of H36) |
 | E89 | Support filed at lock | Q1 generated | lock with a reason | a Document "Ledger support as locked — Alpha AIF I — 01/04/2026 – 30/06/2026 (locked …)" owned by the set, in the firm's private **Ledger support** folder (no access rights); sheets: the statements, Checks (with the lock reason — D1), Trial balance, Ledger, Income by tax type, Transactions (every transaction since go-live); the PDF prints the reason too | — | cfo_review |
 | E90 | Support on the page; drifted drill-down | E89, then the April collection corrected | open the locked set; click Bank | **Ledger support as locked** button; the drill-down says its lines are worked out from today's records and links the support | — | cfo_review |
-| E92 | No posting rules note with the ledger off | the ledger is off | open the Mapping tab | the Mapping tab has no posting rules note: uploads are the only source of figures | — (added after the build) | setup |
+| E92 | No posting rules note with the ledger off | the ledger is off | open the Accounts tab | the Accounts tab has no posting rules note: uploads are the only source of figures | — (added after the build) | setup |
 
 ### Error cases
 
@@ -453,6 +456,30 @@ flowchart LR
 | X29 | Another firm's user fetches the support | Omar (Silver Partners) | direct GET of the support link | refused (the set isn't found in his firm) | — | cfo_review |
 
 ---
+
+
+## 9. Simplified screens — fund-ledger-simplify
+
+The ledger screens reworked around what people do (openspec/changes/fund-ledger-simplify; mocks
+`mocks/simplify/`): Close the period · Statements · Journal vouchers · Accounts, with ⚙ Setup. Rows here cover the
+behaviour the rework added; the earlier rows above keep their meaning on the new screens.
+
+### Happy path
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| H39 | Journals list opens on your own work | Meera's payment JV submitted; another of hers in draft | Ravi (Approver role) opens the list; Meera opens it | Ravi lands on **Needs my approval** listing the submitted JV only; Meera on **My drafts** listing her draft only | — (fund-ledger-simplify K7) | journals |
+| H40 | Bank reconciliation itemises what the bank doesn't show yet | Q1 FY27 records; the bank statement balance uploaded is 37 on 31 May | generate Q1; open Close the period | step 3: balance as per books ₹30,28,000.00, Add: payment not yet in the bank statement · 10/06/2026 ₹4,72,000.00 and · 30/06/2026 ₹2,00,000.00, balance as per bank ₹37,00,000.00, no unexplained row; Lock asks "Why does the bank differ?" | — (fund-ledger-simplify K2) | close_period |
+| H41 | A difference no line explains | Q1 FY27 records (bank statement 30.23 on 30 Jun) | generate Q1; open Close the period | step 3 has the row "Less: not explained by any line" ₹5,000.00; Lock asks for a reason | — (K2) | close_period |
+
+### Edge cases
+
+| # | Scenario | Given | When | Then | Spec scenario | Feature |
+|---|---|---|---|---|---|---|
+| E93 | Receipt and Contra from Excel | the journal import | import a Receipt journal and a Transfer journal | 0 failed rows; the journals keep the types receipt and contra (Transfer is the US site's word for Contra) | — (D5) | journal_import |
+| E94 | Lock reason only when needed | Q1 FY27; the bank statement agrees (30.28 on 30 Jun) | generate Q1; open Close the period | step 3 Agrees; no reason box; Lock opens the action-summary popup | — (K1) | close_period |
+| E95 | Old Ledger tab address while off | the ledger is off | open Close the period (the old Ledger tab's address) | ⚙ Setup opens: Layouts, Statement settings, and the ledger "Off" | — (K9) | setup |
+| E96 | Old wizard step links | six-step links in old emails and bookmarks | open ?step=system_accounts / offsets / start_date | the wizard opens on bank / bank / opening (the question that now asks it) | — (K9 / D2) | setup_wizard |
 
 ## Coverage
 
@@ -478,4 +505,5 @@ flowchart LR
 | 6 Transactions page, journal import, help | 6 | 19 | 5 | 30 |
 | 7 Splits and event checks | 6 | 7 | 1 | 14 |
 | 8 CFO review | 3 | 6 | 1 | 10 |
-| **Total** | **37** | **91** | **29** | **157** |
+| 9 Simplified screens | 3 | 4 | 0 | 7 |
+| **Total** | **40** | **95** | **29** | **164** |

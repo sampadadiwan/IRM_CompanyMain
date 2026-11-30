@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger simplified v2: One account</title>
+<!-- Hand-made mock, v2. Patterns copied from: capital_calls/show (header + tabs), financial_statement_accounts/_form
+     (FormCard + Ledger box), financial_statements/legs (lines). The lines table is the ONE shared component used here,
+     in the trace panel (06) and in All transactions (08). New things outlined in dashed green. Data: Professional fees, Q2 FY27. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: var(--bs-tertiary-bg); }
+  .mock-new { outline: 2px dashed var(--bs-success); outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 2; }
+  .mock-note { font-size: .8rem; }
+  .mock-us { border: 1px dashed var(--bs-info); border-radius: .25rem; padding: 0 .3rem; font-size: .75rem; color: var(--bs-info-text-emphasis); }
+  .mock-state { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid var(--bs-border-color); }
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .src { display: inline-flex; width: 1.5rem; height: 1.5rem; align-items: center; justify-content: center; border-radius: .25rem; margin-right: .15rem; }
+  td:has(> .src) { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+  <div class="alert alert-secondary mock-note">
+    <i class="ti ti-info-circle"></i> <strong>v2 · One account.</strong> Opens on the <strong>Ledger</strong> (what people use every day). How the account is filled
+    and its settings move to their own tabs. The ledger table is the shared lines component, the same one used by the trace panel and All transactions.
+    <a href="index.html">All mocks</a> · back: <a href="02_accounts.html">Accounts</a> · next: <a href="04_events.html">How CapHive records events</a>
+  </div>
+
+  <nav aria-label="breadcrumb" class="mb-2 small"><ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="#">Funds</a></li><li class="breadcrumb-item"><a href="#">Ledger Showcase Fund</a></li>
+    <li class="breadcrumb-item"><a href="02_accounts.html">Accounts</a></li><li class="breadcrumb-item active">Professional fees</li></ol></nav>
+
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0">Professional fees <span class="text-muted fs-5">· Expense · Indirect Expenses</span></h1>
+    <select class="form-select form-select-sm w-auto"><option>Q2 FY27 · 01/07/2026 – 30/09/2026</option></select>
+  </div>
+
+  <nav class="nav nav-pills mb-3 mock-new"><span class="badge bg-success mock-tag">NEW: ledger first</span>
+    <a class="nav-link active" href="#"><i class="ti ti-book"></i> Ledger</a>
+    <a class="nav-link" href="#filled"><i class="ti ti-route"></i> How it's filled</a>
+    <a class="nav-link" href="#settings"><i class="ti ti-adjustments"></i> Settings</a>
+  </nav>
+
+  <!-- State A: Ledger -->
+  <div class="card shadow-sm mb-3 mock-new"><span class="badge bg-success mock-tag">NEW: the shared lines component</span>
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="small">
+        <span class="me-2">Q2: <strong>₹1,80,000</strong></span>
+        <span class="src bg-secondary-subtle text-secondary"><i class="ti ti-upload"></i></span>uploads ₹1,50,000
+        <span class="src bg-success-subtle text-success ms-2"><i class="ti ti-notebook"></i></span>journals ₹30,000
+      </div>
+      <div class="d-flex gap-2"><button class="btn btn-sm btn-outline-secondary"><i class="ti ti-file-spreadsheet"></i> Download</button><a href="08_daybook.html" class="btn btn-sm btn-outline-secondary"><i class="ti ti-arrows-exchange"></i> All transactions</a></div>
+    </div>
+    <div class="card-body p-0">
+      <table class="table table-bordered mb-0 align-middle small">
+        <thead><tr><th>Date</th><th>Particulars <i class="ti ti-info-circle" title="The account on the other side of the line"></i></th><th>Type</th><th>No.</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
+        <tbody>
+          <tr class="table-light"><td>01/07/2026</td><td colspan="5">Opening balance <span class="text-muted">(year to date)</span></td><td class="num">₹1,50,000 Dr</td></tr>
+          <tr><td>20/07/2026</td><td>HDFC Current A/c 0123 <span class="text-muted">· Legal opinion fee paid</span></td><td><span class="src bg-success-subtle text-success"><i class="ti ti-notebook"></i></span>Payment</td><td><a href="#">69</a></td><td class="num">₹3,00,000</td><td></td><td class="num">₹4,50,000 Dr</td></tr>
+          <tr><td>25/07/2026</td><td>HDFC Current A/c 0123 <span class="text-muted">· Reversal of #69</span></td><td><span class="src bg-success-subtle text-success"><i class="ti ti-notebook"></i></span>Journal</td><td><a href="#">70</a></td><td></td><td class="num">₹3,00,000</td><td class="num">₹1,50,000 Dr</td></tr>
+          <tr><td>25/07/2026</td><td>HDFC Current A/c 0123 <span class="text-muted">· Legal opinion fee paid (corrected)</span></td><td><span class="src bg-success-subtle text-success"><i class="ti ti-notebook"></i></span>Payment</td><td><a href="#">71</a></td><td class="num">₹30,000</td><td></td><td class="num">₹1,80,000 Dr</td></tr>
+          <tr><td>30/09/2026</td><td>HDFC Current A/c 0123 <span class="text-muted">· Non Deal Expense · Audit Fees</span></td><td><span class="src bg-secondary-subtle text-secondary"><i class="ti ti-upload"></i></span>Upload</td><td><a href="#">entry</a></td><td class="num">₹1,50,000</td><td></td><td class="num">₹3,30,000 Dr</td></tr>
+          <tr class="table-light"><td colspan="4"><strong>Closing balance</strong> · locked with Q2; today's records agree</td><td class="num"><strong>₹4,80,000</strong></td><td class="num"><strong>₹3,00,000</strong></td><td class="num"><strong>₹3,30,000 Dr</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer bg-white small text-muted">Click a No. to open the journal, the upload, or the CapHive record. Lines are worked out from today's records each time.
+      <span class="mock-us">Mock note · US site: Xero's Account Transactions wording, balances without Dr/Cr</span></div>
+  </div>
+
+  <!-- State B: How it's filled -->
+  <div class="mock-state" id="filled">
+    <h5 class="mb-3">"How it's filled" tab</h5>
+    <div class="row g-3 small">
+      <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+          <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-route"></i> Where this account's figures come from</h6></div>
+          <div class="card-body p-0">
+            <table class="table table-bordered mb-0 align-middle">
+              <tbody>
+                <tr><td><span class="src bg-info-subtle text-info"><i class="ti ti-building-bank"></i></span>CapHive records</td><td class="text-muted">None: calls, distributions and trades never reach an expense account</td><td></td></tr>
+                <tr><td><span class="src bg-secondary-subtle text-secondary"><i class="ti ti-upload"></i></span>Uploads</td><td>Rows named <strong>Non Deal Expense · Audit Fees</strong></td><td><button class="btn btn-sm btn-outline-primary"><i class="ti ti-plus"></i> Add upload rule</button></td></tr>
+                <tr><td><span class="src bg-success-subtle text-success"><i class="ti ti-notebook"></i></span>Journals</td><td>Any journal line that names this account</td><td><a href="05_journals.html" class="btn btn-sm btn-outline-primary"><i class="ti ti-plus"></i> New journal voucher</a></td></tr>
+                <tr><td><span class="src bg-light text-body border"><i class="ti ti-arrows-split"></i></span>Adjustments</td><td class="text-muted">None move money here</td><td><a href="04_events.html" class="btn btn-sm btn-outline-secondary"><i class="ti ti-building-bank"></i> Events</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+          <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-arrows-left-right"></i> Other side of uploads</h6></div>
+          <div class="card-body">
+            <div class="mb-2"><strong>Paid from HDFC Current A/c 0123</strong> <a href="#settings" class="ms-1">Change</a></div>
+            <div class="border rounded p-2 bg-body-tertiary">The Q2 audit fee upload becomes:<br>
+              <i class="ti ti-arrow-up"></i> Professional fees up ₹1,50,000 <span class="text-muted">(upload rule)</span><br>
+              <i class="ti ti-arrow-down"></i> HDFC down ₹1,50,000 <span class="text-muted">(this setting)</span></div>
+            <div class="text-muted mt-2">Journals don't use this: whoever types a journal picks both sides.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- State C: Settings -->
+  <div class="mock-state" id="settings">
+    <h5 class="mb-3">"Settings" tab</h5>
+    <div class="card shadow-sm" style="max-width: 760px;">
+      <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-adjustments"></i> Professional fees</h6></div>
+      <div class="card-body small">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Name</label><input class="form-control" value="Professional fees"></div>
+          <div class="col-md-3"><label class="form-label">Type</label><select class="form-select"><option>Expense</option></select></div>
+          <div class="col-md-3"><label class="form-label">Behaviour <i class="ti ti-info-circle" title="Balance: a value at a date. Movement: a total for the period."></i></label><select class="form-select"><option>Movement</option></select></div>
+          <div class="col-12"><label class="form-label">Other side of uploads <i class="ti ti-info-circle" title="Accounting term: offset account"></i></label>
+            <div class="form-check"><input class="form-check-input" type="radio" checked name="o"><label class="form-check-label">Paid from the bank: HDFC Current A/c 0123</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="o"><label class="form-check-label">Owed, in <select class="form-select form-select-sm d-inline-block w-auto"><option>Accrued expenses</option></select>, until a journal pays it</label></div></div>
+          <div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox"><label class="form-check-label">Flip the sign of uploads <i class="ti ti-info-circle" title="When the source file shows costs as negative numbers"></i></label></div></div>
+          <div class="col-md-6 text-muted">Tax type: only on income and gain accounts.</div>
+        </div>
+        <div class="d-flex gap-2 mt-3"><button class="btn btn-outline-primary"><i class="ti ti-device-floppy"></i> Save</button><button class="btn btn-outline-danger ms-auto"><i class="ti ti-trash"></i> Delete account</button></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

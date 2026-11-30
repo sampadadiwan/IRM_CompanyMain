@@ -1,4 +1,5 @@
-<%# Shared header + tab bar of the Financial Statements pages (Statements · Mapping · Layout · Settings · Ledger),
+<%# Shared header + tab bar of the Financial Statements pages (fund-ledger-simplify: Close the period · Statements ·
+    Journal vouchers · Accounts + ⚙ Setup — see the note above the tabs below),
     used as a layout around the page:  render layout: "financial_statements/tabs", locals: { fund:, active: } do … end
 
     Each tab is still its own page (deep-linkable, back button works), but a tab click swaps only this
@@ -34,11 +35,33 @@
   <%# Frame request only: refresh the layout's breadcrumbs for the tab now shown (a full page render already
       has them) - except embedded, where the breadcrumbs are the fund page's %>
   <%= turbo_stream.replace("page_breadcrumbs", partial: "/layouts/breadcrumbs") if turbo_frame_request? && !embedded %>
-  <%# Page heading (the fund page already names the fund, so not when embedded). "Suggest mapping from statements"
-      lives on the Mapping tab, the tab it changes %>
+  <%# fund-ledger-simplify (mocks/simplify, K1–K9): the tabs follow the jobs people do, the same design for every fund —
+        ledger on:  Close the period · Statements · Journal vouchers · Accounts    + ⚙ Setup
+        ledger off: Statements · Accounts                                         + ⚙ Setup
+      Journal vouchers also shows while the ledger is being set up and a journal exists (the opening balances wait for
+      approval there). Setup holds Layout, the statement settings and the ledger's setup and settings.
+      `active` is the job: close | statements | journals | accounts | setup %>
+  <% ledger_permitted = fund.entity.permissions.enable_fund_ledger? %>
+  <% ledger_setting = (FundLedgerSetting.find_by(fund_id: fund.id) if ledger_permitted) %>
+  <% ledger_on = ledger_setting&.active? %>
+  <% show_journals = ledger_permitted && (ledger_on || FundLedgerJournal.where(fund_id: fund.id).exists?) %>
+  <% waiting = show_journals ? FundLedgerJournal.where(fund_id: fund.id, status: "submitted").count : 0 %>
+  <% setup_active = active == "setup" %>
+  <%# Page heading (the fund page already names the fund, so not when embedded), with the ledger's state and ⚙ Setup %>
   <% unless embedded %>
     <div class="d-sm-flex align-items-center justify-content-between mb-3">
       <h1 class="h3 mb-0 text-gray-800">Financial Statements <span class="text-muted fs-5">· <%= link_to fund.name, fund_path(fund) %></span></h1>
+      <div class="d-flex align-items-center gap-2 mt-2 mt-sm-0" id="fs_header_actions">
+        <% if ledger_on %>
+          <span class="badge bg-success-subtle text-success" id="fs_ledger_state"><i class="ti ti-circle-check"></i> <%= fl_t(:ledger) %> on from <%= l(ledger_setting.go_live_date) %></span>
+        <% end %>
+        <% if setting %>
+          <%= link_to setup_home_financial_statements_path(fund_id: fund.id), class: "btn btn-sm btn-outline-secondary #{'active' if setup_active}", id: "fs_setup_btn",
+                      data: { bs_toggle: "tooltip" }, title: "Layouts, statement settings#{', and the ledger\'s setup and settings' if ledger_permitted}" do %>
+            <i class="ti ti-settings"></i> Setup
+          <% end %>
+        <% end %>
+      </div>
     </div>
   <% end %>
   <% if setting %>
@@ -46,22 +69,29 @@
         everything else in the frame goes to _top %>
     <% tab_data = embedded ? { turbo_frame: "fs_tab_content" } : { turbo_frame: "fs_tab_content", turbo_action: "advance" } %>
     <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist" id="fs_tabs" data-link-tabs>
-      <%= link_to financial_statements_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if active == 'statements'}", data: tab_data do %>
+      <% if ledger_on %>
+        <%= link_to fund_ledger_setting_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if active == 'close'}", id: "fs_close_tab", data: tab_data do %>
+          <i class="ti ti-checklist"></i> Close the period
+        <% end %>
+      <% end %>
+      <%= link_to financial_statements_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if active == 'statements'}", id: "fs_statements_tab", data: tab_data do %>
         <i class="ti ti-file-spreadsheet"></i> Statements
       <% end %>
-      <%= link_to financial_statement_mappings_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if active == 'mapping'}", data: tab_data do %>
-        <i class="ti ti-arrows-split"></i> Mapping
+      <% if show_journals %>
+        <%= link_to fund_ledger_journals_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if active == 'journals'}", id: "fs_journals_tab", data: tab_data do %>
+          <i class="ti ti-notebook"></i> <%= fl_t(:journals) %>
+          <% if waiting.positive? %>
+            <span class="badge rounded-pill bg-info-subtle text-info lh-1 px-2 py-1" id="fs_journals_waiting" title="<%= pluralize(waiting, fl_t(:journal).downcase) %> waiting for approval"><%= waiting %></span>
+          <% end %>
+        <% end %>
       <% end %>
-      <%= link_to financial_statement_definitions_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if active == 'layout'}", data: tab_data do %>
-        <i class="ti ti-layout-list"></i> Layout
+      <%= link_to financial_statement_mappings_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if active == 'accounts'}", id: "fs_accounts_tab", data: tab_data do %>
+        <i class="ti ti-list-details"></i> Accounts
       <% end %>
-      <%= link_to edit_financial_statement_setting_path(setting, **tab_params), class: "nav-link #{'active' if active == 'settings'}", data: tab_data do %>
-        <i class="ti ti-settings"></i> Settings
-      <% end %>
-      <%# Fund ledger (openspec/changes/fund-ledger-derived): only for entities with the Fund ledger permission %>
-      <% if fund.entity.permissions.enable_fund_ledger? %>
-        <%= link_to fund_ledger_setting_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if active == 'ledger'}", id: "fs_ledger_tab", data: tab_data do %>
-          <i class="ti ti-book"></i> Ledger
+      <%# Embedded in the fund page there is no heading row, so ⚙ Setup sits at the end of the tabs %>
+      <% if embedded %>
+        <%= link_to setup_home_financial_statements_path(fund_id: fund.id, **tab_params), class: "nav-link #{'active' if setup_active}", id: "fs_setup_tab", data: tab_data do %>
+          <i class="ti ti-settings"></i> Setup
         <% end %>
       <% end %>
     </nav>

@@ -102,8 +102,9 @@ end
 
 # ── Actions ───────────────────────────────────────────────────────────────────────────────────────
 
-When("I connect a simulated Xero from the Ledger tab") do
-  visit fund_ledger_setting_path(fund_id: @fund.id)
+# fund-ledger-simplify: the Xero card moved from the old Ledger tab to ⚙ Setup
+When("I connect a simulated Xero from Setup") do
+  visit setup_home_financial_statements_path(fund_id: @fund.id)
   click_button "fl_xero_simulate"
   click_button "simulated_consent_allow"
   @xl_connection = IntegrationConnection.where(provider: "xero_ledger", owner: @fund).last
@@ -187,8 +188,8 @@ Then("the mapping answer says {string}") do |text|
   expect(page.html).to include(CGI.escapeHTML(text))
 end
 
-Then("there is no Xero card on the Ledger tab") do
-  visit fund_ledger_setting_path(fund_id: @fund.id)
+Then("there is no Xero card on Setup") do
+  visit setup_home_financial_statements_path(fund_id: @fund.id)
   expect(page).to have_no_css("#fl_xero_card")
 end
 

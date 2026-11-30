@@ -1,0 +1,33 @@
+<%# Step 2 — journal vouchers approved: the waiting ones (they don't count yet), drafts and rejected ones noted.
+    Locals: close (FundLedgerClose), fund, step %>
+<% waiting = close.waiting_journals %>
+<% others = [(pluralize(close.draft_count, "draft") if close.draft_count.positive?),
+             ("#{close.rejected_count} rejected" if close.rejected_count.positive?)].compact %>
+<% summary = safe_join(["None waiting for approval", (" · #{others.to_sentence}" if others.any?)].compact) %>
+<% badge = waiting.any? ? fl_close_badge("#{waiting.size} waiting", "danger", "ti-clock") : nil %>
+<% list_link = link_to(fund_ledger_journals_path(fund_id: fund.id), class: "btn btn-sm btn-outline-secondary", id: "fl_close_journals_link") { safe_join([tag.i(class: "ti ti-notebook"), fl_t(:journals)], " ") } %>
+<%= render layout: "fund_ledger_settings/close/step", locals: { step:, badge:, open: waiting.any? && !close.locked?, summary:, actions: (list_link if others.any?) } do %>
+  <% if waiting.any? %>
+    <div class="mb-2"><strong>What to do:</strong> someone with the Approver role, who didn't prepare them, approves or rejects
+      <%= waiting.size == 1 ? "this #{fl_t(:journal).downcase}" : "these #{fl_t(:journals).downcase}" %>. Drafts and rejected ones don't hold up the close.</div>
+    <div class="table-responsive">
+    <table class="table table-bordered mb-2 align-middle" id="fl_close_waiting">
+      <thead><tr><th><%= fl_t(:journal_abbr) %></th><th>Type</th><th>Date</th><th>What it does</th><th class="text-end">Amount</th><th>State</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% waiting.each do |journal| %>
+          <tr id="fl_close_waiting_<%= journal.id %>">
+            <td>#<%= journal.id %></td>
+            <td><%= journal.kind_label %></td>
+            <td><%= l(journal.journal_date) %></td>
+            <td><%= journal.description %></td>
+            <td class="text-end text-nowrap"><%= fs_amount(journal.size_cents, fund) %></td>
+            <td><%= render "fund_ledger_journals/status_badge", journal: %></td>
+            <td><%= link_to fund_ledger_journal_path(journal), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-eye"></i> Review<% end %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    </div>
+    <% if others.any? %><div class="text-muted">Also: <%= others.to_sentence %>. <%= link_to fl_t(:journals), fund_ledger_journals_path(fund_id: fund.id) %></div><% end %>
+  <% end %>
+<% end %>

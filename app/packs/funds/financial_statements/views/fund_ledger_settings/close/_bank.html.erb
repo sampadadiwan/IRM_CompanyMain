@@ -1,0 +1,84 @@
+<%# Step 3 — bank reconciliation (fund-ledger-simplify K2): the one place the bank is checked, laid out as a bank
+    reconciliation statement — balance as per books, the Bank's lines the bank statement doesn't show yet (dated after it),
+    balance as per bank. A difference those lines don't explain gets its own row. Locals: close (FundLedgerClose), fund, setting, step %>
+<% status = close.bank_status %>
+<% cash = close.cash %>
+<% statement = close.statement %>
+<% bank = FundLedgerSystemAccount.where(fund_id: fund.id, kind: "bank").includes(:account).first&.account %>
+<% stmt_date = close.bank_statement_date %>
+<% can_upload = current_user.enable_import_uploads %>
+<%# Uploading only helps when the period's own bank statement is missing (none, or an older one) %>
+<% upload_link = if statement && can_upload && (stmt_date.nil? || stmt_date < statement.end_date)
+                   link_to(new_import_upload_path("import_upload[owner_id]": fund.id, "import_upload[owner_type]": "Fund", "import_upload[import_type]": "AccountEntry",
+                                                  sample_upload: "ACCOUNT_ENTRY_SAMPLE"),
+                           class: "btn btn-sm btn-outline-primary", id: "fl_close_upload_bank", data: { turbo: false }) do
+                     safe_join([tag.i(class: "ti ti-upload"), "Upload the #{l(statement.end_date)} bank balance"], " ")
+                   end
+                 end %>
+<% ledger_link = (link_to(financial_statement_account_path(bank), class: "btn btn-sm btn-outline-secondary", id: "fl_close_bank_ledger") { safe_join([tag.i(class: "ti ti-book"), "#{bank.name} ledger"], " ") } if bank) %>
+<% badge, summary = case status
+                    when "passed" then [fl_close_badge("Agrees", "success", "ti-equal"),
+                                        "#{bank&.name} #{fl_close_bank_balance(cash['bank'], fund)} agrees with the bank statement#{" of #{l(stmt_date)}" if stmt_date}"]
+                    when "warning"
+                      # Locked: the difference was explained at lock — show it with the reason, as the record
+                      if close.locked?
+                        [fl_close_badge("#{fs_amount(cash['diff'].to_d.abs, fund)} apart, explained at lock", "danger", "ti-alert-triangle"),
+                         statement.lock_reason.presence && "reason: #{statement.lock_reason}"]
+                      else
+                        [fl_close_badge("#{fs_amount(cash['diff'].to_d.abs, fund)} to explain", "danger", "ti-alert-triangle"), nil]
+                      end
+                    when "not_set_up" then [fl_close_badge("Not set up", "danger", "ti-circle-x"), nil]
+                    when "none" then [nil, "checked once the statements are generated"]
+                    else [fl_close_badge("No bank statement", "danger", "ti-circle-minus"), nil]
+                    end %>
+<%= render layout: "fund_ledger_settings/close/step", locals: { step:, badge:, open: %w[warning not_set_up skipped].include?(status) && !close.locked?, summary: } do %>
+  <% case status %>
+  <% when "warning" %>
+    <% rec = capture do %>
+    <table class="table table-bordered mb-2 align-middle" id="fl_close_bank_rec">
+      <thead><tr><th><%= bank&.name %> · <%= l(statement.end_date) %></th><th class="text-end">Amount</th></tr></thead>
+      <tbody>
+        <tr id="fl_close_rec_books"><td>Balance as per books <span class="text-muted">(CapHive's <%= FundLedgerSystemAccount.label("bank") %>)</span></td>
+          <td class="text-end text-nowrap"><%= fl_close_bank_balance(close.books_cents, fund) %></td></tr>
+        <% close.payments_not_in_bank.each do |line| %>
+          <tr><td class="ps-4">Add: payment not yet in the bank statement · <%= l(line.date) %> <%= line.label %></td><td class="text-end text-nowrap"><%= fs_amount(line.cents.abs, fund, decimals: 2) %></td></tr>
+        <% end %>
+        <% close.receipts_not_in_bank.each do |line| %>
+          <tr><td class="ps-4">Less: receipt not yet in the bank statement · <%= l(line.date) %> <%= line.label %></td><td class="text-end text-nowrap">(<%= fs_amount(line.cents, fund, decimals: 2) %>)</td></tr>
+        <% end %>
+        <% unexplained = close.unexplained_cents %>
+        <% if unexplained.abs >= FinancialStatementCalculator::TOLERANCE_CENTS %>
+          <tr id="fl_close_rec_unexplained"><td class="ps-4 text-danger"><%= unexplained.positive? ? "Add" : "Less" %>: not explained by any line ·
+            <%= unexplained.positive? ? "more in the bank than CapHive expects: a receipt may be missing, or a payment recorded twice" : "less in the bank than CapHive expects: a payment may be missing (bank charges, stamp duty)" %></td>
+            <td class="text-end text-nowrap text-danger"><%= fs_amount(unexplained.abs, fund, decimals: 2) %></td></tr>
+        <% end %>
+        <tr class="table-light" id="fl_close_rec_bank"><td><strong>Balance as per bank</strong>
+          <span class="text-muted">· <%= setting.bank_statement_entry_name %><%= ", uploaded for #{l(stmt_date)}" if stmt_date %><%= " — the latest; none for #{l(statement.end_date)} yet" if stmt_date && stmt_date < statement.end_date %></span></td>
+          <td class="text-end text-nowrap"><strong><%= fl_close_bank_balance(close.bank_cents, fund) %></strong></td></tr>
+      </tbody>
+    </table>
+    <% end %>
+    <%# Locked: the reconciliation as the record, folded %>
+    <% if close.locked? %>
+      <details id="fl_close_bank_rec_locked"><summary class="text-muted">Show the reconciliation</summary><div class="mt-2"><%= rec %></div></details>
+    <% else %>
+    <%= rec %>
+    <div class="mb-2"><strong>What to do:</strong>
+      <% if stmt_date && stmt_date < statement.end_date %>
+        upload the <%= l(statement.end_date) %> bank statement balance. If the bank shows the items above, the difference disappears.
+      <% else %>
+        find the item behind the difference and record it (an upload or a <%= fl_t(:journal).downcase %>), or lock with a reason saying why.
+      <% end %></div>
+    <div class="d-flex flex-wrap gap-2"><%= upload_link %><%= ledger_link %></div>
+    <% end %>
+  <% when "not_set_up" %>
+    <div class="mb-2"><strong>What to do:</strong> say which uploaded entry holds the bank statement balance, so CapHive can compare its <%= FundLedgerSystemAccount.label("bank").downcase %> with the real bank.</div>
+    <%= link_to edit_fund_ledger_setting_path(fund_id: fund.id), class: "btn btn-sm btn-outline-primary", id: "fl_close_bank_setup" do %><i class="ti ti-settings"></i> Set up the balance as per bank<% end %>
+  <% when "passed", "none" %>
+    <%# Agrees (or not generated yet): nothing to do, so no body under the one-line summary %>
+  <% else %>
+    <%# Skipped: no bank statement balance uploaded for the period %>
+    <div class="mb-2"><strong>What to do:</strong> <%= cash&.dig("note").presence || "upload the bank statement balance for this period" %>.</div>
+    <%= upload_link %>
+  <% end %>
+<% end %>

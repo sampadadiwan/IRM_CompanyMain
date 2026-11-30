@@ -1,7 +1,7 @@
-Feature: Fund ledger — manual journals from Excel, and the Ledger tab's help
+Feature: Fund ledger — manual journals from Excel, and Setup's help on system accounts
   Many journals at once from a spreadsheet through the standard upload: one row per line, rows with the same Journal
   Ref make one journal, Debit and Credit columns. A journal is imported whole or not at all; imported journals wait for
-  approval by someone other than the uploader. The Ledger tab explains what CapHive fills itself and what is yours.
+  approval by someone other than the uploader. ⚙ Setup explains what CapHive fills itself and what is yours.
   Worked examples: openspec/changes/fund-ledger-derived/business-rules.md#6-transactions-page--phase-5 (H26–H28, E71–E77, X26, X27)
   Amounts in the spreadsheets are rupees; journal lines are checked in ₹ lakh, in each account's natural sign.
 
@@ -156,14 +156,27 @@ Feature: Fund ledger — manual journals from Excel, and the Ledger tab's help
     And I open the journals of the upload
     Then the journals list shows only the upload's 2 journals, marked Imported
 
-  # H28 — Happy path: the Ledger tab explains what CapHive fills itself (in the fund's own account names) and what is
-  #       yours, and says how to rename an account without swapping it
+  # E93 — Edge case: the Kind column takes the voucher types (fund-ledger-simplify D5): Receipt, and Contra — written
+  #       Transfer on the US site — and each journal keeps its type
+  Scenario: E93 Receipt and Contra journals from Excel
+    When Meera imports journals:
+      | ref | date       | kind     | description            | account               | debit  | credit |
+      | J-1 | 2026-07-15 | Receipt  | Interest from PortCo A | HDFC Current A/c 0123 | 150000 |        |
+      | J-1 | 2026-07-15 | Receipt  | Interest from PortCo A | Interest income       |        | 150000 |
+      | J-2 | 2026-07-16 | Transfer | Moved between accounts | Drawdown receivable   | 100000 |        |
+      | J-2 | 2026-07-16 | Transfer | Moved between accounts | HDFC Current A/c 0123 |        | 100000 |
+    Then the import has 0 failed rows of 4
+    And journal "J-1" has the voucher type "receipt"
+    And journal "J-2" has the voucher type "contra"
+
+  # H28 — Happy path: ⚙ Setup explains what CapHive fills itself (in the fund's own account names) and what is yours,
+  #       and says how to rename an account without swapping it
   @rack_test
-  Scenario: H28 Ledger tab help
+  Scenario: H28 Setup explains the system accounts
     Given I am logged in as Meera for the ledger
-    When I open the Ledger tab
-    Then the Ledger tab explains how CapHive fills "HDFC Current A/c 0123"
-    And the "bank" system account can be renamed from the Ledger tab
+    When I open the ledger Setup
+    Then Setup explains how CapHive fills "HDFC Current A/c 0123"
+    And the "bank" system account can be renamed from Setup
     And the "bank" system account form says it currently uses "HDFC Current A/c 0123"
 
   # E78 — Edge case: the journals list filtered to an upload that isn't the firm's (or doesn't exist) shows nothing —

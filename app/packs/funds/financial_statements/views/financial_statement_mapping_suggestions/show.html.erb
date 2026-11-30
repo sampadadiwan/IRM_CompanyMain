@@ -2,7 +2,7 @@
     Mapping only — amounts are never compared (users upload whatever statement they have). %>
 <% s = @suggestion %>
 <% can_edit = policy(s).update? %>
-<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "mapping" } do %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "accounts" } do %>
 
 <%= turbo_frame_tag "fs_suggestion" do %>
 <div data-controller="auto-refresh" data-auto-refresh-url-value="<%= financial_statement_mapping_suggestion_path(s) %>"

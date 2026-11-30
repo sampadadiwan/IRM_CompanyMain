@@ -18,7 +18,7 @@ class FundLedgerSystemAccountsController < ApplicationController
     authorize @system_account
     @system_account.financial_statement_account_id = params.dig(:fund_ledger_system_account, :financial_statement_account_id)
     if @system_account.save
-      redirect_to fund_ledger_setting_path(fund_id: @fund.id), notice: "#{@system_account.label} → #{@system_account.account.name}."
+      redirect_to return_path(setup_home_financial_statements_path(fund_id: @fund.id)), notice: "#{@system_account.label} → #{@system_account.account.name}."
     else
       @accounts = eligible_accounts
       fund_breadcrumbs("System account: #{@system_account.label}")
@@ -31,9 +31,9 @@ class FundLedgerSystemAccountsController < ApplicationController
     authorize @system_account, :update?
     result = FundLedgerSystemAccountCreate.call(fund: @fund, kind: @system_account.kind, name: params[:name])
     if result.ok?
-      redirect_to fund_ledger_setting_path(fund_id: @fund.id), notice: "#{result.account.name} created and set as the #{@system_account.label} system account."
+      redirect_to return_path(setup_home_financial_statements_path(fund_id: @fund.id)), notice: "#{result.account.name} created and set as the #{@system_account.label} system account."
     else
-      redirect_to fund_ledger_setting_path(fund_id: @fund.id), alert: result.errors.to_sentence
+      redirect_to return_path(setup_home_financial_statements_path(fund_id: @fund.id)), alert: result.errors.to_sentence
     end
   end
 

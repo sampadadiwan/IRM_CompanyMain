@@ -9,15 +9,29 @@ class FundLedgerJournalsController < ApplicationController
   before_action :set_journal, only: %i[show edit update destroy submit approve reject reverse]
   after_action :verify_authorized
 
+  # fund-ledger-simplify K7: the list opens on the user's own work — an approver on "Needs my approval" (waiting, not
+  # prepared or edited by them), a preparer on "My drafts" (their drafts, rejected ones included) — with tabs for
+  # Waiting for approval, Approved and All. A status, search or import link opens All with that filter (old links work).
+  VIEWS = %w[needs_approval mine waiting approved all].freeze
+
   def index
     set_fund_from_params
     authorize FundLedgerJournal.new(fund: @fund, entity_id: @fund.entity_id)
-    scope = policy_scope(FundLedgerJournal).where(fund_id: @fund.id)
-    # Stats cards count the same rows as the grid's unfiltered list
-    @counts = scope.group(:status).count
-    # Allowlisted filters only
+    base = policy_scope(FundLedgerJournal).where(fund_id: @fund.id)
+    @approver = current_user.has_cached_role?(:approver)
+    # The journals this user prepared or edited (the preparer log), one pluck — never approvable by them
+    @mine_ids = ApprovalMaker.where(approvable_type: FundLedgerJournal.polymorphic_name, user_id: current_user.id, approvable_id: base.select(:id))
+                             .unscope(:order).distinct.pluck(:approvable_id).to_set
+    views = journal_views(base)
+    # One count per tab, shown on the tab
+    @counts = views.transform_values(&:count)
+    @view = params[:view].presence_in(views.keys) || default_view
+    scope = views[@view]
+    # Allowlisted filters only; the Journal type covers the pre-D5 Adjustment too (L10)
     scope = scope.where(status: params[:status]) if FundLedgerJournal::STATUSES.key?(params[:status])
-    scope = scope.where(kind: params[:kind]) if FundLedgerJournal::KINDS.key?(params[:kind])
+    if FundLedgerJournal::KINDS.key?(params[:kind])
+      scope = scope.where(kind: params[:kind] == "journal" ? %w[journal adjustment] : params[:kind])
+    end
     # H26: the journals of one Excel import (the import's alert and upload page link here)
     if params[:import_upload_id].present?
       @import_upload = ImportUpload.where(entity_id: @fund.entity_id).find_by(id: params[:import_upload_id])
@@ -29,8 +43,15 @@ class FundLedgerJournalsController < ApplicationController
       scope = scope.where("fund_ledger_journals.description LIKE ? OR fund_ledger_journals.id = ?", term, params[:search].to_i)
     end
     @pagy, @journals = pagy(scope.order(journal_date: :desc, id: :desc))
-    @sizes = journal_sizes(@journals.map(&:id))
-    # The ledger's sub-nav (Overview · Day book · Journals · Settings) reads the fund's ledger setting
+    ids = @journals.map(&:id)
+    @sizes = journal_sizes(ids)
+    # Each row's lines in words ("Management fee payable down · HDFC down"), one query for the page
+    @effects = journal_effects(ids)
+    # Each row's preparers' names, for the Approve and Reject popups (two queries for the page)
+    @preparer_names = preparer_names(ids)
+    # Row actions decided once for the page (no per-row policy queries): create = submit / edit / delete a draft
+    @can_create = policy(FundLedgerJournal.new(fund: @fund, entity_id: @fund.entity_id)).create?
+    # The Accounts pills row (shared subnav) reads the fund's ledger setting
     @setting = FundLedgerSetting.find_or_initialize_by(fund_id: @fund.id) { |s| s.entity_id = @fund.entity_id }
     fund_breadcrumbs(FundLedgerTerms.t(:journals))
   end
@@ -59,6 +80,8 @@ class FundLedgerJournalsController < ApplicationController
     authorize @journal
     result = FundLedgerJournalAction.save(@journal, journal_params, user: current_user)
     if result.ok?
+      return send_for_approval if params[:then_submit].present?
+
       redirect_to fund_ledger_journal_path(@journal), notice: "#{FundLedgerTerms.t(:journal_abbr)} ##{@journal.id} saved as a draft."
     else
       load_form
@@ -75,6 +98,8 @@ class FundLedgerJournalsController < ApplicationController
   def update
     result = FundLedgerJournalAction.save(@journal, journal_params, user: current_user)
     if result.ok?
+      return send_for_approval if params[:then_submit].present? && @journal.draft?
+
       redirect_to fund_ledger_journal_path(@journal), notice: "#{FundLedgerTerms.t(:journal_abbr)} ##{@journal.id} saved#{' and back in Draft' if @journal.draft?}."
     else
       load_form
@@ -122,6 +147,20 @@ class FundLedgerJournalsController < ApplicationController
     authorize @journal
   end
 
+  # "Save and send for approval" on the form: the saved draft goes to the approvers, as Submit does (H11); a refusal
+  # (e.g. the user may not submit) leaves it saved as a draft and says why
+  def send_for_approval
+    abbr = FundLedgerTerms.t(:journal_abbr)
+    return redirect_to fund_ledger_journal_path(@journal), notice: "#{abbr} ##{@journal.id} saved as a draft." unless policy(@journal).submit?
+
+    result = FundLedgerJournalAction.submit(@journal, user: current_user)
+    if result.ok?
+      redirect_to fund_ledger_journal_path(@journal), notice: "#{abbr} ##{@journal.id} saved and sent for approval."
+    else
+      redirect_to fund_ledger_journal_path(@journal), alert: "#{abbr} ##{@journal.id} saved as a draft, not sent: #{result.error}"
+    end
+  end
+
   def respond_with_result(result, notice)
     if result.ok?
       redirect_to fund_ledger_journal_path(@journal), notice:
@@ -134,8 +173,8 @@ class FundLedgerJournalsController < ApplicationController
   def journal_params
     params.expect(fund_ledger_journal: [:journal_date, :kind, :description,
                                         { lines_attributes: [%i[id financial_statement_account_id amount_cents debit credit _destroy]] }]).tap do |permitted|
-      # A reversal is only ever created by Reverse
-      permitted[:kind] = "payment" if permitted.key?(:kind) && FundLedgerJournal::FORM_KINDS.exclude?(permitted[:kind])
+      # A reversal is only ever created by Reverse; an older Adjustment keeps its kind when edited (L10)
+      permitted[:kind] = "payment" if permitted.key?(:kind) && FundLedgerJournal::EDITABLE_KINDS.exclude?(permitted[:kind])
       types = FinancialStatementAccount.where(fund_id: @fund.id).pluck(:id, :account_type).to_h
       Array(permitted[:lines_attributes]&.values).each { |line| line[:amount_cents] = line_amount(line, types) }
     end
@@ -170,6 +209,18 @@ class FundLedgerJournalsController < ApplicationController
     # kind => account id of the fund's system accounts: the Bank badge in the account list, and the quick-fill presets
     @system_ids = FundLedgerSystemAccount.where(fund_id: @fund.id).pluck(:kind, :financial_statement_account_id).to_h
     @bank_account_id = @system_ids["bank"]
+    # "Now → after" in the effect table: each account's balance in the newest generated statements (stored figures,
+    # nothing worked out here), and the date they are at
+    latest = FinancialStatement.where(fund_id: @fund.id, status: %w[ready locked]).order(end_date: :desc).first
+    @balances_at = latest&.end_date
+    @balances = latest ? latest.figures.transform_values { |f| f["balance"].to_d.to_i } : {}
+    # "Correct a mistake": the approved journals an approver can reverse, newest first
+    @reversible = if @journal&.new_record? && current_user.has_cached_role?(:approver)
+                    policy_scope(FundLedgerJournal).where(fund_id: @fund.id, status: "approved").where.not(kind: "opening")
+                                                   .order(journal_date: :desc, id: :desc).limit(50).pluck(:id, :journal_date, :description)
+                  else
+                    []
+                  end
   end
 
   def default_date(kind)
@@ -182,6 +233,40 @@ class FundLedgerJournalsController < ApplicationController
                                .each { |a| @journal.lines.build(financial_statement_account_id: a.id) }
     end
     (2 - @journal.lines.size).times { @journal.lines.build } if @journal.lines.size < 2
+  end
+
+  # The list's tabs as scopes; "Needs my approval" only for approvers (K7)
+  def journal_views(base)
+    views = { "needs_approval" => base.where(status: "submitted").where.not(id: @mine_ids.to_a),
+              "mine" => base.where(status: "draft", id: @mine_ids.to_a),
+              "waiting" => base.where(status: "submitted"), "approved" => base.where(status: "approved"), "all" => base }
+    views.delete("needs_approval") unless @approver
+    views
+  end
+
+  # The tab the list opens on: any filter → All; an approver → Needs my approval; anyone else → My drafts
+  def default_view
+    return "all" if params[:status].present? || params[:kind].present? || params[:import_upload_id].present? || params[:search].present?
+
+    @approver ? "needs_approval" : "mine"
+  end
+
+  # { journal id => "Meera Iyer and …" } from the preparer log, for the page's journals
+  def preparer_names(ids)
+    return {} if ids.empty?
+
+    rows = ApprovalMaker.where(approvable_type: FundLedgerJournal.polymorphic_name, approvable_id: ids).order(:id).pluck(:approvable_id, :user_id)
+    names = User.with_deleted.where(id: rows.map(&:last).uniq).to_h { |u| [u.id, u.full_name] }
+    rows.group_by(&:first).transform_values { |pairs| pairs.filter_map { |_id, user_id| names[user_id] }.uniq.to_sentence }
+  end
+
+  # { journal id => [[account name, account type, amount_cents]] } for the page's journals, one query
+  def journal_effects(ids)
+    return {} if ids.empty?
+
+    FundLedgerJournalLine.joins(:account).where(fund_ledger_journal_id: ids).order(:id)
+                         .pluck(:fund_ledger_journal_id, "financial_statement_accounts.name", "financial_statement_accounts.account_type", :amount_cents)
+                         .group_by(&:first).transform_values { |rows| rows.map { |_id, name, type, cents| [name, type, cents] } }
   end
 
   # The journals' sizes for the grid, by FundLedgerJournal#size_cents's rule (asset lines, else half of all lines),

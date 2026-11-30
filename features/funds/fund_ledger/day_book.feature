@@ -1,4 +1,4 @@
-Feature: Fund ledger — Transactions page (day book)
+Feature: Fund ledger — Transactions page (day book; All transactions under Accounts)
   Every transaction a ledger fund's statements count, with both its sides: what it debits and what it credits, always
   for the same total. One account's view is its ledger with a running balance that ends on the statement figure; the
   drill-down popup names each line's other side and opens the whole transaction.
@@ -10,11 +10,11 @@ Feature: Fund ledger — Transactions page (day book)
     And Alpha AIF I has its Q1 FY27 records
     And I am logged in as Meera for the ledger
 
-  # H23 — Happy path: from the Ledger tab, Q1 FY27 lists 11 transactions, each with its debit and credit lines, and the
-  #       page's debits equal its credits
+  # H23 — Happy path: from Accounts → All transactions, Q1 FY27 lists 11 transactions, each with its debit and credit
+  #       lines, and the page's debits equal its credits
   @rack_test
   Scenario: H23 Every transaction with both sides
-    When I open the Transactions page from the Ledger tab
+    When I open All transactions from the Accounts tab
     And I open the Transactions page from "2026-03-31" to "2026-06-30"
     Then the Transactions page lists 11 transactions
     And the Transactions stats cards count 11 all, 6 from records, 3 entries and 2 journals
@@ -146,13 +146,13 @@ Feature: Fund ledger — Transactions page (day book)
     Then the Transactions page lists 1 transaction
     And the transaction "Valuation change since" is not listed
 
-  # E66 — Edge case: with the ledger off there is nothing to list; the Ledger tab has no Transactions button
+  # E66 — Edge case: with the ledger off there is nothing to list; the Accounts tab has no All transactions pill
   @rack_test
   Scenario: E66 Ledger off
     Given the ledger is not on
     When I open the Transactions page with no filters
     Then the Transactions page says the ledger is off
-    And the Ledger tab has no Transactions button
+    And the Accounts tab has no All transactions pill
 
   # E67 — Happy path: Download Excel builds the file in the background, for the page's filters — every transaction
   #       the page lists, one row per line, the same totals

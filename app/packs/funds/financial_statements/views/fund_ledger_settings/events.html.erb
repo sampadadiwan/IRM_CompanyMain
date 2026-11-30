@@ -1,0 +1,6 @@
+<%# How CapHive records events (fund-ledger-simplify K5, mocks/simplify/04_events.html): a pill under Accounts. The posting rules as one
+    Fixed card per event, with the fund's adjustments (splits) under the lines they change. FundLedgerSettingsController#events. %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "accounts" } do %>
+  <%= render layout: "fund_ledger_settings/subnav", locals: { fund: @fund, setting: @setting, active: "events" } do %><% end %>
+  <%= render "fund_ledger_settings/events", names: @names, splits: @splits, can_edit: policy(@setting).update?, last_events: @last_events %>
+<% end %>

@@ -10,9 +10,18 @@ class FundLedgerJournal < ApplicationRecord
   include WithFolder
   include WithApprovalMakers
 
-  KINDS = { "opening" => "Opening balance", "payment" => "Payment", "adjustment" => "Adjustment", "reversal" => "Reversal" }.freeze
+  # fund-ledger-simplify D5: Tally's voucher types — Payment (money left the bank), Receipt (money came in), Journal (no
+  # money moved), Contra (between two of the fund's bank accounts) — beside the opening balance and Reverse's reversal.
+  # "adjustment" is the kind journals had before D5: still valid, shown and filtered as Journal (L10). Stored as a string
+  # (no migration); the English names here are the fallback for the site's own words (fund_ledger.voucher_types).
+  KINDS = { "opening" => "Opening balance", "payment" => "Payment", "receipt" => "Receipt", "journal" => "Journal",
+            "contra" => "Contra", "adjustment" => "Journal", "reversal" => "Reversal" }.freeze
+  # The voucher types a journal can be given on the form or picked in the list filter
+  VOUCHER_TYPES = %w[payment receipt journal contra].freeze
   # Kinds a person picks on the form (a reversal is created by Reverse)
-  FORM_KINDS = %w[payment adjustment opening].freeze
+  FORM_KINDS = (VOUCHER_TYPES + %w[opening]).freeze
+  # Kinds the form keeps when it edits an older journal (a pre-D5 Adjustment stays an Adjustment until changed)
+  EDITABLE_KINDS = (FORM_KINDS + %w[adjustment]).freeze
   STATUSES = { "draft" => "Draft", "submitted" => "Waiting for approval", "approved" => "Approved" }.freeze
   # E22 / E23: lines balance when the difference is under one cent
   TOLERANCE_CENTS = 1
@@ -60,7 +69,17 @@ class FundLedgerJournal < ApplicationRecord
   def approved? = status == "approved"
   def opening? = kind == "opening"
 
-  def kind_label = KINDS[kind]
+  # The voucher type this journal shows as: a pre-D5 Adjustment is a Journal (L10)
+  def voucher_type = kind == "adjustment" ? "journal" : kind
+
+  # The site's word for the kind: "Contra" (India) or "Transfer" (US); "Opening balance", "Reversal"
+  def kind_label = self.class.kind_label(kind)
+
+  def self.kind_label(kind)
+    type = kind == "adjustment" ? "journal" : kind.to_s
+    I18n.t("fund_ledger.voucher_types.#{type}", locale: FundLedgerTerms.locale, default: KINDS[kind.to_s] || kind.to_s.humanize)
+  end
+
   def status_label = STATUSES[status]
 
   # WithApprovalMakers reads this for the preparer log's "approved by a preparer" helper (not used for journals)

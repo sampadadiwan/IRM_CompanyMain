@@ -1,75 +1,129 @@
-<%# Step 5 — Opening balance (W7): the audited Balance Sheet on the day before the ledger start date, laid out as one —
-    what the fund owns | what it owes and investors' capital — with a live "balanced?" line (fund-ledger-opening
-    controller). Each amount is the account's balance as the Balance Sheet shows it (an accumulated loss is negative).
-    "Send for approval and continue" saves it as the opening balance journal and submits it (approvers are told);
-    "Save draft" keeps it. Once sent or approved it is shown read only, with a link to the journal. %>
-<% content_for :fl_setup_title, @setting.go_live_eve ? "Where did the fund stand on #{l(@setting.go_live_eve)}?" : "The opening balance" %>
+<%# Q3 — Books beginning from, and opening balances (W6, W7; fund-ledger-simplify K9, mocks/simplify/07_setup.html). The old
+    steps 4 (start date & bank) and 5 (opening balance) as one question and one form (FundLedgerSetupsController#
+    save_opening_question): first the start date (a financial-year start), the fees-called-with-capital setting and the
+    bank statement balance entry (optional); then the audited Balance Sheet on the day before, laid out as one — what
+    the fund owns | what it owes and investors' capital — with a live "balanced?" line (fund-ledger-opening controller).
+    "Send for approval and continue" saves the dates and sends the opening balances to approvers; "Save draft" keeps
+    them. Once sent or approved they are shown read only, with Remind approvers while they wait. %>
+<% fs_setting = FinancialStatementSetting.find_by(fund_id: @fund.id) || FinancialStatementSetup.default_setting(@fund) %>
+<% this_year = fs_setting.fiscal_year_start(Time.zone.today) %>
+<%# Financial year starts from three years back to next year, newest first, with the year's name %>
+<% starts = (-3..1).map { |n| this_year >> (12 * n) }.reverse %>
+<% starts |= [@setting.go_live_date] if @setting.go_live_date %>
+<% fy_label = ->(d) { "#{l(d)} · FY #{d.year}-#{(d.year + 1).to_s.last(2)}" } %>
+<% current_bank = @setting.bank_statement_configured? ? [@setting.bank_statement_entry_type, @setting.bank_statement_entry_name].to_json : "" %>
 <% opening = @progress.opening %>
+<% editable = opening.nil? || opening.draft? %>
 <% assets = @balance_accounts.select { |a| a.account_type == "asset" } %>
 <% others = @balance_accounts.reject { |a| a.account_type == "asset" }.sort_by { |a| [a.account_type == "liability" ? 0 : 1, a.name] } %>
-<% editable = @setting.go_live_eve && (opening.nil? || opening.draft?) %>
-<% amount = ->(account) { @opening_amounts[account.id] } %>
-<%= render "fund_ledger_setups/help", guide: "worked-example-alpha-aif-i-goes-live", guide_label: "A worked example: Alpha AIF I goes live",
-           title: "Copy the figures from the audited Balance Sheet",
-           body: "Everything before the #{fl_t(:ledger_start).downcase} comes from here. Type each balance as the Balance Sheet shows it; the two sides must be equal. Someone other than you approves it before the ledger can start." %>
-<% if @setting.go_live_eve.nil? %>
-  <div class="alert alert-warning" id="fl_setup_opening_no_date"><i class="ti ti-alert-triangle"></i>
-    The opening balance is dated the day before the <%= fl_t(:ledger_start).downcase %>:
-    <%= link_to "choose it in step 4", fund_ledger_setup_path(fund_id: @fund.id, step: "start_date") %> first.</div>
-  <%= render "fund_ledger_setups/footer", back: "start_date", next_label: "Continue", next_path: fund_ledger_setup_path(fund_id: @fund.id, step: "review") %>
-<% elsif !editable %>
-  <%# Sent or approved: read only, with where it stands %>
-  <div class="alert <%= opening.approved? ? 'alert-success' : 'alert-info' %> d-flex align-items-center justify-content-between gap-2" id="fl_setup_opening_status">
-    <span><i class="ti <%= opening.approved? ? 'ti-circle-check' : 'ti-clock' %>"></i>
-      <%= fl_t(:journal_abbr) %> #<%= opening.id %> · <%= opening.approved? ? "approved#{" by #{opening.approved_by&.full_name}" if opening.approved_by}" : "waiting for approval" %>
-      · <%= fs_amount(opening.size_cents, @fund, decimals: 2) %> each side</span>
-    <%= link_to fund_ledger_journal_path(opening), class: "btn btn-sm btn-outline-primary", target: "_blank", rel: "noopener" do %><i class="ti ti-eye"></i> Open <%= fl_t(:journal_abbr) %> #<%= opening.id %><% end %>
+<% eve = @setting.go_live_eve %>
+
+<%= render "fund_ledger_setups/help", guide: "worked-example-alpha-aif-i-goes-live", guide_label: "A worked example: a fund goes live",
+           title: "The ledger counts from the first day of a financial year; the audited Balance Sheet the day before sums up everything earlier",
+           body: "Pick the year whose opening Balance Sheet is audited, then copy its figures. Someone other than you approves them before the ledger can start.",
+           example: "Example: books beginning from 01/04/2026 → opening balances at 31/03/2026, e.g. Bank #{fs_amount_rupees(95_00_000)} and Investments at cost #{fs_amount_rupees(3_00_00_000)} on one side, Unit capital #{fs_amount_rupees(4_00_00_000)} on the other." %>
+
+<%= form_with model: @setting, url: fund_ledger_setup_path(fund_id: @fund.id, step: "opening"), method: :patch,
+              data: { turbo: false, controller: ("fund-ledger-opening" if editable) }, id: "fl_setup_opening_form" do |form| %>
+  <%# The three fund-wide choices, side by side %>
+  <div class="row g-3 mb-4" id="fl_setup_start_card">
+    <div class="col-md-4">
+      <label class="form-label fw-bold" for="fl_setup_start_date"><i class="ti ti-calendar-event"></i> Books beginning from
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           data-bs-title="The first day the ledger counts (accounting term: <%= fl_t(:ledger_start).downcase %>). Only financial-year starts are offered, so year-to-date figures never begin before the ledger. Fixed while the ledger is on."></i></label>
+      <%= form.select :go_live_date, starts.compact.sort.reverse.map { |d| [fy_label.(d), d.iso8601] }, { include_blank: "Choose a financial year" },
+                      class: "form-select", disabled: @setting.enabled, id: "fl_setup_start_date" %>
+      <% if @setting.enabled %><div class="small text-muted mt-1"><i class="ti ti-lock"></i> Fixed while the ledger is on.</div><% end %>
+    </div>
+    <div class="col-md-4" id="fl_setup_fee_card">
+      <div class="form-label fw-bold"><i class="ti ti-receipt"></i> Fees called with capital
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           data-bs-title="When a capital call includes a fee (e.g. the management fee), does that part count as investors' capital, or is it collected for the manager (Fee payable)? Example: a call of <%= fs_amount_rupees(1_00_00_000) %> with a <%= fs_amount_rupees(2_00_000) %> fee → Contributions +<%= fs_amount_rupees(1_00_00_000) %>, or +<%= fs_amount_rupees(98_00_000) %> and Fee payable +<%= fs_amount_rupees(2_00_000) %>."></i></div>
+      <% FundLedgerSetting::FEE_TREATMENTS.each do |key, label| %>
+        <div class="form-check">
+          <%= form.radio_button :drawdown_fee_treatment, key, class: "form-check-input", id: "fl_setup_fee_#{key}" %>
+          <label class="form-check-label small" for="fl_setup_fee_<%= key %>"><%= label %></label>
+        </div>
+      <% end %>
+    </div>
+    <div class="col-md-4" id="fl_setup_bank_card">
+      <label class="form-label fw-bold" for="fl_setup_bank_entry"><i class="ti ti-building-bank"></i> Balance as per bank <span class="text-muted fw-normal small">(optional)</span>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           data-bs-title="The uploaded entry that holds the real bank balance each period. Each statement's <%= fl_t(:bank_rec).downcase %> compares it with CapHive's bank: a difference means a payment is missing or booked twice."></i></label>
+      <%= select_tag "fund_ledger_setting[bank_entry]",
+                     options_for_select([["— skip for now —", ""]] + @entry_pairs.map { |type, name| ["#{type} · #{name}", [type, name].to_json] }, current_bank),
+                     class: "form-select", id: "fl_setup_bank_entry" %>
+      <% if @entry_pairs.empty? %><div class="small text-muted mt-1">No fund-level uploads yet: skip it and set it later in Setup.</div><% end %>
+    </div>
   </div>
-  <%= render "fund_ledger_setups/footer", back: "start_date", next_label: "Continue", next_path: fund_ledger_setup_path(fund_id: @fund.id, step: "review") %>
-<% else %>
-  <%= form_with url: fund_ledger_setup_path(fund_id: @fund.id, step: "opening"), method: :patch, data: { turbo: false, controller: "fund-ledger-opening" },
-                id: "fl_setup_opening_form" do %>
-    <div class="row g-4">
-      <%# Each side with what goes there, as a tooltip on its heading %>
-      <% sides = [["ti-building-bank", "What the fund owns (assets)", assets, "owns",
-                   "Bank, investments at cost, their fair value adjustment, money investors still owe — each as a positive balance."],
-                  ["ti-scale", "What it owes, and investors' capital", others, "owes",
-                   "Payables and tax owed, then capital contributed and accumulated profit. An accumulated loss is typed as a negative number."]] %>
-      <% sides.each do |icon, title, list, side, tip| %>
+
+  <%# The opening balances %>
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <div class="fw-bold"><i class="ti ti-flag"></i> Opening balances <%= eve ? "at #{l(eve)}" : "(the day before the books begin)" %>
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+         data-bs-title="Each balance as the audited Balance Sheet shows it: assets on the left; liabilities, capital contributed and accumulated profit on the right. An accumulated loss is a negative number. Saved as the opening balance <%= fl_t(:journal).downcase %>."></i></div>
+    <% if opening %>
+      <%= link_to fund_ledger_journal_path(opening), class: "btn btn-sm btn-outline-secondary", target: "_blank", rel: "noopener", id: "fl_setup_opening_open" do %><i class="ti ti-eye"></i> Open <%= fl_t(:journal_abbr) %> #<%= opening.id %><% end %>
+    <% end %>
+  </div>
+
+  <% if editable %>
+    <div class="row g-3">
+      <% [["What the fund owns (Dr)", assets, "owns"], ["What it owes, and investors' capital (Cr)", others, "owes"]].each do |title, list, side| %>
         <div class="col-lg-6">
-          <div class="wizard-panel-card h-100" id="fl_setup_opening_<%= side %>">
-            <div class="wizard-panel-card-header"><h6 class="mb-0 d-flex align-items-center gap-2"><span class="wizard-card-icon"><i class="ti <%= icon %>"></i></span><%= title %>
-              <i class="ti ti-info-circle small" data-bs-toggle="tooltip" data-bs-title="<%= tip %>"></i></h6></div>
-            <table class="table mb-0 small align-middle">
-              <tbody>
-                <% list.each do |account| %>
-                  <tr>
-                    <td><%= account.name %><% unless side == "owns" %> <span class="text-muted">· <%= account.type_label.downcase %></span><% end %></td>
-                    <td style="width: 42%"><%= text_field_tag "opening[#{account.id}]", amount.(account), class: "form-control form-control-sm text-end",
-                                                              placeholder: "0", inputmode: "decimal", id: "fl_opening_#{account.id}",
-                                                              data: { fund_ledger_opening_target: side, action: "input->fund-ledger-opening#recalc" } %></td>
-                  </tr>
-                <% end %>
-                <tr class="fw-bold"><td>Total</td><td class="text-end" data-fund-ledger-opening-target="<%= side %>Total">0.00</td></tr>
-              </tbody>
-            </table>
-          </div>
+          <table class="table table-bordered mb-0 small align-middle" id="fl_setup_opening_<%= side %>">
+            <thead><tr><th><%= title %></th><th class="text-end" style="width: 42%">Amount</th></tr></thead>
+            <tbody>
+              <% list.each do |account| %>
+                <tr>
+                  <td><%= account.name %><% unless side == "owns" %> <span class="text-muted">· <%= account.type_label.downcase %></span><% end %></td>
+                  <td><%= text_field_tag "opening[#{account.id}]", @opening_amounts[account.id], class: "form-control form-control-sm text-end",
+                                         placeholder: "0", inputmode: "decimal", id: "fl_opening_#{account.id}",
+                                         data: { fund_ledger_opening_target: side, action: "input->fund-ledger-opening#recalc" } %></td>
+                </tr>
+              <% end %>
+              <tr class="table-light"><td><strong>Total</strong></td><td class="text-end fw-bold" data-fund-ledger-opening-target="<%= side %>Total">0.00</td></tr>
+            </tbody>
+          </table>
         </div>
       <% end %>
     </div>
     <div class="alert alert-secondary py-2 small mt-3 mb-0" data-fund-ledger-opening-target="status" id="fl_setup_opening_balance"></div>
     <%= hidden_field_tag :send, "1", id: "fl_setup_opening_send" %>
+  <% else %>
+    <%# Sent or approved: read only, with where it stands; Remind while it waits %>
+    <div class="alert <%= opening.approved? ? 'alert-success' : 'alert-info' %> d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0" id="fl_setup_opening_status">
+      <span><i class="ti <%= opening.approved? ? 'ti-circle-check' : 'ti-clock' %>"></i>
+        <%= fl_t(:journal_abbr) %> #<%= opening.id %> · <%= fs_amount(opening.size_cents, @fund, decimals: 2) %> each side ·
+        <%= opening.approved? ? "approved#{" by #{opening.approved_by&.full_name}" if opening.approved_by}" : "waiting for approval" %></span>
+    </div>
   <% end %>
-  <div class="d-flex align-items-center justify-content-between mt-4 pt-3 border-top" id="fl_setup_footer">
-    <%= link_to fund_ledger_setup_path(fund_id: @fund.id, step: "start_date"), class: "btn btn-outline-wizard-accent d-flex align-items-center gap-1", id: "fl_setup_back" do %><i class="ti ti-arrow-left"></i> Back<% end %>
-    <div class="d-flex gap-2 align-items-center">
+<% end %>
+
+<%# Remind lives outside the form (its own POST) %>
+<% if opening&.submitted? %>
+  <div class="d-flex align-items-center gap-2 mt-2 small">
+    <span class="text-muted">Someone other than you approves it. You don't need to stay: Setup brings you back here.</span>
+    <%= button_to remind_fund_ledger_setup_path(fund_id: @fund.id, step: "opening"), method: :post, class: "btn btn-sm btn-outline-secondary", form_class: "d-inline",
+                  id: "fl_setup_remind", data: { turbo: false, bs_toggle: "tooltip" },
+                  title: "Sends the approvers tagged Fund accounting the same email and alert again" do %><i class="ti ti-bell"></i> Remind approvers<% end %>
+  </div>
+<% end %>
+
+<%# Footer: Back · (Save draft) · the main action %>
+<div class="d-flex align-items-center justify-content-between mt-4 pt-3 border-top" id="fl_setup_footer">
+  <%= link_to fund_ledger_setup_path(fund_id: @fund.id, step: "bank"), class: "btn btn-outline-wizard-accent d-flex align-items-center gap-1", id: "fl_setup_back" do %><i class="ti ti-arrow-left"></i> Back<% end %>
+  <div class="d-flex gap-2 align-items-center">
+    <% if editable %>
       <span class="small text-muted">Approvers tagged Fund accounting get an email and an alert</span>
       <%# Save draft: the same form without sending (send=0) %>
       <%= button_tag type: "submit", form: "fl_setup_opening_form", name: "send", value: "0", class: "btn btn-outline-secondary", id: "fl_setup_opening_draft",
-                     data: { bs_toggle: "tooltip" }, title: "Keeps what you typed as a draft voucher; nobody is told and it doesn't count yet. Come back to finish it." do %>Save draft<% end %>
+                     data: { bs_toggle: "tooltip" }, title: "Saves the dates, and keeps the balances as a draft: nobody is told and they don't count yet" do %>Save draft<% end %>
       <%= button_tag type: "submit", form: "fl_setup_opening_form", name: "send", value: "1", class: "btn btn-wizard-accent d-flex align-items-center gap-1 px-4 shadow-sm",
                      id: "fl_setup_next", data: { fund_ledger_opening_target: "submit", bs_toggle: "tooltip" },
-                     title: "Saves it as the opening balance voucher and sends it to approvers tagged Fund accounting. Turns on when the two sides are equal." do %>Send for approval and continue <i class="ti ti-arrow-right"></i><% end %>
-    </div>
+                     title: "Saves the dates and sends the opening balances to approvers tagged Fund accounting. Turns on when the two sides are equal." do %>Send for approval and continue <i class="ti ti-arrow-right"></i><% end %>
+    <% else %>
+      <%= button_tag type: "submit", form: "fl_setup_opening_form", class: "btn btn-wizard-accent d-flex align-items-center gap-1 px-4 shadow-sm", id: "fl_setup_next" do %>Save and continue <i class="ti ti-arrow-right"></i><% end %>
+    <% end %>
   </div>
-<% end %>
+</div>

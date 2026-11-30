@@ -17,7 +17,7 @@ class FundLedgerSplitsController < ApplicationController
                                  basis: FundLedgerSplit.part_info(part)[:fee_type] ? "fee" : "amount")
     authorize @split
     load_form
-    fund_breadcrumbs("New split")
+    fund_breadcrumbs("New adjustment")
   end
 
   def create
@@ -26,32 +26,32 @@ class FundLedgerSplitsController < ApplicationController
     authorize @split
     @split.assign_attributes(split_params)
     if @split.save
-      redirect_to ledger_tab, notice: "Split saved: #{@split.rule_label} → #{@split.account.name}. Regenerate draft statements to see it."
+      redirect_to ledger_tab, notice: "Adjustment saved: #{@split.rule_label} → #{@split.account.name}. Regenerate draft statements to see it."
     else
       load_form
-      fund_breadcrumbs("New split")
+      fund_breadcrumbs("New adjustment")
       render :new, status: :unprocessable_content
     end
   end
 
   def edit
     load_form
-    fund_breadcrumbs("Edit split")
+    fund_breadcrumbs("Edit adjustment")
   end
 
   def update
     if @split.update(split_params)
-      redirect_to ledger_tab, notice: "Split saved: #{@split.rule_label} → #{@split.account.name}. Regenerate draft statements to see it."
+      redirect_to ledger_tab, notice: "Adjustment saved: #{@split.rule_label} → #{@split.account.name}. Regenerate draft statements to see it."
     else
       load_form
-      fund_breadcrumbs("Edit split")
+      fund_breadcrumbs("Edit adjustment")
       render :edit, status: :unprocessable_content
     end
   end
 
   def destroy
     @split.destroy
-    redirect_to ledger_tab, notice: "Split deleted: the amount goes back to #{@split.info[:label].downcase}. Regenerate draft statements to see it."
+    redirect_to ledger_tab, notice: "Adjustment deleted: the amount goes back to #{@split.info[:label].downcase}. Regenerate draft statements to see it."
   end
 
   private
@@ -67,8 +67,9 @@ class FundLedgerSplitsController < ApplicationController
     params.expect(fund_ledger_split: %i[part basis name value financial_statement_account_id])
   end
 
+  # Back to How CapHive records events (fund-ledger-simplify K5), where adjustments are listed under the line they change
   def ledger_tab
-    fund_ledger_setting_path(fund_id: @fund.id, anchor: "fl_events")
+    events_fund_ledger_setting_path(fund_id: @fund.id)
   end
 
   # The fund's accounts, and what the name can be: fee names of the fund (by fee type) and custom fields of the

@@ -36,6 +36,8 @@ en:
       tax_withheld_long: "tax withheld at source (TDS)"
       tax_deposit: "TDS deposit"
       tax_summary_hint: "AIF pass-through, Forms 64C / 64D"
+      # fund-ledger-simplify K10: a journal's description, in Tally's word
+      narration: "Narration"
       realised: "realised"
       unrealised: "unrealised"
     # Labels and one-line help of the system accounts (FundLedgerSystemAccount::KINDS keeps the account type)
@@ -82,6 +84,14 @@ en:
       ltcg: "LTCG"
       business: "Business income"
       unrealised: "Not taxable until realised"
+    # fund-ledger-simplify D5: Tally's voucher types (FundLedgerJournal kinds); a pre-D5 Adjustment shows as Journal
+    voucher_types:
+      payment: "Payment"
+      receipt: "Receipt"
+      journal: "Journal"
+      contra: "Contra"
+      opening: "Opening balance"
+      reversal: "Reversal"
     presets:
       fee_paid: "Management fee paid"
       tax_deposited: "TDS deposited"

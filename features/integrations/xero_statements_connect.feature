@@ -55,13 +55,13 @@ Feature: Xero · fund books for statements-only funds — connecting and mapping
     When I post a simulated Xero connect for Alpha AIF I directly
     Then the request is refused and no Xero connection is made
 
-  # E2 — Edge case: a fund with its ledger on connects in ledger mode, from the Ledger tab, as before
+  # E2 — Edge case: a fund with its ledger on connects in ledger mode, from ⚙ Setup
   @integrations @rack_test
   Scenario: E2 Ledger fund unchanged
     Given the ledger system accounts are set
     And the ledger is on
     Then there is no Xero card on the Statements tab
-    When I connect a simulated Xero from the Ledger tab
+    When I connect a simulated Xero from Setup
     Then the Xero connection is in ledger mode
 
   # X1 — Error case: one rule can't go both ways on a connection

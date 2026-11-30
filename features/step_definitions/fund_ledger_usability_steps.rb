@@ -14,11 +14,6 @@ Given("the ledger start date is not set") do
   fl_setting.update_columns(go_live_date: nil)
 end
 
-Then("the ledger sub-nav shows {string}") do |names|
-  labels = all("#fl_subnav .nav-link").map { |link| link.text.gsub(/\s+\d+\z/, "").strip }
-  expect(labels).to eq(names.split(", "))
-end
-
 Then("the system account row {string} is labelled {string}") do |kind, label|
   expect(find("#fl_system_account_#{kind} td", match: :first)).to have_text(label)
 end
@@ -34,14 +29,19 @@ Then("the blocker list names {string} with a Fix link to wizard step {string}") 
   expect(page).to have_css("#fl_switch_on_disabled button[disabled]")
 end
 
-# U8
+# U8: the journal form starts with "What happened?" (fund-ledger-simplify K6); a choice sets the voucher type and fills
+# the two accounts in the fund's own names (the click waits for the lazily loaded Stimulus controller — StimulusReady)
 When("I open a new journal voucher") do
   visit new_fund_ledger_journal_path(fund_id: @fund.id)
-  expect(page).to have_css("#fl_presets")
+  expect(page).to have_css("#fl_choices")
 end
 
-When("I click Quick fill {string}") do |label|
-  within("#fl_presets") { click_button label }
+When("I choose {string} under What happened?") do |key|
+  find("#fl_choice_#{key}").click
+end
+
+Then("the voucher type is {string}") do |kind|
+  expect(find("#fund_ledger_journal_kind").value).to eq(kind)
 end
 
 When("I type {string} in the first line's Debit") do |amount|
@@ -76,13 +76,12 @@ Then("the Day book shows from the financial year start to today") do
   expect([query["from"], query["to"]]).to eq([[start, fl_setting.go_live_eve].max.iso8601, today.iso8601])
 end
 
-# U10
-# The Setup card was dropped for the wizard (2026-11-13); with the ledger on, the status card's Setup opens its review
-Then("the Overview has no Setup card and a Setup button to the wizard") do
-  expect(page).to have_no_css("#fl_setup")
-  expect(page).to have_link("Setup", href: fund_ledger_setup_path(fund_id: @fund.id, step: "review"))
+# U10: with the ledger on, ⚙ Setup's ledger card opens the setup answers (the wizard's last question), not Continue setup
+Then("Setup has a button to review the setup answers") do
+  expect(page).to have_no_css("#fl_continue_setup_btn")
+  expect(page).to have_css("a#fl_open_setup[href='#{fund_ledger_setup_path(fund_id: @fund.id, step: FundLedgerSetupProgress::KEYS.last)}']")
 end
 
-Then("the period card says {string}") do |text|
-  expect(page).to have_css("#fl_period", text:)
+Then("Close the period says {string}") do |text|
+  expect(page).to have_css("#fl_close_periods", text:)
 end

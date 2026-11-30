@@ -1,0 +1,183 @@
+<%# fund-ledger-simplify K4 (mocks/simplify/03_account.html): one account's page — Ledger (default, the shared lines component
+    for a period) · How it's filled (the four sources and the other side) · Settings (the account form). Ledger off: the
+    Ledger tab lists the fund-level entries the account's upload rules send here; How it's filled shows the rules only.
+    Copies capital_calls/show (title row, nav-pills tabs) and fund_ledger_transactions (filters, lines). %>
+<% kind = @account.ledger_system_accounts.pick(:kind) %>
+<% statement_name, group, _name = fl_account_drill_path(@account, kind) %>
+<% tab_path = ->(tab, extra = {}) { financial_statement_account_path(@account, { tab:, from: @from&.iso8601, to: @to&.iso8601 }.merge(extra).compact) } %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "accounts" } do %>
+<div data-controller="tooltip">
+  <%# Title: the account, its type and where it prints; the period on the right %>
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3" id="fl_acct_header">
+    <div>
+      <h4 class="mb-1"><%= @account.name %>
+        <% if kind %>
+          <span class="badge bg-info-subtle text-info fs-6 align-middle" id="fl_acct_job" data-bs-toggle="tooltip"
+                data-bs-title="<%= FundLedgerSystemAccount.label(kind) %>: <%= FundLedgerSystemAccount.help(kind) %>. Change it in Setup."><i class="ti ti-link"></i> <%= FundLedgerSystemAccount.label(kind) %></span>
+        <% end %>
+      </h4>
+      <div class="small text-muted"><%= @account.type_label %> · <%= statement_name %> · <%= group %></div>
+    </div>
+    <% unless @tab == "settings" %>
+      <%= form_with url: financial_statement_account_path(@account), method: :get, class: "d-flex align-items-end gap-2", id: "fl_acct_period_form" do %>
+        <%= hidden_field_tag :tab, @tab %>
+        <div><label class="form-label small mb-0" for="fl_acct_period">Period</label>
+          <%= select_tag :period, options_for_select(@periods.map { |label, from, to| [label, "#{from.iso8601}..#{to.iso8601}"] }, "#{@from&.iso8601}..#{@to&.iso8601}"),
+                         class: "form-select form-select-sm", id: "fl_acct_period", include_blank: (@periods.empty? ? "#{l(@from)} – #{l(@to)}" : false) %></div>
+        <%= submit_tag "Show", class: "btn btn-sm btn-outline-primary", name: nil %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%# Ledger first (what people use every day); how it's filled and its settings are tabs %>
+  <nav class="nav nav-pills mb-3" id="fl_acct_tabs">
+    <%= link_to tab_path.call("ledger"), class: "nav-link #{'active' if @tab == 'ledger'}", id: "fl_acct_tab_ledger" do %><i class="ti ti-book"></i> Ledger<% end %>
+    <%= link_to tab_path.call("filled"), class: "nav-link #{'active' if @tab == 'filled'}", id: "fl_acct_tab_filled" do %><i class="ti ti-route"></i> How it's filled<% end %>
+    <% if policy(@account).update? %>
+      <%= link_to tab_path.call("settings"), class: "nav-link #{'active' if @tab == 'settings'}", id: "fl_acct_tab_settings" do %><i class="ti ti-adjustments"></i> Settings<% end %>
+    <% end %>
+  </nav>
+
+  <% case @tab %>
+  <% when "ledger" %>
+    <% if @ledger_on %>
+      <%# The shared lines component, one page of 200; the running balance carries on from the earlier pages %>
+      <% both = ->(txn) { fund_ledger_transactions_path(fund_id: @fund.id, txn: txn.key, from: txn.date.iso8601, to: txn.date.iso8601) } %>
+      <% all_items = fl_line_items_from_rows(@rows, @account, @opening_id, both_sides: both) %>
+      <% per = FinancialStatementAccountsController::LEDGER_PER_PAGE %>
+      <% items = all_items.slice((@page - 1) * per, per) || [] %>
+      <% start = @opening.to_d + all_items.first((@page - 1) * per).sum(&:natural_cents) %>
+      <% opening_label = @account.behaviour == "movement" ? "Opening balance (year to date before #{l(@from)})" : "Opening balance at #{l(@from - 1)}" %>
+      <div class="card shadow-sm mb-3" id="fl_acct_ledger_card">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <h6 class="mb-0"><i class="ti ti-book"></i> <%= fl_t(:account_ledger) %> · <%= l(@from) %> – <%= l(@to) %>
+            <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="Worked out from CapHive's records, uploads and approved <%= fl_t(:journals).downcase %> each time you open it, the same lines the statements add up."></i></h6>
+          <div class="d-flex gap-2">
+            <%= link_to fund_ledger_transactions_path(fund_id: @fund.id, account_id: @account.id, from: @from.iso8601, to: @to.iso8601),
+                        class: "btn btn-sm btn-outline-secondary", id: "fl_acct_in_day_book" do %><i class="ti ti-arrows-exchange"></i> In <%= fl_t(:day_book) %><% end %>
+            <%= button_to download_fund_ledger_transactions_path, params: { fund_id: @fund.id, account_id: @account.id, from: @from.iso8601, to: @to.iso8601 }, method: :post,
+                          class: "btn btn-sm btn-outline-secondary", form_class: "d-inline", id: "fl_acct_download",
+                          title: "Built in the background: you'll get a link when it's ready, and a copy by email" do %><i class="ti ti-file-spreadsheet"></i> Download<% end %>
+          </div>
+        </div>
+        <div class="card-body pb-1">
+          <%= render "fund_ledger_transactions/lines", items:, all_items:, account: @account, fund: @fund, opening_cents: @opening, start_cents: start,
+                     opening_label:, closing_label: "Closing balance at #{l(@to)}", table_id: "fl_acct_ledger" %>
+          <% if @pages > 1 %>
+            <nav class="d-flex gap-2 align-items-center small mb-2" id="fl_acct_pager">
+              <% if @page > 1 %><%= link_to "← Previous", tab_path.call("ledger", page: @page - 1) %><% end %>
+              <span>Page <%= @page %> of <%= @pages %> · <%= per %> lines a page</span>
+              <% if @page < @pages %><%= link_to "Next →", tab_path.call("ledger", page: @page + 1) %><% end %>
+            </nav>
+          <% end %>
+        </div>
+      </div>
+    <% else %>
+      <%# Ledger off: the uploaded rows the account's rules send here (statements-only mode adds them up as they are) %>
+      <div class="card shadow-sm mb-3" id="fl_acct_entries_card">
+        <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-upload"></i> Uploaded entries placed here · <%= l(@from) %> – <%= l(@to) %></h6></div>
+        <div class="card-body p-0">
+          <table class="table table-bordered mb-0 align-middle small" id="fl_acct_entries">
+            <thead><tr><th>Date</th><th>Entry type · name</th><th class="text-end">Amount</th>
+              <th>Kind <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="A running total is a balance to date, not an amount for the period."></i></th></tr></thead>
+            <tbody>
+              <% @entries.each do |_id, date, type, name, cents, cumulative| %>
+                <tr><td class="text-nowrap"><%= l(date) %></td><td><%= type %> · <%= name %></td>
+                  <td class="text-end text-nowrap"><%= fs_amount(cents.to_d * (@account.flip_sign ? -1 : 1), @fund, decimals: 2) %></td>
+                  <td><%= cumulative ? "Running total" : "For the period" %></td></tr>
+              <% end %>
+              <% if @entries.empty? %><tr><td colspan="4" class="text-muted">No uploaded entries are placed here in this period.</td></tr><% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
+
+  <% when "filled" %>
+    <% upload_rules = @rules.reject(&:excluded) %>
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="card shadow-sm h-100" id="fl_acct_sources">
+          <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-route"></i> Where this account's figures come from</h6></div>
+          <div class="card-body p-0">
+            <table class="table table-bordered mb-0 align-middle small">
+              <tbody>
+                <% if @ledger_on || @setting&.enabled %>
+                  <tr id="fl_acct_source_records">
+                    <td class="text-nowrap"><%= fl_line_source_icon(:records) %> CapHive records</td>
+                    <td><% if kind %>Does the <strong><%= FundLedgerSystemAccount.label(kind) %></strong> job: <%= FundLedgerSystemAccount.help(kind).downcase_first %>.
+                        <% else %><span class="text-muted">None: calls, payments, distributions and trades fill only the accounts doing CapHive's jobs.</span><% end %></td>
+                    <td><%= link_to events_fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-secondary text-nowrap" do %><i class="ti ti-building-bank"></i> How CapHive records events<% end if @ledger_on %></td>
+                  </tr>
+                <% end %>
+                <tr id="fl_acct_source_uploads">
+                  <td class="text-nowrap"><%= fl_line_source_icon(:uploads) %> Uploads</td>
+                  <td>
+                    <% if upload_rules.any? %>
+                      Rows named <%= safe_join(upload_rules.map { |r| tag.strong("#{r.entry_type} · #{r.name.presence || '(any name)'}") }, ", ") %> come here (upload rules).
+                    <% else %><span class="text-muted">No upload rule sends rows here.</span><% end %>
+                    <% if @offset_for.any? %>
+                      <div class="mt-1">The <strong>other side</strong> of uploads into <%= @offset_for.map(&:name).to_sentence %>.</div>
+                    <% end %>
+                  </td>
+                  <td><%= link_to new_financial_statement_mapping_rule_path(fund_id: @fund.id, return_to: request.fullpath), class: "btn btn-sm btn-outline-primary text-nowrap" do %><i class="ti ti-plus"></i> Add upload rule<% end if policy(@account).update? %></td>
+                </tr>
+                <% if @ledger_on || @setting&.enabled %>
+                  <tr id="fl_acct_source_journals">
+                    <td class="text-nowrap"><%= fl_line_source_icon(:journals) %> <%= fl_t(:journals) %></td>
+                    <td><%= @journal_count.positive? ? "#{pluralize(@journal_count, 'approved ' + fl_t(:journal).downcase)} name this account." : "Any approved #{fl_t(:journal).downcase} line that names this account." %></td>
+                    <td><%= link_to new_fund_ledger_journal_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-primary text-nowrap" do %><i class="ti ti-plus"></i> New <%= fl_t(:journal).downcase %><% end %></td>
+                  </tr>
+                  <tr id="fl_acct_source_adjustments">
+                    <td class="text-nowrap"><%= tag.span(fl_icon_square("ti-arrows-split", "secondary", size: 22)) %> Adjustments</td>
+                    <td><% if @splits_in.any? %>Moved here from CapHive's lines: <%= safe_join(@splits_in.map { |sp| tag.span("#{sp.part_label}: #{sp.rule_label}") }, "; ") %>.
+                        <% else %><span class="text-muted">None move money into this account.</span><% end %></td>
+                    <td><%= link_to events_fund_ledger_setting_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-secondary text-nowrap" do %><i class="ti ti-arrows-split"></i> Adjustments<% end if @ledger_on %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <% if (@ledger_on || @setting&.enabled) && %w[income expense].include?(@account.account_type) %>
+        <div class="col-lg-5">
+          <div class="card shadow-sm h-100" id="fl_acct_other_side">
+            <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-arrows-left-right"></i> Other side of uploads
+              <i class="ti ti-info-circle text-muted small" data-bs-toggle="tooltip" data-bs-title="A setting on this account (<%= fl_t(:offset_account).downcase %>), not a second upload rule: it gives every upload into this account its second line."></i></h6></div>
+            <div class="card-body small">
+              <% if @other_side %>
+                <div class="mb-2"><strong><%= @other_side.account_type == "asset" ? "Paid from" : "Owed in" %> <%= @other_side.name %></strong>
+                  <%= link_to "Change", tab_path.call("settings"), class: "ms-1" if policy(@account).update? %></div>
+                <% if @example %>
+                  <% date, type, name, cents = @example %>
+                  <% amount = cents.to_d * (@account.flip_sign ? -1 : 1) %>
+                  <%# The other side moves as FundLedgerLegs writes it: income adds to capital, an expense reduces it; an asset
+                      target moves with that effect, a liability target against it %>
+                  <% mirror = (@other_side.account_type == "asset" ? 1 : -1) * (@account.account_type == "income" ? 1 : -1) * amount %>
+                  <div class="border rounded p-2 bg-body-tertiary">The <%= l(date) %> upload "<%= type %> · <%= name %>" becomes two lines:<br>
+                    <i class="ti ti-arrow-<%= amount.positive? ? 'up' : 'down' %>"></i> <%= @account.name %> <%= fs_amount(amount.abs, @fund, decimals: 2) %> <span class="text-muted">(upload rule)</span><br>
+                    <i class="ti ti-arrow-<%= mirror.positive? ? 'up' : 'down' %>"></i> <%= @other_side.name %> <%= fs_amount(amount.abs, @fund, decimals: 2) %> <span class="text-muted">(this setting)</span></div>
+                <% end %>
+              <% else %>
+                <div class="text-danger mb-2"><i class="ti ti-alert-triangle"></i> Not set: uploads into this account have only one line.</div>
+                <%= link_to tab_path.call("settings"), class: "btn btn-sm btn-outline-primary" do %><i class="ti ti-pencil"></i> Set it<% end if policy(@account).update? %>
+              <% end %>
+              <div class="text-muted mt-2"><%= fl_t(:journals) %> don't use this: whoever types one picks both sides.</div>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+  <% else %>
+    <%# Settings: the account form (name, type, behaviour, flip sign, other side, tax type) %>
+    <%= render "financial_statement_accounts/form", account: @account %>
+    <% if policy(@account).destroy? %>
+      <%= button_to financial_statement_account_path(@account), method: :delete, class: "btn btn-outline-danger", form_class: "d-inline", id: "fl_acct_delete",
+                    data: { action: "click->confirm#popup", turbo: false, method: :delete, title: "Delete #{@account.name}?",
+                            msg: "The account is removed. This is refused while a rule or a statement row still uses it." } do %><i class="ti ti-trash"></i> Delete account<% end %>
+    <% end %>
+  <% end %>
+</div>
+<% end %>

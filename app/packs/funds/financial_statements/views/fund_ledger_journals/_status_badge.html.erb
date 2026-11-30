@@ -1,3 +1,8 @@
-<%# A journal's status badge — theme colours only: draft secondary, waiting info, approved success %>
-<% css, icon = { "draft" => %w[secondary ti-pencil], "submitted" => %w[info ti-clock], "approved" => %w[success ti-circle-check] }.fetch(journal.status) %>
-<span class="badge bg-<%= css %>-subtle text-<%= css %>"><i class="ti <%= icon %>"></i> <%= journal.status_label %></span>
+<%# A journal's status badge — theme colours only: draft secondary, waiting info, approved success.
+    fund-ledger-simplify phase 4: a draft the approver sent back (it has a rejection reason) says Rejected (danger) %>
+<% if journal.draft? && journal.rejection_reason.present? %>
+  <span class="badge bg-danger-subtle text-danger" title="Rejected and back in Draft: <%= journal.rejection_reason %>"><i class="ti ti-arrow-back-up"></i> Rejected</span>
+<% else %>
+  <% css, icon = { "draft" => %w[secondary ti-pencil], "submitted" => %w[info ti-clock], "approved" => %w[success ti-circle-check] }.fetch(journal.status) %>
+  <span class="badge bg-<%= css %>-subtle text-<%= css %>"><i class="ti <%= icon %>"></i> <%= journal.status_label %></span>
+<% end %>

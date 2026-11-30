@@ -9,27 +9,41 @@ class FundLedgerSettingsController < ApplicationController
   before_action :set_setting
   after_action :verify_authorized
 
+  # fund-ledger-simplify K1 (mocks/simplify/01_close.html): Close the period — the ledger's home while it is on. The
+  # steps of closing one statement set since the ledger start date (the newest, or ?statement_id=), and every set since
+  # go-live on the right. While the ledger is off there is nothing to close: Setup is where it is switched on.
   def show
+    # The permission refusal stays as it was (the policy checks the entity offers the ledger)
     authorize @setting
+    return redirect_to setup_home_financial_statements_path(fund_id: @fund.id) unless @setting.active?
+
+    # Every set since go-live, newest first (the Periods list); the one being closed
+    @statements = FinancialStatement.where(fund_id: @fund.id, end_date: @setting.go_live_date..)
+                                    .includes(:locked_by, :statements_allocation_run, :accounting_allocation_run)
+                                    .order(end_date: :desc, start_date: :desc).to_a
+    @statement = @statements.find { |st| st.id == params[:statement_id].to_i } || @statements.first
+    @close = FundLedgerClose.new(@fund, @setting, @statement)
+    # The 2-minute tour names the fund's own accounts
+    @system_accounts = FundLedgerSystemAccount.where(fund_id: @fund.id).includes(:account).index_by(&:kind)
+    # The opening balances journal, for the "Before go-live" row
+    @opening = FundLedgerJournal.where(fund_id: @fund.id, kind: "opening").first
+    # Locked allocation runs per set (Unlock is the allocation runs' unlock, which takes the sets back to Draft)
+    @locked_runs = AllocationRun.where(fund_id: @fund.id, locked: true).select(:id, :fund_id, :start_date, :end_date).to_a
+    fund_breadcrumbs("Close the period")
+  end
+
+  # GET /fund_ledger_setting/events?fund_id= — fund-ledger-simplify K5: How CapHive records events (the posting rules and the
+  # fund's splits), a pill under Accounts
+  def events
+    authorize @setting, :show?
     @check = FundLedgerSwitchCheck.new(@fund, @setting)
-    @accounts = FinancialStatementAccount.where(fund_id: @fund.id).order(:name).to_a
-    # Journal counts for the stats cards (one grouped query)
-    @journal_counts = FundLedgerJournal.where(fund_id: @fund.id).group(:status).count
-    # An any-name rule feeding Bank: the entry names it catches, to pick the bank statement balance from (H6).
-    # Fund-level rows of one entry type only, de-duplicated in SQL (CLAUDE.md large-table hygiene)
-    @conflict_names = @check.conflicts.select { |c| c[:bank] && c[:rule].name.blank? }.to_h do |c|
-      names = AccountEntry.where(fund_id: @fund.id, capital_commitment_id: nil, deleted_at: nil, entry_type: c[:rule].entry_type)
-                          .unscope(:order).distinct.limit(50).pluck(:name)
-      [c[:rule].id, names.sort]
-    end
-    # ⑩ "How each event is recorded": the fund's splits under the lines they split (one query)
     @splits = FundLedgerSplit.where(fund_id: @fund.id).includes(:account).order(:id).group_by(&:part)
-    # "This period" card (ledger on): the newest statement set since the ledger start date, with the checks
-    # FinancialStatementRefreshJob stored — nothing is worked out here
-    @latest_statement = latest_statement if @setting.active?
-    # The Setup wizard's progress: the Setup card's rows and "Continue setup — step N of 6"
-    @progress = FundLedgerSetupProgress.new(@fund, @setting, @check)
-    fund_breadcrumbs(FundLedgerTerms.t(:ledger))
+    # Each job in this fund's own account names (the Bank job → "HDFC Current A/c 0123"), the system label when unassigned
+    system_accounts = @check.system_accounts
+    @names = FundLedgerSystemAccount::KINDS.keys.index_with { |kind| system_accounts[kind]&.account&.name || FundLedgerSystemAccount.label(kind) }
+    # The fund's last real event of each kind since the ledger start date, and how many there were (one small query each)
+    @last_events = @setting.active? ? last_events(@setting.go_live_date) : {}
+    fund_breadcrumbs("How CapHive records events")
   end
 
   def edit
@@ -40,7 +54,8 @@ class FundLedgerSettingsController < ApplicationController
   def update
     authorize @setting
     if @setting.update(setting_params)
-      redirect_to fund_ledger_setting_path(fund_id: @fund.id), notice: "Ledger settings saved."
+      # Ledger settings live under ⚙ Setup (fund-ledger-simplify K9)
+      redirect_to setup_home_financial_statements_path(fund_id: @fund.id), notice: "Ledger settings saved."
     else
       # E3 / X9: invalid go-live re-renders with the message
       fund_breadcrumbs("Ledger settings")
@@ -56,7 +71,8 @@ class FundLedgerSettingsController < ApplicationController
       redirect_to fund_ledger_setting_path(fund_id: @fund.id),
                   notice: "The ledger is on from #{l(@fund.reload.fund_ledger_setting.go_live_date)}. Regenerate draft statements to see the derived figures."
     else
-      redirect_to fund_ledger_setting_path(fund_id: @fund.id),
+      # Refused: back to Setup, which lists what Switch on still needs
+      redirect_to setup_home_financial_statements_path(fund_id: @fund.id),
                   alert: "The ledger can't be switched on yet: #{Array(result[:blockers]).to_sentence}."
     end
   end
@@ -65,7 +81,7 @@ class FundLedgerSettingsController < ApplicationController
   def switch_off
     authorize @setting, :switch?
     FundLedgerSwitch.call(fund: @fund, user: current_user, on: false)
-    redirect_to fund_ledger_setting_path(fund_id: @fund.id),
+    redirect_to setup_home_financial_statements_path(fund_id: @fund.id),
                 notice: "The ledger is off. Draft statements regenerate from mapped entries only; locked statements keep their figures."
   end
 
@@ -77,15 +93,17 @@ class FundLedgerSettingsController < ApplicationController
     bank_statement = params[:resolution] == "bank_statement"
     # The rule's own name, or the one picked for an any-name rule
     name = rule.name.presence || params[:entry_name].to_s.strip
-    return redirect_to fund_ledger_setting_path(fund_id: @fund.id), alert: "Pick the entry name that holds the bank balance." if bank_statement && name.blank?
+    # fund-ledger-simplify: back to the page the conflict was answered on (Accounts, Setup or the wizard), else Setup
+    back = return_path(setup_home_financial_statements_path(fund_id: @fund.id))
+    return redirect_to back, alert: "Pick the entry name that holds the bank balance." if bank_statement && name.blank?
 
     ActiveRecord::Base.transaction do
       @setting.update!(bank_statement_entry_type: rule.entry_type, bank_statement_entry_name: name) if bank_statement
       rule.update!(excluded: true, financial_statement_account_id: nil)
     end
-    redirect_to fund_ledger_setting_path(fund_id: @fund.id), notice: "#{rule.key_label} no longer feeds the ledger's accounts."
+    redirect_to back, notice: "#{rule.key_label} no longer feeds the ledger's accounts."
   rescue ActiveRecord::RecordInvalid => e
-    redirect_to fund_ledger_setting_path(fund_id: @fund.id), alert: e.record.errors.full_messages.to_sentence
+    redirect_to back, alert: e.record.errors.full_messages.to_sentence
   end
 
   # Setup wizard step 3: the offset account of several income / expense accounts at once. Each row sends
@@ -103,9 +121,9 @@ class FundLedgerSettingsController < ApplicationController
     set, errors = save_offsets(accounts, ->(account) { (apply_all || offsets[account.id.to_s]).to_i }, targets)
     if errors.any?
       # Back to the same screen (the wizard step, or the Overview) with the reason
-      redirect_to params[:back_to].present? ? return_path_from(params[:back_to]) : fund_ledger_setting_path(fund_id: @fund.id), alert: errors.uniq.to_sentence
+      redirect_to params[:back_to].present? ? return_path_from(params[:back_to]) : setup_home_financial_statements_path(fund_id: @fund.id), alert: errors.uniq.to_sentence
     else
-      redirect_to return_path(fund_ledger_setting_path(fund_id: @fund.id)),
+      redirect_to return_path(setup_home_financial_statements_path(fund_id: @fund.id)),
                   notice: "#{FundLedgerTerms.t(:offset_account)} set on #{ActionController::Base.helpers.pluralize(set, 'account')}."
     end
   end
@@ -115,7 +133,7 @@ class FundLedgerSettingsController < ApplicationController
     authorize @setting, :update?
     result = FundLedgerChartBuilder.apply_template(fund: @fund, key: params[:template])
     # The Setup wizard's step 1 posts here and goes on to step 2 (return_to)
-    redirect_to return_path(fund_ledger_setting_path(fund_id: @fund.id)), notice: chart_notice(result)
+    redirect_to return_path(setup_home_financial_statements_path(fund_id: @fund.id)), notice: chart_notice(result)
   rescue ArgumentError
     # E33: only the known templates
     raise ActiveRecord::RecordNotFound
@@ -127,10 +145,45 @@ class FundLedgerSettingsController < ApplicationController
     source = policy_scope(Fund).where(entity_id: @fund.entity_id).find(params[:source_fund_id])
     authorize source, :update?
     result = FundLedgerChartBuilder.copy_from(source:, target: @fund)
-    redirect_to return_path(fund_ledger_setting_path(fund_id: @fund.id)), notice: "Copied from #{source.name}: #{chart_notice(result)}"
+    redirect_to return_path(setup_home_financial_statements_path(fund_id: @fund.id)), notice: "Copied from #{source.name}: #{chart_notice(result)}"
   end
 
   private
+
+  # fund-ledger-simplify K5: event key => { text:, count: } — the latest record of that kind on or after the ledger start date, in
+  # words, for the "Last time" line of each card. Picks and counts only (indexed on fund_id; no rows loaded)
+  def last_events(from)
+    money = ->(cents) { helpers.fs_amount(cents, @fund) }
+    date = ->(day) { helpers.l(day) }
+    events = {}
+    calls = CapitalCall.where(fund_id: @fund.id).where(due_date: from..)
+    if (call = calls.order(due_date: :desc, id: :desc).pick(:name, :due_date))
+      events["call"] = { text: "#{call[0]}, due #{date.call(call[1])}", count: calls.count }
+    end
+    payments = CapitalRemittancePayment.where(fund_id: @fund.id).where(payment_date: from..)
+    if (pay = payments.order(payment_date: :desc, id: :desc).pick(:payment_date, :amount_cents, :investor_id))
+      investor = Investor.where(id: pay[2]).pick(:investor_name)
+      events["collection"] = { text: "#{investor || 'An investor'} paid #{money.call(pay[1])} on #{date.call(pay[0])}", count: payments.count }
+    end
+    dist = CapitalDistributionPayment.where(fund_id: @fund.id, completed: true).where(payment_date: from..)
+    if (d = dist.order(payment_date: :desc, id: :desc).pick(:payment_date, :gross_payable_cents, :investor_name))
+      events["distribution"] = { text: "#{d[2]}: #{money.call(d[1])} gross on #{date.call(d[0])}", count: dist.count }
+    end
+    trades = PortfolioInvestment.where(fund_id: @fund.id).where(investment_date: from..)
+    { "purchase" => trades.where("quantity > 0"), "sale" => trades.where("quantity < 0") }.each do |key, scope|
+      next unless (t = scope.order(investment_date: :desc, id: :desc).pick(:investment_date, :portfolio_company_name, :amount_cents, :quantity))
+
+      verb = key == "purchase" ? "bought for" : "sold for"
+      events[key] = { text: "#{helpers.number_with_delimiter(t[3].abs.to_i)} #{t[1]} #{verb} #{money.call(t[2])} on #{date.call(t[0])}", count: scope.count }
+    end
+    companies = PortfolioInvestment.where(fund_id: @fund.id).distinct.pluck(:portfolio_company_id)
+    valued = Valuation.where(owner_type: "Investor", owner_id: companies).where(valuation_date: from..)
+    if (latest = valued.maximum(:valuation_date))
+      # No count: a portfolio company's valuations can be shared with other funds, so only the latest date is meaningful here
+      events["valuation"] = { text: "holdings valued on #{date.call(latest)}", count: nil }
+    end
+    events
+  end
 
   # offsets[account id] from the form: each a plain id, or { mode, payable } — only those two keys are read
   def offset_rows
@@ -155,12 +208,7 @@ class FundLedgerSettingsController < ApplicationController
   # A local path from a param (the same rule as return_path), else the Overview
   def return_path_from(path)
     local = path.to_s.start_with?("/") && !path.to_s.start_with?("//") && !path.to_s.start_with?("/\\")
-    local ? path.to_s : fund_ledger_setting_path(fund_id: @fund.id)
-  end
-
-  # The newest statement set ending on or after the ledger start date (the "This period" card)
-  def latest_statement
-    FinancialStatement.where(fund_id: @fund.id, end_date: @setting.go_live_date..).order(end_date: :desc, start_date: :desc).first
+    local ? path.to_s : setup_home_financial_statements_path(fund_id: @fund.id)
   end
 
   # Saves each account's offset account (target_for → the chosen account id); a choice that isn't an allowed target is

@@ -3,7 +3,7 @@
 <% kind = @system_account.kind %>
 <% label = @system_account.label %>
 <% type = FundLedgerSystemAccount.required_type(kind) %>
-<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "ledger" } do %>
+<%= render layout: "financial_statements/tabs", locals: { fund: @fund, active: "setup" } do %>
 <div class="row">
   <div class="col-lg-6 mb-4">
     <%= render FormCard.new(title: "System account: #{label}") do %>

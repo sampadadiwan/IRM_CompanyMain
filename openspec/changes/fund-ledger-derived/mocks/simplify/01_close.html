@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger simplified v2: Close the period</title>
+<!-- Hand-made mock, v2 (after the critique). Patterns copied from: financial_statements/_tabs (nav-pills card),
+     fund_ledger_settings/_period, financial_statements/_checks, action_summary_modal.scss.
+     New things outlined in dashed green; dashed blue boxes are mock notes only (US-site wording), not on screen.
+     Data: the showcase fund, October 2026 (India site). -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: var(--bs-tertiary-bg); }
+  .mock-new { outline: 2px dashed var(--bs-success); outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 2; }
+  .mock-note { font-size: .8rem; }
+  .mock-us { border: 1px dashed var(--bs-info); border-radius: .25rem; padding: 0 .3rem; font-size: .75rem; color: var(--bs-info-text-emphasis); }
+  .mock-state { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid var(--bs-border-color); }
+  .step-num { width: 1.75rem; height: 1.75rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; flex: none; }
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+  <div class="alert alert-secondary mock-note">
+    <i class="ti ti-info-circle"></i> <strong>v2 · Close the period.</strong> After the critique: finished steps collapse to one line; only steps that need
+    you are open. No stat cards or teaching box (they repeated the steps). The bank difference appears once (step 3). Step 1 checks only what can be
+    checked. Step 4 shows the allocation run and the trial balance. "Why" is a tooltip; "What to do" is always shown.
+    <a href="index.html">All mocks</a> · next: <a href="02_accounts.html">Accounts</a>
+  </div>
+
+  <!-- Header: 4 tabs, Setup behind a button -->
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0">Financial Statements <span class="text-muted fs-5">· <a href="#">Ledger Showcase Fund</a></span></h1>
+    <div class="d-flex align-items-center gap-2 mock-new"><span class="badge bg-success mock-tag">NEW: Setup is a button</span>
+      <span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check"></i> Ledger on from 01/04/2026</span>
+      <a href="07_setup.html" class="btn btn-sm btn-outline-secondary"><i class="ti ti-settings"></i> Setup</a>
+    </div>
+  </div>
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row mock-new">
+    <span class="badge bg-success mock-tag">NEW: 4 tabs</span>
+    <a href="01_close.html" class="nav-link active"><i class="ti ti-checklist"></i> Close the period</a>
+    <a href="06_statement.html" class="nav-link"><i class="ti ti-file-spreadsheet"></i> Statements</a>
+    <a href="05_journals.html" class="nav-link"><i class="ti ti-notebook"></i> Journal vouchers <span class="badge rounded-pill bg-info-subtle text-info">1</span></a>
+    <a href="02_accounts.html" class="nav-link"><i class="ti ti-list-details"></i> Accounts</a>
+  </nav>
+
+  <div class="row g-3">
+    <div class="col-lg-8">
+
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h5 class="mb-0 me-2">October 2026 <span class="text-muted fs-6">· 01/10/2026 – 31/10/2026</span></h5>
+        <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-lock-open"></i> Open · 3 of 6 steps done</span>
+      </div>
+
+      <!-- Done steps: one line each -->
+      <div class="card shadow-sm mb-2 mock-new"><span class="badge bg-success mock-tag">NEW: done steps are one line</span>
+        <div class="card-body py-2 d-flex align-items-center gap-2 small">
+          <span class="step-num bg-success-subtle text-success"><i class="ti ti-check"></i></span>
+          <span class="flex-grow-1"><strong>1 · Nothing left unrecorded</strong> <span class="text-muted">· 0 uploads waiting for a rule · 1 portfolio dividend, entered as JV #72</span></span>
+          <i class="ti ti-info-circle text-muted" title="Why: the ledger can't see an uploaded row with no rule, or a dividend from a portfolio company (it doesn't read those). These are the only gaps CapHive can detect."></i>
+        </div>
+      </div>
+
+      <!-- Step 2: open -->
+      <div class="card shadow-sm mb-2 border-danger-subtle">
+        <div class="card-header bg-white d-flex align-items-center gap-2">
+          <span class="step-num bg-danger-subtle text-danger">2</span>
+          <h6 class="mb-0 flex-grow-1">2 · Journal vouchers approved</h6>
+          <span class="badge bg-danger-subtle text-danger"><i class="ti ti-clock"></i> 1 waiting</span>
+          <i class="ti ti-info-circle text-muted" title="Why: only approved journals count. A waiting one changes no figure, so the statements would leave it out."></i>
+        </div>
+        <div class="card-body small">
+          <div class="mb-2"><strong>What to do:</strong> Ravi approves or rejects JV #73. Drafts and rejected journals don't hold up the close.</div>
+          <table class="table table-bordered mb-0 align-middle">
+            <thead><tr><th>JV</th><th>Type</th><th>What it does</th><th class="num">Amount</th><th>State</th><th>Actions</th></tr></thead>
+            <tbody>
+              <tr><td>#73</td><td><span class="badge bg-success-subtle text-success">Payment</span></td><td>Pay the manager from HDFC</td><td class="num">₹5,90,000</td><td><span class="badge bg-info-subtle text-info"><i class="ti ti-clock"></i> Waiting for Ravi</span></td><td><a class="btn btn-sm btn-outline-primary" href="05_journals.html"><i class="ti ti-eye"></i> Review</a></td></tr>
+            </tbody>
+          </table>
+          <div class="text-muted mt-1">Also: 1 draft (#74), 1 rejected (#75). <a href="05_journals.html">Journal vouchers</a></div>
+        </div>
+      </div>
+
+      <!-- Step 3: open, the bank reconciliation -->
+      <div class="card shadow-sm mb-2 border-danger-subtle mock-new"><span class="badge bg-success mock-tag">NEW: the one place the bank is checked</span>
+        <div class="card-header bg-white d-flex align-items-center gap-2">
+          <span class="step-num bg-danger-subtle text-danger">3</span>
+          <h6 class="mb-0 flex-grow-1">3 · Bank reconciliation</h6>
+          <span class="badge bg-danger-subtle text-danger"><i class="ti ti-alert-triangle"></i> ₹28,50,000 to explain</span>
+          <i class="ti ti-info-circle text-muted" title="Why: CapHive works the bank out from every event. The real bank statement proves nothing was missed."></i>
+        </div>
+        <div class="card-body small">
+          <table class="table table-bordered mb-2 align-middle">
+            <thead><tr><th>HDFC Current A/c 0123 · 31/10/2026</th><th class="num">Amount</th></tr></thead>
+            <tbody>
+              <tr><td>Balance as per books</td><td class="num">₹1,82,85,000 Dr</td></tr>
+              <tr><td class="ps-4">Add: payments not yet in the bank statement · 20/10 Saffron Foods bought</td><td class="num">₹30,00,000</td></tr>
+              <tr><td class="ps-4">Less: receipts not yet in the bank statement · 12/10 Northwind dividend</td><td class="num">(₹1,50,000)</td></tr>
+              <tr class="table-light"><td><strong>Balance as per bank</strong> · statement uploaded for 30/09, the latest</td><td class="num"><strong>₹2,11,35,000 Dr</strong></td></tr>
+            </tbody>
+          </table>
+          <div class="mb-2"><strong>What to do:</strong> upload the 31/10 statement balance. If HDFC shows both items, the difference disappears.</div>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <button class="btn btn-sm btn-outline-primary"><i class="ti ti-upload"></i> Upload the 31/10 balance</button>
+            <a class="btn btn-sm btn-outline-secondary" href="03_account.html"><i class="ti ti-book"></i> HDFC ledger</a>
+            <span class="mock-us">Mock note · US site words: Balance per books · Outstanding payments · Deposits in transit · Balance per bank statement</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: done, one line, with run and trial balance -->
+      <div class="card shadow-sm mb-2">
+        <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2 small">
+          <span class="step-num bg-success-subtle text-success"><i class="ti ti-check"></i></span>
+          <span class="flex-grow-1"><strong>4 · Statements generated</strong> <span class="text-muted">· 30/11/2026 10:12 by Meera · allocation run #1945 covers the period</span>
+            <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-refresh"></i> regenerate after steps 2 and 3</span></span>
+          <button class="btn btn-sm btn-outline-primary"><i class="ti ti-refresh"></i> Generate again</button>
+          <button class="btn btn-sm btn-outline-secondary"><i class="ti ti-table"></i> Trial balance</button>
+        </div>
+      </div>
+
+      <!-- Step 5: done, one line; expands to the A vs B table -->
+      <div class="card shadow-sm mb-2">
+        <div class="card-body py-2 small">
+          <details>
+            <summary class="d-flex align-items-center gap-2" style="list-style: none; cursor: pointer;">
+              <span class="step-num bg-success-subtle text-success"><i class="ti ti-check"></i></span>
+              <span class="flex-grow-1"><strong>5 · Checks agree</strong> <span class="text-muted">· balance, NAV, each investor's capital, roll-forward, continuity</span></span>
+              <span class="btn btn-sm btn-outline-secondary"><i class="ti ti-chevron-down"></i> Show</span>
+            </summary>
+            <table class="table table-bordered mt-2 mb-0 align-middle">
+              <thead><tr><th>Check</th><th>Ledger says</th><th>Compared with</th><th>Result</th></tr></thead>
+              <tbody>
+                <tr><td>Balance</td><td>Total assets ₹4,70,85,000</td><td>Liabilities + capital ₹4,70,85,000</td><td><span class="badge bg-success-subtle text-success"><i class="ti ti-equal"></i> Agree</span></td></tr>
+                <tr><td>NAV</td><td>Investors' capital ₹4,64,95,000</td><td>Uploaded NAV ₹4,64,95,000</td><td><span class="badge bg-success-subtle text-success"><i class="ti ti-equal"></i> Agree</span></td></tr>
+                <tr><td>Each investor's capital</td><td>₹4,64,95,000</td><td>Banyan + Coastal uploaded ₹4,64,95,000</td><td><span class="badge bg-success-subtle text-success"><i class="ti ti-equal"></i> Agree</span></td></tr>
+                <tr><td>Roll-forward</td><td>Opening capital + October's movements</td><td>Closing capital</td><td><span class="badge bg-success-subtle text-success"><i class="ti ti-equal"></i> Agree</span></td></tr>
+                <tr><td>Continuity</td><td>October's openings</td><td>Q2's locked closings</td><td><span class="badge bg-success-subtle text-success"><i class="ti ti-equal"></i> Agree</span></td></tr>
+              </tbody>
+            </table>
+          </details>
+        </div>
+      </div>
+
+      <!-- Step 6 -->
+      <div class="card shadow-sm mb-2">
+        <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2 small">
+          <span class="step-num bg-secondary-subtle text-secondary">6</span>
+          <span class="flex-grow-1"><strong>6 · Lock</strong> <span class="text-muted">· freezes the figures and files the audit support Excel</span></span>
+          <span title="Waiting on step 2"><button class="btn btn-sm btn-outline-primary" disabled><i class="ti ti-lock"></i> Lock October 2026</button></span>
+        </div>
+      </div>
+      <div class="small text-muted ms-1">Lock asks for a reason only if step 3 still shows a difference.</div>
+    </div>
+
+    <!-- Right: the periods, with what each needs -->
+    <div class="col-lg-4">
+      <div class="card shadow-sm mb-3 mock-new"><span class="badge bg-success mock-tag">NEW: periods with unlock / check now</span>
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+          <h6 class="mb-0"><i class="ti ti-calendar"></i> Periods</h6>
+          <a href="06_statement.html" class="btn btn-sm btn-outline-primary"><i class="ti ti-plus"></i> Generate any period</a>
+        </div>
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item d-flex justify-content-between align-items-center bg-info-subtle"><span><strong>October 2026</strong></span><span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-lock-open"></i> Open</span></li>
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between align-items-center"><span>Q2 FY27 · Jul–Sep</span><span class="badge bg-success-subtle text-success"><i class="ti ti-lock"></i> Locked 29/11</span></div>
+            <div class="d-flex gap-1 mt-1"><button class="btn btn-sm btn-outline-secondary"><i class="ti ti-refresh-dot"></i> Check now</button><button class="btn btn-sm btn-outline-secondary"><i class="ti ti-file-zip"></i> Audit support</button><button class="btn btn-sm btn-outline-danger"><i class="ti ti-lock-open"></i> Unlock</button></div></li>
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between align-items-center"><span>Q1 FY27 · Apr–Jun <i class="ti ti-message" title="Locked with a reason: HDFC debited Rs 10,000 of June bank charges…"></i></span><span class="badge bg-success-subtle text-success"><i class="ti ti-lock"></i> Locked 29/11</span></div>
+            <div class="d-flex gap-1 mt-1"><button class="btn btn-sm btn-outline-secondary"><i class="ti ti-refresh-dot"></i> Check now</button><button class="btn btn-sm btn-outline-secondary"><i class="ti ti-file-zip"></i> Audit support</button><button class="btn btn-sm btn-outline-danger"><i class="ti ti-lock-open"></i> Unlock</button></div></li>
+          <li class="list-group-item d-flex justify-content-between text-muted"><span>Before 01/04/2026</span><span>Opening balances, JV #62</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- State B: continuity failed -->
+  <div class="mock-state">
+    <h5 class="mb-3">State B — a locked period's record changed: continuity fails (step 5 opens itself)</h5>
+    <div class="card shadow-sm border-danger-subtle mock-new" style="max-width: 980px;"><span class="badge bg-success mock-tag">NEW: the decision, with both choices</span>
+      <div class="card-header bg-white d-flex align-items-center gap-2">
+        <span class="step-num bg-danger-subtle text-danger">5</span><h6 class="mb-0 flex-grow-1">5 · Checks agree</h6>
+        <span class="badge bg-danger-subtle text-danger"><i class="ti ti-alert-triangle"></i> Continuity: 2 accounts differ</span>
+      </div>
+      <div class="card-body small">
+        <table class="table table-bordered mb-2 align-middle">
+          <thead><tr><th>Account</th><th class="num">Q2 opening (today's records)</th><th class="num">Q1 closing (as locked)</th><th class="num">Difference</th></tr></thead>
+          <tbody>
+            <tr><td>Drawdown receivable</td><td class="num">₹11,24,000</td><td class="num">₹10,24,000</td><td class="num">₹1,00,000</td></tr>
+            <tr><td>HDFC Current A/c 0123</td><td class="num">₹2,29,71,000</td><td class="num">₹2,30,71,000</td><td class="num">(₹1,00,000)</td></tr>
+          </tbody>
+        </table>
+        <div class="mb-2"><strong>What changed:</strong> Coastal's payment of 30/04/2026 was edited from ₹30,00,000 to ₹29,00,000 after Q1 was locked.</div>
+        <div class="row g-2">
+          <div class="col-md-6"><div class="border rounded p-2 h-100"><strong>It belongs in Q1</strong><div class="text-muted mb-2">Unlock Q1, regenerate it and lock it again. Q1's figures change.</div><button class="btn btn-sm btn-outline-danger"><i class="ti ti-lock-open"></i> Unlock Q1</button></div></div>
+          <div class="col-md-6"><div class="border rounded p-2 h-100"><strong>Leave Q1 as locked</strong><div class="text-muted mb-2">Undo the edit, and record the ₹1,00,000 as a journal in this period.</div><a href="05_journals.html" class="btn btn-sm btn-outline-primary"><i class="ti ti-notebook"></i> New journal voucher</a></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

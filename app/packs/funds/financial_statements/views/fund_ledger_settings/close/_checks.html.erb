@@ -1,0 +1,77 @@
+<%# Step 5 — the checks as "A vs B" (fund-ledger-simplify K2): what the ledger works out against what it is compared
+    with, and the difference. Folded to one line when they all agree. A failed continuity check lists the accounts with
+    both figures and the two ways out. The bank check lives in step 3. Locals: close (FundLedgerClose), fund, step %>
+<% comparisons = close.comparisons %>
+<% warnings = close.other_warnings %>
+<% previous = close.previous_locked %>
+<% compared = ->(check) {
+     side = FundLedgerClose::COMPARES[check["key"]]
+     check["key"] == "continuity" && previous ? [side[0], "#{previous.period_label} closings, as locked"] : side
+   } %>
+<% failed = close.failed_checks.reject { |c| c["key"] == "cash" } %>
+<% agree = comparisons.count { |c| c["status"] == "passed" } %>
+<% summary = close.generated? ? "#{agree} of #{comparisons.size} agree: #{comparisons.map { |c| fs_check_label(c) }.to_sentence}" : "checked once the statements are generated" %>
+<% badge = failed.any? ? fl_close_badge("#{failed.size} #{'check'.pluralize(failed.size)} apart", "danger", "ti-alert-triangle") : nil %>
+<% table = capture do %>
+  <table class="table table-bordered mb-2 align-middle" id="fl_close_checks_table">
+    <thead><tr><th>Check</th><th>Ledger says <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Worked out by CapHive from its records, the uploads and approved journals"></i></th>
+      <th>Compared with <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="Uploaded from outside (NAV, each investor's capital), or the last locked period"></i></th><th>Result</th></tr></thead>
+    <tbody>
+      <% comparisons.each do |check| %>
+        <% a, b = compared.call(check) %>
+        <tr id="fl_close_check_<%= check['key'] %>" class="<%= 'table-danger' if check['status'] == 'failed' %>">
+          <td><%= fs_check_label(check) %> <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-title="<%= fs_check_help(check)[:short] %>"></i></td>
+          <td><%= a %></td>
+          <td><%= b %><% if check["status"] == "skipped" && check["note"].present? %><div class="text-muted"><%= check["note"] %></div><% end %></td>
+          <td><%= fl_close_check_result(check, fund) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <% warnings.each do |warning| %>
+    <% asks = FundLedgerWarnings::REASON_KEYS.include?(warning["key"]) %>
+    <div class="d-flex flex-wrap align-items-start gap-2 mb-1" id="fl_close_warning_<%= warning['key'] %>">
+      <i class="ti ti-alert-triangle <%= asks ? 'text-danger' : 'text-muted' %>"></i>
+      <span class="flex-grow-1"><strong><%= fs_check_label(warning) %>:</strong> <%= warning["note"] %>
+        <span class="text-muted"><%= asks ? "Lock will ask why." : "A reminder; Lock doesn't ask." %></span></span>
+      <% if %w[fl_unexplained_deductions fl_split_misfit].include?(warning["key"]) %>
+        <%= link_to events_fund_ledger_setting_path(fund_id: fund.id), class: "btn btn-sm btn-outline-secondary" do %><i class="ti ti-route"></i> <%= fl_t(:posting_rules) %><% end %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>
+<%= render layout: "fund_ledger_settings/close/step", locals: { step:, badge:, open: close.generated? && failed.any? && !close.locked?, summary: } do %>
+  <% if close.generated? && failed.any? && !close.locked? %>
+    <%= table %>
+    <% breaks = close.continuity_breaks %>
+    <% if breaks.any? %>
+      <div class="fw-semibold mt-2 mb-1"><i class="ti ti-link-off"></i> Continuity: <%= pluralize(breaks.size, "account") %> no longer match <%= previous.period_label %> as locked</div>
+      <table class="table table-bordered mb-2 align-middle" id="fl_close_continuity">
+        <thead><tr><th>Account</th><th class="text-end">Opening now (today's records)</th><th class="text-end">Closing as locked</th><th class="text-end">Difference</th></tr></thead>
+        <tbody>
+          <% breaks.each do |br| %>
+            <tr><td><%= br.name %></td><td class="text-end"><%= fs_amount(br.opening, fund) %></td><td class="text-end"><%= fs_amount(br.closing, fund) %></td>
+              <td class="text-end"><%= fs_amount(br.opening - br.closing, fund) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+      <div class="mb-2">A record dated in <%= previous.period_label %> changed after it was locked. Decide where the difference belongs:</div>
+      <% run = fl_close_locked_run(previous, @locked_runs) %>
+      <div class="row g-2" id="fl_close_continuity_choices">
+        <div class="col-md-6"><div class="border rounded p-2 h-100"><strong>It belongs in <%= previous.period_label %></strong>
+          <div class="text-muted mb-2">Unlock it, regenerate it and lock it again. Its figures change.</div>
+          <%= fl_close_unlock_button(previous, run, id: "fl_close_unlock_previous", label: "Unlock #{previous.period_label}") if run && policy(run).unlock? %></div></div>
+        <div class="col-md-6"><div class="border rounded p-2 h-100"><strong>Leave <%= previous.period_label %> as locked</strong>
+          <div class="text-muted mb-2">Reverse the change, and record the difference as a <%= fl_t(:journal).downcase %> in this period.</div>
+          <%= link_to new_fund_ledger_journal_path(fund_id: fund.id), class: "btn btn-sm btn-outline-primary", id: "fl_close_continuity_journal" do %><i class="ti ti-notebook"></i> New <%= fl_t(:journal).downcase %><% end %></div></div>
+      </div>
+    <% end %>
+    <div class="mt-2"><strong>What to do:</strong> a check apart keeps Lock off. <a href="#" data-bs-toggle="modal" data-bs-target="#fs_checks_help">How checks work</a></div>
+  <% elsif close.generated? %>
+    <%# Opened by itself only when a warning will make Lock ask why %>
+    <details id="fl_close_checks_detail"<%= ' open' if warnings.any? { |w| FundLedgerWarnings::REASON_KEYS.include?(w["key"]) } %>>
+      <summary class="text-muted">Show the comparisons<%= " and #{pluralize(warnings.size, 'warning')}" if warnings.any? %></summary>
+      <div class="mt-2"><%= table %></div>
+    </details>
+  <% end %>
+<% end %>

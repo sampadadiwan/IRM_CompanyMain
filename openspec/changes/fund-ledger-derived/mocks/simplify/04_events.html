@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger simplified v2: How CapHive records events</title>
+<!-- Hand-made mock, v2. Patterns copied from: fund_ledger_settings/_events (account · goes · by, Split buttons, See them),
+     fund_ledger_splits/_form (split kinds). New things outlined in dashed green. Data: the showcase fund. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<style>
+  body { background: var(--bs-tertiary-bg); }
+  .mock-new { outline: 2px dashed var(--bs-success); outline-offset: 3px; position: relative; }
+  .mock-tag { position: absolute; top: -10px; right: -6px; font-size: .65rem; z-index: 2; }
+  .mock-note { font-size: .8rem; }
+  .mock-state { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid var(--bs-border-color); }
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="container-fluid mw-100 p-3">
+
+  <div class="alert alert-secondary mock-note">
+    <i class="ti ti-info-circle"></i> <strong>v2 · How CapHive records events</strong> (posting rules), a pill under Accounts. One card per event, labelled
+    <strong>Fixed</strong>, with the fund's last real event; adjustments (splits) sit under the line they change, with <strong>Adjust</strong> on lines that can be split.
+    State B is the Adjust form with its three kinds. <a href="index.html">All mocks</a> · next: <a href="05_journals.html">Journal vouchers</a>
+  </div>
+
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0">Financial Statements <span class="text-muted fs-5">· <a href="#">Ledger Showcase Fund</a></span></h1>
+    <a href="07_setup.html" class="btn btn-sm btn-outline-secondary"><i class="ti ti-settings"></i> Setup</a>
+  </div>
+  <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row">
+    <a href="01_close.html" class="nav-link"><i class="ti ti-checklist"></i> Close the period</a>
+    <a href="06_statement.html" class="nav-link"><i class="ti ti-file-spreadsheet"></i> Statements</a>
+    <a href="05_journals.html" class="nav-link"><i class="ti ti-notebook"></i> Journal vouchers <span class="badge rounded-pill bg-info-subtle text-info">1</span></a>
+    <a href="02_accounts.html" class="nav-link active"><i class="ti ti-list-details"></i> Accounts</a>
+  </nav>
+  <nav class="nav nav-pills mb-3">
+    <a class="nav-link" href="02_accounts.html"><i class="ti ti-list-details"></i> Accounts</a>
+    <a class="nav-link" href="02_accounts.html#rules"><i class="ti ti-upload"></i> Upload rules</a>
+    <a class="nav-link active" href="04_events.html"><i class="ti ti-building-bank"></i> How CapHive records events</a>
+    <a class="nav-link" href="08_daybook.html"><i class="ti ti-arrows-exchange"></i> All transactions</a>
+  </nav>
+
+  <div class="alert alert-info small d-flex gap-2"><i class="ti ti-bulb fs-5"></i>
+    <div>For each event CapHive keeps (a payment, a distribution, a trade, a valuation), these lines are worked out in your account names.
+      They are fixed and not the same as upload rules. What you can change: which account does each job (<a href="07_setup.html">Setup</a>), and <strong>adjustments</strong>.
+      <i class="ti ti-info-circle" title="Accounting term: posting rules. In Tally terms, each card is a voucher class that always posts to the same ledgers."></i></div>
+  </div>
+
+  <div class="row row-cols-1 row-cols-xl-2 g-3">
+    <div class="col"><div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center"><h6 class="mb-0"><i class="ti ti-cash"></i> An investor pays a call</h6><span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-lock"></i> Fixed</span></div>
+      <div class="card-body small">
+        <table class="table table-bordered mb-2 align-middle">
+          <thead><tr><th>Account</th><th>Goes</th><th>By</th></tr></thead>
+          <tbody>
+            <tr><td>HDFC Current A/c 0123</td><td><span class="badge bg-success-subtle text-success"><i class="ti ti-arrow-up"></i> up</span></td><td>the amount paid</td></tr>
+            <tr><td>Drawdown receivable</td><td><span class="badge bg-danger-subtle text-danger"><i class="ti ti-arrow-down"></i> down</span></td><td>the amount paid</td></tr>
+          </tbody>
+        </table>
+        <div class="text-muted"><i class="ti ti-history"></i> Last: Coastal paid ₹10,24,000 on 05/07/2026. <a href="08_daybook.html" class="btn btn-sm btn-outline-secondary ms-1"><i class="ti ti-arrows-exchange"></i> See all 3</a></div>
+      </div></div></div>
+
+    <div class="col"><div class="card shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center"><h6 class="mb-0"><i class="ti ti-arrow-back-up"></i> A distribution is paid</h6><span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-lock"></i> Fixed</span></div>
+      <div class="card-body small">
+        <table class="table table-bordered mb-2 align-middle">
+          <thead><tr><th>Account</th><th>Goes</th><th>By</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>Distributions to unitholders</td><td><span class="badge bg-danger-subtle text-danger"><i class="ti ti-arrow-down"></i> down</span></td><td>the gross</td><td><button class="btn btn-sm btn-outline-primary"><i class="ti ti-arrows-split"></i> Adjust</button></td></tr>
+            <tr><td class="ps-4 text-muted" colspan="3"><i class="ti ti-corner-down-right"></i> Distribution Type = Return of capital → <strong>Return of capital</strong></td><td><button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i></button></td></tr>
+            <tr><td>HDFC Current A/c 0123</td><td><span class="badge bg-danger-subtle text-danger"><i class="ti ti-arrow-down"></i> down</span></td><td>the net paid</td><td></td></tr>
+            <tr><td>TDS payable</td><td><span class="badge bg-success-subtle text-success"><i class="ti ti-arrow-up"></i> up</span></td><td>the tax withheld</td><td><button class="btn btn-sm btn-outline-primary"><i class="ti ti-arrows-split"></i> Adjust</button></td></tr>
+            <tr><td>Unit capital contributed</td><td><span class="badge bg-success-subtle text-success"><i class="ti ti-arrow-up"></i> up</span></td><td>any amount reinvested</td><td></td></tr>
+            <tr><td>Management fee payable</td><td><span class="badge bg-success-subtle text-success"><i class="ti ti-arrow-up"></i> up</span></td><td>everything else kept back</td><td><button class="btn btn-sm btn-outline-primary"><i class="ti ti-arrows-split"></i> Adjust</button></td></tr>
+            <tr><td class="ps-4 text-muted" colspan="3"><i class="ti ti-corner-down-right"></i> fee "Carry Paid in distribution" → <strong>Carry payable</strong></td><td><button class="btn btn-sm btn-outline-secondary"><i class="ti ti-edit"></i></button></td></tr>
+          </tbody>
+        </table>
+        <div class="text-muted"><i class="ti ti-history"></i> Last: Distribution 2, ₹20,00,000 on 15/08/2026. <a href="08_daybook.html" class="btn btn-sm btn-outline-secondary ms-1"><i class="ti ti-arrows-exchange"></i> See all 4</a></div>
+      </div></div></div>
+  </div>
+
+  <div class="card shadow-sm mt-3">
+    <div class="card-body small d-flex flex-wrap gap-2 align-items-center">
+      <span class="text-muted me-1">Also, each as a card like the above:</span>
+      <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-file-dollar"></i> Capital call (1 adjustment)</span>
+      <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-shopping-cart"></i> Investment bought</span>
+      <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-trending-up"></i> Investment sold (1 adjustment)</span>
+      <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-chart-dots"></i> Holding valued</span>
+      <span class="ms-auto text-muted">Not recorded: portfolio dividends (enter a Receipt voucher), stock conversions, commitment changes</span>
+    </div>
+  </div>
+
+  <!-- State B: the Adjust form -->
+  <div class="mock-state">
+    <h5 class="mb-3">State B — Adjust "Management fee payable · everything else kept back" (a distribution)</h5>
+    <div class="card shadow-sm mock-new" style="max-width: 820px;"><span class="badge bg-success mock-tag">kept: the three kinds of split, in plain words</span>
+      <div class="card-header bg-white"><h6 class="mb-0"><i class="ti ti-arrows-split"></i> Move part of this line to another account</h6></div>
+      <div class="card-body small">
+        <label class="form-label">How much moves?</label>
+        <div class="form-check"><input class="form-check-input" type="radio" checked name="k"><label class="form-check-label"><strong>A fee, by its name</strong>: that fee's amount on each payment</label></div>
+        <div class="ms-4 mb-2"><select class="form-select form-select-sm w-auto"><option>Carry Paid in distribution</option></select></div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="k"><label class="form-check-label"><strong>A number field</strong> on the record, e.g. an exit cost</label></div>
+        <div class="form-check mb-2"><input class="form-check-input" type="radio" name="k"><label class="form-check-label"><strong>Every record with a chosen value</strong>, e.g. Distribution Type = Return of capital (the whole line moves)</label></div>
+        <label class="form-label">To</label><select class="form-select form-select-sm w-auto mb-2"><option>Carry payable</option></select>
+        <div class="border rounded p-2 bg-body-tertiary mb-2">Distribution 1 would then show: Management fee payable +₹0 · <strong>Carry payable +₹1,00,000</strong>. The bank doesn't change (−₹42,00,000 either way).</div>
+        <div class="text-muted mb-2">Applies to every distribution since 01/04/2026 once draft statements are regenerated. Locked periods don't change.</div>
+        <button class="btn btn-outline-primary"><i class="ti ti-device-floppy"></i> Save adjustment</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

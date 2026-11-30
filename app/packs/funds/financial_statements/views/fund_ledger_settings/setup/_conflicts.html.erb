@@ -1,0 +1,61 @@
+<%# Conflicts and accounts without an offset account (fund-ledger-simplify K9, moved from the old Overview to Setup): an
+    upload rule feeding an account the ledger fills itself would count it twice — Exclude it, or for the bank balance
+    use it as the balance as per bank; an income or expense account with no other side needs one.
+    Locals: fund, check (FundLedgerSwitchCheck), conflict_names ({ rule id => entry names }), can_edit %>
+<% conflicts = check.conflicts %>
+<% unruled = check.unruled %>
+<% if conflicts.any? || unruled.any? %>
+  <div class="card shadow-sm mb-3 border-danger" id="fl_conflicts">
+    <% if conflicts.any? %>
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 text-danger"><i class="ti ti-arrows-cross me-1"></i>Conflicts</h6>
+        <span class="small text-muted">Mapping rules that send entries to accounts the ledger fills itself
+          <i class="ti ti-info-circle" data-bs-toggle="tooltip" data-bs-title="With the ledger on, balance-sheet accounts and realised / unrealised gains come from CapHive's records and journals. An upload into them would be counted twice."></i></span>
+      </div>
+      <table class="table table-bordered dataTable action_table hover mb-0">
+        <thead><tr><th>Rule</th><th>Sends to</th><th>Why it conflicts</th><% if can_edit %><th>Actions</th><% end %></tr></thead>
+        <tbody>
+          <% conflicts.each do |c| %>
+            <tr id="fl_conflict_<%= c[:rule].id %>">
+              <td><%= c[:rule].key_label %></td>
+              <td><%= c[:account].name %></td>
+              <td class="small"><%= c[:why] %></td>
+              <% if can_edit %>
+                <td class="text-nowrap">
+                  <% if c[:bank] %>
+                    <%= form_with url: resolve_conflict_fund_ledger_setting_path(fund_id: fund.id, return_to: request.fullpath), method: :post, class: "d-inline-flex gap-1", data: { turbo: false } do %>
+                      <%= hidden_field_tag :rule_id, c[:rule].id %>
+                      <%= hidden_field_tag :resolution, "bank_statement" %>
+                      <% if c[:rule].name.blank? %>
+                        <%# Any-name rule: type or pick the entry name that holds the bank balance %>
+                        <%= text_field_tag :entry_name, (conflict_names[c[:rule].id] || []).first, class: "form-control form-control-sm", placeholder: "Entry name",
+                                           list: "fl_entry_names_#{c[:rule].id}", id: "fl_entry_name_#{c[:rule].id}", required: true %>
+                        <datalist id="fl_entry_names_<%= c[:rule].id %>"><% (conflict_names[c[:rule].id] || []).each do |n| %><option value="<%= n %>"></option><% end %></datalist>
+                      <% end %>
+                      <%= button_tag type: "submit", class: "btn btn-sm btn-outline-primary", id: "fl_use_bank_statement_#{c[:rule].id}" do %>
+                        <i class="ti ti-building-bank"></i> Use as bank statement balance
+                      <% end %>
+                    <% end %>
+                  <% end %>
+                  <%= button_to "Exclude", resolve_conflict_fund_ledger_setting_path(fund_id: fund.id, rule_id: c[:rule].id, resolution: "exclude", return_to: request.fullpath),
+                                method: :post, class: "btn btn-sm btn-outline-secondary", form_class: "d-inline", id: "fl_exclude_#{c[:rule].id}", data: { turbo: false } %>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+    <% if unruled.any? %>
+      <div class="card-header bg-white <%= 'border-top' if conflicts.any? %>"><h6 class="mb-0 text-danger"><i class="ti ti-circle-x me-1"></i>Accounts without an <%= fl_t(:offset_account).downcase %></h6></div>
+      <ul class="list-group list-group-flush" id="fl_unruled">
+        <% unruled.each do |account| %>
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span><%= account.name %> <span class="small text-muted">(<%= account.type_label.downcase %>)</span></span>
+            <%= link_to "Set", edit_financial_statement_account_path(account, return_to: request.fullpath), class: "btn btn-sm btn-outline-primary" if can_edit %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+<% end %>
