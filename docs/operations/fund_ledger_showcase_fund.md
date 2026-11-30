@@ -118,7 +118,7 @@ fund you can see it.
 | [System account](#system-accounts-the-jobs-the-posting-rules-write-to) | One of 11 fixed jobs (Bank, Drawdown receivable…) and which account does it | Bank = HDFC Current A/c 0123 |
 | [Split](#splits-how-a-split-changes-a-posted-line) | Moves part of a posted line to an account the fund picks | [Carry → Carry payable](#source-4-splits-carry-kept-back-from-distribution-1) |
 | [Ledger start date](#time-start-date-opening-balance-periods-and-locks) | First day the ledger counts | 01/04/2026 |
-| [Opening balance](#step-5-opening-balance-jv-62-dated-31032026) | The audited Balance Sheet the day before the start date | JV #62 |
+| [Opening balance](#step-5-opening-balance-jv-21-dated-31032026) | The audited Balance Sheet the day before the start date | JV #21 |
 | [Conflict](#step-6-conflicts-then-switch-on) | An old mapping rule that would count ledger figures twice | Bank balance and gain uploads |
 | [Switching on and off](#10-switching-the-ledger-off-and-on-again) | Turning the ledger on or off for the fund; only freely while nothing is locked | Q1 off and on |
 
@@ -126,11 +126,11 @@ fund you can see it.
 
 | Concept | In one line | In this fund |
 |---|---|---|
-| [Journal voucher](#source-3-journal-vouchers-paying-the-manager-jv-65) | Lines typed for what CapHive has no record of; no mapping rule, no offset | JV #65 |
-| [Maker–checker](#5-caphives-ledger-words) | The preparer can never approve; a second person must | Meera prepares, Ravi approves |
-| [A journal's life](#a-journals-life-draft-to-approved) | Draft → waiting → approved, or rejected back to draft | October's #73, #74, #75 |
-| [Reversal](#q2-c-correcting-an-approved-journal-jv-69--70--71) | Approved journals are never edited: reverse, then re-enter | JV #69 → #70 → #71 |
-| [Importing from Excel](#q2-b-importing-journals-from-excel-jv-66-67-and-one-refused) | Many journals at once; each whole or not at all; never twice | JV #66, #67; J-COURIER refused |
+| [Journal voucher](#source-3-journal-vouchers-paying-the-manager-jv-24) | Lines typed for what CapHive has no record of; no mapping rule, no offset | JV #24 |
+| [Maker–checker](#5-caphives-ledger-words) | The preparer can never approve; a second person must | FM21 User prepares, FM7 User1 approves |
+| [A journal's life](#a-journals-life-draft-to-approved) | Draft → waiting → approved, or rejected back to draft | October's #32, #33, #34 |
+| [Reversal](#q2-c-correcting-an-approved-journal-jv-28--29--30) | Approved journals are never edited: reverse, then re-enter | JV #28 → #29 → #30 |
+| [Importing from Excel](#q2-b-importing-journals-from-excel-jv-25-26-and-one-refused) | Many journals at once; each whole or not at all; never twice | JV #25, #26; J-COURIER refused |
 
 **Checks, locking and reports**
 
@@ -142,7 +142,7 @@ fund you can see it.
 | [What a lock freezes](#time-start-date-opening-balance-periods-and-locks) | Figures frozen; lines still worked out from today's records; no regenerating or approving into it | Q1, Q2 |
 | [Continuity](#time-start-date-opening-balance-periods-and-locks) | Each opening must equal the last locked closing | Q2 passes; refusal 21 fails |
 | [Audit support as locked](#q1-close-step-4-audit-support-filed-automatically) | The Excel filed at lock: the lines exactly as they were | Q1 and Q2 |
-| [Portfolio income warning](#what-each-check-compares) | A reminder that dividends from portfolio companies need a journal | Northwind's dividend, JV #72 |
+| [Portfolio income warning](#what-each-check-compares) | A reminder that dividends from portfolio companies need a journal | Northwind's dividend, JV #31 |
 | [This period card](#the-this-period-card-mid-close) | The Overview's checklist for closing the newest period | October, mid-close |
 | [Day book, drill-down, trial balance](#15-the-day-book-and-the-downloads) | Every transaction with both sides; the lines behind a figure; every account's movements | 30 transactions |
 
@@ -180,41 +180,39 @@ flowchart LR
 
 | What | Value |
 |---|---|
-| Site | The development site |
-| Firm (entity) | **Golden Capital**, entity id **1972** |
-| Fund | **Ledger Showcase Fund**, fund id **395** |
+| Site | **Staging**: https://dev.altconnects.com |
+| Firm (entity) | **Demo Fund**, entity id **157** |
+| Fund | **Ledger Showcase Fund**, fund id **382** |
 | How to open it | Sidebar → **Funds** → **Ledger Showcase Fund** → **Financials ▾ → Statements** → **Ledger** tab |
-| Person who prepares | **Meera Iyer** (user 413): prepares journals, uploads, generates statements |
-| Person who approves | **Ravi Menon** (user 414): approves journals and locks statements |
+| Person who prepares | **FM21 User** (user 379, finance@caphive.com): prepares journals, uploads, generates statements |
+| Person who approves | **FM7 User1** (user 103, fm1@demofund.com): approves journals and locks statements |
 
-**Links into the app** (development site, http://localhost:3001). Sign in as Meera first; open the approver's pages as Ravi.
+**Links into the app** (staging, https://dev.altconnects.com). Sign in as FM21 User first; open the approver's pages as FM7 User1.
 
 | Page | What you'll see there | Link |
 |---|---|---|
-| The fund | The fund's own page | [/funds/395](http://localhost:3001/funds/395) |
-| Ledger → Overview | Switch on/off, the This period card, system accounts, **Posting rules** (splits) | [/fund_ledger_setting?fund_id=395](http://localhost:3001/fund_ledger_setting?fund_id=395) |
-| Ledger → Settings | Start date, bank statement balance | [/fund_ledger_setting/edit?fund_id=395](http://localhost:3001/fund_ledger_setting/edit?fund_id=395) |
-| Ledger → Journal vouchers | Every journal, with its status | [/fund_ledger_journals?fund_id=395](http://localhost:3001/fund_ledger_journals?fund_id=395) |
-| Ledger → Day book | Every transaction, both sides | [/fund_ledger_transactions?fund_id=395](http://localhost:3001/fund_ledger_transactions?fund_id=395) |
-| Setup wizard (all six steps) | One step per screen | [step 1](http://localhost:3001/fund_ledger_setup?fund_id=395&step=accounts) · [2](http://localhost:3001/fund_ledger_setup?fund_id=395&step=system_accounts) · [3](http://localhost:3001/fund_ledger_setup?fund_id=395&step=offsets) · [4](http://localhost:3001/fund_ledger_setup?fund_id=395&step=start_date) · [5](http://localhost:3001/fund_ledger_setup?fund_id=395&step=opening) · [6](http://localhost:3001/fund_ledger_setup?fund_id=395&step=review) |
-| Mapping tab | Statement accounts and mapping rules | [/financial_statement_mappings?fund_id=395](http://localhost:3001/financial_statement_mappings?fund_id=395) |
-| Statements tab | The three statement sets | [/financial_statements?fund_id=395](http://localhost:3001/financial_statements?fund_id=395) |
-| Q1 FY27 statements (locked, with a reason) | Statement set 18 | [/financial_statements/18](http://localhost:3001/financial_statements/18) |
-| Q2 FY27 statements (locked, clean) | Statement set 19 | [/financial_statements/19](http://localhost:3001/financial_statements/19) |
-| October 2026 statements (draft) | Statement set 20 | [/financial_statements/20](http://localhost:3001/financial_statements/20) |
-| Account entries (the uploads) | Every uploaded entry | [/account_entries?fund_id=395](http://localhost:3001/account_entries?fund_id=395) |
-| Capital calls | Drawdown 1 and 2 | [/capital_calls?fund_id=395](http://localhost:3001/capital_calls?fund_id=395) |
-| Distributions | Distribution 1 and 2 | [/capital_distributions?fund_id=395](http://localhost:3001/capital_distributions?fund_id=395) |
-| Portfolio | Northwind, Aurora, Saffron | [/portfolio_investments?fund_id=395](http://localhost:3001/portfolio_investments?fund_id=395) |
+| The fund | The fund's own page | [/funds/382](https://dev.altconnects.com/funds/382) |
+| Ledger → Overview | Switch on/off, the This period card, system accounts, **Posting rules** (splits) | [/fund_ledger_setting?fund_id=382](https://dev.altconnects.com/fund_ledger_setting?fund_id=382) |
+| Ledger → Settings | Start date, bank statement balance | [/fund_ledger_setting/edit?fund_id=382](https://dev.altconnects.com/fund_ledger_setting/edit?fund_id=382) |
+| Ledger → Journal vouchers | Every journal, with its status | [/fund_ledger_journals?fund_id=382](https://dev.altconnects.com/fund_ledger_journals?fund_id=382) |
+| Ledger → Day book | Every transaction, both sides | [/fund_ledger_transactions?fund_id=382](https://dev.altconnects.com/fund_ledger_transactions?fund_id=382) |
+| Setup wizard (all six steps) | One step per screen | [step 1](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=accounts) · [2](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=system_accounts) · [3](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=offsets) · [4](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=start_date) · [5](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=opening) · [6](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=review) |
+| Mapping tab | Statement accounts and mapping rules | [/financial_statement_mappings?fund_id=382](https://dev.altconnects.com/financial_statement_mappings?fund_id=382) |
+| Statements tab | The three statement sets | [/financial_statements?fund_id=382](https://dev.altconnects.com/financial_statements?fund_id=382) |
+| Q1 FY27 statements (locked, with a reason) | Statement set 18 | [/financial_statements/9](https://dev.altconnects.com/financial_statements/9) |
+| Q2 FY27 statements (locked, clean) | Statement set 19 | [/financial_statements/10](https://dev.altconnects.com/financial_statements/10) |
+| October 2026 statements (draft) | Statement set 20 | [/financial_statements/11](https://dev.altconnects.com/financial_statements/11) |
+| Account entries (the uploads) | Every uploaded entry | [/account_entries?fund_id=382](https://dev.altconnects.com/account_entries?fund_id=382) |
+| Capital calls | Drawdown 1 and 2 | [/capital_calls?fund_id=382](https://dev.altconnects.com/capital_calls?fund_id=382) |
+| Distributions | Distribution 1 and 2 | [/capital_distributions?fund_id=382](https://dev.altconnects.com/capital_distributions?fund_id=382) |
+| Portfolio | Northwind, Aurora, Saffron | [/portfolio_investments?fund_id=382](https://dev.altconnects.com/portfolio_investments?fund_id=382) |
 
 Further links sit next to each step in the tour: look for **Open in the app**.
 
-> **Screen words:** this guide uses the India site's words: **Bank**, **Journal voucher**, **Day book**. The
-> development site runs as the US site, so its screens say **Cash**, **Journal entry** and **Journal report** for the
-> same things. See [Terms in India and the US](../user_guides/fund_ledger_user_guide.md#terms-in-india-and-the-us).
-
-> **Don't be confused by:** three half-finished funds from failed builds, named "Ledger Showcase Fund 2026-11-29
-> 12:04", "… 12:06" and "… 12:10". The real one is named exactly **Ledger Showcase Fund**.
+> **Screen words and dates:** this guide uses the India site's words: **Bank**, **Journal voucher**, **Day book**, and
+> dd/mm/yyyy dates. Staging runs as the US site, so its screens say **Cash**, **Journal entry** and **Journal report**
+> for the same things, and show dates as mm/dd/yyyy (01/04/2026 here is 04/01/2026 there). See
+> [Terms in India and the US](../user_guides/fund_ledger_user_guide.md#terms-in-india-and-the-us).
 
 The site's own help pages are the [Fund Ledger User Guide](../user_guides/fund_ledger_user_guide.md) and the
 [Financial Statements User Guide](../user_guides/financial_statements_user_guide.md).
@@ -245,7 +243,7 @@ flowchart LR
 | Word | Plain meaning | In this fund |
 |---|---|---|
 | **AIF** | Alternative Investment Fund, the Indian legal form for private equity and venture funds | Ledger Showcase Fund is an Indian AIF |
-| **GP / manager** | The firm that runs the fund and chooses the investments | Golden Capital |
+| **GP / manager** | The firm that runs the fund and chooses the investments | Demo Fund |
 | **LP / investor** | Someone who has put money into the fund | Banyan Family Office and Coastal Pension Trust |
 | **Commitment** | The total an investor has promised to put in over the fund's life. It's paid in parts, when asked | Banyan 600, Coastal 400: 1,000 in all |
 | **Capital call (drawdown)** | The fund asking investors to pay part of what they promised, by a due date | Drawdown 2 asked for 10% of each commitment |
@@ -426,7 +424,7 @@ no record of: a bill, bank interest, the bank's balance, the NAV.
 | Reporting date | 30/06/2026 | The date it belongs to |
 | Amount | 1.50 | How much |
 
-**Fund 395's expense and income rows for Q1** (all dated 30/06/2026):
+**Fund 382's expense and income rows for Q1** (all dated 30/06/2026):
 
 | Entry type | Name | Amount |
 |---|---|---:|
@@ -436,7 +434,7 @@ no record of: a bill, bank interest, the bank's balance, the NAV.
 | Fees | GST on Mgmt Fee | 0.90 |
 | Income | Interest | 1.20 |
 
-> **Open in the app:** [Account entries](http://localhost:3001/account_entries?fund_id=395)
+> **Open in the app:** [Account entries](https://dev.altconnects.com/account_entries?fund_id=382)
 
 #### 2. Mapping rule
 
@@ -452,7 +450,7 @@ the two.
 **What else to know:**
 - **Several names can go to one account.** "Fees · Management Fee" and "Fees · GST on Mgmt Fee" both go to Management
   fee (incl. GST), so that line shows 5.90.
-- **Excluded:** a rule can deliberately keep rows off the statements. Fund 395 does this for figures it uploads only
+- **Excluded:** a rule can deliberately keep rows off the statements. Fund 382 does this for figures it uploads only
   for the checks to compare against, such as the NAV.
 - **Unmapped:** a row that no rule matches is listed as Unmapped, never silently dropped. The statements can't be
   locked until every row is mapped or excluded.
@@ -464,7 +462,7 @@ flowchart LR
   R3["Row<br/>Fees · GST on Mgmt Fee · 0.90"] -->|"mapping rule"| A2
 ```
 
-> **Open in the app:** [Mapping tab](http://localhost:3001/financial_statement_mappings?fund_id=395). More detail:
+> **Open in the app:** [Mapping tab](https://dev.altconnects.com/financial_statement_mappings?fund_id=382). More detail:
 > [Mapping account entries to accounts](../user_guides/financial_statements_user_guide.md#mapping-account-entries-to-accounts).
 
 **Without the ledger, that's the whole story.** Each row lands on one statement account and nothing else happens.
@@ -483,7 +481,7 @@ account, the other side goes to this account"*. On screen it's called **Offset a
 - **The bank:** paid (or, for income, received) straight away.
 - **A payable:** owed, until someone pays it with a journal.
 
-**Fund 395's offset accounts:**
+**Fund 382's offset accounts:**
 
 | Statement account | Offset account | Meaning |
 |---|---|---|
@@ -501,9 +499,9 @@ account, the other side goes to this account"*. On screen it's called **Offset a
 - **Gains don't need one either.** Realised and unrealised gains are worked out from sales and valuations, not from
   uploads.
 
-> **Open in the app:** all at once in [setup step 3](http://localhost:3001/fund_ledger_setup?fund_id=395&step=offsets), or one account at a
-> time in its **Ledger** box, e.g. [Professional fees](http://localhost:3001/financial_statement_accounts/345/edit) or
-> [Management fee (incl. GST)](http://localhost:3001/financial_statement_accounts/363/edit).
+> **Open in the app:** all at once in [setup step 3](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=offsets), or one account at a
+> time in its **Ledger** box, e.g. [Professional fees](https://dev.altconnects.com/financial_statement_accounts/104/edit) or
+> [Management fee (incl. GST)](https://dev.altconnects.com/financial_statement_accounts/122/edit).
 
 #### How the three fit together
 
@@ -549,7 +547,7 @@ flowchart LR
 | Statement account → offset account | **At most one** offset account per income or expense account | The offset account must be an **asset or liability** account: the bank, or a payable |
 | Balance Sheet account → offset account | **None** | The bank and payables are themselves the other side, so they never have one |
 
-**Layer 2: fund 395, for real**
+**Layer 2: fund 382, for real**
 
 Solid arrows are **mapping rules** (numbered as in Source 2's table). Dotted arrows are **offset accounts**.
 
@@ -597,7 +595,7 @@ flowchart LR
 - **The bank balance row is mapped to Excluded,** so it never adds to the bank. The bank reconciliation only *compares*
   it with the bank that CapHive works out.
 
-**See the same picture in the app:** the [Mapping tab](http://localhost:3001/financial_statement_mappings?fund_id=395)
+**See the same picture in the app:** the [Mapping tab](https://dev.altconnects.com/financial_statement_mappings?fund_id=382)
 shows all three together once the ledger is on.
 - **Accounts table:** an **Offset account** column next to every income and expense account.
 - **Rules table:** **Goes to** (line 1, from the mapping rule) beside **Other side** (line 2, from that account's offset
@@ -605,7 +603,7 @@ shows all three together once the ledger is on.
 - **The 💡 on a rule** opens "How this rule works": the rows it caught this period, and the two ledger lines each one
   makes.
 - **Not on the Mapping tab: posting rules.** They read CapHive's own records, not uploads, so they live on the
-  [Ledger Overview](http://localhost:3001/fund_ledger_setting?fund_id=395#fl_events) (see "The posting rules" below).
+  [Ledger Overview](https://dev.altconnects.com/fund_ledger_setting?fund_id=382#fl_events) (see "The posting rules" below).
   A blue note at the top of the Mapping tab says so, "Mapping rules are for uploaded entries only", and its
   **Posting rules** button opens that card.
 
@@ -748,7 +746,7 @@ Each source is worked through with one real event at the end of this section, in
 > offset account** pair produces for an upload, so the table covers every source in one place.
 
 **Open in the app:** the same table for this fund, in its own account names, is on the
-[Ledger Overview](http://localhost:3001/fund_ledger_setting?fund_id=395#fl_events) → **Posting rules · how each event is
+[Ledger Overview](https://dev.altconnects.com/fund_ledger_setting?fund_id=382#fl_events) → **Posting rules · how each event is
 recorded**. That's also where splits are added.
 
 #### System accounts: the jobs the posting rules write to
@@ -772,7 +770,7 @@ flowchart LR
     j10["Fee payable"]
     j11["Other fees collected"]
   end
-  subgraph ACC["Fund 395's accounts that do them (setup step 2)"]
+  subgraph ACC["Fund 382's accounts that do them (setup step 2)"]
     a1["HDFC Current A/c 0123"]
     a2["Drawdown receivable"]
     a3["Investments – cost"]
@@ -800,7 +798,7 @@ flowchart LR
 
 **Which events fill each job:**
 
-| Job | Fund 395's account | Type | Filled by |
+| Job | Fund 382's account | Type | Filled by |
 |---|---|---|---|
 | Bank | HDFC Current A/c 0123 | Asset | Collections (up), purchases (down), sales (up), distributions (down by the net paid). Also the offset account of most uploads |
 | Drawdown receivable | Drawdown receivable | Asset | Calls (up on the due date), collections (down) |
@@ -815,16 +813,16 @@ flowchart LR
 | Other fees collected | Other fees collected | Liability | Other Fees on calls |
 
 **What else to know:**
-- **Change** gives a job to a different account; **Rename** keeps the account and changes its name. Fund 395 did both in
+- **Change** gives a job to a different account; **Rename** keeps the account and changes its name. Fund 382 did both in
   setup step 2: the Bank job moved to the fund's own Cash at bank, then renamed HDFC Current A/c 0123.
 - **One account can be fed from several places.** Management fee payable does the Fee payable job (distributions), is
-  also the offset account of Management fee (uploads), and is paid down by journals (JV #65).
+  also the offset account of Management fee (uploads), and is paid down by journals (JV #24).
 - **No new jobs.** Each job exists because a CapHive record fills it. Anything else (Carry payable, Accrued expenses) is
   one of the fund's own accounts, filled by uploads, journals or splits.
 
 > **Open in the app:** the **System accounts** card on the
-> [Ledger Overview](http://localhost:3001/fund_ledger_setting?fund_id=395), or
-> [setup step 2](http://localhost:3001/fund_ledger_setup?fund_id=395&step=system_accounts).
+> [Ledger Overview](https://dev.altconnects.com/fund_ledger_setting?fund_id=382), or
+> [setup step 2](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=system_accounts).
 
 #### How a posting rule works: inputs, the steps, outputs
 
@@ -942,9 +940,9 @@ flowchart LR
 - **It applies to every matching event since the start date,** once the draft statements are regenerated. Locked
   statements don't change.
 - **Three ways to say how much moves:** a fee by name, a number field on the record, or a choice field's value. Fund
-  395 uses all three, in four splits ([§14](#14-the-four-splits)).
+  382 uses all three, in four splits ([§14](#14-the-four-splits)).
 
-> **Open in the app:** [Ledger Overview](http://localhost:3001/fund_ledger_setting?fund_id=395#fl_events) → **Posting
+> **Open in the app:** [Ledger Overview](https://dev.altconnects.com/fund_ledger_setting?fund_id=382#fl_events) → **Posting
 > rules**: each split is listed under the line it splits, and lines that can be split have a **Split** button.
 
 ### A journal's life: draft to approved
@@ -961,13 +959,13 @@ stateDiagram-v2
   Approved --> [*]: counts in the statements, never edited
 ```
 
-| Move | Button | Who can do it | What happens | In fund 395 |
+| Move | Button | Who can do it | What happens | In fund 382 |
 |---|---|---|---|---|
-| Start a journal | **New journal voucher**, **Import from Excel**, or **Reverse** on an approved one | Anyone with update access to the fund | A draft. Counts nowhere | JV #74 (draft) |
-| Draft → Waiting | **Submit for approval** | The preparer | Approvers tagged Fund accounting are alerted | JV #73 (waiting) |
-| Waiting → Approved | **Approve** | Someone with the Approver role who did **not** prepare or edit it | Counts in the statements from its date. Never edited again | JV #65 |
-| Waiting → Draft | **Reject**, with a reason | An approver | Back to draft, with the reason, for the preparer | JV #75 (rejected) |
-| Undo an approved one | **Reverse** | Anyone with update access | A new draft with every line the other way round. It needs approval too | JV #69 → #70 |
+| Start a journal | **New journal voucher**, **Import from Excel**, or **Reverse** on an approved one | Anyone with update access to the fund | A draft. Counts nowhere | JV #33 (draft) |
+| Draft → Waiting | **Submit for approval** | The preparer | Approvers tagged Fund accounting are alerted | JV #32 (waiting) |
+| Waiting → Approved | **Approve** | Someone with the Approver role who did **not** prepare or edit it | Counts in the statements from its date. Never edited again | JV #24 |
+| Waiting → Draft | **Reject**, with a reason | An approver | Back to draft, with the reason, for the preparer | JV #34 (rejected) |
+| Undo an approved one | **Reverse** | Anyone with update access | A new draft with every line the other way round. It needs approval too | JV #28 → #29 |
 
 **Refused on the way** (§16): approving your own journal (refusals 7, 11, 27), and approving a journal dated inside a
 locked period (refusal 10).
@@ -1003,7 +1001,7 @@ flowchart LR
 
 **The two kinds of account:**
 
-| Kind | Figure on the statements | Worked out as | Fund 395 example |
+| Kind | Figure on the statements | Worked out as | Fund 382 example |
 |---|---|---|---|
 | **Balance Sheet** (asset, liability, capital) | A value **at a date** | Opening (the closing of the day before) + every line in the period | Bank: 95.00 + 135.71 = **230.71** at 30/06/2026 |
 | **P&L** (income, expense) | A total **for a period**, and for the year to date | The period's lines added up | Professional fees: Q1 **1.50**; Q2 **1.80**; year to date at 30/09/2026 **3.30** |
@@ -1049,7 +1047,7 @@ flowchart LR
   LO ---|"Continuity"| LOCK
 ```
 
-**The checks in fund 395:**
+**The checks in fund 382:**
 
 | Check | Compares | Q1 | Q2 | October | If they differ |
 |---|---|---|---|---|---|
@@ -1062,7 +1060,7 @@ flowchart LR
 
 **Warnings that aren't comparisons** (they point at something the ledger can't get right on its own):
 
-| Warning | Means | Lock asks for a reason? | In fund 395 |
+| Warning | Means | Lock asks for a reason? | In fund 382 |
 |---|---|---|---|
 | No entries feed this line | An account has nothing in it | No | Dividend income and Return of capital in Q1 |
 | Distribution deductions | Money kept back from a distribution with no fee or split explaining it | Yes | Refusal 23 |
@@ -1077,7 +1075,7 @@ generated, checked and locked one by one, and each locked period becomes the fix
 
 ```mermaid
 flowchart LR
-  B["Before 01/04/2026<br/>records not counted<br/>(Drawdown 1, the Northwind buy,<br/>March's audit fee)"] --> O["31/03/2026<br/>Opening balance, JV #62<br/>stands in for all of it"]
+  B["Before 01/04/2026<br/>records not counted<br/>(Drawdown 1, the Northwind buy,<br/>March's audit fee)"] --> O["31/03/2026<br/>Opening balance, JV #21<br/>stands in for all of it"]
   O --> Q1["Q1: Apr–Jun<br/>LOCKED, with a reason<br/>figures frozen,<br/>audit support filed"]
   Q1 -->|"Continuity:<br/>Q2 openings = Q1 closings ✓"| Q2["Q2: Jul–Sep<br/>LOCKED, clean"]
   Q2 -->|"Continuity ✓"| OC["October<br/>DRAFT<br/>regenerate any time"]
@@ -1110,7 +1108,7 @@ works out from it, and why that source is the right one.
 
 #### Source 1, CapHive's own records: Banyan pays Drawdown 2
 
-> **Open in the app:** [Capital calls](http://localhost:3001/capital_calls?fund_id=395) (Drawdown 2 and Banyan's payment) · the same payment in the [Day book](http://localhost:3001/fund_ledger_transactions?fund_id=395)
+> **Open in the app:** [Capital calls](https://dev.altconnects.com/capital_calls?fund_id=382) (Drawdown 2 and Banyan's payment) · the same payment in the [Day book](https://dev.altconnects.com/fund_ledger_transactions?fund_id=382)
 
 **What happened**
 - Drawdown 2 asked Banyan Family Office for 60.06 (60 of capital + 0.06 of stamp duty), due 15/04/2026.
@@ -1144,7 +1142,7 @@ Aurora purchase, the Northwind sale, both distributions and the valuations. Each
 
 #### Source 2, uploaded account entries: two bills, one paid and one owed
 
-> **Open in the app:** [the uploads](http://localhost:3001/account_entries?fund_id=395) · [the mapping rules (Mapping tab)](http://localhost:3001/financial_statement_mappings?fund_id=395) · offset account of [Professional fees](http://localhost:3001/financial_statement_accounts/345/edit) (Bank) and of [Management fee (incl. GST)](http://localhost:3001/financial_statement_accounts/363/edit) (Management fee payable), in each page's **Ledger** box · all of them at once: [setup step 3](http://localhost:3001/fund_ledger_setup?fund_id=395&step=offsets)
+> **Open in the app:** [the uploads](https://dev.altconnects.com/account_entries?fund_id=382) · [the mapping rules (Mapping tab)](https://dev.altconnects.com/financial_statement_mappings?fund_id=382) · offset account of [Professional fees](https://dev.altconnects.com/financial_statement_accounts/104/edit) (Bank) and of [Management fee (incl. GST)](https://dev.altconnects.com/financial_statement_accounts/122/edit) (Management fee payable), in each page's **Ledger** box · all of them at once: [setup step 3](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=offsets)
 
 **What happened**
 - **The audit fee:** the auditors billed 1.50 for Q1, and the fund paid it from HDFC.
@@ -1243,17 +1241,17 @@ flowchart TB
 
 ---
 
-#### Source 3, journal vouchers: paying the manager (JV #65)
+#### Source 3, journal vouchers: paying the manager (JV #24)
 
-> **Open in the app:** [JV #65](http://localhost:3001/fund_ledger_journals/65) (with the invoice attached) · [all journal vouchers](http://localhost:3001/fund_ledger_journals?fund_id=395)
+> **Open in the app:** [JV #24](https://dev.altconnects.com/fund_ledger_journals/24) (with the invoice attached) · [all journal vouchers](https://dev.altconnects.com/fund_ledger_journals?fund_id=382)
 
 **What happened**
 - On 10/07/2026 the fund paid the manager the 5.90 it owed for Q1, by bank transfer from HDFC.
 
 **Who did what**
-1. Meera (the preparer) created journal voucher #65, dated 10/07/2026, and attached the manager's invoice.
-2. She submitted it. Ravi, who has the Approver role, was alerted.
-3. Ravi approved it. An approver's job here is to check the journal against the invoice and the bank.
+1. FM21 User (the preparer) created journal voucher #24, dated 10/07/2026, and attached the manager's invoice.
+2. She submitted it. FM7 User1, who has the Approver role, was alerted.
+3. FM7 User1 approved it. An approver's job here is to check the journal against the invoice and the bank.
 4. Only then did it count in the figures. While it was a draft, or waiting, it changed nothing.
 
 **What the ledger works out** (dated 10/07/2026), once the journal is approved
@@ -1279,7 +1277,7 @@ flowchart TB
     L1 -->|"offset account"| L2["Line 2<br/>Management fee payable +5.00"]
   end
   subgraph S3["Source 3: a journal"]
-    J["JV #65, typed by Meera"] -->|"line 1, account picked directly"| J1["Management fee payable −5.90"]
+    J["JV #24, typed by FM21 User"] -->|"line 1, account picked directly"| J1["Management fee payable −5.90"]
     J -->|"line 2, account picked directly"| J2["HDFC Current A/c 0123 −5.90"]
   end
 ```
@@ -1295,7 +1293,7 @@ flowchart TB
 ```mermaid
 flowchart LR
   A["30/06 · Source 2<br/>Fee uploaded, 5.90<br/>offset: Fee payable"] -->|"Fee payable 0 → 5.90<br/>bank unchanged"| B["30/06 Balance Sheet<br/>Management fee payable 5.90"]
-  B --> C["10/07 · Source 3<br/>JV #65 typed by Meera,<br/>approved by Ravi"]
+  B --> C["10/07 · Source 3<br/>JV #24 typed by FM21 User,<br/>approved by FM7 User1"]
   C -->|"Fee payable 5.90 → 0<br/>bank −5.90"| D["Fee settled"]
 ```
 
@@ -1306,7 +1304,7 @@ duty onward, a reversal and its correction, a dividend, and October's unfinished
 
 #### Source 4, splits: carry kept back from Distribution 1
 
-> **Open in the app:** [Ledger Overview](http://localhost:3001/fund_ledger_setting?fund_id=395) → **Posting rules** (the split is on the distribution's Other deductions line) · [Distributions](http://localhost:3001/capital_distributions?fund_id=395)
+> **Open in the app:** [Ledger Overview](https://dev.altconnects.com/fund_ledger_setting?fund_id=382) → **Posting rules** (the split is on the distribution's Other deductions line) · [Distributions](https://dev.altconnects.com/capital_distributions?fund_id=382)
 
 **What happened**
 - Distribution 1 paid investors 50 gross on 05/06/2026.
@@ -1319,7 +1317,7 @@ duty onward, a reversal and its correction, a dividend, and October's unfinished
   one figure, Management fee payable **6.90**, and nobody could tell how much was carry.
 
 **Who did what**
-- Meera added one split, once: on the distribution's **Other deductions** line, move the fee named "Carry Paid in
+- FM21 User added one split, once: on the distribution's **Other deductions** line, move the fee named "Carry Paid in
   distribution" to **Carry payable**.
 - On screen: Ledger tab → **Overview** → **Posting rules** → **Split** on that line.
 - From then on, every distribution since the start date is posted that way, once the statements are regenerated.
@@ -1351,7 +1349,7 @@ Each term is explained with why it exists, because that's what makes the setup s
 | Term | What it is | Why it exists | In this fund |
 |---|---|---|---|
 | **Ledger start date (go-live)** | The first day the ledger counts | The ledger needs a clean starting point. Everything before it is summed up in one opening balance instead of being re-recorded | 01/04/2026, the first day of FY27 |
-| **Opening balance** | A journal holding the audited Balance Sheet on the day before the start date | It carries the fund's history into the ledger in one step, using figures the auditors have already signed off | JV #62, dated 31/03/2026 |
+| **Opening balance** | A journal holding the audited Balance Sheet on the day before the start date | It carries the fund's history into the ledger in one step, using figures the auditors have already signed off | JV #21, dated 31/03/2026 |
 | **Account entry (AE)** | One uploaded row: entry type, name, date, amount | It's how CapHive learns about figures it has no record of, such as bills and bank interest | "Non Deal Expense · Audit Fees · 1.50" |
 | **Mapping rule** | "Rows with this entry type and name go on this statement account" (or are excluded) | Uploaded names are the team's own words; the statements have a few dozen fixed lines | Non Deal Expense · Audit Fees → Professional fees |
 | **System account** | One of 11 fixed jobs that CapHive fills itself: Bank, Drawdown receivable, TDS payable, Investments – cost and so on | The posting rules need to know which of the fund's accounts is "the bank", which is "the receivable", and so on | The Bank job is done by **HDFC Current A/c 0123** |
@@ -1359,9 +1357,9 @@ Each term is explained with why it exists, because that's what makes the setup s
 | **Offset account** ("settles against") | For an expense or income account: the account that takes the other side of its uploads | An uploaded expense says "audit fee 1.50" but not whether it was paid or is owed. The offset account answers that once, for every upload | Professional fees → Bank (paid); Management fee → Management fee payable (owed) |
 | **Posting rule** | The fixed recipe for the lines CapHive works out for one kind of event. Built in, the same for every fund. **Not a mapping rule:** a posting rule reads CapHive's own records and gives both sides; a mapping rule reads uploads and gives one side | It makes the same event always be recorded the same way, with nobody typing | Collection: Bank up, Drawdown receivable down |
 | **Split** | A fund rule that moves part of a posted line to an account the fund picks | The fixed rules are deliberately simple. A split adds the detail a fund needs, such as carry separate from fees | Carry kept back → Carry payable |
-| **Journal voucher (JV)** | Lines typed (or imported from Excel) for something CapHive has no record of. Must balance | Some events happen only in the bank: paying the manager, depositing TDS | JV #65, management fee paid |
-| **Maker–checker** | The person who prepares or edits a journal can never approve it. A second person with the **Approver** role must | So no single person can move the fund's money in the books alone, which is a basic control auditors expect | Meera prepares, Ravi approves |
-| **Reversal** | A new journal with every line of an approved one the other way round | Approved journals are never edited, so mistakes are undone visibly and the audit trail stays complete | JV #70 reverses JV #69 |
+| **Journal voucher (JV)** | Lines typed (or imported from Excel) for something CapHive has no record of. Must balance | Some events happen only in the bank: paying the manager, depositing TDS | JV #24, management fee paid |
+| **Maker–checker** | The person who prepares or edits a journal can never approve it. A second person with the **Approver** role must | So no single person can move the fund's money in the books alone, which is a basic control auditors expect | FM21 User prepares, FM7 User1 approves |
+| **Reversal** | A new journal with every line of an approved one the other way round | Approved journals are never edited, so mistakes are undone visibly and the audit trail stays complete | JV #29 reverses JV #28 |
 | **Conflict** | An old mapping rule still sending uploads into an account the ledger now fills itself | Without fixing it, the same money would be counted twice | The uploaded bank balance mapped into the bank account |
 | **Tax type** | A tag on income and gain accounts: Interest, Dividend, LTCG and so on | Investors in an AIF are taxed on the fund's income by type, so the statements total income by type | Interest income → Interest |
 | **Flip sign** | A setting that turns an account's uploaded figures the other way round | Some source files show expenses as negative numbers | Bank charges uploaded as −0.05 become a 0.05 expense |
@@ -1384,13 +1382,13 @@ Each term is explained with why it exists, because that's what makes the setup s
 
 ```mermaid
 flowchart TB
-  F["Ledger Showcase Fund<br/>Golden Capital · INR · year April–March<br/>total commitment 1,000"]
+  F["Ledger Showcase Fund<br/>Demo Fund · INR · year April–March<br/>total commitment 1,000"]
   F --> LP1["Banyan Family Office<br/>committed 600"]
   F --> LP2["Coastal Pension Trust<br/>committed 400"]
   F --> H1["Northwind Logistics<br/>400 shares, cost 300<br/>half sold May 2026"]
   F --> H2["Aurora Fintech CCPS<br/>80, cost 80<br/>bought May 2026"]
   F --> H3["Saffron Foods<br/>cost 30<br/>bought Oct 2026"]
-  F --> P["People<br/>Meera prepares · Ravi approves<br/>both tagged Fund accounting"]
+  F --> P["People<br/>FM21 User prepares · FM7 User1 approves<br/>both tagged Fund accounting"]
 ```
 
 - **Why two investors:** enough to show one paying in full, one paying late, and one reinvesting, while the figures
@@ -1461,7 +1459,7 @@ across a row to see how one account moved. The sections that follow explain ever
 
 ## 7. Before the ledger: the fund's statements-only past
 
-> **Open in the app:** [Mapping tab](http://localhost:3001/financial_statement_mappings?fund_id=395) (the old rules are still there: two now show as Excluded) · [Account entries](http://localhost:3001/account_entries?fund_id=395)
+> **Open in the app:** [Mapping tab](https://dev.altconnects.com/financial_statement_mappings?fund_id=382) (the old rules are still there: two now show as Excluded) · [Account entries](https://dev.altconnects.com/account_entries?fund_id=382)
 
 **Context**
 - Most funds that switch the ledger on have used Financial Statements without it for a while.
@@ -1515,7 +1513,7 @@ what's still missing, with a **Fix** link to the step that fixes it, so the refu
 
 ### Step 1: Accounts, from the Indian AIF template
 
-> **Open in the app:** [Setup step 1](http://localhost:3001/fund_ledger_setup?fund_id=395&step=accounts) · the accounts it made: [Mapping tab](http://localhost:3001/financial_statement_mappings?fund_id=395)
+> **Open in the app:** [Setup step 1](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=accounts) · the accounts it made: [Mapping tab](https://dev.altconnects.com/financial_statement_mappings?fund_id=382)
 
 **Context**
 - The ledger needs accounts for everything it will write: a receivable, payables, investment accounts and so on.
@@ -1546,7 +1544,7 @@ what's still missing, with a **Fix** link to the step that fixes it, so the refu
 
 ### Step 2: System accounts, changing and renaming
 
-> **Open in the app:** [Setup step 2](http://localhost:3001/fund_ledger_setup?fund_id=395&step=system_accounts) · the **System accounts** card on the [Ledger Overview](http://localhost:3001/fund_ledger_setting?fund_id=395) (Change, Rename) · the bank account itself: [HDFC Current A/c 0123](http://localhost:3001/financial_statement_accounts/344/edit)
+> **Open in the app:** [Setup step 2](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=system_accounts) · the **System accounts** card on the [Ledger Overview](https://dev.altconnects.com/fund_ledger_setting?fund_id=382) (Change, Rename) · the bank account itself: [HDFC Current A/c 0123](https://dev.altconnects.com/financial_statement_accounts/103/edit)
 
 **Context**
 - The template created a brand-new account called "Bank" and gave it the Bank job.
@@ -1580,7 +1578,7 @@ what's still missing, with a **Fix** link to the step that fixes it, so the refu
 
 ### Step 3: Offset accounts, paid or owed
 
-> **Open in the app:** [Setup step 3](http://localhost:3001/fund_ledger_setup?fund_id=395&step=offsets) (every account at once) · or one account at a time, in its **Ledger** box: [Professional fees](http://localhost:3001/financial_statement_accounts/345/edit) · [Interest income](http://localhost:3001/financial_statement_accounts/346/edit) · [Management fee (incl. GST)](http://localhost:3001/financial_statement_accounts/363/edit) · [Bank and custody charges](http://localhost:3001/financial_statement_accounts/365/edit) · [Deal and exit costs](http://localhost:3001/financial_statement_accounts/369/edit) · [Dividend income](http://localhost:3001/financial_statement_accounts/362/edit) · [Realised gain on investments](http://localhost:3001/financial_statement_accounts/347/edit)
+> **Open in the app:** [Setup step 3](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=offsets) (every account at once) · or one account at a time, in its **Ledger** box: [Professional fees](https://dev.altconnects.com/financial_statement_accounts/104/edit) · [Interest income](https://dev.altconnects.com/financial_statement_accounts/105/edit) · [Management fee (incl. GST)](https://dev.altconnects.com/financial_statement_accounts/122/edit) · [Bank and custody charges](https://dev.altconnects.com/financial_statement_accounts/124/edit) · [Deal and exit costs](https://dev.altconnects.com/financial_statement_accounts/128/edit) · [Dividend income](https://dev.altconnects.com/financial_statement_accounts/121/edit) · [Realised gain on investments](https://dev.altconnects.com/financial_statement_accounts/106/edit)
 
 **Context**
 - The team uploads expenses and income as single figures, for example "audit fee 1.50".
@@ -1621,7 +1619,7 @@ We also set, on the Mapping tab (**Edit** → **Ledger** box):
 
 ### Step 4: Start date
 
-> **Open in the app:** [Setup step 4](http://localhost:3001/fund_ledger_setup?fund_id=395&step=start_date) · later changes: [Ledger Settings](http://localhost:3001/fund_ledger_setting/edit?fund_id=395)
+> **Open in the app:** [Setup step 4](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=start_date) · later changes: [Ledger Settings](https://dev.altconnects.com/fund_ledger_setting/edit?fund_id=382)
 
 **Context**
 - The ledger needs a first day.
@@ -1642,16 +1640,16 @@ We also set, on the Mapping tab (**Edit** → **Ledger** box):
 
 ---
 
-### Step 5: Opening balance (JV #62, dated 31/03/2026)
+### Step 5: Opening balance (JV #21, dated 31/03/2026)
 
-> **Open in the app:** [Setup step 5](http://localhost:3001/fund_ledger_setup?fund_id=395&step=opening) · the journal itself: [JV #62](http://localhost:3001/fund_ledger_journals/62)
+> **Open in the app:** [Setup step 5](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=opening) · the journal itself: [JV #21](https://dev.altconnects.com/fund_ledger_journals/21)
 
 **Context**
 - The ledger counts nothing before 01/04/2026.
 - So it needs one journal holding where the fund stood on 31/03/2026.
 
 **What we did**
-- Meera entered the audited Balance Sheet at 31/03/2026, laid out as "owns" beside "owes and capital":
+- FM21 User entered the audited Balance Sheet at 31/03/2026, laid out as "owns" beside "owes and capital":
 
 | What the fund owns | | What it owes, and investors' capital | |
 |---|---:|---|---:|
@@ -1660,8 +1658,8 @@ We also set, on the Mapping tab (**Edit** → **Ledger** box):
 | Fair value adjustment (Northwind 320 − 300) | 20.00 | Accumulated P&L | 10.00 |
 | **Total** | **415.00** | **Total** | **415.00** |
 
-- She clicked **Send for approval and continue**, then **Remind approvers**. Ravi was alerted twice.
-- Ravi approved it.
+- She clicked **Send for approval and continue**, then **Remind approvers**. FM7 User1 was alerted twice.
+- FM7 User1 approved it.
 
 **Why**
 - **Why audited figures:** the opening balance is the base everything after it builds on. Using signed-off figures
@@ -1671,13 +1669,13 @@ We also set, on the Mapping tab (**Edit** → **Ledger** box):
 **If it's refused**
 - **Switch on, tried while the opening waited:** *"Approve the opening balance first and Resolve 2 mapping
   conflicts."*
-- **Meera tried to approve her own opening balance:** *"You prepared this journal, so someone else must approve it."*
+- **FM21 User tried to approve her own opening balance:** *"You prepared this journal, so someone else must approve it."*
 
 ---
 
 ### Step 6: Conflicts, then Switch on
 
-> **Open in the app:** [Setup step 6](http://localhost:3001/fund_ledger_setup?fund_id=395&step=review) · the Switch on / off button: [Ledger Overview](http://localhost:3001/fund_ledger_setting?fund_id=395)
+> **Open in the app:** [Setup step 6](https://dev.altconnects.com/fund_ledger_setup?fund_id=382&step=review) · the Switch on / off button: [Ledger Overview](https://dev.altconnects.com/fund_ledger_setting?fund_id=382)
 
 **Context**
 - Everything is set except the two old mapping rules from the fund's past.
@@ -1699,7 +1697,7 @@ We also set, on the Mapping tab (**Edit** → **Ledger** box):
 
 **What happened**
 - The ledger is on from 01/04/2026.
-- Both Fund accounting users (Meera and Ravi) were alerted.
+- Both Fund accounting users (FM21 User and FM7 User1) were alerted.
 - A second click on Switch on changed nothing and sent no second alert.
 
 ---
@@ -1712,12 +1710,12 @@ We also set, on the Mapping tab (**Edit** → **Ledger** box):
 
 ### Q1 at a glance
 
-> **Open in the app:** [Q1 statements](http://localhost:3001/financial_statements/18) · [Day book](http://localhost:3001/fund_ledger_transactions?fund_id=395) · [Capital calls](http://localhost:3001/capital_calls?fund_id=395) · [Distributions](http://localhost:3001/capital_distributions?fund_id=395) · [Portfolio](http://localhost:3001/portfolio_investments?fund_id=395)
+> **Open in the app:** [Q1 statements](https://dev.altconnects.com/financial_statements/9) · [Day book](https://dev.altconnects.com/fund_ledger_transactions?fund_id=382) · [Capital calls](https://dev.altconnects.com/capital_calls?fund_id=382) · [Distributions](https://dev.altconnects.com/capital_distributions?fund_id=382) · [Portfolio](https://dev.altconnects.com/portfolio_investments?fund_id=382)
 
 | Date | Event | What CapHive works out (both sides) | Typed by anyone? |
 |---|---|---|---|
 | 15/04 | **Drawdown 2** due: 10% = 100, plus Other Fees 0.30 | Drawdown receivable +100.30 · Unit capital contributed +100 · Other fees collected +0.10 · Interest income +0.20 *(split)* | No |
-| 20/04 | Opening accrued expenses paid (JV #63) | Accrued expenses −5 · Bank −5 | Yes: a journal, approved by Ravi |
+| 20/04 | Opening accrued expenses paid (JV #22) | Accrued expenses −5 · Bank −5 | Yes: a journal, approved by FM7 User1 |
 | 25/04 | Banyan pays 60.06 | Bank +60.06 · Drawdown receivable −60.06 | No |
 | 30/04 | Coastal pays 30 of its 40.24 | Bank +30 · Drawdown receivable −30 | No |
 | 10/05 | **Buy** 80 Aurora Fintech CCPS for 80 | Investments – cost +80 · Bank −80 | No |
@@ -1761,23 +1759,23 @@ Each event is explained below.
 |---|---:|---|
 | Drawdown receivable | +100.30 | From the due date, investors owe the call plus the fees |
 | Unit capital contributed | +100.00 | Investors' capital stake grows by the call |
-| Other fees collected | +0.10 | Stamp duty, held to pay onward (paid in Q2 by JV #68) |
+| Other fees collected | +0.10 | Stamp duty, held to pay onward (paid in Q2 by JV #27) |
 | Interest income | +0.20 | Default interest, moved here by the split |
 
 The split moved 0.20 out of Other fees collected. The total is still 0.30, so nothing unbalances.
 
 ---
 
-### Q1-B: Paying the opening accruals (JV #63)
+### Q1-B: Paying the opening accruals (JV #22)
 
-> **Open in the app:** [JV #63](http://localhost:3001/fund_ledger_journals/63)
+> **Open in the app:** [JV #22](https://dev.altconnects.com/fund_ledger_journals/22)
 
 **Context**
 - The opening balance said the fund owed 5.00 of accrued expenses at 31/03/2026: bills for the old year not yet paid.
 - On 20/04/2026 the fund paid them from HDFC.
 
 **What we did**
-- Meera typed JV #63, dated 20/04/2026: Accrued expenses −5, Bank −5. Ravi approved it.
+- FM21 User typed JV #22, dated 20/04/2026: Accrued expenses −5, Bank −5. FM7 User1 approved it.
 
 **Why**
 - **Why a journal:** CapHive has no record of this payment. It happened only in the bank, so a person must enter it.
@@ -1868,15 +1866,15 @@ The split moved 0.20 out of Other fees collected. The total is still 0.30, so no
 **What happened**
 - Distributions to unitholders −50: the gross.
 - Bank −42: what actually left the bank.
-- TDS payable +2: owed to the government until deposited (paid in Q2 by JV #66).
-- Carry payable +1: owed to the manager, moved here by the split (paid in Q2 by JV #67).
+- TDS payable +2: owed to the government until deposited (paid in Q2 by JV #25).
+- Carry payable +1: owed to the manager, moved here by the split (paid in Q2 by JV #26).
 - Unit capital contributed +5: Coastal's reinvestment becomes new capital.
 
 ---
 
 ### Q1-G: The quarter-end uploads
 
-> **Open in the app:** [Account entries](http://localhost:3001/account_entries?fund_id=395) · [Mapping tab](http://localhost:3001/financial_statement_mappings?fund_id=395)
+> **Open in the app:** [Account entries](https://dev.altconnects.com/account_entries?fund_id=382) · [Mapping tab](https://dev.altconnects.com/financial_statement_mappings?fund_id=382)
 
 **Context**
 - At 30/06/2026 the team uploads the quarter's expenses and income, as they did before the ledger.
@@ -1922,15 +1920,15 @@ The split moved 0.20 out of Other fees collected. The total is still 0.30, so no
 
 ### The bank, line by line (HDFC Current A/c 0123 in Q1)
 
-> **Open in the app:** the same lines, worked out by CapHive: [Q1 bank drill-down](http://localhost:3001/financial_statements/18/legs?account_id=344&column=balance)
+> **Open in the app:** the same lines, worked out by CapHive: [Q1 bank drill-down](https://dev.altconnects.com/financial_statements/9/legs?account_id=103&column=balance)
 
 **Why this table matters:** this is the heart of the ledger. The bank figure isn't uploaded. It's the opening plus every
 line, and you can see each one.
 
 | Date | What | Change | Balance |
 |---|---|---:|---:|
-| 31/03 | Opening balance (JV #62) | | 95.00 |
-| 20/04 | Opening accruals paid (JV #63) | −5.00 | 90.00 |
+| 31/03 | Opening balance (JV #21) | | 95.00 |
+| 20/04 | Opening accruals paid (JV #22) | −5.00 | 90.00 |
 | 25/04 | Banyan pays Drawdown 2 | +60.06 | 150.06 |
 | 30/04 | Coastal pays part of Drawdown 2 | +30.00 | 180.06 |
 | 10/05 | Aurora bought | −80.00 | 100.06 |
@@ -1968,7 +1966,7 @@ On a statement, clicking the bank figure lists exactly these lines (see §15).
    - the HDFC statement balance: **230.61**;
    - the NAV;
    - each investor's closing capital.
-3. Meera generated the statements for 01/04/2026 – 30/06/2026.
+3. FM21 User generated the statements for 01/04/2026 – 30/06/2026.
 
 **Why**
 - **Why the uploaded figures:** they're the outside evidence. The checks test whether the ledger agrees with the real
@@ -1978,7 +1976,7 @@ On a statement, clicking the bank figure lists exactly these lines (see §15).
 
 ### Q1 close, step 2: Reading the checks
 
-> **Open in the app:** [Q1 statements](http://localhost:3001/financial_statements/18) → **Checks** panel
+> **Open in the app:** [Q1 statements](https://dev.altconnects.com/financial_statements/9) → **Checks** panel
 
 | Check | Result | What it tested | What it means here |
 |---|---|---|---|
@@ -1999,13 +1997,13 @@ On a statement, clicking the bank figure lists exactly these lines (see §15).
 
 ### Q1 close, step 3: Locking with a reason
 
-> **Open in the app:** [Q1 statements](http://localhost:3001/financial_statements/18) (the lock reason is shown at the top)
+> **Open in the app:** [Q1 statements](https://dev.altconnects.com/financial_statements/9) (the lock reason is shown at the top)
 
 **Context**
 - The figures are right except for a ₹10,000 charge the team knows about and will book next quarter.
 
 **What we did**
-- Ravi locked Q1 with the reason: *"HDFC debited Rs 10,000 of June bank charges on 30 Jun; the advice is awaited and
+- FM7 User1 locked Q1 with the reason: *"HDFC debited Rs 10,000 of June bank charges on 30 Jun; the advice is awaited and
   will be booked in Q2"*.
 
 **Why**
@@ -2025,7 +2023,7 @@ On a statement, clicking the bank figure lists exactly these lines (see §15).
 
 ### Q1 close, step 4: Audit support, filed automatically
 
-> **Open in the app:** [Q1 audit support as locked](http://localhost:3001/financial_statements/18/support) · [Q2's](http://localhost:3001/financial_statements/19/support)
+> **Open in the app:** [Q1 audit support as locked](https://dev.altconnects.com/financial_statements/9/support) · [Q2's](https://dev.altconnects.com/financial_statements/10/support)
 
 **What happened**
 - At lock, CapHive filed "Audit support as locked — Ledger Showcase Fund — 01/04/2026 – 30/06/2026".
@@ -2041,7 +2039,7 @@ On a statement, clicking the bank figure lists exactly these lines (see §15).
 
 ## 10. Switching the ledger off and on again
 
-> **Open in the app:** [Ledger Overview](http://localhost:3001/fund_ledger_setting?fund_id=395) (**Switch off** is there). Look, don't click: Q1 and Q2 are locked, so switching off now can't be undone without unlocking them
+> **Open in the app:** [Ledger Overview](https://dev.altconnects.com/fund_ledger_setting?fund_id=382) (**Switch off** is there). Look, don't click: Q1 and Q2 are locked, so switching off now can't be undone without unlocking them
 
 **Context**
 - Teams sometimes need to see what the statements looked like before the ledger, or switch off to change the start
@@ -2102,46 +2100,46 @@ flowchart LR
     O["Other fees collected 0.10"]
   end
   R -->|"Coastal pays 05/07"| Z1["0"]
-  M -->|"JV #65 typed, invoice attached"| Z2["0, then Q2's fee owed"]
-  T -->|"JV #66 imported from Excel"| Z3["0"]
-  C -->|"JV #67 imported from Excel"| Z4["0"]
-  O -->|"JV #68 typed"| Z5["0"]
+  M -->|"JV #24 typed, invoice attached"| Z2["0, then Q2's fee owed"]
+  T -->|"JV #25 imported from Excel"| Z3["0"]
+  C -->|"JV #26 imported from Excel"| Z4["0"]
+  O -->|"JV #27 typed"| Z5["0"]
 ```
 
 ### Q2 at a glance
 
-> **Open in the app:** [Q2 statements](http://localhost:3001/financial_statements/19) · [Journal vouchers](http://localhost:3001/fund_ledger_journals?fund_id=395)
+> **Open in the app:** [Q2 statements](https://dev.altconnects.com/financial_statements/10) · [Journal vouchers](https://dev.altconnects.com/fund_ledger_journals?fund_id=382)
 
 | Date | Event | What it cleared or changed | How it got in |
 |---|---|---|---|
 | 05/07 | Coastal pays the rest of Drawdown 2, 10.24 | Drawdown receivable 10.24 → 0 | CapHive record |
-| 07/07 | TDS on Distribution 1 deposited, 2.00 (JV #66) | TDS payable 2 → 0 | **Imported from Excel** |
-| 10/07 | Q1's management fee paid, 5.90 (JV #65) | Management fee payable 5.90 → 0 | Typed; **invoice attached** |
-| 12/07 | Carry paid to the GP, 1.00 (JV #67) | Carry payable 1 → 0 | **Imported from Excel** |
-| 15/07 | Stamp duty paid onward, 0.10 (JV #68) | Other fees collected 0.10 → 0 | Typed |
-| 20/07 | Legal opinion fee booked as **3.00** by mistake (JV #69) | Professional fees +3, Bank −3 | Typed, approved |
-| 25/07 | **Reversal** of JV #69 (JV #70) | Professional fees −3, Bank +3 | **Reverse** button, approved |
-| 25/07 | Legal fee booked correctly, 0.30 (JV #71) | Professional fees +0.30, Bank −0.30 | Typed, approved |
+| 07/07 | TDS on Distribution 1 deposited, 2.00 (JV #25) | TDS payable 2 → 0 | **Imported from Excel** |
+| 10/07 | Q1's management fee paid, 5.90 (JV #24) | Management fee payable 5.90 → 0 | Typed; **invoice attached** |
+| 12/07 | Carry paid to the GP, 1.00 (JV #26) | Carry payable 1 → 0 | **Imported from Excel** |
+| 15/07 | Stamp duty paid onward, 0.10 (JV #27) | Other fees collected 0.10 → 0 | Typed |
+| 20/07 | Legal opinion fee booked as **3.00** by mistake (JV #28) | Professional fees +3, Bank −3 | Typed, approved |
+| 25/07 | **Reversal** of JV #28 (JV #29) | Professional fees −3, Bank +3 | **Reverse** button, approved |
+| 25/07 | Legal fee booked correctly, 0.30 (JV #30) | Professional fees +0.30, Bank −0.30 | Typed, approved |
 | 15/08 | **Distribution 2**: return of capital, 20 (Banyan 12, Coastal 8) | Return of capital −20 *(split)*, Bank −20 | CapHive record |
 | 30/09 | Uploads: fee 5.00 + GST 0.90; audit fee 1.50; bank charges −0.10 (June's ₹10,000, as promised); interest 1.30 | Q2's fee owed (payable back to 5.90); the rest through the bank | Uploaded |
 | 30/09 | Valuations: Northwind 0.85 a share (170), Aurora CCPS 1.10 (88) | Fair value adjustment +13 · Change in unrealised gain +13 | CapHive record |
 
 ---
 
-### Q2-A: Paying the manager, with the invoice attached (JV #65)
+### Q2-A: Paying the manager, with the invoice attached (JV #24)
 
-> **Open in the app:** [JV #65](http://localhost:3001/fund_ledger_journals/65) (the invoice is under its attachments)
+> **Open in the app:** [JV #24](https://dev.altconnects.com/fund_ledger_journals/24) (the invoice is under its attachments)
 
 **Context**
 - The fund owes the manager 5.90 for Q1, sitting in Management fee payable.
 - On 10/07/2026 it paid from HDFC.
 
 **What we did**
-1. Meera entered a new journal voucher for 5.90: Management fee payable −5.90, Bank −5.90.
+1. FM21 User entered a new journal voucher for 5.90: Management fee payable −5.90, Bank −5.90.
    - On screen, **New journal voucher** → **Quick fill: Management fee paid** fills exactly these two accounts; you
      type the amount once.
 2. She attached the manager's invoice (a PDF) on the journal's page.
-3. She submitted it; Ravi approved it.
+3. She submitted it; FM7 User1 approved it.
 
 **Why**
 - **Why a journal:** the payment happened only in the bank. CapHive has no record of it.
@@ -2154,9 +2152,9 @@ flowchart LR
 
 ---
 
-### Q2-B: Importing journals from Excel (JV #66, #67, and one refused)
+### Q2-B: Importing journals from Excel (JV #25, #26, and one refused)
 
-> **Open in the app:** [JV #66](http://localhost:3001/fund_ledger_journals/66) · [JV #67](http://localhost:3001/fund_ledger_journals/67) · the upload and its results: [Import uploads](http://localhost:3001/import_uploads)
+> **Open in the app:** [JV #25](https://dev.altconnects.com/fund_ledger_journals/25) · [JV #26](https://dev.altconnects.com/fund_ledger_journals/26) · the upload and its results: [Import uploads](https://dev.altconnects.com/import_uploads)
 
 **Context**
 - The accountant prepared three payments in a spreadsheet: TDS deposited, carry paid, and a courier bill.
@@ -2168,8 +2166,8 @@ flowchart LR
 
 | Journal Ref | Lines (rupees) | Result |
 |---|---|---|
-| J-TDS-Q1 | TDS payable Debit 2,00,000 · hdfc current a/c 0123 Credit 2,00,000 | ✓ Imported as JV #66. The lower-case account name still matched |
-| J-CARRY-Q1 | Carry payable Debit 1,00,000 · HDFC Current A/c 0123 Credit 1,00,000 | ✓ Imported as JV #67 |
+| J-TDS-Q1 | TDS payable Debit 2,00,000 · hdfc current a/c 0123 Credit 2,00,000 | ✓ Imported as JV #25. The lower-case account name still matched |
+| J-CARRY-Q1 | Carry payable Debit 1,00,000 · HDFC Current A/c 0123 Credit 1,00,000 | ✓ Imported as JV #26 |
 | J-COURIER | Professional fees Debit 2,000 · HDFC Current A/c 0123 Credit 1,999.70 | ✗ *"Journal J-COURIER not imported: Lines don't balance: difference ₹0.30"* |
 
 **Why the rules work this way**
@@ -2179,31 +2177,31 @@ flowchart LR
 
 **What happened**
 - The upload's result said 6 rows, 2 failed.
-- Meera, who uploaded the file, tried to approve. She was refused: *"You prepared this journal, so someone else must
-  approve it."* Ravi approved both.
+- FM21 User, who uploaded the file, tried to approve. She was refused: *"You prepared this journal, so someone else must
+  approve it."* FM7 User1 approved both.
 
 **If it's refused (uploading the same file again)**
 - All 6 rows failed, for example: *"Journal J-TDS-Q1 not imported: This Journal Ref was already imported (journal
-  #66)."*
+  #25)."*
 - **Why:** uploading a file twice by accident must never pay the TDS twice in the books.
 
 ---
 
-### Q2-C: Correcting an approved journal (JV #69 → #70 → #71)
+### Q2-C: Correcting an approved journal (JV #28 → #29 → #30)
 
-> **Open in the app:** [JV #69](http://localhost:3001/fund_ledger_journals/69) · [JV #70](http://localhost:3001/fund_ledger_journals/70) · [JV #71](http://localhost:3001/fund_ledger_journals/71)
+> **Open in the app:** [JV #28](https://dev.altconnects.com/fund_ledger_journals/28) · [JV #29](https://dev.altconnects.com/fund_ledger_journals/29) · [JV #30](https://dev.altconnects.com/fund_ledger_journals/30)
 
 **Context**
-- A legal opinion fee of 0.30 (₹30,000) was typed as 3.00 by mistake, and Ravi approved it as JV #69.
+- A legal opinion fee of 0.30 (₹30,000) was typed as 3.00 by mistake, and FM7 User1 approved it as JV #28.
 
 **What we did**
-1. Meera opened JV #69 and clicked **Reverse**. That created JV #70: every line the other way round, dated
+1. FM21 User opened JV #28 and clicked **Reverse**. That created JV #29: every line the other way round, dated
    25/07/2026, as a draft.
-2. Ravi approved JV #70. JV #69 + JV #70 now add up to zero.
-3. Meera typed the correct 0.30 as JV #71, and Ravi approved it.
+2. FM7 User1 approved JV #29. JV #28 + JV #29 now add up to zero.
+3. FM21 User typed the correct 0.30 as JV #30, and FM7 User1 approved it.
 
 **Why**
-- **Why not just edit JV #69:** an approved journal is never edited. If it could be, the figures someone approved could
+- **Why not just edit JV #28:** an approved journal is never edited. If it could be, the figures someone approved could
   change without anyone noticing.
 - **Why the reversal needs approval too:** it changes the books just like any journal.
 - **The result is an honest audit trail:** the mistake, its undoing and the correction are all visible.
@@ -2215,7 +2213,7 @@ flowchart LR
 
 ### Q2-D: A return of capital (the fourth split)
 
-> **Open in the app:** [Distributions](http://localhost:3001/capital_distributions?fund_id=395) · the split: [Ledger Overview](http://localhost:3001/fund_ledger_setting?fund_id=395) → **Posting rules**
+> **Open in the app:** [Distributions](https://dev.altconnects.com/capital_distributions?fund_id=382) · the split: [Ledger Overview](https://dev.altconnects.com/fund_ledger_setting?fund_id=382) → **Posting rules**
 
 **Context**
 - On 15/08/2026 the fund paid investors 20 (Banyan 12, Coastal 8). This isn't profit. It gives back money they put
@@ -2240,7 +2238,7 @@ flowchart LR
 
 ### Q2 close: all checks pass, locked without a reason
 
-> **Open in the app:** [Q2 statements](http://localhost:3001/financial_statements/19)
+> **Open in the app:** [Q2 statements](https://dev.altconnects.com/financial_statements/10)
 
 | Check | Result | Why |
 |---|---|---|
@@ -2252,7 +2250,7 @@ flowchart LR
 - **Q2's profit: 6.50.** Interest 1.30 + unrealised gain 13.00 − management fee 5.90 − professional fees 1.80 − bank
   charges 0.10.
   - The unrealised gain: Northwind 170 − 150 = 20 and Aurora 88 − 80 = 8, so 28 in all, up 13 from 15.
-- **Ravi locked Q2. No reason was needed:** no check warned in a way that asks for one.
+- **FM7 User1 locked Q2. No reason was needed:** no check warned in a way that asks for one.
 - The audit support was filed.
 
 ---
@@ -2265,17 +2263,17 @@ flowchart LR
 
 ### October at a glance
 
-> **Open in the app:** [October statements](http://localhost:3001/financial_statements/20) · waiting: [JV #73](http://localhost:3001/fund_ledger_journals/73) · draft: [JV #74](http://localhost:3001/fund_ledger_journals/74) · rejected: [JV #75](http://localhost:3001/fund_ledger_journals/75) · dividend: [JV #72](http://localhost:3001/fund_ledger_journals/72)
+> **Open in the app:** [October statements](https://dev.altconnects.com/financial_statements/11) · waiting: [JV #32](https://dev.altconnects.com/fund_ledger_journals/32) · draft: [JV #33](https://dev.altconnects.com/fund_ledger_journals/33) · rejected: [JV #34](https://dev.altconnects.com/fund_ledger_journals/34) · dividend: [JV #31](https://dev.altconnects.com/fund_ledger_journals/31)
 
 | Date | Event | State | What it shows |
 |---|---|---|---|
-| 10/10 | Q2's management fee paid, 5.90 (JV #73) | **Waiting for approval** | Not in the figures yet: Management fee payable still shows 5.90 |
-| 12/10 | Northwind pays a dividend of 1.50 | Recorded as a portfolio cashflow, **and** entered as JV #72 (Bank +1.50, Dividend income +1.50), approved | The ledger doesn't read portfolio cashflows; a journal is needed |
-| 15/10 | Courier charges, 0.02 (JV #75) | **Rejected** by Ravi: *"Paid from the operating account, not HDFC 0123"*. Back to draft | Rejection needs a reason, and the journal returns to its preparer |
+| 10/10 | Q2's management fee paid, 5.90 (JV #32) | **Waiting for approval** | Not in the figures yet: Management fee payable still shows 5.90 |
+| 12/10 | Northwind pays a dividend of 1.50 | Recorded as a portfolio cashflow, **and** entered as JV #31 (Bank +1.50, Dividend income +1.50), approved | The ledger doesn't read portfolio cashflows; a journal is needed |
+| 15/10 | Courier charges, 0.02 (JV #34) | **Rejected** by FM7 User1: *"Paid from the operating account, not HDFC 0123"*. Back to draft | Rejection needs a reason, and the journal returns to its preparer |
 | 20/10 | Saffron Foods bought, 30 | CapHive record | Investments – cost 260, Bank −30 |
-| 31/10 | Legal fees accrued, 0.40 (JV #74) | **Draft**, not sent yet | Drafts have no effect on any figure |
+| 31/10 | Legal fees accrued, 0.40 (JV #33) | **Draft**, not sent yet | Drafts have no effect on any figure |
 
-**Only approved journals count.** JV #73, #74 and #75 change nothing in October's figures until approved.
+**Only approved journals count.** JV #32, #33 and #34 change nothing in October's figures until approved.
 
 ### October's checks
 
@@ -2284,21 +2282,21 @@ flowchart LR
 | Balance, NAV, capital, roll-forward | ✓ Passed | — |
 | Continuity | ✓ Passed against locked Q2 | — |
 | **Bank reconciliation** | ⚠ *"CapHive's Bank ₹1,82,85,000.00 vs HDFC statement balance ₹2,11,35,000.00 — difference ₹28,50,000.00: more cash in the bank than CapHive expects…"* | October's bank statement isn't uploaded yet, so CapHive compares with the latest one it has, from 30/09. The difference is October's own movements: −30 Saffron + 1.50 dividend = −28.50. Upload the 31/10 balance and regenerate |
-| **Portfolio income** | ⚠ *"1 portfolio income receipt (₹1,50,000.00) — dividends or interest from portfolio companies — in this period. The ledger doesn't read them…"* | A reminder to make sure the dividend is in the ledger. JV #72 did that. This warning never makes Lock ask for a reason |
+| **Portfolio income** | ⚠ *"1 portfolio income receipt (₹1,50,000.00) — dividends or interest from portfolio companies — in this period. The ledger doesn't read them…"* | A reminder to make sure the dividend is in the ledger. JV #31 did that. This warning never makes Lock ask for a reason |
 
 ### The "This period" card, mid-close
 
-> **Open in the app:** [Ledger Overview](http://localhost:3001/fund_ledger_setting?fund_id=395) → **This period** card
+> **Open in the app:** [Ledger Overview](https://dev.altconnects.com/fund_ledger_setting?fund_id=382) → **This period** card
 
 ```mermaid
 flowchart LR
-  A["1 Bank reconciliation<br/>⚠ upload Oct balance"] --> B["2 Journals approved<br/>✗ JV #73 waiting"] --> C["3 Generated ✓"] --> D["4 Checks ✓<br/>2 warnings"] --> E["5 Locked ○"]
+  A["1 Bank reconciliation<br/>⚠ upload Oct balance"] --> B["2 Journals approved<br/>✗ JV #32 waiting"] --> C["3 Generated ✓"] --> D["4 Checks ✓<br/>2 warnings"] --> E["5 Locked ○"]
 ```
 
 | Step | State | Why | Next action |
 |---|---|---|---|
 | 1 Bank reconciliation | ⚠ | No October bank statement yet | Upload the 31/10 HDFC balance |
-| 2 Journal vouchers approved | ✗ | JV #73 is waiting | Ravi approves it |
+| 2 Journal vouchers approved | ✗ | JV #32 is waiting | FM7 User1 approves it |
 | 3 Statements generated | ✓ | — | Regenerate after steps 1 and 2 |
 | 4 Checks | ✓ | None failed; two warnings to review | Review the warnings |
 | 5 Locked | ○ | Not yet | Lock once the above are done |
@@ -2311,23 +2309,23 @@ flowchart LR
 
 | JV | Date | Kind | Description | Lines | Status | How it came in |
 |---|---|---|---|---|---|---|
-| [#62](http://localhost:3001/fund_ledger_journals/62) | 31/03/2026 | Opening balance | Audited Balance Sheet at 31/03/2026 | Bank 95, Investments 300, FV adj 20 / Accrued 5, Unit capital 400, Accumulated P&L 10 | Approved | Setup step 5 |
-| [#63](http://localhost:3001/fund_ledger_journals/63) | 20/04/2026 | Payment | Opening accrued expenses paid | Accrued expenses −5, Bank −5 | Approved | Typed |
-| [#65](http://localhost:3001/fund_ledger_journals/65) | 10/07/2026 | Payment | Management fee paid | Fee payable −5.90, Bank −5.90 | Approved | Typed; invoice attached |
-| [#66](http://localhost:3001/fund_ledger_journals/66) | 07/07/2026 | Payment | TDS on Distribution 1 deposited | TDS payable −2, Bank −2 | Approved | Excel (J-TDS-Q1) |
-| [#67](http://localhost:3001/fund_ledger_journals/67) | 12/07/2026 | Payment | Carry paid to the GP | Carry payable −1, Bank −1 | Approved | Excel (J-CARRY-Q1) |
-| [#68](http://localhost:3001/fund_ledger_journals/68) | 15/07/2026 | Payment | Stamp duty paid onward | Other fees collected −0.10, Bank −0.10 | Approved | Typed |
-| [#69](http://localhost:3001/fund_ledger_journals/69) | 20/07/2026 | Payment | Legal opinion fee paid | Professional fees +3, Bank −3 | Approved | Typed (wrong amount) |
-| [#70](http://localhost:3001/fund_ledger_journals/70) | 25/07/2026 | Reversal | Reversal of journal #69 | Professional fees −3, Bank +3 | Approved | Reverse button |
-| [#71](http://localhost:3001/fund_ledger_journals/71) | 25/07/2026 | Payment | Legal opinion fee paid (corrected) | Professional fees +0.30, Bank −0.30 | Approved | Typed |
-| [#72](http://localhost:3001/fund_ledger_journals/72) | 12/10/2026 | Adjustment | Dividend received from Northwind Logistics | Bank +1.50, Dividend income +1.50 | Approved | Typed |
-| [#73](http://localhost:3001/fund_ledger_journals/73) | 10/10/2026 | Payment | Management fee paid | Fee payable −5.90, Bank −5.90 | **Waiting for approval** | Typed |
-| [#74](http://localhost:3001/fund_ledger_journals/74) | 31/10/2026 | Adjustment | Legal fees accrued for October | Professional fees +0.40, Accrued +0.40 | **Draft** | Typed |
-| [#75](http://localhost:3001/fund_ledger_journals/75) | 15/10/2026 | Payment | Courier charges paid | Professional fees +0.02, Bank −0.02 | **Draft (rejected)** | Typed |
+| [#21](https://dev.altconnects.com/fund_ledger_journals/21) | 31/03/2026 | Opening balance | Audited Balance Sheet at 31/03/2026 | Bank 95, Investments 300, FV adj 20 / Accrued 5, Unit capital 400, Accumulated P&L 10 | Approved | Setup step 5 |
+| [#22](https://dev.altconnects.com/fund_ledger_journals/22) | 20/04/2026 | Payment | Opening accrued expenses paid | Accrued expenses −5, Bank −5 | Approved | Typed |
+| [#24](https://dev.altconnects.com/fund_ledger_journals/24) | 10/07/2026 | Payment | Management fee paid | Fee payable −5.90, Bank −5.90 | Approved | Typed; invoice attached |
+| [#25](https://dev.altconnects.com/fund_ledger_journals/25) | 07/07/2026 | Payment | TDS on Distribution 1 deposited | TDS payable −2, Bank −2 | Approved | Excel (J-TDS-Q1) |
+| [#26](https://dev.altconnects.com/fund_ledger_journals/26) | 12/07/2026 | Payment | Carry paid to the GP | Carry payable −1, Bank −1 | Approved | Excel (J-CARRY-Q1) |
+| [#27](https://dev.altconnects.com/fund_ledger_journals/27) | 15/07/2026 | Payment | Stamp duty paid onward | Other fees collected −0.10, Bank −0.10 | Approved | Typed |
+| [#28](https://dev.altconnects.com/fund_ledger_journals/28) | 20/07/2026 | Payment | Legal opinion fee paid | Professional fees +3, Bank −3 | Approved | Typed (wrong amount) |
+| [#29](https://dev.altconnects.com/fund_ledger_journals/29) | 25/07/2026 | Reversal | Reversal of journal #28 | Professional fees −3, Bank +3 | Approved | Reverse button |
+| [#30](https://dev.altconnects.com/fund_ledger_journals/30) | 25/07/2026 | Payment | Legal opinion fee paid (corrected) | Professional fees +0.30, Bank −0.30 | Approved | Typed |
+| [#31](https://dev.altconnects.com/fund_ledger_journals/31) | 12/10/2026 | Adjustment | Dividend received from Northwind Logistics | Bank +1.50, Dividend income +1.50 | Approved | Typed |
+| [#32](https://dev.altconnects.com/fund_ledger_journals/32) | 10/10/2026 | Payment | Management fee paid | Fee payable −5.90, Bank −5.90 | **Waiting for approval** | Typed |
+| [#33](https://dev.altconnects.com/fund_ledger_journals/33) | 31/10/2026 | Adjustment | Legal fees accrued for October | Professional fees +0.40, Accrued +0.40 | **Draft** | Typed |
+| [#34](https://dev.altconnects.com/fund_ledger_journals/34) | 15/10/2026 | Payment | Courier charges paid | Professional fees +0.02, Bank −0.02 | **Draft (rejected)** | Typed |
 
 - **How to read the signs:** "+" means the account goes up, "−" means it goes down. Paying the fee lowers what's owed
   (Fee payable −5.90) and lowers the bank (Bank −5.90).
-- **Why there's no #64:** it was a journal dated 25/06/2026, made only to test refusal 10 (approving into locked Q1)
+- **Why there's no #23:** it was a journal dated 25/06/2026, made only to test refusal 10 (approving into locked Q1)
   and then undone. Journal numbers are never reused.
 - **The life of a journal** (draft, waiting, approved, rejected, reversed) is drawn in §4: [A journal's life](#a-journals-life-draft-to-approved).
 
@@ -2335,7 +2333,7 @@ flowchart LR
 
 ## 14. The four splits
 
-> **Open in the app:** [Ledger Overview](http://localhost:3001/fund_ledger_setting?fund_id=395) → **Posting rules**
+> **Open in the app:** [Ledger Overview](https://dev.altconnects.com/fund_ledger_setting?fund_id=382) → **Posting rules**
 
 **Where:** Ledger tab → **Overview** → **Posting rules** → **Split** on the line to split. A split is set up once and
 applies to every event of that kind since the ledger start date, once draft statements are regenerated. Locked
@@ -2354,13 +2352,13 @@ statements don't change.
 
 ## 15. The Day book and the downloads
 
-> **Open in the app:** [Day book](http://localhost:3001/fund_ledger_transactions?fund_id=395) · [Q1 bank drill-down](http://localhost:3001/financial_statements/18/legs?account_id=344&column=balance)
+> **Open in the app:** [Day book](https://dev.altconnects.com/fund_ledger_transactions?fund_id=382) · [Q1 bank drill-down](https://dev.altconnects.com/financial_statements/9/legs?account_id=103&column=balance)
 
 | What | Where | What it shows | In this fund |
 |---|---|---|---|
 | **Day book** | Ledger tab → **Day book** | Every transaction the ledger counts, with both sides, debits and credits | 31/03/2026 to 31/10/2026: **30 transactions**, debits = credits = **1,017.85**, "Balanced". 10 from CapHive records, 10 uploads, 10 journals |
 | **One account's ledger** | Click an account name in the Day book | Every line of that account, the account on the other side, and the running balance | **HDFC Current A/c 0123** ends on the Balance Sheet figure |
-| **Download Excel** | **Download Excel** on the Day book | The same, as a file. Built in the background; you get an alert and an email with a link | Two files were filed for Meera: the whole Day book, and the bank's account ledger |
+| **Download Excel** | **Download Excel** on the Day book | The same, as a file. Built in the background; you get an alert and an email with a link | Two files were filed for FM21 User: the whole Day book, and the bank's account ledger |
 | **Drill-down from a figure** | Click any figure on a ledger statement | Every line behind that figure, the account on the other side, and **Both sides**, which opens that transaction in the Day book | Bank 230.71 in Q1 lists the eight lines in §9 |
 | **Trial balance** | The statements' Excel, or **Trial balance (Excel)** on the This period card | Every account's opening, debits, credits and closing | In the Q1, Q2 and October Excels |
 | **Audit support as locked** | The locked statement page | The Excel filed at lock | Q1 and Q2 |
@@ -2388,7 +2386,7 @@ afterwards, so the fund itself stays clean.
 | 9 | Lock Q1 with a bank difference and no reason | "Give a reason (10–500 characters) for locking with a cash difference." | Readers of locked figures must see why the bank differs | Write why the bank differs |
 | 10 | Approve a journal dated inside locked Q1 (25/06) | "01/04/2026 – 30/06/2026 statements are locked. Unlock them first." | It would change locked figures | Date it in the open period, or unlock Q1 |
 | 11 | The uploader approves an imported journal | "You prepared this journal, so someone else must approve it" | Uploading counts as preparing | Someone else approves |
-| 12 | The same journal file uploaded twice | "Journal J-TDS-Q1 not imported: This Journal Ref was already imported (journal #66)" | Duplicates would double the payment | Nothing to do: nothing was duplicated |
+| 12 | The same journal file uploaded twice | "Journal J-TDS-Q1 not imported: This Journal Ref was already imported (journal #25)" | Duplicates would double the payment | Nothing to do: nothing was duplicated |
 | 13 | An imported journal that doesn't balance | "Journal J-COURIER not imported: Lines don't balance: difference ₹0.30" | Every journal must balance | Fix the row in the file and upload just that journal |
 | 14 | A typed journal that doesn't balance (4.72 against 4.42) | "Lines don't balance: difference ₹30,000.00" | Every journal must balance | Check each amount's column |
 | 15 | A journal with one line | "A journal needs at least two lines" | Every event has two sides | Add the other side |
@@ -2439,22 +2437,24 @@ never does.
 
 | Action | Who | Who was told |
 |---|---|---|
-| Prepared and submitted every journal, uploaded the Excel, switched on and off, generated statements, downloaded the Day book | **Meera** (update access to the fund) | Approvers tagged Fund accounting (Ravi), on each submission; once per Excel upload |
-| Approved and rejected journals; locked Q1 and Q2 | **Ravi** (update access + the Approver role) | Meera, on each approval or rejection |
-| Ledger switched on or off | Meera | Every Fund accounting user who can see the fund (Meera and Ravi) |
-| Day book Excel ready | Meera | Meera (an alert with a one-day link, and an email) |
-| Splits added | Meera | Nobody: draft statements show them once regenerated |
+| Prepared and submitted every journal, uploaded the Excel, switched on and off, generated statements, downloaded the Day book | **FM21 User** (update access to the fund) | Approvers tagged Fund accounting (FM7 User1), on each submission; once per Excel upload |
+| Approved and rejected journals; locked Q1 and Q2 | **FM7 User1** (update access + the Approver role) | FM21 User, on each approval or rejection |
+| Ledger switched on or off | FM21 User | Every Fund accounting user who can see the fund (FM21 User and FM7 User1) |
+| Day book Excel ready | FM21 User | FM21 User (an alert with a one-day link, and an email) |
+| Splits added | FM21 User | Nobody: draft statements show them once regenerated |
 | Calls and distributions | — | **No investor was told anything:** the investor-side records were created without notices |
 
 ---
 
 ## 20. Building it again
 
-Operations can build a fresh copy on the development or staging site, never production:
+The fund in this guide was built on staging with:
 
 ```
-bin/rails fund_ledger:showcase_fund ENTITY_ID=1972 USER_ID=413 APPROVER_ID=414 EXECUTE=1
+RAILS_ENV=staging bin/rails fund_ledger:showcase_fund ENTITY_ID=157 USER_ID=379 APPROVER_ID=103 FUND_NAME="Ledger Showcase Fund" EXECUTE=1
 ```
+
+Operations can build a fresh copy the same way on staging or a development machine, never production:
 
 - **Without `EXECUTE=1`,** it only prints what it would do.
 - **Each run creates a new fund** and changes nothing that already exists.
@@ -2490,7 +2490,7 @@ account. Offset accounts are about uploads; splits are about CapHive's own recor
 
 **How do I get the carry kept back from a distribution to show as owed to the GP?**
 Add a split on the distribution's **Other deductions** line, by the fee's name ("Carry Paid in distribution"), to
-**Carry payable**. In this fund that put Distribution 1's 1.00 into Carry payable, and JV #67 paid it in July.
+**Carry payable**. In this fund that put Distribution 1's 1.00 into Carry payable, and JV #26 paid it in July.
 
 **What happens if the bank and the bank statement don't agree when I lock?**
 Lock asks for a reason of 10–500 characters and keeps it with the frozen statements, on screen and in the PDF and Excel.
@@ -2499,7 +2499,7 @@ uploaded in Q2, where the reconciliation passed.
 
 **How do I fix a journal that was approved with the wrong amount?**
 Click **Reverse** on it. That creates a draft with every line the other way round, which needs approval too. Then enter
-the right journal. JV #69 (3.00), its reversal JV #70 and the correct JV #71 (0.30) show the whole sequence.
+the right journal. JV #28 (3.00), its reversal JV #29 and the correct JV #30 (0.30) show the whole sequence.
 
 **What happens if the same journal file is uploaded twice?**
 Every journal in it is refused with "This Journal Ref was already imported (journal #…)", so nothing is created twice. In
@@ -2511,10 +2511,10 @@ J-COURIER was ₹0.30 out, so both its rows were refused while J-TDS-Q1 and J-CA
 
 **Why can't I approve a journal I imported, typed or edited?**
 Anyone who prepares or edits a journal is recorded as its preparer, and a preparer can never approve it. That's
-maker–checker: Meera prepares, Ravi approves. Ravi was refused too, on a journal he had edited.
+maker–checker: FM21 User prepares, FM7 User1 approves. FM7 User1 was refused too, on a journal he had edited.
 
 **Why do draft, waiting and rejected journals not change the figures?**
-Only approved journals count. Until a second person has checked it, a journal is a proposal, not a fact. JV #73
+Only approved journals count. Until a second person has checked it, a journal is a proposal, not a fact. JV #32
 (waiting) is why October's Management fee payable still shows 5.90.
 
 **Why does October's bank reconciliation warn by 28.50 when nothing is wrong?**
@@ -2524,7 +2524,7 @@ it has, from 30/09/2026 (211.35). The difference is October's own movements: the
 
 **Why is the Northwind dividend both a warning and a journal?**
 CapHive records the dividend as a portfolio cashflow, but the ledger doesn't read portfolio cashflows. The warning
-reminds the team to put it in the ledger, which JV #72 did. The warning stays as a reminder and never asks for a reason
+reminds the team to put it in the ledger, which JV #31 did. The warning stays as a reminder and never asks for a reason
 at Lock.
 
 **Why did the unrealised gain go down in Q1 when Northwind's price went up?**
@@ -2532,7 +2532,7 @@ Half of Northwind was sold, and its share of the paper gain (10) became realised
 0.80 to 0.825, adding 5. So the paper gain went from 20 to 15 (−5), while the realised gain was 25. See Q1-H in §9.
 
 **Why does the ledger ignore everything before 01/04/2026?**
-The opening balance (JV #62) already sums it up, using audited figures. Counting the old records as well would count
+The opening balance (JV #21) already sums it up, using audited figures. Counting the old records as well would count
 them twice. That's also why, with the ledger off, Professional fees showed 4.50: the 3.00 audit fee from March counted
 again.
 
