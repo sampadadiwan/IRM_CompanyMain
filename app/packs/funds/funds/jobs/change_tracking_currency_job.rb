@@ -98,7 +98,15 @@ class ChangeTrackingCurrencyJob < ApplicationJob
     end
   end
 
+  # FX memo for the rebuild only, as the other bulk FX jobs do (FundFairValueRecomputeJob, ExchangeRate-
+  # PortfolioInvestmentJob): every row of a date resolves the same pair on that date - one best-rate query
+  # per row before, one per pair and date now. Not around TrackingRateValidator above: its answers must
+  # not be reused here, or a rate deleted after validation would go unnoticed (the raise below).
   def rebuild_tracking_amounts(fund, user_id)
+    FxRateResolver.with_cache { rebuild_tracking_amounts_uncached(fund, user_id) }
+  end
+
+  def rebuild_tracking_amounts_uncached(fund, user_id)
     tracking_job = TrackingCurrencyJob.new
     Audited.audit_class.as_user("ChangeTrackingCurrencyJob") do
       Chewy.strategy(:sidekiq) do

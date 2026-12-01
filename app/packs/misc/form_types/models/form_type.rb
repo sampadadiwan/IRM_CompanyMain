@@ -134,6 +134,12 @@ class FormType < ApplicationRecord
 
   # Ensure that all the models of this entity have the form type id set
   after_save :update_models
+  # WithCustomField#setup_form_type reads the entity's form type once per request / job
+  # (UnitOfWorkCache): a form type created or removed mid-way must be picked up by the next save
+  after_save { UnitOfWorkCache.clear(:form_type) }
+  after_destroy { UnitOfWorkCache.clear(:form_type) }
+  # A rolled-back save must not leave its row cached (it no longer exists)
+  after_rollback { UnitOfWorkCache.clear(:form_type) }
   def update_models
     cn = name.constantize
     cn.where(entity_id:, form_type_id: nil).update_all(form_type_id: id)

@@ -34,6 +34,11 @@ class ApplicationController < ActionController::Base
   # #referenced_folders_for.
   FOLDER_REFERENCE_COLUMNS = %w[document_folder_id data_room_folder_id folder_id].freeze
 
+  # One request = one unit of work: per-record reference lookups (validation rules, form types) are
+  # read once per action, however many records it saves (UnitOfWorkCache). Prepended so it wraps
+  # every other callback.
+  prepend_around_action :with_unit_of_work_cache
+
   before_action :prepare_exception_notifier
   before_action :validate_page_limit
   # M11 (OWASP 2026-11) K6 / D1 — every spreadsheet download, from any of the ~30 controllers that answer xlsx,
@@ -107,6 +112,10 @@ class ApplicationController < ActionController::Base
   def app_layout
     # layouts/turbo_frame = turbo-rails' frame layout + the flash read modernize's _alerts did (see the file)
     turbo_frame_request? ? "turbo_frame" : "modernize"
+  end
+
+  def with_unit_of_work_cache(&)
+    UnitOfWorkCache.around(&)
   end
 
   # Folders referenced by the rows on this page, resolved in one query. The
