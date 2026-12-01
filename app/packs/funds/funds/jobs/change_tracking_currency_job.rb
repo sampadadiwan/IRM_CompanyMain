@@ -103,7 +103,8 @@ class ChangeTrackingCurrencyJob < ApplicationJob
   # per row before, one per pair and date now. Not around TrackingRateValidator above: its answers must
   # not be reused here, or a rate deleted after validation would go unnoticed (the raise below).
   def rebuild_tracking_amounts(fund, user_id)
-    FxRateResolver.with_cache { rebuild_tracking_amounts_uncached(fund, user_id) }
+    # Prices too (PriceResolver.with_cache): holdings of one instrument resolve the same price
+    FxRateResolver.with_cache { PriceResolver.with_cache { rebuild_tracking_amounts_uncached(fund, user_id) } }
   end
 
   def rebuild_tracking_amounts_uncached(fund, user_id)
