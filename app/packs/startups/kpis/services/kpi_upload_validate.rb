@@ -235,6 +235,15 @@ class KpiUploadValidate < Trailblazer::Operation
       end
     end
 
+    # Cross-file period check: if any file has the requested period, downgrade
+    # the error to a warning in files that don't (they provide additional data).
+    downgrade_cross_file_period_errors(file_verdicts)
+
+    # Recalculate aggregates after the downgrade
+    all_ok = file_verdicts.values.all? { |fv| fv['ok'] != false || Array(fv['errors']).none? { |e| e['severity'] == 'error' } }
+    total_errors = file_verdicts.sum { |_, fv| Array(fv['errors']).count { |e| e['severity'] == 'error' } }
+    total_warnings = file_verdicts.sum { |_, fv| Array(fv['warnings']).size }
+
     ctx[:verdict] = {
       'files' => file_verdicts,
       'aggregate' => {
@@ -302,6 +311,15 @@ class KpiUploadValidate < Trailblazer::Operation
       total_warnings += Array(file_verdict['warnings']).size
     end
 
+    # Cross-file period check: if any file has the requested period, downgrade
+    # the error to a warning in files that don't (they provide additional data).
+    downgrade_cross_file_period_errors(file_verdicts)
+
+    # Recalculate aggregates after the downgrade
+    all_ok = file_verdicts.values.all? { |fv| fv['ok'] != false || Array(fv['errors']).none? { |e| e['severity'] == 'error' } }
+    total_errors = file_verdicts.sum { |_, fv| Array(fv['errors']).count { |e| e['severity'] == 'error' } }
+    total_warnings = file_verdicts.sum { |_, fv| Array(fv['warnings']).size }
+
     # Changed: build merged verdict with per-file results, aggregate, and merged_summary for tab-per-file UI
     ctx[:verdict] = {
       'files' => file_verdicts,
@@ -316,6 +334,43 @@ class KpiUploadValidate < Trailblazer::Operation
       'generated_at' => Time.current.iso8601
     }
     true
+  end
+
+  # When multiple files are uploaded and at least one contains the requested period, downgrades
+  # `requested_period_missing` from error to warning in files that don't have it. A single multi-tab
+  # file finds the period across all tabs; multi-file should behave the same — the portco IS providing
+  # the requested data, just spread across files.
+  # @param file_verdicts [Hash] per-file verdicts keyed by doc_id/client_index (mutated in place)
+  def downgrade_cross_file_period_errors(file_verdicts)
+    return if file_verdicts.size < 2
+
+    has_period_error = file_verdicts.any? { |_, fv| Array(fv['errors']).any? { |e| e['code'] == 'requested_period_missing' } }
+    return unless has_period_error
+
+    # A file "has" the period only if it matched KPIs (so check_requested_period actually ran)
+    # and did NOT raise requested_period_missing. A file with no_kpis_matched skips the period
+    # check entirely and must not count as covering the period.
+    any_file_has_period = file_verdicts.any? do |_, fv|
+      no_kpi_match = Array(fv['errors']).any? { |e| e['code'] == 'no_kpis_matched' }
+      no_period_error = Array(fv['errors']).none? { |e| e['code'] == 'requested_period_missing' }
+      !no_kpi_match && no_period_error
+    end
+    return unless any_file_has_period
+
+    file_verdicts.each_value do |fv|
+      errors = Array(fv['errors'])
+      period_error = errors.find { |e| e['code'] == 'requested_period_missing' }
+      next unless period_error
+
+      errors.delete(period_error)
+      fv['errors'] = errors
+
+      period_error['severity'] = 'warning'
+      period_error['message'] = period_error['message'].sub(/\.\z/, '') + ' (another uploaded file covers this period).'
+      fv['warnings'] = Array(fv['warnings']) + [period_error]
+
+      fv['ok'] = true if errors.none? { |e| e['severity'] == 'error' }
+    end
   end
 
   # Builds a merged summary across all per-file verdicts for the aggregate section below file tabs.
