@@ -26,11 +26,13 @@ class DailyMorningJob < ApplicationJob
       SupportClientMapping.disable_expired
       SupportClientMapping.where('enabled = ? and end_date < ?', false, Time.zone.today - 1.week).find_each(&:destroy)
 
-      # Auto lock the Allocation runs which are a week old
-      Rails.logger.debug "Auto lock the Allocation runs which are a week old"
+      # Auto lock the Allocation runs over 24 hours old (was a week, changed 2026-12-01). This job runs once a
+      # night, so a run is locked on the first night it is over 24 hours old: 24-48 hours after it was run.
+      # features/fund/allocation_run_auto_lock.feature (AL1-AL3)
+      Rails.logger.debug "Auto lock the Allocation runs over 24 hours old"
       # Sets the flag only (as the Lock button does): .update ran validations and the rule engine per run, so a
       # run that a rule refused stayed unlocked, silently, and was retried every night
-      auto_locked = AllocationRun.where('locked = ? and created_at < ?', false, Time.zone.today - 1.week)
+      auto_locked = AllocationRun.where('locked = ? and created_at < ?', false, 24.hours.ago)
                                  .update_all(locked: true, updated_at: Time.current)
       Rails.logger.info { "DailyMorningJob: auto-locked #{auto_locked} allocation run(s)" }
 
