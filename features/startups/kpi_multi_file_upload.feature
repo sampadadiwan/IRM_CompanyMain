@@ -205,6 +205,28 @@ Feature: KPI multi-file upload
     Then the KPI report for "TestStartup" should have status "link_sent"
 
   # ─────────────────────────────────────────────────────────
+  # 17. Cross-file period: error downgraded when another file has the period
+  # ─────────────────────────────────────────────────────────
+  @kpi_multi_file @kpi_cross_file_period @rack_test
+  Scenario: Period mismatch error is downgraded to warning when another file covers the period
+    Given a KPI report shell exists for "TestStartup" as of "2026-03-31" with status "draft_saved"
+    And the KPI report has a quarterly file and a yearly-only file attached
+    And I am logged in as the fund admin
+    When the multi-file validation runs
+    Then the yearly-only file should have a period warning not an error
+    And the aggregate verdict should be ok
+    And the warning message should mention another file covers the period
+
+  @kpi_multi_file @kpi_cross_file_period @rack_test
+  Scenario: Period mismatch stays an error when no file has the requested period
+    Given a KPI report shell exists for "TestStartup" as of "2026-03-31" with status "draft_saved"
+    And the KPI report has two yearly-only files attached
+    And I am logged in as the fund admin
+    When the multi-file validation runs
+    Then both files should have a period error
+    And the aggregate verdict should not be ok
+
+  # ─────────────────────────────────────────────────────────
   # Notes on browser vs rack_test coverage:
   #   - Scenarios 1-2 test client-side upload on the New page (no server POST needed).
   #   - Scenarios 9-10 test validation UI on the Edit page (pre-attached files, no upload).

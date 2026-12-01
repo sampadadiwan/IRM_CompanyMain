@@ -364,6 +364,86 @@ def dispatch_kpi_multi_upload(b64, filename)
   JS
 end
 
+# ─────────────────────────────────────────────────────────────────────────────
+# CROSS-FILE PERIOD DOWNGRADE (Scenario 17-18)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Attaches two files: one with quarterly columns (has the requested period) and one yearly-only.
+Given('the KPI report has a quarterly file and a yearly-only file attached') do
+  attach_kpi_xlsx("quarterly.xlsx", [["KPI Name", "Mar 2026"], ["Revenue", 1000]])
+  attach_kpi_xlsx("yearly_only.xlsx", [["KPI Name", "FY 2026"], ["Revenue", 5000]])
+end
+
+# Attaches two files that both only have yearly columns (neither has the requested quarterly period).
+Given('the KPI report has two yearly-only files attached') do
+  attach_kpi_xlsx("yearly_a.xlsx", [["KPI Name", "FY 2026"], ["Revenue", 5000]])
+  attach_kpi_xlsx("yearly_b.xlsx", [["KPI Name", "FY 2026"], ["EBITDA", 2000]])
+end
+
+When('the multi-file validation runs') do
+  result = KpiUploadValidate.call(kpi_report: @kpi_report, user: @user, validate_all: true)
+  @verdict = result[:verdict]
+end
+
+Then('the yearly-only file should have a period warning not an error') do
+  # The file that originally had the period error — after downgrade it should be a warning.
+  # Find by: the file whose warnings include requested_period_missing (was an error, now downgraded).
+  yearly_fv = @verdict['files'].values.find { |fv| Array(fv['warnings']).any? { |w| w['code'] == 'requested_period_missing' } }
+  yearly_fv ||= @verdict['files'].values.find { |fv| Array(fv['errors']).any? { |e| e['code'] == 'requested_period_missing' } }
+  expect(yearly_fv).to be_present, "Could not find a file with requested_period_missing in verdict: #{@verdict['files'].keys}"
+  errors = Array(yearly_fv['errors'])
+  warnings = Array(yearly_fv['warnings'])
+  expect(errors.none? { |e| e['code'] == 'requested_period_missing' }).to be(true),
+    "Expected no requested_period_missing error, but found: #{errors.inspect}"
+  expect(warnings.any? { |w| w['code'] == 'requested_period_missing' }).to be(true),
+    "Expected a requested_period_missing warning, but found: #{warnings.inspect}"
+end
+
+Then('the aggregate verdict should be ok') do
+  expect(@verdict['ok']).to be(true), "Expected aggregate ok=true, got: #{@verdict['ok']}"
+end
+
+Then('the warning message should mention another file covers the period') do
+  yearly_fv = @verdict['files'].values.find { |fv| Array(fv['warnings']).any? { |w| w['code'] == 'requested_period_missing' } }
+  period_warning = Array(yearly_fv['warnings']).find { |w| w['code'] == 'requested_period_missing' }
+  expect(period_warning['message']).to include('another uploaded file covers this period')
+end
+
+Then('both files should have a period error') do
+  @verdict['files'].each_value do |fv|
+    errors = Array(fv['errors'])
+    expect(errors.any? { |e| e['code'] == 'requested_period_missing' && e['severity'] == 'error' }).to be(true),
+      "Expected requested_period_missing error in #{fv['file_name']}, errors: #{errors.inspect}"
+  end
+end
+
+Then('the aggregate verdict should not be ok') do
+  expect(@verdict['ok']).to be(false), "Expected aggregate ok=false, got: #{@verdict['ok']}"
+end
+
+# ─────────────────────────────────────────────────────────────────────────────
+# HELPERS
+# ─────────────────────────────────────────────────────────────────────────────
+
+# @param filename [String] the original filename for the document
+# @param rows [Array<Array>] rows to write into the XLSX (first row = header)
+def attach_kpi_xlsx(filename, rows)
+  tmp = Tempfile.new(["kpi_period_test", ".xlsx"])
+  Axlsx::Package.new do |p|
+    p.workbook.add_worksheet(name: "Sheet1") do |ws|
+      rows.each { |row| ws.add_row(row) }
+    end
+    p.serialize(tmp.path)
+  end
+  position = @kpi_report.documents.where(name: "KPIs").count + 1
+  @kpi_report.documents.create!(
+    name: "KPIs", entity_id: @entity.id, user: @user,
+    file: File.open(tmp.path), position: position, orignal: true,
+    file_data: { "id" => tmp.path, "storage" => "store", "metadata" => { "filename" => filename } }.to_json
+  )
+  tmp.close!
+end
+
 # Builds a valid XLSX with configurable revenue values for multi-file scenarios.
 def kpi_multi_file_xlsx_base64(revenue_base: 100)
   require "caxlsx"

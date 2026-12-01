@@ -138,6 +138,8 @@
 - New params: `document_id:` (Integer, optional) — validate a specific existing document; `validate_all:` (Boolean) — loop over all KPI documents
 - When `validate_all: true`:
   - Iterates `kpi_report.kpi_files`, calling `run_reader` per file
+  - **Cross-file period downgrade**: after all per-file validations, `downgrade_cross_file_period_errors` checks whether the requested period was found in at least one file. If yes, `requested_period_missing` errors in other files are downgraded to acknowledgeable warnings (message appended: "another uploaded file covers this period"). This matches single multi-tab file behavior where the reader finds the period across all sheets. If NO file has the requested period, all errors remain.
+  - Recalculates aggregate `ok`, `errors_count`, `warnings_count` after the downgrade
   - Builds merged verdict: `{ 'files' => { doc_id.to_s => verdict }, 'aggregate' => { 'ok' => all_ok, 'errors_count' => total_errors, ... } }`
   - Stores merged verdict on `kpi_report.validation_result`
 - When `document_id:` is provided:
@@ -291,6 +293,8 @@ N/A — no external APIs, webhooks, or third-party services. S3 interactions use
 | File count exceeded (>10) | Controller | "Maximum 10 files per report" | info | User removes a file first |
 | Shrine cache JSON invalid | `KpiUploadValidate#resolve_source` | "The uploaded file reference is not valid." | warn | User re-uploads |
 | Roo can't open file (corrupt) | `KpiWorkbookReader` → verdict error | "Could not read workbook: [Roo error]" per-file | warn | User re-uploads that file |
+| Requested period missing in one file but present in another | `KpiUploadValidate#downgrade_cross_file_period_errors` | Downgraded to warning: "… (another uploaded file covers this period)" | info | User acknowledges warning and submits |
+| Requested period missing in ALL files | `KpiWorkbookReader#check_requested_period` | Error (portco) / Warning (FM): "You were asked for X, but no column…" | warn | Portco must upload a file with the correct period |
 | Parser error in one file during import | `ImportKpiWorkbookJob` | Error accumulated in verdict; email sent with per-file details | error | Other files still import; report shows warnings |
 | Job crash (unhandled exception) | `ImportKpiWorkbookJob#perform` rescue | Report reopened; user gets error notification | error | Portco can resubmit |
 | Reorder with mismatched ids | Controller | 422 "File list has changed — please refresh" | warn | User refreshes page |
