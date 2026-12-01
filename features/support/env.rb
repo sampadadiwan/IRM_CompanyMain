@@ -274,7 +274,10 @@ module IRMUtils
     start_time = Time.now
     begin
       yield
-    rescue RSpec::Expectations::ExpectationNotMetError, ActiveRecord::RecordNotFound, Capybara::ElementNotFound => e
+    # A stale element (the driver's invalid_element_errors) means the page re-rendered under a held node
+    # (a Turbo frame swap, an innerHTML refresh) - the same "not there yet" as ElementNotFound, so retry it
+    rescue RSpec::Expectations::ExpectationNotMetError, ActiveRecord::RecordNotFound, Capybara::ElementNotFound,
+           *Capybara.current_session.driver.invalid_element_errors => e
       raise e if Time.now - start_time >= timeout
       # Poll interval of eventually's bounded retry, not a fixed wait - stays
       sleep 0.5

@@ -50,8 +50,9 @@ def stats_widget_cards
 end
 
 def stats_widget_card(label)
+  # ElementNotFound (not a plain raise) so eventually retries while the cards are being swapped
   stats_widget_cards.find { |card| card.find(".card-subtitle").text.strip == label } ||
-    raise("No stats card labelled #{label}")
+    raise(Capybara::ElementNotFound, "No stats card labelled #{label}")
 end
 
 Then('the stats cards should be labelled {string}') do |labels|
@@ -59,11 +60,12 @@ Then('the stats cards should be labelled {string}') do |labels|
 end
 
 Then('the stats card {string} should show {string}') do |label, text|
-  expect(stats_widget_card(label).find("h2, h3", match: :first).text).to include(text)
+  # A currency pick swaps the cards' innerHTML (portfolio_stats_currency_controller): retry across the swap
+  eventually { expect(stats_widget_card(label).find("h2, h3", match: :first).text).to include(text) }
 end
 
 Then('the stats card {string} should show {int} decimals') do |label, decimals|
-  amount = stats_widget_card(label).find("h2, h3", match: :first).text
+  amount = eventually { stats_widget_card(label).find("h2, h3", match: :first).text }
   shown = amount[/\.(\d+)/, 1].to_s.length
   expect(shown).to eq(decimals)
 end
