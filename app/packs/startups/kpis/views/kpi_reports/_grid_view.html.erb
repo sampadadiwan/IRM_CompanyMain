@@ -267,7 +267,7 @@
         <div class="modal fade" id="rejectAllModal-<%= investor.id %>" tabindex="-1" aria-hidden="true">
           <div class="modal-dialog">
             <%= form_with url: approve_all_kpis_path(portfolio_company_id: investor.id, reject: true, reopen: true),
-                          method: :patch, local: true do |f| %>
+                          method: :patch, data: { turbo: false } do |f| %>
               <div class="modal-content">
                 <div class="modal-header">
                   <h5 class="modal-title">Reject all pending KPIs for <%= investor.investor_name %>?</h5>
