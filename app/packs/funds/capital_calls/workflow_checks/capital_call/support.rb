@@ -45,7 +45,15 @@ module WorkflowChecks
 
       # Remittances that get a notice and an email
       def notifiable_remittances(call)
-        remittances(call).where.not(capital_commitment_id: ::CapitalCommitment.skip_doc_gen_ids(call.fund.capital_commitments))
+        remittances(call).where.not(capital_commitment_id: skip_doc_gen_commitment_ids(call))
+      end
+
+      # Ids of the fund's commitments set to skip doc gen. Plucks every commitment's json_fields, so on
+      # a page view it is worked out once and shared by every check (JourneyReadCache - GET only)
+      def skip_doc_gen_commitment_ids(call)
+        JourneyReadCache.memo(:skip_doc_gen_ids, call.fund_id) do
+          ::CapitalCommitment.skip_doc_gen_ids(call.fund.capital_commitments)
+        end
       end
 
       # Generated call notices (not templates) on this call's remittances
@@ -92,9 +100,12 @@ module WorkflowChecks
       end
 
       # True once every notifiable remittance has been sent its notice (and there is at least one)
+      # (Asked by several checks and the warnings panel: once per page view - JourneyReadCache)
       def notices_all_sent?(call)
-        scope = notifiable_remittances(call)
-        scope.exists? && !scope.exists?(notification_sent: false)
+        JourneyReadCache.memo(:cc_notices_all_sent, call.id) do
+          scope = notifiable_remittances(call)
+          scope.exists? && !scope.exists?(notification_sent: false)
+        end
       end
     end
   end

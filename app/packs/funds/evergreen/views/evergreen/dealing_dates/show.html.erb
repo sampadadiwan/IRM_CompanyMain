@@ -3,6 +3,9 @@
     Same layout as a closed-ended capital call page: journey panel, details card, actions row, tab pills %>
 <% dd = @dealing_date %>
 <% dd_policy = policy(dd) %>
+<%# One template resolver for the whole page: the documents panel and every row's badge / actions
+    ask which template a fill uses - a few queries in all instead of ~4 per question per fill %>
+<% doc_resolver = EvergreenDealingDocuments.resolver(dd) %>
 <% pricing = @pricing if dd.open? %>
 <%# Approved NAVs only: a newer draft blocks confirmation (X17), so it is never quoted as the pricing NAV %>
 <% approved_navs = pricing ? pricing.navs.select { |_, nav| nav&.approved? } : {} %>
@@ -99,9 +102,9 @@
       <%# § Dealing-date documents: only when the fund has a Contract Note / Redemption Advice template %>
       <%# X95: settled fills whose template was removed still need their plain email, so this shows
           whenever anything is outstanding, not only while the fund has templates %>
-      <% orphaned = dd.confirmed? ? EvergreenDealingDocuments.orphaned(dd).size : 0 %>
+      <% orphaned = dd.confirmed? ? EvergreenDealingDocuments.orphaned(dd, doc_resolver).size : 0 %>
       <% if EvergreenDealingDocuments.templates?(@fund) || orphaned.positive? %>
-        <% to_generate = EvergreenDealingDocuments.to_generate(dd).size %>
+        <% to_generate = EvergreenDealingDocuments.to_generate(dd, doc_resolver).size %>
         <% awaiting = EvergreenDealingDocuments.awaiting_approval(dd) %>
         <% docs_word = "#{EvergreenLabels.lower(eg_t(:contract_note)).pluralize} and #{EvergreenLabels.lower(eg_t(:redemption_advice)).pluralize}" %>
         <% if dd_policy.generate_documents? && to_generate.positive? %>
@@ -416,7 +419,7 @@
         </div>
       </div>
     <% else %>
-      <%= render "evergreen/dealing_dates/tracker", dealing_date: dd, sub_fills:, red_fills:, first_tab: %>
+      <%= render "evergreen/dealing_dates/tracker", dealing_date: dd, sub_fills:, red_fills:, first_tab:, doc_resolver: %>
     <% end %>
   </div>
 </div>

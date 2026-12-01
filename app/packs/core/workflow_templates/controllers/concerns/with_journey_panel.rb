@@ -17,7 +17,17 @@
 module WithJourneyPanel
   extend ActiveSupport::Concern
 
+  included do
+    # A page view (show, the journey panel's frame) asks the journey checks the same questions many
+    # times; JourneyReadCache answers each once per GET. Not on writes, so their checks stay fresh.
+    around_action :with_journey_read_cache, if: -> { request.get? }
+  end
+
   private
+
+  def with_journey_read_cache(&)
+    JourneyReadCache.around(&)
+  end
 
   # The record's evaluated journey (WorkflowEvaluator results), or nil when it has none
   def evaluate_journey(record)

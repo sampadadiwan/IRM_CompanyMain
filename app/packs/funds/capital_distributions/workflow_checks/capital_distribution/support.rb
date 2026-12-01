@@ -83,7 +83,12 @@ module WorkflowChecks
       def no_email_reason(dist)
         return "Imported distribution — investors are not emailed" if dist.manual_generation
         return "Investors are not emailed for this distribution" unless dist.send_notification_on_complete
-        return "Every commitment is set to Skip Doc Gen" if payments(dist).exists? && !emailable_payments(dist).exists?
+
+        # The two probes, once per page view (several checks and the warnings panel ask - JourneyReadCache)
+        all_skipped = JourneyReadCache.memo(:cd_all_skip_doc_gen, dist.id) do
+          payments(dist).exists? && !emailable_payments(dist).exists?
+        end
+        return "Every commitment is set to Skip Doc Gen" if all_skipped
 
         nil
       end
@@ -96,9 +101,12 @@ module WorkflowChecks
       end
 
       # True once every emailable payment has been emailed (and there is at least one)
+      # (Asked by several checks and the warnings panel: once per page view - JourneyReadCache)
       def all_emailed?(dist)
-        scope = emailable_payments(dist)
-        scope.exists? && !scope.exists?(notification_sent: false)
+        JourneyReadCache.memo(:cd_all_emailed, dist.id) do
+          scope = emailable_payments(dist)
+          scope.exists? && !scope.exists?(notification_sent: false)
+        end
       end
     end
   end
