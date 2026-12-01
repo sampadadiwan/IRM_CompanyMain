@@ -92,6 +92,10 @@ class Valuation < ApplicationRecord
 
   # Ensure callback to the owner
   after_save :update_owner
+  # A price written or removed during a PriceResolver.with_cache run (fund ratios, tracking rebuild) must be seen
+  after_save { PriceResolver.clear_cache }
+  after_destroy { PriceResolver.clear_cache }
+  after_rollback { PriceResolver.clear_cache }
 
   def update_owner
     return if skip_owner_update

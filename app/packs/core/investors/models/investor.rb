@@ -490,7 +490,9 @@ class Investor < ApplicationRecord
     investors_by_id = investors.index_by(&:id)
     InvestorAccess.approved.subscribed_to('CapitalCall')
                   .where(investor_id: investors_by_id.keys)
-                  .includes(user: :roles)
+                  # :entity too - the per-contact policy check reads user.entity (UserEnabled#enable_funds),
+                  # as #notification_users preloads it; without it each contact cost an entities lookup
+                  .includes(user: %i[roles entity])
                   .group_by(&:investor_id)
                   .filter_map do |investor_id, accesses|
                     investor = investors_by_id[investor_id]

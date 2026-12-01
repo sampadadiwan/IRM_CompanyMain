@@ -132,7 +132,7 @@ build {
       "sudo apt-get install --yes pandoc",
 
       // RVM
-      "echo INSTALLING- RVM and Ruby 4.0.6",
+      "echo INSTALLING- RVM and Ruby 4.0.10",
       // rustc must be present when rvm compiles Ruby, or Ruby is built without YJIT
       // (config.yjit then silently does nothing; config/initializers/yjit_check.rb warns)
       "sudo apt-get install -y curl gnupg build-essential rustc",
@@ -142,7 +142,7 @@ build {
       // "curl -sSL https://get.rvm.io | bash",
       // "curl -sSL https://get.rvm.io | bash -s stable --rails"
       // intalling ruby along with rvm as rvm is not recognized as a package unless the terminal is reopened
-      "curl -sSL https://get.rvm.io | bash -s stable --ruby=4.0.6",
+      "curl -sSL https://get.rvm.io | bash -s stable --ruby=4.0.10",
 
 
       // docker

@@ -1,5 +1,13 @@
 class ApplicationController < ActionController::Base
-  layout 'modernize'
+  # A Turbo frame request (a lazy tab, a frame link) only keeps the matching <turbo-frame> from the
+  # response, so rendering the full page around it (sidebar, topbar, favourites, notification counts)
+  # is wasted work. Give those requests a bare frame layout (layouts/turbo_frame - turbo-rails' own
+  # default, which a plain `layout 'modernize'` overrides, plus the flash read). Full pages unchanged.
+  # A named method, NOT a proc: Rails compiles every proc layout into the same method name
+  # (_layout_from_proc), so a subclass's proc layout (Evergreen::BaseController's
+  # `"evergreen_frame" if turbo_frame_request?`) would replace ours, and its nil for a full page
+  # would fall through to the stale implied layouts/application.html.erb.
+  layout :app_layout
   include Pagy::Backend
   include Pundit::Authorization
 
@@ -25,6 +33,11 @@ class ApplicationController < ActionController::Base
   # Folder foreign keys the deleted-records list may need to resolve; see
   # #referenced_folders_for.
   FOLDER_REFERENCE_COLUMNS = %w[document_folder_id data_room_folder_id folder_id].freeze
+
+  # One request = one unit of work: per-record reference lookups (validation rules, form types) are
+  # read once per action, however many records it saves (UnitOfWorkCache). Prepended so it wraps
+  # every other callback.
+  prepend_around_action :with_unit_of_work_cache
 
   before_action :prepare_exception_notifier
   before_action :validate_page_limit
@@ -92,6 +105,18 @@ class ApplicationController < ActionController::Base
   end
 
   private
+
+  # The `layout :app_layout` above: Turbo frame requests get the bare frame layout, everything else
+  # the full app layout. Subclasses with their own layout rule (Evergreen, Events, FundScenarios…)
+  # override this entirely, or - when theirs returns nil - fall back to it.
+  def app_layout
+    # layouts/turbo_frame = turbo-rails' frame layout + the flash read modernize's _alerts did (see the file)
+    turbo_frame_request? ? "turbo_frame" : "modernize"
+  end
+
+  def with_unit_of_work_cache(&)
+    UnitOfWorkCache.around(&)
+  end
 
   # Folders referenced by the rows on this page, resolved in one query. The
   # Actions cell has to decide between "Restore", "Restore Record & Folder" and

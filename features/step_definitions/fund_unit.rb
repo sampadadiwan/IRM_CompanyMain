@@ -592,7 +592,8 @@ end
 
 Then('I should see the fund units pager text {string}') do |text|
   # pagy_info renders ranges with a non-breaking hyphen (U+2011)
-  expect(page.text.tr("\u2011", "-")).to include(text)
+  # The search / page links refresh the list in a Turbo frame: re-read the page until it shows
+  eventually { expect(page.text.tr("\u2011", "-")).to include(text) }
 end
 
 Then('I should not see a fund units pager') do

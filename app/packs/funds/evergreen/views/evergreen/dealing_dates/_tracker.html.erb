@@ -25,8 +25,8 @@
                 <tr id="fill_<%= f.id %>"><td><%= l(o.received_at) %></td><td><%= eg_investor_cell(o) %></td><td><%= eg_folio_cell(o, fund) %></td><td><%= f.unit_type %></td>
                   <td class="text-end"><%= evergreen_money(f.amount_cents, fund) %></td><td class="text-end"><%= evergreen_nav_per_unit(f.nav_per_unit_cents) %></td>
                   <td class="text-end"><%= number_with_precision(f.units, precision: 4, delimiter: ",") %> <%= eg_order_terms_badges(o) %></td>
-                  <td><%= render "evergreen/dealing_dates/fill_status", fill: f %></td>
-                  <td class="action-col"><%= render "evergreen/dealing_dates/fill_actions", fill: f %></td></tr>
+                  <td><%= render "evergreen/dealing_dates/fill_status", fill: f, doc_resolver: local_assigns[:doc_resolver] %></td>
+                  <td class="action-col"><%= render "evergreen/dealing_dates/fill_actions", fill: f, doc_resolver: local_assigns[:doc_resolver] %></td></tr>
               <% end %>
             </tbody>
           </table>
@@ -88,8 +88,8 @@
                 <tr id="fill_<%= f.id %>"><td><%= l(o.received_at) %></td><td><%= eg_investor_cell(o) %></td><td><%= eg_folio_cell(o, fund) %></td>
                   <td class="text-end"><%= evergreen_money(row.value_cents, fund) %></td><td class="text-end"><%= number_with_precision(row.units, precision: 4, delimiter: ",") %> <%= eg_order_terms_badges(o) %></td>
                   <td class="text-end"><%= gate_cells[0] %></td><td class="text-end"><%= gate_cells[1] %></td><td class="text-end"><%= gate_cells[2] %></td><td><%= gate_cells[3] %></td>
-                  <td><%= render "evergreen/dealing_dates/fill_status", fill: f %></td>
-                  <td class="action-col"><%= render "evergreen/dealing_dates/fill_actions", fill: f %></td></tr>
+                  <td><%= render "evergreen/dealing_dates/fill_status", fill: f, doc_resolver: local_assigns[:doc_resolver] %></td>
+                  <td class="action-col"><%= render "evergreen/dealing_dates/fill_actions", fill: f, doc_resolver: local_assigns[:doc_resolver] %></td></tr>
               <% end %>
             </tbody>
           </table>

@@ -11,13 +11,20 @@ class FundRatiosJob < ApplicationJob
   def perform(fund_id, capital_commitment_id, end_date, user_id, generate_for_commitments, return_cash_flows: false)
     fund, capital_commitment = _setup_job(fund_id, capital_commitment_id)
 
-    Chewy.strategy(:sidekiq) do
-      _calculate_and_touch(fund, capital_commitment, end_date, return_cash_flows, user_id)
-      _generate_ratios_for_commitments(fund, end_date, user_id, return_cash_flows) if generate_for_commitments
-      fund.update_latest_fund_ratios(end_date)
-      _handle_success_notification(fund, end_date, user_id)
-    rescue StandardError => e
-      _handle_error_notification(e, user_id)
+    # One run values the same holdings, prices and FX pairs over and over (RVPI, TVPI, XIRR, per company,
+    # tracking currency...) and writes only ratio rows: reuse each price and rate answer for the run, as the
+    # other bulk FX jobs do (Valuation / ExchangeRate writes would clear or bypass them)
+    FxRateResolver.with_cache do
+      PriceResolver.with_cache do
+        Chewy.strategy(:sidekiq) do
+          _calculate_and_touch(fund, capital_commitment, end_date, return_cash_flows, user_id)
+          _generate_ratios_for_commitments(fund, end_date, user_id, return_cash_flows) if generate_for_commitments
+          fund.update_latest_fund_ratios(end_date)
+          _handle_success_notification(fund, end_date, user_id)
+        rescue StandardError => e
+          _handle_error_notification(e, user_id)
+        end
+      end
     end
   end
 

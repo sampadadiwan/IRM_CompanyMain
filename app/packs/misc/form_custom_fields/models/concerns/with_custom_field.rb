@@ -171,7 +171,13 @@ module WithCustomField
 
     def setup_form_type
       # Ensure that the form type is set, if not already present
-      self.form_type ||= entity.form_types.where(name: self.class.name).last
+      return if form_type
+
+      # A bulk save (a call's remittances, an import) asked this once per record - every time when the
+      # entity has no form type, as nil never sticks. Read once per request / job (UnitOfWorkCache,
+      # cleared when a FormType is saved). An unsaved entity has no id to key on: query as before.
+      lookup = -> { entity.form_types.where(name: self.class.name).last }
+      self.form_type = entity&.persisted? ? UnitOfWorkCache.memo(:form_type, entity_id, self.class.name, &lookup) : lookup.call
     end
 
     # This is used to perform all the custom calculations

@@ -298,7 +298,9 @@ end
 
 Then("the call should be approved") do
   expect(page).to have_text("approved")
-  expect(@capital_call.reload.approved).to be(true)
+  # "approved" can already be on the page (the notices were approved earlier), so the text check may pass
+  # before the approve request lands - re-read the call until it does
+  eventually { expect(@capital_call.reload.approved).to be(true) }
 end
 
 Then("the panel should warn {string}") do |text|

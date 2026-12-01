@@ -109,7 +109,9 @@ class AggregatePortfolioInvestment < ApplicationRecord
 
   # Returns a duplicate of this object as of a specified end_date
   # Used extensively in historical accounting and allocation engines
-  def as_of(end_date)
+  # quantity_parts: this holding's net_quantity_parts(end_date), when a caller valuing many holdings read them
+  # for all at once (net_quantity_parts_by_id); otherwise read here as before
+  def as_of(end_date, quantity_parts: nil)
     api = dup
 
     # Fetch PIs before the end_date and calculate their state as of that date
@@ -134,7 +136,7 @@ class AggregatePortfolioInvestment < ApplicationRecord
     api.avg_cost_cents = api.bought_amount_cents / api.bought_quantity if api.bought_quantity.positive?
     # The bought / converted / sold quantities up to end_date, read once for fmv_on_date and the bought-only
     # quantity below (each used to run the same three queries again)
-    quantity_parts = net_quantity_parts(end_date)
+    quantity_parts ||= net_quantity_parts(end_date)
     api.fmv_cents = fmv_on_date(end_date, parts: quantity_parts)
 
     # Compute quantity transfers through stock conversions
@@ -217,6 +219,40 @@ class AggregatePortfolioInvestment < ApplicationRecord
     return 0 if parts[:buy_qty].zero?
 
     only_buys ? parts[:buy_qty] - parts[:converted_qty] : parts[:buy_qty] + parts[:sells] - parts[:converted_qty]
+  end
+
+  # net_quantity_parts for many holdings at once - { holding_id => parts } - from three grouped queries
+  # instead of three per holding (a fund-ratio run values every holding for RVPI, TVPI, XIRR...).
+  # Same rows and the same SUMs as #net_quantity_parts, holding by holding:
+  #  - buy_qty:       portfolio_investments.buys.before(end_date).sum(:quantity)
+  #  - converted_qty: fund.stock_conversions.where(from_portfolio_investment_id: <those buys>,
+  #                   conversion_date: ..end_date).sum(:from_quantity) - only the holding's own fund's rows
+  #  - sells:         portfolio_investments.sells.where(investment_date: ..end_date).sum(:quantity)
+  # and, as there, only buy_qty when it is zero. unscope(:order): `before` orders by investment_date, which
+  # a GROUP BY rejects under MySQL's ONLY_FULL_GROUP_BY (SQLite would not complain).
+  def self.net_quantity_parts_by_id(holdings, end_date)
+    ids = holdings.map(&:id)
+    return {} if ids.empty?
+
+    buys = PortfolioInvestment.where(aggregate_portfolio_investment_id: ids).buys.before(end_date).unscope(:order)
+    buy_qty = buys.group(:aggregate_portfolio_investment_id).sum(:quantity)
+    # Conversions of those buys, summed per holding in SQL (one SUM per holding over the same rows),
+    # keeping only conversions recorded under the holding's own fund (fund.stock_conversions)
+    converted = StockConversion.joins("INNER JOIN portfolio_investments conv_pi ON conv_pi.id = stock_conversions.from_portfolio_investment_id")
+                               .joins("INNER JOIN aggregate_portfolio_investments conv_api ON conv_api.id = conv_pi.aggregate_portfolio_investment_id")
+                               .where(from_portfolio_investment_id: buys.select(:id), conversion_date: ..end_date)
+                               .where("stock_conversions.fund_id = conv_api.fund_id")
+                               .group("conv_api.id").sum(:from_quantity)
+    sells = PortfolioInvestment.where(aggregate_portfolio_investment_id: ids).sells.where(investment_date: ..end_date)
+                               .unscope(:order).group(:aggregate_portfolio_investment_id).sum(:quantity)
+
+    ids.index_with do |id|
+      # An empty SUM is 0, as #net_quantity_parts' sum on no rows
+      bought = buy_qty.fetch(id, 0)
+      next { buy_qty: bought } if bought.zero?
+
+      { buy_qty: bought, converted_qty: converted.fetch(id, 0), sells: sells.fetch(id, 0) }
+    end
   end
 
   # The bought, converted and sold quantities up to end_date that net_quantity_on combines

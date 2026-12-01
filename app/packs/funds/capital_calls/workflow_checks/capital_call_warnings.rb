@@ -29,7 +29,7 @@ module WorkflowChecks
     end
 
     def skip_doc_gen_warning
-      count = remittances(@call).where(capital_commitment_id: ::CapitalCommitment.skip_doc_gen_ids(@call.fund.capital_commitments)).count
+      count = remittances(@call).where(capital_commitment_id: skip_doc_gen_commitment_ids(@call)).count
       return if count.zero?
 
       "#{count} #{'commitment'.pluralize(count)} #{count == 1 ? 'has' : 'have'} Skip Doc Gen set and will not be emailed"

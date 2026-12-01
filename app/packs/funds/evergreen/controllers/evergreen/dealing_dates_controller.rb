@@ -54,8 +54,10 @@ module Evergreen
     # ① Generate documents from the fund's templates (background job; approvers are told when done)
     def generate_documents
       authorize @dealing_date
-      count = EvergreenDealingDocuments.to_generate(@dealing_date).size
-      orphans = EvergreenDealingDocuments.orphaned(@dealing_date)
+      # One template resolver for both lists (a few queries, not ~4 per settled fill each)
+      resolver = EvergreenDealingDocuments.resolver(@dealing_date)
+      count = EvergreenDealingDocuments.to_generate(@dealing_date, resolver).size
+      orphans = EvergreenDealingDocuments.orphaned(@dealing_date, resolver)
       # X29: nothing left at all
       return redirect_to(evergreen_dealing_date_path(@fund, @dealing_date), alert: "Nothing to generate — every settled order already has its document or email") if count.zero? && orphans.empty?
 

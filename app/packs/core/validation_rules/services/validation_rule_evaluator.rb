@@ -100,8 +100,15 @@ class ValidationRuleEvaluator
 
   # ── Rule resolution ──────────────────────────────────────────────────────────
 
-  # Returns pairs of [rule, override_or_nil] for every rule that should be evaluated
+  # Returns pairs of [rule, override_or_nil] for every rule that should be evaluated.
+  # Every save of a rule-checked model asks this (WithValidationRules#enforce_blocker_rules), so a job
+  # saving 500 remittances asked it 500 times for the same answer: read once per request / job
+  # (UnitOfWorkCache; ValidationRule and ValidationRuleOverride clear it whenever they are saved).
   def resolve_active_rules
+    UnitOfWorkCache.memo(:validation_rules, @entity.id, @target_model) { load_active_rules }
+  end
+
+  def load_active_rules
     results = []
 
     # --- Global defaults (entity_id IS NULL) ---

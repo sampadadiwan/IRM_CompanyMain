@@ -423,6 +423,9 @@ Given('Given I upload fund formulas update only sheet for the fund') do
   menu = find('#basic_reports', text: "Account Entries")  # Replace with actual selector
   menu.hover
   click_on("Allocation Formulas")
+  # The fund page still showing has its own "Upload" (the Commitments tab), so wait for the formulas
+  # page before clicking - otherwise click_on picks the commitment import instead
+  expect(page).to have_current_path(/fund_formulas/)
   # No sleeps: click_on and fill_in wait for the Upload button and the form's field
   click_on("Upload")
   fill_in('import_upload_name', with: "Test Fund Formulas Upload")
@@ -442,6 +445,9 @@ Given('Given I upload fund formulas for the fund') do
   menu = find('#basic_reports', text: "Account Entries")  # Replace with actual selector
   menu.hover
   click_on("Allocation Formulas")
+  # The fund page still showing has its own "Upload" (the Commitments tab), so wait for the formulas
+  # page before clicking - otherwise click_on picks the commitment import instead
+  expect(page).to have_current_path(/fund_formulas/)
   # No sleeps: click_on and fill_in wait for the Upload button and the form's field
   click_on("Upload")
   fill_in('import_upload_name', with: "Test Fund Formulas Upload")

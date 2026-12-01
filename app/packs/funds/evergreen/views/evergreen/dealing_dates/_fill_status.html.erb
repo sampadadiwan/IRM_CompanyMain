@@ -7,7 +7,7 @@
   <% if f.fund_unit_id %>
     <%= eg_badge(:green, "check", "Allotted", "#{eg_t(:Units, fund:)} issued at the #{EvergreenLabels.lower(eg_t(:transaction_date, fund:))}'s NAV per unit.") %>
     <%= eg_badge(:green, "mail-check", "#{eg_t(:contract_note, fund:)} sent", "Emailed to the investor#{" on #{l(f.document_sent_at.to_date)}" if f.document_sent_at}.") if f.document_sent_at %>
-    <%= render "evergreen/dealing_dates/document_state", fill: f %>
+    <%= render "evergreen/dealing_dates/document_state", fill: f, doc_resolver: local_assigns[:doc_resolver] %>
   <%# E141: a part payment is verified too, so "received" must mean paid in full %>
   <% elsif f.dealing_order.fully_paid? %>
     <%= eg_badge(:blue, "cash", "Money received · allotting…", "Paid in full and verified; #{eg_t(:units, fund:)} are being issued.") %>
@@ -23,7 +23,7 @@
   <%= eg_badge(:green, "check", "Paid", "Marked paid with its reference.") %>
   <%= eg_badge(:green, "check", "#{eg_t(:Units, fund:)} cancelled", "Removed from the #{EvergreenLabels.lower(eg_t(:capital_commitment, fund:))} at the #{EvergreenLabels.lower(eg_t(:transaction_date, fund:))}'s NAV per unit.") %>
   <%= eg_badge(:green, "mail-check", "#{eg_t(:redemption_advice, fund:)} sent", "Emailed to the investor on #{l(f.document_sent_at.to_date)}.") if f.document_sent_at %>
-  <%= render "evergreen/dealing_dates/document_state", fill: f %>
+  <%= render "evergreen/dealing_dates/document_state", fill: f, doc_resolver: local_assigns[:doc_resolver] %>
 <% elsif f.capital_distribution_payment&.completed %>
   <%= eg_badge(:blue, "cash", "Paid · cancelling…", "Paid; the #{eg_t(:units, fund:)} are being cancelled.") %>
 <% else %>

@@ -11,6 +11,13 @@ class ValidationRule < ApplicationRecord
   # entity_id is NULL for global default rules; non-NULL for entity-specific custom rules
   belongs_to :entity, optional: true
 
+  # The evaluator reads active rules once per request / job (UnitOfWorkCache): a rule saved or removed
+  # mid-way must be seen by the next save, so drop that memo at once (not after_commit)
+  after_save { UnitOfWorkCache.clear(:validation_rules) }
+  after_destroy { UnitOfWorkCache.clear(:validation_rules) }
+  # A rolled-back save must not leave its row cached (it no longer exists)
+  after_rollback { UnitOfWorkCache.clear(:validation_rules) }
+
   belongs_to :created_by, class_name: "User", optional: true
 
   # Overrides let a tenant disable a default rule or replace its param values

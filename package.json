@@ -2,8 +2,7 @@
   "dependencies": {
     "@rails/actiontext": "^8.1.300",
     "countup.js": "^2.10.1",
-    "trix": "^2.1.19",
-    "xlsx": "^0.18.5"
+    "trix": "^2.1.19"
   },
   "devDependencies": {
     "@playwright/test": "^1.61.1",

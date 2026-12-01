@@ -105,7 +105,8 @@ When('a request sets the fund {string} to the formula {string}') do |attribute, 
 end
 
 Then('the fund LP portfolio view should be {string}') do |view|
-  expect(@fund.reload.lp_portfolio_view).to eq(view.to_sym)
+  # Follows a click on Save: re-read until the PATCH has landed rather than racing it
+  eventually { expect(@fund.reload.lp_portfolio_view).to eq(view.to_sym) }
 end
 
 Then('the fund LP allocation formula should be {string}') do |name|
@@ -563,8 +564,11 @@ Then('the carry-over should report {int} changed and {int} skipped') do |changed
 end
 
 Then('the LP layout {string} should hold {string}') do |layout, widgets|
-  names = DashboardWidget.where(entity_id: @user.entity_id, name: layout).order(:position).pluck(:widget_name)
-  expect(names).to eq(widgets.split(",").map(&:strip))
+  # Follows a click on "Set up LP layout": re-read until the request has created the widgets
+  eventually do
+    names = DashboardWidget.where(entity_id: @user.entity_id, name: layout).order(:position).pluck(:widget_name)
+    expect(names).to eq(widgets.split(",").map(&:strip))
+  end
 end
 
 Then('the widget save should be refused with {string}') do |message|

@@ -84,14 +84,18 @@ class ApplicationJob < ActiveJob::Base
   around_perform do |job, block|
     user = job.acting_user
 
-    if user
-      Current.set(user: user) { Audited.audit_class.as_user(user) { block.call } }
-    else
-      # Nothing known about the actor (a sidekiq-cron run, a console enqueue, or
-      # a job enqueued before this code shipped). Leave the audits unattributed
-      # rather than inventing an actor — a wrong name in a compliance trail is
-      # worse than an honest blank.
-      block.call
+    # One job = one unit of work: per-record reference lookups (validation rules, form types) are read
+    # once for the whole run (UnitOfWorkCache)
+    UnitOfWorkCache.around do
+      if user
+        Current.set(user: user) { Audited.audit_class.as_user(user) { block.call } }
+      else
+        # Nothing known about the actor (a sidekiq-cron run, a console enqueue, or
+        # a job enqueued before this code shipped). Leave the audits unattributed
+        # rather than inventing an actor — a wrong name in a compliance trail is
+        # worse than an honest blank.
+        block.call
+      end
     end
   end
 

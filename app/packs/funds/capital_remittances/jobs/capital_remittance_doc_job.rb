@@ -1,9 +1,11 @@
 class CapitalRemittanceDocJob < DocGenJob
   def templates(model = nil)
     if @template_id.present?
-      [Document.find(@template_id)]
+      # The one template picked for the run: read once, not once per notice
+      [@picked_template ||= Document.find(@template_id)]
     elsif model.present?
-      model.capital_commitment.templates("Call Template")
+      # One resolver per run (CommitmentTemplateResolver): same templates, a few queries in all
+      (@template_resolver ||= CommitmentTemplateResolver.new(@fund)).templates(model.capital_commitment, "Call Template")
     else
       @fund.documents.templates.where(owner_tag: "Call Template")
     end
