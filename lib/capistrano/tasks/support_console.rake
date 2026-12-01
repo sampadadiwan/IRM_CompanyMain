@@ -1,3 +1,5 @@
+require "shellwords"
+
 # Publishes the deployed revision for the Support Console machine (openspec/changes/archive/2026-10-22-support-console,
 # design card ⑤ "Code on the machine"): the code Claude reads and the relay/tools bundle, so the
 # machine runs what the environment runs. The machine's sync timer picks it up within 5 minutes.
@@ -13,9 +15,13 @@ namespace :support_console do
     raise 'no current_revision' if revision.empty?
 
     run_locally do
-      with rev: revision, execute: '1' do
-        execute :bundle, :exec, :rake, "support_console:publish_code[#{env_name}]"
-      end
+      # One raw string, not `execute :bundle, ...`: capistrano-rvm prefixes every mapped
+      # bundle/rake command with `~/.rvm/bin/rvm default do`, and SSHKit's command map is
+      # global, so it hits run_locally too and fails on a deployer machine without RVM
+      # (e.g. mise). SSHKit leaves a command containing whitespace unmapped — and also
+      # ignores `with` for it, so the env vars are written inline.
+      task_arg = Shellwords.escape("support_console:publish_code[#{env_name}]") # [..] is a sh glob
+      execute "REV=#{Shellwords.escape(revision)} EXECUTE=1 bundle exec rake #{task_arg}"
     end
   rescue StandardError => e
     puts "  Support Console publish FAILED (deploy unaffected): #{e.message}"

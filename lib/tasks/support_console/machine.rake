@@ -537,13 +537,17 @@ module SupportConsoleMachine
   # Uploads <prefix>/<rev>.tar.gz, then moves <prefix>/current, then tags the previous one superseded,
   # so the machine never fetches half a file.
   def upload_bundle!(env_name, config, prefix, revision, tarball)
-    objects = Aws::S3::Resource.new(client: s3(env_name, config)).bucket(bucket(env_name))
+    client = s3(env_name, config)
+    objects = Aws::S3::Resource.new(client: client).bucket(bucket(env_name))
+    # Read the pointer first, so the previous bundle can be tagged superseded afterwards.
     previous = begin
       objects.object("#{prefix}/current").get.body.read.strip
     rescue Aws::S3::Errors::NoSuchKey
       nil
     end
-    objects.object("#{prefix}/#{revision}.tar.gz").upload_file(tarball)
+    # TransferManager, not Object#upload_file: the latter is deprecated and goes in the next
+    # aws-sdk-s3 major. Same behaviour — multipart above the threshold, raises on failure.
+    Aws::S3::TransferManager.new(client: client).upload_file(tarball, bucket: bucket(env_name), key: "#{prefix}/#{revision}.tar.gz")
     objects.object("#{prefix}/current").put(body: revision)
     return unless previous.present? && previous != revision
 
