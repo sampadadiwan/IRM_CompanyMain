@@ -1,4 +1,9 @@
-<% if import_upload.xlsx_upload? %>
+<% if import_upload.xlsx_upload? && !import_upload.xlsx_preview? %>
+  <p class="text-muted small mt-2" data-testid="xlsx-preview-off">
+    <i class="ti ti-info-circle"></i> No preview for this upload type: these sheets are often too large to show in the browser.
+    The columns are checked when the import runs.
+  </p>
+<% elsif import_upload.xlsx_preview? %>
   <%= render FormCard.new(title: "Preview") do %>
     <!-- Stimulus XLSX Preview Controller -->
     <div id="xlsx-preview" class="table-responsive"

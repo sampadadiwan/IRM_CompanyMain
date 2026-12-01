@@ -216,4 +216,13 @@ class ImportUpload < ApplicationRecord
   def xlsx_upload?
     import_type.present? && DOC_TYPES.exclude?(import_type)
   end
+
+  # Imports whose sheets are too big for the browser preview, which reads and draws every row: an account entries
+  # sheet can be a fund's whole ledger (tens of thousands of rows) and freezes or crashes the browser. The headers
+  # are still checked by the import itself.
+  NO_BROWSER_PREVIEW = %w[AccountEntry].freeze
+
+  def xlsx_preview?
+    xlsx_upload? && NO_BROWSER_PREVIEW.exclude?(import_type)
+  end
 end
