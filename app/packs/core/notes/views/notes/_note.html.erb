@@ -41,7 +41,8 @@
     <%= note.details %>
 </td>
 
-<td>
+<%# action-col keeps the icon and label on one line (responsive_table.scss) %>
+<td class="action-col">
   <%= link_to  t_common(:show), note_path(note.id) , {class: "btn btn-outline-primary ti ti-eye"}%>
 </td>
 </tr>
