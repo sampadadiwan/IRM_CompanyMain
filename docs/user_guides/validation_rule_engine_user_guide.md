@@ -81,8 +81,9 @@ Click **Confirm & Save** to proceed, or **Go Back** to revise the form.
 ┌─────────────────────────────────────────────┐
 │ ✕  Cannot Approve — Issues Found            │
 ├─────────────────────────────────────────────┤
-│ │ This allocation run is locked and         │
-│   cannot be modified.                       │
+│ │ Allocation run dates 01/01/1990 –         │
+│   31/03/1990 must be within 20 years        │
+│   before and 20 years after today.          │
 ├─────────────────────────────────────────────┤
 │  Fix the issues above before approving.     │
 │                        [Go Back]            │
@@ -108,7 +109,6 @@ Some rules are **enabled by default** — they fire for every entity automatical
 | Rule | Severity | Default Threshold |
 |------|----------|------------------|
 | End date is not a quarter-end | Warning | — |
-| The allocation run is locked | Blocker | — |
 | Portfolio companies have no valuation in the days before the end date | Warning | 30 days |
 | FX rates are missing in the days before the end date | Warning | 5 days |
 | Required account entries are not found in the days before the end date | Warning | 30 days, entry names you list |

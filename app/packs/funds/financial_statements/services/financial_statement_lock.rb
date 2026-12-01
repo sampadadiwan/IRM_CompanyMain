@@ -39,8 +39,8 @@ class FinancialStatementLock
                         # Just locked from today's records: unchanged, as of now (FinancialStatementDriftJob compares later)
                         drift_lines: [], drift_checked_at: Time.current)
       # Locking the statements run makes an unlock of the period go through the warning (⑦). Only the
-      # flag is set (no validations): the default rule "allocation_run_already_locked" blocks any save
-      # of a run whose locked is true, which would refuse the lock itself
+      # flag is set (no validations), as AllocationRunsController#lock does: a lock never runs the rule engine
+      # (the retired rule "allocation_run_already_locked", still enabled in some databases, would refuse it)
       statement.statements_allocation_run&.update_column(:locked, true)
     end
     # Review A3 / E89: the ledger support as locked, built once in the background (after the lock has committed)

@@ -95,12 +95,6 @@ Feature: Validation Rule Engine
     When the validation rules are evaluated for an AllocationRun with "end_date=2026-03-31;start_date=2026-01-01"
     Then the rule "allocation_run_date_not_quarter_end" does not fire
 
-  Scenario: Already-locked allocation run fires a blocker
-    Given there is a fund "name=RuleTestFund;currency=INR" for the entity
-    And the entity has opted in to all validation rules
-    When the validation rules are evaluated for an AllocationRun with "end_date=2026-03-31;start_date=2026-01-01;locked=true"
-    Then the rule "allocation_run_already_locked" fires as a "blocker"
-
   Scenario: Valuation exists rule warns when portfolio companies have no recent valuation
     Given there is an existing portfolio company ""
     And there is a fund "name=RuleTestFund;currency=INR" for the entity
@@ -483,7 +477,7 @@ Feature: Validation Rule Engine
     And the default validation rules are seeded
     When I visit the validation rule overrides page
     Then I see the rule "Valuation Date Not Quarter End" listed
-    And I see the rule "Allocation Run Already Locked" listed
+    And I see the rule "Allocation Run Date Not Quarter End" listed
     And I see the rule "Fund Ratio Date Not Quarter End" listed
 
   @javascript

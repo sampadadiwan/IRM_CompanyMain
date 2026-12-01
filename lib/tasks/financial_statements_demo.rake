@@ -112,8 +112,8 @@ namespace :financial_statements do
 
         # The accounting runs Generate needs (no formulas are run; they only mark the periods done)
         [%w[2026-04-01 2026-06-30], %w[2026-07-01 2026-09-30]].each do |from, to|
-          # Created unlocked (as the allocate screen does, rule engine skipped), then locked by flag: the
-          # default rule "allocation_run_already_locked" refuses saving a run whose locked is true
+          # Created unlocked (as the allocate screen does, rule engine skipped), then locked by flag, as the Lock
+          # button does (a lock never runs the rule engine)
           run = WithValidationRules.skip do
             AllocationRun.create!(entity:, fund:, user:, start_date: Date.parse(from), end_date: Date.parse(to), run_allocations: true,
                                   status: "Success")

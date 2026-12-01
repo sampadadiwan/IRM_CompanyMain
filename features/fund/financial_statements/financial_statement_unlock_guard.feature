@@ -2,7 +2,8 @@
 Feature: Unlocking allocation runs over locked financial statements
   Unlocking allocation runs can change the data behind locked statements. A popup warns first;
   on confirmation the statements go back to Draft (their frozen copy kept) and the fund's Fund
-  accounting users are told once. Without locked statements, Unlock works exactly as before.
+  accounting users are told once. Without locked statements, the popup has no statement cards and
+  nobody is told. Every unlock popup keeps Proceed disabled until "I understand" is ticked.
   Worked examples: openspec/changes/fund-financial-statements/design.md#worked-examples
 
   Background:
@@ -51,13 +52,15 @@ Feature: Unlocking allocation runs over locked financial statements
     And the locked statement sets are "locked"
     And Ravi gets 0 financial statement notifications
 
-  # E8 — Edge case: with no locked statements, Unlock keeps its plain confirmation and sends nothing
+  # E8 — Edge case: with no locked statements, Unlock shows the same popup (and "I understand" tick) without the statement cards, and sends nothing
   Scenario: Unlock with no locked statements
     Given a locked successful accounting run from "2026-04-01" to "2026-06-30"
     And I am logged in as Meera
     When I open the fund's allocation runs
-    Then the plain unlock confirmation is used
-    When I unlock the accounting run accepting the plain confirmation
+    And I click Unlock on the accounting run
+    Then the unlock popup says "Period can be re-run"
+    And the unlock popup does not say "Statements back to Draft"
+    When I confirm the unlock
     Then the accounting run is "unlocked"
     And Ravi gets 0 financial statement notifications
 

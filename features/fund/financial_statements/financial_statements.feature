@@ -29,7 +29,7 @@ Feature: Financial statement sets — view, lock, drift, comparatives and downlo
       | Cash               | Bank Balance | 2026-05-20 | -45,200 |
 
   # H15 — Happy path: Ravi/Meera locks a ready set; figures are frozen and the statements run is locked —
-  # also with the default validation rules on ("allocation_run_already_locked" must not block the lock)
+  # also with the default validation rules on (a lock sets the flag only and never runs the rule engine)
   Scenario: Lock a statement set
     Given the default validation rules are seeded
     And a successful accounting run from "2026-04-01" to "2026-06-30"

@@ -84,8 +84,8 @@ namespace :financial_statements do
           AccountEntry.create!(entity:, fund:, entry_type: type, name:, reporting_date: Date.parse(date), amount_cents: amount * 100,
                                cumulative:, notes: "financial_statements:demo_ai")
         end
-        # Created unlocked with the rule engine skipped (as the allocate screen does), then locked by flag:
-        # the default rule "allocation_run_already_locked" refuses saving a run whose locked is true
+        # Created unlocked with the rule engine skipped (as the allocate screen does), then locked by flag,
+        # as the Lock button does (a lock never runs the rule engine)
         [%w[2026-04-01 2026-06-30], %w[2026-07-01 2026-09-30]].each do |from, to|
           run = WithValidationRules.skip do
             AllocationRun.create!(entity:, fund:, user:, start_date: Date.parse(from), end_date: Date.parse(to), run_allocations: true,

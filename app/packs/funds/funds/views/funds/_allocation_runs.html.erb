@@ -4,6 +4,9 @@
   # popup instead of the plain confirm (worked examples H16, E8, E23 —
   # openspec/changes/fund-financial-statements/design.md#worked-examples)
   locked_statements = fund ? FinancialStatement.locked.where(fund_id: fund.id).order(:end_date).to_a : []
+  # The fund's runs, loaded once: the table rows, the "Save as template" modals, and the runs each
+  # Unlock / Unlock All popup names (an in-memory filter on this same array)
+  all_runs = fund ? fund.allocation_runs.includes(:user, :fund, :allocation_run_report).order(created_at: :desc).to_a : []
 %>
 
 <div class="associated_entity" data-controller="datatable tooltip">
@@ -29,8 +32,14 @@
         <% end %>
       <% end %>
       <% if policy(AllocationRun).unlock_all? && fund.present? %>
-        <% unlock_all_msg = locked_statements.any? ? fs_unlock_action_summary(locked_statements, runs_text: "Every locked run of the fund") : "Are you sure you want to unlock all AllocationRuns?" %>
-        <%= button_to "Unlock All", unlock_all_allocation_runs_path(fund_id: fund.id), class: "btn btn-sm btn-outline-warning", method: :patch, form_class: "deleteButton", id: "unlock_all_btn", data: { action: "click->confirm#popup", method: :patch, msg: unlock_all_msg } %>
+        <%# Every locked run of the fund, named in the popup; the "I understand" tick enables Proceed.
+            Picked from all_runs, the rows the table below renders (no second query) %>
+        <% locked_runs = all_runs.select(&:locked).sort_by { |run| [run.start_date, run.end_date, run.id] } %>
+        <%= button_to "Unlock All", unlock_all_allocation_runs_path(fund_id: fund.id), class: "btn btn-sm btn-outline-warning", method: :patch, form_class: "deleteButton", id: "unlock_all_btn",
+                      data: { action: "click->confirm#popup", method: :patch, turbo: false,
+                              title: "Unlock every allocation run of #{fund.name}?",
+                              msg: allocation_run_unlock_action_summary(locked_runs, statements: locked_statements),
+                              acknowledge: allocation_run_unlock_acknowledgement(statements_affected: locked_statements.any?) } %>
       <% end %>
     </div>
   </div>
@@ -79,10 +88,8 @@
 
     <tbody>
       <%
-        # Loaded once and reused below for the "Save as template" modal loop (an in-memory
-        # filter on this same array), and the create? policy is evaluated once — neither
-        # depends on which row is being rendered, so per-row re-evaluation was pure waste.
-        all_runs = fund.allocation_runs.includes(:user, :fund, :allocation_run_report).order(created_at: :desc).to_a
+        # all_runs is loaded at the top of the partial. The create? policy is evaluated once — it
+        # does not depend on which row is being rendered, so per-row re-evaluation was pure waste.
         can_save_template = policy(AllocationRunTemplate.new(entity_id: fund.entity_id, fund: fund)).create?
         # The checker's rights do not vary by run, so the policy is evaluated once for the fund.
         can_check_run = policy(AllocationRunReport.new(entity_id: fund.entity_id, fund: fund)).create?
@@ -180,26 +187,28 @@
               <% if runs.locked %>
                 <% overlapping_statements = locked_statements.select { |s| s.start_date <= runs.end_date && s.end_date >= runs.start_date } %>
                 <%= form_with model: false, url: unlock_allocation_run_path(runs), method: :patch, class: "d-inline" do %>
-                  <%# H16: locked statements overlap — action-summary popup; otherwise the plain confirm, as before (E8).
-                      E23: Cancel in the popup submits nothing, so runs and statements stay locked %>
-                  <% unlock_data = if overlapping_statements.any?
-                                     { action: "click->confirm#popup", method: :patch, turbo: false, title: "Unlock allocation runs for #{l(runs.start_date)} – #{l(runs.end_date)}?",
-                                       msg: fs_unlock_action_summary(overlapping_statements, runs_text: "This run and every locked run overlapping its period"),
-                                       bs_title: "Unlock — allow this run's period to be edited or re-run again" }
-                                   else
-                                     { confirm: "Are you sure you want to unlock this AllocationRun?",
-                                       bs_title: "Unlock — allow this run's period to be edited or re-run again" }
-                                   end %>
+                  <%# Always the action-summary popup, naming every run this Unlock reaches; Proceed stays disabled
+                      until the "I understand" box is ticked. H16: locked statements overlap — two more cards say
+                      they go back to Draft and Fund accounting is told. E23: Cancel submits nothing.
+                      (The old plain data-confirm had no handler in the app, so it unlocked on one click.) %>
                   <%= button_tag class: "btn btn-sm btn-outline-warning",
-                                 data: unlock_data,
+                                 data: { action: "click->confirm#popup", method: :patch, turbo: false,
+                                         title: "Unlock allocation runs for #{l(runs.start_date)} – #{l(runs.end_date)}?",
+                                         msg: allocation_run_unlock_action_summary(allocation_run_unlock_reach(runs, all_runs), statements: overlapping_statements),
+                                         acknowledge: allocation_run_unlock_acknowledgement(statements_affected: overlapping_statements.any?),
+                                         bs_title: "Unlock — allow this run's period to be edited or re-run again" },
                                  "aria-label": "Unlock" do %>
                     <i class="ti ti-lock-open"></i>
                   <% end %>
                 <% end %>
               <% else %>
                 <%= form_with model: false, url: lock_allocation_run_path(runs), method: :patch, class: "d-inline" do %>
+                  <%# Action-summary popup (the old data-confirm was never shown); no "I understand" tick, since
+                      locking only protects the period and Unlock reverses it %>
                   <%= button_tag class: "btn btn-sm btn-outline-danger",
-                                 data: { confirm: "Are you sure you want to lock this AllocationRun?",
+                                 data: { action: "click->confirm#popup", method: :patch, turbo: false,
+                                         title: "Lock allocation run for #{l(runs.start_date)} – #{l(runs.end_date)}?",
+                                         msg: allocation_run_lock_action_summary(runs),
                                          bs_title: "Lock — prevent this run's period from being edited or run again until it's unlocked" },
                                  "aria-label": "Lock" do %>
                     <i class="ti ti-lock"></i>

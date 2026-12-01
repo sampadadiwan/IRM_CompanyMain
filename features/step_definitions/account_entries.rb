@@ -81,6 +81,8 @@ end
 Given("I lock the AllocationRun") do
 	first('tbody tr').find('.dtr-control').click
 	find(:css, "button[aria-label='Lock']").click
+	# Lock opens the action-summary popup (no "I understand" tick for a lock)
+	within("#confirmModal") { click_on("Proceed") }
 	# Was sleep(1): the next step visits/submits again, so let the lock request land first - its
 	# redirect carries one of these flashes. Non-raising, like the sleep
 	page.has_content?(/AllocationRun locked successfully|Failed to lock AllocationRun/)
@@ -110,6 +112,111 @@ When("I unlock the AllocationRun") do
 	row = find('tbody tr:not(.child)', text: I18n.l(@allocation_run.end_date, format: :abbr_month_day_year))
 	row.find('.dtr-control').click
 	find(:css, "form[action='#{unlock_allocation_run_path(@allocation_run)}'] button[aria-label='Unlock']").click
+	# The popup's Proceed only works once the "I understand" box is ticked
+	within("#confirmModal") do
+		check("confirm_acknowledge_check")
+		click_on("Proceed")
+	end
+end
+
+# Opens the Unlock popup on @allocation_run's row without confirming it
+When("I click Unlock on the AllocationRun") do
+	visit allocate_form_fund_path(@fund.id)
+	row = find('tbody tr:not(.child)', text: I18n.l(@allocation_run.end_date, format: :abbr_month_day_year))
+	row.find('.dtr-control').click
+	find(:css, "form[action='#{unlock_allocation_run_path(@allocation_run)}'] button[aria-label='Unlock']").click
+	expect(page).to have_css("#confirmModal", visible: true)
+end
+
+Then("the unlock popup names the AllocationRun") do
+	within("#confirmModal") { expect(page).to have_content("##{@allocation_run.id}") }
+end
+
+Then("Proceed in the popup is {string}") do |state|
+	within("#confirmModal") do
+		proceed = find("#confirm_proceed")
+		state == "disabled" ? expect(proceed).to(be_disabled) : expect(proceed).not_to(be_disabled)
+	end
+end
+
+When("I tick the unlock acknowledgement") do
+	within("#confirmModal") { check("confirm_acknowledge_check") }
+end
+
+Then("the AllocationRun is still locked") do
+	expect(@allocation_run.reload.locked).to be(true)
+end
+
+# The "Signed off by <me>" line under the "I understand" tick: always the name; "dated" once ticked
+# ("unlock" = the shared confirm popup, "replace" = the Allocate screen's replace-entries popup)
+Then("the {word} popup is signed off by me, {word}") do |which, dated|
+	modal = which == "unlock" ? "#confirmModal" : "#allocationReplaceModal"
+	signed = "Signed off by #{@user.full_name}"
+	within(modal) do
+		expect(page).to have_content(signed)
+		if dated == "dated"
+			expect(page).to have_content(/#{Regexp.escape(signed)} on \d/)
+		else
+			expect(page).to have_no_content("#{signed} on")
+		end
+	end
+end
+
+Then("the AllocationRun is locked") do
+	eventually { expect(@allocation_run.reload.locked).to be(true) }
+end
+
+### "Replace the existing account entries?" popup on Allocate ###################
+
+# A second run is refused while the first is unfinished (one run per fund), so wait for it to end first
+Given("the AllocationRun has finished") do
+	eventually { expect(@allocation_run.reload.unfinished?).to be(false) }
+end
+
+When("I allocate the same period again") do
+	@runs_before = AllocationRun.where(fund_id: @fund.id).count
+	visit allocate_form_fund_path(@fund.id, run_allocations: true)
+	click_on("Submit")
+	expect(page).to have_css("#allocationReplaceModal", visible: true)
+end
+
+Then("the replace popup counts the generated account entries it deletes") do
+	# The same count the engine deletes, worked out the same way
+	count = AllocationRunReplacement.new(fund: @fund, start_date: @allocation_run.start_date, end_date: @allocation_run.end_date,
+	                                     rule_for: @allocation_run.rule_for, tag_list: @allocation_run.tag_list).entry_count
+	expect(count).to be_positive
+	within("#allocationReplaceModal") do
+		expect(page).to have_content("#{ActiveSupport::NumberHelper.number_to_delimited(count)} account #{count == 1 ? 'entry' : 'entries'} deleted")
+		expect(page).to have_content("Last run over these dates: ##{@allocation_run.id}")
+	end
+end
+
+Then("{string} in the replace popup is {string}") do |button, state|
+	within("#allocationReplaceModal") do
+		found = find_button(button, disabled: state == "disabled")
+		state == "disabled" ? expect(found).to(be_disabled) : expect(found).not_to(be_disabled)
+	end
+end
+
+When("I tick the replace acknowledgement") do
+	within("#allocationReplaceModal") { check("allocation_replace_acknowledge") }
+end
+
+When("I cancel the replace popup") do
+	within("#allocationReplaceModal") { click_on("Cancel") }
+	expect(page).to have_no_css("#allocationReplaceModal", visible: true)
+end
+
+When("I click {string} in the replace popup") do |button|
+	within("#allocationReplaceModal") { click_on(button) }
+end
+
+Then("no new AllocationRun is created") do
+	expect(AllocationRun.where(fund_id: @fund.id).count).to eq(@runs_before)
+end
+
+Then("a new AllocationRun is created") do
+	eventually { expect(AllocationRun.where(fund_id: @fund.id).count).to eq(@runs_before + 1) }
 end
 
 Then("both AllocationRuns should be unlocked") do

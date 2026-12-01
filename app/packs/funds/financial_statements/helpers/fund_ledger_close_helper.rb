@@ -43,12 +43,14 @@ module FundLedgerCloseHelper
   end
 
   # "Unlock" for a locked set: the allocation run's unlock (it unlocks every locked run over the period and takes the
-  # locked sets back to Draft, telling Fund accounting) — confirmed first with the action-summary popup
+  # locked sets back to Draft, telling Fund accounting) — confirmed first with the action-summary popup, whose
+  # "I understand" box must be ticked before Proceed is enabled (as on Previous Runs)
   def fl_close_unlock_button(statement, run, id:, label: "Unlock")
     button_to unlock_allocation_run_path(run), method: :patch, class: "btn btn-sm btn-outline-danger", form_class: "d-inline", id:,
                                                data: { turbo: false, action: "click->confirm#popup", method: :patch,
                                                        title: "Unlock #{statement.period_label}?",
-                                                       msg: fs_unlock_action_summary([statement], runs_text: "The allocation runs over #{statement.period_label}") } do
+                                                       msg: fs_unlock_action_summary([statement], runs_text: "The allocation runs over #{statement.period_label}"),
+                                                       acknowledge: allocation_run_unlock_acknowledgement(statements_affected: true) } do
       safe_join([tag.i(class: "ti ti-lock-open"), label], " ")
     end
   end

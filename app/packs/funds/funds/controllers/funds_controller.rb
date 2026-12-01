@@ -365,10 +365,21 @@ class FundsController < ApplicationController
         redirect_back_or_to(allocate_form_fund_path(@fund)) and return
       end
 
-      # Blocker check above confirmed no rules fire — skip the model-level re-evaluation
-      # to avoid running the rule engine twice on the same record.
-      allocation_run = WithValidationRules.skip do
-        AllocationRun.create!(entity_id: @fund.entity_id, fund_id: @fund.id, start_date:, end_date:, run_allocations:, generate_soa:, statement_for:, template_name:, fund_ratios:, user_id: current_user.id, rule_for:, tag_list:)
+      # A formula run first deletes the period's generated entries (RunFormulas#delete_existing_primary_entries).
+      # When there are any, the user confirms that in a popup ("I understand" ticked) before the run starts:
+      # the popup resubmits with confirm_replace_entries=1. Rendered after this begin block, so a view error
+      # is not reported as "Please specify the start date".
+      if run_allocations && params[:confirm_replace_entries] != "1"
+        replacement = AllocationRunReplacement.new(fund: @fund, start_date:, end_date:, rule_for:, tag_list:)
+        @replacement = replacement if replacement.replaces?
+      end
+
+      unless @replacement
+        # Blocker check above confirmed no rules fire — skip the model-level re-evaluation
+        # to avoid running the rule engine twice on the same record.
+        allocation_run = WithValidationRules.skip do
+          AllocationRun.create!(entity_id: @fund.entity_id, fund_id: @fund.id, start_date:, end_date:, run_allocations:, generate_soa:, statement_for:, template_name:, fund_ratios:, user_id: current_user.id, rule_for:, tag_list:)
+        end
       end
     rescue ActiveRecord::RecordInvalid => e
       # A model check refused the run (another run started in between, a run group, a currency
@@ -381,6 +392,10 @@ class FundsController < ApplicationController
       redirect_back_or_to(root_path, alert: "Please specify the start date and end date for the allocation.")
       return
     end
+
+    # The run would delete existing generated entries the user has not confirmed: show the Allocate form again
+    # with the "replace the existing entries?" popup open (funds/_allocation_replace_modal); nothing is created
+    return render(:allocate_form, status: :unprocessable_entity) if @replacement
 
     if start_date.present? && end_date.present?
       AccountEntryAllocationJob.perform_later(@fund.id, start_date, end_date, rule_for:, tag_list:, run_allocations:, explain:, user_id:, generate_soa:, statement_for:, template_id:, fund_ratios:, sample:, allocation_run_id: allocation_run.id)
