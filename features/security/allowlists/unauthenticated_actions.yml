@@ -37,6 +37,7 @@ Api::V1::Mail::OwnersController#index: 'Mail add-in API: its own OAuth token aut
 ApprovalResponsesController#email_response: 'Signed-link / magic-link flow: the signed token is the credential (docs/security/magic_link_security_review.md).'
 CspReportsController#create: 'Browser CSP violation reports: anonymous by design, logged without query strings (security_headers.feature L5-1).'
 DocSharesController#view: 'Signed-link / magic-link flow: the signed token is the credential (docs/security/magic_link_security_review.md).'
+DocumentPageReadsController#create: 'Reading-time beacon from the document viewer. A link reader sends the purpose-scoped (doc_share_reading), 12-hour signed reading token from their share page, which names the share and so the only document it can write to; otherwise it needs a signed-in user who passes DocumentPolicy#show?. Neither: 404, nothing recorded. Still CSRF-protected (pdf-viewer-enhancements X3-X5).'
 DocumentsController#signature_progress: 'Provider webhook: authenticated by its own token / HMAC, not a user session (webhook_auth.feature, sendgrid_inbound.feature).'
 EventFeedsController#feed: 'Calendar subscription feed (calendar apps cannot sign in): the unguessable per-user calendar_feed_token is the credential (at least 24 chars, user must be active); events are read through that user''s own Pundit policy_scope, and resetting the link revokes it.'
 GrafanaAlertsController#alert: 'Provider webhook: authenticated by its own token / HMAC, not a user session (webhook_auth.feature, sendgrid_inbound.feature).'
