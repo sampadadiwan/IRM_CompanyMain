@@ -1,7 +1,8 @@
 class CapitalCommitmentSoaJob < DocGenJob
   def templates(model = nil)
     if model.present?
-      model.templates(["SOA Template", "Investor Statement Template"], id: @template_id)
+      # One resolver per run (CommitmentTemplateResolver): same templates as model.templates(...), a few queries in all
+      (@template_resolver ||= CommitmentTemplateResolver.new(@fund)).templates(model, ["SOA Template", "Investor Statement Template"], id: @template_id)
     else
       @fund.documents.templates.where(owner_tag: ["SOA Template", "Investor Statement Template"])
     end

@@ -6,71 +6,28 @@
 class EvergreenDealingDocuments
   TAGS = { contract_note: "Contract Note Template", redemption_advice: "Redemption Advice Template" }.freeze
 
-  # Answers template_for for many fills of one fund from a few queries, instead of the ~4 queries
-  # CapitalCommitment#templates runs per call. A dealing date page asks it up to five times per fill
-  # (orphaned, to_generate, the status badge, the actions column twice), so a 500-investor date cost
-  # ~10,000 queries per view. Build one per page or job and pass it along; it is never cached
-  # globally, so a template uploaded between two requests is always seen.
-  #
-  # Same answer as CommitmentDocuments#templates(tag).first:
-  #  - fund templates of the tag; a commitment template with the same NAME overrides it
-  #  - when a commitment overrides any, the fund side becomes all the fund's documents of the tag
-  #    whose name the commitment did not override (not only templates - as #templates does)
-  #  - one document per name, the highest id, in order of first appearance (#dedupe_templates_by_name)
+  # template_for for many fills of one fund from a few queries, instead of the ~4 queries
+  # CapitalCommitment#templates runs per call: a dealing date page asks it up to five times per fill
+  # (orphaned, to_generate, the status badge, the actions column twice). The template rules live in
+  # CommitmentTemplateResolver (same answer as commitment.templates(tag)); this adds the per-date
+  # "generation already ran" answer the row badges need. Build one per page or job, pass it along.
   class TemplateResolver
     def initialize(fund)
-      @fund = fund
-      @by_tag = {}
+      @templates = CommitmentTemplateResolver.new(fund)
       @generation_ran = {}
     end
 
     def template_for(fill)
       commitment = fill.dealing_order.capital_commitment
       return nil unless commitment
-      # A fill of another fund (never expected) takes the original per-commitment path
-      return commitment.templates(TAGS[EvergreenDealingDocuments.kind(fill)])&.first if commitment.fund_id != @fund.id
 
-      data = tag_data(TAGS[EvergreenDealingDocuments.kind(fill)])
-      overrides = data[:overrides][commitment.id] || []
-      fund_side = if overrides.any?
-                    # where.not(name: ...) in SQL also drops NULL names, so this does too
-                    overridden = overrides.map(&:name)
-                    data[:fund_tagged].call.reject { |d| d.name.nil? || overridden.include?(d.name) }
-                  else
-                    data[:fund_templates]
-                  end
-      # CommitmentDocuments#dedupe_templates_by_name: one per name, highest id, first appearance order
-      (overrides + fund_side).group_by(&:name).values.map { |same| same.max_by(&:id) }.first
+      @templates.templates(commitment, TAGS[EvergreenDealingDocuments.kind(fill)]).first
     end
 
     # Has Generate documents already run for this date? (a fill without a document then failed - X30)
     def generation_ran?(dealing_date)
       @generation_ran.fetch(dealing_date.id) do
         @generation_ran[dealing_date.id] = dealing_date.dealing_fills.where.not(document_id: nil).exists?
-      end
-    end
-
-    private
-
-    # Per tag, loaded once: the fund's templates, every commitment override of those names (one
-    # query for all commitments), and - only if some commitment overrides - the fund's tagged documents
-    def tag_data(tag)
-      @by_tag[tag] ||= begin
-        # 1) fund.documents.templates.where(owner_tag:) - the fund's templates of this tag
-        # .order(:id) on all three: the originals have no ORDER BY and come back in id order through
-        # the per-owner index; pinning it keeps .first identical even under a different query plan
-        fund_templates = @fund.documents.templates.where(owner_tag: tag).order(:id).to_a
-        names = fund_templates.map(&:name)
-        # 2) documents.templates.where(name: fund_template_names) for every commitment of the fund at once
-        overrides = if names.empty?
-                      {}
-                    else
-                      Document.templates.where(owner_type: "CapitalCommitment", owner_id: @fund.capital_commitments.select(:id), name: names)
-                              .order(:id).to_a.group_by(&:owner_id)
-                    end
-        # 3) fund.documents.where(owner_tag:) - needed only for a commitment with overrides, so lazy
-        fund_tagged = nil
-        { fund_templates:, overrides:, fund_tagged: -> { fund_tagged ||= @fund.documents.where(owner_tag: tag).order(:id).to_a } }
       end
     end
   end

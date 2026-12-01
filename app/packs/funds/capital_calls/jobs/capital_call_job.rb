@@ -57,9 +57,13 @@ class CapitalCallJob < ApplicationJob
     # the same rows updated once per remittance. Suspend the fund touch for the loops (creating remittances,
     # then generating payments and re-saving the remittances) and touch it once after - only if one of them
     # wrote something, as a belongs_to touch fires only on a save that changed something.
-    # Only Fund: CapitalRemittance#touch_investor's entity touches are a Trailblazer step whose return value
-    # decides success, and they also bust each LP's investor entity cache - both must keep running.
+    # CapitalRemittance#touch_investor is a Trailblazer step whose return value decides success: it still
+    # runs per remittance and touches each LP's investor entity; only its fund-manager entity touch is
+    # deferred to the single touch after the loops (below).
     @fund_touch_due = false
+    # Option B (2026-12-01): the fund manager's entity is touched once after the loop, not once per
+    # remittance (CapitalRemittanceAction#touch_investor, defer_entity_touch). LP entities still per row.
+    @entity_touch_due = false
     begin
       Fund.no_touching do
         create_remittances(capital_commitments, existing_commitment_ids)
@@ -70,6 +74,9 @@ class CapitalCallJob < ApplicationJob
     ensure
       # Even if a loop stopped partway, so the rows it did write still bust the fund / entity caches
       @capital_call.fund.touch if @fund_touch_due
+      # The fund's touch already reaches the entity (Fund belongs_to :entity, touch: true): touch the entity
+      # itself only when the fund was not touched
+      @capital_call.entity.touch if @entity_touch_due && !@fund_touch_due
     end
 
     # H9, E13 — the call's stored totals for the Allocation tab
@@ -112,13 +119,14 @@ class CapitalCallJob < ApplicationJob
         cr.allocation_plan = @allocation_plan
         # Skip the counter culture updates to avoid deadlocks
         CapitalRemittance.skip_counter_culture_updates do
-          result = CapitalRemittanceCreate.call(capital_remittance: cr)
+          result = CapitalRemittanceCreate.call(capital_remittance: cr, defer_entity_touch: true)
           if result.failure?
             Rails.logger.error { "Error creating CapitalRemittance for #{capital_commitment.investor_name} id #{capital_commitment.id}, #{cr.errors.full_messages}" }
             @progress[:failed] += 1
           else
             @progress[:created] += 1
             @fund_touch_due = true
+            @entity_touch_due = true
           end
         end
       end
@@ -151,8 +159,10 @@ class CapitalCallJob < ApplicationJob
     # H1/E8: in batches of 1,000 with what each update reads preloaded, instead of the whole call loaded
     # unbatched and every remittance fetching its commitment, investor, fund and documents on its own
     @capital_call.capital_remittances.includes(*CapitalRemittance::RESAVE_PRELOADS).find_each do |capital_remittance|
-      CapitalRemittanceUpdate.call(capital_remittance:)
+      # The fund manager's entity is touched once after the loops (option B), not by each re-save
+      CapitalRemittanceUpdate.call(capital_remittance:, defer_entity_touch: true)
       @fund_touch_due = true if capital_remittance.saved_changes?
+      @entity_touch_due = true
     end
   end
 

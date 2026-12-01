@@ -2,9 +2,11 @@ class CapitalDistributionPaymentDocJob < DocGenJob
   # Returns the Distribution Template using the id , or but name using the model;s commitment or the fund
   def templates(model = nil)
     if @template_id.present?
-      [Document.find(@template_id)]
+      # The one template picked for the run: read once, not once per notice
+      [@picked_template ||= Document.find(@template_id)]
     elsif model.present?
-      model.capital_commitment.templates("Distribution Template")
+      # One resolver per run (CommitmentTemplateResolver): same templates, a few queries in all
+      (@template_resolver ||= CommitmentTemplateResolver.new(@fund)).templates(model.capital_commitment, "Distribution Template")
     else
       @fund.documents.templates.where(owner_tag: "Distribution Template")
     end
