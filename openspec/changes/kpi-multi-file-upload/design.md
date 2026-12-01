@@ -564,11 +564,23 @@ The validation loop: one `KpiUploadValidate.call` per file, producing independen
 
 **Worked examples:** H1, H2, H5, E4, X2
 
+**Cross-file period downgrade:**
+
+In single multi-tab file mode, `KpiWorkbookReader` finds the requested period across all sheets in one pass. In multi-file mode, each file is validated independently — a Balance Sheet with only yearly columns would get a hard `requested_period_missing` error even when the Income Statement file has the requested quarterly column.
+
+After all per-file validations complete, `KpiUploadValidate#downgrade_cross_file_period_errors` runs a cross-file pass:
+- If **any** file has the requested period (no `requested_period_missing` error), the error is downgraded to an acknowledgeable **warning** in files that don't have it. The warning message is appended with "(another uploaded file covers this period)."
+- If **no** file has the requested period, all errors remain — the portco must upload a file with the correct period.
+
+This ensures multi-file behaves the same as multi-tab for period coverage: the portco IS providing the requested data, just spread across files.
+
 **FAQ**
 
 | Question | Answer |
 |---|---|
 | Does validation run in parallel for multiple files? | No — sequential per file. Each validation is 1-3 seconds; 10 files = 10-30 seconds worst case, which is acceptable for a background re-check. The initial upload validates one file at a time as the user adds them. |
+| Why downgrade period errors across files? | A single multi-tab file finds the requested period across all sheets. Multi-file should behave the same — the portco provides the data spread across files. The Balance Sheet may only have yearly data, but the Income Statement covers the requested quarter. |
+| Does this affect single-file validation? | No. The downgrade only runs when `file_verdicts.size >= 2`. Single-file validation is unchanged. |
 
 ---
 
