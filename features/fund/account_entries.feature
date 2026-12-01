@@ -104,6 +104,92 @@ Scenario Outline: Unlocking one AllocationRun also unlocks other runs overlappin
       |user     |entity                                 |fund                 |
       |           |entity_type=Investment Fund;enable_funds=true  |name=Test  |
 
+# Unlock asks for an "I understand" tick: the popup names the run it unlocks, Proceed stays disabled until
+# the box is ticked, and Cancel leaves the run locked
+Scenario Outline: Unlock needs the "I understand" tick before Proceed works
+  Given Im logged in as a user "<user>" for an entity "<entity>"
+  Given the user has role "company_admin"
+  Given there is an existing investor "" with "1" users
+  Given there is a fund "<fund>" for the entity
+  Given the investors are added to the fund
+  Given there are capital commitments of "committed_amount_cents=100000000" from each investor
+  Given there are Fund Formulas are added to the fund
+  When I am at the fund details page
+  Given that Account Entries are allocated
+  Then I see AllocationRun created
+  Given I lock the AllocationRun
+  When I click Unlock on the AllocationRun
+  Then the unlock popup names the AllocationRun
+  And Proceed in the popup is "disabled"
+  And the unlock popup is signed off by me, undated
+  When I tick the unlock acknowledgement
+  Then Proceed in the popup is "enabled"
+  And the unlock popup is signed off by me, dated
+  When I cancel the popup
+  Then the AllocationRun is still locked
+
+  Examples:
+      |user     |entity                                 |fund                 |
+      |           |entity_type=Investment Fund;enable_funds=true  |name=Test  |
+
+# A lock never runs the rule engine: with every AllocationRun rule switched on — including the retired
+# "already locked" blocker still in older databases, which used to refuse the lock itself ("Failed to lock") —
+# Lock succeeds
+Scenario Outline: Lock succeeds with every allocation run rule switched on
+  Given Im logged in as a user "<user>" for an entity "<entity>"
+  Given the user has role "company_admin"
+  Given there is an existing investor "" with "1" users
+  Given there is a fund "<fund>" for the entity
+  Given the investors are added to the fund
+  Given there are capital commitments of "committed_amount_cents=100000000" from each investor
+  Given there are Fund Formulas are added to the fund
+  When I am at the fund details page
+  Given that Account Entries are allocated
+  Then I see AllocationRun created
+  Given the AllocationRun has finished
+  Given the default validation rules are seeded
+  And the retired rule "allocation_run_already_locked" is still in the database
+  And the entity has opted in to all validation rules
+  Given I lock the AllocationRun
+  Then I should see "AllocationRun locked successfully." on the page
+  And the AllocationRun is locked
+
+  Examples:
+      |user     |entity                                 |fund                 |
+      |           |entity_type=Investment Fund;enable_funds=true  |name=Test  |
+
+# Re-running a period that already has generated entries asks first: the popup counts the entries the run
+# deletes and names the last run, Cancel starts nothing, and only a ticked "I understand" starts the run.
+# (The first run of the period, with nothing to delete, starts straight away: "that Account Entries are allocated")
+Scenario Outline: Re-running a period asks before deleting its generated account entries
+  Given Im logged in as a user "<user>" for an entity "<entity>"
+  Given the user has role "company_admin"
+  Given there is an existing investor "" with "1" users
+  Given there is a fund "<fund>" for the entity
+  Given the investors are added to the fund
+  Given there are capital commitments of "committed_amount_cents=100000000" from each investor
+  Given there are Fund Formulas are added to the fund
+  When I am at the fund details page
+  Given that Account Entries are allocated
+  Then I see AllocationRun created
+  Given the AllocationRun has finished
+  When I allocate the same period again
+  Then the replace popup counts the generated account entries it deletes
+  And "Delete and re-run" in the replace popup is "disabled"
+  And the replace popup is signed off by me, undated
+  When I cancel the replace popup
+  Then no new AllocationRun is created
+  When I allocate the same period again
+  And I tick the replace acknowledgement
+  Then "Delete and re-run" in the replace popup is "enabled"
+  And the replace popup is signed off by me, dated
+  When I click "Delete and re-run" in the replace popup
+  Then a new AllocationRun is created
+
+  Examples:
+      |user     |entity                                 |fund                 |
+      |           |entity_type=Investment Fund;enable_funds=true  |name=Test  |
+
 Scenario Outline: Create New Account Entry for commitment
   Given Im logged in as a user "<user>" for an entity "<entity>"
   Given the user has role "company_admin"

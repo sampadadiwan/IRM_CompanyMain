@@ -2,6 +2,8 @@ import { Controller } from "@hotwired/stimulus"
 // M16 (OWASP 2026-11): data-msg is inserted as HTML (two KPI messages use <br>/<small> on purpose), and callers
 // interpolate user-typed names into it (KPI, template, folder names), so it is cleaned before insertion
 import DOMPurify from "dompurify"
+// The sign-off time under the "I understand" tick, in the app's date-time format (same as Rails-rendered times)
+import { formatLocaleDateTime } from "custom/locale_date_format"
 
 /**
  * ConfirmController manages the global confirmation modal used throughout the application.
@@ -24,6 +26,10 @@ export default class extends Controller {
 
     connect() {
         console.log("confirm connect");
+        // Every close (Cancel, Proceed, Esc) clears the "I understand" checkbox, so a popup opened by other
+        // code (portfolio_agent_runner_controller.js fills this modal itself) never finds Proceed disabled
+        $('#confirmModal').off('hidden.bs.modal.acknowledge')
+                          .on('hidden.bs.modal.acknowledge', () => this.setupAcknowledge(undefined));
         // Automatically show alert popup if present on page load
         if( $("#alertPopupModal").length ) {
             this.popup_status();
@@ -131,6 +137,10 @@ export default class extends Controller {
             detailsContainer.hide();
         }
 
+        // Optional "I understand" checkbox (data-acknowledge = its label): Proceed stays disabled until it is
+        // ticked. Reset on every open, so a tick from an earlier popup never carries over
+        this.setupAcknowledge(event.currentTarget.dataset.acknowledge);
+
         // Configure the modal's hidden form to match the triggering button's form
         $("#confirm_submit").attr("action", this.deleteForm.action);
 
@@ -179,6 +189,11 @@ export default class extends Controller {
      */
     ok(event) {
         console.log("confirm clicked");
+        // A popup that asks for the "I understand" tick never proceeds without it (Enter key, a stale enabled state)
+        if (this.acknowledgeRequired && !$('#confirm_acknowledge_check').prop('checked')) {
+            event.preventDefault();
+            return;
+        }
         $('#confirmModal').modal('hide');
         let formName = $('#confirmModal #submitForm').val();
         console.log(`formName: ${formName}`);
@@ -189,6 +204,39 @@ export default class extends Controller {
         }
     }
 
+
+    /**
+     * Shows the "I understand" checkbox with the given label and disables Proceed until it is ticked,
+     * or hides it and enables Proceed when the trigger asks for no acknowledgement.
+     *
+     * @param {string|undefined} label - The trigger's data-acknowledge text
+     */
+    setupAcknowledge(label) {
+        // Remembered for ok(), which double-checks the tick
+        this.acknowledgeRequired = !!label;
+        // Always start unticked, with no sign-off time
+        $('#confirm_acknowledge_check').prop('checked', false);
+        $('#confirm_signoff_at').text('');
+        if (label) {
+            // text(), not html(): the label is plain words
+            $('#confirm_acknowledge_label').text(label);
+            $('#confirm_acknowledge').show();
+            $('#confirm_proceed').prop('disabled', true);
+        } else {
+            $('#confirm_acknowledge').hide();
+            $('#confirm_proceed').prop('disabled', false);
+        }
+    }
+
+    /**
+     * Ticking or unticking the "I understand" checkbox enables or disables Proceed.
+     */
+    acknowledged(event) {
+        const ticked = event.currentTarget.checked;
+        $('#confirm_proceed').prop('disabled', !ticked);
+        // The sign-off reads "Signed off by <name> on <now>" while ticked; just the name once unticked
+        $('#confirm_signoff_at').text(ticked ? ` on ${formatLocaleDateTime(new Date())}` : '');
+    }
 
     /**
      * Utility method to copy text to clipboard and show a notification.

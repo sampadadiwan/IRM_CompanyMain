@@ -693,7 +693,15 @@ Then('the unlock popup says {string}') do |text|
 end
 
 When('I confirm the unlock') do
-  within("#confirmModal") { click_on "Proceed" }
+  # Every allocation run unlock popup keeps Proceed disabled until "I understand" is ticked
+  within("#confirmModal") do
+    check("confirm_acknowledge_check")
+    click_on "Proceed"
+  end
+end
+
+Then('the unlock popup does not say {string}') do |text|
+  within("#confirmModal") { expect(page).to have_no_content(text) }
 end
 
 When('I cancel the unlock') do
@@ -733,19 +741,6 @@ Then('Ravi gets an email {string}') do |subject|
     expect(email).not_to be_nil
     expect(email.subject).to include(subject)
   end
-end
-
-Then('the plain unlock confirmation is used') do
-  within("#allocation_run_#{@accounting_run.id}") do
-    expect(page).to have_css("button[aria-label='Unlock'][data-confirm]")
-  end
-end
-
-# The existing Unlock button carries a plain data-confirm; accept the browser dialog if one appears
-When('I unlock the accounting run accepting the plain confirmation') do
-  accept_confirm(wait: 2) { within("#allocation_run_#{@accounting_run.id}") { find("button[aria-label='Unlock']").click } }
-rescue Capybara::ModalNotFound
-  Rails.logger.info("E8: no browser confirm dialog shown; the click submitted directly")
 end
 
 ### AI draft (LLM stubbed) #####################################################

@@ -53,7 +53,8 @@
 
     <div class="form-group">
       <%= form.label :explain, "Explain Formulas" %>
-      <%= form.check_box :explain, class: "form-check-input", name: "explain", value: true, checked: run_allocations %>
+      <%# Refilled from the submitted choice when the form is shown again with the "replace entries?" popup %>
+      <%= form.check_box :explain, class: "form-check-input", name: "explain", value: true, checked: params.key?(:explain) ? %w[1 true].include?(params[:explain].to_s) : run_allocations %>
       <small class="text-muted">Check if you formulas to be explained</small>
     </div>
 
@@ -66,7 +67,8 @@
     <% if @fund.entity.entity_setting.formula_tag_list.present? %>
       <% tag_list = @fund.entity.entity_setting.formula_tag_list.split(",").map(&:strip) %>
       <div class="form-group">
-        <% selected = params[:tag_list]&.split(",") || [] %>
+        <%# A string from the Rerun link ("a,b"), an array when the form is shown again after a submit %>
+        <% selected = Array(params[:tag_list]).flat_map { |tags| tags.to_s.split(",") } %>
         <%= form.label :tag_list %>
         <%= form.select :tag_list, tag_list, {include_hidden: false, selected: selected}, class: "form-control select2", multiple: true, name: "tag_list[]" %>
       </div>
@@ -74,7 +76,7 @@
 
     <div class="form-group">
       <%= form.label :fund_ratios, "Generate Fund Ratios" %>
-      <%= form.check_box :fund_ratios, class: "form-check-input", name: "fund_ratios", value: true %>
+      <%= form.check_box :fund_ratios, class: "form-check-input", name: "fund_ratios", value: true, checked: %w[1 true].include?(params[:fund_ratios].to_s) %>
       <small class="text-muted">Check if the fund ratios should be generated post the allocation process</small>
     </div>
     <% end %>
@@ -89,7 +91,7 @@
       <div data-conditional-visibility-target="conditional">
         <div class="form-group">
           <%= form.label :statement_for %>
-          <%= form.select :statement_for, ["Commitment", "Investing Entity"], {}, class: "form-control", name: "statement_for"  %>
+          <%= form.select :statement_for, ["Commitment", "Investing Entity"], { selected: params[:statement_for] }, class: "form-control", name: "statement_for"  %>
         </div>
 
         <div class="form-group">
@@ -101,7 +103,7 @@
             # up an allocation run — must not crash the whole page just to show this select.
             statement_document_options = @fund.capital_commitments.first&.templates(["SOA Template", "Investor Statement Template"])&.map { |d| [d.name, d.id] } || []
           %>
-          <%= form.select :template_name, statement_document_options, {}, class: "form-control", name: "template_id"  %>
+          <%= form.select :template_name, statement_document_options, { selected: params[:template_id] }, class: "form-control", name: "template_id"  %>
           <small class="text-muted">Select the template to be used for Investor Statement generation. </small>
         </div>
       </div>
@@ -119,6 +121,10 @@
   <% end %>
 
   </div><%# /rule-validation controller wrapper %>
+
+  <%# The run would first delete generated entries for the period: ask before it starts (FundsController#allocate).
+      Outside the rule-validation wrapper, so its own submit is not intercepted again %>
+  <%= render "allocation_replace_modal", fund: @fund, replacement: @replacement if @replacement %>
 
 <% end %>
 

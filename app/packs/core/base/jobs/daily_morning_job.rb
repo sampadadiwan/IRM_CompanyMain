@@ -28,7 +28,11 @@ class DailyMorningJob < ApplicationJob
 
       # Auto lock the Allocation runs which are a week old
       Rails.logger.debug "Auto lock the Allocation runs which are a week old"
-      AllocationRun.where('locked = ? and created_at < ?', false, Time.zone.today - 1.week).update(locked: true)
+      # Sets the flag only (as the Lock button does): .update ran validations and the rule engine per run, so a
+      # run that a rule refused stayed unlocked, silently, and was retried every night
+      auto_locked = AllocationRun.where('locked = ? and created_at < ?', false, Time.zone.today - 1.week)
+                                 .update_all(locked: true, updated_at: Time.current)
+      Rails.logger.info { "DailyMorningJob: auto-locked #{auto_locked} allocation run(s)" }
 
       # Generate Report Insights for any reports scheduled for generation today
       Rails.logger.debug "Generate Report Insights for any reports scheduled for generation today"

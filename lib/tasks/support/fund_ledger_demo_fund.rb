@@ -471,7 +471,7 @@ class FundLedgerDemoFund
   end
 
   # The accounting run Generate needs (no formulas run; it only marks the period done). Created unlocked, as the allocate
-  # screen does — the rule "allocation_run_already_locked" refuses saving a locked run — then locked by flag.
+  # screen does, then locked by flag, as the Lock button does (a lock never runs the rule engine).
   def accounting_run(from, to, locked:)
     run = WithValidationRules.skip do
       AllocationRun.create!(entity:, fund:, user: @maker, start_date: from, end_date: to, run_allocations: true, status: "Success")

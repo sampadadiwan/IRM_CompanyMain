@@ -38,6 +38,28 @@
                         </tbody>
                     </table>
                 </div>
+
+                <%# Opt-in "I understand" checkbox (a trigger's data-acknowledge sets its label). Proceed stays
+                    disabled until it is ticked; hidden, and Proceed enabled, for every popup without one %>
+                <%# Box and text side by side with a gap: not a .form-check, whose 1.5em gutter the global
+                    .form-check-input size (scaffolds.scss) fills completely, leaving the text touching the box.
+                    The outer div stays a plain block so jQuery show()/hide() can toggle it %>
+                <div id="confirm_acknowledge" class="mt-3 pt-3 border-top" style="display: none;">
+                    <div class="d-flex align-items-start gap-3">
+                        <input class="form-check-input m-0 flex-shrink-0" type="checkbox" id="confirm_acknowledge_check" autocomplete="off"
+                               data-action="change->confirm#acknowledged">
+                        <div>
+                            <label class="form-check-label" for="confirm_acknowledge_check" id="confirm_acknowledge_label"></label>
+                            <%# Sign-off under the tick: who is confirming, and — filled in by confirm_controller.js when
+                                the box is ticked — when. Display only; nothing here is stored %>
+                            <% if current_user %>
+                                <div id="confirm_signoff" class="text-muted mt-2 pt-2 border-top">
+                                    Signed off by <%= current_user.full_name %><span id="confirm_signoff_at"></span>
+                                </div>
+                            <% end %>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-outline-danger" type="button" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
@@ -45,7 +67,7 @@
                 <form id="confirm_submit" class="button_to" method="post" action="">
                     <input type="hidden" name="_method" id="method" autocomplete="off">
                     <input type="hidden" name="authenticity_token" id="confirm_at" value="" autocomplete="off">
-                    <button type="submit" class="btn btn-outline-success" data-action="click->confirm#ok"><%= t_common(:proceed) %></button>
+                    <button type="submit" id="confirm_proceed" class="btn btn-outline-success" data-action="click->confirm#ok"><%= t_common(:proceed) %></button>
                 </form>
             </div>
         </div>

@@ -8,6 +8,19 @@ Given('the default validation rules are seeded') do
   ValidationRulesSeed.seed!
 end
 
+# The rule retired from ValidationRulesDefaults on 2026-12-01, as databases seeded before then still hold it:
+# a global default blocker that fires when locked = true. Opt the entity in afterwards to switch it on.
+Given('the retired rule "allocation_run_already_locked" is still in the database') do
+  ValidationRule.find_or_create_by!(name: "allocation_run_already_locked", target_model: "AllocationRun", entity_id: nil, is_default: true) do |rule|
+    rule.description = "Blocks saving when the allocation run record is already locked."
+    rule.condition_tree = { "op" => "AND", "conditions" => [{ "field" => "locked", "op" => "eq", "value" => true }] }
+    rule.params = {}
+    rule.severity = "blocker"
+    rule.message_template = "This allocation run is locked and cannot be modified."
+    rule.enabled = false
+  end
+end
+
 # Creates enabled=true overrides for all global default rules for @entity.
 # Needed only for rules whose global enabled flag is false; rules with enabled=true fire without this step.
 Given('the entity has opted in to all validation rules') do

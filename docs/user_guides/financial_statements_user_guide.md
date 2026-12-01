@@ -623,13 +623,14 @@ To publish corrected figures: unlock the period's allocation runs (below), Regen
 
 ## Unlocking allocation runs over locked statements
 
-On the fund's allocation runs list (**Actions → Account Entries → Allocate Account Entries**), clicking **Unlock** on a run whose period overlaps a locked statement set — or **Unlock All** (support) when any set is locked — first shows a popup:
+On the fund's allocation runs list (**Actions → Account Entries → Allocate Account Entries**), clicking **Unlock** on a run — or **Unlock All** (support) — first shows a popup:
 
-- **Runs unlocked** — this run and every locked run overlapping its period;
-- **Statements back to Draft** — the locked sets named; what was published is kept;
-- **Fund accounting notified** — users tagged *FundAccounting* get an email and an in-app alert.
+- **N runs unlocked**: each run by number and dates, meaning this run and every locked run overlapping its period;
+- **Period can be re-run**: a new run over these dates deletes the entries these runs generated and creates them again;
+- **Statements back to Draft** *(only when a locked statement set overlaps)*: the locked sets named; what was published is kept;
+- **Fund accounting notified** *(same condition)*: users tagged *FundAccounting* get an email and an in-app alert.
 
-**Proceed** unlocks the runs, returns those sets to Draft (keeping their frozen copy until they are locked again, so comparatives and the drift banner still use it) and sends one notification listing every period. **Cancel** changes nothing. When no locked statements are affected, Unlock works exactly as before.
+**Proceed** stays disabled until you tick **I understand…** under the cards. It then unlocks the runs, returns any overlapping sets to Draft (keeping their frozen copy until they are locked again, so comparatives and the drift banner still use it) and sends one notification listing every period. **Cancel** changes nothing. The **Unlock** buttons on the ledger close screen ask for the same tick.
 
 To receive the notification, a user needs the tag **FundAccounting** (user form → Tags) and access to the fund.
 
