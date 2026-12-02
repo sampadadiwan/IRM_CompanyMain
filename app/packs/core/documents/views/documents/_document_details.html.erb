@@ -1,4 +1,5 @@
-<div class="associated_entity" data-controller="tabs">
+<%# mt-0: the gap above the tabs comes from the page (24px); .associated_entity's own 30px top margin would add to it %>
+<div class="associated_entity mt-0" data-controller="tabs">
     <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
 
       <% if document.entity_id == current_user&.entity_id %>

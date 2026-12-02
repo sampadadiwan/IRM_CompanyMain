@@ -6,7 +6,9 @@
 <% reconciliation_agent = local_assigns[:reconciliation_agent] %>
 <% show_reconciliation_tab = reconciliation_agent.present? %>
 
-<div class="associated_entity" data-controller="tabs">
+<%# mt-2: show.html.erb's container leaves 16px below the buttons; 8px more = 24px, the stats-to-card gap
+    (.associated_entity's own 30px top margin made it 46px) %>
+<div class="associated_entity mt-2" data-controller="tabs">
 
 
     <%# id: the "See the Allocation tab" link scrolls here, so the lazy tab frame comes into view and loads %>

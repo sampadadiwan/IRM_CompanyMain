@@ -23,7 +23,9 @@
   <%= render(@fund.evergreen? ? "evergreen/funds/investor_stats" : "/funds/fund_investor_stats", fund: @fund) %>
 <% end %>
 <% if current_user.entity_id == @fund.entity_id || current_user.entity.child_ids.include?(@fund.entity_id) %>
-  <div class="container-fluid p-3">
+  <%# pt-3 only: the gap down to the tab strip is the button row's mb-2 (8px) + #progress_panel_new's pb-3
+      (16px) = 24px, matching the stats-to-card gap above %>
+  <div class="container-fluid px-3 pt-3">
     <%= render "funds/show2", fund: @fund %>
     <% if @fund.tracking_currency_change_pending? && !@fund.snapshot %>
       <%= render "funds/tracking_currency_change_banner", fund: @fund %>
@@ -33,7 +35,7 @@
     <% if @fund.evergreen? %>
       <%= render "evergreen/funds/actions", fund: @fund %>
     <% elsif !@fund.snapshot %>
-      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <% if policy(@fund).update? %>
           <%# Scenario Studio: this fund's what-if scenarios (staff only; FundScenarioPolicy) %>
           <%= link_to fund_scenarios_path(fund_id: @fund.id), class: "btn btn-outline-primary d-inline-flex align-items-center gap-1",

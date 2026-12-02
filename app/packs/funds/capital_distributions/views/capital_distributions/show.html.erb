@@ -1,5 +1,6 @@
 <%= render "/capital_distributions/stats", capital_distribution: @capital_distribution %>
-<div class="container-fluid p-3">
+<%# pt-3 only: the details card's own mb-4 (24px) is the gap down to the buttons; a bottom padding made it 40px %>
+<div class="container-fluid px-3 pt-3">
   <%# Distribution journey (step bar + what's needed now); nothing renders for distributions without one.
       Worked examples H3, E6 — openspec/changes/archive/2026-10-02-capital-distribution-journey/design.md#worked-examples %>
   <%= render "/capital_distributions/journey", record: @capital_distribution, journey: @journey, instance: nil %>
@@ -241,7 +242,8 @@
   <% end %>
 </div>
 
-<div class="container-fluid px-3 pb-3" id="capital_distribution_<%= @capital_distribution.id %>_actions" data-controller="tooltip">
+<%# pb-2 (8px) + #progress_panel_new's pb-3 (16px) = 24px down to the tabs, the stats-to-card gap %>
+<div class="container-fluid px-3 pb-2" id="capital_distribution_<%= @capital_distribution.id %>_actions" data-controller="tooltip">
   <% if policy(@capital_distribution).update? %>
     <%= link_to edit_capital_distribution_path(@capital_distribution), class: "btn btn-outline-primary" do %>
       <i class="ti ti-edit"></i> <%= t_common(:edit) %>

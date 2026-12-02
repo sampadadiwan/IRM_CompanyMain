@@ -3,7 +3,8 @@
   tip = ->(text) { tag.i(class: "ti ti-info-circle text-muted", data: { bs_toggle: "tooltip" }, title: text) }
   tracking_tip = "The same figure in the fund's tracking currency"
 %>
-<div class="container-fluid p-3">
+<%# pt-3 only: the details card's mb-4 (24px) is the gap down to the tabs %>
+<div class="container-fluid px-3 pt-3">
   <%= render ToggleCard.new(title: "#{aggregate_portfolio_investment}", css_class: "show_kyc_#{aggregate_portfolio_investment.id}", state: "show") do %>
   <div class="row">
     <!-- Left Column: Main Info -->

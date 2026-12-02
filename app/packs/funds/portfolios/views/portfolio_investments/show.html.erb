@@ -1,4 +1,5 @@
-<div class="container-fluid p-3">
+<%# pt-3 only: the details card's mb-4 (24px) is the gap down to the tabs %>
+<div class="container-fluid px-3 pt-3">
   <%= render ToggleCard.new(title: "#{@portfolio_investment}", css_class: "show_kyc_#{@portfolio_investment.id}", state: "show") do %>
   <div class="row">
     <!-- Left Column: Main Info -->
@@ -281,9 +282,11 @@
 <%# CP/CS Agent progress panel — placed between buttons and details so the
     user sees progress without scrolling after clicking "Run CP/CS Agent". %>
 <% if current_user.entity&.support_agents&.set?(:cp_cs_extraction_agent) %>
-  <div id="cp_cs_progress_wrapper" class="container-fluid px-3 pb-3">
-    <% cp_cs_agent = SupportAgent.find_by(entity_id: current_user.entity_id, agent_type: "CpCsExtractionAgent") %>
-    <% existing_report = SupportAgentReport.find_by(owner: @portfolio_investment, support_agent: cp_cs_agent) if cp_cs_agent %>
+  <% cp_cs_agent = SupportAgent.find_by(entity_id: current_user.entity_id, agent_type: "CpCsExtractionAgent") %>
+  <% existing_report = SupportAgentReport.find_by(owner: @portfolio_investment, support_agent: cp_cs_agent) if cp_cs_agent %>
+  <%# pb-3 only around a saved report: an empty wrapper's padding added 16px above the tabs
+      (a run replaces the whole wrapper with the panel, so the padding never applies then) %>
+  <div id="cp_cs_progress_wrapper" class="container-fluid px-3 <%= 'pb-3' if existing_report %>">
     <% if existing_report %>
       <%= render "support_agents/progress_panel",
                  report: existing_report,
