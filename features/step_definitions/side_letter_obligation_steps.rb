@@ -449,6 +449,8 @@ When('I visit the commitment page') do
 end
 
 Then('I should see the side letter card with {int} obligations pending review') do |count|
+  # Side letters live in their own tab, which only renders once the commitment has one
+  find("#side_letters_tab_link", text: "Side Letters (1)").click
   expect(page).to have_content("Side Letters")
   expect(page).to have_content("#{count} obligation(s)")
   expect(page).to have_content("#{count} pending review")

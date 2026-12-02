@@ -1,6 +1,6 @@
 <%# Capital commitment show page. Displays commitment stats, action buttons
-    (edit, delete, AI assistant, SLO agent), commitment details, and the
-    SLO agent run modal + progress wrapper when the agent is enabled. %>
+    (edit, delete, AI assistant), commitment details, and the SLO agent run
+    modal when the agent is enabled (its button + progress are in the Side Letters tab). %>
 <div class="container-fluid p-3">
 
   <%= render "/capital_commitments/capital_commitment_stats", capital_commitment: @capital_commitment %>
@@ -37,13 +37,7 @@
       </span>
     <% end %>
 
-    <%# Run SLO Agent for this specific capital commitment %>
-    <% if current_user.entity&.support_agents&.set?(:side_letter_obligation_agent) %>
-      <button type="button" class="btn btn-outline-info"
-              data-bs-toggle="modal" data-bs-target="#run-slo-agent-commitment-modal">
-        <i class="ti ti-robot"></i> Run SLO Agent
-      </button>
-    <% end %>
+    <%# Run SLO Agent button lives in the Side Letters tab (_manager_details) %>
 
     <% if policy(@capital_commitment).update? %>
       <div class="btn-group">
@@ -69,6 +63,13 @@
 
             <%= link_to new_for_investor_investor_advisors_path(investor_id: @capital_commitment.investor_id, fund_id: @capital_commitment.fund_id, back_to: capital_commitment_path(@capital_commitment)), id: "capital_commitment_new_investor_advisor_btn", class: "dropdown-item" do %>
               <i class="ti ti-user-plus"></i>Add Investor Advisor
+            <% end %>
+
+            <%# Entry point for the first side letter — the Side Letters tab appears only once a side letter record or document exists %>
+            <% if policy(SideLetter.new(entity_id: @capital_commitment.entity_id)).new? %>
+              <%= link_to new_side_letter_path(capital_commitment_id: @capital_commitment.id), id: "capital_commitment_new_side_letter_btn", class: "dropdown-item" do %>
+                <i class="ti ti-file-certificate"></i>Add Side Letter
+              <% end %>
             <% end %>
 
             <div class="dropdown-divider"></div>
@@ -125,20 +126,7 @@
 
 </div>
 
-<%# SLO Agent progress panel — placed between buttons and details so the
-    user sees progress without scrolling after clicking "Run SLO Agent". %>
-<% if current_user.entity&.support_agents&.set?(:side_letter_obligation_agent) %>
-  <div id="slo_progress_wrapper" class="container-fluid px-3 pb-3">
-    <% slo_agent = SupportAgent.find_by(entity_id: current_user.entity_id, agent_type: "SideLetterObligationAgent") %>
-    <% existing_report = SupportAgentReport.find_by(owner: @capital_commitment, support_agent: slo_agent) if slo_agent %>
-    <% if existing_report %>
-      <%= render "support_agents/progress_panel",
-                 report: existing_report,
-                 support_agent: slo_agent,
-                 target: @capital_commitment %>
-    <% end %>
-  </div>
-<% end %>
+<%# SLO Agent progress panel (#slo_progress_wrapper) lives in the Side Letters tab %>
 
 <%= render "capital_commitments/details", capital_commitment: @capital_commitment %>
 

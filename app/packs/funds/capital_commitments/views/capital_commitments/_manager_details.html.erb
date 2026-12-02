@@ -17,11 +17,36 @@
       { pane: "tasks-tab", icon: "ti-list-check", label: "Tasks", hint: "Tasks on this commitment" },
       ({ pane: "workflow-tab", icon: "ti-route", label: "Workflow", hint: "Assigned workflow steps" } if policy(capital_commitment).assign_workflow?)
     ].compact
+
+    # Side Letters tab: only when the tenant may see side letters (SLO agent on)
+    # AND this commitment has a side letter — either a recorded SideLetter or a
+    # document the SLO agent would pick up (named by the agent's label or tagged
+    # "Side Letter"), since that is what the agent extracts from. The tab holds
+    # the side letter list, the Run SLO Agent button and the run's progress.
+    side_letter_count = 0
+    show_side_letters_tab = false
+    slo_agent = nil
+    # show? (not index?) so the side letters are visible only to the commitment's own entity —
+    # this partial renders for anyone who can update the commitment
+    if policy(SideLetter.new(entity_id: capital_commitment.entity_id, capital_commitment: capital_commitment)).show?
+      side_letter_count = SideLetter.where(capital_commitment_id: capital_commitment.id).count
+      slo_agent = SupportAgent.find_by(entity_id: capital_commitment.entity_id, agent_type: "SideLetterObligationAgent")
+      # Same document match the agent uses in locate_commitment_document (EXISTS, no row load)
+      show_side_letters_tab = side_letter_count.positive? ||
+        SideLetterObligationAgent.side_letter_documents(capital_commitment.documents.where(template: [nil, false]),
+                                                        SideLetterObligationAgent.doc_label(slo_agent)).exists?
+    end
   %>
   <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
     <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab">
       <i class="ti ti-file-text me-1"></i>Documents
     </a>
+
+    <% if show_side_letters_tab %>
+      <a class="nav-link" id="side_letters_tab_link" data-bs-toggle="pill" href="#side-letters-tab">
+        <i class="ti ti-file-certificate me-1"></i>Side Letters<%= " (#{side_letter_count})" if side_letter_count.positive? %>
+      </a>
+    <% end %>
 
     <%= render "layouts/dropdown_tab", icon: "ti-cash", label: "Cash Flows", items: cash_flow_tabs %>
     <%= render "layouts/dropdown_tab", icon: "ti-book", label: "Accounting", items: accounting_tabs %>
@@ -37,6 +62,13 @@
                 owner: capital_commitment, entity: capital_commitment.entity %>
       </div>
     </div>
+
+    <%# Side letters + obligation review state + SLO agent run/progress; few per commitment, so rendered inline %>
+    <% if show_side_letters_tab %>
+      <div id="side-letters-tab" class="tab-pane fade">
+        <%= render "side_letters/commitment_section", capital_commitment: capital_commitment, slo_agent: slo_agent %>
+      </div>
+    <% end %>
 
 
     <div id="remittances-tab" class="tab-pane fade">
