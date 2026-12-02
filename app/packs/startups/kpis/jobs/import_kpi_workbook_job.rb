@@ -7,6 +7,8 @@
 # H5 import all; H6 last-file-wins; X3 partial import on crash
 # @see openspec/changes/kpi-multi-file-upload/lld.md#background-jobs
 class ImportKpiWorkbookJob < ApplicationJob
+  include KpiCrossFilePeriodDowngrade
+
   queue_as :low
 
   def perform(kpi_report_id, user_id, update_existing_kpis: true)
@@ -32,19 +34,28 @@ class ImportKpiWorkbookJob < ApplicationJob
     # Changed: load mappings once before the file loop — not per-file (avoids N+1)
     kpi_mappings = portfolio_company.investor_kpi_mappings.not_compute
 
-    # Changed: loop over all KPI workbook files in position order (multi-file upload).
-    # Each file gets its own KpiWorkbookReader instance — no shared mutable state across iterations.
-    # The existing KPI overwrite behavior (find_or_initialize_by on mapping+report+period+tag)
-    # provides last-file-wins dedup without new code.
+    # Multi-file upload: loop over all KPI workbook files in position order.
+    # report_cache is shared across readers so find_or_create_kpi_report reuses
+    # reports created by earlier files (prevents uniqueness collisions).
     kpi_files = kpi_report.kpi_files
     all_errors = []
     file_verdicts = {}
-    any_blocking_errors = false
+    report_cache = {}
+
+    Rails.logger.info { "[KPI import] Report##{kpi_report.id}: importing #{kpi_files.size} file(s) with shared report_cache" }
 
     kpi_files.each do |document|
       import_file(kpi_report, document, kpi_mappings, user, portfolio_company,
-                  update_existing_kpis, all_errors, file_verdicts)
+                  update_existing_kpis, all_errors, file_verdicts, report_cache)
     end
+
+    Rails.logger.info { "[KPI import] Report##{kpi_report.id}: all files processed, report_cache has #{report_cache.size} entries: #{report_cache.map { |k, v| "#{k} → ##{v.id}" }.join(', ')}" }
+
+    # Cross-file checks: same logic as validation — downgrade per-file issues
+    # that don't apply when files collectively cover the full KPI set and period
+    downgrade_cross_file_period_errors(file_verdicts)
+    # Changed: remove kpi_missing warnings for KPIs found in other files; also filter all_errors for email
+    downgrade_cross_file_kpi_missing(file_verdicts, all_errors)
 
     any_blocking_errors = file_verdicts.values.any? { |v| v['ok'] == false && Array(v['errors']).any? { |e| e['severity'] == 'error' } }
 
@@ -97,13 +108,14 @@ class ImportKpiWorkbookJob < ApplicationJob
     KpiReport.journey_progress_for_portco(kpi_report.entity_id, kpi_report.portfolio_company_id, actor: user)
   end
 
-  # Imports a single KPI workbook file. Creates a new KpiWorkbookReader per file (no shared state).
-  # Accumulates errors and per-file verdicts for the caller.
+  # Imports a single KPI workbook file. The report_cache is shared across files so
+  # find_or_create_kpi_report reuses reports created by earlier files in the same import run.
   # @param document [Document] the KPI workbook document to import
   # @param all_errors [Array] accumulator for error messages across all files
   # @param file_verdicts [Hash] accumulator for per-file verdicts keyed by document id
-  def import_file(kpi_report, document, kpi_mappings, user, portfolio_company, update_existing_kpis, all_errors, file_verdicts)
-    reader = KpiWorkbookReader.new(kpi_report, document, kpi_mappings, user, portfolio_company, update_existing_kpis:)
+  # @param report_cache [Hash] shared report lookup cache across reader instances
+  def import_file(kpi_report, document, kpi_mappings, user, portfolio_company, update_existing_kpis, all_errors, file_verdicts, report_cache)
+    reader = KpiWorkbookReader.new(kpi_report, document, kpi_mappings, user, portfolio_company, update_existing_kpis:, report_cache:)
     reader.extract_kpis
 
     # Changed: store per-file verdict keyed by document id
