@@ -1,0 +1,346 @@
+# Multi-File Import Fix — Design
+
+> **Audience:** Engineering team.
+> **Companion documents:** [Proposal](proposal.md) · [Parent design](../kpi-multi-file-upload/design.md)
+
+> **Planning phase — no code changes.** This document explains HOW the fix will be built.
+
+> **Design, not code.** Explains the design with mermaid diagrams and tables. Does NOT paste
+> Ruby/JS class bodies. Real class, method, table and path names inside diagrams and tables.
+
+---
+
+## Contents
+
+- [1. The idea](#1-the-idea)
+- [2. The same picture with real names](#2-the-same-picture-with-real-names)
+- [3. One card per fix](#3-one-card-per-fix)
+  - [① Shared report cache](#①-shared-report-cache)
+  - [② Cross-file period downgrade in import](#②-cross-file-period-downgrade-in-import)
+  - [③ Resilient find_or_create](#③-resilient-find_or_create)
+  - [④ Cross-file KPI missing downgrade](#④-cross-file-kpi-missing-downgrade)
+- [4. Reference](#4-reference)
+
+---
+
+## 1. The idea
+
+### What this fixes
+
+- Multi-file import creates a **new `KpiWorkbookReader` per file** — each has an isolated `@results` hash (the report cache)
+- When two files carry data for the same non-requested period (e.g., both have FY 2026 in a quarterly report), the second reader's `find_or_create_kpi_report` can collide with the first reader's already-created report
+- The cross-file period downgrade (which turns `requested_period_missing` errors into warnings when another file covers the period) only runs in `KpiUploadValidate` during validation — the import job re-runs readers from scratch and **doesn't apply the downgrade**, so errors that validation cleared reappear at import time
+
+### The fix in one picture
+
+```mermaid
+flowchart LR
+    subgraph JOB["ImportKpiWorkbookJob"]
+        SC["Shared<br/>report cache"]
+        R1["Reader 1<br/>(Cash Flow)"]
+        R2["Reader 2<br/>(Balance Sheet)"]
+        R3["Reader 3<br/>(Income Statement)"]
+        PD["Cross-file<br/>period downgrade"]
+        KD["Cross-file<br/>KPI missing downgrade"]
+        MV["Build merged<br/>verdict"]
+    end
+    R1 -- "reads/writes" --> SC
+    R2 -- "reads/writes" --> SC
+    R3 -- "reads/writes" --> SC
+    R1 --> PD
+    R2 --> PD
+    R3 --> PD
+    PD --> KD
+    KD --> MV
+    classDef fix fill:#d4edda,stroke:#2e7d32,color:#000
+    class SC,PD,KD fix
+```
+
+- **Green = new:** Shared report cache passed to all readers; cross-file period downgrade and KPI missing downgrade run after all files
+- Readers are still independent instances — only the `@results` hash is shared
+- Single-file imports are unaffected (cache with one reader is a no-op; downgrades skip when `file_verdicts.size < 2`)
+
+### Key ideas
+
+| # | Idea | Why |
+|---|---|---|
+| 1 | Pass a shared `@results` hash into `KpiWorkbookReader` | Readers for different files reuse reports created by earlier readers — no uniqueness collision |
+| 2 | Run `downgrade_cross_file_period_errors` in the import job after all files | Import and validation produce the same period warnings — no "cleared in validation, error in import" |
+| 3 | Rescue `RecordInvalid`/`RecordNotUnique` in `find_or_create_kpi_report` | Belt-and-suspenders: catches edge cases the cache doesn't prevent (pre-existing reports, concurrent jobs) |
+| 4 | Run `downgrade_cross_file_kpi_missing` after all files | Removes per-file `kpi_missing` warnings when the KPI is found in another file; also filters the email `all_errors` list |
+
+---
+
+## 2. The same picture with real names
+
+### Picture
+
+```mermaid
+flowchart TD
+    subgraph JOB["ImportKpiWorkbookJob#run_import"]
+        CACHE["report_cache = {}"]
+        subgraph LOOP["kpi_files.each"]
+            IF["import_file(document, report_cache:)"]
+            RDR["KpiWorkbookReader.new(..., report_cache:)"]
+            EXT["reader.extract_kpis"]
+            IF --> RDR --> EXT
+        end
+        DG["downgrade_cross_file_period_errors(file_verdicts)"]
+        KDG["downgrade_cross_file_kpi_missing(file_verdicts, all_errors)"]
+        BM["build_merged_verdict(kpi_files, file_verdicts)"]
+    end
+    CACHE --> IF
+    EXT --> DG
+    DG --> KDG
+    KDG --> BM
+    classDef fix fill:#d4edda,stroke:#2e7d32,color:#000
+    class CACHE,DG fix
+```
+
+### What each box does
+
+| Box | Class / Method | What changes | Why |
+|---|---|---|---|
+| `report_cache` | `ImportKpiWorkbookJob#run_import` | New local `{}` created before the file loop, passed to each `import_file` call | Shared state across files |
+| `import_file` | `ImportKpiWorkbookJob#import_file` | Accepts `report_cache:` keyword, passes it to `KpiWorkbookReader.new` | Plumbing |
+| `KpiWorkbookReader.new` | `KpiWorkbookReader#initialize` | New optional `report_cache:` keyword; sets `@results = report_cache` when provided, else `@results = {}` as today | Reader uses shared cache when given one |
+| `find_or_create_kpi_report` | `KpiWorkbookReader#find_or_create_kpi_report` | Adds `rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique` with `find` retry | Resilient to collisions the cache doesn't catch |
+| `downgrade_cross_file_period_errors` | Extracted to a shared module `KpiCrossFilePeriodDowngrade` | Called in `ImportKpiWorkbookJob#run_import` after the file loop, before `build_merged_verdict` | Import applies same period rules as validation |
+| `downgrade_cross_file_kpi_missing` | In the same `KpiCrossFilePeriodDowngrade` concern | Called after period downgrade; removes per-file `kpi_missing` warnings when the KPI is found in another file; also filters `all_errors` for the email | Multi-file: each file only covers its statement; KPI is not "missing" if another file has it |
+| `build_merged_verdict` | `ImportKpiWorkbookJob#build_merged_verdict` | Recalculates `all_ok` / `total_errors` / `total_warnings` after downgrades | Aggregate reflects downgraded state |
+
+### Design decisions
+
+| # | Decision | Resolution | Why |
+|---|---|---|---|
+| 1 | Share `@results` vs. merge files into one reader | Share `@results` | Minimal change; preserves per-file verdicts; no refactor of reader internals |
+| 2 | Where to put `downgrade_cross_file_period_errors` | Extract from `KpiUploadValidate` into a concern/module; include in both `KpiUploadValidate` and `ImportKpiWorkbookJob` | DRY — single implementation, two call sites |
+| 3 | Should the shared cache also apply during validation? | Yes — pass it in `run_all_readers` and `run_all_readers_from_cache` too | Validation doesn't hit `find_or_create_kpi_report` (it's dry_run), but consistency is good; no harm since dry_run never writes |
+| 4 | Where to rescue in `find_or_create_kpi_report` | Wrap the `first_or_create` + `save!` block; rescue → `KpiReport.find_by(...)` | Simple, targeted, doesn't change the happy path |
+| 5 | How to handle per-file `kpi_missing` in multi-file imports | Post-process: collect all `kpis_found` across files, remove `kpi_missing` warnings where the KPI exists in another file | Same pattern as period downgrade; keeps reader logic untouched; also filters `all_errors` for the email |
+
+---
+
+## 3. One card per fix
+
+### ① Shared report cache
+
+**File:** `app/packs/startups/kpis/services/kpi_workbook_reader.rb`
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| `@results` hash (report cache) | Optional `report_cache:` from caller | Cached `KpiReport` lookups shared across reader instances |
+
+**What changes in `initialize`:**
+- New optional keyword `report_cache: nil`
+- `@results = report_cache || {}`
+
+**What changes in `ImportKpiWorkbookJob#run_import`:**
+- Create `report_cache = {}` before the file loop
+- Pass to each `import_file` call
+
+**What changes in `ImportKpiWorkbookJob#import_file`:**
+- Accept `report_cache:` keyword
+- Pass to `KpiWorkbookReader.new(..., report_cache:)`
+
+**What stays the same:**
+- `validate` (dry_run) never calls `find_or_create_kpi_report` — the cache is irrelevant but harmless
+- Single-file imports pass no `report_cache:`, so `@results = {}` as before
+- `find_or_create_kpi_report` logic unchanged (it already checks `@results[key]` first)
+
+```mermaid
+sequenceDiagram
+    participant J as ImportKpiWorkbookJob
+    participant R1 as Reader (File 1)
+    participant R2 as Reader (File 2)
+    participant DB as Database
+
+    J->>J: report_cache = {}
+    J->>R1: new(..., report_cache:)
+    R1->>R1: @results = report_cache
+    R1->>DB: first_or_create (FY2026 Year)
+    DB-->>R1: KpiReport#999 (created)
+    R1->>R1: @results["2026-03-31:Year:Actual"] = #999
+
+    J->>R2: new(..., report_cache:)
+    R2->>R2: @results = report_cache (same object)
+    R2->>R2: @results["2026-03-31:Year:Actual"] hit!
+    Note right of R2: Reuses #999, no DB call
+```
+
+**Edge cases:**
+- Empty `report_cache` → behaves like today (fresh `{}`)
+- `nil` report_cache → `@results = {}` (backward compatible)
+
+---
+
+### ② Cross-file period downgrade in import
+
+**Files:**
+- New: `app/packs/startups/kpis/concerns/kpi_cross_file_period_downgrade.rb`
+- Modified: `app/packs/startups/kpis/services/kpi_upload_validate.rb`
+- Modified: `app/packs/startups/kpis/jobs/import_kpi_workbook_job.rb`
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| Period downgrade logic | Per-file verdicts hash | Mutated verdicts: `requested_period_missing` errors → warnings where another file covers the period |
+
+**What changes:**
+
+- Extract `downgrade_cross_file_period_errors` from `KpiUploadValidate` into `KpiCrossFilePeriodDowngrade` concern
+- `KpiUploadValidate` includes the concern (method calls unchanged)
+- `ImportKpiWorkbookJob` includes the concern
+- In `run_import`, after the file loop and before `build_merged_verdict`:
+  - Call `downgrade_cross_file_period_errors(file_verdicts)`
+  - Recalculate `any_blocking_errors` from the downgraded verdicts
+
+**Where in the import flow:**
+
+```mermaid
+flowchart TD
+    A["kpi_files.each — import_file()"]
+    B["file_verdicts populated"]
+    C["downgrade_cross_file_period_errors(file_verdicts)"]
+    D["any_blocking_errors = recalculate from downgraded verdicts"]
+    E["build_merged_verdict(kpi_files, file_verdicts)"]
+    F["update_columns(validation_result: merged_verdict)"]
+    A --> B --> C --> D --> E --> F
+    classDef fix fill:#d4edda,stroke:#2e7d32,color:#000
+    class C,D fix
+```
+
+**Why a concern, not a class method:**
+- Both `KpiUploadValidate` (a Trailblazer operation) and `ImportKpiWorkbookJob` (an ActiveJob) need the method
+- A Ruby concern cleanly includes in both without inheritance gymnastics
+- The method is stateless — takes a hash, mutates it, returns nothing
+
+---
+
+### ③ Resilient find_or_create
+
+**File:** `app/packs/startups/kpis/services/kpi_workbook_reader.rb`
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| `find_or_create_kpi_report` | Period, tag, report attributes | A `KpiReport` — found or created, never crashing on uniqueness |
+
+**What changes in `find_or_create_kpi_report`:**
+- Wrap the `first_or_create` + `save!` block in a `rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique`
+- On rescue: fall back to `KpiReport.find_by(...)` with the same attributes
+- If `find_by` returns nil (shouldn't happen, but safety): re-raise the original exception
+
+**Why this is needed even with the shared cache:**
+- Pre-existing reports from earlier uploads (before the cache existed) can still collide
+- Concurrent Sidekiq jobs importing for the same portco+period (rare but possible)
+- The `first_or_create` has a TOCTOU window: SELECT finds nothing, another thread INSERTs, our INSERT collides
+
+```mermaid
+flowchart TD
+    A["@results[key] hit?"]
+    A -- "yes" --> B["Return cached report"]
+    A -- "no" --> C["first_or_create"]
+    C -- "success" --> D["Cache in @results, return"]
+    C -- "RecordInvalid /<br/>RecordNotUnique" --> E["find_by(same attrs)"]
+    E -- "found" --> F["Cache in @results, return"]
+    E -- "nil" --> G["Re-raise original error"]
+    classDef fix fill:#d4edda,stroke:#2e7d32,color:#000
+    class E,F fix
+```
+
+**What stays the same:**
+- Happy path is unchanged (cache hit or successful `first_or_create`)
+- The rescue only fires on uniqueness collision — no other errors are caught
+- `dry_run` mode never calls this method, so validation is unaffected
+
+---
+
+### ④ Cross-file KPI missing downgrade
+
+**Files:**
+- Modified: `app/packs/startups/kpis/concerns/kpi_cross_file_period_downgrade.rb` (add new method)
+- Modified: `app/packs/startups/kpis/jobs/import_kpi_workbook_job.rb` (call new method + filter `all_errors`)
+- Modified: `app/packs/startups/kpis/services/kpi_upload_validate.rb` (call new method)
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| Cross-file KPI coverage logic | Per-file verdicts hash, optional `all_errors` array | Mutated verdicts: `kpi_missing` warnings removed where the KPI is found in another file; filtered `all_errors` for email |
+
+**The problem:**
+
+Each `KpiWorkbookReader` independently runs `log_missing_target_kpis` in `post_checks`, comparing its own `@found_kpis` against the full list of expected KPIs. In multi-file uploads, each file only covers its statement type (e.g., Income Statement has Revenue but not Cash). So every file reports the other statements' KPIs as "missing":
+
+| File | Finds | Reports missing |
+|---|---|---|
+| Income Statement | Revenue, OpEx, Tax, Net Income | Cash, Assets, Liabilities, Equity, 4× Cash Flow |
+| Balance Sheet | Cash, Assets, Liabilities, Equity | Revenue, OpEx, Tax, Net Income, 4× Cash Flow |
+| Cash Flow | 4× Net Cash KPIs | Revenue, OpEx, Tax, Net Income, Cash, Assets, Liabilities, Equity |
+
+All 12 KPIs are found collectively, but 24 `kpi_missing` warnings appear in the email.
+
+**What changes:**
+
+New method `downgrade_cross_file_kpi_missing(file_verdicts, all_errors = nil)` in `KpiCrossFilePeriodDowngrade`:
+1. Skip if `file_verdicts.size < 2` (single file — no cross-file dedup)
+2. Collect `all_found_kpis` from each file's `summary.kpis_found`
+3. For each file's warnings array, remove `kpi_missing` entries where the `kpi` name is in `all_found_kpis` (from another file)
+4. If `all_errors` is passed, also remove matching entries from it (for the import job's email)
+
+**Where in the flow:**
+
+```mermaid
+flowchart TD
+    A["All files processed"]
+    B["downgrade_cross_file_period_errors(file_verdicts)"]
+    C["downgrade_cross_file_kpi_missing(file_verdicts, all_errors)"]
+    D["Recalculate any_blocking_errors"]
+    E["build_merged_verdict / send email"]
+    A --> B --> C --> D --> E
+    classDef fix fill:#d4edda,stroke:#2e7d32,color:#000
+    class C fix
+```
+
+**What stays the same:**
+- Single-file imports are unaffected (skipped when `size < 2`)
+- KPIs truly missing from ALL files remain as warnings
+- The merged summary in validation already handles this (`all_missing -= all_found`), but per-file warnings and the email were not filtered — this fixes both
+
+---
+
+## 4. Reference
+
+### Files changed
+
+| File | Change | Risk |
+|---|---|---|
+| `app/packs/startups/kpis/services/kpi_workbook_reader.rb` | Add `report_cache:` param to `initialize`; rescue in `find_or_create_kpi_report` | Low — optional param, rescue only on specific errors |
+| `app/packs/startups/kpis/jobs/import_kpi_workbook_job.rb` | Create shared cache; pass to readers; call period downgrade + KPI missing downgrade after loop; filter `all_errors` before email | Medium — changes import flow; must test with multi-file and single-file |
+| `app/packs/startups/kpis/services/kpi_upload_validate.rb` | Extract `downgrade_cross_file_period_errors` to concern; include concern; call KPI missing downgrade | Low — behavior unchanged for period, new KPI dedup |
+| `app/packs/startups/kpis/concerns/kpi_cross_file_period_downgrade.rb` | New file — extracted period method + new KPI missing method | Low — stateless methods |
+
+### Backward compatibility
+
+| Concern | Assessment |
+|---|---|
+| Single-file uploads | No change — `report_cache:` defaults to `nil`, downgrade skips `size < 2` |
+| Existing validation results | No change — `KpiUploadValidate` behavior identical (concern extraction) |
+| Old-format `validation_result` JSON | No change — the structure is unchanged; only the values inside change (errors → warnings) |
+| `KpiWorkbookReader` callers outside import/validate | No change — `report_cache:` is optional with `nil` default |
+
+### Test coverage
+
+| Scenario | What to test | Where |
+|---|---|---|
+| Multi-file import with shared period (FY data in 2 files) | No `sheet_failed` error; both files' KPIs imported | New cucumber scenario |
+| Multi-file import period downgrade | `requested_period_missing` downgraded to warning in import verdict | New cucumber scenario |
+| Single-file import unchanged | Same behavior as before — no regressions | Existing cucumber scenarios |
+| `find_or_create_kpi_report` resilience | Uniqueness collision rescued and retried | RSpec unit test |
+| Cross-file period downgrade concern | Same behavior as current `KpiUploadValidate` method | Existing cucumber scenarios pass after extraction |
+
+### FAQ
+
+| Question | Answer |
+|---|---|
+| Does sharing the cache leak state between files? | Only `@results` (the report lookup cache) is shared. All other state (`@issues`, `@cells`, `@found_kpis`, etc.) remains per-reader. The cache only maps `"period:type:tag" → KpiReport` — no KPI data leaks. |
+| Could the shared cache cause incorrect overwrites? | No — the cache is keyed by `(parsed_period, period_type, tag_list)`. Two files for the same period+tag correctly share one KpiReport. The last-file-wins dedup still works at the Kpi row level (find_or_initialize_by on mapping+report+period). |
+| Why not merge files into one reader? | Too complex. The reader assumes one Roo workbook; merging would require changes to sheet iteration, header detection, error attribution. The shared cache achieves the same result with one optional parameter. |
+| Should `run_all_readers` / `run_all_readers_from_cache` also share the cache? | Optional. These are dry_run calls that never hit `find_or_create_kpi_report`. Sharing is harmless and consistent, but not strictly needed. We'll include it for parity. |

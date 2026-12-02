@@ -99,7 +99,9 @@ class KpiWorkbookReader
   # @param dry_run [Boolean] when true nothing is written (validate sets this itself)
   # @param file_path [String, nil] local path to the workbook when there is no Document yet
   # @param file_name [String, nil] original filename (used for messages and Roo's extension detection)
-  def initialize(kpi_report, document, kpi_mappings, user, portfolio_company, update_existing_kpis: true, dry_run: false, file_path: nil, file_name: nil)
+  # @param report_cache [Hash, nil] shared cache of KpiReport lookups across reader instances;
+  #   when non-nil, used as @results so multiple readers reuse reports created by earlier readers
+  def initialize(kpi_report, document, kpi_mappings, user, portfolio_company, update_existing_kpis: true, dry_run: false, file_path: nil, file_name: nil, report_cache: nil)
     @kpi_report = kpi_report
     @document = document
     @kpi_mappings = kpi_mappings.to_a
@@ -126,8 +128,9 @@ class KpiWorkbookReader
     # json_fields first, then the fund's EntitySetting, then the April default. Same resolution order
     # as KpiCumulative (via KpiDateUtils) so cumulation and import agree on what "FY26" means.
     @fiscal_year_start_month = resolve_fiscal_year_start_month
-    # Initialize results hash to store extracted KPI data
-    @results = {}
+    # Initialize results hash to store extracted KPI data — shared across readers when report_cache is provided
+    @results = report_cache || {}
+    Rails.logger.info { "[KPI reader] #{@file_name}: report_cache #{report_cache ? "shared (#{@results.size} entries)" : 'fresh'}" }
     # Legacy error list (Array<Hash>) consumed by ImportKpiWorkbookJob's email report
     @error_msg = []
     # Structured findings for the validation verdict
@@ -866,29 +869,41 @@ class KpiWorkbookReader
   # @param tag [String, nil] canonical tag ("Actual"/"Budget"/"IC") from column detection
   # @return [KpiReport] the found or created report
   def find_or_create_kpi_report(parsed_period, period, tag: nil)
-    # Detect the type of period (e.g., month, quarter, year)
     period_type = KpiDateUtils.detect_period_type(period)
-
-    # Use the per-column tag if provided, otherwise fall back to report-level tag
     effective_tag_list = tag || @kpi_report.tag_list
-    # Cache key includes tag so same period with different tags (ACT vs BUDGET)
-    # get separate KpiReports
     key = "#{parsed_period}:#{period_type}:#{effective_tag_list}"
-    # Find or create a KPI report for the portfolio company, period, and tag
-    @results[key] ||= (existing_reports[report_key(parsed_period, period_type, effective_tag_list)] || KpiReport.create(
-      entity: @kpi_report.entity,
-      tag_list: effective_tag_list,
-      as_of: parsed_period,
-      period: period_type,
-      portfolio_company_id: @portfolio_company_id
-    )).tap do |report|
-      # Assign the user if the report is newly created
-      report.user = @user if report.user_id.nil?
-      report.save! unless report.persisted?
+
+    if @results[key]
+      Rails.logger.info { "[KPI reader] #{@file_name}: report cache HIT for #{key} → KpiReport##{@results[key].id}" }
+      return @results[key]
     end
 
-    Rails.logger.debug { "KPI Report: #{period} #{parsed_period} #{period_type} #{@portfolio_company.name}" }
-    Rails.logger.debug @results[key]
+    @results[key] = begin
+      KpiReport.where(
+        entity_id: @kpi_report.entity_id,
+        tag_list: effective_tag_list,
+        as_of: parsed_period,
+        period: period_type,
+        portfolio_company_id: @portfolio_company_id
+      ).first_or_create.tap do |report|
+        report.user ||= @user
+        report.save! unless report.persisted?
+      end
+    rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
+      Rails.logger.warn { "[KPI reader] #{@file_name}: uniqueness collision for #{key}, retrying with find_by — #{e.message}" }
+      found = KpiReport.find_by(
+        entity_id: @kpi_report.entity_id,
+        tag_list: effective_tag_list,
+        as_of: parsed_period,
+        period: period_type,
+        portfolio_company_id: @portfolio_company_id
+      )
+      raise e unless found
+      Rails.logger.info { "[KPI reader] #{@file_name}: found existing KpiReport##{found.id} after collision for #{key}" }
+      found
+    end
+
+    Rails.logger.info { "[KPI reader] #{@file_name}: report cache MISS for #{key} → KpiReport##{@results[key].id} (#{@results[key].persisted? ? 'found' : 'created'})" }
     @results[key]
   end
 
