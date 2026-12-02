@@ -473,9 +473,12 @@ class KpiReportsController < ApplicationController
 
     recipients = @kpi_report.portfolio_company.notification_users(@kpi_report, with_tag: 'Kpi')
     recipients.each do |user|
+      # Changed: pass investor_id so NotificationExtensions#notification_investor resolves
+      # the portfolio company's folio and email_enabled reads the correct InvestorAccess
       KpiReportRejectionNotifier.with(
         record: @kpi_report,
         entity_id: @kpi_report.entity_id,
+        investor_id: @kpi_report.portfolio_company_id,
         rejected_kpis: rejected_kpis.map { |kpi| kpi.permit(:name, :period, :value).to_h },
         reason: reason
       ).deliver_later(user)
