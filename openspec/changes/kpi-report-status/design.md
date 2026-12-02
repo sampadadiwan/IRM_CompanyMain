@@ -317,7 +317,7 @@ The `reopen_for_portco!` method on `KpiReport` model — resets a submitted/revi
 
 ### Class diagram
 
-No new classes. One modified private method:
+No new classes. One modified private method and five notifier call-site fixes:
 
 ```mermaid
 classDiagram
@@ -326,6 +326,28 @@ classDiagram
             <<Controller>>
             +update()
             -resolve_status_transition(submit_action) Hash
+        }
+        class KpiReportRejectionNotifier {
+            <<Notifier>>
+        }
+        class KpiReportNotifier {
+            <<Notifier>>
+        }
+    }
+    namespace Services {
+        class SendPortcoNotification {
+            <<Operation>>
+            +notify_users()
+        }
+        class KpiReportCreateShell {
+            <<Operation>>
+            +notify_users()
+        }
+    }
+    namespace Jobs {
+        class GeneratePeriodicKpiReportsJob {
+            <<Job>>
+            +send_notification()
         }
     }
 ```
@@ -364,7 +386,7 @@ N/A — no new failure modes. The status assignment is a simple attribute set.
 | 6 | Explicit state machines | Ordinal guard makes forward-only implicit in the resolve method | — | `resolve_status_transition` |
 | 7 | Append-only audit | N/A — status changes are already tracked by PaperTrail on the model | Existing PaperTrail | `kpi_reports` |
 | 8 | Background work | N/A — no new jobs | — | — |
-| 9 | Notifications | N/A — no new notifications | — | — |
+| 9 | Notifications | Five portco-targeted notifier call sites now pass `investor_id` for correct folio resolution | Card ⑦ | H5, H6 |
 | 10 | UI | N/A — no UI changes | — | — |
 | 11 | Queries and data | One `kpi_files.any?` EXISTS query per save | — | `resolve_status_transition` |
 | 12 | AI | N/A — no AI involvement | — | — |
@@ -429,6 +451,8 @@ No performance impact. One additional `EXISTS` query per save (sub-millisecond o
 | H2 | Fund save without files → stays shell_created | Report is shell_created, fund workflow, no files | FM saves the report (metadata only) | Status stays "shell_created" | Fund save without files stays shell_created | `features/startups/kpi_report_status.feature` |
 | H3 | Close report → reviewed | Report is submitted, fund workflow | FM clicks "Close report" | Status becomes "reviewed" | Close report sets reviewed | `features/startups/kpi_report_status.feature` |
 | H4 | Reopen submitted portco report → link_sent | Report is submitted, portco workflow | FM clicks "Reopen" | Status becomes "link_sent", portco re-notified | Reopen portco report sets link_sent | `features/startups/kpi_report_status.feature` |
+| H5 | Rejection email uses correct folio | Portco user has `email_enabled=true` on their `InvestorAccess` for the portfolio company | FM rejects KPIs | `notification_investor` resolves to the portfolio company, `email_enabled` reads the correct folio → email sent | Rejection email sent with investor_id | Manual — verify email arrives on staging |
+| H6 | KPI reminder email uses correct folio | Portco user has `email_enabled=true` for the portfolio company | FM sends upload request | `notification_investor` resolves to the portfolio company via `investor_id` → email sent with correct folio check | Reminder email sent with investor_id | Manual — verify email arrives on staging |
 
 #### Edge Cases
 
@@ -458,6 +482,42 @@ Cucumber only. All scenarios in one feature file: `features/startups/kpi_report_
 |---|---|---|---|
 | 1 | Should portco reopen target shell_created or link_sent? | link_sent (since notification is re-sent in the same action) | Deferred to Phase 2 |
 | 2 | Should fund re-save with all files removed regress to shell_created? | No — once submitted, stay submitted. FM can delete the report if they want to start over | Resolved |
+
+### ⑦ Notification investor_id pass-through
+
+All KPI notifiers that deliver to **portco users** (cross-entity recipients) must pass `investor_id` in `.with()` params so `NotificationExtensions#notification_investor` can resolve the portfolio company's `Investor` record and look up the correct `InvestorAccess` folio.
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| Correct folio resolution for portco-targeted notifications | `KpiReport#portfolio_company_id` (which IS an Investor ID) | `investor_id` param in notifier `.with()` call |
+
+**Why this is needed:**
+
+`KpiReport` has `belongs_to :portfolio_company, class_name: "Investor"` but no `.investor` method. The `notification_investor` fallback chain (line 26-46 in `config/initializers/noticed.rb`) tries:
+1. `params[:investor_id]` — explicit param ← **this is what we pass**
+2. `model.investor` — `KpiReport` has no such method → `nil`
+3. `model.owner` → returns an `Entity`, not an `Investor` → `nil`
+
+Without `investor_id`, the resolution returns `nil`. Then `folio_channel_enabled?` falls to the `else` branch (line 63): `model.entity.investor_accesses.where(user_id: recipient.id).exists?(email_enabled: true)` — a broad check across **all** folios in the fund. This has two problems:
+- It may send email based on a **different** folio's setting (wrong investor's opt-in)
+- `named_contact_on_folio?` returns `false`, so an explicit opt-out on the correct folio is ignored
+
+**Affected notifiers (portco-targeted):**
+
+| Notifier | Call sites | Recipients | Fix |
+|---|---|---|---|
+| `KpiReportRejectionNotifier` | `kpi_reports_controller.rb` reject action, `kpis_controller.rb` reject-all | Portco users | Add `investor_id: portfolio_company_id` |
+| `KpiReportNotifier` | `send_portco_notification.rb`, `kpi_report_create_shell.rb`, `generate_periodic_kpi_reports_job.rb` | Portco users | Add `investor_id: portfolio_company_id` |
+
+**Not affected (fund-targeted):**
+
+| Notifier | Recipients | Why no fix needed |
+|---|---|---|
+| `KpiReportSubmittedNotifier` | Fund employees | `model.entity_id == recipient.entity_id` is true → email always enabled |
+| `KpiReportImportFailedNotifier` | Fund employees | Same — same-entity check passes |
+| `KpiReportCompletedNotifier` | Fund employees/stakeholders | Same — same-entity check passes |
+
+**Worked examples:** H5, H6
 
 ### Post-deploy steps
 

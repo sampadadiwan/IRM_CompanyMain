@@ -51,7 +51,10 @@ class KpiReportCreateShell < Trailblazer::Operation
   # The notifier handles the actual email delivery (KpiReportNotifier).
   def notify_users(_ctx, model:, params:, **)
     notified = params[:portfolio_company].notification_users(model, with_tag: 'Kpi').each do |user|
-      KpiReportNotifier.with(record: model, entity_id: params[:entity].id).deliver_later(user)
+      # Changed: pass investor_id so NotificationExtensions#notification_investor resolves
+      # the portfolio company's folio and email_enabled reads the correct InvestorAccess
+      KpiReportNotifier.with(record: model, entity_id: params[:entity].id,
+                             investor_id: model.portfolio_company_id).deliver_later(user)
     end
     # The upload link went out, so record it the way SendPortcoNotification does — the journey's
     # "Send upload request" step reads link_sent_at
