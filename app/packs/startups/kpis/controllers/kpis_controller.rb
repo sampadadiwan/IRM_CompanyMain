@@ -210,8 +210,11 @@ class KpisController < ApplicationController
       if portco_report
         recipients = portco_report.portfolio_company.notification_users(portco_report, with_tag: 'Kpi')
         recipients.each do |user|
+          # Changed: pass investor_id so NotificationExtensions#notification_investor resolves
+          # the portfolio company's folio and email_enabled reads the correct InvestorAccess
           KpiReportRejectionNotifier.with(
             record: portco_report, entity_id: entity_id,
+            investor_id: portco_report.portfolio_company_id,
             rejected_kpis: [{ name: 'All submitted KPIs', period: portco_report.as_of&.to_s, value: '' }],
             reason: params[:reason]
           ).deliver_later(user)
