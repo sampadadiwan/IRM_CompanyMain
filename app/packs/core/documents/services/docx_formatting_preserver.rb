@@ -213,12 +213,9 @@ class DocxFormattingPreserver
       hanging = wattr(ind, "hanging")
       next unless left
 
-      # If paragraph ind specifies left but omits hanging, resolve hanging from the abstractNum level
-      if hanging.nil? || hanging.empty?
-        lvl_el = num_doc.at_xpath("//w:abstractNum[@w:abstractNumId='#{abstract_id}']/w:lvl[@w:ilvl='#{ilvl}']", ns)
-        lvl_ind = lvl_el&.at_xpath("w:pPr/w:ind", ns)
-        hanging = wattr(lvl_ind, "hanging") if lvl_ind
-      end
+      # If paragraph ind specifies left but omits hanging, Word takes hanging from the list level - for a
+      # style-linked list, the list style's level (list_level follows the link)
+      hanging = wattr(list_level(num_doc, abstract_id, ilvl)&.at_xpath("w:pPr/w:ind", ns), "hanging") if hanging.blank?
 
       key = "#{abstract_id}_#{ilvl}"
       tally[key]["#{left}|#{hanging}"] += 1
@@ -231,12 +228,11 @@ class DocxFormattingPreserver
       next unless best
 
       left_s, hanging_s = best.split("|")
-      hang_val = (hanging_s && !hanging_s.empty?) ? hanging_s.to_i : 0
+      hang_val = hanging_s.present? ? hanging_s.to_i : 0
       if hang_val.zero?
         ab_id, ilvl_val = key.split("_")
-        lvl_el = num_doc.at_xpath("//w:abstractNum[@w:abstractNumId='#{ab_id}']/w:lvl[@w:ilvl='#{ilvl_val}']", ns)
-        lvl_ind = lvl_el&.at_xpath("w:pPr/w:ind", ns)
-        orig_hang = wattr(lvl_ind, "hanging")&.to_i
+        # A level with no indent of its own (E4), or a link to a list style missing from the file (X2), leaves 0
+        orig_hang = wattr(list_level(num_doc, ab_id, ilvl_val)&.at_xpath("w:pPr/w:ind", ns), "hanging")&.to_i
         hang_val = orig_hang if orig_hang&.positive?
       end
       dominant[key] = { left: left_s.to_i, hanging: hang_val }
@@ -693,8 +689,44 @@ class DocxFormattingPreserver
   # Helpers
   # -----------------------------------------------------------------------
 
+  # nil for a missing element: a list level, its w:pPr or its w:ind are all optional in Word, and a nil here
+  # used to fail the whole document with "undefined method '[]' for nil".
+  # Worked examples E4, X2 — features/documents/docx_formatting_preserver.feature
   def wattr(el, name)
+    return nil unless el
+
     el["#{W_NS}#{name}"] || el["w:#{name}"]
+  end
+
+  # The w:lvl of a list definition, or nil. A definition that only links to a list style (w:numStyleLink -
+  # typical of a list pasted in from another document) has no levels of its own: they live in the definition
+  # that carries the matching w:styleLink, the list style's own. Read only: that definition is shared by every
+  # list using the style, so it is never written. One hop, so a malformed file cannot loop.
+  # Worked examples H1, E1, E3, X2 — features/documents/docx_formatting_preserver.feature
+  def list_level(num_doc, abstract_id, ilvl)
+    abstract = abstract_nums(num_doc)[:by_id][abstract_id]
+    return nil unless abstract
+
+    level_in(abstract, ilvl) || level_in(style_linked_abstract_num(num_doc, abstract), ilvl)
+  end
+
+  def level_in(abstract, ilvl)
+    abstract&.xpath("w:lvl", "w" => W_NS)&.find { |lvl| wattr(lvl, "ilvl") == ilvl }
+  end
+
+  def style_linked_abstract_num(num_doc, abstract)
+    style_id = wattr(abstract.at_xpath("w:numStyleLink", "w" => W_NS), "val")
+    style_id.present? ? abstract_nums(num_doc)[:by_style_link][style_id] : nil
+  end
+
+  # Indexes numbering.xml's list definitions by id and by the list style they define. Compared in Ruby rather
+  # than interpolated into XPath: ids and style names come from the uploaded template.
+  def abstract_nums(num_doc)
+    @abstract_nums ||= num_doc.xpath("//w:abstractNum", "w" => W_NS).each_with_object({ by_id: {}, by_style_link: {} }) do |abstract, index|
+      index[:by_id][wattr(abstract, "abstractNumId")] ||= abstract
+      style_link = wattr(abstract.at_xpath("w:styleLink", "w" => W_NS), "val")
+      index[:by_style_link][style_link] ||= abstract if style_link.present?
+    end
   end
 
   def read_entry(zip, name)

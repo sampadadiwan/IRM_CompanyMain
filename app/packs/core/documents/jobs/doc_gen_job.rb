@@ -124,7 +124,7 @@ class DocGenJob < ApplicationJob
           failed += 1
         end
       rescue Exception => e
-        Rails.logger.debug e.backtrace
+        log_generation_error(e, model, template)
         # Send notification if there is an error generating the document
         msg = "Error generating #{template.name} for #{model} #{e.message}"
         send_notification(msg, user_id, "danger")
@@ -136,6 +136,18 @@ class DocGenJob < ApplicationJob
 
     # Send notification and cleanup
     completed(succeeded, failed, user_id)
+  end
+
+  BACKTRACE_LINES = 15
+
+  # The toast and error email carry only the message, and production logs at info - so a debug-level
+  # backtrace was dropped and a failure named neither the step nor the file. Logs ids, not names: the
+  # message is already in the toast. Worked example X1 — features/documents/docx_formatting_preserver.feature
+  def log_generation_error(error, model, template)
+    Rails.logger.error do
+      "[DocGenJob] #{self.class.name}: error generating template #{template&.id} for #{model.class.name} #{model&.id}: " \
+        "#{error.class}: #{error.message}\n#{Array(error.backtrace).first(BACKTRACE_LINES).join("\n")}"
+    end
   end
 
   def completed(succeeded, _failed, user_id)
