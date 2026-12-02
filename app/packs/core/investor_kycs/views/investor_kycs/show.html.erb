@@ -268,5 +268,11 @@
   </div>
 
 </div>
+<%# Closes the page's container-fluid above. It used to be left open, so the tabs below rendered inside it and
+    the boxed layout (modernize app.init.js BoxedLayout) capped them at 1200px; outside it they span the page %>
+</div>
 
 <%= render "investor_kycs/details", investor_kyc: @investor_kyc %>
+
+<%# Just verified (toggle_verified sets flash[:kyc_verified]): say what the KYC now unlocks — commitment agreements %>
+<%= render "investor_kycs/verified_modal", investor_kyc: @investor_kyc if flash[:kyc_verified] && @investor_kyc.verified %>

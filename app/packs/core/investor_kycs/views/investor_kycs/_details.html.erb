@@ -2,10 +2,10 @@
 
 
   <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
-    <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab">Documents</a>
+    <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab"><i class="ti ti-files me-1"></i>Documents</a>
     <% @entity = @investor_kyc.entity%>
     <% if @entity.ckyc_or_kra_enabled? %>
-    <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#kyc-datas-tab">Kyc Data</a>
+    <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#kyc-datas-tab"><i class="ti ti-database me-1"></i>Kyc Data</a>
     <% end %>
 
     <% if false && params[:audit_trail].present? %>
@@ -19,12 +19,19 @@
       <% doc_check_assessment = DocChecks::Assessment.new(@investor_kyc) %>
       <% doc_check_attention = doc_check_assessment.attention_count %>
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-validation-tab" id="doc_checks_tab_link">
-        <%= t("doc_checks.panel.title") %><%= " (#{doc_check_attention})" if doc_check_attention.positive? %>
+        <i class="ti ti-file-search me-1"></i><%= t("doc_checks.panel.title") %><%= " (#{doc_check_attention})" if doc_check_attention.positive? %>
       </a>
     <% end %>
 
+    <%# Commitments linked to this KYC (capital_commitments.investor_kyc_id) — fund entities only. Verifying the
+        KYC lands here (toggle_verified → ?tab=commitments-tab), as these are what it can now generate agreements for %>
+    <% show_commitments = @entity.is_fund? %>
+    <% if show_commitments %>
+      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#commitments-tab" id="kyc_commitments_tab_link"><i class="ti ti-file-certificate me-1"></i>Commitments</a>
+    <% end %>
+
     <% if policy(@investor_kyc).assign_workflow? %>
-      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#workflow-tab">Workflow</a>
+      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#workflow-tab"><i class="ti ti-git-merge me-1"></i>Workflow</a>
     <% end %>
 
   </nav>
@@ -68,6 +75,18 @@
           <%= render AuditTrail.new(@investor_kyc, css_class: "investor_kyc_audit_trail") %>
         </div>
       </div>
+      <% end %>
+
+      <% if show_commitments %>
+        <div id="commitments-tab" class="tab-pane fade">
+          <div id="kyc_commitments" class="associated_entity">
+            <%# investor_id too: the list then uses the stakeholder-tab columns (fund shown, stakeholder dropped) %>
+            <%= turbo_frame_tag "capital_commitments_frame", target: "_top", loading: :lazy,
+                  src: capital_commitments_path(investor_id: @investor_kyc.investor_id, investor_kyc_id: @investor_kyc.id) do %>
+              <%= render "/layouts/loading" %>
+            <% end %>
+          </div>
+        </div>
       <% end %>
 
       <%# Workflow tab — company_admin only %>

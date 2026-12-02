@@ -694,7 +694,7 @@ class InvestorKycsController < ApplicationController
 
     respond_to do |format|
       if InvestorKycUpdate.call(investor_kyc: @investor_kyc, investor_user:).success?
-        format.html { redirect_to investor_kyc_url(@investor_kyc), notice: "Investor kyc was successfully #{status}." }
+        format.html { redirect_to(*verified_redirect(new_verified, status)) }
         format.json { render :show, status: :ok, location: @investor_kyc }
       else
         format.html { render :edit, status: :unprocessable_entity }
@@ -775,6 +775,15 @@ class InvestorKycsController < ApplicationController
   end
 
   private
+
+  # After Verify, open the KYC on its Commitments tab with the "KYC verified" popup (investor_kycs/_verified_modal),
+  # since a verified KYC is what lets those commitments generate their agreements. UnVerify keeps the plain redirect.
+  def verified_redirect(new_verified, status)
+    notice = "Investor kyc was successfully #{status}."
+    return [investor_kyc_url(@investor_kyc), { notice: }] unless new_verified && @investor_kyc.entity.is_fund?
+
+    [investor_kyc_url(@investor_kyc, tab: "commitments-tab"), { notice:, flash: { kyc_verified: true } }]
+  end
 
   # Use callbacks to share common setup or constraints between actions.
   def set_investor_kyc
