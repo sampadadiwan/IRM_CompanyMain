@@ -154,8 +154,11 @@ class FundLedgerDemoSeeder
     CapitalCall.insert_all!([{ entity_id: fund.entity_id, fund_id: fund.id, name: "Ledger demo drawdown", due_date: go_live,
                                call_date: go_live, created_at: now, updated_at: now }])
     call = CapitalCall.unscoped.where(fund_id: fund.id, name: "Ledger demo drawdown").order(:id).last
+    # insert_all! skips CapitalRemittance#set_call_amount, which is what normally defaults
+    # remittance_date to the call date — set it here or the remittance page has no Drawdown Date
     CapitalRemittance.insert_all!([{ entity_id: fund.entity_id, fund_id: fund.id, capital_call_id: call.id, investor_id:,
                                      capital_commitment_id: commitment_id, call_amount_cents: lakh(100), status: "Pending",
+                                     remittance_date: go_live,
                                      created_at: now, updated_at: now }])
     remittance = CapitalRemittance.unscoped.where(capital_call_id: call.id).order(:id).last
     CapitalRemittancePayment.insert_all!([{ entity_id: fund.entity_id, fund_id: fund.id, capital_remittance_id: remittance.id,

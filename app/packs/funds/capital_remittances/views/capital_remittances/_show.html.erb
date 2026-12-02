@@ -51,7 +51,9 @@
 
             <div class="col-md-6">
               <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Drawdown Date</label>
-              <div class="fs-4 fw-medium "><%= l capital_remittance.remittance_date %></div>
+              <%# remittance_date is nullable (legacy rows, insert_all paths skip set_call_amount); fall back to the call date, which is what set_call_amount defaults it to %>
+              <% drawdown_date = capital_remittance.remittance_date || capital_remittance.capital_call&.call_date %>
+              <div class="fs-4 fw-medium "><%= l(drawdown_date) if drawdown_date %></div>
             </div>
 
             <% if capital_remittance.payment_date %>
