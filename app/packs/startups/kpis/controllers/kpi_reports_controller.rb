@@ -913,13 +913,11 @@ class KpiReportsController < ApplicationController
   end
 
   # Notifies fund employees when a portco submits their KPI report.
-  # Sends only to employees tagged "Kpi" if any exist; falls back to all employees.
+  # Changed: respect portfolio_company.managed_by before falling back to Kpi-tagged / all employees,
+  # using the shared fund_kpi_recipients method on KpiReport.
   def notify_fund_on_submission(kpi_report)
-    fund_entity = kpi_report.entity
-    recipients = fund_entity.employees.with_tag('Kpi')
-    recipients = fund_entity.employees if recipients.empty?
-    recipients.find_each do |employee|
-      KpiReportSubmittedNotifier.with(record: kpi_report, entity_id: fund_entity.id).deliver_later(employee)
+    kpi_report.fund_kpi_recipients.each do |employee|
+      KpiReportSubmittedNotifier.with(record: kpi_report, entity_id: kpi_report.entity_id).deliver_later(employee)
     end
   end
 

@@ -61,21 +61,42 @@
 - [ ] 3.7 Manual test on staging: send upload request and verify the reminder email arrives.
   - **Why:** Validates the KpiReportNotifier fix end-to-end.
 
-## 4. Verify no regressions
+## 4. Fix fund-side managed_by recipient cascade
 
-- [ ] 4.1 Run existing KPI-related Cucumber features to verify no regressions:
+- [x] 4.1 Add `fund_kpi_recipients` method to `KpiReport` model (~after `workflow_default_owners`)
+  - **Why:** Shared cascade: managed_by → Kpi-tagged → all employees. Same priority order as the journey system's `WorkflowAutoReminderJob.owners_for`, but usable outside the workflow context.
+
+- [x] 4.2 Update `notify_fund_of_submission!` in `kpi_report.rb` to use `fund_kpi_recipients`
+  - **Why:** "Portco submitted" email currently goes to all Kpi-tagged employees, ignoring managed_by.
+
+- [x] 4.3 Update `reopen_after_failed_import!` in `kpi_report.rb` to use `fund_kpi_recipients`
+  - **Why:** "Import failed" email currently goes to all Kpi-tagged employees, ignoring managed_by.
+
+- [x] 4.4 Update `notify_fund_on_submission` in `kpi_reports_controller.rb` to use `fund_kpi_recipients`
+  - **Why:** "Fund-side upload submitted" email currently goes to all Kpi-tagged employees, ignoring managed_by.
+
+- [ ] 4.5 Manual test on staging: set managed_by on a portco, submit KPIs, verify only the manager gets the email.
+  - **Why:** Validates the managed_by cascade end-to-end.
+
+- [ ] 4.6 Manual test on staging: clear managed_by, submit KPIs, verify Kpi-tagged employees get the email.
+  - **Why:** Validates the fallback still works when no manager is set.
+
+## 5. Verify no regressions
+
+- [ ] 5.1 Run existing KPI-related Cucumber features to verify no regressions:
   - `features/startups/kpi_report_journey.feature` (if exists)
   - `features/startups/portco_kpi_workflow.feature` (if exists)
   - Any other `features/startups/kpi*.feature` files
   - **Why:** Both workflows must remain correct — fund-workflow status fix shouldn't break portco flow, and reopen fix shouldn't break the journey.
 
-- [ ] 4.2 Run `bundle exec rubocop app/packs/startups/kpis/controllers/kpi_reports_controller.rb app/packs/startups/kpis/models/kpi_report.rb` and confirm no offences.
+- [ ] 5.2 Run `bundle exec rubocop app/packs/startups/kpis/controllers/kpi_reports_controller.rb app/packs/startups/kpis/models/kpi_report.rb` and confirm no offences.
   - **Why:** Ensure modified files follow project code style.
 
-## 5. Whole-change checks
+## 6. Whole-change checks
 
-- [ ] 5.1 Coverage: every H/E/X ID in design.md has exactly one scenario in the feature file.
-- [ ] 5.2 Rubocop and Brakeman clean for the change.
-- [ ] 5.3 Manual smoke test (fund flow): login as fm1, create a KPI report, upload an Excel file, save — verify status shows "Submitted" on the show page.
-- [ ] 5.4 Manual smoke test (portco flow): set up a portco user, send notification, submit as portco, then reopen as FM — verify status shows "Link Sent" after reopen.
-- [ ] 5.5 Manual smoke test (notification): reject KPIs, verify rejection email arrives to portco user with correct folio resolution.
+- [ ] 6.1 Coverage: every H/E/X ID in design.md has exactly one scenario in the feature file.
+- [ ] 6.2 Rubocop and Brakeman clean for the change.
+- [ ] 6.3 Manual smoke test (fund flow): login as fm1, create a KPI report, upload an Excel file, save — verify status shows "Submitted" on the show page.
+- [ ] 6.4 Manual smoke test (portco flow): set up a portco user, send notification, submit as portco, then reopen as FM — verify status shows "Link Sent" after reopen.
+- [ ] 6.5 Manual smoke test (notification): reject KPIs, verify rejection email arrives to portco user with correct folio resolution.
+- [ ] 6.6 Manual smoke test (managed_by): set managed_by on a portco, have portco submit, verify only the manager gets "submitted" email.
