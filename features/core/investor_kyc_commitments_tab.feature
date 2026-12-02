@@ -2,7 +2,7 @@ Feature: KYC page — Commitments tab and the "KYC verified" popup
   A KYC page lists the commitments linked to that KYC (capital_commitments.investor_kyc_id) on a Commitments
   tab. Verifying the KYC lands on that tab with a "KYC verified" popup, because a verified KYC is what lets
   those commitments generate their agreements (CapitalCommitmentPolicy#generate_documentation?).
-  Example: KYC linked to folio F-12 in "Growth Fund" → Verify → ?tab=commitments-tab, popup card
+  For instance, a KYC linked to folio F-12 in "Growth Fund" → Verify → ?tab=commitments-tab, popup card
   "Growth Fund · Folio F-12" with an Open commitment button.
 
   Background:

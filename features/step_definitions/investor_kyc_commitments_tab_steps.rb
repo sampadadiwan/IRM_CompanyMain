@@ -2,9 +2,10 @@
 # "KYC verified" popup (investor_kycs/_verified_modal) shown straight after Verify.
 
 def kyc_tab_commitment(folio_id, fund_name, investor_kyc:)
-  fund = Fund.find_by(entity_id: @entity.id, name: fund_name) ||
-         FactoryBot.create(:fund, entity_id: @entity.id, name: fund_name, currency: "INR", unit_types: "Series A")
-  FactoryBot.create(:capital_commitment, fund:, entity: @entity, investor: @investor, investor_kyc:,
+  entity = @investor_kyc.entity
+  fund = Fund.find_by(entity_id: entity.id, name: fund_name) ||
+         FactoryBot.create(:fund, entity_id: entity.id, name: fund_name, currency: "INR", unit_types: "Series A")
+  FactoryBot.create(:capital_commitment, fund:, entity:, investor: @investor, investor_kyc:,
                                          folio_id:, unit_type: "Series A")
 end
 
