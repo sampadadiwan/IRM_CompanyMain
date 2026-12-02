@@ -24,6 +24,7 @@
 - **Fund workflow (Phase 1):** Saving a report without Excel files keeps the status at **"Shell Created"** (instead of jumping to "Draft Saved")
 - **Portco workflow (Phase 2):** When FM reopens/rejects a submitted report, the status goes to **"Link Sent"** (instead of "Draft Saved") — because the portco is re-notified with a fresh magic link
 - **Guard against regression:** Re-saving a report at a later stage (e.g. already "Submitted") no longer resets the status backward
+- **Notification fix (Phase 3):** All portco-targeted KPI notifiers (`KpiReportRejectionNotifier`, `KpiReportNotifier`) now pass `investor_id` so `email_enabled` checks the correct portfolio company's folio — not a random folio in the fund
 - No UI changes — the status badge on the report show page already renders all five statuses with correct colours
 - No permission changes — the existing permission matrix by status remains identical
 
@@ -214,7 +215,20 @@ flowchart TD
 - The portco notification is re-sent (existing behaviour, unchanged)
 - `submitted_at`, `import_status`, `fund_notified_at` are cleared (existing behaviour, unchanged)
 
-### US-3: Status does not regress on re-save
+### US-3: Portco-targeted notifications use correct folio
+
+**As a** portco user,
+**I want** KPI notification emails (reminders and rejection notices) to check my email preference on the correct portfolio company's folio,
+**So that** I receive emails when opted in for that specific portco, and don't receive them when opted out.
+
+**Acceptance criteria:**
+- `KpiReportRejectionNotifier.with(...)` passes `investor_id: portfolio_company_id` at both call sites (single reject and reject-all)
+- `KpiReportNotifier.with(...)` passes `investor_id: portfolio_company_id` at all three call sites (send notification, create shell, periodic job)
+- `notification_investor` resolves to the portfolio company `Investor` record, not `nil`
+- `email_enabled` checks the correct `InvestorAccess` folio, not any random folio in the fund
+- Fund-targeted notifiers (`KpiReportSubmittedNotifier`, `KpiReportImportFailedNotifier`, `KpiReportCompletedNotifier`) are unaffected — they pass the same-entity check
+
+### US-4: Status does not regress on re-save
 
 **As a** fund manager,
 **I want** the report status to stay at its current stage when I re-save the report,
@@ -306,10 +320,11 @@ None — this is a behaviour fix, not a new capability.
 
 ## Impact
 
-- **Controller:** `KpiReportsController#resolve_status_transition` — the central method that determines status on save
+- **Controller:** `KpiReportsController#resolve_status_transition` — the central method that determines status on save; also `KpiReportsController#reject` and `KpisController#approve_all` reject branch — now pass `investor_id` to `KpiReportRejectionNotifier`
 - **Model:** `KpiReport` — no model changes expected (enum and methods remain the same)
-- **Jobs:** No changes — `ImportKpiWorkbookJob` behaviour is unaffected
-- **Tests:** Cucumber scenarios needed for the corrected fund workflow status transitions
+- **Services:** `SendPortcoNotification`, `KpiReportCreateShell` — now pass `investor_id` to `KpiReportNotifier`
+- **Jobs:** `GeneratePeriodicKpiReportsJob` — now passes `investor_id` to `KpiReportNotifier`
+- **Tests:** Cucumber scenarios needed for the corrected fund workflow status transitions; manual testing for notification folio resolution
 
 ---
 

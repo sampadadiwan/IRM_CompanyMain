@@ -38,20 +38,44 @@
 
 - [ ] 2.3 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/startups/kpi_report_status.feature` and confirm it passes.
 
-## 3. Verify no regressions
+## 3. Fix notification investor_id for portco-targeted notifiers
 
-- [ ] 3.1 Run existing KPI-related Cucumber features to verify no regressions:
+- [x] 3.1 Add `investor_id: @kpi_report.portfolio_company_id` to `KpiReportRejectionNotifier.with(...)` in `kpi_reports_controller.rb` (reject action, ~line 294)
+  - **Why:** Without investor_id, `NotificationExtensions#notification_investor` returns nil for KpiReport (no `.investor` method), and `email_enabled` falls to a broad any-folio check instead of the correct portfolio company's folio.
+
+- [x] 3.2 Add `investor_id: portco_report.portfolio_company_id` to `KpiReportRejectionNotifier.with(...)` in `kpis_controller.rb` (reject-all, ~line 215)
+  - **Why:** Same fix for the Reject All code path.
+
+- [x] 3.3 Add `investor_id: model.portfolio_company_id` to `KpiReportNotifier.with(...)` in `send_portco_notification.rb` (~line 24)
+  - **Why:** Reminder emails to portco users have the same cross-entity resolution gap.
+
+- [x] 3.4 Add `investor_id: model.portfolio_company_id` to `KpiReportNotifier.with(...)` in `kpi_report_create_shell.rb` (~line 54)
+  - **Why:** Shell creation notification to portco users has the same gap.
+
+- [x] 3.5 Add `investor_id: report.portfolio_company_id` to `KpiReportNotifier.with(...)` in `generate_periodic_kpi_reports_job.rb` (~line 70)
+  - **Why:** Periodic auto-generated report notifications to portco users have the same gap.
+
+- [ ] 3.6 Manual test on staging: reject KPIs for a portco user and verify the email arrives.
+  - **Why:** Validates the rejection notification fix end-to-end.
+
+- [ ] 3.7 Manual test on staging: send upload request and verify the reminder email arrives.
+  - **Why:** Validates the KpiReportNotifier fix end-to-end.
+
+## 4. Verify no regressions
+
+- [ ] 4.1 Run existing KPI-related Cucumber features to verify no regressions:
   - `features/startups/kpi_report_journey.feature` (if exists)
   - `features/startups/portco_kpi_workflow.feature` (if exists)
   - Any other `features/startups/kpi*.feature` files
   - **Why:** Both workflows must remain correct — fund-workflow status fix shouldn't break portco flow, and reopen fix shouldn't break the journey.
 
-- [ ] 3.2 Run `bundle exec rubocop app/packs/startups/kpis/controllers/kpi_reports_controller.rb app/packs/startups/kpis/models/kpi_report.rb` and confirm no offences.
+- [ ] 4.2 Run `bundle exec rubocop app/packs/startups/kpis/controllers/kpi_reports_controller.rb app/packs/startups/kpis/models/kpi_report.rb` and confirm no offences.
   - **Why:** Ensure modified files follow project code style.
 
-## 4. Whole-change checks
+## 5. Whole-change checks
 
-- [ ] 4.1 Coverage: every H/E/X ID in design.md has exactly one scenario in the feature file.
-- [ ] 4.2 Rubocop and Brakeman clean for the change.
-- [ ] 4.3 Manual smoke test (fund flow): login as fm1, create a KPI report, upload an Excel file, save — verify status shows "Submitted" on the show page.
-- [ ] 4.4 Manual smoke test (portco flow): set up a portco user, send notification, submit as portco, then reopen as FM — verify status shows "Link Sent" after reopen.
+- [ ] 5.1 Coverage: every H/E/X ID in design.md has exactly one scenario in the feature file.
+- [ ] 5.2 Rubocop and Brakeman clean for the change.
+- [ ] 5.3 Manual smoke test (fund flow): login as fm1, create a KPI report, upload an Excel file, save — verify status shows "Submitted" on the show page.
+- [ ] 5.4 Manual smoke test (portco flow): set up a portco user, send notification, submit as portco, then reopen as FM — verify status shows "Link Sent" after reopen.
+- [ ] 5.5 Manual smoke test (notification): reject KPIs, verify rejection email arrives to portco user with correct folio resolution.
