@@ -386,7 +386,7 @@ N/A — no new failure modes. The status assignment is a simple attribute set.
 | 6 | Explicit state machines | Ordinal guard makes forward-only implicit in the resolve method | — | `resolve_status_transition` |
 | 7 | Append-only audit | N/A — status changes are already tracked by PaperTrail on the model | Existing PaperTrail | `kpi_reports` |
 | 8 | Background work | N/A — no new jobs | — | — |
-| 9 | Notifications | Five portco-targeted notifier call sites now pass `investor_id` for correct folio resolution | Card ⑦ | H5, H6 |
+| 9 | Notifications | Five portco-targeted notifier call sites now pass `investor_id` for correct folio resolution; three fund-side notification paths now respect `managed_by` cascade | Cards ⑦, ⑧ | H5, H6, H7, H8, E5 |
 | 10 | UI | N/A — no UI changes | — | — |
 | 11 | Queries and data | One `kpi_files.any?` EXISTS query per save | — | `resolve_status_transition` |
 | 12 | AI | N/A — no AI involvement | — | — |
@@ -453,6 +453,8 @@ No performance impact. One additional `EXISTS` query per save (sub-millisecond o
 | H4 | Reopen submitted portco report → link_sent | Report is submitted, portco workflow | FM clicks "Reopen" | Status becomes "link_sent", portco re-notified | Reopen portco report sets link_sent | `features/startups/kpi_report_status.feature` |
 | H5 | Rejection email uses correct folio | Portco user has `email_enabled=true` on their `InvestorAccess` for the portfolio company | FM rejects KPIs | `notification_investor` resolves to the portfolio company, `email_enabled` reads the correct folio → email sent | Rejection email sent with investor_id | Manual — verify email arrives on staging |
 | H6 | KPI reminder email uses correct folio | Portco user has `email_enabled=true` for the portfolio company | FM sends upload request | `notification_investor` resolves to the portfolio company via `investor_id` → email sent with correct folio check | Reminder email sent with investor_id | Manual — verify email arrives on staging |
+| H7 | Submission email goes to managed_by only | Bauraa has managed_by=FM2, FM1+FM3 also tagged Kpi | Portco submits KPIs | `fund_kpi_recipients` returns [FM2] only → FM2 gets submission email, FM1+FM3 do not | Only manager notified | Manual — verify on staging |
+| H8 | Submission email falls back to Kpi-tagged | Bauraa has no managed_by set, FM1+FM3 tagged Kpi | Portco submits KPIs | `fund_kpi_recipients` returns [FM1, FM3] → both get submission email | Tagged employees notified | Manual — verify on staging |
 
 #### Edge Cases
 
@@ -462,6 +464,7 @@ No performance impact. One additional `EXISTS` query per save (sub-millisecond o
 | E2 | Re-save shell_created with no files → stays | Report is shell_created, fund workflow, no files | FM edits date and saves | Status stays "shell_created" | Re-save shell without files stays | `features/startups/kpi_report_status.feature` |
 | E3 | Portco draft_saved → submitted unchanged | Report is draft_saved, portco workflow | Portco clicks "Submit Report" | Status becomes "submitted" (existing behaviour preserved) | Portco submit still works | `features/startups/kpi_report_status.feature` |
 | E4 | Reopen reviewed portco report → link_sent | Report is reviewed, portco workflow | FM clicks "Reopen" | Status becomes "link_sent", portco re-notified | Reopen reviewed portco report sets link_sent | `features/startups/kpi_report_status.feature` |
+| E5 | Managed_by user is inactive | Bauraa has managed_by=FM2, but FM2 is deactivated | Portco submits KPIs | `fund_kpi_recipients` skips FM2 (not active), falls back to Kpi-tagged employees | Tagged employees notified, inactive manager skipped | Manual — verify on staging |
 
 #### Error Cases
 
@@ -518,6 +521,45 @@ Without `investor_id`, the resolution returns `nil`. Then `folio_channel_enabled
 | `KpiReportCompletedNotifier` | Fund employees/stakeholders | Same — same-entity check passes |
 
 **Worked examples:** H5, H6
+
+### ⑧ Fund-side managed_by recipient cascade
+
+Fund-side KPI notifications ("portco submitted", "import failed") must respect the `Investor#managed_by` dropdown on the portfolio company form before falling back to Kpi-tagged employees.
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| Fund-side recipient resolution for KPI notifications | `portfolio_company.managed_by` (a User), `entity.employees.with_tag('Kpi')` | Recipient list for the notification |
+
+**Why this is needed:**
+
+The "Managed by" dropdown on the Portfolio Company form (New Stakeholder page) sets `Investor#managed_by_user_id` — the relationship manager for that portco. The form help text says: *"Gets KPI reminders and completion emails for this company. Leave empty to use the KPI Journey template / employees tagged Kpi."*
+
+The journey system already respects this via `workflow_override_owners` → `WorkflowAutoReminderJob.owners_for`. But three fund-side notification paths skip straight to `entity.employees.with_tag('Kpi')`:
+
+| Method | Location | Bug |
+|---|---|---|
+| `notify_fund_of_submission!` | `kpi_report.rb` | Ignores managed_by |
+| `reopen_after_failed_import!` | `kpi_report.rb` | Ignores managed_by |
+| `notify_fund_on_submission` | `kpi_reports_controller.rb` | Ignores managed_by |
+
+**Fix:** New shared method `KpiReport#fund_kpi_recipients` that follows the same cascade:
+
+| Priority | Source | When used |
+|---|---|---|
+| 1 | `portfolio_company.managed_by` | If set and active |
+| 2 | `entity.employees.with_tag('Kpi')` | If any exist |
+| 3 | `entity.employees` | Fallback — all employees |
+
+All three methods now call `fund_kpi_recipients` instead of inline recipient resolution.
+
+**What already works (unchanged):**
+
+| Flow | Why correct |
+|---|---|
+| Journey reminders | Uses `WorkflowAutoReminderJob.owners_for` → `workflow_override_owners` |
+| Completion email | Uses `KpiReportCompletionEmail#resolve_recipients` → `workflow_override_owners` |
+
+**Worked examples:** H7, H8, E5
 
 ### Post-deploy steps
 
