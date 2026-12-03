@@ -78,7 +78,11 @@
       <div class="form-group">
         <%= form.label :folio_id, "Folio Id" %>
         <% if capital_commitment.new_record? && capital_commitment.fund.auto_folio_id? %>
-          <%= form.text_field :folio_id, class: "form-control", placeholder: "Assigned automatically on save (#{capital_commitment.fund.next_folio_id})" %>
+          <%# validate: false — the form has client-side validations (validate: true above), which copy the model's
+              folio_id presence rule into the browser and would block a blank folio before the server can assign one
+              (CapitalCommitment#assign_folio_id). The server still enforces presence after assigning. %>
+          <%= form.text_field :folio_id, class: "form-control", validate: false,
+                              placeholder: "Assigned automatically on save (#{capital_commitment.fund.next_folio_id})" %>
           <small class="text-muted">Leave blank to use the fund's next folio ID, or type one to use your own</small>
         <% else %>
           <%= form.text_field :folio_id, class: "form-control"  %>
