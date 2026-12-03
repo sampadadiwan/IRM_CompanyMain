@@ -41,6 +41,7 @@ flowchart TD
 | Shared report cache | When importing multiple files, the system remembers reports it already created from earlier files — no duplicates | Cash Flow creates a yearly report; Balance Sheet reuses it instead of crashing |
 | Cross-file period downgrade (import) | Same rule as validation: if any file has the requested period, other files' "wrong period" errors become warnings | Income Statement has Q4 FY26 → Balance Sheet's "yearly only" becomes a warning, not an error |
 | Resilient record creation | If a record already exists, the system finds it instead of failing | Belt-and-suspenders: catches edge cases the cache alone might miss |
+| Single import job per submit | Portco submit now fires exactly one import job instead of two | Eliminates duplicate KPI reports caused by two parallel jobs racing on the same period |
 
 ### Flow Diagram
 
@@ -105,12 +106,22 @@ This is a **bug fix**, not a new workflow. The existing multi-file upload journe
 |---|---|---|
 | Portco uploads 3 files | ✅ Works | ✅ Works |
 | Validation runs | ✅ Period warnings downgraded | ✅ Period warnings downgraded |
-| Portco submits | ✅ Works | ✅ Works |
+| Portco submits | ❌ Fires 2 parallel import jobs | ✅ Fires exactly 1 import job |
 | Import job runs | ❌ Cash Flow fails: "report already exists" | ✅ All 3 files imported |
 | Import verdict | ❌ "Import failed — reopened for portco" | ✅ "25 KPIs staged" |
+| KPI reports created | ❌ Duplicate reports from parallel jobs | ✅ One report per period — no duplicates |
 | Fund sees results | ❌ Error notification, portco must resubmit | ✅ KPIs ready for review |
 
 ### What goes wrong (before the fix)
+
+**Problem A — Duplicate reports from double-enqueue:**
+
+1. Portco uploads 3 files and submits
+2. The system accidentally fires **two** parallel import jobs (one from the submit action, one from an edit-page "files changed" hook that shouldn't fire during submit)
+3. Both jobs try to create the same KPI reports at the same time → **duplicate reports** appear
+4. Downstream: rejection notifications, report lookups, and approvals pick the wrong report
+
+**Problem B — Report collisions within a single job:**
 
 1. Portco uploads Income Statement (quarterly), Balance Sheet (yearly), Cash Flow (yearly)
 2. Validation passes — cross-file period downgrade makes yearly-only files show warnings, not errors
@@ -194,6 +205,7 @@ No changes to validation rules. Existing period mismatch and uniqueness rules ar
 | 1 | Share state across readers vs. merge files into one reader | Share state (report cache) — minimal change, same reader logic, per-file verdicts preserved |
 | 2 | Where to run cross-file period downgrade for import | In ImportKpiWorkbookJob after all files processed — same logic as KpiUploadValidate, extracted to shared method |
 | 3 | How to handle uniqueness collisions | Rescue `RecordInvalid`/`RecordNotUnique` and retry with `find` — belt and suspenders alongside the cache |
+| 4 | How to prevent duplicate import jobs | Guard the edit-page "files changed" hook so it skips when the submit action already enqueued an import — one flag check, no refactoring |
 
 ---
 
@@ -211,6 +223,7 @@ None — no spec-level behavior changes. The expected behavior (multi-file = mul
 
 ## Impact
 
+- **KPI reports controller** — guarded the edit-page "files changed" hook to skip when the submit action already enqueued an import, preventing double-enqueue
 - **Import job** — modified to share report cache across file readers and run period downgrade post-pass
 - **Workbook reader** — modified to accept an optional shared report cache
 - **Validation service** — period downgrade logic extracted to a shared location (used by both validation and import)
@@ -232,8 +245,9 @@ None — no spec-level behavior changes. The expected behavior (multi-file = mul
 |---|---|
 | Does this change how validation works? | No — validation already has the cross-file period downgrade. This makes import match it. |
 | Will existing reports be affected? | No — this only changes how new imports are processed. Already-imported reports are unchanged. |
-| Does this affect single-file uploads? | No — the shared cache and period downgrade are no-ops with one file. |
-| Can this cause data loss? | No — it only prevents false import failures. The actual KPI extraction logic is unchanged. |
+| Does this affect single-file uploads? | No — the shared cache and period downgrade are no-ops with one file. The double-enqueue guard is also a no-op (single file uploads don't set `files_changed`). |
+| Can this cause data loss? | No — it only prevents false import failures and duplicate reports. The actual KPI extraction logic is unchanged. |
+| Why were duplicate reports created? | Portco submit accidentally fired two parallel import jobs — one from the submit callback, one from the edit-page "files changed" hook. Both jobs raced to create the same reports. The fix ensures only one job runs. |
 
 ---
 
