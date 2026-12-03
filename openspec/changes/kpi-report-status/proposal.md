@@ -26,7 +26,8 @@
 - **Guard against regression:** Re-saving a report at a later stage (e.g. already "Submitted") no longer resets the status backward
 - **Notification fix (Phase 3):** All portco-targeted KPI notifiers (`KpiReportRejectionNotifier`, `KpiReportNotifier`) now pass `investor_id` so `email_enabled` checks the correct portfolio company's folio — not a random folio in the fund
 - **Managed by fix (Phase 4):** When a portfolio company has a "Managed by" person set, fund-side KPI emails (submission, import failure) go only to that person — not to every Kpi-tagged employee. Falls back to Kpi-tagged employees when managed_by is empty, then to all employees.
-- No UI changes — the status badge on the report show page already renders all five statuses with correct colours
+- **View Including Staged guard (Phase 5):** The "View Including Staged" button on the report show page is now greyed out when no unapproved KPIs exist, instead of linking to an empty grid view
+- No other UI changes — the status badge on the report show page already renders all five statuses with correct colours
 - No permission changes — the existing permission matrix by status remains identical
 
 ### Key concepts

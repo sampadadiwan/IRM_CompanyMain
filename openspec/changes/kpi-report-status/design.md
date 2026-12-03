@@ -113,6 +113,7 @@ Colour = footprint: **amber** modified, **grey** reused unchanged.
 | ④ | Persist | `@kpi_report.update!` in #update | Writes status (among other attrs) to DB | After resolve returns | N/A | Reused unchanged |
 | ⑤ | Reopen | `KpiReport#reopen_for_portco!` | Resets status to link_sent, clears markers, re-notifies portco | FM clicks "Reopen" button | link_sent (was draft_saved) | [card ⑤ →](#⑤-reopen) |
 | ⑥ | Auto-review FM flow | `auto_review_fm_flow_report` in KpisController, `auto_review_fm_flow_reports` in KpiApproveAllJob | Auto-sets status to reviewed when all KPIs are approved in FM flow | After approve (individual or bulk) | reviewed if no pending KPIs remain and `enable_portco_upload == false` | Close Report button hidden for FM flow |
+| ⑨ | View Including Staged guard | `show.html.erb` conditional on `Kpi.unapproved.exists?` | Disables the "View Including Staged" button when no unapproved KPIs exist | On KPI report show page render | Active (green) or disabled (grey) button | [card ⑨ →](#⑨-view-including-staged-guard) |
 
 ### One run, end to end
 
@@ -163,6 +164,7 @@ The status badge already renders correctly for all five statuses. The only user-
 | KPI Report show page — Status badge | "Shell Created" or "Draft Saved" after fund upload | "Submitted" after fund upload with files | Fund managers |
 | KPI Reports index — Status column | Same | Same | Fund managers |
 | KPI Report show page — Reopen confirmation dialog | "This puts the report back to Draft Saved and emails the portfolio company a fresh upload link. Proceed?" | "A notification will be shared to the portco asking them to reupload files and the status will change to Link Sent. Proceed?" | Fund managers |
+| KPI Report show page — View Including Staged button | Always green (active) when status is "submitted" | Green when staged KPIs exist; grey and disabled with tooltip when none exist | Fund managers |
 
 ### Design decisions
 
@@ -455,6 +457,7 @@ No performance impact. One additional `EXISTS` query per save (sub-millisecond o
 | H6 | KPI reminder email uses correct folio | Portco user has `email_enabled=true` for the portfolio company | FM sends upload request | `notification_investor` resolves to the portfolio company via `investor_id` → email sent with correct folio check | Reminder email sent with investor_id | Manual — verify email arrives on staging |
 | H7 | Submission email goes to managed_by only | Bauraa has managed_by=FM2, FM1+FM3 also tagged Kpi | Portco submits KPIs | `fund_kpi_recipients` returns [FM2] only → FM2 gets submission email, FM1+FM3 do not | Only manager notified | Manual — verify on staging |
 | H8 | Submission email falls back to Kpi-tagged | Bauraa has no managed_by set, FM1+FM3 tagged Kpi | Portco submits KPIs | `fund_kpi_recipients` returns [FM1, FM3] → both get submission email | Tagged employees notified | Manual — verify on staging |
+| H9 | View Including Staged active when staged KPIs exist | Report is submitted, 5 unapproved KPIs exist | FM views report show page | Button renders as green `btn-outline-success`, links to grid view | Active button visible | Manual — verify on staging |
 
 #### Edge Cases
 
@@ -465,6 +468,7 @@ No performance impact. One additional `EXISTS` query per save (sub-millisecond o
 | E3 | Portco draft_saved → submitted unchanged | Report is draft_saved, portco workflow | Portco clicks "Submit Report" | Status becomes "submitted" (existing behaviour preserved) | Portco submit still works | `features/startups/kpi_report_status.feature` |
 | E4 | Reopen reviewed portco report → link_sent | Report is reviewed, portco workflow | FM clicks "Reopen" | Status becomes "link_sent", portco re-notified | Reopen reviewed portco report sets link_sent | `features/startups/kpi_report_status.feature` |
 | E5 | Managed_by user is inactive | Bauraa has managed_by=FM2, but FM2 is deactivated | Portco submits KPIs | `fund_kpi_recipients` skips FM2 (not active), falls back to Kpi-tagged employees | Tagged employees notified, inactive manager skipped | Manual — verify on staging |
+| E6 | View Including Staged greyed out when no staged KPIs | Report is submitted, all KPIs already approved (0 unapproved) | FM views report show page | Button renders as grey `btn-outline-secondary disabled` with tooltip "No staged KPIs to review" | Disabled button visible | Manual — verify on staging |
 
 #### Error Cases
 
@@ -560,6 +564,26 @@ All three methods now call `fund_kpi_recipients` instead of inline recipient res
 | Completion email | Uses `KpiReportCompletionEmail#resolve_recipients` → `workflow_override_owners` |
 
 **Worked examples:** H7, H8, E5
+
+### ⑨ View Including Staged guard
+
+The "View Including Staged" button on the KPI report show page should be greyed out when there are no unapproved (staged) KPIs for the report's portfolio company.
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| Button enabled/disabled state | `Kpi.unapproved.where(portfolio_company_id:, entity_id:).exists?` | Green active button or grey disabled button with tooltip |
+
+**Why this is needed:**
+
+The button currently shows as active (green `btn-outline-success`) whenever the report's status is "submitted" and the user has `mark_reviewed?` permission — regardless of whether any unapproved KPIs actually exist. Clicking it with no staged KPIs takes the user to an empty grid view, which is confusing.
+
+**Fix:** Check `Kpi.unapproved.exists?` for the portfolio company and entity. When no unapproved KPIs exist, render a disabled grey button (`btn-outline-secondary disabled`) with tooltip "No staged KPIs to review".
+
+**Change location:** `app/packs/startups/kpis/views/kpi_reports/show.html.erb` ~line 228
+
+**Query cost:** One `SELECT 1 ... LIMIT 1` on `kpis` table (indexed by `portfolio_company_id` + `status`). Runs once per show page render. Negligible.
+
+**Worked examples:** H9, E6
 
 ### Post-deploy steps
 
