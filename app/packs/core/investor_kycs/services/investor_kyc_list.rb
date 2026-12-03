@@ -22,6 +22,8 @@ class InvestorKycList < BaseList
 
     @investor_kycs = @investor_kycs.includes(:entity, :investor)
     @investor_kycs = @investor_kycs.includes(:support_agent_report) if @params[:support_agent_report].present?
+    # CKYC column (H27, E45): one query for every row's identity
+    @investor_kycs = @investor_kycs.includes(:ckyc_identity) if @current_user&.entity&.permissions&.enable_ckyc?
 
     @investor_kycs = apply_scopes(@investor_kycs, @params)
     @investor_kycs = KycSearch.perform(@investor_kycs, @current_user, @params)

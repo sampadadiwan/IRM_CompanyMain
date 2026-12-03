@@ -1,3 +1,4 @@
+@ckyc-http
 Feature: CKYC and KRA - several CKYC records, OTP request id, call log, investor rule
 
   Background:
@@ -6,15 +7,14 @@ Feature: CKYC and KRA - several CKYC records, OTP request id, call log, investor
   @ckyc
   Scenario: When CKYC finds several records for the PAN the user picks one before the OTP is sent
     Given CKYC is enabled for the entity with a valid FI code
-    And the CKYC registry finds the records "CK1111111111" and "CK2222222222" for the PAN
+    And the CKYC registry finds the records "CK1111111111" and "CK2222222222" for the PAN "ABCDE1234H"
     When I navigate to the new individual KYC page
     And I fill in kyc "PAN" with "ABCDE1234H"
-    And I fill in kyc "phone" with "9820012345"
     And I click the "Next" button
     Then I should see the message "Choose the investor's CKYC record"
     And the CKYC registry was asked for 0 OTPs
     When I choose the CKYC record "CK2222222222"
-    And I click the "Send OTP to this record" button
+    And I click the "Use this record" button
     Then I should be on the OTP entry page
     And the CKYC registry was asked for 1 OTP
     And the new KYC's CKYC number is "CK2222222222"
@@ -26,8 +26,8 @@ Feature: CKYC and KRA - several CKYC records, OTP request id, call log, investor
   Scenario: Only a record from the search can be chosen
     Given CKYC is enabled for the entity with a valid FI code
     And the investor has an unverified KYC with PAN "ABCDE1234F"
-    And the CKYC registry finds the records "CK1111111111" and "CK2222222222" for the PAN
-    When I start a CKYC fetch with mobile "9820012345"
+    And the CKYC registry finds the records "CK1111111111" and "CK2222222222" for the PAN "ABCDE1234F"
+    When I start a CKYC fetch
     Then the fetch fails with "CKYC has 2 records"
     When I choose the CKYC record "CK9999999999" for the KYC
     Then the fetch fails with "Please choose one of the CKYC records"
@@ -37,7 +37,7 @@ Feature: CKYC and KRA - several CKYC records, OTP request id, call log, investor
   Scenario: The registry call log is kept when something unexpected fails after the call
     Given CKYC is enabled for the entity with a valid FI code
     And the investor has an unverified KYC with PAN "ABCDE1234F"
-    And a CKYC fetch has sent an OTP to "9820012345"
+    And a CKYC fetch has sent an OTP to the investor
     And saving the OTP state will fail unexpectedly
     When 2 minutes pass since the last OTP
     And I ask for another OTP

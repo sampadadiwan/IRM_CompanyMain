@@ -996,7 +996,7 @@ File: `features/security/two_factor_attempts.feature` (`@cross-region-cache`). M
 |---|---|---|---|
 | N5 | Medium | Anyone can self-register an OAuth app named "CapHive Mail Add-in" with the out-of-band redirect, and `MailAddinToken.issued?` would trust it | M2 (reserved names, shape check, ops cleanup) |
 | N6 | Medium | `EntityDeactivationJob` uses `update_all(active: false)`, so phones of a deactivated entity's users stay signed in | M4 (check at use) |
-| N7 | ~~Low~~ **Not an issue** | ~~Cookie-store sessions with `timeoutable` off: a saved session cookie never expires on the server~~ Wrong premise: `session_store.rb` sets `expire_after: 60.minutes`, enforced server-side (a replayed copy is refused at 61 min) | No change. `session_timeout.feature` N7-X pins the 60-minute expiry |
+| N7 | ~~Low~~ **Not an issue** | ~~Cookie-store sessions with `timeoutable` off: a saved session cookie never expires on the server~~ Wrong premise: `session_store.rb` sets `expire_after: 60.minutes`, enforced server-side (a replayed copy is refused at 61 min) | No change. `session_timeout.feature` N7-X pins the expiry (6 hours since `c070317de8`, which raised it from 60 minutes) |
 
 ---
 

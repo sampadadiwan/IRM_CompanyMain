@@ -8,15 +8,33 @@ Given('an entity with a fund and an investor exists') do
   @investor.investor_entity.permissions.set(:enable_kycs)
   @investor.investor_entity.save!
   @investor_user.add_role(:investor)
-  # Stub CKYC/KRA API calls
-  allow_any_instance_of(KycVerify).to receive(:search_ckyc).and_return(JSON.parse(sample_ckyc_search_response))
-  allow_any_instance_of(KycVerify).to receive(:send_otp).and_return(JSON.parse(sample_send_otp_response))
-  allow_any_instance_of(KycVerify).to receive(:download_ckyc_response).and_return(JSON.parse(sample_download_ckyc_response))
+  # Stub the KRA API call; CKYC 2.0 is faked over HTTP by CkycFake (@ckyc-http, see ckyc_ready_connection)
   allow_any_instance_of(KycVerify).to receive(:get_kra_pan_response).and_return(JSON.parse(sample_kra_response))
+end
+
+# CKYC 2.0 (openspec/changes/ckyc-2-0-digio, D10): Enable CKYC needs a Live, Connected CKYC connection.
+# In @ckyc-http scenarios its service is CkycFake, which knows the PANs these features look up.
+CKYC_LOOKUP_PEOPLE = {
+  "ABCDE1234F" => "REFABCDE1234F", "ABCDE1234A" => "REFABCDE1234A", "ABCDE1234H" => "REFABCDE1234H", "ABCDE1234L" => "REFABCDE1234L"
+}.freeze
+
+def ckyc_ready_connection(entity)
+  ckyc_fake_people if defined?(WebMock) && WebMock::Config.instance.respond_to?(:allow_net_connect) && !WebMock::Config.instance.allow_net_connect
+  entity.ckyc_connection || CkycConnection.create!(entity:, environment: "live", service_url: "http://ckyc-test.test:1431",
+                                                   api_client_id: "test-app", api_client_secret: "test-secret").tap { |c| c.update_columns(status: "connected") }
+end
+
+def ckyc_fake_people
+  CKYC_LOOKUP_PEOPLE.each do |pan, reference_id|
+    next if ckyc_fake.people.key?(pan)
+
+    ckyc_fake.add_person(pan:, reference_id:, name: "Dinesh Rathore", ckyc_number: "1001#{pan.last(5).delete('^0-9')}5678901".first(14))
+  end
 end
 
 Given('CKYC is enabled for the entity with a valid FI code') do
   @entity.entity_setting.update(fi_code: 'FI123456')
+  ckyc_ready_connection(@entity)
   @entity.permissions.set(:enable_ckyc)
   @entity.save!
 end
@@ -45,7 +63,8 @@ When('I click the {string} button') do |string|
 end
 
 Then('I should be on the OTP entry page') do
-  expect(page).to have_content("OTP has been sent to the registered mobile number")
+  expect(page).to have_content("CKYC — Enter OTP")
+  expect(page).to have_content("An OTP has been sent by CKYC")
 end
 
 When('I enter a valid OTP') do
@@ -225,6 +244,7 @@ end
 
 Given('CKYC and KRA are enabled for the entity with a valid FI code') do
   @entity.entity_setting.update(fi_code: 'FI123456')
+  ckyc_ready_connection(@entity)
   @entity.permissions.set(:enable_kra)
   @entity.permissions.set(:enable_ckyc)
   @entity.save!

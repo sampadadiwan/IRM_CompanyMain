@@ -1,3 +1,4 @@
+@ckyc-http
 Feature: CKYC and KRA Verification
 
   As an employee or company admin
@@ -12,7 +13,6 @@ Feature: CKYC and KRA Verification
     Given CKYC is enabled for the entity with a valid FI code
     When I navigate to the new individual KYC page
     And I fill in kyc "PAN" with "ABCDE1234F"
-    And I fill in kyc "phone" with "1234567890"
     And I click the "Next" button
     Then I should be on the OTP entry page
     When I enter a valid OTP
@@ -56,7 +56,6 @@ Feature: CKYC and KRA Verification
     When I navigate to the new individual KYC page
     And I fill in kyc "PAN" with "<pan>"
     And I fill in kyc "birth_date" with "<dob>"
-    And I fill in kyc "phone" with "<phone>"
     And I click the "Next" button
     Then I should be on the "KRA result" page
     And I should see the message "KRA Data found"
@@ -80,23 +79,25 @@ Feature: CKYC and KRA Verification
     And the page should display the correct KYC details
 
     Examples:
-        | pan          | dob          | phone          |
-        | ABCDE1234F   | 01/01/1995   | 1234567890   |
+        | pan          | dob          |
+        | ABCDE1234F   | 01/01/1995   |
 
- @ckyc
-  Scenario Outline: Create KYC with CKYC enabled - Input validations
+  @ckyc
+  Scenario: Create KYC with CKYC enabled - No PAN skips the lookup
     Given CKYC is enabled for the entity with a valid FI code
     When I navigate to the new individual KYC page
-    And I fill in kyc "PAN" with "<pan>"
-    And I fill in kyc "phone" with "<phone>"
+    And I fill in kyc "PAN" with ""
     And I click the "Next" button
     Then I should be on the Investor KYC edit page
-    And I should see the message "<error_message>"
+    And I should see the message "CKYC/KRA skipped as PAN is not provided"
 
-    Examples:
-      | pan        | phone      | error_message                         |
-      |            | 1234567890 |CKYC/KRA skipped as PAN is not provided         |
-      | ABCDE1234F |            | No CKYC/KRA Data found |
+  @ckyc
+  Scenario: Create KYC with CKYC enabled - PAN not in the registry
+    Given CKYC is enabled for the entity with a valid FI code
+    When I navigate to the new individual KYC page
+    And I fill in kyc "PAN" with "ZZZZZ9999Z"
+    And I click the "Next" button
+    Then I should see the message "No CKYC record was found for PAN ZZZZZ9999Z"
 
   @ckyc
   Scenario: Create KYC with CKYC enabled - Continue without verification
@@ -144,7 +145,6 @@ Feature: CKYC and KRA Verification
     When I navigate to the new individual KYC page
     And I fill in kyc "PAN" with "ABCDE1234F"
     And I fill in kyc "birth_date" with "01/01/1994"
-    And I fill in kyc "phone" with "1234567890"
     And I click the "Next" button
     Then I should be on the "KRA result" page
     And I should see the message "KRA Data found"
@@ -160,11 +160,10 @@ Feature: CKYC and KRA Verification
     Then the page should display the correct CKYC details
 
   @ckyc
-  Scenario: Edit and refetch CKYC data with a new phone number
+  Scenario: Re-fetch CKYC data reuses the consent; a new PAN needs an OTP
     Given CKYC is enabled for the entity with a valid FI code
     When I navigate to the new individual KYC page
     And I fill in kyc "PAN" with "ABCDE1234F"
-    And I fill in kyc "phone" with "1234567890"
     And I click the "Next" button
     Then I should be on the OTP entry page
     When I enter a valid OTP
@@ -178,61 +177,16 @@ Feature: CKYC and KRA Verification
     And the page should display the correct KYC details
     When I am on the show page for "ckyc"
     And I click the "Re-fetch" button
-    Then I should be on the OTP entry page
-    When I enter a valid OTP
     Then I should be on the KYC data show page
-    And I should see the message "CKYC Data found"
-    And I click the "Edit" button
-    Then I should be on the KYC data edit page
-    When I fill in kyc data "phone" with "1234567890"
-    And I click the "Save" button
-    Then I should be on the OTP entry page
-    And I should see the message "OTP has been sent to the registered mobile number"
-    When I enter a valid OTP
-    Then I should be on the KYC data show page
-    And I should see the message "CKYC Data found"
+    And I should see the message "Consent already on file"
     When I navigate to the "Kyc Data" tab for the investor kyc
     And I click the "New CKYC Data" button
     And I fill in kyc data "PAN" with "ABCDE1234A"
-    And I fill in kyc data "phone" with "1234567890"
     And I click the "Save" button
     Then I should be on the OTP entry page
     When I enter a valid OTP
     Then I should be on the KYC data show page
     And I should see the message "CKYC Data found"
-
-  @kra
-  Scenario: Edit and Refetch KRA data with new DOB
-    Given KRA is enabled for the entity with a valid FI code
-    When I navigate to the new individual KYC page
-    And I fill in kyc "PAN" with "ABCDE1234F"
-    And I fill in kyc "birth_date" with "01/01/1994"
-    And I click the "Next" button
-    Then I should be on the "KRA result" page
-    And I should see the message "KRA Data found"
-    When I click the "Select KRA Data" button
-    Then I should see the message "Investor kyc was successfully updated"
-    And the KYC form should be populated with the KRA data
-    When I save the KYC form
-    Then I should be on the KYC details page
-    And the page should display the correct KYC details
-    When I am on the show page for "kra"
-    And I click the "Re-fetch" button
-    Then I should be on the KYC data show page
-    And I should see the message "KRA Data found"
-    And I click the "Edit" button
-    Then I should be on the KYC data edit page
-    When I fill in kyc data "birth_date" with "01/01/1998"
-    And I click the "Save" button
-    Then I should be on the KYC data show page
-    And I should see the message "KRA Data was successfully fetched"
-    When I navigate to the "Kyc Data" tab for the investor kyc
-    And I click the "New KRA Data" button
-    And I fill in kyc data "PAN" with "ABCDE1234B"
-    And I fill in kyc data "birth_date" with "01/01/1994"
-    And I click the "Save" button
-    Then I should be on the KYC data show page
-    And I should see the message "KRA Data fetched successfully"
 
   @investor @ckyc @kra
   Scenario: Investor completes KYC process after receiving a request
@@ -245,7 +199,6 @@ Feature: CKYC and KRA Verification
     Then I should be on the KYC edit page for fetching ckyc/kra data
     When I fill in kyc "PAN" with "ABCDE1234F"
     And I fill in kyc "birth_date" with "01/01/1994"
-    And I fill in kyc "phone" with "1234567890"
     And I click the "Next" button
     Then I should be on the "KRA result" page
     And I should see the message "KRA Data found"

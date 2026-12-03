@@ -32,60 +32,6 @@ class KycVerify
     end
   end
 
-  # This API is hit first in the CKYC flow
-  # Response contains the CKYC Reference ID and other details
-  def search_ckyc(ckyc_data)
-    pan = ckyc_data.PAN
-    fi_code = ckyc_data.entity.entity_setting.fi_code
-
-    request_body = {
-      id_type: "PAN",
-      id_no: pan,
-      fi_code: fi_code,
-      unique_request_id: SecureRandom.hex(10)
-    }
-
-    json_response = parse_registry_response { api_search_ckyc(request_body) }
-    store_kyc_data(ckyc_data, json_response, request: request_body)
-    json_response
-  end
-
-  # This API is hit after successful CKYC search
-  # It sends an OTP to the registered mobile number for the CKYC number
-  # The response contains the request ID which is used to download the CKYC data
-  # If the mobile number is not registered, it returns an error
-  def send_otp(ckyc_data)
-    request_body = {
-      ckyc_number: ckyc_data.external_identifier,
-      fi_code: ckyc_data.entity.entity_setting.fi_code,
-      unique_request_id: SecureRandom.hex(10),
-      auth_factor_type: "MOBILE_NO",
-      auth_factor_value: ckyc_data.phone
-    }
-
-    json_response = parse_registry_response { api_send_otp(request_body) }
-    store_kyc_data(ckyc_data, json_response, request: request_body)
-    json_response
-  end
-
-  # This API is hit after sending the OTP
-  # It downloads the CKYC data using the OTP and request ID
-  def download_ckyc_response(otp, ckyc_data, request_id)
-    request_body = {
-      otp: otp,
-      dateTime: Time.zone.now.strftime("%d-%m-%Y %H:%M:%S"),
-      validate: true,
-      fi_code: ckyc_data.entity.entity_setting.fi_code,
-      request_id: request_id
-    }
-
-    json_response = parse_registry_response { api_download_ckyc_response(request_body) }
-    store_kyc_data(ckyc_data, json_response, request: request_body)
-    Rails.logger.error("CKYC data not found. Error: #{json_response['error']}") if json_response["success"] == false
-    json_response
-  end
-
-  # API to fetch KRA details using PAN and DOB
   def get_kra_pan_response(kra_data)
     request_body = {
       pan_no: kra_data.PAN,
@@ -158,21 +104,6 @@ class KycVerify
 
   def api_verify_pan_card(file_path)
     HTTParty.post("#{BASE_URL}/v3/client/kyc/analyze/file/idcard", headers: auth_headers_multipart, body: { unique_request_id: SecureRandom.hex(10), front_part: File.new(file_path), should_verify: "true" })
-  end
-
-  def api_search_ckyc(request_body)
-    base_url, auth_token = digio_credentials
-    HTTParty.post("#{base_url}/v3/client/kyc/ckyc/search", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json, **TIMEOUTS)
-  end
-
-  def api_send_otp(request_body)
-    base_url, auth_token = digio_credentials
-    HTTParty.post("#{base_url}/v3/client/kyc/ckyc/get_otp", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json, **TIMEOUTS)
-  end
-
-  def api_download_ckyc_response(request_body)
-    base_url, auth_token = digio_credentials
-    HTTParty.post("#{base_url}/v3/client/kyc/ckyc/download", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json, **TIMEOUTS)
   end
 
   def api_get_kra_pan_response(request_body)

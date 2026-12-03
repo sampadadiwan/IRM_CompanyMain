@@ -1,19 +1,24 @@
 <% ckyc_data ||= @ckyc_data || @kyc_data %>
 <%# request_id is not put in the form: download_ckyc_with_otp reads it from the record (KycData#pending_otp_request_id) %>
-<% back_to ||= params[:back_to] %>
+<% back_to ||= nil %>
 <% wait_seconds = ckyc_data.otp_wait_seconds %>
 <% attempts_left = ckyc_data.remaining_otp_attempts %>
+<%# CKYC 2.0 sends the OTP to the record's own mobile and email, masked by CKYC (E16); 1.0 used a typed mobile %>
+<% contacts = ckyc_data.ckyc_v2? ? ckyc_data.pending_otp_contacts : { mobile: ckyc_data.masked_phone, email: nil } %>
 
 <%= render NewCard.new do %>
   <%= render "/kyc_datas/lookup_steps", investor_kyc: ckyc_data.investor_kyc, current: :otp %>
-  <%= render FormCard.new(title: "<i class='ti ti-device-mobile-message'></i> CKYC — Enter OTP") do %>
+  <%= render FormCard.new(title: "<i class='ti ti-device-mobile-message me-1'></i> CKYC — Enter OTP") do %>
     <div class="d-flex flex-column align-items-center gap-3 mx-auto" style="max-width: 420px;">
 
       <div class="alert alert-info d-flex align-items-start gap-2 w-100 mb-0" role="status">
         <i class="ti ti-device-mobile-message fs-5"></i>
         <div>
-          An OTP has been sent by CKYC to the investor's registered mobile
-          <% if ckyc_data.masked_phone.present? %><strong><%= ckyc_data.masked_phone %></strong><% end %>.
+          An OTP has been sent by CKYC to the investor's registered contacts:
+          <ul class="mb-0 ps-3" id="otp_contacts">
+            <% if contacts[:mobile] %><li>Mobile <strong><%= contacts[:mobile] %></strong></li><% end %>
+            <% if contacts[:email] %><li>Email <strong><%= contacts[:email] %></strong></li><% end %>
+          </ul>
           <div class="small text-muted mt-1">
             Ask the investor for the code. It is only used to download their CKYC record and is not stored.
           </div>
@@ -21,6 +26,21 @@
       </div>
 
       <%= form_tag download_ckyc_with_otp_kyc_data_path(id: ckyc_data.id, back_to: back_to), method: :put, class: "w-100" do %>
+        <% if contacts[:mobile] && contacts[:email] %>
+          <div class="form-group text-center mb-2" role="radiogroup" aria-label="Where the investor received the OTP">
+            <div class="small text-muted mb-1">The investor received the OTP on their</div>
+            <div class="form-check form-check-inline">
+              <%= radio_button_tag :otp_channel, "MOBILE", true, class: "form-check-input", id: "otp_channel_mobile" %>
+              <%= label_tag :otp_channel_mobile, "Mobile", class: "form-check-label" %>
+            </div>
+            <div class="form-check form-check-inline">
+              <%= radio_button_tag :otp_channel, "EMAIL", false, class: "form-check-input", id: "otp_channel_email" %>
+              <%= label_tag :otp_channel_email, "Email", class: "form-check-label" %>
+            </div>
+          </div>
+        <% elsif contacts[:email] %>
+          <%= hidden_field_tag :otp_channel, "EMAIL" %>
+        <% end %>
         <div class="form-group text-center">
           <%= label_tag :otp, "OTP" %>
           <%= text_field_tag :otp, nil,
@@ -28,7 +48,7 @@
                 style: "max-width: 240px; letter-spacing: .3em;",
                 inputmode: "numeric", autocomplete: "one-time-code", pattern: "[0-9]{4,8}",
                 maxlength: 8, required: true, autofocus: true,
-                title: "Enter the numeric code sent to the investor's mobile" %>
+                title: "Enter the numeric code CKYC sent to the investor" %>
         </div>
 
         <div class="form-group text-center mt-3">
@@ -42,7 +62,7 @@
       <div data-controller="resend-otp" data-resend-otp-wait-time-value="<%= wait_seconds %>" data-resend-otp-blocked-value="<%= attempts_left.zero? %>" class="text-center">
         <%= form_tag send_ckyc_otp_kyc_data_path(id: ckyc_data.id, back_to: back_to), method: :put, data: { resend_otp_target: "form", action: "submit->resend-otp#handleSubmit" } do %>
           <%# Tooltip on a wrapper: a disabled button doesn't fire the events Bootstrap tooltips need %>
-          <span class="d-inline-block" data-bs-toggle="tooltip" title="Sends a new OTP to the same mobile. Each OTP is a paid CKYC request.">
+          <span class="d-inline-block" data-bs-toggle="tooltip" title="Sends a new OTP to the same contacts. Each OTP is a paid CKYC request.">
             <%= button_tag type: "submit", class: "btn btn-outline-secondary", disabled: true,
                   data: { resend_otp_target: "button" } do %>
               <i class="ti ti-refresh"></i> Resend OTP
@@ -53,7 +73,7 @@
         <div class="small text-muted mt-1">
           <i class="ti ti-info-circle"></i>
           <% if attempts_left.positive? %>
-            <%= pluralize(attempts_left, "more OTP") %> can be sent in the next <%= KycData::OTP_WINDOW.in_minutes.to_i %> minutes.
+            <%= pluralize(attempts_left, "more OTP") %> can be sent in the next <%= KycData::OTP_WINDOW.in_minutes.to_i %> minutes<%= " for this PAN" if ckyc_data.ckyc_v2? %>.
           <% else %>
             No more OTPs can be sent for now.
           <% end %>
@@ -61,11 +81,13 @@
       </div>
 
       <div class="small text-center text-muted">
-        Wrong mobile number?
-        <%= link_to edit_kyc_data_path(ckyc_data), data: { turbo: false } do %>
-          <i class="ti ti-edit"></i> Change it
+        <% if ckyc_data.ckyc_v1? %>
+          Wrong mobile number?
+          <%= link_to edit_kyc_data_path(ckyc_data), data: { turbo: false } do %>
+            <i class="ti ti-edit"></i> Change it
+          <% end %>
+          ·
         <% end %>
-        ·
         <%= link_to (back_to.presence || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: ckyc_data.investor_kyc_id)), data: { turbo: false } do %>
           <i class="ti ti-arrow-right"></i> Skip for now
         <% end %>

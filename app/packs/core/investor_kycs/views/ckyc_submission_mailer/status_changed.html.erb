@@ -1,0 +1,20 @@
+<p>Dear <%= @user.name %>,</p>
+
+<p>
+  The CKYC <%= @submission.update? ? "update" : "registration" %> you submitted for
+  <strong><%= @investor_kyc.full_name %></strong> is now <strong><%= @submission.label %></strong>.
+</p>
+
+<% if @submission.result_ckyc_number.present? %>
+  <p>CKYC number: <strong><%= @submission.result_ckyc_number %></strong></p>
+<% end %>
+<% if @submission.remarks.present? %>
+  <p>The registry said: <%= @submission.remarks %></p>
+<% end %>
+<% if @submission.status == "awaiting_decision" && @submission.decision_deadline_on %>
+  <p>Please decide by <%= I18n.l(@submission.decision_deadline_on, format: :email, locale: :en) %>, or the registration ends.</p>
+<% end %>
+
+<p><%= link_to "View KYC", investor_kyc_url(@investor_kyc, host: "#{@entity.sub_domain}.#{ENV.fetch('DOMAIN', 'localhost')}"), class: "btn btn-outline-primary" %></p>
+
+<p>Thank you,<br><%= @entity.name %> System</p>

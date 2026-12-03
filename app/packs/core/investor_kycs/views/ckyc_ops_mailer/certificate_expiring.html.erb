@@ -1,0 +1,5 @@
+<p>The <strong><%= @certificate %></strong> certificate of the CKYC connection for
+<strong><%= @connection.entity.name %></strong> (<%= @connection.environment.upcase %>) expires on
+<strong><%= l(@expires_on, format: :email, locale: :en) %></strong>.</p>
+<p>Renew it: generate a new key pair on the CKYC host, upload the new certificate in Admin › CKYC connections, and
+ask the fund to upload it on CERSAI's portal (see docs/modules/investors/ckyc_2_0_how_it_works.md, One-time setup).</p>

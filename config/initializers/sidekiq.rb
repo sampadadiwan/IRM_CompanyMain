@@ -153,6 +153,11 @@ Sidekiq.configure_server do |config|
     Sidekiq::Cron::Job.create(name: 'WorkflowEvaluateJob', cron: '*/15 * * * *', class: 'WorkflowEvaluateJob')
     # integration-connections D6: requeue lost event deliveries, move 24h-failing connections to Sync failing
     Sidekiq::Cron::Job.create(name: 'IntegrationSweepJob', cron: '*/5 * * * *', class: 'IntegrationSweepJob')
+    # CKYC 2.0 (openspec/changes/ckyc-2-0-digio): India only. Certificate expiry check at 03:00 IST (21:30 UTC).
+    Sidekiq::Cron::Job.create(name: 'CkycCertificateExpiryJob', cron: '30 21 * * *', class: 'CkycCertificateExpiryJob') if in_region
+    # CKYC 2.0 registrations: send retries + registry status (openspec/changes/ckyc-2-0-digio, ⑧)
+    Sidekiq::Cron::Job.create(name: 'CkycStatusPollJob', cron: '*/5 * * * *', class: 'CkycStatusPollJob') if in_region
+    Sidekiq::Cron::Job.create(name: 'CkycDecisionExpiryJob', cron: '45 21 * * *', class: 'CkycDecisionExpiryJob') if in_region
     # fund-compliance-monitoring: hourly tick; each entity's runs start at 02:00 and its digest at 08:00 in
     # the entity's own time zone, so one UTC-agnostic hourly cron serves every region (task 1.12, R67).
     Sidekiq::Cron::Job.create(name: 'ComplianceScheduleJob', cron: '5 * * * *', class: 'ComplianceScheduleJob')

@@ -36,6 +36,13 @@ Rails.application.config.filter_parameters += [
   :virtual_bank_account, :passport
 ]
 
+# CKYC 2.0 (openspec/changes/ckyc-2-0-digio, Security item 21): the registration details (names, addresses,
+# proof of address number), the face check photo, the consent form file and Digio's registration snapshot.
+# \Aphoto\z is anchored so photo_document_id and other *photo* keys stay readable.
+Rails.application.config.filter_parameters += [
+  :ckyc_details, /\Aphoto\z/, :b64_photo, :base64_file, :poa_number, :request_snapshot
+]
+
 # M2 (OWASP 2026-11): request credentials in exception emails. The email's Environment section prints
 # request.filtered_env, which these filters apply to, and none of them matched the cookie or bearer token, so a
 # reader of the error inbox could take over the session (or 30-day API token) of whoever hit the error.

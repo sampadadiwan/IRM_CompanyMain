@@ -1,8 +1,10 @@
+@ckyc-http
 Feature: CKYC and KRA - edge and error cases
 
   What the user sees and what is stored when a registry says no, is down, or the inputs change.
-  Digio is faked at the HTTP layer (KycVerify's api_* calls), so KycVerify's own parsing, timeouts
-  and request/response logging run for real.
+  KRA is faked at the HTTP layer (KycVerify's api_* calls); CKYC 2.0 by CkycFake over HTTP (@ckyc-http),
+  so parsing, timeouts and request/response logging run for real. CKYC 2.0 asks for no mobile number:
+  its OTP goes to the record's own contacts (openspec/changes/ckyc-2-0-digio, E9).
   See docs/modules/investors/ckyc_kra_explained.md, section 10.
 
   Background:
@@ -38,14 +40,8 @@ Feature: CKYC and KRA - edge and error cases
   # ---- CKYC answers ------------------------------------------------------------------------
 
   @ckyc
-  Scenario: The registered-mobile mismatch is explained
-    Given the CKYC registry rejects the OTP request with "Auth factor value does not match"
-    When I start a CKYC fetch with mobile "+91 98200 12345"
-    Then the fetch fails with "••••••2345 isn't the mobile registered with CKYC"
-
-  @ckyc
   Scenario Outline: A failed CKYC download is explained
-    Given a CKYC fetch has sent an OTP to "9820012345"
+    Given a CKYC fetch has sent an OTP to the investor
     And the CKYC registry rejects the download with "<error>"
     When I download the CKYC data with OTP "111111"
     Then the fetch fails with "<message>"
@@ -59,7 +55,7 @@ Feature: CKYC and KRA - edge and error cases
 
   @ckyc
   Scenario: OTPs are limited on the server, not just by the page timer
-    Given a CKYC fetch has sent an OTP to "9820012345"
+    Given a CKYC fetch has sent an OTP to the investor
     When I ask for another OTP
     Then the fetch fails with "Please wait"
     When 2 minutes pass since the last OTP
@@ -78,7 +74,7 @@ Feature: CKYC and KRA - edge and error cases
 
   @ckyc
   Scenario: A successful download resets the OTP allowance
-    Given a CKYC fetch has sent an OTP to "9820012345"
+    Given a CKYC fetch has sent an OTP to the investor
     When I download the CKYC data with OTP "123456"
     Then the fetch succeeds
     And the CKYC data has 3 OTPs left
@@ -86,12 +82,12 @@ Feature: CKYC and KRA - edge and error cases
   # ---- Inputs that change (E3, E4, E5) -----------------------------------------------------
 
   @kra
-  Scenario: Correcting the date of birth reuses the KRA row and drops the old answer
+  Scenario: Correcting the date of birth reuses the KRA row and asks KRA again
     Given KRA data was fetched for the KYC
-    When the KYC's date of birth is changed
-    And I prepare a KRA fetch for the KYC
+    When the KRA data's date of birth is corrected
     Then the KYC still has 1 KRA data row
-    And the KRA data has the KYC's new date of birth and no answer
+    And the KRA data has the new date of birth
+    And the KRA registry was called 2 times
 
   @ckyc
   Scenario: Changing the PAN on CKYC data forgets the old CKYC number
@@ -107,7 +103,8 @@ Feature: CKYC and KRA - edge and error cases
   @kra
   Scenario: A row that fails validation is never sent to the registry
     Given the KRA registry answers that the KYC is "Validated" with code "007"
-    When I fetch KRA data for an invalid KRA data row
+    And the KYC has the stored PAN "NOT-A-PAN"
+    When I open the KRA step of the KYC
     Then the fetch fails with "The KRA check could not be started"
     And the KRA registry was not called
 
@@ -119,7 +116,6 @@ Feature: CKYC and KRA - edge and error cases
     When I navigate to the new individual KYC page
     And I fill in kyc "PAN" with "ABCDE1234H"
     And I fill in kyc "birth_date" with "01/01/1994"
-    And I fill in kyc "phone" with "1234567890"
     And I click the "Next" button
     Then I should be on the "KRA result" page
     When I click the "Continue to CKYC" button
@@ -140,15 +136,6 @@ Feature: CKYC and KRA - edge and error cases
 
   # ---- Step 3: flow fixes (E1, E2, E6) -----------------------------------------------------
 
-  @ckyc
-  Scenario: A mobile number that isn't 10 digits is caught before the KYC is saved
-    When I navigate to the new individual KYC page
-    And I fill in kyc "PAN" with "ABCDE1234J"
-    And I fill in kyc "phone" with "123 456 789"
-    And I click the "Next" button
-    Then I should see the message "Mobile number must be a 10-digit mobile number"
-    And no KYC with PAN "ABCDE1234J" was saved
-
   @kra
   Scenario: Refreshing the KRA result does not ask KRA again
     Given the KRA registry answers that the KYC is "Validated" with code "007"
@@ -167,7 +154,6 @@ Feature: CKYC and KRA - edge and error cases
     When I navigate to the new individual KYC page
     And I fill in kyc "PAN" with "ABCDE1234L"
     And I fill in kyc "birth_date" with "01/01/1994"
-    And I fill in kyc "phone" with "1234567890"
     And I click the "Next" button
     And I click the "Continue to CKYC" button
     Then I should be on the OTP entry page

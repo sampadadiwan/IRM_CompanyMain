@@ -1,0 +1,28 @@
+# CKYC 2.0 (openspec/changes/ckyc-2-0-digio): names on Admin › CKYC connections
+en:
+  activerecord:
+    models:
+      ckyc_connection:
+        one: CKYC connection
+        other: CKYC connections
+    attributes:
+      ckyc_connection: &ckyc_connection_labels
+        entity: Fund entity
+        environment: Environment
+        re_id: RE ID (CERSAI)
+        branch_code: Branch code
+        region_code: Region code
+        service_url: Service URL
+        api_client_id: API client ID
+        api_client_secret: API client secret
+        status: Status
+        last_tested_at: Last tested
+        last_test_message: Last test message
+        encryption_cert_pem: Encryption certificate (PEM)
+        signing_cert_pem: Signing certificate (PEM)
+        mtls_cert_pem: mTLS certificate (PEM)
+        created_at: Created
+        updated_at: Updated
+  helpers:
+    label:
+      ckyc_connection: *ckyc_connection_labels

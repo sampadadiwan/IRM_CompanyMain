@@ -17,7 +17,8 @@ class InvestorKycsController < ApplicationController
   # name on purpose: re-declaring :authenticate_user! would replace the app-wide callback for every action.
   before_action :authenticate_api_caller, only: %i[show edit update extract_docs_data doc_first_upload processing], if: :api_request?
 
-  before_action :set_investor_kyc, only: %i[show journey edit update destroy toggle_verified generate_docs generate_new_aml_report override_aml_status send_kyc_reminder notify_kyc_required send_notification extract_docs_data preview download_kra_data fetch_ckyc_data assign_kyc_data edit_reporting_fields update_reporting_fields request_updates processing doc_first_upload]
+  before_action :set_investor_kyc, only: %i[show journey edit update destroy toggle_verified generate_docs generate_new_aml_report override_aml_status send_kyc_reminder notify_kyc_required send_notification extract_docs_data preview download_kra_data fetch_ckyc_data assign_kyc_data edit_reporting_fields update_reporting_fields request_updates processing doc_first_upload
+                                            ckyc_details update_ckyc_details ckyc_register ckyc_update]
   before_action :set_workflowable, only: [:show] # runs after set_investor_kyc so @investor_kyc is available
   after_action :verify_authorized, except: %i[index search generate_all_docs edit_my_kyc investor_pending]
 
@@ -378,9 +379,9 @@ class InvestorKycsController < ApplicationController
 
         # Redirect to appropriate data fetch flow
         if kra_enabled
-          redirect_to download_kra_data_investor_kyc_path(id: @investor_kyc.id, phone: investor_kyc_params[:phone], back_to: params[:back_to])
+          redirect_to download_kra_data_investor_kyc_path(id: @investor_kyc.id, back_to: params[:back_to])
         elsif ckyc_enabled
-          redirect_to fetch_ckyc_data_investor_kyc_path(id: @investor_kyc.id, phone: investor_kyc_params[:phone], back_to: params[:back_to])
+          redirect_to fetch_ckyc_data_investor_kyc_path(id: @investor_kyc.id, back_to: params[:back_to])
         else
           # Neither CKYC nor KRA enabled
           back_to = params[:back_to] || edit_investor_kyc_path(@investor_kyc)
@@ -438,49 +439,112 @@ class InvestorKycsController < ApplicationController
     render :fetch_kra_data, locals: { kra_data: @kra_data, kra_result: @kra_result, ckyc_enabled: @ckyc_enabled, phone: params[:phone], back_to: params[:back_to] }
   end
 
-  # Step 2: CKYC Data Fetch + OTP Trigger Flow
+  # Step 2: CKYC lookup (CKYC 2.0). No mobile number is asked: CKYC sends the OTP to the contacts on the
+  # investor's own record, or downloads straight away when their consent is already on file (H7, H8).
   def fetch_ckyc_data
-    # Validate phone number before proceeding ("+91 98200 12345" is accepted and stored as 10 digits)
-    phone = KycData.normalize_value_for(:phone, params[:phone]) if params[:phone].present?
-    if phone.blank? || phone.length != 10
-      redirect_to compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id), alert: "A 10-digit mobile number is needed to send the CKYC OTP."
+    compare_path = compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id)
+    return redirect_to(edit_investor_kyc_path(@investor_kyc), alert: "Add a PAN to the KYC first.") if @investor_kyc.PAN.blank?
+
+    ActiveRecord::Base.connected_to(role: :writing) do
+      UserAlert.new(message: "Initialising CKYC Data Object...", user_id: current_user.id, level: "info").broadcast if current_user.present?
+
+      @ckyc_data = CkycKraService.new.fetch_ckyc_data(@investor_kyc, create: true)
+
+      # E6: a refresh / Back on this GET must not send another OTP while one is still pending
+      if (pending_request_id = @ckyc_data&.pending_otp_request_id)
+        flash.now[:notice] = "An OTP was already sent to the investor. Enter it below, or use Resend OTP."
+        return render "kyc_datas/enter_ckyc_otp", locals: { ckyc_data: @ckyc_data, request_id: pending_request_id, back_to: compare_path }
+      end
+
+      UserAlert.new(message: "Searching CKYC Data...", user_id: current_user.id, level: "info").broadcast if current_user.present?
+
+      @ckyc_success, @ckyc_msg, @request_id = if @ckyc_data.present?
+                                                CkycKraService.new.search_ckyc_data_and_send_otp(@ckyc_data)
+                                              else
+                                                [false, "CKYC data creation failed.", nil]
+                                              end
+    end
+
+    if @ckyc_data&.status == KycData::CONSENT_NEEDED
+      # No mobile/email on the record: consent by form or face check (phase 4)
+      redirect_to ckyc_consent_kyc_data_path(@ckyc_data, back_to: compare_path), notice: @ckyc_msg
+    elsif @ckyc_data&.status == KycData::MULTIPLE_FOUND
+      # E7: CKYC found several records for the PAN - the user picks one before an OTP is sent
+      # (no banner: the choose page says how many records there are)
+      redirect_to choose_ckyc_record_kyc_data_path(@ckyc_data, back_to: compare_path)
+    elsif @ckyc_success && @request_id.blank?
+      # H7: consent already on file - downloaded without an OTP
+      redirect_to compare_path, notice: @ckyc_msg
+    elsif @ckyc_success
+      flash.now[:notice] = @ckyc_msg
+      render "kyc_datas/enter_ckyc_otp", locals: { ckyc_data: @ckyc_data, request_id: @request_id, back_to: compare_path }
     else
-      ActiveRecord::Base.connected_to(role: :writing) do
-        UserAlert.new(message: "Initialising CKYC Data Object...", user_id: current_user.id, level: "info").broadcast if current_user.present?
-
-        # Create CKYC data record for the investor
-        @ckyc_data = CkycKraService.new.fetch_ckyc_data(@investor_kyc, phone:, create: true)
-
-        # E6: a refresh / Back on this GET must not send another OTP while one is still pending
-        if (pending_request_id = @ckyc_data&.pending_otp_request_id)
-          flash.now[:notice] = "An OTP was already sent to #{@ckyc_data.masked_phone}. Enter it below, or use Resend OTP."
-          return render "kyc_datas/enter_ckyc_otp", locals: { ckyc_data: @ckyc_data, request_id: pending_request_id,
-                                                              back_to: compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id) }
-        end
-
-        UserAlert.new(message: "Searching CKYC Data...", user_id: current_user.id, level: "info").broadcast if current_user.present?
-
-        # If data creation was successful, search CKYC and trigger OTP
-        @ckyc_success, @ckyc_msg, @request_id = if @ckyc_data.present?
-                                                  CkycKraService.new.search_ckyc_data_and_send_otp(@ckyc_data)
-                                                else
-                                                  [false, "CKYC data creation failed.", nil]
-                                                end
-      end
-
-      if @ckyc_data&.status == KycData::MULTIPLE_FOUND
-        # E8: CKYC found several records for the PAN - the user picks one before an OTP is sent
-        redirect_to choose_ckyc_record_kyc_data_path(@ckyc_data, back_to: compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id)), notice: @ckyc_msg
-      elsif @ckyc_success
-        # OTP sent successfully, render OTP input view
-        flash.now[:notice] = @ckyc_msg
-        render "kyc_datas/enter_ckyc_otp", locals: { ckyc_data: @ckyc_data, request_id: @request_id, back_to: compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id) }
-      else
-        # Error in fetching/sending OTP
-        redirect_to compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id), alert: @ckyc_msg
-      end
+      redirect_to compare_path, alert: @ckyc_msg
     end
   end
+
+  # ── CKYC 2.0 registration details (phase 5, design ⑦) ──
+
+  NON_INDIVIDUAL_CKYC_MESSAGE = "Registering companies, trusts and other entities is not available yet".freeze
+
+  def ckyc_details
+    return redirect_to(investor_kyc_path(@investor_kyc), alert: NON_INDIVIDUAL_CKYC_MESSAGE) if @investor_kyc.non_individual?
+
+    @details = Ckyc::RegistrationDetails.for(@investor_kyc)
+    @bread_crumbs["CKYC details"] = ckyc_details_investor_kyc_path(@investor_kyc)
+  end
+
+  # Saves even an incomplete form (the team may fill it over time); the page then lists what is still
+  # missing, or shows "Ready to register" (H17, E25). Only the form's own fields are taken (E31).
+  def update_ckyc_details
+    return redirect_to(investor_kyc_path(@investor_kyc), alert: NON_INDIVIDUAL_CKYC_MESSAGE) if @investor_kyc.non_individual?
+
+    details = Ckyc::RegistrationDetails.for(@investor_kyc)
+    details.save(params.fetch(:ckyc_details, {}).permit(*Ckyc::RegistrationDetails.permitted))
+    if details.ready?
+      redirect_to ckyc_details_investor_kyc_path(@investor_kyc), notice: "CKYC details saved. Ready to register."
+    else
+      redirect_to ckyc_details_investor_kyc_path(@investor_kyc), alert: "CKYC details saved. Still needed: #{details.problems.join('; ')}."
+    end
+  end
+
+  # CKYC 2.0 registration / update (phase 6, design ⑨). Ckyc::Submit refuses anything the panel
+  # wouldn't offer, and its identity lock makes a double click one submission (E34).
+  def ckyc_register
+    submit_to_ckyc("registration")
+  end
+
+  # An update sends the most recently verified KYC of the person; when the person's KYCs disagree, the
+  # user first sees what differs and which KYC will be sent (E44)
+  def ckyc_update
+    identity = @investor_kyc.ckyc_identity!
+    @diff = Ckyc::KycDiff.new(identity) if identity
+    if @diff&.differences.present? && params[:confirmed].blank?
+      @bread_crumbs["Update CKYC record"] = investor_kyc_path(@investor_kyc)
+      return render(:ckyc_update_confirm)
+    end
+
+    source = @diff&.source || @investor_kyc
+    authorize(source, :ckyc_update?) unless source == @investor_kyc
+    submit_to_ckyc("update", source)
+  end
+
+  # District choices for a state or a pincode, for the CKYC details form (E28)
+  def ckyc_districts
+    authorize(InvestorKyc, :index?)
+    pincode = params[:pincode].to_s.strip
+    # A pincode decides the districts (and their state) on its own; otherwise the state's districts
+    return render(json: CkycDistrict.choices_for_pincode(pincode)) if pincode.match?(/\A\d{6}\z/)
+
+    render json: CkycDistrict.options_for(state_code: params[:state]).map { |name, code| { name:, code:, state: params[:state].to_s.upcase } }
+  end
+
+  def submit_to_ckyc(kind, investor_kyc = @investor_kyc)
+    result = Ckyc::Submit.new(investor_kyc, current_user, kind:).call
+    flash_key = result.ok? ? :notice : :alert
+    redirect_to investor_kyc_path(@investor_kyc, anchor: "ckyc_panel"), flash_key => result.message
+  end
+  private :submit_to_ckyc
 
   # Used to create an InvestorKyc and send it to the investor for completion
   def create_and_send_kyc_to_investor
@@ -963,11 +1027,6 @@ class InvestorKycsController < ApplicationController
     errors = []
     pan = KycData.normalize_value_for(:PAN, investor_kyc_params[:PAN])
     errors << [:PAN, "must look like ABCDE1234F (5 letters, 4 digits, 1 letter)"] unless pan.match?(/\A[A-Z]{5}[0-9]{4}[A-Z]\z/)
-
-    if entity.permissions.enable_ckyc? && investor_kyc_params[:phone].present?
-      phone = KycData.normalize_value_for(:phone, investor_kyc_params[:phone])
-      errors << [:phone, "must be a 10-digit mobile number"] unless phone.length == 10
-    end
 
     dob = investor_kyc_params[:birth_date]
     errors << [:birth_date, "can't be in the future"] if entity.permissions.enable_kra? && dob.present? && parse_date(dob)&.future?

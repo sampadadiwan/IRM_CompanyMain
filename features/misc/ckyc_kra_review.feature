@@ -1,3 +1,4 @@
+@ckyc-http
 Feature: CKYC and KRA - per-field review and step indicator
 
   The compare screen lets the user pick each field (name, permanent and correspondence address) from

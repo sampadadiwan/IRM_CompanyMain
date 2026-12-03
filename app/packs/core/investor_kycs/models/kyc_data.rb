@@ -40,14 +40,36 @@ class KycData < ApplicationRecord
 
   validates :source, :PAN, presence: true
   validates :birth_date, presence: true, if: :kra?
-  validates :phone, presence: true, if: :ckyc?
+  # CKYC 1.0 sent the OTP to a mobile the user typed; 2.0 sends it to the record's own contacts (E9)
+  validates :phone, presence: true, if: :ckyc_v1?
 
   validates :phone,
             format: { with: /\A\d{10}\z/, message: "must be exactly 10 digits and contain only numbers" },
-            if: :ckyc?
+            if: :ckyc_v1?
   validates :PAN, format: { with: /\A[A-Z]{5}[0-9]{4}[A-Z]\z/, message: "must be a valid PAN number" }
   validates :PAN, uniqueness: { scope: %i[source investor_kyc_id], message: "should be unique for the same source and KYC" }
   validates :status, length: { maximum: 20 }, allow_blank: true
+
+  # api_version 1 = CKYC 1.0 (Digio's old API, phone typed by the user); 2 = CKYC 2.0 via the fund's
+  # hosted service. Old rows keep 1 so their stored answers are still read the 1.0 way (Ckyc::Record).
+  def ckyc_v1? = ckyc? && api_version.to_i != 2
+  def ckyc_v2? = ckyc? && api_version.to_i == 2
+
+  def ckyc_record
+    Ckyc::Record.new(response, api_version)
+  end
+
+  # The record on this row came from CKYC 1.0 (an old row, or one a 2.0 lookup hasn't replaced yet)
+  def ckyc_1_0_record? = ckyc? && response.present? && !ckyc_record.v2?
+
+  # CKYC 2.0: the person's identity for this row's PAN (consent, CKYC number and OTP limits are per
+  # entity + PAN). Usually the KYC's own identity; a row added by hand for another PAN gets its own.
+  def ckyc_identity
+    kyc_identity = investor_kyc&.ckyc_identity
+    return kyc_identity if kyc_identity&.pan == self.PAN
+
+    CkycIdentity.find_by(entity_id:, pan: self.PAN)
+  end
 
   def otp_sends_in_window
     return 0 if otp_sent_at.nil? || otp_sent_at < OTP_WINDOW.ago
@@ -56,11 +78,14 @@ class KycData < ApplicationRecord
   end
 
   def remaining_otp_attempts
+    return ckyc_identity.remaining_otp_attempts if ckyc_v2? && ckyc_identity
+
     [OTP_MAX_SENDS - otp_sends_in_window, 0].max
   end
 
   # Seconds until another OTP may be sent (0 = now)
   def otp_wait_seconds
+    return ckyc_identity.otp_wait_seconds if ckyc_v2? && ckyc_identity
     return 0 if otp_sent_at.nil?
 
     [(otp_sent_at + OTP_RESEND_WAIT - Time.current).ceil, 0].max
@@ -72,6 +97,8 @@ class KycData < ApplicationRecord
 
   # Why an OTP can't be sent right now, in words the user can act on; nil when it can
   def otp_block_reason
+    return ckyc_identity.otp_block_reason if ckyc_v2? && ckyc_identity
+
     if remaining_otp_attempts.zero?
       minutes = ((otp_sent_at + OTP_WINDOW - Time.current) / 60).ceil
       "Too many OTP requests for this PAN. Please try again in #{minutes} minute#{'s' if minutes != 1}, or continue without CKYC."
@@ -97,14 +124,41 @@ class KycData < ApplicationRecord
 
   # E8: status while CKYC's search returned several records for the PAN and the user hasn't picked one
   MULTIPLE_FOUND = "Multiple Found".freeze
+  # CKYC 2.0: the record has no mobile/email, so consent is needed by consent form or face check (phase 4)
+  CONSENT_NEEDED = "Consent Needed".freeze
 
   # The records the last CKYC search returned (from the search response logged in response_data), each with
   # ckyc_number, masked_ckyc_no, name, fathers_name, age, kyc_date, ... - empty when there was no search
   def ckyc_search_candidates
-    latest = (response_data || {}).sort_by { |at, _| at.to_s }.rfind do |_, logged|
-      logged.is_a?(Hash) && logged["search_results"].is_a?(Array)
+    # 1.0 logged the search response itself; 2.0 logs { "call", "request", "response" }
+    results = (response_data || {}).sort_by { |at, _| at.to_s }.reverse_each.lazy.filter_map do |_, logged|
+      next unless logged.is_a?(Hash)
+
+      found = logged["search_results"].is_a?(Array) ? logged["search_results"] : logged.dig("response", "search_results")
+      found if found.is_a?(Array)
+    end.first
+    Array(results).filter_map do |result|
+      next unless result.is_a?(Hash)
+
+      # 2.0 searches return a registry reference, not the CKYC number; both are kept under ckyc_number
+      result = result.merge("ckyc_number" => result["ckyc_reference_id"]) if result["ckyc_number"].blank? && result["ckyc_reference_id"].present?
+      result if result["ckyc_number"].present?
     end
-    Array(latest&.last&.dig("search_results")).select { |result| result.is_a?(Hash) && result["ckyc_number"].present? }
+  end
+
+  # CKYC 2.0: where the pending OTP went, as CKYC masked it ("84******39" -> "84••••39"), from the
+  # initiate step's log entry: { mobile:, email: } (each nil when the record has none)
+  def pending_otp_contacts
+    (response_data || {}).sort_by { |at, _| at.to_s }.reverse_each do |_, logged|
+      next unless logged.is_a?(Hash) && logged["step"] == "initiate"
+
+      return { mobile: KycData.mask_contact(logged["mobile"]), email: KycData.mask_contact(logged["email"]) }
+    end
+    { mobile: nil, email: nil }
+  end
+
+  def self.mask_contact(value)
+    value.to_s.gsub(/[*Xx•]{2,}/, "••••").presence
   end
 
   # Appends one entry to the call log, keyed by time like KycVerify#store_kyc_data
@@ -142,7 +196,7 @@ class KycData < ApplicationRecord
     return nil unless usable_response?
 
     if source == "ckyc"
-      response.dig("download_response", "personal_details", "pan")
+      ckyc_record["pan"]
     else
       response.dig("personal_information", "pan_number")
     end
@@ -152,7 +206,7 @@ class KycData < ApplicationRecord
     return nil unless usable_response?
 
     if source == "ckyc"
-      response.dig('download_response', 'personal_details', 'full_name')&.gsub(/\s+/, " ")&.titleize
+      ckyc_record["full_name"]&.gsub(/\s+/, " ")&.titleize
     else
       response.dig("personal_information", "name")&.gsub(/\s+/, " ")&.titleize
     end
@@ -162,7 +216,7 @@ class KycData < ApplicationRecord
     return nil unless usable_response?
 
     if source == "ckyc"
-      response.dig("download_response", "personal_details", "email")
+      ckyc_record["email"]
     else
       response.dig("contact_information", "email_address")
     end
@@ -172,7 +226,7 @@ class KycData < ApplicationRecord
     return nil unless usable_response?
 
     if source == "ckyc"
-      "#{response.dig('download_response', 'personal_details', 'mob_code')&.strip}#{response.dig('download_response', 'personal_details', 'mobile_no')&.strip}"
+      ckyc_record.phone
     else
       response.dig("contact_information", "mobile_number")
     end
@@ -183,9 +237,8 @@ class KycData < ApplicationRecord
 
     corr_address = []
     if source == "ckyc"
-      ADDRESS_FIELDS[:ckyc][:correspondence].each do |field|
-        corr_address << response.dig("download_response", "personal_details", field.to_s)
-      end
+      record = ckyc_record
+      ADDRESS_FIELDS[:ckyc][:correspondence].each { |field| corr_address << record[field] }
     else
       ADDRESS_FIELDS[:kra][:correspondence].each do |field|
         corr_address << response.dig("contact_information", "correspondence_address", field.to_s)
@@ -199,9 +252,8 @@ class KycData < ApplicationRecord
 
     perm_address = []
     if source == "ckyc"
-      ADDRESS_FIELDS[:ckyc][:permanent].each do |field|
-        perm_address << response.dig("download_response", "personal_details", field.to_s)
-      end
+      record = ckyc_record
+      ADDRESS_FIELDS[:ckyc][:permanent].each { |field| perm_address << record[field] }
     else
       ADDRESS_FIELDS[:kra][:permanent].each do |field|
         perm_address << response.dig("contact_information", "permanent_address", field.to_s)
@@ -211,9 +263,9 @@ class KycData < ApplicationRecord
   end
 
   def ckyc_number
-    return nil if response.blank? || (response["success"] == false && ckyc?) || kra?
+    return nil if kra? || !ckyc_record.usable?
 
-    response.dig("download_response", "personal_details", "ckyc_reference_id")
+    ckyc_record.ckyc_number
   end
 
   # eg - Validated
@@ -252,7 +304,7 @@ class KycData < ApplicationRecord
   def response_birth_date
     return unless usable_response?
 
-    raw = ckyc? ? response.dig("download_response", "personal_details", "dob") : response.dig("personal_information", "dob")
+    raw = ckyc? ? ckyc_record["dob"] : response.dig("personal_information", "dob")
     parse_registry_date(raw)
   end
 
@@ -297,7 +349,7 @@ class KycData < ApplicationRecord
   def usable_response?
     return false if response.blank?
 
-    ckyc? ? response["success"] != false : kra_success.present?
+    ckyc? ? ckyc_record.usable? : kra_success.present?
   end
 
   def kra_success
@@ -319,7 +371,7 @@ class KycData < ApplicationRecord
 
   def get_json_table
     if source == "ckyc"
-      Json2table.get_html_table(response['download_response']&.except("images"), JsonTable::TABLE_OPTIONS)
+      Json2table.get_html_table(ckyc_record.without_images, JsonTable::TABLE_OPTIONS)
     else
       Json2table.get_html_table(response, JsonTable::TABLE_OPTIONS)
     end
@@ -329,7 +381,7 @@ class KycData < ApplicationRecord
   def get_image_data
     return [] unless ckyc? && response.present?
 
-    Array(response.dig('download_response', 'images'))
+    ckyc_record.images
   end
 
   private
@@ -359,7 +411,7 @@ class KycData < ApplicationRecord
   def fetch_inputs_changed?
     return false if new_record?
 
-    will_save_change_to_PAN? || (kra? && will_save_change_to_birth_date?) || (ckyc? && will_save_change_to_phone?)
+    will_save_change_to_PAN? || (kra? && will_save_change_to_birth_date?) || (ckyc_v1? && will_save_change_to_phone?)
   end
 
   def reset_fetched_data

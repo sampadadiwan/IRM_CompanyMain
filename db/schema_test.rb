@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -1287,6 +1287,90 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_150000) do
     t.index ["entity_id"], name: "index_ci_widgets_on_entity_id"
     t.index ["investment_opportunity_id"], name: "index_ci_widgets_on_investment_opportunity_id"
     t.index ["owner_type", "owner_id"], name: "index_ci_widgets_on_owner"
+  end
+
+  create_table "ckyc_connections", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "environment", limit: 10, default: "uat", null: false
+    t.string "re_id", limit: 30
+    t.string "branch_code", limit: 30
+    t.string "region_code", limit: 30
+    t.string "service_url", null: false
+    t.string "api_client_id", limit: 100, null: false
+    t.text "api_client_secret"
+    t.string "status", limit: 20, default: "not_tested", null: false
+    t.datetime "last_tested_at"
+    t.string "last_test_message"
+    t.date "encryption_cert_expires_on"
+    t.date "signing_cert_expires_on"
+    t.date "mtls_cert_expires_on"
+    t.json "expiry_alerts"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.text "encryption_cert_pem"
+    t.text "signing_cert_pem"
+    t.text "mtls_cert_pem"
+    t.index ["entity_id"], name: "index_ckyc_connections_on_entity_id", unique: true
+  end
+
+  create_table "ckyc_districts", force: :cascade do |t|
+    t.string "state_code", limit: 4, null: false
+    t.string "state_name", limit: 60, null: false
+    t.integer "district_code", null: false
+    t.string "district_name", limit: 80, null: false
+    t.string "pincode", limit: 6
+    t.index ["pincode"], name: "index_ckyc_districts_on_pincode"
+    t.index ["state_code", "district_code"], name: "index_ckyc_districts_on_state_code_and_district_code"
+  end
+
+  create_table "ckyc_identities", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.string "pan", limit: 10, null: false
+    t.string "customer_type", limit: 15, default: "individual", null: false
+    t.string "customer_ref", limit: 40
+    t.string "ckyc_number", limit: 20
+    t.string "ckyc_reference_id", limit: 40
+    t.datetime "last_searched_at"
+    t.datetime "consent_on_file_at"
+    t.string "ckyc_status", limit: 20, default: "not_registered", null: false
+    t.bigint "current_submission_id"
+    t.integer "otp_send_count", default: 0, null: false
+    t.datetime "otp_sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_ref"], name: "index_ckyc_identities_on_customer_ref", unique: true
+    t.index ["entity_id", "ckyc_status"], name: "index_ckyc_identities_on_entity_id_and_ckyc_status"
+    t.index ["entity_id", "pan"], name: "index_ckyc_identities_on_entity_id_and_pan", unique: true
+  end
+
+  create_table "ckyc_submissions", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "ckyc_identity_id", null: false
+    t.bigint "investor_kyc_id", null: false
+    t.string "kind", limit: 20, null: false
+    t.string "status", limit: 20, default: "waiting_to_send", null: false
+    t.string "digio_reference_id", limit: 60
+    t.string "digio_status", limit: 40
+    t.text "remarks"
+    t.string "result_ckyc_number", limit: 20
+    t.json "request_snapshot"
+    t.json "response_log"
+    t.json "matches"
+    t.date "decision_deadline_on"
+    t.string "decision", limit: 4
+    t.bigint "decided_by_id"
+    t.datetime "decided_at"
+    t.integer "attempts", default: 0, null: false
+    t.datetime "next_poll_at"
+    t.bigint "submitted_by_id"
+    t.datetime "submitted_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ckyc_identity_id", "created_at"], name: "index_ckyc_submissions_on_ckyc_identity_id_and_created_at"
+    t.index ["entity_id"], name: "index_ckyc_submissions_on_entity_id"
+    t.index ["investor_kyc_id"], name: "index_ckyc_submissions_on_investor_kyc_id"
+    t.index ["status", "next_poll_at"], name: "index_ckyc_submissions_on_status_and_next_poll_at"
   end
 
   create_table "commitment_adjustments", force: :cascade do |t|
@@ -4035,6 +4119,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_150000) do
     t.datetime "submitted_at"
     t.boolean "aml_manual_override", default: false, null: false
     t.text "aml_override_reason"
+    t.bigint "ckyc_identity_id"
+    t.json "ckyc_details"
+    t.index ["ckyc_identity_id"], name: "index_investor_kycs_on_ckyc_identity_id"
     t.index ["deleted_at"], name: "index_investor_kycs_on_deleted_at"
     t.index ["document_folder_id"], name: "index_investor_kycs_on_document_folder_id"
     t.index ["entity_id"], name: "index_investor_kycs_on_entity_id"
@@ -4297,6 +4384,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_150000) do
     t.string "phone", limit: 10
     t.integer "otp_resend_count", default: 0, null: false
     t.datetime "otp_sent_at"
+    t.integer "api_version", default: 1, null: false
     t.index ["entity_id"], name: "index_kyc_data_on_entity_id"
     t.index ["investor_kyc_id"], name: "index_kyc_data_on_investor_kyc_id"
   end
@@ -6389,6 +6477,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_150000) do
   add_foreign_key "ci_track_records", "investment_opportunities"
   add_foreign_key "ci_widgets", "entities"
   add_foreign_key "ci_widgets", "investment_opportunities"
+  add_foreign_key "ckyc_connections", "entities"
+  add_foreign_key "ckyc_identities", "entities"
+  add_foreign_key "ckyc_submissions", "ckyc_identities"
+  add_foreign_key "ckyc_submissions", "entities"
+  add_foreign_key "ckyc_submissions", "investor_kycs"
   add_foreign_key "commitment_adjustments", "capital_commitments"
   add_foreign_key "commitment_adjustments", "entities"
   add_foreign_key "commitment_adjustments", "exchange_rates"

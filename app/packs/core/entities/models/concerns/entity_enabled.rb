@@ -40,10 +40,43 @@ module EntityEnabled
     flag :support_agents, %i[kyc_onboarding_agent portfolio_company_agent fund_stats_agent folio_assistant portfolio_assistant fund_assistant report_analysis_agent portfolio_scoring_agent note_summarization_agent kyc_doc_extractor_agent deal_management_agent presentation_analyst_agent distribution_readiness_agent call_notice_agent cash_flow_assistant_agent data_quality_agent deals_report_agent esign_monitor_agent generic_chat_agent portfolio_report_agent rta_reconciliation_agent side_letter_obligation_agent template_fix_agent capital_remittance_reconciliation_agent cp_cs_extraction_agent]
 
     validate :validate_critical_flags
+    validate :validate_ckyc_connection
+    after_commit :record_ckyc_enabled, on: :update
   end
 
   def validate_critical_flags
     errors.add(:permissions, "FI code is required to enable CKYC") if (permissions.enable_ckyc? || permissions.enable_kra?) && entity_setting&.fi_code.blank?
+  end
+
+  # CKYC 2.0 (openspec/changes/ckyc-2-0-digio, D10): Enable CKYC can be switched ON only in the India region and with a
+  # Live connection whose last test passed. Checked only when the flag is being switched on, so an entity that
+  # already has it (or whose connection later fails) still saves; CKYC actions check CkycConnection#usable? themselves.
+  def validate_ckyc_connection
+    return unless permissions.enable_ckyc? && !ckyc_enabled_in_database?
+
+    if !CkycConnection.india_region?
+      errors.add(:permissions, "CKYC is only available in the India region")
+    elsif !ckyc_connection&.usable?
+      errors.add(:permissions, "CKYC needs a tested Live connection first")
+    end
+  end
+
+  def ckyc_enabled_in_database?
+    return false if new_record?
+
+    saved = attribute_in_database(:permissions)
+    saved.respond_to?(:enable_ckyc?) ? saved.enable_ckyc? : self.class.permissions.to_array(saved.to_i).include?(:enable_ckyc)
+  end
+
+  def record_ckyc_enabled
+    change = saved_change_to_permissions
+    return unless change
+
+    before, after = change.map { |v| v.respond_to?(:enable_ckyc?) ? v.enable_ckyc? : self.class.permissions.to_array(v.to_i).include?(:enable_ckyc) }
+    return if before == after
+
+    SecurityEvents.record("ckyc_connection.changed", entity_id: id,
+                                                     details: { change: after ? "ckyc_enabled" : "ckyc_disabled", environment: ckyc_connection&.environment, entity: name })
   end
 
   # This is for legacy code only, use entity.permissions.enable_xyz? going forward

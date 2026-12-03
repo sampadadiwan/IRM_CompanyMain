@@ -77,19 +77,6 @@
                     </div>
                     <% end %>
 
-                    <% if kyc_data.ckyc? %>
-                    <div class="form-group">
-                        <%= form.label :phone do %>
-                            Mobile number
-                            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Must be the mobile registered with CKYC (usually the one given to their bank). The OTP is sent there."></i>
-                        <% end %>
-                        <div class="input-group">
-                            <span class="input-group-text">+91</span>
-                            <%= form.text_field :phone, class: "form-control", inputmode: "numeric", autocomplete: "tel-national", placeholder: "98200 12345" %>
-                        </div>
-                        <small class="form-text text-muted"><i class="ti ti-device-mobile-message"></i> Required to send the CKYC OTP.</small>
-                    </div>
-                    <% end %>
 
 
                     <div class="form-group">

@@ -1,7 +1,5 @@
-<% phone = params[:phone].present? ? KycData.normalize_value_for(:phone, params[:phone]) : nil %>
-<% ckyc_phone_invalid = phone.blank? || phone.length != 10 %>
-<!-- KRA data is shown here when there is no CKYC step to come (CKYC off, or no usable mobile for it) -->
-<% kra_data_shown = (!@ckyc_enabled || ckyc_phone_invalid) && @kra_result[:success] && @kra_data&.full_name.present? %>
+<!-- KRA data is shown here when there is no CKYC step to come (CKYC off) -->
+<% kra_data_shown = !@ckyc_enabled && @kra_result[:success] && @kra_data&.full_name.present? %>
 
 <%= render NewCard.new(col_md: "col-md-8") do %>
 <%= render "/kyc_datas/lookup_steps", investor_kyc: @investor_kyc, current: :kra %>
@@ -52,7 +50,7 @@
 
   <!-- KRA failed: offer a re-fetch if the user may update the KRA data -->
   <% if !@kra_result[:success] && @kra_data.present? && @kra_data.persisted? && policy(@kra_data).update? %>
-    <%= button_to download_kra_data_investor_kyc_path(id: @investor_kyc.id, phone: phone), method: :get,
+    <%= button_to download_kra_data_investor_kyc_path(id: @investor_kyc.id), method: :get,
           class: "btn btn-outline-primary", data: { bs_toggle: "tooltip" },
           title: "Asks KRA again with the PAN and date of birth on this KYC" do %>
       <i class="ti ti-reload"></i> Re-fetch KRA Data
@@ -61,10 +59,9 @@
 
   <% if @ckyc_enabled %>
     <span class="d-inline-block" data-bs-toggle="tooltip"
-          title="<%= ckyc_phone_invalid ? "A 10-digit mobile number is needed for the CKYC OTP. Go back and add it to use CKYC." : "Searches CKYC and sends an OTP to the investor's mobile" %>">
+          title="Searches CKYC by PAN. CKYC sends an OTP to the investor's registered mobile and email, unless their consent is already on file">
       <%= button_to fetch_ckyc_data_investor_kyc_path(id: @investor_kyc.id), method: :get, class: "btn btn-primary",
-            disabled: ckyc_phone_invalid, data: { turbo: false } do %>
-        <%= hidden_field_tag :phone, phone %>
+            data: { turbo: false } do %>
         Continue to CKYC <i class="ti ti-arrow-right"></i>
       <% end %>
     </span>

@@ -1,0 +1,832 @@
+state_code,state_name,district_code,district_name
+AN,Andaman And Nicobar Islands,1037,Nicobars
+AN,Andaman And Nicobar Islands,453,North And Middle Andaman
+AN,Andaman And Nicobar Islands,1050,South Andamans
+AO,Army Post Office,726,Army Post Office
+AP,Andhra Pradesh,1056,Visakhapatanam
+AP,Andhra Pradesh,1091,Ntr
+AP,Andhra Pradesh,1083,Anakapalli
+AP,Andhra Pradesh,624,Anantapur
+AP,Andhra Pradesh,1084,Annamayya
+AP,Andhra Pradesh,973,Bapatla
+AP,Andhra Pradesh,341,Chittoor
+AP,Andhra Pradesh,1086,Eluru
+AP,Andhra Pradesh,1088,Kakinada
+AP,Andhra Pradesh,343,Krishna
+AP,Andhra Pradesh,1090,Nandyal
+AP,Andhra Pradesh,1093,Palnadu
+AP,Andhra Pradesh,345,Prakasam
+AP,Andhra Pradesh,340,Cuddapah
+AP,Andhra Pradesh,346,Nellore
+AP,Andhra Pradesh,342,Kurnool
+AP,Andhra Pradesh,750,"Ysr District, Kadapa (Cuddapah)"
+AP,Andhra Pradesh,349,Vizianagaram
+AP,Andhra Pradesh,348,Srikakulam
+AP,Andhra Pradesh,350,West Godavari
+AP,Andhra Pradesh,1096,Sri Sathya Sai
+AP,Andhra Pradesh,1097,Tirupati
+AP,Andhra Pradesh,1059,Y.S.R.
+AP,Andhra Pradesh,336,East Godavari
+AP,Andhra Pradesh,1082,Alluri Sitharama Raju
+AP,Andhra Pradesh,344,Guntur
+AP,Andhra Pradesh,1094,Parvathipuram Manyam
+AP,Andhra Pradesh,1004,Spsr Nellore
+AP,Andhra Pradesh,1089,Konaseema
+AP,Andhra Pradesh,625,Sri Potti Sriramulu Nellore
+AP,Andhra Pradesh,970,Kadapa
+AP,Andhra Pradesh,926,Warangal
+AP,Andhra Pradesh,924,Rangareddy
+AP,Andhra Pradesh,925,Mahabub Nagar
+AP,Andhra Pradesh,969,Hindupur
+AP,Andhra Pradesh,971,Madanapalle
+AP,Andhra Pradesh,972,Machilipatnam
+AP,Andhra Pradesh,974,Kovvur
+AR,Arunachal Pradesh,509,East Kameng
+AR,Arunachal Pradesh,518,Lohit
+AR,Arunachal Pradesh,521,Lower Dibang Valley
+AR,Arunachal Pradesh,515,Lower Subansiri
+AR,Arunachal Pradesh,514,Papum Pare
+AR,Arunachal Pradesh,1011,Shi Yomi
+AR,Arunachal Pradesh,756,Siang
+AR,Arunachal Pradesh,510,Tawang
+AR,Arunachal Pradesh,522,Tirap
+AR,Arunachal Pradesh,512,Upper Siang
+AR,Arunachal Pradesh,517,Upper Subansiri
+AR,Arunachal Pradesh,511,West Siang
+AR,Arunachal Pradesh,1034,Leparada
+AR,Arunachal Pradesh,513,East Siang
+AR,Arunachal Pradesh,516,Kurung Kumey
+AR,Arunachal Pradesh,519,Changlang
+AR,Arunachal Pradesh,508,West Kameng
+AR,Arunachal Pradesh,751,Anjaw
+AR,Arunachal Pradesh,753,Longding
+AR,Arunachal Pradesh,754,Lower Siang
+AR,Arunachal Pradesh,755,Namsai
+AR,Arunachal Pradesh,1010,Pakke Kessang
+AR,Arunachal Pradesh,520,Dibang Valley
+AR,Arunachal Pradesh,752,Kra Daadi
+AR,Arunachal Pradesh,1026,Kamle
+AS,Assam,761,Hojai
+AS,Assam,498,Jorhat
+AS,Assam,490,Karbi Anglong
+AS,Assam,505,Karimganj
+AS,Assam,762,Majuli
+AS,Assam,1027,Kamrup Metro
+AS,Assam,1053,South Salmara Mancachar
+AS,Assam,1085,Bajali
+AS,Assam,626,Baksa
+AS,Assam,487,Barpeta
+AS,Assam,757,Biswanath
+AS,Assam,504,Cachar
+AS,Assam,759,Chirang
+AS,Assam,496,Darrang
+AS,Assam,494,Bongaigaon
+AS,Assam,497,Lakhimpur
+AS,Assam,503,Dhemaji
+AS,Assam,493,Kokrajhar
+AS,Assam,492,Dhubri
+AS,Assam,501,Dibrugarh
+AS,Assam,631,Dima Hasao
+AS,Assam,491,Goalpara
+AS,Assam,499,Golaghat
+AS,Assam,506,Hailakandi
+AS,Assam,758,Charaideo
+AS,Assam,485,Kamrup
+AS,Assam,488,Marigaon
+AS,Assam,502,Tinsukia
+AS,Assam,489,Nagaon
+AS,Assam,486,Nalbari
+AS,Assam,630,Sivasagar
+AS,Assam,495,Sonitpur
+AS,Assam,628,Udalguri
+AS,Assam,764,West Karbi Anglong
+AS,Assam,507,North Cachar Hills
+BR,Bihar,578,Banka
+BR,Bihar,573,Begusarai
+BR,Bihar,577,Bhagalpur
+BR,Bihar,566,Bhojpur
+BR,Bihar,605,Gopalganj
+BR,Bihar,576,Jamui
+BR,Bihar,571,Jehanabad
+BR,Bihar,619,Katihar
+BR,Bihar,616,Khagaria
+BR,Bihar,574,Lakhisarai
+BR,Bihar,617,Madhepura
+BR,Bihar,606,Muzaffarpur
+BR,Bihar,563,Nalanda
+BR,Bihar,568,Nawada
+BR,Bihar,620,Purnia
+BR,Bihar,618,Saharsa
+BR,Bihar,603,Saran
+BR,Bihar,572,Sheikhpura
+BR,Bihar,608,Sitamarhi
+BR,Bihar,604,Siwan
+BR,Bihar,615,Supaul
+BR,Bihar,607,Vaishali
+BR,Bihar,1021,Purbi Champaran
+BR,Bihar,621,Araria
+BR,Bihar,565,Kaimur (Bhabua)
+BR,Bihar,575,Munger
+BR,Bihar,570,Gaya
+BR,Bihar,613,Madhubani
+BR,Bihar,562,Patna
+BR,Bihar,614,Samastipur
+BR,Bihar,922,Aurangabad
+BR,Bihar,612,Darbhanga
+BR,Bihar,633,Pashchim Champaran
+BR,Bihar,569,Arwal
+BR,Bihar,564,Buxar
+BR,Bihar,567,Rohtas
+BR,Bihar,609,Sheohar
+BR,Bihar,622,Kishanganj
+CG,Chhattisgarh,1029,Korea
+CG,Chhattisgarh,311,Kawardha
+CG,Chhattisgarh,313,Mahasamund
+CG,Chhattisgarh,312,Raipur
+CG,Chhattisgarh,310,Rajnandgaon
+CG,Chhattisgarh,326,Surguja
+CG,Chhattisgarh,320,Narayanpur
+CG,Chhattisgarh,768,Balod
+CG,Chhattisgarh,769,Baloda Bazar
+CG,Chhattisgarh,316,Bastar
+CG,Chhattisgarh,1075,Bijapur
+CG,Chhattisgarh,317,Dantewada
+CG,Chhattisgarh,314,Dhamtari
+CG,Chhattisgarh,309,Durg
+CG,Chhattisgarh,772,Gariyaband
+CG,Chhattisgarh,325,Jashpur
+CG,Chhattisgarh,318,Kanker
+CG,Chhattisgarh,322,Korba
+CG,Chhattisgarh,323,Janjgir-Champa
+CG,Chhattisgarh,780,Balrampur
+CG,Chhattisgarh,770,Bemetara
+CG,Chhattisgarh,1016,Gaurella Pendra Marwahi
+CG,Chhattisgarh,920,Kabirdham
+CG,Chhattisgarh,775,Kondagaon
+CG,Chhattisgarh,777,Mungeli
+CG,Chhattisgarh,324,Raigarh
+CG,Chhattisgarh,778,Sukma
+CG,Chhattisgarh,779,Surajpur
+CG,Chhattisgarh,636,Dakshin Bastar Dantewada
+CG,Chhattisgarh,637,Uttar Bastar Kanker
+CG,Chhattisgarh,952,Jagdalpur
+CH,Chandigarh,31,Chandigarh
+CH,Chandigarh,678,Sahibzada Ajit Singh Nagar
+DD,The Dadra And Nagar Haveli And Daman And Diu,1069,Dadra And Nagar Haveli
+DD,The Dadra And Nagar Haveli And Daman And Diu,223,Daman
+DD,The Dadra And Nagar Haveli And Daman And Diu,200,Diu
+DL,Delhi,1063,EAST
+DL,Delhi,1039,NORTH
+DL,Delhi,1049,SOUTH
+DL,Delhi,1073,CENTRAL
+DL,Delhi,1041,NORTH EAST
+DL,Delhi,1042,NORTH WEST
+DL,Delhi,1054,SOUTH WEST
+DL,Delhi,1052,SOUTH EAST
+DL,Delhi,782,NEW DELHI
+DL,Delhi,783,SHAHDARA
+DL,Delhi,714,WEST
+GA,Goa,228,South Goa
+GA,Goa,227,North Goa
+GA,Goa,991,Darbhanga
+GJ,Gujarat,915,Tapi
+GJ,Gujarat,215,Vadodara
+GJ,Gujarat,220,Valsad
+GJ,Gujarat,1079,Arvalli
+GJ,Gujarat,1068,Dang
+GJ,Gujarat,1067,Devbhumi Dwarka
+GJ,Gujarat,1064,Dohad
+GJ,Gujarat,201,Amreli
+GJ,Gujarat,217,Bharuch
+GJ,Gujarat,203,Bhavnagar
+GJ,Gujarat,199,Junagadh
+GJ,Gujarat,212,Anand
+GJ,Gujarat,197,Jamnagar
+GJ,Gujarat,213,Panch Mahals
+GJ,Gujarat,196,Rajkot
+GJ,Gujarat,642,Banas Kantha
+GJ,Gujarat,639,Ahmadabad
+GJ,Gujarat,640,Gandhinagar
+GJ,Gujarat,787,Botad
+GJ,Gujarat,945,Chhotaudepur
+GJ,Gujarat,207,Mahesana
+GJ,Gujarat,641,Sabar Kantha
+GJ,Gujarat,799,Surendranagar
+GJ,Gujarat,791,Gir Somnath
+GJ,Gujarat,793,Mahisagar
+GJ,Gujarat,795,Morbi
+GJ,Gujarat,204,Kachchh
+GJ,Gujarat,211,Kheda
+GJ,Gujarat,216,Narmada
+GJ,Gujarat,221,Navsari
+GJ,Gujarat,209,Patan
+GJ,Gujarat,198,Porbandar
+GJ,Gujarat,218,Surat
+GJ,Gujarat,219,The Dangs
+GJ,Gujarat,800,Tapi (Vyara)
+GJ,Gujarat,944,Botab
+HP,Himachal Pradesh,63,Chamba
+HP,Himachal Pradesh,62,Kangra
+HP,Himachal Pradesh,53,Solan
+HP,Himachal Pradesh,59,Una
+HP,Himachal Pradesh,1074,Bilaspur
+HP,Himachal Pradesh,1023,Hamirpur
+HP,Himachal Pradesh,1031,Lahul And Spiti
+HP,Himachal Pradesh,52,Shimla
+HP,Himachal Pradesh,55,Kinnaur
+HP,Himachal Pradesh,54,Kullu
+HP,Himachal Pradesh,61,Mandi
+HP,Himachal Pradesh,57,Sirmaur
+HR,Haryana,23,Ambala
+HR,Haryana,19,Bhiwani
+HR,Haryana,9,Faridabad
+HR,Haryana,16,Fatehabad
+HR,Haryana,15,Hisar
+HR,Haryana,14,Jhajjar
+HR,Haryana,18,Jind
+HR,Haryana,26,Kaithal
+HR,Haryana,21,Karnal
+HR,Haryana,27,Kurukshetra
+HR,Haryana,11,Mahendragarh
+HR,Haryana,25,Panchkula
+HR,Haryana,22,Panipat
+HR,Haryana,12,Rewari
+HR,Haryana,13,Rohtak
+HR,Haryana,17,Sirsa
+HR,Haryana,20,Sonipat
+HR,Haryana,1071,Charki Dadri
+HR,Haryana,1022,Gurugram
+HR,Haryana,993,Nuh
+HR,Haryana,804,Palwal
+HR,Haryana,716,Yamunanagar
+HR,Haryana,10,Gurgaon
+HR,Haryana,715,Mewat
+JH,Jharkhand,1045,Sahebganj
+JH,Jharkhand,1061,East Singhbum
+JH,Jharkhand,1048,Saraikela Kharsawan
+JH,Jharkhand,590,Ramgarh
+JH,Jharkhand,591,Bokaro
+JH,Jharkhand,582,Deoghar
+JH,Jharkhand,592,Chatra
+JH,Jharkhand,595,Dhanbad
+JH,Jharkhand,580,Dumka
+JH,Jharkhand,588,Garhwa
+JH,Jharkhand,579,Godda
+JH,Jharkhand,601,Gumla
+JH,Jharkhand,584,Jamtara
+JH,Jharkhand,647,Khunti
+JH,Jharkhand,593,Koderma
+JH,Jharkhand,587,Latehar
+JH,Jharkhand,602,Lohardaga
+JH,Jharkhand,581,Pakur
+JH,Jharkhand,596,Ranchi
+JH,Jharkhand,600,Simdega
+JH,Jharkhand,599,West Singhbhum
+JH,Jharkhand,643,Giridih
+JH,Jharkhand,645,Hazaribagh
+JH,Jharkhand,644,Palamu
+JH,Jharkhand,648,Purbi Singhbhum
+JH,Jharkhand,650,Pashchimi Singhbhum
+JK,Jammu And Kashmir,75,Kulgam
+JK,Jammu And Kashmir,74,Pulwama
+JK,Jammu And Kashmir,1077,Bandipora
+JK,Jammu And Kashmir,76,Baramulla
+JK,Jammu And Kashmir,66,Doda
+JK,Jammu And Kashmir,64,Jammu
+JK,Jammu And Kashmir,67,Kathua
+JK,Jammu And Kashmir,72,Budgam
+JK,Jammu And Kashmir,68,Poonch
+JK,Jammu And Kashmir,70,Reasi
+JK,Jammu And Kashmir,65,Udhampur
+JK,Jammu And Kashmir,655,Anantnag
+JK,Jammu And Kashmir,654,Ganderbal
+JK,Jammu And Kashmir,805,Kishtwar
+JK,Jammu And Kashmir,652,Rajouri
+JK,Jammu And Kashmir,717,Ramban
+JK,Jammu And Kashmir,651,Samba
+JK,Jammu And Kashmir,806,Shopian
+JK,Jammu And Kashmir,71,Srinagar
+JK,Jammu And Kashmir,77,Kupwara
+KA,Karnataka,379,Bagalkot
+KA,Karnataka,377,Bidar
+KA,Karnataka,367,Chitradurga
+KA,Karnataka,363,Dakshina Kannada
+KA,Karnataka,1076,Bengaluru Urban
+KA,Karnataka,1072,Chamarajanagara
+KA,Karnataka,371,Gadag
+KA,Karnataka,361,Hassan
+KA,Karnataka,359,Kodagu
+KA,Karnataka,355,Kolar
+KA,Karnataka,362,Udupi
+KA,Karnataka,370,Uttara Kannada
+KA,Karnataka,1098,Vijaynagar
+KA,Karnataka,360,Mandya
+KA,Karnataka,374,Raichur
+KA,Karnataka,364,Davangere
+KA,Karnataka,368,Dharwad
+KA,Karnataka,369,Haveri
+KA,Karnataka,373,Koppal
+KA,Karnataka,376,Yadgir
+KA,Karnataka,975,Bengaluru Rural
+KA,Karnataka,658,Chikkaballapura
+KA,Karnataka,906,Chikkamagaluru
+KA,Karnataka,905,Mysuru
+KA,Karnataka,659,Ramanagara
+KA,Karnataka,908,Ballari
+KA,Karnataka,912,Belagavi
+KA,Karnataka,909,Kalaburagi
+KA,Karnataka,907,Shivamogga
+KA,Karnataka,911,Vijayapura
+KA,Karnataka,904,Tumakuru
+KA,Karnataka,366,Shimoga
+KA,Karnataka,375,Gulbarga
+KA,Karnataka,380,Belgaum
+KA,Karnataka,910,Alund
+KA,Karnataka,976,Saraswathipuram
+KA,Karnataka,977,Athani
+KA,Karnataka,978,Nanjangud
+KA,Karnataka,979,Bailhongal
+KA,Karnataka,980,Hubballi
+KA,Karnataka,981,Joida
+KA,Karnataka,982,Madikeri
+KL,Kerala,425,Alappuzha
+KL,Kerala,421,Ernakulam
+KL,Kerala,423,Idukki
+KL,Kerala,414,Kannur
+KL,Kerala,427,Kollam
+KL,Kerala,424,Kottayam
+KL,Kerala,417,Kozhikode
+KL,Kerala,418,Malappuram
+KL,Kerala,419,Palakkad
+KL,Kerala,426,Pathanamthitta
+KL,Kerala,428,Thiruvananthapuram
+KL,Kerala,420,Thrissur
+KL,Kerala,415,Wayanad
+KL,Kerala,663,Kasaragod
+KL,Kerala,723,Mahe
+LA,Ladakh,1033,Leh Ladakh
+LA,Ladakh,80,Kargil
+LA,Ladakh,79,Leh
+LD,Lakshadweep,1032,Lakshadweep District
+LD,Lakshadweep,983,Kochi
+MH,Maharashtra,819,Ahmednagar
+MH,Maharashtra,256,Akola
+MH,Maharashtra,258,Amravati
+MH,Maharashtra,233,Beed
+MH,Maharashtra,255,Buldhana
+MH,Maharashtra,242,Dhule
+MH,Maharashtra,251,Gadchiroli
+MH,Maharashtra,252,Gondia
+MH,Maharashtra,247,Hingoli
+MH,Maharashtra,243,Jalgaon
+MH,Maharashtra,245,Jalna
+MH,Maharashtra,224,Mumbai
+MH,Maharashtra,248,Nanded
+MH,Maharashtra,244,Nandurbar
+MH,Maharashtra,234,Osmanabad
+MH,Maharashtra,246,Parbhani
+MH,Maharashtra,249,Nagpur
+MH,Maharashtra,237,Ratnagiri
+MH,Maharashtra,236,Kolhapur
+MH,Maharashtra,253,Bhandara
+MH,Maharashtra,238,Sangli
+MH,Maharashtra,230,Satara
+MH,Maharashtra,239,Sindhudurg
+MH,Maharashtra,231,Solapur
+MH,Maharashtra,225,Thane
+MH,Maharashtra,254,Wardha
+MH,Maharashtra,257,Washim
+MH,Maharashtra,250,Chandrapur
+MH,Maharashtra,259,Yavatmal
+MH,Maharashtra,235,Latur
+MH,Maharashtra,240,Nashik
+MH,Maharashtra,229,Pune
+MH,Maharashtra,241,Aurangabad
+MH,Maharashtra,722,Mumbai Suburban
+MH,Maharashtra,821,Palghar
+MH,Maharashtra,822,Raigad
+MH,Maharashtra,921,Raigarh
+MH,Maharashtra,949,Miraj
+MH,Maharashtra,950,Malegaon
+ML,Meghalaya,529,East Garo Hills
+ML,Meghalaya,523,East Khasi Hills
+ML,Meghalaya,524,Ri Bhoi
+ML,Meghalaya,528,South Garo Hills
+ML,Meghalaya,527,West Garo Hills
+ML,Meghalaya,526,West Khasi Hills
+ML,Meghalaya,823,East Jaintia Hills
+ML,Meghalaya,824,North Garo Hills
+ML,Meghalaya,825,South West Garo Hills
+ML,Meghalaya,826,South West Khasi Hills
+ML,Meghalaya,827,West Jaintia Hills
+ML,Meghalaya,525,Jaintia Hills
+ML,Meghalaya,985,Shillong
+ML,Meghalaya,986,Tura
+MN,Manipur,534,Thoubal
+MN,Manipur,538,Ukhrul
+MN,Manipur,533,Senapati
+MN,Manipur,536,Bishnupur
+MN,Manipur,535,Chandel
+MN,Manipur,532,Churachandpur
+MN,Manipur,531,Imphal East
+MN,Manipur,530,Imphal West
+MN,Manipur,537,Tamenglong
+MN,Manipur,828,Jiribam
+MN,Manipur,829,Kakching
+MN,Manipur,830,Kamjong
+MN,Manipur,831,Kangpokpi
+MN,Manipur,832,Noney
+MN,Manipur,833,Pherzawl
+MN,Manipur,834,Tengnoupal
+MN,Manipur,929,West Tripura
+MP,Madhya Pradesh,302,Anuppur
+MP,Madhya Pradesh,295,Balaghat
+MP,Madhya Pradesh,264,Barwani
+MP,Madhya Pradesh,273,Betul
+MP,Madhya Pradesh,275,Bhopal
+MP,Madhya Pradesh,262,Burhanpur
+MP,Madhya Pradesh,283,Chhatarpur
+MP,Madhya Pradesh,293,Chhindwara
+MP,Madhya Pradesh,282,Damoh
+MP,Madhya Pradesh,267,Dewas
+MP,Madhya Pradesh,266,Dhar
+MP,Madhya Pradesh,297,Dindori
+MP,Madhya Pradesh,285,Guna
+MP,Madhya Pradesh,288,Gwalior
+MP,Madhya Pradesh,670,Harda
+MP,Madhya Pradesh,274,Hoshangabad
+MP,Madhya Pradesh,265,Indore
+MP,Madhya Pradesh,298,Jabalpur
+MP,Madhya Pradesh,270,Jhabua
+MP,Madhya Pradesh,299,Katni
+MP,Madhya Pradesh,836,Khargone
+MP,Madhya Pradesh,296,Mandla
+MP,Madhya Pradesh,271,Mandsaur
+MP,Madhya Pradesh,290,Morena
+MP,Madhya Pradesh,307,Narsinghpur
+MP,Madhya Pradesh,272,Neemuch
+MP,Madhya Pradesh,308,Panna
+MP,Madhya Pradesh,278,Raisen
+MP,Madhya Pradesh,280,Rajgarh
+MP,Madhya Pradesh,269,Ratlam
+MP,Madhya Pradesh,277,Sagar
+MP,Madhya Pradesh,303,Satna
+MP,Madhya Pradesh,281,Sehore
+MP,Madhya Pradesh,294,Seoni
+MP,Madhya Pradesh,279,Shajapur
+MP,Madhya Pradesh,291,Sheopur
+MP,Madhya Pradesh,287,Shivpuri
+MP,Madhya Pradesh,305,Sidhi
+MP,Madhya Pradesh,284,Tikamgarh
+MP,Madhya Pradesh,268,Ujjain
+MP,Madhya Pradesh,300,Umaria
+MP,Madhya Pradesh,276,Vidisha
+MP,Madhya Pradesh,301,Shahdol
+MP,Madhya Pradesh,289,Datia
+MP,Madhya Pradesh,720,Alirajpur
+MP,Madhya Pradesh,292,Bhind
+MP,Madhya Pradesh,260,East Nimar
+MP,Madhya Pradesh,721,Ashoknagar
+MP,Madhya Pradesh,304,Rewa
+MP,Madhya Pradesh,835,Agar Malwa
+MP,Madhya Pradesh,999,Niwari
+MP,Madhya Pradesh,306,Singrauli
+MZ,Mizoram,1028,Khawzawl
+MZ,Mizoram,1046,Saitual
+MZ,Mizoram,539,Aizawl
+MZ,Mizoram,542,Champhai
+MZ,Mizoram,540,Kolasib
+MZ,Mizoram,545,Lawngtlai
+MZ,Mizoram,544,Lunglei
+MZ,Mizoram,546,Saiha
+MZ,Mizoram,541,Serchhip
+MZ,Mizoram,1012,Hnahthial
+MZ,Mizoram,837,Mamit
+NL,Nagaland,554,Kiphire
+NL,Nagaland,547,Kohima
+NL,Nagaland,557,Longleng
+NL,Nagaland,552,Mokokchung
+NL,Nagaland,553,Mon
+NL,Nagaland,549,Peren
+NL,Nagaland,550,Phek
+NL,Nagaland,548,Wokha
+NL,Nagaland,555,Tuensang
+NL,Nagaland,838,Zunheboto
+NL,Nagaland,551,Dimapur
+NL,Nagaland,1038,Noklak
+OD,Odisha,481,Bargarh
+OD,Odisha,463,Bhadrak
+OD,Odisha,458,Cuttack
+OD,Odisha,466,Dhenkanal
+OD,Odisha,469,Gajapati
+OD,Odisha,468,Ganjam
+OD,Odisha,460,Jagatsinghapur
+OD,Odisha,459,Jajapur
+OD,Odisha,483,Jharsuguda
+OD,Odisha,476,Kalahandi
+OD,Odisha,470,Kandhamal
+OD,Odisha,475,Rayagada
+OD,Odisha,473,Malkangiri
+OD,Odisha,471,Boudh
+OD,Odisha,480,Sambalpur
+OD,Odisha,478,Balangir
+OD,Odisha,457,Nayagarh
+OD,Odisha,477,Nuapada
+OD,Odisha,674,Anugul
+OD,Odisha,673,Baleshwar
+OD,Odisha,840,Deogarh
+OD,Odisha,461,Kendrapara
+OD,Odisha,465,Kendujhar
+OD,Odisha,672,Khordha
+OD,Odisha,472,Koraput
+OD,Odisha,464,Mayurbhanj
+OD,Odisha,843,Nabarangpur
+OD,Odisha,456,Puri
+OD,Odisha,844,Sonepur
+OD,Odisha,677,Sundargarh
+OD,Odisha,482,Debagarh
+OD,Odisha,676,Subarnapur
+OD,Odisha,918,Bhasma
+OD,Odisha,917,Sunabeda
+PB,Punjab,1060,Firozepur
+PB,Punjab,1015,Malerkotla
+PB,Punjab,34,Ludhiana
+PB,Punjab,50,Mansa
+PB,Punjab,35,Moga
+PB,Punjab,44,Pathankot
+PB,Punjab,32,Patiala
+PB,Punjab,28,Rupnagar
+PB,Punjab,45,Sangrur
+PB,Punjab,38,Tarn Taran
+PB,Punjab,29,Ropar
+PB,Punjab,30,Mohali
+PB,Punjab,42,Kapurthala
+PB,Punjab,37,Amritsar
+PB,Punjab,46,Barnala
+PB,Punjab,47,Bathinda
+PB,Punjab,48,Faridkot
+PB,Punjab,33,Fatehgarh Sahib
+PB,Punjab,51,Fazilka
+PB,Punjab,39,Gurdaspur
+PB,Punjab,41,Hoshiarpur
+PB,Punjab,40,Jalandhar
+PB,Punjab,994,S.A.S Nagar
+PB,Punjab,679,Shahid Bhagat Singh Nagar
+PB,Punjab,995,Sri Muktsar Sahib
+PB,Punjab,49,Muktsar
+PB,Punjab,847,Sahibzada Ajit Singh Nagar
+PB,Punjab,931,Chandighar
+PY,Puducherry,1020,Mahe
+PY,Puducherry,1019,Karaikal
+PY,Puducherry,386,Pondicherry
+PY,Puducherry,848,Yanam
+PY,Puducherry,725,Puducherry
+RJ,Rajasthan,1043,Pratapgarh
+RJ,Rajasthan,168,Ajmer
+RJ,Rajasthan,164,Alwar
+RJ,Rajasthan,185,Banswara
+RJ,Rajasthan,183,Baran
+RJ,Rajasthan,195,Barmer
+RJ,Rajasthan,178,Bharatpur
+RJ,Rajasthan,190,Bikaner
+RJ,Rajasthan,181,Bundi
+RJ,Rajasthan,176,Chittorgarh
+RJ,Rajasthan,187,Churu
+RJ,Rajasthan,166,Dausa
+RJ,Rajasthan,186,Dholpur
+RJ,Rajasthan,177,Dungarpur
+RJ,Rajasthan,191,Ganganagar
+RJ,Rajasthan,192,Hanumangarh
+RJ,Rajasthan,165,Jaipur
+RJ,Rajasthan,193,Jodhpur
+RJ,Rajasthan,179,Karauli
+RJ,Rajasthan,182,Kota
+RJ,Rajasthan,169,Nagaur
+RJ,Rajasthan,171,Pali
+RJ,Rajasthan,170,Rajsamand
+RJ,Rajasthan,180,Sawai Madhopur
+RJ,Rajasthan,188,Sikar
+RJ,Rajasthan,172,Sirohi
+RJ,Rajasthan,167,Tonk
+RJ,Rajasthan,173,Udaipur
+RJ,Rajasthan,184,Jhalawar
+RJ,Rajasthan,194,Jaisalmer
+RJ,Rajasthan,175,Bhilwara
+RJ,Rajasthan,849,Jalore
+RJ,Rajasthan,850,Jhunjhunu
+RJ,Rajasthan,902,Kishangarh
+SK,Sikkim,1062,East District
+SK,Sikkim,1051,South District
+SK,Sikkim,1058,West District
+SK,Sikkim,1040,North District
+SK,Sikkim,1092,Pakyong
+SK,Sikkim,1095,Soreng
+SK,Sikkim,928,Dimapur
+TG,Telangana,1087,Hanumakonda
+TG,Telangana,1025,Jangoan
+TG,Telangana,1017,Jayashankar Bhupalapally
+TG,Telangana,332,Adilabad
+TG,Telangana,328,Hyderabad
+TG,Telangana,335,Khammam
+TG,Telangana,330,Medak
+TG,Telangana,337,Nalgonda
+TG,Telangana,331,Nizamabad
+TG,Telangana,857,Bhadradri Kothagudem
+TG,Telangana,1024,Jagitial
+TG,Telangana,861,Jogulamba Gadwal
+TG,Telangana,862,Kamareddy
+TG,Telangana,692,Karimnagar
+TG,Telangana,1001,Kumuram Bheem Asifabad
+TG,Telangana,864,Mahabubabad
+TG,Telangana,865,Mahabubnagar
+TG,Telangana,866,Mancherial
+TG,Telangana,1000,Medchal Malkajgiri
+TG,Telangana,1002,Mulugu
+TG,Telangana,868,Nagarkurnool
+TG,Telangana,1003,Narayanpet
+TG,Telangana,869,Nirmal
+TG,Telangana,870,Peddapalli
+TG,Telangana,871,Rajanna Sircilla
+TG,Telangana,957,Ranga Reddy
+TG,Telangana,872,Sangareddy
+TG,Telangana,873,Siddipet
+TG,Telangana,874,Suryapet
+TG,Telangana,875,Vikarabad
+TG,Telangana,876,Wanaparthy
+TG,Telangana,879,Yadadri Bhuvanagiri
+TG,Telangana,329,K.V.Rangareddy
+TG,Telangana,956,Trimulgherry
+TG,Telangana,958,Sircilla
+TG,Telangana,961,Parkal
+TG,Telangana,966,Bhongir
+TG,Telangana,968,Gadwal
+TN,Tamil Nadu,1018,Mayiladuthurai
+TN,Tamil Nadu,387,Cuddalore
+TN,Tamil Nadu,396,Karur
+TN,Tamil Nadu,399,Madurai
+TN,Tamil Nadu,395,Perambalur
+TN,Tamil Nadu,393,Pudukkottai
+TN,Tamil Nadu,397,Ramanathapuram
+TN,Tamil Nadu,409,Salem
+TN,Tamil Nadu,405,Sivaganga
+TN,Tamil Nadu,392,Thanjavur
+TN,Tamil Nadu,400,Theni
+TN,Tamil Nadu,394,Tiruchirappalli
+TN,Tamil Nadu,385,Tiruvannamalai
+TN,Tamil Nadu,402,Tuticorin
+TN,Tamil Nadu,406,Vellore
+TN,Tamil Nadu,384,Villupuram
+TN,Tamil Nadu,401,Virudhunagar
+TN,Tamil Nadu,382,Kanchipuram
+TN,Tamil Nadu,388,Ariyalur
+TN,Tamil Nadu,381,Chennai
+TN,Tamil Nadu,412,Coimbatore
+TN,Tamil Nadu,408,Dharmapuri
+TN,Tamil Nadu,398,Dindigul
+TN,Tamil Nadu,411,Erode
+TN,Tamil Nadu,407,Krishnagiri
+TN,Tamil Nadu,389,Nagapattinam
+TN,Tamil Nadu,688,Kanniyakumari
+TN,Tamil Nadu,410,Namakkal
+TN,Tamil Nadu,684,Thiruvallur
+TN,Tamil Nadu,1005,Chengalpattu
+TN,Tamil Nadu,1006,Kallakurichi
+TN,Tamil Nadu,1008,Ranipet
+TN,Tamil Nadu,1007,Tenkasi
+TN,Tamil Nadu,690,The Nilgiris
+TN,Tamil Nadu,686,Thiruvarur
+TN,Tamil Nadu,1009,Tirupathur
+TN,Tamil Nadu,689,Tiruppur
+TN,Tamil Nadu,403,Tirunelveli
+TN,Tamil Nadu,391,Karaikal
+TN,Tamil Nadu,413,Nilgiris
+TN,Tamil Nadu,927,Pondicherry
+TR,Tripura,560,Dhalai
+TR,Tripura,561,North Tripura
+TR,Tripura,559,South Tripura
+TR,Tripura,853,Gomati
+TR,Tripura,854,Khowai
+TR,Tripura,855,Sepahijala
+TR,Tripura,856,Unakoti
+TR,Tripura,558,West Tripura
+TR,Tripura,987,Agartala
+TR,Tripura,988,Dharmanagar
+UK,Uttarakhand,1044,Rudra Prayag
+UK,Uttarakhand,1055,Uttar Kashi
+UK,Uttarakhand,129,Pauri Garhwal
+UK,Uttarakhand,127,Almora
+UK,Uttarakhand,146,Bageshwar
+UK,Uttarakhand,131,Chamoli
+UK,Uttarakhand,143,Champawat
+UK,Uttarakhand,136,Dehradun
+UK,Uttarakhand,144,Nainital
+UK,Uttarakhand,145,Pithoragarh
+UK,Uttarakhand,137,Tehri Garhwal
+UK,Uttarakhand,1013,Udam Singh Nagar
+UK,Uttarakhand,694,Garhwal
+UP,Uttar Pradesh,1030,Kushi Nagar
+UP,Uttar Pradesh,83,Aligarh
+UP,Uttar Pradesh,149,Bahraich
+UP,Uttar Pradesh,95,Banda
+UP,Uttar Pradesh,111,Barabanki
+UP,Uttar Pradesh,151,Basti
+UP,Uttar Pradesh,156,Deoria
+UP,Uttar Pradesh,87,Etawah
+UP,Uttar Pradesh,101,Fatehpur
+UP,Uttar Pradesh,82,Gautam Buddha Nagar
+UP,Uttar Pradesh,118,Ghazipur
+UP,Uttar Pradesh,154,Gorakhpur
+UP,Uttar Pradesh,85,Hathras
+UP,Uttar Pradesh,163,Jalaun
+UP,Uttar Pradesh,107,Jaunpur
+UP,Uttar Pradesh,161,Jhansi
+UP,Uttar Pradesh,93,Kannauj
+UP,Uttar Pradesh,91,Kanpur Dehat
+UP,Uttar Pradesh,90,Kanpur Nagar
+UP,Uttar Pradesh,162,Lalitpur
+UP,Uttar Pradesh,98,Mahoba
+UP,Uttar Pradesh,142,Pilibhit
+UP,Uttar Pradesh,1047,Sant Kabeer Nagar
+UP,Uttar Pradesh,117,Sonbhadra
+UP,Uttar Pradesh,102,Varanasi
+UP,Uttar Pradesh,155,Maharajganj
+UP,Uttar Pradesh,159,Agra
+UP,Uttar Pradesh,112,Ambedkar Nagar
+UP,Uttar Pradesh,88,Auraiya
+UP,Uttar Pradesh,109,Azamgarh
+UP,Uttar Pradesh,106,Ballia
+UP,Uttar Pradesh,122,Bareilly
+UP,Uttar Pradesh,132,Bijnor
+UP,Uttar Pradesh,121,Budaun
+UP,Uttar Pradesh,84,Bulandshahr
+UP,Uttar Pradesh,103,Chandauli
+UP,Uttar Pradesh,96,Chitrakoot
+UP,Uttar Pradesh,89,Etah
+UP,Uttar Pradesh,92,Farrukhabad
+UP,Uttar Pradesh,81,Ghaziabad
+UP,Uttar Pradesh,119,Hardoi
+UP,Uttar Pradesh,100,Kaushambi
+UP,Uttar Pradesh,141,Kheri
+UP,Uttar Pradesh,113,Lucknow
+UP,Uttar Pradesh,86,Mainpuri
+UP,Uttar Pradesh,158,Mathura
+UP,Uttar Pradesh,105,Mau
+UP,Uttar Pradesh,116,Mirzapur
+UP,Uttar Pradesh,123,Moradabad
+UP,Uttar Pradesh,135,Muzaffarnagar
+UP,Uttar Pradesh,147,Gonda
+UP,Uttar Pradesh,125,Rampur
+UP,Uttar Pradesh,133,Saharanpur
+UP,Uttar Pradesh,120,Shahjahanpur
+UP,Uttar Pradesh,108,Sultanpur
+UP,Uttar Pradesh,94,Unnao
+UP,Uttar Pradesh,160,Firozabad
+UP,Uttar Pradesh,697,Baghpat
+UP,Uttar Pradesh,128,Meerut
+UP,Uttar Pradesh,698,Rae Bareli
+UP,Uttar Pradesh,890,Siddharth Nagar
+UP,Uttar Pradesh,140,Sitapur
+UP,Uttar Pradesh,937,Amethi
+UP,Uttar Pradesh,938,Amroha
+UP,Uttar Pradesh,997,Ayodhya
+UP,Uttar Pradesh,148,Balrampur
+UP,Uttar Pradesh,882,Bhadohi
+UP,Uttar Pradesh,97,Hamirpur
+UP,Uttar Pradesh,940,Hapur
+UP,Uttar Pradesh,1014,Kasganj
+UP,Uttar Pradesh,115,Pratapgarh
+UP,Uttar Pradesh,996,Prayagraj
+UP,Uttar Pradesh,939,Sambhal
+UP,Uttar Pradesh,998,Shamli
+UP,Uttar Pradesh,889,Shravasti
+UP,Uttar Pradesh,99,Allahabad
+UP,Uttar Pradesh,110,Faizabad
+UP,Uttar Pradesh,124,Jyotiba Phule Nagar
+UP,Uttar Pradesh,696,Mahamaya Nagar
+UP,Uttar Pradesh,886,Lakhimpur - Kheri
+UP,Uttar Pradesh,888,Shamali (Prabuddh Nagar)
+UP,Uttar Pradesh,923,Haridwar
+WB,West Bengal,1081,24 Paraganas North
+WB,West Bengal,1080,24 Paraganas South
+WB,West Bengal,1066,Dinajpur Dakshin
+WB,West Bengal,1065,Dinajpur Uttar
+WB,West Bengal,1035,Medinipur East
+WB,West Bengal,1036,Medinipur West
+WB,West Bengal,1070,Coochbehar
+WB,West Bengal,433,Hooghly
+WB,West Bengal,432,Howrah
+WB,West Bengal,444,Jalpaiguri
+WB,West Bengal,429,Kolkata
+WB,West Bengal,707,Maldah
+WB,West Bengal,451,Murshidabad
+WB,West Bengal,450,Nadia
+WB,West Bengal,900,Purulia
+WB,West Bengal,435,Bankura
+WB,West Bengal,439,Birbhum
+WB,West Bengal,893,Darjeeling
+WB,West Bengal,891,Alipurduar
+WB,West Bengal,894,Jhargram
+WB,West Bengal,895,Kalimpong
+WB,West Bengal,914,Paschim Bardhaman
+WB,West Bengal,913,Purba Bardhaman
+WB,West Bengal,710,Koch Bihar

@@ -172,6 +172,12 @@ class InvestorKyc < ApplicationRecord
   attr_accessor :phone
 
   belongs_to :verified_by, class_name: "User", optional: true
+  # CKYC 2.0: the registry person this KYC's PAN belongs to at this entity (design ④). Set on save from
+  # the PAN; a KYC without a PAN has none.
+  belongs_to :ckyc_identity, optional: true
+  # CKYC 2.0 registrations sent from this KYC: an audit trail of what went to the registry, so a KYC
+  # that sent one can't be deleted (assumption A38)
+  has_many :ckyc_submissions, dependent: :restrict_with_error
 
   validates :kyc_type, :address, :full_name, :birth_date, :PAN, :bank_name, :bank_branch, :bank_account_type, :bank_account_number, :ifsc_code, presence: true
 
@@ -382,6 +388,7 @@ class InvestorKyc < ApplicationRecord
   end
 
   before_save :set_investor_name
+  before_save :assign_ckyc_identity, if: -> { new_record? || will_save_change_to_PAN? || will_save_change_to_kyc_type? || ckyc_identity_id.nil? }
   def set_investor_name
     self.type = type_from_kyc_type
     Rails.logger.debug { "self.type: #{type}" }
@@ -569,7 +576,27 @@ class InvestorKyc < ApplicationRecord
   end
 
   def self.ransackable_scopes(_auth_object = nil)
-    %i[verified expired not_expired due]
+    %i[verified expired not_expired due ckyc_status_eq]
+  end
+
+  # CKYC 2.0 list filter (H23, E47): q[ckyc_status_eq]=<CkycIdentity status>. "not_registered" means a
+  # verified KYC whose person has no CKYC number and nothing in progress (or no identity yet).
+  scope :ckyc_status_eq, lambda { |status|
+    status = status.to_s
+    if status == "not_registered"
+      rel = where(verified: true).left_joins(:ckyc_identity)
+      rel.where(ckyc_identities: { id: nil })
+         .or(rel.where(ckyc_identities: { ckyc_number: nil, ckyc_status: %w[not_registered rejected failed] }))
+    elsif CkycIdentity::STATUSES.include?(status)
+      joins(:ckyc_identity).where(ckyc_identities: { ckyc_status: status })
+    else
+      none
+    end
+  }
+
+  # The CKYC column of the KYC list (H27); the list preloads ckyc_identity (E45)
+  def ckyc_status_label
+    CkycIdentity::LABELS[ckyc_identity.ckyc_status] if ckyc_identity
   end
 
   def face_value_for_redemption(start_date: nil, end_date: nil)
@@ -594,6 +621,33 @@ class InvestorKyc < ApplicationRecord
   def agreement_unit_setting
     entity.funds.first.fund_unit_settings.where(name: agreement_unit_type).first
   end
+
+  # The CKYC identity for this KYC's entity + PAN (created on first use). Only in the India region,
+  # where CKYC exists (D12); identities are cheap rows, so every KYC with a PAN gets one.
+  def assign_ckyc_identity
+    self.ckyc_identity = CkycConnection.india_region? ? CkycIdentity.for(self) : nil
+  end
+
+  # The identity, linking one now when this KYC was saved before CKYC 2.0 and has none yet. Writes:
+  # call it only from POSTs and jobs. Pages use ckyc_identity_found.
+  def ckyc_identity!
+    return ckyc_identity if ckyc_identity || !CkycConnection.india_region?
+
+    identity = CkycIdentity.for(self)
+    return if identity.nil?
+
+    # Only the link: a full save would re-run every KYC callback on a POST that isn't editing the KYC
+    update_column(:ckyc_identity_id, identity.id) if persisted? # rubocop:disable Rails/SkipsModelValidations
+    self.ckyc_identity = identity
+  end
+
+  # Read-only: the linked identity, or the one already holding this KYC's PAN
+  def ckyc_identity_found
+    ckyc_identity || CkycIdentity.existing_for(self)
+  end
+
+  # Whether CKYC can know this KYC's PAN at all
+  def ckyc_pan? = CkycIdentity.pan_shaped?(self.PAN)
 
   def ckyc_data
     kyc_datas.ckyc.where(PAN: KycData.normalize_value_for(:PAN, self.PAN)).last

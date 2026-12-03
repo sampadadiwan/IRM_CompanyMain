@@ -1,5 +1,6 @@
 class KycDatasController < ApplicationController
-  before_action :set_kyc_data, only: %i[show edit update toggle_approved refresh send_ckyc_otp download_ckyc_with_otp destroy choose_ckyc_record select_ckyc_record]
+  before_action :set_kyc_data, only: %i[show edit update toggle_approved refresh send_ckyc_otp download_ckyc_with_otp destroy choose_ckyc_record select_ckyc_record
+                                        ckyc_consent send_ckyc_consent_form use_ckyc_uploaded_form ckyc_face_auth]
   after_action :verify_authorized, except: %i[index search show]
 
   def index
@@ -46,6 +47,7 @@ class KycDatasController < ApplicationController
   # Renders the form for creating a new KYCData record
   def new
     @kyc_data = KycData.new(kyc_data_params)
+    @kyc_data.api_version = 2 if @kyc_data.ckyc? # CKYC 2.0: no mobile number needed
 
     # If the entity is not explicitly set, inherit it from the linked investor_kyc
     @kyc_data.entity ||= @kyc_data.investor_kyc.entity
@@ -72,6 +74,7 @@ class KycDatasController < ApplicationController
   # Handles submission of the new KYCData form
   def create
     @kyc_data = KycData.new(kyc_data_params)
+    @kyc_data.api_version = 2 if @kyc_data.ckyc? # CKYC 2.0: no mobile number needed
     authorize(@kyc_data)
 
     if @kyc_data.save
@@ -196,12 +199,12 @@ class KycDatasController < ApplicationController
 
   # Sends OTP to retrieve CKYC data, either by searching or directly using identifier
   def send_ckyc_otp
-    back_to = params[:back_to] || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
+    back_to = safe_back_to || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
 
     # E6: a GET (a redirect, refresh or Back) re-shows a pending OTP instead of sending another; only the
     # Resend OTP button (PUT) asks for a new one
     if request.get? && (pending_request_id = @kyc_data.pending_otp_request_id)
-      flash.now[:notice] = "An OTP was already sent to #{@kyc_data.masked_phone}. Enter it below, or use Resend OTP."
+      flash.now[:notice] = "An OTP was already sent to the investor. Enter it below, or use Resend OTP."
       return render :enter_ckyc_otp, locals: { ckyc_data: @kyc_data, request_id: pending_request_id, back_to: }
     end
 
@@ -216,9 +219,15 @@ class KycDatasController < ApplicationController
     end
 
     # E8: CKYC found several records for the PAN - the user picks one before an OTP is sent
-    return redirect_to(choose_ckyc_record_kyc_data_path(@kyc_data, back_to:), notice: msg) if @kyc_data.status == KycData::MULTIPLE_FOUND
+    # (no banner: the choose page says how many records there are)
+    return redirect_to(choose_ckyc_record_kyc_data_path(@kyc_data, back_to:)) if @kyc_data.status == KycData::MULTIPLE_FOUND
+    # CKYC 2.0: no mobile/email on the record - consent by form or face check
+    return redirect_to(ckyc_consent_kyc_data_path(@kyc_data, back_to:), notice: msg) if @kyc_data.status == KycData::CONSENT_NEEDED
 
-    if success
+    if success && request_id.blank?
+      # Consent already on file: the record was downloaded without an OTP
+      redirect_to back_to, notice: msg
+    elsif success
       # Show OTP entry page
       flash.now[:notice] = msg
       render :enter_ckyc_otp, locals: { ckyc_data: @kyc_data, request_id: request_id, back_to: back_to }
@@ -237,13 +246,13 @@ class KycDatasController < ApplicationController
     # The OTP's request id is read from the record (logged when the OTP was sent), not from the page address;
     # a posted one is still accepted for API callers that saved it from the OTP step
     request_id = @kyc_data.pending_otp_request_id || params[:request_id]
-    back_to = params[:back_to] || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
+    back_to = safe_back_to || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
 
     # Without a request_id there is no OTP to check: the OTP step has to start again
     return redirect_to(back_to, alert: "This OTP session has ended. Please request a new OTP.") if request_id.blank?
-    return render_otp_screen(request_id, back_to, "Please enter the OTP sent to the investor's mobile.") if otp.blank?
+    return render_otp_screen(request_id, back_to, "Please enter the OTP the investor received.") if otp.blank?
 
-    success, msg = CkycKraService.new.get_ckyc_data(otp.to_s.strip, @kyc_data, request_id)
+    success, msg = CkycKraService.new.get_ckyc_data(otp.to_s.strip, @kyc_data, request_id, channel: params[:otp_channel].presence || "MOBILE")
     return render_otp_screen(request_id, back_to, msg) unless success
 
     redirect_to back_to, notice: msg
@@ -252,7 +261,7 @@ class KycDatasController < ApplicationController
   # E8: CKYC returned several records for the PAN; show them so the user can pick the investor's
   def choose_ckyc_record
     @candidates = @kyc_data.ckyc_search_candidates
-    back_to = params[:back_to] || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
+    back_to = safe_back_to || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
     return redirect_to(back_to, alert: "There are no CKYC records to choose from. Please search again.") if @candidates.empty?
 
     render :choose_ckyc_record, locals: { ckyc_data: @kyc_data, candidates: @candidates, back_to: }
@@ -260,20 +269,68 @@ class KycDatasController < ApplicationController
 
   # E8: the chosen record gets the OTP
   def select_ckyc_record
-    back_to = params[:back_to] || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
+    back_to = safe_back_to || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
     success, msg, request_id = CkycKraService.new.choose_ckyc_record_and_send_otp(@kyc_data, params[:ckyc_number])
 
-    if success
+    if @kyc_data.reload.status == KycData::CONSENT_NEEDED
+      redirect_to ckyc_consent_kyc_data_path(@kyc_data, back_to:), notice: msg
+    elsif success && request_id.blank?
+      redirect_to back_to, notice: msg
+    elsif success
       flash.now[:notice] = msg
-      render :enter_ckyc_otp, locals: { ckyc_data: @kyc_data.reload, request_id:, back_to: }
+      render :enter_ckyc_otp, locals: { ckyc_data: @kyc_data, request_id:, back_to: }
     else
       redirect_to choose_ckyc_record_kyc_data_path(@kyc_data, back_to:), alert: msg
     end
   end
 
+  # ── CKYC 2.0 consent fallbacks (phase 4, design ⑥) ──
+
+  # The consent step for a record without mobile/email: a consent form (fund users) or a live photo
+  # (the investor on their own KYC, never while support is signed in as them)
+  def ckyc_consent
+    back_to = safe_back_to || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
+    render :ckyc_consent, locals: { ckyc_data: @kyc_data, back_to:, uploaded_form: Ckyc::ConsentDocuments.uploaded_form(@kyc_data.investor_kyc),
+                                    face_check: policy(@kyc_data).ckyc_face_auth? && !impersonating?,
+                                    consent_form: policy(@kyc_data).send_ckyc_consent_form? }
+  end
+
+  # H14: generate the consent form and send it for e-signing
+  def send_ckyc_consent_form
+    result = Ckyc::Lookup.new(@kyc_data).send_consent_form(current_user)
+    redirect_to ckyc_consent_kyc_data_path(@kyc_data, back_to: safe_back_to), (result.success? ? :notice : :alert) => result.message
+  end
+
+  # E22: download with a signed form the fund uploaded (owner tag "CKYC Download Consent")
+  def use_ckyc_uploaded_form
+    back_to = safe_back_to || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
+    form = Ckyc::ConsentDocuments.uploaded_form(@kyc_data.investor_kyc)
+    if form.nil?
+      return redirect_to(ckyc_consent_kyc_data_path(@kyc_data, back_to:),
+                         alert: "Upload the signed form to the KYC with the tag \"#{Ckyc::ConsentDocuments::UPLOADED_TAG}\" first.")
+    end
+
+    result = Ckyc::Lookup.new(@kyc_data).download_with_form(Ckyc::ConsentDocuments.base64(form))
+    return redirect_to(back_to, notice: result.message) if result.downloaded?
+
+    redirect_to ckyc_consent_kyc_data_path(@kyc_data, back_to:), alert: result.message
+  end
+
+  # H13: the investor's live photo as consent. X27: never while support is signed in as the investor.
+  def ckyc_face_auth
+    raise Pundit::NotAuthorizedError, "A face check can't be done while signed in as someone else" if impersonating?
+
+    back_to = safe_back_to || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
+    photo = params[:photo].to_s.sub(/\Adata:[^,]*,/, "")
+    result = Ckyc::Lookup.new(@kyc_data).face_check(photo)
+    return redirect_to(back_to, notice: result.message) if result.downloaded?
+
+    redirect_to ckyc_consent_kyc_data_path(@kyc_data, back_to:), alert: result.message
+  end
+
   # Used to re-fetch CKYC or KRA data again based on existing KycData record
   def refresh
-    back_to = params[:back_to] || kyc_data_path(@kyc_data)
+    back_to = safe_back_to || kyc_data_path(@kyc_data)
 
     if @kyc_data.kra?
       kra_success, msg = CkycKraService.new.get_kra_data(@kyc_data)
@@ -302,6 +359,18 @@ class KycDatasController < ApplicationController
   end
 
   private
+
+  # back_to comes back to us in links and redirects ("Skip for now", after a download): only a path on
+  # this site is kept, so it can't carry a javascript: URL or send the user to another site
+  def safe_back_to
+    path = params[:back_to].to_s
+    path if path.start_with?("/") && !path.start_with?("//") && path.exclude?("\\") && !path.match?(/[\r\n]/)
+  end
+
+  # Support signed in as this user (UsersController#login_as)
+  def impersonating?
+    session[:support_user_id].present?
+  end
 
   def render_otp_screen(request_id, back_to, alert)
     flash.now[:alert] = alert

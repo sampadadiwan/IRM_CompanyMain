@@ -73,6 +73,9 @@ module SecurityEventCatalogue
     "api_token.revoked" => { category: "credential", label: "API key revoked", detail_keys: %w[name] },
     "mobile_device.revoked" => { category: "credential", label: "Phone signed out", detail_keys: %w[name reason] },
     "connected_app.authorised" => { category: "credential", label: "Connected app authorised", detail_keys: %w[app scopes] },
+    # CKYC 2.0: a fund's hosted CKYC connection created, its service or API secret replaced, or CKYC switched on
+    # (openspec/changes/ckyc-2-0-digio, Security item 20)
+    "ckyc_connection.changed" => { category: "credential", label: "CKYC connection changed", detail_keys: %w[change environment entity] },
     # Integrations (openspec/changes/integration-connections, design Security item 20)
     "integration.connected" => { category: "credential", label: "Integration connected", detail_keys: %w[system account simulated via], alert: true },
     "integration.reconnected" => { category: "credential", label: "Integration reconnected", detail_keys: %w[system account] },
@@ -164,6 +167,8 @@ module SecurityEventCatalogue
     "connected_app.authorised" => { normal: "Expected when the person connects an app, such as an AI assistant.",
                                     act: "If they didn't mean to, ask them to sign out of it and " \
                                          "#{SUPPORT_REPORT}." },
+    "ckyc_connection.changed" => { normal: "Expected when CapHive support sets up or changes the firm's CKYC registry connection, or switches CKYC on.",
+                                   act: "If nobody meant to, #{SUPPORT_REPORT}." },
     "integration.connected" => { normal: "Expected when a company admin connects the firm to another system, such as Slack.",
                                  act: "If nobody meant to, disconnect it in Settings › Integrations and #{SUPPORT_REPORT}." },
     "integration.reconnected" => { normal: "Expected after the other system refused access and an admin signed in again.", act: nil },

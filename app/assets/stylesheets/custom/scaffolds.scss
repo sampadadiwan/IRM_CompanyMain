@@ -1238,6 +1238,12 @@ select {
 .topbar {
   .navbar {
     .message-body {
+      // The theme caps .message-body at 420px but never lets it scroll, so a long
+      // menu (support users get Support / Support Console / Integrations health /
+      // Simulators) spilled past the box and the Log Out row was drawn over the
+      // last items. Scroll the items inside the cap; Log Out stays below them.
+      overflow-y: auto;
+
       i {
         font-size: 2em;
       }

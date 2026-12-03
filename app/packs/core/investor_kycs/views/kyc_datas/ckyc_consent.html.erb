@@ -1,0 +1,80 @@
+<%# CKYC 2.0 consent step (phase 4, design ⑥): the record has no mobile or email, so no OTP can be sent.
+    locals: ckyc_data, back_to, uploaded_form (Document or nil), face_check (bool: the investor themself),
+    consent_form (bool: a fund user who may send the form) %>
+<%= render NewCard.new(col_md: "col-md-8") do %>
+  <%= render "/kyc_datas/lookup_steps", investor_kyc: ckyc_data.investor_kyc, current: :otp %>
+  <%= render FormCard.new(title: "<i class='ti ti-file-certificate me-1'></i> CKYC — Investor's consent") do %>
+    <div class="alert alert-info d-flex align-items-start gap-2" role="status">
+      <i class="ti ti-info-circle fs-5"></i>
+      <div>
+        CKYC has no mobile number or email for <strong><%= ckyc_data.investor_kyc.full_name %></strong> (PAN <%= ckyc_data.PAN %>),
+        so it can't send an OTP. CKYC needs the investor's consent another way before the record can be downloaded.
+        <div class="small text-muted mt-1">CKYC also checks the date of birth on the KYC against its record.</div>
+      </div>
+    </div>
+
+    <% if ckyc_data.status == "Consent Form Sent" %>
+      <div class="alert alert-secondary d-flex align-items-start gap-2" role="status" id="consent_form_sent">
+        <i class="ti ti-mail-forward fs-5"></i>
+        <div>A consent form was sent for e-signing. The record is downloaded automatically once the investor signs it.</div>
+      </div>
+    <% end %>
+
+    <div class="d-flex flex-column gap-3">
+      <% if face_check %>
+        <div class="border rounded p-3" data-controller="ckyc-face-capture" data-ckyc-face-capture-max-bytes-value="<%= Ckyc::Lookup::MAX_PHOTO_BYTES %>">
+          <h4 class="mb-1"><i class="ti ti-camera"></i> Take a live photo</h4>
+          <p class="small text-muted mb-2">CKYC compares it with the photo on your record. Face the camera in good light, without glasses or a cap.</p>
+          <video data-ckyc-face-capture-target="video" class="rounded border w-100 d-none" style="max-width: 360px;" autoplay playsinline muted></video>
+          <canvas data-ckyc-face-capture-target="canvas" class="d-none"></canvas>
+          <img data-ckyc-face-capture-target="preview" class="rounded border d-none" style="max-width: 360px;" alt="Your photo">
+          <div class="small text-danger mt-1" data-ckyc-face-capture-target="error" role="alert"></div>
+          <%= form_tag ckyc_face_auth_kyc_data_path(ckyc_data, back_to:), method: :post, data: { turbo: false, ckyc_face_capture_target: "form" } do %>
+            <%= hidden_field_tag :photo, nil, data: { ckyc_face_capture_target: "photo" } %>
+            <div class="d-flex gap-2 mt-2">
+              <button type="button" class="btn btn-outline-primary" data-action="ckyc-face-capture#start" data-ckyc-face-capture-target="startButton">
+                <i class="ti ti-camera"></i> Take a live photo
+              </button>
+              <button type="button" class="btn btn-primary d-none" data-action="ckyc-face-capture#capture" data-ckyc-face-capture-target="captureButton">
+                <i class="ti ti-capture"></i> Capture and send
+              </button>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% if consent_form %>
+        <div class="border rounded p-3">
+          <h4 class="mb-1"><i class="ti ti-signature"></i> Consent form</h4>
+          <p class="small text-muted mb-2">
+            CapHive prepares CERSAI's consent form with the investor's name, date of birth, PAN and CKYC reference and sends it to
+            <strong><%= Ckyc::ConsentDocuments.signer_email(ckyc_data.investor_kyc) || "the investor's e-sign email (none on the KYC yet)" %></strong>
+            to e-sign. The record is downloaded as soon as it is signed.
+          </p>
+          <%= button_to send_ckyc_consent_form_kyc_data_path(ckyc_data, back_to:), method: :post, class: "btn btn-primary", data: { turbo: false } do %>
+            <i class="ti ti-send"></i> Send consent form to investor
+          <% end %>
+          <% if uploaded_form %>
+            <hr>
+            <p class="small text-muted mb-2">
+              A signed form is attached to the KYC: <strong><%= uploaded_form.name %></strong> (tag "<%= Ckyc::ConsentDocuments::UPLOADED_TAG %>").
+            </p>
+            <%= button_to use_ckyc_uploaded_form_kyc_data_path(ckyc_data, back_to:), method: :post, class: "btn btn-outline-primary", data: { turbo: false } do %>
+              <i class="ti ti-file-upload"></i> Use uploaded form
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <% unless face_check || consent_form %>
+        <p class="text-muted mb-0">Ask the fund to send you a consent form to sign.</p>
+      <% end %>
+
+      <div>
+        <%= link_to back_to, class: "btn btn-outline-secondary", data: { turbo: false } do %>
+          <i class="ti ti-arrow-right"></i> Skip for now
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+<% end %>

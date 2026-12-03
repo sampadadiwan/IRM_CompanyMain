@@ -19,6 +19,13 @@ namespace :admin do
   resources :quick_link_steps
   resources :users
   resources :entities
+  # CKYC 2.0 hosted connections (openspec/changes/ckyc-2-0-digio, ①)
+  resources :ckyc_connections do
+    member do
+      post :test_connection
+      get :certificate
+    end
+  end
   resources :documents
   resources :investments
   resources :aggregate_investments

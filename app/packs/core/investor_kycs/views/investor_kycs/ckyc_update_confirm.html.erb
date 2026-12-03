@@ -1,0 +1,44 @@
+<%# CKYC update when the person's KYCs disagree (E44): what differs, and which KYC will be sent.
+    @diff is a Ckyc::KycDiff. %>
+<% source = @diff.source %>
+<%= render NewCard.new(col_md: "col-md-10") do %>
+  <%= render FormCard.new(title: "<i class='ti ti-refresh me-1'></i> Update CKYC record — #{h(@investor_kyc.full_name)}") do %>
+    <div class="alert alert-warning" id="ckyc_update_differences">
+      <strong>These KYCs differ: <%= @diff.differences.join(", ") %></strong>
+    </div>
+    <div class="table-responsive mb-3">
+      <table class="table table-bordered align-top" id="ckyc_update_table">
+        <thead>
+          <tr>
+            <th></th>
+            <% @diff.kycs.each do |kyc| %>
+              <th class="<%= 'table-primary' if kyc == source %>">
+                <%= link_to "KYC ##{kyc.id}", investor_kyc_path(kyc) %> · <%= kyc.investor&.investor_name %>
+                <div class="small fw-normal text-muted">Last changed <%= l(kyc.updated_at.to_date) %><%= " · will be sent" if kyc == source %></div>
+              </th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% @diff.table.each do |label, values| %>
+            <tr>
+              <th class="text-nowrap"><%= label %></th>
+              <% values.each_with_index do |value, i| %>
+                <td class="<%= 'table-primary' if @diff.kycs[i] == source %>"><%= value.presence || content_tag(:span, "Not filled", class: "text-muted") %></td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <p id="ckyc_update_source">
+      The update will send <strong>KYC #<%= source.id %></strong> (<%= source.full_name %>), the most recently verified.
+      Correct the other KYC first if it is the right one.
+    </p>
+    <div class="d-flex gap-2">
+      <%= button_to "Send update from KYC ##{source.id}", ckyc_update_investor_kyc_path(@investor_kyc), params: { confirmed: 1 },
+            class: "btn btn-primary", form: { data: { turbo: false } } %>
+      <%= link_to "Cancel", investor_kyc_path(@investor_kyc), class: "btn btn-outline-secondary" %>
+    </div>
+  <% end %>
+<% end %>

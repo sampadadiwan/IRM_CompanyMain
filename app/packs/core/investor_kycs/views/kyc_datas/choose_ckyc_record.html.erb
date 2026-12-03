@@ -1,13 +1,13 @@
-<%# E8: CKYC's search found several records for this PAN; the user picks the investor's before an OTP is sent.
+<%# E7 (CKYC 2.0; E8 in 1.0): CKYC's search found several records for this PAN; the user picks the investor's before an OTP is sent.
     locals: ckyc_data, candidates (from KycData#ckyc_search_candidates), back_to %>
 <%= render NewCard.new(col_md: "col-md-8") do %>
   <%= render "/kyc_datas/lookup_steps", investor_kyc: ckyc_data.investor_kyc, current: :otp %>
-  <%= render FormCard.new(title: "<i class='ti ti-list-search'></i> Choose the investor's CKYC record") do %>
+  <%= render FormCard.new(title: "<i class='ti ti-list-search me-1'></i> Choose the investor's CKYC record") do %>
     <div class="alert alert-info d-flex align-items-start gap-2" role="status">
       <i class="ti ti-info-circle fs-5"></i>
       <div>
         CKYC has <strong><%= candidates.size %> records</strong> for PAN <strong><%= ckyc_data.PAN %></strong>.
-        Pick the one that belongs to this investor — the OTP is sent to the mobile registered on that record.
+        Pick the one that belongs to this investor — the OTP is sent to the contacts registered on that record.
         <div class="small text-muted mt-1">Check the name, father's or spouse's name and age with the investor if you're not sure.</div>
       </div>
     </div>
@@ -29,7 +29,13 @@
               <span class="d-block small text-muted">
                 <% if candidate["fathers_name"].present? %>Father / spouse: <%= candidate["fathers_name"].to_s.squish.titleize %> · <% end %>
                 <% if candidate["age"].present? %>Age <%= candidate["age"] %> · <% end %>
-                CKYC no. <%= candidate["masked_ckyc_no"].presence || "••••#{candidate['ckyc_number'].to_s.last(4)}" %>
+                <% if candidate["ckyc_reference_id"].present? %>
+                  <% contacts = [("Mobile #{KycData.mask_contact(candidate['mobile_number'])}" if candidate["mobile_number"].present?),
+                                 ("Email #{KycData.mask_contact(candidate['email'])}" if candidate["email"].present?)].compact %>
+                  <%= contacts.presence&.join(" · ") || "No mobile or email on record" %>
+                <% else %>
+                  CKYC no. <%= candidate["masked_ckyc_no"].presence || "••••#{candidate['ckyc_number'].to_s.last(4)}" %>
+                <% end %>
                 <% if candidate["kyc_date"].present? %> · KYC on <%= candidate["kyc_date"] %><% end %>
               </span>
             </span>
@@ -39,7 +45,7 @@
 
       <div class="d-flex flex-wrap gap-2 align-items-center">
         <%= button_tag type: "submit", class: "btn btn-primary" do %>
-          <i class="ti ti-device-mobile-message"></i> Send OTP to this record
+          <i class="ti ti-device-mobile-message"></i> Use this record
         <% end %>
         <%= link_to back_to, class: "btn btn-outline-secondary", data: { turbo: false } do %>
           <i class="ti ti-arrow-right"></i> Skip for now

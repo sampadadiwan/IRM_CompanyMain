@@ -205,6 +205,20 @@ module Rack
       req.ip if req.post? && req.path == "/document_page_reads"
     end
 
+    # CKYC 2.0 (openspec/changes/ckyc-2-0-digio, Security item 10): each of these is a call to the fund's paid
+    # registry service (lookup, OTP, download, consent, face check, register, update, duplicate decision).
+    # People are capped by the OTP limits per identity; this stops a script, per IP, signed in or not. 30 a
+    # minute leaves room for a fund's office behind one address (POST /kyc_datas is a KRA lookup too).
+    CKYC_PAID_CALL = %r{\A/(kyc_datas(/\d+/(send_ckyc_otp|download_ckyc_with_otp|select_ckyc_record|send_ckyc_consent_form|use_ckyc_uploaded_form|ckyc_face_auth))?|investor_kycs/\d+/(fetch_ckyc_data|ckyc_register|ckyc_update)|ckyc_submissions/\d+/decide)(\.\w+)?\z}
+
+    throttle('ckyc_calls/ip', limit: 30, period: 1.minute) do |req|
+      next unless req.path.match?(CKYC_PAID_CALL)
+      # GET only for fetch_ckyc_data (it looks up straight away) and send_ckyc_otp (routed for GET and PUT)
+      next if req.get? && !req.path.match?(/fetch_ckyc_data|send_ckyc_otp/)
+
+      client_ip(req)
+    end
+
     ### Prevent Brute-Force Login Attacks ###
 
     # The most common brute-force login attack is a brute-force password

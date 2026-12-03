@@ -42,14 +42,9 @@ module CkycKraErrorHelpers
     end
   end
 
-  def ckyc_download_success
-    json_answer({ success: true, download_response: { personal_details: { pan: "ABCDE1234F", full_name: "MR TEST INVESTOR", ckyc_reference_id: "REF1" } } })
-  end
-
-  # A happy CKYC registry for search + OTP; download is set per scenario
-  def fake_ckyc_search_and_otp
-    fake_registry(:search_ckyc, :api_search_ckyc, json_answer({ success: true, search_results: [{ ckyc_number: "10012345678901" }] }))
-    fake_registry(:send_otp, :api_send_otp, json_answer({ success: true, message: "OTP has been sent to the registered mobile number XXXXXX2345", request_id: "req-1" }))
+  # CKYC 2.0 is faked over HTTP by CkycFake (features/support/ckyc_fake.rb, @ckyc-http)
+  def ckyc_initiate_count
+    ckyc_fake.calls_to(:initiate).size
   end
 
   def ckyc_row
@@ -60,8 +55,29 @@ module CkycKraErrorHelpers
     @ckyc_kra_kyc.kyc_datas.kra.last
   end
 
-  def remember_result(result)
-    @ckyc_kra_ok, @ckyc_kra_msg, @ckyc_kra_request_id = result
+  # The fund user's path for a KYC, in the browser: New KYC → PAN and date of birth → Next, which saves the KYC
+  # and asks KRA (the KRA result page). The KYC the flow saved becomes the scenario's KYC.
+  def look_up_kyc_in_browser(pan: @ckyc_kra_kyc.PAN, birth_date: @ckyc_kra_kyc.birth_date)
+    before = InvestorKyc.maximum(:id).to_i
+    step "I navigate to the new individual KYC page"
+    step %(I fill in kyc "PAN" with "#{pan}")
+    # the date of birth is asked only when KRA is on (CKYC 2.0 needs just the PAN)
+    step %(I fill in kyc "birth_date" with "#{birth_date.strftime('%d/%m/%Y')}") if page.has_field?("individual_kyc_birth_date", wait: 0)
+    form_path = current_path
+    click_on "Next"
+    expect(page).to have_no_current_path(form_path, wait: 30)
+    @ckyc_kra_kyc = InvestorKyc.where("id > ?", before).order(:id).last || @ckyc_kra_kyc
+  end
+
+  # On the OTP page of the scenario's KYC (a GET re-shows a pending OTP without sending another, E6)
+  def on_ckyc_otp_page
+    visit fetch_ckyc_data_investor_kyc_path(@ckyc_kra_kyc) unless page.has_field?("otp", wait: 0)
+    expect(page).to have_field("otp")
+  end
+
+  # read in one browser call: live updates replace the alerts, and alerts read one by one can go stale
+  def page_alert_text
+    page.evaluate_script("Array.from(document.querySelectorAll('#page_alerts .alert')).map((a) => a.innerText).join(' ')").to_s
   end
 end
 World(CkycKraErrorHelpers)
@@ -76,22 +92,28 @@ Given('the KRA registry answers {}') do |description|
 end
 
 When('I fetch KRA data for the KYC') do
-  remember_result(ckyc_kra_svc.get_kra_data(ckyc_kra_svc.fetch_kra_data(@ckyc_kra_kyc, create: true)))
+  look_up_kyc_in_browser
 end
 
-When('I fetch KRA data for an invalid KRA data row') do
-  row = @ckyc_kra_kyc.kyc_datas.new(entity: @entity, source: :kra, PAN: "NOT-A-PAN", birth_date: @ckyc_kra_kyc.birth_date)
-  row.save
-  remember_result(ckyc_kra_svc.get_kra_data(row))
+# A KYC saved before PANs were checked: the KRA step of the flow (where Next leads) must not send it
+Given('the KYC has the stored PAN {string}') do |pan|
+  @ckyc_kra_kyc.update_columns(PAN: pan)
 end
 
+When('I open the KRA step of the KYC') do
+  visit download_kra_data_investor_kyc_path(@ckyc_kra_kyc)
+end
+
+# the reason is on the page (an alert, or the page's own explanation, e.g. the choose-a-record page)
 Then('the fetch fails with {string}') do |text|
-  expect(@ckyc_kra_ok).to be(false)
-  expect(@ckyc_kra_msg).to include(text)
+  expect(page).to have_content(text, wait: 30)
+  expect(page).to have_no_css("#page_alerts #notice", text:)
 end
 
+# a notice (#notice: info or success) and no alert or warning (FlashAlertsHelper)
 Then('the fetch succeeds') do
-  expect(@ckyc_kra_ok).to be(true), "expected success, got: #{@ckyc_kra_msg}"
+  expect(page).to have_css("#page_alerts #notice", wait: 30)
+  expect(page).to have_no_css("#page_alerts #alert, #page_alerts #warning"), page_alert_text
 end
 
 Then('the KRA data status is {string}') do |status|
@@ -99,51 +121,50 @@ Then('the KRA data status is {string}') do |status|
 end
 
 Then('no exception text is shown to the user') do
-  expect(@ckyc_kra_msg).not_to match(/Net::|ReadTimeout|JSON::|ParserError|HTTP \d{3}|undefined method/)
+  expect(page.text).not_to match(/Net::|ReadTimeout|JSON::|ParserError|HTTP \d{3}|undefined method/)
 end
 
 Then('the KRA registry was not called') do
   expect(registry_calls[:api_get_kra_pan_response]).to eq(0)
 end
 
-Given('the CKYC registry rejects the OTP request with {string}') do |error|
-  fake_registry(:search_ckyc, :api_search_ckyc, json_answer({ success: true, search_results: [{ ckyc_number: "10012345678901" }] }))
-  fake_registry(:send_otp, :api_send_otp, json_answer({ success: false, error_message: error }, code: 400))
-end
-
 Given('the CKYC registry rejects the download with {string}') do |error|
-  fake_ckyc_search_and_otp
-  fake_registry(:download_ckyc_response, :api_download_ckyc_response, json_answer({ success: false, error_message: error }, code: 400))
-  @ckyc_download_faked = true
+  ckyc_fake.refuse(:download, message: error)
 end
 
-When('I start a CKYC fetch with mobile {string}') do |phone|
-  row = ckyc_kra_svc.fetch_ckyc_data(@ckyc_kra_kyc, phone:, create: true)
-  remember_result(ckyc_kra_svc.search_ckyc_data_and_send_otp(row))
+# New KYC → Next (KRA) → Continue to CKYC: the CKYC search, which sends the OTP
+When('I start a CKYC fetch') do
+  look_up_kyc_in_browser
+  # with KRA on, Next shows the KRA result first; with only CKYC on it goes straight to the CKYC search
+  click_on "Continue to CKYC" if page.has_button?("Continue to CKYC", wait: 2) || page.has_link?("Continue to CKYC", wait: 0)
 end
 
-Given('a CKYC fetch has sent an OTP to {string}') do |phone|
-  fake_ckyc_search_and_otp
-  # A scenario that already chose the download answer ("rejects the download with ...") keeps it
-  fake_registry(:download_ckyc_response, :api_download_ckyc_response, ckyc_download_success) unless @ckyc_download_faked
-  step %(I start a CKYC fetch with mobile "#{phone}")
-  expect(@ckyc_kra_ok).to be(true), "the first OTP should have been sent, got: #{@ckyc_kra_msg}"
+Given('a CKYC fetch has sent an OTP to the investor') do
+  step "I start a CKYC fetch"
+  step "I should be on the OTP entry page"
 end
 
+# The page's timer keeps Resend OTP disabled; the limits under test are the server's own (E7), so the resend is
+# sent from the signed-in browser whatever the timer says
 When('I ask for another OTP') do
-  remember_result(ckyc_kra_svc.send_ckyc_otp(ckyc_row.reload))
+  browser_submit :put, send_ckyc_otp_kyc_data_path(ckyc_row)
 end
 
 When('{int} minutes pass since the last OTP') do |minutes|
   ckyc_row.update_columns(otp_sent_at: minutes.minutes.ago)
+  # CKYC 2.0 keeps the OTP limits on the person's identity (entity + PAN)
+  ckyc_row.ckyc_identity&.update_columns(otp_sent_at: minutes.minutes.ago)
 end
 
+# CKYC 2.0: each initiate sends the OTP
 Then('the CKYC registry was asked for {int} OTP(s)') do |count|
-  expect(registry_calls[:api_send_otp]).to eq(count)
+  expect(ckyc_initiate_count).to eq(count)
 end
 
 When('I download the CKYC data with OTP {string}') do |otp|
-  remember_result(ckyc_kra_svc.get_ckyc_data(otp, ckyc_row.reload, @ckyc_kra_request_id || "req-1"))
+  on_ckyc_otp_page
+  fill_in "otp", with: otp
+  click_on "Submit"
 end
 
 Then('the CKYC data has {int} OTPs left') do |count|
@@ -156,36 +177,36 @@ Given('KRA data was fetched for the KYC') do
   step "the fetch succeeds"
 end
 
-When("the KYC's date of birth is changed") do
-  @ckyc_kra_kyc.update_columns(birth_date: @ckyc_kra_kyc.birth_date - 1.year)
-  @ckyc_kra_kyc.reload
-end
-
-When('I prepare a KRA fetch for the KYC') do
-  @prepared_row = ckyc_kra_svc.fetch_kra_data(@ckyc_kra_kyc, create: true)
-  expect(ckyc_kra_svc.fetchable?(@prepared_row)).to be(true), @prepared_row.errors.full_messages.to_sentence
+# Corrected on the KRA data's own edit form ("Changing the PAN or date of birth clears the data fetched earlier")
+When("the KRA data's date of birth is corrected") do
+  @new_birth_date = kra_row.birth_date.to_date - 1.year
+  visit edit_kyc_data_path(kra_row)
+  fill_in "kyc_data_birth_date", with: @new_birth_date
+  click_on "Save"
+  expect(page).to have_no_current_path(edit_kyc_data_path(kra_row), wait: 30)
 end
 
 Then('the KYC still has {int} KRA data row(s)') do |count|
   expect(@ckyc_kra_kyc.kyc_datas.kra.count).to eq(count)
 end
 
-Then("the KRA data has the KYC's new date of birth and no answer") do
-  row = kra_row.reload
-  expect(row.birth_date.to_date).to eq(@ckyc_kra_kyc.birth_date.to_date)
-  expect(row.response).to be_nil
-  expect(row.status).to be_nil
+# saving drops the answer fetched for the old date (KycData#reset_fetched_data) and asks KRA again with the new one
+Then("the KRA data has the new date of birth") do
+  expect(kra_row.reload.birth_date.to_date).to eq(@new_birth_date)
 end
 
 Given('CKYC data was downloaded for the KYC') do
-  step %(a CKYC fetch has sent an OTP to "9820012345")
+  step "a CKYC fetch has sent an OTP to the investor"
   step %(I download the CKYC data with OTP "123456")
   step "the fetch succeeds"
   expect(ckyc_row.reload.external_identifier).to be_present
 end
 
 When("the CKYC data's PAN is changed to {string}") do |pan|
-  ckyc_row.update!(PAN: pan)
+  visit edit_kyc_data_path(ckyc_row)
+  fill_in "kyc_data_PAN", with: pan
+  click_on "Save"
+  expect(page).to have_no_current_path(edit_kyc_data_path(ckyc_row), wait: 30)
 end
 
 Then('the CKYC data has no CKYC number and no answer') do
@@ -195,7 +216,8 @@ Then('the CKYC data has no CKYC number and no answer') do
 end
 
 When('a KYC is saved with PAN {string}') do |pan|
-  @pan_kyc = FactoryBot.create(:investor_kyc, entity: @entity, investor: @investor, kyc_type: "individual", PAN: pan)
+  look_up_kyc_in_browser(pan:, birth_date: Date.new(1994, 1, 1))
+  @pan_kyc = @ckyc_kra_kyc
 end
 
 Then("that KYC's PAN is {string}") do |pan|

@@ -13,9 +13,9 @@
   <div>
     <strong>Fill this KYC from <%= registries %></strong>
     <div class="small mt-1">
-      Enter the investor's PAN<%= " and #{dob_label}" if kra_enabled %><%= " and mobile number" if ckyc_enabled %>.
+      Enter the investor's PAN<%= " and #{dob_label}" if kra_enabled %>.
       We'll look up their existing KYC record so you can pre-fill name and addresses instead of typing them.
-      <% if ckyc_enabled %>CKYC also sends an OTP to the investor's mobile, so keep them at hand.<% end %>
+      <% if ckyc_enabled %>CKYC may send an OTP to the investor's registered mobile or email, so keep them at hand.<% end %>
       Nothing is copied into the KYC until you choose to.
     </div>
   </div>
@@ -72,22 +72,6 @@
   </div>
   <% end %>
 
-  <% if ckyc_enabled %>
-  <div class="form-group">
-    <%= form.label :phone do %>
-      Mobile number
-      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Must be the mobile registered with CKYC (usually the one given to their bank). The OTP is sent there."></i>
-    <% end %>
-    <div class="input-group">
-      <span class="input-group-text">+91</span>
-      <%= form.text_field :phone, class: "form-control#{' is-invalid' if field_error.(:phone)}", inputmode: "numeric", autocomplete: "tel-national",
-            placeholder: "98200 12345", pattern: "[0-9\\s+\\-]{10,16}",
-            title: "A 10-digit Indian mobile number" %>
-    </div>
-    <% if field_error.(:phone) %><div class="invalid-feedback d-block">Mobile number <%= field_error.(:phone) %></div><% end %>
-    <small class="form-text text-muted"><i class="ti ti-device-mobile-message"></i> Required to send the CKYC OTP.</small>
-  </div>
-  <% end %>
 
 
   <div class="form-group" hidden='hidden'>

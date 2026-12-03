@@ -4,8 +4,9 @@ class CkycKraService
   # phone is brought up to date, so a retry with a corrected mobile reuses the same row.
   # Check the returned row with #fetchable? before making a paid call: a row that failed validation
   # is returned unsaved with its errors.
+  # CKYC 2.0 needs no mobile number (the OTP goes to the record's own contacts); phone is ignored.
   def fetch_ckyc_data(investor_kyc, phone: nil, create: false)
-    find_or_prepare(investor_kyc, :ckyc, phone:, create:)
+    find_or_prepare(investor_kyc, :ckyc, phone: nil, create:)
   end
 
   # Same for KRA, which needs the KYC's date of birth: the row is looked up by PAN only (one KRA row per
@@ -17,73 +18,40 @@ class CkycKraService
     find_or_prepare(investor_kyc, :kra, phone:, create:)
   end
 
+  # An OTP the old CKYC 1.0 service sent can't be used on 2.0
+  V1_PENDING_MESSAGE = "CKYC has moved to a new service since this OTP was sent. Use Fetch CKYC Data to send a new one.".freeze
+
   REGISTRY_DOWN_MESSAGE = "The %s registry isn't responding right now. Please try again in a few minutes, or continue without it.".freeze
 
-  # Step 1: Searches CKYC by PAN. If found, saves the CKYC number and sends the OTP.
-  # Returns [success, message, request_id]; the message is written for the person on the screen.
+  # ── CKYC 2.0 (via the fund's hosted Digio service; Ckyc::Lookup does the work) ──
+  # Each returns [success, message, request_id]. success with a request_id = an OTP was sent;
+  # success without one = the record was downloaded (consent already on file).
+
+  # Step 1: searches by PAN (or reuses a recent search) and opens the download: sends the OTP, or
+  # downloads straight away when the investor's consent is on file. Several records -> MULTIPLE_FOUND.
   def search_ckyc_data_and_send_otp(ckyc_data)
-    blocked = not_fetchable_reason(ckyc_data, "CKYC") || ckyc_data.otp_block_reason
+    upgrade_to_ckyc_v2(ckyc_data)
+    blocked = not_fetchable_reason(ckyc_data, "CKYC")
     return [false, blocked, nil] if blocked
 
-    response = KycVerify.new.search_ckyc(ckyc_data)
-
-    unless response["success"]
-      log_ckyc_failure(ckyc_data, response, "Not Found")
-      return [false, ckyc_failure_message(:search, ckyc_data, response), nil]
-    end
-
-    results = Array(response["search_results"]).select { |result| result.is_a?(Hash) && result["ckyc_number"].present? }
-    if results.size > 1
-      # E8: several CKYC records for one PAN - the user picks one (choose_ckyc_record) before any OTP is sent
-      ckyc_data.update(status: KycData::MULTIPLE_FOUND, external_identifier: nil)
-      return [false, "CKYC has #{results.size} records for PAN #{ckyc_data.PAN}. Choose the investor's record to send the OTP.", nil]
-    end
-
-    ckyc_data.update(external_identifier: results.last&.dig("ckyc_number"))
-    send_ckyc_otp(ckyc_data)
-  rescue StandardError => e
-    [false, unexpected_failure(ckyc_data, "CKYC", "search", e), nil]
+    ckyc_tuple(Ckyc::Lookup.new(ckyc_data).start)
   end
 
-  # Step 2: Sends an OTP to the mobile registered against the CKYC number
+  # Resend OTP: opens a new download for the same record
   def send_ckyc_otp(ckyc_data)
-    blocked = not_fetchable_reason(ckyc_data, "CKYC") || ckyc_data.otp_block_reason
+    upgrade_to_ckyc_v2(ckyc_data)
+    blocked = not_fetchable_reason(ckyc_data, "CKYC")
     return [false, blocked, nil] if blocked
 
-    response = KycVerify.new.send_otp(ckyc_data)
-
-    unless response["success"]
-      log_ckyc_failure(ckyc_data, response, "Send OTP Failed")
-      return [false, ckyc_failure_message(:send_otp, ckyc_data, response), nil]
-    end
-
-    ckyc_data.record_otp_sent!
-    # The OTP step reads the request id back from the log (it no longer travels in the page address), so make
-    # sure it is there even if the call log didn't capture this response
-    if response["request_id"].present? && ckyc_data.pending_otp_request_id != response["request_id"]
-      ckyc_data.log_registry_event({ "step" => "send_otp", "request_id" => response["request_id"] })
-      ckyc_data.persist_call_log!
-    end
-    [true, response["message"], response["request_id"]]
-  rescue StandardError => e
-    [false, unexpected_failure(ckyc_data, "CKYC", "send_otp", e), nil]
+    ckyc_tuple(Ckyc::Lookup.new(ckyc_data).resend)
   end
 
-  # Step 3: Downloads the CKYC record with the OTP the investor received
-  def get_ckyc_data(otp, ckyc_data, request_id)
-    response = KycVerify.new.download_ckyc_response(otp, ckyc_data, request_id)
+  # Step 2: downloads the record with the OTP the investor received on their mobile or email
+  def get_ckyc_data(otp, ckyc_data, request_id, channel: "MOBILE")
+    return [false, V1_PENDING_MESSAGE] if ckyc_data.ckyc_v1?
 
-    unless response["success"]
-      log_ckyc_failure(ckyc_data, response, "Failed")
-      return [false, ckyc_failure_message(:download, ckyc_data, response)]
-    end
-
-    ckyc_data.update(status: "Success", response: response)
-    # The OTP is used up, so the next fetch starts a fresh OTP allowance
-    ckyc_data.clear_otp_state!
-    [true, "CKYC Data found for PAN: #{ckyc_data.PAN}"]
-  rescue StandardError => e
-    [false, unexpected_failure(ckyc_data, "CKYC", "download", e)]
+    result = Ckyc::Lookup.new(ckyc_data).download_with_otp(otp, request_id:, channel:)
+    [result.success?, result.message]
   end
 
   # Fetches KRA data by PAN + date of birth
@@ -104,13 +72,12 @@ class CkycKraService
     [false, unexpected_failure(kra_data, "KRA", "get_pan_details", e)]
   end
 
-  # E8: the user picked one of the records CKYC's search returned; only a number from that search is accepted
-  def choose_ckyc_record_and_send_otp(ckyc_data, ckyc_number)
-    chosen = ckyc_data.ckyc_search_candidates.find { |candidate| candidate["ckyc_number"].to_s == ckyc_number.to_s }
-    return [false, "Please choose one of the CKYC records found for this PAN.", nil] unless chosen
+  # E7: the user picked one of the records CKYC's search returned; only a reference from that search is accepted
+  def choose_ckyc_record_and_send_otp(ckyc_data, reference_id)
+    # 1.0's search results have no 2.0 reference ids: search again on 2.0
+    return search_ckyc_data_and_send_otp(ckyc_data) if ckyc_data.ckyc_v1?
 
-    ckyc_data.update(external_identifier: chosen["ckyc_number"], status: nil)
-    send_ckyc_otp(ckyc_data)
+    ckyc_tuple(Ckyc::Lookup.new(ckyc_data).choose(reference_id))
   end
 
   # Whether a paid CKYC/KRA call may be made for this row: it must be saved, with no unsaved changes
@@ -126,17 +93,45 @@ class CkycKraService
     return kyc_data unless create
 
     kyc_data ||= investor_kyc.kyc_datas.new(entity: investor_kyc.entity, source:, PAN: pan)
+    switch_to_ckyc_v2(kyc_data) if source == :ckyc
     kyc_data.birth_date = investor_kyc.birth_date if investor_kyc.birth_date.present?
     kyc_data.phone = phone if phone.present?
     kyc_data.save if kyc_data.new_record? || kyc_data.changed?
     kyc_data
   end
 
+  # A new lookup on a row CKYC 1.0 filled starts afresh on 2.0 (its 1.0 calls stay in the log). A 1.0
+  # download is kept as it is while the fund has no usable 2.0 connection. When the row does switch, the
+  # 1.0 record stays readable on the row (Ckyc::Record reads it by its shape) until a 2.0 download
+  # replaces it, so a lookup that finds nothing or is abandoned loses nothing (E52, A51).
+  def switch_to_ckyc_v2(kyc_data)
+    return if kyc_data.api_version.to_i == 2
+
+    downloaded = kyc_data.persisted? && kyc_data.response.present?
+    return if downloaded && !kyc_data.entity&.ckyc_connection&.usable?
+
+    kyc_data.log_registry_event({ "step" => "ckyc_1_0_record", "api_version" => 1, "status" => kyc_data.status, "response" => kyc_data.response }) if downloaded
+    kept = downloaded ? {} : { status: nil, response: nil }
+    kyc_data.assign_attributes(api_version: 2, external_identifier: nil, otp_resend_count: 0, otp_sent_at: nil, **kept)
+  end
+
+  # A lookup started on a row CKYC 1.0 filled moves it to 2.0 first
+  def upgrade_to_ckyc_v2(ckyc_data)
+    return unless ckyc_data&.persisted? && ckyc_data.ckyc_v1?
+
+    switch_to_ckyc_v2(ckyc_data)
+    ckyc_data.save
+  end
+
+  def ckyc_tuple(result)
+    [result.success?, result.message, result.request_id]
+  end
+
   def not_fetchable_reason(kyc_data, label)
     return if fetchable?(kyc_data)
 
     errors = kyc_data&.errors&.full_messages.presence&.to_sentence
-    ["The #{label} check could not be started.", errors || "Please check the PAN, date of birth and mobile number."].join(" ")
+    ["The #{label} check could not be started.", errors || "Please check the PAN#{' and date of birth' if label == 'KRA'}."].join(" ")
   end
 
   def registry_detail(detail)
@@ -162,34 +157,6 @@ class CkycKraService
     end
   end
 
-  # Digio's failure text varies by step and registry, so it is matched loosely; the exact text is kept
-  # in brackets and in response_data. Wording to verify against real responses.
-  def ckyc_failure_message(step, ckyc_data, response)
-    text = [response["error_message"], response["error"], response["message"]].compact_blank.first.to_s
-    detail = registry_detail(text)
-
-    message =
-      case step
-      when :search
-        "No CKYC record was found for PAN #{ckyc_data.PAN}. Continue with KRA data if you have it, or fill the KYC by hand."
-      when :send_otp
-        if text.match?(/mobile|auth.?factor|not.?match|mismatch/i)
-          "#{ckyc_data.masked_phone} isn't the mobile registered with CKYC for this PAN. Ask the investor which number they gave their bank or registry, then change it and try again."
-        else
-          "The OTP could not be sent to #{ckyc_data.masked_phone}. The mobile must be the one registered with CKYC."
-        end
-      when :download
-        if text.match?(/expir/i)
-          "This OTP has expired. Use Resend OTP to get a new one."
-        elsif text.match?(/otp|invalid|incorrect|wrong|mismatch/i)
-          "That OTP is not correct. Please check it with the investor and try again."
-        else
-          "The CKYC record could not be downloaded. Please try again, or use Resend OTP."
-        end
-      end
-    [message, detail].compact_blank.join(" ")
-  end
-
   def kra_failure_message(kra_data, response)
     info = response["kyc_information"] || {}
     text = [response["error"], response["message"], info["status_description"]].compact_blank.first.to_s
@@ -206,14 +173,6 @@ class CkycKraService
         "No KRA record was found for PAN #{kra_data.PAN} with this date of birth. Check both, or continue with CKYC or by hand."
       end
     [message, detail].compact_blank.join(" ")
-  end
-
-  # Logs CKYC failure and updates status in the DB
-  def log_ckyc_failure(ckyc_data, response, status)
-    msg = response["error_message"] || "Unknown error"
-    Rails.logger.error("CKYC Error: #{msg}")
-    Rails.logger.debug { "CKYC Response: #{response}" }
-    ckyc_data.update(status: status)
   end
 
   # Logs KRA failure and updates status in the DB

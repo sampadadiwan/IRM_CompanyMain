@@ -629,7 +629,7 @@ class UsersController < ApplicationController
     scalar_fields -= %i[phone call_code] if action_name == "update" && @user.phone_in_database.present?
 
     permitted = if current_user.has_cached_role?(:company_admin)
-                  params.require(:user).permit(*scalar_fields,
+                  params.require(:user).permit(*scalar_fields, *User::CKYC_OFFICER_KEYS,
                                                role_name: [], permissions: [], extended_permissions: [], properties: {}, preferences: {})
                 else
                   params.require(:user).permit(*scalar_fields, properties: {})
@@ -637,6 +637,28 @@ class UsersController < ApplicationController
 
     permitted[:preferences] = sanitized_preferences if current_user.has_cached_role?(:company_admin) && params.dig(:user, :preferences, :dashboard).present?
 
+    protect_ckyc_officer(permitted)
+  end
+
+  # CKYC 2.0: the CkycOfficer tag and the officer's details (json_fields ckyc_officer_*) put a person on CERSAI
+  # registrations, so only a company admin changes them. Anyone else's submission keeps them as they were, and
+  # a properties hash (which replaces json_fields whole) never drops them.
+  def protect_ckyc_officer(permitted)
+    admin = current_user.has_cached_role?(:company_admin)
+    unless admin
+      if permitted.key?(:tag_list)
+        tags = permitted[:tag_list].to_s.split(",").map(&:strip) - [User::CKYC_OFFICER_TAG]
+        tags << User::CKYC_OFFICER_TAG if @user&.ckyc_officer?
+        permitted[:tag_list] = tags.join(",")
+      end
+      User::CKYC_OFFICER_KEYS.each { |key| permitted.delete(key) }
+    end
+    if permitted.key?(:properties)
+      kept = (@user&.json_fields || {}).slice(*User::CKYC_OFFICER_KEYS)
+      submitted = permitted[:properties].to_h
+      submitted = submitted.except(*User::CKYC_OFFICER_KEYS) unless admin
+      permitted[:properties] = kept.merge(submitted)
+    end
     permitted
   end
 

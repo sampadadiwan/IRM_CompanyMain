@@ -40,6 +40,19 @@ class User < ApplicationRecord
   # "FundOps", "FundAccounting" and "Compliance" pick recipients for evergreen fund alerts (EvergreenRecipients).
   NOTIFICATION_TAGS = %w[Kpi Tasks db_dump_notification FundOps FundAccounting Compliance].freeze
 
+  # CKYC 2.0: the fund's verifying officers are its employees with this tag (exact match). Their designation,
+  # employee code and own CKYC number, which go on every CKYC registration they verify, are kept in json_fields
+  # under CKYC_OFFICER_KEYS. Only a company admin may set the tag or these keys (UsersController#user_params).
+  CKYC_OFFICER_TAG = "CkycOfficer".freeze
+  CKYC_OFFICER_KEYS = %w[ckyc_officer_designation ckyc_officer_emp_code ckyc_officer_ckyc_id].freeze
+  TAG_SUGGESTIONS = (NOTIFICATION_TAGS + [CKYC_OFFICER_TAG]).freeze
+  store_accessor :json_fields, *CKYC_OFFICER_KEYS
+  before_validation :squish_ckyc_officer_details
+  with_options if: :ckyc_officer? do
+    validates :ckyc_officer_designation, :ckyc_officer_emp_code, presence: { message: "is needed for a CKYC officer" }
+    validates :ckyc_officer_ckyc_id, format: { with: /\A\d{14}\z/, message: "must be the officer's 14-digit CKYC number" }
+  end
+
   attr_accessor :role_name
   # This is set from session[:support_user_id] in the ApplicationController.
   # The session is setup in users_controller#no_password_login when support user logs in as another user
@@ -79,6 +92,19 @@ class User < ApplicationRecord
   # Returns an array of tags
   def tags
     tag_list.present? ? tag_list.to_s.split(",").map(&:strip).compact_blank : []
+  end
+
+  def ckyc_officer?
+    tags.include?(CKYC_OFFICER_TAG)
+  end
+
+  def squish_ckyc_officer_details
+    CKYC_OFFICER_KEYS.each do |key|
+      next unless json_fields.key?(key)
+
+      value = json_fields[key].to_s.squish.presence
+      value.nil? ? json_fields.delete(key) : json_fields[key] = value
+    end
   end
 
   attribute :preferences, :json, default: {}

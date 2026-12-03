@@ -1,0 +1,78 @@
+{
+  "success": true,
+  "error_message": null,
+  "search_response": {
+    "ckyc_reference_id": "INYWHI11825347",
+    "name": "Sourav kumar",
+    "fathers_name": null,
+    "age": null,
+    "image_type": null,
+    "photo": "/9j/4AAQSkZJRgABAgA",
+    "kyc_date": "21-09-2026",
+    "updated_date": "21-09-2026",
+    "remarks": null,
+    "id_details": {
+      "idDetails": [
+        {
+          "type": "C",
+          "doc_name": "PAN"
+        },
+        {
+          "type": "E",
+          "doc_name": "Proof of Possession of Aadhaar"
+        }
+      ]
+    },
+    "mobile_code": null,
+    "mobile_number": "84******39",
+    "email": "so********ar@digio.in",
+    "matched_ovd_type": "C",
+    "matched_ovd_number": "MICPK8406Q",
+    "first_name": "Sourav",
+    "middle_name": null,
+    "last_name": "kumar",
+    "gender": "M",
+    "photo_id": null,
+    "status": "ACTIVE"
+  },
+  "search_results": [
+    {
+      "ckyc_reference_id": "INYWHI11825347",
+      "name": "Sourav kumar",
+      "fathers_name": null,
+      "age": null,
+      "image_type": null,
+      "photo": "/9j/4AAQSkZJRgABAgAA",
+      "kyc_date": "21-09-2026",
+      "updated_date": "21-09-2026",
+      "remarks": null,
+      "ckyc_prefix": null,
+      "id_details": {
+        "idDetails": [
+          {
+            "type": "C",
+            "doc_name": "PAN"
+          },
+          {
+            "type": "E",
+            "doc_name": "Proof of Possession of Aadhaar"
+          }
+        ]
+      },
+      "mobile_code": null,
+      "mobile_number": "84******39",
+      "email": "so********ar@digio.in",
+      "matched_ovd_type": "C",
+      "matched_ovd_number": "MICPK8406Q",
+      "first_name": "Sourav",
+      "middle_name": null,
+      "last_name": "kumar",
+      "gender": "M",
+      "photo_id": null,
+      "status": "ACTIVE"
+    }
+  ],
+  "id_type": "PAN",
+  "search_key": "IOV26110326200970997",
+  "id_value": "MICPK8406Q"
+}

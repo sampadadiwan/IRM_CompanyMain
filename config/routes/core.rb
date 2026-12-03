@@ -222,6 +222,12 @@ resources :investor_kycs do
   post 'create_and_send_kyc_to_investor', on: :collection
   get "download_kra_data", on: :member
   get "fetch_ckyc_data", on: :member
+  # CKYC 2.0 registration details (phase 5)
+  get "ckyc_details", on: :member
+  patch "update_ckyc_details", on: :member
+  post "ckyc_register", on: :member
+  post "ckyc_update", on: :member
+  get "ckyc_districts", on: :collection
   get 'esign_emails', on: :collection
   get 'edit_reporting_fields', on: :member
   put 'update_reporting_fields', on: :member
@@ -236,6 +242,14 @@ resources :aml_reports do
   get :show_deleted, on: :collection
 end
 
+# CKYC 2.0 possible duplicates (openspec/changes/ckyc-2-0-digio, ⑨)
+resources :ckyc_submissions, only: [] do
+  member do
+    get :matches
+    post :decide
+  end
+end
+
 resources :kyc_datas do
   get 'search', on: :collection
   # No `fetch_ckyc_data` collection route: KycDatasController has no such action. CKYC data is fetched
@@ -246,6 +260,11 @@ resources :kyc_datas do
   # E8: pick one of several CKYC records found for a PAN
   get 'choose_ckyc_record', on: :member
   put 'select_ckyc_record', on: :member
+  # CKYC 2.0 consent fallbacks when the record has no mobile/email (phase 4)
+  get 'ckyc_consent', on: :member
+  post 'send_ckyc_consent_form', on: :member
+  post 'use_ckyc_uploaded_form', on: :member
+  post 'ckyc_face_auth', on: :member
   put 'refresh', on: :member
   get 'compare_ckyc_kra', on: :collection
 end

@@ -109,6 +109,8 @@ module WithESignatures
       signed_doc.send_email = false
       signed_doc.locked = true
       signed_doc.save
+      # CKYC 2.0: a signed CKYC consent form downloads the investor's record (Ckyc::ConsentDocuments)
+      Ckyc::ConsentDocuments.signed(self, signed_doc)
       true
     else
       Rails.logger.debug { "Document #{name} #{id} already marked as completed, hence skipping" }

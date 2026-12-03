@@ -43,7 +43,10 @@ module CapHive
         path_str.match?(%r{/workflow_checks(/|$)}) ||
         # doc_checks/ folders are the DocChecks:: namespace (DocChecks::Registry, DocChecks::Kyc,
         # DocChecks::RunJob), spread across the documents and investor_kycs packs
-        path_str.match?(%r{/doc_checks(/|$)})
+        path_str.match?(%r{/doc_checks(/|$)}) ||
+        # ckyc/ folders are the Ckyc:: namespace (Ckyc::Client, Ckyc::Record, Ckyc::Submit) in the
+        # investor_kycs pack - openspec/changes/ckyc-2-0-digio
+        path_str.match?(%r{/ckyc(/|$)})
     end.map(&:to_s)
     config.autoload_paths += Rails.root.glob('app/packs/**/controllers/concerns/').map(&:to_s)
     # Strings, not Pathnames: view_component >= 4.17 hands autoload_paths to

@@ -56,6 +56,8 @@ class Entity < ApplicationRecord
   has_many :favorites, dependent: :destroy
   has_many :support_client_mappings, dependent: :destroy
   has_one :entity_setting, dependent: :destroy
+  # CKYC 2.0: the fund's CapHive-hosted Digio CKYC service (openspec/changes/ckyc-2-0-digio, ①)
+  has_one :ckyc_connection, dependent: :destroy
   # update_only (funds-json-api-hardening P5 — H24): a PATCH of entity_setting_attributes without an id
   # updates the entity's settings row; it used to build a second row beside it, and has_one then read
   # either one (sandbox on or off) at random
