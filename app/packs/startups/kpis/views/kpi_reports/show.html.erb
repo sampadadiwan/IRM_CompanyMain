@@ -234,11 +234,22 @@
                     data: { action: "click->confirm#popup", msg: completion_email_action_summary(@kpi_report), method: :patch, turbo: false } %>
     <% end %>
 
+    <%# Changed: disable "View Including Staged" when no unapproved KPIs exist for this
+        portfolio company, so the user knows there is nothing staged to review %>
     <% if policy(@kpi_report).mark_reviewed? && @kpi_report.status_submitted? %>
-      <%= link_to "View Including Staged",
-            kpi_reports_path(portfolio_company_id: @kpi_report.portfolio_company_id, view_unapproved: true, grid_view: true,
-                             journey_report_id: @kpi_report.id),
-            class: "btn btn-outline-success" %>
+      <% has_staged_kpis = Kpi.unapproved.where(portfolio_company_id: @kpi_report.portfolio_company_id,
+                                                  entity_id: @kpi_report.entity_id).exists? %>
+      <% if has_staged_kpis %>
+        <%= link_to "View Including Staged",
+              kpi_reports_path(portfolio_company_id: @kpi_report.portfolio_company_id, view_unapproved: true, grid_view: true,
+                               journey_report_id: @kpi_report.id),
+              class: "btn btn-outline-success" %>
+      <% else %>
+        <%= link_to "View Including Staged", "#",
+              class: "btn btn-outline-secondary disabled",
+              title: "No staged KPIs to review",
+              data: { bs_toggle: "tooltip" } %>
+      <% end %>
     <% end %>
 
   <% end %>

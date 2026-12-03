@@ -81,22 +81,31 @@
 - [ ] 4.6 Manual test on staging: clear managed_by, submit KPIs, verify Kpi-tagged employees get the email.
   - **Why:** Validates the fallback still works when no manager is set.
 
-## 5. Verify no regressions
+## 5. Disable "View Including Staged" when no staged KPIs exist
 
-- [ ] 5.1 Run existing KPI-related Cucumber features to verify no regressions:
+- [x] 5.1 Update `show.html.erb` (~line 228): check `Kpi.unapproved.where(portfolio_company_id:, entity_id:).exists?` and render a disabled grey button when false.
+  - **Why:** The button currently shows as active even when all KPIs are approved, leading the user to an empty grid view. Greying it out signals there's nothing to review.
+
+- [ ] 5.2 Manual test on staging: approve all KPIs for a report, verify button is greyed out with tooltip "No staged KPIs to review".
+  - **Why:** Validates the guard end-to-end.
+
+## 6. Verify no regressions
+
+- [ ] 6.1 Run existing KPI-related Cucumber features to verify no regressions:
   - `features/startups/kpi_report_journey.feature` (if exists)
   - `features/startups/portco_kpi_workflow.feature` (if exists)
   - Any other `features/startups/kpi*.feature` files
   - **Why:** Both workflows must remain correct — fund-workflow status fix shouldn't break portco flow, and reopen fix shouldn't break the journey.
 
-- [ ] 5.2 Run `bundle exec rubocop app/packs/startups/kpis/controllers/kpi_reports_controller.rb app/packs/startups/kpis/models/kpi_report.rb` and confirm no offences.
+- [ ] 6.2 Run `bundle exec rubocop app/packs/startups/kpis/controllers/kpi_reports_controller.rb app/packs/startups/kpis/models/kpi_report.rb` and confirm no offences.
   - **Why:** Ensure modified files follow project code style.
 
-## 6. Whole-change checks
+## 7. Whole-change checks
 
-- [ ] 6.1 Coverage: every H/E/X ID in design.md has exactly one scenario in the feature file.
-- [ ] 6.2 Rubocop and Brakeman clean for the change.
-- [ ] 6.3 Manual smoke test (fund flow): login as fm1, create a KPI report, upload an Excel file, save — verify status shows "Submitted" on the show page.
-- [ ] 6.4 Manual smoke test (portco flow): set up a portco user, send notification, submit as portco, then reopen as FM — verify status shows "Link Sent" after reopen.
-- [ ] 6.5 Manual smoke test (notification): reject KPIs, verify rejection email arrives to portco user with correct folio resolution.
-- [ ] 6.6 Manual smoke test (managed_by): set managed_by on a portco, have portco submit, verify only the manager gets "submitted" email.
+- [ ] 7.1 Coverage: every H/E/X ID in design.md has exactly one scenario in the feature file.
+- [ ] 7.2 Rubocop and Brakeman clean for the change.
+- [ ] 7.3 Manual smoke test (fund flow): login as fm1, create a KPI report, upload an Excel file, save — verify status shows "Submitted" on the show page.
+- [ ] 7.4 Manual smoke test (portco flow): set up a portco user, send notification, submit as portco, then reopen as FM — verify status shows "Link Sent" after reopen.
+- [ ] 7.5 Manual smoke test (notification): reject KPIs, verify rejection email arrives to portco user with correct folio resolution.
+- [ ] 7.6 Manual smoke test (managed_by): set managed_by on a portco, have portco submit, verify only the manager gets "submitted" email.
+- [ ] 7.7 Manual smoke test (view staged): approve all KPIs, verify "View Including Staged" button is greyed out.
