@@ -19,6 +19,7 @@
   - [② Cross-file period downgrade in import](#②-cross-file-period-downgrade-in-import)
   - [③ Resilient find_or_create](#③-resilient-find_or_create)
   - [④ Cross-file KPI missing downgrade](#④-cross-file-kpi-missing-downgrade)
+- [⑤ Prevent double-enqueue of ImportKpiWorkbookJob](#⑤-prevent-double-enqueue-of-importkpiworkbookjob)
 - [4. Reference](#4-reference)
 
 ---
@@ -306,6 +307,85 @@ flowchart TD
 
 ---
 
+### ⑤ Prevent double-enqueue of ImportKpiWorkbookJob
+
+**File:** `app/packs/startups/kpis/controllers/kpi_reports_controller.rb`
+
+| Owns | Reads / receives | Produces |
+|---|---|---|
+| `auto_refresh_kpi_files` guard | `merged[:upload_new_kpis]` | Single import job per submit, not two |
+
+**The problem:**
+
+Every portco submit and fund upload enqueues `ImportKpiWorkbookJob` **twice**:
+
+1. `after_commit :import_kpis` (model) — fires because `upload_new_kpis = 'true'` is in the merged params
+2. `auto_refresh_kpi_files` (controller, line 244) — fires because the form sends `files_changed = "true"`
+
+Both sources enqueue the same job with the same arguments. Two parallel import jobs race against each other on `first_or_create_kpi_report` — when file processing overlaps, each job creates its own reports for the same period, producing duplicates that the shared cache (card ①) cannot prevent (the cache is per-process, not cross-process).
+
+**Root cause:**
+
+`auto_refresh_kpi_files` was added for the Edit page "files reordered/added" case, where no new file is uploaded (so `upload_new_kpis` is not set and `after_commit :import_kpis` doesn't enqueue). But the portco submit form also sends `files_changed = "true"`, causing both enqueue paths to fire.
+
+```mermaid
+flowchart TD
+    A["Portco submits KPI report"]
+    B["update(merged) with upload_new_kpis='true'"]
+    C["after_commit :import_kpis"]
+    D["auto_refresh_kpi_files"]
+    E["ImportKpiWorkbookJob #1"]
+    F["ImportKpiWorkbookJob #2"]
+    G["Race condition → duplicate reports"]
+    A --> B
+    B --> C --> E
+    B --> D --> F
+    E --> G
+    F --> G
+    classDef fix fill:#d4edda,stroke:#2e7d32,color:#000
+    classDef bad fill:#f8d7da,stroke:#842029,color:#000
+    class G bad
+```
+
+**The fix:**
+
+Guard `auto_refresh_kpi_files` so it only runs when `upload_new_kpis` is NOT set — i.e., the Edit page "files changed" case where `after_commit` won't enqueue the job:
+
+```ruby
+# Before (always fires when files_changed):
+auto_refresh_kpi_files(@kpi_report, acting_user) if params.dig(:kpi_report, :files_changed) == "true"
+
+# After (skips when after_commit already handles it):
+auto_refresh_kpi_files(@kpi_report, acting_user) if params.dig(:kpi_report, :files_changed) == "true" && %w[1 true].exclude?(merged[:upload_new_kpis].to_s)
+```
+
+**After the fix:**
+
+```mermaid
+flowchart TD
+    A["Portco submits (upload_new_kpis='true')"]
+    B["after_commit :import_kpis → Job #1"]
+    C["auto_refresh_kpi_files → SKIPPED"]
+
+    D["FM reorders files on Edit (no upload_new_kpis)"]
+    E["after_commit :import_kpis → skipped (flag not set)"]
+    F["auto_refresh_kpi_files → Job #1"]
+
+    A --> B
+    A --> C
+    D --> E
+    D --> F
+    classDef fix fill:#d4edda,stroke:#2e7d32,color:#000
+    class C,E fix
+```
+
+**What stays the same:**
+- Edit page file reorder/add/remove still triggers re-extraction via `auto_refresh_kpi_files`
+- Portco submit still triggers import via `after_commit :import_kpis`
+- Single-file uploads unaffected (same `after_commit` path, `auto_refresh_kpi_files` was not relevant before multi-file)
+
+---
+
 ## 4. Reference
 
 ### Files changed
@@ -316,6 +396,7 @@ flowchart TD
 | `app/packs/startups/kpis/jobs/import_kpi_workbook_job.rb` | Create shared cache; pass to readers; call period downgrade + KPI missing downgrade after loop; filter `all_errors` before email | Medium — changes import flow; must test with multi-file and single-file |
 | `app/packs/startups/kpis/services/kpi_upload_validate.rb` | Extract `downgrade_cross_file_period_errors` to concern; include concern; call KPI missing downgrade | Low — behavior unchanged for period, new KPI dedup |
 | `app/packs/startups/kpis/concerns/kpi_cross_file_period_downgrade.rb` | New file — extracted period method + new KPI missing method | Low — stateless methods |
+| `app/packs/startups/kpis/controllers/kpi_reports_controller.rb` | Guard `auto_refresh_kpi_files` to skip when `upload_new_kpis` already enqueued the import job | Low — additive guard, no behavior change for Edit page flow |
 
 ### Backward compatibility
 
@@ -335,6 +416,7 @@ flowchart TD
 | Single-file import unchanged | Same behavior as before — no regressions | Existing cucumber scenarios |
 | `find_or_create_kpi_report` resilience | Uniqueness collision rescued and retried | RSpec unit test |
 | Cross-file period downgrade concern | Same behavior as current `KpiUploadValidate` method | Existing cucumber scenarios pass after extraction |
+| Double-enqueue prevention | Portco submit enqueues exactly 1 import job; Edit page file reorder still enqueues 1 job | Rails log check — verify single `Enqueued ImportKpiWorkbookJob` per action |
 
 ### FAQ
 

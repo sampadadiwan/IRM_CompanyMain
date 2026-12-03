@@ -240,8 +240,10 @@ class KpiReportsController < ApplicationController
         # verdict so the panel the user lands on reflects it (display only; the gate recomputed above).
         KpiUploadValidate.call(kpi_report: @kpi_report, user: acting_user) if merged[:documents_attributes].present? && @kpi_report.documents.exists?(name: "KPIs")
 
-        # T11: auto-trigger re-extraction when files were added/removed/reordered on the Edit page
-        auto_refresh_kpi_files(@kpi_report, acting_user) if params.dig(:kpi_report, :files_changed) == "true"
+        # T11: auto-trigger re-extraction when files were added/removed/reordered on the Edit page.
+        # Skip when upload_new_kpis already enqueued the import via after_commit :import_kpis
+        # (portco submit / fund upload) — a second job races and creates duplicate reports.
+        auto_refresh_kpi_files(@kpi_report, acting_user) if params.dig(:kpi_report, :files_changed) == "true" && %w[1 true].exclude?(merged[:upload_new_kpis].to_s)
 
         # Fund users submitting on a portco's behalf (no import gate) are notified immediately as before;
         # portco submissions notify from the import job once the data is staged.

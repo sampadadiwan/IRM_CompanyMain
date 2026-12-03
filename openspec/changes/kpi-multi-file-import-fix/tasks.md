@@ -127,7 +127,22 @@
 
 ---
 
-### Task 6 — Update openspec design docs
+### Task 6 — Prevent double-enqueue of ImportKpiWorkbookJob
+
+**File to modify:** `app/packs/startups/kpis/controllers/kpi_reports_controller.rb`
+
+**Steps:**
+1. In the `update` action (~line 244), add a guard to `auto_refresh_kpi_files` so it skips when `upload_new_kpis` is set:
+   - Before: `auto_refresh_kpi_files(@kpi_report, acting_user) if params.dig(:kpi_report, :files_changed) == "true"`
+   - After: `auto_refresh_kpi_files(@kpi_report, acting_user) if params.dig(:kpi_report, :files_changed) == "true" && %w[1 true].exclude?(merged[:upload_new_kpis].to_s)`
+
+**Why:** `auto_refresh_kpi_files` was added for the Edit page "files reordered" case where `upload_new_kpis` is not set. But portco submit sends both `files_changed = "true"` and `upload_new_kpis = "true"`, causing two parallel import jobs that race on `first_or_create_kpi_report` and create duplicate reports. The shared cache (Task 2) prevents duplicates within one job, but cannot prevent them across two parallel jobs.
+
+**Verify:** Portco submit on local — check `log/development.log` for exactly 1 `Enqueued ImportKpiWorkbookJob` per submit (was 2 before).
+
+---
+
+### Task 7 — Update openspec design docs
 
 **Files to modify:**
 - `openspec/changes/kpi-multi-file-upload/design.md` — update ⑥ Import job card to document shared cache and import-time period downgrade
@@ -147,18 +162,21 @@ flowchart LR
     T4["T4: Wire into import job"]
     T4b["T4b: KPI missing downgrade"]
     T5["T5: Cucumber scenarios"]
-    T6["T6: Update docs"]
+    T6["T6: Double-enqueue guard"]
+    T7["T7: Update docs"]
     T1 --> T4
     T2 --> T4
     T3 --> T4
     T1 --> T4b
     T4 --> T4b
     T4b --> T5
-    T5 --> T6
+    T6 --> T5
+    T5 --> T7
 ```
 
 - T1, T2, T3 can be done in parallel (independent files)
 - T4 depends on all three
 - T4b depends on T1 (adds method to concern) and T4 (wired into import job)
-- T5 depends on T4b (tests all fixes including KPI missing downgrade)
-- T6 is last (documents the final state)
+- T6 is independent (controller-only change) but should be tested alongside T5
+- T5 depends on T4b and T6 (tests all fixes including double-enqueue prevention)
+- T7 is last (documents the final state)
