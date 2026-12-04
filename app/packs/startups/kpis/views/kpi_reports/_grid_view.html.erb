@@ -30,6 +30,10 @@
     # kpi_reports is already a loaded, as_of-sorted array at this point - free in-memory lookup.
     last_kpi_report_id = kpi_reports.last&.id
 
+    # Rejection notification must target the portco-uploaded report specifically, not just the
+    # latest-by-id report (which may be an FM-created Month/Year report with enable_portco_upload: false).
+    portco_report_id = kpi_reports.find(&:enable_portco_upload)&.id
+
     # Send Reminder is only offered when someone can receive it: the same recipients the reminder email
     # goes to (approved, tagged Kpi or untagged, with a login — SendPortcoNotification). No report exists
     # yet, so the per-report policy check the job also does can't run here.
@@ -49,8 +53,9 @@
      <% end %>
      <% if has_portco_flow && investor %>
        data-kpi-rejection-tracker-portfolio-company-id-value="<%= investor.id %>"
-       <% if last_kpi_report_id %>
-         data-kpi-rejection-tracker-notify-url-value="<%= notify_rejection_kpi_report_path(last_kpi_report_id) %>"
+       <%# Use portco_report_id (not last_kpi_report_id) so rejection hits the portco-uploaded report %>
+       <% if portco_report_id %>
+         data-kpi-rejection-tracker-notify-url-value="<%= notify_rejection_kpi_report_path(portco_report_id) %>"
        <% end %>
      <% end %>>
   <% if params[:no_actions].blank? %>
