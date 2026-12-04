@@ -77,19 +77,21 @@
 
     <%# The tabs: the key pressed picks the one shown first (T → Task, N → Note, E → Event) %>
     <%# Light underline tabs (Bootstrap nav-underline); the theme's nav-pills are 160px wide each
-        (custom/scaffolds.scss). Each tab's key is a subtle badge next to its name. %>
-    <ul class="nav nav-underline px-4 pt-3 gap-4 border-bottom" role="tablist" aria-label="<%= t('quick_capture.tabs.label') %>">
+        (custom/scaffolds.scss). Each tab's key is a subtle badge next to its name, and the selected
+        tab's underline takes the same colour (.quick-capture-tabs, custom/navigation.scss). %>
+    <ul class="nav nav-underline quick-capture-tabs px-4 pt-3 gap-4 border-bottom" role="tablist" aria-label="<%= t('quick_capture.tabs.label') %>">
       <% QuickCaptureHelper::QUICK_CAPTURE_TABS.each do |tab| %>
         <li class="nav-item" role="presentation">
           <button type="button" role="tab" id="quick_capture_<%= tab %>_tab"
                   class="nav-link pb-2 <%= 'active' if tab == @tab %>" aria-selected="<%= tab == @tab %>"
+                  style="--quick-capture-color: var(--bs-<%= QuickCaptureHelper::QUICK_CAPTURE_COLORS.fetch(tab) %>);"
                   aria-controls="quick_capture_<%= tab %>_form" aria-keyshortcuts="<%= tab.first %>"
                   title="<%= t('quick_capture.tabs.key_hint', key: tab.first.upcase) %>"
                   data-quick-capture-target="tabButton" data-tab="<%= tab %>"
                   data-action="quick-capture#switchTab" data-quick-capture-tab-param="<%= tab %>">
             <%= t("quick_capture.tabs.#{tab}") %>
-            <%# The tab's key as a subtle badge %>
-            <span class="badge rounded-pill text-bg-light border fw-normal py-0 px-2 ms-1" aria-hidden="true"><%= tab.first.upcase %></span>
+            <%# The tab's key as a subtle badge in its type's colour (Task blue, Note amber, Event green) %>
+            <%= quick_capture_key_badge(tab) %>
           </button>
         </li>
       <% end %>

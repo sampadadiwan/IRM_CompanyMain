@@ -3,6 +3,7 @@
 import fs from "node:fs"
 import { createRequire } from "node:module"
 import { prepareStatement } from "../machine/lib/sql_rules.js"
+import { loadPersonalFields } from "../machine/lib/personal_fields.js"
 const require = createRequire(new URL("../machine/package.json", import.meta.url))
 const { Parser } = require("node-sql-parser/build/mysql.js")
 
@@ -20,4 +21,17 @@ for (const q of queries) {
   if (!affected) unchanged++
   console.log(`#${q.id} recorded=${q.outcome} replay=${now.reason ? "refused: " + now.reason : "allowed"}  tables=${tables.join(",")}${affected ? "  → uses tables without entity_id: " + unscoped.join(",") : "  → option 1 changes nothing"}`)
 }
+
+// The same lookups with personal data hidden (support-console-no-pii): which would Claude have to rewrite?
+const fields = loadPersonalFields(new URL("./out", import.meta.url).pathname)
+const hidden = { unchanged: 0, "with stand-ins": 0, refused: 0 }
+for (const q of queries) {
+  const visible = prepareStatement(q.sql, q.entity_id, scoped, "IRM_staging", joinMap)
+  if (visible.reason) continue
+  const now = prepareStatement(q.sql, q.entity_id, scoped, "IRM_staging", joinMap, fields)
+  const outcome = now.reason ? "refused" : now.outputs.columns.some((column) => column.treatment.t === "personal") ? "with stand-ins" : "unchanged"
+  hidden[outcome]++
+  if (now.reason) console.log(`#${q.id} hidden: refused (${now.reason})`)
+}
+console.log(`\nWith personal data hidden: ${Object.entries(hidden).map(([name, n]) => `${n} ${name}`).join(", ")}`)
 console.log(`\n${queries.length} staging queries; ${unchanged} touch only entity_id tables (+ entities), so options 1 and 2 cannot change their outcome`)

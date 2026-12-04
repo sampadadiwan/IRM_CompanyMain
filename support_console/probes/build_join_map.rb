@@ -10,4 +10,5 @@ map = SupportConsoleCodeArchive.join_map(schema)
 File.write("support_console/probes/out/join_map.json", JSON.pretty_generate(map))
 File.write("support_console/probes/out/tables_with_entity_id.json",
            JSON.pretty_generate(SupportConsoleCodeArchive.tables_with_entity_id(schema)))
+File.write("support_console/probes/out/personal_fields.json", JSON.pretty_generate(SupportConsolePersonalFields.current.resolve(schema)))
 puts "#{map['links'].size} tables with links, #{map['links'].values.sum(&:size)} links"

@@ -23,6 +23,8 @@
 // client's row (⑦) — a net under the SQL checks, in case they ever miss a trick.
 import pkg from "node-sql-parser/build/mysql.js"
 import { DENIED_TABLES } from "./tables.js"
+import { Refusal, refuse, ident, unwrap, functionName } from "./sql_tree.js"
+import { personalUse } from "./personal_use.js"
 
 const { Parser } = pkg
 const parser = new Parser()
@@ -35,17 +37,17 @@ const DENIED_FUNCTIONS = new Set([
   "wait_until_sql_thread_after_gtids",
 ])
 
-class Refusal extends Error {}
-const refuse = (reason) => { throw new Refusal(reason) }
-
 const NO_LINKS = { links: {}, classes: {} }
 const SCOPE_PREFIX = "__scope_"
 
 // @param joinMap {{links, classes}} from join_map.json (tables.loadJoinMap); without it no table
 //   lacking entity_id can be tied (X8, fail closed)
-// @returns {{sql: string, scopeColumns: string[]}} the statement to execute and the hidden columns it
-//   carries, or {{reason: string}} why it is refused
-export function prepareStatement(sql, entityId, tablesWithEntityId, database = null, joinMap = NO_LINKS) {
+// @param fields the personal-fields list when personal data is hidden (personal_fields.js), undefined
+//   when it is visible (no-pii E61: today's rules only), null when the list is missing
+// @returns {{sql: string, scopeColumns: string[], outputs}} the statement to execute, the hidden columns
+//   it carries and how each returned column reaches Claude (null when visible), or {{reason: string}}
+//   why it is refused
+export function prepareStatement(sql, entityId, tablesWithEntityId, database = null, joinMap = NO_LINKS, fields = undefined) {
   try {
     // Check the statement Claude sent, rebuild it, then check the rebuilt text too: a rebuild that
     // dropped a condition would be refused rather than run unscoped.
@@ -54,9 +56,14 @@ export function prepareStatement(sql, entityId, tablesWithEntityId, database = n
     const rebuilt = parser.sqlify(ast, OPTIONS)
     const checked = parse(rebuilt)
     checkTree(checked, String(entityId), tablesWithEntityId, database, joinMap)
+    // no-pii X1 — hidden, but the list of personal fields is not on this machine: nothing can be read safely
+    if (fields === null) refuse("personal-fields list missing")
+    // no-pii ③ — on the tree that runs, before the hidden scope columns join it
+    const outputs = fields ? personalUse(checked, fields) : null
     // ⑤ — the hidden scope columns go on the checked tree, after both checks (they use the reserved prefix)
     const scopeColumns = addScopeColumns(checked, tablesWithEntityId)
-    return { sql: scopeColumns.length ? parser.sqlify(checked, OPTIONS) : rebuilt, scopeColumns }
+    // personalUse may have changed the tree too (no-pii E78)
+    return { sql: scopeColumns.length || fields ? parser.sqlify(checked, OPTIONS) : rebuilt, scopeColumns, outputs }
   } catch (error) {
     if (error instanceof Refusal) return { reason: error.message }
     throw error
@@ -64,8 +71,8 @@ export function prepareStatement(sql, entityId, tablesWithEntityId, database = n
 }
 
 // @returns {string|null} why the statement is refused, or null when it may run
-export function checkStatement(sql, entityId, tablesWithEntityId, database = null, joinMap = NO_LINKS) {
-  return prepareStatement(sql, entityId, tablesWithEntityId, database, joinMap).reason ?? null
+export function checkStatement(sql, entityId, tablesWithEntityId, database = null, joinMap = NO_LINKS, fields = undefined) {
+  return prepareStatement(sql, entityId, tablesWithEntityId, database, joinMap, fields).reason ?? null
 }
 
 // ⑦ X11 — a row whose hidden scope column names another client means the checks were bypassed.
@@ -413,22 +420,6 @@ function literals(node) {
 }
 
 const isColumn = (node, name) => node?.type === "column_ref" && ident(node.column) === name
-
-// Identifiers come as plain strings, or as {type: "backticks_quote_string", value} once quoted (and the
-// rebuilt SQL quotes every one), or {expr: {value}} for some columns. @returns the lowercased name, or ""
-function ident(value) {
-  if (value === null || value === undefined) return ""
-  if (typeof value === "object") return ident(value.expr ? value.expr.value : value.value)
-  return String(value).toLowerCase()
-}
-
-// Subquery nodes come wrapped as {tableList, columnList, ast}.
-const unwrap = (node) => (node?.ast ? node.ast : node)
-
-function functionName(node) {
-  const name = node.name?.name ? node.name.name.map((part) => part.value).join(".") : node.name
-  return String(name ?? "").toLowerCase()
-}
 
 // Visits every object in the tree (subqueries included).
 function walk(node, visit) {

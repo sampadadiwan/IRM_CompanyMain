@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The relay: the support machine's only inbound service (design card ④). Rails posts a signed turn;
 // the relay runs one headless Claude Code process for it and streams NDJSON events back:
-//   progress — what Claude is doing (from stream-json tool_use blocks)
+//   progress — what Claude is doing: its tool calls, its reasoning in summary, and remarks on the way
+//   thinking — Claude has its results and is working out what to do next
 //   query    — one per lookup (from the turn's events file, numbered here)
 //   text     — the final answer
 //   session  — claude_session_id, as soon as Claude Code starts (so a stopped turn's transcript is known)
@@ -11,7 +12,7 @@ import http from "node:http"
 import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
-import { spawn } from "node:child_process"
+import { spawn, spawnSync } from "node:child_process"
 import { buildClaudeRun, codeRevision, transcriptPath } from "./claude_command.js"
 import { classifyClaudeError } from "../lib/claude_errors.js"
 
@@ -48,6 +49,24 @@ export function tokenUsage(usage) {
   }
 }
 
+// The tables a lookup reads, in plain words: "capital calls, funds". Names only, never the conditions.
+export function tablesRead(statement) {
+  // Quoted text and EXTRACT(YEAR FROM date) also hold the word FROM.
+  const sql = String(statement ?? "").replace(/'[^']*'|"[^"]*"/g, "''").replace(/\b(?:EXTRACT|TRIM|SUBSTRING)\s*\([^()]*\)/gi, "")
+  const ctes = new Set([...sql.matchAll(/(\w+)\s+AS\s*\(\s*SELECT/gi)].map(([, name]) => name.toLowerCase()))
+  const tables = [...sql.matchAll(/\b(?:FROM|JOIN)\s+`?(\w+)/gi)].map(([, name]) => name.toLowerCase()).filter((name) => !ctes.has(name) && name !== "select")
+  return [...new Set(tables)].map((name) => name.replaceAll("_", " ")).join(", ")
+}
+
+// Whether this machine's Claude Code can summarise its reasoning: an older one refuses the flag before it
+// reads any input, and would then fail every question.
+export function canShowThinking(bin = process.env.CLAUDE_BIN || "claude") {
+  // X22 — never the relay's secret, though no prompt runs here.
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME }
+  const run = spawnSync(bin, ["-p", "--thinking-display", "summarized"], { input: "", encoding: "utf8", timeout: 20_000, env })
+  return !run.error && !/unknown option|is invalid/.test(run.stderr || "")
+}
+
 // Plain-words progress for a tool call, so the support user sees what Claude is doing.
 export function describeToolUse(block, codeDir) {
   const input = block.input || {}
@@ -56,13 +75,18 @@ export function describeToolUse(block, codeDir) {
     case "Read": return `Reading ${rel(input.file_path)}`
     case "Grep": return `Searching the code for “${input.pattern}”`
     case "Glob": return `Listing files ${input.pattern || ""}`.trim()
-    case "mcp__db__query": return "Looking up data"
+    case "mcp__db__query": return `Looking up ${tablesRead(input.sql) || "data"}`
     case "mcp__db__describe_tables": return `Checking columns of ${(input.names || []).join(", ")}`
     default: return `Using ${block.name}`
   }
 }
 
 function send(res, event) {
+  // On a laptop the relay's output is the log to watch; a deployed machine's holds no client data.
+  if (process.env.SUPPORT_CONSOLE_LOCAL === "1" && event.type !== "ping") {
+    const detail = { progress: event.text, thinking: "Thinking…", text: "Answer written", query: [event.outcome, event.reason, event.row_count !== undefined && `${event.row_count} rows`].filter(Boolean).join(", "), error: event.message }[event.type]
+    if (detail) console.log(`[${new Date().toTimeString().slice(0, 8)}] ${event.type === "query" ? "  lookup " : ""}${detail}`)
+  }
   res.write(JSON.stringify(event) + "\n")
 }
 
@@ -82,8 +106,14 @@ function readBody(req) {
   })
 }
 
+// no-pii E24, E31 — the key behind one conversation's stand-in codes: the same value gets the same code
+// in this conversation only. Derived from the relay's secret, so nothing new is stored or sent.
+export const piiKey = (sessionKey, secret = SECRET) => crypto.createHmac("sha256", secret).update(`pii:${sessionKey}`).digest("hex")
+
 // Runs one turn and streams its events to the response.
-async function postTurn(turn, res) {
+//
+// @param hidePii whether personal data is hidden from Claude in this conversation
+async function postTurn(turn, res, hidePii) {
   const key = String(turn.session_key)
   if (running.has(key)) {
     res.writeHead(409).end()
@@ -97,6 +127,8 @@ async function postTurn(turn, res) {
     resumeId: turn.resume_id || null,
     brief: String(turn.brief || ""),
     model: String(turn.model || ""),
+    hidePii,
+    piiKey: piiKey(key),
   })
   res.writeHead(200, { "Content-Type": "application/x-ndjson" })
 
@@ -151,6 +183,11 @@ async function postTurn(turn, res) {
   }
   const timer = setInterval(tail, TAIL_INTERVAL_MS)
 
+  // Tool calls still waiting for their result, and a remark that is progress only if more work follows it
+  // (the last one is the answer).
+  let waiting = 0
+  let remark = null
+
   // Claude Code's stream-json: one JSON object per line on stdout.
   let pending = ""
   child.stdout.on("data", (chunk) => {
@@ -168,8 +205,18 @@ async function postTurn(turn, res) {
         send(res, { type: "session", claude_session_id: message.session_id })
       } else if (message.type === "assistant") {
         for (const block of message.message?.content || []) {
-          if (block.type === "tool_use") send(res, { type: "progress", text: describeToolUse(block, run.codeDir) })
+          if (block.type === "thinking" && block.thinking?.trim()) send(res, { type: "progress", text: `Thinking: ${block.thinking.trim()}` })
+          if (block.type === "text") remark = block.text.trim()
+          if (block.type !== "tool_use") continue
+          if (remark) send(res, { type: "progress", text: remark })
+          remark = null
+          waiting++
+          send(res, { type: "progress", text: describeToolUse(block, run.codeDir) })
         }
+      } else if (message.type === "user") {
+        // Every result is in: Claude is deciding what they mean, which can take a while.
+        waiting -= [message.message?.content].flat().filter((block) => block?.type === "tool_result").length
+        if (waiting <= 0) send(res, { type: "thinking" })
       } else if (message.type === "result") {
         result = message
       }
@@ -240,7 +287,10 @@ export function createServer() {
       if (!signed) return res.writeHead(401).end()
       const payload = body ? JSON.parse(body) : {}
 
-      if (req.method === "POST" && url.pathname === "/turns") return await postTurn(payload, res)
+      // X18 — hidden questions have their own path, which a machine on an older release answers with 404
+      // instead of running them with personal data visible. On /turns, only an explicit false shows it (E59).
+      if (req.method === "POST" && url.pathname === "/turns/hidden") return await postTurn(payload, res, true)
+      if (req.method === "POST" && url.pathname === "/turns") return await postTurn(payload, res, payload.hide_pii !== false)
       if (req.method === "DELETE" && url.pathname === "/turns/current") return stopTurn(payload.session_key, res)
       if (req.method === "DELETE" && url.pathname === "/transcripts") return deleteTranscript(payload, res)
       res.writeHead(404).end()
@@ -266,6 +316,9 @@ if (startedDirectly) {
     console.error("SUPPORT_CONSOLE_RELAY_SECRET is not set")
     process.exit(1)
   }
+  // Not on Bedrock, where the option is untried: a refusal there would fail every question.
+  const offered = process.env.SUPPORT_CONSOLE_LOCAL === "1" || process.env.SUPPORT_CONSOLE_AUTH === "subscription"
+  process.env.SUPPORT_CONSOLE_SHOW_THINKING = offered && canShowThinking() ? "1" : "0"
   const server = createServer()
   server.on("error", (error) => {
     // A second relay (or anything else) on the port: say so plainly instead of a stack trace.

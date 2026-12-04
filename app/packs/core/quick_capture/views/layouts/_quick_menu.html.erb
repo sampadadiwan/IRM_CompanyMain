@@ -30,14 +30,14 @@
       <%= link_to quick_capture_url("task"), class: "dropdown-item d-flex align-items-center gap-2",
                   aria: { label: t("quick_capture.menu.add_task"), keyshortcuts: "t" },
                   data: { turbo_frame: "event_modal" } do %>
-        <i class="ti ti-checkbox"></i><%= t("quick_capture.menu.add_task") %><span class="badge rounded-pill text-bg-light border fw-normal py-0 px-2 ms-auto" aria-hidden="true">T</span>
+        <i class="ti ti-checkbox"></i><%= t("quick_capture.menu.add_task") %><%= quick_capture_key_badge("task", extra: "ms-auto") %>
       <% end %>
     </li>
     <li>
       <%= link_to quick_capture_url("note"), class: "dropdown-item d-flex align-items-center gap-2",
                   aria: { label: t("quick_capture.menu.add_note"), keyshortcuts: "n" },
                   data: { turbo_frame: "event_modal" } do %>
-        <i class="ti ti-notes"></i><%= t("quick_capture.menu.add_note") %><span class="badge rounded-pill text-bg-light border fw-normal py-0 px-2 ms-auto" aria-hidden="true">N</span>
+        <i class="ti ti-notes"></i><%= t("quick_capture.menu.add_note") %><%= quick_capture_key_badge("note", extra: "ms-auto") %>
       <% end %>
     </li>
     <li>
@@ -46,7 +46,7 @@
       <%= link_to quick_capture_url("event"), class: "dropdown-item d-flex align-items-center gap-2",
                   aria: { label: t("quick_capture.menu.add_event"), keyshortcuts: "e" },
                   data: { turbo_frame: "event_modal" } do %>
-        <i class="ti ti-calendar-plus"></i><%= t("quick_capture.menu.add_event") %><span class="badge rounded-pill text-bg-light border fw-normal py-0 px-2 ms-auto" aria-hidden="true">E</span>
+        <i class="ti ti-calendar-plus"></i><%= t("quick_capture.menu.add_event") %><%= quick_capture_key_badge("event", extra: "ms-auto") %>
       <% end %>
     </li>
 

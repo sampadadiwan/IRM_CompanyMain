@@ -265,3 +265,17 @@ body:not([data-controller~="app-palette"]) .palette-trigger { display: none !imp
     color: var(--bs-secondary-color);
   }
 }
+
+// Quick add popup tabs (quick_captures/new): the selected tab's underline takes its type's
+// colour, matching its key badge (Task primary, Note warning/amber, Event success). Each tab sets
+// --quick-capture-color from QuickCaptureHelper::QUICK_CAPTURE_COLORS; Bootstrap's
+// nav-underline otherwise draws it in the text colour. Inactive tabs stay transparent.
+// .nav-underline is repeated for specificity: the modernize layout loads the theme's Bootstrap
+// (/modernize/css/styles.css) AFTER application.css, so its equal-weight
+// `.nav-underline .nav-link.active { border-bottom-color: currentcolor }` would otherwise win -
+// and its :hover/:focus rule would turn the selected tab black again on click.
+.nav-underline.quick-capture-tabs .nav-link.active,
+.nav-underline.quick-capture-tabs .nav-link.active:hover,
+.nav-underline.quick-capture-tabs .nav-link.active:focus {
+  border-bottom-color: var(--quick-capture-color, currentcolor);
+}

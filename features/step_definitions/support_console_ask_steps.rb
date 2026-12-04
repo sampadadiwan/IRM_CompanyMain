@@ -3,7 +3,8 @@
 # Asking, streaming and stopping — features/support_console/ask.feature.
 # The relay is SupportConsoleRelayStub (features/support/support_console_relay_stub.rb).
 
-TURNS_URL = "#{SupportConsoleRelayStub::URL}/turns".freeze
+# A question with personal data hidden, the default, goes to /turns/hidden (support-console-no-pii X18).
+TURNS_URL = %r{\A#{Regexp.escape(SupportConsoleRelayStub::URL)}(:80)?/turns(/hidden)?\z}
 STOP_URL = "#{SupportConsoleRelayStub::URL}/turns/current".freeze
 
 # Each stubbed turn answers in order; the last one repeats.
@@ -13,18 +14,18 @@ def stub_relay_turns(*bodies)
   WebMock::API.stub_request(:delete, STOP_URL).to_return(status: 204)
 end
 
-# @return [Array<Hash>] the parsed bodies Rails posted to /turns
+# @return [Array<Hash>] the parsed bodies of the questions Rails posted
 def relay_turn_requests
   relay_turn_signatures.map { |sig| JSON.parse(sig.body) }
 end
 
 # WebMock normalises URIs (adds :80), so match on host and path.
 #
-# @return [Array<WebMock::RequestSignature>] the POSTs Rails made to /turns, in order
+# @return [Array<WebMock::RequestSignature>] the questions Rails posted, in order
 def relay_turn_signatures
   relay = URI(SupportConsoleRelayStub::URL)
   WebMock::RequestRegistry.instance.requested_signatures.hash.keys
-                          .select { |sig| sig.method == :post && sig.uri.host == relay.host && sig.uri.path == "/turns" }
+                          .select { |sig| sig.method == :post && sig.uri.host == relay.host && ["/turns", "/turns/hidden"].include?(sig.uri.path) }
 end
 
 Given('the relay answers {string}') do |text|
@@ -138,7 +139,7 @@ Then('the turn was sent only to this environment\'s relay, correctly signed') do
   signature = relay_turn_signatures.first
   expect(signature).to be_present
   timestamp = signature.headers["X-Timestamp"]
-  expected = OpenSSL::HMAC.hexdigest("SHA256", SupportConsoleRelayStub::SECRET, "#{timestamp}.POST./turns.#{signature.body}")
+  expected = OpenSSL::HMAC.hexdigest("SHA256", SupportConsoleRelayStub::SECRET, "#{timestamp}.POST.#{signature.uri.path}.#{signature.body}")
   expect(signature.headers["X-Signature"]).to eq(expected)
 end
 

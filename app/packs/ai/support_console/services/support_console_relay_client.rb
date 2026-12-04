@@ -72,7 +72,10 @@ class SupportConsoleRelayClient
 
   # Starts a turn and yields each event the relay streams back.
   #
-  # @param request [Hash] session_key, entity_id, question, resume_id, brief
+  # X18 — a question with personal data hidden goes to a path of its own: a machine on a release that
+  # cannot hide anything answers 404 instead of running it.
+  #
+  # @param request [Hash] session_key, entity_id, question, resume_id, brief, hide_pii
   # @yieldparam event [Hash] one parsed NDJSON line
   # @return [void]
   # @raise [Unavailable, Busy, Timeout]
@@ -80,7 +83,7 @@ class SupportConsoleRelayClient
     deadline = monotonic_now + TOTAL_TIMEOUT
     body = request.to_json
 
-    perform(Net::HTTP::Post, "/turns", body) do |response|
+    perform(Net::HTTP::Post, request[:hide_pii] ? "/turns/hidden" : "/turns", body) do |response|
       # H1 — 200 starts the stream; E11 — 409 means a turn is already running; X5 — anything else.
       case response.code.to_i
       when 200 then nil

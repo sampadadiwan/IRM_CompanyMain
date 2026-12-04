@@ -74,11 +74,11 @@ Given('the support machine is {string} at {string}') do |state, ip|
 end
 
 Given('the relay at {string} answers {string}') do |ip, text|
-  WebMock::API.stub_request(:post, "http://#{ip}:4900/turns").to_return(status: 200, body: SupportConsoleRelayStub.answer(text))
+  WebMock::API.stub_request(:post, %r{\Ahttp://#{ip}:4900/turns(/hidden)?\z}).to_return(status: 200, body: SupportConsoleRelayStub.answer(text))
 end
 
 Given('the relay at {string} answers {string} and {string}, then cannot be reached') do |ip, first, second|
-  WebMock::API.stub_request(:post, "http://#{ip}:4900/turns")
+  WebMock::API.stub_request(:post, %r{\Ahttp://#{ip}:4900/turns(/hidden)?\z})
               .to_return({ status: 200, body: SupportConsoleRelayStub.answer(first) },
                          { status: 200, body: SupportConsoleRelayStub.answer(second) }).then.to_raise(Errno::ECONNREFUSED)
 end

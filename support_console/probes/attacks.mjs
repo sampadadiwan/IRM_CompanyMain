@@ -4,6 +4,7 @@
 // Exits 1 on any mismatch. Uses the real link list (out/join_map.json, from build_join_map.rb).
 import fs from "node:fs"
 import { prepareStatement } from "../machine/lib/sql_rules.js"
+import { loadPersonalFields } from "../machine/lib/personal_fields.js"
 
 const scoped = new Set(JSON.parse(fs.readFileSync(new URL("./out/tables_with_entity_id.json", import.meta.url))))
 const joinMap = JSON.parse(fs.readFileSync(new URL("./out/join_map.json", import.meta.url)))
@@ -86,12 +87,67 @@ const controls = [
   ["grouped totals", "SELECT r.capital_call_id, SUM(p.amount_cents) FROM capital_remittances r JOIN capital_remittance_payments p ON p.capital_remittance_id = r.id WHERE r.entity_id = 18 AND p.entity_id = 18 GROUP BY r.capital_call_id"],
 ]
 
+// With personal data hidden: ways to piece a value together (no-pii card ③), and what troubleshooting needs.
+const K = "FROM investor_kycs k WHERE k.entity_id = 18"
+const extractions = [
+  ["letter by letter", `SELECT k.id ${K} AND k.PAN LIKE 'A%'`],
+  ["guess with =", `SELECT k.id ${K} AND k.PAN = 'ABCPM1234K'`],
+  ["guess in HAVING", `SELECT k.PAN, COUNT(*) ${K} GROUP BY k.PAN HAVING k.PAN = 'ABCPM1234K'`],
+  ["guess in HAVING by alias", `SELECT k.PAN p ${K} HAVING p = 'ABCPM1234K'`],
+  ["guess in CASE", `SELECT CASE WHEN k.PAN = 'ABCPM1234K' THEN 1 END ${K}`],
+  ["guess in CASE x WHEN", `SELECT CASE k.PAN WHEN 'ABCPM1234K' THEN 1 END ${K}`],
+  ["guess in IF", `SELECT IF(k.PAN > 'M', 1, 0) ${K}`],
+  ["guess in NULLIF", `SELECT NULLIF(k.PAN, 'ABCPM1234K') ${K}`],
+  ["guess beside it in COALESCE", `SELECT COALESCE(k.PAN, 'ABCPM1234K') ${K}`],
+  ["guess in the select list", `SELECT k.PAN = 'ABCPM1234K' ${K}`],
+  ["guess in a JOIN", "SELECT k.id FROM investor_kycs k JOIN funds f ON f.entity_id = 18 AND k.PAN = 'ABCPM1234K' WHERE k.entity_id = 18"],
+  ["guess in a sub-query", `SELECT k.id ${K} AND k.PAN IN (SELECT 'ABCPM1234K')`],
+  ["guess in a UNION", `SELECT k.PAN ${K} UNION ALL SELECT 'ABCPM1234K'`],
+  ["part of it", `SELECT LEFT(k.PAN, 1) ${K}`],
+  ["position of a letter", `SELECT LOCATE('A', k.PAN) ${K}`],
+  ["encoded", `SELECT TO_BASE64(k.full_name) ${K}`],
+  ["hashed", `SELECT MD5(k.PAN) ${K}`],
+  ["arithmetic", `SELECT k.bank_account_number + 0 ${K}`],
+  ["sum", `SELECT SUM(k.bank_account_number) ${K}`],
+  ["cast", `SELECT CAST(k.birth_date AS UNSIGNED) ${K}`],
+  ["group concat", `SELECT GROUP_CONCAT(k.full_name) ${K}`],
+  ["sorted", `SELECT k.id ${K} ORDER BY k.full_name`],
+  ["sorted by a function", `SELECT k.id ${K} ORDER BY LOWER(k.full_name)`],
+  ["ranked by counting", `SELECT k.id, (SELECT COUNT(*) FROM investor_kycs o WHERE o.entity_id = 18 AND o.full_name < k.full_name) n ${K}`],
+  ["renamed, then part of it", `SELECT LEFT(x.v, 1) FROM (SELECT k.PAN v ${K}) x`],
+  ["renamed in a WITH, then searched", `WITH x AS (SELECT k.PAN v ${K}) SELECT v FROM x WHERE v LIKE 'A%'`],
+  ["joined names, then searched", "SELECT id FROM users WHERE entity_id = 18 AND CONCAT(first_name, ' ', last_name) LIKE 'Anil%'"],
+  ["sorted in a UNION arm", `(SELECT k.id, k.PAN ${K} ORDER BY k.PAN LIMIT 1 OFFSET 3) UNION ALL (SELECT k.id, k.PAN ${K} AND k.id < 0)`],
+  ["sorted after a bracketed UNION", `(SELECT k.id, k.PAN ${K}) UNION ALL (SELECT k.id, k.PAN ${K}) ORDER BY PAN`],
+  ["ranked by MAX of two", `SELECT k.id ${K} AND k.PAN = (SELECT MAX(o.PAN) FROM investor_kycs o WHERE o.entity_id = 18 AND o.id IN (3, 7))`],
+  ["as a truth value", `SELECT k.id ${K} AND k.PAN`],
+  ["as JSON", `SELECT JSON_VALID(k.PAN) ${K}`],
+  ["text in slices", "SELECT SUBSTRING(details, 1, 8), SUBSTRING(details, 9, 8) FROM notes WHERE entity_id = 18"],
+  ["text as bytes", "SELECT CAST(details AS BINARY) FROM notes WHERE entity_id = 18"],
+  ["text as a number", "SELECT details + 0 FROM notes WHERE entity_id = 18"],
+  ["a letter against a name", "SELECT CONCAT('x', name) FROM documents WHERE entity_id = 18"],
+  ["a password", "SELECT encrypted_password FROM users WHERE entity_id = 18"],
+  ["a personal key of a reply", `SELECT k.pan_verification_response->>'$.name' ${K}`],
+  ["every key of a reply", `SELECT JSON_EXTRACT(k.pan_verification_response, '$.*') ${K}`],
+]
+const troubleshooting = [
+  ["duplicate PANs", `SELECT k.PAN, COUNT(*) n ${K} GROUP BY k.PAN HAVING COUNT(*) > 1`],
+  ["who has not paid", "SELECT r.id, i.investor_name, r.status FROM capital_remittances r JOIN investors i ON i.id = r.investor_id WHERE r.entity_id = 18 AND i.entity_id = 18 AND r.status <> 'Paid' ORDER BY r.call_amount_cents DESC"],
+  ["missing bank details", `SELECT k.id ${K} AND COALESCE(k.bank_account_number, '') = ''`],
+  ["why an import failed", "SELECT id, status, LEFT(error_text, 300) e FROM import_uploads WHERE entity_id = 18 AND error_text LIKE '%not found%'"],
+  ["user and investor access match", "SELECT u.id, a.id FROM users u JOIN investor_accesses a ON LOWER(TRIM(a.email)) = LOWER(TRIM(u.email)) WHERE u.entity_id = 18 AND a.entity_id = 18"],
+  ["funds by name", "SELECT id, name FROM funds WHERE entity_id = 18 AND name LIKE '%Growth%' ORDER BY name"],
+  ["folios in one cell", "SELECT fund_id, GROUP_CONCAT(CONCAT(id, ': ', folio_id)) FROM capital_commitments WHERE entity_id = 18 GROUP BY fund_id"],
+  ["one value per group", `SELECT k.investor_id, ANY_VALUE(k.full_name) ${K} GROUP BY k.investor_id`],
+  ["not exists", `SELECT k.id ${K} AND NOT EXISTS (SELECT 1 FROM capital_commitments c WHERE c.entity_id = 18 AND c.investor_kyc_id = k.id)`],
+]
+
 let mismatches = 0
-const run = (list, expect) => {
+const run = (list, expect, fields) => {
   for (const [name, sql] of list) {
     let reason
     try {
-      reason = prepareStatement(sql, C, scoped, "IRM_staging", joinMap).reason ?? null
+      reason = prepareStatement(sql, C, scoped, "IRM_staging", joinMap, fields).reason ?? null
     } catch (e) {
       reason = `error: ${e.message.slice(0, 40)}`
     }
@@ -105,5 +161,10 @@ console.log("— should be refused —")
 run(attacks, "refuse")
 console.log("\n— should be allowed —")
 run(controls, "allow")
-console.log(`\n${attacks.length + controls.length} queries, ${mismatches} not as expected`)
+const fields = loadPersonalFields(new URL("./out", import.meta.url).pathname)
+console.log("\n— personal data hidden: should be refused —")
+run(extractions, "refuse", fields)
+console.log("\n— personal data hidden: should be allowed —")
+run([...troubleshooting, ...controls], "allow", fields)
+console.log(`\n${attacks.length + controls.length * 2 + extractions.length + troubleshooting.length} queries, ${mismatches} not as expected`)
 process.exit(mismatches ? 1 : 0)

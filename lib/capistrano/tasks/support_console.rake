@@ -21,7 +21,9 @@ namespace :support_console do
       # (e.g. mise). SSHKit leaves a command containing whitespace unmapped — and also
       # ignores `with` for it, so the env vars are written inline.
       task_arg = Shellwords.escape("support_console:publish_code[#{env_name}]") # [..] is a sh glob
-      execute "REV=#{Shellwords.escape(revision)} EXECUTE=1 bundle exec rake #{task_arg}"
+      # RAILS_ENV too: a deployer's shell may have it set to staging, which cannot boot on a laptop. The
+      # publish would fail quietly, and the console refuses hidden questions until the machine is updated.
+      execute "RAILS_ENV=development REV=#{Shellwords.escape(revision)} EXECUTE=1 bundle exec rake #{task_arg}"
     end
   rescue StandardError => e
     puts "  Support Console publish FAILED (deploy unaffected): #{e.message}"

@@ -11,6 +11,20 @@ module QuickCaptureHelper
   # The tabs the popup offers, in order; each one's key is its first letter (T, N, E)
   QUICK_CAPTURE_TABS = %w[task note event].freeze
 
+  # Each type's Bootstrap theme colour, shared by the popup's key badges, the Quick menu's key
+  # badges and the Quick view sidebar's section icons, so a type looks the same everywhere
+  QUICK_CAPTURE_COLORS = { "task" => "primary", "note" => "warning", "event" => "success" }.freeze
+
+  # The tab's key (T, N, E) as a subtle pill in its type's colour; `extra` adds spacing classes.
+  # Decorative only (aria-hidden) - the link/tab carries aria-keyshortcuts.
+  def quick_capture_key_badge(tab, extra: "ms-1")
+    # The type's colour, as a tinted pill with a matching border (like the sidebar's count pills)
+    color = QUICK_CAPTURE_COLORS.fetch(tab)
+    tag.span(tab.first.upcase, aria: { hidden: true },
+                               class: "badge rounded-pill bg-#{color}-subtle text-#{color} border border-#{color}-subtle " \
+                                      "fw-normal py-0 px-2 #{extra}")
+  end
+
   # E13 — fund-side users get the Quick menu and the T key; investors keep the plain events menu
   def quick_capture_available?
     current_user.present? && !current_user.curr_role_investor?

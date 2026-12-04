@@ -6,6 +6,18 @@
   <i class="ti ti-chevron-right text-muted small"></i>
   <%= render "support_console/picker", entities: local_assigns.fetch(:entities, [entity]), entity: entity, compact: true %>
   <span class="badge bg-secondary-subtle text-secondary"><i class="ti ti-lock me-1"></i>Read-only</span>
+  <% first_question = messages.find { |m| m.role == "user" } %>
+  <% if first_question %>
+    <%# no-pii H22, H23, E57 — the conversation's choice, made with its first question. %>
+    <% if SupportConsolePersonalFields.hidden?(first_question) %>
+      <span class="badge bg-success-subtle text-success" title="Names, emails, PAN and bank details are replaced before the AI sees them.">
+        <i class="ti ti-shield-lock me-1"></i>Personal data hidden</span>
+    <% else %>
+      <% chosen = first_question.metadata&.key?("hide_pii") %>
+      <span class="badge bg-secondary-subtle text-secondary" title="<%= chosen ? "Chosen by #{session.analyst.full_name}" : 'Started before this option existed' %>">
+        <i class="ti ti-eye me-1"></i>Personal data visible to the AI</span>
+    <% end %>
+  <% end %>
   <%# Card ⑨ — the machine badge, loaded after the page so AWS never slows it down. %>
   <turbo-frame id="support-console-machine" src="<%= support_console_machine_status_path %>" class="ms-auto"></turbo-frame>
 <% end %>

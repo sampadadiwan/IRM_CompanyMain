@@ -57,6 +57,38 @@ test("H1 — a turn streams progress, the lookup, the answer and the result", as
   assert.deepEqual(result.usage, { input: 1200, output: 300, cache_read: 5000, cache_write: 500 })
 })
 
+test("no-pii E72 — the steps say what Claude reads, thinks and remarks, and not the answer twice", async () => {
+  const list = await events(await signed("POST", "/turns", turn("18:72")))
+  assert.deepEqual(list.filter((e) => ["progress", "thinking"].includes(e.type)).map((e) => e.text ?? e.type), [
+    "Searching the code for “closing_balance”", "thinking", "Thinking: The balance depends on the calls.", "Checking the calls next.", "Looking up capital calls, funds",
+  ])
+})
+
+test("a lookup's label names its tables, never words from its conditions", async () => {
+  const { tablesRead } = await import("../relay/server.js")
+  assert.equal(tablesRead("WITH k AS (SELECT 1 FROM investor_kycs) SELECT EXTRACT(YEAR FROM created_at) FROM k JOIN notes n ON n.details LIKE '%refund from Anil%'"), "investor kycs, notes")
+  assert.equal(tablesRead(undefined), "")
+})
+
+test("no-pii E73 — reasoning is asked for only where Claude Code can give it", async () => {
+  const { canShowThinking } = await import("../relay/server.js")
+  const { buildClaudeRun } = await import("../relay/claude_command.js")
+  const old = path.join(tmp, "old_claude")
+  fs.writeFileSync(old, "#!/bin/sh\necho \"error: unknown option '--thinking-display'\" >&2\nexit 1\n", { mode: 0o755 })
+  assert.equal(canShowThinking(old), false)
+  assert.equal(canShowThinking(process.env.CLAUDE_BIN), true)
+  const args = (show) => buildClaudeRun({ entityId: 18, turnId: `t${show}`, question: "q", brief: "b" }, { ...process.env, SUPPORT_CONSOLE_SHOW_THINKING: show }).args
+  assert.ok(args("1").includes("--thinking-display"))
+  assert.ok(!args("0").includes("--thinking-display"))
+})
+
+test("code inside a folder that holds secrets is reported: Claude could not read it", async () => {
+  const { codeReadable } = await import("../relay/claude_command.js")
+  const config = { SUPPORT_DB_PASSWORD_FILE: "/app/tmp/support_console/db_password", SUPPORT_CONSOLE_CLIENTS_DIR: "/app/tmp/support_console/clients", SUPPORT_CONSOLE_LOCAL: "1" }
+  assert.equal(codeReadable("/app/tmp/support_console/code/abc", config), false)
+  assert.equal(codeReadable("/app/tmp/support_console_code/abc", config), true)
+})
+
 test("H3 — a follow-up passes --resume and the tools are locked down", async () => {
   const argsFile = path.join(tmp, "args.json")
   process.env.FAKE_CLAUDE_ARGS_FILE = argsFile

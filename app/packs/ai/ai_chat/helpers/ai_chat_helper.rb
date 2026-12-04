@@ -64,6 +64,10 @@ module AiChatHelper
                              portfolio_investments valuations kpi_reports documents deals].freeze
   RECORD_LINK_PATH = %r{\A/(?:#{RECORD_LINK_RESOURCES.join('|')})/\d+\z}
 
+  # A hidden personal value as the AI writes it: ‹PAN·a91c0b7e-44d1›, ‹EMAIL› or ‹HIDDEN›.
+  HIDDEN_VALUE = /‹([A-Z_]+)[^‹›]*›/
+  HIDDEN_ABBREVIATIONS = %w[PAN IFSC DOB SSN EIN].freeze
+
   # The renderer's two modes (design card ④): :strict keeps X24 for the Support Console; :rich is
   # MarkdownHelper#markdown_to_html's allow-list (charts kept) for the other chat screens.
   ANSWER_MODES = %i[strict rich].freeze
@@ -123,9 +127,10 @@ module AiChatHelper
   # @param mode [Symbol] :strict (Support Console, X24) or :rich (charts allowed, E8)
   # @param ask_buttons [Boolean] give each Questions-card item an Ask button (H16) — every kit thread
   #   handles them (ai_chat_thread#askNow)
+  # @param record_names [Hash{String => String}] record path → name to show beside its links
   # @return [ActiveSupport::SafeBuffer]
   # @raise [ArgumentError] for an unknown mode
-  def ai_answer_html(text, mode:, ask_buttons: true)
+  def ai_answer_html(text, mode:, ask_buttons: true, record_names: {})
     fragment = Nokogiri::HTML5.fragment(ai_chat_markdown(text, mode).to_s)
 
     # Element-level classes first, so the sections built below carry them along.
@@ -149,8 +154,21 @@ module AiChatHelper
       heading.replace(block)
     end
 
+    if mode == :strict
+      hidden_value_badges(fragment)
+      name_record_links(fragment, record_names)
+    end
+
     # The input was already sanitized by answer_markdown_html; only our own fixed markup was added.
     fragment.to_html.html_safe # rubocop:disable Rails/OutputSafety
+  end
+
+  # One step of how an answer was worked out, with hidden personal values named as in the answer.
+  #
+  # @param step [String]
+  # @return [String]
+  def ai_chat_step(step)
+    step.to_s.gsub(HIDDEN_VALUE) { "[#{hidden_value_label(Regexp.last_match(1))}]" }
   end
 
   # H14 — the suggested next questions at the end of an answer, for the composer's buttons.
@@ -198,6 +216,54 @@ module AiChatHelper
   # @return [Boolean]
   def follow_ups_heading?(heading)
     heading.text.strip.match?(FOLLOW_UPS_HEADING)
+  end
+
+  # no-pii H20 — hidden personal values as badges: their codes mean nothing to a person.
+  #
+  # @param fragment [Nokogiri::HTML5::DocumentFragment]
+  def hidden_value_badges(fragment)
+    fragment.xpath(".//text()[contains(., '‹')]").each do |node|
+      parts = node.text.split(/(‹[A-Z_]+[^‹›]*›)/)
+      next if parts.one?
+
+      node.replace(Nokogiri::XML::NodeSet.new(fragment.document, parts.map { |part| hidden_value_node(fragment.document, part) }))
+    end
+  end
+
+  def hidden_value_node(document, part)
+    kind = part[HIDDEN_VALUE, 1]
+    return Nokogiri::XML::Text.new(part, document) unless kind
+
+    badge = Nokogiri::XML::Node.new("span", document)
+    badge["class"] = "badge bg-secondary-subtle text-secondary"
+    badge["title"] = "Personal data is hidden from the AI"
+    badge.content = hidden_value_label(kind)
+    badge
+  end
+
+  # Abbreviations keep their capitals: "hidden PAN", "hidden name".
+  def hidden_value_label(kind)
+    return "hidden" if kind == "HIDDEN"
+
+    "hidden #{HIDDEN_ABBREVIATIONS.include?(kind) ? kind : kind.downcase.tr('_', ' ')}"
+  end
+
+  # no-pii H24 — the person's name after each link to their record. The AI never had it.
+  #
+  # @param fragment [Nokogiri::HTML5::DocumentFragment]
+  # @param record_names [Hash{String => String}]
+  def name_record_links(fragment, record_names)
+    return if record_names.empty?
+
+    fragment.css("a[href]").each do |link|
+      name = record_names[link["href"]]
+      next unless name
+
+      label = Nokogiri::XML::Node.new("span", fragment.document)
+      label["class"] = "text-muted"
+      label.content = " (#{name})"
+      link.add_next_sibling(label)
+    end
   end
 
   # Bootstrap classes on the plain markdown elements, wherever they sit in the answer.

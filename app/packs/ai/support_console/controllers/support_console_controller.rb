@@ -65,7 +65,13 @@ class SupportConsoleController < ApplicationController
       # X23 — who asked, on both messages: any support user mapped to the client may follow up in
       # another's conversation, and the job re-checks access and records lookups for the asker.
       asked_by = { "asked_by_id" => current_user.id }
-      session.agent_chat_messages.create!(role: "user", content: question, channel: "web", metadata: asked_by)
+      # no-pii H22, H23 — the first question decides whether personal data is hidden from the AI, for the whole
+      # conversation: the AI re-reads all of it on every follow-up. Later requests cannot change it (E56).
+      # Hidden unless the switch was turned off. E82 — "first" is what the conversation holds, not whether the
+      # request names one: a conversation can exist without a question, when storing its question failed.
+      first = session.agent_chat_messages.where(role: "user").none?
+      choice = first ? { "hide_pii" => params[:hide_pii] != "0" } : {}
+      session.agent_chat_messages.create!(role: "user", content: question, channel: "web", metadata: asked_by.merge(choice))
       assistant = session.agent_chat_messages.create!(role: "assistant", content: "Working…", channel: "web",
                                                       metadata: asked_by.merge("turn_status" => "queued", "model" => model))
     end

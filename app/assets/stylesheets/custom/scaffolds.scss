@@ -899,7 +899,8 @@ ul.vesting_schedule {
 }
 
 .modal-header {
-  background-color: #4e73df !important;
+  // The chosen theme's primary colour (the hex is only for pages without the theme stylesheet)
+  background-color: var(--bs-primary, #4e73df) !important;
   h5 {color: white !important;}
   font-weight: bold;
   // Subtitles written as .text-muted vanish grey-on-blue; keep them legible on the theme header

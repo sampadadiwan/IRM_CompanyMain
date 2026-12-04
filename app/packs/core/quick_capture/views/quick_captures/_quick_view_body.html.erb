@@ -2,9 +2,11 @@
     next 5 events (QuickCapturesController#load_quick_view). Its own frame, so a Quick add save can
     refresh just this (quick_view_controller#refresh). Links leave the frame (_top); "Add" and event
     rows open in the popup frame (event_modal), over the sidebar.
-    Look: one light card per section with a coloured icon (Tasks primary, Notes info, Events success),
+    Look: one light card per section with a coloured icon (Tasks primary, Notes warning/amber, Events success),
     a count pill, tooltips that say what each part shows; colour only for what needs a glance
-    (overdue = danger, happening now = success). Bootstrap theme colours only. %>
+    (overdue = danger, happening now = success). Bootstrap theme colours only.
+    Sizes match a show page's right-hand column (e.g. documents/show "What users can do"): h5 section
+    titles, body-size rows and empty text, one step smaller (`small`) only for a row's detail line. %>
 <%= turbo_frame_tag "quick_view_body", target: "_top" do %>
   <% if @owner.nil? %>
     <%# X9 — not a record the user can open (or one Quick add can't attach to) %>
@@ -16,9 +18,9 @@
     <% owner_params = { owner_type: @owner.class.polymorphic_name, owner_id: @owner.id } %>
     <% today = Time.zone.today %>
     <% sections = [
-         { key: "task", items: @tasks, count: @tasks_count, see_all: tasks_path(owner_params), icon: "ti-checkbox", color: "primary" },
-         { key: "note", items: @notes, count: @notes_count, see_all: notes_path(owner_params), icon: "ti-notes", color: "info" },
-         { key: "event", items: @events, count: @events_count, see_all: events_path(owner_params), icon: "ti-calendar-event", color: "success" }
+         { key: "task", items: @tasks, count: @tasks_count, see_all: tasks_path(owner_params), icon: "ti-checkbox", color: QuickCaptureHelper::QUICK_CAPTURE_COLORS["task"] },
+         { key: "note", items: @notes, count: @notes_count, see_all: notes_path(owner_params), icon: "ti-notes", color: QuickCaptureHelper::QUICK_CAPTURE_COLORS["note"] },
+         { key: "event", items: @events, count: @events_count, see_all: events_path(owner_params), icon: "ti-calendar-event", color: QuickCaptureHelper::QUICK_CAPTURE_COLORS["event"] }
        ] %>
     <% sections.each do |section| %>
       <% key = section[:key] %>
@@ -30,10 +32,10 @@
                   style="width: 2rem; height: 2rem;" aria-hidden="true">
               <i class="ti <%= section[:icon] %>"></i>
             </span>
-            <h6 class="mb-0" data-bs-toggle="tooltip" data-bs-trigger="hover"
+            <h5 class="mb-0" data-bs-toggle="tooltip" data-bs-trigger="hover"
                 title="<%= t("quick_capture.quick_view.#{key}s.hint") %>">
               <%= t("quick_capture.quick_view.#{key}s.title") %>
-            </h6>
+            </h5>
             <span class="badge rounded-pill bg-<%= section[:color] %>-subtle text-<%= section[:color] %> fw-normal py-0 px-2">
               <%= t("quick_capture.quick_view.#{key}s.count", count: section[:count]) %>
             </span>
@@ -47,15 +49,15 @@
 
           <% if section[:items].empty? %>
             <%# E17 — empty: what to do next, not a grey paragraph %>
-            <div class="d-flex align-items-center gap-2 text-muted small py-2">
+            <div class="d-flex align-items-center gap-2 text-muted py-2">
               <i class="ti ti-mood-empty" aria-hidden="true"></i>
               <span><%= t("quick_capture.quick_view.#{key}s.empty") %></span>
             </div>
           <% else %>
             <ul class="list-unstyled mb-0">
               <% section[:items].each do |item| %>
-                <%# small on the row: a normal-weight title at the small size, its detail line smaller still %>
-                <li class="d-flex gap-2 py-2 border-top small">
+                <%# Body size on the row, like the show page's list rows; its detail line is `small` %>
+                <li class="d-flex gap-2 py-2 border-top">
                   <% case key %>
                   <% when "task" %>
                     <%# H18 — status icon, text, due (Overdue / Today pill), assignee %>
@@ -82,7 +84,7 @@
                     </div>
                   <% when "note" %>
                     <%# H12 — first words, date, author, tags %>
-                    <i class="ti ti-note text-info mt-1" aria-hidden="true"></i>
+                    <i class="ti ti-note text-<%= QuickCaptureHelper::QUICK_CAPTURE_COLORS["note"] %> mt-1" aria-hidden="true"></i>
                     <div class="flex-grow-1 min-w-0">
                       <% text = item.details.to_plain_text %>
                       <%= link_to text.truncate(90), note_path(item), class: "d-block text-body text-truncate fw-normal", title: text.truncate(300) %>
@@ -120,14 +122,14 @@
 
           <% if key == "event" && @deadlines.present? %>
             <%# H22 — a fund's deadlines in the next 30 days, linked to where they come from %>
-            <div class="small text-muted mt-3 mb-1" data-bs-toggle="tooltip" data-bs-trigger="hover"
+            <div class="text-muted mt-3 mb-1" data-bs-toggle="tooltip" data-bs-trigger="hover"
                  title="<%= t('quick_capture.quick_view.deadlines.hint') %>" id="quick_view_deadlines">
               <i class="ti ti-flag me-1" aria-hidden="true"></i><%= t("quick_capture.quick_view.deadlines.title") %>
             </div>
             <ul class="list-unstyled mb-0">
               <% @deadlines.each do |deadline| %>
-                <%# small on the row: a normal-weight title at the small size, its detail line smaller still %>
-                <li class="d-flex gap-2 py-2 border-top small">
+                <%# Body size on the row, like the show page's list rows; its detail line is `small` %>
+                <li class="d-flex gap-2 py-2 border-top">
                   <i class="ti <%= deadline.icon %> <%= deadline.overdue? ? 'text-danger' : 'text-muted' %> mt-1" aria-hidden="true"></i>
                   <div class="flex-grow-1 min-w-0">
                     <%= link_to deadline.title, fund_deadline_path(deadline), class: "d-block text-body text-truncate fw-normal",

@@ -6,9 +6,16 @@
 #
 # @see openspec/changes/ai-chat-kit/design.md (card ② Item and row shapes)
 class AiChatItem < Data.define(:dom_id, :role, :content, :time, :status, :turn_status, :progress, :model, :asker,
-                               :feedback_rating, :message_id)
+                               :feedback_rating, :message_id, :replacements, :record_names, :thinking)
   # The text a placeholder answer is saved with before its first streamed chunk (Support Console).
   PLACEHOLDERS = ["Working…", "…"].freeze
+
+  # replacements: personal details a question was sent without; record_names: record path → person's name,
+  # shown beside an answer's links; thinking: working out the next step, rather than doing the last one.
+  # Only the Support Console has them (openspec/changes/support-console-no-pii).
+  def initialize(replacements: [], record_names: {}, thinking: false, **)
+    super
+  end
 
   # An AgentChatMessage as an item. The Support Console's turn job passes the in-flight text and
   # metadata while an answer streams, so those override what is saved.
@@ -28,7 +35,9 @@ class AiChatItem < Data.define(:dom_id, :role, :content, :time, :status, :turn_s
         # A question is timed when asked, an answer when it last changed (finished streaming).
         time: message.role == "user" ? message.created_at : message.updated_at,
         status: status_for(turn_status), turn_status:, progress: Array(metadata["progress"]),
-        model: metadata["model"].presence, asker:, feedback_rating: feedback, message_id: message.id)
+        model: metadata["model"].presence, asker:, feedback_rating: feedback, message_id: message.id,
+        replacements: Array(metadata["replacements"]), record_names: metadata["record_names"].to_h,
+        thinking: metadata["thinking"] == true)
   end
 
   # A ruby_llm Message (Assistants page, KPI chat) as an item: an assistant message still without

@@ -9,6 +9,8 @@ require "fileutils"
 #   tables_with_entity_id.json  — tables the scope rules require an entity_id filter on (card ⑥)
 #   join_map.json               — the real links a table without entity_id may be joined by
 #                                 (support-console-tenant-scope, card ② Link list)
+#   personal_fields.json        — how each column reaches the AI when personal data is hidden
+#                                 (support-console-no-pii, card ① Personal-fields list)
 # Used by support_console:local_setup (into tmp/) and support_console:publish_code (to S3).
 class SupportConsoleCodeArchive
   # X27 — an allow-list, not a deny-list: a new secret file anywhere else is left out by default
@@ -19,6 +21,13 @@ class SupportConsoleCodeArchive
   # Removed again from inside INCLUDED: credentials, keys and deploy/infra config.
   EXCLUDED = %w[config/credentials config/master.key config/deploy* config/nginx config/S3 config/support_console
                 **/*.pem **/*.key **/*id_rsa* **/.env **/.env.*].freeze
+
+  # E71 — personal details written into the code itself (samples, comments, guides): email addresses
+  # outside CapHive's own and example domains, and PAN-shaped values. Only real top-level domains, so
+  # code such as `dom_id@message.created_at` is left alone.
+  EMAIL_IN_CODE = /\b[A-Z0-9._%+-]+@(?!(?:[A-Z0-9-]+\.)*(?:caphive|example)\.)(?:[A-Z0-9-]+\.)+(?:com|in|org|net|co|io)\b/i
+  PAN_IN_CODE = /\b[A-Z]{5}[0-9]{4}[A-Z]\b/
+  REDACTED_FILES = "**/*.{rb,erb,md,yml,yaml,js,json,rake,html,txt,haml,jbuilder}"
 
   # @param revision [String] a git revision
   # @param dest [Pathname, String] directory to extract into (created; must not exist yet)
@@ -34,12 +43,40 @@ class SupportConsoleCodeArchive
       raise "git archive failed for #{sha}" unless threads.all? { |t| t.value.success? }
     end
 
+    # Read before config/support_console is dropped below: the list of the revision being published, or the
+    # working copy's for a revision that has none yet.
+    list = File.join(dest, "config/support_console/personal_fields.yml")
+    list = SupportConsolePersonalFields::PATH unless File.exist?(list)
+    personal_fields = SupportConsolePersonalFields.new(list).resolve(File.join(dest, "db/schema.rb"))
+
     EXCLUDED.each { |pattern| Dir.glob(File.join(dest, pattern), File::FNM_DOTMATCH).each { |path| FileUtils.rm_rf(path) } }
     File.write(File.join(dest, "REVISION"), "#{sha}\n")
     schema = File.join(dest, "db/schema.rb")
     File.write(File.join(dest, "tables_with_entity_id.json"), JSON.pretty_generate(tables_with_entity_id(schema)))
     File.write(File.join(dest, "join_map.json"), JSON.pretty_generate(join_map(schema)))
+    File.write(File.join(dest, "personal_fields.json"), JSON.pretty_generate(personal_fields))
+    redact_personal_details(dest)
     sha
+  end
+
+  # E71 — replaces personal details in the published copy's text files, in place. Line numbers do not
+  # change, so the code locations an answer cites still match the repository.
+  #
+  # @param dest [Pathname, String] the extracted archive
+  # @return [Integer] how many files changed
+  def self.redact_personal_details(dest)
+    Dir.glob(File.join(dest, REDACTED_FILES)).count do |path|
+      next false unless File.file?(path)
+
+      text = File.read(path)
+      next false unless text.valid_encoding?
+
+      redacted = text.gsub(EMAIL_IN_CODE, "person@example.com").gsub(PAN_IN_CODE, "AAAAA0000A")
+      next false if redacted == text
+
+      File.write(path, redacted)
+      true
+    end
   end
 
   # H7, E6 — every real link in the schema, so the scope rules can tell a join along a foreign key
