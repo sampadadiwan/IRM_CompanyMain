@@ -28,6 +28,37 @@ namespace :support_console do
   rescue StandardError => e
     puts "  Support Console publish FAILED (deploy unaffected): #{e.message}"
   end
+
+  # Both halves of the database access in one command: the replica's security group, made from here with
+  # the environment's own AWS keys, and the read-only login, made on an app server because the database
+  # cannot be reached from a laptop. Dry run unless EXECUTE=1.
+  desc 'Give the Support Console machine read-only access to the replica (EXECUTE=1 to apply)'
+  task :provision_db_access do
+    env_name = "#{fetch(:stage)}.#{fetch(:env_variant)}"
+    apply = ENV['EXECUTE'].to_s != ''
+    if apply && fetch(:stage).to_s == 'production'
+      # Asked here: the server's own question has no terminal to ask in.
+      print "This creates a read-only login on PRODUCTION's database and opens a path to its replica. Type production to continue: "
+      abort 'Stopped. Nothing was changed.' unless $stdin.gets.to_s.strip == 'production'
+    end
+
+    replica_group = nil
+    run_locally do
+      # Whatever AWS keys this shell exports belong to some environment, not necessarily this one.
+      output = capture("env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN RAILS_ENV=development " \
+                       "#{'EXECUTE=1 ' if apply}bundle exec rake #{Shellwords.escape("support_console:replica_group[#{env_name}]")} 2>&1")
+      puts output.lines.grep(/^\s+[·→]|^❌|^AWS account/)
+      replica_group = output[/^DB_SG=(sg-\w+)/, 1]
+    end
+
+    on primary(:app) do
+      rake = "#{SSHKit.config.command_map[:rake]} #{Shellwords.escape("support_console:provision_db_access[#{env_name}]")}"
+      settings = ["RAILS_ENV=#{fetch(:rails_env)}", 'RAILS_MASTER_KEY=$(cat config/credentials/' + "#{fetch(:stage)}.key)",
+                  ("DB_SG=#{replica_group || 'sg-not-created-yet'}" unless fetch(:stage).to_s == 'staging'), ('EXECUTE=1' if apply)]
+      # `production` answers the server's question, asked and answered above.
+      execute "cd #{current_path} && echo production | env #{settings.compact.join(' ')} #{rake}"
+    end
+  end
 end
 
 after 'deploy:finished', 'support_console:publish_code'

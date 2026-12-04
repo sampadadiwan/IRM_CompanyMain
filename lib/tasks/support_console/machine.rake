@@ -728,6 +728,28 @@ namespace :support_console do
     SupportConsoleMachine.publish_code!(env_name, config, ENV.fetch("REV", "HEAD"))
   end
 
+  desc "Copy the machine's relay secret into the environment's credentials, for the app to sign its requests: " \
+       "support_console:app_secret[production.in] (EXECUTE=1 to apply; then commit the file and deploy)"
+  task :app_secret, [:env_name] => :environment do |_t, args|
+    env_name = args[:env_name].to_s
+    config = SupportConsoleMachine.setup!(env_name)
+    path = Rails.root.join("config/credentials/#{env_name}.yml.enc")
+    secret = SupportConsoleMachine.ssm(env_name, config)
+                                  .get_parameter(name: SupportConsoleMachine.secret_parameter(env_name), with_decryption: true).parameter.value
+    current = SupportConsoleDbAccess.credentials(env_name)[:SUPPORT_CONSOLE_RELAY_SECRET]
+    next puts "  · #{path.basename} already has this secret" if current == secret
+
+    SupportConsoleMachine.act("#{current ? 'replace' : 'add'} SUPPORT_CONSOLE_RELAY_SECRET in #{path.relative_path_from(Rails.root)}") do
+      file = ActiveSupport::EncryptedConfiguration.new(config_path: path, key_path: path.sub_ext("").sub_ext(".key"),
+                                                       env_key: "RAILS_MASTER_KEY", raise_if_missing_key: true)
+      # Only this line changes: the rest of the file keeps its order and comments.
+      lines = file.read.lines.grep_v(/^SUPPORT_CONSOLE_RELAY_SECRET:/)
+      lines[-1] = "#{lines[-1].chomp}\n"
+      file.write("#{lines.join}SUPPORT_CONSOLE_RELAY_SECRET: #{secret}\n")
+    end
+    puts "Next: commit #{path.relative_path_from(Rails.root)}, merge it to main and deploy #{env_name}." if SupportConsoleMachine.execute?
+  end
+
   desc "Where the Support Console machine is: support_console:machine_status[staging.in]"
   task :machine_status, [:env_name] => :environment do |_t, args|
     env_name = args[:env_name].to_s

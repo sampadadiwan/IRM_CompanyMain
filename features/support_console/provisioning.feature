@@ -13,3 +13,15 @@ Feature: Support Console provisioning
     Then the region is "us-east-1"
     When the provisioning region is worked out for "staging.in" with REGION "us-east-1"
     Then the region is "us-east-1"
+
+  # H25 — Happy path: the replica gets a group of its own for the support machine, beside the one the app uses
+  Scenario: The replica's own security group
+    Given the primary and the replica share the security group "sg-app"
+    When the replica's own security group is set up
+    Then the replica's security groups become "sg-app, sg-new"
+
+  # E75 — Edge case: a replica that already has one is left alone
+  Scenario: The replica already has its own security group
+    Given the replica also has the security group "sg-own"
+    When the replica's own security group is set up
+    Then the replica's security groups are not changed
