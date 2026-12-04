@@ -32,12 +32,21 @@ class KycVerify
     end
   end
 
+  # Digio's KRA fetch endpoint. get_pan_details, which we used to call, now answers API_DEPRECATED.
+  KRA_FETCH_PATH = "/v3/client/kyc/kra/download_pan".freeze
+
+  # API to fetch KRA details using PAN and DOB.
+  # H1/E2/E3: Digio wants the date day-first (DD/MM/YYYY) - the date of incorporation for a company goes in
+  # the same field. fetch_type "E" asks for data only, no images. service_provider is the KRA agency set for the
+  # entity (EntitySetting#kra_service_provider: NDML, CDSL or CAMS).
   def get_kra_pan_response(kra_data)
     request_body = {
       pan_no: kra_data.PAN,
-      dob: kra_data.birth_date&.strftime("%m/%d/%Y"),
-      unique_request_id: SecureRandom.hex(10)
-    }
+      dob: kra_data.birth_date&.strftime("%d/%m/%Y"),
+      fetch_type: "E",
+      unique_request_id: SecureRandom.hex(10),
+      service_provider: kra_data.entity&.entity_setting&.kra_service_provider
+    }.compact
 
     json_response = parse_registry_response { api_get_kra_pan_response(request_body) }
     store_kyc_data(kra_data, json_response, request: request_body)
@@ -60,14 +69,18 @@ class KycVerify
     }
   end
 
+  # The Digio account KRA calls use (CKYC 2.0 calls each fund manager's own connection, Ckyc::Client). Digio's
+  # sandbox has no real registry data, so staging carries the live account's keys as DIGIO_CLIENT_ID_PROD /
+  # DIGIO_SECRET_PROD with DIGIO_BASE_URL_PROD, and its KRA calls go to live Digio (paid, real records).
+  # Production's own account is already live. Without those keys (development) the environment's own account is
+  # used, which is the sandbox.
   def digio_credentials
-    if Rails.env.production?
-      [BASE_URL, AUTH_TOKEN]
-    else
-      base_url = ENV.fetch("DIGIO_BASE_URL_PROD", nil)
-      auth_token = Base64.strict_encode64("#{Rails.application.credentials[:DIGIO_CLIENT_ID_PROD]}:#{Rails.application.credentials[:DIGIO_SECRET_PROD]}")
-      [base_url, auth_token]
-    end
+    live_id = Rails.application.credentials[:DIGIO_CLIENT_ID_PROD]
+    live_secret = Rails.application.credentials[:DIGIO_SECRET_PROD]
+    live_url = ENV.fetch("DIGIO_BASE_URL_PROD", nil)
+    return [BASE_URL, AUTH_TOKEN] if Rails.env.production? || [live_id, live_secret, live_url].any?(&:blank?)
+
+    [live_url, Base64.strict_encode64("#{live_id}:#{live_secret}")]
   end
 
   # Runs one Digio call and returns its JSON body. A 4xx with a JSON body is a normal "no" from the
@@ -106,7 +119,15 @@ class KycVerify
     HTTParty.post("#{BASE_URL}/v3/client/kyc/analyze/file/idcard", headers: auth_headers_multipart, body: { unique_request_id: SecureRandom.hex(10), front_part: File.new(file_path), should_verify: "true" })
   end
 
+  # deserialize_codes: state/country (and other KRA codes) come back as names, e.g. "Maharashtra" not "006" (H2)
+  # Logs the URL and HTTP status of every KRA call - never the PAN or date of birth
   def api_get_kra_pan_response(request_body)
-    HTTParty.post("#{BASE_URL}/v3/client/kyc/kra/get_pan_details", headers: auth_headers_json, body: request_body.to_json, **TIMEOUTS)
+    base_url, auth_token = digio_credentials
+    url = "#{base_url}#{KRA_FETCH_PATH}"
+    Rails.logger.info("KRA fetch: POST #{url}")
+    response = HTTParty.post(url, query: { deserialize_codes: true }, body: request_body.to_json, **TIMEOUTS,
+                                  headers: { "authorization" => "Basic #{auth_token}", "Content-Type" => "application/json" })
+    Rails.logger.info("KRA fetch: HTTP #{response.code}")
+    response
   end
 end

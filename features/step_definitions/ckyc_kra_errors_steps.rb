@@ -182,7 +182,7 @@ When("the KRA data's date of birth is corrected") do
   @new_birth_date = kra_row.birth_date.to_date - 1.year
   visit edit_kyc_data_path(kra_row)
   fill_in "kyc_data_birth_date", with: @new_birth_date
-  click_on "Save"
+  click_on "Fetch KRA data" # the KRA form's submit button (kra-lookup-phase-1 E16); CKYC's stays "Save"
   expect(page).to have_no_current_path(edit_kyc_data_path(kra_row), wait: 30)
 end
 

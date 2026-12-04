@@ -22,10 +22,12 @@
                     url:path,
                     method: method,
                     validate: true,
-                    data: {turbo: false}
+                    data: {turbo: false, controller: ("submit-once" if kyc_data.kra?)}
                     ) do |form| %>
 
-                    <% if kyc_data.errors.any? %>
+                    <%# The KRA form has the kra-lookup-phase-1 layout; CKYC keeps its own unchanged (CKYC 2.0 owns that flow) %>
+                    <% field_error = ->(attr) { kyc_data.kra? ? kyc_data.errors[attr].first : nil } %>
+                    <% if kyc_data.errors.any? && !kyc_data.kra? %>
                     <div class="alert alert-danger">
                         <h2><%= pluralize(kyc_data.errors.count, "error") %> prohibited this kyc_data from being saved:</h2>
 
@@ -34,6 +36,16 @@
                             <li><%= error.full_message %></li>
                         <% end %>
                         </ul>
+                    </div>
+                    <% elsif kyc_data.errors.any? %>
+                    <div class="alert alert-danger d-flex align-items-start gap-2" role="alert">
+                        <i class="ti ti-alert-circle fs-5"></i>
+                        <div>
+                            <strong>Please fix these before we ask <%= datatype %>:</strong>
+                            <ul class="mb-0 mt-1 small">
+                            <% kyc_data.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
+                            </ul>
+                        </div>
                     </div>
                     <% end %>
 
@@ -62,26 +74,38 @@
                             PAN
                             <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="10 characters, e.g. ABCDE1234F. Lower case is converted to capitals."></i>
                         <% end %>
-                        <%= form.text_field :PAN, class: "form-control text-uppercase", placeholder: "ABCDE1234F", autocomplete: "off"  %>
+                        <%= form.text_field :PAN, class: "form-control text-uppercase#{' is-invalid' if field_error.(:PAN)}", placeholder: "ABCDE1234F", autocomplete: "off"  %>
+                        <% if field_error.(:PAN) %><div class="invalid-feedback d-block">PAN <%= field_error.(:PAN) %></div><% end %>
                     </div>
 
                     <% if kyc_data.kra? %>
                     <div class="form-group">
                         <% dob_label = kyc_data.investor_kyc&.non_individual? ? "Date of incorporation" : "Date of birth" %>
                         <%= form.label :birth_date do %>
-                            <%= dob_label %>
+                            <%= dob_label %> <span class="text-danger">*</span>
                             <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="KRA only returns a record when the PAN and <%= dob_label.downcase %> both match what the investor gave their KRA."></i>
                         <% end %>
-                        <%= form.date_field :birth_date, class: "form-control"  %>
+                        <%= form.date_field :birth_date, class: "form-control#{' is-invalid' if field_error.(:birth_date)}", required: true  %>
+                        <% if field_error.(:birth_date) %><div class="invalid-feedback d-block"><%= dob_label %> <%= field_error.(:birth_date) %></div><% end %>
                         <small class="form-text text-muted"><i class="ti ti-building-bank"></i> Required for KRA.</small>
                     </div>
                     <% end %>
 
 
 
+                    <% if kyc_data.kra? %>
+                    <%# E16: saving this form asks KRA (a paid call), so the button says so %>
+                    <div class="form-group d-flex flex-wrap gap-2 align-items-center">
+                    <%= form.button type: "submit", class: "btn btn-primary" do %>
+                        <i class="ti ti-building-bank"></i> Fetch <%= datatype %> data
+                    <% end %>
+                    <%= link_to "Cancel", (kyc_data.investor_kyc ? investor_kyc_path(kyc_data.investor_kyc) : kyc_datas_path), class: "btn btn-link", data: { turbo: false } %>
+                    </div>
+                    <% else %>
                     <div class="form-group">
                     <%= form.submit t_common(:save), {class: "btn btn-outline-primary"}%>
                     </div>
+                    <% end %>
                 <% end %>
 
             </div>

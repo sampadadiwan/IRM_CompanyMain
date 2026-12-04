@@ -36,6 +36,12 @@ class KycDataPolicy < ApplicationPolicy
     update?
   end
 
+  # H7/X9: only support may skip the KRA reuse window (Force re-fetch on a page opened with debug=true).
+  # The button is hidden for everyone else, and a force from anyone else is ignored here, at the endpoint.
+  def force_refetch?
+    refresh? && user.support?
+  end
+
   def send_ckyc_otp?
     update?
   end

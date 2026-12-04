@@ -1,6 +1,10 @@
 class InvestorKycsController < ApplicationController
-  # E6: a verified KRA answer this recent is shown again on a refresh of the KRA step instead of re-fetching
-  KRA_REUSE_FOR = 1.hour
+  # How many new-KYC lookup tokens the session remembers, and for how long a new lookup form for the same
+  # investor continues the KYC this session just started (E4, design D6)
+  LOOKUP_TOKENS_KEPT = 5
+  LOOKUP_CONTINUE_WITHIN = 30.minutes
+
+  helper_method :new_kyc_lookup
 
   include WithCustomFieldFilter
   include HasWorkflowable
@@ -145,6 +149,14 @@ class InvestorKycsController < ApplicationController
     @investor_kyc.full_name = @investor_kyc.investor.investor_name if @investor_kyc.investor.present? && @investor_kyc.individual?
     authorize(@investor_kyc)
 
+    # E4: continuing the KYC this session just started (browser Back) - show its PAN and DOB again. KRA-only
+    # entities; with CKYC on the lookup stays as CKYC 2.0 has it
+    _token, continuing_kyc = new_kyc_lookup(@investor_kyc) unless @investor_kyc.entity&.permissions&.enable_ckyc?
+    if continuing_kyc
+      @investor_kyc.PAN = continuing_kyc.PAN if @investor_kyc.PAN.blank?
+      @investor_kyc.birth_date = continuing_kyc.birth_date if @investor_kyc.birth_date.blank?
+    end
+
     # Set up custom fields for the KYC model. Sometimes we need to force the form type based on the form_type_id parameter
     form_type = current_user.entity.form_types.where(id: investor_kyc_params[:form_type_id]).last
     setup_custom_fields(@investor_kyc, type: @investor_kyc.type, force_form_type: form_type)
@@ -245,6 +257,8 @@ class InvestorKycsController < ApplicationController
     # straight to the full form instead of being shown the initial form again on every edit.
     @form = "initial_form" if @investor_kyc.entity.ckyc_or_kra_enabled? && current_user.entity_id != @investor_kyc.entity_id &&
                               @investor_kyc.ckyc_data.blank? && @investor_kyc.kra_data.blank? && !registry_skipped?(@investor_kyc)
+    # E14: "Back" on the KRA step re-opens the lookup form for this KYC (design D9)
+    @form = "initial_form" if params[:lookup].present? && @investor_kyc.entity.ckyc_or_kra_enabled?
 
     render :edit, locals: { form: @form }
   end
@@ -331,11 +345,15 @@ class InvestorKycsController < ApplicationController
   # This method handles both creating a new InvestorKyc or updating an existing one,
   # validates its documents, and based on user actions, redirects to CKYC/KRA fetch steps or edit view.
   def compare_kyc_datas
+    # E4: a new-KYC lookup form re-submitted after browser Back carries the same lookup_token; it updates the
+    # KYC that token already created instead of creating a second one (design D6)
+    kyc_params = lookup_params_with_token
+
     # Load or initialize the InvestorKyc based on the presence of ID
-    @investor_kyc = if investor_kyc_params[:id].present?
-                      InvestorKyc.find(investor_kyc_params[:id])
+    @investor_kyc = if kyc_params[:id].present?
+                      InvestorKyc.find(kyc_params[:id])
                     else
-                      InvestorKyc.new(investor_kyc_params)
+                      InvestorKyc.new(kyc_params)
                     end
 
     # Ensure current user is authorized to perform this action
@@ -358,9 +376,10 @@ class InvestorKycsController < ApplicationController
 
     # Run service object to upsert (create or update) the InvestorKyc
     # M14 E9 — the upserter saves the KYC it loads: tell it who and how, for the bank change guard
-    result = InvestorKycUpserter.call(params: investor_kyc_params, current_user: current_user,
+    result = InvestorKycUpserter.call(params: kyc_params, current_user: current_user,
                                       bank_change_source: bank_change_source_for_request)
     @investor_kyc = result.investor_kyc
+    remember_lookup_token(@investor_kyc) if result.success?
 
     # Broadcast an informational alert to the user
     UserAlert.new(message: "Creating KYC...", user_id: current_user.id, level: "info").broadcast if current_user.present?
@@ -411,12 +430,10 @@ class InvestorKycsController < ApplicationController
         # Create the KRA data object
         @kra_data = CkycKraService.new.fetch_kra_data(@investor_kyc, phone: params[:phone], create: true)
 
-        # E6: this is a GET, so a browser refresh or Back would repeat the paid call. A verified answer
-        # for the same PAN + DOB from the last hour is shown again instead.
-        kra_success, kra_msg = if @kra_data.present? && @kra_data.kra_success && @kra_data.updated_at > KRA_REUSE_FOR.ago
-                                 [true, "KRA Data found for PAN: #{@kra_data.PAN}"]
-                               elsif @kra_data.present?
-                                 UserAlert.new(message: "Fetching KRA Data...", user_id: current_user.id, level: "info").broadcast if current_user.present?
+        # This is a GET, so a refresh or Back would repeat the paid call: CkycKraService#get_kra_data shows the
+        # stored answer for the same PAN + DOB while it is inside its reuse window (H3, design ③)
+        kra_success, kra_msg = if @kra_data.present?
+                                 UserAlert.new(message: "Fetching KRA Data...", user_id: current_user.id, level: "info").broadcast if current_user.present? && !@kra_data.kra_reuse_answer?
                                  CkycKraService.new.get_kra_data(@kra_data)
                                else
                                  [false, "KRA Data creation Failed"]
@@ -428,7 +445,7 @@ class InvestorKycsController < ApplicationController
       if @kra_result[:success]
         flash.now[:notice] = @kra_result[:message]
       else
-        flash.now[:alert] = @kra_result[:message]
+        # The KRA step card shows the failure with its fix-and-retry form; a page alert repeated it word for word
         @investor_kyc.errors.add(:base, @kra_result[:message])
       end
     end
@@ -728,7 +745,7 @@ class InvestorKycsController < ApplicationController
         format.json { render :show, status: :ok, location: @investor_kyc }
       else
         format.html { render :edit, status: :unprocessable_entity }
-        format.json { render json: @investor_kyc.errors, status: :unprocessable_entity }  # phase 9 (#19 X51): `result` was undefined here (NameError 500)
+        format.json { render json: @investor_kyc.errors, status: :unprocessable_entity } # phase 9 (#19 X51): `result` was undefined here (NameError 500)
       end
     end
   end
@@ -762,7 +779,7 @@ class InvestorKycsController < ApplicationController
         format.json { render :show, status: :ok, location: @investor_kyc }
       else
         format.html { render :edit, status: :unprocessable_entity }
-        format.json { render json: @investor_kyc.errors, status: :unprocessable_entity }  # phase 9 (#19 X51): `result` was undefined here (NameError 500)
+        format.json { render json: @investor_kyc.errors, status: :unprocessable_entity } # phase 9 (#19 X51): `result` was undefined here (NameError 500)
       end
     end
   end
@@ -1013,6 +1030,56 @@ class InvestorKycsController < ApplicationController
     "ckyc_kra_skipped_#{investor_kyc.id}"
   end
 
+  # E4/X8 (design D6): one-time token on the new-KYC lookup form -> the KYC it created, kept in the session (no
+  # migration). Only the last few are kept, and a token is resolved through policy_scope, so it can only ever
+  # point at a KYC this user may reach; anything else falls back to creating a KYC as before.
+  def lookup_token
+    params[:lookup_token].to_s.first(64).presence
+  end
+
+  def lookup_params_with_token
+    kyc_params = investor_kyc_params
+    return kyc_params if kyc_params[:id].present? || lookup_token.nil?
+
+    entry = (session[:kyc_lookup_tokens] || {})[lookup_token]
+    investor_kyc = entry.is_a?(Hash) && policy_scope(InvestorKyc).find_by(id: entry["id"])
+    investor_kyc ? kyc_params.merge(id: investor_kyc.id) : kyc_params
+  end
+
+  def remember_lookup_token(investor_kyc)
+    return if lookup_token.nil? || !investor_kyc&.persisted?
+
+    kept = (session[:kyc_lookup_tokens] || {}).to_a.last(LOOKUP_TOKENS_KEPT - 1).to_h
+    session[:kyc_lookup_tokens] = kept.merge(lookup_token => { "id" => investor_kyc.id, "investor_id" => investor_kyc.investor_id,
+                                                               "at" => Time.current.to_i })
+  end
+
+  # E4: browser Back usually re-fetches the new-KYC page, which would hand out a fresh token. So a new lookup
+  # form for an investor whose KYC this session started in the last LOOKUP_CONTINUE_WITHIN (and is not yet
+  # submitted) carries that KYC's token, and the form says so with a "Start a separate KYC instead" link
+  # (fresh=1). Returns [token, continuing_kyc or nil].
+  def new_kyc_lookup(investor_kyc)
+    @new_kyc_lookup ||= if lookup_token
+                          [lookup_token, nil] # the same form re-rendered after an input error
+                        else
+                          token, kyc = recent_lookup_for(investor_kyc.investor_id)
+                          [token || SecureRandom.urlsafe_base64(16), kyc]
+                        end
+  end
+
+  def recent_lookup_for(investor_id)
+    return if investor_id.blank? || params[:fresh].present?
+
+    (session[:kyc_lookup_tokens] || {}).to_a.reverse_each do |token, entry|
+      next unless entry.is_a?(Hash) && entry["investor_id"].to_i == investor_id.to_i &&
+                  entry["at"].to_i > LOOKUP_CONTINUE_WITHIN.ago.to_i
+
+      kyc = policy_scope(InvestorKyc).find_by(id: entry["id"])
+      return [token, kyc] if kyc && !kyc.verified && !kyc.submission_completed? && !kyc.submission_verified?
+    end
+    nil
+  end
+
   def remember_registry_skip(investor_kyc)
     session[registry_skip_key(investor_kyc)] = true if investor_kyc&.persisted?
   end
@@ -1021,15 +1088,22 @@ class InvestorKycsController < ApplicationController
     session[registry_skip_key(investor_kyc)].present?
   end
 
-  # E2: format checks on the initial form's lookup inputs. Blank DOB / mobile are allowed (the flow
-  # explains what is skipped); a value that is present must be usable.
+  # E2: format checks on the initial form's lookup inputs. With KRA on and CKYC off the date of birth is required
+  # (E1); with CKYC on it stays optional, as CKYC 2.0 has it. A value that is present must be usable.
   def registry_input_errors(entity)
     errors = []
     pan = KycData.normalize_value_for(:PAN, investor_kyc_params[:PAN])
     errors << [:PAN, "must look like ABCDE1234F (5 letters, 4 digits, 1 letter)"] unless pan.match?(/\A[A-Z]{5}[0-9]{4}[A-Z]\z/)
 
     dob = investor_kyc_params[:birth_date]
-    errors << [:birth_date, "can't be in the future"] if entity.permissions.enable_kra? && dob.present? && parse_date(dob)&.future?
+    if entity.permissions.enable_kra?
+      # E1: KRA can't be asked without a date of birth (date of incorporation for companies); skipping is still allowed
+      if dob.blank? && !entity.permissions.enable_ckyc?
+        errors << [:birth_date, "is required for KRA"]
+      elsif parse_date(dob)&.future?
+        errors << [:birth_date, "can't be in the future"] # X1
+      end
+    end
     errors
   end
 

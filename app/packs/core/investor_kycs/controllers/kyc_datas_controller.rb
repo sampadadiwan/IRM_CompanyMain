@@ -333,7 +333,12 @@ class KycDatasController < ApplicationController
     back_to = safe_back_to || kyc_data_path(@kyc_data)
 
     if @kyc_data.kra?
-      kra_success, msg = CkycKraService.new.get_kra_data(@kyc_data)
+      # X3: inside the reuse window the stored answer comes back with why KRA wasn't asked again.
+      # H7/X9: force is honoured only for support (KycDataPolicy#force_refetch?).
+      force = ActiveModel::Type::Boolean.new.cast(params[:force]) && policy(@kyc_data).force_refetch?
+      reuse_reason = @kyc_data.kra_refetch_block_reason unless force
+      kra_success, msg = CkycKraService.new.get_kra_data(@kyc_data, force:)
+      msg = [reuse_reason, msg].compact_blank.join(" ") if reuse_reason
 
       UserAlert.new(
         message: msg,

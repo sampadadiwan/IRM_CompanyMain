@@ -34,9 +34,24 @@
   </div>
 <% end %>
 
-<%= form_for(@investor_kyc, url: compare_kyc_datas_investor_kycs_path, html: { data: {turbo: false} }, method: :post) do |form| %>
+<%# The KRA lookup additions (double-click guard, Back token, required DOB) apply when CKYC is off; with CKYC on the
+    form stays as CKYC 2.0 has it %>
+<%= form_for(@investor_kyc, url: compare_kyc_datas_investor_kycs_path, html: { data: { turbo: false, controller: ("submit-once" unless ckyc_enabled) } }, method: :post) do |form| %>
   <%= form.text_field :entity_id, class: "form-control", hidden: true  %>
   <% options = {include_blank: true}%>
+
+  <%# E4: token so Back + Next updates the KYC this form already created (InvestorKycsController#new_kyc_lookup) %>
+  <% unless @investor_kyc.persisted? || ckyc_enabled %>
+    <% lookup_token, continuing_kyc = new_kyc_lookup(@investor_kyc) %>
+    <%= hidden_field_tag :lookup_token, lookup_token %>
+    <% if continuing_kyc %>
+      <div class="small text-muted mb-3" data-testid="continuing-kyc">
+        <i class="ti ti-info-circle"></i>
+        You started a KYC for this investor at <%= l(continuing_kyc.created_at) %>; <strong>Next</strong> continues it.
+        <%= link_to "Start a separate KYC instead", new_investor_kyc_path(request.query_parameters.merge(fresh: 1)), data: { turbo: false } %>
+      </div>
+    <% end %>
+  <% end %>
 
   <% if @investor_kyc.persisted? %>
   <%= form.text_field :id, class: "form-control", hidden: true, value: @investor_kyc.id %>
@@ -45,7 +60,8 @@
   <% disabled = current_user.curr_role_investor? %>
   <div class="form-group">
     <%= form.label :investor_id %>
-    <%= form.select :investor_id, @investor_kyc.entity.investors.map{|i| [i.investor_name, i.id]}, options, class: "form-control select2", disabled: disabled , required: true %>
+    <%= form.select :investor_id, @investor_kyc.entity.investors.map{|i| [i.investor_name, i.id]}, options, class: "form-control select2", disabled: disabled , required: true,
+          data: { placeholder: "Select an investor" } %>
   </div>
 
   <div class="form-group">
@@ -63,12 +79,12 @@
   <% if kra_enabled %>
   <div class="form-group">
     <%= form.label :birth_date do %>
-      <%= dob_label.capitalize %>
+      <%= dob_label.capitalize %><% unless ckyc_enabled %> <span class="text-danger">*</span><% end %>
       <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="KRA only returns a record when the PAN and <%= dob_label %> both match what the investor gave their KRA."></i>
     <% end %>
     <%= form.date_field :birth_date, class: "form-control#{' is-invalid' if field_error.(:birth_date)}"  %>
     <% if field_error.(:birth_date) %><div class="invalid-feedback d-block"><%= dob_label.capitalize %> <%= field_error.(:birth_date) %></div><% end %>
-    <small class="form-text text-muted"><i class="ti ti-building-bank"></i> Required for KRA.</small>
+    <small class="form-text text-muted"><i class="ti ti-building-bank"></i> Required for KRA<%= " when a PAN is entered" unless ckyc_enabled %>.</small>
   </div>
   <% end %>
 
@@ -83,9 +99,10 @@
           data: { bs_toggle: "tooltip" }, title: "Saves the KYC and looks it up in #{registries}" do %>
       Next <i class="ti ti-arrow-right"></i>
     <% end %>
+    <%# The value stays "Continue without CKYC/KRA" - compare_kyc_datas and API callers match on it; only the label names the registries switched on (H5) %>
     <%= button_tag type: "submit", name: "commit", value: "Continue without CKYC/KRA", class: "btn btn-outline-secondary",
           formnovalidate: true, data: { bs_toggle: "tooltip" }, title: "Saves the KYC and goes straight to the full form, without a #{registries} lookup" do %>
-      <i class="ti ti-player-skip-forward"></i> Continue without CKYC/KRA
+      <i class="ti ti-player-skip-forward"></i> Continue without <%= ckyc_enabled ? "CKYC/KRA" : "KRA" %>
     <% end %>
   </div>
 <% end %>

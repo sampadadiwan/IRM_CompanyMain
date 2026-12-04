@@ -44,8 +44,20 @@ module EntityEnabled
     after_commit :record_ckyc_enabled, on: :update
   end
 
+  # Only CKYC sends the FI code (in its search, OTP and download calls). KRA sends just the PAN and date of birth,
+  # so an entity can turn KRA on without one.
   def validate_critical_flags
-    errors.add(:permissions, "FI code is required to enable CKYC") if (permissions.enable_ckyc? || permissions.enable_kra?) && entity_setting&.fi_code.blank?
+    errors.add(:permissions, "FI code is required to enable CKYC") if permissions.enable_ckyc? && entity_setting&.fi_code.blank?
+    errors.add(:permissions, "KRA service provider (NDML, CDSL or CAMS) is required to enable KRA") if kra_being_enabled? && entity_setting&.kra_service_provider.blank?
+  end
+
+  # Only when KRA is switched on now, so saving an entity that already had KRA on before the provider setting
+  # existed isn't blocked. A lookup for such an entity is refused until the provider is set (CkycKraService).
+  def kra_being_enabled?
+    return false unless permissions.enable_kra?
+    return true if new_record?
+
+    !self.class.permissions.to_value(self, permissions_in_database.to_i).enable_kra?
   end
 
   # CKYC 2.0 (openspec/changes/ckyc-2-0-digio, D10): Enable CKYC can be switched ON only in the India region and with a

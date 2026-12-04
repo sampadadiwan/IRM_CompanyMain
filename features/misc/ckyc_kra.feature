@@ -36,14 +36,14 @@ Feature: CKYC and KRA Verification
 
   @kra
   Scenario: Create KYC with KRA enabled - Successful verification
-    Given KRA is enabled for the entity with a valid FI code
+    Given KRA is enabled for the entity
     When I navigate to the new individual KYC page
     And I fill in kyc "PAN" with "ABCDE1234F"
     And I fill in kyc "birth_date" with "01/01/1994"
     And I click the "Next" button
     Then I should be on the "KRA result" page
     And I should see the message "KRA Data found"
-    When I click the "Select KRA Data" button
+    When I click the "Use selected" button
     Then I should see the message "Investor kyc was successfully updated"
     And the KYC form should be populated with the KRA data
     When I save the KYC form
@@ -110,14 +110,14 @@ Feature: CKYC and KRA Verification
 
   @kra
   Scenario: Create KYC with KRA enabled - Successful verification
-    Given KRA is enabled for the entity with a valid FI code
+    Given KRA is enabled for the entity
     When I navigate to the new individual KYC page
     And I fill in kyc "PAN" with "ABCDE1234F"
     And I fill in kyc "birth_date" with "01/01/1994"
     And I click the "Next" button
     Then I should be on the "KRA result" page
     And I should see the message "KRA Data found"
-    When I click the "Select KRA Data" button
+    When I click the "Use selected" button
     Then I should see the message "Investor kyc was successfully updated"
     And the KYC form should be populated with the KRA data
     When I save the KYC form
@@ -126,7 +126,7 @@ Feature: CKYC and KRA Verification
 
   @kra
   Scenario Outline: Create KYC with KRA enabled - Input validations
-    Given KRA is enabled for the entity with a valid FI code
+    Given KRA is enabled for the entity
     When I navigate to the new individual KYC page
     And I fill in kyc "PAN" with "<pan>"
     And I fill in kyc "birth_date" with "<dob>"
@@ -137,7 +137,7 @@ Feature: CKYC and KRA Verification
     Examples:
       | pan          | dob          | error_message                | page |
       |            | 01/01/1995 | CKYC/KRA skipped as PAN is not provided | Investor KYC edit |
-      | ABCDE1234F |            | KRA Data could not be fetched as Date Of Birth is missing. | KRA result |
+      | ABCDE1234F |            | Date of birth is required for KRA | KYC lookup |
 
   @ckyc @kra
   Scenario: Create KYC with CKYC and KRA enabled - All inputs provided
@@ -187,6 +187,39 @@ Feature: CKYC and KRA Verification
     When I enter a valid OTP
     Then I should be on the KYC data show page
     And I should see the message "CKYC Data found"
+
+  @kra
+  Scenario: Edit and Refetch KRA data with new DOB
+    Given KRA is enabled for the entity
+    When I navigate to the new individual KYC page
+    And I fill in kyc "PAN" with "ABCDE1234F"
+    And I fill in kyc "birth_date" with "01/01/1994"
+    And I click the "Next" button
+    Then I should be on the "KRA result" page
+    And I should see the message "KRA Data found"
+    When I click the "Use selected" button
+    Then I should see the message "Investor kyc was successfully updated"
+    And the KYC form should be populated with the KRA data
+    When I save the KYC form
+    Then I should be on the KYC details page
+    And the page should display the correct KYC details
+    When I am on the show page for "kra"
+    And I click the "Re-fetch" button
+    Then I should be on the KYC data show page
+    And I should see the message "KRA Data found"
+    And I click the "Edit" button
+    Then I should be on the KYC data edit page
+    When I fill in kyc data "birth_date" with "01/01/1998"
+    And I click the "Fetch KRA data" button
+    Then I should be on the KYC data show page
+    And I should see the message "KRA Data was successfully fetched"
+    When I navigate to the "Kyc Data" tab for the investor kyc
+    And I click the "New KRA Data" button
+    And I fill in kyc data "PAN" with "ABCDE1234B"
+    And I fill in kyc data "birth_date" with "01/01/1994"
+    And I click the "Fetch KRA data" button
+    Then I should be on the KYC data show page
+    And I should see the message "KRA Data fetched successfully"
 
   @investor @ckyc @kra
   Scenario: Investor completes KYC process after receiving a request

@@ -1,6 +1,56 @@
-
+<%# KRA data page (openspec kra-lookup-phase-1, design ⑦): one action row, Review & use, Back to KYC.
+    Re-fetch follows the reuse rule on the server (X3) and says why in its tooltip; support with ?debug=true also
+    gets Force re-fetch (H7). A CKYC record keeps its own unchanged buttons (CKYC 2.0 owns that flow). %>
 <%= render "kyc_datas/show", kyc_data: @kyc_data %>
 
+<% if @kyc_data.kra? %>
+<% investor_kyc = @kyc_data.investor_kyc %>
+<% block_reason = @kyc_data.kra? ? @kyc_data.kra_refetch_block_reason : nil %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3" data-testid="kyc-data-actions">
+  <%= link_to investor_kyc_path(investor_kyc), class: "btn btn-link px-0" do %>
+    <i class="ti ti-arrow-left"></i> Back to KYC
+  <% end %>
+
+  <div class="d-flex flex-wrap gap-2">
+    <% if policy(@kyc_data).destroy? %>
+      <%= button_to kyc_data_path(id: @kyc_data, investor_kyc_id: @kyc_data.investor_kyc_id), method: :delete,
+            class: "btn btn-outline-danger", form_class: "deleteButton d-inline", data: { action: "click->confirm#popup", turbo: false } do %>
+        <i class="ti ti-trash"></i> <%= t_common(:delete) %>
+      <% end %>
+    <% end %>
+
+    <% if policy(@kyc_data).edit? %>
+      <%= link_to edit_kyc_data_path(@kyc_data), class: "btn btn-outline-secondary", data: { turbo: false } do %>
+        <i class="ti ti-edit"></i> <%= t_common(:edit) %>
+      <% end %>
+    <% end %>
+
+    <% if policy(@kyc_data).update? %>
+      <span class="d-inline-block" data-bs-toggle="tooltip"
+            title="<%= block_reason || "Asks #{@kyc_data.source.upcase} again with the PAN#{@kyc_data.kra? ? ' and date of birth' : ''} on this record" %>">
+        <%= button_to refresh_kyc_data_path(@kyc_data), id: "kyc_data_refresh_btn", method: :put, class: "btn btn-outline-primary",
+              form: { class: "d-inline", data: { turbo: false, controller: "submit-once" } } do %>
+          <i class="ti ti-reload"></i> <%= t_common(:refetch) %>
+        <% end %>
+      </span>
+    <% end %>
+
+    <% if @kyc_data.kra? && params[:debug].present? && policy(@kyc_data).force_refetch? %>
+      <%= button_to refresh_kyc_data_path(@kyc_data, force: 1), id: "kyc_data_force_refetch_btn", method: :put,
+            class: "btn btn-outline-warning", form: { class: "d-inline", data: { turbo: false, controller: "submit-once" } },
+            data: { bs_toggle: "tooltip" }, title: "Support only: asks KRA again now, ignoring the reuse window" do %>
+        <i class="ti ti-bolt"></i> Force re-fetch
+      <% end %>
+    <% end %>
+
+    <% if @kyc_data.full_name.present? && policy(investor_kyc).assign_kyc_data? %>
+      <%= link_to compare_ckyc_kra_kyc_datas_path(investor_kyc_id: investor_kyc.id), class: "btn btn-primary", data: { turbo: false } do %>
+        <i class="ti ti-checks"></i> Review &amp; use
+      <% end %>
+    <% end %>
+  </div>
+</div>
+<% else %>
 <% if policy(@kyc_data).update? %>
 <%= button_to refresh_kyc_data_path(@kyc_data), id: "kyc_data_refresh_btn", method: :put, class:"btn btn-outline-primary", data: { turbo: false } do %>
     <i class="ti ti-reload"></i> <%= t_common(:refetch) %>
@@ -10,3 +60,4 @@
 <%= link_to  t_common(:edit), edit_kyc_data_path(@kyc_data), {class: "btn btn-outline-secondary", data: { turbo: false }} if policy(@kyc_data).edit? %>
 
 <%= button_to t_common(:delete), kyc_data_path(id: @kyc_data, investor_kyc_id: @kyc_data.investor_kyc_id), method: :delete, class: "btn btn-outline-danger ti ti-trash", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false} if policy(@kyc_data).destroy? %>
+<% end %>

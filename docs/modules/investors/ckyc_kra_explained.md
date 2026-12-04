@@ -38,8 +38,12 @@ flowchart LR
 Per entity (fund manager), in **Entity → Permissions**:
 
 - `enable_kra` and/or `enable_ckyc` — flags in `app/packs/core/entities/models/concerns/entity_enabled.rb:28`
-- An **FI code** (`entity_setting.fi_code`) is **required** if either is on (validation at line 46).
-  The FI code is the fund's ID with the registry — it's sent on every CKYC call.
+- An **FI code** (`entity_setting.fi_code`) is **required for CKYC only** (validation at line 46). It's the fund's ID
+  with the registry, sent on every CKYC call (search, OTP, download). KRA never sends it, so KRA can be on without one.
+- A **KRA service provider** (`entity_setting.kra_service_provider`: NDML, CDSL or CAMS) is **required to turn KRA on**.
+  It's the KRA agency Digio fetches through, sent as `service_provider` on every KRA lookup. Ask Digio which one is
+  set up for our account. An entity that had KRA on before this setting existed gets "set the provider" instead of a
+  lookup until it's set.
 - `Entity#ckyc_or_kra_enabled?` (`entity.rb:220`) is the "is either on?" shortcut used everywhere.
 
 If both are off, the KYC form behaves exactly as it did before — no extra steps.
@@ -177,25 +181,29 @@ sequenceDiagram
 
     U->>C: GET download_kra_data
     alt no DOB on the KYC
-        C-->>U: "KRA can't be fetched, DOB missing"
+        C-->>U: KRA step with an empty DOB field to fill in
     else
         C->>S: fetch_kra_data(create: true)
         S-->>C: KycData row (found or new)
         C->>S: get_kra_data(row)
-        S->>V: get_kra_pan_response
-        V->>D: POST /kra/get_pan_details {pan_no, dob}
-        D-->>V: JSON
-        V-->>S: JSON (also logged in response_data)
-        alt status_description says "successfully verified"
-            S->>S: row.status = Success, row.response = JSON
+        alt same PAN + DOB, answer inside its reuse window
+            S-->>C: stored answer, no call
         else
-            S->>S: row.status = Failed
+            S->>V: get_kra_pan_response
+            V->>D: POST download_pan {pan_no, dob DD/MM/YYYY, fetch_type E}
+            D-->>V: JSON (state/country as names)
+            V-->>S: JSON (also logged in response_data)
+            alt kyc_information.status_code 007 (Validated)
+                S->>S: row.status = Success, row.response = JSON
+            else
+                S->>S: row.status = Failed, row.response = JSON
+            end
         end
-        C-->>U: KRA result screen
+        C-->>U: KRA step (field review, or fix and try again)
     end
 ```
 
-"Success" is decided by **text matching** the message *"KYC details have been successfully verified"*.
+Only status code **007 (Validated)** can pre-fill a KYC. See §11 for the reuse windows and the screens.
 
 ### 5c. CKYC — three calls with the investor in the loop
 
@@ -295,7 +303,7 @@ much they matter.
    but KRA uses the normal env credentials. So staging/dev CKYC calls are real, paid, and
    reach real registries. That may be on purpose (Digio's sandbox may not support CKYC), but it should
    be written down. KRA and CKYC behaving differently here is surprising.
-6. **KRA DOB is sent as `%m/%d/%Y`** (US order). Check this against Digio's spec. If they expect
+6. ✅ *Fixed in §11.* **KRA DOB is sent as `%m/%d/%Y`** (US order). Check this against Digio's spec. If they expect
    `dd/mm/yyyy`, KRA would fail for any date where day ≤ 12 means something different.
 7. **Success is decided by matching English text** (`"KYC details have been successfully verified"`)
    rather than the status code (`007`). If Digio changes the wording, every KRA fetch turns into "Failed".
@@ -454,3 +462,95 @@ U8 "Date of incorporation" for non-individuals, item 6 (KRA DOB format) and the 
 - KycData page: **Edit** shows only with edit rights (Delete was already hidden for successful fetches).
 - Tests: `features/misc/ckyc_kra_followups.feature` (4 scenarios).
 
+
+
+---
+
+## 11. KRA phase 1 (branch `kra-lookup-phase-1`, Nov 2026)
+
+Checked against Digio's published KRA spec (`documentation.digio.in/swagger/post_downloadPanDetails.json`).
+Planning: `openspec/changes/kra-lookup-phase-1/`.
+Screen-by-screen walkthrough (flow, Back, repeats): [kra_lookup_screens.md](kra_lookup_screens.md).
+Setting KRA up for a client, testing it and reading its failures: [kra.md](kra.md).
+
+**What KRA receives and returns**
+- Date of birth (or date of incorporation for a company) is sent **day-first, DD/MM/YYYY**. Before this, it went
+  month-first, so most investors got "date of birth doesn't match".
+- Data only (`fetch_type: "E"`), and state/country come back as names (`deserialize_codes=true`).
+- Addresses include line 3 and the pincode (Digio names it `pin_code`; older stored answers are read the same way).
+- Endpoint: `download_pan`, Digio's documented one. `get_pan_details`, used until now, answers "API discontinued".
+- Which Digio account: staging carries the live account's keys, so its KRA lookups go to live Digio (paid, real
+  records; use a consenting team member's PAN). Production uses its own live account. Locally, without the live keys,
+  KRA uses Digio's sandbox, which has no real records. (CKYC 2.0 calls each fund manager's own connection.)
+- Only **Validated (007)** pre-fills. Other statuses (On Hold, Rejected…) are explained with their code.
+- Failures say what to fix: date of birth mismatch, invalid PAN, record not shareable, request rejected, KRA down.
+
+**Paid calls are not repeated**
+
+| Last answer for the same PAN + DOB | Asked again? |
+|---|---|
+| Found (Validated), under 10 minutes old | No — the stored answer is shown |
+| Failed, under 6 hours old | No — "Change the PAN or date of birth to try again" |
+| KRA was down | Yes, straight away |
+| Past its window, or PAN/DOB changed | Yes |
+
+- **Support override:** a support user opening the KRA step or the KRA data page with `?debug=true` sees
+  **Force re-fetch**, which always asks KRA and is logged in the record's call history. Nobody else sees it, and a
+  forced request from anyone else follows the normal rule.
+
+**Screens**
+- Lookup form: date of birth is **required** when KRA is on (skipping the lookup still works without it).
+- KRA off CKYC: the KRA step *is* the review — choose per field between the KYC's value and KRA's; nothing mentions CKYC.
+- A failed lookup shows PAN and date of birth on the same screen; **Try again** waits until one of them changes.
+- **Back** goes to the lookup form for the same KYC. Browser Back + Next continues the KYC this session started
+  (the form says so, with **Start a separate KYC instead**), so no duplicate KYC is created.
+- Buttons disable themselves while a request runs, so a double-click sends one request.
+- KRA data page: one row of actions with **Review & use**; the KRA data form's button says **Fetch KRA data**.
+
+**Who may apply KRA data to a filled-in KYC**
+- Fund users with KYC edit rights may, choosing field by field (default keeps the KYC's current value).
+- Investors may not once their name and addresses are filled — the review is shown read-only and a direct
+  request is refused.
+- Nobody may change a verified KYC this way (unchanged).
+
+Tests: `features/misc/kra_lookup.feature`, `features/misc/kra_lookup_screens.feature`.
+
+---
+
+## 12. CKYC — phase 2 plan, and running it for several clients
+
+**Why CKYC needs a phase of its own.** The CKYC registry (CERSAI) moved to **CKYC 2.0** (go-live planned
+late Aug–Sep 2026; the old API kept search and download for only 30 days after). Our CKYC code targets an
+older hosted Digio API that Digio no longer documents. Digio's CKYC 2.0 guide:
+`docs.google.com/document/d/1ohEX7TYS2uKGpEHButUYW6MR4sDG3ojtU4FpGdxJwD4`.
+
+**Phase 2 scope (agreed)**
+- Individuals, OTP only; FaceAuth, physical consent and company KYCs later.
+- Flow: search by PAN → `download/initiate` (OTP goes to the mobile **and** email CKYC has on file — we no longer
+  ask for a mobile) → `download` with the OTP. If the investor already consented to this client
+  (`consent_check: true`), no OTP is needed.
+- One client for now.
+
+**How Digio runs CKYC 2.0.** CERSAI requires each reporting entity (our client, the fund manager) to keep its
+CKYC credentials and keys on its own premises. Digio ships CKYC as a **Docker service the client runs**
+(`digiotech/digio-ckyc` + dashboard, PostgreSQL, port 1423); Digio installs it on the client's server. Our app
+calls that service's URL with credentials the service issues. Digio's `dev.digio.in:444` instance is for testing.
+
+**Per client (mostly on the client's side)**
+1. CERSAI registration as a reporting entity, test-environment activities completed (CERSAI then issues the
+   production FI code and credentials).
+2. Three key pairs (mTLS, signing, encryption); certificates uploaded to the CERSAI portal, private keys on the server.
+3. A Linux server (2 CPU / 4 GB is enough for search and download) with a dedicated public IP whitelisted by
+   CERSAI, PostgreSQL, outbound access to CERSAI and `api.digio.in`. A second server/IP only for SFTP bulk uploads.
+4. Digio installs the Docker service; the institution is set up in its dashboard and API credentials created there.
+5. A funded CERSAI wallet (downloads are charged), plus Digio's billing.
+6. The client's firewall lets our servers' IP reach the service.
+
+**On our side, per client (configuration only once phase 2 is built)**
+- Entity settings: `fi_code`, `ckyc_base_url`, `ckyc_client_id`, `ckyc_client_secret` (encrypted, like
+  `digio_client_secret`); switch on `enable_ckyc`; add the service's health URL (`/digio-ckyc/actuator/health`)
+  to monitoring.
+- Settings are per client so one client can never make CKYC calls under another client's registration.
+
+**KRA for several clients.** See [kra.md](kra.md) §7: every client's KRA lookups currently go through our one
+Digio account, so confirm with Digio whose KRA registration it uses before a second client relies on KRA.

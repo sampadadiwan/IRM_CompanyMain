@@ -18,6 +18,12 @@ class EntitySetting < ApplicationRecord
 
   enumerize :db_dumps_frequency, in: %i[daily weekly monthly interval custom_days adhoc], default: :daily
 
+  # The KRA agency Digio fetches this entity's KRA records through, sent as service_provider on every lookup.
+  # Digio's KRA spec accepts exactly these values.
+  KRA_SERVICE_PROVIDERS = %w[NDML CDSL CAMS].freeze
+  normalizes :kra_service_provider, with: ->(value) { value.to_s.strip.upcase.presence }
+  validates :kra_service_provider, inclusion: { in: KRA_SERVICE_PROVIDERS, message: "must be NDML, CDSL or CAMS" }, allow_blank: true
+
   validates :from_email, length: { maximum: 100 }
   validates :mailbox, length: { maximum: 30 }
   validates :investor_presentations_email, length: { maximum: 100 }, allow_blank: true

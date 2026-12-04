@@ -1,9 +1,12 @@
 <%# U4: pick each field's value from the KYC as it is, KRA or CKYC, then copy only those.
-    locals: investor_kyc, kra_data (or nil), ckyc_data (or nil), disabled (true when the investor's fields are already filled) %>
+    locals: investor_kyc, kra_data (or nil), ckyc_data (or nil), disabled (true when the investor's fields are already filled),
+            external_submit (optional: the page renders the Use selected button itself, with form="kyc_field_review_form") %>
+<% external_submit = local_assigns.fetch(:external_submit, false) %>
 <% sources = [["kra", "KRA", kra_data], ["ckyc", "CKYC", ckyc_data]].select { |_, _, data| data&.full_name.present? } %>
 <% pan_image = ckyc_data&.full_name.present? && ckyc_data.get_image_data.any? { |image| image["image_type"].to_s.casecmp?("pan") } %>
 
-<%= form_with url: assign_kyc_data_investor_kyc_path(investor_kyc), method: :put, data: { turbo: false }, id: "kyc_field_review_form" do %>
+<%# The double-click guard is the KRA lookup's; with CKYC data the form stays as CKYC 2.0 has it %>
+<%= form_with url: assign_kyc_data_investor_kyc_path(investor_kyc), method: :put, data: { turbo: false, controller: ("submit-once" if ckyc_data.nil?) }, id: "kyc_field_review_form" do %>
   <%= hidden_field_tag "investor_kyc[id]", investor_kyc.id %>
   <% sources.each do |key, _, data| %>
     <%= hidden_field_tag "review[#{key}_id]", data.id %>
@@ -79,10 +82,12 @@
     </div>
   <% end %>
 
-  <span class="d-inline-block" data-bs-toggle="tooltip"
-        title="<%= disabled ? "Name and addresses are already filled on this KYC." : "Copies the values you picked into the KYC; you can still edit them afterwards" %>">
-    <%= button_tag type: "submit", class: "btn btn-primary", disabled: do %>
-      <i class="ti ti-checks"></i> Use selected
-    <% end %>
-  </span>
+  <% unless external_submit %>
+    <span class="d-inline-block" data-bs-toggle="tooltip"
+          title="<%= disabled ? "Name and addresses are already filled on this KYC." : "Copies the values you picked into the KYC; you can still edit them afterwards" %>">
+      <%= button_tag type: "submit", class: "btn btn-primary", disabled: disabled do %>
+        <i class="ti ti-checks"></i> Use selected
+      <% end %>
+    </span>
+  <% end %>
 <% end %>

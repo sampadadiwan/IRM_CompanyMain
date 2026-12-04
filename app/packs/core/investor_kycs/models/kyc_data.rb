@@ -5,9 +5,10 @@ class KycData < ApplicationRecord
   belongs_to :entity
 
   ADDRESS_FIELDS = {
+    # H2/E10: Digio's KRA answer names the pincode `pin_code` (`pincode` kept as a fallback for older answers)
     kra: {
-      correspondence: %i[address_line1 address_line2 city pincode state country],
-      permanent: %i[address_line1 address_line2 city pincode state country]
+      correspondence: %i[address_line1 address_line2 address_line3 city state country pin_code],
+      permanent: %i[address_line1 address_line2 address_line3 city state country pin_code]
     },
     ckyc: {
       correspondence: %i[corr_address_line1 corr_address_line2 corr_address_line3 corr_address_city corr_address_pincode corr_address_dist corr_address_state corr_address_country],
@@ -120,6 +121,34 @@ class KycData < ApplicationRecord
       return logged["request_id"] if logged.is_a?(Hash) && logged["request_id"].present?
     end
     nil
+  end
+
+  # KRA reuse rule (design ③, D3). A stored KRA answer for the same PAN + DOB is shown again instead of paying
+  # for another call while it is inside its window. "Unavailable" (registry down) and no outcome are never
+  # reused; a changed PAN/DOB clears the outcome first (reset_fetched_data), so corrections always call KRA.
+  KRA_REUSE_WINDOWS = { "Success" => 10.minutes, "Failed" => 6.hours }.freeze
+
+  # H3/E5/X3 reuse inside the window; E6 registry down and E7 past the window call again
+  def kra_reuse_answer?
+    window = KRA_REUSE_WINDOWS[status]
+    # Unsaved lookup inputs mean the stored answer isn't for them (only PAN/DOB matter: the call log's JSON
+    # columns read as "changed in place" within the request that just wrote them)
+    return false if will_save_change_to_PAN? || will_save_change_to_birth_date? || will_save_change_to_status?
+
+    kra? && persisted? && window.present? && updated_at.present? && updated_at > window.ago
+  end
+
+  # Why Try again / Re-fetch won't call KRA right now, in words the user can act on; nil when it will
+  def kra_refetch_block_reason
+    return unless kra_reuse_answer?
+
+    if status == "Success"
+      minutes = ((updated_at + KRA_REUSE_WINDOWS["Success"] - Time.current) / 60).ceil
+      "KRA was checked less than 10 minutes ago, so its answer is shown again. You can re-fetch in #{minutes} minute#{'s' if minutes != 1}."
+    else
+      "Change the PAN or date of birth to try again - KRA gives the same answer for the same details. " \
+        "Without a change, KRA can be asked again after #{l_time(updated_at + KRA_REUSE_WINDOWS['Failed'])}."
+    end
   end
 
   # E8: status while CKYC's search returned several records for the PAN and the user hasn't picked one
@@ -240,9 +269,7 @@ class KycData < ApplicationRecord
       record = ckyc_record
       ADDRESS_FIELDS[:ckyc][:correspondence].each { |field| corr_address << record[field] }
     else
-      ADDRESS_FIELDS[:kra][:correspondence].each do |field|
-        corr_address << response.dig("contact_information", "correspondence_address", field.to_s)
-      end
+      corr_address = kra_address_parts("correspondence_address", ADDRESS_FIELDS[:kra][:correspondence])
     end
     corr_address = corr_address.compact_blank.join(", ").gsub(/,(?=\s*\d{6}\b)/, " -")
   end
@@ -255,9 +282,7 @@ class KycData < ApplicationRecord
       record = ckyc_record
       ADDRESS_FIELDS[:ckyc][:permanent].each { |field| perm_address << record[field] }
     else
-      ADDRESS_FIELDS[:kra][:permanent].each do |field|
-        perm_address << response.dig("contact_information", "permanent_address", field.to_s)
-      end
+      perm_address = kra_address_parts("permanent_address", ADDRESS_FIELDS[:kra][:permanent])
     end
     perm_address = perm_address.compact_blank.join(", ").gsub(/,(?=\s*\d{6}\b)/, " -")
   end
@@ -385,6 +410,18 @@ class KycData < ApplicationRecord
   end
 
   private
+
+  # The locale's date-and-time format, e.g. "01/12/2026 00:22" for en
+  def l_time(time)
+    I18n.l(time.in_time_zone)
+  end
+
+  def kra_address_parts(key, fields)
+    address = response.dig("contact_information", key) || {}
+    fields.map do |field|
+      field == :pin_code ? (address["pin_code"].presence || address["pincode"]) : address[field.to_s]
+    end
+  end
 
   # "MR  Dinesh  RATHORE." -> "dinesh rathore"
   def comparable_name(name)

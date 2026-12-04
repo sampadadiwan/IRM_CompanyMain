@@ -1,9 +1,21 @@
-<!-- KRA data is shown here when there is no CKYC step to come (CKYC off) -->
-<% kra_data_shown = !@ckyc_enabled && @kra_result[:success] && @kra_data&.full_name.present? %>
+<%# KRA step of the CKYC/KRA lookup (openspec kra-lookup-phase-1, design ⑦).
+    - CKYC off + Validated: per-field review right here (D5, H4-H6), full KRA details collapsed below.
+    - CKYC on: unchanged - Continue to CKYC, and the comparison happens on the review screen (E12).
+    - Failure / no DOB: editable PAN and DOB with Try again (D4, E8, E11), gated by the reuse rule (E5).
+    - Support with ?debug=true: Force re-fetch (H7). %>
+<% found = @kra_result[:success] && @kra_data&.full_name.present? %>
+<% review_here = found && !@ckyc_enabled %>
+<% can_assign = policy(@investor_kyc).assign_kyc_data? %>
+<% can_retry = !@kra_result[:success] && policy(@investor_kyc).compare_kyc_datas? && !@investor_kyc.verified %>
+<% fill_locked = @investor_kyc.registry_fill_locked_for?(current_user) %>
+<% block_reason = @kra_data&.persisted? ? @kra_data.kra_refetch_block_reason : nil %>
+<% can_force = params[:debug].present? && @kra_data&.persisted? && policy(@kra_data).force_refetch? %>
+<% skip_label = @ckyc_enabled ? "Continue to Edit" : "Continue without KRA data" %>
 
-<%= render NewCard.new(col_md: "col-md-8") do %>
-<%= render "/kyc_datas/lookup_steps", investor_kyc: @investor_kyc, current: :kra %>
+<%= render NewCard.new(col_md: review_here ? "col-lg-11 col-xxl-10" : "col-md-8") do %>
+<%= render "/kyc_datas/lookup_steps", investor_kyc: @investor_kyc, current: (review_here ? :review : :kra) %>
 <%= render FormCard.new(title: "<i class='ti ti-building-bank'></i> KRA lookup") do %>
+<div data-controller="kra-retry" data-kra-retry-blocked-value="<%= block_reason.present? %>" data-action="input->kra-retry#refresh change->kra-retry#refresh">
 
 <% if @kra_result[:success] %>
   <div class="alert alert-success d-flex align-items-start gap-2" role="status">
@@ -11,8 +23,8 @@
     <div>
       <strong>KRA record found</strong>
       <div class="small mt-1">
-        <% if kra_data_shown %>
-          Check the details below, then <strong>Select KRA Data</strong> to fill the KYC's name and addresses, or continue and fill them by hand.
+        <% if review_here %>
+          Choose each field's value - keep what the KYC has, or take KRA's - then click <strong>Use selected</strong>.
         <% else %>
           Next, fetch the CKYC record too. You'll be able to compare KRA and CKYC side by side and pick one.
         <% end %>
@@ -25,62 +37,88 @@
     <div>
       <strong>KRA record not available</strong>
       <div class="small mt-1"><%= @kra_result[:message] %></div>
-      <div class="small mt-1 text-muted">
-        Check the PAN and date of birth on the KYC and re-fetch<%= ", try CKYC" if @ckyc_enabled %>, or continue and fill the KYC by hand.
-      </div>
     </div>
   </div>
 <% end %>
 
-<% if kra_data_shown %>
-  <%= render "/kyc_datas/show", kyc_data: @kra_data %>
+<% if review_here %>
+  <%= render "/kyc_datas/field_review", investor_kyc: @investor_kyc, kra_data: @kra_data, ckyc_data: nil,
+             disabled: fill_locked || !can_assign, external_submit: true %>
+  <details class="mt-3" data-testid="all-kra-details">
+    <summary class="small text-muted">All KRA details</summary>
+    <div class="mt-2"><%= render "/kyc_datas/show", kyc_data: @kra_data %></div>
+  </details>
 <% end %>
 
-<div class="d-flex justify-content-center align-items-center flex-wrap gap-3 mt-4">
-  <% if kra_data_shown && policy(@investor_kyc).assign_kyc_data? %>
-    <% disabled = @investor_kyc.kyc_data_fields_populated %>
-    <span class="d-inline-block" data-bs-toggle="tooltip"
-          title="<%= disabled ? "Name and addresses are already filled on this KYC." : "Copies the KRA name and addresses into the KYC. You can still edit them afterwards." %>">
-      <%= button_to assign_kyc_data_investor_kyc_path(id: @investor_kyc.id, "investor_kyc[id]": @investor_kyc.id, "investor_kyc[kyc_data_id]": @kra_data.id),
-            method: :put, class: "btn btn-primary", disabled: disabled do %>
-        <i class="ti ti-checks"></i> Select KRA Data
+<% if can_retry %>
+  <%= render "kra_retry_form", investor_kyc: @investor_kyc %>
+  <% if block_reason %>
+    <div class="small text-muted mt-2" data-kra-retry-target="reason"><i class="ti ti-info-circle"></i> <%= block_reason %></div>
+  <% end %>
+<% end %>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4">
+  <div>
+    <% if policy(@investor_kyc).update? %>
+      <%# E14: back to the lookup form for THIS KYC, never browser history (design D9) %>
+      <%= link_to edit_investor_kyc_path(@investor_kyc, lookup: 1), class: "btn btn-link px-0", data: { turbo: false } do %>
+        <i class="ti ti-arrow-left"></i> Back
       <% end %>
-    </span>
-  <% end %>
-
-  <!-- KRA failed: offer a re-fetch if the user may update the KRA data -->
-  <% if !@kra_result[:success] && @kra_data.present? && @kra_data.persisted? && policy(@kra_data).update? %>
-    <%= button_to download_kra_data_investor_kyc_path(id: @investor_kyc.id), method: :get,
-          class: "btn btn-outline-primary", data: { bs_toggle: "tooltip" },
-          title: "Asks KRA again with the PAN and date of birth on this KYC" do %>
-      <i class="ti ti-reload"></i> Re-fetch KRA Data
-    <% end %>
-  <% end %>
-
-  <% if @ckyc_enabled %>
-    <span class="d-inline-block" data-bs-toggle="tooltip"
-          title="Searches CKYC by PAN. CKYC sends an OTP to the investor's registered mobile and email, unless their consent is already on file">
-      <%= button_to fetch_ckyc_data_investor_kyc_path(id: @investor_kyc.id), method: :get, class: "btn btn-primary",
-            data: { turbo: false } do %>
-        Continue to CKYC <i class="ti ti-arrow-right"></i>
+    <% else %>
+      <%= link_to investor_kyc_path(@investor_kyc), class: "btn btn-link px-0", data: { bs_toggle: "tooltip" },
+            title: (@investor_kyc.verified ? "This KYC is verified, so registry data can't be copied into it" : "Back to the KYC") do %>
+        <i class="ti ti-arrow-left"></i> Back to KYC
       <% end %>
-    </span>
-  <% end %>
-
-  <% unless policy(@investor_kyc).assign_kyc_data? %>
-    <%= link_to investor_kyc_path(@investor_kyc), class: "btn btn-outline-secondary", data: { bs_toggle: "tooltip" },
-          title: (@investor_kyc.verified ? "This KYC is verified, so registry data can't be copied into it" : "Back to the KYC") do %>
-      <i class="ti ti-arrow-left"></i> Back to KYC
     <% end %>
-  <% end %>
+  </div>
 
-  <% if policy(@investor_kyc).assign_kyc_data? %>
-    <%= button_to assign_kyc_data_investor_kyc_path(id: @investor_kyc.id, "investor_kyc[id]": @investor_kyc.id),
-          method: :put, class: "btn btn-outline-secondary", data: { bs_toggle: "tooltip" },
-          title: "Go to the full KYC form without using registry data" do %>
-      <i class="ti ti-edit"></i> Continue to Edit
+  <div class="d-flex flex-wrap gap-2">
+    <% if can_force %>
+      <%= button_to refresh_kyc_data_path(@kra_data, force: 1, back_to: download_kra_data_investor_kyc_path(@investor_kyc)),
+            method: :put, class: "btn btn-outline-warning", form: { data: { turbo: false, controller: "submit-once" } },
+            data: { bs_toggle: "tooltip" }, title: "Support only: asks KRA again now, ignoring the reuse window" do %>
+        <i class="ti ti-bolt"></i> Force re-fetch
+      <% end %>
     <% end %>
-  <% end %>
+
+    <% if can_assign %>
+      <%= button_to assign_kyc_data_investor_kyc_path(id: @investor_kyc.id, "investor_kyc[id]": @investor_kyc.id),
+            method: :put, class: "btn btn-outline-secondary", form: { data: { turbo: false, controller: "submit-once" } },
+            data: { bs_toggle: "tooltip" }, title: "Go to the full KYC form without using KRA data" do %>
+        <i class="ti ti-player-skip-forward"></i> <%= skip_label %>
+      <% end %>
+    <% end %>
+
+    <% if review_here && can_assign %>
+      <span class="d-inline-block" data-bs-toggle="tooltip"
+            title="<%= fill_locked ? "Your name and addresses are already filled in, so they can't be replaced with KRA data." : "Copies the values you picked into the KYC; you can still edit them afterwards" %>">
+        <%= button_tag type: "submit", form: "kyc_field_review_form", class: "btn btn-primary", disabled: fill_locked do %>
+          <i class="ti ti-checks"></i> Use selected
+        <% end %>
+      </span>
+    <% end %>
+
+    <% if can_retry %>
+      <%# Disabled from the first paint when the reuse rule applies; kra_retry_controller enables it on a change %>
+      <%= button_tag type: "submit", form: "kra_retry_form", class: "btn btn-primary", disabled: block_reason.present?,
+            data: { kra_retry_target: "submit" } do %>
+        <i class="ti ti-reload"></i> Try again
+      <% end %>
+    <% end %>
+
+    <% if @ckyc_enabled %>
+      <span class="d-inline-block" data-bs-toggle="tooltip"
+            title="Searches CKYC by PAN. CKYC sends an OTP to the investor's registered mobile and email, unless their consent is already on file">
+        <%= button_to fetch_ckyc_data_investor_kyc_path(id: @investor_kyc.id), method: :get,
+              class: (@kra_result[:success] ? "btn btn-primary" : "btn btn-outline-primary"),
+              data: { turbo: false } do %>
+          Continue to CKYC <i class="ti ti-arrow-right"></i>
+        <% end %>
+      </span>
+    <% end %>
+  </div>
+</div>
+
 </div>
 <% end %>
 <% end %>

@@ -187,8 +187,8 @@ Then('the {string} field should be pre-filled with the valid PAN') do |string|
   expect(find_field("individual_kyc_#{string}").value).to eq(@investor_kyc.PAN)
 end
 
-Given('KRA is enabled for the entity with a valid FI code') do
-  @entity.entity_setting.update(fi_code: 'FI123456')
+Given('KRA is enabled for the entity') do
+  @entity.entity_setting.update!(kra_service_provider: "CDSL")
   @entity.permissions.set(:enable_kra)
   @entity.save!
 end
@@ -243,7 +243,7 @@ When('I navigate to the {string} tab for the investor kyc') do |string|
 end
 
 Given('CKYC and KRA are enabled for the entity with a valid FI code') do
-  @entity.entity_setting.update(fi_code: 'FI123456')
+  @entity.entity_setting.update!(fi_code: 'FI123456', kra_service_provider: "CDSL")
   ckyc_ready_connection(@entity)
   @entity.permissions.set(:enable_kra)
   @entity.permissions.set(:enable_ckyc)
@@ -325,8 +325,12 @@ end
 Then('I should be on the {string} page') do |string|
   string = string.strip
   if string == "KRA result"
-    expect(page).to have_content("KRA Data")
-    expect(page).to have_content("Continue to Edit")
+    # kra-lookup-phase-1: with CKYC off the KRA step is the field review and its skip button says so
+    expect(page).to have_content("KRA lookup")
+    expect(page).to have_button("Continue to Edit").or have_button("Continue without KRA data")
+  elsif string == "KYC lookup"
+    expect(page).to have_content("Fill this KYC from")
+    expect(page).to have_content("Please correct the highlighted details.")
   elsif string == "Investor KYC edit"
     expect(page).to have_content("KYC Details")
     expect(page).to have_content("Kyc type")

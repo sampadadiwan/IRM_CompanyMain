@@ -2408,6 +2408,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_100000) do
     t.string "non_individual_kyc_doc_list"
     t.boolean "aml_enabled", default: false
     t.string "fi_code"
+    t.string "kra_service_provider", limit: 10
     t.string "sandbox_numbers"
     t.string "kpi_doc_list"
     t.text "kyc_docs_note"
