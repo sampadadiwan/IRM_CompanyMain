@@ -89,7 +89,6 @@
             <span><%= kpi_report.enable_portco_upload ? 'You were asked for' : 'This report is for' %> <strong><%= requested['label'] %></strong></span>
             <% if requested['present'] %>
               <span class="text-success"><i class="ti ti-check"></i> column present</span>
-              <span>KPIs filled: <strong><%= requested['kpis_filled'] %></strong> of <%= requested['kpis_expected'] %></span>
             <% else %>
               <span class="<%= kpi_report.enable_portco_upload ? 'text-danger' : 'text-warning-emphasis' %>"><i class="ti ti-x"></i> column not found in the file</span>
             <% end %>
