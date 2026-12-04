@@ -116,6 +116,11 @@ FM clicks "Reject All Staged" (portco flow)
 //
 // Values: portfolioCompanyId (String), notifyUrl (String)
 //
+// IMPORTANT: notifyUrl must point to the portco report (enable_portco_upload: true), NOT
+// last_kpi_report_id. When multiple reports share the same as_of date, last_kpi_report_id
+// resolves to the highest id, which may be an FM-created Month/Year report. The controller
+// uses a separate portco_report_id variable for the notify URL.
+//
 // Methods:
 //   connect()         — adds submit listener on #confirm_submit form, calls updateBadge()
 //   disconnect()      — removes the submit listener
