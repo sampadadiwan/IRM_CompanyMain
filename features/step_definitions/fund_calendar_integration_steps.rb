@@ -245,22 +245,25 @@ Then('the fund page calendar button should show {int} upcoming item(s)') do |cou
 end
 
 When('I open the fund page calendar menu') do
-  find('button[aria-label="Events"]').click
-  expect(page).to have_css(".events-breadcrumb-menu.show")
+  # The fund's coming-up events and deadlines moved from the + menu into Quick view
+  # (quick-capture-notes-tasks-events B24): open it from the + (Quick add) menu
+  find('button[aria-label="Quick add"]').click
+  within(".quick-capture-menu.show") { find(".dropdown-item", text: "Quick view").click }
+  expect(page).to have_css(".quick-view.show #quick_view_events", wait: 15)
 end
 
 Then('the menu should list {string} with its date on the next line') do |title|
   event = Event.find_by!(title:)
-  within(".events-breadcrumb-menu") do
-    item = find(".events-menu-item", text: title)
-    lines = item.all(".events-menu-item__body > span").map(&:text)
-    expect(lines.first).to eq(title)
-    expect(lines.second).to include(I18n.l(event.start_time.to_date, format: :short))
+  within(".quick-view.show #quick_view_events") do
+    item = find("li", text: title)
+    expect(item).to have_link(title)
+    # The calendar tile shows the day; the line under the title shows the time
+    expect(item).to have_content(event.start_time.day.to_s)
   end
 end
 
 When('I open {string} from the fund page calendar menu') do |title|
-  within(".events-breadcrumb-menu") { find(".events-menu-item", text: title).click }
+  within(".quick-view.show #quick_view_events") { click_link title }
   event_popup
 end
 
@@ -274,6 +277,11 @@ end
 When('I close the event popup') do
   within(event_popup) { find(".btn-close").click }
   expect(page).to have_no_css(".event-modal.show")
+  # Opened from Quick view: close the sidebar too, as a user would before going on (Esc closes it)
+  if page.has_css?(".quick-view.show", wait: 0)
+    page.driver.with_playwright_page { |playwright_page| playwright_page.keyboard.press("Escape") }
+    expect(page).to have_no_css(".quick-view.show")
+  end
 end
 
 When('I open Manage → Calendar on the fund page') do

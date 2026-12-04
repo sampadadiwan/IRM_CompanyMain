@@ -76,6 +76,8 @@
             <% end %>
 
             <% owner_id = @owner_id || params[:id] %>
+            <% event_owner = nil %>
+            <% upcoming = [] %>
             <%# Events for this record: add one in a popup (event_modal frame below) or open its calendar.
                 Not on the events pages themselves - an event has no events of its own. %>
             <% if owner_id.present? && controller_name != "events" %>
@@ -83,6 +85,13 @@
               <%# On a fund page the button also shows what is coming up (EventsHelper#fund_upcoming):
                   a count badge, and the next events / deadlines at the top of its menu %>
               <% upcoming = event_owner[:owner_type] == "Fund" && controller_name == "funds" && @fund ? fund_upcoming(@fund) : [] %>
+            <% end %>
+            <%# Fund-side users: the "+" Quick menu (add a task / an event, view this record's tasks, notes
+                and calendar) replaces the events button - openspec/changes/quick-capture-notes-tasks-events
+                design.md D6. Investors keep the events button as it was (E13). %>
+            <% if quick_capture_available? %>
+              <%= render "layouts/quick_menu", event_owner:, upcoming: %>
+            <% elsif event_owner %>
               <%# breadcrumb-wide: hidden on phones, where the "..." menu at the end carries it %>
               <div class="dropdown d-inline-block breadcrumb-wide">
                 <button type="button" class="fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center position-relative"
@@ -95,35 +104,7 @@
                   <% end %>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end events-breadcrumb-menu">
-                  <% if upcoming.any? %>
-                    <li><h6 class="dropdown-header"><%= t("events.breadcrumb.coming_up") %></h6></li>
-                    <% upcoming.each do |item| %>
-                      <li>
-                        <% if item.is_a?(Event) %>
-                          <%= link_to event_path(item), class: "dropdown-item d-flex align-items-start gap-2 events-menu-item",
-                                      data: { turbo_frame: "event_modal" } do %>
-                            <span class="event-dot event-dot--<%= event_color(item) %> events-menu-item__marker" aria-hidden="true"></span>
-                            <span class="events-menu-item__body">
-                              <span class="d-block text-truncate"><%= item.title %></span>
-                              <span class="d-block small text-muted"><%= l(item.start_time.to_date, format: :short) %><%= " · #{l(item.start_time, format: :time_only)}" unless item.all_day %></span>
-                            </span>
-                          <% end %>
-                        <% else %>
-                          <%= link_to(fund_deadline_path(item), class: "dropdown-item d-flex align-items-start gap-2 events-menu-item",
-                                      title: [item.title, item.detail].compact.join(" · ")) do %>
-                            <i class="ti <%= item.icon %> <%= item.overdue? ? 'text-danger' : 'text-muted' %> events-menu-item__marker" aria-hidden="true"></i>
-                            <span class="events-menu-item__body">
-                              <span class="d-block text-truncate"><%= item.title %></span>
-                              <span class="d-block small <%= item.overdue? ? 'text-danger' : 'text-muted' %>">
-                                <%= l(item.date, format: :short) %><%= " · #{t('events.deadlines.overdue')}" if item.overdue? %><%= " · #{item.detail}" if item.detail %>
-                              </span>
-                            </span>
-                          <% end %>
-                        <% end %>
-                      </li>
-                    <% end %>
-                    <li><hr class="dropdown-divider"></li>
-                  <% end %>
+                  <%= render "events/breadcrumb_upcoming", upcoming: %>
                   <li>
                     <%= link_to new_event_path(event_owner.merge(source: "breadcrumb")), class: "dropdown-item d-flex align-items-center gap-2", aria: { label: "Add an event" },
                                 data: { turbo_frame: "event_modal" } do %>
@@ -244,7 +225,7 @@
                 keeps room to be read. The heart, the journey icon and a pending workflow step stay out. %>
             <% observer_workflow = !(defined?(@workflowable_pending_step) && @workflowable_pending_step.present?) &&
                                    defined?(@workflowable_instance) && @workflowable_instance.present? %>
-            <% if event_owner || notifications_url || guide_path || observer_workflow %>
+            <% if event_owner || quick_capture_available? || notifications_url || guide_path || observer_workflow %>
               <div class="dropdown d-inline-block d-md-none">
                 <button type="button" class="fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center position-relative"
                         data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions" title="More actions">
@@ -256,13 +237,44 @@
                 </button>
                 <%# breadcrumb-more-menu: form_type_fields_controller adds its "Custom fields" item here %>
                 <ul class="dropdown-menu dropdown-menu-end breadcrumb-more-menu">
-                  <% if event_owner %>
+                  <% if quick_capture_available? %>
+                    <%# The Quick menu's Add task / note / event on phones (quick_capture/views/layouts/_quick_menu) %>
                     <li>
-                      <%= link_to new_event_path(event_owner.merge(source: "breadcrumb")), class: "dropdown-item d-flex align-items-center gap-2",
+                      <%= link_to quick_capture_url("task"), class: "dropdown-item d-flex align-items-center gap-2",
                                   data: { turbo_frame: "event_modal" } do %>
-                        <i class="ti ti-calendar-plus"></i>Add an event
+                        <i class="ti ti-checkbox"></i><%= t("quick_capture.menu.add_task") %>
                       <% end %>
                     </li>
+                    <li>
+                      <%= link_to quick_capture_url("note"), class: "dropdown-item d-flex align-items-center gap-2",
+                                  data: { turbo_frame: "event_modal" } do %>
+                        <i class="ti ti-notes"></i><%= t("quick_capture.menu.add_note") %>
+                      <% end %>
+                    </li>
+                    <li>
+                      <%= link_to quick_capture_url("event"), class: "dropdown-item d-flex align-items-center gap-2",
+                                  data: { turbo_frame: "event_modal" } do %>
+                        <i class="ti ti-calendar-plus"></i><%= t("quick_capture.menu.add_event") %>
+                      <% end %>
+                    </li>
+                    <% if (quick_view_url = quick_capture_quick_view_url) %>
+                      <li>
+                        <%= link_to quick_view_url, class: "dropdown-item d-flex align-items-center gap-2",
+                                    data: { turbo_frame: "quick_view" } do %>
+                          <i class="ti ti-layout-sidebar-right"></i><%= t("quick_capture.menu.quick_view") %>
+                        <% end %>
+                      </li>
+                    <% end %>
+                  <% end %>
+                  <% if event_owner %>
+                    <% unless quick_capture_available? %>
+                      <li>
+                        <%= link_to new_event_path(event_owner.merge(source: "breadcrumb")), class: "dropdown-item d-flex align-items-center gap-2",
+                                    data: { turbo_frame: "event_modal" } do %>
+                          <i class="ti ti-calendar-plus"></i>Add an event
+                        <% end %>
+                      </li>
+                    <% end %>
                     <li>
                       <%= link_to events_path(event_owner), class: "dropdown-item d-flex align-items-center gap-2" do %>
                         <i class="ti ti-calendar-month"></i>View calendar

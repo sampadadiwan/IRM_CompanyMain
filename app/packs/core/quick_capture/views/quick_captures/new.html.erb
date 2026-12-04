@@ -1,0 +1,136 @@
+<%# The Quick Capture popup (openspec/changes/quick-capture-notes-tasks-events/design.md card ③).
+    Loaded into the shared event_modal frame and wrapped in the events popup shell (D3), which
+    shows it on load and closes it after a successful save.
+    One tab per kind of item, each its own form posting to the existing create action with quick=1
+    (D2): Task → TasksController#create, Note → NotesController#create, Event → EventsController#create.
+    The header (title, linked
+    record chip) is shared; the quick-capture controller copies the chip into every form's hidden
+    owner fields and carries the typed text across tabs (H6). %>
+<% options = [@owner, *@trail].compact %>
+<% records = { "task" => @task, "note" => @note, "event" => @event } %>
+<%# What each form sends as owner_type when the chip is cleared: a personal task or note is owned
+    by its author ("User"); a personal event goes on the firm calendar (blank → EventsController
+    uses the user's entity) %>
+<% personal_owner_types = { "task" => "User", "note" => "User", "event" => "" } %>
+<%# modal-lg, as the full "New event" popup: the default width felt cramped %>
+<%= render layout: "events/modal", locals: { size: "modal-lg" } do %>
+  <div class="quick-capture" data-controller="quick-capture"
+       data-quick-capture-tab-value="<%= @tab %>"
+       data-quick-capture-personal-label-value="<%= t('quick_capture.chip.personal') %>"
+       data-quick-capture-new-urls-value="<%= { task: new_task_path, note: new_note_path, event: new_event_path }.to_json %>">
+    <%# One header row in one font: the title on the left, "Linked to:" and the record's name (a white
+        button that opens the menu to change it) on the right, then ✕. All inside the h5 so sizes match. %>
+    <div class="modal-header py-3">
+      <%# An h5 element: the theme makes .modal-header h5 white on its blue (custom/scaffolds.scss);
+          a div (with or without .h5) is not covered and comes out dark or washed out %>
+      <h5 class="modal-title mb-0 d-flex align-items-center flex-wrap gap-2 w-100">
+        <span class="text-nowrap">
+          <i class="ti ti-bolt me-1" aria-hidden="true"></i><%= t("quick_capture.title") %>
+          <i class="ti ti-info-circle" data-bs-toggle="tooltip" data-bs-trigger="hover"
+             title="<%= t('quick_capture.title_hint') %>" aria-label="<%= t('quick_capture.title_hint') %>"></i>
+        </span>
+        <%# Linked record: H4 the page's record, H5 a breadcrumb record, H10 cleared. One white button with
+            the record's name in the theme's primary colour - it opens the menu that changes it. %>
+        <span class="ms-auto d-inline-flex align-items-center gap-2" id="quick_capture_chip">
+          <span><%= t("quick_capture.chip.linked_to") %></span>
+          <% label = @owner ? quick_capture_record_name(@owner) : t("quick_capture.chip.personal") %>
+          <% if options.any? %>
+            <span class="dropdown">
+              <button type="button" class="btn btn-light text-primary py-1 px-3 dropdown-toggle quick-capture-link"
+                      style="font-size: inherit" data-bs-toggle="dropdown" aria-expanded="false"
+                      title="<%= t('quick_capture.chip.change_hint') %>">
+                <span data-quick-capture-target="chipLabel"><%= label %></span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <% options.each do |record| %>
+                  <li>
+                    <button type="button" class="dropdown-item d-flex justify-content-between gap-3"
+                            data-action="quick-capture#chooseOwner"
+                            data-quick-capture-type-param="<%= record.class.polymorphic_name %>"
+                            data-quick-capture-id-param="<%= record.id %>"
+                            data-quick-capture-label-param="<%= quick_capture_record_name(record) %>">
+                      <span><%= quick_capture_record_name(record) %></span>
+                      <span class="text-muted small"><%= quick_capture_record_type(record) %></span>
+                    </button>
+                  </li>
+                <% end %>
+                <li><hr class="dropdown-divider"></li>
+                <%# H10 — no record: a personal task or note, an event on the company calendar %>
+                <li>
+                  <button type="button" class="dropdown-item" data-action="quick-capture#clearOwner"
+                          title="<%= t('quick_capture.chip.clear') %>">
+                    <%= t("quick_capture.chip.personal") %>
+                  </button>
+                </li>
+              </ul>
+            </span>
+          <% else %>
+            <%# Nothing to change to (a list page): the same white box, not clickable %>
+            <span class="btn btn-light text-primary py-1 px-3 pe-none quick-capture-link" style="font-size: inherit">
+              <span data-quick-capture-target="chipLabel"><%= label %></span>
+            </span>
+          <% end %>
+        </span>
+      </h5>
+      <button type="button" class="btn-close ms-3" data-bs-dismiss="modal" aria-label="<%= t_common(:cancel) %>"></button>
+    </div>
+
+    <%# The tabs: the key pressed picks the one shown first (T → Task, N → Note, E → Event) %>
+    <%# Light underline tabs (Bootstrap nav-underline); the theme's nav-pills are 160px wide each
+        (custom/scaffolds.scss). Each tab's key is a subtle badge next to its name. %>
+    <ul class="nav nav-underline px-4 pt-3 gap-4 border-bottom" role="tablist" aria-label="<%= t('quick_capture.tabs.label') %>">
+      <% QuickCaptureHelper::QUICK_CAPTURE_TABS.each do |tab| %>
+        <li class="nav-item" role="presentation">
+          <button type="button" role="tab" id="quick_capture_<%= tab %>_tab"
+                  class="nav-link pb-2 <%= 'active' if tab == @tab %>" aria-selected="<%= tab == @tab %>"
+                  aria-controls="quick_capture_<%= tab %>_form" aria-keyshortcuts="<%= tab.first %>"
+                  title="<%= t('quick_capture.tabs.key_hint', key: tab.first.upcase) %>"
+                  data-quick-capture-target="tabButton" data-tab="<%= tab %>"
+                  data-action="quick-capture#switchTab" data-quick-capture-tab-param="<%= tab %>">
+            <%= t("quick_capture.tabs.#{tab}") %>
+            <%# The tab's key as a subtle badge %>
+            <span class="badge rounded-pill text-bg-light border fw-normal py-0 px-2 ms-1" aria-hidden="true"><%= tab.first.upcase %></span>
+          </button>
+        </li>
+      <% end %>
+    </ul>
+
+    <%# X1, X2, X5, X6 — a refused linked record is explained here, above the fields, for every tab %>
+    <div id="quick_capture_refusal" data-quick-capture-target="refusal" aria-live="polite"></div>
+
+    <% QuickCaptureHelper::QUICK_CAPTURE_TABS.each do |tab| %>
+      <% record = records.fetch(tab) %>
+      <%= form_with model: record, url: polymorphic_path(record.class), id: "quick_capture_#{tab}_form",
+                    class: "quick-capture-form #{'d-none' unless tab == @tab}", role: "tabpanel",
+                    aria: { labelledby: "quick_capture_#{tab}_tab" },
+                    data: { quick_capture_target: "form", tab: } do |f| %>
+        <%= hidden_field_tag :quick, "1", id: nil %>
+        <%= hidden_field_tag "event[source]", "quick_capture", id: nil if tab == "event" %>
+        <%# E20 — polymorphic_name, not class.name: an IndividualKyc is stored and looked up as
+            "InvestorKyc" (its base class); the subclass name would save a task no list can find.
+            The linked record, outside the re-rendered fields so a failed save keeps the chip as the
+            user left it. Personal = owner User (the create actions set the id to the current user). %>
+        <%= f.hidden_field :owner_type, value: @owner ? @owner.class.polymorphic_name : personal_owner_types[tab], id: nil,
+                                        data: { quick_capture_target: "ownerType", personal_type: personal_owner_types[tab] } %>
+        <%= f.hidden_field :owner_id, value: @owner&.id, id: nil, data: { quick_capture_target: "ownerId" } %>
+
+        <div class="modal-body px-4 py-4">
+          <%= render "quick_captures/#{tab}_fields", tab.to_sym => record %>
+        </div>
+
+        <div class="modal-footer px-4">
+          <button type="button" class="btn btn-outline-secondary me-auto" data-action="quick-capture#moreOptions"
+                  title="<%= t("quick_capture.more_options_hint.#{tab}") %>">
+            <i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> <%= t("quick_capture.more_options") %>
+          </button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+          <%# E12 — disabled while submitting, so a double Ctrl+Enter saves once %>
+          <%= f.button type: "submit", class: "btn btn-primary", title: t("quick_capture.save_hint"),
+                       data: { turbo_submits_with: t("quick_capture.saving") } do %>
+            <i class="ti ti-plus" aria-hidden="true"></i> <%= t("quick_capture.add.#{tab}") %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

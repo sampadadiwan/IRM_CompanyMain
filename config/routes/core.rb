@@ -374,6 +374,11 @@ resources :notes do
   get 'search', on: :collection
 end
 
+# Quick Capture popup and the Quick view sidebar (app/packs/core/quick_capture)
+resource :quick_capture, only: :new do
+  get :quick_view
+end
+
 resources :shareholder_positions, only: [:index] do
   patch 'approve', on: :member
   delete 'reject', on: :member

@@ -1,0 +1,46 @@
+<%# The Task tab's inputs. Built with `fields` (not the outer form's builder) so a failed quick save
+    can re-render just this block: QuickCaptureResponder#respond_quick_invalid → turbo_stream.replace.
+    locals: task - the Task being built. A refused linked record shows in the popup's
+    shared slot under the chip (QuickCaptureResponder#quick_capture_not_authorized). %>
+<div id="quick_capture_task_fields">
+  <%= fields model: task do |f| %>
+    <div class="mb-4">
+      <%= f.label :details, t("quick_capture.task.details"), class: "form-label" %>
+      <%# The editor without its formatting toolbar: a quick window stays light. Ctrl+B / Ctrl+I still
+          format; the full form ("More options") has the toolbar. Trix uses the toolbar named here. %>
+      <trix-toolbar id="quick_capture_task_toolbar" class="d-none"></trix-toolbar>
+      <%# X4 — the task's own "details can't be blank" validation, shown under the box.
+          No autofocus: quick_capture_controller puts the cursor in the open tab's editor once shown %>
+      <%= f.rich_text_area :details, toolbar: "quick_capture_task_toolbar",
+                                     class: "form-control quick-capture-details #{'is-invalid' if task.errors[:details].any?}",
+                                     placeholder: t("quick_capture.task.details_placeholder") %>
+      <% if task.errors[:details].any? %>
+        <div class="invalid-feedback d-block" id="quick_capture_details_error"><%= t("quick_capture.task.details_blank") %></div>
+      <% end %>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-7">
+        <%# Label, then the date box - level with Assign to's label and dropdown - then the quick picks %>
+        <label class="form-label" for="task_due_date"><%= t("quick_capture.task.due") %></label>
+        <div class="quick-capture-due"><%= f.date_field :due_date, class: "form-control" %></div>
+        <%# H7, E16 — date chips fill the date box above (quick_capture_controller#pickDue) %>
+        <div class="btn-group btn-group-sm mt-2" role="group" aria-label="<%= t('quick_capture.task.due') %>">
+          <% %w[today tomorrow next_week].each do |chip| %>
+            <button type="button" class="btn btn-outline-secondary" data-action="quick-capture#pickDue"
+                    data-quick-capture-chip-param="<%= chip %>"><%= t("quick_capture.task.due_#{chip}") %></button>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="col-md-5">
+        <%= f.label :assigned_to_id, t("quick_capture.task.assign"), class: "form-label" %>
+        <%# Same staff list as the full task form (M28: only staff of the task's firm) %>
+        <%= f.select :assigned_to_id, EntityStaff.picker_options(task.entity), {}, class: "form-select" %>
+        <% if task.errors[:assigned_to].any? %>
+          <div class="invalid-feedback d-block"><%= task.errors.full_messages_for(:assigned_to).to_sentence %></div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

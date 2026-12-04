@@ -1,4 +1,7 @@
 class NotesController < ApplicationController
+  # Saves from the Quick Capture popup (quick=1) answer as a turbo stream; see the create action
+  include QuickCaptureResponder
+
   before_action :set_note, only: %w[show update destroy edit]
 
   # GET /notes or /notes.json
@@ -131,6 +134,12 @@ class NotesController < ApplicationController
     end
 
     authorize_note!(@note)
+
+    # Quick Capture popup (quick=1): same save, popup-style answer - an alert with a View button,
+    # or the fields again with their errors (H2; openspec/changes/quick-capture-notes-tasks-events D2)
+    if quick_capture_request?
+      return @note.save ? respond_quick_saved(@note, :note) : respond_quick_invalid(@note, :note)
+    end
 
     respond_to do |format|
       if @note.save

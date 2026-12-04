@@ -52,8 +52,32 @@ staging before its Live round on production (A54).
 
 ## production_in
 
-### ckyc-host, ckyc-allowed-hosts, ckyc-districts, ckyc-link-identities, ckyc-schedule
-As in staging, on the production India stack.
+### ckyc-host-prod — CKYC host
+As staging_in's `ckyc-host`, on the production India stack. Done when the host answers SSH from an app server
+and `ckyc_host_public_ip` is noted.
+
+### ckyc-allowed-hosts-prod — Let the app call the host
+As staging_in's `ckyc-allowed-hosts`: set `CKYC_ALLOWED_HOSTS=<ckyc_host_private_ip>` (do **not** set
+`CKYC_ALLOW_UAT` here) and restart app and Sidekiq. Done when a connection with that address saves without "not
+an allowed CKYC host".
+
+### ckyc-districts-prod — CERSAI district master
+```
+bin/rails ckyc:import_districts            # dry run: 20,449 rows, 831 districts
+EXECUTE=1 bin/rails ckyc:import_districts
+```
+Done when the dry run's counts match and `CkycDistrict.count` is 20,449.
+
+### ckyc-link-identities-prod — Link existing KYCs to their CKYC identity
+```
+bin/rails ckyc:link_identities            # dry run: how many KYCs would be linked
+EXECUTE=1 bin/rails ckyc:link_identities
+```
+Done when the run prints "Linked N KYCs" with the dry run's N.
+
+### ckyc-schedule-prod — Status polling
+Nothing to run: check the Sidekiq cron page lists `CkycStatusPollJob`, `CkycCertificateExpiryJob` and
+`CkycDecisionExpiryJob`.
 
 ### ckyc-per-fund — Each fund that uses CKYC
 Per fund (runbook § 2): SSM values, `provision_fund.sh <code> live <port>`, Digio's setup script,

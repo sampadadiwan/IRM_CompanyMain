@@ -2,7 +2,7 @@
 
 The **Events** calendar keeps your fund's meetings, calls and reminders in one place, next to the deadlines the fund already holds - capital call due dates, distribution dates, side letter obligations and compliance duties - so the whole team sees what is coming up without retyping dates.
 
-> **Where to find it:** Sidebar → [**Events**](/events) for every event in your company. For one fund: open the fund and use the **Manage → Calendar** tab, or the calendar icon at the top right of the page. Add one with **Actions → Schedule an Event**. Available to employees of a fund or company account.
+> **Where to find it:** Sidebar → [**Events**](/events) for every event in your company. For one fund: open the fund and use the **Manage → Calendar** tab, or the **+** (**Quick add**) button at the top right of the page → **Quick view** → **Upcoming events** → **See all**. Add one with **Actions → Schedule an Event**, or press **E** on any page. Available to employees of a fund or company account.
 
 This guide covers adding and changing events, fund deadlines, invitations and reminders, and seeing fund events in Outlook, Google or Apple Calendar.
 
@@ -39,7 +39,7 @@ Click any day (Month) or hour slot (Week, Day), or use **New event**. A popup op
 You can also add an event from:
 
 - a fund page: **Actions → Schedule an Event**;
-- any record's page: the calendar icon at the top right → **Add an event**;
+- any page: press **E**, or the **+** (**Quick add**) button at the top right → **Add event**. A small window opens on its **Event** tab, linked to the page's record; its **More options** opens this full event popup (see [Quick Capture](quick_capture_user_guide));
 - a capital call's **Due Date**, a distribution's **Distribution Date**, a side letter obligation's **Next Due**, a compliance duty's row on the duties list, or a register item's **Fix by**: the small calendar icon next to the date adds an all-day reminder for that date to the fund's calendar.
 
 ## Viewing, Editing and Deleting
@@ -77,7 +77,7 @@ Anyone with the link can see these events. **Reset link** makes a new one; calen
 
 ## Where Else Fund Events Appear
 
-- **Fund page:** the calendar icon at the top right of the page shows a number when the fund has events or deadlines in the next 30 days; click it to see them, with **Add an event** and **View calendar**. The fund's calendar is also under the **Manage → Calendar** tab.
+- **Fund page:** the **+** (**Quick add**) button at the top right of the page shows a number when the fund has events or deadlines in the next 30 days; open **Quick view** from it (or press **Q**) to see them: the fund's next events and deadlines, open tasks and notes, with **See all** to the calendar. The fund's calendar is also under the **Manage → Calendar** tab.
 - **Weekly task digest email:** a **Fund calendar next week** section lists next week's fund events and deadlines, when there are any. Side letter obligations are not repeated there, because their tasks already appear in the digest's task sections.
 - **Notifications menu** (bell icon): **Fund calendar** shows how many fund events are on this week and opens the week view.
 - **Fund Assistant** (and AI clients connected to CapHive): can answer "what's scheduled for this fund next week?" from fund events, and "what's due or overdue?" from fund deadlines.
@@ -89,13 +89,13 @@ Anyone with the link can see these events. **Reset link** makes a new one; calen
 ### Navigation and getting there
 
 **Where do I find the events calendar?**
-Click [**Events**](/events) in the sidebar for every event in your company. For one fund, open the fund and choose **Manage → Calendar**, or use the calendar icon at the top right of the page → **View calendar**.
+Click [**Events**](/events) in the sidebar for every event in your company. For one fund, open the fund and choose **Manage → Calendar**, or use the **+** (**Quick add**) button at the top right of the page → **Quick view** → **Upcoming events** → **See all**.
 
 **Why don't I see Events in the sidebar?**
 The **Events** item is shown to users of fund and company accounts. Investor (stakeholder) logins don't have a calendar. If you are an employee of a fund and still don't see it, ask your administrator to check your role.
 
 **How do I see one fund's calendar instead of the whole company's?**
-Open the fund and choose **Manage → Calendar** - the calendar opens inside the fund page. Or click the calendar icon at the top right of the page and choose **View calendar** for a full-page calendar. On the company calendar you can also filter to fund events with the list next to **Search titles**.
+Open the fund and choose **Manage → Calendar** - the calendar opens inside the fund page. Or click the **+** (**Quick add**) button at the top right, choose **Quick view**, and click **See all** under **Upcoming events** for a full-page calendar. On the company calendar you can also filter to fund events with the list next to **Search titles**.
 
 **How do I switch between month, week and day views?**
 Use the **Month**, **Week** and **Day** buttons at the top right of the calendar. Click a date number in the month view to jump straight to that day.
@@ -106,7 +106,7 @@ Click **Today** between the arrows at the top left of the calendar.
 ### Creating, updating and managing events
 
 **How do I add an event or schedule a meeting for a fund?**
-Open the fund's calendar and click the day or hour slot, or click **New event**. You can also use **Actions → Schedule an Event** on the fund page. Fill in the **Title**, times and anything else, then click **Save**.
+Open the fund's calendar and click the day or hour slot, or click **New event**. You can also use **Actions → Schedule an Event** on the fund page, or press **E** on the fund page for the quick **Event** window. Fill in the **Title**, times and anything else, then click **Save**.
 
 **How do I add an all-day event?**
 In the event popup switch on **All day**. The start and end times disappear; pick the first and last day with **Starts** and **Ends**. A multi-day all-day event shows as a bar across those days.
@@ -216,8 +216,8 @@ Switch on **Only mine**. The calendar then shows events you created or were invi
 **Why doesn't the weekly digest list side letter obligations under Fund calendar next week?**
 Each obligation already creates tasks, and the digest lists those tasks in its own sections. Showing the obligation again would put it in the email twice.
 
-**Why is there no number on the fund page's calendar icon?**
-The number counts the fund's events and deadlines in the next 30 days, so it is hidden when nothing is coming up. Add an event with **Actions → Schedule an Event**, or open **Manage → Calendar** to see everything.
+**Why is there no number on the fund page's Quick add (+) button?**
+The button replaced the old calendar icon. The number counts the fund's events and deadlines in the next 30 days, so it is hidden when nothing is coming up. Add an event with **Actions → Schedule an Event**, or open **Manage → Calendar** to see everything.
 
 **Why does saving an event say the end must be on or after the start?**
 **Ends** is earlier than **Starts**. Change the end date or time, or use a duration button to set it from the start.
@@ -249,4 +249,5 @@ No. The calendar, the subscription and the reminders are for your own company's 
 - [Side Letter Obligations](agents/side_letter_obligation_agent_user_guide) — the obligations whose due dates show on the calendar.
 - [Compliance Monitoring](compliance_monitoring_user_guide) — compliance duties and register items shown as deadlines.
 - [Tasks](tasks_user_guide) — follow-up tasks created from events and the weekly digest email.
+- [Quick Capture](quick_capture_user_guide) — add an event, task or note from any page with E, T or N.
 - [AI Features](ai_features_user_guide) — asking the Fund Assistant about scheduled fund events.

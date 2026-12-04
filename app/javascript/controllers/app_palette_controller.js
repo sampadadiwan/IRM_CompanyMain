@@ -11,6 +11,9 @@ import { Controller } from "@hotwired/stimulus"
 //   Ctrl+Space also opens it (the old palette's key, kept for people used to it; on
 //              systems where it switches input language the OS gets it first)
 //   g then x   go to a section (see GO_TO)  /        find in the sidebar menu
+//   t / n / e  quick-add a task / note / event to this page's record (QUICK_CAPTURE_KEYS) - Ctrl+T can't be used:
+//              every browser keeps it for "new tab" and never passes it to the page
+//   q          open / close the Quick view sidebar of this page's record
 //
 // Entries are read from the page, so they inherit its permissions and translations:
 //   * On this page  - <script type="application/json" data-page-actions> blocks
@@ -49,6 +52,11 @@ const REPORT_CATEGORIES = {
   aggregate_portfolio_investments: "Aggregate Portfolio Investments",
   capital_distributions: "Distributions",
 }
+
+// Single keys that open the Quick Capture popup on a tab (openspec/changes/
+// quick-capture-notes-tasks-events, design.md D1/D7).
+// The URL comes from the breadcrumb Quick menu (layouts/_quick_menu), which knows this page's record.
+export const QUICK_CAPTURE_KEYS = { t: "task", n: "note", e: "event" }
 
 const RECENT_MAX = 8
 const SEQUENCE_TIMEOUT_MS = 1500
@@ -112,6 +120,23 @@ export default class extends Controller {
       return
     }
 
+    // H23 — Q opens the Quick view sidebar of this page's record (only on a page that has one), and
+    // closes it when it is already open. After the guards above, like T / N / E.
+    if (event.key.toLowerCase() === "q" && this.quickCaptureAllowed()) {
+      event.preventDefault()
+      this.toggleQuickView()
+      return
+    }
+
+    // H1, H2, H3 — T / N / E open Quick Capture on the Task / Note / Event tab. After the pending-g branch above, so "g t" still goes to Tasks
+    // (E3); after the typing / open-popup guards, so a "t" typed in a box stays a "t" (E1, E2, E4)
+    const quickTab = QUICK_CAPTURE_KEYS[event.key.toLowerCase()]
+    if (quickTab && this.quickCaptureAllowed()) {
+      event.preventDefault()
+      this.openQuickCapture(quickTab)
+      return
+    }
+
     if (event.key === "g") {
       this.pendingG = setTimeout(() => { this.pendingG = null }, SEQUENCE_TIMEOUT_MS)
     } else if (event.key === "?") {
@@ -120,17 +145,47 @@ export default class extends Controller {
     }
   }
 
+  // Q and the palette's "Quick view": close the sidebar if open, otherwise load it into the layout's
+  // quick_view frame (quick_view_controller slides it in). E19 — no record on the page, nothing happens.
+  toggleQuickView() {
+    const open = document.querySelector(".quick-view.show")
+    if (open) {
+      window.bootstrap?.Offcanvas.getInstance(open)?.hide()
+      return
+    }
+    const url = document.getElementById("quick-capture-menu")?.dataset.quickCaptureQuickViewUrl
+    const frame = document.getElementById("quick_view")
+    if (url && frame) frame.src = url
+  }
+
+  // E13 — fund-side users only (the Quick menu is not rendered for investors either)
+  quickCaptureAllowed() {
+    return !!this.roleValue && this.roleValue !== "investor" && !!document.getElementById("event_modal")
+  }
+
+  // Load the popup into the shared event_modal frame (layouts/modernize), as the Quick menu's
+  // "Add task" link does. Without a Quick menu on the page (no breadcrumbs) the popup opens
+  // with no record: "Just for me".
+  openQuickCapture(tab) {
+    const menu = document.getElementById("quick-capture-menu")
+    const key = `quickCapture${tab.charAt(0).toUpperCase()}${tab.slice(1)}Url`
+    const url = menu?.dataset[key] || `/quick_capture/new?tab=${encodeURIComponent(tab)}`
+    document.getElementById("event_modal").src = url
+  }
+
   isTyping(el) {
     return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
   }
 
+  // The Quick view sidebar doesn't count: it is a side panel, and T / N / E / Q must keep working
+  // while it is open (E21) - what they add shows up in it
   anyModalOpen() {
-    return !!document.querySelector(".modal.show, .offcanvas.show")
+    return !!document.querySelector(".modal.show, .offcanvas.show:not(.quick-view)")
   }
 
   // Don't stack the palette over a confirm dialog or the theme panel
   otherModalOpen() {
-    return [...document.querySelectorAll(".modal.show, .offcanvas.show")].some(el => el !== this.modalTarget && el !== this.helpTarget)
+    return [...document.querySelectorAll(".modal.show, .offcanvas.show:not(.quick-view)")].some(el => el !== this.modalTarget && el !== this.helpTarget)
   }
 
   // ---- Palette --------------------------------------------------------------
@@ -279,6 +334,13 @@ export default class extends Controller {
   }
 
   run(item) {
+    // H13 — an entry that opens another popup waits until the palette has finished closing:
+    // Bootstrap won't show a second modal while the first is still fading out
+    if (item.afterClose && this.modalTarget.classList.contains("show")) {
+      this.modalTarget.addEventListener("hidden.bs.modal", () => item.action(), { once: true })
+      this.modalInstance()?.hide()
+      return
+    }
     this.modalInstance()?.hide()
     if (item.action) item.action()
     else if (item.url) this.visit(item.url)
@@ -325,6 +387,20 @@ export default class extends Controller {
     const [, resource, id] = url.pathname.split("/")
     const onRecord = /^[a-z_]+$/.test(resource || "") && /^\d+$/.test(id || "") && url.pathname.split("/").length === 3
     const staff = this.roleValue && this.roleValue !== "investor"
+
+    // H13 — Quick Capture from the palette, for fund-side users on any page (the popup links the
+    // page's record the same way the T / N / E keys do)
+    if (this.quickCaptureAllowed()) {
+      ;[["task", "ti-checkbox", "t"], ["note", "ti-notes", "n"], ["event", "ti-calendar-plus", "e"]].forEach(([tab, icon, key]) => {
+        items.push({ group: "page", label: this.t(`add_${tab}`), icon, shortcut: key, afterClose: true,
+                     action: () => this.openQuickCapture(tab) })
+      })
+      const quickViewUrl = document.getElementById("quick-capture-menu")?.dataset.quickCaptureQuickViewUrl
+      if (quickViewUrl) {
+        items.push({ group: "page", label: this.t("quick_view"), icon: "ti-layout-sidebar-right", shortcut: "q",
+                     action: () => this.toggleQuickView() })
+      }
+    }
 
     if (onRecord && staff) {
       const withParams = params => {

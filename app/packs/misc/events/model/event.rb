@@ -19,7 +19,7 @@ class Event < ApplicationRecord
   DURATION_PRESETS = [30, 60, 120].freeze
   # Where an event was created from (events.source) - which entry points people actually use
   SOURCES = %w[calendar fund_page fund_actions breadcrumb capital_call capital_distribution
-               side_letter_obligation compliance_duty compliance_register_item slack].freeze
+               side_letter_obligation compliance_duty compliance_register_item slack quick_capture].freeze
 
   # Form-only: tick to create a task due on the event's end date
   attribute :create_follow_up_task, :boolean, default: false

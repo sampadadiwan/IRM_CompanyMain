@@ -6,6 +6,9 @@
 # (event-modal Stimulus controller). Without a turbo frame (a direct URL, a link from an email) the
 # same actions render full pages and redirect as before.
 class EventsController < ApplicationController
+  # Saves from the Quick Capture popup (quick=1) answer as a turbo stream; see the create action
+  include QuickCaptureResponder
+
   # Popups and calendar redraws only need their turbo-frame, not the whole page chrome
   layout -> { turbo_frame_request? ? false : "modernize" }
 
@@ -44,6 +47,12 @@ class EventsController < ApplicationController
     @event.attendee_ids = allowed_attendee_ids
     @event.source = params.dig(:event, :source) if Event::SOURCES.include?(params.dig(:event, :source))
     authorize @event
+
+    # Quick Capture popup (quick=1): same save, popup-style answer - an alert with a View button,
+    # or the fields again with their errors (H3, X8; openspec/changes/quick-capture-notes-tasks-events D2)
+    if quick_capture_request?
+      return @event.save ? respond_quick_saved(@event, :event) : respond_quick_invalid(@event, :event)
+    end
 
     if @event.save
       respond_saved(t("events.flash.created"))

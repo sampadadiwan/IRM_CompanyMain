@@ -42,6 +42,17 @@
           <div><dt><kbd>?</kbd></dt><dd><%= t('palette.help_this') %></dd></div>
           <div><dt><kbd>Esc</kbd></dt><dd><%= t('palette.help_close') %></dd></div>
         </dl>
+        <% if current_user && !current_user.curr_role_investor? %>
+          <%# H16 — Quick Capture (openspec/changes/quick-capture-notes-tasks-events) %>
+          <h6 class="shortcut-heading"><%= t('quick_capture.help.heading') %></h6>
+          <dl class="shortcut-list">
+            <div><dt><kbd>t</kbd></dt><dd><%= t('quick_capture.help.task') %></dd></div>
+            <div><dt><kbd>n</kbd></dt><dd><%= t('quick_capture.help.note') %></dd></div>
+            <div><dt><kbd>e</kbd></dt><dd><%= t('quick_capture.help.event') %></dd></div>
+            <div><dt><kbd>q</kbd></dt><dd><%= t('quick_capture.help.quick_view') %></dd></div>
+            <div><dt><kbd>Ctrl</kbd> <kbd>Enter</kbd></dt><dd><%= t('quick_capture.help.save') %></dd></div>
+          </dl>
+        <% end %>
         <h6 class="shortcut-heading"><%= t('palette.help_go_to') %></h6>
         <dl class="shortcut-list">
           <% {

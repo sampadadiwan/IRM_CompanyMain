@@ -29,6 +29,8 @@ class ApplicationController < ActionController::Base
   # so its helper is declared here rather than relying on include_all_helpers.
   helper TaskFiltersHelper
   helper FlashAlertsHelper
+  # layouts/_breadcrumbs renders the Quick menu on every page, whatever the controller
+  helper QuickCaptureHelper
 
   # Folder foreign keys the deleted-records list may need to resolve; see
   # #referenced_folders_for.

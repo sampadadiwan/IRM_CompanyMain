@@ -10,9 +10,13 @@ def deal_for_events
 end
 
 Given('I create an event for deal') do
-  # Breadcrumb calendar menu → "Add an event" opens the new-event popup for this deal
-  find('button[aria-label="Events"]').click
-  find('a[aria-label="Add an event"]').click
+  # The breadcrumb "+" Quick menu → "Add event" opens Quick Capture's Event tab for this deal;
+  # its "More options" opens the full new-event popup (quick-capture-notes-tasks-events D6, B12)
+  find('button[aria-label="Quick add"]').click
+  find('a[aria-label="Add event"]').click
+  within(event_popup) { click_button "More options" }
+  # The full form (description, attendees) replaces the Quick Capture popup in the same frame
+  expect(page).to have_css("#event_form", wait: 15)
   event_popup
 end
 

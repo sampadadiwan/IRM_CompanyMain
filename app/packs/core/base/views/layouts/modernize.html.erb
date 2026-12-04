@@ -110,6 +110,9 @@
       clipped and flickers, because `.container-fluid > .card` sets container-type and a hover
       transform, either of which makes the card the containing block for the fixed-position modal. %>
   <%= turbo_frame_tag "event_modal" if current_user %>
+  <%# Quick view sidebar (breadcrumb + menu → Quick view): mounted here, not in a card, so the
+      fixed-position offcanvas is never clipped - same reason as event_modal above %>
+  <%= turbo_frame_tag "quick_view" if current_user %>
 
   <script src="/modernize/js/app.init.js"></script>
   <script src="/modernize/libs/simplebar/dist/simplebar.min.js"></script>

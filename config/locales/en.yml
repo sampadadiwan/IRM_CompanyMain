@@ -567,6 +567,11 @@ en:
       audit_trail: "Audit trail"
       compliance_checks: "Compliance checks"
       calendar: "Calendar"
+      # Quick Capture (app/packs/core/quick_capture)
+      add_task: "Add task"
+      add_note: "Add note"
+      add_event: "Add event"
+      quick_view: "Quick view"
       filter: "Filter this list"
       category_reports: "%{category} reports"
       notifications: "Notifications"

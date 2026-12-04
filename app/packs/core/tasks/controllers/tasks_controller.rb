@@ -1,4 +1,7 @@
 class TasksController < ApplicationController
+  # Saves from the Quick Capture popup (quick=1) answer as a turbo stream; see the create action
+  include QuickCaptureResponder
+
   before_action :set_task, only: %i[show edit update destroy completed update_status destroy_series]
 
   # Most cards the kanban board will render in one go. The board has no
@@ -114,7 +117,9 @@ class TasksController < ApplicationController
     assign_lp_query_entities(@task)
     @task.for_entity_id ||= current_user.entity_id
     @task.entity_id ||= current_user.entity_id
-    @task.due_date = Time.zone.today + 1.week
+    # Default a week out - unless the form was opened pre-filled (Quick Capture's "More options",
+    # H8), whose due date must survive
+    @task.due_date ||= Time.zone.today + 1.week
     @task.user = current_user
 
     @bread_crumbs = { Tasks: tasks_path }
@@ -164,6 +169,12 @@ class TasksController < ApplicationController
       )
       @task.task_recurrence_rule = rule
       @task.original_start_date = @task.due_date
+    end
+
+    # Quick Capture popup (quick=1): same save, popup-style answer - an alert with a View button,
+    # or the fields again with their errors (H1, H10, X4; design.md D2)
+    if quick_capture_request?
+      return @task.save ? respond_quick_saved(@task, :task) : respond_quick_invalid(@task, :task)
     end
 
     respond_to do |format|

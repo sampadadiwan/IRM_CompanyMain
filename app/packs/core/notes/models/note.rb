@@ -23,8 +23,10 @@ class Note < ApplicationRecord
   has_one :reminder, as: :owner, dependent: :destroy
   accepts_nested_attributes_for :reminder, allow_destroy: true, update_only: true
 
-  # Frozen inputs for owner_type
-  OWNER_TYPES = %w[User Investor DealInvestor].freeze
+  # Frozen inputs for owner_type: the author ("User") or any record Quick Capture can attach to -
+  # Investor and DealInvestor included (openspec/changes/quick-capture-notes-tasks-events D5).
+  # The notes list's owner filter accepts exactly these (NotesController#index, L14).
+  OWNER_TYPES = (["User"] + QuickCaptureOwner::ATTACHABLE_TYPES).freeze
 
   def investor_name
     owner.respond_to?(:investor_name) ? owner.investor_name : owner&.to_s

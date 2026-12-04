@@ -1,0 +1,4 @@
+<%# A quick save went through (QuickCaptureResponder#respond_quick_saved; H1, H10): the page alert
+    "Task added to <record>" with its View button. The popup closes itself on the successful
+    submit (event_modal_controller#submitEnd); the page underneath is not reloaded. %>
+<%= turbo_stream.update "user_alert", partial: "layouts/alerts" %>

@@ -1,0 +1,64 @@
+<%# The Note tab's inputs. Built with `fields` (not the outer form's builder) so a failed quick save
+    can re-render just this block: QuickCaptureResponder#respond_quick_invalid → turbo_stream.replace.
+    locals: note - the Note being built. A refused linked record shows in the popup's
+    shared slot under the chip (QuickCaptureResponder#quick_capture_not_authorized). %>
+<div id="quick_capture_note_fields">
+  <%= fields model: note do |f| %>
+    <div class="mb-4">
+      <%= f.label :details, t("quick_capture.note.details"), class: "form-label" %>
+      <%# The editor without its formatting toolbar (see the Task tab); the full form has it %>
+      <trix-toolbar id="quick_capture_note_toolbar" class="d-none"></trix-toolbar>
+      <%# The note's own "details can't be blank" validation, shown under the box %>
+      <%= f.rich_text_area :details, toolbar: "quick_capture_note_toolbar",
+                                     class: "form-control quick-capture-details #{'is-invalid' if note.errors[:details].any?}",
+                                     placeholder: t("quick_capture.note.details_placeholder") %>
+      <% if note.errors[:details].any? %>
+        <div class="invalid-feedback d-block" id="quick_capture_note_details_error"><%= t("quick_capture.note.details_blank") %></div>
+      <% end %>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-5">
+        <%# A plain label: the date field's display input carries the id note_on (LocaleDateFormBuilder).
+            The locale key is "date", not "on": YAML reads a bare `on:` key as the boolean true. %>
+        <label class="form-label" for="note_on">
+          <%= t("quick_capture.note.date") %>
+          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" data-bs-trigger="hover"
+             title="<%= t('quick_capture.note.date_hint') %>" aria-label="<%= t('quick_capture.note.date_hint') %>"></i>
+        </label>
+        <%= f.date_field :on, class: "form-control" %>
+      </div>
+
+      <%# H20 — Tags: type them comma-separated, or pick from the dropdown of tags already used on notes.
+          The documents form's tag-suggest controller: picking adds the tag to the box, and a tag
+          already in the box drops out of the list (the ▾ hides when nothing is left). %>
+      <div class="col-md-7" data-controller="tag-suggest">
+        <label class="form-label" for="note_tags"><%= t("quick_capture.note.tags") %></label>
+        <% tags = quick_capture_note_tags %>
+        <div class="input-group">
+          <%= f.text_field :tags, maxlength: 100, class: "form-control #{'is-invalid' if note.errors[:tags].any?}",
+                                  placeholder: t("quick_capture.note.tags_placeholder"),
+                                  data: { tag_suggest_target: "input", action: "input->tag-suggest#sync" } %>
+          <% if tags.any? %>
+            <%# strategy "fixed": the list floats over the popup instead of being clipped by its scrolling body %>
+            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"
+                    data-bs-popper-config='{"strategy":"fixed"}'
+                    aria-expanded="false" data-tag-suggest-target="list"
+                    title="<%= t('quick_capture.note.tags_hint') %>" aria-label="<%= t('quick_capture.note.tags_hint') %>"></button>
+            <ul class="dropdown-menu dropdown-menu-end" id="quick_capture_note_tag_list">
+              <% tags.each do |tag| %>
+                <li>
+                  <button type="button" class="dropdown-item" data-tag="<%= tag %>"
+                          data-tag-suggest-target="chip" data-action="tag-suggest#add quick-capture#focusTags"><%= tag %></button>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+        </div>
+        <% if note.errors[:tags].any? %>
+          <div class="invalid-feedback d-block"><%= note.errors.full_messages_for(:tags).to_sentence %></div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>
