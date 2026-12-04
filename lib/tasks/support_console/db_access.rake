@@ -454,11 +454,14 @@ module SupportConsoleDbAccess
 
   # The replica's group: the groups on the network interface that holds its address. An RDS endpoint is
   # a name and resolves to one; an EC2 host is already an address. Rules are a union across a
-  # interface's groups, so authorising on the first is enough — and it is printed, not assumed.
-  def replica_security_group(env_name, config, replica)
+  # interface's groups, so authorising on the first is enough — and it is printed, not assumed. One the
+  # writer does not have comes first (support_console:replica_group): a shared one is refused on production.
+  def replica_security_group(env_name, config, replica, writer = nil)
     return ENV["DB_SG"] if ENV["DB_SG"].present?
 
     groups = interface_groups(env_name, config, replica)
+    shared = writer && writer != replica ? interface_groups(env_name, config, writer) : []
+    groups = (groups - shared) + (groups & shared)
     puts "  · the replica (#{replica}) has #{groups.join(', ')}; using the first" if groups.size > 1
     groups.first
   end
@@ -511,7 +514,7 @@ module SupportConsoleDbAccess
 
   def open_replica_port!(env_name, config, replica, writer)
     machine_sg = machine_security_group(env_name, config)
-    db_sg = replica_security_group(env_name, config, replica)
+    db_sg = replica_security_group(env_name, config, replica, writer)
     if machine_sg.blank? || db_sg.blank?
       puts "  · #{machine_sg.blank? ? 'no support machine yet (run support_console:machine first)' : "cannot find #{replica}'s security group"} " \
            "— skipping the security-group rule; set SUPPORT_CONSOLE_SG / DB_SG to name them"
@@ -765,6 +768,8 @@ namespace :support_console do
     puts output
     abort "❌ the access was not granted" unless output.match?(/GRANT SELECT, SHOW VIEW ON/)
     puts "✓ read-only access granted"
+    # provision_db_access stops at the refused grant, before it opens the replica to the machine.
+    SupportConsoleDbAccess.open_replica_port!(env_name, config, SupportConsoleDbAccess.credential!(env_name, :DB_HOST_REPLICA), writer)
   end
 
   desc "Give the replica a security group of its own, for the support machine: support_console:replica_group[production.in] (EXECUTE=1 to apply)"
