@@ -1,5 +1,5 @@
 class CapitalRemittancesController < ApplicationController
-  before_action :set_capital_remittance, only: %i[show edit update destroy verify generate_docs allocate_units send_notification preview]
+  before_action :set_capital_remittance, only: %i[show actions_menu documents_tab edit update destroy verify generate_docs allocate_units send_notification preview]
 
   # GET /capital_remittances or /capital_remittances.json
   def index
@@ -47,6 +47,17 @@ class CapitalRemittancesController < ApplicationController
 
   # GET /capital_remittances/1 or /capital_remittances/1.json
   def show; end
+
+  # The show page's Actions menu items, fetched by a lazy frame only when the menu is opened, so the
+  # page itself skips the checks behind them (why Send Call Notification is greyed out, the Verify message)
+  def actions_menu
+    render_lazy_frame_or_redirect
+  end
+
+  # The show page's Documents tab, fetched by a lazy frame only when the tab is opened (capital_remittances/_details)
+  def documents_tab
+    render_lazy_frame_or_redirect(tab: "docs-tab")
+  end
 
   def generate_docs
     CapitalRemittanceDocJob.perform_later(@capital_remittance.capital_call_id, @capital_remittance.id, current_user.id)
@@ -205,6 +216,12 @@ class CapitalRemittancesController < ApplicationController
   # The investor scope joins access rights, so a row can repeat - dedup by id before summing
   def deduped(klass, scope)
     klass.where(id: scope.select(:id))
+  end
+
+  # A lazy frame's request renders the frame. Anything else (a link opened in a new tab, a Download
+  # whose back_to is this URL) goes to the remittance page itself, on the given tab
+  def render_lazy_frame_or_redirect(tab: nil)
+    turbo_frame_request? ? render : redirect_to(capital_remittance_path(@capital_remittance, tab:))
   end
 
   # Use callbacks to share common setup or constraints between actions.

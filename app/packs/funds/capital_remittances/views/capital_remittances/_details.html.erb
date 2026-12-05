@@ -32,8 +32,11 @@
 
     <div id="docs-tab" class="tab-pane fade">
       <div id="docs" class="associated_entity">
-        <%= render "/documents/index", documents: capital_remittance.documents,
-                owner: capital_remittance, entity: capital_remittance.entity %>
+        <%# Fetched when the tab is first shown (a lazy frame in a hidden pane waits until it is visible), so the
+            page itself runs none of the tab's queries; capital_remittances/documents_tab answers in this frame %>
+        <%= turbo_frame_tag "remittance_documents_frame", target: "_top", loading: :lazy, src: documents_tab_capital_remittance_path(capital_remittance) do %>
+          <%= render "/layouts/loading" %>
+        <% end %>
       </div>
     </div>
 
@@ -48,11 +51,15 @@
     <% end %>
 
 
-    <div id="commitment-adjustments-tab" class="tab-pane fade">
-      <div id="commitment_adjustments" class="associated_entity">
-        <%= render "/commitment_adjustments/index", commitment_adjustments: capital_remittance.commitment_adjustments %>
+    <%# Only when the Arrears tab above is shown: without it the pane can never be opened %>
+    <% if capital_remittance.has_arrears? %>
+      <div id="commitment-adjustments-tab" class="tab-pane fade">
+        <div id="commitment_adjustments" class="associated_entity">
+          <%= render "/commitment_adjustments/index", commitment_adjustments: capital_remittance.commitment_adjustments %>
+        </div>
       </div>
-    </div>
+    <% end %>
+
 
 
   </div>

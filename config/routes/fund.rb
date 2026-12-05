@@ -251,6 +251,9 @@ resources :capital_distributions do
 end
 
 resources :capital_remittances do
+  # The show page's Actions menu items and Documents tab, each loaded only when opened (capital_remittances/show, _details)
+  get 'actions_menu', on: :member
+  get 'documents_tab', on: :member
   patch 'verify', on: :member
   get 'search', on: :collection
   patch 'generate_docs', on: :member
