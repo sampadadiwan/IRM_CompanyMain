@@ -105,19 +105,26 @@
   <% end %>
 
 
-  <%# Banner shown after doc-first extraction ran — spans full row width then centres content %>
+  <%# Extraction results for inline indicators — loaded once and reused by indicator partials %>
+  <% extraction_results = investor_kyc.extraction_results %>
+
+  <%# Banner shown after doc-first extraction ran — shows summary with mismatch/warning counts %>
   <% if params[:doc_first_done].present? %>
-    <div class="col-12 mb-3">
-      <div class="col-md-6 mx-auto">
-        <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
-          <i class="ti ti-check fs-5"></i>
-          <div>
-            <strong>Fields pre-filled from your documents.</strong>
-            Please review each field, correct anything that looks wrong, and complete any remaining fields before submitting.
+    <% if extraction_results.present? %>
+      <%= render "investor_kycs/extraction_summary_banner", extraction_results: extraction_results %>
+    <% else %>
+      <div class="col-12 mb-3">
+        <div class="col-md-6 mx-auto">
+          <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
+            <i class="ti ti-check fs-5"></i>
+            <div>
+              <strong>Fields pre-filled from your documents.</strong>
+              Please review each field, correct anything that looks wrong, and complete any remaining fields before submitting.
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    <% end %>
   <% end %>
 
   <div class="col-md-6 setup-content" id="step-1">
@@ -220,6 +227,7 @@
 
             <div class="form-group">
               <%= form.label :full_name %>
+              <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "full_name", extraction_results: extraction_results %><% end %>
               <%= form.text_field :full_name, class: "form-control", maxlength: 255  %>
               <small class="form-text text-muted">Please enter full name as per the Identity Proof being attached</small>
               <% if investor_kyc.kyc_type  == "individual" %>
@@ -251,6 +259,7 @@
             <% pan_label = sys_t('investor_kyc.tax_id') %>
             <div class="form-group">
               <%= form.label :pan, pan_label %>
+              <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "PAN", extraction_results: extraction_results %><% end %>
               <%= form.text_field :PAN, class: "form-control", maxlength: 15  %>
             </div>
 
@@ -295,6 +304,7 @@
           <div data-controller="address-sync">
             <div class="form-group">
               <%= form.label :permanent_address, "Permanent Address" %>
+              <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "address", extraction_results: extraction_results %><% end %>
               <%= form.text_area :address, class: "form-control",
                     data: { address_sync_target: "address", action: "input->address-sync#copyIfUnchanged" } %>
               <small class="form-text text-muted">Address as per the address proof attached</small>
@@ -346,12 +356,14 @@
 
           <div class="form-group">
             <%= form.label :bank_account_number %>
+            <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_account_number", extraction_results: extraction_results %><% end %>
             <%= form.text_field :bank_account_number, class: "form-control", maxlength: 40  %>
           </div>
 
           <% ifsc_label = sys_t('investor_kyc.bank_routing_number') %>
           <div class="form-group">
             <%= form.label :ifsc_code, ifsc_label %>
+            <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "ifsc_code", extraction_results: extraction_results %><% end %>
             <%= form.text_field :ifsc_code, class: "form-control", maxlength: 20 %>
           </div>
 

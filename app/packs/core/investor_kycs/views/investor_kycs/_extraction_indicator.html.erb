@@ -1,0 +1,39 @@
+<%# Inline extraction-result badge rendered next to a KYC form field.
+    Shows verification status (verified/mismatch/warning) with a clickable tooltip
+    displaying source documents and extracted values.
+    Locals: field_name (String), extraction_results (Array<Hash>) %>
+<%
+  result = extraction_results.find { |r| r["target_field"] == field_name }
+%>
+<% if result.present? %>
+  <%
+    # Determine badge appearance: mismatch > stale > verified > extracted
+    has_mismatch = result["status"] == "mismatch"
+    has_stale    = result["freshness_status"] == "stale"
+    badge_class  = if has_mismatch
+                     "bg-danger"
+                   elsif has_stale
+                     "bg-warning text-dark"
+                   elsif result["status"] == "verified"
+                     "bg-success"
+                   else
+                     "bg-info text-dark"
+                   end
+    badge_label  = if has_mismatch
+                     "Mismatch"
+                   elsif has_stale
+                     "Stale Doc"
+                   elsif result["status"] == "verified"
+                     "Verified"
+                   else
+                     "Extracted"
+                   end
+  %>
+  <span class="badge <%= badge_class %> ms-2"
+        style="cursor:pointer; font-size:0.7rem;"
+        data-controller="extraction-indicator"
+        data-extraction-indicator-details-value="<%= result.to_json %>"
+        data-action="click->extraction-indicator#toggleTooltip">
+    <%= badge_label %>
+  </span>
+<% end %>

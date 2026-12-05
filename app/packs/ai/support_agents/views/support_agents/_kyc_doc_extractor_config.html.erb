@@ -1,7 +1,7 @@
 <%
   # Config partial for KycDocExtractorAgent.
-  # Renders per-form-type extraction rule tables and wires up Stimulus to
-  # serialise everything into support_agent[json_fields].
+  # Renders per-form-type extraction rule tables with cross-verification and freshness
+  # sub-rows, and wires up Stimulus to serialise everything into support_agent[json_fields].
   config          = support_agent.json_fields || {}
   extraction_rules = config["extraction_rules"] || {}
   overwrite_mode   = config["overwrite_mode"] || "blank_only"
@@ -61,6 +61,8 @@
                  data-form-type-id="<%= form_type.id %>"
                  data-template-id="<%= template_id %>">
             <% rules.each do |rule| %>
+              <% xv_checked = rule["cross_verify_doc"].present? %>
+              <% freshness_checked = [true, "true"].include?(rule["check_freshness"]) %>
               <tr data-rule-row>
                 <td>
                   <input type="text" class="form-control form-control-sm"
@@ -89,12 +91,69 @@
                   </button>
                 </td>
               </tr>
+              <%# Cross-Verify sub-row — spans all columns below the main rule row %>
+              <tr data-xv-row>
+                <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+                  <div class="d-flex align-items-center gap-2">
+                    <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
+                      <input type="checkbox" data-field="cross_verify_enabled"
+                             data-action="change->kyc-doc-extractor-config#toggleCrossVerify change->kyc-doc-extractor-config#syncConfig"
+                             <%= "checked" if xv_checked %>>
+                      <span class="small fw-semibold">Cross-Verify</span>
+                    </label>
+                    <div style="<%= 'display:none;' unless xv_checked %>"
+                         data-xv-input>
+                      <div class="d-flex align-items-center gap-2">
+                        <input type="text" class="form-control form-control-sm" style="width:160px;"
+                               placeholder="e.g. CML"
+                               data-field="cross_verify_doc"
+                               data-action="input->kyc-doc-extractor-config#syncConfig"
+                               value="<%= rule["cross_verify_doc"] %>">
+                      </div>
+                    </div>
+                  </div>
+                  <div style="<%= 'display:none;' unless xv_checked %>" data-xv-prompt-wrap class="mt-2" >
+                    <textarea class="form-control form-control-sm" rows="1"
+                              placeholder="e.g. Extract the PAN number from this CML document."
+                              data-field="cross_verify_prompt"
+                              data-action="input->kyc-doc-extractor-config#syncConfig"
+                              style="margin-left:1.25rem; width:calc(100% - 1.25rem);"><%= rule["cross_verify_prompt"] %></textarea>
+                  </div>
+                  <div class="text-muted small mt-1" style="padding-left:1.25rem;">Extract the same field from another document and compare values</div>
+                </td>
+              </tr>
+              <%# Doc Age Limit sub-row — spans all columns below the cross-verify row %>
+              <tr data-freshness-row>
+                <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+                  <div class="d-flex align-items-center gap-2">
+                    <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
+                      <input type="checkbox" data-field="check_freshness"
+                             data-action="change->kyc-doc-extractor-config#toggleFreshness change->kyc-doc-extractor-config#syncConfig"
+                             <%= "checked" if freshness_checked %>>
+                      <span class="small fw-semibold">Doc Age Limit</span>
+                    </label>
+                    <div style="<%= 'display:none;' unless freshness_checked %>"
+                         data-freshness-input>
+                      <div class="input-group input-group-sm" style="width:100px;">
+                        <input type="number" class="form-control form-control-sm" style="text-align:center;"
+                               min="1" max="120" placeholder="6"
+                               data-field="max_age_months"
+                               data-action="input->kyc-doc-extractor-config#syncConfig"
+                               value="<%= rule["max_age_months"] %>">
+                        <span class="input-group-text" style="font-size:0.75rem;">mo.</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="text-muted small mt-1" style="padding-left:1.25rem;">Reject documents older than the specified months</div>
+                </td>
+              </tr>
             <% end %>
           </tbody>
         </table>
       </div>
     </div>
 
+    <%# Template for cloning new rows via Stimulus addRule action %>
     <template id="<%= template_id %>">
       <tr data-rule-row>
         <td>
@@ -118,6 +177,56 @@
                   data-action="click->kyc-doc-extractor-config#removeRule">
             <i class="ti ti-x"></i>
           </button>
+        </td>
+      </tr>
+      <%# Cross-Verify sub-row template %>
+      <tr data-xv-row>
+        <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+          <div class="d-flex align-items-center gap-2">
+            <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
+              <input type="checkbox" data-field="cross_verify_enabled"
+                     data-action="change->kyc-doc-extractor-config#toggleCrossVerify change->kyc-doc-extractor-config#syncConfig">
+              <span class="small fw-semibold">Cross-Verify</span>
+            </label>
+            <div style="display:none;" data-xv-input>
+              <div class="d-flex align-items-center gap-2">
+                <input type="text" class="form-control form-control-sm" style="width:160px;"
+                       placeholder="e.g. CML"
+                       data-field="cross_verify_doc"
+                       data-action="input->kyc-doc-extractor-config#syncConfig">
+              </div>
+            </div>
+          </div>
+          <div style="display:none;" data-xv-prompt-wrap class="mt-2">
+            <textarea class="form-control form-control-sm" rows="1"
+                      placeholder="e.g. Extract the PAN number from this CML document."
+                      data-field="cross_verify_prompt"
+                      data-action="input->kyc-doc-extractor-config#syncConfig"
+                      style="margin-left:1.25rem; width:calc(100% - 1.25rem);"></textarea>
+          </div>
+          <div class="text-muted small mt-1" style="padding-left:1.25rem;">Extract the same field from another document and compare values</div>
+        </td>
+      </tr>
+      <%# Doc Age Limit sub-row template %>
+      <tr data-freshness-row>
+        <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+          <div class="d-flex align-items-center gap-2">
+            <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
+              <input type="checkbox" data-field="check_freshness"
+                     data-action="change->kyc-doc-extractor-config#toggleFreshness change->kyc-doc-extractor-config#syncConfig">
+              <span class="small fw-semibold">Doc Age Limit</span>
+            </label>
+            <div style="display:none;" data-freshness-input>
+              <div class="input-group input-group-sm" style="width:100px;">
+                <input type="number" class="form-control form-control-sm" style="text-align:center;"
+                       min="1" max="120" placeholder="6"
+                       data-field="max_age_months"
+                       data-action="input->kyc-doc-extractor-config#syncConfig">
+                <span class="input-group-text" style="font-size:0.75rem;">mo.</span>
+              </div>
+            </div>
+          </div>
+          <div class="text-muted small mt-1" style="padding-left:1.25rem;">Reject documents older than the specified months</div>
         </td>
       </tr>
     </template>

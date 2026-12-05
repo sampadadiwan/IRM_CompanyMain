@@ -8,6 +8,15 @@
 #   - As a DB column attribute if InvestorKyc.column_names includes the target_field
 #   - Otherwise as json_fields[target_field]
 #
+# After primary extraction, two optional post-processing steps run:
+#   1. Cross-document verification — extracts the same field from a second document
+#      and compares values. Configured per-rule via cross_verify_doc + cross_verify_prompt.
+#   2. Document freshness check — asks the LLM for the document date and flags docs
+#      older than max_age_months. Configured per-rule via check_freshness + max_age_months.
+#
+# Results from all three steps are merged and stored in
+# investor_kyc.json_fields["extraction_results"] for the form UI to render inline indicators.
+#
 # Overwrite behaviour is controlled by json_fields["overwrite_mode"]:
 #   "blank_only" (default) — only write if the current field value is blank
 #   "always"               — overwrite regardless of existing value
@@ -17,7 +26,15 @@
 #     "overwrite_mode": "blank_only",
 #     "extraction_rules": {
 #       "FORM_TYPE_ID": [
-#         { "doc_label": "PAN Card", "prompt": "Extract the PAN number", "target_field": "PAN" }
+#         {
+#           "doc_label": "PAN Card",
+#           "prompt": "Extract the PAN number",
+#           "target_field": "PAN",
+#           "cross_verify_doc": "CML",
+#           "cross_verify_prompt": "Extract the PAN number from this CML",
+#           "check_freshness": true,
+#           "max_age_months": 6
+#         }
 #       ]
 #     }
 #   }
@@ -33,6 +50,13 @@ class KycDocExtractorAgent < SupportAgentService
     this agent reads each document with the configured extraction rules, asks the LLM to extract
     specific field values, and writes them back into the InvestorKyc record so the form is
     pre-populated for the investor to review and complete.
+
+    After extraction, the agent can optionally:
+    • Cross-verify extracted values against a second document (e.g. PAN from PAN Card vs CML)
+    • Check document freshness (reject documents older than a configurable age limit)
+
+    Results — including verification status and freshness — are stored in the InvestorKyc record
+    so the KYC form can display inline indicators (verified/mismatch/warning) next to each field.
 
     Configuration per form_type defines which document label to read, what prompt to send, and
     which field (DB column or json_field) to write the result into.
@@ -57,7 +81,6 @@ class KycDocExtractorAgent < SupportAgentService
     if rules.blank?
       issues << "No extraction rules configured — the agent will run but extract nothing. Re-run the support agent setup or add rules on the agent edit page."
     else
-      # Rules are keyed by KYC FormType id; keys pointing at deleted form types extract nothing
       known_ids = support_agent.entity.form_types.where(id: rules.keys.map(&:to_i)).pluck(:id)
       stale     = rules.keys.map(&:to_i) - known_ids
       issues << "Extraction rules reference form type id(s) #{stale.join(', ')} that no longer exist for this entity — re-run the support agent setup." if stale.any?
@@ -72,11 +95,18 @@ class KycDocExtractorAgent < SupportAgentService
     super
     ctx[:investor_kyc] = target
     ctx[:results] = []
+    ctx[:extracted_data] = {}
     true
   end
 
   # Groups rules by document label and sends one LLM call per document,
   # extracting all fields for that document in a single JSON-structured response.
+  # After extraction, runs cross-verification and freshness checks, then stores
+  # all results in investor_kyc.json_fields["extraction_results"].
+  #
+  # @param ctx [Hash] execution context
+  # @param investor_kyc [InvestorKyc] the target KYC record
+  # @return [Boolean] true on success
   def extract_and_populate(ctx, investor_kyc:, **)
     rules = rules_for(investor_kyc)
 
@@ -95,7 +125,6 @@ class KycDocExtractorAgent < SupportAgentService
       doc = investor_kyc.documents.find { |d| d.name.to_s.strip == doc_label }
 
       if doc&.file.blank?
-        # All fields for this doc are skipped together
         doc_rules.each do |rule|
           target_field = rule["target_field"].to_s.strip
           ctx[:results] << { status: :skipped, field: target_field, message: "Document '#{doc_label}' not uploaded." }
@@ -103,7 +132,6 @@ class KycDocExtractorAgent < SupportAgentService
         next
       end
 
-      # Drop rules whose field already has a value when in blank_only mode
       extractable_rules = doc_rules.reject do |rule|
         target_field = rule["target_field"].to_s.strip
         next false if overwrite
@@ -119,7 +147,6 @@ class KycDocExtractorAgent < SupportAgentService
 
       next if extractable_rules.empty?
 
-      # Build field_map: { target_field => prompt } for all extractable rules
       field_map = extractable_rules.each_with_object({}) do |rule, h|
         tf = rule["target_field"].to_s.strip
         pr = rule["prompt"].to_s.strip
@@ -142,7 +169,8 @@ class KycDocExtractorAgent < SupportAgentService
           end
 
           write_field(investor_kyc, target_field, value)
-          ctx[:results] << { status: :extracted, field: target_field, value: value }
+          ctx[:results] << { status: :extracted, field: target_field, value: value, primary_doc: doc_label }
+          ctx[:extracted_data][target_field] = { value: value, primary_doc: doc_label }
           Rails.logger.info("[KycDocExtractorAgent] Extracted #{target_field}=#{value.inspect} from '#{doc_label}'")
         end
       rescue JSON::ParserError => e
@@ -158,8 +186,16 @@ class KycDocExtractorAgent < SupportAgentService
       end
     end
 
-    # Persist all extracted values in one save. M14 E6, E18, E72 — a bank value written here is recorded as made by
-    # AI extraction (the maker is Current.user, or System for a job with nobody behind it)
+    # Run cross-verification for rules that have cross_verify_doc configured
+    xv_results = cross_verify_fields(ctx, investor_kyc, rules, llm)
+
+    # Run freshness checks for rules that have check_freshness enabled
+    freshness_results = check_freshness(ctx, investor_kyc, rules, llm)
+
+    # Store merged results in json_fields for the form UI
+    store_extraction_results(investor_kyc, ctx[:extracted_data], xv_results, freshness_results)
+
+    # Persist all extracted values in one save
     if ctx[:results].any? { |r| r[:status] == :extracted }
       investor_kyc.bank_change_source = "ai_extraction"
       investor_kyc.save(validate: false)
@@ -173,6 +209,189 @@ class KycDocExtractorAgent < SupportAgentService
   # @return [Boolean]
   def usable_value?(value)
     value.present? && !NOT_FOUND_ANSWER.match?(value)
+  end
+
+  # Cross-verifies extracted field values by extracting the same field from a
+  # second document and comparing the two values. Groups rules by cross_verify_doc
+  # to minimise LLM calls.
+  #
+  # @param ctx [Hash] execution context with :extracted_data
+  # @param investor_kyc [InvestorKyc] the target KYC record
+  # @param rules [Array<Hash>] all extraction rules for this form type
+  # @param llm [RubyLLM::Chat] language model instance
+  # @return [Hash] { target_field => { status:, cross_verify_value:, cross_verify_doc: } }
+  def cross_verify_fields(ctx, investor_kyc, rules, llm)
+    xv_rules = rules.select { |r| r["cross_verify_doc"].to_s.strip.present? }
+    return {} if xv_rules.empty?
+
+    results = {}
+    xv_by_doc = xv_rules.group_by { |r| r["cross_verify_doc"].to_s.strip }
+
+    xv_by_doc.each do |xv_doc_label, doc_rules|
+      xv_doc = investor_kyc.documents.find { |d| d.name.to_s.strip == xv_doc_label }
+
+      if xv_doc&.file.blank?
+        doc_rules.each do |rule|
+          tf = rule["target_field"].to_s.strip
+          results[tf] = { status: "extracted", cross_verify_doc: xv_doc_label, cross_verify_value: nil }
+          ctx[:results] << { status: :xv_skipped, field: tf, message: "Cross-verify document '#{xv_doc_label}' not uploaded." }
+        end
+        next
+      end
+
+      # Build field_map for cross-verify extraction
+      field_map = doc_rules.each_with_object({}) do |rule, h|
+        tf = rule["target_field"].to_s.strip
+        pr = rule["cross_verify_prompt"].to_s.strip.presence || rule["prompt"].to_s.strip
+        h[tf] = pr unless tf.blank? || pr.blank?
+      end
+
+      begin
+        xv_extracted = extract_json_from_document(llm, xv_doc, field_map)
+
+        doc_rules.each do |rule|
+          tf = rule["target_field"].to_s.strip
+          xv_value = xv_extracted[tf].to_s.strip
+          primary_value = ctx[:extracted_data].dig(tf, :value).to_s.strip
+
+          match = normalize_for_comparison(primary_value) == normalize_for_comparison(xv_value)
+          status = match ? "verified" : "mismatch"
+
+          results[tf] = { status: status, cross_verify_doc: xv_doc_label, cross_verify_value: xv_value }
+          ctx[:results] << { status: status.to_sym, field: tf, cross_verify_doc: xv_doc_label, cross_verify_value: xv_value }
+          Rails.logger.info("[KycDocExtractorAgent] XV #{tf}: primary=#{primary_value.inspect}, xv=#{xv_value.inspect} → #{status}")
+        end
+      rescue StandardError => e
+        doc_rules.each do |rule|
+          tf = rule["target_field"].to_s.strip
+          results[tf] = { status: "extracted", cross_verify_doc: xv_doc_label, cross_verify_value: nil }
+          ctx[:results] << { status: :xv_error, field: tf, message: "Cross-verify error: #{e.message}" }
+        end
+        Rails.logger.warn("[KycDocExtractorAgent] XV error for '#{xv_doc_label}': #{e.message}")
+      end
+    end
+
+    results
+  end
+
+  # Checks document freshness by asking the LLM to extract the document date,
+  # then comparing against the configured max_age_months. Deduplicates by
+  # doc_label, using the strictest (minimum) max_age_months when multiple rules
+  # reference the same document.
+  #
+  # @param ctx [Hash] execution context
+  # @param investor_kyc [InvestorKyc] the target KYC record
+  # @param rules [Array<Hash>] all extraction rules for this form type
+  # @param llm [RubyLLM::Chat] language model instance
+  # @return [Hash] { doc_label => { freshness_status:, document_age_months:, max_age_months:, freshness_note: } }
+  def check_freshness(ctx, investor_kyc, rules, llm)
+    freshness_truthy = [true, "true"].freeze
+    fresh_rules = rules.select { |r| freshness_truthy.include?(r["check_freshness"]) }
+    return {} if fresh_rules.empty?
+
+    results = {}
+
+    # Deduplicate by doc_label, keeping the strictest max_age_months
+    by_doc = fresh_rules.group_by { |r| r["doc_label"].to_s.strip }
+
+    by_doc.each do |doc_label, doc_rules|
+      next if doc_label.blank?
+
+      max_age = doc_rules.map { |r| r["max_age_months"].to_i }.select(&:positive?).min
+      next unless max_age
+
+      doc = investor_kyc.documents.find { |d| d.name.to_s.strip == doc_label }
+
+      if doc&.file.blank?
+        results[doc_label] = { freshness_status: "unknown", document_age_months: nil, max_age_months: max_age, freshness_note: "Document not uploaded" }
+        ctx[:results] << { status: :freshness_skipped, doc_label: doc_label, message: "Document '#{doc_label}' not uploaded." }
+        next
+      end
+
+      begin
+        document_date = extract_document_date(llm, doc)
+
+        if document_date.nil?
+          # Fallback to upload date
+          fallback_date = doc.created_at.to_date
+          age_months = months_between(fallback_date, Time.zone.today)
+          freshness_status = age_months <= max_age ? "fresh" : "stale"
+
+          results[doc_label] = {
+            freshness_status: freshness_status,
+            document_age_months: age_months,
+            max_age_months: max_age,
+            freshness_note: "Date not found on document — using upload date (#{fallback_date})"
+          }
+          ctx[:results] << { status: :"freshness_#{freshness_status}", doc_label: doc_label, age_months: age_months, max_age: max_age, note: "upload date fallback" }
+          Rails.logger.info("[KycDocExtractorAgent] Freshness #{doc_label}: date unknown, using upload date #{fallback_date} → #{freshness_status}")
+        else
+          age_months = months_between(document_date, Time.zone.today)
+          threshold = Time.zone.today - max_age.months
+          freshness_status = document_date >= threshold ? "fresh" : "stale"
+
+          results[doc_label] = {
+            freshness_status: freshness_status,
+            document_age_months: age_months,
+            max_age_months: max_age,
+            freshness_note: nil
+          }
+          ctx[:results] << { status: :"freshness_#{freshness_status}", doc_label: doc_label, age_months: age_months, max_age: max_age, document_date: document_date.to_s }
+          Rails.logger.info("[KycDocExtractorAgent] Freshness #{doc_label}: dated #{document_date}, #{age_months}mo old (max #{max_age}mo) → #{freshness_status}")
+        end
+      rescue StandardError => e
+        results[doc_label] = { freshness_status: "unknown", document_age_months: nil, max_age_months: max_age, freshness_note: "Error checking freshness: #{e.message}" }
+        ctx[:results] << { status: :freshness_error, doc_label: doc_label, message: e.message }
+        Rails.logger.warn("[KycDocExtractorAgent] Freshness error for '#{doc_label}': #{e.message}")
+      end
+    end
+
+    results
+  end
+
+  # Merges extraction, cross-verification, and freshness results into a single
+  # array stored in investor_kyc.json_fields["extraction_results"]. Each entry
+  # contains the full picture for one extracted field.
+  #
+  # @param investor_kyc [InvestorKyc] the target KYC record
+  # @param extracted_data [Hash] { target_field => { value:, primary_doc: } }
+  # @param xv_results [Hash] from cross_verify_fields
+  # @param freshness_results [Hash] from check_freshness, keyed by doc_label
+  def store_extraction_results(investor_kyc, extracted_data, xv_results, freshness_results)
+    return if extracted_data.empty?
+
+    results = extracted_data.map do |target_field, data|
+      entry = {
+        "target_field" => target_field,
+        "primary_doc" => data[:primary_doc],
+        "primary_value" => data[:value],
+        "status" => "extracted",
+        "extracted_at" => Time.current.iso8601
+      }
+
+      # Merge cross-verify result
+      if xv_results[target_field]
+        xv = xv_results[target_field]
+        entry["status"] = xv[:status]
+        entry["cross_verify_doc"] = xv[:cross_verify_doc]
+        entry["cross_verify_value"] = xv[:cross_verify_value]
+      end
+
+      # Merge freshness result for this field's primary doc
+      if freshness_results[data[:primary_doc]]
+        fr = freshness_results[data[:primary_doc]]
+        entry["freshness_status"] = fr[:freshness_status]
+        entry["document_age_months"] = fr[:document_age_months]
+        entry["max_age_months"] = fr[:max_age_months]
+        entry["freshness_note"] = fr[:freshness_note]
+      end
+
+      entry
+    end
+
+    investor_kyc.json_fields ||= {}
+    investor_kyc.json_fields["extraction_results"] = results
+    investor_kyc.json_fields_will_change!
   end
 
   # Returns extraction rules array for the KYC's form_type_id.
@@ -217,9 +436,47 @@ class KycDocExtractorAgent < SupportAgentService
 
     raw     = llm.ask(prompt, with: [doc.file.url])
     content = extract_plain_text(raw)
-    # Strip markdown code fences the LLM may wrap around the JSON block
     content = content.sub(/\A```(?:json)?/i, "").sub(/```$/, "").strip
     JSON.parse(content)
+  end
+
+  # Asks the LLM to extract the date from a document. Returns a Date or nil.
+  #
+  # @param llm [RubyLLM::Chat] language model instance
+  # @param doc [Document] the uploaded document
+  # @return [Date, nil] the extracted date or nil if unreadable
+  def extract_document_date(llm, doc)
+    prompt = <<~PROMPT
+      What is the issue date, certification date, or most recent date on this document?
+      Return ONLY a date in YYYY-MM-DD format, nothing else.
+      If you cannot determine the date, return 'UNKNOWN'.
+    PROMPT
+
+    raw = llm.ask(prompt, with: [doc.file.url])
+    content = extract_plain_text(raw)
+    return nil if content.upcase.include?("UNKNOWN")
+
+    Date.parse(content)
+  rescue Date::Error
+    nil
+  end
+
+  # Normalises a value for comparison by stripping whitespace, downcasing, and
+  # collapsing internal spaces.
+  #
+  # @param value [Object] the value to normalise
+  # @return [String] normalised string
+  def normalize_for_comparison(value)
+    value.to_s.strip.downcase.gsub(/\s+/, "")
+  end
+
+  # Calculates the number of months between two dates.
+  #
+  # @param from_date [Date] the earlier date
+  # @param to_date [Date] the later date
+  # @return [Integer] number of months
+  def months_between(from_date, to_date)
+    ((to_date.year * 12) + to_date.month) - ((from_date.year * 12) + from_date.month)
   end
 
   # Unwrap RubyLLM::Message or plain string response.
