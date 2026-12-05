@@ -438,7 +438,7 @@ stateDiagram-v2
 **Changes to existing config partial:**
 - Add "X-V" (Cross-Verify) checkbox column to each rule row
 - Add "Fresh?" (Freshness) checkbox column to each rule row
-- When X-V is checked: show sub-row with Cross-Verify Document Label (text input) and Cross-Verify Prompt (text input)
+- When X-V is checked: show sub-row with Cross-Verify Document (dropdown of standard + custom File fields) and Cross-Verify Prompt (text input)
 - When Fresh? is checked: show inline Max Age Months (numeric input)
 - Sub-row pattern copied from `_kyc_onboarding_config.html.erb` freshness sub-rows (same layout: description text below, `d-flex align-items-center gap-2`)
 
@@ -462,7 +462,7 @@ stateDiagram-v2
 
 | Question | Answer |
 |---|---|
-| Why text input for cross-verify doc label instead of a dropdown? | Document labels are free-text in the extraction config — there's no canonical list to populate a dropdown from. The admin types the label exactly as it appears on the upload field. Future: could auto-suggest from other rules' doc_labels. |
+| Why use dropdowns for document labels? | Both Document Label and Cross-Verify Document use `<select>` dropdowns populated from standard upload fields (Tax ID, Address Proof, Correspondence Address Proof) plus File-type FormCustomFields for the form type. This prevents label mismatch errors where the config value doesn't match the actual document name in the database. |
 | Can a document be both a primary source and a cross-verify source? | Yes — CML can be a primary doc for bank_account_number and a cross-verify doc for PAN. |
 
 ### ② Extraction pipeline
