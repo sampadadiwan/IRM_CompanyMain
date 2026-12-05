@@ -39,6 +39,43 @@ include ActionView::Helpers::SanitizeHelper
 
 # Verifies that the counter-culture cached totals match the actual sum of fund unit records.
 
+# Transfers through the Transfer Fund Units screen (CapitalCommitmentsController#transfer_fund_units), H3/X3 —
+# openspec/changes/remove-capital-commitment-optimistic-lock/design.md#worked-examples
+When("I open the transfer page for the fund's first commitment") do
+  @fund.reload
+  @from_cc = @fund.capital_commitments.first
+  @to_cc = @fund.capital_commitments.last
+  visit(transfer_fund_units_capital_commitment_path(@from_cc))
+  expect(page).to have_button("Transfer")
+end
+
+# Unrelated activity on the folio after the screen was loaded: the commitment is changed (touched) by the upload
+Given("a document is uploaded to the source commitment after the transfer page loads") do
+  commitment = CapitalCommitment.find(@from_cc.id)
+  Document.create!(entity: commitment.entity, user: @user, owner: commitment, name: "Transfer deed",
+                   folder: commitment.document_folder, file: File.new("public/sample_uploads/rta_demo_fund_11_success.pdf", "r"))
+end
+
+When("I submit a transfer of {int} percent to the fund's last commitment") do |percent|
+  @fund_unit_count_before = FundUnit.where(fund_id: @fund.id).count
+  fill_in("transfer_ratio", with: percent)
+  # The visible date box is display-only; the form submits the hidden ISO input (date_field_tag), which JS fills
+  find("input[name='transfer_date']", visible: :all).set(Time.zone.today.iso8601)
+  fill_in("price", with: 100)
+  fill_in("premium", with: 0)
+  select(@to_cc.to_s, from: "to_folio_id")
+  click_on("Transfer")
+end
+
+Then("the transfer screen reports {string}") do |message|
+  expect(page).to have_content(message)
+  expect(page).to have_no_content("Another transfer is in progress")
+end
+
+Then("no fund units were moved") do
+  expect(FundUnit.where(fund_id: @fund.id).count).to eq(@fund_unit_count_before)
+end
+
 # ── End Transfer Fund Units step definitions ───────────────────────────────────
 
 # Given the distribution is approved

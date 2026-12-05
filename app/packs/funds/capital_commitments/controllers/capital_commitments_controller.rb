@@ -55,33 +55,25 @@ class CapitalCommitmentsController < ApplicationController
         authorize to_commitment, :transfer_fund_units?
         result = nil
 
-        begin
-          from_commitment.transaction do
-            # Re-load with a write lock so concurrent transfers on the same folio are
-            # serialised. Rails raises ActiveRecord::StaleObjectError if another request
-            # has already incremented lock_version since this request loaded the record.
-            from_commitment.reload.lock!
+        from_commitment.transaction do
+          # H3 X3: row lock serialises transfers on one folio
+          from_commitment.reload.lock!
 
-            transfer = FundUnitTransfer.new(
-              entity_id: @capital_commitment.entity_id,
-              fund_id: @capital_commitment.fund_id,
-              from_commitment_id: @capital_commitment.id,
-              to_commitment_id: to_commitment.id,
-              transfer_ratio: params[:transfer_ratio].to_i,
-              transfer_date: Date.local_parse(params[:transfer_date]),
-              price: BigDecimal(params[:price].presence || "0"),
-              premium: BigDecimal(params[:premium].presence || "0"),
-              transfer_account_entries: params[:transfer_account_entries] == "1",
-              account_entries_excluded: params[:account_entries_excluded]
-            )
+          transfer = FundUnitTransfer.new(
+            entity_id: @capital_commitment.entity_id,
+            fund_id: @capital_commitment.fund_id,
+            from_commitment_id: @capital_commitment.id,
+            to_commitment_id: to_commitment.id,
+            transfer_ratio: params[:transfer_ratio].to_i,
+            transfer_date: Date.local_parse(params[:transfer_date]),
+            price: BigDecimal(params[:price].presence || "0"),
+            premium: BigDecimal(params[:premium].presence || "0"),
+            transfer_account_entries: params[:transfer_account_entries] == "1",
+            account_entries_excluded: params[:account_entries_excluded]
+          )
 
-            result = FundUnitTransferService.call(transfer:)
-            raise ActiveRecord::Rollback if result.failure?
-          end
-        rescue ActiveRecord::StaleObjectError
-          redirect_to transfer_fund_units_capital_commitment_path(@capital_commitment, **params.permit!.to_h),
-                      alert: "Another transfer is in progress for this commitment. Please try again."
-          return
+          result = FundUnitTransferService.call(transfer:)
+          raise ActiveRecord::Rollback if result.failure?
         end
 
         if result.success?

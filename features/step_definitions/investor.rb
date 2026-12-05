@@ -889,14 +889,12 @@ Then('we Generate Commitment Agreement for the first capital commitment again') 
 end
 
 Given('the commitment has a corrupted footer for the template') do
-  @capital_commitment.reload # avoid StaleObjectError when setup_document_folder calls save
   Document.create!(entity: @capital_commitment.entity, name: "#{@template_name} Footer",
                    text: Faker::Company.catch_phrase, user: @user, owner: @capital_commitment,
                    folder: @capital_commitment.document_folder, file: File.new("public/sample_uploads/corrupt.pdf", "r"))
 end
 
 Given('the commitment has a corrupted header for the template') do
-  @capital_commitment.reload # avoid StaleObjectError when setup_document_folder calls save
   Document.create!(entity: @capital_commitment.entity, name: "#{@template_name} Header",
                    text: Faker::Company.catch_phrase, user: @user, owner: @capital_commitment,
                    folder: @capital_commitment.document_folder, file: File.new("public/sample_uploads/corrupt.pdf", "r"))

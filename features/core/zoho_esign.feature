@@ -277,6 +277,19 @@ Scenario: Cancelling recalls the request in Zoho
   And the signer "rohan@example.com" has eSign status "cancelled"
   And the signer "priya@example.com" has eSign status "cancelled"
 
+# H2 — Happy path: Cancel eSignatures while Zoho's recall notice lands; the cancellation succeeds
+# (openspec/changes/remove-capital-commitment-optimistic-lock/design.md#worked-examples)
+Scenario: Cancelling a commitment document while Zoho's recall notice lands
+  Given there is an approved Zoho document "PPM - Axis Bank Limited - AFF I/D2/21" for a capital commitment
+  And the document is to be signed by "rohan@example.com,priya@example.com"
+  And the document is sent for Zoho eSign
+  And the commitment is changed by Zoho's recall notice while the cancellation is saved
+  When the user cancels the eSignatures
+  Then the user sees "Document's eSignature(s) was cancelled"
+  And the document's eSign status is "cancelled"
+  And the signer "rohan@example.com" has eSign status "cancelled"
+  And the signer "priya@example.com" has eSign status "cancelled"
+
 # X25 — zoho-esign/Recall refused
 Scenario: Zoho refusing the recall changes nothing
   Given the document is to be signed by "rohan@example.com,priya@example.com"

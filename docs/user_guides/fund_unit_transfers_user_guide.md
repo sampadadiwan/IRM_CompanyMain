@@ -264,7 +264,7 @@ Each account entry on the seller's folio is reduced to the retained share and a 
 No one. The transfer sends no email or in-app notification to the seller, the buyer or fund staff; you only see the on-screen success or error message. Tell the investors yourself and share updated statements if needed.
 
 **What happens if a check fails or something goes wrong midway?**
-You are returned to the form with the error message and your entries kept. The transfer runs inside a database transaction that is rolled back on failure, so the checks failing leaves nothing changed. If someone else is transferring from the same folio at the same moment you see "Another transfer is in progress for this commitment. Please try again."
+You are returned to the form with the error message and your entries kept. The transfer runs inside a database transaction that is rolled back on failure, so the checks failing leaves nothing changed. If someone else is transferring from the same folio at the same moment, your transfer waits for theirs to finish and is then checked against the units left.
 
 **What happens to future calls and distributions after a transfer?**
 New calls and distributions that use commitment percentage split by each folio's percentage, which the transfer has already updated, so the buyer receives their share automatically. Calls and distributions created before the transfer are not regenerated; only their existing records were split.

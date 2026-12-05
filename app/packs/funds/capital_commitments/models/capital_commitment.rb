@@ -22,6 +22,9 @@ class CapitalCommitment < ApplicationRecord
   include CapitalCommitmentShared
   include BlocksDestroyWithFundUnits
 
+  # H1 H2 E1 E3 E4 E5 E6: concurrent document touches must not fail; transfers serialise with lock!
+  self.lock_optimistically = false
+
   # Set by import upload when importing commitments
   attr_accessor :imported
 
