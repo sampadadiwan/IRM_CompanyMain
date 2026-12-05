@@ -1038,7 +1038,8 @@ end
 
 # The embedded tabs never move the fund page's URL (no turbo-action advance when embedded)
 Then('I am still on the fund page') do
-  expect(page).to have_current_path(fund_path(@fund))
+  # Still the fund page: tab switches now add ?tab=<pane> to its URL (tabs_controller), so the query is not compared
+  expect(page).to have_current_path(fund_path(@fund), ignore_query: true)
   expect(page).to have_css(".associated_entity nav.nav-pills")
 end
 

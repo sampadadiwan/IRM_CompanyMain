@@ -579,7 +579,8 @@ When('I open the investor page with the fund units section') do
 end
 
 Then('I should still be on the investor page') do
-  expect(page).to have_current_path(investor_path(@fund_units_investor))
+  # Still the investor page: tab switches now add ?tab=<pane> to its URL (tabs_controller), so the query is not compared
+  expect(page).to have_current_path(investor_path(@fund_units_investor), ignore_query: true)
 end
 
 When('I click the fund units page link {string}') do |label|
