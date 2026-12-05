@@ -121,6 +121,13 @@ $content-loading-panels: "turbo-frame#quick_view[busy]:not(:has(.modal.show, .of
   &::before { content: ""; }
 }
 
+// Revisiting a cached page: Turbo paints the cached copy at once, so a loading tile on top of a page that
+// already looks loaded only reads as a flicker. custom/preview_handoff.js sets the class from that preview
+// until the visit has finished
+html.turbo-previewing .turbo-progress-bar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .content-loading i { animation: none; }
 }

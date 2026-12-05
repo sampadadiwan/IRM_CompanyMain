@@ -4,6 +4,10 @@
 // page refetches the whole page (see the LOAD ORDER note in custom/tab_history.js)
 import "custom/tab_history"
 import "@hotwired/turbo-rails"
+// Revisiting a cached page: the preview hands its loaded frames to the fresh page (no loaders, no tile)
+import "custom/preview_handoff"
+// Bodies Turbo renders start in the theme's finished state: no white preloader, the sidebar already full / mini
+import "custom/turbo_theme_body"
 import "@rails/actiontext"
 import "@rails/activestorage"
 import "trix"
@@ -25,6 +29,11 @@ import "custom/turbo_stream_actions"
 import "custom/tooltip_cleanup"
 
 window.bootstrap = bootstrap
+
+// Turbo's loading tile (custom/content_loading.scss) shows once a visit or form submission has taken this
+// long; Turbo's default 500 ms left a slow click looking like nothing had happened. Not while a cached
+// preview is on screen (custom/preview_handoff.js)
+window.Turbo.config.drive.progressBarDelay = 200
 
 // Pasted/uploaded images get no file name + size caption. Trix writes the caption into the saved HTML,
 // and rich-text bodies stored as raw HTML (e.g. custom notification emails) send it to recipients
