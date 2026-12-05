@@ -365,12 +365,13 @@ module KpiCumulative
     # don't read it again. Without this every unchanged period cost a query.
     return if !force && current && report_for_period && current.kpi_report_id == report_for_period.id && unchanged_cumulative?(current, cumulative_sum)
 
-    # A row about to be written is read fresh: see build_cumulation_lookup for why KPIs aren't held
-    cumulative_kpi = report_for_period&.kpis&.approved&.find_by(
-      entity_id: entity_id,
-      name: name,
-      portfolio_company_id: portfolio_company_id
-    )
+    # The reconciler's copy is written to directly when nothing can have changed it since it was read. Only the RAG
+    # cascade rewrites another period's row, so with RAG rules the row is read fresh (see build_cumulation_lookup).
+    cumulative_kpi = if current && report_for_period && current.kpi_report_id == report_for_period.id && !rag_may_rewrite_rows?
+                       current
+                     else
+                       report_for_period&.kpis&.approved&.find_by(entity_id: entity_id, name: name, portfolio_company_id: portfolio_company_id)
+                     end
 
     if cumulative_kpi
       share_associations(cumulative_kpi, report_for_period)
@@ -440,6 +441,10 @@ module KpiCumulative
   # Whether the reconciler's copy of a row needs no write (the same tests the write path below applies)
   def unchanged_cumulative?(row, value)
     row.investor_kpi_mapping.present? && row.source == Kpi::AUTO_CUMULATION_SOURCE && row.value.to_d.round(6) == value.to_d.round(6)
+  end
+
+  def rag_may_rewrite_rows?
+    portfolio_company_id.blank? || InvestorKpiMapping.rag_rules_for?(portfolio_company_id, entity_id)
   end
 
   # Hands a target row the objects this KPI already holds. Its save validates the entity and its RAG callback reads

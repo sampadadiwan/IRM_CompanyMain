@@ -24,6 +24,13 @@ scenarios pass without any change to them.
 | Mapping file import | stakeholder, existing name pairs and found parents, per file; only saved rows are added |
 | Fiscal-year offset | per request or job, cleared when `EntitySetting` is saved |
 
+## Follow-up
+| Path | Change |
+|---|---|
+| Closing a report | its documents, signatures and stamp papers are preloaded before the report is saved |
+| Folder creation | each new level reuses the loaded entity |
+| Cumulation, no RAG rules | the saved row is written to without being read again |
+
 ## RAG
 The dependent recompute is skipped when neither the company's mappings nor the fund's have a complete RAG rule
 (`InvestorKpiMapping.rag_rules_for?`). When any rule exists, it runs exactly as before.
