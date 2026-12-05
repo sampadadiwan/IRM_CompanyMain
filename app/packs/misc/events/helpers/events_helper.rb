@@ -90,7 +90,7 @@ module EventsHelper
   end
 
   # A fund's next events and deadlines within `days` (soonest first) - the breadcrumb calendar
-  # button's badge and menu on fund pages. Two bounded queries through the user's own scopes.
+  # button's badge and menu on fund pages, for investors (fund-side users have Quick view). Two bounded queries through the user's own scopes.
   def fund_upcoming(fund, days: 30, limit: 5)
     horizon = Time.zone.today + days
     events = policy_scope(Event).where(owner: fund).upcoming_events

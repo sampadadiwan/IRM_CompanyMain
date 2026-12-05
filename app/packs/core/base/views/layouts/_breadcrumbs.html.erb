@@ -82,15 +82,16 @@
                 Not on the events pages themselves - an event has no events of its own. %>
             <% if owner_id.present? && controller_name != "events" %>
               <% event_owner = { owner_type: @owner_type || controller_name.classify, owner_id: } %>
-              <%# On a fund page the button also shows what is coming up (EventsHelper#fund_upcoming):
-                  a count badge, and the next events / deadlines at the top of its menu %>
-              <% upcoming = event_owner[:owner_type] == "Fund" && controller_name == "funds" && @fund ? fund_upcoming(@fund) : [] %>
+              <%# Investors have no Quick view, so on a fund page their events button also shows what is coming up
+                  (EventsHelper#fund_upcoming): a count badge, and the next events / deadlines at the top of its menu.
+                  Fund-side users see these in Quick view, which loads only when opened: no queries here %>
+              <% upcoming = fund_upcoming(@fund) if !quick_capture_available? && event_owner[:owner_type] == "Fund" && controller_name == "funds" && @fund %>
             <% end %>
             <%# Fund-side users: the "+" Quick menu (add a task / an event, view this record's tasks, notes
                 and calendar) replaces the events button - openspec/changes/quick-capture-notes-tasks-events
                 design.md D6. Investors keep the events button as it was (E13). %>
             <% if quick_capture_available? %>
-              <%= render "layouts/quick_menu", event_owner:, upcoming: %>
+              <%= render "layouts/quick_menu", event_owner: %>
             <% elsif event_owner %>
               <%# breadcrumb-wide: hidden on phones, where the "..." menu at the end carries it %>
               <div class="dropdown d-inline-block breadcrumb-wide">
@@ -230,7 +231,7 @@
                 <button type="button" class="fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center position-relative"
                         data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions" title="More actions">
                   <i class="ti ti-dots"></i>
-                  <%# The upcoming-events count stays visible on the menu button %>
+                  <%# The upcoming-events count stays visible on the menu button (investors only, see above) %>
                   <% if upcoming.present? %>
                     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger events-badge"><%= upcoming.size %></span>
                   <% end %>

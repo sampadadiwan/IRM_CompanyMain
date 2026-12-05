@@ -12,9 +12,9 @@ class FundDecorator < ApplicationDecorator
   end
 
   # Closed-ended / Open-ended first, then the fund's own tags, each linking to the funds with that tag
-  # (evergreen-fund-on-create). @evergreen_fund_ids is preloaded by FundsController#index.
+  # (evergreen-fund-on-create). The badge uses the ids FundsController#index preloads, so no query per row.
   def tag_badges
-    badges = [h.fund_type_badge(object, h.instance_variable_get(:@evergreen_fund_ids))]
+    badges = [h.fund_type_badge(object)]
     object.tag_list.to_s.split(",").each do |tag|
       badges << h.tag.span(h.link_to(tag, h.funds_path(tag:)), class: "mb-1 badge rounded-pill font-medium bg-primary text-primary")
     end

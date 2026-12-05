@@ -77,7 +77,7 @@ Anyone with the link can see these events. **Reset link** makes a new one; calen
 
 ## Where Else Fund Events Appear
 
-- **Fund page:** the **+** (**Quick add**) button at the top right of the page shows a number when the fund has events or deadlines in the next 30 days; open **Quick view** from it (or press **Q**) to see them: the fund's next events and deadlines, open tasks and notes, with **See all** to the calendar. The fund's calendar is also under the **Manage → Calendar** tab.
+- **Fund page:** open **Quick view** from the **+** (**Quick add**) button at the top right of the page (or press **Q**) to see the fund's next events, its deadlines in the next 30 days, open tasks and notes, with **See all** to the calendar. The fund's calendar is also under the **Manage → Calendar** tab.
 - **Weekly task digest email:** a **Fund calendar next week** section lists next week's fund events and deadlines, when there are any. Side letter obligations are not repeated there, because their tasks already appear in the digest's task sections.
 - **Notifications menu** (bell icon): **Fund calendar** shows how many fund events are on this week and opens the week view.
 - **Fund Assistant** (and AI clients connected to CapHive): can answer "what's scheduled for this fund next week?" from fund events, and "what's due or overdue?" from fund deadlines.
@@ -217,7 +217,7 @@ Switch on **Only mine**. The calendar then shows events you created or were invi
 Each obligation already creates tasks, and the digest lists those tasks in its own sections. Showing the obligation again would put it in the email twice.
 
 **Why is there no number on the fund page's Quick add (+) button?**
-The button replaced the old calendar icon. The number counts the fund's events and deadlines in the next 30 days, so it is hidden when nothing is coming up. Add an event with **Actions → Schedule an Event**, or open **Manage → Calendar** to see everything.
+The button no longer counts what is coming up. Press **Q** to open **Quick view**, which lists the fund's next events and its deadlines in the next 30 days, or open **Manage → Calendar** to see everything.
 
 **Why does saving an event say the end must be on or after the start?**
 **Ends** is earlier than **Starts**. Change the end date or time, or use a duration button to set it from the start.

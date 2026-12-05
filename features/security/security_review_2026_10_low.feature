@@ -281,7 +281,7 @@ Feature: Core / misc low findings - 2026-10 security review
 
   # ---- L14 `*_type` request params -----------------------------------------------------------
 
-  # L14-1 … L14-14 — Edge case: a request naming a class that is not a model (Kernel), or a model this screen does not list (notes of a Fund), was constantized and answered 500; it is now refused as not found
+  # L14-1 … L14-14 — Edge case: a request naming a class that is not a model (Kernel), or a model this screen does not list (notes of a Folder: Quick Capture made Fund a note owner, Note::OWNER_TYPES), was constantized and answered 500; it is now refused as not found
   @security @rack_test
   Scenario Outline: <id> An unknown type name in <address> is refused, not constantized
     Given the firm "Alpha Capital" with company admin "Priya"
@@ -305,7 +305,7 @@ Feature: Core / misc low findings - 2026-10 security review
       | L14-11 | Priya | POST   | /reports/prompt?model_class=Kernel                                  |
       | L14-12 | Priya | POST   | /ai_checks/run_checks?owner_type=Kernel&owner_id=1                  |
       | L14-13 | Priya | POST   | /task_templates/generate?for_class=Kernel&for_class_id=1            |
-      | L14-14 | Priya | GET    | /notes?owner_type=Fund&owner_id=1                                   |
+      | L14-14 | Priya | GET    | /notes?owner_type=Folder&owner_id=1                                 |
 
   # L14-3 — Edge case: the tasks board heading looked its owner up by id in any firm, so it printed another firm's stakeholder name
   @security @rack_test

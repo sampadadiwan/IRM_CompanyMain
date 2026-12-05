@@ -223,7 +223,8 @@
             <i class="ti ti-settings"></i> Preview Notifications
           </button>
           <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-
+            <%# Rendered with the page, not on open: the KYC journey's "Preview KYC Required Notification" action
+                clicks these items by id (journey_action_controller), so they must already be on the page %>
             <%= render "/investor_kycs/preview_notifications", investor_kyc: @investor_kyc %>
 
           </div>
