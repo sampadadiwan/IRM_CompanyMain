@@ -282,7 +282,9 @@ Feature: Security review 2026-10 follow-ups
 
     # F5-5a — Edge case: portfolio company ratios are owner_type 'Investor' rows; both skills' examples return the visible company's, never the hidden one's
     Scenario Outline: F5-5a The portfolio company ratio examples return the visible portfolio company
-      Given the fund "Growth Fund I" has a latest "MOIC" ratio "1.60 x" for the portfolio company "Acme Robotics"
+      # The assistant reads ratios only of funds that show them to LPs (H5-R, lp_assistant_run_query.feature)
+      Given the fund "Growth Fund I" shows ratios to LPs "yes"
+      And the fund "Growth Fund I" has a latest "MOIC" ratio "1.60 x" for the portfolio company "Acme Robotics"
       And the fund "Growth Fund I" has a latest "MOIC" ratio "1.10 x" for the portfolio company "Bluefin Health"
       When LP "Ravi Menon" runs the "<skill>" skill example "<question>"
       Then the assistant answer should name "Acme Robotics, 1.60 x"

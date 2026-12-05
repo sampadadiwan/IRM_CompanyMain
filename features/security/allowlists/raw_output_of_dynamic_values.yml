@@ -209,8 +209,8 @@ app/packs/funds/funds/views/fund_ratios/_index_scenarios.html.erb | "data-is-bas
 app/packs/funds/funds/views/fund_ratios/_index_scenarios.html.erb | "data-metric-currency=\"#{metric_currency}\"".html_safe: metric_currency is captured by /\(([A-Z]{3})\)$/ (three capitals) and is_base is a boolean; no user text.
 ? 'app/packs/funds/funds/views/fund_stats_mailer/fund_stats_update.html.erb | "#{@ctx[:stakeholder_summary][:period_lps]} LP(s) &middot; #{@ctx[:stakeholder_summary][:period_portfolio_companies]} Portfolio Compan#{@ctx[:stakeholder_summary][:period_portfolio_companies] == 1 ? ''y'' : ''ies''}".html_safe'
 : 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
-? app/packs/funds/funds/views/fund_stats_mailer/fund_stats_update.html.erb | "Here are the latest fund statistics for <strong>#{h @entity.name}</strong> covering the period ending <strong>#{@ctx[:effective_date]}</strong>.".html_safe
-: 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
+? 'app/packs/funds/funds/views/fund_stats_mailer/fund_stats_update.html.erb | "Here are the latest fund statistics for <strong>#{h @entity.name}</strong> covering <strong>#{l(@ctx[:period_start])} to #{l(@ctx[:effective_date])}</strong>.".html_safe'
+: 'Email view. Reviewed 2026-12-05: the entity name passes through h() (escaped) and both dates are l() of Date values; no user text unescaped.'
 ? 'app/packs/funds/funds/views/fund_units/_index.html.erb | raw(pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame}" data-remote="true")))'
 : Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/funds/funds/views/fund_units/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
