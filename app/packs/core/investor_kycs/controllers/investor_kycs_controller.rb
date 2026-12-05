@@ -21,7 +21,7 @@ class InvestorKycsController < ApplicationController
   # name on purpose: re-declaring :authenticate_user! would replace the app-wide callback for every action.
   before_action :authenticate_api_caller, only: %i[show edit update extract_docs_data doc_first_upload processing], if: :api_request?
 
-  before_action :set_investor_kyc, only: %i[show journey edit update destroy toggle_verified generate_docs generate_new_aml_report override_aml_status send_kyc_reminder notify_kyc_required send_notification extract_docs_data preview download_kra_data fetch_ckyc_data assign_kyc_data edit_reporting_fields update_reporting_fields request_updates processing doc_first_upload
+  before_action :set_investor_kyc, only: %i[show journey workflow_tab edit update destroy toggle_verified generate_docs generate_new_aml_report override_aml_status send_kyc_reminder notify_kyc_required send_notification extract_docs_data preview download_kra_data fetch_ckyc_data assign_kyc_data edit_reporting_fields update_reporting_fields request_updates processing doc_first_upload
                                             ckyc_details update_ckyc_details ckyc_register ckyc_update]
   before_action :set_workflowable, only: [:show] # runs after set_investor_kyc so @investor_kyc is available
   after_action :verify_authorized, except: %i[index search generate_all_docs edit_my_kyc investor_pending]
@@ -87,6 +87,9 @@ class InvestorKycsController < ApplicationController
 
     render_journey_panel(@investor_kyc)
   end
+
+  # The Workflow tab's contents, fetched by the tab's lazy frame only when the tab is opened (investor_kycs/_details)
+  def workflow_tab; end
 
   def esign_emails
     @investor_kyc = InvestorKyc.find(params[:investor_kyc_id])

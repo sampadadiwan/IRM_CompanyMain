@@ -92,7 +92,11 @@
       <%# Workflow tab — company_admin only %>
       <% if policy(@investor_kyc).assign_workflow? %>
         <div id="workflow-tab" class="tab-pane fade">
-          <%= render "workflow_templates/workflow_tab", workflowable: @investor_kyc %>
+          <%# Fetched when the tab is first shown (a lazy frame in a hidden pane waits until it is visible), so the
+              page itself runs none of the tab's queries; investor_kycs/workflow_tab answers in this frame %>
+          <%= turbo_frame_tag "kyc_workflow_frame", target: "_top", loading: :lazy, src: workflow_tab_investor_kyc_path(@investor_kyc) do %>
+            <%= render "/layouts/loading" %>
+          <% end %>
         </div>
       <% end %>
   </div>

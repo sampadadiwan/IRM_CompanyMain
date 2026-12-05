@@ -372,8 +372,9 @@ module FundsHelper
   # Closed-ended / Open-ended badge for the Funds list, in the same pill style as the fund's tags.
   # Shown only to companies with evergreen funds on, so other companies' lists are unchanged; the type
   # is fixed at creation, so it can't go stale.
-  # evergreen_ids: fund ids that have evergreen settings (loaded once by FundsController#index), or nil
-  def fund_type_badge(fund, evergreen_ids)
+  # evergreen_ids: fund ids that have evergreen settings, loaded once by FundsController#index (nil on other pages).
+  # Read here, not by the caller: FundDecorator's `h` is a Draper proxy, which has none of the page's instance variables
+  def fund_type_badge(fund, evergreen_ids = @evergreen_fund_ids)
     return unless fund.entity&.permissions&.enable_evergreen_funds?
 
     # Outside the Funds list (no preloaded ids) ask the fund itself

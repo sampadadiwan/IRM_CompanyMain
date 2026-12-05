@@ -1,0 +1,4 @@
+<%# The KYC page's Workflow tab, fetched by its lazy frame when the tab is opened (investor_kycs/_details) %>
+<%= turbo_frame_tag "kyc_workflow_frame", target: "_top" do %>
+  <%= render "workflow_templates/workflow_tab", workflowable: @investor_kyc %>
+<% end %>

@@ -6,9 +6,6 @@ en:
     menu:
       button: "Quick add"
       tooltip: "Quick add - press T for a task, N for a note, E for an event, Q for Quick view"
-      upcoming_tooltip:
-        one: "1 event or deadline in the next 30 days - see Quick view (Q)"
-        other: "%{count} events or deadlines in the next 30 days - see Quick view (Q)"
       add_task: "Add task"
       add_note: "Add note"
       add_event: "Add event"

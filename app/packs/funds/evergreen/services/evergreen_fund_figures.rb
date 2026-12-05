@@ -35,12 +35,13 @@ class EvergreenFundFigures
   def flows_qtd
     range = @today.beginning_of_quarter..@today
     fills = DealingFill.joins(:dealing_date).where(fund_id: @fund.id, dealing_dates: { date: range })
-    subs = fills.where(kind: "subscription")
-    reds = fills.where(kind: "redemption")
-    inflow = subs.sum(:amount_cents).to_d
-    outflow = reds.sum(:amount_cents).to_d
+    # Grouped by kind, so both sides come from one query each: everything dealt, then the part not yet settled
+    dealt = fills.group(:kind).sum(:amount_cents)
+    unsettled = fills.where(fund_unit_id: nil).group(:kind).sum(:amount_cents)
+    inflow = dealt["subscription"].to_d
+    outflow = dealt["redemption"].to_d
     { in: inflow, out: outflow, net: inflow - outflow,
-      unallotted_in: subs.where(fund_unit_id: nil).sum(:amount_cents).to_d, unpaid_out: reds.where(fund_unit_id: nil).sum(:amount_cents).to_d }
+      unallotted_in: unsettled["subscription"].to_d, unpaid_out: unsettled["redemption"].to_d }
   end
 
   def next_dealing_date

@@ -1,9 +1,8 @@
 <%# The "+" Quick menu on the breadcrumb bar, for fund-side users on every page with breadcrumbs
     (openspec/changes/quick-capture-notes-tasks-events/design.md card ①, D6). It replaces the
-    breadcrumb events button: its count badge stays on the + button, its "Coming up" list and "View
-    calendar" live in the Quick view sidebar (Upcoming section), and "Add an event" is the popup's Event tab.
+    breadcrumb events button: its "Coming up" list and "View calendar" live in the Quick view sidebar
+    (Upcoming section), and "Add an event" is the popup's Event tab.
     locals: event_owner - { owner_type:, owner_id: } of this page's record, or nil
-            upcoming    - EventsHelper#fund_upcoming items (fund pages only), or []
     The data-quick-capture-*-url attributes are what app_palette_controller.js opens on the T / N / E keys. %>
 <% quick_view_url = quick_capture_quick_view_url %>
 <%# breadcrumb-wide: hidden on phones, where the "..." menu at the end carries "Add task" %>
@@ -14,17 +13,12 @@
      data-quick-capture-quick-view-url="<%= quick_view_url %>">
   <button type="button" class="fs-5 btn mb-1 btn-secondary rounded-circle round d-inline-flex align-items-center justify-content-center position-relative"
           data-bs-toggle="dropdown" aria-expanded="false" aria-label="<%= t('quick_capture.menu.button') %>"
-          title="<%= upcoming.any? ? t('quick_capture.menu.upcoming_tooltip', count: upcoming.size) : t('quick_capture.menu.tooltip') %>">
+          title="<%= t('quick_capture.menu.tooltip') %>">
     <i class="ti ti-plus"></i>
-    <% if upcoming.any? %>
-      <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger events-badge"
-            aria-label="<%= t('events.breadcrumb.upcoming_title', count: upcoming.size) %>"><%= upcoming.size %></span>
-    <% end %>
   </button>
   <%# events-breadcrumb-menu: the events menu's width and item styles (custom/events.scss) %>
   <ul class="dropdown-menu dropdown-menu-end events-breadcrumb-menu quick-capture-menu">
-    <%# The fund's coming-up events and deadlines are in Quick view now (Upcoming section); the count
-        badge on the + button above still says something is due in the next 30 days %>
+    <%# The fund's coming-up events and deadlines are in Quick view (Upcoming section) %>
     <%# Add: each entry names its key, so the mouse path teaches the keyboard path (US-7) %>
     <li>
       <%= link_to quick_capture_url("task"), class: "dropdown-item d-flex align-items-center gap-2",

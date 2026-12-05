@@ -36,7 +36,7 @@ class QuickCapturesController < ApplicationController
 
   # Items each Quick view section lists
   QUICK_VIEW_LIMIT = 5
-  # How far ahead a fund's deadlines are listed (as the + button's count badge)
+  # How far ahead a fund's deadlines are listed
   QUICK_VIEW_DEADLINE_DAYS = 30
 
   # GET /quick_capture/quick_view?owner_type=Fund&owner_id=383 — the Quick view sidebar: the record's

@@ -95,14 +95,13 @@ Scenario: Side letter obligations show as fund deadlines, overdue in red, filter
   When I untick "Obligations (side letters & investments)" under Deadlines
   Then the calendar should not show the obligation "Annual audit letter"
 
-Scenario: The fund page shows upcoming events on its calendar button and in Manage → Calendar
+Scenario: The fund page shows upcoming events in Quick view and in Manage → Calendar
 	Given Im logged in as a user "" for an entity "entity_type=Investment Fund"
   Given the user has role "company_admin"
   And there is a fund for my company
   And the fund has the event "IC review" in 3 days
   When I visit the fund page
-  Then the fund page calendar button should show 1 upcoming item
-  When I open the fund page calendar menu
+  And I open the fund page calendar menu
   Then the menu should list "IC review" with its date on the next line
   When I open "IC review" from the fund page calendar menu
   Then the event popup should show "IC review" and the fund

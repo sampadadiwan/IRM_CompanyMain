@@ -298,6 +298,11 @@ class InvestorKycPolicy < ApplicationPolicy
     permissioned_employee?(:investor_kyc_read)
   end
 
+  # The Workflow tab, loaded when opened: shown to whoever may assign a workflow (WorkflowablePolicyMethods)
+  def workflow_tab?
+    assign_workflow?
+  end
+
   def esign_emails?
     permissioned_employee?(:investor_kyc_read)
   end

@@ -93,8 +93,6 @@ The **+** button at the top right of the breadcrumb bar replaces the calendar ic
 | **Add event** (E) | Opens the window on the **Event** tab | Always |
 | **Quick view** (Q) | Opens the [Quick view](#quick-view) sidebar: the record's open tasks, notes, upcoming events and, on a fund, its deadlines | On a record you can attach to |
 
-On a fund's page the **+** button shows a number when the fund has events or deadlines in the next 30 days; open **Quick view** to see them.
-
 On a phone the **+** button is folded into the **...** menu at the end of the breadcrumb bar, which carries **Add task**, **Add note** and **Add event**.
 
 Press **?** for the keyboard shortcuts list; the **Quick add** section lists **t**, **n**, **e** and **Ctrl Enter**.
@@ -175,7 +173,7 @@ The keys are ignored while the cursor is in a text box, dropdown or editor, and 
 Press **Q** on a record's page when you are not typing in a box. It does nothing on a list page or the dashboard, where there is no single record. **Esc** closes it.
 
 **Where did the calendar icon at the top of a fund page go?**
-It became the **+** (**Quick add**) button, which shows the same count of events and deadlines in the next 30 days. The events and deadlines themselves are in **Quick view** (press **Q**), with **See all** for the calendar; **Add event** opens the quick **Event** tab.
+It became the **+** (**Quick add**) button. The fund's upcoming events and deadlines are in **Quick view** (press **Q**), with **See all** for the calendar; **Add event** opens the quick **Event** tab.
 
 ### Creating, updating and managing quick-added items
 

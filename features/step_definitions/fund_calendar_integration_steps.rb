@@ -235,14 +235,10 @@ Then('the tool answer should list the event {string} with its fund and a link') 
   expect(row["view_link"]).to eq("/events/#{Event.find_by!(title:).id}")
 end
 
-# ── Fund page: breadcrumb badge and Manage → Calendar (browser; events.feature) ───────────
+# ── Fund page: Quick view and Manage → Calendar (browser; events.feature) ───────────
 
 # "I visit the fund page" is defined in financial_statement_steps.rb (visits fund_path(@fund) and
 # waits for the tab bar) - reused, not redefined.
-
-Then('the fund page calendar button should show {int} upcoming item(s)') do |count|
-  expect(page).to have_css(".events-badge", text: count.to_s)
-end
 
 When('I open the fund page calendar menu') do
   # The fund's coming-up events and deadlines moved from the + menu into Quick view

@@ -200,6 +200,8 @@ resources :investor_kycs do
   get 'analytics', on: :collection
   get 'journey', on: :member
   get 'preview', on: :member
+  # The Workflow tab's contents, loaded only when the tab is opened (investor_kycs/_details)
+  get 'workflow_tab', on: :member
   get 'search', on: :collection
   put 'toggle_verified', on: :member
   patch 'send_notification', on: :member
