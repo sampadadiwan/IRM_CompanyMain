@@ -102,7 +102,8 @@
             <% end %>
 
             <% if policy(@capital_commitment).preview? %>
-              <% adhoc_notifications = @capital_commitment.fund.custom_notifications.enabled.where(email_method: "adhoc_fund_notification") %>
+              <%# Loaded once: any? below then checks the loaded list instead of asking the database first %>
+              <% adhoc_notifications = @capital_commitment.fund.custom_notifications.enabled.where(email_method: "adhoc_fund_notification").to_a %>
               <% if adhoc_notifications.any? %>
                 <div class="dropdown-divider"></div>
 

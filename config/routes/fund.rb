@@ -238,6 +238,8 @@ resources :capital_distributions do
   post 'bulk_actions', on: :collection
   # The journey panel alone, for real-time refreshes (capital-distribution-journey E16, E17)
   get 'journey', on: :member
+  # The Workflow tab's contents, loaded only when the tab is opened (capital_distributions/_details)
+  get 'workflow_tab', on: :member
   patch 'redeem_units', on: :member
   patch 'payments_completed', on: :member
   get 'add_pis_to_capital_distribution', on: :collection
@@ -275,6 +277,8 @@ resources :capital_calls do
   patch 'recompute_fees', on: :member
   patch 'generate_remittances', on: :member # Actions › Generate Remittances (capital-call-journey-fixes)
   get 'journey', on: :member # journey panel only, reloaded in place by real-time updates
+  # The Workflow tab's contents, loaded only when the tab is opened (capital_calls/_details)
+  get 'workflow_tab', on: :member
   get 'stats', on: :member # stats cards only, reloaded in place once CapitalRemittancesCountersJob fixes the totals
   get 'allocation', on: :member # Allocation tab: stored breakdown of each investor's amount (capital-call-excluded-investors ⑦)
   get 'allocation_preview', on: :collection # live allocation on the new-call form (capital-call-excluded-investors ①)
@@ -300,6 +304,8 @@ resources :side_letter_obligations do
 end
 
 resources :capital_commitments do
+  # The Workflow tab's contents, loaded only when the tab is opened (capital_commitments/_manager_details)
+  get 'workflow_tab', on: :member
   # funds-json-api-hardening ⑦: one folio's calls, payments, distributions and ledger totals (H9)
   get 'statement', on: :member
   patch 'generate_documentation', on: :member

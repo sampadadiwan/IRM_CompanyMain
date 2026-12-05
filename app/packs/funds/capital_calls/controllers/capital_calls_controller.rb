@@ -3,7 +3,7 @@ class CapitalCallsController < ApplicationController
   include WithJourneyPanel # show's journey evaluation and the journey action
   include ActionView::Helpers::TextHelper # pluralize, for the bulk-confirm flash
 
-  before_action :set_capital_call, only: %i[show journey stats allocation edit update destroy reminder approve unapprove request_approval notify generate_docs allocate_units recompute_fees generate_remittances
+  before_action :set_capital_call, only: %i[show journey workflow_tab stats allocation edit update destroy reminder approve unapprove request_approval notify generate_docs allocate_units recompute_fees generate_remittances
                                             confirm_reconciliation_deposit reassign_reconciliation_deposit undo_reconciliation_deposit
                                             confirm_all_exact_reconciliation_deposits]
   before_action :set_workflowable, only: [:show] # runs after set_capital_call so @capital_call is available
@@ -57,6 +57,9 @@ class CapitalCallsController < ApplicationController
   def journey
     render_journey_panel(@capital_call)
   end
+
+  # The Workflow tab's contents, fetched by the tab's lazy frame only when the tab is opened (capital_calls/_details)
+  def workflow_tab; end
 
   # GET /capital_calls/:id/stats — just the stats cards frame, fetched by the reload_frame broadcast
   # CapitalRemittancesCountersJob sends once the call's totals are fixed (CapitalCall#broadcast_stats_change)

@@ -4,11 +4,11 @@ class CapitalCommitmentsController < ApplicationController
   include HasWorkflowable
 
   before_action :set_capital_commitment, only: %i[show statement edit update destroy generate_documentation
-                                                  report generate_soa generate_soa_form transfer_fund_units performance_chart preview]
+                                                  report generate_soa generate_soa_form transfer_fund_units performance_chart preview workflow_tab]
   before_action :set_workflowable, only: [:show]  # runs after set_capital_commitment so @capital_commitment is available
 
   after_action :verify_authorized, only: %i[show edit update destroy generate_documentation
-                                            report generate_soa generate_soa_form performance_chart]
+                                            report generate_soa generate_soa_form performance_chart workflow_tab]
 
   # GET /capital_commitments or /capital_commitments.json
   def index
@@ -119,6 +119,9 @@ class CapitalCommitmentsController < ApplicationController
       end
     end
   end
+
+  # The Workflow tab's contents, fetched by the tab's lazy frame only when the tab is opened (_manager_details)
+  def workflow_tab; end
 
   def performance_chart
     respond_to do |format|

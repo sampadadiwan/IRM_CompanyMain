@@ -1,7 +1,7 @@
 class CapitalDistributionsController < ApplicationController
   include WithJourneyPanel # show's journey evaluation and the journey action
 
-  before_action :set_capital_distribution, only: %i[show journey edit update destroy approve request_approval redeem_units payments_completed generate_docs send_payment_notifications recompute_fees]
+  before_action :set_capital_distribution, only: %i[show journey workflow_tab edit update destroy approve request_approval redeem_units payments_completed generate_docs send_payment_notifications recompute_fees]
 
   # GET /capital_distributions or /capital_distributions.json
   def index
@@ -47,6 +47,9 @@ class CapitalDistributionsController < ApplicationController
   def journey
     render_journey_panel(@capital_distribution)
   end
+
+  # The Workflow tab's contents, fetched by the tab's lazy frame only when the tab is opened (capital_distributions/_details)
+  def workflow_tab; end
 
   def redeem_units
     FundUnitsJob.perform_later(@capital_distribution.id, "CapitalDistribution", @capital_distribution.title, current_user.id)

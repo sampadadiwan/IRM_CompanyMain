@@ -3,6 +3,11 @@ class CapitalCallPolicy < FundBasePolicy
   # M13 (OWASP 2026-11) K9 / K11 — maker–checker: maker_checker_allows?, awaiting_second_approver?, request_approval?
   include MakerCheckerPolicyMethods
 
+  # The Workflow tab, loaded when opened: shown to whoever may assign a workflow (WorkflowablePolicyMethods)
+  def workflow_tab?
+    assign_workflow?
+  end
+
   # H18 — capital calls are staff-only records: no LP screen, mobile endpoint or MCP answer is meant to list
   # them. FundBasePolicy's investor branch would list every one in a fund the LP can see, so an investor
   # persona (an LP, an advisor switched to investor) gets none. The RM branch is FundBasePolicy's, unchanged.

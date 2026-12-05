@@ -681,7 +681,8 @@ Given('the investor has an individual KYC {string}') do |full_name|
   expect(@qc_kyc).to be_a(IndividualKyc)
 end
 
-When("I open the KYC's page") do
+# Named "individual" so it does not clash with kra_lookup_steps.rb's "I open the KYC's page" (a different KYC)
+When("I open the individual KYC's page") do
   visit investor_kyc_path(@qc_kyc)
   expect(page).to have_css("#quick-capture-menu", wait: 20)
 end

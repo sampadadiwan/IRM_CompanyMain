@@ -50,9 +50,9 @@ module CapitalDistributionDashboardHelper
   end
 
   def distribution_component_breakdown_chart(fund)
-    principal = fund.capital_distributions.sum(:cost_of_investment_cents) / 100.0
-    income = fund.capital_distributions.sum(:income_cents) / 100.0
-    fees = fund.capital_distributions.sum(:fee_cents) / 100.0
+    # The three totals in one query (none when the fund has no distributions: 0)
+    sums = fund.capital_distributions.pick(Arel.sql("SUM(cost_of_investment_cents)"), Arel.sql("SUM(income_cents)"), Arel.sql("SUM(fee_cents)"))
+    principal, income, fees = sums.map { |cents| cents.to_d / 100.0 } # to_d: a decimal 0, as sum gave
 
     data = { "Principal (Cost)" => principal, "Income (Gains)" => income, "Fees" => fees }.sort_by { |_, v| -v }
 

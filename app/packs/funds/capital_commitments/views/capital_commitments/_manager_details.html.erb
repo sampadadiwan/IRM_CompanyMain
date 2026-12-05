@@ -90,7 +90,6 @@
 
     <div id="tasks-tab" class="tab-pane fade">
       <div id="tasks" class="associated_entity">
-        <% investor = Investor.for(current_user, capital_commitment.entity).first %>
         <%= turbo_frame_tag "task_list", target: "_top", src: tasks_path(owner_id: capital_commitment.id, owner_type: "CapitalCommitment"), loading: :lazy do %>
           <%= render "/layouts/loading" %>
         <% end %>
@@ -142,7 +141,11 @@
     <%# Workflow tab — company_admin only %>
     <% if policy(capital_commitment).assign_workflow? %>
       <div id="workflow-tab" class="tab-pane fade">
-        <%= render "workflow_templates/workflow_tab", workflowable: capital_commitment %>
+        <%# Fetched when the tab is first shown (a lazy frame in a hidden pane waits until it is visible), so the
+            page itself runs none of the tab's queries; capital_commitments/workflow_tab answers in this frame %>
+        <%= turbo_frame_tag "commitment_workflow_frame", target: "_top", loading: :lazy, src: workflow_tab_capital_commitment_path(capital_commitment) do %>
+          <%= render "/layouts/loading" %>
+        <% end %>
       </div>
     <% end %>
 

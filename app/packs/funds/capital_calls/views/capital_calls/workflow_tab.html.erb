@@ -1,0 +1,4 @@
+<%# The capital call page's Workflow tab, fetched by its lazy frame when the tab is opened (capital_calls/_details) %>
+<%= turbo_frame_tag "call_workflow_frame", target: "_top" do %>
+  <%= render "workflow_templates/workflow_tab", workflowable: @capital_call %>
+<% end %>

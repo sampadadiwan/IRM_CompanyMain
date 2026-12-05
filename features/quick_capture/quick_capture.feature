@@ -390,7 +390,7 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
   Scenario: E20 A quick task on an Individual KYC shows in its Quick view
     Given my firm has the investor "A Singh and Co" with a note "Intro call"
     And the investor has an individual KYC "A Singh and Co"
-    When I open the KYC's page
+    When I open the individual KYC's page
     And I press the key "t"
     And I type the quick task "Collect the address proof"
     And I press "Ctrl+Enter" in the popup

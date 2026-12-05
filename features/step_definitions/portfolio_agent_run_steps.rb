@@ -162,11 +162,6 @@ When('I click the clear filters button') do
   find('a.btn-outline-secondary[title="Clear Filters"]').click
 end
 
-When('I confirm the action') do
-  # This step is no longer needed since we're directly POSTing
-  # Kept for backward compatibility if needed
-end
-
 When('I run the agent on all {int} companies') do |count|
   # Get company IDs from @portfolio_companies
   company_ids = @portfolio_companies.map(&:id)

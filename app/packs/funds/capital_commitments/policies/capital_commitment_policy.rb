@@ -66,6 +66,11 @@ class CapitalCommitmentPolicy < FundBasePolicy
     update?
   end
 
+  # The Workflow tab, loaded when opened: shown to whoever may assign a workflow (WorkflowablePolicyMethods)
+  def workflow_tab?
+    assign_workflow?
+  end
+
   def preview?
     update?
   end

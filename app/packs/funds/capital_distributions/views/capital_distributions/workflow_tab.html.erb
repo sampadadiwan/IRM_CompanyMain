@@ -1,0 +1,4 @@
+<%# The distribution page's Workflow tab, fetched by its lazy frame when the tab is opened (capital_distributions/_details) %>
+<%= turbo_frame_tag "distribution_workflow_frame", target: "_top" do %>
+  <%= render "workflow_templates/workflow_tab", workflowable: @capital_distribution %>
+<% end %>

@@ -190,7 +190,8 @@ Given("a user message exists in a CS agent chat session") do
                                      agent_chat_session: @chat_session)
 end
 
-When("the ResponseJudgeJob runs for that message") do
+# Without the judge stub above, and named apart from it: two steps with the same text make any scenario using it fail as ambiguous
+When("the ResponseJudgeJob runs unstubbed for that message") do
   ResponseJudgeJob.perform_now(@user_only_msg&.id || @assistant_msg&.id)
   @feedback = AgentChatMessageFeedback.find_by(agent_chat_message: @user_only_msg || @assistant_msg)
 end

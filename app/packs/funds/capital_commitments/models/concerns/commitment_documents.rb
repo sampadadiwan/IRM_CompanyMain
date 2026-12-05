@@ -36,7 +36,9 @@ module CommitmentDocuments
     fund_templates = fund.documents.templates.where(owner_tag:)
     fund_templates = fund_templates.where(name:) if name
     fund_templates = fund_templates.where(id:) if id
-    fund_template_names = fund_templates.pluck(:name)
+    # Loaded once: their names come from the loaded rows, and the same rows are returned when nothing overrides them
+    fund_templates = fund_templates.to_a
+    fund_template_names = fund_templates.map(&:name)
     # Try and get the template from the capital_commitment which override the fund templates
     commitment_templates = documents.templates.where(name: fund_template_names)
 

@@ -93,25 +93,20 @@ module FundDashboardHelper
     months = months.to_i if months.is_a?(String)
 
     from_date = Time.zone.today - months.months
-    # Retrieve and group data by entry_type and date
-    entries_by_type = entry_types.each_with_object({}) do |type, hash|
-      account_entries = fund.account_entries
-                            .not_cumulative
-                            .where(entry_type: type)
+    account_entries = fund.account_entries.not_cumulative.where(entry_type: entry_types, reporting_date: from_date..)
+    account_entries = if use_entries.to_s == 'fund_only'
+                        account_entries.where(capital_commitment_id: nil)
+                      else
+                        account_entries.where.not(capital_commitment_id: nil)
+                      end
+    # One query for every entry type, and only the three columns the chart uses (account_entries rows are wide)
+    rows_by_type = account_entries.pluck(:entry_type, :reporting_date, :amount_cents).group_by(&:first)
 
-      account_entries = if use_entries.to_s == 'fund_only'
-                          account_entries.where(capital_commitment_id: nil)
-                        else
-                          account_entries.where.not(capital_commitment_id: nil)
-                        end
-
-      account_entries = account_entries.where(reporting_date: from_date..)
-
-      grouped_entries = account_entries.group_by { |entry| entry.reporting_date.strftime("%m/%Y") }
-                                       .map { |date, entries| [date, entries.sum(&:amount_cents) / 100] }
-                                       .sort_by { |date, _| Date.strptime(date, "%m/%Y") }
-
-      hash[type] = grouped_entries
+    # Per entry type (in the order asked for, empty when it has none): the month's total, oldest month first
+    entries_by_type = entry_types.index_with do |type|
+      Array(rows_by_type[type]).group_by { |_, reporting_date, _| reporting_date.strftime("%m/%Y") }
+                               .map { |date, rows| [date, rows.sum { |_, _, cents| cents } / 100] }
+                               .sort_by { |date, _| Date.strptime(date, "%m/%Y") }
     end
 
     # Prepare the series for the chart
@@ -143,14 +138,18 @@ module FundDashboardHelper
     aggregate_by ||= "year"
     from_date = Time.zone.today - months.months
 
-    # Fetch data
-    capital_calls = fund.capital_calls.where(call_date: from_date..)
-    capital_distributions = fund.capital_distributions.where(distribution_date: from_date..)
-    portfolio_investments = fund.portfolio_investments.where(investment_date: from_date..)
-    account_entries = fund.account_entries
-                          .not_cumulative
-                          .where.not(capital_commitment_id: nil)
-                          .where(entry_type: %w[Expense Fee], reporting_date: from_date..)
+    # Each series: its rows and the one date and amount column it charts (a call charts what was collected)
+    sources = {
+      "Collected Capital" => [fund.capital_calls.where(call_date: from_date..), :call_date, :collected_amount_cents],
+      "Capital Distributions" => [fund.capital_distributions.where(distribution_date: from_date..), :distribution_date, :gross_amount_cents],
+      "Portfolio Investments" => [fund.portfolio_investments.where(investment_date: from_date..), :investment_date, :amount_cents],
+      "Expenses" => [fund.account_entries.not_cumulative.where.not(capital_commitment_id: nil)
+                         .where(entry_type: %w[Expense Fee], reporting_date: from_date..), :reporting_date, :amount_cents]
+    }
+
+    # Only the series the widget shows are queried (a "Portfolio Investments" widget reads nothing else)
+    allowed = Array(series).map { |x| x.to_s.strip } if series.present?
+    sources = sources.select { |name, _| allowed.nil? || allowed.any? { |s| name.downcase.include?(s.downcase) } }
 
     # Grouping logic
     group_fn = case aggregate_by.to_s
@@ -159,27 +158,15 @@ module FundDashboardHelper
                else              ->(d) { d.end_of_quarter }
                end
 
-    # Group and sum data
-    data = {
-      "Collected Capital" => capital_calls.group_by { |record| group_fn.call(record_date(record)) }
-                                          .transform_values { |entries| entries.sum { |e| (e.try(:collected_amount_cents) || 0) / 100.0 } },
-
-      "Capital Distributions" => capital_distributions.group_by { |record| group_fn.call(record_date(record)) }
-                                                      .transform_values { |entries| entries.sum { |e| amount_cents(e) / 100.0 } },
-
-      "Portfolio Investments" => portfolio_investments.group_by { |record| group_fn.call(record_date(record)) }
-                                                      .transform_values { |entries| entries.sum { |e| amount_cents(e) / 100.0 } },
-
-      "Expenses" => account_entries.group_by { |record| group_fn.call(record_date(record)) }
-                                   .transform_values { |entries| entries.sum { |e| amount_cents(e) / 100.0 } }
-    }
+    # Group and sum data: just the date and amount of each row, summed per period (a missing amount counts as 0)
+    data = sources.transform_values do |relation, date_column, amount_column|
+      relation.pluck(date_column, amount_column)
+              .group_by { |date, _| group_fn.call(date) }
+              .transform_values { |rows| rows.sum { |_, cents| (cents || 0) / 100.0 } }
+    end
 
     # Get all period dates and sort chronologically
     all_periods = data.values.flat_map(&:keys).uniq.compact.sort
-
-    # Filter to requested series if specified
-    allowed = Array(series).map { |x| x.to_s.strip } if series.present?
-    data = data.select { |name, _| allowed.nil? || allowed.any? { |s| name.downcase.include?(s.downcase) } }
 
     # Prepare chart data
     chart_data = data.map do |name, records|
@@ -305,15 +292,5 @@ module FundDashboardHelper
       discrete: true,
       library: chart_options
     )
-  end
-
-  private
-
-  def record_date(record)
-    record.try(:call_date) || record.try(:distribution_date) || record.try(:investment_date) || record.try(:reporting_date)
-  end
-
-  def amount_cents(record)
-    record.try(:collected_amount_cents) || record.try(:gross_amount_cents) || record.try(:amount_cents)
   end
 end
