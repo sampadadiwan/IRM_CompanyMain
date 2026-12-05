@@ -64,13 +64,16 @@
     # KYC: verified out of all this stakeholder's KYCs (only where the KYC tab is shown)
     if investor.entity.permissions.enable_kycs?
       kycs = policy_scope(InvestorKyc).where(investor_id: investor.id)
-      cards << { path: tab_path.call("kycs-tab"), stat: "#{kycs.where(verified: true).count} / #{kycs.count}", subtitle: "KYC Verified", progress_bar_color: "primary", text_info: "id",
+      # Verified and total in one query: the count per verified value (true / false / nil), then their sum
+      kyc_counts = kycs.group(:verified).count
+      cards << { path: tab_path.call("kycs-tab"), stat: "#{kyc_counts[true].to_i} / #{kyc_counts.values.sum}", subtitle: "KYC Verified", progress_bar_color: "primary", text_info: "id",
                  tooltip: "KYCs marked verified / all KYCs for this stakeholder." }
     end
 
     # Users: approved out of all users with access, the same list as the Users tab
-    accesses = investor.investor_accesses
-    cards << { path: tab_path.call("investors-tab"), stat: "#{accesses.where(approved: true).count} / #{accesses.count}", subtitle: "Users Approved", progress_bar_color: "danger", text_info: "users",
+    # Approved and total in one query: the count per approved value, then their sum
+    access_counts = investor.investor_accesses.group(:approved).count
+    cards << { path: tab_path.call("investors-tab"), stat: "#{access_counts[true].to_i} / #{access_counts.values.sum}", subtitle: "Users Approved", progress_bar_color: "danger", text_info: "users",
                  tooltip: "Users approved for access / all users added to this stakeholder." }
 
     cards << open_tasks_card

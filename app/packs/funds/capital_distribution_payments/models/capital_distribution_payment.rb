@@ -137,7 +137,22 @@ class CapitalDistributionPayment < ApplicationRecord
   # paise (Money formatter trims the decimals), so each row is truncated the same way before adding.
   # Plucks 4 columns of one LP's rows in one fund, so it stays small.
   def self.lp_totals(scope)
-    rows = scope.pluck(:id, :net_payable_cents, :completed, :payment_date)
+    lp_totals_for_rows(scope.pluck(*LP_TOTALS_COLUMNS))
+  end
+
+  # The columns lp_totals reads, in the order lp_totals_for_rows expects them
+  LP_TOTALS_COLUMNS = %i[id net_payable_cents completed payment_date].freeze
+
+  # lp_totals for many folios in one query: { capital_commitment_id => the same totals } (a folio with no
+  # payments is left out; callers use lp_totals_for_rows([]) for it)
+  def self.lp_totals_by_commitment(scope)
+    scope.pluck(:capital_commitment_id, *LP_TOTALS_COLUMNS)
+         .group_by(&:first)
+         .transform_values { |rows| lp_totals_for_rows(rows.map { |row| row.drop(1) }) }
+  end
+
+  # lp_totals' working, over rows already read: [id, net_payable_cents, completed, payment_date]
+  def self.lp_totals_for_rows(rows)
     received = rows.select { |_, _, completed, _| completed }.sum { |_, net, _, _| net.truncate }
     pending = rows.reject { |_, _, completed, _| completed }.sum { |_, net, _, _| net.truncate }
     # Only completed rows with a Payment Date - the grid shows no date for the others

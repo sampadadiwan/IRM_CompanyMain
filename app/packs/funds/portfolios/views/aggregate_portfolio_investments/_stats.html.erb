@@ -31,12 +31,22 @@
         cashflows = cashflows.where(aggregate_portfolio_investment_id: lp_api_ids)
       end
 
+      # The three holdings totals in one query, read the first time any of their cards is shown
+      # (to_d: a decimal 0 when there are no holdings, as sum gave)
+      api_sums = nil
+      api_sum = lambda do |index|
+        api_sums ||= apis.pick(Arel.sql("SUM(aggregate_portfolio_investments.sold_amount_cents)"),
+                            Arel.sql("SUM(aggregate_portfolio_investments.fmv_cents)"),
+                            Arel.sql("SUM(aggregate_portfolio_investments.cost_of_remaining_cents)")).map(&:to_d)
+        api_sums[index]
+      end
+
       # Each card's sum runs only when the card is shown
       sums = {
         "Bought Amount" => -> { pis.sum(:net_bought_amount_cents) },
-        "Sold Amount" => -> { apis.sum(:sold_amount_cents) },
-        "FMV" => -> { apis.sum(:fmv_cents) },
-        "Cost Of Remaining" => -> { apis.sum(:cost_of_remaining_cents) },
+        "Sold Amount" => -> { api_sum.call(0) },
+        "FMV" => -> { api_sum.call(1) },
+        "Cost Of Remaining" => -> { api_sum.call(2) },
         "Income" => -> { cashflows.sum(:amount_cents) }
       }
       # Each sum runs at most once, so Sold + FMV reuses the Sold Amount and FMV cards' totals

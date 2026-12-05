@@ -2,6 +2,8 @@
   lazy_load_data ||= false
   import_upload_id ||= params[:import_upload_id]
 %>
+<%# The firm's KYC form types, read once for the New KYC and Download menus below (a relation: loaded on first use, then reused) %>
+<% kyc_form_types = FormType.where(entity_id: current_user.entity_id, name: ["IndividualKyc", "NonIndividualKyc"]) %>
 <% data_source ||= investor_kycs_path(params: params.to_unsafe_h, import_upload_id:, format: :json, all: true) %>
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800">KYCs</h1>
@@ -44,8 +46,8 @@
             <i class="ti ti-id"></i> New KYC
           </button>
           <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-            <% individual_kyc_form_types = current_user.entity.form_types.where(name: "IndividualKyc") %>
-            <% if individual_kyc_form_types.count > 1 %>
+            <% individual_kyc_form_types = kyc_form_types.select { |form_type| form_type.name == "IndividualKyc" } %>
+            <% if individual_kyc_form_types.size > 1 %>
               <% individual_kyc_form_types.each do |form_type| %>
                 <%= link_to "Individual (#{form_type.tag.presence || form_type.id})", new_investor_kyc_path(
                                 "investor_kyc[investor_id]": @investor&.id,
@@ -61,8 +63,8 @@
                               "investor_kyc[kyc_type]": "Individual"),
                             class: "dropdown-item d-flex align-items-center ti ti-user" %>
             <% end %>
-            <% non_individual_kyc_form_types = current_user.entity.form_types.where(name: "NonIndividualKyc") %>
-            <% if non_individual_kyc_form_types.count > 1 %>
+            <% non_individual_kyc_form_types = kyc_form_types.select { |form_type| form_type.name == "NonIndividualKyc" } %>
+            <% if non_individual_kyc_form_types.size > 1 %>
               <% non_individual_kyc_form_types.each do |form_type| %>
                 <%= link_to "Non Individual (#{form_type.tag.presence || form_type.id})", new_investor_kyc_path(
                                 "investor_kyc[investor_id]": @investor&.id,
@@ -186,7 +188,7 @@
             <i class="ti ti-upload"></i> <%= t_common(:upload) %>/Download
           </button>
           <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-            <% FormType.where(entity_id: current_user.entity_id, name: ["IndividualKyc", "NonIndividualKyc"]).each do |form_type| %>
+            <% kyc_form_types.each do |form_type| %>
               <%= link_to investor_kycs_path(params: params.to_unsafe_h.merge("form_type_name": form_type.name, "form_type_id": form_type.id), format: :xlsx),
                             class: "dropdown-item d-flex align-items-center" do %>
                 <i class="ti ti-file-description"></i> <%= t_common(:download) + ": #{form_type.name} #{form_type.tag}" %>

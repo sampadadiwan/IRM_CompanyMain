@@ -71,12 +71,19 @@ class FundRatio < ApplicationRecord
 
   # For each headline ratio the fund has in `scope` (the Ratios grid's rows): its fund-level row with the
   # latest On date - Default scenario first when several share that date. Base names only ("TVPI", not
-  # "TVPI (USD)"): the fund's own currency. One small query per ratio name.
+  # "TVPI (USD)"): the fund's own currency. One query for all of them: each name's rows are numbered in
+  # that order (ROW_NUMBER per name - MySQL 8 and SQLite both have it) and the first of each is kept.
   def self.headline_ratios(scope)
-    fund_rows = scope.where(owner_type: "Fund")
-    HEADLINE_RATIOS.filter_map do |name|
-      fund_rows.where(name:).reorder(end_date: :desc).order(Arel.sql("CASE WHEN fund_ratios.scenario = 'Default' THEN 0 ELSE 1 END"), id: :desc).first
-    end
+    # The scope's rows for the headline names, each numbered within its name: latest end_date first, then
+    # the Default scenario, then the newest row (the order the per-name `.first` used to take)
+    ranked = scope.where(owner_type: "Fund", name: HEADLINE_RATIOS).unscope(:order, :select)
+                  .select("fund_ratios.*",
+                          Arel.sql("ROW_NUMBER() OVER (PARTITION BY fund_ratios.name ORDER BY fund_ratios.end_date DESC, " \
+                                   "CASE WHEN fund_ratios.scenario = 'Default' THEN 0 ELSE 1 END, fund_ratios.id DESC) AS headline_rank"))
+    # Each name's first row (unscoped: the subquery already applied the scope's own conditions)
+    latest = unscoped.from(ranked, :fund_ratios).where("fund_ratios.headline_rank = 1").index_by(&:name)
+    # In the headline order, leaving out the ratios the fund has none of
+    HEADLINE_RATIOS.filter_map { |name| latest[name] }
   end
 
   # Tooltip text for a ratio name, or nil when it is not a standard ratio

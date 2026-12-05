@@ -23,24 +23,21 @@
   # Calls can exceed the commitment (e.g. after a recall), so never show a negative uncalled
   uncalled = [committed - called, Money.new(0, committed.currency)].max
 
+  # This folio's Received, Due and next due date (CapitalCommitmentFolioTotalsHelper): from the page's batch
+  # when the caller passes one (three queries for all its cards), else worked out for this card alone
+  folio_totals = (local_assigns[:folio_totals] || lp_folio_totals([capital_commitment]))[capital_commitment.id]
+
   # Received (LP) / Paid (fund team) = completed payments' Net Payable on this folio - the same figure, and
   # name, as the fund page's top card and the Distributions section's card (distribution_paid_label).
   # (The commitment counter sums gross payable, which counts unpaid distributions and is 0 on older ones.)
-  folio_payments = CapitalDistributionPayment.where(id: policy_scope(CapitalDistributionPayment).where(capital_commitment_id: capital_commitment.id).select(:id))
-  payment_totals = CapitalDistributionPayment.lp_totals(folio_payments)
+  payment_totals = folio_totals[:payments]
   distributed = Money.new(payment_totals[:received], fund.currency)
 
   # Due: same verified-basis total as the Calls section's Due card and grid (CapitalRemittance.lp_totals),
   # over the remittances of this folio the user can see
-  folio_remittances = CapitalRemittance.where(id: policy_scope(CapitalRemittance).where(capital_commitment_id: capital_commitment.id).select(:id))
-  due = Money.new(CapitalRemittance.lp_totals(folio_remittances)[:due], fund.currency)
+  due = Money.new(folio_totals[:due], fund.currency)
   # Earliest due date among the calls still owing on that same verified basis (an unverified payment still counts as due)
-  next_due_date = if due.positive?
-                    folio_remittances.joins(:capital_call)
-                                     .where("capital_remittances.call_amount_cents + capital_remittances.other_fee_cents - " \
-                                            "CASE WHEN capital_remittances.verified THEN capital_remittances.collected_amount_cents ELSE 0 END > 0")
-                                     .minimum("capital_calls.due_date")
-                  end
+  next_due_date = folio_totals[:next_due_date]
   overdue = next_due_date.present? && next_due_date < Date.current
 
   # Context line under each figure
@@ -125,8 +122,12 @@
               <%# The same ratios as the fund page's Ratios section headline cards, so the two never differ:
                   the LP's ratios fund (a feeder shows its master's - Fund#lp_ratios_fund_id), fund-level,
                   Default scenario, each ratio's latest row (FundRatio.headline_ratios); the first three here %>
-              <% card_ratios = policy_scope(FundRatio).where(fund_id: fund.lp_ratios_fund_id, capital_commitment_id: nil, scenario: "Default") %>
-              <% headline_ratios = FundRatio.headline_ratios(card_ratios).first(3) %>
+              <%# Worked out once per ratios fund on a page: two folios in the same fund show the same three %>
+              <% @lp_card_headline_ratios ||= {} %>
+              <% headline_ratios = @lp_card_headline_ratios[fund.lp_ratios_fund_id] ||= begin
+                   card_ratios = policy_scope(FundRatio).where(fund_id: fund.lp_ratios_fund_id, capital_commitment_id: nil, scenario: "Default")
+                   FundRatio.headline_ratios(card_ratios).first(3)
+                 end %>
               <% ratios_as_of = headline_ratios.filter_map(&:end_date).max %>
               <%# "See all" opens the fund page's Ratios section (same show_fund_ratios? gate as this panel) %>
               <div class="d-flex justify-content-between align-items-start mb-3">

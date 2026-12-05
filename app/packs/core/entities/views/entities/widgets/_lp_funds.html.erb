@@ -14,11 +14,13 @@
         <%# Nav cards (Data Rooms, Commitments, KYCs, Statements) appear whenever the LP has
             funds enabled, regardless of whether they have any capital commitments yet. %>
         <%= render "entities/vc_dashboard_menus" %>
+        <%# Stats cards: every non-evergreen folio's Received / Due / next due date in three queries, not three per card %>
+        <% folio_totals = lp_folio_totals(capital_commitments.reject { |cc| cc.fund.evergreen? }) if card_type == "stats_card" %>
         <% capital_commitments.each do |cc| %>
             <%# Evergreen folios get the evergreen landing card (open-ended-funds B2) - its stats-card twin when the
                 widget asks for stats_card, so both kinds of folio share one look %>
             <% evergreen_card = card_type == "stats_card" ? "evergreen/funds/lp_stats_card" : "evergreen/funds/lp_card" %>
-            <%= render cc.fund.evergreen? ? evergreen_card : "/capital_commitments/#{card_type}", capital_commitment: cc %>
+            <%= render cc.fund.evergreen? ? evergreen_card : "/capital_commitments/#{card_type}", capital_commitment: cc, folio_totals: %>
         <% end %>
     <% end %>
 <% end %>

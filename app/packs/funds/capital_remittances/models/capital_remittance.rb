@@ -362,7 +362,22 @@ class CapitalRemittance < ApplicationRecord
   # trims the decimals), so each cell is truncated the same way before adding - summing first could
   # show a paisa more. Plucks 5 columns of one LP's / one folio's rows, so it stays small.
   def self.grid_totals(scope, verified_basis:)
-    rows = scope.pluck(:call_amount_cents, :other_fee_cents, :collected_amount_cents, :verified, :status)
+    grid_totals_for_rows(scope.pluck(*GRID_TOTALS_COLUMNS), verified_basis:)
+  end
+
+  # The columns grid_totals reads, in the order grid_totals_for_rows expects them
+  GRID_TOTALS_COLUMNS = %i[call_amount_cents other_fee_cents collected_amount_cents verified status].freeze
+
+  # lp_totals for many folios in one query: { capital_commitment_id => the same totals } (a folio with no
+  # remittances is left out; callers use grid_totals_for_rows([], verified_basis: true) for it)
+  def self.lp_totals_by_commitment(scope)
+    scope.pluck(:capital_commitment_id, *GRID_TOTALS_COLUMNS)
+         .group_by(&:first)
+         .transform_values { |rows| grid_totals_for_rows(rows.map { |row| row.drop(1) }, verified_basis: true) }
+  end
+
+  # grid_totals' working, over rows already read: [call, fee, collected, verified, status] per remittance
+  def self.grid_totals_for_rows(rows, verified_basis:)
     totals = { called: 0, fees: 0, collected: 0, under_verification: 0, due: 0, overdue: 0, overdue_count: 0 }
     rows.each do |call, fee, got, verified, status|
       totals[:called] += call.truncate

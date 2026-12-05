@@ -12,8 +12,10 @@
   <%# LP fund page's Commitments section: the accordion header already names it, so no title/toolbar here,
       and the page already names the fund, so the folio cards leave it out %>
   <div id="capital_commitments">
+    <%# Every folio's Received / Due / next due date in three queries, not three per card %>
+    <% folio_totals = lp_folio_totals(capital_commitments) %>
     <% capital_commitments.each do |capital_commitment| %>
-      <%= render "/capital_commitments/stats_card", capital_commitment:, show_fund_name: false %>
+      <%= render "/capital_commitments/stats_card", capital_commitment:, show_fund_name: false, folio_totals: %>
     <% end %>
   </div>
 <% else %>
