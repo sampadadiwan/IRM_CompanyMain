@@ -2,11 +2,24 @@
   # Config partial for KycDocExtractorAgent.
   # Renders per-form-type extraction rule tables with cross-verification and freshness
   # sub-rows, and wires up Stimulus to serialise everything into support_agent[json_fields].
-  config          = support_agent.json_fields || {}
+  # Document Label and Cross-Verify document use dropdowns populated from standard upload
+  # fields plus File-type FormCustomFields so labels match the actual document names.
+  config           = support_agent.json_fields || {}
   extraction_rules = config["extraction_rules"] || {}
   overwrite_mode   = config["overwrite_mode"] || "blank_only"
   form_types       = FormType.where(entity_id: current_user.entity_id,
                                     name: %w[IndividualKyc NonIndividualKyc])
+  all_fields_by_ft = FormCustomField.where(form_type_id: form_types.select(:id))
+                                    .order(:position)
+                                    .group_by(&:form_type_id)
+
+  # Standard upload fields hardcoded in the KYC form (always present).
+  pan_label = sys_t('investor_kyc.tax_id')
+  standard_doc_options = [
+    "Upload #{pan_label}",
+    "Upload Address Proof",
+    "Upload Correspondence Address Proof"
+  ]
 %>
 
 <div data-controller="kyc-doc-extractor-config">
@@ -38,6 +51,13 @@
   <% form_types.each do |form_type| %>
     <% rules = extraction_rules[form_type.id.to_s] || [] %>
     <% template_id = "rule-template-#{form_type.id}" %>
+    <%
+      # Build document options: standard uploads + File-type custom fields for this form type
+      fields       = all_fields_by_ft[form_type.id] || []
+      doc_fields   = fields.select { |f| f.field_type == "File" }
+      custom_doc_options = doc_fields.map { |df| df.label.presence || df.name }
+      all_doc_options    = standard_doc_options + custom_doc_options
+    %>
 
     <div class="card mb-3" data-form-type-section>
       <div class="card-header d-flex justify-content-between align-items-center">
@@ -51,7 +71,7 @@
         <table class="table table-bordered mb-0">
           <thead>
             <tr>
-              <th style="width:25%;">Document Label</th>
+              <th style="width:25%;">Document</th>
               <th>Extraction Prompt</th>
               <th style="width:20%;">Target Field</th>
               <th style="width:50px;"></th>
@@ -65,11 +85,14 @@
               <% freshness_checked = [true, "true"].include?(rule["check_freshness"]) %>
               <tr data-rule-row>
                 <td>
-                  <input type="text" class="form-control form-control-sm"
-                         value="<%= rule["doc_label"] %>"
-                         placeholder="e.g. PAN Card"
-                         data-field="doc_label"
-                         data-action="input->kyc-doc-extractor-config#syncConfig">
+                  <select class="form-control form-control-sm"
+                          data-field="doc_label"
+                          data-action="change->kyc-doc-extractor-config#syncConfig">
+                    <option value="">— Select document —</option>
+                    <% all_doc_options.each do |doc_opt| %>
+                      <option value="<%= doc_opt %>" <%= "selected" if rule["doc_label"] == doc_opt %>><%= doc_opt %></option>
+                    <% end %>
+                  </select>
                 </td>
                 <td>
                   <textarea class="form-control form-control-sm" rows="2"
@@ -103,18 +126,19 @@
                     </label>
                     <div style="<%= 'display:none;' unless xv_checked %>"
                          data-xv-input>
-                      <div class="d-flex align-items-center gap-2">
-                        <input type="text" class="form-control form-control-sm" style="width:160px;"
-                               placeholder="e.g. CML"
-                               data-field="cross_verify_doc"
-                               data-action="input->kyc-doc-extractor-config#syncConfig"
-                               value="<%= rule["cross_verify_doc"] %>">
-                      </div>
+                      <select class="form-control form-control-sm" style="width:200px;"
+                              data-field="cross_verify_doc"
+                              data-action="change->kyc-doc-extractor-config#syncConfig">
+                        <option value="">— Select document —</option>
+                        <% all_doc_options.each do |doc_opt| %>
+                          <option value="<%= doc_opt %>" <%= "selected" if rule["cross_verify_doc"] == doc_opt %>><%= doc_opt %></option>
+                        <% end %>
+                      </select>
                     </div>
                   </div>
                   <div style="<%= 'display:none;' unless xv_checked %>" data-xv-prompt-wrap class="mt-2" >
                     <textarea class="form-control form-control-sm" rows="1"
-                              placeholder="e.g. Extract the PAN number from this CML document."
+                              placeholder="e.g. Extract the PAN number from this document."
                               data-field="cross_verify_prompt"
                               data-action="input->kyc-doc-extractor-config#syncConfig"
                               style="margin-left:1.25rem; width:calc(100% - 1.25rem);"><%= rule["cross_verify_prompt"] %></textarea>
@@ -157,9 +181,14 @@
     <template id="<%= template_id %>">
       <tr data-rule-row>
         <td>
-          <input type="text" class="form-control form-control-sm" placeholder="e.g. PAN Card"
-                 data-field="doc_label"
-                 data-action="input->kyc-doc-extractor-config#syncConfig">
+          <select class="form-control form-control-sm"
+                  data-field="doc_label"
+                  data-action="change->kyc-doc-extractor-config#syncConfig">
+            <option value="">— Select document —</option>
+            <% all_doc_options.each do |doc_opt| %>
+              <option value="<%= doc_opt %>"><%= doc_opt %></option>
+            <% end %>
+          </select>
         </td>
         <td>
           <textarea class="form-control form-control-sm" rows="2"
@@ -189,17 +218,19 @@
               <span class="small fw-semibold">Cross-Verify</span>
             </label>
             <div style="display:none;" data-xv-input>
-              <div class="d-flex align-items-center gap-2">
-                <input type="text" class="form-control form-control-sm" style="width:160px;"
-                       placeholder="e.g. CML"
-                       data-field="cross_verify_doc"
-                       data-action="input->kyc-doc-extractor-config#syncConfig">
-              </div>
+              <select class="form-control form-control-sm" style="width:200px;"
+                      data-field="cross_verify_doc"
+                      data-action="change->kyc-doc-extractor-config#syncConfig">
+                <option value="">— Select document —</option>
+                <% all_doc_options.each do |doc_opt| %>
+                  <option value="<%= doc_opt %>"><%= doc_opt %></option>
+                <% end %>
+              </select>
             </div>
           </div>
           <div style="display:none;" data-xv-prompt-wrap class="mt-2">
             <textarea class="form-control form-control-sm" rows="1"
-                      placeholder="e.g. Extract the PAN number from this CML document."
+                      placeholder="e.g. Extract the PAN number from this document."
                       data-field="cross_verify_prompt"
                       data-action="input->kyc-doc-extractor-config#syncConfig"
                       style="margin-left:1.25rem; width:calc(100% - 1.25rem);"></textarea>
