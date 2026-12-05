@@ -4,7 +4,7 @@
   sub = @entity.sub_domain
 %>
 
-<%= sa_intro("Here are the latest fund statistics for <strong>#{h @entity.name}</strong> covering the period ending <strong>#{@ctx[:effective_date]}</strong>.".html_safe) %>
+<%= sa_intro("Here are the latest fund statistics for <strong>#{h @entity.name}</strong> covering <strong>#{l(@ctx[:period_start])} to #{l(@ctx[:effective_date])}</strong>.".html_safe) %>
 
 <%= sa_banner(
   title:    "Stakeholder Summary — #{period} Activity",

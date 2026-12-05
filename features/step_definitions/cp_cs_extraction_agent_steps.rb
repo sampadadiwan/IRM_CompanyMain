@@ -299,3 +299,10 @@ end
 Then('I should see the fund name on the obligation page') do
   expect(page).to have_content(@fund.name)
 end
+
+# CPCS-A1 — the Investor column of the alert email carries the portfolio company for a CP/CS item
+Then('the obligation alert email should name {string}') do |name|
+  mail = ActionMailer::Base.deliveries.find { |m| m.subject.include?("Side Letter Obligations") }
+  expect(mail).to be_present, "No obligation alert email was sent"
+  expect(Nokogiri::HTML((mail.html_part || mail).body.decoded).text).to include(name)
+end

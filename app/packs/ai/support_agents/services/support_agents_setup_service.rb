@@ -570,8 +570,24 @@ class SupportAgentsSetupService
     {
       tag: "FundStatsAgent",
       category: "Ops",
-      agent: { name: "Fund Stats", with_steps: false, json_fields: {} },
-      fields: []
+      agent: { name: "Fund Stats", with_steps: false,
+               json_fields: { "reporting_period" => "Month", "show_totals" => "No", "email" => "" } },
+      # The three settings FundStatsAgent and FundStatsMailer read. They used to have no fields, so the
+      # Edit page offered nothing and every run used Month / every active user / no totals.
+      fields: [
+        { name: "reporting_period",
+          field_type: "Select", label: "Reporting period", meta_data: "Month,Quarter,Half Year,Year", position: 1,
+          help_text: "The period the 'new' figures cover, from its first day to its last: the current " \
+                     "month, calendar quarter, half year or year. Default: Month." },
+        { name: "show_totals",
+          field_type: "Select", label: "Show totals", meta_data: "Yes,No", position: 2,
+          help_text: "When Yes, each section of the email also shows all-time totals next to the " \
+                     "period figures. Default: No." },
+        { name: "email",
+          field_type: "TextField", label: "Send to", meta_data: "", position: 3,
+          help_text: "Comma-separated email addresses for the stats email. Leave blank to send it to " \
+                     "every active user in your firm." }
+      ]
     },
     {
       tag: "PortfolioReportAgent",

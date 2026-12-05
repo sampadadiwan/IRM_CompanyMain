@@ -58,10 +58,13 @@
       <%
         fund_stats_agent_record = SupportAgent.find_by(entity_id: current_user.entity_id, agent_type: "FundStatsAgent")
         fund_stats_desc = fund_stats_agent_record&.description || "Analyzes fund performance and generates consolidated fund statistics."
+        # target_type "Entity" makes the job expand the firm into its funds, as the agent page's Run Now
+        # does; without it the job read the entity id as a fund id and ran for no fund at all
       %>
       <%= render "support_agents/agent_run_modal",
                  modal_id:         "run-fund-stats-agent-modal",
                  agent_type:       "FundStatsAgent",
+                 target_type:      "Entity",
                  target_id:        current_user.entity.id,
                  description:      fund_stats_desc,
                  long_description: FundStatsAgent::LONG_DESCRIPTION %>

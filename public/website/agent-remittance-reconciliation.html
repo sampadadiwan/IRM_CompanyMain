@@ -380,12 +380,9 @@
           <p>The agent's General tab shows a yellow warning banner whenever setup would undermine a run. For this agent it flags:</p>
           <ul>
             <li><strong>Both tolerance fields empty.</strong> The run then falls back to an absolute tolerance of 500. The banner says so, so that you set a figure on purpose if this fund's usual wire-fee shortfall is different.</li>
-            <li><strong>&ldquo;Email report after run&rdquo; never given a value.</strong> An unset toggle counts as No, which silently skips the email.</li>
+            <li><strong>&ldquo;Email report after run&rdquo; set to Yes with a blank Notify email</strong> &mdash; the summary would never be emailed.</li>
+            <li><strong>&ldquo;Email report after run&rdquo; or &ldquo;Auto-apply exact matches&rdquo; never given a value.</strong> An unset toggle counts as No: an unset email toggle silently skips the email, and an unset auto-apply leaves every Matched deposit waiting for you to confirm it.</li>
           </ul>
-          <p>
-            The banner does not check the Notify email address or the &ldquo;Auto-apply exact matches&rdquo;
-            setting. An unset auto-apply behaves exactly like No, which is the safe direction.
-          </p>
 
           <h3>Other data inputs</h3>
           <ul>
@@ -493,7 +490,7 @@
             <li><strong>A foreign-currency folio with no exchange rate.</strong> The payment is refused rather than recorded with a made-up folio amount, and shows as Payment failed with a message naming the currencies and date. Add the rate under Exchange Rates and confirm again.</li>
             <li><strong>A deposit with no readable date.</strong> Dates are read as real spreadsheet dates or as text like 05/Jun/2026 or 02/06/2026, always day first. A row whose date cannot be read is recorded with that day's date as the payment date.</li>
             <li><strong>Matched deposits that were not recorded.</strong> &ldquo;Auto-apply exact matches&rdquo; starts at No for every fund. Confirm them, or switch the setting on for future runs.</li>
-            <li><strong>A blank Notify email.</strong> The Email Report step is marked as skipped and no warning is raised, so a missing recipient looks like everything working fine.</li>
+            <li><strong>A blank Notify email.</strong> The Email Report step is marked as skipped. The run itself raises no error, so watch for the setup warning on the General tab.</li>
           </ul>
 
           <h2 id="faq">Questions we get asked</h2>

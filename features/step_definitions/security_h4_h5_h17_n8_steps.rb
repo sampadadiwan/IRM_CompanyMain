@@ -115,6 +115,28 @@ Given("the investor {string} has PAN {string}") do |name, pan|
   Investor.find_by!(entity_id: @user.entity_id, investor_name: name).update_columns(pan:)
 end
 
+Given("the fund {string} shows ratios to LPs {string}") do |fund_name, yes_no|
+  # H5-R: the fund's own "show fund ratios" switch, as the fund form sets it
+  lp_fund(fund_name).update!(show_fund_ratios: yes_no == "yes")
+end
+
+Given("the fund {string} has a fund-level {string} ratio {string}") do |fund_name, ratio, display_value|
+  # H5-R: a real ratio as FundRatiosJob writes it — owned by the fund, no computation context
+  fund = lp_fund(fund_name)
+  FundRatio.create!(entity_id: fund.entity_id, fund:, owner: fund, name: ratio, value: display_value.to_d,
+                    display_value:, end_date: Date.new(2025, 3, 31), scenario: "Default", latest: true)
+end
+
+Given("the fund {string} has a Scenario Studio {string} ratio {string}") do |fund_name, ratio, display_value|
+  # H5-R: a what-if ratio — same shape, but computed inside a FundScenario
+  fund = lp_fund(fund_name)
+  what_if = FundScenario.create!(fund:, entity_id: fund.entity_id, user: @user, name: "What-if",
+                                 as_of_date: Date.new(2025, 3, 31))
+  FundRatio.create!(entity_id: fund.entity_id, fund:, owner: fund, name: ratio, value: display_value.to_d,
+                    display_value:, end_date: Date.new(2025, 3, 31), scenario: "Default",
+                    computation_context: what_if)
+end
+
 When("LP {string} runs the assistant query {string}") do |name, sql|
   # The real LpChatProvider wiring (lp_portfolio_steps.rb); the LLM is replaced by the fixed SQL
   @run_query_response = lp_assistant_query_tool(name).execute(sql:)

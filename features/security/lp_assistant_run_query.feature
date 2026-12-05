@@ -99,3 +99,17 @@ Feature: LP assistant SQL reads only the LP's own data - 2026-10 security review
   Scenario: H5-X A holdings query without the visible-holdings placeholder is rejected
     When LP "Ravi Menon" runs the assistant query "SELECT api.portfolio_company_name FROM aggregate_portfolio_investments api WHERE api.entity_id IN ({ENTITY_ID}) AND api.fund_id IN ({FUND_IDS})"
     Then the query response should include "missing {VISIBLE_API_IDS} placeholder"
+
+  # H5-R — Edge case: ratios follow the investor rules of the ratio screens (FundRatioPolicy::Scope) —
+  # a Scenario Studio what-if is never returned, and nothing comes back once the fund hides ratios from LPs
+  @security
+  Scenario: H5-R The assistant returns only the ratios the LP's screens show
+    Given the fund "Growth Fund I" shows ratios to LPs "yes"
+    And the fund "Growth Fund I" has a fund-level "TVPI" ratio "1.73 x"
+    And the fund "Growth Fund I" has a Scenario Studio "TVPI" ratio "9.99 x"
+    When LP "Ravi Menon" runs the assistant query "SELECT fr.name, fr.display_value FROM fund_ratios fr WHERE fr.entity_id IN ({ENTITY_ID}) AND fr.fund_id IN ({FUND_IDS})"
+    Then the assistant answer should name "1.73 x"
+    And the assistant answer should not name "9.99 x"
+    Given the fund "Growth Fund I" shows ratios to LPs "no"
+    When LP "Ravi Menon" runs the assistant query "SELECT fr.name, fr.display_value FROM fund_ratios fr WHERE fr.entity_id IN ({ENTITY_ID}) AND fr.fund_id IN ({FUND_IDS})"
+    Then the assistant answer should not name "1.73 x, 9.99 x"

@@ -84,13 +84,16 @@
       <% if policy(support_agent).update? %>
         <div class="card-footer bg-white border-top d-flex align-items-center gap-2 py-3">
           <%= link_to "Edit", edit_support_agent_path(support_agent), class: "btn btn-outline-primary" %>
-          <% if support_agent.entity_flag_enabled? %>
+          <%# Chat-only agent types (LP / Portfolio Assistant, Customer Support) have no service class to
+              run, so Run Now would raise; they get no Run Now button at all %>
+          <% runnable = support_agent.agent_type.safe_constantize.present? %>
+          <% if runnable && support_agent.entity_flag_enabled? %>
             <%= button_to "Run Now", run_with_steps_support_agent_path(support_agent),
                 method: :post,
                 params: { target_type: "Entity", target_id: support_agent.entity_id },
                 class: "btn btn-primary",
                 data: { confirm: "Run #{support_agent.name} now?" } %>
-          <% else %>
+          <% elsif runnable %>
             <button class="btn btn-primary" disabled title="This agent is not enabled for your entity. Contact your administrator to enable it.">
               Run Now
             </button>

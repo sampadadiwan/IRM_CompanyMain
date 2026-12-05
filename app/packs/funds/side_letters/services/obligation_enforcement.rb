@@ -36,7 +36,7 @@ class ObligationEnforcement < Trailblazer::Operation
     tasks = Task.incomplete
                 .where(entity_id: entity.id, owner_type: "SideLetterObligation")
                 .where.not(due_date: nil)
-                .includes(owner: { side_letter: { capital_commitment: :investor } })
+                .includes(owner: [{ side_letter: { capital_commitment: :investor } }, :sourceable])
 
     tasks.each do |task|
       obligation = task.owner
@@ -170,7 +170,9 @@ class ObligationEnforcement < Trailblazer::Operation
       "task_id" => item[:task].id,
       "title" => obligation.title,
       "obligation_type" => obligation.obligation_type,
-      "investor_name" => obligation.investor.investor_name,
+      # source_investor, not investor: a CP/CS item hangs off a portfolio investment and has no side
+      # letter, so `investor` is nil there and the whole alert run used to fail on the first one
+      "investor_name" => obligation.source_investor&.investor_name,
       "source_clause" => obligation.source_clause,
       "due_date" => item[:task].due_date.iso8601
     }

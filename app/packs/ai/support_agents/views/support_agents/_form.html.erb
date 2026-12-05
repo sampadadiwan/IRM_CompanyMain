@@ -62,6 +62,9 @@
 
     <div class="form-group">
       <%= label_tag "chat_enabled", "Enable Chat Assistant" %>
+      <%# An unticked checkbox posts nothing, so merge_chat_config skipped the update and the chat could
+          never be switched off: the hidden "false" goes first and the ticked box overrides it %>
+      <%= hidden_field_tag "chat_config[enabled]", "false", id: nil %>
       <%= check_box_tag "chat_config[enabled]", "true", support_agent.chat_enabled?, class: "form-check-input", id: "chat_enabled" %>
     </div>
 

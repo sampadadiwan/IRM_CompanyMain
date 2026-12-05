@@ -107,7 +107,15 @@ class RemittanceReconciliationAgent < SupportAgentService
                 "Set explicitly if this fund's typical wire-fee shortfall differs."
     end
 
-    issues + missing_toggle_issues(support_agent, "send_report" => "the reconciliation report email")
+    # A Yes with no recipient skips the email silently on every run — the RTA agent's check, same reason
+    if toggle_on?(support_agent, "send_report") && fields["notify_email"].to_s.strip.blank?
+      issues << "'send_report' is enabled but 'notify_email' is blank — the reconciliation summary will never be emailed."
+    end
+
+    # Both toggles, as the user guide lists them: an unset auto_apply_exact reads as No, so Matched
+    # deposits silently wait for a manual Confirm
+    issues + missing_toggle_issues(support_agent, "send_report" => "the reconciliation report email",
+                                                  "auto_apply_exact" => "automatic recording of Matched deposits")
   end
 
   # Deliberately empty: every run needs a bank statement uploaded for one specific CapitalCall

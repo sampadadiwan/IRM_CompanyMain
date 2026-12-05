@@ -45,22 +45,31 @@ class FundStatsAgent < SupportAgentService
                   else
                     Fund.where(entity_id: @support_agent.entity_id).includes(:capital_commitments, :capital_calls, :capital_remittances, :capital_distributions, :portfolio_investments)
                   end
-    ctx[:period] = @support_agent.json_fields["reporting_period"] || "Month"
+    # .presence: setup now stores the field, so a cleared select is "" — that must mean the default,
+    # not an "Invalid period" error
+    ctx[:period] = @support_agent.json_fields["reporting_period"].presence || "Month"
+    # The period runs from its first day to its last (the current month by default). Counting from
+    # the LAST day — the old `effective_date..` — only ever matched records dated in the future, so
+    # every "new this period" figure came out as zero.
+    ctx[:period_start] = Date.beginning_of_period(ctx[:period])
     ctx[:effective_date] = Date.end_of_period(ctx[:period])
+    # Date columns compare against the dates; timestamp columns (created_at) against the whole days
+    ctx[:period_dates] = ctx[:period_start]..ctx[:effective_date]
+    ctx[:period_times] = ctx[:period_start].beginning_of_day..ctx[:effective_date].end_of_day
     Rails.logger.debug { "[#{self.class.name}] Initializing agent" }
 
     mark_step_success(report, :initialize_agent, message: "Agent initialized") if report
     @support_agent.enabled?
   end
 
-  def commitment_stats(ctx, funds:, effective_date:, support_agent_report: nil, **)
+  def commitment_stats(ctx, funds:, period_dates:, support_agent_report: nil, **)
     report = support_agent_report
     mark_step_running(report, :commitment_stats) if report
 
     funds.each do |fund|
       ctx[fund.id] ||= {}
       capital_commitments = fund.capital_commitments
-      period_capital_commitments = capital_commitments.where(commitment_date: effective_date..)
+      period_capital_commitments = capital_commitments.where(commitment_date: period_dates)
       ctx[fund.id][:commitment_summary] = {
         period_count: period_capital_commitments.count,
         period_total_amount: Money.new(period_capital_commitments.sum(:committed_amount_cents), fund.currency),
@@ -73,14 +82,17 @@ class FundStatsAgent < SupportAgentService
     end
 
     mark_step_success(report, :commitment_stats, message: "Processed #{funds.size} fund(s)") if report
+    # A Trailblazer step halts the pipeline on a falsy return. The line above returns nil when there
+    # is no report (firm-wide and scheduled runs), which used to stop every run here, before the email
+    true
   end
 
-  def stakeholder_stats(ctx, effective_date:, support_agent_report: nil, **)
+  def stakeholder_stats(ctx, period_times:, support_agent_report: nil, **)
     report = support_agent_report
     mark_step_running(report, :stakeholder_stats) if report
 
     stakeholders = @support_agent.entity.investors
-    period_stakeholders = stakeholders.where(created_at: effective_date..)
+    period_stakeholders = stakeholders.where(created_at: period_times)
     ctx[:stakeholder_summary] = {
       period_stakeholders: period_stakeholders.count,
       period_lps: period_stakeholders.where(category: "LP").count,
@@ -91,19 +103,20 @@ class FundStatsAgent < SupportAgentService
     }
 
     mark_step_success(report, :stakeholder_stats, message: "Found #{stakeholders.count} stakeholder(s)") if report
+    true # keep the pipeline on its success track (see commitment_stats)
   rescue StandardError => e
     Rails.logger.error { "[#{self.class.name}] Error in stakeholder_stats: #{e.message}" }
     mark_step_failed(report, :stakeholder_stats, message: e.message) if report
   end
 
-  def call_stats(ctx, funds:, effective_date:, support_agent_report: nil, **)
+  def call_stats(ctx, funds:, period_dates:, support_agent_report: nil, **)
     report = support_agent_report
     mark_step_running(report, :call_stats) if report
 
     funds.each do |fund|
       ctx[fund.id] ||= {}
       capital_calls = fund.capital_calls
-      period_calls = capital_calls.where(call_date: effective_date..)
+      period_calls = capital_calls.where(call_date: period_dates)
       ctx[fund.id][:call_summary] = {
         period_count: period_calls.count,
         period_collected_amount: Money.new(period_calls.sum(:collected_amount_cents), fund.currency),
@@ -116,16 +129,17 @@ class FundStatsAgent < SupportAgentService
     end
 
     mark_step_success(report, :call_stats, message: "Processed #{funds.size} fund(s)") if report
+    true # keep the pipeline on its success track (see commitment_stats)
   end
 
-  def portfolio_investment_stats(ctx, funds:, effective_date:, support_agent_report: nil, **)
+  def portfolio_investment_stats(ctx, funds:, period_dates:, support_agent_report: nil, **)
     report = support_agent_report
     mark_step_running(report, :portfolio_investment_stats) if report
 
     funds.each do |fund|
       ctx[fund.id] ||= {}
       investments = fund.portfolio_investments
-      period_investments = investments.where(investment_date: effective_date..)
+      period_investments = investments.where(investment_date: period_dates)
       ctx[fund.id][:investment_summary] = {
         period_count: period_investments.count,
         period_total_amount: Money.new(period_investments.sum(:amount_cents), fund.currency),
@@ -140,37 +154,40 @@ class FundStatsAgent < SupportAgentService
     end
 
     mark_step_success(report, :portfolio_investment_stats, message: "Processed #{funds.size} fund(s)") if report
+    true # keep the pipeline on its success track (see commitment_stats)
   end
 
-  def kyc_stats(ctx, effective_date:, support_agent_report: nil, **)
+  def kyc_stats(ctx, period_times:, support_agent_report: nil, **)
     report = support_agent_report
     mark_step_running(report, :kyc_stats) if report
 
     kyc_records = @support_agent.entity.investor_kycs
-    period_kyc_records = kyc_records.where(created_at: effective_date..)
+    period_kyc_records = kyc_records.where(created_at: period_times)
     ctx[:kyc_summary] = {
       period_count: period_kyc_records.count,
       overall_count: kyc_records.count
     }
 
     mark_step_success(report, :kyc_stats, message: "Found #{kyc_records.count} KYC record(s)") if report
+    true # keep the pipeline on its success track (see commitment_stats)
   rescue StandardError => e
     Rails.logger.error { "[#{self.class.name}] Error in kyc_stats: #{e.message}" }
     mark_step_failed(report, :kyc_stats, message: e.message) if report
   end
 
-  def document_stats(ctx, effective_date:, support_agent_report: nil, **)
+  def document_stats(ctx, period_times:, support_agent_report: nil, **)
     report = support_agent_report
     mark_step_running(report, :document_stats) if report
 
     generated_documents = @support_agent.entity.documents.generated
-    period_generated_documents = generated_documents.where(created_at: effective_date..)
+    period_generated_documents = generated_documents.where(created_at: period_times)
     ctx[:generated_document_summary] = {
       period_count: period_generated_documents.count,
       overall_count: generated_documents.count
     }
 
     mark_step_success(report, :document_stats, message: "Found #{generated_documents.count} document(s)") if report
+    true # keep the pipeline on its success track (see commitment_stats)
   rescue StandardError => e
     Rails.logger.error { "[#{self.class.name}] Error in document_stats: #{e.message}" }
     mark_step_failed(report, :document_stats, message: e.message) if report
