@@ -1,0 +1,332 @@
+---
+title: Remittance Reconciliation Agent &mdash; Bank Statement Matching for Capital Calls | CapHive
+description: 'Reconciles an uploaded bank statement against one capital call''s outstanding
+  remittances in CapHive: works out who sent each deposit, checks the sending account
+  against KYC, flags partial and overpayments, and records payments only when you say so.'
+og_title: Remittance Reconciliation Agent | CapHive
+og_description: Matches a capital call's bank deposits to its outstanding remittances,
+  with a written reason for every match.
+data_page: ai-agents
+---
+
+
+<!-- ================= HERO ================= -->
+<section class="page-hero hero-tinted tint-white">
+  <div class="wrap">
+    <div class="hero-panel">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="index.html">Home</a><span>/</span><a href="ai-agents.html">AI Agents</a><span>/</span>Remittance Reconciliation Agent
+      </nav>
+      <span class="chip-label">Finance &middot; Agent</span>
+      <h1 style="margin-top:22px">Match every bank deposit <em>to the remittance it pays.</em></h1>
+      <p class="lede">
+        The Remittance Reconciliation Agent reconciles an uploaded bank statement against one capital call's outstanding remittances in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>. It reads every deposit narration, works out which investor sent the money, checks the sending account against that investor's KYC record and the amount against what is due, and sorts each deposit into a review queue &mdash; recording payments only for unambiguous matches, and only if you switch that on.
+      </p>
+      <dl class="agent-facts">
+        <div class="agent-fact"><dt>Runs against</dt><dd>One capital call per bank statement upload</dd></div>
+        <div class="agent-fact"><dt>Uses AI</dt><dd>No &mdash; deposits are matched by bank-specific narration rules, account numbers and name similarity</dd></div>
+        <div class="agent-fact"><dt>Output</dt><dd>A deposit-by-deposit review queue on the capital call, plus an optional email summary</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ARTICLE BODY ================= -->
+<div class="article-body">
+  <div class="wrap">
+    <div class="article-card">
+      <div class="article-measure">
+        <div class="prose">
+          <h2 id="what-it-does">What it does</h2>
+          <p>
+            The agent works on one capital call per run, never a whole fund. Remittances are already
+            generated per call, so limiting each run to one call keeps the pool of investors a deposit
+            could belong to small and unambiguous. A fund with three open calls is reconciled in three
+            runs, one statement upload each. When you upload a statement, it:
+          </p>
+          <ol>
+            <li>
+              <strong>Reads the workbook.</strong> Opens every sheet of the uploaded xlsx file. One file can
+              cover several bank accounts, one sheet each &mdash; for example an ICICI account and an Axis
+              account side by side.
+            </li>
+            <li>
+              <strong>Parses every deposit narration.</strong> Identifies the issuing bank of each sheet from
+              the IFSC code in the statement header, then reads each deposit's narration with that bank's
+              own rules to pull out the depositor's name and, where the bank's format includes one, the
+              sender's account number. ICICI and Axis have dedicated rules; any other bank is read with
+              generic patterns common to most core-banking exports. Rows that are the fund's own money
+              moving &mdash; a fixed deposit maturing, a loan credit &mdash; are tagged Internal and kept
+              out of matching, rather than showing up as unknown depositors.
+            </li>
+            <li>
+              <strong>Loads this call's remittances.</strong> Every remittance under the call you ran it
+              from, with each investor's KYC bank account and any virtual account assigned to their
+              commitment. Nothing from other calls or other funds is ever a candidate.
+            </li>
+            <li>
+              <strong>Scores each deposit on three independent signals:</strong>
+              <ul>
+                <li><strong>Identity</strong> &mdash; first the sender's account number against each investor's KYC bank account, then against the virtual account on their commitment. If the narration has no account number, or it matches nobody on this call, the agent falls back to comparing the depositor's name with each investor's name.</li>
+                <li><strong>Source of funds</strong> &mdash; whenever the narration exposes a sender account, it is checked against the matched investor's KYC-registered account, however the investor was identified. A contradiction is always flagged and always sends the deposit to review, no matter how well the name and amount line up.</li>
+                <li><strong>Amount</strong> &mdash; the deposit against the remittance's amount still due, within a tolerance you set. A shortfall beyond tolerance is a partial payment; an excess beyond tolerance is an overpayment and always goes to review, because the surplus may belong to a different call that a single-call run cannot see.</li>
+              </ul>
+            </li>
+            <li>
+              <strong>Applies exact matches, if you allow it.</strong> When &ldquo;Auto-apply exact matches&rdquo;
+              is Yes, every deposit whose sender account pinned it to exactly one remittance is recorded as a
+              real payment. Every other outcome is a proposal only.
+            </li>
+            <li><strong>Emails the summary</strong>, if email is switched on.</li>
+            <li><strong>Saves the report</strong> to the capital call's Reconciliation tab, where you review and act on it.</li>
+          </ol>
+          <p>
+            The agent never marks a remittance as verified and never allocates units. Any payment it
+            records &mdash; or that you confirm, reassign or undo from its results &mdash; marks that
+            remittance as not verified, so verification stays a separate, deliberate step for whoever signs
+            off the call.
+          </p>
+
+          <h2 id="what-it-needs">What it needs</h2>
+          <h3>Configuration fields</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Field</th><th>Type</th><th>Default</th><th>What it controls</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Tolerance (absolute)</td><td>Number</td><td>500</td><td>The largest shortfall or excess, in the fund's currency, still treated as paying the amount due. It exists to absorb the wire and correspondent-bank charges deducted in transit &mdash; a deposit landing a few hundred short is the most common &ldquo;almost exact&rdquo; pattern, not an anomaly.</td></tr>
+                <tr><td>Tolerance (%)</td><td>Number</td><td>0</td><td>A percentage tolerance checked alongside the absolute one &mdash; passing either is enough. Leave at 0 to rely on the absolute tolerance alone.</td></tr>
+                <tr><td>Name similarity threshold</td><td>Number</td><td>0.90</td><td>How close, on a 0 to 1 scale, a depositor's name must be to an investor's name before a name-only match is accepted. Only used when the narration carries no usable account number.</td></tr>
+                <tr><td>Auto-apply exact matches</td><td>Yes / No</td><td>No</td><td>When Yes, deposits tagged Matched are recorded as payments automatically. When No, even Matched deposits wait for you to confirm them. Every fund starts at No, so automatic recording is a choice you make once you trust the matching. Likely match, Needs review and No match are always proposals, whatever this says.</td></tr>
+                <tr><td>AI-assisted name matching</td><td>Yes / No</td><td>No</td><td>Reserved for a future release. The setting is stored but nothing reads it yet, so it has no effect on a run.</td></tr>
+                <tr><td>Email report after run</td><td>Yes / No</td><td>Yes</td><td>When Yes, the run summary is emailed to the Notify email address after each run.</td></tr>
+                <tr><td>Notify email</td><td>Text</td><td>Blank</td><td>The recipient for the summary email. Leave it blank and no email is sent, even with &ldquo;Email report after run&rdquo; at Yes.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>There is no field for the bank statement itself: it is uploaded fresh on every run, from the capital call.</p>
+
+          <h3>Setup warnings</h3>
+          <p>The agent's General tab shows a yellow warning banner whenever setup would undermine a run. For this agent it flags:</p>
+          <ul>
+            <li><strong>Both tolerance fields empty.</strong> The run then falls back to an absolute tolerance of 500. The banner says so, so that you set a figure on purpose if this fund's usual wire-fee shortfall is different.</li>
+            <li><strong>&ldquo;Email report after run&rdquo; never given a value.</strong> An unset toggle counts as No, which silently skips the email.</li>
+          </ul>
+          <p>
+            The banner does not check the Notify email address or the &ldquo;Auto-apply exact matches&rdquo;
+            setting. An unset auto-apply behaves exactly like No, which is the safe direction.
+          </p>
+
+          <h3>Other data inputs</h3>
+          <ul>
+            <li><strong>The bank statement (xlsx)</strong>, uploaded each time you run the agent from the capital call. The upload accepts xlsx only; CSV, xls and PDF statements need converting first. Each sheet needs a header row with a &ldquo;Transaction Remarks&rdquo; or &ldquo;Particulars&rdquo; column, and either a &ldquo;Deposit (Cr)&rdquo; column or a &ldquo;Debit/Credit&rdquo; column marking credits as CR &mdash; that is how the agent tells deposits from withdrawals.</li>
+            <li><strong>This call's remittances</strong> &mdash; the amount still due on each is what deposits are compared against.</li>
+            <li><strong>Investor KYC bank account numbers</strong> &mdash; the strongest identity signal, and what the source-of-funds check compares against.</li>
+            <li><strong>Each commitment's virtual bank account</strong>, where your fund uses them &mdash; a second identity signal.</li>
+            <li><strong>Payments already recorded on the fund</strong>, used to recognise a bank reference that has already been applied, on this call or another.</li>
+            <li><strong>Your fund's exchange rates</strong>, for an investor whose folio is in a different currency from the fund. The deposit is in fund currency; the folio amount is converted using the rate on file for the payment date.</li>
+          </ul>
+
+          <h2 id="turning-it-on">Turning it on</h2>
+          <ul>
+            <li><strong>Where it is switched on.</strong> The &ldquo;Capital Remittance Reconciliation Agent&rdquo; box under Admin &rarr; Edit Entity &rarr; Support Agents, normally set by <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> support. The agent itself must also exist and be enabled: <strong>Setup All Agents</strong> on the Agents page creates it, under the Finance category.</li>
+            <li><strong>AI key needed?</strong> No.</li>
+            <li><strong>Who can use it.</strong> Running the agent, confirming, reassigning and bulk-confirming deposits all need update permission on the fund. Undo also needs delete permission, because it deletes a payment. Changing the agent's settings needs the Company Admin role.</li>
+          </ul>
+          <p>
+            If the feature or the agent is not enabled, <strong>Run Reconciliation</strong> appears greyed out
+            with a lock and the tooltip &ldquo;Remittance Reconciliation Agent is not enabled. Enable it under
+            Support Agents, or contact support&rdquo;, and the call's Reconciliation tab is hidden.
+          </p>
+
+          <h2 id="running-it">Running it</h2>
+          <p>
+            Every run needs a bank statement for one specific call, so the agent runs from the capital call
+            itself. The <strong>Run Now</strong> button on the agent's own page does nothing useful for this
+            agent.
+          </p>
+          <ol>
+            <li>Open the fund, go to its Calls tab and open the capital call.</li>
+            <li>Choose <strong>Actions &rarr; Run Reconciliation</strong>. Once a reconciliation exists, the same button also sits at the top of the Reconciliation tab.</li>
+            <li>The <strong>Run Remittance Reconciliation</strong> window summarises what will happen &mdash; including whether auto-apply is currently on or off &mdash; and asks for <strong>Bank Statement (xlsx)</strong>, the only required upload.</li>
+            <li>Click <strong>Run Reconciliation</strong>.</li>
+          </ol>
+          <p>
+            The workbook is saved as a document named &ldquo;Bank Statement&rdquo; on the capital call before
+            reconciliation starts, so the statement stays on file even if a later step fails. The run then
+            continues in the background, with a live progress panel: Initialize, Ingest Statement, Parse
+            Narrations, Load Candidates, Score &amp; Bucket, Apply Exact Matches, Email Report, Save Report.
+            Depending on the statement's size it takes from a few seconds to a couple of minutes.
+          </p>
+
+          <h2 id="scheduling">Scheduling</h2>
+          <p>
+            Not supported. There is no default schedule and no recurring-run option. Each run is tied to a
+            statement upload for one call, so a scheduled or bulk run of this agent deliberately processes
+            nothing rather than guessing which call a statement belongs to. Run it each time a new statement
+            covering the call's collection window arrives from the bank.
+          </p>
+
+          <h2 id="output">Where the output goes</h2>
+          <ul>
+            <li><strong>Reconciliation tab</strong> on the capital call. It shows the latest run as one table, one row per deposit in statement order: investor and folio, the raw narration with its sheet and row number, the amount received and the amount due, the outcome tags, and that row's actions. Stat cards across the top &mdash; Matched, Likely match, Needs review, No match, Internal, Not from KYC account &mdash; count each outcome and filter the table when clicked. Before the first run, the tab points you to Actions &rarr; Run Reconciliation instead.</li>
+            <li><strong>Payments.</strong> Each deposit that is auto-applied, confirmed or reassigned becomes a real remittance payment carrying the bank reference and a note of the statement row it came from, so the remittance's collected amount moves exactly as it would for a payment keyed in by hand.</li>
+            <li><strong>Email.</strong> If &ldquo;Email report after run&rdquo; is Yes and Notify email is filled in, a summary goes out after each run with the outcome counts, every funding-source discrepancy and every deposit needing attention. The subject line tells you the result at a glance: <strong>[RECON BLOCKED]</strong> when the run could not complete, <strong>[RECON REVIEW]</strong> when anything needs attention, <strong>[RECON OK]</strong> when every deposit matched.</li>
+            <li><strong>Report history.</strong> A new report is saved on every run, tied to the capital call; older runs are never overwritten. A run is marked Failed when it was blocked and Completed otherwise.</li>
+          </ul>
+
+          <h2 id="reading-the-result">Reading the result</h2>
+          <p>Every deposit carries an outcome tag, and may also carry an amount tag, a source-of-funds tag and a payment status:</p>
+          <ul>
+            <li><strong>Matched</strong> &mdash; the sender's account number is this investor's KYC account or assigned virtual account, and no other remittance on the call could be the one. It says who paid, not how much: a Matched deposit can still be a partial payment.</li>
+            <li><strong>Likely match</strong> &mdash; identified by name only, because the narration carried no account number to check. It is always proposed for you to confirm, never recorded automatically, however perfect the amount.</li>
+            <li><strong>Needs review</strong> &mdash; something contradicts or is ambiguous: a sender account that differs from the investor's KYC account, an overpayment, an unreadable amount, or a deposit that could belong to more than one remittance. The reason is printed under the tags.</li>
+            <li><strong>No match</strong> &mdash; no remittance on this call fits the depositor. Use Reassign to place it.</li>
+            <li><strong>Internal</strong> &mdash; the fund's own money moving, excluded from matching.</li>
+            <li><strong>Amount tags</strong> &mdash; Partial payment, Overpayment or Amount unreadable.</li>
+            <li><strong>Source-of-funds tags</strong> &mdash; From KYC account, or Not from KYC account. No tag means the narration exposed no account number, which is common and not itself a warning sign.</li>
+            <li><strong>Payment status</strong> &mdash; Payment recorded, Recorded on another call, or Payment failed with the reason underneath.</li>
+          </ul>
+          <p>Every outcome comes with a plain-language reason &mdash; the account or name that matched, the shortfall or surplus, the KYC contradiction &mdash; so no match is ever just asserted. From the table you can then:</p>
+          <ul>
+            <li><strong>Confirm</strong> a deposit that resolved to one remittance. The confirmation states the exact payment first, including any partial, overpayment or source-of-funds warning, and records the amount that actually arrived.</li>
+            <li><strong>Confirm all Matched</strong>, shown with a count when Matched deposits are still unrecorded.</li>
+            <li><strong>Reassign</strong> a deposit by picking a folio from this call's list, or typing a folio number or virtual bank account. The call must already have a remittance for that folio. Reassigning records the payment straight away.</li>
+            <li><strong>Undo</strong> a recorded payment. It is deleted and the deposit goes back to review. Undo is blocked if units have already been allocated against that payment.</li>
+          </ul>
+
+          <div class="pull">
+            <p>A payment being recorded is not the same thing as a controller signing off that the call is settled.</p>
+            <cite>Remittance Reconciliation Agent user guide</cite>
+          </div>
+
+          <h2 id="where-it-can-fail">Where it can fail</h2>
+          <div class="callout">
+            <p>
+              Re-running the same statement file never records a payment twice. Where the bank's export
+              includes its own transaction ID column (ICICI's does), that ID is the payment's reference, so
+              even a different statement covering the same deposits is recognised. Where it does not, the
+              reference is built from the sheet, row, narration and amount &mdash; stable for the same file,
+              but a re-export laid out differently gives the same deposit a new reference. Check before
+              confirming deposits from an overlapping statement of a bank without transaction IDs.
+            </p>
+          </div>
+          <ul>
+            <li><strong>No statement, or one that cannot be read.</strong> The run stops before scoring with &ldquo;No bank statement uploaded. Please upload an xlsx statement when running the agent.&rdquo; or &ldquo;Could not read the uploaded workbook.&rdquo; The report is still saved, marked Failed, and the email subject reads [RECON BLOCKED].</li>
+            <li><strong>A statement layout the agent does not recognise.</strong> A sheet with no &ldquo;Transaction Remarks&rdquo; or &ldquo;Particulars&rdquo; header, or no way to tell credits from debits, yields no deposits; the tab then reads &ldquo;The statement had no deposit rows.&rdquo; A sheet that breaks part-way is reported as a warning, and deposits from the other sheets are kept.</li>
+            <li><strong>Narrations no rule recognises.</strong> Common with banks that have no dedicated rules yet. They are reported as a warning &mdash; &ldquo;deposit(s) didn't match any known narration pattern and need a parser rule&rdquo; &mdash; and usually land in No match for you to reassign.</li>
+            <li><strong>No account number in the narration.</strong> Several formats &mdash; notably Axis's, and IMPS and cheque-clearing entries generally &mdash; never carry the sender's account. Those deposits can only be identified by name, so the best they reach is Likely match, and the source-of-funds check is skipped for them.</li>
+            <li><strong>Names too close to call.</strong> A name-only match is accepted only when it clears the threshold and leads the next-best investor by a clear margin. Two similar names on the same call send the deposit to Needs review rather than to a guess. Company suffixes such as Pvt Ltd, Limited, LLP, HUF and Trust are ignored on both sides, and names a bank runs together without spaces are still compared fairly.</li>
+            <li><strong>One account behind several folios.</strong> If the sender's account belongs to several folios of the same investor on this call, the deposit goes to Needs review with a prompt to pick the folio via Reassign. If it belongs to different investors, that is flagged too.</li>
+            <li><strong>Overpayments are never split.</strong> An overpayment is always Needs review, and confirming it records the full amount received. If part belongs to another call, adjust it by hand.</li>
+            <li><strong>A bank reference already used on another call.</strong> The deposit shows &ldquo;Recorded on another call&rdquo; and nothing can be recorded here. If it really belongs to this call, undo it on the other call first.</li>
+            <li><strong>A foreign-currency folio with no exchange rate.</strong> The payment is refused rather than recorded with a made-up folio amount, and shows as Payment failed with a message naming the currencies and date. Add the rate under Exchange Rates and confirm again.</li>
+            <li><strong>A deposit with no readable date.</strong> Dates are read as real spreadsheet dates or as text like 05/Jun/2026 or 02/06/2026, always day first. A row whose date cannot be read is recorded with that day's date as the payment date.</li>
+            <li><strong>Matched deposits that were not recorded.</strong> &ldquo;Auto-apply exact matches&rdquo; starts at No for every fund. Confirm them, or switch the setting on for future runs.</li>
+            <li><strong>A blank Notify email.</strong> The Email Report step is marked as skipped and no warning is raised, so a missing recipient looks like everything working fine.</li>
+          </ul>
+
+          <h2 id="faq">Questions we get asked</h2>
+          <div class="faq">
+            <details>
+              <summary>A deposit is &ldquo;Matched&rdquo; but no payment was recorded. Why?</summary>
+              <div>
+                <p>&ldquo;Auto-apply exact matches&rdquo; is No, the default for every fund. Use Confirm on the row, or Confirm all Matched, or set the option to Yes on the agent's Edit page for future runs.</p>
+              </div>
+            </details>
+            <details>
+              <summary>The amount is exactly right, so why is it only a &ldquo;Likely match&rdquo;?</summary>
+              <div>
+                <p>The narration carried no sender account number, so the investor was identified by name alone. A name-only match can never reach Matched, by design: without an account number there is nothing independent to confirm who sent the money. Check it and confirm.</p>
+              </div>
+            </details>
+            <details>
+              <summary>A deposit shows &ldquo;Not from KYC account&rdquo;. What should we do?</summary>
+              <div>
+                <p>The money came from an account other than the one on the investor's KYC record &mdash; perhaps a joint or family account, a corporate treasury, or a genuine error. The agent never accepts that silently. Verify the source of funds with the investor or through your compliance process before confirming.</p>
+              </div>
+            </details>
+            <details>
+              <summary>What happens if we run the same statement twice?</summary>
+              <div>
+                <p>No duplicate payments. A deposit already recorded on this call shows Payment recorded, with Undo; one recorded on another call of the fund shows Recorded on another call. A new report is saved each time, and the tab shows the latest.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Our bank is not ICICI or Axis. Will it work?</summary>
+              <div>
+                <p>Yes, as long as the export has the expected columns. Statements from other banks are read with generic narration patterns that most core-banking exports share. Anything those cannot parse is flagged and left for you to reassign, never force-matched.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Does the agent verify remittances, allocate units or notify investors?</summary>
+              <div>
+                <p>No. It records payments, and every payment it records leaves the remittance unverified. Verification and unit allocation stay separate steps on the call, and investors are not notified when a payment is recorded &mdash; payment notifications go out only once the remittance is verified, and only if the call has them switched on.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Why did we not get an email after the run?</summary>
+              <div>
+                <p>Either &ldquo;Email report after run&rdquo; is No or Notify email is blank &mdash; both need setting on the agent's Edit page. If sending itself fails, that is recorded as a warning on the run's report.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= OTHER AGENTS ================= -->
+<section class="section" style="padding-top:40px">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="chip-label">Other agents</span>
+      <h2>The rest of the <em>bench.</em></h2>
+    </div>
+    <div class="f-grid reveal" data-delay="1">
+      <a class="link-card" href="agent-call-notice.html">
+        <div>
+          <span class="kick">Finance</span>
+          <h3>Call Notice Agent</h3>
+          <p>Checks a capital call has cleared KYC, documents, approvals and notification setup before notices go out.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="link-card" href="agent-rta-reconciliation.html">
+        <div>
+          <span class="kick">Finance</span>
+          <h3>RTA Reconciliation Agent</h3>
+          <p>Reconciles an uploaded RTA unit statement against your fund's own unit and folio records.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="link-card" href="agent-cash-flow-assistant.html">
+        <div>
+          <span class="kick">Finance</span>
+          <h3>Cash Flow Assistant Agent</h3>
+          <p>Calculates each fund's cash position, runway and recommended capital call, then emails a consolidated report.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section class="cta">
+  <div class="cta-card reveal">
+    <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
+    <p style="max-width:720px;margin-inline:auto">Book a walkthrough with our team — funds, portfolios, deals &amp; secondaries, end to end.</p>
+    <div class="hero-cta">
+      <a class="btn btn-white" href="contact.html">
+        Setup a Demo
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="products.html">Explore the platform</a>
+    </div>
+    <a class="cta-mail" href="mailto:hello@caphive.com">or write to hello@CapHive.com</a>
+  </div>
+</section>

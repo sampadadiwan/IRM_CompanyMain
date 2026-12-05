@@ -1,0 +1,309 @@
+---
+title: CP/CS Extraction Agent &mdash; Conditions Precedent and Subsequent Tracking | CapHive
+description: 'How CapHive''s CP/CS Extraction Agent reads the investment agreement
+  on a portfolio investment, extracts every condition precedent and condition subsequent
+  with the clause it came from, and tracks approved items as dated tasks with alerts.'
+og_title: CP/CS Extraction Agent | CapHive
+og_description: Every condition precedent and condition subsequent in your investment
+  agreements, cited to its clause, reviewed by counsel and then tracked as a task.
+data_page: ai-agents
+---
+
+
+<!-- ================= HERO ================= -->
+<section class="page-hero hero-tinted tint-white">
+  <div class="wrap">
+    <div class="hero-panel">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="index.html">Home</a><span>/</span><a href="ai-agents.html">AI Agents</a><span>/</span>CP/CS Extraction Agent
+      </nav>
+      <span class="chip-label">Portfolio &middot; Agent</span>
+      <h1 style="margin-top:22px">Every condition of the deal, <em>cited, reviewed and tracked.</em></h1>
+      <p class="lede">
+        The CP/CS Extraction Agent reads the investment agreement on a portfolio investment &mdash; the SHA, SSA or SPA &mdash; and pulls out every condition precedent and condition subsequent, each with the clause it came from. Nothing is tracked until counsel approves it; approved items become dated tasks in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>, with due-date alerts for their owners.
+      </p>
+      <dl class="agent-facts">
+        <div class="agent-fact"><dt>Runs against</dt><dd>One portfolio investment, or every investment with a tagged agreement</dd></div>
+        <div class="agent-fact"><dt>Uses AI</dt><dd>Yes &mdash; AI reads the investment agreement, so an AI provider key is required</dd></div>
+        <div class="agent-fact"><dt>Output</dt><dd>CP/CS items in the Obligation Matrix for counsel review, then tracked tasks and alerts once approved</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ARTICLE BODY ================= -->
+<div class="article-body">
+  <div class="wrap">
+    <div class="article-card">
+      <div class="article-measure">
+        <div class="prose">
+          <h2 id="what-it-does">What it does</h2>
+          <p>Two terms first, because the agent is built around the difference between them:</p>
+          <ul>
+            <li><strong>Condition precedent (CP)</strong> &mdash; something that must be done, obtained, delivered or waived <em>before</em> Closing, or before a party is obliged to complete. A board resolution approving the investment, a regulatory or lender consent, amended articles, a waiver of pre-emption rights, a bring-down of warranties at Closing.</li>
+            <li><strong>Condition subsequent (CS)</strong> &mdash; something that must be done <em>after</em> Closing, usually within a set period, to complete or perfect the transaction. Post-Closing filings with the registrar, updating the register of members, issuing share certificates or demat credits, stamping the transaction documents.</li>
+          </ul>
+          <p>
+            Both are easy to lose track of once the deal has closed: they live in a PDF that was read closely
+            once, during the closing, and rarely again. The agent turns them into a list someone owns. For
+            each portfolio investment it runs against, it:
+          </p>
+          <ol>
+            <li><strong>Finds the agreement.</strong> Looks for a document on the investment carrying the tag you configured, such as &ldquo;SHA&rdquo;.</li>
+            <li>
+              <strong>Reads it with AI and extracts every CP and CS.</strong> Each item comes back with a short
+              title, a faithful paraphrase, the clause or schedule reference, whether it is a CP or a CS, when it
+              triggers (for example &ldquo;Prior to Closing&rdquo; or &ldquo;Within 30 days after Closing&rdquo;),
+              a due date where one can be worked out, a suggested owning team, and a confidence score. The AI is
+              told to read every schedule and annexure, and to split a clause that bundles several independent
+              conditions into separate items.
+            </li>
+            <li>
+              <strong>Keeps the list to genuine conditions.</strong> The AI is told not to treat an obligation as a
+              CP or CS just because it is important or has a deadline. Information and reporting rights, ongoing
+              covenants, representations and warranties, indemnities, transfer restrictions on future transfers,
+              exit rights and boilerplate are all deliberately left out. The question it asks is whether the item
+              is part of getting the transaction completed.
+            </li>
+            <li>
+              <strong>Discards anything it cannot cite.</strong> An item the AI cannot tie to a specific clause is
+              dropped and never saved. Every item you review has a reference you can check against the document.
+            </li>
+            <li><strong>Saves everything as &ldquo;Pending review&rdquo;</strong> in the Obligation Matrix, where counsel approves, corrects or rejects each item.</li>
+          </ol>
+          <p>
+            Extraction never creates a task or sends an alert. Only when counsel approves an item does
+            <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> start tracking it: an item with a due
+            date becomes a task, one that recurs becomes a repeating task, and one that only applies when an event
+            happens stays &ldquo;Armed&rdquo; until someone fires it with a deadline.
+          </p>
+
+          <h2 id="what-it-needs">What it needs</h2>
+          <h3>Configuration fields</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Field</th><th>Type</th><th>Default</th><th>What it controls</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Investment document tag</td><td>Text</td><td>Blank</td><td>The document tag that marks an investment agreement, for example &ldquo;SHA&rdquo;. Separate several with commas, such as &ldquo;SHA,SSA&rdquo;. A document qualifies if its tags contain this text, ignoring case. While this is blank the agent has nothing to read, so every run extracts nothing.</td></tr>
+                <tr><td>Auto-extract on upload</td><td>Yes / No</td><td>No</td><td>Shown on the Edit page, but it has no effect for this agent today. Extracting automatically when a document is uploaded only works for side letters on commitments. For investment agreements, run the agent yourself after uploading.</td></tr>
+                <tr><td>Default reminder lead time (days)</td><td>Number</td><td>7</td><td>How many days before a due date the &ldquo;upcoming&rdquo; alert goes out. The value is copied onto each item when it is extracted, and counsel can change it per item before approving. A blank or 0 here falls back to 7. To switch off the early reminder for one item, set that item&rsquo;s own Lead (days) to 0.</td></tr>
+                <tr><td>Overdue escalation cadence (days)</td><td>Number</td><td>3</td><td>How often an overdue item is re-alerted. Overdue alerts are also copied to the Notify tag group. This setting is read by the daily alert run, which is the Side Letter Obligations Agent&rsquo;s run (see <a href="#scheduling">Scheduling</a>), so set the same value on that agent too.</td></tr>
+                <tr><td>Notify tag</td><td>Text</td><td>Blank</td><td>The employee tag, for example &ldquo;legal&rdquo;, whose members get alerts for items with no named owner and every overdue escalation. Leave it blank to send these to your company admins instead. Like the escalation cadence, this is read by the Side Letter Obligations Agent&rsquo;s daily alert run.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Setup warnings</h3>
+          <p>If setup is incomplete, the agent&rsquo;s General tab shows a yellow banner headed &ldquo;This agent is not fully configured &mdash; runs will fail until fixed&rdquo;. For this agent it flags:</p>
+          <ul>
+            <li><strong>Investment document tag not set.</strong> Without a tag the agent cannot tell which document is the investment agreement. Setup leaves this field blank, so the banner appears on a freshly set-up agent until you fill it in.</li>
+            <li><strong>A Notify tag that no employee carries.</strong> Ownerless alerts and overdue escalations would then fall back to your company admins. That is a safe fallback, but probably not what you intended.</li>
+            <li><strong>No Notify tag and no company admin to fall back to.</strong> Ownerless alerts and overdue escalations would have no recipients at all.</li>
+          </ul>
+
+          <h3>Other data inputs</h3>
+          <ul>
+            <li><strong>The investment agreement</strong>, uploaded as a document on the portfolio investment and tagged to match the Investment document tag. Document templates are ignored. If an investment has several matching documents, a run reads only the most recently uploaded one.</li>
+            <li><strong>An estimated Closing date</strong>, optional and entered each time you run the agent for a single investment. Many conditions are worded relative to Closing (&ldquo;30 days prior to Closing&rdquo;). With a date, the AI works out an actual due date for each one. Without it, due dates are filled in only where the document itself gives enough to calculate one.</li>
+            <li><strong>Your team members</strong>, so counsel can name an owner for each item during review.</li>
+          </ul>
+
+          <h2 id="turning-it-on">Turning it on</h2>
+          <p>
+            <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> support enables the agent for your firm.
+            Counsel reviews CP/CS items in the same Obligation Matrix that side letters use, and the matrix and its
+            review buttons only open up when the Side Letter Obligations feature is enabled too. Ask for both together.
+          </p>
+          <p>
+            Next, a company admin clicks <strong>Setup All Agents &rarr; Run Setup</strong> on the Agents page
+            (Company menu, the house icon at top right &rarr; Agents). The agent then appears as &ldquo;CP/CS
+            Extraction&rdquo; under Ops. Set the Investment document tag on its Edit page. Because the agent reads
+            documents with AI, your firm also needs at least one AI provider key under Agents &rarr; LLM Keys. The
+            AI Model setting on the agent&rsquo;s Edit page chooses which model reads the documents for this agent.
+          </p>
+
+          <h2 id="running-it">Running it</h2>
+          <p>Running the agent needs company admin rights. There are three ways to start it:</p>
+          <ul>
+            <li><strong>From a portfolio investment.</strong> Open the investment and click <strong>Run CP/CS Agent</strong>. A confirmation window explains what the run does and offers an optional <strong>Estimated Closing Date</strong>. Click <strong>Run Agent</strong>.</li>
+            <li><strong>From the documents list.</strong> Any document that belongs to a portfolio investment has <strong>Run CP/CS Agent</strong> in its row menu, with the same confirmation window. The run covers the <em>investment</em> the document belongs to, not the document you clicked. It reads that investment&rsquo;s most recent document carrying your tag, which may not be the one you clicked.</li>
+            <li><strong>From the agent&rsquo;s own page.</strong> <strong>Run Now</strong> runs extraction for every portfolio investment that has a tagged document, one after another, with a live progress counter. There is no Closing date field on this path.</li>
+          </ul>
+          <p>
+            A single-investment run shows a live step-by-step panel on the investment page: Initialize, Locate
+            Document, Extract Obligations, Save For Review, Generate Report. The panel stays on the page afterwards
+            as a record of the last run. If anything was extracted, the page then moves on by itself to the
+            Obligation Matrix, filtered to that portfolio company&rsquo;s conditions precedent.
+          </p>
+          <p>Review in the matrix is a company admin task:</p>
+          <ol>
+            <li><strong>Check</strong> each pending item against the cited clause. The detail page shows the AI&rsquo;s confidence score next to it.</li>
+            <li><strong>Edit</strong> anything the AI got wrong: title, CP or CS classification, trigger, due date, lead time, and above all the owner.</li>
+            <li><strong>Approve</strong> or <strong>Reject</strong>. Approval needs an owner, either a named user or a team, and refuses with &ldquo;An owner (user or team) is required before approval&rdquo; otherwise. Someone has to be answerable for every condition before it goes live.</li>
+          </ol>
+
+          <h2 id="scheduling">Scheduling</h2>
+          <p>
+            Setup gives the agent a daily schedule at 07:00 India Standard Time, switched on. You can change or
+            disable it on the agent&rsquo;s Schedule tab with &ldquo;Enable scheduled runs for this agent&rdquo;.
+            On this agent the daily run <em>repeats extraction</em> for every investment with a tagged document,
+            the same as Run Now. It sends no due-date alerts, and because it has no estimated Closing date, it can
+            only fill in due dates the document itself spells out.
+          </p>
+          <p>
+            Due-date alerts for approved CP/CS items come from a separate daily run: the Side Letter Obligations
+            Agent&rsquo;s schedule. That run checks every approved obligation in your firm, CP/CS items included,
+            so keep its schedule switched on.
+          </p>
+
+          <h2 id="output">Where the output goes</h2>
+          <ul>
+            <li><strong>The Obligation Matrix tab</strong> on the agent&rsquo;s page lists every CP/CS item extracted from portfolio investments, soonest due first. <strong>Open Obligation Matrix</strong> opens the full-page LP Obligation Matrix, pre-filtered to conditions precedent. There you can filter by fund, type, owner team, review status, legal category, due-date range and stakeholder (the portfolio company). Side letter obligations appear in the same matrix when the legal category filter is cleared.</li>
+            <li><strong>The obligation&rsquo;s own page</strong> shows the full detail, the AI confidence score, and three tabs: Tasks, Fulfillment History and Alerts Sent. Fulfilments can also be recorded there, with a supporting document attached.</li>
+            <li><strong>Tasks.</strong> Approved items with a due date become tasks assigned to the owner, filed under the category &ldquo;Condition Precedent&rdquo; or &ldquo;Condition Subsequent&rdquo; so they can be told apart on a task board. Completing a task records the fulfilment against the item; a one-off item is then marked Fulfilled.</li>
+            <li>
+              <strong>Alert emails.</strong> Owners get an &ldquo;upcoming&rdquo; alert ahead of the due date (the
+              lead time on the item), a &ldquo;due today&rdquo; alert, and repeated &ldquo;overdue&rdquo; alerts on
+              the escalation cadence, with overdue items also copied to the Notify tag group. Each person gets one
+              combined email per daily run, overdue items first. The email is shared with side letter obligations
+              and is titled &ldquo;Side Letter Obligations&rdquo; even when it lists CP/CS items. Every alert sent is
+              logged on the item, and the log also stops the same alert going out twice.
+            </li>
+          </ul>
+
+          <h2 id="reading-the-result">Reading the result</h2>
+          <ul>
+            <li><strong>Legal category</strong> &mdash; a CP or CS badge, as classified by the AI. Counsel can correct it before approving.</li>
+            <li><strong>Pending review</strong> &mdash; extracted and waiting for counsel. Nothing is tracked and no alerts are sent.</li>
+            <li><strong>Rejected</strong> &mdash; counsel said no. It never creates tasks or alerts, and re-running the agent will not bring the same clause back.</li>
+            <li><strong>Armed</strong> &mdash; approved, but it applies only when an event happens, so there is no deadline yet. When the event happens, click <strong>Fire</strong> and give a due date; a task is created on the spot.</li>
+            <li><strong>Active, Due in N days, Due today, Overdue N days</strong> &mdash; approved and tracked, showing how close the nearest open task is to its due date. &ldquo;Due in&rdquo; appears from 14 days out.</li>
+            <li><strong>Waived</strong> and <strong>Fulfilled</strong> &mdash; ended by counsel (open tasks removed, history kept; <strong>Revert</strong> undoes a mistaken waiver), or completed.</li>
+            <li><strong>Changed on re-extraction</strong> &mdash; a later run read something different for a clause that was already approved. It arrives as a new item for review alongside the original. The original stays live either way; approving the new version does not retire the old one, so waive the original if the new one replaces it.</li>
+            <li><strong>Trigger icon</strong> &mdash; recurring, one-time or event-driven, so the shape of each item is visible without opening it.</li>
+          </ul>
+
+          <h2 id="where-it-can-fail">Where it can fail</h2>
+          <div class="callout">
+            <p>
+              <strong>One agreement per investment per run.</strong> If an investment carries an SHA and an SSA, both
+              tagged, a run reads only the most recently uploaded of the two. A condition that appears only in the
+              older document will not be extracted.
+            </p>
+          </div>
+          <ul>
+            <li><strong>Tag mismatches.</strong> A document whose tags do not contain the configured text is never read. If an investment does not show up in a Run Now, check the tag on its agreement. Matching is by contained text, so a short tag such as &ldquo;SHA&rdquo; also matches any longer tag containing those letters.</li>
+            <li><strong>No Closing date, no due date.</strong> When a condition is worded relative to Closing and no estimated Closing date was given, the item usually comes back without a due date. Once approved it sits as Armed, with no task and no alert, until someone fires it. Give the Closing date when you run, or add due dates during review.</li>
+            <li><strong>The daily run can undo Closing-date work.</strong> Re-running extraction refreshes every item still pending review with the new reading. The scheduled run has no Closing date, so due dates calculated from one can be cleared on pending items, and approved items can come back flagged &ldquo;Changed on re-extraction&rdquo;. If you rely on the Closing date, consider switching the schedule off.</li>
+            <li><strong>Edits to a pending item do not survive a re-run.</strong> The refresh overwrites what counsel changed on a pending item, except a named owner. Approve or reject after the final run.</li>
+            <li><strong>Matching across runs is by clause and type.</strong> Items are matched between runs on the cited clause together with the obligation type. If the AI cites the same condition differently (&ldquo;Clause 5.1&rdquo; one time, &ldquo;Section 5.1&rdquo; the next), it arrives as a new item.</li>
+            <li><strong>Editing an approved item does not move its task.</strong> CP/CS items stay editable after approval, but changing the due date on the item does not change the task already created. Alerts follow the task, so update the task as well.</li>
+            <li><strong>An AI failure stops at the Extract Obligations step.</strong> If the provider errors or the response cannot be read, that step is marked failed with the error and nothing is saved. Run the agent again.</li>
+            <li><strong>Firing is once per item.</strong> After an armed item has been fired, the matrix offers Waive rather than a second Fire.</li>
+          </ul>
+
+          <h2 id="faq">Questions we get asked</h2>
+          <div class="faq">
+            <details>
+              <summary>Why are covenants and reporting obligations from our SHA missing?</summary>
+              <div>
+                <p>The agent is deliberately limited to conditions precedent and conditions subsequent: things that stand between you and Closing, or that must be done after Closing to complete the deal. Information rights, periodic reporting, ongoing covenants and the like are excluded so the list stays focused on completing the transaction. To track one of those, add it yourself with <strong>Add Obligation</strong> in the matrix.</p>
+              </div>
+            </details>
+            <details>
+              <summary>I clicked Run CP/CS Agent on one document, but the run read a different one.</summary>
+              <div>
+                <p>The run covers the whole investment the document belongs to, and reads that investment&rsquo;s most recently uploaded document carrying your configured tag. Check that the document you want is tagged and is the latest tagged upload on the investment.</p>
+              </div>
+            </details>
+            <details>
+              <summary>After the run I only see conditions precedent. Where are the conditions subsequent?</summary>
+              <div>
+                <p>The matrix opens pre-filtered to conditions precedent. Change the Legal category filter to &ldquo;Condition subsequent&rdquo;, or clear it to see both.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Why do so many extracted items have no due date?</summary>
+              <div>
+                <p>Most conditions are worded relative to Closing. If no Estimated Closing Date was entered when you ran the agent, the AI cannot turn &ldquo;within 30 days after Closing&rdquo; into a calendar date. Re-run from the investment page with the date filled in, or set due dates during review.</p>
+              </div>
+            </details>
+            <details>
+              <summary>We uploaded a new agreement. Will the agent pick it up on its own?</summary>
+              <div>
+                <p>Not at upload time. The Auto-extract on upload setting has no effect for investment agreements. The agent&rsquo;s daily run will read it if it is tagged, but without a Closing date, so for a new deal run it yourself from the investment page and enter the date.</p>
+              </div>
+            </details>
+            <details>
+              <summary>The agreement was amended. Do we have to approve everything again?</summary>
+              <div>
+                <p>No. Re-run the agent on the amended document. Approved items that did not change are left alone. Ones that did change come back flagged &ldquo;Changed on re-extraction&rdquo; next to the original, and clauses counsel already rejected stay rejected.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Who can approve items?</summary>
+              <div>
+                <p>Company admins. Approving, rejecting, firing, waiving and recording fulfilments all need that role. Other employees can view the matrix and the items but cannot change them.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= OTHER AGENTS ================= -->
+<section class="section" style="padding-top:40px">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="chip-label">Other agents</span>
+      <h2>The rest of the <em>bench.</em></h2>
+    </div>
+    <div class="f-grid reveal" data-delay="1">
+      <a class="link-card" href="agent-side-letter-obligation.html">
+        <div>
+          <span class="kick">Onboarding</span>
+          <h3>Side Letter Obligations Agent</h3>
+          <p>Reads the side letter on each commitment and pulls out every obligation, with the clause it came from, for legal review.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="link-card" href="agent-portfolio-company.html">
+        <div>
+          <span class="kick">Portfolio</span>
+          <h3>Portfolio Company Agent</h3>
+          <p>Checks each portfolio company for on-time KPI reports, required documents and a recent valuation.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+      <a class="link-card" href="agent-deal-management.html">
+        <div>
+          <span class="kick">Deals</span>
+          <h3>Deal Management Agent</h3>
+          <p>Monitors one open deal at a time for stagnant investors, overdue steps and missing data-room documents.</p>
+        </div>
+        <span class="arrow-btn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================= CTA ================= -->
+<section class="cta">
+  <div class="cta-card reveal">
+    <h2>See <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> on your <em>own fund data.</em></h2>
+    <p style="max-width:720px;margin-inline:auto">Book a walkthrough with our team — funds, portfolios, deals &amp; secondaries, end to end.</p>
+    <div class="hero-cta">
+      <a class="btn btn-white" href="contact.html">
+        Setup a Demo
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a class="btn btn-ghost" href="products.html">Explore the platform</a>
+    </div>
+    <a class="cta-mail" href="mailto:hello@caphive.com">or write to hello@CapHive.com</a>
+  </div>
+</section>

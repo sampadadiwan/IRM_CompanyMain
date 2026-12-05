@@ -298,7 +298,7 @@
           Setup a Demo
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
-        <a class="btn btn-outline" href="#agents">See all sixteen agents</a>
+        <a class="btn btn-outline" href="#agents">See all twenty-one agents</a>
       </div>
         </div>
         <div data-tabs>
@@ -384,8 +384,8 @@
   <div class="wrap">
     <div class="section-head reveal">
       <span class="chip-label">The agents</span>
-      <h2>16 agents, <em>each with one job.</em></h2>
-      <p>These are not one assistant with sixteen names. Each has its own scope, its own
+      <h2>21 agents, <em>each with one job.</em></h2>
+      <p>These are not one assistant with twenty-one names. Each has its own scope, its own
       permissions and its own record of what it did — and each says plainly whether it uses
       a model or is just checking your records. Open one for the summary, or read its full guide.</p>
     </div>
@@ -519,6 +519,54 @@
         <details class="agent-card">
           <summary>
             <span class="kick">Finance &middot; Agent</span>
+            <h3>Fund Stats Agent</h3>
+            <p class="one">The Fund Stats Agent compiles a periodic statistics digest for a fund and emails it to the people you choose.</p>
+          </summary>
+          <div class="agent-body">
+            <p class="ask">For each fund it reports commitments, capital calls and collections, and portfolio investments with their fair market value, alongside firm-wide counts of stakeholders, KYC records and documents generated in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>.</p>
+            <ul class="check-list">
+            <li><b>Runs against</b> — One fund per run &mdash; a firm-wide run works through each fund separately</li>
+            <li><b>Uses AI</b> — No &mdash; it counts and totals your records and never calls an AI model</li>
+            <li><b>Output</b> — One statistics email per fund, to your chosen recipients or every active user in your firm</li>
+            </ul>
+            <a class="btn btn-primary btn-sm agent-read" href="agent-fund-stats.html">Read the full guide <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </details>
+        <details class="agent-card">
+          <summary>
+            <span class="kick">Finance &middot; Agent</span>
+            <h3>LP Assistant</h3>
+            <p class="one">The LP Assistant is a chat window on your investors' <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> dashboard that answers questions about their own investment with&hellip;</p>
+          </summary>
+          <div class="agent-body">
+            <p class="ask">your firm. An investor can ask what they have committed, called and paid, when the next capital call is due, what they have received in distributions, how the fund is performing, what it holds, or where their latest statement is &mdash; and every answer is built only from that investor's records, with download links for the documents they are allowed to open.</p>
+            <ul class="check-list">
+            <li><b>Runs against</b> — The signed-in investor's own funds with one fund manager</li>
+            <li><b>Uses AI</b> — Yes &mdash; every answer is written by the AI model set on the agent</li>
+            <li><b>Output</b> — Chat answers with tables, charts on request and document download links</li>
+            </ul>
+            <a class="btn btn-primary btn-sm agent-read" href="agent-lp-assistant.html">Read the full guide <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </details>
+        <details class="agent-card">
+          <summary>
+            <span class="kick">Finance &middot; Agent</span>
+            <h3>Remittance Reconciliation Agent</h3>
+            <p class="one">The Remittance Reconciliation Agent reconciles an uploaded bank statement against one capital call's outstanding remittances in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>.</p>
+          </summary>
+          <div class="agent-body">
+            <p class="ask">It reads every deposit narration, works out which investor sent the money, checks the sending account against that investor's KYC record and the amount against what is due, and sorts each deposit into a review queue &mdash; recording payments only for unambiguous matches, and only if you switch that on.</p>
+            <ul class="check-list">
+            <li><b>Runs against</b> — One capital call per bank statement upload</li>
+            <li><b>Uses AI</b> — No &mdash; deposits are matched by bank-specific narration rules, account numbers and name similarity</li>
+            <li><b>Output</b> — A deposit-by-deposit review queue on the capital call, plus an optional email summary</li>
+            </ul>
+            <a class="btn btn-primary btn-sm agent-read" href="agent-remittance-reconciliation.html">Read the full guide <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </details>
+        <details class="agent-card">
+          <summary>
+            <span class="kick">Finance &middot; Agent</span>
             <h3>RTA Reconciliation Agent</h3>
             <p class="one">The RTA Reconciliation Agent reconciles an uploaded registrar and transfer agent unit statement PDF against your fund's own unit&hellip;</p>
           </summary>
@@ -543,6 +591,22 @@
         <details class="agent-card">
           <summary>
             <span class="kick">Portfolio &middot; Agent</span>
+            <h3>CP/CS Extraction Agent</h3>
+            <p class="one">The CP/CS Extraction Agent reads the investment agreement on a portfolio investment &mdash; the SHA, SSA or SPA &mdash; and&hellip;</p>
+          </summary>
+          <div class="agent-body">
+            <p class="ask">pulls out every condition precedent and condition subsequent, each with the clause it came from. Nothing is tracked until counsel approves it; approved items become dated tasks in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>, with due-date alerts for their owners.</p>
+            <ul class="check-list">
+            <li><b>Runs against</b> — One portfolio investment, or every investment with a tagged agreement</li>
+            <li><b>Uses AI</b> — Yes &mdash; AI reads the investment agreement, so an AI provider key is required</li>
+            <li><b>Output</b> — CP/CS items in the Obligation Matrix for counsel review, then tracked tasks and alerts once approved</li>
+            </ul>
+            <a class="btn btn-primary btn-sm agent-read" href="agent-cp-cs-extraction.html">Read the full guide <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </details>
+        <details class="agent-card">
+          <summary>
+            <span class="kick">Portfolio &middot; Agent</span>
             <h3>Investor Presentation Analyst</h3>
             <p class="one">The Investor Presentation Analyst reads a portfolio company&rsquo;s investor presentations across reporting periods, extracts&hellip;</p>
           </summary>
@@ -554,6 +618,22 @@
             <li><b>Output</b> — 8&ndash;12 grounded pre-board questions and a 0&ndash;100 accountability score</li>
             </ul>
             <a class="btn btn-primary btn-sm agent-read" href="agent-presentation-analyst.html">Read the full guide <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </details>
+        <details class="agent-card">
+          <summary>
+            <span class="kick">Portfolio &middot; Agent</span>
+            <h3>Portfolio Assistant</h3>
+            <p class="one">The Portfolio Assistant is a chat window that answers questions about your portfolio companies from the records already in <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span>.</p>
+          </summary>
+          <div class="agent-body">
+            <p class="ask">It covers valuations, investment transactions, cap tables, KPIs, performance ratios and documents. On a portfolio company&rsquo;s page it answers about that company alone. On the portfolio-wide pages it answers across every portfolio company you are allowed to see, with tables, charts and links back to the underlying records.</p>
+            <ul class="check-list">
+            <li><b>Runs against</b> — One portfolio company or your whole portfolio, depending on the page you open it from</li>
+            <li><b>Uses AI</b> — Yes &mdash; on every question, using the model set on the agent</li>
+            <li><b>Output</b> — Chat answers with tables, charts and record links; it never changes your data</li>
+            </ul>
+            <a class="btn btn-primary btn-sm agent-read" href="agent-portfolio-assistant.html">Read the full guide <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           </div>
         </details>
         <details class="agent-card">
