@@ -1,5 +1,8 @@
 // No bundler needed: HTTP/2 multiplexing means many small files carry no material performance penalty vs one large bundle. Caching is also better — only changed files invalidate their cache entry. See: https://github.com/rails/importmap-rails
 // Configure your import map in config/importmap.rb. Read more: https://github.com/rails/importmap-rails
+// Before Turbo: its popstate listener must be added ahead of Turbo's, or a Back between two tabs of a
+// page refetches the whole page (see the LOAD ORDER note in custom/tab_history.js)
+import "custom/tab_history"
 import "@hotwired/turbo-rails"
 import "@rails/actiontext"
 import "@rails/activestorage"

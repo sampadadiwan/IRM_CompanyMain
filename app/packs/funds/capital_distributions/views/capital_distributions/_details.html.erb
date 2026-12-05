@@ -2,21 +2,22 @@
 <div class="associated_entity mt-0" data-controller="tabs">
 
     <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
-      <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#payments-tab">Payments</a>
+      <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#payments-tab"><i class="ti ti-arrow-up-right me-1"></i>Payments</a>
 
       <% if capital_distribution.portfolio_investments.present? %>
         <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#portfolio-investments-tab">
-          <%= t('investor_details_nav.portfolio_investments') %>
+          <i class="ti ti-briefcase me-1"></i><%= t('investor_details_nav.portfolio_investments') %>
         </a>
       <% end %>
 
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#custom-notification-tab">
-            Notification</a>
+        <i class="ti ti-bell me-1"></i>Notification
+      </a>
 
       <%# The distribution's workflows, including its journey (company admins with workflow templates on).
           UI journey J2.7 — openspec/changes/archive/2026-10-02-capital-distribution-journey/design.md#what-users-see %>
       <% if policy(capital_distribution).assign_workflow? %>
-        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#workflow-tab">Workflow</a>
+        <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#workflow-tab"><i class="ti ti-route me-1"></i>Workflow</a>
       <% end %>
 
     </nav>
