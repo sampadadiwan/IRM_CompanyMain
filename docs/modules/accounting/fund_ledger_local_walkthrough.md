@@ -237,7 +237,7 @@ stateDiagram-v2
   - **Actions → Account Entries → Financial Statements** (tooltip: "Balance Sheet, P&L and schedules built from this
     fund's account entries"): the full pages.
 - **Try this:** **Financials ▾ → Statements**, then click **Ledger** inside it.
-- **What you should see:** the tab highlights at once, a spinner shows, then the Ledger content fades in — the page
+- **What you should see:** the tab highlights at once, a loader shows, then the Ledger content fades in — the page
   doesn't reload or jump. The full pages are [A2](#a2-financial-statements--statements-tab) onwards.
 
 ### A2. Financial Statements — Statements tab
@@ -249,7 +249,7 @@ stateDiagram-v2
 
 | Part | What it means |
 |---|---|
-| **Tab bar** — Statements · Mapping · Layout · Settings · **Ledger** | The **Ledger** tab only exists because Demo Fund has `enable_fund_ledger` on. The other four tabs existed before. Clicking a tab swaps only the content below it (spinner, then fade-in); the address bar and Back button still work as for separate pages. |
+| **Tab bar** — Statements · Mapping · Layout · Settings · **Ledger** | The **Ledger** tab only exists because Demo Fund has `enable_fund_ledger` on. The other four tabs existed before. Clicking a tab swaps only the content below it (loader, then fade-in); the address bar and Back button still work as for separate pages. |
 | **Generate statements** card (left) | **From** / **To** dates and a **Generate statements** button. The text says what it needs: "The period's accounting allocations must have been run." A popup explains what will run before anything happens. |
 | **Statement sets** table (right) | One row per generated set: **Period**, **Status** (Generating, Ready, Failed, Locked), **Checks** (summary), **Unmapped** (entries not mapped to any line — must be 0 to lock), **Built from** (the accounting run), **Locked by**, **Open**. |
 

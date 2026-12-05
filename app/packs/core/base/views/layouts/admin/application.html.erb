@@ -44,8 +44,7 @@
       data-app-palette-i18n-value="<%= t('palette.js').to_json %>">
   <!-- Preloader -->
   <div class="preloader">
-    <%# /img/favicon.png never existed (a guaranteed 404 per admin page load); the real icon is /favicon.png %>
-    <img src="/favicon.png" alt="loader" class="lds-ripple img-fluid" />
+    <%= render "/layouts/loading" %>
   </div>
   <div id="main-wrapper">
 

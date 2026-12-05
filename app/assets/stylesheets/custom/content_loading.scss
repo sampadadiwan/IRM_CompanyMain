@@ -1,0 +1,126 @@
+// ── Content loading ──────────────────────────────────────────────────────────
+// The app's loader: five bars rising and falling in turn. It shows in a lazy turbo-frame until its content
+// arrives (layouts/_loading), in a link tab while it loads, and in the middle of the window while a whole page
+// loads. It waits 150ms before appearing, so a fast response doesn't flash a loader. Its colours are the
+// theme's secondary and primary, so colour themes and dark mode follow.
+
+@keyframes content-loading-appear {
+  from { opacity: 0; }
+}
+
+@keyframes content-loading-bar {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+
+.content-loading {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 2rem 0;
+  animation: content-loading-appear 0.25s 0.15s both;
+
+  i {
+    width: 8px;
+    height: 48px;
+    border-radius: 4px;
+    background: linear-gradient(var(--bs-secondary), var(--bs-primary));
+    transform-origin: bottom;
+    animation: content-loading-bar 1.1s ease-in-out infinite;
+  }
+
+  // Negative delays, so every bar is already moving when the loader appears
+  @for $n from 1 through 5 {
+    i:nth-of-type(#{$n}) { animation-delay: #{-1.1s + ($n - 1) * 0.12s}; }
+  }
+}
+
+// The theme's full-page cover on a first load or refresh (.preloader in the layouts, faded out by
+// modernize/js/theme.js): the loader sits in the middle of the window, where the page-load tile shows
+.preloader .content-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 0;
+  transform: translate(-50%, -50%);
+}
+
+// The same bars where no markup can be added, drawn on a pseudo-element. The animated drawing is used as a
+// mask, as an image can't read the theme's colours. Keep its sizes and timing in step with the above.
+//   • link tab bars (Financial Statements) while a tab loads: controllers/index.js switches it on by giving
+//     the pseudo-element a `content`
+//   • Turbo's page-load bar, and the panels opened from the + menu, both below
+$content-loading-bars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cstyle%3Erect{transform-box:fill-box;transform-origin:bottom;animation:b 1.1s ease-in-out infinite}@keyframes b{0%25,100%25{transform:scaleY(.25)}50%25{transform:scaleY(1)}}@media(prefers-reduced-motion:reduce){rect{animation:none}}%3C/style%3E%3Crect width='8' height='48' rx='4' style='animation-delay:-1.1s'/%3E%3Crect x='14' width='8' height='48' rx='4' style='animation-delay:-.98s'/%3E%3Crect x='28' width='8' height='48' rx='4' style='animation-delay:-.86s'/%3E%3Crect x='42' width='8' height='48' rx='4' style='animation-delay:-.74s'/%3E%3Crect x='56' width='8' height='48' rx='4' style='animation-delay:-.62s'/%3E%3C/svg%3E");
+
+[data-link-tab-pane]::before,
+.turbo-progress-bar::before {
+  display: block;
+  width: 64px;
+  height: 48px;
+  margin: 2rem auto;
+  background: linear-gradient(var(--bs-secondary), var(--bs-primary));
+  -webkit-mask: $content-loading-bars center / contain no-repeat;
+  mask: $content-loading-bars center / contain no-repeat;
+  animation: content-loading-appear 0.25s 0.15s both;
+}
+
+// The + menu's Quick view and Add task / note / event (keys Q, T, N, E) open from layout frames that are empty
+// until the response arrives, so there was no sign the key had worked. Show the page-load tile meanwhile: the
+// frame is fetching (Turbo's `busy`) and has no popup or panel open. A save or reload inside an
+// open panel is left alone. ::before is the tile, ::after the bars on it.
+$content-loading-panels: "turbo-frame#quick_view[busy]:not(:has(.modal.show, .offcanvas.show)), turbo-frame#event_modal[busy]:not(:has(.modal.show, .offcanvas.show))";
+
+#{$content-loading-panels} {
+  &::before,
+  &::after {
+    content: "";
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 2000;
+    transform: translate(-50%, -50%);
+    animation: content-loading-appear 0.25s 0.15s both;
+    pointer-events: none;
+  }
+
+  &::before {
+    width: 7rem;
+    height: 7rem;
+    background: var(--bs-body-bg);
+    border-radius: 1rem;
+    box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.15);
+  }
+
+  &::after {
+    width: 64px;
+    height: 48px;
+    background: linear-gradient(var(--bs-secondary), var(--bs-primary));
+    -webkit-mask: $content-loading-bars center / contain no-repeat;
+    mask: $content-loading-bars center / contain no-repeat;
+  }
+}
+
+// Moving to another page (a menu click) or submitting a form: Turbo shows its progress bar once that takes
+// over half a second. The bar becomes a small tile with the loader, in the middle of the window.
+.turbo-progress-bar {
+  top: 50%;
+  left: 50%;
+  // Turbo sets the bar's growing width inline
+  width: 7rem !important;
+  height: 7rem;
+  display: flex;
+  align-items: center;
+  background: var(--bs-body-bg);
+  border-radius: 1rem;
+  box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.15);
+  transform: translate(-50%, -50%);
+  transition: opacity 0.15s;
+  // The old page stays usable underneath while the next one loads
+  pointer-events: none;
+
+  &::before { content: ""; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content-loading i { animation: none; }
+}
