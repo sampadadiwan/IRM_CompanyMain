@@ -9,8 +9,12 @@
     # Received (LP) / Paid (fund team) = completed payments' Net Payable on this folio - the same figure, and
     # name, as the fund page's top card and the Distributions section's card (distribution_paid_label).
     # (The commitment counter sums gross payable, which counts unpaid distributions and is 0 on older ones.)
-    folio_payments = CapitalDistributionPayment.where(id: policy_scope(CapitalDistributionPayment).where(capital_commitment_id: capital_commitment.id).select(:id))
-    distributed = Money.new(CapitalDistributionPayment.lp_totals(folio_payments)[:received], capital_commitment.fund.currency)
+    # This folio's Received and Due (CapitalCommitmentFolioTotalsHelper): from the page's batch when the caller
+    # passes one (three queries for all its cards), else worked out for this card alone
+    folio_totals = (local_assigns[:folio_totals] || lp_folio_totals([capital_commitment], next_due_dates: false))[capital_commitment.id]
+    distributed = Money.new(folio_totals[:payments][:received], capital_commitment.fund.currency)
+    # Recent Documents: the same way, from the page's batch when given (two queries for all its cards)
+    recent_documents = local_assigns[:recent_documents] || lp_folio_recent_documents([capital_commitment])
 %>
 <div class="row">
     <div class="col-lg-8 d-flex align-items-strech">
@@ -147,7 +151,9 @@
                                         <%= capital_commitment.fund.name %> has no ratios of its own yet. These are its master fund <%= capital_commitment.fund.master_fund.name %>'s ratios.
                                     </caption>
                                 <% end %>
-                                <% FundRatio.headline_ratios(card_ratios).first(3).each do |fund_ratio| %>
+                                <%# Worked out once per ratios fund on a page: folios in the same fund show the same three %>
+                                <% @lp_card_headline_ratios ||= {} %>
+                                <% (@lp_card_headline_ratios[capital_commitment.fund.lp_ratios_fund_id] ||= FundRatio.headline_ratios(card_ratios).first(3)).each do |fund_ratio| %>
                                     <tr>
                                         <td>
                                             <%= link_to fund_ratio.name, fund_ratio %>
@@ -179,13 +185,13 @@
                                 <% end %>
                             </div>
                             <table class="table">
-                                <% capital_commitment.docs_for_investor.limit(2).order(id: :desc).each do |doc| %>
+                                <% recent_documents[:folio].fetch(capital_commitment.id, []).each do |doc| %>
                                     <tr role="presentation">
                                         <td><%= link_to doc.name, doc %></td>
                                         <td><%= l doc.created_at.to_date %></td>
                                     </tr>
                                 <% end %>
-                                <% capital_commitment.fund.data_room_folder.documents.limit(2).order(id: :desc).each do |doc| %>
+                                <% recent_documents[:data_room].fetch(capital_commitment.fund.data_room_folder_id, []).each do |doc| %>
                                     <tr role="presentation">
                                         <td><%= link_to doc.name, doc %></td>
                                         <td><%= l doc.created_at.to_date %></td>
@@ -234,8 +240,7 @@
                     <span class="fs-5 mb-0">
                         <%# Same verified-basis total as the Calls section's Due card and grid (CapitalRemittance.lp_totals),
                             over the remittances of this folio the user can see %>
-                        <% folio_remittances = CapitalRemittance.where(id: policy_scope(CapitalRemittance).where(capital_commitment_id: capital_commitment.id).select(:id)) %>
-                        <%= money_to_currency(Money.new(CapitalRemittance.lp_totals(folio_remittances)[:due], capital_commitment.fund.currency), {}) %>
+                        <%= money_to_currency(Money.new(folio_totals[:due], capital_commitment.fund.currency), {}) %>
                     </span>
                 </div>
             </div>

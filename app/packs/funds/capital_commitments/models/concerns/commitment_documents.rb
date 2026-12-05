@@ -27,8 +27,17 @@ module CommitmentDocuments
     SideLetterObligationAgent.doc_label(agent)
   end
 
+  class_methods do
+    # The documents an LP may see, out of docs (one folio's documents, or many folios'): approved generated
+    # documents, plus every other document that is not a template. One definition for docs_for_investor and
+    # the LP folio cards' batched read (CapitalCommitmentFolioTotalsHelper), so the two never differ.
+    def investor_visible_documents(docs)
+      docs.where(owner_tag: "Generated", approved: true).or(docs.where.not(owner_tag: "Generated")).or(docs.where(owner_tag: nil)).not_template
+    end
+  end
+
   def docs_for_investor
-    documents.where(owner_tag: "Generated", approved: true).or(documents.where.not(owner_tag: "Generated")).or(documents.where(owner_tag: nil)).not_template
+    self.class.investor_visible_documents(documents)
   end
 
   # Retrieves the templates to be used for rendering as Investor Statement, FRA etc.
