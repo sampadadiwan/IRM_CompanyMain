@@ -217,6 +217,55 @@ Scenario: Transfer Fund Units - fails when from commitment has no remaining unit
   When fund units are transferred with ratio percentage 50
   Then I should get the error "From commitment does not have enough units."
 
+# H3 — Happy path: transfer after unrelated activity on the folio; it goes through, no "Another transfer" message
+# (openspec/changes/remove-capital-commitment-optimistic-lock/design.md#worked-examples)
+@import @rack_test
+Scenario: Transfer while the commitment was changed by unrelated activity
+  Given Im logged in as a user "first_name=Test" for an entity "name=Urban;entity_type=Investment Fund;currency=INR"
+  Given the user has role "company_admin"
+  Given there is a fund "name=Demo Fund 2;currency=INR;unit_types=A1,A2" for the entity
+  And Given import file "fund_ratios/exchange_rates.xlsx" for "ExchangeRate"
+  And Given import file "fund_ratios/investors.xlsx" for "Investor"
+  And Given import file "fund_ratios/valuations.xlsx" for "Valuation"
+  And Given import file "fund_ratios/investor_kycs.xlsx" for "InvestorKyc"
+  And Given import file "fund_ratios/capital_commitments.xlsx" for "CapitalCommitment"
+  And Given import file "fund_ratios/capital_distributions.xlsx" for "CapitalDistribution"
+  And Given import file "fund_ratios/portfolio_investments.xlsx" for "PortfolioInvestment"
+  And Given import file "fund_ratios/account_entries.xlsx" for "AccountEntry"
+  And Given import file "fund_ratios/capital_calls.xlsx" for "CapitalCall"
+  Given the capital calls are approved
+  And Given import file "fund_ratios/capital_remittance_payments.xlsx" for "CapitalRemittancePayment"
+  Given the units are generated
+  When I open the transfer page for the fund's first commitment
+  And a document is uploaded to the source commitment after the transfer page loads
+  And I submit a transfer of 50 percent to the fund's last commitment
+  Then the transfer screen reports "Units transferred successfully"
+
+# X3 — Error case: a second transfer asks for more units than the first left; refused, no units moved
+# (openspec/changes/remove-capital-commitment-optimistic-lock/design.md#worked-examples)
+@import @rack_test
+Scenario: Second transfer exceeds the units left by the first
+  Given Im logged in as a user "first_name=Test" for an entity "name=Urban;entity_type=Investment Fund;currency=INR"
+  Given the user has role "company_admin"
+  Given there is a fund "name=Demo Fund 2;currency=INR;unit_types=A1,A2" for the entity
+  And Given import file "fund_ratios/exchange_rates.xlsx" for "ExchangeRate"
+  And Given import file "fund_ratios/investors.xlsx" for "Investor"
+  And Given import file "fund_ratios/valuations.xlsx" for "Valuation"
+  And Given import file "fund_ratios/investor_kycs.xlsx" for "InvestorKyc"
+  And Given import file "fund_ratios/capital_commitments.xlsx" for "CapitalCommitment"
+  And Given import file "fund_ratios/capital_distributions.xlsx" for "CapitalDistribution"
+  And Given import file "fund_ratios/portfolio_investments.xlsx" for "PortfolioInvestment"
+  And Given import file "fund_ratios/account_entries.xlsx" for "AccountEntry"
+  And Given import file "fund_ratios/capital_calls.xlsx" for "CapitalCall"
+  Given the capital calls are approved
+  And Given import file "fund_ratios/capital_remittance_payments.xlsx" for "CapitalRemittancePayment"
+  Given the units are generated
+  Given the fund units are fully transferred
+  When I open the transfer page for the fund's first commitment
+  And I submit a transfer of 50 percent to the fund's last commitment
+  Then the transfer screen reports "From commitment does not have enough units."
+  And no fund units were moved
+
 
 @import @rack_test
 Scenario: Transfer Fund Units without account entries

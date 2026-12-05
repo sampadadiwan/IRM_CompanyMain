@@ -15,10 +15,10 @@ This release strengthens the Fund Unit Transfer feature with improvements to rel
 
 ### 1. Concurrent Transfer Protection
 
-**What it means for you:** If two members of your team attempt to transfer units from the same investor folio at exactly the same moment, the system now safely handles the collision. The first transfer proceeds normally; the second receives a clear message — *"Another transfer is in progress for this commitment. Please try again."* — rather than producing corrupted or duplicate records.
+**What it means for you:** If two members of your team attempt to transfer units from the same investor folio at exactly the same moment, the system now safely handles the collision. The first transfer proceeds normally; the second waits for it to finish and is then checked against the units left, rather than producing corrupted or duplicate records.
 
 **Before:** Simultaneous transfers on the same folio could silently overwrite each other.
-**After:** Only one transfer proceeds at a time; the second is cleanly rejected with a retry prompt.
+**After:** Only one transfer proceeds at a time; the second waits for the first to finish and goes ahead only if enough units are left.
 
 ---
 

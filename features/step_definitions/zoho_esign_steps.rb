@@ -12,6 +12,33 @@ Given('there is an approved Zoho document {string}') do |name|
                           file: Rails.public_path.join("sample_uploads/rta_demo_fund_11_success.pdf").open)
 end
 
+# The same document, owned by a capital commitment instead (H2 —
+# openspec/changes/remove-capital-commitment-optimistic-lock/design.md#worked-examples)
+Given('there is an approved Zoho document {string} for a capital commitment') do |name|
+  zoho_fake
+  steps %(Given there is an existing investor "entity_type=Family Office") unless @investor
+  steps %(Given there is a fund "name=Arka Fund I" for the entity)
+  @capital_commitment = FactoryBot.create(:capital_commitment, fund: @fund, investor: @investor)
+  @doc = Document.create!(entity: @entity, user: @user, owner: @capital_commitment, folder: @capital_commitment.document_folder,
+                          name:, approved: true, file: Rails.public_path.join("sample_uploads/rta_demo_fund_11_success.pdf").open)
+end
+
+# Zoho's recall notice lands while the user's cancellation is being saved: saving the document as cancelled loads
+# its commitment (to touch it at commit); the notice then changes that commitment before the cancellation commits
+Given("the commitment is changed by Zoho's recall notice while the cancellation is saved") do
+  commitment_id = @doc.owner_id
+  touched = false
+  allow_any_instance_of(Document).to receive(:update).and_wrap_original do |original, *args, **kwargs|
+    result = original.call(*args, **kwargs)
+    attributes = args.first.is_a?(Hash) ? args.first : kwargs
+    if !touched && attributes.with_indifferent_access[:esign_status] == "cancelled"
+      touched = true
+      CapitalCommitment.find(commitment_id).touch
+    end
+    result
+  end
+end
+
 Given('the document is to be signed by {string}') do |emails|
   emails.split(",").map(&:strip).each_with_index do |email, idx|
     FactoryBot.create(:e_signature, document: @doc, entity: @doc.entity, email:, position: idx + 1, signature_type: nil)
