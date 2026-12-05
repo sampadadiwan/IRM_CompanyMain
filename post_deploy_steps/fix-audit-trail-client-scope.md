@@ -41,4 +41,4 @@ client: the answer is "Access Denied".
 ## staging_in
 
 ### qa-checklist — Run the QA checklist
-Run `openspec/changes/fix-audit-trail-client-scope/qa-checklist.md` and record the sign-off in it.
+Run `openspec/changes/archive/2026-12-05-fix-audit-trail-client-scope/qa-checklist.md` and record the sign-off in it.
