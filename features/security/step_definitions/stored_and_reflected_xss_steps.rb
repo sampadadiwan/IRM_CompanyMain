@@ -154,8 +154,9 @@ When("I open that document's edit page") do
 end
 
 Given("a colleague's change to the fund's custom fields put the XSS payload in the audit trail") do
-  # The audit trail lists audits by the firm's employees (Audited::AuditPolicy::Scope), so the change
-  # is recorded as a colleague's, the way Trackable records an edit of json_fields.
+  # The audit trail lists audits of records the firm owns (AuditPolicy::Scope, by audits.entity_id, which
+  # AuditOwnerStamp sets from the fund), recorded here as a colleague's edit of json_fields, the way
+  # Trackable records it.
   colleague = FactoryBot.create(:user, entity: @entity)
   Audit.create!(auditable: @fund, user: colleague, action: "update",
                 # A structured custom field (its value is itself a Hash): AuditChangeFlattener gives it one row

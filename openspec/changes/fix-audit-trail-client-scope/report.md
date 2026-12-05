@@ -231,9 +231,13 @@ sequenceDiagram
 | 4 | Others: `user_id = me` (any client) | `user_id = me AND entity_id = my entity` | `AuditPolicy::Scope#resolve` |
 | 5 | Admin scope: whole table for support | super → all; support → mapped, support-enabled clients only; others → none | `Audited::AuditPolicy::Scope#resolve_admin`; drop it from `BaseScope#resolve_admin` |
 | 6 | Admin `show?` → `true` | super, or the audit's entity is mapped to this support user | `Audited::AuditPolicy#show?` |
-| 7 | Old rows have no owner | **Data migration** runs `AuditEntityBackfill` (three passes, below), idempotent (`WHERE entity_id IS NULL`), id-range slices | `db/migrate/…_backfill_audits_entity_id.rb` → `AuditEntityBackfill` service |
-| 8 | No way to check coverage | Rake reports what is left per type; `EXECUTE=1` re-runs the same backfill | `lib/tasks/audits.rake` `audits:backfill_entity_id` |
+| 7 | Old rows have no owner | **One-off rake, run by hand after the deploy** (`EXECUTE=1`): `AuditEntityBackfill` (three passes, below), idempotent (`WHERE entity_id IS NULL`), id-range slices. Not a data migration: ~14 min on the prod copy (task 2.5) | `AuditEntityBackfill` service |
+| 8 | No way to check coverage | The same rake without `EXECUTE=1` reports what is left per type | `lib/tasks/audits.rake` `audits:backfill_entity_id` |
 | 9 | Fixture comment says "by employees" | Says "owned by the firm" | `stored_and_reflected_xss_steps.rb:157` |
+| 11 | Download job applied only `q[]`: a one-record download emailed the firm's whole history, uncapped (now far larger: every job row) | Screen and job share `AuditTrailFilter` (record, user, dates) and the 1000-row cap | `AuditTrailFilter`, `AuditsController`, `AuditDownloadJob` |
+| 12 | Backfill pass 1 gave an advisor's old `User` rows the firm they are in today | `User` rows of advisor users skip passes 1 and 3; they stay NULL (E8). ~8k rows on the prod copy | `AuditEntityBackfill::MOVING_OWNER_SCOPES` |
+| 13 | A Group Company's own rows (stamped with its id) listed nowhere | Group admins see the group's own id plus its children (E1) | `AuditPolicy::Scope#owner_entity_ids` |
+| 10 | `audit.auditable` raises `NameError` for a model removed from the code (Holding, FundingRound, OptionPool, AggregateInvestment: 1,884 rows get an owner from the backfill) | `Audit#auditable` returns nil when the class is gone, like a deleted record | `app/packs/core/base/models/audit.rb` |
 
 - `entity_id` is **not** added to `Audit.ransackable_attributes`. Clients can't filter by it; the scope alone sets it.
 - Rows with `entity_id` nil (`FaqEntry`, tables dropped long ago, unrecoverable deletes) **fail
@@ -252,11 +256,13 @@ flowchart LR
     P3 -- no --> S4["stays NULL<br/>hidden from clients"]
 ```
 
-- **Pass 1, live record:** `UPDATE audits a JOIN <table> x ON x.id = a.auditable_id SET a.entity_id = x.entity_id`
-  per type, in `audits.id` slices; `Entity` rows take `auditable_id`.
+- **Pass 1, live record:** per `audits.id` slice, the owner of each ownerless row is looked up through its
+  type's model (`unscoped.where(id:).pluck(:id, :entity_id)`, so soft-deleted records count); `Entity` rows
+  take `auditable_id`.
 - **Pass 2, own YAML:** `audited_changes` is YAML text. Create and destroy rows hold a top-level line
-  `entity_id: 6919`. Read it with `REGEXP_SUBSTR(audited_changes, '(^|\n)entity_id: [0-9]+')`;
-  nested `  entity_id:` inside `json_fields` is indented and doesn't match.
+  `entity_id: 6919`. The raw text of the rows pass 1 couldn't resolve is matched with `^entity_id: (\d+)$`;
+  nested `  entity_id:` inside `json_fields` is indented and doesn't match. (Planned as MySQL
+  `UPDATE … JOIN` / `REGEXP_SUBSTR`; built portably because the test DB is SQLite. See tasks 2.3.)
 - **Pass 3, sibling row:** update rows only hold changed fields, so take the owner from a create or
   destroy row of the same `auditable_type` + `auditable_id`.
 
@@ -297,10 +303,13 @@ real screen (Audit Trail menu, one-record link, Download button, admin list) thr
 | # | Scenario | Given | When | Then | Feature |
 |---|---|---|---|---|---|
 | E1 | Group Company | group admin; changes in child C1 and C2 | opens Audit Trail | both children's changes listed | audit_trail_client_scope |
-| E2 | Entity's own settings | A's admin changed A's entity settings | opens Audit Trail | the `Entity` change listed (owner = A itself) | audit_trail_client_scope |
-| E3 | Deleted record's history | A's investor created then deleted; backfill run | admin opens Deleted → Audit Trail for it | create and destroy rows listed | audit_trail_client_scope |
+| E2 | Entity's own settings | CapHive support, working for A, renamed A (its `Entity` row) | A's admin opens Audit Trail | the `Entity` change listed (owner = A itself) | audit_trail_client_scope |
+| E3 | Deleted record's history | A's investor created by an import job, then deleted by A's admin | admin opens Deleted → Audit Trail for it | create and destroy rows listed | audit_trail_client_scope |
 | E4 | Data migration fills all three passes | old audits: one on a live commitment, one create audit of a deleted ledger entry, one update audit whose create sibling holds the owner | run the backfill migration, then the rake dry run | all three get `entity_id`; dry run writes nothing and prints `0 left` for those types | audit_trail_client_scope |
 | E6 | Unrecoverable row stays hidden | an update audit of a deleted record with no create/destroy sibling | backfill runs; A's admin opens Audit Trail | row keeps `entity_id` NULL and isn't listed; dry run counts it under its type | audit_trail_client_scope |
+| E7 | Removed model's history | an old create row of `Holding` (class no longer in the code) naming A; backfill run | A's admin opens Audit Trail and downloads | listed and in the Excel, no error (record shown as gone) | audit_trail_client_scope |
+| E8 | Advisor's old profile change | an old `User` update of an advisor (works in A now, home firm B), no owner | backfill runs; A's admin opens Audit Trail | not listed; dry run counts it under `User` | audit_trail_client_scope |
+| H5 | Download from one record's trail | A's commitment and A's fund both changed | A's admin opens the commitment's Audit Trail and presses Download | the Excel holds only the commitment's changes | audit_trail_client_scope |
 | E5 | CapHive-wide rows | a `FaqEntry` audit (nil `entity_id`) | A's admin opens Audit Trail | not listed | audit_trail_client_scope |
 
 ### Error Cases
@@ -315,7 +324,10 @@ real screen (Audit Trail menu, one-record link, Download button, admin list) thr
 | X6 | Support opens an unmapped audit | B's audit id | support user opens `/admin/audited/audits/<id>` | refused | audit_trail_client_scope |
 
 **Fails against current code:** H1 (LP and job changes missing), X1, X2, X3 (Asha's B edit is
-listed), X4, X5 and X6 (support sees every client). E2 and E3 also fail today (owner unknown).
+listed), X4, X5 and X6 (support sees every client). E1 (a Group Company admin's "employees" are the
+group's own users, so the children's changes never show), E2 (support's change) and E3 (the import
+job's create row) also fail today. E4 and E6 fail until the backfill exists. Confirmed by the phase 1
+run (tasks.md 1.1).
 
 ---
 
@@ -335,17 +347,30 @@ listed), X4, X5 and X6 (support sees every client). E2 and E3 also fail today (o
 
 ## Risks and Rollout
 
-- **Old rows have nil `entity_id` until the backfill finishes.** → The backfill is a data migration,
-  so it finishes before the new code serves requests; the per-record panel (`AuditTrail`) is unaffected
-  throughout.
-- **Deploy time grows by the backfill.** → Measure on a scratch copy (task 2.5). If it's over a few
-  minutes, ship the schema migration + stamp first, and the data migration + scope change in the next
-  deploy.
+- **Old rows have nil `entity_id` until the backfill is run.** → Older changes are missing from the
+  Audit Trail *list* from the deploy until the operator's `EXECUTE=1` run finishes (~14 min on the prod
+  copy); the per-record panel (`AuditTrail`) is unaffected throughout. The post-deploy step says to run it
+  straight away.
+- **Deploy time.** → Measured on the prod copy (task 2.5): the backfill took 830 s, too long to hold every
+  deploy, so it was moved out of the migrations into the one-off rake (user's decision, 2026-12-05). The
+  deploy's migration only adds the column and index (6.7 s).
 - **Large table** (2.34M rows, 2.1 GB on the prod copy). → MySQL 8.4 `ADD COLUMN` is instant and
   `ADD INDEX` is online. The backfill updates in **`audits.id` range slices** per type, never
   `in_batches` over the whole table.
 - **Auditables without `entity_id`** added later would be stamped nil and hidden. → The stamp logs a
   warning naming the model; the backfill dry run lists every type left with nils.
+- **Checked on the 33066 copy after the backfill (2026-12-05, read-only):**
+  - 2,318,399 rows got an owner; 18,441 stay NULL (exactly the expected types); 0 owners point at a missing
+    entity; for every live record the stamped owner equals the record's `entity_id`; 2,000 sampled
+    orphan `AccountEntry` rows: owner matches the fund in their own YAML, 0 mismatches.
+  - Per client: 168 rows a client listed before are now hidden (NULL: deleted KPIs, old ledger rows, 2
+    formulas); 289,380 rows leave a client's list because another client owns the record: 272k of them are
+    changes by 11 CapHive support/super users acting for clients (they used to appear under the support user's
+    own firm), the rest by advisors and LP users; 951,002 rows are newly listed for their owners.
+  - **Found and fixed:** 1,884 rows of models removed from the code would have raised `NameError` on the
+    list and in the Excel (278 were already listable before). Fix row 10, test E7. With it, the row partial
+    rendered 1,445 real rows (every type, every action, the busiest client's first page) and the Excel
+    template one row of each of the 52 types, without an error.
 - **Admins now see more rows** (LP, support and job changes). → That's the intended history; Download
   keeps its 1000-row cap without dates.
 - **Local migration drift.** → Restore `schema.rb`/`schema_test.rb` after `db:migrate`, hand-insert the
@@ -354,7 +379,7 @@ listed), X4, X5 and X6 (support sees every client). E2 and E3 also fail today (o
 | | |
 |---|---|
 | **Safe to deploy alone?** | Yes (history list is short until the backfill finishes) |
-| **Data backfill needed?** | Yes, as a data migration (runs on deploy). Reversible: the migration's `down` sets the column to NULL |
+| **Data backfill needed?** | Yes, a one-off rake run by hand after the deploy (`EXECUTE=1 rake audits:backfill_entity_id`). Idempotent; to undo, revert the code (old code ignores the column) |
 | **Both regions together?** | No. IN and US are independent; each runs its own backfill |
 | **Rollback** | Revert the code; the extra column is ignored by old code |
 
@@ -362,8 +387,8 @@ listed), X4, X5 and X6 (support sees every client). E2 and E3 also fail today (o
 
 | Step id | Environment | What to do (exact command) | Done when |
 |---|---|---|---|
-| backfill-check | staging_in, production_in, production_us | `bundle exec rake audits:backfill_entity_id` (dry run; the data migration already filled the column) | left-over counts only for `Kpi`, `AccountEntry` updates, `Holding`, `FundFormula`, `FaqEntry`, close to the prod-copy figures above |
-| backfill-rerun | only if the check shows other types left | `EXECUTE=1 bundle exec rake audits:backfill_entity_id` | the dry run matches the expected left-overs |
+| backfill-run | staging_in, production_in, production_us | `EXECUTE=1 bundle exec rake audits:backfill_entity_id`, straight after the deploy | "Backfill done." |
+| backfill-check | staging_in, production_in, production_us | `bundle exec rake audits:backfill_entity_id` (dry run) | left-over counts only for `Kpi`, `AccountEntry` updates, `Holding`, `FundFormula`, `FaqEntry`, close to the prod-copy figures above |
 | check-support-admin | production_in, production_us | sign in as a support user mapped to one client; open Admin → Audits | only that client's rows |
 
 ---

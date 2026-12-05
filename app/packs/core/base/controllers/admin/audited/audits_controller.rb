@@ -9,13 +9,13 @@ module Admin
       #   send_foo_updated_email(requested_resource)
       # end
 
-      # Override this method to specify custom lookup behavior.
-      # This will be used to set the resource for the `show`, `edit`, and `update`
-      # actions.
-      #
-      # def find_resource(param)
-      #   Foo.find_by!(slug: param)
-      # end
+      # One audit by id, looked up unscoped so Audited::AuditPolicy#show? decides who may open it: a support
+      # user opening an audit of a client not mapped to them is refused with "Access Denied"
+      # (Admin::ApplicationController) instead of the scoped lookup's 404, so show? is never bypassed
+      # (openspec/changes/fix-audit-trail-client-scope, X6). The list itself stays scoped (resolve_admin, X5).
+      def find_resource(param)
+        resource_class.find(param)
+      end
 
       # The result of this lookup will be available as `requested_resource`
 

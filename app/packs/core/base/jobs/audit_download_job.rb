@@ -4,8 +4,10 @@ class AuditDownloadJob < ApplicationJob
     @user = User.find(user_id)
     # Ensure we can only download audits that the user has access to
     @audits = AuditPolicy::Scope.new(@user, Audit).resolve
-    # Apply the filters
-    @audits = @audits.ransack(params[:q]).result.order(id: :desc)
+    # Apply the screen's filters (one record, one user, dates) and its row cap, so the file holds the rows
+    # the screen listed and never the firm's whole history in one job (AuditTrailFilter)
+    @audits = AuditTrailFilter.apply(@audits.ransack(params[:q]).result.includes(:user).order(id: :desc), params)
+    @audits = @audits.limit(AuditTrailFilter::DOWNLOAD_LIMIT) if AuditTrailFilter.download_capped?(params)
 
     # Render the XL
     controller = ActionController::Base.new
