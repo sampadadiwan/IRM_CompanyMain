@@ -18,6 +18,8 @@ module KpiCumulative
   included do
     # Stores errors encountered during the cumulation process.
     attr_accessor :autofill_errors
+    # Set by KpiCumulateJob so names share their reads (see KpiCumulationPreload); nil reads the database
+    attr_accessor :cumulation_preload
   end
 
   # Entry point for the cumulation process. Determines the mode of operation from the
@@ -77,7 +79,13 @@ module KpiCumulative
   # Worked examples H3, E1, E4 - openspec/changes/bulk-path-query-optimisation/business-rules.md
   def with_cumulation_lookup
     tag = kpi_report&.tag_list
-    @cumulation_lookup = tag.present? ? build_cumulation_lookup(tag) : nil
+    @cumulation_lookup = if tag.blank?
+                           nil
+                         elsif cumulation_preload
+                           cumulation_preload.reports(entity_id, portfolio_company_id, tag) { build_cumulation_lookup(tag) }
+                         else
+                           build_cumulation_lookup(tag)
+                         end
     yield
   ensure
     @cumulation_lookup = nil
@@ -116,12 +124,18 @@ module KpiCumulative
     # We need to compute for all existing Quarterly and YTD reports for this PC
     kpi_reports = KpiReport.where(portfolio_company_id: portfolio_company_id)
 
+    # This KPI's saved rows, read once for all the reports (first by id per report, as find_by picked)
+    saved = Kpi.approved.where(kpi_report_id: kpi_reports.map(&:id), name: name, entity_id: entity_id)
+               .order(:id).to_a.group_by(&:kpi_report_id).transform_values(&:first)
+    # And the figures the formula reads, for all the reports at once
+    figures = Kpi.approved.where(kpi_report_id: kpi_reports.map(&:id)).select(:id, :name, :value, :kpi_report_id).to_a.group_by(&:kpi_report_id)
+
     kpi_reports.each do |report|
       # Only compute if value is not already present
-      existing_kpi = Kpi.approved.find_by(kpi_report: report, name: name, entity_id: entity_id)
+      existing_kpi = saved[report.id]
 
       # If the KPI is missing or has no value, we compute it.
-      compute_value_for_report(report, mapping.compute_formula, force: force) if existing_kpi.nil? || existing_kpi.value.nil? || force
+      compute_value_for_report(report, mapping.compute_formula, figures.fetch(report.id, []), force: force) if existing_kpi.nil? || existing_kpi.value.nil? || force
     end
   end
 
@@ -146,14 +160,15 @@ module KpiCumulative
   #
   # @param report [KpiReport] The report context for the computation.
   # @param formula [String] The formula to evaluate (e.g., "Revenue - Cost").
+  # @param report_kpis [Array<Kpi>] the report's approved KPIs.
   # @param force [Boolean] Whether to overwrite existing values.
-  def compute_value_for_report(report, formula, force: false)
+  def compute_value_for_report(report, formula, report_kpis, force: false)
     # Numeric computation without eval (N1: FormulaSandbox.numeric_fold)
     # Formula example: Revenue - Cost
     # Replace KPI Names with the value of that KPI in the same report
 
     clean_formula = formula.dup
-    kpis_in_report = Kpi.approved.where(kpi_report: report).index_by(&:name)
+    kpis_in_report = report_kpis.index_by(&:name)
 
     # G33 (client onboarding): a report holding none of the formula's KPIs cannot hold this one either —
     # a P&L sum on a balance-sheet-only report. Skip it; only a partial set is an error (below).
@@ -231,9 +246,11 @@ module KpiCumulative
   # @param mode [Symbol] :sum (cumulate) or :last (forward fill), see KpiCumulationPlanner
   def plan_and_reconcile(mode, force: false, note: nil)
     with_cumulation_lookup do
-      existing = fetch_existing_cumulative_kpis.to_a
+      rows = cumulation_preload&.take_rows(self)
+      existing = rows ? rows[:cumulative] : fetch_existing_cumulative_kpis.to_a
+      months = rows ? rows[:months] : fetch_related_monthly_kpis
       planned = KpiCumulationPlanner.plan(
-        months: fetch_related_monthly_kpis.map { |kpi| { as_of: kpi.kpi_report.as_of, value: kpi.value } },
+        months: months.map { |kpi| { as_of: kpi.kpi_report.as_of, value: kpi.value } },
         quarters: existing.select { |kpi| kpi.kpi_report.period.casecmp?("Quarter") }
                           .map { |kpi| { as_of: kpi.kpi_report.as_of, value: kpi.value, calculated: kpi.calculated_cumulative? } },
         fy_start_month: fiscal_start_month, mode: mode, today: Date.current, tag: kpi_report.tag_list
@@ -263,7 +280,7 @@ module KpiCumulative
         # process_cumulative_kpi, because the compute path also calls that for every period and keeps its own rows.
         next if current && !current.calculated_cumulative?
 
-        process_cumulative_kpi(nil, row[:value], row[:period], nil, row[:as_of], note: note, force: force)
+        process_cumulative_kpi(nil, row[:value], row[:period], nil, row[:as_of], note: note, force: force, current: current)
       end
 
       # E12, E13: a calculated row the plan no longer expects goes (hard delete: Kpi has no audit trail). A row a person
@@ -305,7 +322,7 @@ module KpiCumulative
   #
   # @return [ActiveRecord::Relation]
   def fetch_existing_cumulative_kpis
-    entity.kpis.approved.joins(:kpi_report).preload(:kpi_report, :investor_kpi_mapping)
+    entity.kpis.approved.joins(:kpi_report).preload(:kpi_report, :investor_kpi_mapping, :entity)
           .where(name: name, portfolio_company_id: portfolio_company_id)
           .where(kpi_reports: { tag_list: kpi_report.tag_list, period: Kpi::CUMULATIVE_PERIODS })
           .order("kpi_reports.as_of ASC")
@@ -324,7 +341,8 @@ module KpiCumulative
   # @param tag_list [String, nil] report tag (Actual/Budget/IC) to scope the target report lookup.
   #   Callers in the cumulation/forward_fill path pass nil (falls back to self.kpi_report.tag_list);
   #   the compute path passes the report's tag explicitly because the in-memory Kpi has no kpi_report.
-  def process_cumulative_kpi(_curr_kpi, cumulative_sum, period, _start_date, end_date, note: nil, user_id: nil, force: false, tag_list: nil)
+  # @param current [Kpi, nil] the saved row for this period, when the reconciler already read it
+  def process_cumulative_kpi(_curr_kpi, cumulative_sum, period, _start_date, end_date, note: nil, user_id: nil, force: false, tag_list: nil, current: nil)
     note ||= "Auto-generated #{period} cumulative"
     tag_list ||= kpi_report&.tag_list
     Rails.logger.debug { "Kpi:  [#{name}] Processing #{period} KPI for #{end_date}, value: #{cumulative_sum}, tag: #{tag_list}" }
@@ -337,8 +355,17 @@ module KpiCumulative
     find_conditions = { period: period, as_of: end_date, entity_id: entity_id, portfolio_company_id: portfolio_company_id }
     find_conditions[:tag_list] = tag_list if tag_list.present?
     report_for_period = lookup ? lookup[:reports][lookup_key] : KpiReport.find_by(find_conditions)
+    # A shared lookup can hold a report whose creation was rolled back with its KPI's reconcile: forget it
+    if lookup && report_for_period && !report_for_period.persisted?
+      lookup[:reports].delete(lookup_key)
+      report_for_period = nil
+    end
 
-    # Fresh every time (not from the lookup): see build_cumulation_lookup for why KPIs aren't held
+    # Nothing to write: the row the reconciler read already holds this figure (with its mapping and marker), so
+    # don't read it again. Without this every unchanged period cost a query.
+    return if !force && current && report_for_period && current.kpi_report_id == report_for_period.id && unchanged_cumulative?(current, cumulative_sum)
+
+    # A row about to be written is read fresh: see build_cumulation_lookup for why KPIs aren't held
     cumulative_kpi = report_for_period&.kpis&.approved&.find_by(
       entity_id: entity_id,
       name: name,
@@ -346,6 +373,7 @@ module KpiCumulative
     )
 
     if cumulative_kpi
+      share_associations(cumulative_kpi, report_for_period)
       # Backfill mapping on existing cumulated KPIs that predate mapping inheritance.
       # Without the mapping the grid view cannot match the KPI to its row and shows N/A.
       cumulative_kpi.investor_kpi_mapping ||= investor_kpi_mapping || fallback_investor_kpi_mapping
@@ -375,17 +403,21 @@ module KpiCumulative
 
     create_conditions = { period: period, as_of: end_date, entity_id: entity_id, portfolio_company_id: portfolio_company_id, user_id: user_id }
     create_conditions[:tag_list] = tag_list if tag_list.present?
-    report_for_period ||= KpiReport.find_or_create_by(create_conditions)
+    # No second search: the one above (without the user condition) already found none. The entity and user objects
+    # are handed over so saving the new report doesn't fetch them again.
+    report_for_period ||= KpiReport.new(create_conditions).tap do |report|
+      report.entity = entity
+      report.user = source_report.user if user_id && source_report&.user_id == user_id
+      report.save
+    end
     # E1: a report created here is what a later step's find_by would now return - add it to the lookup
     # (only once saved: a report that failed to save would not be found by find_by either)
     lookup[:reports][lookup_key] ||= report_for_period if lookup && report_for_period.persisted?
 
-    kpi = Kpi.approved.find_or_initialize_by(
-      entity_id: entity_id,
-      name: name,
-      portfolio_company_id: portfolio_company_id,
-      kpi_report: report_for_period
-    )
+    # No second lookup: the search above found no approved row for this report (and a new report has none)
+    kpi = Kpi.approved.new(entity_id: entity_id, name: name, portfolio_company_id: portfolio_company_id)
+    kpi.kpi_report = report_for_period
+    share_associations(kpi, report_for_period)
 
     # Cumulative KPIs inherit the source KPI's mapping (same name/entity, just a different
     # period). Without a mapping the new record fails Kpi's investor_kpi_mapping_id presence
@@ -405,11 +437,26 @@ module KpiCumulative
     record_autofill_save_error(kpi, period, end_date) unless kpi.save
   end
 
+  # Whether the reconciler's copy of a row needs no write (the same tests the write path below applies)
+  def unchanged_cumulative?(row, value)
+    row.investor_kpi_mapping.present? && row.source == Kpi::AUTO_CUMULATION_SOURCE && row.value.to_d.round(6) == value.to_d.round(6)
+  end
+
+  # Hands a target row the objects this KPI already holds. Its save validates the entity and its RAG callback reads
+  # the report and mapping; each was fetched again for every period written.
+  def share_associations(row, report)
+    row.entity = entity if row.entity_id == entity_id
+    row.association(:kpi_report).target = report if report && row.kpi_report_id == report.id
+    row.association(:investor_kpi_mapping).target = investor_kpi_mapping if investor_kpi_mapping && row.investor_kpi_mapping_id == investor_kpi_mapping.id
+  end
+
   # Legacy source KPIs (created before mapping assignment existed) may drive cumulation without
   # being linked to their mapping. `name` on a cumulating KPI is already the standard KPI name,
   # so the (entity, investor, standard_kpi_name) lookup finds the right mapping to inherit.
   def fallback_investor_kpi_mapping
-    InvestorKpiMapping.find_by(entity_id: entity_id, investor_id: portfolio_company_id, standard_kpi_name: name)
+    return @fallback_investor_kpi_mapping if defined?(@fallback_investor_kpi_mapping)
+
+    @fallback_investor_kpi_mapping = InvestorKpiMapping.find_by(entity_id: entity_id, investor_id: portfolio_company_id, standard_kpi_name: name)
   end
 
   def record_autofill_destroy_error(kpi)

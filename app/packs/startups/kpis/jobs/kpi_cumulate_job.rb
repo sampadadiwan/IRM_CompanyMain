@@ -121,23 +121,29 @@ class KpiCumulateJob < ApplicationJob
     # report holding that name (Quarter/YTD/Year reports included), re-reading the same inputs and writing
     # nothing new. Each key is now cumulated once per run (D3, approved 2026-10-22; E3).
     cumulated = Set.new
+    # The autofill KPIs of all those reports, read in one go (one query per report otherwise). Reading them up front
+    # is safe: a row this run creates carries the name and mapping of one already cumulated, so it would be skipped.
+    autofill_kpis = Kpi.joins(:investor_kpi_mapping)
+                       .where(kpi_report_id: kpi_reports.map(&:id), investor_kpi_mappings: { autofill: %w[cumulate forward_fill] })
+                       .preload(:investor_kpi_mapping, :entity, :portfolio_company, kpi_report: :user)
+                       .order(:id).to_a
+    preload = KpiCumulationPreload.new(autofill_kpis)
+    autofill_kpis = autofill_kpis.group_by(&:kpi_report_id)
+
     kpi_reports.each do |kpi_report|
       Rails.logger.debug { "Cumulating KPIs for KpiReport ID: #{kpi_report.id}" }
       send_notification("Processing KPI cumulation for KpiReport ID: #{kpi_report.id} (As of: #{kpi_report.as_of})", user_id, :info)
 
       # Run Cumulate and Forward Fill
       # This might create new KPIs for Quarter/YTD reports or update existing ones
-      # preload: autofill reads each KPI's mapping (one query per KPI otherwise)
-      kpi_report.kpis.joins(:investor_kpi_mapping)
-                .where(investor_kpi_mappings: { autofill: %w[cumulate forward_fill] })
-                .preload(:investor_kpi_mapping)
-                .find_each do |kpi|
-                  # E3: what autofill's result depends on - the name, the report tag it reads, its mapping, company and entity
-                  next unless cumulated.add?([kpi.name, kpi_report.tag_list, kpi.investor_kpi_mapping_id, kpi.portfolio_company_id, kpi.entity_id])
+      autofill_kpis.fetch(kpi_report.id, []).each do |kpi|
+        # E3: what autofill's result depends on - the name, the report tag it reads, its mapping, company and entity
+        next unless cumulated.add?([kpi.name, kpi_report.tag_list, kpi.investor_kpi_mapping_id, kpi.portfolio_company_id, kpi.entity_id])
 
-                  kpi.autofill(force: force)
-                  @error_msgs.concat(kpi.autofill_errors) if kpi.respond_to?(:autofill_errors) && kpi.autofill_errors.present?
-                end
+        kpi.cumulation_preload = preload
+        kpi.autofill(force: force)
+        @error_msgs.concat(kpi.autofill_errors) if kpi.respond_to?(:autofill_errors) && kpi.autofill_errors.present?
+      end
 
       kpi_report.update_columns(autofill_completed: true)
     rescue StandardError => e

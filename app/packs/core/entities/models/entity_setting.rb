@@ -2,6 +2,10 @@
 # This enables us to make the Entity small as its used in every request,
 # while moving other attributes to EntitySetting
 class EntitySetting < ApplicationRecord
+  # KpiDateUtils memoizes the fiscal-year offset for a request / job
+  after_save { UnitOfWorkCache.clear(:fy_month_offset) }
+  after_rollback { UnitOfWorkCache.clear(:fy_month_offset) }
+
   # M3 (OWASP 2026-11): each firm's own third-party credentials, encrypted at rest with the app's Active Record
   # encryption keys (existing rows converted by migration 20261109130000). Read and written as plain strings through
   # the model, so every caller (WhatsApp, Digio, the LLM clients) is unchanged.

@@ -872,21 +872,33 @@ class KpiWorkbookReader
     # get separate KpiReports
     key = "#{parsed_period}:#{period_type}:#{effective_tag_list}"
     # Find or create a KPI report for the portfolio company, period, and tag
-    @results[key] ||= KpiReport.where(
-      entity_id: @kpi_report.entity_id,
+    @results[key] ||= (existing_reports[report_key(parsed_period, period_type, effective_tag_list)] || KpiReport.create(
+      entity: @kpi_report.entity,
       tag_list: effective_tag_list,
       as_of: parsed_period,
       period: period_type,
       portfolio_company_id: @portfolio_company_id
-    ).first_or_create.tap do |report|
+    )).tap do |report|
       # Assign the user if the report is newly created
-      report.user ||= @user
+      report.user = @user if report.user_id.nil?
       report.save! unless report.persisted?
     end
 
     Rails.logger.debug { "KPI Report: #{period} #{parsed_period} #{period_type} #{@portfolio_company.name}" }
     Rails.logger.debug @results[key]
     @results[key]
+  end
+
+  # The company's reports, read once per import instead of once per period column. First by id per key, as the
+  # first_or_create this replaces picked. A report created here is held in @results.
+  def existing_reports
+    @existing_reports ||= KpiReport.where(entity_id: @kpi_report.entity_id, portfolio_company_id: @portfolio_company_id)
+                                   .order(:id).each_with_object({}) { |report, found| found[report_key(report.as_of, report.period, report.tag_list)] ||= report }
+  end
+
+  # Period and tag compared without case, as MySQL's collation compared them
+  def report_key(as_of, period, tag)
+    [as_of&.to_date, period&.downcase, tag&.downcase]
   end
 
   # Saves a single KPI data point into the database as an unapproved record.
@@ -933,7 +945,8 @@ class KpiWorkbookReader
       investor_kpi_mapping_id: investor_kpi_mapping&.id
     )
     # The entity object (loaded once per import) for a new KPI, so its save doesn't fetch it again
-    kpi.entity = @portfolio_company.entity if kpi.new_record? && @portfolio_company
+    kpi.entity = @portfolio_company.entity if @portfolio_company && kpi.entity_id == @portfolio_company.entity_id
+    kpi.association(:kpi_report).target = kpi_report
 
     kpi.investor_kpi_mapping = investor_kpi_mapping if investor_kpi_mapping.present?
 
@@ -1004,14 +1017,27 @@ class KpiWorkbookReader
     @kpi_maps ||= {}
     @kpi_maps[kpi_report.id] ||= begin
       unapproved = {}
-      kpi_report.kpis.unapproved.where(portfolio_company_id: @portfolio_company_id, entity_id: @portfolio_company&.entity_id)
-                .order(:id).each { |kpi| unapproved[kpi_map_key(kpi.name, kpi.investor_kpi_mapping_id)] ||= kpi }
-      # No entity filter, matching the approved find_by this replaces
       approved = {}
-      kpi_report.kpis.approved.where(portfolio_company_id: @portfolio_company_id)
-                .order(:id).each { |kpi| approved[kpi_map_key(kpi.name, kpi.investor_kpi_mapping_id)] ||= kpi }
+      report_kpis(kpi_report).each do |kpi|
+        next unless kpi.portfolio_company_id == @portfolio_company_id
+
+        # No entity filter on approved rows, matching the approved find_by this replaces
+        if kpi.approved?
+          approved[kpi_map_key(kpi.name, kpi.investor_kpi_mapping_id)] ||= kpi
+        elsif kpi.entity_id == @portfolio_company&.entity_id
+          unapproved[kpi_map_key(kpi.name, kpi.investor_kpi_mapping_id)] ||= kpi
+        end
+      end
       { unapproved: unapproved, approved: approved }
     end
+  end
+
+  # The KPIs of every existing report, in one query; a report this import created has none
+  def report_kpis(kpi_report)
+    return [] if kpi_report.previously_new_record?
+
+    @report_kpis ||= Kpi.where(kpi_report_id: existing_reports.values.map(&:id)).order(:id).to_a.group_by(&:kpi_report_id)
+    @report_kpis.fetch(kpi_report.id) { kpi_report.kpis.order(:id).to_a }
   end
 
   # Names are compared the way MySQL's case-insensitive collation compared them in the queries this replaces

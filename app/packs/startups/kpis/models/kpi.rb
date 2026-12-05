@@ -254,6 +254,7 @@ class Kpi < ApplicationRecord
        )
        .where('kpi_reports.as_of > ?', kpi_report.as_of)
        .order('kpi_reports.as_of asc')
+       .preload(:investor_kpi_mapping, :kpi_report, :entity) # what its recompute_rag_status! reads
        .first
   end
 
@@ -333,6 +334,10 @@ class Kpi < ApplicationRecord
   # regardless of why it got re-checked, so cascading broadly here is always safe — at worst,
   # one extra cheap query when a leg doesn't apply.
   def cascade_dependent_rag_recompute!
+    # A dependent only changes if its own mapping has a RAG rule. With none for this company there is nothing to
+    # find, so skip the two lookups every approved save would otherwise make.
+    return if portfolio_company_id && !InvestorKpiMapping.rag_rules_for?(portfolio_company_id, entity_id)
+
     Kpi.joins(:kpi_report)
        .where(name: name, portfolio_company_id: portfolio_company_id, 'kpi_reports.as_of': kpi_report.as_of)
        .where.not(id: id)
