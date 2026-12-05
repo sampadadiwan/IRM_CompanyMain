@@ -359,11 +359,12 @@
         </ul>
 
         <figure style="margin:34px 0">
-          <div class="ix-map" role="img" aria-label="CapHive in the middle as the system of record. On the left, data comes in: a portfolio company's Tally export goes through the KPI import as unapproved KPIs, and spreadsheet uploads go through validated import templates. On the right, data goes out: event cards to a Microsoft Teams channel, signed webhook messages to your own HTTPS endpoint, and read-only answers to your AI client over MCP.">
+          <div class="ix-map" role="img" aria-label="CapHive in the middle as the system of record. On the left, data comes in: a portfolio company's Tally export goes through the KPI import as unapproved KPIs, spreadsheet uploads go through validated import templates, and deals won in HubSpot wait on a Review tab. On the right, data goes out: event messages to a Slack or Microsoft Teams channel, each LP's commitment figures to HubSpot, signed webhook messages to your own HTTPS endpoint, and read-only answers to your AI client over MCP.">
             <div>
               <div class="ix-col-h">Comes in</div>
               <div class="ix-box"><strong>A portfolio company's Tally books</strong><span>uploaded export → KPI import → unapproved KPIs</span></div>
               <div class="ix-box"><strong>Your spreadsheets</strong><span>import templates → validated on arrival</span></div>
+              <div class="ix-box"><strong>Won deals in HubSpot</strong><span>fetched to a Review tab → nothing created until accepted</span></div>
             </div>
             <div class="ix-arrow" aria-hidden="true">→</div>
             <div class="ix-hub">
@@ -379,7 +380,8 @@
             <div class="ix-arrow" aria-hidden="true">→</div>
             <div>
               <div class="ix-col-h">Goes out</div>
-              <div class="ix-box"><strong>A Microsoft Teams channel</strong><span>event cards + &ldquo;Open in CapHive&rdquo;</span></div>
+              <div class="ix-box"><strong>A Slack or Teams channel</strong><span>event messages + &ldquo;Open in CapHive&rdquo;</span></div>
+              <div class="ix-box"><strong>HubSpot</strong><span>each LP's commitment figures</span></div>
               <div class="ix-box"><strong>Your own systems</strong><span>signed webhook messages over HTTPS</span></div>
               <div class="ix-box"><strong>Your AI client</strong><span>read-only, over MCP</span></div>
             </div>
@@ -472,6 +474,8 @@ X-CapHive-Signature: t=1796293800,v1=&lt;hex HMAC-SHA256&gt;
         <h3>What you can connect today</h3>
         <figure style="margin:20px 0" class="ix-table"><table><thead><tr><th>System</th><th>Direction</th><th>How it connects</th><th>What moves</th></tr></thead><tbody>
           <tr><td><strong>Microsoft Teams</strong></td><td>Out</td><td>A form: a name and the channel's Workflows address</td><td>A card for each event, with a link to the record</td></tr>
+          <tr><td><strong>Slack</strong></td><td>Out (and in, if switched on)</td><td>Sign in to Slack, approve <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> and pick the channel</td><td>A message for each event, with a link to the record. If you switch it on, a Slack message can be saved as a note, task or calendar event, as the matching <span class="wordmark"><span class="wm-cap">Cap</span>Hive</span> user</td></tr>
+          <tr><td><strong>HubSpot</strong></td><td>Both</td><td>Sign in to HubSpot and allow access, then match investors to HubSpot companies</td><td>Out: each matched LP's commitment figures (committed, called, paid, unfunded, distributed) with a link back. In: won deals, to a Review tab, where nothing is created until an admin accepts it. The commitment object needs a HubSpot Enterprise portal</td></tr>
           <tr><td><strong>Webhook</strong></td><td>Out</td><td>A form: a name and any public HTTPS address</td><td>Signed JSON for each event, to any system you run</td></tr>
           <tr><td><strong>Tally</strong></td><td>In</td><td>Name the company as it appears in Tally, then upload its XML export</td><td>A portfolio company's monthly figures, as unapproved KPIs</td></tr>
           <tr><td><strong>Your AI client</strong></td><td>Read</td><td>Sign in over MCP with your own login</td><td>Read-only answers from the record (<a href="fund-data-in-your-ai-client.html">how it works</a>)</td></tr>
@@ -483,16 +487,9 @@ X-CapHive-Signature: t=1796293800,v1=&lt;hex HMAC-SHA256&gt;
         <h3>Coming soon</h3>
         <p>These connections are built. Before we switch one on, it needs an app registered with the vendor in your region and a final check against the vendor's live service. Tell us which ones you need first, and we will bring those forward.</p>
         <div class="ix-soon-group">
-          <h4>Messaging</h4>
-          <div class="ix-grid">
-            <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>Slack</strong><span>Event messages to a channel, like the Teams card, and Slack messages saved into the record</span></div>
-          </div>
-        </div>
-        <div class="ix-soon-group">
           <h4>CRM</h4>
           <div class="ix-grid">
             <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>Salesforce</strong><span>LP figures out, won opportunities in for review</span></div>
-            <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>HubSpot</strong><span>LP figures out, won opportunities in for review</span></div>
             <div class="ix-box"><span class="ix-tag">Coming soon</span><strong>Dynamics 365</strong><span>LP figures out, won opportunities in for review</span></div>
           </div>
         </div>
@@ -533,7 +530,7 @@ X-CapHive-Signature: t=1796293800,v1=&lt;hex HMAC-SHA256&gt;
         <ul>
           <li><strong>An event.</strong> A capital call approved, an investor's remittance marked Paid, or a distribution approved, sent once the change is saved.</li>
           <li><strong>An upload.</strong> For Tally, each export uploaded is one run. <strong>Sync now</strong> applies the latest upload again, for example after you change a mapping. Nothing runs on a timer.</li>
-          <li><strong>A test.</strong> <strong>Send test message</strong> sends a signed "ping" to a webhook, or a test card to a Teams channel, so you can check the far end before any real event.</li>
+          <li><strong>A test.</strong> <strong>Send test message</strong> sends a signed "ping" to a webhook, or a test message to a Slack or Teams channel, so you can check the far end before any real event.</li>
         </ul>
 
         <h3>When something fails</h3>
