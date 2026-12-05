@@ -495,9 +495,10 @@ Click **Open** on a set (or follow the link after generating). The page shows:
 
 - **The header** — the period, the status (**Generating…**, **Draft**, **Failed**, **Locked**, plus **Changed since locked** when relevant), *Built from accounting run #…*, and who locked it and when.
 - **Buttons** — **Regenerate** and **Lock** on drafts; **Excel** and **PDF** once the statements are ready.
+- **The small cards under the header** — each says one thing about the figures and opens the detail. *Since locked* (locked sets): whether today's records still give the locked figures, and when they were last compared; **Check now** compares again. *Account entries*: **View statement lines** opens the saved lines, whose names you use in document templates. Funds with the fund ledger also get *Checks* and *Bank*.
 - **Banners** — the run failed (with the reason and a link to the fund's allocation runs); entries aren't mapped (with **Map them**, which opens the Accounts tab for this period); or the data changed since locking.
 - **The statement tabs** — one per statement.
-- **The Checks panel** — each check as Passed, Failed (with the difference), Skipped (with why), and any warnings. For funds with the fund ledger it is folded into one line (*N of M checks agree*, warnings, whether today's records still give the figures) with **Show checks** to open it and **Close the period** for the full comparison; other funds see the full panel.
+- **The Checks panel** — each check as Passed, Failed (with the difference), Skipped (with why), and any warnings. For funds with the fund ledger it is folded into the *Checks* card (*N of M checks agree*, any apart, warnings): click **Show checks** to open it, or **Close the period** on the *Bank* card for the full comparison; other funds see the full panel.
 
 **Columns:**
 
@@ -763,8 +764,8 @@ The accounts, the layout of each statement found and the mapping rules are saved
 
 ### Troubleshooting and edge cases
 
-**Why are the checks folded into one line on the statement page?**
-For funds with the fund ledger the statement page shows the checks as one line (*N of M checks agree*, warnings, and whether today's records still give the figures). Click **Show checks** to open them, or **Close the period** to see each check as what the ledger says compared with what it is checked against. Funds without the ledger see the full panel.
+**Why are the checks folded into a small card on the statement page?**
+For funds with the fund ledger the statement page sums up the checks in a small card (*N of M checks agree*, any apart, warnings), so the figures stay near the top. Click **Show checks** to open them, or **Close the period** on the *Bank* card to see each check as what the ledger says compared with what it is checked against. Funds without the ledger see the full panel.
 
 **Why is Lock greyed out?**
 Hover over it for the reason: entries are still unmapped, a check failed, or the set is still generating. Map or exclude the entries, fix the data or mapping, then click **Regenerate**.

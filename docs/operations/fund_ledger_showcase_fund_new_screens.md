@@ -292,7 +292,7 @@ flowchart LR
 | Account **Edit** form | The account page's **Settings** tab |
 | **Layout** tab | **⚙ Setup** → Layouts |
 | **Settings** tab (statements) | **⚙ Setup** → Statement settings |
-| Statement page: Checks panel | One line on the statement, with *Show checks*; the full detail on **Close the period** |
+| Statement page: Checks panel | A small *Checks* card on the statement, with *Show checks*; the full detail on **Close the period** |
 | The drill-down popup | The **trace panel**: drill path, subtotals by source, the same lines table as every ledger |
 | Six-step setup wizard | **Four questions** (⚙ Setup → Review setup answers) |
 | Old links (Overview, old wizard steps) | Redirect to their new home |
@@ -654,7 +654,7 @@ The **Periods** card on the right lists every period, newest first, each locked 
 records against the locked figures), **Audit support as locked**, and **Unlock**; *Before 01/04/2026* shows *Opening
 balances, JV #62*. **Generate any period** opens the Statements tab for other date ranges.
 
-On the statement page itself, Q1's checks are one line: *"4 of 5 checks agree · Cash reconciliation: ₹10,000 apart,
+On the statement page itself, Q1's checks are small cards: *"4 of 5 checks agree · Cash reconciliation: ₹10,000 apart,
 explained at lock · 2 warnings · Today's records still give these figures"*, with **Show checks** and **Close the period**.
 
 ## 10. Q2: journal vouchers on the new screens
@@ -830,7 +830,7 @@ things are and how many clicks they take.
 |---|---|---|---|
 | L1 | Funds **without** the ledger also see Mapping renamed to Accounts, with Layout and Settings moved behind ⚙ Setup (decided: one design for every fund) | Financial Statements users without the ledger | The same page, one click to Setup |
 | L2 | Checks updating live beside the rules on the old Mapping tab | Anyone mapping a new fund | The checks line on Accounts, with Show the checks |
-| L3 | The full Checks panel on the statement page (ledger funds) | Reviewers and auditors | One line with Show checks; funds without the ledger keep the full panel |
+| L3 | The full Checks panel on the statement page (ledger funds) | Reviewers and auditors | A small card with Show checks; funds without the ledger keep the full panel |
 | L4 | One more click to Layout, Settings, the Day book and system accounts | Frequent users | ⚙ Setup and All transactions are on every page |
 | L5 | The Overview as one dashboard | Anyone wanting it all at a glance | Close the period + ⚙ Setup |
 | L6 | The stat cards | — | The count on the Journal vouchers tab |

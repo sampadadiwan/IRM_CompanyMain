@@ -577,7 +577,7 @@ card and a **Sample upload format** link (`/sample_uploads/fund_ledger_journals.
 | **Lock** | Freeze the figures ([C7](#c7-lock--with-a-reason-because-of-the-5000-cash-difference)). Greyed out with the reason in its tooltip when it can't be locked: "Map or exclude N entries before locking.", "Checks must pass before locking: Balance failed.", … |
 | **Excel** / **PDF** | Downloads ([C6](#c6-excel-download)). |
 | Banners | *Generating…*, *The statements run failed* (with a link to the allocation runs), *N account entries aren't mapped… so Lock is disabled* (**Map them**), *Changed since locked* (lists the accounts whose current figures differ from the frozen ones). |
-| Note on saved lines | The figures are also saved as account entries of type "Financial Statement", named "FS · *line*"; **View statement lines** opens them. |
+| **View statement lines** | Opens the figures as saved account entries: type "Financial Statement", named "FS · *line*" (its tooltip says so). |
 | **Statement switcher** | Pills: Balance Sheet · Profit & Loss · Changes in Partners' Capital · any schedules. |
 | **Statement table** | The selected statement. With the ledger on, every account figure in the **period**, **year to date** and **balance** columns is a **link** (tooltip "See every transaction behind this figure"). |
 | **Income by tax type** | Below the statement: **Tax type** · **This period** · **Year to date** — income and gain accounts grouped by their tax type; untagged ones under "Not tagged". |
