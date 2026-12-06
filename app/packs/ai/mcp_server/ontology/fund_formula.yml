@@ -1,0 +1,92 @@
+# Ontology for FundFormula as exposed over MCP (add-support-assistant, new tools 6 and 7).
+---
+entity: fund_formula
+label: Fund Formula
+model: FundFormula
+description: >-
+  One allocation rule of a fund — how a fee, expense, income or other amount is worked out and
+  spread across investors when an allocation run runs. Formulas run in sequence order.
+
+relationships:
+  fund:
+    target: fund
+    cardinality: many_to_one
+    note: The fund the formula belongs to.
+    resolve_with: list_funds
+
+fields:
+  name:
+    type: string
+    description: The formula's name, e.g. "Management Fee".
+    sortable: true
+  rule_type:
+    type: string
+    description: What kind of rule it is (e.g. allocation, computation, percentage).
+    sortable: true
+  entry_type:
+    type: string
+    description: The account entry type the formula produces.
+    sortable: true
+  rule_for:
+    type: string
+    description: Accounting or reporting.
+    sortable: true
+  enabled:
+    type: boolean
+    description: Whether the formula runs.
+    sortable: true
+  sequence:
+    type: integer
+    description: Order in which the formula runs within a run.
+    sortable: true
+    aggregatable: false
+  description:
+    type: text
+    description: The fund manager's description of the formula.
+    sortable: false
+  tag_list:
+    type: string
+    description: Comma-separated tags.
+    sortable: false
+    groupable: false
+
+returned_only:
+  id:
+    type: integer
+    description: Formula ID — pass it to explain_fund_formula.
+  fund:
+    type: string
+    description: Name of the fund.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the formula.
+
+tools:
+  list_fund_formulas:
+    kind: list
+    summary: >-
+      Use it to find the rule behind an amount: which formulas a fund runs, in what order, and
+      whether they are enabled. Then explain_fund_formula for one formula's working.
+    params:
+      fund_ids:
+  explain_fund_formula:
+    kind: detail
+    summary: >-
+      Use it after list_fund_formulas to see one formula's rule: its expression, the description and
+      the stored explanation, to explain in plain words how the amount is worked out.
+    params:
+      id:
+        type: integer
+        description: Fund formula ID, from list_fund_formulas.
+        required: true
+    returns:
+      id: Formula ID.
+      name: Formula name.
+      fund: Fund name.
+      rule_type: Kind of rule.
+      entry_type: Entry type produced.
+      sequence: Run order.
+      enabled: Whether it runs.
+      formula: The formula's expression as configured by the fund manager.
+      description: The fund manager's description.
+      explanation: The stored plain-English explanation, when one was generated.

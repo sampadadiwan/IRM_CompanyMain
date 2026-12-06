@@ -22,7 +22,7 @@ module AdminNavigationHelper
       resources: %w[documents folders e_signatures reports] },
     { label: "System", icon: "ti-settings",
       resources: %w[notifications quick_links quick_link_steps validation_rules validation_rule_overrides
-                    support_console_queries whatsapp_logs audited/audits] }
+                    support_console_queries support_assistant_reads whatsapp_logs audited/audits] }
   ].freeze
 
   OTHER_GROUP = { label: "Other", icon: "ti-dots" }.freeze

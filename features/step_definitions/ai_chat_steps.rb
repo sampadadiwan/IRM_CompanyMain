@@ -356,6 +356,8 @@ end
 Given('Golden Angels has the {string} agent {string} with chat on') do |agent_type, name|
   agent = FactoryBot.create(:support_agent, entity: @entity, agent_type:, name:, enabled: true,
                                             json_fields: { "chat_config" => { "enabled" => true } })
+  # add-support-assistant — the Customer Support chat sits behind the Support Assistant gate
+  enable_support_assistant!(@entity) if agent_type == "CustomerSupportAgent"
   @agents ||= {}
   @agents[agent_type] = agent
   @agent ||= agent

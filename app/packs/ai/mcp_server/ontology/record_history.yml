@@ -1,0 +1,29 @@
+# The change history of one record, over MCP (add-support-assistant, new tool 12).
+---
+entity: record_history
+label: Record History
+model: Audited::Audit
+description: >-
+  Who changed one record, when, and which fields — the record's own changes and those of its
+  associated records. Latest 50 changes.
+
+tools:
+  list_record_history:
+    kind: detail
+    summary: >-
+      Use it for "who changed this / when did this change" questions about one record.
+    params:
+      record_type:
+        type: string
+        description: "The record: CapitalCall, CapitalRemittance, CapitalDistribution, CapitalDistributionPayment, CapitalCommitment, Fund, Investor, InvestorKyc, Document, Approval, AllocationRun, FundFormula or ImportUpload."
+        required: true
+      record_id:
+        type: integer
+        description: The record's ID.
+        required: true
+    returns:
+      changed_at: When.
+      changed_by: Who (a person's name, or "system").
+      action: create, update or destroy.
+      record: The record changed (this one or an associated one).
+      fields: The fields that changed, old → new.

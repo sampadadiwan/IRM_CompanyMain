@@ -21,9 +21,9 @@ module SecurityFollowupsAHelpers
 
   # F1: the support SQL tool exactly as FmCsChatProvider wires it for this firm's CS agent and FM user
   def sfa_fm_query_tool(firm_name)
-    firm = sfa_firms.fetch(firm_name)
-    provider = FmCsChatProvider.new(support_agent: firm[:agent], target: firm[:user], analyst: firm[:user])
-    provider.tools.find { |tool| tool.is_a?(FmRunQueryTool) }
+    # Built as FmCsChatProvider built it before add-support-assistant (D7 unplugged it from the chat)
+    firm = sfa_firms.fetch(firm_name)[:entity]
+    FmRunQueryTool.new(entity_ids: [firm.id], accessible_fund_ids: Fund.where(entity_id: firm.id, deleted_at: nil).pluck(:id))
   end
 
   # F2: a kanban card of `firm` (on a fresh board, as the M12 steps make one) whose source is `source`
@@ -57,19 +57,9 @@ Given("these fund manager firms for the support SQL tool:") do |table|
 end
 
 When("the support agent of {string} runs the query {string}") do |firm_name, sql|
-  # The real FmCsChatProvider wiring; the LLM is replaced by the fixed SQL
+  # FmRunQueryTool as the chat used to build it; the LLM is replaced by the fixed SQL
   @run_query_response = sfa_fm_query_tool(firm_name).execute(sql:)
   puts "\n####FmRunQueryTool response####\n#{@run_query_response}\n"
-end
-
-When("the support agent of {string} runs the example query of its system prompt") do |firm_name|
-  # Drift guard: the one query the CS agent's prompt documents, run exactly as written there
-  firm = sfa_firms.fetch(firm_name)
-  prompt = FmCsChatProvider.new(support_agent: firm[:agent], target: firm[:user], analyst: firm[:user]).system_prompt
-  sql = prompt[/^\s*Example: (SELECT .+)$/, 1]
-  expect(sql).to be_present
-  @run_query_response = sfa_fm_query_tool(firm_name).execute(sql:)
-  puts "\n####FmRunQueryTool prompt example####\n#{sql}\n#{@run_query_response}\n"
 end
 
 Then("the support query executes") do

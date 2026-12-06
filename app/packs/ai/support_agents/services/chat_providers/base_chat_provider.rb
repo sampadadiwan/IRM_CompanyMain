@@ -45,26 +45,68 @@ class BaseChatProvider
     nil
   end
 
+  # ---- Opt-in hooks (openspec/changes/add-support-assistant, card ③) ------------------------------
+  # Every default below is what every chat did before the Support Assistant; only FmCsChatProvider
+  # overrides them, so the LP chat and the other agents' chats behave exactly as they did (H33, H34).
+
+  # @return [Boolean] true when the web window answers in a background job (SupportAssistantTurnJob)
+  #   instead of inline in the request
+  def self.runs_in_background?
+    false
+  end
+
+  # Per-turn facts the engine hands over before the tools are built: the code version the turn reads,
+  # the request it answers, and a callback for progress labels.
+  #
+  # @param code_rev [String, nil]
+  # @param request_id [String, nil]
+  # @param on_progress [#call, nil] called with the progress labels so far
+  # @return [self]
+  def turn_context(code_rev: nil, request_id: nil, on_progress: nil)
+    self
+  end
+
+  # @return [#call, nil] called with the final answer text, returns the text to save; nil: saved as is
+  def answer_filter
+    nil
+  end
+
+  # @return [Hash] merged into the saved assistant message's metadata; empty: nothing is added
+  def message_metadata
+    {}
+  end
+
+  # Called before each tool call, only for providers that cap tool calls (max_tool_iterations).
+  #
+  # @param _tool_call [RubyLLM::ToolCall]
+  def on_tool_call(_tool_call); end
+
   # Factory: resolves the right provider based on agent_type.
   # Each agent type maps to a domain-specific provider that supplies
   # the system prompt, context data, and tools for the chat.
   def self.resolve(support_agent:, target:, analyst:, channel: "web")
-    provider_class = case support_agent.agent_type
-                     when "CashFlowAssistantAgent" then defined?(CashFlowChatProvider) ? CashFlowChatProvider : DefaultChatProvider
-                     when "CallNoticeAgent" then defined?(CallNoticeChatProvider) ? CallNoticeChatProvider : DefaultChatProvider
-                     when "PortfolioReportAgent" then defined?(PortfolioChatProvider) ? PortfolioChatProvider : DefaultChatProvider
-                     when "PortfolioCompanyAgent" then defined?(PortfolioCompanyChatProvider) ? PortfolioCompanyChatProvider : DefaultChatProvider
-                     when "LpAssistantAgent" then defined?(LpChatProvider) ? LpChatProvider : DefaultChatProvider
-                     when "PortfolioAssistantAgent" then defined?(PortfolioAssistantChatProvider) ? PortfolioAssistantChatProvider : DefaultChatProvider
-                     when "CustomerSupportAgent" then defined?(FmCsChatProvider) ? FmCsChatProvider : DefaultChatProvider
-                     # PRD §12.3 — PresentationChatProvider loads SupportAgentReport.json_fields
-                     # as context so the GP can ask follow-ups without re-running the agent.
-                     when "PresentationAnalystAgent" then defined?(PresentationChatProvider) ? PresentationChatProvider : DefaultChatProvider
+    provider_class_for(support_agent).new(support_agent: support_agent, target: target, analyst: analyst, channel: channel)
+  end
 
-                     else DefaultChatProvider
-                     end
+  # The provider class for an agent, without building one (the chat window asks runs_in_background?).
+  #
+  # @param support_agent [SupportAgent]
+  # @return [Class<BaseChatProvider>]
+  def self.provider_class_for(support_agent)
+    case support_agent.agent_type
+    when "CashFlowAssistantAgent" then defined?(CashFlowChatProvider) ? CashFlowChatProvider : DefaultChatProvider
+    when "CallNoticeAgent" then defined?(CallNoticeChatProvider) ? CallNoticeChatProvider : DefaultChatProvider
+    when "PortfolioReportAgent" then defined?(PortfolioChatProvider) ? PortfolioChatProvider : DefaultChatProvider
+    when "PortfolioCompanyAgent" then defined?(PortfolioCompanyChatProvider) ? PortfolioCompanyChatProvider : DefaultChatProvider
+    when "LpAssistantAgent" then defined?(LpChatProvider) ? LpChatProvider : DefaultChatProvider
+    when "PortfolioAssistantAgent" then defined?(PortfolioAssistantChatProvider) ? PortfolioAssistantChatProvider : DefaultChatProvider
+    when "CustomerSupportAgent" then defined?(FmCsChatProvider) ? FmCsChatProvider : DefaultChatProvider
+    # PRD §12.3 — PresentationChatProvider loads SupportAgentReport.json_fields
+    # as context so the GP can ask follow-ups without re-running the agent.
+    when "PresentationAnalystAgent" then defined?(PresentationChatProvider) ? PresentationChatProvider : DefaultChatProvider
 
-    provider_class.new(support_agent: support_agent, target: target, analyst: analyst, channel: channel)
+    else DefaultChatProvider
+    end
   end
 
   private

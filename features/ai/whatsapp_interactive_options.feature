@@ -9,9 +9,10 @@ Feature: WhatsApp choices are tap-to-choose buttons and lists
 
   # ── Phase 1: the assistant and fund menus ─────────────────────────────────────────────────
 
-  # H5 — Happy path: with two assistants, the menu is two reply buttons; tapping
-  # "Investment queries" picks the LP assistant and the fund list follows
-  Scenario: The investor taps the investment assistant
+  # H5 — Happy path: the fund manager has both assistants, but Platform support is now the Support Assistant,
+  # for the fund manager's own team only (add-support-assistant X11): an investor is offered just the
+  # investment assistant, so it is picked without a menu and the fund list follows
+  Scenario: The investor gets the investment assistant straight away
     Given a WhatsApp investor with access to these funds:
       | Fund 1 (INR)      |
       | One (INR)         |
@@ -20,11 +21,6 @@ Feature: WhatsApp choices are tap-to-choose buttons and lists
     And the fund manager has an investment assistant on WhatsApp
     And the fund manager has a platform support assistant on WhatsApp
     When the investor sends "hi" on WhatsApp
-    Then the investor receives the buttons:
-      | Investment queries |
-      | Platform support   |
-    And the buttons' message says "Hi Priya! How can I help you today?"
-    When the investor taps the button "Investment queries"
     Then the investor receives a list "Choose fund" with these rows:
       | title              | description |
       | Fund 1 (INR)       |             |

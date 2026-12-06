@@ -1,0 +1,1 @@
+Fixture: a file type the code tools do not show (.txt)

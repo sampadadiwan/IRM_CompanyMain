@@ -21,6 +21,15 @@ Feature: Support Console asking
     And the footer shows "Data as of 4 seconds ago · Code version 425c604"
     And Ask is enabled
 
+  # E37 — Edge case (add-support-assistant): the Support Console is unchanged — its answers are not put
+  # through the Support Assistant's answer check and nothing goes to its read log
+  Scenario: Unchanged by the Support Assistant
+    Given the relay answers "The balance comes from app/packs/funds/models/capital_commitment.rb"
+    When I open the Support Console for "Golden Angels"
+    And I ask "Where is the closing balance worked out?"
+    Then I see the answer "app/packs/funds/models/capital_commitment.rb"
+    And nothing was written to the Support Assistant read log
+
   # H3 — Happy path: a follow-up resumes the Claude Code session of the first answer
   Scenario: Follow-up resumes the conversation
     Given the relay answers "First answer" and then "Only Q3 is missing"

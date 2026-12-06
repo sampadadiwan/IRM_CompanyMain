@@ -24,6 +24,15 @@ class SupportAgentChatsController < ApplicationController
   # X1 — what a failed answer says when the AI service cannot be reached.
   UNREACHABLE = "AI service is temporarily unreachable (network/DNS). Please try again shortly."
 
+  # Support Assistant limits (openspec/changes/add-support-assistant, proposal Validation Rules)
+  MAX_QUESTION_LENGTH = 2_000
+  DAILY_QUESTION_LIMIT = 50
+  TOO_LONG = "Question is too long (2,000 characters at most)"
+  DAILY_LIMIT_REACHED = "You've reached today's limit of 50 questions. Please try again tomorrow or contact support."
+  # The placeholder answer's first progress label, shown at once (H3)
+  INVESTIGATING = "Investigating…"
+  TURN_RUNNING = "The last question is still being answered. Please wait for it, then ask again."
+
   skip_after_action :verify_authorized
   skip_after_action :verify_policy_scoped
 
@@ -36,6 +45,8 @@ class SupportAgentChatsController < ApplicationController
     message = params[:message].to_s.strip
     # E4 — a blank question is never sent (the box blocks it too).
     return head(:unprocessable_entity) if message.blank?
+    # add-support-assistant — the Customer Support chat answers in a background job (card ①)
+    return ask_in_background(message) if background?
 
     ask_agent(message)
   end
@@ -60,6 +71,93 @@ class SupportAgentChatsController < ApplicationController
   end
 
   private
+
+  # @return [Boolean] whether this agent's window answers in a job (the Support Assistant)
+  def background?
+    BaseChatProvider.provider_class_for(@support_agent).runs_in_background?
+  end
+
+  # The Support Assistant's question: saved with a placeholder answer, answered by SupportAssistantTurnJob,
+  # which fills the placeholder and broadcasts the window (as the Support Console does). The window is
+  # re-rendered from the database now, so the placeholder shows "Investigating…" (H3).
+  #
+  # @param message [String]
+  def ask_in_background(message)
+    # E9 — the length limit, said in the answer, with the question back in the box
+    return render_failed_answer(TOO_LONG, message, status: :unprocessable_entity) if message.length > MAX_QUESTION_LENGTH
+    # E40 — 50 questions per user per day, this chat only (the LP chat has no such cap)
+    return render_failed_answer(DAILY_LIMIT_REACHED, message, status: :too_many_requests) if daily_limit_reached?
+
+    placeholder = nil
+    busy = false
+    # The user's row is locked while checking and saving, so two posts at once (a fast double press,
+    # a retry, a second tab) cannot both pass the checks and start two paid turns
+    current_user.with_lock do
+      if (asked = already_asked)
+        # E2 — a second press of Ask with the same request id adds nothing: the window shows the first
+        @session = asked.agent_chat_session
+      else
+        @session = GenericChatAgent.session_for(support_agent: @support_agent, target: @target, analyst: current_user, channel: "web",
+                                                session_id: params[:session_id].presence,
+                                                new_session: ActiveModel::Type::Boolean.new.cast(params[:new_session]))
+        # One turn at a time per conversation: the box is disabled while one runs, so only another
+        # tab or a direct post gets here
+        busy = turn_running?(@session)
+        placeholder = save_turn(message) unless busy
+      end
+    end
+    return render_failed_answer(TURN_RUNNING, message, status: :conflict) if busy
+
+    # Queued after the lock is released and the rows are committed
+    SupportAssistantTurnJob.perform_later(placeholder.id) if placeholder
+    render_window_stream
+  end
+
+  # Saves the question and its placeholder answer.
+  # @return [AgentChatMessage] the placeholder the turn fills
+  def save_turn(message)
+    request_id = request_id_param
+    placeholder = AgentChatMessage.transaction do
+      @session.agent_chat_messages.create!(role: "user", content: message, channel: "web", metadata: { "request_id" => request_id }.compact)
+      @session.agent_chat_messages.create!(role: "assistant", content: AiChatItem::PLACEHOLDERS.first, channel: "web",
+                                           metadata: { "turn_status" => "queued", "request_id" => request_id,
+                                                       "progress" => [INVESTIGATING] }.compact)
+    end
+    @session.touch
+    placeholder
+  end
+
+  # @return [Boolean] the conversation's last answer is still queued or running
+  def turn_running?(session)
+    last_answer = session.agent_chat_messages.where(role: "assistant").order(:id).last
+    %w[queued running].include?(last_answer&.metadata.to_h["turn_status"])
+  end
+
+  # The composer's request id (a UUID per box render); anything else is ignored.
+  def request_id_param
+    id = params[:request_id].to_s
+    id if id.match?(/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i)
+  end
+
+  # E2 — the question already saved under this request id, in any of the user's conversations here
+  # (a double press on a new conversation sends new_session twice). Recent questions only.
+  #
+  # @return [AgentChatMessage, nil]
+  def already_asked
+    request_id = request_id_param
+    return nil if request_id.blank?
+
+    AgentChatMessage.where(agent_chat_session: window_sessions, role: "user", created_at: 10.minutes.ago..)
+                    .includes(:agent_chat_session).find { |m| m.metadata.to_h["request_id"] == request_id }
+  end
+
+  # E40 — the user's Support Assistant questions since midnight, across this agent's conversations.
+  def daily_limit_reached?
+    AgentChatMessage.joins(:agent_chat_session)
+                    .where(agent_chat_sessions: { support_agent_id: @support_agent.id, analyst_id: current_user.id },
+                           role: "user", created_at: Time.zone.today.all_day)
+                    .count >= DAILY_QUESTION_LIMIT
+  end
 
   # Asks GenericChatAgent and renders the window, or the failed answer (X1, X2).
   #
@@ -95,6 +193,8 @@ class SupportAgentChatsController < ApplicationController
   def load_window
     @support_agent = SupportAgent.find(params[:support_agent_id])
     authorize @support_agent, :show?
+    # X2, X5, X8 — the Support Assistant's window obeys every switch, even when asked for directly
+    authorize @support_agent, :support_assistant? if background?
     chattable = find_chattable
     # H3-3 - no (or no usable) record named: the window is about the agent, as before
     @target = chattable || @support_agent

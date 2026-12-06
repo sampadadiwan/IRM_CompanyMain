@@ -22,6 +22,39 @@ class SupportConsoleCodeArchive
   EXCLUDED = %w[config/credentials config/master.key config/deploy* config/nginx config/S3 config/support_console
                 **/*.pem **/*.key **/*id_rsa* **/.env **/.env.*].freeze
 
+  # The Support Assistant's copy (openspec/changes/add-support-assistant, card ⑥) answers GP users, so on
+  # top of EXCLUDED it leaves out all security and sign-in code: authorization policies, login, 2FA,
+  # tokens and OAuth, security events and the security docs (decision 3 of the design note),
+  # config/application.rb, which holds the local/test ActiveRecord encryption keys (found by the scan),
+  # and code whose names don't say "security" but is: tenant query scopes, access rights, the MCP
+  # controller's token checks, sign-in-as, and the webhook address guard (code review 2026-12-05).
+  # Patterns are matched against paths inside the copy; SECURITY_NAME_PATTERN then removes any other
+  # file whose name says it is security code, unless config/support_assistant/not_security.yml lists it.
+  SUPPORT_ASSISTANT_EXCLUDED = %w[
+    **/policies **/policy.rb **/*_policy.rb
+    config/initializers/devise*.rb config/initializers/doorkeeper*.rb config/initializers/rack_attack*.rb
+    config/initializers/omniauth*.rb config/initializers/content_security_policy.rb config/initializers/session_store.rb
+    config/initializers/secure_headers*.rb config/initializers/warden*.rb config/initializers/two_factor*.rb
+    config/locales/devise* app/views/devise app/packs/**/views/devise **/security_events
+    docs/security docs/technical/security* **/*.enc **/*.p12 **/*.crt
+    config/application.rb
+    **/*query_scope.rb **/document_scope.rb **/access_rights app/packs/ai/mcp_server/controllers
+    **/login_controller.js **/_login_as_modal* app/packs/integrations/webhook/services/webhook_address.rb
+  ].freeze
+
+  # Also left out of the Support Assistant's copy: how CapHive's servers are run — ops and disaster-recovery
+  # tasks, monitoring config, server addresses and restore runbooks. None of it explains a screen to a GP,
+  # and it names private addresses and topology (code review 2026-12-05, finding 2).
+  SUPPORT_ASSISTANT_INFRA_EXCLUDED = %w[
+    lib/tasks lib/dr lib/data_box_exporters.rb lib/replica_read_only.rb config/initializers/observability
+    **/db_restore_service* docs/modules/**/live_testing docs/modules/investors/ckyc_2_0_architecture.md
+  ].freeze
+
+  # E22 — a file whose name says it is about sign-in, secrets or access control
+  SECURITY_NAME_PATTERN = /auth|token|session|password|otp|two_factor|oauth|security|policy|policies|secret|devise|doorkeeper|warden|credential/i
+
+  VARIANTS = %i[support_console support_assistant].freeze
+
   # E71 — personal details written into the code itself (samples, comments, guides): email addresses
   # outside CapHive's own and example domains, and PAN-shaped values. Only real top-level domains, so
   # code such as `dom_id@message.created_at` is left alone.
@@ -31,14 +64,18 @@ class SupportConsoleCodeArchive
 
   # @param revision [String] a git revision
   # @param dest [Pathname, String] directory to extract into (created; must not exist yet)
+  # @param variant [Symbol] :support_console (the machine's copy, unchanged — H14) or :support_assistant
+  # @param git_dir [String, nil] a repository other than Rails.root's (a deploy box's bare repo)
   # @return [String] the full sha
-  def self.extract(revision, dest)
-    sha = git("rev-parse", revision).strip
+  def self.extract(revision, dest, variant: :support_console, git_dir: nil)
+    raise ArgumentError, "unknown variant #{variant.inspect}" unless VARIANTS.include?(variant)
+
+    sha = git("rev-parse", revision, git_dir:).strip
     FileUtils.mkdir_p(dest)
     # Only the INCLUDED paths that exist at this revision (git archive fails on a missing pathspec).
-    paths = git("ls-tree", "--name-only", sha, "--", *INCLUDED).split("\n")
+    paths = git("ls-tree", "--name-only", sha, "--", *INCLUDED, git_dir:).split("\n")
     # git archive | tar -x, then drop what must never reach the machine. No shell: two processes piped.
-    Open3.pipeline_r(["git", "archive", "--format=tar", sha, "--", *paths], ["tar", "-x", "-C", dest.to_s],
+    Open3.pipeline_r([git_env(git_dir), "git", "archive", "--format=tar", sha, "--", *paths], ["tar", "-x", "-C", dest.to_s],
                      chdir: Rails.root.to_s) do |_out, threads|
       raise "git archive failed for #{sha}" unless threads.all? { |t| t.value.success? }
     end
@@ -49,7 +86,7 @@ class SupportConsoleCodeArchive
     list = SupportConsolePersonalFields::PATH unless File.exist?(list)
     personal_fields = SupportConsolePersonalFields.new(list).resolve(File.join(dest, "db/schema.rb"))
 
-    EXCLUDED.each { |pattern| Dir.glob(File.join(dest, pattern), File::FNM_DOTMATCH).each { |path| FileUtils.rm_rf(path) } }
+    remove_excluded(dest, variant:)
     File.write(File.join(dest, "REVISION"), "#{sha}\n")
     schema = File.join(dest, "db/schema.rb")
     File.write(File.join(dest, "tables_with_entity_id.json"), JSON.pretty_generate(tables_with_entity_id(schema)))
@@ -57,6 +94,43 @@ class SupportConsoleCodeArchive
     File.write(File.join(dest, "personal_fields.json"), JSON.pretty_generate(personal_fields))
     redact_personal_details(dest)
     sha
+  end
+
+  # Drops what a copy must never hold: EXCLUDED always; for the Support Assistant also its security and
+  # sign-in groups and every security-named file not reviewed as harmless (X26, E22).
+  #
+  # @param dest [Pathname, String] the extracted copy
+  # @param variant [Symbol]
+  # @param not_security [Array<String>] paths reviewed as not security code (support_assistant only)
+  def self.remove_excluded(dest, variant: :support_console, not_security: nil)
+    patterns = variant == :support_assistant ? EXCLUDED + SUPPORT_ASSISTANT_EXCLUDED + SUPPORT_ASSISTANT_INFRA_EXCLUDED : EXCLUDED
+    patterns.each { |pattern| Dir.glob(File.join(dest, pattern), File::FNM_DOTMATCH).each { |path| FileUtils.rm_rf(path) } }
+    return unless variant == :support_assistant
+
+    keep = (not_security || support_assistant_not_security).to_set
+    security_named_files(dest).each { |relative| FileUtils.rm_f(File.join(dest, relative)) unless keep.include?(relative) }
+  end
+
+  # E22 — every file in a tree whose path names security, relative to the tree.
+  #
+  # @param root [Pathname, String]
+  # @return [Array<String>]
+  def self.security_named_files(root)
+    root = File.expand_path(root.to_s)
+    Dir.glob(File.join(root, "**/*"), File::FNM_DOTMATCH).filter_map do |path|
+      next unless File.file?(path)
+
+      relative = path.delete_prefix("#{root}/")
+      relative if File.basename(relative).match?(SECURITY_NAME_PATTERN)
+    end.sort
+  end
+
+  # The reviewed list of security-named files that are not security code (kept in the copy).
+  #
+  # @return [Array<String>]
+  def self.support_assistant_not_security
+    path = Rails.root.join("config/support_assistant/not_security.yml")
+    File.exist?(path) ? Array(YAML.safe_load_file(path)) : []
   end
 
   # E71 — replaces personal details in the published copy's text files, in place. Line numbers do not
@@ -154,11 +228,17 @@ class SupportConsoleCodeArchive
     status.success?
   end
 
-  def self.git(*args)
-    out, err, status = Open3.capture3("git", *args, chdir: Rails.root.to_s)
+  def self.git(*args, git_dir: nil)
+    out, err, status = Open3.capture3(git_env(git_dir), "git", *args, chdir: Rails.root.to_s)
     # git's own message first: the argument list is long and gets truncated in deploy output.
     raise "git #{args.first} failed: #{err.strip} (git #{args.join(' ')})" unless status.success?
 
     out
+  end
+
+  # @param git_dir [String, nil]
+  # @return [Hash] GIT_DIR for a repository other than Rails.root's
+  def self.git_env(git_dir)
+    git_dir ? { "GIT_DIR" => git_dir.to_s } : {}
   end
 end

@@ -1,0 +1,29 @@
+# Ontology for WorkflowInstance as exposed over MCP (add-support-assistant, new tool 10).
+---
+entity: workflow_instance
+label: Workflow
+model: WorkflowInstance
+description: >-
+  The journey (workflow) a record is going through — e.g. a capital call's steps from draft to
+  closed — with the step it is on and what that step is waiting for.
+
+tools:
+  get_workflow_status:
+    kind: detail
+    summary: >-
+      Use it for "why is this stuck / what is it waiting for" questions about one record.
+    params:
+      record_type:
+        type: string
+        description: "The record: CapitalCall, CapitalRemittance, CapitalDistribution, CapitalDistributionPayment, CapitalCommitment, Fund, Investor, InvestorKyc, Document, Approval, AllocationRun, FundFormula or ImportUpload."
+        required: true
+      record_id:
+        type: integer
+        description: The record's ID.
+        required: true
+    returns:
+      workflow: The workflow's name.
+      status: Active, complete, rejected or archived.
+      current_step: The step the record is on.
+      current_step_since: When that step became current.
+      steps: Each step with its state and message, as last evaluated.

@@ -50,6 +50,33 @@ class GenericChatAgent < SupportAgentService
     last_message.created_at < SESSION_IDLE_TIMEOUT.ago
   end
 
+  # The conversation a question goes into: the one named (if it is this analyst's, with this agent,
+  # record and channel), else the latest unless idle past SESSION_IDLE_TIMEOUT, else a new one.
+  # Shared by this operation and the Support Assistant's chat window, which saves the question first.
+  #
+  # @return [AgentChatSession]
+  def self.session_for(support_agent:, target:, analyst:, channel:, session_id: nil, new_session: false)
+    sessions = AgentChatSession.where(
+      chattable: target,
+      support_agent: support_agent,
+      analyst_id: analyst&.id,
+      channel: channel
+    )
+    # ai-chat-kit decision 6 — the chat window names the conversation a question belongs to: a
+    # session_id is used only when it is this analyst's, with this agent, record and channel (E10, X7);
+    # new_session starts one (E9). Callers passing neither (WhatsApp) keep the idle rule (E11).
+    requested_session = sessions.find_by(id: session_id) if session_id.present?
+    existing_session = requested_session || sessions.order(updated_at: :desc).first
+
+    # Starts a new session if the previous one has been idle for more than 30 minutes,
+    # preventing unbounded context growth across unrelated support queries.
+    if new_session || existing_session.nil? || (requested_session.nil? && session_expired?(existing_session))
+      AgentChatSession.create!(chattable: target, support_agent: support_agent, analyst_id: analyst&.id, channel: channel)
+    else
+      existing_session
+    end
+  end
+
   step :initialize_chat
   step :resolve_provider
   step :setup_ruby_llm_chat
@@ -66,33 +93,12 @@ class GenericChatAgent < SupportAgentService
     ctx[:analyst] = analyst
     ctx[:chattable] = ctx[:target]
 
-    # @return [AgentChatSession] active session, or a new one if the last session is idle
-    # Starts a new session if the previous one has been idle for more than 30 minutes,
-    # preventing unbounded context growth across unrelated support queries.
-    channel = ctx[:channel] || "web"
-    sessions = AgentChatSession.where(
-      chattable: ctx[:target],
-      support_agent: @support_agent,
-      analyst_id: analyst&.id,
-      channel: channel
-    )
-    # ai-chat-kit decision 6 — the chat window names the conversation a question belongs to: a
-    # session_id is used only when it is this analyst's, with this agent, record and channel (E10, X7);
-    # new_session starts one (E9). Callers passing neither (WhatsApp) keep the rule above (E11).
-    requested_session = sessions.find_by(id: ctx[:session_id]) if ctx[:session_id].present?
-    existing_session = requested_session || sessions.order(updated_at: :desc).first
-
-    ctx[:chat_session] = if ctx[:new_session] || existing_session.nil? ||
-                            (requested_session.nil? && session_expired?(existing_session))
-                           AgentChatSession.create!(
-                             chattable: ctx[:target],
-                             support_agent: @support_agent,
-                             analyst_id: analyst&.id,
-                             channel: channel
-                           )
-                         else
-                           existing_session
-                         end
+    # add-support-assistant (card ③) — a background turn already saved its question and placeholder
+    # answer in a conversation the window chose; the turn belongs to that conversation.
+    ctx[:chat_session] = ctx[:assistant_message]&.agent_chat_session ||
+                         self.class.session_for(support_agent: @support_agent, target: ctx[:target], analyst: analyst,
+                                                channel: ctx[:channel] || "web", session_id: ctx[:session_id],
+                                                new_session: ctx[:new_session])
     ctx[:escalation_notice] = "Note: Your earlier query has been escalated to our support team and is being reviewed." if ctx[:chat_session].escalated?
 
     true
@@ -107,6 +113,8 @@ class GenericChatAgent < SupportAgentService
       analyst: ctx[:analyst],
       channel: ctx[:channel] || "web"
     )
+    # add-support-assistant — the turn's code version, request and progress callback (no-op by default)
+    ctx[:provider].turn_context(code_rev: ctx[:code_rev], request_id: ctx[:request_id], on_progress: ctx[:on_progress])
     ctx[:context] = ctx[:provider].build_context
     ctx[:provider].chat_session = ctx[:chat_session] if ctx[:provider].respond_to?(:chat_session=)
     true
@@ -136,7 +144,8 @@ class GenericChatAgent < SupportAgentService
     ctx[:tools] = provider.tools
     chat.with_tools(*ctx[:tools]) if ctx[:tools].any?
 
-    load_conversation_history(ctx[:chat_session], chat)
+    # A background turn has already saved this question and its placeholder; they are not history.
+    load_conversation_history(ctx[:chat_session], chat, exclude_ids: [ctx[:question_message]&.id, ctx[:assistant_message]&.id].compact)
     ctx[:chat] = chat
   end
 
@@ -152,6 +161,8 @@ class GenericChatAgent < SupportAgentService
     response = chat.ask(ctx[:user_message])
     Rails.logger.info("[Generic chat agent] execute_chat took #{((Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0) * 1000).round}ms ")
     ctx[:ai_response] = response.content.to_s.presence || "(no response)"
+    # add-support-assistant card ⑦ — the provider's answer check (none for other chats)
+    ctx[:ai_response] = provider.answer_filter.call(ctx[:ai_response]) if provider.answer_filter
     true
   rescue MaxToolIterationsExceeded => e
     Rails.logger.warn "[GenericChatAgent] #{e.message} — auto-escalating session #{ctx[:chat_session]&.id}"
@@ -160,6 +171,8 @@ class GenericChatAgent < SupportAgentService
   rescue StandardError => e
     Rails.logger.error "[GenericChatAgent] chat.ask failed: #{e.class} — #{e.message}"
     ctx[:ai_response] = "I'm sorry, I encountered an error processing your request. Please try again."
+    # E7 — a background turn shows "Not answered" with the reason instead of the apology
+    ctx[:llm_error] = e
     true
   end
 
@@ -168,8 +181,8 @@ class GenericChatAgent < SupportAgentService
 
     channel = ctx[:channel] || "web"
 
-    # Save user message
-    session.agent_chat_messages.create!(role: "user", content: ctx[:user_message], channel: channel)
+    # Save user message (a background turn saved it already, with its placeholder answer)
+    session.agent_chat_messages.create!(role: "user", content: ctx[:user_message], channel: channel) unless ctx[:assistant_message]
 
     # Prepend escalation notice if session was previously escalated
     ai_response = ctx[:ai_response]
@@ -177,8 +190,15 @@ class GenericChatAgent < SupportAgentService
 
     # Save assistant response
     guide_search = Array(ctx[:tools]).find { |tool| tool.is_a?(SearchUserGuidesTool) && tool.searched? }
-    assistant_message = session.agent_chat_messages.create!(role: "assistant", content: ai_response, channel: channel,
-                                                            **(guide_search&.message_attributes || {}))
+    attributes = guide_search&.message_attributes || {}
+    # add-support-assistant — what the provider records about the turn (nothing for other chats)
+    metadata = ctx[:provider]&.message_metadata || {}
+    attributes = attributes.merge(metadata: metadata) if metadata.present?
+    assistant_message = if ctx[:assistant_message]
+                          fill_placeholder(ctx, ai_response, attributes)
+                        else
+                          session.agent_chat_messages.create!(role: "assistant", content: ai_response, channel: channel, **attributes)
+                        end
 
     # Which layout sections and widgets the answer used (web answers follow AiChatAnswerLayout).
     AiChatAnswerLayout.log_usage("agent:#{@support_agent.agent_type}", ai_response) if channel == "web"
@@ -188,8 +208,23 @@ class GenericChatAgent < SupportAgentService
     true
   end
 
-  def load_conversation_history(chat_session, chat)
-    chat_session.agent_chat_messages.order(:created_at).each do |msg|
+  # A background turn's placeholder becomes the answer: completed, or failed with the reason (E7).
+  #
+  # @return [AgentChatMessage]
+  def fill_placeholder(ctx, ai_response, attributes)
+    message = ctx[:assistant_message]
+    failed = ctx[:llm_error].present?
+    content = failed ? "The AI service could not answer (#{ctx[:llm_error].class.name.demodulize}). Please try again." : ai_response
+    metadata = (message.metadata || {}).merge(attributes.delete(:metadata) || {})
+               .merge("turn_status" => failed ? "failed" : "completed")
+    message.update!(content: content, metadata: metadata, **attributes)
+    message
+  end
+
+  def load_conversation_history(chat_session, chat, exclude_ids: [])
+    messages = chat_session.agent_chat_messages.order(:created_at)
+    messages = messages.where.not(id: exclude_ids) if exclude_ids.any?
+    messages.each do |msg|
       chat.add_message(role: msg.role, content: msg.content)
     end
   end
@@ -203,7 +238,9 @@ class GenericChatAgent < SupportAgentService
     return unless max_iterations
 
     tool_call_count = 0
-    chat.before_tool_call do |_tool_call|
+    chat.before_tool_call do |tool_call|
+      # add-support-assistant — progress labels (no-op for other providers)
+      provider.on_tool_call(tool_call)
       tool_call_count += 1
       raise MaxToolIterationsExceeded, "Tool call limit (#{max_iterations}) exceeded" if tool_call_count > max_iterations
     end

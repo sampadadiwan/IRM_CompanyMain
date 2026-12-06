@@ -123,6 +123,27 @@ class SupportAgentPolicy < ApplicationPolicy
     show?
   end
 
+  # The Support Assistant (the upgraded Customer Support chat): every switch must be on. Checked when
+  # the dashboard draws the window, on each question, again when its job starts, and on WhatsApp.
+  # Refusals are silent — the window simply isn't offered (no half-on mode).
+  #
+  # @see openspec/changes/add-support-assistant/design.md (card ② Gate); business-rules § 1
+  def support_assistant?
+    # H1 — only this firm's Customer Support agent, enabled, with its chat on (X6)
+    return false unless record.agent_type == "CustomerSupportAgent" && record.enabled && record.chat_enabled?
+    # X8 — the agent's firm is the user's own firm (no group-company reach-through for a chat)
+    return false unless record.entity_id == user.entity_id
+    # X7 — CapHive support, or support signed in as a client, never gets it
+    return false if user.support?
+
+    entity = record.entity
+    # X1 — CapHive's switch for this firm (Admin › Entities › Permissions)
+    return false unless entity.permissions.enable_support_assistant?
+
+    # X3, X4, X5 — the AI integration switches and role list, shared with /mcp (E1: company admin allowed)
+    McpGovernance.allowed?(user: user, entity: entity)
+  end
+
   private
 
   # @return [Boolean] true when record is an enabled LpAssistantAgent and

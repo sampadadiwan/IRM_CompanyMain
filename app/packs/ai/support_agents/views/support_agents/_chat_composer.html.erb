@@ -6,9 +6,13 @@
   optional — the thread, for the follow-ups; read from the session when the box is re-rendered alone).
 %>
 <% frame_id = agent_chat_frame_id(support_agent) %>
+<%# add-support-assistant — a turn still answering in its job keeps Ask disabled (card ①); the box sends a
+    fresh request id so a double press is one question (E2). Other chats: never running, no id. %>
+<% background = BaseChatProvider.provider_class_for(support_agent).runs_in_background? %>
 <%# H14 — the follow-ups above the box. %>
 <% items = local_assigns[:items] ||
            (session ? session.agent_chat_messages.order(:id).last(20).map { |m| AiChatItem.from_agent_chat_message(m) } : []) %>
+<% running = background && items.last&.running? %>
 <% pending = capture do %>
   <%= render "ai_chat/question", item: AiChatItem.transient(dom_id: "#{frame_id}-pending-question", role: "user", content: "") %>
   <%= render "ai_chat/answer", item: AiChatItem.transient(dom_id: "#{frame_id}-pending-answer", role: "assistant", status: :running),
@@ -21,9 +25,10 @@
 <% end %>
 <%= render "ai_chat/composer", id: "#{frame_id}-composer", form_url: support_agent_chats_path(support_agent), field: :message,
                                hidden: { chattable_type: chattable.class.name, chattable_id: chattable.id,
-                                         session_id: session&.id, new_session: (1 if new_session) },
+                                         session_id: session&.id, new_session: (1 if new_session) }
+                                         .merge(background ? { request_id: SecureRandom.uuid } : {}),
                                question_id: "#{frame_id}-question", ask_id: "#{frame_id}-ask",
-                               value: local_assigns[:value], running: false, placeholder: "Ask #{support_agent.name}",
+                               value: local_assigns[:value], running: running, placeholder: "Ask #{support_agent.name}",
                                pending: pending, pending_into: "#{frame_id}-thread-items", empty_id: "#{frame_id}-thread-empty",
-                               above: render("ai_chat/follow_ups", items: items, id: "#{frame_id}-follow-ups", running: false),
+                               above: render("ai_chat/follow_ups", items: items, id: "#{frame_id}-follow-ups", running: running),
                                footer: footer %>

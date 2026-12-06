@@ -9,11 +9,20 @@
   rows = AiChatRows.for_agent_sessions(sessions, url: ->(s) { agent_chat_url(support_agent, chattable, session_id: s.id) })
   messages = session ? session.agent_chat_messages.includes(:feedback).order(:created_at).to_a : []
   items = messages.map { |m| AiChatItem.from_agent_chat_message(m) }
+  # add-support-assistant (card ①) — this chat answers in a job and its answers carry a version line
+  provider_class = BaseChatProvider.provider_class_for(support_agent)
+  background = provider_class.runs_in_background?
   suggestions = support_agent.respond_to?(:sample_questions) ? Array(support_agent.sample_questions) : []
+  # The Support Assistant's empty state offers the "why" questions it is for
+  suggestions = provider_class::SUGGESTED_QUESTIONS if background && provider_class.const_defined?(:SUGGESTED_QUESTIONS)
   # H9, E12 — only the Customer Support agent's answers are rated (as before).
   rated = support_agent.agent_type == "CustomerSupportAgent"
+  messages_by_id = messages.index_by(&:id)
+  composer_value = local_assigns[:composer_value]
 %>
 <%= turbo_frame_tag frame_id, class: "d-flex flex-column h-100" do %>
+  <%# The job's answers and progress arrive on this conversation's stream (H3, H4); other chats never subscribe (H33). %>
+  <%= turbo_stream_from(session, :support_assistant) if background && session %>
   <% header = capture do %>
     <%# Drag the window by its header (ai_chat_window_controller; buttons excepted). %>
     <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0 aic-window-handle" data-action="mousedown->ai-chat-window#startDrag">
@@ -51,16 +60,19 @@
                locals: { id: "#{frame_id}-thread", scroller_id: "#{frame_id}-messages", header: header,
                          empty: items.empty?, empty_state: empty_state,
                          composer: render("support_agents/chat_composer", support_agent: support_agent, chattable: chattable,
-                                                                          session: session, new_session: session.nil?, items: items) } do %>
+                                                                          session: session, new_session: session.nil?, items: items,
+                                                                          value: composer_value) } do %>
       <% items.each do |item| %>
         <% if item.question? %>
           <%= render "ai_chat/question", item: item %>
         <% else %>
-          <%= render "ai_chat/answer", item: item, mode: :rich,
-                                       feedback: (if rated && item.message_id
-                                                    render("ai_chat/feedback", rating: item.feedback_rating,
-                                                                               url: feedback_support_agent_chat_path(support_agent, item.message_id))
-                                                  end) %>
+          <% rating = (if rated && item.message_id
+                                         render("ai_chat/feedback", rating: item.feedback_rating,
+                                                                    url: feedback_support_agent_chat_path(support_agent, item.message_id))
+                                       end) %>
+          <%# H3 — "Based on app version … · data as of …", from the answer's metadata, outside its markdown %>
+          <% version = (render("support_assistant/version_line", message: messages_by_id[item.message_id]) if background && item.message_id) %>
+          <%= render "ai_chat/answer", item: item, mode: :rich, feedback: safe_join([version, rating].compact) %>
         <% end %>
       <% end %>
     <% end %>
