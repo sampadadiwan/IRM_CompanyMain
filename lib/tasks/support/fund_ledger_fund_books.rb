@@ -34,6 +34,8 @@ class FundLedgerFundBooks < FundLedgerDemoSeeder
   JOURNAL_PREFIX = "Ledger demo — ".freeze
   OTHER_INCOME = "Other income".freeze
   QUARTERS = 4
+  # Dates before this are typos (a "0025" for 2025), never a fund's real first record: go-live ignores them
+  EARLIEST_PLAUSIBLE = Date.new(1990, 1, 1)
 
   # Entry types (matched on the type) the ledger works out itself from CapHive's records, or that are not a P&L figure
   # at all — mapped to "excluded", so they are never counted twice and never listed as Unmapped
@@ -100,6 +102,7 @@ class FundLedgerFundBooks < FundLedgerDemoSeeder
     lines << "Maker #{users.last&.email}, approver #{users.first&.email}#{' (same user)' if users.first == users.last}"
     lines << (ledger_setting&.enabled? ? "Ledger is already ON — setup steps kept, only the made-up rows and statements are added" : "Ledger is off — will be set up and switched on")
     lines << "Go-live #{go_live_date} (#{existing_go_live ? 'kept' : "start of the financial year of the first record, #{first_activity || 'none'}"}); zero opening balance on #{go_live_date - 1}"
+    lines << "Note: #{implausible_entries} entries are dated before #{EARLIEST_PLAUSIBLE.year} (a typo year?) — ignored for go-live, so never on the ledger" if implausible_entries.positive?
     lines << "Quarters: #{quarters.map { |from, to| "#{from}–#{to}" }.join(', ').presence || 'none finished since go-live'}"
     lines << "Mapping of the fund's own entries (#{real_pairs.size} pairs):"
     real_pairs.each { |type, name| lines << "    #{type} / #{name} → #{planned_target(type, name)}" }
@@ -217,15 +220,23 @@ class FundLedgerFundBooks < FundLedgerDemoSeeder
     FinancialStatementSetting.find_by(fund_id: fund.id) || FinancialStatementSetup.default_setting(fund)
   end
 
-  # The earliest dated record the ledger reads — one MIN per table (all indexed by fund_id)
+  # The earliest dated record the ledger reads — one MIN per table (all indexed by fund_id); typo dates before
+  # EARLIEST_PLAUSIBLE are skipped (#implausible_entries counts them for the dry run)
   def first_activity
+    plausible = (EARLIEST_PLAUSIBLE..)
     @first_activity ||= [
-      CapitalCall.where(fund_id: fund.id).minimum(:call_date), CapitalCall.where(fund_id: fund.id).minimum(:due_date),
-      CapitalRemittancePayment.where(fund_id: fund.id).minimum(:payment_date),
-      CapitalDistributionPayment.where(fund_id: fund.id).minimum(:payment_date),
-      PortfolioInvestment.where(fund_id: fund.id).minimum(:investment_date),
-      fund_entries.minimum(:reporting_date)
+      CapitalCall.where(fund_id: fund.id, call_date: plausible).minimum(:call_date),
+      CapitalCall.where(fund_id: fund.id, due_date: plausible).minimum(:due_date),
+      CapitalRemittancePayment.where(fund_id: fund.id, payment_date: plausible).minimum(:payment_date),
+      CapitalDistributionPayment.where(fund_id: fund.id, payment_date: plausible).minimum(:payment_date),
+      PortfolioInvestment.where(fund_id: fund.id, investment_date: plausible).minimum(:investment_date),
+      fund_entries.where(reporting_date: plausible).minimum(:reporting_date)
     ].compact.min
+  end
+
+  # Fund-level entries dated before EARLIEST_PLAUSIBLE: before go-live, so the ledger never reads them
+  def implausible_entries
+    @implausible_entries ||= fund_entries.where(reporting_date: ...EARLIEST_PLAUSIBLE).count
   end
 
   # Kept when the fund already has one; else the financial year holding the first record (today's when none)

@@ -114,6 +114,10 @@ class RemittanceReconciliationStatementGenerator
   # nobody can fill is skipped (and reported). The unknown-depositor, internal and withdrawal
   # rows need no remittance at all.
   def statement_rows(remittances)
+    # A KYC account two investors on this call share can't identify either: the agent sends it to review, so an
+    # account-based role (an expected Exact) never goes to it
+    @shared_accounts = remittances.group_by { |r| kyc_account(r) }
+                                  .select { |account, rs| account && rs.map(&:investor_id).uniq.size > 1 }.keys.to_set
     available = remittances.select { |r| r.due_amount.to_f.positive? }
     rows = []
 
@@ -128,7 +132,7 @@ class RemittanceReconciliationStatementGenerator
     # Full coverage: everyone else pays too, in the plainest way their data allows.
     if @coverage == "full"
       available.each do |remittance|
-        role = kyc_account(remittance).present? ? FULL_EXACT_ROLE : FULL_PROBABLE_ROLE
+        role = unique_kyc_account?(remittance) ? FULL_EXACT_ROLE : FULL_PROBABLE_ROLE
         rows << build_row(role, remittance)
       end
       available.clear
@@ -159,7 +163,7 @@ class RemittanceReconciliationStatementGenerator
 
   def satisfies?(remittance, needs)
     case needs
-    when :kyc_account then kyc_account(remittance).present?
+    when :kyc_account then unique_kyc_account?(remittance)
     when :virtual_account then remittance.capital_commitment.virtual_bank_account.present?
     else true
     end
@@ -237,6 +241,12 @@ class RemittanceReconciliationStatementGenerator
 
   def kyc_account(remittance)
     remittance.investor_kyc&.bank_account_number.presence
+  end
+
+  # The investor's KYC account, held by no other investor on this call
+  def unique_kyc_account?(remittance)
+    account = kyc_account(remittance)
+    account.present? && @shared_accounts.exclude?(account)
   end
 
   # ICICI strips every space from the beneficiary name ("SANDEEPKUMARSINGH").
@@ -342,14 +352,16 @@ class RemittanceReconciliationStatementGenerator
   def print_unassigned(remittances, rows)
     outstanding = remittances.select { |r| r.due_amount.to_f.positive? }
     with_account = outstanding.count { |r| kyc_account(r).present? }
+    shared = outstanding.count { |r| kyc_account(r).present? && !unique_kyc_account?(r) }
     @out.puts "\nRemittances: #{remittances.size} on this call, #{outstanding.size} with an amount still due, " \
-              "#{with_account} of those with a KYC bank account on file"
+              "#{with_account} of those with a KYC bank account on file" \
+              "#{" (#{shared} share theirs with another investor — never given an account-based role)" if shared.positive?}"
 
     missing = ROLES.reject { |role| rows.any? { |r| r[:expect] == role[:expect] } }
     if missing.any?
       @out.puts "Roles skipped: #{missing.pluck(:key).join(', ')}"
       @out.puts "  -> every role needs a remittance with an amount still due; account-based roles also need " \
-                "InvestorKyc#bank_account_number on the commitment's KYC, and the virtual role needs " \
+                "InvestorKyc#bank_account_number on the commitment's KYC (held by no other investor on the call), and the virtual role needs " \
                 "CapitalCommitment#virtual_bank_account. Pick a call with more outstanding remittances for the full set."
     end
 
@@ -378,10 +390,15 @@ class RemittanceReconciliationStatementGenerator
     abort_with "No RemittanceReconciliationAgent for entity #{@entity.id} — run rake \"support_agents:setup[#{@entity.id}]\" first." unless support_agent
     @out.puts "\nNote: the entity's capital_remittance_reconciliation_agent flag is off — the capital call page won't show the panel." unless @entity.support_agents.set?(:capital_remittance_reconciliation_agent)
 
-    doc = Document.new(name: "Bank Statement (generated, #{@bank.upcase})", entity: @entity, owner: @capital_call, folder: @capital_call.document_folder,
-                       user: @entity.employees.first, send_email: false, orignal: true)
-    doc.file = File.open(path)
-    doc.save!
+    # The call's folder (created on first use) and the Document are indexed for search: a rake / runner context has no
+    # Chewy strategy of its own, so give it one (without it a call with no folder yet raises UndefinedUpdateStrategy)
+    doc = Chewy.strategy(:atomic) do
+      Document.new(name: "Bank Statement (generated, #{@bank.upcase})", entity: @entity, owner: @capital_call, folder: @capital_call.document_folder,
+                   user: @entity.employees.first, send_email: false, orignal: true).tap do |d|
+        d.file = File.open(path)
+        d.save!
+      end
+    end
 
     Chewy.strategy(:bypass) do
       RemittanceReconciliationAgent.wtf?(support_agent_id: support_agent.id, target: @capital_call, bank_statement_document_id: doc.id)
