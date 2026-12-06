@@ -151,16 +151,20 @@
       </label>
     </div>
 
-    <div class="toggle-row">
-      <div>
-        <%= form.label :enable_support, class: "toggle-row-label" %>
-        <small class="form-text text-muted d-block">Gives the CapHive support team access to assist this user's account.</small>
+    <%# PE3 — the user's own opt-out of Login as, shown only to them (UserPolicy#change_enable_support?) %>
+    <% if user.persisted? && policy(user).change_enable_support? %>
+      <div class="toggle-row" id="enable_support_toggle_row">
+        <div>
+          <%= form.label :enable_support, class: "toggle-row-label" %>
+          <small class="form-text text-muted d-block">Lets the CapHive support team sign in as you to help with your account. Switch it off and support cannot sign in as you.</small>
+        </div>
+        <label class="ios-toggle">
+          <%# A never-set (nil) switch is on: show it ticked, so saving the profile untouched never opts out %>
+          <%= form.check_box :enable_support, class: "ios-toggle-input", checked: user.enable_support != false %>
+          <span class="ios-toggle-slider"></span>
+        </label>
       </div>
-      <label class="ios-toggle">
-        <%= form.check_box :enable_support, class: "ios-toggle-input" %>
-        <span class="ios-toggle-slider"></span>
-      </label>
-    </div>
+    <% end %>
 
     <%# M8 — the toggle only switches two-factor ON. Once it is on (or required for the role) the row
         is read-only and points to the user page, where turning it off needs the password and a

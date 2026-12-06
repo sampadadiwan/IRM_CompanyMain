@@ -349,7 +349,15 @@ end
 Given("{string} opens the KPI report's magic link without signing in") do |first_name|
   # A fresh, signed-out browser session opening the emailed link (this is what remembers the visit)
   Capybara.reset_sessions!
-  signed_id = KpiReport.signed_id_for_user(@kpi_report, cmb_user_named(first_name))
+  recipient = cmb_user_named(first_name)
+  # SG1 — a KPI link only ever goes to an approved contact of the portfolio company
+  # (Investor#notification_users), and the link checks that it still is one
+  portco = @kpi_report.portfolio_company
+  unless InvestorAccess.approved.exists?(investor_id: portco.id, user_id: recipient.id)
+    InvestorAccess.create!(investor: portco, user: recipient, entity_id: portco.entity_id, first_name: recipient.first_name,
+                           last_name: recipient.last_name, email: recipient.email, approved: true)
+  end
+  signed_id = KpiReport.signed_id_for_user(@kpi_report, recipient)
   sr_request(:get, edit_kpi_report_path(id: :shared, signed_id:))
   expect(@sr_status).to eq(200)
 end

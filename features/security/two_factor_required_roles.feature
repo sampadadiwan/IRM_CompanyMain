@@ -113,10 +113,12 @@ Feature: Required two-factor — refusals and direct requests (OWASP 2026-11 M8)
     And "Dev" has two-factor on with the "authenticator" method
 
   # X19 — Error case: the admin console cannot switch someone's two-factor off
+  # (LA2: only a super user can open the admin edit form at all, so the refusal is shown to one)
   Scenario: X19 Admin console switching off
-    Given "Anita" may Login as users of "Sahyadri Capital"
+    Given "Sam" has set up the authenticator app
+    And "Sam" may Login as users of "Sahyadri Capital"
     And the people "Dev" exist
-    And "Anita" is signed in on the website with their code
+    And "Sam" is signed in on the website with their code
     When I untick two-factor for "Dev" in the admin console
     Then I should see "Two-factor authentication can only be turned off from your user page, with your password and a current code."
     And "Dev" has two-factor on with the "authenticator" method

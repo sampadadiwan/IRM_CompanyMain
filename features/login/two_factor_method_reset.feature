@@ -90,3 +90,28 @@ Feature: Resetting the two-factor method
     Examples:
       | user | entity              | colleague                                    |
       |      | entity_type=Company | first_name=Alex;last_name=Colleague          |
+
+  # ── PE2 — support resets only for users of a mapped firm, never for CapHive staff ──
+  # Brief: docs/security/privilege_login_as_signed_links_fixes.md (PE2). People and firms: the two-factor
+  # cast (features/step_definitions/two_factor_required_steps.rb); steps in support_user_edit_scope_steps.rb.
+
+  # PE2-X1 — Edge case: support cannot reset two-factor for a user of a firm they are not mapped to
+  Scenario: PE2-X1 Support cannot reset two-factor for a user of an unmapped firm
+    Given "Anita" may Login as users of "Sahyadri Capital"
+    And the people "Priya" exist
+    And "Anita" has a website session
+    When "Anita" posts a two-factor reset for "Priya"
+    Then the direct request is refused with "Access Denied"
+    And "Priya" has two-factor on with the "whatsapp" method
+
+  # PE2-X2 — Edge case: support cannot reset a super user's two-factor, even one switched into a firm the support user is mapped to
+  Scenario: PE2-X2 Support cannot reset a super user's two-factor
+    Given "Anita" may Login as users of "Sahyadri Capital"
+    And "Sam" has set up the authenticator app
+    And "Sam" is switched into "Sahyadri Capital"
+    And "Anita" is signed in on the website with their code
+    When I open the user page of "Sam"
+    Then I see no "Reset 2FA Method" button
+    When "Anita" posts a two-factor reset for "Sam"
+    Then the direct request is refused with "Access Denied"
+    And "Sam" has two-factor on with the "authenticator" method

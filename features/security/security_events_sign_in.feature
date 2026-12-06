@@ -289,14 +289,15 @@ Feature: Security event trail — sign-in, two-factor, account changes and the r
     Then "Karan" sees "If your email address exists in our database"
     And that "password.reset_requested" event has no account, no firm and only the digest of "ghost@example.com"
 
-  # E21 — Edge case: CapHive support switching one user off in the admin console records account.deactivated, door admin
+  # E21 — Edge case: a CapHive super user switching one user off in the admin console records account.deactivated, door admin
+  # (LA2: editing users in the admin console is for super users only — support is read-only there)
   Scenario: E21 Deactivate one user
-    Given the security cast "Anil"
-    And "Anil" supports the firm "Golden Angels Fund"
-    When "Anil" switches "Karan" off in the admin console
+    Given the security cast "Divya"
+    And "Divya" supports the firm "Golden Angels Fund"
+    When "Divya" switches "Karan" off in the admin console
     Then a security event "account.deactivated" is recorded for "Karan" with:
       | door    | admin |
-      | done by | Anil  |
+      | done by | Divya |
 
   # E22 — Edge case: CapHive support deactivating a whole firm records one firm.deactivated, and no per-user rows
   Scenario: E22 Deactivate a firm

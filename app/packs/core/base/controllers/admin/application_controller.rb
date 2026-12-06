@@ -48,5 +48,42 @@ module Admin
         show_search_bar: true # or false if you don't want the search bar
       }
     end
+
+    # LA2 — the admin panel's write actions and the policy query that guards each one when the
+    # resource's policy defines an admin-specific rule (UserPolicy, AccessRightPolicy,
+    # InvestorAccessPolicy: super users only). Policies without one keep Administrate's default
+    # (new? / create? / edit? / update? / destroy?), so other admin screens are unchanged.
+    ADMIN_WRITE_QUERIES = {
+      "new" => :admin_create?, "create" => :admin_create?,
+      "edit" => :admin_update?, "update" => :admin_update?,
+      "destroy" => :admin_destroy?
+    }.freeze
+
+    private
+
+    # LA2 — Administrate calls this before every action; a write action asks the admin_* query
+    # when the policy has one, every other action its usual "<action>?". These replace
+    # Administrate::Punditize's own definitions (its `included` block defines them on this class,
+    # so `super` would reach Administrate's non-Pundit defaults) — keep the Pundit calls here.
+    def authorize_resource(resource)
+      # LA2-X1 / LA2-X2 — a refusal raises Pundit::NotAuthorizedError → "Access Denied"
+      authorize(resource, admin_write_query(resource, action_name) || :"#{action_name}?")
+    end
+
+    # LA2 — the same rule decides whether the Edit / New / Delete buttons are drawn
+    def authorized_action?(resource, action)
+      query = admin_write_query(resource, action.to_s) || :"#{action}?"
+      Pundit.policy!(pundit_user, resource).public_send(query)
+    end
+
+    # The admin_* query for this action, or nil to keep Administrate's own
+    def admin_write_query(resource, action)
+      # Only the write actions have an admin-specific rule
+      query = ADMIN_WRITE_QUERIES[action]
+      return nil unless query
+
+      # Only when the resource's policy defines it (resource may be a class on the index page)
+      Pundit.policy!(pundit_user, resource).respond_to?(query) ? query : nil
+    end
   end
 end

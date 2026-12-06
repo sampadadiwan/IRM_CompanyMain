@@ -309,6 +309,27 @@ class InvestorKyc < ApplicationRecord
     end
   end
 
+  # SG1 — whether the recipient of a "Fill in KYC" link (ApplicationRecord.find_by_signed_id_for_user)
+  # may still use it. The link goes to the investor's approved contacts (send_kyc_form,
+  # request-updates), and the updates-requested email also reaches fund staff and advisors who can
+  # see the KYC (notify_kyc), so:
+  #   * an investor-side contact needs their InvestorAccess on this investor still approved — the
+  #     signature alone kept the link open after the firm removed the access (SG1-X1);
+  #   * anyone else needs to still be able to open the KYC in the app (InvestorKycPolicy#show?).
+  # Worked example SG1 — docs/security/privilege_login_as_signed_links_fixes.md
+  #
+  # @param user [User] the link's recipient (already known to be active)
+  # @return [Boolean]
+  def shared_link_allowed_for?(user)
+    # SG1-H1 — an approved contact of this KYC's investor
+    return true if InvestorAccess.approved.exists?(investor_id:, user_id: user.id)
+    # SG1-X1 — someone of the investor's own firm whose access is gone has no other way in
+    return false if user.entity_id == investor&.investor_entity_id
+
+    # Fund staff / advisors sent the updates-requested link: while the app would still show it
+    InvestorKycPolicy.new(user, self).show?
+  end
+
   def pan_card
     documents.where(owner_tag: "PAN").last&.file
   end
