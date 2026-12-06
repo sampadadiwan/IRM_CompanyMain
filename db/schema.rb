@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_120000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2460,8 +2460,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
     t.string "mcp_allowed_roles", default: "[\"employee\"]"
     t.string "mcp_allowed_clients", default: "[]"
     t.boolean "kyc_doc_first_wizard", default: false, null: false
-    t.boolean "cs_judge_enabled", default: true, null: false
-    t.string "cs_judge_model"
     t.boolean "weekly_task_digest_enabled", default: false, null: false
     t.json "evergreen_labels"
     t.boolean "approval_maker_checker", default: false, null: false

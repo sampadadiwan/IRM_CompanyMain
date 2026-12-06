@@ -204,8 +204,8 @@ class GenericChatAgent < SupportAgentService
     # Which layout sections and widgets the answer used (web answers follow AiChatAnswerLayout).
     AiChatAnswerLayout.log_usage("agent:#{@support_agent.agent_type}", ai_response) if channel == "web"
 
-    # Enqueue LLM-as-judge for CS agent responses (only if judge is enabled)
-    ResponseJudgeJob.perform_later(assistant_message.id) if @support_agent.agent_type == "CustomerSupportAgent" && @support_agent.entity&.entity_setting&.cs_judge_enabled?
+    # Enqueue LLM-as-judge for CS agent responses (reads from agent-level judge_config)
+    ResponseJudgeJob.perform_later(assistant_message.id) if @support_agent.agent_type == "CustomerSupportAgent" && @support_agent.judge_enabled?
     true
   end
 
