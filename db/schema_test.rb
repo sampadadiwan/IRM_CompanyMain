@@ -2459,8 +2459,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_130000) do
     t.string "mcp_allowed_roles", default: "[\"employee\"]"
     t.string "mcp_allowed_clients", default: "[]"
     t.boolean "kyc_doc_first_wizard", default: false, null: false
-    t.boolean "cs_judge_enabled", default: true, null: false
-    t.string "cs_judge_model"
     t.boolean "weekly_task_digest_enabled", default: false, null: false
     t.json "evergreen_labels"
     t.boolean "approval_maker_checker", default: false, null: false

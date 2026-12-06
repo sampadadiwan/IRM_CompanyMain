@@ -32,11 +32,14 @@ Given("an entity exists with a customer support agent configured") do
   @entity = FactoryBot.create(:entity)
   # One settings row per entity (unique index, funds-json-api-hardening P5): update the one the entity has
   @entity_setting = @entity.entity_setting || @entity.build_entity_setting
-  @entity_setting.update!(cs_judge_enabled: true)
   @support_agent = FactoryBot.create(:support_agent,
                                      entity: @entity,
                                      agent_type: "CustomerSupportAgent",
                                      name: "Customer Support Agent")
+  # Judge config now lives on the agent's json_fields (moved from entity_setting)
+  existing = (@support_agent.json_fields || {}).deep_dup
+  existing["judge_config"] = { "enabled" => true, "model" => nil }
+  @support_agent.update!(json_fields: existing)
   # add-support-assistant — the Customer Support chat sits behind the Support Assistant gate
   enable_support_assistant!(@entity)
 end
@@ -47,18 +50,24 @@ Given("a fund manager user exists in that entity") do
 end
 
 Given("the entity has cs_judge_enabled set to {string}") do |value|
-  setting = @entity.entity_setting || FactoryBot.create(:entity_setting, entity: @entity)
-  setting.update!(cs_judge_enabled: value == "true")
+  # Judge config now lives on the agent's json_fields (moved from entity_setting)
+  existing = (@support_agent.json_fields || {}).deep_dup
+  existing["judge_config"] = { "enabled" => value == "true", "model" => existing.dig("judge_config", "model") }
+  @support_agent.update!(json_fields: existing)
 end
 
 Given("the entity has cs_judge_enabled set to true") do
-  setting = @entity.entity_setting || FactoryBot.create(:entity_setting, entity: @entity)
-  setting.update!(cs_judge_enabled: true)
+  # Judge config now lives on the agent's json_fields (moved from entity_setting)
+  existing = (@support_agent.json_fields || {}).deep_dup
+  existing["judge_config"] = { "enabled" => true, "model" => existing.dig("judge_config", "model") }
+  @support_agent.update!(json_fields: existing)
 end
 
 Given("the entity has cs_judge_enabled set to false") do
-  setting = @entity.entity_setting || FactoryBot.create(:entity_setting, entity: @entity)
-  setting.update!(cs_judge_enabled: false)
+  # Judge config now lives on the agent's json_fields (moved from entity_setting)
+  existing = (@support_agent.json_fields || {}).deep_dup
+  existing["judge_config"] = { "enabled" => false, "model" => existing.dig("judge_config", "model") }
+  @support_agent.update!(json_fields: existing)
 end
 
 Given("I am logged in as the fund manager user") do
