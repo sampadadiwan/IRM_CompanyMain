@@ -107,6 +107,22 @@ class FundFormula < ApplicationRecord
 
   validate :formula_kosher?
   validate :ledger_account_exists, if: :ledger_account_rule?
+  # EV3 step 3 (docs/security/eval_entry_points_fixes.md, approved 2026-12-06) — only when meta_data changes, so a
+  # stored formula is never newly refused on an unrelated save (none in production names a scope)
+  validate :meta_data_scope_allowed, if: :meta_data_changed?
+
+  # EV3-X2 — the scope a formula's meta_data names must be one the allocation step allows; saying so on save
+  # instead of when the allocation runs. The list is the allocation step's own, so the two cannot drift.
+  def meta_data_scope_allowed
+    # Read meta_data as it is now (meta_data_hash is memoised), skipping pairs without "="
+    pairs = meta_data.to_s.split(";").filter_map { |pair| pair.split("=", 2) if pair.include?("=") }
+    scope_name = pairs.to_h["scope"].to_s.strip
+    return if scope_name.empty?
+
+    allowed = AccountEntryAllocation::AllocateMasterFundAccountEntries::ALLOWED_META_DATA_SCOPES
+    errors.add(:meta_data, "scope #{scope_name} is not allowed (allowed: #{allowed.join(', ')})") unless allowed.include?(scope_name)
+  end
+
   def formula_kosher?
     errors.add(:formula, "You cannot do CRUD operations in a formula") if formula.downcase.match?(SAFE_EVAL_REGEX)
   end

@@ -38,9 +38,32 @@ class ApplicationRecord < ActiveRecord::Base
     #     raw SQL that the select/insert/... words miss when built at runtime ("SEL"+"ECT")
     \bconnection\b | \bexec_ | \bexecute\b |
     #     escaping default scopes, reading private state, enumerating every live object
-    unscoped | instance_variable | objectspace | instance_exec | class_exec
+    unscoped | instance_variable | objectspace | instance_exec | class_exec |
     # None of these words appears in any stored formula, fee note, Calculation field or KPI mapping
     # in the production copy (6,571 texts checked 2026-11-09), so no working formula is refused.
+    # --- EV2 2026-12-06 (docs/security/eval_entry_points_fixes.md): 16 of 16 hostile strings got through the
+    #     list above. Closed until FORMULA_SANDBOX=enforce. The same list checks free-text fee notes and the
+    #     string literals inside formulas, so words that are also prose ("Exit Cost" is a real account entry
+    #     name, "abort costs", "incremental") are only refused in their method-call form.
+    #     reading server files
+    pathname | rails\.root |
+    #     network calls
+    \bnet:: | \buri\b |
+    #     writes and role changes without a listed word
+    add_role | remove_role | write_attribute | touch_all | \btoggle! | \bincrement! | \bdecrement! |
+    increment_counter | decrement_counter |
+    #     stopping a worker (bare exit and abort are prose here: left to the sandbox)
+    \bsleep\b | \bexit! | \bexit\( | \babort! | \babort\( | \babort\s+["'] |
+    #     shared state
+    rails\.cache | sidekiq | \bredis\b |
+    #     other firms, users and password hashes (\w after the dot so "per user." in a note passes)
+    encrypted_password | \bentity\.find | \buser\.\w |
+    #     inspecting the code
+    const_source_location
+    # Checked over 6,718 texts in the production copy (6,673 fund formulas, 3 call-fee notes, 7 KPI
+    # mappings, 35 Calculation fields; no distribution-fee notes or expense filters stored) plus every
+    # sample/fixture xlsx and feature file: 0 newly refused. Dropped as prose: \bexit\b (76 fund formulas
+    # name "Exit Cost"), \bhttp\b (a URL in a fee note; \bnet:: covers Net::HTTP).
   }x
 
   # Guard an expression at the eval CALL SITE and return it unchanged when safe, so callers can

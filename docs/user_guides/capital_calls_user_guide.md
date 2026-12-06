@@ -309,6 +309,7 @@ Call fees let you bundle charges - such as management fees - into a capital call
 The standard approach links a fee to a **named charge** already recorded against each investor. You give the fee a **name**, a **start date**, and an **end date**, and the system adds up every matching charge dated within that window. This is how recurring management fees and one-off upfront fees are typically applied.
 
 > For unusual fee arrangements, your CapHive support team can configure a custom calculation on your behalf. Day-count management-fee calculations are supported.
+> A fee set up this way (a formula fee) is changed or deleted by CapHive support only: on the call's edit form its Notes show read-only, marked **Formula — support only**, with no delete button. You can still edit the call's other fees as usual.
 
 ### Fee transparency
 

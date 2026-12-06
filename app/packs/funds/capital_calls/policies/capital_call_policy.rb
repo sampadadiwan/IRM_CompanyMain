@@ -71,6 +71,39 @@ class CapitalCallPolicy < FundBasePolicy
     update?
   end
 
+  FORMULA_FEE_REFUSED = "Formula fees can only be changed by CapHive support".freeze
+
+  # EV1 (docs/security/eval_entry_points_fixes.md) — a call fee whose STORED formula flag is on keeps Ruby in its
+  # notes, evaluated for every remittance. Only CapHive support may change those notes or delete the fee; everyone
+  # who may update the call keeps editing normal fees. The stored flag decides, never the submitted one (non-support
+  # users cannot send `formula` anyway). Paths: EV1-X1 (screen), EV1-X2 (JSON PATCH), EV1-X3 (delete), EV1-H1, EV1-H2.
+  # @param fees_attributes [Array<Hash>, Hash] the submitted call_fees_attributes (form hash or JSON array)
+  def change_formula_fees?(fees_attributes)
+    # EV1-H2 — support may change any fee
+    return true if user.support?
+
+    # Form posts send { "0" => {...} }, JSON clients an array: read both as a list of fee hashes
+    fees = fees_attributes.respond_to?(:values) ? fees_attributes.values : Array(fees_attributes)
+    ids = fees.filter_map { |fee| fee["id"].presence&.to_i }
+    return true if ids.empty?
+
+    # The stored notes of this call's formula fees among the submitted ids (one query, two columns)
+    stored = CallFee.where(id: ids, capital_call_id: record.id, formula: true).pluck(:id, :notes).to_h
+    return true if stored.empty?
+
+    fees.none? do |fee|
+      id = fee["id"].presence&.to_i
+      next false unless stored.key?(id)
+
+      # EV1-X3 — deleting a formula fee
+      next true if ActiveModel::Type::Boolean.new.cast(fee["_destroy"])
+
+      # EV1-X1 / EV1-X2 — notes sent and different from the stored text (line endings and nil/"" do not count, so
+      # a form that echoes the unchanged formula back is not refused)
+      fee.key?("notes") && normalize_formula_notes(fee["notes"]) != normalize_formula_notes(stored[id])
+    end
+  end
+
   def recompute_fees?
     update?
   end
@@ -129,5 +162,12 @@ class CapitalCallPolicy < FundBasePolicy
   # destroy permission the payment's own controller checks, not just run/update.
   def undo_reconciliation_deposit?
     run_agent? && permissioned_employee?(:destroy)
+  end
+
+  private
+
+  # EV1 — compare formula text as stored: CRLF from a browser and a blank value are the same as LF and nil
+  def normalize_formula_notes(text)
+    text.to_s.gsub("\r\n", "\n").strip
   end
 end
