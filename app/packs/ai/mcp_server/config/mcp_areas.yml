@@ -1,0 +1,87 @@
+# Which switch opens each MCP area (add-support-assistant-coverage, design card ②).
+#
+# Every MCP lookup names one of these areas in its ontology file (`area:`). A lookup is offered to a
+# user — in the Support Assistant and over /mcp — only when its area is open for that user:
+#
+#   user_flag           the user's module access, read as `user.<flag>` (it already requires the firm's
+#                       own bit, and follows an advisor's grant)
+#   entity_flags        firm features that must ALL be on (`entity.permissions.<flag>?`)
+#   support_agent_flag  a firm agent switch (`entity.support_agents.<flag>?`)
+#
+# An area with none of the three is always open. Flag names are validated at boot against the bitflag
+# key lists (McpAreas.validate!), so a typo fails loudly instead of closing or opening an area.
+#
+# These are the same switches the sidebar and the policies read for each area's screens.
+
+# Funds menu (_sidebar.html.erb: current_user.enable_funds). Also the fund-side portfolio, valuation and
+# cap-table lookups: PortfolioInvestmentPolicy#show? checks user.enable_funds.
+funds:
+  user_flag: enable_funds
+
+# Fund › Account entries tab (funds/show.html.erb: entity.permissions.enable_account_entries?)
+account_entries:
+  user_flag: enable_funds
+  entity_flags: [enable_account_entries]
+
+# Fund › Units tab (funds/show.html.erb: entity.permissions.enable_units?)
+units:
+  user_flag: enable_funds
+  entity_flags: [enable_units]
+
+# KpiPolicy / KpiReportPolicy: user.enable_kpis
+kpis:
+  user_flag: enable_kpis
+
+# Stakeholders menu (_sidebar_fund.html.erb: current_user.enable_investors)
+investors:
+  user_flag: enable_investors
+
+# InvestorKycPolicy: user.enable_kycs
+kycs:
+  user_flag: enable_kycs
+
+# Documents menu (current_user.enable_documents)
+documents:
+  user_flag: enable_documents
+
+# Approvals menu (current_user.enable_approvals)
+approvals:
+  user_flag: enable_approvals
+
+# Imports (user.enable_import_uploads checks the user bit only, as on screen)
+imports:
+  user_flag: enable_import_uploads
+
+# WorkflowInstancePolicy: entity.permissions.enable_workflow_templates?
+workflows:
+  entity_flags: [enable_workflow_templates]
+
+# Deals menu (_sidebar_fund.html.erb: current_user.enable_deals), DealPolicy
+deals:
+  user_flag: enable_deals
+
+# EvergreenBasePolicy#entity_enabled?: entity.permissions.enable_evergreen_funds?
+evergreen:
+  user_flag: enable_funds
+  entity_flags: [enable_evergreen_funds]
+
+# FundLedgerSettingPolicy#ledger_available?: entity.permissions.enable_fund_ledger?
+fund_ledger:
+  user_flag: enable_funds
+  entity_flags: [enable_fund_ledger]
+
+# Fund › Financial Statements entry (_owner_fund_details.html.erb: enable_account_entries?)
+statements:
+  user_flag: enable_funds
+  entity_flags: [enable_account_entries]
+
+# SideLetterPolicy::Scope: the firm's side-letter obligation agent
+side_letters:
+  support_agent_flag: side_letter_obligation_agent
+
+# Notes (NotePolicy#index?: user.enable_investors)
+notes:
+  user_flag: enable_investors
+
+# Notifications, email bounces, change history, tasks, email templates: no switch hides them.
+none: {}

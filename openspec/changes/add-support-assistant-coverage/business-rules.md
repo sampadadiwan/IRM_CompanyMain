@@ -260,8 +260,8 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | E21 | Task assigned in another firm | Arun assigned a Blue Peak task; working in Golden Angels | Opens Tasks › Assigned to me | Blue Peak task not listed | DT: Task assigned in another firm | lists |
 | E22 | Note written in another firm | Arun wrote a note at Blue Peak; now in Golden Angels (non-admin) | Opens Notes | Only his Golden Angels notes | DT: Note written in another firm | lists |
-| E23 | Statements by fund access | Kiran (Fund I only) | Opens Financial Statements for each fund | Fund I's statements; Fund II's list is empty | DT: Statement of a fund without access | lists |
-| E24 | GP dealing days unchanged | Meera | Opens Open Fund › Dealing | Every dealing day, as before | DT: Dealing days not listed to investors | lists |
+| E23 | Statements by fund access | Kiran (Fund I only); Q3 statements for Fund I and Fund II | `list_financial_statements` | Fund I's statement only (the screens already refuse Fund II) | DT: Statement of a fund without access | iso |
+| E24 | GP dealing days unchanged | Meera; dealing day 29/01/2027 | Opens Open Fund › Dealing | 29/01/2027 listed, as before | DT: Dealing days not listed to investors | lists |
 
 ### Error cases
 
@@ -282,7 +282,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | H23 | Pipeline move notices | Ravi moved to "Due diligence" on deal 41; step notifies employees | `list_notifications(DealInvestor, Ravi's row)` | The step-move notice to Meera | DT: Who was notified about a pipeline move | tools |
 | H24 | Deal history | Deal 41's target changed ₹20 Cr → ₹25 Cr | `list_record_history(Deal, 41)` | The change, who, when | DT: Who was notified about a pipeline move | tools |
-| H25 | Order workflow | Ravi's redemption has a journey | `get_workflow_status(DealingOrder, Ravi's)` | Journey steps and current step | DT: Who was notified about a pipeline move | tools |
+| H25 | Dealing day workflow | Open Fund's dealing day 29/01/2027 (its journey starts with the day) | `get_workflow_status(DealingDate, 29/01/2027)` | "Evergreen Dealing Date" journey, its steps to "Close dealing date" and the current step | DT: Who was notified about a pipeline move | tools |
 | H26 | Reads only, logged | Meera in the chat window; scripted model calls `list_deal_pipeline` | Meera asks | No business record changed; the read log has the call | DT: Nothing changes | sa |
 
 ### Edge cases

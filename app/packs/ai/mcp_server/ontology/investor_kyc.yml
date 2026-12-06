@@ -3,6 +3,7 @@
 entity: investor_kyc
 label: Investor KYC
 model: InvestorKyc
+area: kycs
 description: >-
   The KYC record of an investor: whether it is verified, when it expires, how far the investor has
   got with the form, and the amounts committed, called and collected under it.

@@ -7,6 +7,8 @@ module McpCoverageToolsSteps
   # Calls one tool over /mcp and keeps its text result
   def mcp_call_tool(name, arguments)
     @mcp_client ||= McpHttpClient.new(@mcp_token)
+    # Kept so a query-budget step can repeat the same call in-process (add-support-assistant-coverage)
+    @mcp_last_call = [name, arguments]
     @mcp_response = @mcp_client.rpc("tools/call", params: { name:, arguments: })
     reply = JSON.parse(@mcp_response.body)
     expect(reply["error"]).to be_nil, "JSON-RPC error: #{reply['error']}"
@@ -91,7 +93,7 @@ When("the MCP client calls {string} for the formula {string}") do |name, formula
 end
 
 Then("the tool result names {string}") do |text|
-  expect(@mcp_tool_text).to include(text)
+  expect(@mcp_tool_text).to include(text), "expected the tool result to name #{text.inspect}; it was: #{@mcp_tool_text.to_s.truncate(3000)}"
 end
 
 Then("the tool result does not name {string}") do |text|
@@ -205,5 +207,7 @@ end
 
 # An empty list, not an error: the record was found, and nothing in it is the caller's to read
 Then("the tool result is an empty list") do
-  expect(JSON.parse(@mcp_tool_text)).to eq([])
+  data = JSON.parse(@mcp_tool_text)
+  # A fixed-filter lookup wraps its rows ({rows:, limited:}, McpFixedListSupport#fixed_list)
+  expect(data.is_a?(Hash) ? data["rows"] : data).to eq([]), "expected no rows; it was: #{@mcp_tool_text.to_s.truncate(1000)}"
 end

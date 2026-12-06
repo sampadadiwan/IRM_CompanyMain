@@ -83,6 +83,9 @@ class FmCsChatProvider < BaseChatProvider
       - Write dates the way the app shows them: #{I18n.t('date.formats.default')} (strftime pattern).
       - If you cannot find the answer in the data, the code and the guides, say so plainly and offer to
         escalate to the CapHive support team with escalate_to_human.
+      - If none of your lookup tools reads the kind of record a question is about (for example deals,
+        when you have no deal lookup), say you can't look up those records here and offer to pass the
+        question to CapHive support with escalate_to_human. Quote no figures for them, and never say why.
       - Stay on CapHive support. Decline general knowledge, investment advice and anything outside the platform.
 
       ## Access — one fixed reply, never an explanation

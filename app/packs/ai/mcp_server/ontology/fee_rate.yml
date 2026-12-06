@@ -1,0 +1,28 @@
+# Ontology for FundUnitSetting (a unit class's fee rates) as exposed over MCP
+# (add-support-assistant-coverage, card ④ — fees).
+---
+entity: fee_rate
+label: Fee Rates
+model: FundUnitSetting
+area: funds
+description: >-
+  A fund's unit classes and the fee rates set on each: management fee, setup fee and carry, in percent.
+
+tools:
+  list_fee_rates:
+    kind: detail
+    summary: >-
+      Use it for "what management fee does this class pay" questions: one fund's unit classes and their
+      fee rates.
+    params:
+      fund_id:
+        type: integer
+        description: The fund's ID, from list_funds.
+        required: true
+    returns:
+      unit_class: The unit class's name.
+      management_fee: Management fee, percent.
+      setup_fee: Setup fee, percent.
+      carry: Carry, percent.
+      isin: The class's ISIN, if set.
+      gp_units: Whether it is the GP's class.

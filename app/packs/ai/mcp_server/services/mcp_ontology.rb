@@ -29,6 +29,10 @@
 class McpOntology
   class UnknownEntity < StandardError; end
   class UnknownTool < StandardError; end
+  # X1 — a lookup that names no area (add-support-assistant-coverage, card ①)
+  class MissingArea < StandardError; end
+  # X2 — an area name that config/mcp_areas.yml does not define
+  class UnknownArea < StandardError; end
 
   ONTOLOGY_DIR = Rails.root.join("app/packs/ai/mcp_server/ontology")
 
@@ -148,12 +152,33 @@ class McpOntology
     # Memoized in every environment except development, where editing a .yml should take
     # effect without a server restart. Note each tool's `description` is captured in its
     # class body at load time, so a dev reload of the tool class is what re-renders it.
-    def build_entities
-      Dir[ONTOLOGY_DIR.join("*.yml")].to_h do |path|
+    def build_entities(dir = ONTOLOGY_DIR)
+      built = Dir[Pathname(dir).join("*.yml")].to_h do |path|
         entity = Entity.new(YAML.safe_load_file(path))
         [entity.name, entity]
       end
+      check_areas!(built)
+      built
     end
+
+    # X1, X2 — every lookup must name a known area, or the catalogue does not load: a lookup with no
+    # area would otherwise be offered to every user whatever their firm and module switches.
+    #
+    # @param built [Hash{String => Entity}]
+    # @raise [MissingArea, UnknownArea] naming the lookup (and the area)
+    def check_areas!(built)
+      known = McpAreas.names
+      built.each_value do |entity|
+        entity.tools.each_value do |tool|
+          area = tool.declared_area
+          raise MissingArea, "MCP lookup #{tool.name} (#{entity.name}.yml) declares no area" if area.blank?
+          raise UnknownArea, "MCP lookup #{tool.name} (#{entity.name}.yml) names unknown area #{area.inspect}" unless known.include?(area)
+        end
+      end
+    end
+
+    # Public for the drift guard (X1, X2), which loads a throwaway directory to prove a bad file is refused.
+    public :build_entities, :check_areas!
   end
 
   # One entity's ontology: the domain facts, shared by every tool that reads that entity.
@@ -165,6 +190,8 @@ class McpOntology
     end
 
     def name = raw.fetch("entity")
+    # The CapHive area every lookup of this entity reads, unless a tool overrides it (card ①)
+    def area = raw["area"]
     def label = raw.fetch("label")
     def model_name = raw.fetch("model")
     def summary = raw.fetch("description")
@@ -360,6 +387,11 @@ class McpOntology
     def aggregate_required? = spec.fetch("aggregate_required", false)
     def require_one_of = Array(spec["require_one_of"])
     def returns = spec["returns"] || {}
+    # The tool's own `area:`, else its entity's; nil only before check_areas! has refused it
+    def declared_area = (spec["area"] || entity.area)&.to_s
+
+    # @return [String] the area McpAreas opens or closes this lookup by (never nil once loaded)
+    def area = declared_area
 
     # An empty YAML key parses as nil, which `fetch`'s default never sees.
     def params_spec = spec["params"] || {}

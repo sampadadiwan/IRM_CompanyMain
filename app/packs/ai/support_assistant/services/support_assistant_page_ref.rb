@@ -72,7 +72,7 @@ class SupportAssistantPageRef
 
   # "Fund", "Capital call" — through the allow-list, never constantize on a stored string
   def type_name
-    McpRecordLookup::TYPES[type.to_s]&.constantize&.model_name&.human || "Record"
+    McpRecordLookup.model_for(type)&.model_name&.human || "Record"
   end
 
   # "Golden Angels Fund I (Fund)" or "Capital Calls"

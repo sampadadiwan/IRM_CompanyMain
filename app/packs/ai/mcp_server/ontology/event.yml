@@ -6,6 +6,7 @@
 entity: event
 label: Fund Event
 model: Event
+area: funds
 description: >-
   A meeting, call or reminder on a fund's calendar (e.g. an investment committee, an LP call, a
   board meeting). Capital call due dates, distribution dates, side letter obligations and

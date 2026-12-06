@@ -1,0 +1,70 @@
+# Ontology for Task as exposed over MCP (add-support-assistant-coverage, card ④ — tasks and notes).
+---
+entity: task
+label: Task
+model: Task
+area: none
+description: >-
+  A to-do the firm tracks, optionally about a record (an investor, a deal, a fund): what is to be
+  done, by whom and by when.
+
+fields:
+  details:
+    type: text
+    description: What the task says.
+  category:
+    type: string
+    description: The task's category.
+    sortable: true
+  completed:
+    type: boolean
+    description: Whether the task is done.
+  completed_on:
+    type: date
+    description: When it was done.
+    sortable: true
+  due_date:
+    type: date
+    description: When it is due.
+    sortable: true
+  tags:
+    type: string
+    description: Tags on the task.
+
+returned_only:
+  id:
+    type: integer
+    description: Task ID.
+  status:
+    type: string
+    description: todo, in_progress or done.
+  overdue:
+    type: boolean
+    description: Not done and past its due date.
+  assigned_to:
+    type: string
+    description: Who it is assigned to.
+  about:
+    type: string
+    description: The record the task is about, if any.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the task.
+
+unavailable:
+  response:
+    reason: The running response notes on a task are not returned.
+
+tools:
+  list_tasks:
+    kind: list
+    summary: >-
+      Use it for "what is overdue / open for this investor or deal" questions. Pass record_type and
+      record_id to see only the tasks about one record.
+    params:
+      record_type:
+        type: string
+        description: "Only tasks about this kind of record (e.g. Investor, Deal, Fund, CapitalCall)."
+      record_id:
+        type: integer
+        description: That record's ID.

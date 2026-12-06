@@ -1,0 +1,83 @@
+# Ontology for CustomNotification (an email template) as exposed over MCP (add-support-assistant-coverage, card ④).
+---
+entity: custom_notification
+label: Email Template
+model: CustomNotification
+area: none
+description: >-
+  A firm's own wording for one kind of email (a capital call notice, a distribution notice, a KYC
+  request…), set on the firm, a fund or a single capital call or distribution.
+
+fields:
+  subject:
+    type: string
+    description: The email's subject.
+    sortable: true
+  for_type:
+    type: string
+    description: The kind of email (CapitalCall, CapitalDistribution, InvestorKyc, Send Document, Evergreen…).
+    sortable: true
+  email_method:
+    type: string
+    description: The email it replaces (e.g. notify_capital_remittance).
+    sortable: true
+  enabled:
+    type: boolean
+    description: Whether the template is in use.
+  owner_type:
+    type: string
+    description: What it is set on (Entity, Fund, CapitalCall, CapitalDistribution, Deal…).
+  tag:
+    type: string
+    description: The template's tag.
+  created_at:
+    type: datetime
+    description: When it was created.
+    sortable: true
+
+returned_only:
+  id:
+    type: integer
+    description: Template ID.
+  set_on:
+    type: string
+    description: The record it is set on.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the template.
+
+unavailable:
+  body:
+    reason: The full body is not listed; explain_notice_template returns the first 500 characters of one template.
+  attachment_password:
+    reason: The attachment-password setting is never returned.
+
+tools:
+  list_notice_templates:
+    kind: list
+    summary: >-
+      Use it to list the firm's email templates, e.g. every capital call notice template.
+  explain_notice_template:
+    kind: detail
+    summary: >-
+      Use it for "which template did this notice use" questions: the template that applies to one
+      capital call, distribution, fund or deal and one kind of email — the record's own, else its fund's.
+    params:
+      record_type:
+        type: string
+        description: "CapitalCall, CapitalDistribution, Fund, Deal or Approval."
+        required: true
+      record_id:
+        type: integer
+        description: That record's ID.
+        required: true
+      email_method:
+        type: string
+        description: "The email, e.g. notify_capital_remittance (call notice) or notify_capital_distribution_payment."
+        required: true
+    returns:
+      template_id: The template that applies, if any.
+      subject: Its subject.
+      enabled: Whether it is enabled.
+      from: Where it comes from — the record itself or its fund.
+      text: The first 500 characters of its text, as plain text.

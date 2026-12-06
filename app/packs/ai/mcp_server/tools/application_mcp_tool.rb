@@ -19,6 +19,10 @@ class ApplicationMcpTool < MCP::Tool
       true
     end
 
+    # The area McpToolRegistry.for gates this lookup by (add-support-assistant-coverage, card ③)
+    # @return [String]
+    delegate :area, to: :ontology
+
     # Binds this tool class to its ontology entry.
     #
     # @param name [String] tool name as declared under an entity's `tools:` in the YAML

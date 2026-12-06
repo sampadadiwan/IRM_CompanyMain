@@ -269,7 +269,7 @@ Colour = footprint: **green** new, **amber** modified, **grey** reused unchanged
 | ② | Area switches | `McpAreas`, `config/mcp_areas.yml` | Maps an area to its switches and answers `open?(user, area)` | Per question, per tool | Whether an area is open for a user | [card ②](#-area-switches) |
 | ③ | Lookup list | `McpToolRegistry.for(user)` | Keeps tools that are `accessible_by?` AND whose area is open | Per question (assistant); per request (`/mcp`) | The offered tool set | [card ③](#-lookup-list) |
 | ④ | Lookups | 19 new tool classes in 6 folders; `McpListToolSupport` | Validate inputs, read through ⑤ / ⑥, return named fields | Per tool call | Nothing — they read | [card ④](#-lookups) |
-| ⑤ | Visibility rules | `TaskPolicy`, `NotePolicy`, `DealingDatePolicy`, `FinancialStatementBasePolicy` (fixed); others reused | What a user may list and open | Every read | Which rows | [card ⑤](#-visibility-rules) |
+| ⑤ | Visibility rules | `TaskPolicy`, `NotePolicy`, `DealingDatePolicy`, `FinancialStatementPolicy` (fixed); others reused | What a user may list and open | Every read | Which rows | [card ⑤](#-visibility-rules) |
 | ⑥ | Record finder | `McpRecordLookup::TYPES` | One record by type and id, if its area is open and the user may open it | Per record-based call | Found vs "not found or no access" | [card ⑥](#-record-finder) |
 | ⑦ | AI clients | `McpToolBridge`, `FmCsChatProvider`, `McpController` | Hand the offered set to the AI / MCP server | Per question / request | — (unchanged) | [card ⑦](#-ai-clients) |
 
@@ -388,12 +388,12 @@ four existing lists may show fewer rows (card ⑤), with no layout change.
 
 - **Problem:** `TaskPolicy::Scope` lists tasks assigned to the user in other firms; `NotePolicy::Scope` lists
   a non-admin's notes from other firms; `DealingDatePolicy` has no Scope, so investors inherit
-  `FundBasePolicy`'s `for_investor` although `show?` is GP-only; `FinancialStatementBasePolicy::Scope` is
+  `FundBasePolicy`'s `for_investor` although `show?` is GP-only; `FinancialStatementPolicy`'s inherited Scope is
   firm-wide.
 - **Decision:** fix each Scope (card ⑤). Approved 2026-12-06 (proposal D4, D8).
 - **Why:** authorization lives in policies; the screens had the same gaps.
 - **Not chosen:** extra `where` in the lookups — two rules for one list, screens left open.
-- **Where:** `TaskPolicy`, `NotePolicy`, `DealingDatePolicy`, `FinancialStatementBasePolicy`.
+- **Where:** `TaskPolicy`, `NotePolicy`, `DealingDatePolicy`, `FinancialStatementPolicy`.
 
 #### D7. Rows without a usable policy are read through their parent
 
@@ -436,6 +436,23 @@ four existing lists may show fewer rows (card ⑤), with no layout change.
 - **Not chosen:** one release — too much to verify at once.
 - **Where:** tasks.md.
 
+**Changed during the build**
+
+| Log # | What changed | Why |
+|---|---|---|
+| B1 | No `investments` area: portfolio companies, portfolio investments, valuations and the cap-table lookups are in `funds` (card ①, ②, ⑥) | Their policies check `user.enable_funds` (`PortfolioInvestmentPolicy#show?`); gating on `enable_investments` (the startup Investments menu) would have removed them from fund firms |
+| B2 | The statements scope fix is a new `FinancialStatementPolicy::Scope`, not a change to `FinancialStatementBasePolicy::Scope` (D6, card ⑤) | The base is shared by accounts, definitions, settings and mapping rules, which are not all per fund |
+| B3 | `McpRecordLookup.model_for(type)` added; `SupportAssistantPageRef` uses it (card ⑥) | `TYPES` values became `{model:, area:}` |
+| B4 | E23 checks the statements lookup, not the screen; E24/X17 check the dealing screen is unchanged; H25 uses a dealing day's journey | The statements and dealing screens authorize the fund (`show?`) before listing, so the scope fixes change only what lookups return; a dealing day starts its journey on creation, so no order setup is needed |
+| B5 | A catalogue file's `unavailable:` lists only what must never be returned (passwords, free-text notes, custom fields) — not fields that are merely unfilterable such as a deal's `amount_cents` or a pipeline row's `status` (card ④) | `list_record_history` hides every `unavailable:` field of the record's model (`ListRecordHistoryTool.unavailable_fields`), so listing them there hid a deal's target change from its history (H24) |
+| B6 | `list_notice_templates` works out the visible templates in SQL (an admin: the firm's; anyone else: templates on funds they may open and those funds' calls and distributions), not `select { show? }` in Ruby (card ④, LLD › Queries) | A per-row `show?` is one access-rights query per template; the SQL rule gives the same rows (X11) in one query |
+| B7 | `list_deal_pipeline` preloads `deal` and `deal_activity` and reads the step title from `deal_activity`, not `current_deal_activity_id` (LLD › Queries) | `current_deal_activity_id` is one query per row; the row's `deal_activity` is the step the pipeline screen shows |
+| B8 | Money in the new lookups is `Money#format` (`₹10,000,000.00`), as every existing lookup returns it | One money format across all lookups; the assistant rewrites amounts in the app's own format when it answers |
+| B9 | `list_dealing_orders` budget 8 queries, not 6; it also preloads `dealing_fills` | Dealt units come from the order's fills (`DealingOrder#filled_so_far`), and `Fund#evergreen?` reads the firm and the fund's open-ended setting — each one query, whatever the row count |
+| B10 | `list_call_fees` lists `CapitalCall#all_call_fees` (the call's own fees and the fee formulas it picked), with `picked_formula` | That is the list `CapitalRemittance#setup_call_fees` works the remittances' fees out from; `call_fees` alone missed picked formulas |
+| B11 | `FundLedgerJournal#preload_line_types(types)` added (one additive method; Financial Statements is not live in prod) | `imbalance_cents` reads its lines' account types with one query per journal; the journals lookup reads them once for the page and hands them in, so 100 journals stay 8 queries |
+| B12 | `get_statement_checks` returns each check's `key` and its name from `FinancialStatementCalculator.check_label`, and the cash check's amounts as money | The check's name follows the firm's ledger terms ("Bank reconciliation" / "Cash reconciliation"); the calculator stores amounts in cents |
+
 **FAQ**
 
 | Question | Answer |
@@ -462,7 +479,7 @@ The ontology YAML files, now each with an `area:`; ten new entity files for the 
 - Existing entities' areas: `fund`, `fund_ratio`, `event`, `fund_deadline`, `capital_*`,
   `capital_commitment`, `allocation_run`, `fund_formula`, `portfolio_investment` → `funds`;
   `account_entry`, `account_entry_explain` → `account_entries`; `fund_unit` → `units`;
-  `portfolio_company` (as investor), `valuation`, `investment` → `investments`; `kpi` → `kpis`;
+  `portfolio_company`, `valuation`, `investment` (cap table) → `funds`; `kpi` → `kpis`;
   `document` → `documents`; `investor` → `investors`; `investor_kyc` → `kycs`; `approval` → `approvals`;
   `import_upload` → `imports`; `workflow_instance` → `workflows`; `notification`, `email_bounce_event`,
   `record_history` → `none`.
@@ -492,7 +509,6 @@ The ontology YAML files, now each with an `area:`; ten new entity files for the 
 | funds | enable_funds | — | — | Funds sidebar section |
 | account_entries | enable_funds | enable_account_entries | — | Fund › Account entries tab |
 | units | enable_funds | enable_units | — | Fund › Units tab |
-| investments | enable_investments | — | — | Investments menu, `InvestmentPolicy` |
 | kpis | enable_kpis | — | — | `KpiReportPolicy` |
 | investors | enable_investors | — | — | Stakeholders menu, `NotePolicy#index?` |
 | kycs | enable_kycs | — | — | `InvestorKycPolicy` |
@@ -574,7 +590,7 @@ their params and share a small `McpFixedListSupport#fixed_list` (limit, order, s
 | list_call_fees | funds | fixed | record finder `CapitalCall` → `call_fees` | capital_call_id |
 | explain_remittance_fees | funds | fixed | record finder `CapitalRemittance` → fee audit in `json_fields` | capital_remittance_id |
 | list_ledger_journals | fund_ledger | fixed | `FundLedgerJournalPolicy` scope + fund_id, window; lines via journal | fund_id |
-| list_financial_statements | statements | fixed | fixed `FinancialStatementBasePolicy::Scope` | — |
+| list_financial_statements | statements | fixed | fixed `FinancialStatementPolicy::Scope` | — |
 | get_statement_checks | statements | fixed | record finder `FinancialStatement` | id |
 | list_tasks | none | search | fixed `TaskPolicy::Scope` (+ record via finder) | — |
 | list_notes | notes | search | fixed `NotePolicy::Scope` (+ record via finder) | — |
@@ -628,7 +644,7 @@ Every lookup reads through the screens' rules; four are fixed.
 | `TaskPolicy::Scope` (employee branch) | `… .or(where(assigned_to_id: user.id))` — any firm | the `or` branch also requires `entity_id = user.entity_id` | Tasks › Assigned to me: never another firm's |
 | `NotePolicy::Scope` (non-admin) | `where(user_id: user.id)` — any firm | `where(user_id: user.id, entity_id: user.entity_id)` | Notes list |
 | `DealingDatePolicy` | no Scope → `FundBasePolicy` (`for_investor`) | Scope: `none` for investor persona and RM, else `super` | Dealing days (GP screens unchanged) |
-| `FinancialStatementBasePolicy::Scope` | `where(entity_id: user.entity_id)` | also `fund_id IN policy_scope(Fund)` | Statements list (FS not live in prod) |
+| `FinancialStatementPolicy::Scope` (new, on the base's) | `where(entity_id: user.entity_id)` | also `fund_id IN policy_scope(Fund)` | Statements list (FS not live in prod) |
 
 - Role → access (lookups follow screens): company admin — whole firm; employee — funds/deals they have
   access rights to; investor persona / RM — refused by the Support Assistant (X64 of add-support-assistant),
@@ -656,7 +672,7 @@ Every lookup reads through the screens' rules; four are fixed.
 |---|---|---|---|---|
 | Deal | deals | — | ✓ | — |
 | DealInvestor | deals | ✓ (`DealActivityMoveNotifier`) | ✓ | — |
-| Valuation | investments | — | ✓ | — |
+| Valuation | funds | — | ✓ | — |
 | PortfolioInvestment | funds | — | ✓ | — |
 | InvestorAccess | investors | ✓ | ✓ | — |
 | CapitalRemittancePayment | funds | ✓ | ✓ | — |
@@ -751,7 +767,7 @@ classDiagram
         class TaskPolicy { <<Policy>> }
         class NotePolicy { <<Policy>> }
         class DealingDatePolicy { <<Policy>> }
-        class FinancialStatementBasePolicy { <<Policy>> }
+        class FinancialStatementPolicy { <<Policy>> }
     }
     McpOntology --> McpOntologyTool
     ApplicationMcpTool --> McpOntologyTool : ontology
@@ -841,7 +857,7 @@ No notification is sent, added, changed or suppressed:
 | list_deal_pipeline | ≤100 | ≤ 6 | `includes(:deal_activity)` | step title per row |
 | list_deal_steps | ≤100 | ≤ 5 | — | — |
 | list_fund_navs / list_dealing_days | ≤100 | ≤ 5 | — | no `stale?` per row |
-| list_dealing_orders | ≤100 | ≤ 6 | `includes(:investor, :dealing_date)` | investor name, day |
+| list_dealing_orders | ≤100 | ≤ 8 | `includes(:investor, :dealing_date, :dealing_fills)` | investor name, day, dealt units |
 | get_evergreen_terms | 1 | ≤ 6 | `includes(:evergreen_class_terms)` | — |
 | list_side_letters / obligations | ≤100 | ≤ 6 | `includes(capital_commitment: :investor)`; fulfilments grouped count | per-row fulfilment count |
 | list_fee_rates / list_call_fees | ≤50 | ≤ 6 | — | — |

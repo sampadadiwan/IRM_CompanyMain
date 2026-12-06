@@ -1,0 +1,36 @@
+# Ontology for EvergreenFundSetting (an open-ended fund's terms) as exposed over MCP
+# (add-support-assistant-coverage, card ④ — open-ended funds).
+---
+entity: evergreen_terms
+label: Open-Ended Fund Terms
+model: EvergreenFundSetting
+area: evergreen
+description: >-
+  An open-ended fund's dealing terms: subscription and redemption calendars, notice and lock-up, the
+  redemption gate, minimums, the early-redemption fee, and each unit class's own terms. Never the
+  fund's payment instructions.
+
+unavailable:
+  payment_instructions:
+    reason: The fund's bank details are never returned.
+
+tools:
+  get_evergreen_terms:
+    kind: detail
+    summary: >-
+      Use it for "why can't this investor redeem yet / why was a fee charged" questions about an
+      open-ended fund's terms.
+    params:
+      fund_id:
+        type: integer
+        description: The open-ended fund's ID, from list_funds.
+        required: true
+    returns:
+      subscription_calendar: How often subscriptions are dealt.
+      redemption_calendar: How often redemptions are dealt.
+      notice_days: Days of notice a redemption needs.
+      lock_up_months: Months after subscribing before units can be redeemed.
+      gate: The redemption gate (percent, level, period, method).
+      minimums: Minimum initial and additional subscription and minimum holding.
+      early_redemption_fee: Fee for redeeming inside the early-redemption period.
+      class_terms: Each unit class's own terms (initial price, performance fee, hurdle, notice, lock-up, minimums).

@@ -1,0 +1,26 @@
+# Ontology for one remittance's fee lines as exposed over MCP (add-support-assistant-coverage, card ④ — fees).
+---
+entity: remittance_fees
+label: Remittance Fee Lines
+model: CapitalRemittance
+area: funds
+description: >-
+  The fee lines one investor's remittance in a capital call was charged, as worked out when the call
+  was made: each line's name, date and amount, and the totals by kind.
+
+tools:
+  explain_remittance_fees:
+    kind: detail
+    summary: >-
+      Use it for "why is this investor's call fee this amount" questions: the lines that add up to the
+      remittance's fees.
+    params:
+      capital_remittance_id:
+        type: integer
+        description: The remittance's ID, from list_capital_remittances.
+        required: true
+    returns:
+      capital_fees: Fees that are part of the capital called — lines and total.
+      other_fees: Fees on top of the capital — lines and total.
+      investment_amount: Investment amount lines and total.
+      total_fees: Capital fees plus other fees.

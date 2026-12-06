@@ -3,6 +3,7 @@
 entity: document
 label: Document
 model: Document
+area: documents
 description: >-
   A file filed against a portfolio company or one of its KPI reports — agreements, reports,
   certificates. The extracted text is returned on each row, so documents can be read as well

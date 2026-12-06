@@ -1,0 +1,68 @@
+# Ontology for Note as exposed over MCP (add-support-assistant-coverage, card ④ — tasks and notes).
+---
+entity: note
+label: Note
+model: Note
+area: notes
+description: >-
+  A note someone at the firm wrote, usually about an investor (a call, a meeting), with an optional
+  reminder date.
+
+fields:
+  details:
+    type: text
+    description: The note's text.
+  tags:
+    type: string
+    description: Tags on the note.
+  owner_type:
+    type: string
+    description: The kind of record the note is about (e.g. Investor).
+  "on":
+    type: date
+    description: The note's date.
+    sortable: true
+    # ON is an SQL keyword and group_by uses the raw column name
+    groupable: false
+  created_at:
+    type: datetime
+    description: When the note was written in CapHive.
+    sortable: true
+
+returned_only:
+  id:
+    type: integer
+    description: Note ID.
+  author:
+    type: string
+    description: Who wrote it.
+  about:
+    type: string
+    description: The record the note is about, if any.
+  text:
+    type: string
+    description: The first 300 characters, as plain text.
+  reminder_on:
+    type: date
+    description: The reminder's date, if one is set (never who it emails).
+  view_link:
+    type: string
+    description: Relative CapHive URL for the note.
+
+unavailable:
+  reminder_email:
+    reason: Who a reminder emails is never returned.
+
+tools:
+  list_notes:
+    kind: list
+    summary: >-
+      Use it for "what did we last discuss with this investor" questions. Pass record_type and
+      record_id to see only the notes about one record.
+    params:
+      record_type:
+        type: string
+        description: "Only notes about this kind of record (e.g. Investor, Deal)."
+      record_id:
+        type: integer
+        description: That record's ID.

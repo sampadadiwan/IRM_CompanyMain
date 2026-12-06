@@ -1,0 +1,79 @@
+# Ontology for SideLetterObligation as exposed over MCP (add-support-assistant-coverage, card ④ — side letters).
+---
+entity: side_letter_obligation
+label: Side Letter Obligation
+model: SideLetterObligation
+area: side_letters
+description: >-
+  One obligation the firm owes an investor under a side letter (a report, a fee term, a notice…): when it
+  is next due, who owns it, whether counsel approved it, and how often it has been fulfilled.
+
+fields:
+  title:
+    type: string
+    description: The obligation.
+    sortable: true
+  obligation_type:
+    type: enum
+    values: [reporting, fees, co_investment, notice, transfer, excuse, confidentiality, key_person, mfn, other]
+    description: The kind of obligation.
+    sortable: true
+  trigger_type:
+    type: enum
+    values: [calendar_event, fund_event, deal_event, status_change, one_time, ongoing]
+    description: What makes it fall due.
+  review_status:
+    type: enum
+    values: [pending_review, approved, rejected]
+    description: Whether counsel approved the extracted obligation.
+    sortable: true
+  status:
+    type: enum
+    values: [active, fulfilled, waived, expired, disputed]
+    description: The obligation's status once approved.
+    sortable: true
+  owner_team:
+    type: string
+    description: The team that owns it.
+    sortable: true
+  next_due_date:
+    type: date
+    description: When it is next due.
+    sortable: true
+  mfn_relevant:
+    type: boolean
+    description: Whether it matters for most-favoured-nation elections.
+  source_clause:
+    type: string
+    description: The side letter clause it comes from.
+
+returned_only:
+  id:
+    type: integer
+    description: Obligation ID.
+  investor:
+    type: string
+    description: The investor it is owed to.
+  side_letter_id:
+    type: integer
+    description: The side letter it comes from.
+  fulfilments:
+    type: integer
+    description: How many times it has been recorded as fulfilled.
+
+unavailable:
+  description:
+    reason: The extracted clause text is not returned; read source_clause and title.
+  legal_category:
+    reason: Not exposed.
+
+tools:
+  list_side_letter_obligations:
+    kind: list
+    summary: >-
+      Use it for "what do we owe this investor under their side letter" questions. Pass side_letter_id
+      for one side letter's obligations.
+    params:
+      side_letter_id:
+        type: integer
+        description: Only this side letter's obligations, from list_side_letters.

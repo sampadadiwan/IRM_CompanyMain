@@ -3,6 +3,7 @@
 entity: email_bounce_event
 label: Email Bounce
 model: EmailBounceEvent
+area: none
 description: >-
   An email the mail service could not deliver (a bounce) or that the recipient marked as spam (a
   complaint), for this fund manager's emails.

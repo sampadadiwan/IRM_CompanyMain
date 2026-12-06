@@ -1,0 +1,44 @@
+# Ontology for DealingOrder as exposed over MCP (add-support-assistant-coverage, card ④ — open-ended funds).
+---
+entity: dealing_order
+label: Dealing Order
+model: DealingOrder
+area: evergreen
+description: >-
+  An investor's subscription or redemption order in an open-ended fund, queued for a dealing day: what
+  was asked for, what has been dealt so far, and its status (a redemption gate can part-fill it).
+
+tools:
+  list_dealing_orders:
+    kind: detail
+    summary: >-
+      Use it for "why was this redemption only part paid" questions: one fund's orders with the units
+      requested and dealt, the dealing day and the status.
+    params:
+      fund_id:
+        type: integer
+        description: The open-ended fund's ID, from list_funds.
+        required: true
+      kind:
+        type: string
+        description: "subscription or redemption."
+      status:
+        type: string
+        description: "pending, partially_filled, dealt, cancelled or rejected."
+      investor_id:
+        type: integer
+        description: Only this investor's orders.
+      limit:
+        type: integer
+        description: At most this many orders (default 50, at most 100).
+    returns:
+      investor: The investor.
+      kind: subscription or redemption.
+      status: The order's status.
+      unit_type: The unit class.
+      requested_units: Units asked for (redemptions by units).
+      requested_amount: Amount asked for (subscriptions, or redemptions by amount).
+      dealt_units: Units dealt so far on earlier dealing days.
+      dealing_day: The dealing day it is queued for.
+      received_at: When the order was received.
+      rejected_reason: Why it was rejected, if it was.

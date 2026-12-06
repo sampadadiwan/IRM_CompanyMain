@@ -3,6 +3,7 @@
 entity: investment
 label: Cap Table Investment
 model: Investment
+area: funds
 description: >-
   One line on a portfolio company's cap table — who holds what, from which round, at what
   price. These are the company's own shareholders, which is a different question from what

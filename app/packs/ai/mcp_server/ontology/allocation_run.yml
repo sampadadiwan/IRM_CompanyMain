@@ -3,6 +3,7 @@
 entity: allocation_run
 label: Allocation Run
 model: AllocationRun
+area: funds
 description: >-
   One run of a fund's allocation formulas over a period — what produced the fund's account entries
   (fees, expenses, income) for its investors.

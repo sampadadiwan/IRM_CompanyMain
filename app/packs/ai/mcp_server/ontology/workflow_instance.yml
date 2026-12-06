@@ -3,6 +3,7 @@
 entity: workflow_instance
 label: Workflow
 model: WorkflowInstance
+area: workflows
 description: >-
   The journey (workflow) a record is going through — e.g. a capital call's steps from draft to
   closed — with the step it is on and what that step is waiting for.
@@ -15,7 +16,7 @@ tools:
     params:
       record_type:
         type: string
-        description: "The record: CapitalCall, CapitalRemittance, CapitalDistribution, CapitalDistributionPayment, CapitalCommitment, Fund, Investor, InvestorKyc, Document, Approval, AllocationRun, FundFormula or ImportUpload."
+        description: "The record: CapitalCall, CapitalRemittance, CapitalRemittancePayment, CapitalDistribution, CapitalDistributionPayment, CapitalCommitment, Fund, AllocationRun, FundFormula, PortfolioInvestment, Valuation, Investor, InvestorAccess, InvestorKyc, Document, Approval, ImportUpload, Deal, DealInvestor (a deal pipeline row), DealingOrder (a subscription or redemption), DealingDate, SideLetterObligation, FundLedgerJournal, FinancialStatement, Task or CustomNotification (an email template). Types from parts of CapHive the user cannot open answer \"not found or no access\"."
         required: true
       record_id:
         type: integer

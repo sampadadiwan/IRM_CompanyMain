@@ -4,6 +4,7 @@
 entity: account_entry_explain
 label: Account Entry Explanation
 model: AccountEntry
+area: account_entries
 description: >-
   How one ledger (account) entry was produced: the formula that made it, its description and the
   breakdown of the values that went into the amount.

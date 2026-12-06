@@ -327,7 +327,7 @@ N/A — no third-party call.
 | `list_fee_rates` | `FundUnitSettingPolicy::Scope` | `policy_scope` | `fund_id` | investors → none | X15 |
 | `list_call_fees`, `explain_remittance_fees` | `CapitalCallPolicy`/`CapitalRemittancePolicy#show?` | `McpRecordLookup` | id | `FEE_AUDIT_KEYS` only | X15 |
 | `list_ledger_journals` | `FundLedgerJournalPolicy::Scope` | `policy_scope` | `fund_id`, dates | area `fund_ledger` | X16 |
-| `list_financial_statements`, `get_statement_checks` | fixed `FinancialStatementBasePolicy::Scope` / `show?` | `policy_scope` / ⑥ | `fund_id`, id | fund access | X20 |
+| `list_financial_statements`, `get_statement_checks` | fixed `FinancialStatementPolicy::Scope` / `show?` | `policy_scope` / ⑥ | `fund_id`, id | fund access | X20 |
 | `list_tasks`, `list_notes` | fixed `TaskPolicy`/`NotePolicy::Scope` | `policy_scope` | ontology fields; record via ⑥ | firm only | X18, X19 |
 | `list_notice_templates`, `explain_notice_template` | `CustomNotificationPolicy::Scope` + `show?` | `policy_scope` / ⑥ | ontology fields; type, id, `email_method` | `attachment_password` unavailable | X8, X11 |
 | record finder (13 types) | each type's Scope + `show?` | `McpRecordLookup` | type, id | area before query | X21–X23 |

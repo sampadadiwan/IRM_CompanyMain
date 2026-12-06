@@ -1,0 +1,41 @@
+# Ontology for DealingDate as exposed over MCP (add-support-assistant-coverage, card ④ — open-ended funds).
+---
+entity: dealing_date
+label: Dealing Day
+model: DealingDate
+area: evergreen
+description: >-
+  A day on which an open-ended fund deals subscriptions and redemptions: its cut-off, whether it takes
+  subscriptions and redemptions, and whether it is open, confirmed or closed.
+
+tools:
+  list_dealing_days:
+    kind: detail
+    summary: >-
+      Use it for "when is the next dealing day / was this order in time" questions: one fund's dealing
+      days in a window of at most 366 days (the last 90 days when no dates are given).
+    params:
+      fund_id:
+        type: integer
+        description: The open-ended fund's ID, from list_funds.
+        required: true
+      from_date:
+        type: string
+        format: date
+        description: First dealing day, YYYY-MM-DD.
+      to_date:
+        type: string
+        format: date
+        description: Last dealing day, YYYY-MM-DD.
+      limit:
+        type: integer
+        description: At most this many days (default 50, at most 100).
+    returns:
+      date: The dealing day.
+      cutoff_at: Orders received after this miss the day.
+      status: open, confirmed or closed.
+      has_subscriptions: Whether it takes subscriptions.
+      has_redemptions: Whether it takes redemptions.
+      payment_timing: Whether subscriptions pay before or after the day.
+      confirmed_at: When it was confirmed.
+      closed_at: When it was closed.

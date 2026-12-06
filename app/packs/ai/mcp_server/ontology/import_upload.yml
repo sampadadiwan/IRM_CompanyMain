@@ -3,6 +3,7 @@
 entity: import_upload
 label: Import Upload
 model: ImportUpload
+area: imports
 description: >-
   One bulk upload of a spreadsheet (investors, commitments, remittances…) and what happened to it:
   how many rows were processed and how many failed, with the first errors.

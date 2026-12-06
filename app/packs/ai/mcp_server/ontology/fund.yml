@@ -4,6 +4,7 @@
 entity: fund
 label: Fund
 model: Fund
+area: funds
 description: >-
   A pooled investment vehicle. Committed, called, collected and distributed totals are
   maintained on the fund itself, so fund-level questions should be answered from here

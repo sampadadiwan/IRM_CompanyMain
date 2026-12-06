@@ -10,8 +10,10 @@ class TaskPolicy < ApplicationPolicy
       elsif user.has_cached_role?(:employee)
         # Employees can see tasks assigned to them OR tasks for deals they have access to
         # For simplicity in this feature, we allow seeing all deal tasks for their entity
+        # E21 — "assigned to me" stays within the firm the user is working in: an advisor assigned a
+        # task at another firm does not see it here (add-support-assistant-coverage, card ⑤)
         scope.where("entity_id=?", user.entity_id).where(owner_type: %w[Deal DealInvestor]).or(
-          scope.where("assigned_to_id=?", user.id)
+          scope.where("assigned_to_id=? and entity_id=?", user.id, user.entity_id)
         ).not_for_support
       else
         scope.none
