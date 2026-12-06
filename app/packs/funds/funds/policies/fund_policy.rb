@@ -30,14 +30,17 @@ class FundPolicy < FundBasePolicy
     update?
   end
 
-  # Destination-fund gate for copying formulas INTO this fund. Requires update rights on the
-  # destination (any user who may edit this fund). Cross-entity behaviour is enforced separately
-  # on the SOURCE fund in FundsController#copy_formulas via `authorize from_fund, :show?`:
-  #   - regular users can only copy from a fund in their own entity (same-entity), and
-  #   - support users may copy cross-entity (the accepted support fallthrough — see H1/H5).
-  # (Previously this was `update? && support?`, which blocked regular users from copying at all.)
+  # Destination-fund gate for copying formulas INTO this fund: CapHive support who may edit it.
+  # Copying creates fund formulas, and only support may create formulas (FundFormulaPolicy#create?), so the
+  # copy is support-only too (SB1, 2026-12-06). The source is limited to another fund of the same firm
+  # that the user can see (FundsController#copy_formula_sources), and is authorized with :show? as well.
   def copy_formulas?
-    update?
+    update? && support?
+  end
+
+  # The "Copy formulas" screen (choose the fund to copy from)
+  def copy_formulas_form?
+    copy_formulas?
   end
 
   def allocate_form?

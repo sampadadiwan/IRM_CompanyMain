@@ -163,9 +163,14 @@ class CapitalCallsController < ApplicationController
   # PATCH/PUT /capital_calls/1 or /capital_calls/1.json
   def update
     # E18 — exclusions and the shortfall switch are fixed when the call is created (also attr_readonly)
-    @capital_call.assign_attributes(capital_call_params.except(:excluded_commitment_ids, :cover_shortfall))
+    permitted = capital_call_params
+    # EV1 — only CapHive support may change the notes of, or delete, a stored formula fee (CapitalCallPolicy). Asked
+    # before assigning, so a refused request changes nothing and fails with the reason instead of being dropped.
+    formula_fees_ok = policy(@capital_call).change_formula_fees?(permitted[:call_fees_attributes] || [])
+    @capital_call.assign_attributes(permitted.except(:excluded_commitment_ids, :cover_shortfall))
+    @capital_call.errors.add(:base, CapitalCallPolicy::FORMULA_FEE_REFUSED) unless formula_fees_ok
     respond_to do |format|
-      if CapitalCallUpdate.call(capital_call: @capital_call, current_user:).success?
+      if formula_fees_ok && CapitalCallUpdate.call(capital_call: @capital_call, current_user:).success?
         notice = "Capital call was successfully updated."
         # H21 (M13) — the change withdrew the call's approval (maker–checker on): say so, and what happens next
         notice += " #{MakerCheckerNotices.withdrawn_sentence}" if @capital_call.approval_withdrawn?

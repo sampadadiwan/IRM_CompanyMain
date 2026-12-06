@@ -341,7 +341,8 @@ resources :funds do
   patch 'allocate', on: :member
   patch 'generate_documentation', on: :member
   get 'allocate_form', on: :member
-  get 'copy_formulas', on: :member
+  get 'copy_formulas_form', on: :member
+  post 'copy_formulas', on: :member
   get 'export', on: :member
   get 'check_access_rights', on: :member
   delete 'delete_all', on: :member

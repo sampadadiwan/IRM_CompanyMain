@@ -50,6 +50,17 @@ class EntitySetting < ApplicationRecord
   validate :expense_filter_sandboxed, if: -> { portflio_expense_account_entry_filter.present? && will_save_change_to_portflio_expense_account_entry_filter? }
   def expense_filter_sandboxed
     FormulaSandbox.validate_attribute(self, :portflio_expense_account_entry_filter, profile: "expense_filter", locals: %i[expense_fields total])
+    # SB1 — a new or edited filter must pass the allowlist in every mode; an edit is refused only for what it adds
+    # (none is stored in production as of 2026-12-06)
+    FormulaSandbox.validate_new_or_edited(
+      self, :portflio_expense_account_entry_filter, profile: "expense_filter", locals: %i[expense_fields total],
+                                                    stored_violations: lambda {
+                                                      stored = portflio_expense_account_entry_filter_in_database
+                                                      next [] if new_record? || stored.blank?
+
+                                                      FormulaSandbox.safe_violations(stored, profile: "expense_filter", locals: %i[expense_fields total])
+                                                    }
+    )
   end
   before_validation :compact_evergreen_labels
   after_commit :clear_evergreen_labels_cache, if: -> { saved_change_to_evergreen_labels? }

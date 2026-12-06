@@ -19,7 +19,7 @@ The Full journey steps, in order:
 
 | # | Step | Kind | Passes when | Not applicable when | Unlocks |
 |---|---|---|---|---|---|
-| 1 | Create remittances | system | generated calls: every commitment in the call's closes with a positive committed amount has a remittance; uploaded calls: the call has remittances and every import that created them has finished without errors. After a figures change, a successful Recompute Call must also have run since | — | — |
+| 1 | Create remittances | system | generated calls: every commitment in the call's closes with a positive committed amount, other than investors excluded from the call, has a remittance; uploaded calls: the call has remittances and every import that created them has finished without errors. After a figures change, a successful Recompute Call must also have run since | — | — |
 | 2 | Add call notice template | system | the fund has a call notice template (commitment templates only override it by name) | notices not applicable | — |
 | 3 | Generate notices | system | every notifiable remittance has a generated notice (an investor with unverified KYC gets none while the call notice template is set to "Generate only when KYC is verified", so the task stays current and says so; with that setting unticked the investor gets a notice) | notices not applicable | — |
 | 4 | Approve notices | system | no generated notice on the call is unapproved | notices not applicable | — |
@@ -52,6 +52,10 @@ with the same rules.
 #### Scenario: Unticked notice template passes for unverified investors
 - **WHEN** notices are generated for a call whose notice template is unticked, while 2 investors on the call have unverified KYC
 - **THEN** those 2 investors get notices and "Generate notices" passes with "<n> notices generated"
+
+#### Scenario: Excluded investors are not waited for
+- **WHEN** a generated call over A, B, C and D excludes C, and A, B and D have remittances
+- **THEN** "Create remittances" passes with "3 remittances created"
 
 ### Requirement: Automatic launch
 A capital call created after release SHALL get the entity's default journey launched automatically. The
@@ -341,3 +345,45 @@ While "Approve call" is current, the panel SHALL show, for the viewing user:
 #### Scenario: Read-only viewer
 - **WHEN** a user who may view but not update the call views it while "Approve call" is current
 - **THEN** the panel shows the step's status line and no approve control
+
+### Requirement: Approve warnings stay short and never fail an approval
+The "call notices not generated" approval check SHALL name each investor whose remittances have no
+generated notice once, in alphabetical order, and at most 10 of them; when more investors are missing
+notices it SHALL name the first 10 followed by "and N more", where N is the number of investors not
+named. The "investors without notification subscribers" check SHALL keep the same 10-name limit.
+
+Every message shown on the call page after a single-call Approve SHALL be at most 500 characters.
+This covers the success message with its warnings, the refusal when a check is a blocker, and the
+failure message. A longer message SHALL be cut to 500 characters ending in "...". This SHALL hold
+for an entity's own wording of a check and for a warning the entity has turned into a blocker.
+
+Approving a call SHALL never end on an error page because of the length of a warning or blocker
+message. A call that was approved SHALL show the call page with the success message.
+
+#### Scenario: Investor with several remittances missing notices is named once
+- **WHEN** an investor has two commitments on a call and neither remittance has a generated notice
+- **THEN** the "call notices not generated" warning names that investor once
+
+#### Scenario: More than ten investors missing notices
+- **WHEN** 13 investors on a call have remittances with no generated notice
+- **THEN** the warning names the first 10 investors in alphabetical order followed by "and 3 more", and does not name the 11th
+
+#### Scenario: Exactly ten investors missing notices
+- **WHEN** 10 investors on a call have remittances with no generated notice
+- **THEN** the warning names all 10 and does not say "more"
+
+#### Scenario: Approving a call whose warnings are long
+- **WHEN** an approver confirms Approve on a call whose warnings together are longer than 500 characters
+- **THEN** the call is approved, the call page is shown with "Capital call was successfully approved." and the message is at most 500 characters ending in "..."
+
+#### Scenario: Short warnings are shown in full
+- **WHEN** an approver confirms Approve on a call whose only warning names 3 investors
+- **THEN** the success message shows the whole warning, unchanged
+
+#### Scenario: Entity has reworded a warning at great length
+- **WHEN** an entity's wording of the "call notices not generated" check is 5,000 characters and an approver confirms Approve
+- **THEN** the call is approved and the call page shows a success message of at most 500 characters
+
+#### Scenario: Entity has turned the warning into a blocker
+- **WHEN** an entity has made "call notices not generated" a blocker and an approve request for a call with 24 investors missing notices reaches CapHive (a direct request, or the dialog was opened before the check started firing)
+- **THEN** approval is refused, the call page shows a refusal message of at most 500 characters, and the call stays unapproved

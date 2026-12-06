@@ -2,6 +2,10 @@
 <%
     capital_call = f.object.capital_call
     names = capital_call.fee_account_entry_names
+    # EV1 — a stored formula fee's notes are Ruby: only CapHive support may change them or delete the fee
+    # (CapitalCallPolicy#change_formula_fees?). Others see the formula read-only, with no input and no remove button,
+    # so nothing about the formula is submitted by their form.
+    locked_formula = !current_user.support? && f.object.persisted? && f.object.formula_in_database
 %>
 <div class='row g-2 align-items-end'>
     <div class="form-group col-md-2" data-controller="otherselect" data-otherselect-select-id-value="#call_fee_fee_name">
@@ -53,13 +57,22 @@
           <i class="ti ti-info-circle text-muted ms-1" data-bs-toggle="tooltip" data-bs-placement="top"
              data-bs-title="A free-text note about this fee — or, if Formula (support only) is turned on, a Ruby expression evaluated to compute the fee amount in cents."></i>
         <% end %>
-        <%= f.text_field :notes, class: "form-control", id: "fee_notes" %>
+        <% if locked_formula %>
+          <%# EV1-X1 — shown as the stored text, not an input: a browser text input would also strip line breaks %>
+          <div class="form-control bg-light text-break" id="fee_notes_locked"><%= f.object.attribute_in_database(:notes) %></div>
+          <div class="form-text"><i class="ti ti-lock me-1"></i>Formula — support only</div>
+        <% else %>
+          <%= f.text_field :notes, class: "form-control", id: "fee_notes" %>
+        <% end %>
     </div>
 
+    <%# EV1-X3 — a formula fee is deleted by CapHive support only %>
+    <% unless locked_formula %>
     <div class="form-group col-auto">
         <%= link_to_remove_association raw('<i class="ti ti-trash"></i>'), f,
               class: "btn btn-outline-danger", "aria-label": "Delete fee",
               data: { bs_toggle: "tooltip", bs_placement: "top", bs_title: "Delete this fee" } %>
     </div>
+    <% end %>
 </div>
 </div>
