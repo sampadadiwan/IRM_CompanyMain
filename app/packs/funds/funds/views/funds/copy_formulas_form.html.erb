@@ -1,0 +1,33 @@
+<%# Copy every formula of another fund of this firm into this fund (CapHive support only; FundPolicy#copy_formulas?).
+    Same markup as Evergreen's "Copy notifications" screen: centred col-md-8, FormCard, confirm popup with
+    action-summary cards. %>
+<div class="row justify-content-md-center">
+  <div class="col-md-8">
+    <%= render FormCard.new(title: "Copy formulas to #{ERB::Util.h(@fund.name)}") do %>
+      <% if @sources.empty? %>
+        <p class="text-muted" id="no_copy_sources"><i class="ti ti-info-circle me-1"></i>No other fund of this firm has formulas yet.</p>
+        <%= link_to fund_formulas_path(fund_id: @fund.id), class: "btn btn-outline-secondary" do %><i class="ti ti-arrow-left"></i> Back<% end %>
+      <% else %>
+        <%= form_with url: copy_formulas_fund_path(@fund), method: :post, id: "copy_formulas_form" do |f| %>
+          <div class="form-group">
+            <%= f.label :from_fund_id, "Copy from" %>
+            <%= f.select :from_fund_id, @sources.map { |s| [s.name, s.id] }, {}, class: "form-select", id: "from_fund_id" %>
+            <small class="text-muted">Every formula of the chosen fund is added to this fund, enabled or not, in its sequence. This fund's own formulas stay as they are. A formula that cannot be saved here is skipped and named after the copy.</small>
+          </div>
+          <div class="form-group mt-3">
+            <%# Confirm first: copying adds formulas to this fund; the next allocation run uses the enabled ones %>
+            <%
+              msg = evergreen_action_summary([
+                ["blue", "ti-copy", "Copy every formula", "From the chosen fund into #{@fund.name}"],
+                ["grey", "ti-lock", "Nothing replaced", "This fund's own formulas stay; the copies are added beside them"],
+                ["amber", "ti-player-play", "Used in the next run", "Enabled copies run in this fund's next allocation"]
+              ], action: "Copy formulas")
+            %>
+            <%= button_tag type: "submit", class: "btn btn-outline-primary", id: "copy_formulas",
+                  data: { action: "click->confirm#popup", method: "post", title: "Copy formulas", msg: } do %><i class="ti ti-copy"></i> Copy formulas<% end %>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

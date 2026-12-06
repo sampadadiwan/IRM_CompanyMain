@@ -161,6 +161,43 @@ module FormulaSandbox
     end
   end
 
+  # SB1 — the save-time gate for NEW and EDITED formulas, on whatever FORMULA_SANDBOX is set to, so nothing new
+  # escapes the allowlist while the formulas stored before it keep saving and running exactly as they did
+  # (docs/security/eval_entry_points_fixes.md#sb1). In enforce mode validate_attribute already refuses every
+  # violation, so this adds nothing there.
+  #
+  #   stored_violations: -> { violations of the text as stored } ([] for a new record, or when the stored rule
+  #                      type is not evaluated): an edit is refused only for a violation the stored text did not have
+  #   copy:              -> { true when the firm already stores this exact text } (nil = no copy exception): copying
+  #                      a fund's formulas inside the firm keeps working, but nothing new reaches another firm
+  #
+  # Called only when the text (or what decides how it is evaluated) changes, so an untouched old formula is never
+  # checked. Returns the violations it refused ([] when it let the text through).
+  def validate_new_or_edited(record, attribute, profile:, locals:, stored_violations: -> { [] }, copy: nil)
+    return [] if mode == "enforce"
+
+    # Step 1: nothing to check for blank text
+    text = record.public_send(attribute)
+    return [] if text.nil? || text.to_s.strip.empty?
+
+    # Step 2: the text passes the allowlist -> saves
+    errors = safe_violations(text, profile:, locals:)
+    return [] if errors.empty?
+
+    # Step 3: an edit is judged only on what it adds; everything the stored text already did is grandfathered
+    added = record.new_record? ? errors : errors - stored_violations.call
+    return [] if added.empty?
+
+    # Step 4: the exact text is already stored in the same firm (a copy of an existing formula) -> saves
+    return [] if copy&.call
+
+    # Step 5: refuse, naming what was added, and log it like the run-time check does
+    label = "#{record.class.name}##{record.id || 'new'} #{attribute}"
+    log(:warn, "[formula_sandbox] refused_new_or_edited profile=#{profile} context=#{label} reasons=#{added.join(' | ')} text=#{truncate(text)}")
+    record.errors.add(attribute, "uses something formulas may not use: #{added.first(3).join('; ')}")
+    added
+  end
+
   # The current mode. An unknown value is treated as "log": it checks and reports but never breaks a
   # run, and the mistake shows up in the logs.
   def mode

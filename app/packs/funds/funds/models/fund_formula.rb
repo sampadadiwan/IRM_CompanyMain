@@ -136,6 +136,36 @@ class FundFormula < ApplicationRecord
     FormulaSandbox.validate_attribute(self, :formula, profile: sandbox_profile, locals: FormulaSandbox.fund_formula_locals(rule_type))
   end
 
+  # SB1 — new and edited formulas must pass the allowlist in every mode (FormulaSandbox.validate_new_or_edited).
+  # Checked only when the text, or the rule type that decides how it is evaluated, changes: a stored formula
+  # saved for its name, sequence or enabled flag is never checked, and runs exactly as it did.
+  validate :formula_sandboxed_when_new_or_edited,
+           if: lambda {
+             formula.present? && FormulaSandbox.fund_formula_evaluated?(rule_type) &&
+               (new_record? || will_save_change_to_formula? || will_save_change_to_rule_type?)
+           }
+  def formula_sandboxed_when_new_or_edited
+    FormulaSandbox.validate_new_or_edited(
+      self, :formula, profile: sandbox_profile, locals: FormulaSandbox.fund_formula_locals(rule_type),
+                      # SB1-H1 — what the stored text already did is grandfathered. A stored rule type that was never
+                      # evaluated (a Cumulate name, a field map) grandfathers nothing (SB1-X3).
+                      stored_violations: lambda {
+                        stored_rule = rule_type_in_database
+                        next [] if new_record? || formula_in_database.blank? || !FormulaSandbox.fund_formula_evaluated?(stored_rule)
+
+                        FormulaSandbox.safe_violations(formula_in_database, profile: FormulaSandbox.fund_formula_profile(stored_rule),
+                                                                            locals: FormulaSandbox.fund_formula_locals(stored_rule))
+                      },
+                      # SB1-H2 — copying formulas inside the firm (Fund "Copy formulas", an import of an exported
+                      # sheet): the same rule type and exact text already stored in this firm. Compared in Ruby, as
+                      # MySQL's text comparison ignores case and trailing spaces.
+                      copy: lambda {
+                        entity_id.present? &&
+                          FundFormula.where(entity_id:, rule_type:, formula:).where.not(id:).pluck(:formula).any?(formula)
+                      }
+    )
+  end
+
   # The FormulaSandbox profile this formula is evaluated under (and explained under). Worked out here,
   # not from the YAML, so off mode never reads the sandbox config. Same answer as
   # FormulaSandbox.fund_formula_profile.

@@ -180,6 +180,26 @@ class FormCustomField < ApplicationRecord
     FormulaSandbox.validate_attribute(self, :meta_data, profile: "form_custom_field", locals: CALCULATION_LOCALS)
   end
 
+  # SB1 — a new or edited Calculation must pass the allowlist in every mode (FormulaSandbox.validate_new_or_edited);
+  # an edit is refused only for what it adds. Turning a stored field into a Calculation counts as an edit with nothing
+  # grandfathered. Every stored Calculation passed the allowlist on the 2026-12-06 production copy (35 of 35), so
+  # cloning a form type is not affected.
+  validate :meta_data_sandboxed_when_new_or_edited,
+           if: lambda {
+             field_type == "Calculation" && meta_data.present? &&
+               (new_record? || will_save_change_to_meta_data? || will_save_change_to_field_type?)
+           }
+  def meta_data_sandboxed_when_new_or_edited
+    FormulaSandbox.validate_new_or_edited(
+      self, :meta_data, profile: "form_custom_field", locals: CALCULATION_LOCALS,
+                        stored_violations: lambda {
+                          next [] if new_record? || field_type_in_database != "Calculation" || meta_data_in_database.blank?
+
+                          FormulaSandbox.safe_violations(meta_data_in_database, profile: "form_custom_field", locals: CALCULATION_LOCALS)
+                        }
+    )
+  end
+
   def meta_data_present_for_option_types
     return unless OPTION_FIELD_TYPES.include?(field_type)
 

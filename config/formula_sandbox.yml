@@ -106,6 +106,11 @@ shared:
      fund, entity, parent, capital_commitment, capital_commitments, capital_remittances, capital_calls,
      capital_distributions, fund_units, commitment_adjustments, master_fund, feeder_fund, exchange_rates,
      fund_entries, for_parent_account_entries, for_aggregate_porfolio_investments, buys, pool,
+     # 2026-12-06: a distribution's own fees (only CapitalDistribution has distribution_fees, so it never leaves the
+     # distribution's firm). 19 True North feeder formulas read the master fund's "Realized Gain per tranche" fee and
+     # have no other allowed form: DistributionFee may only be pinned to @fund.id, which is the wrong (feeder) fund.
+     # docs/security/eval_entry_points_fixes.md
+     distribution_fees,
      # allocation helpers on commitments / funds / portfolio investments
      get_account_entry, get_account_entry_or_zero, quarterly, year_to_date, since_inception, period,
      for_pi_portfolio_company, for_portfolio_investments, for_aggregate_portfolio_investments,

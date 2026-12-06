@@ -12,7 +12,7 @@ class FundsController < ApplicationController
   helper PortfolioHelper
   helper FundStatisticsHelper
   helper LpFlowHelper
-  before_action :set_fund, only: %i[show summary recompute_totals dashboard edit update destroy last report generate_fund_ratios allocate_form allocate copy_formulas export generate_documentation check_access_rights delete_all generate_tracking_numbers change_tracking_currency retry_tracking_currency_change show_email_list trigger_adhoc_notification analytics]
+  before_action :set_fund, only: %i[show summary recompute_totals dashboard edit update destroy last report generate_fund_ratios allocate_form allocate copy_formulas_form copy_formulas export generate_documentation check_access_rights delete_all generate_tracking_numbers change_tracking_currency retry_tracking_currency_change show_email_list trigger_adhoc_notification analytics]
 
   # GET /funds/1/analytics
   def analytics
@@ -406,24 +406,38 @@ class FundsController < ApplicationController
     end
   end
 
+  # GET — the "Copy formulas" screen: choose another fund of this firm to copy every formula from.
+  # set_fund authorizes copy_formulas_form? (support who may edit this fund).
+  def copy_formulas_form
+    @sources = copy_formula_sources
+    @bread_crumbs[:Formulas] = fund_formulas_path(fund_id: @fund.id)
+  end
+
+  # POST — copies every formula of the chosen fund into this one. It was a GET, which runs with writes blocked
+  # (ActiveRecord::ReadOnlyError), so it had stopped working; it is now posted from the screen above.
   def copy_formulas
-    from_fund = Fund.find(params[:from_fund_id])
-    # SECURITY (finding H5): the SOURCE fund was previously loaded without authorization, letting
-    # its formulas be copied out. Authorizing show? enforces exactly the intended boundary:
-    #   - regular users may only copy from a fund in their own entity (permissioned_employee?
-    #     requires belongs_to_entity? for non-support users), and
-    #   - support users may copy cross-entity (the accepted support fallthrough — see H1).
-    # The destination (@fund) is already authorized in set_fund via copy_formulas? (update?).
+    # The source must be one the screen offers: another fund of this firm, with formulas, that the user can see.
+    # Authorizing show? as well keeps finding H5's rule (the source is never loaded unauthorized).
+    from_fund = copy_formula_sources.find_by(id: params[:from_fund_id])
+    return redirect_to(copy_formulas_form_fund_path(@fund), alert: "Choose a fund to copy from") unless from_fund
+
     authorize from_fund, :show?
 
-    from_fund.fund_formulas.order(sequence: :asc).each do |ff|
+    # Copy each formula; one that fails validation is skipped and named below, never dropped silently
+    not_copied = from_fund.fund_formulas.order(sequence: :asc).filter_map do |ff|
       new_ff = ff.dup
       new_ff.fund = @fund
       new_ff.entity_id = @fund.entity_id
-      new_ff.save
+      "#{ff.name} (#{new_ff.errors.full_messages.first})" unless new_ff.save
     end
 
-    redirect_back_or_to(fund_path(@fund), notice: "Formulas copied successfully.")
+    copied = from_fund.fund_formulas.count - not_copied.size
+    message = "#{helpers.pluralize(copied, 'formula')} copied from #{from_fund.name}"
+    if not_copied.empty?
+      redirect_to(fund_formulas_path(fund_id: @fund.id), notice: message)
+    else
+      redirect_to(fund_formulas_path(fund_id: @fund.id), alert: "#{message}; not copied: #{not_copied.first(5).join('; ')}")
+    end
   end
 
   def generate_tracking_numbers
@@ -612,6 +626,13 @@ class FundsController < ApplicationController
     @fund = Fund.with_snapshots.find(params[:id])
     authorize(@fund)
     @bread_crumbs = { Funds: funds_path, "#{@fund.name}": fund_path(@fund) }
+  end
+
+  # The funds "Copy formulas" may copy from: the other funds of this fund's firm that the user can see and that
+  # have formulas, by name. Never another firm's fund, so a formula only ever copies inside its own firm (SB1).
+  def copy_formula_sources
+    policy_scope(Fund).where(entity_id: @fund.entity_id).where.not(id: @fund.id)
+                      .where(id: FundFormula.where(entity_id: @fund.entity_id).select(:fund_id)).order(:name)
   end
 
   def tracking_currency_change_requested?

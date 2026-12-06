@@ -223,6 +223,80 @@ flowchart LR
 
 ---
 
+## SB1 — New and edited formulas must pass the allowlist, in every mode
+
+Added 2026-12-06, after the prod-copy audit. Turning `FORMULA_SANDBOX=enforce` on would refuse 111 stored fund formulas (101 enabled; True North, Advantedge, Fireside, Orios). Rewriting them is risky: a rewrite can pass the check and still give a different number (the True North master-fee lookup pinned to `@fund.id` gives 0 with no error). So the allowlist now applies to **new and edited** formulas only, whatever `FORMULA_SANDBOX` says. Nothing new escapes, and the old formulas keep saving and running exactly as before.
+
+### Key terms
+
+- **Allowlist:** `config/formula_sandbox.yml`. A formula may use only the names listed there. Anything else is refused, sensitive or not.
+- **Violation:** one thing the text uses that the allowlist does not, e.g. `constant call CapitalRemittance.where (not pinned to fund_id)`.
+- **Grandfathered:** a violation the stored text already had. An edit keeps it without being refused.
+- **Copy:** the same rule type and exact text already stored in the same firm.
+
+### The rule
+
+```mermaid
+flowchart TD
+  S[Save a formula] --> C{Text or rule type changed,<br/>or a new record?}
+  C -- no --> OK[Saves, as today]
+  C -- yes --> V{Violations?}
+  V -- none --> OK
+  V -- some --> N{New record?}
+  N -- no, an edit --> A{Any violation the<br/>stored text did not have?}
+  A -- no --> OK
+  A -- yes --> CP
+  N -- yes --> CP{Same firm already stores<br/>this exact text?}
+  CP -- yes --> OK
+  CP -- no --> R[Refused: names what was added]
+```
+
+| Site | Model | Copy exception | Stored today that fail the allowlist (prod copy, 2026-12-06) |
+|---|---|---|---|
+| Fund formulas, run checks, GenerateCustomField | `FundFormula#formula` | Yes: same firm, rule type and exact text | 111 |
+| Formula call fees | `CallFee#notes` | No | 0 of 2 |
+| Calculation custom fields | `FormCustomField#meta_data` | No | 0 of 35 |
+| Expense filter | `EntitySetting#portflio_expense_account_entry_filter` | No | none stored |
+
+- **Code:** `FormulaSandbox.validate_new_or_edited`, called from each model's `*_sandboxed_when_new_or_edited`. In `enforce` mode it adds nothing, since `validate_attribute` already refuses every violation.
+- **Run time is unchanged:** `FORMULA_SANDBOX` off / log / enforce still governs evaluation.
+- **Copy formulas** had no screen and had stopped working. It was a GET request, and GET requests run with database writes blocked (`ActiveRecord::ReadOnlyError`). It now has:
+  - **Button:** "Copy formulas" on the Fund Formulas screen, shown to CapHive support only (`FundPolicy#copy_formulas?` = `update? && support?`, matching `FundFormulaPolicy#create?`).
+  - **Screen:** `copy_formulas_form`, which offers only the other funds of the same firm that have formulas. A confirm popup with summary cards comes before the POST.
+  - **Request:** `POST copy_formulas`, which accepts only a fund the screen offers, and names every formula it did not copy instead of dropping it silently.
+- **Allowlist addition:** `distribution_fees`, a distribution's own fees, so a True North master-fee formula can be rewritten as `earliest_dist.distribution_fees.where(…)`.
+
+### Worked examples (checked read-only on the prod copy with `valid?`)
+
+| ID | Case | Result |
+|---|---|---|
+| SB1-X1 | New formula `PortfolioInvestment.where(fund_id: 999).sum(:amount_cents)`, mode off | Refused: `constant call PortfolioInvestment.where (not pinned to fund_id)` |
+| SB1-H1 | #3866 (True North, refused as stored) renamed, or a comment line added | Saves |
+| SB1-X2 | #3866 with `CapitalRemittance.where(id: 1).count` added | Refused, naming only `CapitalRemittance.where` |
+| SB1-X3 | A Cumulate formula (text never evaluated) switched to GenerateAccountEntry | Checked as new: refused if it has violations |
+| SB1-H2 | #3866 copied into another fund of the same firm | Saves |
+| SB1-X4 | #3866 copied into another firm's fund | The Copy formulas screen never offers another firm's fund. Saved any other way, it is refused: `CapitalDistribution.where`, `DistributionFee.where` |
+| SB1-X7 | A company admin without the support role | No Copy formulas button; opening the screen's address is refused |
+| SB1-X5 | Support changes a call fee formula to `….fdiv(100)`, mode off | Refused: `method fdiv` |
+| SB1-X6 | New Calculation field `GC.stat.size`, mode off | Refused: `constant call GC.stat` |
+
+- All 111 refused-as-stored formulas still save after a description edit (0 blocked).
+- The 300 newest enabled formulas still save after a harmless text edit (0 blocked).
+- All 151 formulas in sample and fixture spreadsheets pass.
+
+Scenarios: `features/security/formula_sandbox_new_and_edited.feature`.
+
+### FAQ
+
+**Q: Will any allocation run change after deploy?**
+No. Evaluation is untouched, and a stored formula is only checked when someone saves a change to its text or rule type.
+
+**Q: Can a support user still fix a True North formula?**
+Yes. Any change that adds no new kind of violation saves. Removing a violation always saves.
+
+**Q: Why can't we just exempt the firms that already have violating formulas?**
+That would let anything new through in those firms, the biggest ones. Judging each edit by what it adds keeps their old code and still blocks new code.
+
 ## Ground rules
 
 - **Cucumber only**, every When-step through the real screen (bearer/JSON scenarios under `features/api/`). Each scenario carries its `# ID — Edge case: …` comment; the code path names the same ID.
