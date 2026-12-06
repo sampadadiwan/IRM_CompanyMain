@@ -3,7 +3,7 @@
 # Asynchronously scores each CS agent assistant response using an LLM judge.
 # Rates Completeness (0-3), Grounding (0-3), Actionability (0-3) and lists issues.
 # Upserts into AgentChatMessageFeedback — creates or updates the feedback row.
-# Gated on EntitySetting#cs_judge_enabled? — skips entirely if disabled.
+# Gated on SupportAgent#judge_enabled? — skips entirely if disabled.
 #
 # @see AgentChatMessageFeedback
 class ResponseJudgeJob < ApplicationJob
@@ -16,13 +16,15 @@ class ResponseJudgeJob < ApplicationJob
     return unless message&.assistant?
 
     session = message.agent_chat_session
-    entity = session.support_agent.entity
-    return unless entity.entity_setting.cs_judge_enabled?
+    support_agent = session.support_agent
+    entity = support_agent.entity
+    # Judge enablement now reads from agent-level json_fields (moved from entity_setting)
+    return unless support_agent.judge_enabled?
 
     user_message = previous_user_message(message)
     return unless user_message
 
-    scores = call_judge(entity, user_message.content, message.content)
+    scores = call_judge(support_agent, entity, user_message.content, message.content)
     return unless scores
 
     upsert_feedback(message, entity, scores)
@@ -42,8 +44,9 @@ class ResponseJudgeJob < ApplicationJob
 
   # Calls the judge LLM with the scoring rubric
   # @return [Hash, nil] parsed scores or nil on failure
-  def call_judge(entity, question, response)
-    model = entity.entity_setting.cs_judge_model_name
+  def call_judge(support_agent, entity, question, response)
+    # Judge model resolved from agent-level config (moved from entity_setting)
+    model = support_agent.judge_model_name
     chat = LlmService.ruby_llm_chat(entity: entity, model: model)
     chat.with_instructions(judge_system_prompt)
 

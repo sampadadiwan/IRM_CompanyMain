@@ -46,6 +46,9 @@
     <% if support_agent.agent_type == "KycOnboardingAgent" %>
       <%= render "support_agents/kyc_onboarding_config", support_agent: support_agent, form: form %>
     <% end %>
+    <% if support_agent.agent_type == "CustomerSupportAgent" %>
+      <%= render "support_agents/customer_support_config", support_agent: support_agent, form: form %>
+    <% end %>
 
     
 

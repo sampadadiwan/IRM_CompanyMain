@@ -7,4 +7,7 @@
   <div class="agent-about-panel p-0" style="background: transparent; border: none;">
     <%= format_agent_description(long_desc) %>
   </div>
+<% elsif local_assigns[:short_desc].present? %>
+  <%# Fallback to short description when no LONG_DESCRIPTION constant is defined %>
+  <p class="text-muted mb-0"><%= short_desc %></p>
 <% end %>

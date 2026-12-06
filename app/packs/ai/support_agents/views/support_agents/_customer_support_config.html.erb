@@ -1,0 +1,32 @@
+<%# Judge configuration partial for CustomerSupportAgent — rendered conditionally in _form.html.erb %>
+<%
+  judge_config = support_agent.judge_config
+  judge_enabled = judge_config["enabled"] == true
+  judge_model = judge_config["model"]
+  default_model_name = support_agent.persisted? ? support_agent.judge_model_name : ENV.fetch("DEFAULT_MODEL", "gpt-4o-mini")
+  available_models = support_agent.entity&.entity_setting&.available_llm_models || []
+%>
+
+<hr class="my-4">
+<h5>Response Quality Judge</h5>
+<small class="text-muted d-block mb-3">Automatically score every response using an LLM judge (Completeness, Grounding, Actionability).</small>
+
+<div class="form-group">
+  <%= label_tag "judge_config_enabled", "Enable LLM-as-Judge" %>
+  <%= hidden_field_tag "judge_config[enabled]", "false", id: nil %>
+  <%= check_box_tag "judge_config[enabled]", "true", judge_enabled, class: "form-check-input", id: "judge_config_enabled" %>
+  <small class="text-muted">When enabled, every response is auto-scored. Disable to save LLM costs.</small>
+</div>
+
+<div class="form-group">
+  <%= label_tag "judge_config_model", "Judge Model" %>
+  <%= select_tag "judge_config[model]",
+      options_for_select(
+        available_models.flat_map { |label, models| models.map { |m| [m[0], m[1]] } },
+        judge_model
+      ),
+      include_blank: "Default (#{default_model_name})",
+      class: "form-control",
+      id: "judge_config_model" %>
+  <small class="text-muted">Choose the model for scoring. Leave blank to use the default (<%= default_model_name %>).</small>
+</div>

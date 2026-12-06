@@ -91,6 +91,29 @@ class SupportAgent < ApplicationRecord
     [true, "true"].include?(chat_config["enabled"])
   end
 
+  # --- CS Agent Judge Config (moved from EntitySetting to per-agent json_fields) ---
+
+  # @return [Hash] judge configuration from json_fields
+  def judge_config
+    (json_fields || {}).fetch("judge_config", {})
+  end
+
+  # @return [Boolean] whether LLM-as-judge scoring is enabled for this agent
+  def judge_enabled?
+    judge_config["enabled"] == true
+  end
+
+  # Resolves the LLM model for response judging.
+  # Fallback: judge_config model → CS_JUDGE_MODEL env → agent llm_model → DEFAULT_MODEL env → gpt-4o-mini
+  #
+  # @return [String] the resolved judge model name
+  def judge_model_name
+    judge_config["model"].presence ||
+      ENV.fetch("CS_JUDGE_MODEL", nil) ||
+      llm_model.presence ||
+      ENV.fetch("DEFAULT_MODEL", "gpt-4o-mini")
+  end
+
   # Resolves the model to use for this agent: per-agent setting → entity default → env fallback.
   def effective_model
     llm_model.presence ||

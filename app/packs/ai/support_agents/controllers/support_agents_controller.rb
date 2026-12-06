@@ -162,6 +162,7 @@ class SupportAgentsController < ApplicationController
     @support_agent = SupportAgent.new(support_agent_params)
     @support_agent.entity_id = current_user.entity_id
     merge_chat_config
+    merge_judge_config
     authorize @support_agent
     if @support_agent.save
       redirect_to @support_agent, notice: "Support agent was successfully created."
@@ -176,6 +177,7 @@ class SupportAgentsController < ApplicationController
   def update
     @support_agent.assign_attributes(support_agent_params)
     merge_chat_config
+    merge_judge_config
     if @support_agent.save
       redirect_to @support_agent, notice: "Support agent was successfully updated.", status: :see_other
     else
@@ -731,6 +733,19 @@ class SupportAgentsController < ApplicationController
 
     existing = (@support_agent.json_fields || {}).deep_dup # deep_dup so Rails detects the change
     existing["chat_config"] = (existing["chat_config"] || {}).merge(chat_cfg)
+    @support_agent.json_fields = existing
+  end
+
+  # Merges judge configuration params into json_fields["judge_config"]
+  # (same pattern as merge_chat_config — moved from entity-level settings)
+  def merge_judge_config
+    return if params[:judge_config].blank?
+
+    judge_cfg = params[:judge_config].permit(:enabled, :model).to_h
+    judge_cfg["enabled"] = judge_cfg["enabled"] == "true"
+
+    existing = (@support_agent.json_fields || {}).deep_dup
+    existing["judge_config"] = (existing["judge_config"] || {}).merge(judge_cfg)
     @support_agent.json_fields = existing
   end
 
