@@ -35,7 +35,8 @@
 class WhatsappChatDispatcher
   SESSION_TIMEOUT = 30.minutes
 
-  MENU_KEYWORD_REGEX = /\A\s*(menu)\s*\z/i
+  # E18 — back to the menu: the whole message is "menu", "main menu" or "back" (a sentence holding them is a question)
+  MENU_KEYWORD_REGEX = /\A\s*(?:main\s+menu|menu|back)[\s.!]*\z/i
   # W10 — a goodbye only when it is the whole message: "Is my payment done?" is a question
   GOODBYE_KEYWORD_REGEX = /\A\s*(?:ok(?:ay)?[\s,]+)?(?:thanks?(?:\s+you)?|thank\s*you|thx|ty|bye|good\s*bye|done)[\s.!🙏👍]*\z/i
   # W2 / W6 — a greeting is not a question to hold: "hi" gets the welcome, not an answer
@@ -252,7 +253,24 @@ class WhatsappChatDispatcher
     chosen = pending&.match(@message)
     @message = chosen["text"] if chosen
 
+    # E17 — a button tapped on an earlier fund-manager menu (still in the chat history) switches to that fund
+    # manager, as "menu" then the tap would; it is not a question for the current one
+    old_menu_choice = old_menu_choice_for(@message) unless chosen
+    return select_choice(session, old_menu_choice) if old_menu_choice
+
     handle_message(session)
+  end
+
+  # E17 — the choice whose menu button or full label is exactly the message, when the number has a menu at all
+  # (two or more choices). Matched by title or label only, never by number: a bare "2" in a conversation is an
+  # answer, not a menu pick.
+  def old_menu_choice_for(message)
+    return nil if choices.size < 2
+
+    reply = message.to_s.strip
+    entry = WhatsappOptions.new(menu_entries).to_metadata
+                           .find { |option| option["title"].casecmp?(reply) || option["text"].casecmp?(reply) }
+    entry && choices.find { |choice| choice.matches?(entry["value"]) }
   end
 
   # ─── Core message processing ────────────────────────────────────────────────

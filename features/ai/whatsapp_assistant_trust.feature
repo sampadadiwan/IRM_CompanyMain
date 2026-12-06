@@ -260,3 +260,43 @@ Feature: WhatsApp answers the person holding the phone, as they set it up
       | whatsapp_out | How can I help you today?                      |
       | whatsapp_in  | Beta Partners                                  |
       | whatsapp_out | I'm the investor assistant for *Beta Partners* |
+
+  # E17 — Edge case: a button tapped on the first menu, still in the chat, while talking to Alpha switches to Beta
+  # (as "menu" then the tap would); it is not sent to Alpha's assistant as a question
+  Scenario: Tapping an earlier menu's button switches fund manager
+    Given the investor has a second login on the same number, with funds at "Beta Partners"
+    When the investor sends "hi" on WhatsApp
+    And the investor taps the button "Alpha Capital"
+    And the investor sends "How many funds am I invested in?" on WhatsApp
+    And the investor taps the button "Beta Partners"
+    And the investor sends "What is my commitment at Beta?" on WhatsApp
+    Then the assistant was asked, in order:
+      | How many funds am I invested in? |
+      | What is my commitment at Beta?   |
+    And the assistant was asked about the second login, with the assistant of "Beta Partners"
+
+  # E18 — Edge case: "main menu" and "back", as the whole message, open the fund-manager menu like "menu"
+  Scenario Outline: "<message>" opens the menu
+    Given the investor has a second login on the same number, with funds at "Beta Partners"
+    When the investor sends "hi" on WhatsApp
+    And the investor taps the button "Alpha Capital"
+    And the investor sends "<message>" on WhatsApp
+    Then the investor receives the buttons:
+      | Alpha Capital |
+      | Beta Partners |
+    And the assistant was asked 0 questions
+
+    Examples:
+      | message   |
+      | Main menu |
+      | back      |
+      | MENU      |
+
+  # E19 — Edge case: a bare number while chatting is not a menu pick — it goes to the current fund manager
+  Scenario: A number typed in a conversation does not switch fund manager
+    Given the investor has a second login on the same number, with funds at "Beta Partners"
+    When the investor sends "hi" on WhatsApp
+    And the investor taps the button "Alpha Capital"
+    And the investor sends "2" on WhatsApp
+    Then the assistant was asked 1 question
+    And the assistant was asked about the investor, with the assistant of "Alpha Capital"

@@ -855,6 +855,9 @@ erDiagram
 | E14 | Investor access WhatsApp off | login 1 on; its access at Alpha has WhatsApp off | a question | answered | Investor access WhatsApp off | whatsapp_assistant_trust |
 | E15 | Switching back to the fund manager listed first | Beta answered (login 2) | "menu", tap Alpha, a question | Beta session unchanged (still login 2's); a new Alpha session holds "menu", the menu, the tap, the welcome, the question and answer | Switching fund manager | whatsapp_assistant_trust |
 | E16 | Switching before any question | "hi", tap Alpha (welcome only) | "menu", tap Beta | Alpha keeps its welcome; a new Beta session holds only the second menu round and Beta's welcome | Switching fund manager | whatsapp_assistant_trust |
+| E17 | An earlier menu's button | chatting with Alpha (login 1) | tap "Beta Partners" on the first menu, then a question | switched as "menu" + tap would: Beta answers as login 2; "Beta Partners" never reaches Alpha's assistant | Switching fund manager | whatsapp_assistant_trust |
+| E18 | Other words for the menu | chatting with Alpha | "Main menu", "back" or "MENU" as the whole message | the fund-manager menu; nothing asked | Switching fund manager | whatsapp_assistant_trust |
+| E19 | A bare number while chatting | chatting with Alpha | "2" | goes to Alpha (the offered choice 2, or as typed); no switch | Switching fund manager | whatsapp_assistant_trust |
 
 #### Error Cases
 

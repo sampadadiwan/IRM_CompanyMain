@@ -106,9 +106,14 @@ The CS Agent is entity-scoped (not fund-scoped), so the conversation starts imme
 
 ### 3.5 Returning to the Menu
 
-At any point the user can type the word **menu** (on its own) to restart the selection flow — change fund manager or assistant, or start fresh.
+At any point the user can send **menu**, **main menu** or **back** (as the whole message, any case) to restart the
+selection flow — change fund manager or assistant, or start fresh.
 
-> Only the exact word **"menu"** triggers this. Phrases like "show menu" or "switch" do not.
+> Only those words on their own trigger this. Phrases like "show menu" or "switch" are questions for the assistant.
+
+A button on an **earlier** fund-manager menu, still in the chat, also works: tapping "Beta Partners" there while
+talking to Alpha Capital switches to Beta, as "menu" then the tap would. A bare number ("2") in a conversation does
+not switch: it answers whatever the assistant last offered.
 
 ### 3.6 Ending a Conversation
 

@@ -76,7 +76,8 @@ stateDiagram-v2
     awaiting_agent_selection --> awaiting_agent_selection: not a choice (newest question held)
     awaiting_agent_selection --> active: tap / number / name (held question answered)
     active --> active: question → answer (same session)
-    active --> new: "menu"
+    active --> new: "menu" / "main menu" / "back"
+    active --> active: an earlier menu's button (switches choice, E17)
     active --> [*]: goodbye as the whole message / 30 min idle
 ```
 

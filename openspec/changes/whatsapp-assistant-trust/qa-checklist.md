@@ -72,6 +72,9 @@ step (J1.3 = journey 1, step 3) · **R** = Role sweep · **C** = Cross-cutting c
 | ☐ | E14 | Investor access WhatsApp setting doesn't matter | Login 1's investor access at Alpha has WhatsApp off; profile *WhatsApp* on | 1. Send a question | Answered | | |
 | ☐ | E15 | Switching back to the fund manager listed first | Both logins | 1. Ask a question, tap "Beta Partners" 2. Send "menu", tap "Alpha Capital" 3. Ask a question 4. As Ravi, open Beta's transcript; as Meera, open Alpha's | Beta's transcript has only the Beta question and answer; Alpha's starts at "menu" | | |
 | ☐ | E16 | Switching before asking anything | Both logins | 1. Send "hi", tap "Alpha Capital" 2. Send "menu", tap "Beta Partners" 3. As Ravi, open Beta's transcript | Beta's transcript has no Alpha welcome and no "Alpha Capital" tap | | |
+| ☐ | E17 | An earlier menu's button switches | Both logins | 1. Send "hi", tap "Alpha Capital", ask a question 2. Scroll up and tap "Beta Partners" on the first menu 3. Ask a question | Beta's welcome, then a Beta answer; Alpha never answers "Beta Partners" | | |
+| ☐ | E18 | "Main menu" and "back" | Chatting with Alpha | 1. Send "Main menu" 2. Tap Alpha, then send "back" | The fund-manager menu both times | | |
+| ☐ | E19 | A number doesn't switch | Chatting with Alpha | 1. Send "2" | An Alpha answer, no menu | | |
 
 ## Error Cases
 
