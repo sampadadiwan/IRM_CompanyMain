@@ -24,7 +24,10 @@ module SupportAssistantSteps
 
   # The window as the browser shows it now, hidden parts (folded steps) included
   def sa_window_html(agent = sa_agent)
-    Nokogiri::HTML5(page.html).at_css("##{sa_frame(agent)}") || Nokogiri::HTML5.fragment("")
+    doc = Nokogiri::HTML5(page.html)
+    # The layout's <template> holds an unused copy of the window (E51): only the one on the page counts
+    doc.css("template").each(&:remove)
+    doc.at_css("##{sa_frame(agent)}") || Nokogiri::HTML5.fragment("")
   end
 
   # Opens the agent's window from its "Need help?" bubble on the page (the dashboard for Meera's
@@ -916,4 +919,42 @@ end
 
 Then("the page's name reached the model quoted as {string}") do |quoted|
   expect(@scripted_llm.question_chat.instructions).to include(quoted)
+end
+
+# E51 — a Turbo visit away and back: the page comes from Turbo's cache, as Back does in a browser
+When("Meera follows the breadcrumb {string}") do |crumb|
+  find("ol.breadcrumb a", text: crumb, match: :first).click
+  expect(page).to have_current_path(funds_path, ignore_query: true)
+end
+
+When("Meera goes back") do
+  page.go_back
+  expect(page).to have_current_path(fund_path(@fund))
+  # E51 — the cached copy is shown, then the window is drawn again from the layout's template; wait, as a
+  # person would, until the window and the keyboard shortcuts are live again (both controllers connected)
+  expect(page).to have_css("[data-support-assistant-window]", visible: :all, wait: 10)
+  page.document.synchronize(10) do
+    live = page.evaluate_script(<<~JS)
+      (() => { const win = document.querySelector("[data-support-assistant-window]");
+               return !!(window.Stimulus.getControllerForElementAndIdentifier(win, "ai-chat-window") &&
+                         window.Stimulus.getControllerForElementAndIdentifier(document.body, "app-palette")) })()
+    JS
+    raise Capybara::ElementNotFound, "Support Assistant window not live after Back" unless live
+  end
+end
+
+# E52 — the Customer Support agent's own page, which draws its own window for it
+When("Meera opens the Customer Support agent's page") do
+  visit support_agent_path(sa_agent)
+end
+
+Then("the Support Assistant opens, ready to type") do
+  expect(page).to have_css("##{sa_frame}-question", visible: true, wait: 30)
+  expect(page).to have_css("[data-support-assistant-window]", count: 1)
+  expect(page.evaluate_script("document.activeElement.id")).to eq("#{sa_frame}-question")
+end
+
+# X61 — every fund name in the model's context is one quoted string
+Then("the model's fund list shows {string}") do |line|
+  expect(@scripted_llm.question_chat.instructions).to include(line)
 end

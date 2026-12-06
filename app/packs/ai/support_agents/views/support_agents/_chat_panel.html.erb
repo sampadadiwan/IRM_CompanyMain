@@ -10,8 +10,13 @@
                              new conversation about this page (H38)
     @see openspec/changes/ai-chat-kit/design.md (card ① Chat screens, card ⑥ Browser behaviour) %>
 <% bubble = local_assigns.fetch(:bubble, true) %>
-<% opener = local_assigns.fetch(:opener, false) %>
-<% frame_src = agent_chat_url(support_agent, chattable, **local_assigns.fetch(:frame_params, {})) %>
+<%# E52 — the page's own window for this user's Support Assistant (the agent's own page, where the layout
+    draws none): S and the "+" menu open this one instead, with this page as its chip %>
+<% sa_here = !local_assigns.key?(:opener) && respond_to?(:support_assistant_window_agent) &&
+             support_assistant_window_agent&.id == support_agent.id %>
+<% opener = local_assigns.fetch(:opener, sa_here) %>
+<% frame_params = local_assigns.fetch(:frame_params) { sa_here ? support_assistant_page_params : {} } %>
+<% frame_src = agent_chat_url(support_agent, chattable, **frame_params) %>
 <%# The layout skips a window the page itself already drew (the agent's own page): one frame id each %>
 <% (@agent_chat_panel_ids ||= []) << support_agent.id %>
 <% if support_agent.chat_enabled? %>
