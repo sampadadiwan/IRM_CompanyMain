@@ -56,13 +56,15 @@ class SupportAssistantTurnJob < ApplicationJob
   def self.broadcast_window(session, composer_value: nil)
     agent = session.support_agent
     chattable = session.chattable
+    # The chip the question was asked with, as it was (on or off)
+    asked = session.agent_chat_messages.where(role: "user").order(:id).last&.metadata.to_h["page_ref"]
     Turbo::StreamsChannel.broadcast_replace_to(
       [session, :support_assistant],
       target: ApplicationController.helpers.agent_chat_frame_id(agent),
       partial: "support_agents/chat_window",
       locals: { support_agent: agent, chattable: chattable, session: session.reload,
                 sessions: AgentChatSession.where(chattable: chattable, support_agent: agent, analyst_id: session.analyst_id),
-                composer_value: }
+                composer_value:, page_ref: SupportAssistantPageRef.from_h(asked), include_page: asked.to_h.fetch("included", true) }
     )
   end
 
@@ -82,6 +84,8 @@ class SupportAssistantTurnJob < ApplicationJob
         # E3 — the code version is read once here; the whole turn reads that copy
         code_rev: SupportAssistantCodeCopy.current_rev,
         request_id: @message.metadata.to_h["request_id"],
+        # H35 — the page the question was asked from, when its chip was left on (E46: off, nothing sent)
+        page_ref: question_page_ref(included_only: true),
         on_progress: ->(labels) { broadcast_progress(labels) }
       )
     end
@@ -97,6 +101,15 @@ class SupportAssistantTurnJob < ApplicationJob
   # @return [AgentChatMessage, nil]
   def question_message
     @session.agent_chat_messages.where(role: "user").where(id: ...@message.id).order(:id).last
+  end
+
+  # @param included_only [Boolean] nil when the user left the chip off
+  # @return [SupportAssistantPageRef, nil] the page saved on the question (checked as the user when asked)
+  def question_page_ref(included_only:)
+    saved = @question.metadata.to_h["page_ref"]
+    return nil if saved.nil? || (included_only && !saved["included"])
+
+    SupportAssistantPageRef.from_h(saved)
   end
 
   # Moves the placeholder from queued to running under its lock.

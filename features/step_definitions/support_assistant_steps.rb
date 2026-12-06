@@ -3,10 +3,12 @@
 # Steps for features/ai/support_assistant/*.feature (openspec/changes/add-support-assistant).
 #
 # Meera Iyer is a GP user at Golden Angels; the Support Assistant is the firm's Customer Support agent.
-# Questions go through the real window (ask_in_window posts the composer's own fields, as the browser
-# does); jobs run inline in tests, so the controller's re-render shows the finished answer. The model
-# is ScriptedLlm (features/support/scripted_llm.rb): it runs the scenario's lookups through the real
-# tools, then gives the scenario's answer.
+# Everything runs in the browser (Playwright), as Meera uses it: she opens the window from the dashboard's
+# "Need help?" bubble, types the question and presses Ask. Jobs run inline in tests, so the window Turbo
+# re-renders from the response already holds the finished answer. Requests the screen never offers (a
+# second tab, a crafted or forged post) are sent with fetch from the signed-in page (sa_post_from_page).
+# The model is ScriptedLlm (features/support/scripted_llm.rb): it runs the scenario's lookups through the
+# real tools, then gives the scenario's answer.
 
 module SupportAssistantSteps
   FIXTURE_CODE = Rails.root.join("test/fixtures/support_assistant_code")
@@ -18,9 +20,65 @@ module SupportAssistantSteps
     SupportAssistantCodeCopy.build!(rev, source:)
   end
 
-  # The window's last re-render (the frame replace) as HTML
-  def sa_window_html
-    stream_template("replace", window_frame_id(sa_agent))
+  def sa_frame(agent = sa_agent) = window_frame_id(agent)
+
+  # The window as the browser shows it now, hidden parts (folded steps) included
+  def sa_window_html(agent = sa_agent)
+    Nokogiri::HTML5(page.html).at_css("##{sa_frame(agent)}") || Nokogiri::HTML5.fragment("")
+  end
+
+  # Opens the agent's window from its "Need help?" bubble on the page (the dashboard for Meera's
+  # Support Assistant); a window already open is used as it is.
+  def sa_open_window(agent = sa_agent, path: "/entities/dashboard")
+    return if page.has_css?("##{sa_frame(agent)}-question", wait: 0)
+
+    visit path
+    find(".aic-window-toggle").click
+    expect(page).to have_css("##{sa_frame(agent)}-question", wait: 30)
+  end
+
+  # Types the question and presses Ask (E45: Ask must be enabled, a new conversation included), then
+  # waits for the server's reply: Turbo replaces the window (answered) or the box (refused), and either
+  # removes the marker set on the old box.
+  def sa_ask(question, agent = sa_agent, path: "/entities/dashboard")
+    sa_open_window(agent, path:)
+    find("##{sa_frame(agent)}-question").set(question)
+    page.execute_script("document.getElementById(arguments[0]).dataset.saAsked = '1'", "#{sa_frame(agent)}-composer")
+    find("##{sa_frame(agent)}-ask:not([disabled])").click
+    expect(page).to have_no_css("##{sa_frame(agent)}-composer[data-sa-asked]", wait: 60)
+  end
+
+  # The hidden fields of the window's own question box (conversation, record, request id)
+  def sa_composer_fields(agent = sa_agent)
+    all("##{sa_frame(agent)}-composer input[type='hidden']", visible: :all).to_h { |input| [input[:name], input.value] }
+  end
+
+  # A post the screen does not offer — another tab, a retry, a crafted or forged request. Sent with fetch
+  # from the signed-in page with its CSRF token and Turbo's Accept header, as Turbo sends the box; a
+  # turbo-stream reply is applied to the page as Turbo would. Redirects are not followed, so a refusal
+  # never reads as 200. Sets @window_status and @sa_post_body.
+  def sa_post_from_page(path, fields)
+    visit "/entities/dashboard" unless page.has_css?("meta[name='csrf-token']", visible: :all, wait: 0)
+    page.execute_script(<<~JS, path, fields.to_a)
+      const [path, fields] = arguments;
+      const body = new FormData();
+      fields.forEach(([name, value]) => body.append(name, value));
+      const token = document.querySelector("meta[name='csrf-token']")?.content || "";
+      const root = document.documentElement;
+      root.dataset.saPost = "pending";
+      fetch(path, { method: "POST", body, redirect: "manual", credentials: "same-origin",
+                    headers: { "Accept": "text/vnd.turbo-stream.html", "X-CSRF-Token": token } })
+        .then(async (response) => {
+          const text = response.type === "opaqueredirect" ? "" : await response.text();
+          window.saPostBody = text;
+          if ((response.headers.get("Content-Type") || "").includes("turbo-stream")) window.Turbo?.renderStreamMessage(text);
+          root.dataset.saPost = String(response.status);
+        })
+        .catch((error) => { window.saPostBody = String(error); root.dataset.saPost = "failed"; });
+    JS
+    expect(page).to have_no_css("html[data-sa-post='pending']", visible: :all, wait: 60)
+    @window_status = page.evaluate_script("document.documentElement.dataset.saPost").to_i
+    @sa_post_body = Nokogiri::HTML5.fragment(page.evaluate_script("window.saPostBody").to_s)
   end
 
   def sa_last_answer
@@ -126,39 +184,62 @@ Then("the dashboard does not offer the Support Assistant") do
   expect(page).to have_no_css(".aic-window-toggle", text: "Ask Customer Support")
 end
 
+# The bubble on the dashboard, as Meera opens it
 When("Meera opens the Support Assistant") do
+  sa_open_window
+end
+
+# X1–X7 — the window's own address typed into the browser, with the bubble hidden
+When("Meera opens the Support Assistant's address directly") do
   visit window_path(@user, agent: sa_agent)
 end
 
 Then("the Support Assistant window is refused") do
-  expect(page).to have_no_css("##{window_frame_id(sa_agent)}-composer")
+  expect(page).to have_no_css("##{sa_frame}-composer")
 end
 
 Then("the Support Assistant suggests {string}") do |question|
-  expect(page).to have_css("##{window_frame_id(sa_agent)}-suggestions", text: question)
+  expect(page).to have_css("##{sa_frame}-suggestions", text: question)
 end
 
 When("Meera asks the Support Assistant {string}") do |question|
-  visit window_path(@user, agent: sa_agent) unless page.has_css?("##{window_frame_id(sa_agent)}-composer", wait: 0)
-  ask_in_window(question, agent: sa_agent)
+  sa_ask(question)
 end
 
 When("Meera asks the Support Assistant a question of {int} characters") do |length|
-  visit window_path(@user, agent: sa_agent)
-  ask_in_window("a" * length, agent: sa_agent)
+  sa_ask("a" * length)
 end
 
+# E2 — a double click on Ask; then the same box sent again (a retry: the same request id)
 When("Meera presses Ask twice on {string}") do |question|
-  visit window_path(@user, agent: sa_agent)
-  ask_in_window(question, agent: sa_agent)
-  # The second press posts the same box again: the same request id
-  ask_in_window(question, agent: sa_agent)
+  sa_open_window
+  fields = sa_composer_fields
+  find("##{sa_frame}-question").set(question)
+  page.execute_script("document.getElementById(arguments[0]).dataset.saAsked = '1'", "#{sa_frame}-composer")
+  find("##{sa_frame}-ask:not([disabled])").double_click
+  expect(page).to have_no_css("##{sa_frame}-composer[data-sa-asked]", wait: 60)
+  sa_post_from_page(support_agent_chats_path(sa_agent), fields.merge("message" => question))
 end
 
+# E45 — the box as the window draws it: Ask is pressable unless an answer is still being worked on
+Then("Meera can press Ask") do
+  find("##{sa_frame}-question").set("Why?")
+  expect(page).to have_css("##{sa_frame}-ask:not([disabled])")
+end
+
+Then("Meera cannot press Ask") do
+  expect(page).to have_css("##{sa_frame}-ask[disabled]")
+end
+
+# E42 — the same conversation asked from another tab while its answer runs (this tab's Ask is disabled)
+When("Meera asks {string} from another tab") do |question|
+  sa_post_from_page(support_agent_chats_path(sa_agent), sa_composer_fields.merge("message" => question))
+end
+
+# X2, X5 — no window on the page: the post a forged request would send
 When("Meera posts the question {string} directly") do |question|
-  page.driver.browser.post(support_agent_chats_path(sa_agent), { "message" => question, "chattable_type" => "User", "chattable_id" => @user.id },
-                           { "HTTP_ACCEPT" => "text/vnd.turbo-stream.html" })
-  @window_status = page.driver.browser.last_response.status
+  visit "/entities/dashboard"
+  sa_post_from_page(support_agent_chats_path(sa_agent), { "message" => question, "chattable_type" => "User", "chattable_id" => @user.id })
 end
 
 Then("the question is refused and nothing is saved") do
@@ -167,7 +248,7 @@ Then("the question is refused and nothing is saved") do
 end
 
 Then("the Support Assistant answers {string}") do |text|
-  expect(@window_status).to eq(200)
+  expect(page).to have_css("##{sa_frame} [data-ai-chat-answer]", visible: :all, wait: 30)
   answers = sa_window_html.css("[data-ai-chat-answer]").map(&:text).join("\n")
   expect(answers).to include(text)
 end
@@ -192,14 +273,15 @@ Then("the answer is {string} with {string}") do |badge, reason|
   expect(html.css("[data-ai-chat-answer]").map(&:text).join("\n")).to include(reason)
 end
 
+# Pressed in the window: the reason shows as the answer; sent from another tab: the reply says it
 Then("the question is refused with {string}") do |reason|
-  expect(@window_status).not_to eq(200)
-  expect(@stream.text).to include(reason)
+  shown = [sa_window_html.css("[data-ai-chat-answer]").map(&:text).join("\n"), @sa_post_body&.text].compact.join("\n")
+  expect(shown).to include(reason)
+  expect(@window_status).not_to eq(200) if @sa_post_body
 end
 
 Then("the question box holds the question again") do
-  box = @stream.at_css("textarea[name='message'], input[name='message']")
-  expect(box&.text.presence || box&.[]("value")).to be_present
+  expect(find("##{sa_frame}-question").value).to be_present
 end
 
 Then("the answer says it is based on app version {string}") do |rev|
@@ -402,17 +484,16 @@ Then("the copies kept are {string}") do |revs|
   expect(kept.sort).to eq(revs.split(", ").sort)
 end
 
+# X8 — Arjun's own signed-in page sends what a forged request would: Golden Angels' agent
 When("Arjun posts a question to Golden Angels' Support Assistant") do
-  page.driver.browser.post(support_agent_chats_path(sa_agent), { "message" => "Show me Golden Angels' investors",
-                                                                 "chattable_type" => "User", "chattable_id" => @other_user.id },
-                           { "HTTP_ACCEPT" => "text/vnd.turbo-stream.html" })
-  @window_status = page.driver.browser.last_response.status
+  visit "/entities/dashboard"
+  sa_post_from_page(support_agent_chats_path(sa_agent), { "message" => "Show me Golden Angels' investors",
+                                                          "chattable_type" => "User", "chattable_id" => @other_user.id })
 end
 
 When("Meera asks the Support Assistant {string} {int} times") do |question, times|
   times.times do |n|
-    visit window_path(@user, agent: sa_agent)
-    ask_in_window("#{question} (#{n + 1})", agent: sa_agent)
+    sa_ask("#{question} (#{n + 1})")
   end
 end
 
@@ -461,7 +542,7 @@ Then("the window's question box has no request id") do
 end
 
 Then("the window's answer has no version line") do
-  expect(@window_html.css("[data-role='support-assistant-version']")).to be_empty
+  expect(sa_window_html(@agent).css("[data-role='support-assistant-version']")).to be_empty
 end
 
 Then("nothing was written to the Support Assistant read log") do
@@ -548,14 +629,18 @@ Then("the conversation is escalated for {string}") do |reason|
   expect(escalation.agent_chat_session.support_agent_id).to eq(sa_agent.id)
 end
 
-# Through the window: the 👍/👎 buttons' own PATCH (patch_feedback, ai_chat_steps.rb)
+# The 👍/👎 buttons under the answer in the window
 When("Meera rates the Support Assistant's answer {string}") do |rating|
-  visit window_path(@user, agent: sa_agent)
-  patch_feedback(sa_last_answer, { rating: })
+  sa_open_window
+  find("##{ActionView::RecordIdentifier.dom_id(sa_last_answer)} [data-rating='#{rating}']").click
 end
 
 Then("the Support Assistant's answer is rated {string}") do |rating|
-  expect(AgentChatMessageFeedback.find_by!(agent_chat_message: sa_last_answer).rating).to eq(rating)
+  # the buttons save in the background: wait for the row
+  page.document.synchronize(10) do
+    feedback = AgentChatMessageFeedback.find_by(agent_chat_message: sa_last_answer)
+    raise Capybara::ExpectationNotMet, "not rated yet" unless feedback&.rating == rating
+  end
 end
 
 # ---- Read-log failure and queued turns (E29, E43) ----------------------------------------------------------
@@ -607,10 +692,9 @@ end
 
 # ---- Isolation (X9, X12, X13) ------------------------------------------------------------------------------
 
-# X9 — the composer's own fields plus fields a crafted post adds
+# X9 — the window's own box fields plus fields a crafted post adds, sent from the signed-in page
 When("Meera asks the Support Assistant {string} with the extra fields:") do |question, table|
-  visit window_path(@user, agent: sa_agent)
-  fields = all("##{window_frame_id(sa_agent)}-composer input[type='hidden']", visible: :all).to_h { |input| [input[:name], input.value] }
+  sa_open_window
   other_firm = Entity.find_by(name: "Blue Peak")
   extra = table.rows_hash.transform_values do |value|
     case value
@@ -619,10 +703,7 @@ When("Meera asks the Support Assistant {string} with the extra fields:") do |que
     else value
     end
   end
-  page.driver.browser.post(support_agent_chats_path(sa_agent), fields.merge(extra).merge("message" => question),
-                           { "HTTP_ACCEPT" => "text/vnd.turbo-stream.html" })
-  @window_status = page.driver.browser.last_response.status
-  @stream = Nokogiri::HTML5.fragment(page.driver.browser.last_response.body)
+  sa_post_from_page(support_agent_chats_path(sa_agent), sa_composer_fields.merge(extra).merge("message" => question))
 end
 
 When("Meera opens her firm's settings") do
@@ -637,7 +718,7 @@ end
 
 # The switch is not on the screen, so this is the crafted post a firm admin could send
 When("Meera saves her firm's settings with the Support Assistant switched on") do
-  page.driver.submit :patch, entity_path(@entity), { entity: { name: @entity.name, permissions: %w[enable_mcp enable_support_assistant] } }
+  browser_submit(:patch, entity_path(@entity), { entity: { name: @entity.name, permissions: %w[enable_mcp enable_support_assistant] } })
 end
 
 Then("the Support Assistant is still off for Golden Angels") do
@@ -652,4 +733,187 @@ Then("both {string} lookups say {string}") do |tool, text|
   results = @scripted_llm.last_results.select { |name, _| name == tool }.map { |_, result| result.to_s }
   expect(results.size).to eq(2)
   results.each { |result| expect(result).to include(text) }
+end
+
+# ---- Other chats, in the browser (H33, E38) ---------------------------------------------------------------
+
+# H33 — another agent's window, on the agent's own page, opened from its bubble
+When("Priya opens the Portfolio Assistant's window on its page") do
+  sa_open_window(@agent, path: support_agent_path(@agent))
+end
+
+When("Priya asks the Portfolio Assistant {string}") do |question|
+  sa_ask(question, @agent, path: support_agent_path(@agent))
+end
+
+Then("the Portfolio Assistant window shows the question {string} and the answer {string}") do |question, answer|
+  expect(page).to have_css("##{sa_frame(@agent)} .aic-question", text: question)
+  expect(sa_window_html(@agent).css("[data-ai-chat-answer]").map(&:text).join).to include(answer)
+end
+
+# E38 — the Assistants page's own box
+When("Priya types {string} in the assistant and presses Ask") do |question|
+  find("#assistant-question").set(question)
+  find("#assistant-ask:not([disabled])").click
+end
+
+Then("the assistant page shows the question {string} with an answer under it") do |question|
+  expect(page).to have_css("#assistant-chat-items .aic-question", text: question, wait: 30)
+  expect(page).to have_css("#assistant-chat-items [data-ai-chat-answer]", visible: :all)
+end
+
+# ---- On every page: S, the "+" menu, this page's chip (business-rules § 12) -----------------------------
+
+When("Meera opens the fund {string}") do |name|
+  visit fund_path(Fund.find_by!(name:))
+end
+
+When("Meera opens the funds list") do
+  visit funds_path
+end
+
+# A real key press on the page (nothing focused), as Meera presses it
+When("Meera presses {string}") do |keys|
+  keys.split(" then ").each do |key|
+    page.driver.with_playwright_page { |pw| pw.keyboard.press(key) }
+  end
+end
+
+When("Meera picks {string} from the breadcrumb + menu") do |label|
+  find("#quick-capture-menu > button").click
+  find("#quick-capture-menu .dropdown-item", text: label).click
+end
+
+Then("the breadcrumb + menu has no {string}") do |label|
+  find("#quick-capture-menu > button").click
+  expect(page).to have_css("#quick-capture-menu .dropdown-menu.show")
+  expect(page).to have_no_css("#quick-capture-menu .dropdown-item", text: label)
+end
+
+# H37 — opens 960px wide (less on a narrow screen), 80% of the screen tall, centred, ready to type in
+Then("the Support Assistant opens wide and centred, ready to type") do
+  expect(page).to have_css("##{sa_frame}-question", wait: 30)
+  box = page.evaluate_script(<<~JS)
+    (() => { const r = document.querySelector(".aic-window-medium").getBoundingClientRect();
+             return { l: r.left, t: r.top, w: r.width, h: r.height, vw: window.innerWidth, vh: window.innerHeight } })()
+  JS
+  expect(box["w"]).to be_within(2).of([960, box["vw"] - 48].min)
+  expect(box["h"]).to be_within(2).of([box["vh"] * 0.8, box["vh"] - 48].min)
+  expect(box["l"]).to be_within(2).of((box["vw"] - box["w"]) / 2)
+  expect(box["t"]).to be_within(2).of((box["vh"] - box["h"]) / 2)
+  expect(page.evaluate_script("document.activeElement.id")).to eq("#{sa_frame}-question")
+end
+
+# H38 — S starts afresh: the window shows an empty conversation, not the last one (also after an answer
+# has redrawn the window, whose frame then has no src of its own)
+Then("the Support Assistant shows a new conversation") do
+  expect(page).to have_css("##{sa_frame}-thread-empty", wait: 30)
+  expect(find("##{sa_frame}-composer input[name='new_session']", visible: :all).value).to eq("1")
+end
+
+Given("Meera asked the Support Assistant {string} earlier") do |question|
+  session = AgentChatSession.create!(support_agent: sa_agent, chattable: @user, analyst: @user, channel: "web", status: "active")
+  session.agent_chat_messages.create!(role: "user", content: question, channel: "web")
+  session.agent_chat_messages.create!(role: "assistant", content: "Answered.", channel: "web", metadata: { "turn_status" => "completed" })
+end
+
+Then("Meera's earlier question {string} is still in the Support Assistant's conversations") do |question|
+  expect(page).to have_css("##{sa_frame}", text: question, visible: :all)
+end
+
+Then("the Support Assistant does not open") do
+  expect(page).to have_no_css("[data-support-assistant-window]", visible: :all)
+  expect(page).to have_no_css("##{sa_frame}-question")
+end
+
+Then("the Support Assistant offers this page {string}") do |text|
+  chip = find("##{sa_frame}-page-ref")
+  expect(chip).to have_css(".aic-page-ref-chip", text: "This page: #{text}")
+  expect(find("##{sa_frame}-include-page", visible: :all)).to be_checked
+  expect(chip).to have_text("Included in your question")
+end
+
+When("Meera leaves the page out of the question") do
+  find("##{sa_frame}-page-ref .aic-page-ref-chip").click
+  expect(find("##{sa_frame}-include-page", visible: :all)).not_to be_checked
+  expect(page).to have_css("##{sa_frame}-page-ref", text: "Left out — click to include")
+end
+
+When("Meera starts a new Support Assistant conversation") do
+  find("##{sa_frame} a[href*='new_session=1']", match: :first).click
+  expect(page).to have_css("##{sa_frame}-thread-empty", wait: 30)
+end
+
+Then("the model was told the question is about {string}") do |text|
+  instructions = @scripted_llm.question_chat.instructions
+  expect(instructions).to include("## The page the user asked from")
+  expect(instructions).to include(text)
+end
+
+Then("the model was not told about any page") do
+  expect(@scripted_llm.question_chat.instructions).not_to include("## The page the user asked from")
+end
+
+# E50 — real key presses into the box: every "s" stays in the question
+When("Meera types {string} in the Support Assistant box") do |text|
+  find("##{sa_frame}-question").send_keys(text)
+end
+
+Then("the Support Assistant box holds {string}") do |text|
+  expect(find("##{sa_frame}-question").value).to eq(text)
+end
+
+Then("Meera is on the investors list") do
+  expect(page).to have_current_path("/investors", ignore_query: true, wait: 30)
+end
+
+# X56, X57 — the window's own box fields with a page reference it never offered, sent from the page
+When("Meera asks {string} about the page {string} from another tab") do |question, page_spec|
+  fields = sa_composer_fields.reject { |name, _| name.start_with?("page_") }.merge("message" => question, "include_page" => "1")
+  case page_spec
+  when /\ABlue Peak's fund\z/
+    fund = Fund.find_by!(name: "Blue Peak Fund I")
+    fields.update("page_type" => "Fund", "page_id" => fund.id.to_s, "page_path" => "/funds/#{fund.id}", "page_label" => fund.name)
+  else
+    fields["page_path"] = page_spec
+    fields["page_label"] = "Somewhere"
+  end
+  sa_post_from_page(support_agent_chats_path(sa_agent), fields)
+  # X56, X57 — the page is dropped without a word: the question itself is taken and the window redrawn
+  expect(@window_status).to eq(200)
+  expect(@sa_post_body.css("turbo-stream").size).to be_positive
+end
+
+Then("Meera's question saved no page") do
+  question = AgentChatMessage.where(role: "user").order(:id).last
+  expect(question.metadata.to_h).not_to have_key("page_ref")
+end
+
+Given("Golden Angels does not have the Support Assistant") do
+  sa_switch_off("Support Assistant")
+end
+
+# H39 — what the system prompt tells the model (CapHive terms)
+Then("the model's instructions say {string}") do |text|
+  expect(@scripted_llm.question_chat.instructions).to include(text)
+end
+
+When("Meera closes the Support Assistant") do
+  find("##{sa_frame} button[data-action='ai-chat-window#close']").click
+  expect(page).to have_no_css(".aic-window-medium", visible: true)
+end
+
+# X59 — the fund-firm user acting as an investor (investor persona): the LP side has no Support Assistant
+Given("Meera is acting as an investor") do
+  @user.add_role(:investor)
+  @user.update!(curr_role: "investor")
+end
+
+# X60 — a record name with a quote and an instruction in it
+Given("Golden Angels also has the fund {string}") do |name|
+  @fund = FactoryBot.create(:fund, entity: @entity, name:)
+end
+
+Then("the page's name reached the model quoted as {string}") do |quoted|
+  expect(@scripted_llm.question_chat.instructions).to include(quoted)
 end

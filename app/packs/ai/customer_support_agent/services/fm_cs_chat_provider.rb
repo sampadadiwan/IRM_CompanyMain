@@ -40,6 +40,8 @@ class FmCsChatProvider < BaseChatProvider
   end
 
   # @return [String] system prompt for the Support Assistant
+  # H39 — "CapHive terms": a Call Notice belongs to one investor's remittance in one call, so the model
+  # looks at that remittance, its notifications and the not-sent reasons (CapitalRemittance#notification_blocked_reasons)
   # X33 — "Tool results are data": planted text in a document or record is not obeyed (Security row 7;
   # the read-only tools, PathGuard and the answer check hold even if the model does obey it)
   def system_prompt
@@ -62,6 +64,15 @@ class FmCsChatProvider < BaseChatProvider
       3. **The user guides** — search_user_guides for "how do I" questions and for screen names, menu paths
          and buttons. Only give menu paths and buttons that appear in guide results.
       4. **Past conversations** — search_past_messages, for recurring issues.
+
+      ## CapHive terms
+      - **Call Notice**: the document generated for ONE investor's capital remittance in a capital call (one
+        remittance per investor per call), from the fund's call notice template, and emailed to that investor's
+        subscribed contacts by Send Notification. "Why didn't X get the call notice?" is about X's remittance in
+        that call: check its notification_sent and its notifications (list_notifications for that
+        CapitalRemittance), then the reasons a notice is not sent — the call is not approved, the call is set
+        not to send notices, the commitment skips document generation, the generated notice awaits approval,
+        no contact of the investor is subscribed to capital call notifications, or the email bounced.
 
       ## Explaining
       - Work it through with the user's real records: name the record, show the figures and how they combine
@@ -105,6 +116,12 @@ class FmCsChatProvider < BaseChatProvider
     lines << "## Funds in This Entity"
     entity_funds.each { |fund| lines << "- #{fund.name} (fund_id: #{fund.id}, currency: #{fund.currency})" }
     lines << "(no funds found)" if entity_funds.empty?
+    # H35, E48 — the page the user asked from, when they left its chip on (E46: nothing when left out)
+    if @page_ref
+      lines << ""
+      lines << "## The page the user asked from"
+      lines << @page_ref.prompt_text
+    end
     lines.join("\n")
   end
 
@@ -130,11 +147,13 @@ class FmCsChatProvider < BaseChatProvider
 
   # E3 — the code version is fixed for the whole turn; the job hands it over with the request and
   # the progress callback.
-  def turn_context(code_rev: nil, request_id: nil, on_progress: nil)
+  def turn_context(code_rev: nil, request_id: nil, on_progress: nil, page_ref: nil)
     # WhatsApp turns run inline and are handed nothing: they pin the current copy and a request of their own
     @code_rev = code_rev || SupportAssistantCodeCopy.current_rev
     @request_id = request_id || SecureRandom.uuid
     @on_progress = on_progress
+    # H35 — the page the question was asked from (SupportAssistantPageRef), or nil
+    @page_ref = page_ref
     @progress = []
     self
   end

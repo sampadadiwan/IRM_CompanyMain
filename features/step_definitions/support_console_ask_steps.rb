@@ -333,14 +333,14 @@ end
 
 Then('the answer shows the stat card {string} with {string}') do |label, value|
   within("#support-console-messages .aic-answer-body") do
-    card = find(".card.stat-card-accent", text: label)
-    expect(card).to have_css(".card-subtitle", text: label)
-    expect(card).to have_css("h2", text: value)
+    card = find(".card.aic-figure", text: label)
+    expect(card).to have_css(".aic-figure-label", text: label)
+    expect(card).to have_css(".aic-figure-value", text: value)
   end
 end
 
 Then('the answer shows no stat cards') do
-  within("#support-console-messages .aic-answer-body") { expect(page).to have_no_css(".stat-card-accent") }
+  within("#support-console-messages .aic-answer-body") { expect(page).to have_no_css(".aic-figure") }
 end
 
 Then('the answer lists the question {string}') do |question|

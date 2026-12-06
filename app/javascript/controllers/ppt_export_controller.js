@@ -91,11 +91,11 @@ export default class extends Controller {
         if (canvas) pieces.push({ type: "chart", canvas })
         continue
       }
-      // Key figures: a row of stat cards → tiles of value and label.
-      if (el.classList.contains("row") && el.querySelector(".stat-card-accent")) {
-        const figures = Array.from(el.querySelectorAll(".stat-card-accent")).map(card => ({
-          value: card.querySelector("h2, .fs-6")?.innerText.trim() || "",
-          label: card.querySelector(".card-subtitle")?.innerText.trim() || ""
+      // Key figures: a row of figure tiles (AiChatHelper#answer_stat_card) → tiles of value and label.
+      if (el.classList.contains("row") && el.querySelector(".aic-figure")) {
+        const figures = Array.from(el.querySelectorAll(".aic-figure")).map(card => ({
+          value: card.querySelector(".aic-figure-value")?.innerText.trim() || "",
+          label: card.querySelector(".aic-figure-label")?.innerText.trim() || ""
         }))
         pieces.push({ type: "figures", figures })
         continue

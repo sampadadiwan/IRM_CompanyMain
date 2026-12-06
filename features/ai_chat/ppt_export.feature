@@ -15,7 +15,7 @@ Feature: Export an assistant conversation to PowerPoint
     Then every slide is titled "Which LPs are overdue on Call 3?"
     And the deck contains every heading, figure and check of the answer
 
-  # X51 — Error case: a long answer (6 key figures, a long paragraph, a 30-row table) never overlaps — the bug was Key figures drawn under Details
+  # X51 — Error case: a long answer (4 key figure tiles, a long paragraph, a 30-row table) never overlaps — the bug was Key figures drawn under Details
   Scenario: Nothing is drawn on top of anything else
     Then every text box is tall enough for its text
     And no two text boxes or tables overlap on any slide

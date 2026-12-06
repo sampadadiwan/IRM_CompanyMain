@@ -821,8 +821,8 @@ end
 Then('the answer shows a Summary card and the stat card {string} with {string}') do |label, value|
   answer = find("[data-ai-chat-answer]", text: "Three LPs are overdue")
   expect(answer).to have_css(".card .card-header h6", text: "Summary")
-  card = answer.find(".card.stat-card-accent", text: label)
-  expect(card).to have_css("h2", text: value)
+  card = answer.find(".card.aic-figure", text: label)
+  expect(card).to have_css(".aic-figure-value", text: value)
   # Follow-ups are offered as buttons, not repeated in the answer.
   expect(answer).to have_no_content("List the overdue LPs")
 end
@@ -1180,8 +1180,9 @@ end
 
 # ---- Export PowerPoint (features/ai_chat/ppt_export.feature) -------------------------------------------------
 
+# Four: the most an answer draws as tiles (AiChatHelper::FIGURE_CARDS_MAX), so the deck's tile layout is exercised
 EXPORT_FIGURES = { "Overdue LPs" => "3", "Called" => "₹4,50,00,000", "Received" => "₹3,75,00,000",
-                   "Outstanding" => "₹75,00,000", "Oldest due" => "28/09/2026", "Call" => "Call 3" }.freeze
+                   "Outstanding" => "₹75,00,000" }.freeze
 EXPORT_ANSWER = <<~MD.freeze
   ## Summary
   Three LPs are overdue on Call 3, for ₹75,00,000 in all.

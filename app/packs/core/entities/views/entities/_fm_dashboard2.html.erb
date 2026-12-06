@@ -5,14 +5,5 @@
     <%= render "dashboard_widgets/dashboard", dashboard_name: DashboardWidget::FM_LANDING_PAGE, show_nav: false %>
 
 </div>
-    <%
-    cs_agent = SupportAgent.find_by(
-        entity_id: current_user.entity_id,
-        agent_type: "CustomerSupportAgent",
-        enabled: true
-    )
-    %>
-    <%# Support Assistant gate (openspec/changes/add-support-assistant, card ②): H1, E1 shown; X1, X3–X7 hidden. %>
-    <% if cs_agent && policy(cs_agent).support_assistant? %>
-        <%= render "support_agents/chat_panel", support_agent: cs_agent, chattable: current_user %>
-    <% end %>
+    <%# The Support Assistant's window (and its "Need help?" bubble here) is drawn by the layout on every
+        page now: layouts/modernize, SupportAssistantWindowHelper (add-support-assistant § 12). %>

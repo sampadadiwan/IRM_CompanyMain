@@ -1,7 +1,7 @@
 # add-support-assistant — the gate (card ②): who gets the Support Assistant. Every switch is checked on
 # the dashboard button, the window, the question and again when the background turn starts.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H1, E1, X1, X3–X7, X10)
-@rack_test @support_assistant
+@support_assistant
 Feature: Support Assistant gate
 
   Background:
@@ -19,7 +19,7 @@ Feature: Support Assistant gate
     Given CapHive turns off "<switch>" for Golden Angels
     When Meera opens her dashboard
     Then the dashboard does not offer the Support Assistant
-    When Meera opens the Support Assistant
+    When Meera opens the Support Assistant's address directly
     Then the Support Assistant window is refused
 
     Examples:

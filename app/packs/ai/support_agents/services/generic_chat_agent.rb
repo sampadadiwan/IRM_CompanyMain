@@ -114,7 +114,8 @@ class GenericChatAgent < SupportAgentService
       channel: ctx[:channel] || "web"
     )
     # add-support-assistant — the turn's code version, request and progress callback (no-op by default)
-    ctx[:provider].turn_context(code_rev: ctx[:code_rev], request_id: ctx[:request_id], on_progress: ctx[:on_progress])
+    ctx[:provider].turn_context(code_rev: ctx[:code_rev], request_id: ctx[:request_id], on_progress: ctx[:on_progress],
+                                page_ref: ctx[:page_ref])
     ctx[:context] = ctx[:provider].build_context
     ctx[:provider].chat_session = ctx[:chat_session] if ctx[:provider].respond_to?(:chat_session=)
     true

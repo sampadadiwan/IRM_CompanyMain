@@ -1,7 +1,7 @@
 # add-support-assistant — the Support Assistant never answers past the gate, never for another firm, and
 # never shows the read log to anyone but CapHive super users.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (X2, X5, X8, X38, X39)
-@rack_test @support_assistant @security
+@support_assistant @security
 Feature: Support Assistant isolation
 
   Background:

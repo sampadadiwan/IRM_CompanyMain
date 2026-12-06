@@ -44,6 +44,19 @@
       <% end %>
     </li>
 
+    <%# H36 — the Support Assistant, about this page (S); only for users who have it, as the layout draws
+        its window only for them %>
+    <% if respond_to?(:support_assistant_window_agent) && support_assistant_window_agent %>
+      <li><hr class="dropdown-divider"></li>
+      <li>
+        <button type="button" class="dropdown-item d-flex align-items-center gap-2" id="support-assistant-menu-item"
+                data-controller="support-assistant-open" data-action="support-assistant-open#open"
+                aria-label="<%= t('support_assistant.menu.ask') %>" aria-keyshortcuts="s">
+          <i class="ti ti-message-chatbot"></i><%= t("support_assistant.menu.ask") %><span class="badge rounded-pill text-bg-light border fw-normal py-0 px-2 ms-auto" aria-hidden="true">S</span>
+        </button>
+      </li>
+    <% end %>
+
     <%# Quick view: one entry for the record's latest tasks, notes and upcoming events, in a sidebar
         loaded only when opened (layout's quick_view frame) - it replaces separate View tasks / notes /
         calendar links, and costs the breadcrumb no queries (design.md Performance, H15) %>

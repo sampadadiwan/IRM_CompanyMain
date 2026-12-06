@@ -1,7 +1,7 @@
 # add-support-assistant — the read log (card ⑧): every lookup is recorded without contents, linked to its
 # answer, kept 90 days, and shown to CapHive super users only.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H17, H18, E26–E28)
-@rack_test @support_assistant
+@support_assistant
 Feature: Support Assistant read log
 
   Background:

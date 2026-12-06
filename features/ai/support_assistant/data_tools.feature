@@ -1,7 +1,7 @@
 # add-support-assistant — the data tools (card ④): the same MCP tools an external AI client gets, run
 # in-process as the asking user, so they return only what she may see.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H7, H8, E14)
-@rack_test @support_assistant
+@support_assistant
 Feature: Support Assistant data tools
 
   Background:
