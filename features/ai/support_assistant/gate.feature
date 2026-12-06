@@ -40,6 +40,34 @@ Feature: Support Assistant gate
     When Meera opens her dashboard
     Then the dashboard does not offer the Support Assistant
 
+  # X69 — Error case: the switch goes off during a WhatsApp session; the next question is refused without asking the model.
+  # Two questions first: from the second one the session is active, which is where the gate was not asked before
+  Scenario: Switched off during a WhatsApp session
+    Given Meera uses the Support Assistant on WhatsApp
+    And the model will answer "## Summary\nThe unfunded amount is the commitment less what was called."
+    When Meera sends "Why is my unfunded zero?" on WhatsApp
+    And Meera sends "And the called amount?" on WhatsApp
+    Then Meera's WhatsApp reply says "The unfunded amount is the commitment less what was called"
+    Given CapHive turns off "Support Assistant" for Golden Angels
+    When Meera sends "And what about the NAV?" on WhatsApp
+    Then Meera's WhatsApp reply says "This assistant is no longer available."
+    And the model was asked 2 questions
+
+  # E55 — Edge case: the 51st question of the day on WhatsApp gets the web's daily-limit text
+  Scenario: Daily limit on WhatsApp
+    Given Meera uses the Support Assistant on WhatsApp
+    And Meera has asked 50 questions today
+    When Meera sends "One more?" on WhatsApp
+    Then Meera's WhatsApp reply says "You've reached today's limit of 50 questions"
+    And the model was not asked
+
+  # E56 — Edge case: a WhatsApp question over 2,000 characters gets the web's too-long text
+  Scenario: Question length on WhatsApp
+    Given Meera uses the Support Assistant on WhatsApp
+    When Meera sends a question of 2001 characters on WhatsApp
+    Then Meera's WhatsApp reply says "Question is too long (2,000 characters at most)"
+    And the model was not asked
+
   # X10 — Error case: the switch goes off after the question was saved; the turn ends without asking the model
   Scenario: Switched off before the answer runs
     Given Meera's question "Why is my unfunded zero?" is waiting to be answered

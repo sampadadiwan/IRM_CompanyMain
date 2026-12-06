@@ -38,9 +38,59 @@ Feature: Support Assistant code copy
     And the code copy "test0001" is current
     And CapHive super users are alerted "Support Assistant code copy for test0002 not published: secret found in lib/fixture_report.rake"
 
+  # X65 — Edge case: an unquoted secret in a YAML file stops the copy (the New Relic licence key was one)
+  Scenario: Unquoted YAML secret
+    Given a CapHive super user "Priya Nair"
+    When the code copy "test0002" is built with the YAML line "api_key: 9f8e7d6c5b4a39281706f5e4d3c2b1a0" in "config/fixture_service.yml"
+    Then the build says "scan_failed"
+    And the code copy "test0001" is current
+    And CapHive super users are alerted "Support Assistant code copy for test0002 not published: secret found in config/fixture_service.yml"
+
+  # E54 — Edge case: an unquoted YAML name that is a column, not a secret, does not stop the copy
+  Scenario: Unquoted YAML identifier
+    When the code copy "test0002" is built with the YAML line "foreign_key: aggregate_portfolio_investment_id" in "config/fixture_service.yml"
+    Then the code copy "test0002" is current
+
   # E22 — Edge case: every security-named file in the real tree is left out or reviewed as harmless
   Scenario: Security-named files are reviewed
     Then every security-named file in the app is left out of the copy or listed as not security code
+
+  # X66 — Edge case: sign-in code, request guards and server-address docs are absent from a copy of the real tree
+  Scenario: Sign-in code and server addresses left out
+    Then a copy of this repository's working tree does not hold:
+      | path                                                                    | kind                   |
+      | app/packs/core/users/services/cross_site_trust.rb                       | sign-in between sites  |
+      | app/packs/core/users/services/cross_site_link.rb                        | sign-in between sites  |
+      | app/packs/core/users/services/cross_site_rejection.rb                   | sign-in between sites  |
+      | app/packs/core/users/services/cross_instance_login.md                   | sign-in between sites  |
+      | app/packs/core/users/jobs/cross_site_trust_check_job.rb                 | sign-in between sites  |
+      | app/packs/core/users/controllers/users_sync_controller.rb               | sign-in between sites  |
+      | app/packs/core/users/services/sync_api_client.rb                        | sign-in between sites  |
+      | app/packs/core/users/services/user_sync_envelope_builder.rb             | sign-in between sites  |
+      | app/packs/core/mobile/services/mobile_sign_in.rb                        | mobile sign-in         |
+      | app/packs/core/workflow_templates/services/workflow_magic_link_verify.rb | magic links           |
+      | app/packs/core/workflow_templates/services/workflow_magic_link_action.rb | magic links           |
+      | app/packs/integrations/webhook/services/webhook_signature.rb             | inbound checks        |
+      | app/packs/integrations/capture/services/integration_inbound_rate_limit.rb | inbound checks       |
+      | app/packs/core/email_deliverability/controllers/ses_notifications_controller.rb | inbound checks |
+      | app/packs/misc/incoming_emails/controllers/incoming_emails_controller.rb | inbound checks        |
+      | lib/middleware/host_allowlist.rb                                         | request guards        |
+      | config/initializers/csrf_switches.rb                                     | request guards        |
+      | config/initializers/rack_params.rb                                       | request guards        |
+      | docs/modules/accounting/fund_ledger_demo_fund.md                         | server addresses      |
+      | docs/modules/investors/ckyc_2_0_onboarding_exponentia.md                 | server addresses      |
+      | docs/modules/investors/ckyc_2_0_fund_onboarding.md                       | server addresses      |
+      | app/packs/core/entities/models/concerns/entity_setting_dev_password_reset.rb | default sign-in details |
+    And that copy holds "app/packs/core/entities/models/entity_setting.rb" without "root_emails"
+    And that copy holds "app/packs/core/documents/models/e_signature.rb"
+    And that copy holds "docs/user_guides/esigning_user_guide.md"
+
+  # X67 — Edge case: a new file that verifies a signature is dropped by its content, whatever its name
+  Scenario: Security code found by content
+    When the code copy "test0002" is built with "expected = OpenSSL::HMAC.hexdigest('SHA256', key, body)" in "app/packs/funds/services/fixture_callback.rb"
+    Then the code copy "test0002" is current
+    And the copy "test0002" does not hold "app/packs/funds/services/fixture_callback.rb"
+    And the copy "test0002" holds "app/packs/funds/models/capital_commitment.rb"
 
   # H14 — Happy path: the Support Console's copy keeps its own rules (policies and sign-in code stay in it)
   Scenario: Support Console copy unchanged

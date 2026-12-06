@@ -163,7 +163,8 @@ CapHive calculates things, and then explains the result in plain words.
 - **Access questions get one fixed reply.** If the answer depends on something you may not see, it says:
   *"You don't have access to this, or it isn't available to you. Please contact support if you think you
   should."* It does not explain access rules.
-- **Limits:** 50 questions per person per day and 2,000 characters per question.
+- **Limits:** 50 questions per person per day and 2,000 characters per question, on the web and on
+  WhatsApp together.
 
 Who has it: CapHive switches it on per organisation, and your company admin must also have **AI client
 integration** on in Settings with your role allowed. Investor (LP) logins never get it, on the web or on
@@ -382,7 +383,7 @@ It is the CapHive release the assistant read and the time it read your data. If 
 No. Every lookup is read-only and runs as you, so it sees exactly what you can see on screen and nothing more. To change something, follow the **What to do** steps in the answer yourself.
 
 **What happens if I ask more than 50 questions in a day?**
-The next question is not sent and the chat says *"You've reached today's limit of 50 questions. Please try again tomorrow or contact support."* The limit is per person and starts again the next day; it only applies to this chat.
+The next question is not sent and the chat says *"You've reached today's limit of 50 questions. Please try again tomorrow or contact support."* The limit is per person and starts again the next day; it only applies to this chat. Questions asked on the web and on WhatsApp count towards the same 50, and deleting a conversation does not give questions back. On WhatsApp, a question over 2,000 characters gets *"Question is too long (2,000 characters at most)"*, and if CapHive switches the Support Assistant off for your organisation, your next WhatsApp question gets *"This assistant is no longer available."*, even in a conversation already under way.
 
 **My answer says "The answer was interrupted. Please ask again." Why?**
 The background work stopped before it finished, for example during a CapHive release. Nothing was changed; ask the question again.

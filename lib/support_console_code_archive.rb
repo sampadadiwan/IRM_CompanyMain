@@ -28,6 +28,9 @@ class SupportConsoleCodeArchive
   # config/application.rb, which holds the local/test ActiveRecord encryption keys (found by the scan),
   # and code whose names don't say "security" but is: tenant query scopes, access rights, the MCP
   # controller's token checks, sign-in-as, and the webhook address guard (code review 2026-12-05).
+  # X66 (security fixes F3, 2026-12-06) — also sign-in between regions (cross-site links, user sync), mobile
+  # sign-in, workflow magic links, inbound signature and rate checks, and the request guards (lib/middleware, CSRF
+  # and rack parameter switches). Most are caught again by name or content below; listed so a rename cannot leak them.
   # Patterns are matched against paths inside the copy; SECURITY_NAME_PATTERN then removes any other
   # file whose name says it is security code, unless config/support_assistant/not_security.yml lists it.
   SUPPORT_ASSISTANT_EXCLUDED = %w[
@@ -40,18 +43,40 @@ class SupportConsoleCodeArchive
     config/application.rb
     **/*query_scope.rb **/document_scope.rb **/access_rights app/packs/ai/mcp_server/controllers
     **/login_controller.js **/_login_as_modal* app/packs/integrations/webhook/services/webhook_address.rb
+    **/cross_site_* **/*magic_link* app/packs/core/users/services/cross_instance_login.md
+    app/packs/core/users/controllers/users_sync_controller.rb app/packs/core/users/services/sync_api_client.rb
+    app/packs/core/users/services/user_sync_envelope_builder.rb app/packs/core/mobile/services/mobile_sign_in.rb
+    app/packs/integrations/webhook/services/webhook_signature.rb
+    app/packs/integrations/capture/services/integration_inbound_rate_limit.rb
+    app/packs/core/email_deliverability/controllers/ses_notifications_controller.rb
+    app/packs/misc/incoming_emails/controllers/incoming_emails_controller.rb
+    lib/middleware config/initializers/csrf_switches.rb config/initializers/rack_params.rb
   ].freeze
 
   # Also left out of the Support Assistant's copy: how CapHive's servers are run — ops and disaster-recovery
   # tasks, monitoring config, server addresses and restore runbooks. None of it explains a screen to a GP,
-  # and it names private addresses and topology (code review 2026-12-05, finding 2).
+  # and it names private addresses and topology (code review 2026-12-05, finding 2). X66 — and the docs that name a
+  # staging SSH address or CapHive's public server IPs.
   SUPPORT_ASSISTANT_INFRA_EXCLUDED = %w[
     lib/tasks lib/dr lib/data_box_exporters.rb lib/replica_read_only.rb config/initializers/observability
     **/db_restore_service* docs/modules/**/live_testing docs/modules/investors/ckyc_2_0_architecture.md
+    docs/modules/accounting/fund_ledger_demo_fund.md docs/modules/investors/ckyc_2_0_onboarding_exponentia.md
+    docs/modules/investors/ckyc_2_0_fund_onboarding.md
   ].freeze
 
-  # E22 — a file whose name says it is about sign-in, secrets or access control
-  SECURITY_NAME_PATTERN = /auth|token|session|password|otp|two_factor|oauth|security|policy|policies|secret|devise|doorkeeper|warden|credential/i
+  # E22 — a file whose name says it is about sign-in, secrets or access control. X66 widened it with sign-in, magic
+  # links, signatures, cross-site hand-offs, CSRF, allow-lists and rate limits. `sign_in`/`signin` must stand as a
+  # word (not "esigning", "dropbox_sign_integration"), and "e_signature" is the e-signing feature, not a check.
+  SECURITY_NAME_PATTERN = /auth|token|session|password|otp|two_factor|oauth|security|policy|policies|secret|devise|doorkeeper|
+                           warden|credential|(?:\A|[^a-z])sign_?in(?:[^a-z]|\z)|login|magic_link|(?<!e_)signature|
+                           cross_site|csrf|allowlist|rate_limit/xi
+
+  # X67 — a file whose TEXT verifies a signature, compares a secret or handles a password/OTP is security code
+  # whatever its name. Dropped from the Support Assistant's copy unless not_security.yml lists it.
+  SECURITY_CONTENT_PATTERN = /OpenSSL::HMAC|secure_compare|MessageVerifier|otp_secret|valid_otp|encrypted_password/
+  # X67 — db/schema.rb and db/migrate only NAME columns (users.encrypted_password, users.otp_secret); they verify
+  # nothing and answers need the schema, so the content rule skips them.
+  CONTENT_GUARD_SKIPPED = %r{\Adb/}
 
   VARIANTS = %i[support_console support_assistant].freeze
 
@@ -108,7 +133,28 @@ class SupportConsoleCodeArchive
     return unless variant == :support_assistant
 
     keep = (not_security || support_assistant_not_security).to_set
+    # E22, X66 — by name
     security_named_files(dest).each { |relative| FileUtils.rm_f(File.join(dest, relative)) unless keep.include?(relative) }
+    # X67 — by content, for a security file whose name does not say so
+    security_content_files(dest).each { |relative| FileUtils.rm_f(File.join(dest, relative)) unless keep.include?(relative) }
+  end
+
+  # X67 — every file in a tree whose text holds signature, secret-comparison or password/OTP code, relative to the
+  # tree (db/ skipped: CONTENT_GUARD_SKIPPED).
+  #
+  # @param root [Pathname, String]
+  # @return [Array<String>]
+  def self.security_content_files(root)
+    root = File.expand_path(root.to_s)
+    Dir.glob(File.join(root, "**/*"), File::FNM_DOTMATCH).filter_map do |path|
+      next unless File.file?(path)
+
+      relative = path.delete_prefix("#{root}/")
+      next if relative.match?(CONTENT_GUARD_SKIPPED)
+
+      # Read as bytes: a binary or oddly encoded file must not raise; the markers are plain ASCII
+      relative if File.read(path, encoding: "binary").match?(SECURITY_CONTENT_PATTERN)
+    end.sort
   end
 
   # E22 — every file in a tree whose path names security, relative to the tree.
