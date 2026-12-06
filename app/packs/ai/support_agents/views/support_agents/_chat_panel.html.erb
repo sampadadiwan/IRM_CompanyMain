@@ -39,7 +39,7 @@
     </div>
 
     <div data-ai-chat-window-target="panel" class="aic-window d-none position-fixed bg-white shadow-lg border rounded-4 overflow-hidden <%= 'aic-window-medium' if local_assigns[:size] == :medium %>"
-         data-action="mousedown->ai-chat-window#startResize mousemove->ai-chat-window#updateCursor">
+         data-action="mousedown->ai-chat-window#startResize mousemove->ai-chat-window#updateCursor keydown.esc@document->ai-chat-window#closeOnEscape">
       <%= turbo_frame_tag agent_chat_frame_id(support_agent), src: frame_src, loading: :lazy,
                                                                class: "d-flex flex-column h-100" do %>
         <div class="p-3"><%= render "ai_chat/pending", text: "Loading…" %></div>

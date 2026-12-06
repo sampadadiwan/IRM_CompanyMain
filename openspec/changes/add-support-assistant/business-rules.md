@@ -452,6 +452,7 @@ server checks the record again as the user (SupportAssistantPageRef → McpRecor
 | E50 | s typed in a box | The window is open | Meera types "Is this fund's status set?" | Every s stays in the question | SA: The window is offered only when every switch is on | sa/anywhere.feature |
 | E51 | S after going back | Meera was on the fund's page and moved to the funds list | she presses Back (Turbo shows its cached copy) and then S | The window opens with the fund's chip: the layout keeps it in a template that stays in the cached copy, and draws it each time the page is shown | SA: The window is offered only when every switch is on | sa/anywhere.feature |
 | E52 | The agent's own page | Meera is on the Customer Support agent's page, which draws its own window for it (the layout draws none there) | she presses S or picks the + menu entry | That page's window opens on a new conversation with the page's chip ("Customer Support") | SA: The window is offered only when every switch is on | sa/anywhere.feature |
+| E53 | Escape closes it | The window is open, the cursor in its question box | Meera presses Escape | The window closes, as with its Close button; S opens it again. A popup open over it (a confirm modal, the Quick view sidebar) takes the Escape first | SA: The window is offered only when every switch is on | sa/anywhere.feature |
 
 ### Error cases
 
@@ -488,6 +489,6 @@ server checks the record again as the user (SupportAssistantPageRef → McpRecor
 | 9 MCP tools | H19–H32 | E30–E36 | X40–X46 | 1 (H19–H25, E30–E33, X40–X42), 2 (H26–H31, E34, X43–X44), 3 (H32, E35–E36, X45–X46) |
 | 10 Unchanged | H33–H34 | E37–E39 | — | every |
 | 11 Review fixes | — | E42–E45 | X48–X55 | every |
-| 12 On every page | H35–H38 | E46–E52 | X56–X61 | every |
+| 12 On every page | H35–H38 | E46–E53 | X56–X61 | every |
 | 13 CapHive terms | H39 | — | — | every |
-| **Total** | **39** | **52** | **61** | |
+| **Total** | **39** | **53** | **61** | |

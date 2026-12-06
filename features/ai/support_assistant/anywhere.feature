@@ -86,6 +86,16 @@ Feature: Support Assistant on every page
     And Meera types "Is this fund's status set?" in the Support Assistant box
     Then the Support Assistant box holds "Is this fund's status set?"
 
+  # E53 — Edge case: Escape closes the window, even with the cursor in the question box; S opens it again
+  Scenario: Escape closes it
+    When Meera opens the fund "Golden Angels Fund I"
+    And Meera presses "s"
+    Then the Support Assistant opens wide and centred, ready to type
+    When Meera presses "Escape"
+    Then the Support Assistant is closed
+    When Meera presses "s"
+    Then the Support Assistant opens wide and centred, ready to type
+
   # X56 — Error case: another firm's fund named as the page (a crafted post) is dropped without a word;
   # the question is answered as if no page was given
   Scenario: Another firm's page

@@ -74,6 +74,17 @@ export default class extends Controller {
     this.contentContainer()?.classList.remove("chat-open")
   }
 
+  // add-support-assistant E53 — Escape closes the open window, like its Close button, wherever the focus
+  // is (the question box included). Wired on the page (keydown.esc@document) by support_agents/_chat_panel.
+  closeOnEscape(event) {
+    // Already closed: leave Escape to whatever else the page does with it
+    if (this.panelTarget.classList.contains("d-none")) return
+    // A popup open over the page (a confirm modal, the Quick view sidebar) takes this Escape for itself
+    if (document.querySelector(".modal.show, .offcanvas.show")) return
+    event.preventDefault()
+    this.close()
+  }
+
   // Conversations: swaps the thread for the list of this record's conversations (and back).
   toggleList() {
     this.panelTarget.classList.toggle("aic-show-list")

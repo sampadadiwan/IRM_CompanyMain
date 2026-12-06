@@ -824,6 +824,12 @@ Then("Meera's earlier question {string} is still in the Support Assistant's conv
   expect(page).to have_css("##{sa_frame}", text: question, visible: :all)
 end
 
+# E53 — the window is still on the page (S can open it again) but no longer shown
+Then("the Support Assistant is closed") do
+  expect(page).to have_no_css(".aic-window-medium", visible: true)
+  expect(page).to have_css("[data-support-assistant-window]", visible: :all)
+end
+
 Then("the Support Assistant does not open") do
   expect(page).to have_no_css("[data-support-assistant-window]", visible: :all)
   expect(page).to have_no_css("##{sa_frame}-question")
