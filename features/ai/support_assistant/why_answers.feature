@@ -55,3 +55,21 @@ Feature: Support Assistant why answers
     And the model's instructions say "Call Notice**: the document generated for ONE investor's capital remittance in a capital call"
     And the model was offered "list_capital_remittances, list_notifications"
 
+  # H40 — Happy path: a list of tasks links each task to its page; the model is told to link records by the
+  # view_link its lookup returned, and the link opens the task
+  Scenario: Task list links each task
+    Given Golden Angels has the general task "Please send IC details"
+    And the model will look up "list_tasks" with:
+      """
+      {}
+      """
+    And the model will answer with a table linking the task "Please send IC details"
+    When Meera asks the Support Assistant "What are my pending tasks?"
+    Then the Support Assistant answers "Please send IC details"
+    And the lookup "list_tasks" returned "Please send IC details"
+    And the model's instructions say "## Linking records"
+    And the model's instructions say "Use only the view_link a lookup returned, exactly as returned. Never build or guess a link."
+    And the Support Assistant answer links "Please send IC details" to its task
+    When Meera follows the answer's link "Please send IC details"
+    Then Meera is on the task "Please send IC details"
+

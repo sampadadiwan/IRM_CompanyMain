@@ -660,12 +660,21 @@ module AiChatHelper
     kept.any? ? node["class"] = kept.join(" ") : node.remove_attribute("class")
   end
 
-  # X71 — an absolute http(s) link opens in a new tab with OUTSIDE_LINK_REL; an app link stays as written
+  # X71 — an absolute http(s) link opens in a new tab with OUTSIDE_LINK_REL.
+  # H40 — an app link (a record's view_link such as /tasks/12) keeps its href and opens as a whole-page
+  # visit: the chat window is a <turbo-frame>, so without data-turbo-frame="_top" Turbo would load the
+  # record page into the frame, find no matching frame in it and show the frame-error card instead.
   def outside_link_attributes(node)
-    return unless node["href"].to_s.strip.match?(%r{\Ahttps?://}i)
+    href = node["href"].to_s.strip
 
-    node["target"] = "_blank"
-    node["rel"] = OUTSIDE_LINK_REL
+    # Outside the app: a new tab that cannot reach back to this page
+    if href.match?(%r{\Ahttps?://}i)
+      node["target"] = "_blank"
+      node["rel"] = OUTSIDE_LINK_REL
+    # Inside the app (a path from the site root, not a protocol-relative //host link): leave the frame
+    elsif href.start_with?("/") && !href.start_with?("//")
+      node["data-turbo-frame"] = "_top"
+    end
   end
 
   # @param text [String] the answer's markdown

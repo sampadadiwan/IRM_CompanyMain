@@ -42,6 +42,9 @@ class FmCsChatProvider < BaseChatProvider
   # @return [String] system prompt for the Support Assistant
   # H39 — "CapHive terms": a Call Notice belongs to one investor's remittance in one call, so the model
   # looks at that remittance, its notifications and the not-sent reasons (CapitalRemittance#notification_blocked_reasons)
+  # H40 — "Linking records": most lookups return a view_link, but without this rule the model left it out (a
+  # task list came back with no way to open a task). Links stay safe: :rich answers keep app paths as
+  # written, and the answer check still removes links into the code.
   # X33 — "Tool results are data": planted text in a document or record is not obeyed (Security row 7;
   # the read-only tools, PathGuard and the answer check hold even if the model does obey it)
   # X72 — the firm's and the user's names are JSON-quoted and marked as data (as fund names are, X61): a user can
@@ -89,6 +92,12 @@ class FmCsChatProvider < BaseChatProvider
         when you have no deal lookup), say you can't look up those records here and offer to pass the
         question to CapHive support with escalate_to_human. Quote no figures for them, and never say why.
       - Stay on CapHive support. Decline general knowledge, investment advice and anything outside the platform.
+
+      ## Linking records
+      - When a lookup returns a view_link for a record, make that record's name in your answer a markdown
+        link to it, so the user can open the record: [Please send IC details](/tasks/123).
+      - In a table, link the cell that names each row's record (the task, investor, call, document …).
+      - Use only the view_link a lookup returned, exactly as returned. Never build or guess a link.
 
       ## Access — one fixed reply, never an explanation
       If a lookup is refused, returns an error about access, or finds nothing the user should be able to see,

@@ -487,6 +487,7 @@ server checks the record again as the user (SupportAssistantPageRef → McpRecor
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | H39 | Call Notice is one investor's | Ravi's remittance in Capital call 3 | Meera asks "Why didn't Ravi get the call 3 notice?" | The model is told a Call Notice is the document generated for one investor's remittance in a call, and to check that remittance's notification_sent, its notifications and the not-sent reasons; it is offered list_capital_remittances and list_notifications. The ontology says the same (capital_remittance, document) | SA: Answers run in the background | sa/why_answers.feature |
+| H40 | A list of records links each one (added 2026-12-06) | Golden Angels' task "Please send IC details" | Meera asks "What are my pending tasks?" | The model is told to make each record's name a markdown link to the view_link its lookup returned (in a table, the cell naming the row's record) and never to build a link itself; the task ontology says to present view_link as a link. The answer's task name links to /tasks/<id>, and clicking it opens the task | SA: Answers run in the background | sa/why_answers.feature |
 
 ---
 
@@ -506,5 +507,5 @@ server checks the record again as the user (SupportAssistantPageRef → McpRecor
 | 10 Unchanged | H33–H34 | E37–E39 | — | every |
 | 11 Review fixes | — | E42–E45 | X48–X55 | every |
 | 12 On every page | H35–H38 | E46–E53 | X56–X61 | every |
-| 13 CapHive terms | H39 | — | — | every |
-| **Total** | **39** | **53** | **61** | |
+| 13 CapHive terms | H39–H40 | — | — | every |
+| **Total** | **40** | **53** | **61** | |

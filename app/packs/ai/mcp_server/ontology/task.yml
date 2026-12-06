@@ -49,7 +49,7 @@ returned_only:
     description: The record the task is about, if any.
   view_link:
     type: string
-    description: Relative CapHive URL for the task.
+    description: Relative CapHive URL for the task. Present it as a link; do not treat it as data.
 
 unavailable:
   response:

@@ -22,6 +22,13 @@ module SupportAssistantSteps
 
   def sa_frame(agent = sa_agent) = window_frame_id(agent)
 
+  # H40 — the firm's task with this text. details is rich text (has_rich_text), not a column, so the
+  # match is on its plain text
+  def sa_task(details)
+    Task.where(entity: @entity).find { |task| task.display_details == details } ||
+      raise(ActiveRecord::RecordNotFound, "No task #{details.inspect} at #{@entity.name}")
+  end
+
   # The window as the browser shows it now, hidden parts (folded steps) included
   def sa_window_html(agent = sa_agent)
     doc = Nokogiri::HTML5(page.html)
@@ -199,6 +206,22 @@ end
 
 Given("the model will answer {string}") do |text|
   @scripted_llm.answer = text
+end
+
+# H40 — the answer a model following "Linking records" gives: a table whose Task cell links to the task's
+# view_link (/tasks/<id>, as list_tasks returns it)
+Given("the model will answer with a table linking the task {string}") do |details|
+  task = sa_task(details)
+  # The due date as the app shows it, so the row reads like a real answer
+  @scripted_llm.answer = <<~MD
+    ## Summary
+    You have 1 pending task.
+
+    ## Details
+    | Due Date | Task |
+    |---|---|
+    | #{I18n.l(task.due_date)} | [#{details}](/tasks/#{task.id}) |
+  MD
 end
 
 Given("the AI service fails") do
@@ -721,6 +744,26 @@ end
 Then("the answer has no element with the class {string}") do |klass|
   expect(page).to have_css("[data-ai-chat-answer]", wait: 10)
   expect(page).to have_no_css("[data-ai-chat-answer] .#{klass}")
+end
+
+# H40 — the task's name in the answer is a link to that task's page, kept whole by the answer check
+Then("the Support Assistant answer links {string} to its task") do |details|
+  task = sa_task(details)
+  # Only the window on the page counts (sa_window_html drops the layout's unused <template> copy)
+  hrefs = sa_window_html.css("[data-ai-chat-answer] a").select { |a| a.text.strip == details }.pluck("href")
+  expect(hrefs).to eq(["/tasks/#{task.id}"])
+end
+
+# H40 — Meera clicks the link in the answer, as she would in the window
+When("Meera follows the answer's link {string}") do |text|
+  within("##{sa_frame}") { find("[data-ai-chat-answer] a", text:).click }
+end
+
+# H40 — the click lands on the task's own page
+Then("Meera is on the task {string}") do |details|
+  task = sa_task(details)
+  expect(page).to have_current_path("/tasks/#{task.id}", wait: 15)
+  expect(page).to have_content(details)
 end
 
 Then("the answer's link {string} opens in a new tab without its opener") do |text|
