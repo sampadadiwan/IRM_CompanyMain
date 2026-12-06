@@ -855,3 +855,13 @@ Then('the company page should have no LP sharing controls') do
   expect(page).to have_no_css("#lp_sharing_notice", visible: :all)
   expect(page).to have_no_css("#lpPreviewModal", visible: :all)
 end
+
+# E44 — the instrument page is fund-team only, so an LP's purchases list shows the instrument as plain text
+Then('the LP purchases list should not link the instrument {string}') do |instrument|
+  expect(page).to have_content(instrument)
+  expect(page).to have_no_link(instrument)
+end
+
+When('the LP clicks the company link {string}') do |company|
+  click_link(company, match: :first)
+end

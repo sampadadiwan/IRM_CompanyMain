@@ -105,6 +105,15 @@ Feature: LP Company Dashboard
     When LP "Ravi Menon" opens the portfolio of "Growth Fund I"
     Then the LP portfolio should link "Acme Robotics" and not "Cedar Logistics"
 
+  # E44 — Edge case: the purchases list follows the same rule (it used to link the fund team's investor and
+  # instrument pages, which refused the LP); the instrument is plain text and Acme opens its LP page
+  Scenario: Purchases list links only to pages the LP can open
+    When LP "Ravi Menon" opens the purchases list of "Growth Fund I"
+    Then the LP portfolio should link "Acme Robotics" and not "Cedar Logistics"
+    And the LP purchases list should not link the instrument "Series B CCPS"
+    When the LP clicks the company link "Acme Robotics"
+    Then the LP company page should be open for "Acme Robotics"
+
   # E46 — Edge case: the company switch alone grants nothing when the fund is Hidden
   Scenario: Switch alone grants nothing
     Given the fund "Growth Fund I" LP portfolio view is "hidden"

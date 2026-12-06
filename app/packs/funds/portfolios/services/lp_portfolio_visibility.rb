@@ -60,10 +60,14 @@ class LpPortfolioVisibility
   end
 
   def visible_company_ids(fund)
-    ids = visible_api_ids(fund)
-    scope = AggregatePortfolioInvestment.where(fund_id: fund.id)
-    scope = scope.where(id: ids) if ids
-    scope.distinct.pluck(:portfolio_company_id)
+    # Memoised per fund: openable? is asked once per row on LP investment lists, and this object lives for the request
+    @visible_company_ids ||= {}
+    @visible_company_ids[fund.id] ||= begin
+      ids = visible_api_ids(fund)
+      scope = AggregatePortfolioInvestment.where(fund_id: fund.id)
+      scope = scope.where(id: ids) if ids
+      scope.distinct.pluck(:portfolio_company_id)
+    end
   end
 
   # Narrows an LP's PortfolioInvestment / AggregatePortfolioInvestment scope: whole-fund funds keep every row,
