@@ -213,15 +213,35 @@ class ApplicationRecord < ActiveRecord::Base
     errors.add(:esign_emails, "contains invalid email(s): #{invalid.join(', ')}") if invalid.any?
   end
 
+  # SG3 — shared links (KPI report, KYC form) are minted with a key derived for them alone
+  # (Rails.application.message_verifier(:shared_access)), not the raw secret_key_base, so a token
+  # minted for any other purpose can never verify here even if a purpose string were mistyped.
+  SHARED_ACCESS_PURPOSE = :shared_access
+
   def self.signed_id_for_user(record, user, expires_in: 15.days)
     # We use a custom verifier to embed both the record ID and the user email
     # for the purpose of a specific action (e.g., uploading KPIs).
-    verifier = ActiveSupport::MessageVerifier.new(Rails.application.secret_key_base)
-    verifier.generate({ record_id: record.id, email: user.email, model: name }, expires_in: expires_in, purpose: :shared_access)
+    Rails.application.message_verifier(SHARED_ACCESS_PURPOSE)
+         .generate({ record_id: record.id, email: user.email, model: name }, expires_in: expires_in, purpose: SHARED_ACCESS_PURPOSE)
+  end
+
+  # SG3 — the payload of a shared link: the derived-key verifier first, then the old raw-secret one
+  # so links already in inboxes keep working until they expire.
+  # TODO(2027-01-06): drop the legacy fallback — 30 days (the KYC link's lifetime, the longest)
+  # after the SG3 release; every link minted before it has expired by then.
+  #
+  # @return [Hash, nil] with symbol keys, or nil when neither verifier accepts the token
+  def self.verify_shared_access_token(signed_id)
+    data = Rails.application.message_verifier(SHARED_ACCESS_PURPOSE).verified(signed_id, purpose: SHARED_ACCESS_PURPOSE)
+    # SG3-H1 — a link minted before the change (raw secret_key_base, default digest)
+    data ||= ActiveSupport::MessageVerifier.new(Rails.application.secret_key_base).verified(signed_id, purpose: SHARED_ACCESS_PURPOSE)
+    # Symbol keys whichever serializer wrote the token
+    data.is_a?(Hash) ? data.deep_symbolize_keys : nil
   end
 
   # Models that are permitted to be looked up via a signed access token.
-  # Extend this list when adding new shared-link flows.
+  # Extend this list when adding new shared-link flows; each model also defines
+  # shared_link_allowed_for?(user) — whether the link's recipient may still use it (SG1).
   SIGNED_ID_ALLOWED_MODELS = %w[KpiReport InvestorKyc].freeze
 
   # Verifies a signed ID and returns the associated record and user.
@@ -232,8 +252,7 @@ class ApplicationRecord < ActiveRecord::Base
   #
   # @raise [ActiveSupport::MessageVerifier::InvalidSignature] Handled internally to return nil.
   def self.find_by_signed_id_for_user(signed_id)
-    verifier = ActiveSupport::MessageVerifier.new(Rails.application.secret_key_base)
-    data = verifier.verify(signed_id, purpose: :shared_access)
+    data = verify_shared_access_token(signed_id)
     return nil unless data
 
     # Allowlist prevents arbitrary class instantiation if the secret is ever compromised.
@@ -243,11 +262,22 @@ class ApplicationRecord < ActiveRecord::Base
     end
 
     model_class = data[:model].constantize
+    # A soft-deleted record is already out of the default scope (Trackable → acts_as_paranoid)
     record = model_class.find_by(id: data[:record_id])
     # Scope to active users so that deactivating an account immediately revokes all
     # outstanding magic-link tokens tied to that email — unscoped find_by would leave
     # deactivated accounts with valid token access for the remaining 15-day TTL.
     user = User.active.find_by(email: data[:email])
+    return nil unless record && user
+
+    # SG1 — the signature only proves the link was sent; the recipient must still be entitled to
+    # the record (investor access not removed, still a portfolio-company contact). Refused links
+    # get the same "expired or invalid" page as a bad signature (SG1-X1, SG1-X2).
+    unless record.shared_link_allowed_for?(user)
+      Rails.logger.info "Rejected shared link: user #{user.id} no longer entitled to #{model_class.name} #{record.id}"
+      return nil
+    end
+
     [record, user]
   rescue ActiveSupport::MessageVerifier::InvalidSignature
     nil

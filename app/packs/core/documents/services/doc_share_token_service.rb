@@ -5,8 +5,17 @@ class DocShareTokenService
   # rescues ExpiredSignature → nil, so an expired link renders "Not Found".
   DEFAULT_TTL = 30.days
 
+  # SG3 — the name the signing key is derived for (Rails.application.message_verifier). Doc share
+  # links and reading tokens share it; their purpose strings still keep them apart.
+  VERIFIER_NAME = :doc_share
+
   def initialize(purpose: 'doc_share_token')
-    @verifier = ActiveSupport::MessageVerifier.new(Rails.application.credentials["SECRET_KEY_BASE"], digest: 'SHA256')
+    # SG3 — a key derived for doc shares alone, so a workflow link (or any other token) can never
+    # verify as a doc share, and the reverse (SG3-X1)
+    @verifier = Rails.application.message_verifier(VERIFIER_NAME)
+    # SG3 — the old raw-secret verifier, only to read links minted before the change (SG3-H1).
+    # TODO(2027-01-06): remove — 30 days (DEFAULT_TTL) after the SG3 release every old link has expired.
+    @legacy_verifier = ActiveSupport::MessageVerifier.new(Rails.application.credentials["SECRET_KEY_BASE"], digest: 'SHA256')
     @purpose = purpose
   end
 
@@ -15,7 +24,8 @@ class DocShareTokenService
   end
 
   def verify_token(token)
-    @verifier.verify(token, purpose: @purpose)
+    # The derived key first; a link minted before SG3 falls back to the old key
+    @verifier.verified(token, purpose: @purpose) || @legacy_verifier.verified(token, purpose: @purpose)
   rescue ActiveSupport::MessageVerifier::InvalidSignature, ActiveSupport::MessageVerifier::ExpiredSignature
     nil # Return nil for invalid or expired tokens
   end

@@ -43,13 +43,15 @@ Feature: Turning two-factor off needs the password and a current code — for ev
     And "Meera" is emailed "Two-factor was turned off for Neha Tester"
     And "Omkar" is emailed "Two-factor was turned off for Neha Tester"
 
-  # H11 — Happy path: support resets a support user's lost method; CapHive's company admin is told; the next sign-in is set-up
+  # H11 — Happy path: a super user resets a support user's lost method; CapHive's company admin is told; the next sign-in is set-up
+  # (PE2: a support or super user's method is reset only by them or a super user)
   @rack_test
-  Scenario: H11 Support resets a support user's lost method
+  Scenario: H11 Super user resets a support user's lost method
     Given it is "2026-12-05 10:00" in India
     And the people "Ravi, Leela" exist
     And "Ravi" has set up the authenticator app
-    And "Anita" is signed in on the website with their code
+    And "Sam" has set up the authenticator app
+    And "Sam" is signed in on the website with their code
     When I open the user page of "Ravi"
     And I confirm the admin reset with message "As discussed on the phone"
     Then I should see "Two-factor method reset for Ravi Tester"

@@ -141,6 +141,23 @@ class KpiReport < ApplicationRecord
   end
 
   # Portco has no non-computed KPI mappings — nothing can be imported from any workbook (§2.7).
+  # SG1 — whether the recipient of a "Fill KPI Report" link (ApplicationRecord.find_by_signed_id_for_user)
+  # may still use it. Every sender (SendPortcoNotification, KpiReportCreateShell,
+  # GeneratePeriodicKpiReportsJob) mails the portfolio company's approved contacts
+  # (Investor#notification_users), so the link works only while the recipient still is one: once
+  # the fund removes their access to the portfolio company, the link stops (SG1-X2).
+  # Worked example SG1 — docs/security/privilege_login_as_signed_links_fixes.md
+  #
+  # @param user [User] the link's recipient (already known to be active)
+  # @return [Boolean]
+  def shared_link_allowed_for?(user)
+    # A report with no portfolio company was never sent a link
+    return false if portfolio_company_id.blank?
+
+    # SG1-H1 — still an approved contact of the portfolio company
+    InvestorAccess.approved.exists?(investor_id: portfolio_company_id, user_id: user.id)
+  end
+
   def no_kpi_mappings?
     portfolio_company.present? && portfolio_company.investor_kpi_mappings.not_compute.none?
   end

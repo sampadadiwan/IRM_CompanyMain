@@ -116,7 +116,11 @@ module TwoFactorRequiredWorld
   def tfa_session(name)
     @tfa_sessions ||= {}
     @tfa_sessions[name] ||= begin
-      user = tfa_user(name)
+      user = tfa_user(name).reload
+      # A browser sign-in earlier in the scenario already used this 30-second window's code, and a
+      # code is accepted once (validate_and_consume_otp!): move to the next window so this sign-in
+      # gets a fresh one. Only when the current window's code is spent, so nothing else changes.
+      travel(31.seconds) if user.two_factor_verified? && user.consumed_timestep.to_i >= Time.now.to_i / 30
       session = ActionDispatch::Integration::Session.new(Rails.application)
       if user.two_factor_required? && !user.two_factor_verified?
         # A required user with no method can't finish a sign-in any more (set-up comes first), so their
