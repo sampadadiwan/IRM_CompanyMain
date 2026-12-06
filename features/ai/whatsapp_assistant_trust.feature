@@ -300,3 +300,67 @@ Feature: WhatsApp answers the person holding the phone, as they set it up
     And the investor sends "2" on WhatsApp
     Then the assistant was asked 1 question
     And the assistant was asked about the investor, with the assistant of "Alpha Capital"
+
+  # E20 — Edge case: a suggestion button from an earlier message (its title cut to 20 characters by WhatsApp)
+  # reaches the assistant as the full question shown in that message's list, not as "…"
+  Scenario: Tapping a starter question from the welcome after another answer
+    Given the assistant really answers, with a scripted model replying:
+      """
+      You are invested in 1 fund.
+
+      ## Options
+      - Show my capital commitments
+      - Show portfolio companies
+      """
+    When the investor sends "hi" on WhatsApp
+    And the investor sends "What is my IRR?" on WhatsApp
+    And the investor taps the button "My commitments"
+    Then the last question saved is "What are my commitments and unfunded amounts?"
+
+  # E20 — Edge case: the same for an earlier answer's suggestion, after the welcome's buttons replaced it
+  Scenario: Tapping an earlier answer's suggestion sends the full question
+    Given the assistant really answers, with a scripted model replying:
+      """
+      You are invested in 1 fund.
+
+      ## Options
+      - Show my capital commitments
+      - Show portfolio companies
+      """
+    When the investor sends "What is my IRR?" on WhatsApp
+    And the investor sends "menu" on WhatsApp
+    And the investor taps the button "Show portfolio comp…"
+    Then the last question saved is "Show portfolio companies"
+
+  # E21 — Edge case: a document the answer links arrives as an attachment, before the answer; the answer names it
+  # and the ~800-character S3 link (dead after 15 minutes) is never sent
+  Scenario: A linked statement is sent as an attachment
+    Given Priya's fund "Alpha Capital Fund I" has the document "SOA 2025"
+    And the assistant answers with a link to that document
+    When the investor sends "Send me my latest statement" on WhatsApp
+    Then the investor receives the document "SOA 2025" as an attachment, before the answer
+    And the WhatsApp answer says "📎 *SOA 2025* (attached above)"
+    And no WhatsApp message holds the S3 link
+    And the transcript row "SOA 2025" says the document was "attached"
+
+  # E22 — Edge case: WATI refuses the file — the answer gives the document's page in CapHive instead (a short
+  # link that asks the investor to log in and never expires), still not the S3 link
+  Scenario: The attachment is refused
+    Given Priya's fund "Alpha Capital Fund I" has the document "SOA 2025"
+    And the assistant answers with a link to that document
+    And WATI refuses attachments
+    When the investor sends "Send me my latest statement" on WhatsApp
+    Then the investor receives no attachment
+    And the answer gives the document's page in CapHive
+    And no WhatsApp message holds the S3 link
+    And the transcript row "SOA 2025" says the document was "linked"
+
+  # X6 — Error case: the answer links a document this investor may not open (another fund manager's) — it is
+  # named only: never attached, never linked
+  Scenario: A linked document the investor may not open
+    Given another fund manager's fund has the document "Gamma SOA"
+    And the assistant answers with a link to that document
+    When the investor sends "Send me my latest statement" on WhatsApp
+    Then the investor receives no attachment
+    And the WhatsApp answer says "*Gamma SOA*"
+    And no WhatsApp message holds the S3 link

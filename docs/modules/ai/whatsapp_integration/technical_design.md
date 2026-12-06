@@ -78,6 +78,7 @@ stateDiagram-v2
     active --> active: question → answer (same session)
     active --> new: "menu" / "main menu" / "back"
     active --> active: an earlier menu's button (switches choice, E17)
+    active --> active: an earlier suggestion's cut title (full text from the last 10 answers or the welcome, E20)
     active --> [*]: goodbye as the whole message / 30 min idle
 ```
 
@@ -226,6 +227,30 @@ Two endpoint constants:
 ```
 
 `name` in `custom_params` must match the variable name defined in the WATI template (e.g. `"1"` for `{{1}}`).
+
+### 3.3a Documents in answers (E21, E22, X6)
+
+The LP Assistant links a document as `[name](url)`, where `DocumentUrlTool` made `url`: a presigned S3 URL of
+~800 characters, valid for 15 minutes. WhatsApp shows link text and URL both, so on WhatsApp the dispatcher sends
+the file instead, before the answer.
+
+```mermaid
+flowchart LR
+    A["answer text<br/>[SOA 2025](https://s3…/Documents/11440/…)"] --> F["WhatsappDocumentLinks.find<br/>path ends in the document's own file key"]
+    F --> C{"DocumentUrlTool#accessible_document<br/>(same check as the link)"}
+    C -->|refused, X6| N["*SOA 2025*<br/>no file, no link"]
+    C -->|allowed| S["WhatsappGeneralNotification.send_session_file<br/>POST /api/v1/sendSessionFile (multipart)"]
+    S -->|accepted, E21| OK["📎 *SOA 2025* (attached above)"]
+    S -->|refused or > 15 MB, E22| L["📎 *SOA 2025*: https://host/documents/11440"]
+    S --> R[("whatsapp_out row '📎 SOA 2025'<br/>kind=document, document_id, attached")]
+```
+
+- **Which links:** a link is a document only when its URL path ends `Documents/<id>/<file>` (FileUploader's
+  location) **and** equals document `<id>`'s own file key. The id comes from answer text, so the dispatcher asks
+  `DocumentUrlTool#accessible_document` (owner scope + `DocumentPolicy#show?`, as the URL was made) before
+  attaching.
+- **Transcript:** the `📎` row links to `/documents/<id>`; inside saved answers a document link shows as its name
+  only (`whatsapp_transcript_text`), because the S3 URL is dead after 15 minutes.
 
 ### 3.4 WhatsApp Conversations screen (read-only)
 

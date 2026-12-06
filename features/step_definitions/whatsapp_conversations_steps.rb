@@ -213,3 +213,25 @@ Then("opening the WhatsApp conversations tab runs at most {int} database queries
   puts "WhatsApp conversations tab: #{count} queries (budget #{budget})"
   expect(count).to be <= budget, "WhatsApp conversations tab: #{count} queries, budget #{budget}"
 end
+
+# E21 (whatsapp-assistant-trust) — an answer that linked a statement, and the "📎" row the bot sent it as
+Given("Priya's conversation with Alpha Capital also has a statement sent with an answer") do
+  manager = Entity.find_by!(name: "Alpha Capital")
+  @wa_document = wa_fund_document(FactoryBot.create(:fund, entity: manager, name: "Alpha Fund I"), "SOA 2025")
+  @wac_alpha_session.agent_chat_messages.create!(
+    role: "assistant", channel: "whatsapp",
+    content: "Here is your statement: [SOA 2025](#{wa_presigned_url(@wa_document)})"
+  )
+  @wac_alpha_session.agent_chat_messages.create!(
+    role: "whatsapp_out", channel: "whatsapp", content: "📎 SOA 2025",
+    metadata: { "kind" => WhatsappChatDispatcher::DOCUMENT_KIND, "document_id" => @wa_document.id, "attached" => true }
+  )
+end
+
+Then("the transcript links {string} to the document's page") do |name|
+  expect(find("#whatsapp_transcript")).to have_link(name, href: document_path(@wa_document))
+end
+
+Then("the transcript shows {string}") do |text|
+  expect(find("#whatsapp_transcript")).to have_content(text)
+end

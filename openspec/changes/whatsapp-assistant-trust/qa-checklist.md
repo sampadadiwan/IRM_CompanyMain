@@ -75,6 +75,9 @@ step (J1.3 = journey 1, step 3) · **R** = Role sweep · **C** = Cross-cutting c
 | ☐ | E17 | An earlier menu's button switches | Both logins | 1. Send "hi", tap "Alpha Capital", ask a question 2. Scroll up and tap "Beta Partners" on the first menu 3. Ask a question | Beta's welcome, then a Beta answer; Alpha never answers "Beta Partners" | | |
 | ☐ | E18 | "Main menu" and "back" | Chatting with Alpha | 1. Send "Main menu" 2. Tap Alpha, then send "back" | The fund-manager menu both times | | |
 | ☐ | E19 | A number doesn't switch | Chatting with Alpha | 1. Send "2" | An Alpha answer, no menu | | |
+| ☐ | E20 | Old suggestion buttons send the full question | Chatting with Alpha | 1. Ask two questions 2. Scroll up and tap a suggestion under the first answer 3. Open the conversation on the **WhatsApp Conversations** tab | The answer fits the full question; the transcript shows the full question after the cut tap | | |
+| ☐ | E21 | A statement arrives as a file | Chatting with a fund manager whose fund has an approved SOA | 1. Tap **Latest statement** 2. Open the PDF in WhatsApp 3. As a company admin, open the conversation on the **WhatsApp Conversations** tab | The PDF arrives before the answer; the answer names it "(attached above)" with no long link; the transcript's 📎 row opens the document page | | |
+| ☐ | E22 | No long link even if attaching fails | As E21, a document over 15 MB (or WATI refusing files) | 1. Ask for that document | A short CapHive document link, not an amazonaws link | | |
 
 ## Error Cases
 
@@ -85,6 +88,7 @@ step (J1.3 = journey 1, step 3) · **R** = Role sweep · **C** = Cross-cutting c
 | ☐ | X3 | Investor opens the screen | — | 1. Log in as login 1 2. Paste the conversations URL | Refused | | |
 | ☐ | X4 | Alpha never sees what was asked of Beta | After E11 | 1. Meera opens Alpha's tab 2. Ask a developer for the Beta conversation's id; open it under Alpha's URL | Only the Alpha conversation is listed; its menu shows only Alpha Capital; the Beta id gives "not found" | | |
 | ☐ | X5 | Access revoked mid-conversation | Login 1 only, chatting with Alpha | 1. Alpha revokes login 1's investor access 2. Send a question | "Sorry, no assistant is available for your account on WhatsApp yet. Please contact your fund manager." | | |
+| ☐ | X6 | Another firm's document is never sent | — (Cucumber only: needs the model to link a document the investor may not open) | — | Covered by whatsapp_assistant_trust.feature | | |
 
 ---
 

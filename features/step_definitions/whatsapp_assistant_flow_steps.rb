@@ -17,6 +17,15 @@ end
 # W3 — the real GenericChatAgent (sessions, provider, persistence); only the LLM is a fake that replies.
 # E8 (whatsapp-assistant-trust) — each call's earlier turns (add_message) are kept in @wa_model_history.
 Given("the assistant really answers, with a scripted model replying {string}") do |reply|
+  wa_script_model(reply)
+end
+
+# E20 (whatsapp-assistant-trust) — the same scripted model, replying with a multi-line answer (an Options section)
+Given("the assistant really answers, with a scripted model replying:") do |reply|
+  wa_script_model(reply)
+end
+
+def wa_script_model(reply)
   allow(GenericChatAgent).to receive(:call).and_call_original
   fake_chat = double("RubyLLM chat").as_null_object
   allow(fake_chat).to receive(:ask).and_return(double("response", content: reply))

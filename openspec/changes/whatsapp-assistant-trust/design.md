@@ -858,6 +858,9 @@ erDiagram
 | E17 | An earlier menu's button | chatting with Alpha (login 1) | tap "Beta Partners" on the first menu, then a question | switched as "menu" + tap would: Beta answers as login 2; "Beta Partners" never reaches Alpha's assistant | Switching fund manager | whatsapp_assistant_trust |
 | E18 | Other words for the menu | chatting with Alpha | "Main menu", "back" or "MENU" as the whole message | the fund-manager menu; nothing asked | Switching fund manager | whatsapp_assistant_trust |
 | E19 | A bare number while chatting | chatting with Alpha | "2" | goes to Alpha (the offered choice 2, or as typed); no switch | Switching fund manager | whatsapp_assistant_trust |
+| E20 | An earlier suggestion button | chatting with Alpha; an earlier answer offered "Show portfolio companies" (button "Show portfolio comp…"), or the welcome offered "My commitments" | tap the old button | the assistant is asked the full text ("Show portfolio companies" / "What are my commitments and unfunded amounts?"), never the cut title | Switching fund manager | whatsapp_assistant_trust |
+| E21 | A linked document | chatting with Alpha; the answer links "SOA 2025" (a presigned S3 URL, ~800 characters, valid 15 minutes) | "Send me my latest statement" | SOA 2025 arrives as a WhatsApp attachment first; the answer says "📎 *SOA 2025* (attached above)"; no S3 URL in any message; a "📎 SOA 2025" row (document_id, attached) in the transcript, linked to the document's page | Documents in answers | whatsapp_assistant_trust, whatsapp_conversations |
+| E22 | The attachment is refused | as E21; WATI refuses the file (or it is over 15 MB) | the same | no attachment; the answer says "📎 *SOA 2025*: https://<host>/documents/<id>" (log in to open, never expires); still no S3 URL | Documents in answers | whatsapp_assistant_trust |
 
 #### Error Cases
 
@@ -868,6 +871,7 @@ erDiagram
 | X3 | Investor opens the screen | Priya | opens the conversations URL | refused | No access | whatsapp_conversations |
 | X4 | What Priya asked Beta | E11 done | Meera opens Alpha's tab; then the Beta session's id under Alpha's agent URL | only the Alpha session listed, its menu shows only Alpha; the Beta id → not found | What the investor asked another fund manager | whatsapp_conversations |
 | X5 | Access revoked mid-conversation | login 1 only, active Alpha session | Alpha revokes the access; Priya asks again | "Sorry, no assistant is available for your account on WhatsApp yet. Please contact your fund manager."; assistant not asked | — | whatsapp_assistant_trust |
+| X6 | A linked document the investor may not open | the answer links another fund manager's document (the id comes from the answer text) | "Send me my latest statement" | DocumentUrlTool's own check refuses it: named only ("*Gamma SOA*"), never attached or linked | Documents in answers | whatsapp_assistant_trust |
 
 ### Testing
 

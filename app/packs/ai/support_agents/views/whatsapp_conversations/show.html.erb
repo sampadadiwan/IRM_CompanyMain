@@ -37,8 +37,10 @@
             </div>
             <% if message.role == "whatsapp_out" && message.metadata.to_h["kind"] == WhatsappChatDispatcher::AGENT_MENU_KIND %>
               <div>Fund-manager menu · <%= @session.analyst&.first_name %> chose <%= @support_agent.entity&.name %></div>
+            <% elsif message.role == "whatsapp_out" && message.metadata.to_h["kind"] == WhatsappChatDispatcher::DOCUMENT_KIND %>
+              <div><%= whatsapp_document_row(message) %></div>
             <% else %>
-              <div><%= simple_format(h(message.content), {}, sanitize: false) %></div>
+              <div><%= simple_format(h(whatsapp_transcript_text(message.content)), {}, sanitize: false) %></div>
             <% end %>
           </div>
         </div>

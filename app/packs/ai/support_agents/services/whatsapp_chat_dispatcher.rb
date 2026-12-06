@@ -53,6 +53,8 @@ class WhatsappChatDispatcher
 
   # W4 — the LP Assistant's welcome offers three questions to tap: the button title (20 characters) and
   # the question it asks in full
+  # E20 — how many of the session's latest answers an older suggestion tap is looked up in
+  EARLIER_SUGGESTIONS_LOOKBACK = 10
   LP_STARTER_QUESTIONS = [
     { "title" => "My commitments", "text" => "What are my commitments and unfunded amounts?" },
     { "title" => "Payments due", "text" => "Do I have any capital call payments due?" },
@@ -69,6 +71,11 @@ class WhatsappChatDispatcher
   MENU_HINT = "Type *menu* at any time to come back here."
   # metadata["kind"] of a saved fund-manager menu (whatsapp_out)
   AGENT_MENU_KIND = "agent_menu"
+  # E21 — the transcript row of a document sent with an answer (metadata: document_id, attached)
+  DOCUMENT_KIND = "document"
+  # E22 — a file over this goes as a CapHive link instead (WATI and WhatsApp limits are higher; this keeps the
+  # bytes the job holds in memory small)
+  MAX_ATTACHMENT_BYTES = 15.megabytes
 
   # @param wa_id [String] the sender's number (country code + phone), as WATI sends it
   # @param message_text [String]
@@ -258,7 +265,39 @@ class WhatsappChatDispatcher
     old_menu_choice = old_menu_choice_for(@message) unless chosen
     return select_choice(session, old_menu_choice) if old_menu_choice
 
+    # E20 — a suggestion button tapped on an earlier answer or the welcome sends its cut title
+    # ("Show my capital com…"): the assistant gets the full question, as it is shown in that message's list
+    @message = earlier_suggestion_for(session, @message) || @message unless chosen
+
     handle_message(session)
+  end
+
+  # E20 — the full text of a suggestion whose button title is exactly the message, from the welcome's starter
+  # questions (LP Assistant) or the Options of the session's recent answers, newest first. Titles are matched
+  # exactly and never by number: suggestions offered earlier do not take a bare "2" (only the latest do, D7).
+  # @return [String, nil]
+  def earlier_suggestion_for(session, message)
+    reply = message.to_s.strip
+    return nil if reply.empty?
+
+    suggestion_sets(session).each do |options|
+      hit = options.to_metadata.find { |option| option["title"].casecmp?(reply) }
+      return hit["text"] if hit
+    end
+    nil
+  end
+
+  # The suggestion sets this conversation showed: each recent answer's trailing Options (titles worked out
+  # from their texts, as when they were sent), then the welcome's starter questions, whose titles are fixed
+  def suggestion_sets(session)
+    answers = session.agent_chat_messages.where(role: "assistant").order(id: :desc)
+                     .limit(EARLIER_SUGGESTIONS_LOOKBACK).pluck(:content)
+    sets = answers.filter_map do |content|
+      texts = WhatsappOptions.split_answer(content.to_s).last
+      WhatsappOptions.new(texts.map { |text| { text: } }) if texts.any?
+    end
+    sets << WhatsappOptions.new(LP_STARTER_QUESTIONS) if session.support_agent.agent_type == "LpAssistantAgent"
+    sets
   end
 
   # E17 — the choice whose menu button or full label is exactly the message, when the number has a menu at all
@@ -307,11 +346,75 @@ class WhatsappChatDispatcher
 
     # H3 — a trailing Options section becomes choices; E6, X2 — any other answer is sent whole
     text, choices = WhatsappOptions.split_answer(result[:ai_response].to_s)
+    # E21 — documents the answer links arrive as attachments first; the answer names them, with no S3 URL
+    text = attach_documents(support_agent, target, text)
     formatted = WhatsappResponseFormatter.format(text)
     # The answer is saved by GenericChatAgent; it is only sent here
     return send_long_message(formatted) if choices.empty?
 
     offer_assistant_choices(session, formatted, WhatsappOptions.new(choices.map { |choice| { text: choice } }))
+  end
+
+  # ─── Documents in answers (E21, E22, X6) ────────────────────────────────────
+
+  # E21 — each document the LP Assistant's answer links is sent as a WhatsApp attachment, and its link in the
+  # answer becomes "📎 *name* (attached above)". The presigned S3 URL never reaches the phone: it is ~800
+  # characters and dies after 15 minutes.
+  # Example: "[SOA 2025](https://s3…/Documents/11440/…pdf?X-Amz-…)" → SOA 2025.pdf, then "📎 *SOA 2025* (attached above)"
+  # @return [String] the answer text to send
+  def attach_documents(support_agent, target, text)
+    return text unless support_agent.agent_type == "LpAssistantAgent"
+
+    tool = nil
+    links = WhatsappDocumentLinks.find(text) do |document_id|
+      # X6 — the same check DocumentUrlTool makes, for this login: the id comes from the answer text
+      tool ||= document_url_tool(support_agent, target)
+      tool&.accessible_document(document_id)
+    end
+    links.reduce(text) { |answer, link| answer.sub(link.markdown) { document_line(link) } }
+  end
+
+  # The answer's line for one document link (sending the attachment on the way)
+  def document_line(link)
+    # X6 — not this investor's to open: named only, never attached or linked
+    return "*#{link.name}*" unless link.document
+
+    attached = send_attachment(link.document, link.name)
+    record("whatsapp_out", "📎 #{link.name}", { "kind" => DOCUMENT_KIND, "document_id" => link.document.id, "attached" => attached })
+    return "📎 *#{link.name}* (attached above)" if attached
+
+    # E22 — WATI refused the file, or it is too big: a short CapHive link to the document's page (login needed,
+    # never expires) instead of the S3 URL
+    page = document_page_url(link.document)
+    page ? "📎 *#{link.name}*: #{page}" : "📎 *#{link.name}*"
+  end
+
+  # @return [Boolean] true when WATI accepted the file
+  def send_attachment(document, caption)
+    file = document.file
+    return false if file.nil? || file.size.to_i > MAX_ATTACHMENT_BYTES
+
+    WhatsappGeneralNotification.send_session_file(
+      { whatsapp_number: @wa_id, caption:, filename: file.original_filename.presence || "#{caption}.pdf",
+        mime_type: file.mime_type.presence || "application/pdf", data: file.open(&:read) },
+      **wati_credentials
+    )
+  rescue StandardError => e
+    Rails.logger.error "[WhatsappChatDispatcher] could not attach document=#{document.id}: #{e.class} — #{e.message}"
+    false
+  end
+
+  # The LP Assistant's own document tool, for this login and fund manager (what the answer was made with)
+  def document_url_tool(support_agent, target)
+    provider = BaseChatProvider.provider_class_for(support_agent).new(support_agent:, target:, analyst: @user, channel: "whatsapp")
+    provider.tools.find { |tool| tool.is_a?(DocumentUrlTool) }
+  end
+
+  # E22 — "https://app.caphive.com/documents/11440", or nil where no app host is set
+  def document_page_url(document)
+    return nil if Rails.application.routes.default_url_options[:host].blank?
+
+    Rails.application.routes.url_helpers.document_url(document, protocol: Rails.env.local? ? "http" : "https")
   end
 
   # F4 — the Support Assistant on WhatsApp passes what the web window passes, before every question: the gate

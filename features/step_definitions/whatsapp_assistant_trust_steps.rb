@@ -151,3 +151,79 @@ end
 Then("the model was given only these earlier turns:") do |table|
   expect(@wa_model_history.map { |message| [message[:role].to_s, message[:content]] }).to eq(table.raw)
 end
+
+# E20 — the question the assistant was asked last, as saved (the full suggestion, not the cut button title)
+Then("the last question saved is {string}") do |text|
+  expect(AgentChatMessage.where(role: "user").order(:id).last&.content).to eq(text)
+end
+
+# ─── Documents in answers (E21, E22, X6) ────────────────────────────────────────────────────────
+
+# A fund document, as build_fund_document makes it for the LP Assistant's tool scenarios, uploaded by the fund
+# manager's own staff
+def wa_fund_document(fund, name)
+  @user = FactoryBot.create(:user, entity: fund.entity)
+  build_fund_document(name:, fund:)
+end
+
+# The answer's link as DocumentUrlTool makes it: a presigned S3 URL whose path is the document's file key
+def wa_presigned_url(document)
+  path = document.file.id.split("/").map { |part| ERB::Util.url_encode(part) }.join("/")
+  "https://s3.ap-south-1.amazonaws.com/docs-test/#{path}?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=900&X-Amz-Signature=abc123"
+end
+
+def wa_sent_since_inbound
+  @wa_sent.drop(@wa_sent_mark)
+end
+
+Given("Priya's fund {string} has the document {string}") do |fund_name, name|
+  @wa_document = wa_fund_document(Fund.find_by!(name: fund_name), name)
+end
+
+Given("another fund manager's fund has the document {string}") do |name|
+  other = FactoryBot.create(:entity, entity_type: "Investment Fund", name: "Gamma Ventures")
+  @wa_document = wa_fund_document(FactoryBot.create(:fund, entity: other, name: "Gamma Fund"), name)
+end
+
+Given("the assistant answers with a link to that document") do
+  @wa_answer = "Here is your latest statement.\n\n[#{@wa_document.name}](#{wa_presigned_url(@wa_document)})\n\n" \
+               "The link is valid for ~15 minutes."
+end
+
+Given("WATI refuses attachments") do
+  @wa_refuse_file = true
+end
+
+Then("the investor receives the document {string} as an attachment, before the answer") do |name|
+  sent = wa_sent_since_inbound
+  at = sent.index { |message| message[:kind] == :file }
+  expect(at).not_to be_nil, "Sent: #{sent.inspect}"
+  expect(sent[at]).to include(caption: name)
+  expect(sent[at][:bytes]).to be_positive
+  expect(sent.drop(at + 1).map { |message| message[:body].to_s }.join).to include("Here is your latest statement.")
+end
+
+Then("the investor receives no attachment") do
+  expect(wa_sent_since_inbound.pluck(:kind)).not_to include(:file)
+end
+
+Then("the WhatsApp answer says {string}") do |text|
+  expect(wa_sent_since_inbound.map { |message| message[:body].to_s }.join("\n")).to include(text)
+end
+
+Then("the answer gives the document's page in CapHive") do
+  page_url = Rails.application.routes.url_helpers.document_url(@wa_document, protocol: "http")
+  expect(wa_sent_since_inbound.map { |message| message[:body].to_s }.join("\n")).to include("📎 *#{@wa_document.name}*: #{page_url}")
+end
+
+Then("no WhatsApp message holds the S3 link") do
+  bodies = @wa_sent.map { |message| message[:body].to_s }.join("\n")
+  expect(bodies).not_to include("amazonaws")
+  expect(bodies).not_to include("X-Amz")
+end
+
+Then("the transcript row {string} says the document was {string}") do |name, how|
+  row = AgentChatMessage.where(role: "whatsapp_out").order(:id).last
+  expect(row.content).to eq("📎 #{name}")
+  expect(row.metadata).to include("kind" => "document", "document_id" => @wa_document.id, "attached" => (how == "attached"))
+end

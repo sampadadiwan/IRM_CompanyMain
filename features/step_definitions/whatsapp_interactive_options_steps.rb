@@ -35,6 +35,15 @@ module WhatsappInteractiveOptionsHelpers
                     to: params[:whatsapp_number] }
       true
     end
+    # E21 (whatsapp-assistant-trust) — a document sent as an attachment; E22 — @wa_refuse_file makes WATI refuse it
+    @wa_refuse_file = false
+    allow(WhatsappGeneralNotification).to receive(:send_session_file) do |params, **|
+      next false if @wa_refuse_file
+
+      @wa_sent << { kind: :file, caption: params[:caption], filename: params[:filename], bytes: params[:data].to_s.bytesize,
+                    to: params[:whatsapp_number] }
+      true
+    end
     allow(GenericChatAgent).to receive(:call) do |**kwargs|
       raise "LLM provider timed out" if @wa_assistant_raises
 

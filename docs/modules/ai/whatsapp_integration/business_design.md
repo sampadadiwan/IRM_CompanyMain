@@ -101,6 +101,11 @@ The CS Agent is entity-scoped (not fund-scoped), so the conversation starts imme
 - **One message at a time**: messages sent from a phone while an answer is on its way wait, then are answered
   in the order they were sent (per phone, whichever login they are for). A message WATI posts twice is answered once.
 - **Long answers** over WhatsApp's 4,096-character limit arrive as several messages, split between paragraphs.
+- **Documents** an answer links (a statement, a notice) arrive as a WhatsApp attachment, just before the answer,
+  which names them "📎 *name* (attached above)". The investor never sees the long, 15-minute S3 link the web chat
+  uses. If WhatsApp will not take the file (or it is over 15 MB), the answer gives a short CapHive link to the
+  document's page instead, which asks the investor to log in and never expires. A document the investor may not
+  open is named only.
 - **Errors**: if an answer fails, the user is told to try again rather than left waiting.
 - **Session timeout**: after 30 minutes of inactivity the session expires. The next message starts a fresh session.
 
@@ -114,6 +119,10 @@ selection flow — change fund manager or assistant, or start fresh.
 A button on an **earlier** fund-manager menu, still in the chat, also works: tapping "Beta Partners" there while
 talking to Alpha Capital switches to Beta, as "menu" then the tap would. A bare number ("2") in a conversation does
 not switch: it answers whatever the assistant last offered.
+
+Suggestion buttons work the same way when tapped later. WhatsApp cuts a button to 20 characters ("Show portfolio
+comp…"), so a tap on a suggestion from an earlier answer, or on a welcome starter question, reaches the assistant
+as the full question shown in that message ("Show portfolio companies"), not the cut title.
 
 ### 3.6 Ending a Conversation
 

@@ -39,6 +39,17 @@ Feature: A fund manager reads investors' WhatsApp conversations with their LP As
     And the transcript does not show "Beta Partners"
     And Priya's WhatsApp number is shown with only its last 4 digits
 
+  # E21 — Edge case: a statement sent with an answer — the answer names it, the 📎 row links to the document's
+  # page here, and the presigned S3 link (dead 15 minutes after it was made) is not shown
+  Scenario: A document sent with an answer
+    Given Priya's conversation with Alpha Capital also has a statement sent with an answer
+    And I am Meera, a company admin of "Alpha Capital"
+    When I open the WhatsApp conversations tab of Alpha Capital's LP Assistant
+    And I open the conversation with "Kumar Family Office"
+    Then the transcript shows "Here is your statement: 📎 SOA 2025"
+    And the transcript links "SOA 2025" to the document's page
+    And the transcript does not show "amazonaws"
+
   # E12 — Edge case: the period hides older conversations by default; search finds by investor name
   Scenario: Period and search
     Given Alpha Capital's LP Assistant also had a WhatsApp conversation 40 days ago with Rohan of "Mehta Trust"

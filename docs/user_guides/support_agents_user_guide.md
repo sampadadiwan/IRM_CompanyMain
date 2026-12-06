@@ -598,6 +598,9 @@ The agent and its schedule are removed and it disappears from the [Support Agent
 **What happens if a Yes/No setting on an agent is left unset?**
 An unset toggle counts as **No**, so the step it controls is silently skipped and the run can still report success. The warning banner on the **General** tab lists every unset toggle; set each one explicitly to clear it.
 
+**What happens when the LP Assistant sends an investor a statement or notice on WhatsApp?**
+The document arrives in the chat as a file, just before the answer, which names it "(attached above)"; the investor does not get the long, short-lived download link the web chat uses. If WhatsApp will not take the file, the answer gives a short link to the document in CapHive, which asks the investor to log in. On the **WhatsApp Conversations** tab the transcript shows a 📎 row; click the document's name to open it.
+
 **What happens when an investor chats with the LP Assistant on WhatsApp? Are they told we can read it?**
 Yes. The assistant's welcome message ends "<your firm> can see this conversation." Every message (questions, answers and bot menus) is saved and appears on the **WhatsApp Conversations** tab. No one is notified of new messages; open the tab to read them.
 

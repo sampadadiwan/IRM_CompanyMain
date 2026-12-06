@@ -244,6 +244,43 @@ class WhatsappGeneralNotification < ApplicationJob
     post_interactive("sendInteractiveButtonsMessage", params[:whatsapp_number], payload, endpoint:, token:)
   end
 
+  # E21 (whatsapp-assistant-trust) — a file (a statement, a notice) into an open conversation, as an attachment
+  # with a caption, so the investor gets the document itself rather than a long, short-lived link.
+  # POST /api/v1/sendSessionFile/{whatsappNumber}?caption=… — multipart, the file's own bytes in the "file" part.
+  # (send_session_document, above, is unused: it sends a base64 data URI as the file and does not say if WATI
+  # accepted it.)
+  # @param params [Hash] whatsapp_number:, filename:, mime_type:, data: (String, the file's bytes), caption:
+  # @return [Boolean] true when WATI accepted the file
+  def self.send_session_file(params, endpoint: WHATSAPP_V1_ENDPOINT, token: Rails.application.credentials[:WHATSAPP_ACCESS_TOKEN])
+    number = URI.encode_www_form_component(params[:whatsapp_number].to_s)
+    caption = URI.encode_www_form_component(params[:caption].to_s)
+    url = URI("#{endpoint}/api/v1/sendSessionFile/#{number}?caption=#{caption}")
+    http = Net::HTTP.new(url.host, url.port)
+    http.use_ssl = true
+    http.open_timeout = 5
+    http.read_timeout = 30
+
+    # One multipart part, "file": the name WhatsApp shows on the attachment, then the raw bytes
+    boundary = "----CapHive#{SecureRandom.hex(12)}"
+    filename = params[:filename].to_s.delete("\"\r\n")
+    request = Net::HTTP::Post.new(url)
+    request["accept"] = "application/json"
+    request["content-type"] = "multipart/form-data; boundary=#{boundary}"
+    request["Authorization"] = token
+    request.body = "--#{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"#{filename}\"\r\n" \
+                   "Content-Type: #{params[:mime_type]}\r\n\r\n".b + params[:data].to_s.b + "\r\n--#{boundary}--\r\n".b
+
+    response = http.request(request)
+    body = response.read_body.to_s
+    accepted = response.is_a?(Net::HTTPSuccess) && !refused_body?(body)
+    # The token is never logged; only the status and the start of WATI's answer
+    Rails.logger.warn "[WhatsappGeneralNotification#sendSessionFile] refused: HTTP #{response.code} #{body.truncate(300)}" unless accepted
+    accepted
+  rescue StandardError => e
+    Rails.logger.warn "[WhatsappGeneralNotification#sendSessionFile] failed: #{e.class} — #{e.message}"
+    false
+  end
+
   def self.post_interactive(api, whatsapp_number, payload, endpoint:, token:)
     url = URI("#{endpoint}/api/v1/#{api}?whatsappNumber=#{URI.encode_www_form_component(whatsapp_number.to_s)}")
     http = Net::HTTP.new(url.host, url.port)
