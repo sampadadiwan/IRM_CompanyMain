@@ -16,9 +16,19 @@ module SupportAssistantSecretScan
     "Slack token" => /\bxox[abprs]-[0-9A-Za-z-]{10,}\b/,
     "GitHub token" => /\bgh[pousr]_[A-Za-z0-9]{30,}\b/,
     "Private key" => /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/,
-    # A long base64/hex literal assigned to a name that says key / secret / token / password
-    "Assigned secret" => %r{(?:key|secret|token|password)["']?\s*(?:=|:|=>)\s*["'][A-Za-z0-9+/=_-]{32,}["']}i
+    # A long base64/hex literal assigned to a name that says key / secret / token / password / license
+    "Assigned secret" => %r{(?:key|secret|token|password|license)["']?\s*(?:=|:|=>)\s*["'][A-Za-z0-9+/=_-]{32,}["']}i,
+    # X65 — an UNQUOTED YAML value under such a name (`license_key: ba29…`), to the end of the line. The value must
+    # mix letters and digits (E54: `foreign_key: aggregate_portfolio_investment_id` is a name, not a secret), and
+    # `<%= ENV[...] %>` cannot match. Scanned in .yml/.yaml files only (YAML_ONLY); the answer check applies it
+    # to any answer line, where the letters-and-digits rule keeps ordinary prose intact.
+    "YAML secret" => %r{^\s*[\w.-]*(?:key|secret|token|password|license)[\w.-]*\s*:\s*
+                        (?=[A-Za-z0-9+/=_-]*\d)(?=[A-Za-z0-9+/=_-]*[A-Za-z])[A-Za-z0-9+/=_-]{20,}\s*$}xi
   }.freeze
+
+  # Kinds whose shape only makes sense in YAML (a Ruby `key: value` line is code, checked by "Assigned secret")
+  YAML_ONLY = ["YAML secret"].freeze
+  YAML_FILE = /\.ya?ml\z/
 
   # Text files only; a copy is ~6k files, read once.
   TEXT_FILES = "**/*.{rb,erb,yml,yaml,md,js,rake,json,txt,html}"
@@ -48,8 +58,12 @@ module SupportAssistantSecretScan
     return [] unless text.valid_encoding?
 
     lines = text.lines
+    yaml = path.to_s.match?(YAML_FILE)
     lines.each_with_index.flat_map do |line, index|
       SHAPES.filter_map do |kind, shape|
+        # X65 — the unquoted-value shape is a YAML rule only
+        next if YAML_ONLY.include?(kind) && !yaml
+
         match = line[shape]
         next unless match && ALLOWED.none? { |ok| match.match?(ok) }
         next if kind == "Assigned secret" && identifier?(match)

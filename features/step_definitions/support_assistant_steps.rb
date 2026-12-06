@@ -158,7 +158,29 @@ end
 
 Given("Meera has asked {int} questions today") do |count|
   session = AgentChatSession.create!(support_agent: sa_agent, chattable: @user, analyst: @user, channel: "web", status: "active")
-  count.times { |n| session.agent_chat_messages.create!(role: "user", content: "Question #{n + 1}", channel: "web") }
+  count.times do |n|
+    session.agent_chat_messages.create!(role: "user", content: "Question #{n + 1}", channel: "web")
+    # X70 — each asked question is also counted, as the window counts it when it saves one
+    SupportAssistantLimits.count_question(@user, sa_agent)
+  end
+end
+
+# X70 — the window offers no delete; a direct DELETE from Meera's signed-in page (her session and CSRF token), one
+# per conversation, as a script would send it
+When("Meera deletes all her Support Assistant conversations") do
+  visit "/entities/dashboard" unless page.has_css?("meta[name='csrf-token']", visible: :all, wait: 0)
+  paths = AgentChatSession.where(support_agent: sa_agent, analyst: @user).map { |session| support_agent_chat_path(sa_agent, session) }
+  expect(paths).not_to be_empty
+  statuses = page.evaluate_async_script(<<~JS, paths)
+    const [paths, done] = arguments;
+    const token = document.querySelector("meta[name='csrf-token']")?.content || "";
+    Promise.all(paths.map((path) => fetch(path, { method: "DELETE", credentials: "same-origin",
+                                                  headers: { "X-CSRF-Token": token } }).then((r) => r.status)))
+      .then(done);
+  JS
+  # Capybara's `all` is the page finder here, so the statuses are compared as a list
+  expect(statuses).to eq([204] * paths.size)
+  expect(AgentChatSession.where(support_agent: sa_agent, analyst: @user)).to be_empty
 end
 
 # ---- The model's script --------------------------------------------------------------------------------
@@ -314,6 +336,11 @@ end
 Then("Meera has {int} question(s) in the Support Assistant") do |count|
   expect(AgentChatMessage.joins(:agent_chat_session).where(agent_chat_sessions: { support_agent_id: sa_agent.id }, role: "user").count)
     .to eq(count)
+end
+
+# X69 — chats with tools are questions (the answer judge and titles have none)
+Then("the model was asked {int} question(s)") do |count|
+  expect(@scripted_llm.chats.count { |chat| chat.tools.any? }).to eq(count)
 end
 
 Then("the model was not asked") do
@@ -476,6 +503,56 @@ ensure
   FileUtils.rm_rf(source) if source
 end
 
+# X67 — one line of code written by the test itself into a fixture tree
+When("the code copy {string} is built with {string} in {string}") do |rev, code, path|
+  source = Rails.root.join("tmp/sa_code_source#{ENV.fetch('TEST_ENV_NUMBER', '')}-#{SecureRandom.hex(3)}")
+  FileUtils.cp_r(SupportAssistantSteps::FIXTURE_CODE, source)
+  FileUtils.mkdir_p(source.join(File.dirname(path)))
+  File.write(source.join(path), "class FixtureCallback\n  def valid?(key, body)\n    #{code}\n  end\nend\n")
+  @sa_build = sa_build_copy(rev, source:)
+ensure
+  FileUtils.rm_rf(source) if source
+end
+
+# X66 — the Support Assistant's exclusions applied to this repository's files as they are now (committed or not),
+# so a path moved or renamed in this change is checked as it will ship
+Then("a copy of this repository's working tree does not hold:") do |table|
+  @sa_tree_copy = Dir.mktmpdir("sa_tree_copy")
+  files = `git -C #{Rails.root} ls-files -co --exclude-standard -- #{SupportConsoleCodeArchive::INCLUDED.join(' ')}`.split("\n")
+  files.each do |path|
+    source = Rails.root.join(path)
+    next unless File.file?(source)
+
+    FileUtils.mkdir_p(File.join(@sa_tree_copy, File.dirname(path)))
+    FileUtils.cp(source, File.join(@sa_tree_copy, path))
+  end
+  SupportConsoleCodeArchive.remove_excluded(@sa_tree_copy, variant: :support_assistant)
+  # Every row is checked, then all misses reported together
+  present = table.hashes.select { |row| File.exist?(File.join(@sa_tree_copy, row["path"])) }
+  expect(present).to be_empty, "still in the copy: #{present.map { |row| "#{row['path']} (#{row['kind']})" }}"
+end
+
+Then("that copy holds {string}") do |path|
+  expect(File).to exist(File.join(@sa_tree_copy, path))
+end
+
+Then("that copy holds {string} without {string}") do |path, text|
+  expect(File.read(File.join(@sa_tree_copy, path))).not_to include(text)
+end
+
+After { FileUtils.rm_rf(@sa_tree_copy) if @sa_tree_copy }
+
+# X65, E54 — one YAML line written by the test itself into a fixture tree, never kept in the repository
+When("the code copy {string} is built with the YAML line {string} in {string}") do |rev, line, path|
+  source = Rails.root.join("tmp/sa_yaml_source#{ENV.fetch('TEST_ENV_NUMBER', '')}-#{SecureRandom.hex(3)}")
+  FileUtils.cp_r(SupportAssistantSteps::FIXTURE_CODE, source)
+  FileUtils.mkdir_p(source.join(File.dirname(path)))
+  File.write(source.join(path), "production:\n  #{line}\n")
+  @sa_build = sa_build_copy(rev, source:)
+ensure
+  FileUtils.rm_rf(source) if source
+end
+
 Then("the code copy {string} is current") do |rev|
   expect(SupportAssistantCodeCopy.current_rev).to eq(rev)
 end
@@ -625,6 +702,11 @@ When("Meera sends {string} on WhatsApp") do |text|
   WhatsappAgentJob.perform_now(params.to_json)
 end
 
+# E56 — a question longer than the limit, sent as one WhatsApp message
+When("Meera sends a question of {int} characters on WhatsApp") do |length|
+  step %(Meera sends "#{'a' * length}" on WhatsApp)
+end
+
 Then("Meera's WhatsApp reply says {string}") do |text|
   expect(@sa_whatsapp_sent.join("\n")).to include(text)
 end
@@ -632,6 +714,23 @@ end
 Then("Meera's WhatsApp reply does not show {string}") do |text|
   expect(@sa_whatsapp_sent).not_to be_empty
   expect(@sa_whatsapp_sent.join("\n")).not_to include(text)
+end
+
+# X71 — checked in the browser: the class would have to be on an element of the rendered answer
+Then("the answer has no element with the class {string}") do |klass|
+  expect(page).to have_css("[data-ai-chat-answer]", wait: 10)
+  expect(page).to have_no_css("[data-ai-chat-answer] .#{klass}")
+end
+
+Then("the answer's link {string} opens in a new tab without its opener") do |text|
+  link = find("[data-ai-chat-answer] a", text:)
+  expect(link[:target]).to eq("_blank")
+  expect(link[:rel].to_s.split).to include("noopener", "noreferrer", "nofollow")
+end
+
+# Chart.js sizes the canvas inline (box-sizing) once the chart-renderer controller has drawn it
+Then("the answer's chart is drawn") do
+  expect(page).to have_css("[data-ai-chat-answer] [data-controller='chart-renderer'] canvas[style*='box-sizing']", wait: 15)
 end
 
 # ---- Feedback and escalation (H6) -------------------------------------------------------------------------
@@ -926,6 +1025,15 @@ end
 Given("Meera is acting as an investor") do
   @user.add_role(:investor)
   @user.update!(curr_role: "investor")
+end
+
+# X72 — a name the user could have typed in their own profile (set directly: the profile form is not under test)
+Given("Meera's last name is {string}") do |last_name|
+  @user.update_columns(last_name:)
+end
+
+Then("the model's instructions do not say {string}") do |text|
+  expect(@scripted_llm.question_chat.instructions).not_to include(text)
 end
 
 # X60 — a record name with a quote and an instruction in it

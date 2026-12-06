@@ -858,9 +858,22 @@ Builds the copy at deploy and tells a turn where it is.
 - `variant: :support_assistant` adds `SUPPORT_ASSISTANT_EXCLUDED` (note §7 ⑥ groups: secrets,
   sign-in/2FA, tokens/OAuth, all `**/policies/**`, permissions/access code, security events,
   security initializers, security docs) using directory and name patterns.
+- Security fixes F3 (2026-12-06, X66, X67) widened it, by three rules that each catch what the others miss:
+  - **Paths:** sign-in between regions (`**/cross_site_*`, user sync), mobile sign-in, workflow magic links
+    (`**/*magic_link*`), inbound signature and rate checks, `lib/middleware`, the CSRF and rack-parameter
+    switches; `SUPPORT_ASSISTANT_INFRA_EXCLUDED` adds the docs naming a staging SSH address or CapHive's
+    server IPs. The dev-restore password reset moved from `entity_setting.rb` to
+    `entity_setting_dev_password_reset.rb` (excluded by name; `EntitySetting.disable_all` unchanged).
+  - **Names:** `SECURITY_NAME_PATTERN` also matches `sign_in`/`signin` as a word, `login`, `magic_link`,
+    `signature` (not `e_signature`), `cross_site`, `csrf`, `allowlist`, `rate_limit`.
+  - **Content:** a file whose text has `OpenSSL::HMAC`, `secure_compare`, `MessageVerifier`, `otp_secret`,
+    `valid_otp` or `encrypted_password` is dropped unless `not_security.yml` lists it with a reason; `db/`
+    is skipped (the schema only names columns).
+- The secret scan also catches an unquoted YAML value under a key/secret/token/password/license name, in
+  `.yml`/`.yaml` only (X65; `config/newrelic.yml` held a licence key that way and was deleted).
 - `SupportAssistantCodeCopy.build!(sha)`: extract → delete symlinks → `symbols.json` (Prism) →
   `SupportAssistantSecretScan` (in-repo regex set: AWS, OpenAI/Anthropic/Gemini, Slack, private keys,
-  long base64/hex near `key|secret|token|password`) → rename → swap `current` → keep 3.
+  long base64/hex near `key|secret|token|password|license`, unquoted YAML values) → rename → swap `current` → keep 3.
 - `SupportAssistantCodeCopy.current_rev` reads `current` once per turn.
 - Drift guard: `features/ai/support_assistant/code_copy.feature` lists security-named files not
   excluded and not in `config/support_assistant/not_security.yml` → fails.
@@ -880,7 +893,12 @@ Builds the copy at deploy and tells a turn where it is.
 |---|---|---|
 | Rules of §1 explainer | draft text, entity's secret values (masked compare) | `Result(text, kinds, secret?)` |
 
-- Order: access explanation → secret shapes → fenced code → paths → identifiers → > 50 % check.
+- **A backstop, not the control (B18).** These are patterns; a reworded answer ("closing balance (with
+  underscores)", camelCase, an access rule told without "role") passes them. What keeps code, sign-in logic
+  and secrets out of answers is what the code copy holds (card ⑥).
+- Order: access explanation → secret shapes → fenced code → indented code (X73) → raw HTML tags, a tool's
+  chart markup kept (F2) → any IPv4 address, versions kept (X68) → paths → camelCase after `def`/`class`
+  (X74) → identifiers → > 50 % check.
 - **Layout-preserving (D14):** the check works line by line and never removes the layout's own
   markup — `##` section headings, `- **Label:** value` key figures, markdown table pipes and rows,
   `✓`/`✗` check bullets, numbered What to do steps, follow-up bullets, or a chart a tool returned in
@@ -1177,9 +1195,9 @@ erDiagram
 | 5 | Injection | Ransack via ontology; code search uses `Regexp` with timeout, no shell | ④⑤ | X17, E19 |
 | 6 | Background jobs | Ids only; reload user/agent/session within the entity; re-check gate | ③ | X10 |
 | 7 | Files and documents | Document text from `get_document` is untrusted; code reads confined | ⑤ | X33 |
-| 8 | AI / LLM | Read-only tools; answer check; firm's provider; no write tools; prompt-injection walkthrough; step labels never carry tool arguments | ③⑦ | X27–X37, X47 |
+| 8 | AI / LLM | Read-only tools; the code copy's contents (the control, B18) with the answer check as a backstop; firm's provider; no write tools; prompt-injection walkthrough; step labels never carry tool arguments | ③⑦ | X27–X37, X47 |
 | 9 | Webhooks, tokens, links | No tokens minted (in-process MCP) | ④ | N/A — no tokens |
-| 10 | Rate limiting and cost | 25 calls and 300 s per turn; one running turn per conversation; **50 questions per user per day** (counted from today's Customer Support user messages, Customer Support branch only — a rack-attack rule on the shared chats URL would also hit the LP chat) | ①③ | E4–E6, E40 |
+| 10 | Rate limiting and cost | 25 calls and 300 s per turn; one running turn per conversation; **50 questions per user per day**, web and WhatsApp together (`SupportAssistantLimits`: a Redis counter checked and incremented under the user's row lock, so deleting conversations gives nothing back; the larger of it and today's saved questions wins — X70, E55, E56), Customer Support branch only — a rack-attack rule on the shared chats URL would also hit the LP chat) | ①③ | E4–E6, E40, E55, E56, X70 |
 | 11 | Audit and logging | Read log; no contents; permission change audited (entity audited) | ⑧ | H2, H17 |
 | 12 | Verification | Brakeman/bundler-audit clean; `features/security/support_assistant_isolation.feature` | all | X2, X5, X8, X9, X13 (security/support_assistant_isolation.feature) |
 | 13 | Stored paths and merge fields | N/A — no stored paths | — | — |
@@ -1190,7 +1208,7 @@ erDiagram
 | 18 | Second person on money | N/A — read-only | — | — |
 | 19 | Verification flags | N/A — no flags written | — | — |
 | 20 | Security events | Permission toggle is a CapHive admin action already recorded by the entity audit; flagged reads use the notifier, not `SecurityEvents` (not a credential/role change) | ②⑧ | H2 |
-| 21 | PII and secrets | Copy excludes secrets; scan; answer check; read log stores no results | ⑥⑦⑧ | X25–X26, X30–X31, E26 |
+| 21 | PII and secrets | Copy excludes secrets and sign-in code by path, name and content (the control); scan, including unquoted YAML; answer check as a backstop; read log stores no results | ⑥⑦⑧ | X25–X26, X30–X31, E26, X65–X68 |
 | 22 | Emails that carry access | N/A — bell only | — | — |
 | 23 | Front end | Answers render through the chat kit's sanitised markdown (exists); no outside images | ① | E24 |
 | 24 | Inbound and switch-on | Permission off by default; post-deploy step switches the pilot firm | ② | post-deploy |
@@ -1245,6 +1263,7 @@ No open questions.
 | B15 | Stale turns aged from creation | From the turn's `started_at`; a queued turn is given 30 minutes; the window is refreshed after closing (E43) | A turn waiting on a busy queue was cut off while running; finding 6 |
 | B16 | Answer check | An unclosed code block counts as code to the end; private IP addresses are removed (X51, X52); `search_code` checks its time budget per line and keeps the hits found so far | Findings 7, 8 |
 | B17 | Chat context lists the firm's funds | Only the funds in the user's `Fund` scope | Finding 9 |
+| B18 | The answer check keeps code out of answers (card ⑦) | The code copy's contents are the control; the answer check is a backstop. Built with it (security fixes F1–F7, `docs/security/support_assistant_security_fixes.md`): unquoted-YAML secret scan and `newrelic.yml` deleted (X65, E54); sign-in code, request guards and server-address docs out of the copy by path, name and content (X66, X67); any IPv4 removed from answers (X68); WhatsApp re-checks the gate and applies the web's limits through `SupportAssistantLimits` (X69, E55, E56); the daily cap counted in Redis under the user's lock, so deleting conversations gives nothing back (X70); a :rich answer keeps no classes of its own and outside links open in a new tab (X71); the firm's and user's names JSON-quoted in the prompt (X72); indented code, raw HTML and camelCase definitions removed (X73, X74) | Security review 2026-12-06: six reworded answers passed the pattern check unchanged |
 
 ### Post-deploy steps
 

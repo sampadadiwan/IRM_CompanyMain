@@ -297,7 +297,6 @@ group :test do
 end
 
 gem "marginalia"
-# gem 'newrelic_rpm'
 gem 'aws-sdk-wafv2', require: false
 gem 'eqn'
 gem 'friendly_id'

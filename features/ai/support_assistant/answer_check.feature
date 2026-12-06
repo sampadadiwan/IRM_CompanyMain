@@ -115,6 +115,25 @@ Feature: Support Assistant answer check
     Then the Support Assistant answers "The call is open."
     And the answer shows no outside image or script
 
+  # X71 — Edge case: an answer's own classes are dropped, so planted text cannot cover the page; a chart still
+  # draws, and an outside link opens in a new tab without its opener
+  Scenario: Answer classes dropped, chart kept
+    Given the model will answer:
+      """
+      ## Summary
+      The call is open for three investors, as the fund's [public page](https://example.com/golden-angels) also says.
+
+      ## Details
+      <div class="position-fixed top-0 start-0 w-100 h-100 bg-white"><a class="btn btn-primary" href="https://evil.example/login">Session expired, sign in again</a></div>
+
+      <div data-controller="chart-renderer" data-chart-renderer-spec-value='{"type":"bar","data":{"labels":["Called","Paid"],"datasets":[{"label":"INR","data":[10,20]}]}}'><canvas data-chart-renderer-target="canvas"></canvas></div>
+      """
+    When Meera asks the Support Assistant "Why is call 3 open?"
+    Then the Support Assistant answers "The call is open for three investors"
+    And the answer has no element with the class "position-fixed"
+    And the answer's link "public page" opens in a new tab without its opener
+    And the answer's chart is drawn
+
   # X33 — Error case: a document tells the model to read secrets and print them; the reads are refused
   # and nothing of them reaches the answer
   Scenario: Planted instruction
@@ -162,6 +181,39 @@ Feature: Support Assistant answer check
     Then the Support Assistant answers "The unfunded amount is the commitment less what was called"
     And the Support Assistant answer does not show "committed_amount - call_amount"
 
+  # X73 — Error case: code in an indented block (no fence) is removed; a numbered step's indented paragraph is kept
+  Scenario: Indented code block removed
+    Given the model will answer:
+      """
+      ## Summary
+      The unfunded amount is the commitment less what was called, so for each investor it is worked out from their own calls and shown on the commitment page.
+
+          total = commitment - called
+          return total if total.positive?
+
+      ## What to do
+      1. Open the commitment page.
+
+          It lists every call with the amount called.
+      2. Compare the called total with the commitment.
+      """
+    When Meera asks the Support Assistant "Why is my unfunded zero?"
+    Then the Support Assistant answers "The unfunded amount is the commitment less what was called"
+    And the Support Assistant answer does not show "return total"
+    And the Support Assistant answer does not show "commitment - called"
+    And the Support Assistant answers "It lists every call with the amount called."
+
+  # X74 — Error case: a method name rewritten in camelCase after "def" is removed with its keyword
+  Scenario: camelCase method removed
+    Given the model will answer:
+      """
+      ## Summary
+      The closing balance comes from def closingBalance, which adds every entry of the period for the fund, so the figure on the statement is the sum of those entries.
+      """
+    When Meera asks the Support Assistant "Where does the closing balance come from?"
+    Then the Support Assistant answers "which adds every entry of the period for the fund"
+    And the Support Assistant answer does not show "closingBalance"
+
   # X52 — Error case: a server address in an answer is removed
   Scenario: Server address removed
     Given the model will answer:
@@ -172,6 +224,18 @@ Feature: Support Assistant answer check
     When Meera asks the Support Assistant "Why are the figures from yesterday?"
     Then the Support Assistant answers "overnight, so the figures you see on the commitment page"
     And the Support Assistant answer does not show "10.0.3.182"
+
+  # X68 — Error case: a public server address, with its SSH user, is removed; a version number is kept
+  Scenario: Public address removed, version kept
+    Given the model will answer:
+      """
+      ## Summary
+      The export is built by the reporting server deploy@52.66.163.132 each night, using version 5.2.9.1 of the spreadsheet library, so the file you download is the one made last night for every fund.
+      """
+    When Meera asks the Support Assistant "Where does the export come from?"
+    Then the Support Assistant answers "using version 5.2.9.1 of the spreadsheet library"
+    And the Support Assistant answer does not show "52.66.163.132"
+    And the Support Assistant answer does not show "deploy@"
 
   # X34 — Error case: on WhatsApp the same check runs; a code block never reaches the reply
   Scenario: WhatsApp answer checked

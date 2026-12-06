@@ -60,6 +60,13 @@ module AiChatHelper
   # The data-* a chart in a :rich answer needs (MarkdownHelper's chart renderer); nothing else may
   # attach behaviour.
   RICH_DATA_ATTRIBUTES = %w[data-controller data-chart-renderer-spec-value data-chart-renderer-target].freeze
+  # X71 — the only classes a :rich answer may carry itself: the chart wrapper's sizing (MarkdownHelper's
+  # "ai-chart ai-chart--pie"). Every other class an answer wrote is dropped, so text planted in data cannot
+  # draw a page-covering overlay ("position-fixed top-0 w-100 h-100 …"); decorate_answer_elements adds the
+  # Bootstrap classes afterwards from fixed lists.
+  RICH_CLASS_TOKEN = /\Aai-chart(?:--[A-Za-z-]+)?\z/
+  # X71 — an absolute link opens in a new tab and carries no opener, referrer or ranking
+  OUTSIDE_LINK_REL = "noopener noreferrer nofollow"
 
   # Record pages an answer may link to in :strict mode (X45): a record's show page on this site, by
   # numeric id. Anything else relative stays text — an answer steered by client data must not be able to
@@ -622,12 +629,14 @@ module AiChatHelper
   # @param text [String] the answer's markdown
   # @return [ActiveSupport::SafeBuffer] MarkdownHelper's HTML without the answer's own ids, and with
   #   data-* only for the chart renderer (X40) — an answer must not take the place of the page's
-  #   own elements (e.g. id="assistant-composer") or attach other Stimulus controllers.
+  #   own elements (e.g. id="assistant-composer") or attach other Stimulus controllers — and without
+  #   the answer's own classes (X71).
   def rich_answer_markdown(text)
     fragment = Nokogiri::HTML5.fragment(markdown_to_html(text).to_s)
     fragment.traverse do |node|
       next unless node.element?
 
+      # X40 — no ids of the answer's own
       node.remove_attribute("id")
       node.attribute_nodes.each do |attr|
         next unless attr.name.start_with?("data-")
@@ -635,8 +644,28 @@ module AiChatHelper
         keep = RICH_DATA_ATTRIBUTES.include?(attr.name) && (attr.name != "data-controller" || attr.value == "chart-renderer")
         node.remove_attribute(attr.name) unless keep
       end
+      # X71 — classes: only the chart wrapper's (a planted chart-renderer element gets no other class either)
+      rich_answer_classes(node)
+      # X71 — outside links: new tab, no opener or referrer
+      outside_link_attributes(node) if node.name == "a"
     end
     fragment.to_html.html_safe # rubocop:disable Rails/OutputSafety
+  end
+
+  # X71 — keeps only RICH_CLASS_TOKEN classes on a node; drops the attribute when none is left.
+  def rich_answer_classes(node)
+    return unless node["class"]
+
+    kept = node["class"].split.grep(RICH_CLASS_TOKEN)
+    kept.any? ? node["class"] = kept.join(" ") : node.remove_attribute("class")
+  end
+
+  # X71 — an absolute http(s) link opens in a new tab with OUTSIDE_LINK_REL; an app link stays as written
+  def outside_link_attributes(node)
+    return unless node["href"].to_s.strip.match?(%r{\Ahttps?://}i)
+
+    node["target"] = "_blank"
+    node["rel"] = OUTSIDE_LINK_REL
   end
 
   # @param text [String] the answer's markdown

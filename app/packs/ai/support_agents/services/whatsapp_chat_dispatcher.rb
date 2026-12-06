@@ -248,6 +248,9 @@ class WhatsappChatDispatcher
       return
     end
 
+    # F4 — X69, E55, E56: the Support Assistant's gate and limits, on every question (the LP Assistant is untouched)
+    return if support_assistant_refused?(session, support_agent)
+
     result = GenericChatAgent.call(
       support_agent_id: support_agent.id,
       analyst_id: @user.id,
@@ -262,6 +265,38 @@ class WhatsappChatDispatcher
     return send_message(formatted) if choices.empty?
 
     offer_assistant_choices(session, formatted, WhatsappOptions.new(choices.map { |choice| { text: choice } }))
+  end
+
+  # F4 — the Support Assistant on WhatsApp passes what the web window passes, before every question: the gate
+  # (SupportAgentPolicy#support_assistant?) and the shared limits (SupportAssistantLimits). Before this, the gate
+  # was asked only when the agent was picked, so a 30-minute session outlived a switch turned off, and WhatsApp had
+  # no length or daily limit at all. A refusal is sent as the web says it; nothing reaches the model.
+  #
+  # @return [Boolean] true when the question was refused (the reply is already sent)
+  def support_assistant_refused?(session, support_agent)
+    return false unless support_agent.agent_type == "CustomerSupportAgent"
+
+    # X69 — a switch turned off mid-session: the job's words, and the session starts over
+    unless SupportAgentPolicy.new(@user, support_agent).support_assistant?
+      send_message(SupportAssistantTurnJob::NO_LONGER_AVAILABLE)
+      reset_session(session)
+      return true
+    end
+
+    # E56 — over 2,000 characters
+    if SupportAssistantLimits.too_long?(@message)
+      send_message(SupportAssistantLimits::TOO_LONG)
+      return true
+    end
+
+    # E55 — the day's cap, checked and counted under the user's row lock as on the web (X70)
+    limit_reached = false
+    @user.with_lock do
+      limit_reached = SupportAssistantLimits.daily_limit_reached?(@user, support_agent)
+      SupportAssistantLimits.count_question(@user, support_agent) unless limit_reached
+    end
+    send_message(SupportAssistantLimits::DAILY_LIMIT_REACHED) if limit_reached
+    limit_reached
   end
 
   # H2 — the answer carries the buttons or list when it fits WhatsApp's 1,024-character message

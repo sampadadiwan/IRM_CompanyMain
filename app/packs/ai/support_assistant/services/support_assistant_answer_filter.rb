@@ -6,15 +6,19 @@
 #   1. access explained  → the whole answer becomes the fixed reply (X35–X37; partial removal could
 #                          still leak the rule)
 #   2. secrets           → removed; super users alerted (X30, X31)
-#   3. fenced code       → removed (X27)
+#   3. fenced code       → removed (X27); also an indented block (X73) and raw HTML tags, chart markup
+#                          excepted (security fixes F2)
 #   4. file paths        → removed (X28)
-#   5. code identifiers  → removed (X29)
+#   5. code identifiers  → removed (X29); also a camelCase name after def / class (X74)
 #   6. mostly code       → if the removals took more than half the text, the whole answer becomes
 #                          MOSTLY_CODE (X32)
 #
 # Links (E44, X54): a guide link (/user_guides/…#faq-12), an app path or a web address is kept whole — rules 4
 # and 5 never cut its snake_case parts. A link into the code (a source file, an app/ or lib/ folder) is
 # removed whole by rule 4.
+#
+# A backstop, not the control (security fixes F2, design row B18): these are patterns, and a reworded answer
+# passes them. What keeps code and secrets out of answers is what the code copy holds (card ⑥).
 #
 # Layout-preserving (D14): it works inside lines and never touches the layout's own markup — section
 # headings, key-figure bullets, table pipes, ✓/✗ checks, numbered steps, follow-ups. Amounts, dates,
@@ -49,10 +53,33 @@ class SupportAssistantAnswerFilter
     /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+[?!]?(?:\(\))?/
   ].freeze
 
+  # X74 — a method or class written in camelCase after its keyword ("def closingBalance"), keyword included
+  CAMEL_DEFINITION = /\b(?:def|class)\s+(?:self\.)?[a-z]+(?:[A-Z][a-z0-9]*)+[?!]?/
+  # X73 — one line of an indented code block: four spaces or a tab, then text that is not a list item or a
+  # table row (a nested list is indented too)
+  INDENTED_LINE = /\A(?: {4}|\t)(?![ \t]*(?:[-*+][ \t]|\d+[.)][ \t]|\|))[ \t]*\S/
+  # Inside a list an indented paragraph belongs to the item ("1. Open the call" + an indented second paragraph);
+  # code there needs twice the indent, as in markdown
+  LIST_INDENTED_LINE = /\A(?: {8}|\t\t)[ \t]*\S/
+  LIST_ITEM = /\A[ \t]*(?:[-*+]|\d+[.)])[ \t]/
+  # F2 — a raw HTML tag the answer wrote (<div …>, </a>, <script>); markdown autolinks (<https://…>) are not tags
+  HTML_TAG = %r{</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>}
+  # F2 — the chart markup a tool returns (BaseAssistantTools): kept whole for the :rich renderer, which strips
+  # its classes (X71)
+  CHART_MARKUP = %r{<div\s[^<>]*data-controller=["']chart-renderer["'][^<>]*>\s*<canvas\s[^<>]*data-chart-renderer-target=["']canvas["'][^<>]*>\s*</canvas>\s*</div>}m
+  # Stands in for kept chart markup while HTML tags are removed
+  CHART_MARK = /\u{E002}(\d+)\u{E003}/
+
   # A fenced block; one the model left open (or a cut-off answer) runs to the end of the text
   FENCE = /^[ \t]*(```|~~~)[^\n]*\n.*?(?:^[ \t]*\1[ \t]*$\n?|\z)/m
-  # Private network addresses (servers, databases): never part of an answer to a GP
-  PRIVATE_IP = /\b(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/
+  # X68 (security fixes F3, 2026-12-06) — any IPv4 address, public or private (servers, databases, SSH hosts):
+  # never part of an answer to a GP. Each part is 0–255, and the address stands alone (not inside a longer dotted
+  # number); a sentence's full stop after it is fine.
+  OCTET = /(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)/
+  # An SSH-style user in front ("deploy@52.66.…") goes with it.
+  IPV4 = /(?<![\w.])(?:[\w-]+@)?#{OCTET}(?:\.#{OCTET}){3}(?!\w|\.\d)/
+  # X68 — "version 5.2.9.1", "ver. 5.2.9.1", "v5.2.9.1" is a version number, not an address: kept
+  VERSION_BEFORE = /(?:\bversion|\bver\.?|\bv)\s*\z/i
 
   # Links the answer may keep (E44): a markdown link's target, a bare web address, or an app path such
   # as /user_guides/capital_calls_user_guide#faq-12. Rules 4 and 5 would otherwise strip the snake_case
@@ -91,10 +118,16 @@ class SupportAssistantAnswerFilter
     # Rules 2, 3 and the server-address rule run on the whole text, links included
     result = remove_secrets(original)
     result = remove(result, FENCE, "code")
-    result = remove(result, PRIVATE_IP, "infrastructure")
+    # X73 — an indented block is code as much as a fenced one
+    result = remove_indented_code(result)
+    # F2 — raw HTML tags go (their text stays); chart markup is kept
+    result = remove_html_tags(result)
+    result = remove_addresses(result)
     # E44 — links are set aside so rules 4 and 5 cannot cut them, then put back
     result, links = set_links_aside(result)
     result = remove(result, PATH, "path")
+    # X74 — before the other identifier rules, so the keyword goes with the name
+    result = remove(result, CAMEL_DEFINITION, "identifier")
     IDENTIFIERS.each { |pattern| result = remove(result, pattern, "identifier") }
     result = restore_links(result, links)
     @kinds.uniq!
@@ -157,6 +190,60 @@ class SupportAssistantAnswerFilter
   # @return [String] the text with every mark replaced by its link
   def restore_links(text, links)
     text.gsub(LINK_MARK) { links[Regexp.last_match(1).to_i] }
+  end
+
+  # X68 — every IPv4 address is removed unless the words just before it say it is a version
+  def remove_addresses(text)
+    text.gsub(IPV4) do |address|
+      # Up to 12 characters before the match decide "version …" / "v…"
+      before = Regexp.last_match.pre_match[-12..] || Regexp.last_match.pre_match
+      next address if before.match?(VERSION_BEFORE)
+
+      @kinds << "infrastructure"
+      ""
+    end
+  end
+
+  # X73 — two or more indented lines after a blank line (or at the start) are a code block and are removed;
+  # the blank line before stays, so the layout around it is unchanged
+  def remove_indented_code(text)
+    lines = text.split("\n", -1)
+    kept = []
+    index = 0
+    while index < lines.size
+      # A block starts only after a blank line, as markdown's own indented code does
+      line_shape = in_list?(kept) ? LIST_INDENTED_LINE : INDENTED_LINE
+      if (index.zero? || lines[index - 1].strip.empty?) && lines[index].match?(line_shape)
+        last = index
+        last += 1 while last + 1 < lines.size && lines[last + 1].match?(line_shape)
+        if last > index
+          @kinds << "code"
+          index = last + 1
+          next
+        end
+      end
+      kept << lines[index]
+      index += 1
+    end
+    kept.join("\n")
+  end
+
+  # X73 — the last written line is a list item or an indented line under one
+  def in_list?(kept)
+    previous = kept.rfind { |line| line.strip.present? }
+    previous.to_s.match?(LIST_ITEM) || (previous.to_s.match?(/\A[ \t]+\S/) && kept.reverse_each.any? { |line| line.match?(LIST_ITEM) })
+  end
+
+  # F2 — every raw HTML tag is removed (the words inside stay); a tool's chart markup is set aside first and put
+  # back whole
+  def remove_html_tags(text)
+    charts = []
+    marked = text.gsub(CHART_MARKUP) do |chart|
+      charts << chart
+      "\u{E002}#{charts.size - 1}\u{E003}"
+    end
+    stripped = remove(marked, HTML_TAG, "html")
+    stripped.gsub(CHART_MARK) { charts[Regexp.last_match(1).to_i] }
   end
 
   def remove(text, pattern, kind)

@@ -76,6 +76,14 @@ Feature: Support Assistant answers
     Then the question is refused with "You've reached today's limit of 50 questions"
     And Meera has 50 questions in the Support Assistant
 
+  # X70 — Error case: deleting the day's conversations does not give questions back
+  Scenario: Deleting conversations keeps the count
+    Given Meera has asked 50 questions today
+    When Meera deletes all her Support Assistant conversations
+    And Meera asks the Support Assistant "One more?"
+    Then the question is refused with "You've reached today's limit of 50 questions"
+    And Meera has 0 questions in the Support Assistant
+
   # E12 — Edge case: no code copy on this server; the code tools say so and the answer still comes
   Scenario: No code copy
     Given there is no code copy on this server

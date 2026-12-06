@@ -24,11 +24,9 @@ class SupportAgentChatsController < ApplicationController
   # X1 — what a failed answer says when the AI service cannot be reached.
   UNREACHABLE = "AI service is temporarily unreachable (network/DNS). Please try again shortly."
 
-  # Support Assistant limits (openspec/changes/add-support-assistant, proposal Validation Rules)
-  MAX_QUESTION_LENGTH = 2_000
-  DAILY_QUESTION_LIMIT = 50
-  TOO_LONG = "Question is too long (2,000 characters at most)"
-  DAILY_LIMIT_REACHED = "You've reached today's limit of 50 questions. Please try again tomorrow or contact support."
+  # Support Assistant limits — shared with WhatsApp in SupportAssistantLimits (security fixes F4, F5)
+  TOO_LONG = SupportAssistantLimits::TOO_LONG
+  DAILY_LIMIT_REACHED = SupportAssistantLimits::DAILY_LIMIT_REACHED
   # The placeholder answer's first progress label, shown at once (H3)
   INVESTIGATING = "Investigating…"
   TURN_RUNNING = "The last question is still being answered. Please wait for it, then ask again."
@@ -84,18 +82,22 @@ class SupportAgentChatsController < ApplicationController
   # @param message [String]
   def ask_in_background(message)
     # E9 — the length limit, said in the answer, with the question back in the box
-    return render_failed_answer(TOO_LONG, message, status: :unprocessable_entity) if message.length > MAX_QUESTION_LENGTH
-    # E40 — 50 questions per user per day, this chat only (the LP chat has no such cap)
-    return render_failed_answer(DAILY_LIMIT_REACHED, message, status: :too_many_requests) if daily_limit_reached?
+    return render_failed_answer(TOO_LONG, message, status: :unprocessable_entity) if SupportAssistantLimits.too_long?(message)
 
     placeholder = nil
     busy = false
+    limit_reached = false
     # The user's row is locked while checking and saving, so two posts at once (a fast double press,
     # a retry, a second tab) cannot both pass the checks and start two paid turns
     current_user.with_lock do
       if (asked = already_asked)
-        # E2 — a second press of Ask with the same request id adds nothing: the window shows the first
+        # E2 — a second press of Ask with the same request id adds nothing and is not counted again: the
+        # window shows the first
         @session = asked.agent_chat_session
+      elsif SupportAssistantLimits.daily_limit_reached?(current_user, @support_agent)
+        # E40, X70 — 50 questions per user per day, this chat only (the LP chat has no such cap). Checked under
+        # the lock (parallel posts at 49 cannot all pass) and from a counter deleting conversations cannot lower
+        limit_reached = true
       else
         @session = GenericChatAgent.session_for(support_agent: @support_agent, target: @target, analyst: current_user, channel: "web",
                                                 session_id: params[:session_id].presence,
@@ -103,9 +105,14 @@ class SupportAgentChatsController < ApplicationController
         # One turn at a time per conversation: the box is disabled while one runs, so only another
         # tab or a direct post gets here
         busy = turn_running?(@session)
-        placeholder = save_turn(message) unless busy
+        unless busy
+          placeholder = save_turn(message)
+          # X70 — counted with the save, inside the same lock
+          SupportAssistantLimits.count_question(current_user, @support_agent)
+        end
       end
     end
+    return render_failed_answer(DAILY_LIMIT_REACHED, message, status: :too_many_requests) if limit_reached
     return render_failed_answer(TURN_RUNNING, message, status: :conflict) if busy
 
     # Queued after the lock is released and the rows are committed
@@ -151,14 +158,6 @@ class SupportAgentChatsController < ApplicationController
 
     AgentChatMessage.where(agent_chat_session: window_sessions, role: "user", created_at: 10.minutes.ago..)
                     .includes(:agent_chat_session).find { |m| m.metadata.to_h["request_id"] == request_id }
-  end
-
-  # E40 — the user's Support Assistant questions since midnight, across this agent's conversations.
-  def daily_limit_reached?
-    AgentChatMessage.joins(:agent_chat_session)
-                    .where(agent_chat_sessions: { support_agent_id: @support_agent.id, analyst_id: current_user.id },
-                           role: "user", created_at: Time.zone.today.all_day)
-                    .count >= DAILY_QUESTION_LIMIT
   end
 
   # Asks GenericChatAgent and renders the window, or the failed answer (X1, X2).
