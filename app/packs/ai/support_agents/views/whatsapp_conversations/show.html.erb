@@ -1,41 +1,16 @@
-<%# One WhatsApp conversation with the LP Assistant, both sides in order (whatsapp-assistant-trust card ⑥;
-    copies capital_calls/show: container-fluid, card with header). Read-only. H6, X4: a fund-manager menu shows
-    only which fund manager was chosen — never the other fund managers on it. Questions and event lines are
-    escaped; answers go through the chat kit's sanitising Markdown renderer (AiChatHelper#ai_answer_html). %>
-<div class="container-fluid p-3 mw-100">
-  <div class="d-sm-flex align-items-center justify-content-between mb-3">
-    <h1 class="h3 mb-0 text-gray-800">
-      <%= @investor_name || @session.analyst&.full_name %>
-      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
-         title="This investor's WhatsApp conversation with <%= @support_agent.name %>: what they sent, the assistant's answers and the bot's menus, in order"></i>
-    </h1>
-    <%# Read-only page: the guide link is its only action %>
-    <%= user_guide_info_icon %>
-  </div>
-
-  <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap gap-4">
-      <div><div class="small text-muted">User</div><%= @session.analyst&.full_name %></div>
-      <div>
-        <div class="small text-muted">WhatsApp number
-          <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Only the last 4 digits are shown"></i>
-        </div>
-        <%= masked_whatsapp_number(@session.analyst) %>
-      </div>
-      <div><div class="small text-muted">Started</div><%= l(@session.created_at, format: :abbr_date_time) %></div>
-      <div><div class="small text-muted">Messages</div><%= @messages.size %></div>
-    </div>
-  </div>
-
-  <div class="card">
-    <%# The chat kit's look (ai_chat/_question, ai_chat/_answer), as in every assistant's chat window; what only
-        WhatsApp has — menus, taps the assistant never got, documents sent — are muted event lines. %>
-    <div class="card-body ai-chat" id="whatsapp_transcript">
-      <div class="aic-column px-lg-4 pt-2">
-        <% @messages.each do |message| %>
-          <%= render "whatsapp_conversations/transcript_row", message:, session: @session, support_agent: @support_agent %>
-        <% end %>
-      </div>
-    </div>
-  </div>
-</div>
+<%# One WhatsApp conversation with the LP Assistant (whatsapp-assistant-trust card ⑥), in the Assistants page's design
+    (assistants/show, chat kit): this assistant's WhatsApp conversations in the sidebar, the transcript as the
+    thread. Opening a conversation reloads only the "whatsapp-thread" frame; the URL follows. Read-only: no New
+    chat, no question box. H6, X4: a fund-manager menu shows only which fund manager was chosen — never the other
+    fund managers on it. Questions and event lines are escaped; answers go through the chat kit's sanitising
+    Markdown renderer (AiChatHelper#ai_answer_html).
+    @see app/packs/ai/assistants/views/assistants/show.html.erb %>
+<%= render layout: "ai_chat/layout",
+           locals: { rows: @rows, frame: "whatsapp-thread", active_id: @session.id, root_class: "whatsapp-conversation-page",
+                     new_url: nil, storage_key: "whatsappConversations.sidebarCollapsed",
+                     ids: { new: "whatsapp-new", search: "whatsapp-search", list: "whatsapp-conversations-list" } } do %>
+  <%= turbo_frame_tag "whatsapp-thread", class: "d-flex flex-column h-100", style: "min-height: 0;", data: { turbo_action: "advance" } do %>
+    <%= render "whatsapp_conversations/thread", session: @session, messages: @messages, support_agent: @support_agent,
+                                                investor_name: @investor_name %>
+  <% end %>
+<% end %>

@@ -45,10 +45,10 @@ class WhatsappConversationsController < ApplicationController
     @session = whatsapp_sessions.includes(:analyst).find(params[:id])
     @messages = @session.agent_chat_messages.order(:id)
     @investor_name = investor_names([@session.analyst_id])[@session.analyst_id]
-    @bread_crumbs = { 'Support Agents': support_agents_path,
-                      "#{@support_agent.name}": support_agent_path(@support_agent, tab: "whatsapp_conversations"),
-                      'WhatsApp conversations': support_agent_path(@support_agent, tab: "whatsapp_conversations"),
-                      "#{@investor_name || @session.analyst&.full_name}": nil }
+    # The Assistants page's layout (chat kit): this assistant's WhatsApp conversations beside the thread, newest
+    # first (AiChatRows caps the list at 50). The thread's header links back to the tab, so no breadcrumbs.
+    @rows = AiChatRows.for_agent_sessions(whatsapp_sessions,
+                                          url: ->(session) { support_agent_whatsapp_conversation_path(@support_agent, session) })
   end
 
   private

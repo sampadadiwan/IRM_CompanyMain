@@ -1,11 +1,14 @@
 <%# The conversation list: New chat, search, rows grouped by when they last changed, and a count line.
     Locals as ai_chat/_layout, plus window (Boolean): in the floating window the list is a view of its own
-    (Conversations), so it gets a Back to chat button. %>
+    (Conversations), so it gets a Back to chat button. A read-only screen (the LP Assistant's WhatsApp
+    transcripts) passes no new_url and gets no New chat. %>
 <aside class="aic-sidebar d-flex flex-column bg-body-tertiary border-end">
-  <div class="d-flex align-items-center gap-1 p-2">
-    <%= link_to new_url, class: "btn btn-primary fw-normal flex-grow-1", id: ids[:new], title: "New chat (Ctrl+K)",
-                data: { ai_chat_sidebar_target: "newChat", turbo_frame: new_frame } do %>
-      <i class="ti ti-edit"></i>New chat
+  <div class="d-flex align-items-center <%= new_url ? 'gap-1' : 'justify-content-end' %> p-2">
+    <% if new_url %>
+      <%= link_to new_url, class: "btn btn-primary fw-normal flex-grow-1", id: ids[:new], title: "New chat (Ctrl+K)",
+                  data: { ai_chat_sidebar_target: "newChat", turbo_frame: new_frame } do %>
+        <i class="ti ti-edit"></i>New chat
+      <% end %>
     <% end %>
     <% if local_assigns[:window] %>
       <button type="button" class="btn btn-sm aic-icon-btn aic-window-back" title="Back to chat" aria-label="Back to chat"
