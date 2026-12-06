@@ -3,7 +3,7 @@
 require "caxlsx"
 
 # Generates a bank statement workbook for ONE existing CapitalCall, in ONE bank's export
-# format (ICICI or Axis — the two BankDepositNarrationParser has dedicated modules for), from
+# format (ICICI, Axis or JPMorgan Chase — the banks BankDepositNarrationParser has dedicated modules for), from
 # that call's own live remittances, crafted so that running RemittanceReconciliationAgent
 # against it produces one of every outcome the agent can reach:
 #
@@ -26,7 +26,9 @@ require "caxlsx"
 # stops after the role rows — one row per outcome, a short readable statement.
 #
 # Nothing is created or modified in the database; the only output is the xlsx
-# (public/sample_uploads/remittance_reconciliation/remittance_recon_call_<id>_<bank>[_sample].xlsx)
+# (public/sample_uploads/remittance_reconciliation/remittance_recon_call_<id>_<bank>[_sample].xlsx —
+# in production tmp/remittance_reconciliation/ instead: the file names real investors and their bank
+# accounts, and public/ is served to anyone with the URL)
 # and, with run: true,
 # an agent run against the call (which does create a Document and a SupportAgentReport, and
 # — only if the agent's auto_apply_exact is Yes — payments).
@@ -34,10 +36,15 @@ require "caxlsx"
 # Usage: rake "remittance_reconciliation:statement[<capital_call_id>,icici]"
 #        rake "remittance_reconciliation:statement[<capital_call_id>,axis,sample]"
 #        rake "remittance_reconciliation:statement[<capital_call_id>,icici,full,run]"
+#        rake "remittance_reconciliation:statement[<capital_call_id>,jpmc,sample]"   # a US fund's JPMorgan Chase account
 class RemittanceReconciliationStatementGenerator
   # All statements this feature generates live in their own subfolder of sample_uploads.
   SAMPLE_DIR = Rails.public_path.join('sample_uploads/remittance_reconciliation')
-  BANKS = %w[icici axis].freeze
+  # Production: never under public/ (served as-is) — the statement holds investors' names and bank accounts
+  PRODUCTION_DIR = Rails.root.join('tmp/remittance_reconciliation')
+  BANKS = %w[icici axis jpmc].freeze
+  # JPMorgan Chase's New York ABA routing number — the statement header line detect_bank reads
+  JPMC_ABA = "021000021"
 
   # Each role: what the remittance must have, how the amount is derived from the remittance's
   # due amount, and the outcome the agent should produce. The narration shape per bank is in
@@ -56,7 +63,7 @@ class RemittanceReconciliationStatementGenerator
     { key: :discrepancy,  needs: :kyc_account, amount: ->(due) { due },
       expect: "Needs review — funding-source discrepancy: sender account differs from the investor's KYC account" },
     { key: :overpaid,     needs: :kyc_account, amount: ->(due) { (due + 250_000).round(2) },
-      expect: "Needs review — overpayment of 2,50,000 beyond tolerance (surplus may belong to another call)" }
+      expect: "Needs review — overpayment of 250,000 beyond tolerance (surplus may belong to another call)" }
   ].freeze
 
   COVERAGES = %w[sample full].freeze
@@ -132,10 +139,22 @@ class RemittanceReconciliationStatementGenerator
     if @bank == "axis"
       rows << { narration: "9260400797932#{@capital_call.id % 10}5 : Closure Proceeds", amount: 3_003_452.10, investor: nil,
                 expect: "Internal — the fund's own fixed deposit maturing back; excluded from matching" }
+    elsif @bank == "jpmc"
+      rows << { narration: "DEPOSIT SWEEP RETURN FROM JPMORGAN US GOVERNMENT MONEY MARKET FUND ACCT #{format('%010d', @fund.id)}",
+                amount: 3_003_452.10, investor: nil, expect: "Internal — the fund's own money-market sweep coming back; excluded from matching" }
     end
-    rows << { narration: "SGB/3101499/#{@fund.name.upcase.gsub(/[^A-Z0-9 ]/, '')[0, 20]}/Transfer", amount: 1_900_000.0, withdrawal: true, investor: nil,
+    rows << { narration: withdrawal_narration, amount: 1_900_000.0, withdrawal: true, investor: nil,
               expect: "Withdrawal — never appears in the report" }
     rows
+  end
+
+  # A payment out of the fund (a portfolio investment), in the bank's own style
+  def withdrawal_narration
+    fund_name = @fund.name.upcase.gsub(/[^A-Z0-9 ]/, '')
+    return "SGB/3101499/#{fund_name[0, 20]}/Transfer" unless @bank == "jpmc"
+
+    "FEDWIRE DEBIT VIA: CITIBANK N.A./021000089 A/C: NORTHWIND LOGISTICS INC BNF=NORTHWIND LOGISTICS INC " \
+      "OBI=#{fund_name[0, 30]} SERIES B INVESTMENT IMAD: #{imad(0)} TRN: #{trn(0)}"
   end
 
   def satisfies?(remittance, needs)
@@ -158,6 +177,8 @@ class RemittanceReconciliationStatementGenerator
   #          name-only rail is "TRFR FROM:<name>".
   #   Axis:  MOB/TPFT/<name>/<sender account> carries the account; the name-only rail is
   #          "TRF/<name>/TRANSFER".
+  #   JPMC:  a Fedwire credit's "ORG=/<sender account> <name>" carries the account; the
+  #          name-only rail is an ACH credit ("ORIG CO NAME:<name> ORIG ID:…").
   def narration_for(role, remittance)
     name = remittance.investor_name.to_s
     account =
@@ -171,15 +192,47 @@ class RemittanceReconciliationStatementGenerator
       end
     return name_only_narration(name) if account.nil?
 
-    if @bank == "icici"
+    case @bank
+    when "icici"
       "RTGS-#{utr(remittance)}-#{concat(name)}-#{account}-#{role[:key] == :discrepancy ? 'KKBK0000958' : 'HDFC0000240'}"
+    when "jpmc"
+      # The paying bank: a different one for the discrepancy row, as a different account usually is
+      via = role[:key] == :discrepancy ? "BANK OF AMERICA, N.A./026009593" : "WELLS FARGO BANK, N.A./121000248"
+      "FEDWIRE CREDIT VIA: #{via} B/O: #{name.upcase} ORG=/#{account} #{name.upcase} " \
+        "OBI=CAPITAL CALL #{@capital_call.id} IMAD: #{imad(remittance.id)} TRN: #{trn(remittance.id)}"
     else
       "MOB/TPFT/#{name.upcase}/#{account}"
     end
   end
 
   def name_only_narration(name)
-    @bank == "icici" ? "TRFR FROM:#{name.upcase}" : "TRF/#{name.upcase}/TRANSFER"
+    case @bank
+    when "icici" then "TRFR FROM:#{name.upcase}"
+    when "jpmc"
+      # ACH: the originating company's name and id, never its account
+      "ACH CREDIT ORIG CO NAME:#{name.upcase[0, 40]} ORIG ID:9#{format('%09d', name.sum)} DESC DATE:#{ach_date} " \
+      "CO ENTRY DESCR:CAP CALL SEC:CCD TRACE#:0210000#{format('%08d', name.sum)} EED:#{ach_date} " \
+      "IND ID: IND NAME:#{@fund.name.upcase.gsub(/[^A-Z0-9 ]/, '')[0, 22]} TRN: #{format('%010d', name.sum)}TC"
+    else "TRF/#{name.upcase}/TRANSFER"
+    end
+  end
+
+  # Fedwire references, deterministic per call + remittance so a regenerated file carries the same ones
+  def imad(remittance_id)
+    "#{value_date.strftime('%m%d')}MMQFMP2L#{format('%06d', remittance_id % 1_000_000)}"
+  end
+
+  def trn(remittance_id)
+    "#{format('%04d', @capital_call.id % 10_000)}#{format('%06d', remittance_id % 1_000_000)}FF"
+  end
+
+  def ach_date
+    value_date.strftime("%y%m%d")
+  end
+
+  # Every row is dated the call's due date, or today when that is still ahead
+  def value_date
+    [@capital_call.due_date, Time.zone.today].compact.min
   end
 
   def kyc_account(remittance)
@@ -206,12 +259,14 @@ class RemittanceReconciliationStatementGenerator
   # dedups correctly; Axis exports carry no transaction id, so the agent's synthetic
   # SYN- reference path is exercised there instead.
   def write_workbook(rows)
-    FileUtils.mkdir_p(SAMPLE_DIR)
-    path = SAMPLE_DIR.join("remittance_recon_call_#{@capital_call.id}_#{@bank}#{'_sample' if @coverage == 'sample'}.xlsx")
+    dir = Rails.env.production? ? PRODUCTION_DIR : SAMPLE_DIR
+    FileUtils.mkdir_p(dir)
+    path = dir.join("remittance_recon_call_#{@capital_call.id}_#{@bank}#{'_sample' if @coverage == 'sample'}.xlsx")
     package = Axlsx::Package.new
-    value_date = [@capital_call.due_date, Time.zone.today].min
 
-    if @bank == "icici"
+    if @bank == "jpmc"
+      jpmc_sheet(package, rows)
+    elsif @bank == "icici"
       package.workbook.add_worksheet(name: "ICICI") do |sheet|
         sheet.add_row(["ICICI Bank Limited - Account Statement"])
         sheet.add_row(["A/C No: 0004#{format('%08d', @fund.id)}    IFSC: ICIC0000004    Branch: Demo"])
@@ -238,6 +293,27 @@ class RemittanceReconciliationStatementGenerator
 
     package.serialize(path.to_s)
     path
+  end
+
+  # JPMC Access "Previous Day Detail" export: the bank and ABA line detect_bank reads, then one row per
+  # transaction — credits in "Credit Amount", debits in "Debit Amount", the bank's own id in "Bank Reference"
+  # (deterministic per call + row, so a re-upload dedups). Dates are real date cells shown month first.
+  def jpmc_sheet(package, rows)
+    us_date = package.workbook.styles.add_style(format_code: "mm/dd/yyyy")
+    money = package.workbook.styles.add_style(format_code: "#,##0.00")
+    account = format('%012d', @fund.id)
+    package.workbook.add_worksheet(name: "JPMC") do |sheet|
+      sheet.add_row(["JPMorgan Chase Bank, N.A. - Previous Day Detail Report"])
+      sheet.add_row(["Account: #{account}    ABA: #{JPMC_ABA}    Currency: USD    Account Name: #{@fund.name}"])
+      sheet.add_row(["As of: #{(value_date - 20).strftime('%m/%d/%Y')} - #{value_date.strftime('%m/%d/%Y')}"])
+      sheet.add_row([])
+      sheet.add_row(["As Of Date", "Account Number", "Bank Reference", "Customer Reference", "Description", "Credit Amount", "Debit Amount"])
+      rows.each_with_index do |row, i|
+        sheet.add_row([value_date, account, "#{format('%08d', @capital_call.id)}#{format('%04d', i + 1)}", row[:withdrawal] ? "INV-#{i + 1}" : nil,
+                       row[:narration], row[:withdrawal] ? nil : row[:amount], row[:withdrawal] ? row[:amount] : nil],
+                      style: [us_date, nil, nil, nil, nil, money, money], types: [:date, :string, :string, :string, :string, nil, nil])
+      end
+    end
   end
 
   # ── Reporting ──────────────────────────────────────────────────────────────

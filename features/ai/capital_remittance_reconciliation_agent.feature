@@ -97,6 +97,46 @@ Feature: Capital Remittance Reconciliation Agent
     Then a capital-call-level SupportAgentReport is saved
     And the report lists a deposit with name "MUKUL DHYANI" and no account number
 
+  # ── 8b. JPMorgan Chase (US) statements ─────────────────────────────────────
+  # The US layout: an "ABA: <routing number>" header instead of an IFSC, Description / Credit Amount /
+  # Debit Amount columns, month-first text dates. Fedwire credits expose the sender account in
+  # "ORG=/<account> <name>"; ACH credits name the originating company only; sweeps are internal.
+
+  @capital_remittance_reconciliation @parsing @jpmc
+  Scenario: A JPMC statement is recognised by its ABA number and each US rail is parsed
+    Given the bank statement has a JPMC sheet with deposit rows:
+      | narration                                                                                                                                                          | amount    |
+      | FEDWIRE CREDIT VIA: WELLS FARGO BANK, N.A./121000248 B/O: ROHIT AGARWAL ORG=/4401928374 ROHIT AGARWAL OBI=CAPITAL CALL 29 IMAD: 0602MMQFMP2L000123 TRN: 0029000123FF | 500000.0  |
+      | ACH CREDIT ORIG CO NAME:SAMRATH BEDI ORIG ID:9000000123 DESC DATE:260602 CO ENTRY DESCR:CAP CALL SEC:CCD TRACE#:021000020000123 EED:260602 IND ID: IND NAME:FUND I TRN: 1660000123TC | 250000.0 |
+      | DEPOSIT SWEEP RETURN FROM JPMORGAN US GOVERNMENT MONEY MARKET FUND ACCT 0000000013                                                                                 | 3003452.1 |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then a capital-call-level SupportAgentReport is saved
+    And the report deposit_count is 3
+    And the report lists a deposit with name "ROHIT AGARWAL" and account "4401928374" and confidence "high"
+    And the report lists a deposit with name "SAMRATH BEDI" and no account number
+    And the report internal_count is 1
+    And the report lists an internal deposit with narration "DEPOSIT SWEEP RETURN FROM JPMORGAN US GOVERNMENT MONEY MARKET FUND ACCT 0000000013"
+    # Month first: "06/02/2026" on a JPMC statement is 2 June, not 6 February
+    And the deposit with narration "ACH CREDIT ORIG CO NAME:SAMRATH BEDI ORIG ID:9000000123 DESC DATE:260602 CO ENTRY DESCR:CAP CALL SEC:CCD TRACE#:021000020000123 EED:260602 IND ID: IND NAME:FUND I TRN: 1660000123TC" has value_date "2026-06-02"
+
+  @capital_remittance_reconciliation @matching @jpmc
+  Scenario: A Fedwire credit from the investor's KYC account ties to Exact; a debit never appears
+    Given there is a remittance under the capital call for investor "Rohit Agarwal" with call amount 500000.0 and KYC bank account "4401928374"
+    And the bank statement has a JPMC sheet with deposit rows:
+      | narration                                                                                                                                                          | amount   |
+      | FEDWIRE CREDIT VIA: WELLS FARGO BANK, N.A./121000248 B/O: ROHIT AGARWAL ORG=/4401928374 ROHIT AGARWAL OBI=CAPITAL CALL 29 IMAD: 0602MMQFMP2L000123 TRN: 0029000123FF | 500000.0 |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then a capital-call-level SupportAgentReport is saved
+    And the deposit with narration "FEDWIRE CREDIT VIA: WELLS FARGO BANK, N.A./121000248 B/O: ROHIT AGARWAL ORG=/4401928374 ROHIT AGARWAL OBI=CAPITAL CALL 29 IMAD: 0602MMQFMP2L000123 TRN: 0029000123FF" is tiered "exact"
+    And the deposit with narration "FEDWIRE CREDIT VIA: WELLS FARGO BANK, N.A./121000248 B/O: ROHIT AGARWAL ORG=/4401928374 ROHIT AGARWAL OBI=CAPITAL CALL 29 IMAD: 0602MMQFMP2L000123 TRN: 0029000123FF" has source_of_funds "confirmed"
+
+  @capital_remittance_reconciliation @parsing @jpmc
+  Scenario: A JPMC debit row never appears in the report
+    Given the bank statement has a JPMC sheet with a withdrawal row "FEDWIRE DEBIT VIA: CITIBANK N.A./021000089 A/C: NORTHWIND LOGISTICS INC IMAD: 0602MMQFMP2L000000 TRN: 0029000000FF" amount 1900000.0
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then a capital-call-level SupportAgentReport is saved
+    And the report deposit_count is 0
+
   # ── 9. Unrecognized narration shape ────────────────────────────────────────
 
   @capital_remittance_reconciliation @validation
@@ -371,6 +411,15 @@ Feature: Capital Remittance Reconciliation Agent
     When the statement generator runs for the capital call with bank "icici"
     Then the generated workbook exists under "public/sample_uploads/remittance_reconciliation"
     And the generated workbook parses as an ICICI statement with 3 deposits
+
+  @capital_remittance_reconciliation @generator @jpmc
+  Scenario: The statement generator writes a JPMorgan Chase statement for a US fund and it parses back
+    Given there is a remittance under the capital call for investor "Deepak Agarwal" with call amount 699842.06 and KYC bank account "50100602457893"
+    And there is a remittance under the capital call for investor "Samrath Bedi" with call amount 1049763.03
+    When the statement generator runs for the capital call with bank "jpmc"
+    Then the generated workbook exists under "public/sample_uploads/remittance_reconciliation"
+    # Exact (Fedwire with the KYC account), Probable (ACH, name only), No match, Internal sweep; the debit is not a deposit
+    And the generated workbook parses as a JPMC statement with 4 deposits
 
   # ── 20. Reconciliation panel visibility ─────────────────────────────────────
 

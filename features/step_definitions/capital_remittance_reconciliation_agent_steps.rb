@@ -43,17 +43,36 @@ def axis_sheet_rows(deposits: [], withdrawals: [])
   [header] + rows
 end
 
+# JPMC Access shape: As Of Date / Account Number / Bank Reference / Customer Reference / Description /
+# Credit Amount / Debit Amount — no serial column; dates written as TEXT, month first ("06/02/2026" is
+# 2 June), the way a CSV-to-xlsx export arrives, so the reader's US-date handling is exercised.
+def jpmc_sheet_rows(deposits: [], withdrawals: [])
+  header = ["As Of Date", "Account Number", "Bank Reference", "Customer Reference", "Description", "Credit Amount", "Debit Amount"]
+  rows = deposits.each_with_index.map { |(narration, amount), i| ["06/02/2026", "000000000013", "JPM-#{i + 1}", nil, narration, amount, nil] }
+  rows += withdrawals.each_with_index.map do |(narration, amount), i|
+    ["06/02/2026", "000000000013", "JPM-#{deposits.size + i + 1}", "INV-1", narration, nil, amount]
+  end
+  [header] + rows
+end
+
 # Builds a real xlsx workbook (via Axlsx) with one worksheet per entry in `sheet_specs` —
 # each `{name:, ifsc:, table:}` — matching the real statement header shape (bank banner,
 # "A/C No / IFSC" line, blank line, then the header + data rows) that
 # BankDepositNarrationParser.detect_bank scans for. `ifsc: nil` omits the IFSC line
-# entirely, simulating a bank the registry doesn't recognise.
+# entirely, simulating a bank the registry doesn't recognise; `aba:` writes a US statement's
+# "Account / ABA" line instead.
 def build_bank_statement_xlsx(sheet_specs)
   package = Axlsx::Package.new
   sheet_specs.each do |spec|
     package.workbook.add_worksheet(name: spec[:name]) do |sheet|
       sheet.add_row(["#{spec[:name]} Bank Account Statement"])
-      sheet.add_row(spec[:ifsc] ? ["A/C No: 000000000000    IFSC: #{spec[:ifsc]}0000004    Branch: Test"] : ["A/C No: 000000000000"])
+      sheet.add_row(if spec[:aba]
+                      ["Account: 000000000013    ABA: #{spec[:aba]}    Currency: USD"]
+                    elsif spec[:ifsc]
+                      ["A/C No: 000000000000    IFSC: #{spec[:ifsc]}0000004    Branch: Test"]
+                    else
+                      ["A/C No: 000000000000"]
+                    end)
       sheet.add_row(["Statement Period: 01/06/2026 To 30/06/2026"])
       sheet.add_row([])
       spec[:table].each { |row| sheet.add_row(row) }
@@ -248,6 +267,15 @@ Given('the bank statement has an ICICI sheet with a withdrawal row {string} amou
   add_bank_statement_sheet(name: "ICICI", ifsc: "ICIC", table: icici_sheet_rows(withdrawals: [[narration, amount]]))
 end
 
+# JPMorgan Chase (US): the statement names its ABA routing number, not an IFSC
+Given('the bank statement has a JPMC sheet with deposit rows:') do |table|
+  add_bank_statement_sheet(name: "JPMC", aba: "021000021", table: jpmc_sheet_rows(deposits: parse_amount_table(table)))
+end
+
+Given('the bank statement has a JPMC sheet with a withdrawal row {string} amount {float}') do |narration, amount|
+  add_bank_statement_sheet(name: "JPMC", aba: "021000021", table: jpmc_sheet_rows(withdrawals: [[narration, amount]]))
+end
+
 Given('the bank statement has a sheet for an unrecognized bank with deposit rows:') do |table|
   add_bank_statement_sheet(name: "UnknownBank", ifsc: nil, table: icici_sheet_rows(deposits: parse_amount_table(table)))
 end
@@ -327,6 +355,10 @@ def find_deposit_by_narration(narration)
   match = deposits.find { |d| d[:raw_narration] == narration }
   expect(match).to be_present, "No deposit found with narration '#{narration}', got: #{deposits.pluck(:raw_narration).join(' | ')}"
   match
+end
+
+Then('the deposit with narration {string} has value_date {string}') do |narration, date|
+  expect(find_deposit_by_narration(narration)[:value_date]).to eq(date)
 end
 
 Then('the deposit with narration {string} is tiered {string}') do |narration, tier|
@@ -428,6 +460,13 @@ Then('the generated workbook parses as an ICICI statement with {int} deposits') 
   xlsx = Roo::Spreadsheet.open(@generated_workbook)
   sheet = xlsx.sheet(xlsx.sheets.first)
   expect(BankDepositNarrationParser.detect_bank(sheet)).to eq(IciciNarrationParser)
+  expect(BankDepositNarrationParser.each_deposit_narration(sheet).size).to eq(count)
+end
+
+Then('the generated workbook parses as a JPMC statement with {int} deposits') do |count|
+  xlsx = Roo::Spreadsheet.open(@generated_workbook)
+  sheet = xlsx.sheet(xlsx.sheets.first)
+  expect(BankDepositNarrationParser.detect_bank(sheet)).to eq(JpmcNarrationParser)
   expect(BankDepositNarrationParser.each_deposit_narration(sheet).size).to eq(count)
 end
 
