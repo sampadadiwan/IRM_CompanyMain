@@ -95,6 +95,8 @@ end
 
 Given("the fund manager has a platform support assistant on WhatsApp") do
   wa_create_assistant("CustomerSupportAgent")
+  # add-support-assistant — WhatsApp offers the Customer Support assistant only behind its gate (X11)
+  enable_support_assistant!(@wa_manager)
 end
 
 Given("WATI refuses interactive messages") do

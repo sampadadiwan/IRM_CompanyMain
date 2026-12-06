@@ -68,7 +68,12 @@ Then("the response should reference the capital calls user guide") do
   expect(@ai_response.downcase).to include("capital call").or include("call")
 end
 
-Then("the agent should call the FmRunQueryTool") do
+Then("the agent is offered the data lookups and not the SQL tool") do
+  # D7 — the provider's tools: every MCP lookup the user may call, the code tools, no FmRunQueryTool
+  provider = FmCsChatProvider.new(support_agent: @support_agent, target: @fm_user, analyst: @fm_user)
+  names = provider.turn_context.tools.map(&:name)
+  expect(names).to include("list_funds", "search_code", "read_code", "find_definition", "list_code_dir")
+  expect(provider.tools.grep(FmRunQueryTool)).to be_empty
   expect(@ai_response).to be_present
 end
 

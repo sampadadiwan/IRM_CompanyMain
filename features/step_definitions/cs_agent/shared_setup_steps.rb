@@ -37,6 +37,8 @@ Given("an entity exists with a customer support agent configured") do
                                      entity: @entity,
                                      agent_type: "CustomerSupportAgent",
                                      name: "Customer Support Agent")
+  # add-support-assistant — the Customer Support chat sits behind the Support Assistant gate
+  enable_support_assistant!(@entity)
 end
 
 Given("a fund manager user exists in that entity") do

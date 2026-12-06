@@ -90,9 +90,11 @@ Feature: Security review 2026-10 follow-ups
       When the support agent of "Artha Capital" runs the query "SELECT name, notes FROM capital_calls WHERE entity_id IN ({ENTITY_ID})"
       Then the query response should include "tables not allowed: notes — if you meant a column of that name, write it as alias.column"
 
-    # F1-H — Happy path (drift guard): the system prompt's example query returns the fund manager's own funds
-    Scenario: F1-H The system prompt's example query returns the fund manager's funds
-      When the support agent of "Artha Capital" runs the example query of its system prompt
+    # F1-H — Happy path: the example query the SQL tool's prompt used to document returns the fund manager's
+    # own funds. (add-support-assistant D7: the chat no longer offers FmRunQueryTool or documents SQL; the
+    # class is kept and still checked here.)
+    Scenario: F1-H The documented example query returns the fund manager's funds
+      When the support agent of "Artha Capital" runs the query "SELECT name FROM funds WHERE entity_id IN ({ENTITY_ID}) AND id IN ({FUND_IDS})"
       Then the assistant answer should name "Artha Fund I"
       And the assistant answer should not name "Zeta Fund I"
 

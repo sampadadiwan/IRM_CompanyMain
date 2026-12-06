@@ -227,6 +227,12 @@ Sidekiq.configure_server do |config|
     Sidekiq::Cron::Job.create(name: 'SupportConsoleRetentionJob', cron: '0 21 * * *', class: 'SupportConsoleRetentionJob')
     # support-console: stop the support machine after 15 minutes with no questions (the next one starts it)
     Sidekiq::Cron::Job.create(name: 'SupportConsoleIdleStopJob', cron: 'every 10 minutes', class: 'SupportConsoleIdleStopJob')
+    # add-support-assistant: delete read-log rows after 90 days, once a day (a full pass over the table)...
+    Sidekiq::Cron::Job.create(name: 'SupportAssistantReadRetentionJob', cron: '0 21 * * *', class: 'SupportAssistantReadRetentionJob',
+                              args: ['purge'])
+    # ...and close Support Assistant turns a restart left running, so the chat's question box works again
+    Sidekiq::Cron::Job.create(name: 'SupportAssistantStaleTurnsJob', cron: 'every 10 minutes', class: 'SupportAssistantReadRetentionJob',
+                              args: ['stale_turns'])
 
     # Used to cleanup various models in the DB
     Sidekiq::Cron::Job.create(name: 'DailyMorningJob', cron: daily_morning_cron, class: 'DailyMorningJob')

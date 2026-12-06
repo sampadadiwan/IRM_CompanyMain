@@ -1,0 +1,33 @@
+# Ontology for the notifications (emails / in-app alerts) sent about one record, over MCP
+# (add-support-assistant, new tool 3).
+---
+entity: notification
+label: Notification
+model: Noticed::Notification
+description: >-
+  A notification CapHive sent to one person about one record — a capital call notice, a
+  distribution notice, a KYC reminder. One per recipient. Read only through a record: pass the
+  record the notice was about.
+
+tools:
+  list_notifications:
+    kind: detail
+    summary: >-
+      Use it for "why didn't this investor get the notice" questions: who was notified about the
+      record, when, and whether they read it. Then list_email_bounces if the email may have bounced.
+    params:
+      record_type:
+        type: string
+        description: "The record the notices were about: CapitalCall, CapitalRemittance, CapitalDistribution, CapitalDistributionPayment, CapitalCommitment, Fund, Investor, InvestorKyc, Document, Approval, AllocationRun, FundFormula or ImportUpload."
+        required: true
+      record_id:
+        type: integer
+        description: The record's ID.
+        required: true
+    returns:
+      notice: What the notice was (e.g. "Capital Remittance Notifier").
+      recipient: Who it was sent to.
+      recipient_email: The recipient's email address.
+      sent_at: When it was sent.
+      read: Whether the recipient opened it in CapHive.
+      email_bounced: Whether the email to that recipient bounced afterwards.

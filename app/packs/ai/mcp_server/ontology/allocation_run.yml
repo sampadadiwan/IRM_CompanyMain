@@ -1,0 +1,64 @@
+# Ontology for AllocationRun as exposed over MCP (add-support-assistant, new tool 5).
+---
+entity: allocation_run
+label: Allocation Run
+model: AllocationRun
+description: >-
+  One run of a fund's allocation formulas over a period — what produced the fund's account entries
+  (fees, expenses, income) for its investors.
+
+relationships:
+  fund:
+    target: fund
+    cardinality: many_to_one
+    note: The fund the run was for.
+    resolve_with: list_funds
+
+fields:
+  start_date:
+    type: date
+    description: First day of the period allocated.
+    sortable: true
+  end_date:
+    type: date
+    description: Last day of the period allocated.
+    sortable: true
+  status:
+    type: text
+    description: >-
+      Blank until the run starts, "Pending" while its formulas run, "Success" when done, or the
+      error the run stopped on.
+    sortable: true
+  locked:
+    type: boolean
+    description: Whether the run is locked (its entries can no longer be re-run).
+    sortable: true
+  template_name:
+    type: string
+    description: Statement template the run generated, if any.
+    sortable: true
+  tag_list:
+    type: string
+    description: Comma-separated tags.
+    sortable: false
+    groupable: false
+
+returned_only:
+  id:
+    type: integer
+    description: Allocation run ID.
+  fund:
+    type: string
+    description: Name of the fund.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the run.
+
+tools:
+  list_allocation_runs:
+    kind: list
+    summary: >-
+      Use it for "why is this fee / expense what it is" questions: which run produced the entries,
+      for which period, and whether it succeeded. Then list_fund_formulas for the rules it ran.
+    params:
+      fund_ids:

@@ -12,6 +12,7 @@
         enabled: true
     )
     %>
-    <% if cs_agent&.chat_enabled? && !current_user.has_cached_role?(:support) %>
+    <%# Support Assistant gate (openspec/changes/add-support-assistant, card ②): H1, E1 shown; X1, X3–X7 hidden. %>
+    <% if cs_agent && policy(cs_agent).support_assistant? %>
         <%= render "support_agents/chat_panel", support_agent: cs_agent, chattable: current_user %>
     <% end %>

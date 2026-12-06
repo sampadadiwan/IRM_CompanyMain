@@ -1,8 +1,8 @@
 # Support Assistant (code-aware assistant for GP users) — Design note
 
-> **Status:** proposal, nothing built yet (2026-12-05). This note explains the idea, the constraints,
-> how each constraint is met, and which extra MCP tools are needed. It is the input to an OpenSpec
-> proposal, not a replacement for one.
+> **Status:** built on `feature/support-assistant` (2026-12-05), switched off by default per firm. Decisions 8–15
+> below supersede parts of this note, and "What was built" right after them says where each part lives. This
+> note explains the idea, the constraints, how each constraint is met, and which extra MCP tools were added.
 
 ### Decisions taken (2026-12-05)
 
@@ -15,6 +15,62 @@
 | 5 | Name | **Support Assistant** (`SupportAssistant`) |
 | 6 | Access questions | **Never explain access rules.** Any "why can't X see / do Y" question gets one fixed reply: *access denied, contact support* (§9.1). No `explain_access` tool, no access-listing tool |
 | 7 | `AuditPolicy` leak on today's screens | Fixed separately as an OpenSpec bugfix, not inside this design |
+
+### Later decisions (OpenSpec `add-support-assistant`, 2026-12-05) — these override the sections below
+
+| # | Topic | Decision | What it replaces below |
+|---|---|---|---|
+| 8 | Where it lives | **Upgrade the existing dashboard Customer Support chat** (`FmCsChatProvider` on the `GenericChatAgent` engine), answered in a background job. No new `SupportAssistant < BaseAssistant`, no new Assistants-page type | §1, §6 ③, §7 ①③, D1 |
+| 9 | LP chat | **Unchanged.** LP web and WhatsApp chat (`LpChatProvider`, `RunQueryTool`, `LpQueryScope`) are not edited; engine changes are opt-in provider hooks whose defaults are today's behaviour | — |
+| 10 | Answer format | **Reuse the Assistants' answer layout** (`AiChatAnswerLayout`: Summary, Key figures, Verdict, Checks, What to do, Details, Follow-ups) via `ai_chat/_answer` | §7 ① |
+| 11 | Gate | `SupportAgentPolicy#support_assistant?` + `McpGovernance` + `enable_support_assistant` | `SupportAssistantPolicy` in §6/§7 ② |
+| 12 | Answer check | `SupportAssistantAnswerFilter`, layout-preserving; "How this was worked out" shows fixed labels, never paths | `SupportAssistantOutputFilter` in §7 ⑦ |
+| 13 | Raw SQL | `FmRunQueryTool` is **unplugged** from the Customer Support chat (class kept, LP file references it) | — |
+| 14 | `search_user_guides` | Stays a chat tool (`SearchUserGuidesTool`); **not** added as an MCP tool | §10 table row |
+| 15 | Limits | 25 lookups per answer, 300 s per answer, 50 questions per user per day, 2,000-character questions | — |
+
+The full plan (proposal, design, LLD, business rules H1–H34 / E1–E40 / X1–X47, tasks, mocks) is in
+`openspec/changes/add-support-assistant/`.
+
+### What was built (2026-12-05)
+
+```mermaid
+flowchart LR
+    GP["GP user<br/>Need help? panel"] -->|question| C["SupportAgentChatsController#create<br/>gate: SupportAgentPolicy#support_assistant?"]
+    C -->|"question + Working… placeholder"| J["SupportAssistantTurnJob<br/>re-checks the gate, pins the code version"]
+    J --> E["GenericChatAgent + FmCsChatProvider<br/>firm's own LLM keys, 25 lookups"]
+    E --> D["Data tools<br/>McpToolBridge → MCP tools as the user"]
+    E --> K["Code tools<br/>search / read / find / list<br/>SupportAssistantPathGuard"]
+    K --> CC["Code copy<br/>shared/support_assistant_code/current<br/>(no security code, secret-scanned)"]
+    E --> F["SupportAssistantAnswerFilter<br/>no code, paths or secrets;<br/>access → fixed reply"]
+    D -.->|every lookup| R["SupportAssistantRead<br/>+ bell alerts"]
+    K -.->|every read| R
+    F --> W["Chat window<br/>answer layout + 'Based on app version …'"]
+```
+
+| Part | Where | What it does |
+|---|---|---|
+| Gate | `SupportAgentPolicy#support_assistant?`, `McpGovernance`, permission `enable_support_assistant` | Every switch must be on (CapHive permission, firm's AI client integration, the user's role); impersonated and `:support` sessions are refused |
+| Background turn | `SupportAssistantTurnJob`, `SupportAgentChatsController#create` | Saves the question and a "Working…" placeholder, answers in Sidekiq, broadcasts to `[session, :support_assistant]`; 50 questions per user per day |
+| Brain | `FmCsChatProvider` (`runs_in_background?`) | Explain-only prompt, fixed access reply, user guides + past messages + escalation + data tools + code tools; `FmRunQueryTool` no longer offered |
+| Data tools | `McpToolBridge`, `McpToolRegistry`, `app/packs/ai/mcp_server/tools/support_tools/` | The same MCP tools an AI client gets, called in-process as the user; 12 new ones (below) |
+| Code copy | `SupportConsoleCodeArchive.extract(variant: :support_assistant)`, `SupportAssistantCodeCopy.build!`, `support_assistant:build_code_copy` (Capistrano, after `deploy:updated`) | Copies the release's code without security/login code or `config/application.rb`, deletes links, indexes symbols, refuses to publish on a secret-scan finding (keeps the previous copy, alerts) |
+| Code tools | `SupportAssistantSearchCodeTool`, `…ReadCodeTool`, `…FindDefinitionTool`, `…ListCodeDirTool`, `SupportAssistantPathGuard` | Read-only, inside the copy only, capped (50 hits, 300 lines) |
+| Answer check | `SupportAssistantAnswerFilter` | Access refusal → one fixed reply; removes secrets, code, paths, identifiers; a mostly-code answer is replaced |
+| Read log | `SupportAssistantRead`, Admin › Support Assistant Reads, `SupportAssistantReadFlaggedNotifier`, `SupportAssistantReadRetentionJob` | Every lookup logged 90 days; bell alerts for a blocked read, a removed secret, 10 denied reads in a day, or a refused code copy |
+
+**New MCP tools:** `list_investors`, `list_investor_kycs`, `list_notifications`, `list_email_bounces`,
+`list_allocation_runs`, `list_fund_formulas`, `explain_fund_formula`, `explain_account_entry`, `list_approvals`,
+`get_workflow_status`, `list_import_uploads`, `list_record_history`. Record-based tools go through
+`McpRecordLookup` (allow-listed `record_type`, Pundit scope + `show?`, "not found or no access").
+
+**Differences from the plan** (full table: design.md › *Changes made while building*):
+
+- The two explain tools return the stored facts and make **no second LLM call** — `FundFormulaExplainer` uses
+  CapHive's key, which would break decision 1.
+- `list_allocation_runs` lists runs of the funds the user may see: `AllocationRunPolicy`'s scope has no listing
+  scope for runs, and the existing policy was left alone.
+- LP investors on WhatsApp no longer see "Platform support" (they are not on the firm's team, X11).
 
 ## Contents
 
