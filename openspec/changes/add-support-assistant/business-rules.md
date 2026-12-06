@@ -398,7 +398,7 @@ None — this group proves nothing changed; its refusal paths are the existing f
 
 ---
 
-## 11. Code review fixes — every phase (added 2026-12-05)
+## 11. Code review fixes — every phase (added 2026-12-05; E44, X54–X55 on 2026-12-06)
 
 Found by the code review after the build; each row is a rule the first build broke or did not state.
 
@@ -408,6 +408,7 @@ Found by the code review after the build; each row is a rule the first build bro
 |---|---|---|---|---|---|---|
 | E42 | Second question while one runs | Meera's question is still being answered | she asks another (a second tab, or a direct post) | "The last question is still being answered. Please wait for it, then ask again."; nothing saved; no second turn | SA: Investigations are capped | sa/answers.feature |
 | E43 | Busy queue is not "interrupted" | A turn has waited 20 minutes in the queue | housekeeping runs; then at 31 minutes | Kept at 20; closed at 31 with "The answer was interrupted. Please ask again." | SA: Answers run in the background | sa/read_log.feature |
+| E44 | Guide link kept | The answer links the Capital Calls guide (`/user_guides/capital_calls_user_guide#faq-12`) and the call's page | Meera asks | Both links are kept whole; their snake_case parts are not taken for code names | SA: Code never reaches the user | sa/answer_check.feature |
 
 ### Error cases
 
@@ -419,6 +420,8 @@ Found by the code review after the build; each row is a rule the first build bro
 | X51 | Unclosed code block | The model leaves a code block open | Meera asks | The code is removed to the end of the answer | SA: Code never reaches the user | sa/answer_check.feature |
 | X52 | Server address in an answer | The answer names 10.0.3.182 | Meera asks | The address is removed | SA: Code never reaches the user | sa/answer_check.feature |
 | X53 | No ops code in the copy | The repository's committed code | its copy is built | Scan clean; no policies, tasks, monitoring config, MCP controller or private addresses | SA: Code tools read only the code copy | sa/code_copy.feature |
+| X54 | Link into the code | The answer links a source file on GitHub (`…/app/packs/funds/models/capital_commitment.rb`) | Meera asks | The whole link target is removed, folder path included; the rest of the answer is kept | SA: Code never reaches the user | sa/answer_check.feature |
+| X55 | Turn crashes | The chat cannot be set up (an unknown model) | the turn's job runs | Closed at once as "Something went wrong while answering. Please try again.", not left on "Investigating…" for the sweep; the error is still reported | SA: Answers run in the background | sa/answers.feature |
 
 ---
 
@@ -436,5 +439,5 @@ Found by the code review after the build; each row is a rule the first build bro
 | 8 Read log | H17–H18 | E26–E29 | X38–X39 | 1 |
 | 9 MCP tools | H19–H32 | E30–E36 | X40–X46 | 1 (H19–H25, E30–E33, X40–X42), 2 (H26–H31, E34, X43–X44), 3 (H32, E35–E36, X45–X46) |
 | 10 Unchanged | H33–H34 | E37–E39 | — | every |
-| 11 Review fixes | — | E42–E43 | X48–X53 | every |
-| **Total** | **34** | **43** | **53** | |
+| 11 Review fixes | — | E42–E44 | X48–X55 | every |
+| **Total** | **34** | **44** | **55** | |

@@ -53,6 +53,14 @@ Feature: Support Assistant answers
     Then the answer is "Not answered" with "The AI service could not answer"
     And the answer has no version line
 
+  # X55 — Error case: the turn crashes before any answer is saved; it is closed at once as "Not answered",
+  # not left on "Investigating…" until the housekeeping sweep
+  Scenario: The turn crashes
+    Given Meera's question "Why is call 3 open?" is waiting to be answered
+    And the chat cannot be set up
+    When the waiting answer runs and crashes
+    Then the waiting answer reads "Something went wrong while answering. Please try again."
+
   # E9 — Edge case: 2,000 characters are accepted, 2,001 are refused with the question kept
   Scenario: Question length
     When Meera asks the Support Assistant a question of 2000 characters

@@ -19,6 +19,7 @@ class SupportAssistantTurnJob < ApplicationJob
 
   NO_LONGER_AVAILABLE = "This assistant is no longer available."
   TIMED_OUT = "The request timed out. Please try again or refine your query."
+  CRASHED = "Something went wrong while answering. Please try again."
 
   # @param assistant_message_id [Integer] the placeholder answer
   def perform(assistant_message_id)
@@ -38,6 +39,12 @@ class SupportAssistantTurnJob < ApplicationJob
     # E6 — "Not answered", and the question goes back in the box
     Rails.logger.error("[SupportAssistantTurnJob] turn #{assistant_message_id} timed out after #{TIMEOUT.inspect}")
     finish_failed(TIMED_OUT, composer_value: @question&.content)
+  rescue StandardError => e
+    # X55 — any other crash (the chat could not be set up, a save or a broadcast failed): the turn is closed
+    # now, not 10–20 minutes later by the housekeeping sweep, then the error is raised again so it is
+    # reported (and a missing placeholder is still discarded by discard_on)
+    close_crashed_turn(e)
+    raise
   end
 
   # The whole window, as SupportAgentChatsController renders it after a question: the answer, the
@@ -116,6 +123,23 @@ class SupportAssistantTurnJob < ApplicationJob
     @message.reload.update!(content: reason, metadata: @message.metadata.to_h.merge("turn_status" => "failed"))
     @composer_value = composer_value
     broadcast_window
+  end
+
+  # X55 — after a crash: "Not answered" with the question back in the box, but only for a turn this job
+  # claimed and left running. A queued turn (the crash came before the claim) is the sweep's; a finished
+  # answer (the crash came after it was saved) is kept as it is.
+  #
+  # @param error [StandardError]
+  def close_crashed_turn(error)
+    Rails.logger.error("[SupportAssistantTurnJob] turn #{@message&.id} crashed: #{error.class}: #{error.message}")
+    # The placeholder was never found (RecordNotFound): nothing to close
+    return unless @message
+    return unless @message.reload.metadata.to_h["turn_status"] == "running"
+
+    finish_failed(CRASHED, composer_value: @question&.content)
+  rescue StandardError => e
+    # Closing must not hide the original error; the sweep closes the turn later
+    Rails.logger.error("[SupportAssistantTurnJob] could not close crashed turn #{@message&.id}: #{e.class}: #{e.message}")
   end
 
   # The progress labels so far, on the pending answer only (the window stays as it is).

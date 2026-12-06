@@ -12,6 +12,10 @@
 #   6. mostly code       → if the removals took more than half the text, the whole answer becomes
 #                          MOSTLY_CODE (X32)
 #
+# Links (E44, X54): a guide link (/user_guides/…#faq-12), an app path or a web address is kept whole — rules 4
+# and 5 never cut its snake_case parts. A link into the code (a source file, an app/ or lib/ folder) is
+# removed whole by rule 4.
+#
 # Layout-preserving (D14): it works inside lines and never touches the layout's own markup — section
 # headings, key-figure bullets, table pipes, ✓/✗ checks, numbered steps, follow-ups. Amounts, dates,
 # ids and job titles are never matched (E23).
@@ -50,6 +54,19 @@ class SupportAssistantAnswerFilter
   # Private network addresses (servers, databases): never part of an answer to a GP
   PRIVATE_IP = /\b(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/
 
+  # Links the answer may keep (E44): a markdown link's target, a bare web address, or an app path such
+  # as /user_guides/capital_calls_user_guide#faq-12. Rules 4 and 5 would otherwise strip the snake_case
+  # parts and leave "(//#faq-12)".
+  LINK = Regexp.union(
+    /(?<=\]\()[^)\s]+(?=\))/,
+    %r{https?://[^\s)<>\]]+},
+    %r{(?<![\w/:.])/[a-z][\w-]*(?:/[\w%#?=&.~-]*)*}
+  )
+  # A link into the code base (a repository file, a folder of the app) is not kept: rules 4 and 5 apply
+  CODE_LINK = %r{/(?:app|lib|config|db|spec|features|vendor)/}
+  # Stands in for a kept link while rules 4 and 5 run: private-use characters and digits, which no rule matches
+  LINK_MARK = /\u{E000}(\d+)\u{E001}/
+
   attr_reader :kinds
 
   # @param secrets [Array<String>] this firm's own key values (X31), compared exactly
@@ -71,11 +88,15 @@ class SupportAssistantAnswerFilter
       return ACCESS_REPLY
     end
 
+    # Rules 2, 3 and the server-address rule run on the whole text, links included
     result = remove_secrets(original)
     result = remove(result, FENCE, "code")
-    result = remove(result, PATH, "path")
     result = remove(result, PRIVATE_IP, "infrastructure")
+    # E44 — links are set aside so rules 4 and 5 cannot cut them, then put back
+    result, links = set_links_aside(result)
+    result = remove(result, PATH, "path")
     IDENTIFIERS.each { |pattern| result = remove(result, pattern, "identifier") }
+    result = restore_links(result, links)
     @kinds.uniq!
 
     # Rule 6 — X32: more than half the words were code
@@ -113,6 +134,29 @@ class SupportAssistantAnswerFilter
     @kinds << "secret"
     @on_secret&.call
     result
+  end
+
+  # E44, X54 — swaps each keepable link for a numbered mark.
+  # @return [Array(String, Array<String>)] the text with marks, and the links in mark order
+  def set_links_aside(text)
+    links = []
+    marked = text.gsub(LINK) do |link|
+      # A link into the code, or naming a source file, is removed whole (rule 4): cutting only its file
+      # name would leave the folder path in the link
+      if link.match?(CODE_LINK) || link.match?(PATH)
+        @kinds << "path"
+        next ""
+      end
+
+      links << link
+      "\u{E000}#{links.size - 1}\u{E001}"
+    end
+    [marked, links]
+  end
+
+  # @return [String] the text with every mark replaced by its link
+  def restore_links(text, links)
+    text.gsub(LINK_MARK) { links[Regexp.last_match(1).to_i] }
   end
 
   def remove(text, pattern, kind)

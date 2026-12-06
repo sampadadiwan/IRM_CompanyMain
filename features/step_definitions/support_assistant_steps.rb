@@ -176,6 +176,16 @@ Then("the Support Assistant answer does not show {string}") do |text|
   expect(sa_window_html.css("[data-ai-chat-answer]").map(&:text).join("\n")).not_to include(text)
 end
 
+# E44 — the link survives the answer check whole, as the rendered answer's href
+Then("the Support Assistant answer links to {string}") do |href|
+  expect(sa_window_html.css("[data-ai-chat-answer] a").pluck("href")).to include(href)
+end
+
+# X54 — nothing of the link is left anywhere in the answer's markup, hrefs included
+Then("the Support Assistant answer does not link to {string}") do |text|
+  expect(sa_window_html.css("[data-ai-chat-answer]").to_html).not_to include(text)
+end
+
 Then("the answer is {string} with {string}") do |badge, reason|
   html = sa_window_html
   expect(html.text).to include(badge)
@@ -250,6 +260,16 @@ end
 
 When("the waiting answer runs again") do
   SupportAssistantTurnJob.perform_now(@sa_placeholder.id)
+end
+
+# X55 — the chat cannot even be built (e.g. a model the provider does not know): a crash before any answer
+Given("the chat cannot be set up") do
+  allow(LlmService).to receive(:ruby_llm_chat).and_raise(RuntimeError, "unknown model")
+end
+
+# X55 — the job raises again after closing the turn, so the error is still reported
+When("the waiting answer runs and crashes") do
+  expect { SupportAssistantTurnJob.perform_now(@sa_placeholder.id) }.to raise_error(RuntimeError, "unknown model")
 end
 
 Then("the waiting answer reads {string}") do |text|

@@ -30,6 +30,29 @@ Feature: Support Assistant answer check
     And the Support Assistant answer does not show "CapitalCommitment#unfunded_amount"
     And the Support Assistant answer does not show "call_amount"
 
+  # E44 — Edge case: a guide link and an app link are kept whole; their snake_case parts are not code names
+  Scenario: Guide links kept
+    Given the model will answer:
+      """
+      ## Summary
+      Capital call 3 is still open because two investors have not paid yet. The steps to send them a reminder are in the [Capital Calls guide](/user_guides/capital_calls_user_guide#faq-12), and the call itself is at https://app.caphive.com/capital_calls/3.
+      """
+    When Meera asks the Support Assistant "How do I remind investors about call 3?"
+    Then the Support Assistant answer links to "/user_guides/capital_calls_user_guide#faq-12"
+    And the Support Assistant answers "https://app.caphive.com/capital_calls/3"
+
+  # X54 — Error case: a link into the code is removed whole, folder path included; the rest is kept
+  Scenario: Code link removed
+    Given the model will answer:
+      """
+      ## Summary
+      The unfunded amount is the commitment less everything called so far, so for each investor it becomes zero once their whole commitment has been called, which is what the commitment page shows for every investor in this fund. See [how it is worked out](https://github.com/caphive/IRM/blob/main/app/packs/funds/models/capital_commitment.rb).
+      """
+    When Meera asks the Support Assistant "Why is my unfunded zero?"
+    Then the Support Assistant answers "The unfunded amount is the commitment less everything called so far"
+    And the Support Assistant answer does not link to "github.com"
+    And the Support Assistant answer does not link to "app/packs"
+
   # X30 — Error case: a key in an answer is removed and super users are alerted
   Scenario: Secret removed
     Given a CapHive super user "Priya Nair"
