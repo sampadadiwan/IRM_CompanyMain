@@ -28,11 +28,14 @@ end
 Given("another entity exists with a customer support agent configured") do
   @other_entity = FactoryBot.create(:entity)
   # One settings row per entity (unique index, funds-json-api-hardening P5): update the one the entity has
-  (@other_entity.entity_setting || @other_entity.build_entity_setting).update!(cs_judge_enabled: true)
   @other_support_agent = FactoryBot.create(:support_agent,
                                            entity: @other_entity,
                                            agent_type: "CustomerSupportAgent",
                                            name: "Other CS Agent")
+  # Judge config now lives on the agent's json_fields (moved from entity_setting)
+  existing = (@other_support_agent.json_fields || {}).deep_dup
+  existing["judge_config"] = { "enabled" => true, "model" => nil }
+  @other_support_agent.update!(json_fields: existing)
 end
 
 Given("feedback exists for both entities") do
@@ -71,10 +74,13 @@ end
 Given("a second entity exists with a customer support agent configured") do
   @second_entity = FactoryBot.create(:entity)
   # One settings row per entity (unique index, funds-json-api-hardening P5): update the one the entity has
-  (@second_entity.entity_setting || @second_entity.build_entity_setting).update!(cs_judge_enabled: true)
   @second_support_agent = FactoryBot.create(:support_agent,
                                             entity: @second_entity,
                                             agent_type: "CustomerSupportAgent")
+  # Judge config now lives on the agent's json_fields (moved from entity_setting)
+  existing = (@second_support_agent.json_fields || {}).deep_dup
+  existing["judge_config"] = { "enabled" => true, "model" => nil }
+  @second_support_agent.update!(json_fields: existing)
 end
 
 Given("a support client mapping exists linking the support user to the second entity") do
