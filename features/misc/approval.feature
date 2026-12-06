@@ -177,6 +177,32 @@ Scenario: An emailed approval link after the due date is refused
   Then the approval response page says "This approval closed on"
   And the approval response is still "Pending"
 
+# SG2-X1 — Edge case: the answer link only looked the email up with User.find_by, so a contact whose account was deactivated after the email went out still answered for the investor
+@security
+Scenario: SG2-X1 A deactivated user's emailed approval answer is refused
+  Given there is a user "" for an entity "entity_type=Company;sub_domain=test"
+  Given there is an existing investor "" with "1" users
+  Given there is an approval "title=Merger Approval;response_enabled_email=true" for the entity
+  Given the investors are added to the approval
+  And the approval is approved internally
+  And the investor user's account has been deactivated
+  When the investor user confirms "Approved" from the link in their approval email
+  Then the approval response page says "Failed to register response: Invalid link."
+  And the approval response is still "Pending"
+
+# SG2-X2 — Edge case: nothing re-checked that the email was still one of the investor's approved contacts, so a contact the firm had removed still answered for the investor
+@security
+Scenario: SG2-X2 A user whose investor access was removed cannot answer from the emailed approval link
+  Given there is a user "" for an entity "entity_type=Company;sub_domain=test"
+  Given there is an existing investor "" with "1" users
+  Given there is an approval "title=Merger Approval;response_enabled_email=true" for the entity
+  Given the investors are added to the approval
+  And the approval is approved internally
+  And the investor user's access to the investor is removed
+  When the investor user confirms "Approved" from the link in their approval email
+  Then the approval response page says "Failed to register response: Invalid link."
+  And the approval response is still "Pending"
+
 
 # Edge case: partial approval — one investor approves, another rejects, counts must both be nonzero
 @rack_test

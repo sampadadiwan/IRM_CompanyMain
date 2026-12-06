@@ -10,7 +10,9 @@ The shared admin show page plus the support "Click To Login" button.
 <%
   user = page.resource
   support_client_mapping = SupportClientMapping.where(user_id: current_user.id, entity_id: user.entity_id, enabled: true).last
-  can_login_as = page.resource.enable_support && support_client_mapping&.allow_login_as(current_user.email)
+  # LA1 / PE3 — no button for yourself, a super / support colleague, or a user who switched
+  # "Enable support" off (UserPolicy#login_as_target?, the rule login_as? also applies)
+  can_login_as = support_client_mapping&.allow_login_as(current_user.email) && policy(user).login_as_target?
 %>
 
 <% actions = capture do %>

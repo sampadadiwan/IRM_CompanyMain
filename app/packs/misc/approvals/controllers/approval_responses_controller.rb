@@ -131,8 +131,10 @@ class ApprovalResponsesController < ApplicationController
 
   # Saves the confirmed answer as the link's recipient; returns the message the card shows
   def record_email_response
-    user = User.find_by(email: params[:email])
-    return "Failed to register response: Invalid link." unless user
+    # SG2-X1 — an active user only (a deactivated account's link is dead)
+    user = User.active.find_by(email: params[:email])
+    # SG2-X2 — and still entitled to answer for this response's investor
+    return "Failed to register response: Invalid link." unless user && ApprovalResponsePolicy.new(user, @approval_response).answer_by_email?
 
     ActiveRecord::Base.connected_to(role: :writing) do
       if @approval_response.update(status: @status, response_user_id: user.id)

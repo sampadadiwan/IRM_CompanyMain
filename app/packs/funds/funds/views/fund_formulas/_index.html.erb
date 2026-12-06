@@ -25,6 +25,11 @@
                     "sample_upload": "FUND_FORMULA_SAMPLE"),
                     { class: "btn btn-outline-primary ti ti-upload"}  if current_user.support? %>
 
+      <%# Copy every formula of another fund of this firm into this one — CapHive support only (FundPolicy#copy_formulas?) %>
+      <% copy_into = Fund.find_by(id: params[:fund_id]) %>
+      <%= link_to "Copy formulas", copy_formulas_form_fund_path(copy_into), id: "copy_formulas_button",
+                  class: "btn btn-outline-primary ti ti-copy" if copy_into && policy(copy_into).copy_formulas? %>
+
       <div class="btn-group">
         <div class="dropdown">
           <button class="btn btn-outline-primary dropdown-toggle ti ti-list" type="button"

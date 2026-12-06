@@ -83,7 +83,33 @@ class UserDashboard < Administrate::BaseDashboard
   # FORM_ATTRIBUTES
   # an array of attributes that will be displayed
   # on the model's form (`new` and `edit`) pages.
-  FORM_ATTRIBUTES = %i[
+  #
+  # LA2 — the admin form is super-only (UserPolicy#admin_update?). Editing an existing user never
+  # offers entity (S3: a user never moves firm from a form), password or roles: a password set
+  # here signs someone into the account with no Login as allowlist and no support.signed_in_as
+  # event, and roles are granted from the app's own screens. Administrate picks
+  # FORM_ATTRIBUTES_EDIT for edit / update and FORM_ATTRIBUTES_NEW for new / create.
+  FORM_ATTRIBUTES_EDIT = %i[
+    first_name
+    last_name
+    email
+    phone
+    whatsapp_enabled
+    two_factor_enabled
+    active
+    enable_support
+    curr_role
+    entity_type
+    advisor_entity
+    advisor_entity_roles
+    regions
+    primary_region
+    permissions
+  ].freeze
+
+  # LA2 — a new user still needs a firm and a first password (Devise :validatable); roles come
+  # from User#setup_defaults, not the form.
+  FORM_ATTRIBUTES_NEW = %i[
     entity
     first_name
     last_name
@@ -99,11 +125,13 @@ class UserDashboard < Administrate::BaseDashboard
     entity_type
     advisor_entity
     advisor_entity_roles
-    roles
     regions
     primary_region
     permissions
   ].freeze
+
+  # Fallback for any other action Administrate asks about: the narrower edit list
+  FORM_ATTRIBUTES = FORM_ATTRIBUTES_EDIT
 
   # COLLECTION_FILTERS
   # a hash that defines filters that can be used while searching via the search

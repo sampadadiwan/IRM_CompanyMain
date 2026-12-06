@@ -107,6 +107,22 @@ class FundFormula < ApplicationRecord
 
   validate :formula_kosher?
   validate :ledger_account_exists, if: :ledger_account_rule?
+  # EV3 step 3 (docs/security/eval_entry_points_fixes.md, approved 2026-12-06) — only when meta_data changes, so a
+  # stored formula is never newly refused on an unrelated save (none in production names a scope)
+  validate :meta_data_scope_allowed, if: :meta_data_changed?
+
+  # EV3-X2 — the scope a formula's meta_data names must be one the allocation step allows; saying so on save
+  # instead of when the allocation runs. The list is the allocation step's own, so the two cannot drift.
+  def meta_data_scope_allowed
+    # Read meta_data as it is now (meta_data_hash is memoised), skipping pairs without "="
+    pairs = meta_data.to_s.split(";").filter_map { |pair| pair.split("=", 2) if pair.include?("=") }
+    scope_name = pairs.to_h["scope"].to_s.strip
+    return if scope_name.empty?
+
+    allowed = AccountEntryAllocation::AllocateMasterFundAccountEntries::ALLOWED_META_DATA_SCOPES
+    errors.add(:meta_data, "scope #{scope_name} is not allowed (allowed: #{allowed.join(', ')})") unless allowed.include?(scope_name)
+  end
+
   def formula_kosher?
     errors.add(:formula, "You cannot do CRUD operations in a formula") if formula.downcase.match?(SAFE_EVAL_REGEX)
   end
@@ -118,6 +134,36 @@ class FundFormula < ApplicationRecord
   validate :formula_sandboxed, if: -> { FormulaSandbox.mode != "off" && formula.present? && FormulaSandbox.fund_formula_evaluated?(rule_type) }
   def formula_sandboxed
     FormulaSandbox.validate_attribute(self, :formula, profile: sandbox_profile, locals: FormulaSandbox.fund_formula_locals(rule_type))
+  end
+
+  # SB1 — new and edited formulas must pass the allowlist in every mode (FormulaSandbox.validate_new_or_edited).
+  # Checked only when the text, or the rule type that decides how it is evaluated, changes: a stored formula
+  # saved for its name, sequence or enabled flag is never checked, and runs exactly as it did.
+  validate :formula_sandboxed_when_new_or_edited,
+           if: lambda {
+             formula.present? && FormulaSandbox.fund_formula_evaluated?(rule_type) &&
+               (new_record? || will_save_change_to_formula? || will_save_change_to_rule_type?)
+           }
+  def formula_sandboxed_when_new_or_edited
+    FormulaSandbox.validate_new_or_edited(
+      self, :formula, profile: sandbox_profile, locals: FormulaSandbox.fund_formula_locals(rule_type),
+                      # SB1-H1 — what the stored text already did is grandfathered. A stored rule type that was never
+                      # evaluated (a Cumulate name, a field map) grandfathers nothing (SB1-X3).
+                      stored_violations: lambda {
+                        stored_rule = rule_type_in_database
+                        next [] if new_record? || formula_in_database.blank? || !FormulaSandbox.fund_formula_evaluated?(stored_rule)
+
+                        FormulaSandbox.safe_violations(formula_in_database, profile: FormulaSandbox.fund_formula_profile(stored_rule),
+                                                                            locals: FormulaSandbox.fund_formula_locals(stored_rule))
+                      },
+                      # SB1-H2 — copying formulas inside the firm (Fund "Copy formulas", an import of an exported
+                      # sheet): the same rule type and exact text already stored in this firm. Compared in Ruby, as
+                      # MySQL's text comparison ignores case and trailing spaces.
+                      copy: lambda {
+                        entity_id.present? &&
+                          FundFormula.where(entity_id:, rule_type:, formula:).where.not(id:).pluck(:formula).any?(formula)
+                      }
+    )
   end
 
   # The FormulaSandbox profile this formula is evaluated under (and explained under). Worked out here,

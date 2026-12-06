@@ -75,10 +75,12 @@ Then("the fund formula has no formula sandbox error") do
   @fund_formula.errors[:formula].join(" ").should_not include("uses something formulas may not use")
 end
 
-# C2-7 / C2-X12 — a formula already in the table; created in off mode, as a pre-sandbox row would be
+# C2-7 / C2-X12 — a formula already in the table, as a pre-sandbox row would be: saved past validation, since
+# a new formula outside the allowlist is now refused in every mode (SB1)
 Given("the fund has a stored {string} formula {string}") do |rule_type, formula|
-  @fund_formula = FundFormula.create!(fund: @fund, entity_id: @fund.entity_id, name: "C2 stored #{rule_type}", rule_type:,
-                                      entry_type: "Expense", rule_for: "accounting", enabled: true, formula:)
+  @fund_formula = FundFormula.new(fund: @fund, entity_id: @fund.entity_id, name: "C2 stored #{rule_type}", rule_type:,
+                                  entry_type: "Expense", rule_for: "accounting", enabled: true, formula:)
+  @fund_formula.save!(validate: false)
 end
 
 # Runs the rake task in-process, capturing what it prints

@@ -406,13 +406,9 @@ class User < ApplicationRecord
     permissions.set(:enable_kanban) if permissions.enable_deals?
   end
 
-  # Updates the 'enabled' state of all active SupportClientMappings for this user's entity.
-  # This is triggered whenever the user's 'enable_support' attribute changes.
-  # It ensures that all support client mappings that are currently active (not expired)
-  # reflect the user's current support status.
-  def update_support
-    SupportClientMapping.where(entity_id:, end_date: Time.zone.today..).update_all(enabled: enable_support)
-  end
+  # PE3 — User#update_support (flip every mapping of the firm from one user's switch) was removed:
+  # nothing called it, and wired up it would let any employee re-enable a mapping a super user had
+  # disabled, skipping SupportClientMapping#disable_support's forced switch-back.
   # rubocop:enable Rails/SkipsModelValidations
 
   # Grid columns (openspec/changes/grid-columns-inline-settings — D21). STANDARD_COLUMNS: plain attributes, so the

@@ -43,6 +43,13 @@ When('I visit the KPI report edit page via a signed link for user {string} and r
   as_of_val = report_args.split(";").map { |p| p.split("=") }.to_h["as_of"]
   portco = Investor.find_by(investor_name: "MyStartup")
   @kpi_report = KpiReport.find_by(as_of: as_of_val, portfolio_company_id: portco.id)
+  # SG1 — a KPI link only ever goes to an approved contact of the portfolio company
+  # (Investor#notification_users), and the link checks that it still is one
+  portco = @kpi_report.portfolio_company
+  unless InvestorAccess.approved.exists?(investor_id: portco.id, user_id: portco_user.id)
+    InvestorAccess.create!(investor: portco, user: portco_user, entity_id: portco.entity_id, first_name: portco_user.first_name,
+                           last_name: portco_user.last_name, email: portco_user.email, approved: true)
+  end
   signed_id = KpiReport.signed_id_for_user(@kpi_report, portco_user)
   visit(edit_kpi_report_path(id: :shared, signed_id: signed_id))
 end

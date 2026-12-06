@@ -233,11 +233,21 @@ flowchart LR
 
 > **Audit:** actions taken during a logged-in-as session are recorded in the audit trail against the real support user, not the user being viewed. Only CapHive **Support** and **Super** users can do this, from **Click To Login** on the user in the Admin panel, and only when the client has an enabled support mapping whose login-as whitelist includes that support user's email. There is no "view as" feature for fund users.
 
+Who support can never log in as, whatever the mapping says:
+
+- **Another CapHive support or super user**, even one switched into your firm.
+- **A user who has switched off Enable support** on their own profile (**Edit** on their user page). Only that user can switch it back on; a company admin or support cannot.
+- **Themselves.**
+
+The same rules apply when a signed-in support or super user opens one of your users' emailed sign-in links: it is refused, or recorded as a support log-in, never treated as that user signing in.
+
+While logged in as one of your users, support has only that user's own rights — for example, logged in as an employee it cannot open or edit other users' profiles or reset their two-factor method.
+
 ---
 
 ## Active and Inactive Users
 
-A user's **active** flag controls whether they can log in. It's turned off when an entity is deactivated (all its staff are deactivated at once) or when CapHive support sets a user inactive in the Admin panel. Company admins have no active switch on the user form, and users cannot be deleted from CapHive screens. To reactivate, support turns the flag back on — but note that if the entity itself is still disabled, the user remains blocked.
+A user's **active** flag controls whether they can log in. It's turned off when an entity is deactivated (all its staff are deactivated at once) or when a CapHive super user sets a user inactive in the Admin panel (CapHive support staff see the Admin panel's user pages read-only). Company admins have no active switch on the user form, and users cannot be deleted from CapHive screens. To reactivate, support turns the flag back on — but note that if the entity itself is still disabled, the user remains blocked.
 
 ---
 
@@ -314,7 +324,7 @@ Company menu → **User / Company Employees** → **Edit** on the row, change th
 Users cannot be deleted from CapHive screens, to preserve their history. Company admins have no deactivate switch on the user form; ask CapHive support to set the user inactive in the Admin panel. Deactivating the whole entity also deactivates every user in it. See [Active and Inactive Users](#active-and-inactive-users).
 
 **How do I reset a user's two-factor authentication?**
-Open the user's page and click **Reset 2FA Method** next to the two-factor row (users see **Change 2FA Method** on their own page). It is available to the user, a company admin of the same entity, or support, once a method has been chosen. See the [Two-Factor Authentication guide](two_factor_authentication_user_guide).
+Open the user's page and click **Reset 2FA Method** next to the two-factor row (users see **Change 2FA Method** on their own page). It is available to the user, a company admin of the same entity, or CapHive support with an enabled mapping to your entity, once a method has been chosen. A CapHive support or super user's own method can be reset only by them or a super user. See the [Two-Factor Authentication guide](two_factor_authentication_user_guide).
 
 **Which permission do I need to manage users?**
 Creating users and changing roles, features or extended permissions needs the company admin role. Investor advisors cannot open the user list at all.
@@ -360,7 +370,10 @@ The login email changes immediately, and the copies of the email and phone held 
 They can no longer sign in; their records, notes, tasks and audit history are kept. If the entity is later re-activated, the user stays inactive until support switches them back on.
 
 **What happens when support logs in as a user?**
-The support user sees exactly what that user sees. It is only possible when the client has an enabled support mapping that whitelists that support user, and the audit trail records the real support user behind every action. See [Impersonation (Support)](#impersonation-support).
+The support user sees exactly what that user sees. It is only possible when the client has an enabled support mapping that whitelists that support user, and never for a user who switched off **Enable support**. The audit trail records the real support user behind every action. See [Impersonation (Support)](#impersonation-support).
+
+**How do I stop CapHive support from logging in as me?**
+Open your user page → **Edit**, switch off **Enable support** and **Save**. Click To Login and your emailed sign-in links then refuse any support user. Only you can switch it back on; it is also switched on again for everyone in your firm whenever support access to the firm is re-enabled.
 
 ### Troubleshooting and edge cases
 
