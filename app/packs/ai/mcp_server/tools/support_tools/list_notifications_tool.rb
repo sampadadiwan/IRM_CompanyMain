@@ -13,9 +13,12 @@ class ListNotificationsTool < ApplicationMcpTool
     record, message = McpRecordLookup.find(server_context[:user], record_type, record_id)
     return error(message) unless record
 
-    notifications = Noticed::Notification.joins(:event)
-                                         .where(noticed_events: { record_type: record.class.polymorphic_name, record_id: record.id })
-                                         .preload(:event, :recipient).order(created_at: :desc).limit(MAX_ROWS)
+    # X62 — the notifications themselves go through the notifications screen's scope too: opening the
+    # record is not enough, as an LP can open a GP's fund but must not see the notices other LPs got
+    notifications = Pundit.policy_scope(server_context[:user], Noticed::Notification)
+                          .joins(:event)
+                          .where(noticed_events: { record_type: record.class.polymorphic_name, record_id: record.id })
+                          .preload(:event, :recipient).order(created_at: :desc).limit(MAX_ROWS)
     json(notifications.map { |notification| row(notification) })
   end
 

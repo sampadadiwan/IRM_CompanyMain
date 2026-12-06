@@ -1,6 +1,6 @@
 # add-support-assistant — the Support Assistant never answers past the gate, never for another firm, and
 # never shows the read log to anyone but CapHive super users.
-# Worked examples: openspec/changes/add-support-assistant/business-rules.md (X2, X5, X8, X38, X39)
+# Worked examples: openspec/changes/add-support-assistant/business-rules.md (X2, X5, X8, X38, X39, X64)
 @support_assistant @security
 Feature: Support Assistant isolation
 
@@ -19,6 +19,21 @@ Feature: Support Assistant isolation
     Given Meera's role is not on the firm's allowed list
     When Meera posts the question "Why is my unfunded zero?" directly
     Then the question is refused and nothing is saved
+
+  # X64 — Error case: Meera switched to the investor persona — her lookups would reach the funds she is an LP
+  # in at other firms — so a question posted directly is refused, as the window is already hidden
+  Scenario: Direct question in the investor persona
+    Given Meera is in the investor persona
+    When Meera posts the question "Who was sent notices on Blue Peak Fund I?" directly
+    Then the question is refused and nothing is saved
+    And the model was not asked
+
+  # X64 — Error case: an RM's lookups reach the folios they manage at other firms, so an RM is refused too
+  Scenario: Direct question from an RM
+    Given Meera holds the RM role
+    When Meera posts the question "Who was sent notices on Blue Peak Fund I?" directly
+    Then the question is refused and nothing is saved
+    And the model was not asked
 
   # X8 — Error case: another firm's Support Assistant is refused
   Scenario: Another firm's assistant
