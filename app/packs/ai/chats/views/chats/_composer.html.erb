@@ -5,7 +5,7 @@
   items (Array<AiChatItem>, optional — the thread, for the follow-ups; read from the chat when the job
   re-renders the box).
 %>
-<%# H14 — the follow-ups above the box; the recent messages are enough to find the latest answer's. %>
+<%# H14 — the follow-ups under the box; the recent messages are enough to find the latest answer's. %>
 <% items = local_assigns[:items] ||
            chat.messages.where(role: %w[user assistant]).order(:id).last(20)
                .reject { |m| m.role == "assistant" && m.content.blank? }.map { |m| AiChatItem.from_message(m) } %>
@@ -30,5 +30,5 @@
 <%= render "ai_chat/composer", id: "chat-composer", form_url: send_message_chat_path(chat), field: :user_content,
                                question_id: "chat-question", ask_id: "chat-ask", value: local_assigns[:value],
                                running: running, placeholder: "Ask about #{chat.owner || 'this chat'}",
-                               above: render("ai_chat/follow_ups", items: items, id: "chat-follow-ups", running: running),
+                               below: render("ai_chat/follow_ups", items: items, id: "chat-follow-ups", running: running),
                                extras: extras, footer: footer %>

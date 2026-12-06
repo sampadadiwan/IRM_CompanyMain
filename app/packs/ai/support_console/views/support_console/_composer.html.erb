@@ -31,7 +31,8 @@
     <% end %>
   <% end %>
 <% end %>
-<% above = render("ai_chat/follow_ups", items: items, id: "support-console-follow-ups", running: running) %>
+<%# the follow-ups under the box %>
+<% below = render("ai_chat/follow_ups", items: items, id: "support-console-follow-ups", running: running) %>
 <% extras = capture do %>
   <% unless first_question %>
     <%# no-pii H22, H23, E82 — only before the first question; the hidden 0 is what an unticked switch sends. %>
@@ -79,4 +80,4 @@
                                hidden: { session_id: session&.id }, question_id: "support-console-question",
                                ask_id: "support-console-ask", value: failed_question, running: running,
                                placeholder: (session ? "Ask a follow-up" : "Ask anything about #{entity.name}"),
-                               before: before, above: above, extras: extras, stop_button: stop_button, footer: footer %>
+                               before: before, below: below, extras: extras, stop_button: stop_button, footer: footer %>

@@ -9,7 +9,7 @@
 <%# add-support-assistant — a turn still answering in its job keeps Ask disabled (card ①); the box sends a
     fresh request id so a double press is one question (E2). Other chats: never running, no id. %>
 <% background = BaseChatProvider.provider_class_for(support_agent).runs_in_background? %>
-<%# H14 — the follow-ups above the box. %>
+<%# H14 — the follow-ups under the box. %>
 <% items = local_assigns[:items] ||
            (session ? session.agent_chat_messages.order(:id).last(20).map { |m| AiChatItem.from_agent_chat_message(m) } : []) %>
 <%# E45 — always true or false: with no messages yet, items.last&.running? is nil, which the kit used to
@@ -55,6 +55,7 @@
                                question_id: "#{frame_id}-question", ask_id: "#{frame_id}-ask",
                                value: local_assigns[:value], running: running, placeholder: "Ask #{support_agent.name}",
                                pending: pending, pending_into: "#{frame_id}-thread-items", empty_id: "#{frame_id}-thread-empty",
-                               above: safe_join([page_chip, render("ai_chat/follow_ups", items: items, id: "#{frame_id}-follow-ups", running: running)]),
+                               above: page_chip,
+                               below: render("ai_chat/follow_ups", items: items, id: "#{frame_id}-follow-ups", running: running),
                                form_id: (form_id if background),
                                footer: footer %>

@@ -6,7 +6,7 @@
   re-renders the box).
 %>
 <% owner = chat.owner unless chat.owner.is_a?(User) %>
-<%# H14 — the follow-ups above the box; the recent messages are enough to find the latest answer's. %>
+<%# H14 — the follow-ups under the box; the recent messages are enough to find the latest answer's. %>
 <% items = local_assigns[:items] ||
            chat.messages.where(role: %w[user assistant]).order(:id).last(20)
                .reject { |m| m.role == "assistant" && m.content.blank? }.map { |m| AiChatItem.from_message(m) } %>
@@ -29,5 +29,5 @@
                                field: :query, question_id: "assistant-question", ask_id: "assistant-ask",
                                value: local_assigns[:value], running: running,
                                placeholder: "Ask anything about #{owner || 'your data'}",
-                               above: render("ai_chat/follow_ups", items: items, id: "assistant-follow-ups", running: running),
+                               below: render("ai_chat/follow_ups", items: items, id: "assistant-follow-ups", running: running),
                                extras: extras, footer: footer %>

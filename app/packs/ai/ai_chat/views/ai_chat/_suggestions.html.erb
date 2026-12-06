@@ -1,22 +1,31 @@
 <%#
   Suggested questions as button pairs: the text puts the question in the box to edit first; Ask
   (H17) sends it straight away. While a turn runs Ask is disabled (one question at a time, E4).
-  A question already asked stays, marked Asked (H18). Locals:
+  A question already asked stays, marked Asked (H18). A long question's whole text is its tooltip.
+  row: true (the follow-ups under the question box) — one line that scrolls sideways under a thin scrollbar (a plain
+  mouse wheel scrolls it too, ai-chat-thread#scrollSideways), each question cut with "…", so they never push the
+  conversation up; otherwise (an empty thread's starter questions) they wrap. Locals:
     id         String      DOM id of the group
     questions  Array<String>
     asked      Set<String>, optional
     running    Boolean
+    row        Boolean, optional — one sideways-scrolling line (default: wrap)
 %>
-<div class="d-flex flex-wrap gap-2 mb-2" id="<%= id %>">
+<% if local_assigns[:row] %>
+  <div class="d-flex flex-nowrap gap-2 mt-2 aic-suggestions" id="<%= id %>"
+       data-action="wheel->ai-chat-thread#scrollSideways:!passive">
+<% else %>
+  <div class="d-flex flex-wrap gap-2 mb-2" id="<%= id %>">
+<% end %>
   <% questions.each do |question| %>
     <% if local_assigns.fetch(:asked, Set.new).include?(question) %>
       <div class="btn-group btn-group-sm" role="group" data-role="asked">
-        <button type="button" class="btn btn-outline-secondary text-start" disabled><%= question %></button>
+        <button type="button" class="btn btn-outline-secondary text-start aic-suggestion-text" title="<%= question %>" disabled><%= question %></button>
         <button type="button" class="btn btn-secondary" disabled><i class="ti ti-check"></i>Asked</button>
       </div>
     <% else %>
       <div class="btn-group btn-group-sm" role="group">
-        <button type="button" class="btn btn-outline-primary text-start"
+        <button type="button" class="btn btn-outline-primary text-start aic-suggestion-text" title="<%= question %>"
                 data-action="ai-chat-thread#fill" data-prompt="<%= question %>"><%= question %></button>
         <button type="button" class="btn btn-primary flex-grow-0" title="Ask this now" aria-label="Ask: <%= question %>"
                 data-action="ai-chat-thread#askNow" data-prompt="<%= question %>"

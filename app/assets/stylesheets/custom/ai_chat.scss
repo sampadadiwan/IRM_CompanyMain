@@ -273,3 +273,18 @@
     .ai-chat .aic-panes > section { display: flex !important; }
   }
 }
+
+// Suggested questions under the question box (ai_chat/_suggestions, row: true): one row that scrolls sideways under a thin
+// scrollbar, so three long questions take one line, not three. A long question is cut with "…" (its whole text is the
+// button's tooltip) at most 70% of the row, so the next one peeks in and says the row scrolls; never below 10rem, so a
+// narrow row still shows readable words; Ask never shrinks.
+.aic-suggestions {
+  min-width: 0;            // never wider than the box: the row overflows (and scrolls) instead of widening
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;     // room for the scrollbar under the buttons
+  scrollbar-width: thin;
+  .btn-group { flex: 0 0 auto; max-width: unquote("min(32rem, 70%)"); }  // unquote: libsass would compute min() itself
+  .btn-group > .btn:last-child { flex-shrink: 0; white-space: nowrap; }
+  .aic-suggestion-text { min-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

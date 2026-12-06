@@ -11,7 +11,8 @@
     value        String, nil  text to put back in the box (a failed question, X4)
     running      Boolean      a turn is in progress: Ask is replaced by stop_button, or disabled
     before       SafeBuffer   markup before everything (e.g. a separate Stop form)
-    above        SafeBuffer   above the field (e.g. follow-ups)
+    above        SafeBuffer   above the field (e.g. the Support Assistant's page chip)
+    below        SafeBuffer   right under the field, above the footer (the follow-ups)
     extras       SafeBuffer   inside the field, left of the send button (model, mic, document)
     stop_button  SafeBuffer   shown instead of Ask while running (Support Console)
     footer       SafeBuffer   the line under the box
@@ -58,6 +59,7 @@
       </div>
     <% end %>
 
+    <%= local_assigns[:below] %>
     <%= local_assigns[:footer] %>
   </div>
 </div>
