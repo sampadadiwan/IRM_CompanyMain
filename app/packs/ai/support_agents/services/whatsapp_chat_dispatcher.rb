@@ -300,7 +300,8 @@ class WhatsappChatDispatcher
     when "LpAssistantAgent"
       InvestorAccess.exists?(entity_id: agent.entity_id, user_id: @user.id, approved: true)
     when "CustomerSupportAgent"
-      true
+      # X11 — the Support Assistant's switches decide, as on the web (add-support-assistant, card ②)
+      SupportAgentPolicy.new(@user, agent).support_assistant?
     else
       false
     end

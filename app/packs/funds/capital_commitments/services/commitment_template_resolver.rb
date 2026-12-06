@@ -1,14 +1,15 @@
 # CapitalCommitment#templates (CommitmentDocuments) for many commitments of one fund, from a few
-# queries instead of ~4 per commitment. Bulk paths ask it once per commitment - notice generation
-# (CapitalRemittanceDocJob, CapitalDistributionPaymentDocJob, CapitalCommitmentSoaJob) and the evergreen
-# dealing date page - so a 500-investor call issued ~2,000 template queries for the same few templates.
+# queries instead of ~2 per commitment. Bulk paths ask it once per commitment - notice generation
+# (CapitalRemittanceDocJob, CapitalDistributionPaymentDocJob, CapitalCommitmentSoaJob, the fund-wide
+# CapitalCommitmentDocJob) and the evergreen dealing date page - so a 500-investor call issued ~2,000
+# template queries for the same few templates.
 #
 # Build one per job / page and pass it along; never cached globally, so a template uploaded between two
-# runs is always seen. Same answer as commitment.templates(owner_tag, name:, id:), rule for rule:
+# runs is always seen. Same answer as commitment.templates(owner_tag, name:, id:), rule for rule
+# (docs/commitment_template_overrides.md):
 #  - the fund's templates of the tag (narrowed by name: / id: when given)
 #  - a commitment template with the SAME NAME as one of those overrides it (any tag - by name only)
-#  - when the commitment overrides any: with name: given, no fund templates; otherwise every fund
-#    document of the tag (templates or not, NOT narrowed by id:) whose name it did not override
+#  - the fund templates it did not override stay, from the SAME narrowed set (CO-H2)
 #  - one document per name, the highest id, in order of first appearance (#dedupe_templates_by_name)
 # Rows are read in id order: the original queries have no ORDER BY and come back in id order through
 # the per-owner index; pinning it keeps .first identical under any query plan.
@@ -16,6 +17,15 @@
 # Sharing the returned Documents across commitments is safe for doc generation: the generator only
 # reads a template, and copies its e-signatures / stamp papers per document (e_signatures_for dups).
 class CommitmentTemplateResolver
+  # The fund's own templates of the tag, one per name (the newest upload), in upload order - what a
+  # fund-wide "pick a template" list offers (the allocate screen, AllocationRun#statement_template_id).
+  # Never a commitment's override: a fund-wide run given one commitment's override id would render that
+  # commitment's custom template for every other investor.
+  def self.fund_templates(fund, owner_tag)
+    fund.documents.templates.where(owner_tag:).order(:id).to_a
+        .group_by(&:name).values.map { |same| same.max_by(&:id) }
+  end
+
   def initialize(fund)
     @fund = fund
     @by_query = {}
@@ -27,25 +37,19 @@ class CommitmentTemplateResolver
     return commitment.templates(owner_tag, name:, id:) if commitment.fund_id != @fund.id
 
     data = query_data(owner_tag, name, id)
+    # This commitment's overrides of the narrowed fund templates (same name)
     overrides = data[:overrides][commitment.id] || []
-    fund_side = if overrides.empty?
-                  data[:fund_templates]
-                elsif name
-                  []
-                else
-                  # where.not(name: ...) in SQL also drops NULL names, so this does too
-                  overridden = overrides.map(&:name)
-                  data[:fund_tagged].call.reject { |d| d.name.nil? || overridden.include?(d.name) }
-                end
+    overridden = overrides.map(&:name)
+    # Override wins: the narrowed fund templates minus the names this commitment replaced
+    fund_side = data[:fund_templates].reject { |d| overridden.include?(d.name) }
     # CommitmentDocuments#dedupe_templates_by_name
     (overrides + fund_side).group_by(&:name).values.map { |same| same.max_by(&:id) }
   end
 
   private
 
-  # Per (tag, name, id), loaded once: the fund's templates, every commitment override of those names
-  # (one query for all the fund's commitments), and - only when some commitment overrides - the fund's
-  # documents of the tag
+  # Per (tag, name, id), loaded once: the fund's templates, and every commitment override of those names
+  # (one query for all the fund's commitments)
   def query_data(owner_tag, name, id)
     @by_query[[owner_tag, name, id]] ||= begin
       # 1) fund.documents.templates.where(owner_tag:)[.where(name:)][.where(id:)]
@@ -61,9 +65,7 @@ class CommitmentTemplateResolver
                     Document.templates.where(owner_type: "CapitalCommitment", owner_id: @fund.capital_commitments.select(:id), name: names)
                             .order(:id).to_a.group_by(&:owner_id)
                   end
-      # 3) fund.documents.where(owner_tag:) - only read when a commitment overrides, so lazy
-      fund_tagged = nil
-      { fund_templates:, overrides:, fund_tagged: -> { fund_tagged ||= @fund.documents.where(owner_tag:).order(:id).to_a } }
+      { fund_templates:, overrides: }
     end
   end
 end

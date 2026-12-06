@@ -1,0 +1,86 @@
+# Ontology for InvestorKyc as exposed over MCP (add-support-assistant, new tool 2).
+---
+entity: investor_kyc
+label: Investor KYC
+model: InvestorKyc
+description: >-
+  The KYC record of an investor: whether it is verified, when it expires, how far the investor has
+  got with the form, and the amounts committed, called and collected under it.
+
+fields:
+  full_name:
+    type: string
+    description: Name on the KYC.
+    sortable: true
+  investor_name:
+    type: string
+    description: The investor the KYC belongs to.
+    sortable: true
+  kyc_type:
+    type: string
+    description: KYC type, e.g. "individual" or "non_individual".
+    sortable: true
+  verified:
+    type: boolean
+    description: Whether the fund manager has verified the KYC.
+    sortable: true
+  expiry_date:
+    type: date
+    description: Date the KYC expires.
+    sortable: true
+  submission_status:
+    type: string
+    description: How far the investor has got with the KYC form.
+    sortable: true
+  aml_status:
+    type: string
+    description: Result of the AML check.
+    sortable: true
+  docs_completed:
+    type: boolean
+    description: Whether every required document has been uploaded.
+    sortable: true
+  completed_by_investor:
+    type: boolean
+    description: Whether the investor completed the form themselves.
+    sortable: true
+  committed_amount:
+    type: money
+    stored_as: committed_amount_cents
+    currency: the KYC's commitments' currency
+    description: Total committed under this KYC.
+    sortable: true
+    aggregatable: false
+  created_at:
+    type: datetime
+    description: When the KYC was created.
+    sortable: true
+    groupable: false
+
+returned_only:
+  id:
+    type: integer
+    description: KYC ID — pass it as record_id with record_type "InvestorKyc" to the record tools.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the KYC.
+
+unavailable:
+  PAN:
+    reason: Personal identifier; never returned over MCP.
+  bank_account_number:
+    reason: Bank details are never returned over MCP.
+  address:
+    reason: Personal details are never returned over MCP.
+  birth_date:
+    reason: Personal details are never returned over MCP.
+
+caveats:
+  - Money filters take MAJOR units, not cents.
+
+tools:
+  list_investor_kycs:
+    kind: list
+    summary: >-
+      Use it for "why is this investor blocked / not verified / expired" questions: verified,
+      expiry_date and submission_status say where the KYC stands.

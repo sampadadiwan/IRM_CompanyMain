@@ -1,0 +1,153 @@
+# frozen_string_literal: true
+
+# Steps for features/api/mcp_coverage_tools.feature (add-support-assistant phases 5–7). Tools are called
+# over POST /mcp with the user's bearer token (McpHttpClient, mcp_transport_steps.rb).
+
+module McpCoverageToolsSteps
+  # Calls one tool over /mcp and keeps its text result
+  def mcp_call_tool(name, arguments)
+    @mcp_client ||= McpHttpClient.new(@mcp_token)
+    @mcp_response = @mcp_client.rpc("tools/call", params: { name:, arguments: })
+    reply = JSON.parse(@mcp_response.body)
+    expect(reply["error"]).to be_nil, "JSON-RPC error: #{reply['error']}"
+    @mcp_tool_text = Array(reply.dig("result", "content")).pluck("text").join("\n")
+  end
+
+  def cov_investor(name) = Investor.find_by!(investor_name: name)
+end
+World(McpCoverageToolsSteps)
+
+Given("Golden Angels has the investor {string} in {string} with a verified KYC expiring on {string}") do |name, city, expiry|
+  investor_entity = FactoryBot.create(:entity, entity_type: "Investor", name: "#{name} Family")
+  investor = FactoryBot.create(:investor, entity: @entity, investor_entity:, investor_name: name, city:)
+  FactoryBot.create(:investor_kyc, entity: @entity, investor:, full_name: name, verified: true, kyc_type: "individual",
+                                   expiry_date: Date.iso8601(expiry))
+end
+
+Given("Blue Peak, another firm, has the investor {string} and the formula {string}") do |investor_name, formula_name|
+  @blue_peak = FactoryBot.create(:entity, entity_type: "Investment Fund", name: "Blue Peak")
+  investor_entity = FactoryBot.create(:entity, entity_type: "Investor", name: "#{investor_name} Trust")
+  FactoryBot.create(:investor, entity: @blue_peak, investor_entity:, investor_name:)
+  fund = FactoryBot.create(:fund, entity: @blue_peak, name: "Blue Peak Fund I")
+  FactoryBot.create(:fund_formula, entity: @blue_peak, fund:, name: formula_name, enabled: true)
+end
+
+Given("Ravi Menon was sent the notice {string} which bounced") do |subject|
+  user = FactoryBot.create(:user, entity: cov_investor("Ravi Menon").investor_entity, first_name: "Ravi", last_name: "Menon")
+  event = Noticed::Event.create!(record: cov_investor("Ravi Menon"), params: { entity_id: @entity.id })
+  Noticed::Notification.create!(event:, recipient: user, subject:, email_sent: true, bounced_at: 1.day.ago, bounce_type: "Permanent",
+                                entity_id: @entity.id)
+end
+
+Given("an email to {string} bounced on {string}") do |email, date|
+  EmailBounceEvent.create!(entity_id: @entity.id, event_type: "bounce", bounce_type: "Permanent", recipient_email: email,
+                           diagnostic_code: "550 mailbox unavailable", occurred_at: Time.zone.parse("#{date} 10:00"))
+end
+
+Given("Golden Angels has an allocation run for {string} to {string} that succeeded") do |from, to|
+  fund = Fund.find_by(entity: @entity) || FactoryBot.create(:fund, entity: @entity, name: "Golden Angels Fund I")
+  # Inserted directly: creating a run through the model queues the run itself
+  AllocationRun.insert_all!([{ entity_id: @entity.id, fund_id: fund.id, user_id: @user.id, start_date: from, end_date: to,
+                               status: "Success", created_at: Time.current, updated_at: Time.current }])
+end
+
+Given("Golden Angels has the formula {string} described {string}") do |name, description|
+  fund = Fund.find_by(entity: @entity) || FactoryBot.create(:fund, entity: @entity, name: "Golden Angels Fund I")
+  FactoryBot.create(:fund_formula, entity: @entity, fund:, name:, description:, enabled: true)
+end
+
+Given("Golden Angels has the approval {string} with {int} approved and {int} pending") do |title, approved, pending|
+  approval = FactoryBot.create(:approval, entity: @entity, title:)
+  approval.update_columns(approved_count: approved, pending_count: pending)
+end
+
+Given("Golden Angels uploaded {string} with {int} rows, {int} failing with {string}") do |name, rows, failed, message|
+  # Inserted directly: creating an upload through the model starts the import
+  ImportUpload.insert_all!([{ name:, entity_id: @entity.id, owner_type: "Entity", owner_id: @entity.id, user_id: @user.id,
+                              import_type: "InvestorKyc", status: "Done", total_rows_count: rows,
+                              processed_row_count: rows - failed, failed_row_count: failed,
+                              row_errors: [{ "row" => 3, "error" => message }],
+                              created_at: Time.current, updated_at: Time.current }])
+end
+
+Given("Ravi Menon's city was changed to {string}") do |city|
+  cov_investor("Ravi Menon").update!(city:)
+end
+
+When("the MCP client calls {string} with {string}") do |name, json|
+  mcp_call_tool(name, JSON.parse(json))
+end
+
+When("the MCP client calls {string} with the investor {string}") do |name, investor_name|
+  mcp_call_tool(name, { "record_type" => "Investor", "record_id" => cov_investor(investor_name).id })
+end
+
+When("the MCP client calls {string} with Blue Peak's investor {string}") do |name, investor_name|
+  mcp_call_tool(name, { "record_type" => "Investor", "record_id" => cov_investor(investor_name).id })
+end
+
+When("the MCP client calls {string} for the formula {string}") do |name, formula_name|
+  mcp_call_tool(name, { "id" => FundFormula.find_by!(name: formula_name).id })
+end
+
+Then("the tool result names {string}") do |text|
+  expect(@mcp_tool_text).to include(text)
+end
+
+Then("the tool result does not name {string}") do |text|
+  expect(@mcp_tool_text).not_to include(text)
+end
+
+Then("the tool result is an error naming {string}") do |text|
+  expect(JSON.parse(@mcp_tool_text)).to include("error")
+  expect(@mcp_tool_text).to include(text)
+end
+
+Then("the tool result has no field named like {string}") do |words|
+  # Top-level keys, and the changed fields of a history row (its "fields" hash)
+  keys = Array(JSON.parse(@mcp_tool_text)).flat_map do |row|
+    next [] unless row.is_a?(Hash)
+
+    row.keys + (row["fields"].is_a?(Hash) ? row["fields"].keys : [])
+  end.uniq
+  words.split(", ").each { |word| expect(keys.grep(/#{word}/i)).to be_empty, "#{word} in #{keys}" }
+end
+
+Given("Ravi Menon's KYC address was changed to {string}") do |address|
+  InvestorKyc.find_by!(investor: cov_investor("Ravi Menon")).update!(address:)
+end
+
+When("the MCP client calls {string} with the KYC of {string}") do |name, investor_name|
+  kyc = InvestorKyc.find_by!(investor: cov_investor(investor_name))
+  mcp_call_tool(name, { "record_type" => "InvestorKyc", "record_id" => kyc.id })
+end
+
+# X49 — no longer a company admin: an employee with no access rights on any fund
+Given("Meera is an employee with no fund access") do
+  @user.remove_role(:company_admin)
+  @user.add_role(:employee)
+  @user.update!(curr_role: "employee")
+end
+
+# X50 — the investor persona, with the investor role allowed to use MCP
+Given("Meera works as an investor") do
+  @user.add_role(:investor)
+  @user.update!(curr_role: "investor")
+  setting = @entity.entity_setting
+  setting.mcp_allowed_roles_list = setting.mcp_allowed_roles_list | ["investor"]
+  setting.save!
+end
+
+Given("the MCP switch {string} is off for Golden Angels") do |switch|
+  case switch
+  when "CapHive permission"
+    @entity.permissions.unset(:enable_mcp)
+    @entity.save!(validate: false)
+  when "the firm's own switch" then @entity.entity_setting.update!(mcp_enabled: false)
+  when "Meera's role"
+    setting = @entity.entity_setting
+    setting.mcp_allowed_roles_list = ["investor"]
+    setting.save!
+  else raise "unknown switch #{switch}"
+  end
+end

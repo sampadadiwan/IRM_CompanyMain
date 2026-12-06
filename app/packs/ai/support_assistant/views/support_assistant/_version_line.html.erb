@@ -1,0 +1,14 @@
+<%#
+  H3 — under a Support Assistant answer: which app version the code tools read and when the data was
+  read, so an answer can be matched to a release later. From the message's metadata, never from the
+  answer text (the LLM cannot write it). Local: message (AgentChatMessage).
+  openspec/changes/add-support-assistant/design.md (card ①)
+%>
+<% meta = message&.metadata.to_h %>
+<% if meta["turn_status"] == "completed" && (meta["code_rev"].present? || meta["data_as_of"].present?) %>
+  <% data_as_of = (Time.zone.parse(meta["data_as_of"].to_s) rescue nil) %>
+  <div class="small text-body-secondary mt-1" data-role="support-assistant-version">
+    <%= ["Based on app version #{meta['code_rev'].presence || 'unknown'}",
+         ("data as of #{l(data_as_of)}" if data_as_of)].compact.join(" · ") %>
+  </div>
+<% end %>

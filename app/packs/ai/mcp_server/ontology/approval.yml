@@ -1,0 +1,58 @@
+# Ontology for Approval as exposed over MCP (add-support-assistant, new tool 9).
+---
+entity: approval
+label: Approval
+model: Approval
+description: >-
+  A request sent to investors to approve something (a document, a change), with each investor's
+  response.
+
+fields:
+  title:
+    type: string
+    description: What is being approved.
+    sortable: true
+  due_date:
+    type: date
+    description: Date responses are due.
+    sortable: true
+  approved:
+    type: boolean
+    description: Whether the approval has been approved by the fund manager to go out.
+    sortable: true
+  locked:
+    type: boolean
+    description: Whether responses are closed.
+    sortable: true
+  response_status:
+    type: string
+    description: Overall response status.
+    sortable: true
+  owner_type:
+    type: string
+    description: The kind of record the approval is about.
+    sortable: true
+
+returned_only:
+  id:
+    type: integer
+    description: Approval ID.
+  approved_count:
+    type: integer
+    description: Investors who approved.
+  rejected_count:
+    type: integer
+    description: Investors who rejected.
+  pending_count:
+    type: integer
+    description: Investors yet to respond.
+  view_link:
+    type: string
+    description: Relative CapHive URL for the approval.
+
+tools:
+  list_approvals:
+    kind: list
+    summary: >-
+      Use it for "why is this approval still open" questions: how many investors approved,
+      rejected or have not responded, and the due date.

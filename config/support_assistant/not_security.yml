@@ -1,0 +1,8 @@
+# Files whose names look like security code but are not, so the Support Assistant's code copy keeps
+# them (SupportConsoleCodeArchive.remove_excluded, variant :support_assistant). Every other file whose
+# name matches SECURITY_NAME_PATTERN (auth, token, session, password, otp, two_factor, oauth, security,
+# policy, secret, devise, doorkeeper, warden, credential) is left out of the copy.
+#
+# Add a path here only after reading the file: it must hold no sign-in, token, secret or access-control
+# logic. Reviewed 2026-12-05 against all 107 matches (openspec/changes/add-support-assistant, E22).
+- app/packs/ai/support_agents/models/agent_chat_session.rb # the chat conversation model

@@ -73,6 +73,24 @@ Then('the template resolver gives commitment {int} its own {string} template') d
   expect(picked.id).to eq(@overriding_template.id)
 end
 
+# "Notice A (own), Notice B (fund)": what #templates gives commitment N, each labelled by whose template it is.
+# The resolver must give the same (checked too), so this pins the rule itself, not just parity
+def expect_resolved_labels(position, owner_tag, expected, **)
+  commitment = @fund.capital_commitments.order(:id).to_a[position - 1]
+  label = ->(d) { "#{d.name} (#{d.owner_type == 'CapitalCommitment' ? 'own' : 'fund'})" }
+  expect(commitment.templates(owner_tag, **).map(&label)).to eq(expected.split(",").map(&:strip))
+  expect(CommitmentTemplateResolver.new(@fund).templates(commitment, owner_tag, **).map(&label)).to eq(expected.split(",").map(&:strip))
+end
+
+Then('commitment {int} resolves {string} to {string}') do |position, owner_tag, expected|
+  expect_resolved_labels(position, owner_tag, expected)
+end
+
+Then('commitment {int} resolves {string} with the id of fund template {string} to {string}') do |position, owner_tag, name, expected|
+  id = Document.find_by!(owner_type: "Fund", owner_id: @fund.id, name:).id
+  expect_resolved_labels(position, owner_tag, expected, id:)
+end
+
 # ── capital_call_entity_touch.feature ──────────────────────────────────────────────────────────────
 
 Given('the fund manager and investor entities were last updated a day ago') do

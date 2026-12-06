@@ -144,6 +144,31 @@ The agent can search your previous support conversations for context on recurrin
 - **Other organisations' data** — the agent is strictly scoped to your entity
 - **Highly technical or engineering-level questions** — for these, the agent will escalate to the support team
 
+### When the Support Assistant is switched on: "why" questions
+
+For organisations where CapHive has switched on the **Support Assistant**, the same chat also answers
+**"why"** questions about your own records, such as *"Why didn't Ravi get the call notice?"* or *"Why is my
+management fee this amount?"*. It works them out by looking at your organisation's data, as you, and at how
+CapHive calculates things, and then explains the result in plain words.
+
+- **The suggestions change** to why-questions, for example "Why didn't this capital call notice go out to
+  everyone?".
+- **Your question gets an "Investigating…" line** while it is worked on, with short steps under it such as
+  "Looking up investors" or "Reading how the app works this out". You can leave the window open; the answer
+  appears by itself.
+- **The answer uses cards**: a **Summary**, then key figures, checks and **What to do** where they help.
+- **Under each answer** a grey line reads *Based on app version … · data as of …*. Quote it if you report the
+  answer to CapHive support; it tells them exactly which release and which moment the answer was based on.
+- **It explains, it never shows code** or internal names, and it never shows passwords or keys.
+- **Access questions get one fixed reply.** If the answer depends on something you may not see, it says:
+  *"You don't have access to this, or it isn't available to you. Please contact support if you think you
+  should."* It does not explain access rules.
+- **Limits:** 50 questions per person per day and 2,000 characters per question.
+
+Who has it: CapHive switches it on per organisation, and your company admin must also have **AI client
+integration** on in Settings with your role allowed. Investor (LP) logins never get it, on the web or on
+WhatsApp.
+
 ---
 
 ## Understanding Responses
@@ -318,6 +343,29 @@ Your session returns to normal and the "has been escalated" note stops appearing
 
 **What happens when I start a new conversation?**
 The old session is saved in **History** and the agent starts without its context. It can still search your past conversations when a question refers back to them.
+
+### The Support Assistant ("why" questions)
+
+**Why does my chat show "Investigating…" instead of answering at once?**
+Your organisation has the Support Assistant switched on, so each question is worked out in the background: it looks up your records and how CapHive calculates them before answering. That takes longer than a guide lookup, usually under a minute. The steps under "Investigating…" show what it is doing; the answer replaces them by itself, so you do not need to refresh. See [When the Support Assistant is switched on](#when-the-support-assistant-is-switched-on-why-questions).
+
+**Why did the assistant only say "You don't have access to this, or it isn't available to you"?**
+The answer needed a record or a feature you may not see, or that is not available to your organisation. The assistant never explains access rules, so this one reply is all it gives. If you think you should have access, contact your company admin or CapHive support; they can check your role and the feature switches.
+
+**What does "Based on app version … · data as of …" under an answer mean?**
+It is the CapHive release the assistant read and the time it read your data. If you report an answer as wrong, include this line so the support team can see exactly what the assistant was looking at; a later release or later data can give a different answer.
+
+**Can the Support Assistant change my data?**
+No. Every lookup is read-only and runs as you, so it sees exactly what you can see on screen and nothing more. To change something, follow the **What to do** steps in the answer yourself.
+
+**What happens if I ask more than 50 questions in a day?**
+The next question is not sent and the chat says *"You've reached today's limit of 50 questions. Please try again tomorrow or contact support."* The limit is per person and starts again the next day; it only applies to this chat.
+
+**My answer says "The answer was interrupted. Please ask again." Why?**
+The background work stopped before it finished, for example during a CapHive release. Nothing was changed; ask the question again.
+
+**Why can't I see the Support Assistant when a colleague can?**
+It needs three switches: CapHive's permission for your organisation, your admin's **AI client integration** setting, and your role being one of the allowed roles there. If your colleague has it and you do not, your role is most likely not allowed; ask your company admin. It is also hidden when CapHive support is logged in as you.
 
 ### Troubleshooting and edge cases
 

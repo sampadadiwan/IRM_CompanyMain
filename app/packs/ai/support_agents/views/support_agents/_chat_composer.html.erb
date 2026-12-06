@@ -6,13 +6,40 @@
   optional — the thread, for the follow-ups; read from the session when the box is re-rendered alone).
 %>
 <% frame_id = agent_chat_frame_id(support_agent) %>
+<%# add-support-assistant — a turn still answering in its job keeps Ask disabled (card ①); the box sends a
+    fresh request id so a double press is one question (E2). Other chats: never running, no id. %>
+<% background = BaseChatProvider.provider_class_for(support_agent).runs_in_background? %>
 <%# H14 — the follow-ups above the box. %>
 <% items = local_assigns[:items] ||
            (session ? session.agent_chat_messages.order(:id).last(20).map { |m| AiChatItem.from_agent_chat_message(m) } : []) %>
+<%# E45 — always true or false: with no messages yet, items.last&.running? is nil, which the kit used to
+    write as running-value="" — Stimulus reads that as true and disabled Ask in every new conversation. %>
+<% running = background && items.last.present? && items.last.running? ? true : false %>
 <% pending = capture do %>
   <%= render "ai_chat/question", item: AiChatItem.transient(dom_id: "#{frame_id}-pending-question", role: "user", content: "") %>
   <%= render "ai_chat/answer", item: AiChatItem.transient(dom_id: "#{frame_id}-pending-answer", role: "assistant", status: :running),
                                mode: :rich %>
+<% end %>
+<%# add-support-assistant § 12 — this page as a chip above the box: on, the question is asked about it;
+    one click leaves it out (H35, E46). The record was checked again as this user when the window opened
+    (SupportAssistantPageRef); its fields go back with the question so the server checks them once more. %>
+<% page_ref = background ? local_assigns[:page_ref] : nil %>
+<% form_id = "#{frame_id}-form" %>
+<%# capture returns nil when nothing is drawn (no page): safe_join below takes that %>
+<% page_chip = capture do %>
+  <% if page_ref %>
+    <div class="d-flex align-items-center gap-2 mb-2 small aic-page-ref" id="<%= frame_id %>-page-ref">
+      <input type="checkbox" class="btn-check" id="<%= frame_id %>-include-page" name="include_page" value="1"
+             form="<%= form_id %>" autocomplete="off" <%= "checked" if local_assigns.fetch(:include_page, true) %>>
+      <label class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1 mw-100 aic-page-ref-chip"
+             for="<%= frame_id %>-include-page"
+             title="On: your question is about this page. Click to leave the page out of the question.">
+        <i class="ti ti-file-text"></i><span class="text-truncate">This page: <%= page_ref.chip_text %></span>
+      </label>
+      <span class="text-body-secondary aic-page-ref-on">Included in your question</span>
+      <span class="text-body-secondary aic-page-ref-off">Left out — click to include</span>
+    </div>
+  <% end %>
 <% end %>
 <% footer = capture do %>
   <% if local_assigns[:value].present? %>
@@ -21,9 +48,13 @@
 <% end %>
 <%= render "ai_chat/composer", id: "#{frame_id}-composer", form_url: support_agent_chats_path(support_agent), field: :message,
                                hidden: { chattable_type: chattable.class.name, chattable_id: chattable.id,
-                                         session_id: session&.id, new_session: (1 if new_session) },
+                                         session_id: session&.id, new_session: (1 if new_session) }
+                                         .merge(background ? { request_id: SecureRandom.uuid } : {})
+                                         .merge(page_ref ? { page_type: page_ref.type, page_id: page_ref.id, page_path: page_ref.path,
+                                                             page_label: page_ref.label }.compact : {}),
                                question_id: "#{frame_id}-question", ask_id: "#{frame_id}-ask",
-                               value: local_assigns[:value], running: false, placeholder: "Ask #{support_agent.name}",
+                               value: local_assigns[:value], running: running, placeholder: "Ask #{support_agent.name}",
                                pending: pending, pending_into: "#{frame_id}-thread-items", empty_id: "#{frame_id}-thread-empty",
-                               above: render("ai_chat/follow_ups", items: items, id: "#{frame_id}-follow-ups", running: false),
+                               above: safe_join([page_chip, render("ai_chat/follow_ups", items: items, id: "#{frame_id}-follow-ups", running: running)]),
+                               form_id: (form_id if background),
                                footer: footer %>

@@ -41,22 +41,27 @@ module CommitmentDocuments
   end
 
   # Retrieves the templates to be used for rendering as Investor Statement, FRA etc.
+  # Per-commitment customisation: a template on this commitment with the SAME NAME as one of the fund's
+  # templates replaces it - for this commitment only (docs/commitment_template_overrides.md).
+  #   - the fund's templates of the tag, narrowed by name: / id: when given
+  #   - each one this commitment overrides (same name, any tag) is swapped for the commitment's own
+  #   - the rest stay the fund's - the SAME narrowed set, so a picked id: or name: never widens to every
+  #     other template of the tag (CO-H2: a statement run for "Quarterly Statement" used to hand an
+  #     overriding folio every other statement template too)
   def templates(owner_tag, name: nil, id: nil)
+    # 1) The fund's templates of the tag, narrowed as asked
     fund_templates = fund.documents.templates.where(owner_tag:)
     fund_templates = fund_templates.where(name:) if name
     fund_templates = fund_templates.where(id:) if id
     # Loaded once: their names come from the loaded rows, and the same rows are returned when nothing overrides them
     fund_templates = fund_templates.to_a
     fund_template_names = fund_templates.map(&:name)
-    # Try and get the template from the capital_commitment which override the fund templates
-    commitment_templates = documents.templates.where(name: fund_template_names)
+    # 2) This commitment's own templates that override one of those by name (none to look for without fund templates)
+    commitment_templates = fund_template_names.empty? ? [] : documents.templates.where(name: fund_template_names).to_a
 
-    if commitment_templates.present?
-      template_names = commitment_templates.pluck(:name)
-      # Get the fund templates that are not overridden by the commitment
-      # If a name is specified and we found commitment_templates, then dont get any fund_templates
-      fund_templates = name ? [] : fund.documents.where(owner_tag:).where.not(name: template_names)
-    end
+    # 3) Override wins: drop the fund templates the commitment replaced, keep the others of the narrowed set
+    overridden_names = commitment_templates.map(&:name)
+    fund_templates = fund_templates.reject { |template| overridden_names.include?(template.name) } if overridden_names.any?
 
     # Legacy data can hold two live templates with the same owner_tag AND name on one owner
     # (a revised template uploaded without deleting the old one; Document now validates
@@ -80,7 +85,7 @@ module CommitmentDocuments
 
   # Keeps one Document per name, the most recently created (highest id). Commitment-level
   # overrides are listed before fund-level ones by the caller, and the two sets never share
-  # a name (fund templates overridden by the commitment are excluded above), so the
+  # a name (fund templates overridden by the commitment are dropped above), so the
   # collapse only ever removes true duplicates within the same owner. Order of first
   # appearance is preserved so job notification numbering stays deterministic.
   def dedupe_templates_by_name(templates)

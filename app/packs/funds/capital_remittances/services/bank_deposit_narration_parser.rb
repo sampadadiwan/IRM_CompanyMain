@@ -46,6 +46,13 @@ module BankDepositNarrationParser
     { 'ICIC' => IciciNarrationParser, 'UTIB' => AxisNarrationParser } # Axis Bank, fka UTI Bank - IFSC prefix predates the rebrand
   end
 
+  # US statements carry the account's ABA routing number instead of an IFSC
+  # ("Account: 000000123456    ABA: 021000021"). JPMorgan Chase's routing numbers by region.
+  def aba_modules
+    %w[021000021 322271627 071000013 044000037 072000326 083000137 102001017 103000648 111000614 122100024 267084131 325070760]
+      .index_with { JpmcNarrationParser }
+  end
+
   # Backward-compatible top-level entry point for a caller that hasn't resolved a bank module
   # yet (e.g. an ad-hoc one-off narration with no sheet context). Prefer `detect_bank(sheet)`
   # + `bank.parse(remark)` when a sheet is available, since that's what actually picks the
@@ -59,8 +66,8 @@ module BankDepositNarrationParser
                confidence: :none, internal: false, notes: 'no known narration pattern matched; needs manual review')
   end
 
-  # Scans the first few rows of a sheet's account-statement header for "IFSC: XXXX..." and
-  # maps the 4-letter bank code to its parser module. Falls back to FallbackNarrationParser
+  # Scans the first few rows of a sheet's account-statement header for "IFSC: XXXX..." (or a
+  # US statement's "ABA: <routing number>") and maps it to its parser module. Falls back to FallbackNarrationParser
   # (not an error) for a bank with no dedicated module yet - a new statement export should
   # still parse via whatever generic patterns apply, not block entirely on an unrecognized
   # IFSC prefix.
@@ -69,6 +76,9 @@ module BankDepositNarrationParser
       sheet.row(r).each do |cell|
         m = cell.to_s.match(/IFSC:\s*([A-Z]{4})/)
         return bank_modules[m[1]] || FallbackNarrationParser if m
+
+        aba = cell.to_s.match(/ABA:\s*(\d{9})/)
+        return aba_modules[aba[1]] || FallbackNarrationParser if aba
       end
     end
     FallbackNarrationParser
@@ -92,7 +102,7 @@ module BankDepositNarrationParser
       next unless headers
 
       bank = detect_bank(sheet)
-      narration_col_name = headers.include?('Transaction Remarks') ? 'Transaction Remarks' : 'Particulars'
+      narration_col_name = NARRATION_HEADERS.find { |h| headers.include?(h) }
       entries = each_deposit_narration(sheet, header_row_index: header_row_index, headers: headers)
       next if entries.empty?
 
@@ -132,12 +142,15 @@ module BankDepositNarrationParser
     unmatched.map(&:last).each { |result| result.notes = explanations[result.raw] if explanations[result.raw] }
   end
 
+  # The narration column's header in each known layout: ICICI, Axis, JPMorgan Chase (JPMC Access)
+  NARRATION_HEADERS = ['Transaction Remarks', 'Particulars', 'Description'].freeze
+
   # Scans the first 15 rows for the header row (identified by the narration column's header
-  # cell) and returns [row_index, header_cells], or nil if neither known layout is found.
+  # cell) and returns [row_index, header_cells], or nil if no known layout is found.
   def find_header_row(sheet)
     (1..[sheet.last_row, 15].min).each do |r|
       row = sheet.row(r)
-      return [r, row] if row.include?('Transaction Remarks') || row.include?('Particulars')
+      return [r, row] if NARRATION_HEADERS.any? { |h| row.include?(h) }
     end
     nil
   end
@@ -153,20 +166,26 @@ module BankDepositNarrationParser
     return [] unless headers
 
     sl_col = headers.index('Sl No') || headers.index('S.No')
-    narration_col = headers.index('Transaction Remarks') || headers.index('Particulars')
-    deposit_col = headers.index('Deposit (Cr)')
+    narration_col = NARRATION_HEADERS.filter_map { |h| headers.index(h) }.first
+    # ICICI "Deposit (Cr)"; JPMC "Credit Amount" (its debits sit in "Debit Amount")
+    deposit_col = headers.index('Deposit (Cr)') || headers.index('Credit Amount')
     drcr_col = headers.index('Debit/Credit')
     # Neither column present means this layout has no way to tell a deposit from a withdrawal
     # at all - bail out rather than fall through to `row[nil] == 'CR'`, which would raise.
     return [] if deposit_col.nil? && drcr_col.nil?
 
     amount_col = deposit_col || headers.index('Amount (INR)')
-    tran_id_col = headers.index('Tran Id')
-    date_col = headers.index('Value Date') || headers.index('Transaction Date')
+    # ICICI "Tran Id"; JPMC "Bank Reference" (the bank's own id for the transaction)
+    tran_id_col = headers.index('Tran Id') || headers.index('Bank Reference')
+    date_col = headers.index('Value Date') || headers.index('Transaction Date') || headers.index('As Of Date')
+    # JPMC writes its text dates month first ("06/02/2026" is 2 June); the Indian layouts day first
+    us_dates = headers.include?('As Of Date')
 
     ((header_row_index + 1)..sheet.last_row).filter_map do |r|
       row = sheet.row(r)
       next if sl_col && !row[sl_col].is_a?(Numeric) # skip TOTAL/opening-balance/footer rows
+      # A layout with no serial column (JPMC): a footer / total row has no date
+      next if sl_col.nil? && date_col && row[date_col].blank?
 
       remark = row[narration_col]
       next unless remark
@@ -179,7 +198,7 @@ module BankDepositNarrationParser
         remark: remark,
         amount: amount_col ? parse_statement_amount(row[amount_col]) : nil,
         tran_id: tran_id_col ? row[tran_id_col].to_s.strip.presence : nil,
-        value_date: date_col ? parse_statement_date(row[date_col]) : nil
+        value_date: date_col ? parse_statement_date(row[date_col], us: us_dates) : nil
       }
     end
   end
@@ -205,11 +224,20 @@ module BankDepositNarrationParser
   # e.g. "02/06/2026" as Feb 6 instead of Jun 2). Tried explicitly in that order; returns nil
   # rather than raising for anything else, since a missing payment_date should never block
   # the rest of the pipeline.
-  def parse_statement_date(value)
+  # us: true (a JPMC statement) reads a numeric text date month first ("06/02/2026" = 2 June).
+  def parse_statement_date(value, us: false)
     return value.to_date if value.respond_to?(:to_date) && !value.is_a?(String)
 
     str = value.to_s.strip
     return nil if str.empty?
+
+    if us
+      begin
+        return Date.strptime(str, '%m/%d/%Y')
+      rescue ArgumentError, TypeError
+        nil # fall through to the shared formats below
+      end
+    end
 
     begin
       Date.strptime(str, '%d/%b/%Y')

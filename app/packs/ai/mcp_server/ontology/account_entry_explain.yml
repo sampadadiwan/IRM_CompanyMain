@@ -1,0 +1,35 @@
+# The explanation of one account entry, over MCP (add-support-assistant, new tool 8). A separate
+# entity from account_entry so list_account_entries' surface is unchanged.
+---
+entity: account_entry_explain
+label: Account Entry Explanation
+model: AccountEntry
+description: >-
+  How one ledger (account) entry was produced: the formula that made it, its description and the
+  breakdown of the values that went into the amount.
+
+tools:
+  explain_account_entry:
+    kind: detail
+    summary: >-
+      Use it after list_account_entries to explain one entry's amount. Pass both the id and the
+      reporting_date from that list (entries are stored per reporting date).
+    params:
+      id:
+        type: integer
+        description: Account entry ID, from list_account_entries.
+        required: true
+      reporting_date:
+        type: string
+        format: date
+        description: The entry's reporting_date (YYYY-MM-DD), from list_account_entries.
+        required: true
+    returns:
+      name: Entry name.
+      entry_type: Entry type.
+      reporting_date: Reporting date.
+      amount: The amount, in the entry's currency.
+      folio_id: The investor folio it belongs to.
+      formula: The formula expression that produced it.
+      description: The formula's description.
+      breakdown: The values that went into the amount, by name.

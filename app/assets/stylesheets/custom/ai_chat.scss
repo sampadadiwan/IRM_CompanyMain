@@ -234,6 +234,28 @@
 
   .ai-chat .aic-panes { height: 100% !important; min-height: 0; }
   .aic-window-handle { cursor: grab; }
+
+  // The Support Assistant on every page opens wide and centred (add-support-assistant H37): all four
+  // insets 0 with auto margins centre a fixed box of known size. Dragging or resizing sets left/top
+  // inline (right/bottom auto), which turns the auto margins to 0, so both still work; so does maximise.
+  // No min(): this app's Sass compiler takes min() for its own function and rejects calc() inside it.
+  &.aic-window-medium {
+    inset: 0;
+    margin: auto;
+    width: 960px;
+    max-width: calc(100vw - 48px);
+    height: 80vh;
+    max-height: calc(100vh - 48px);
+    // Maximised: the whole screen, as every other window
+    &.aic-maximized { max-width: none; max-height: none; margin: 0; }
+  }
+
+  // This page's chip above the box (H35, E46): filled while it is in the question, struck through when
+  // left out, and the words beside it say which (two spans; the one that does not apply is hidden).
+  .aic-page-ref-chip { max-width: 70%; }
+  .btn-check:not(:checked) + .aic-page-ref-chip span { text-decoration: line-through; }
+  .btn-check:checked ~ .aic-page-ref-off,
+  .btn-check:not(:checked) ~ .aic-page-ref-on { display: none; }
   // The list is the Conversations view (or beside the thread when maximised); the page's
   // show/hide-sidebar buttons and the composer's fade do not apply in a window.
   .ai-chat .aic-sidebar { display: none !important; }

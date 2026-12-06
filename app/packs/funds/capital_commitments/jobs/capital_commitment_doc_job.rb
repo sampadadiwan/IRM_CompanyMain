@@ -64,17 +64,32 @@ class CapitalCommitmentDocJob < DocGenJob
   # another fund's document id finds nothing, so the run stops with "No templates found" and never
   # renders that template or deletes this commitment's same-named generated documents.
   # Tests M9-X1, M9-H1 — features/security/security_review_2026_10_funds.feature
+  #
+  # Override wins (docs/commitment_template_overrides.md): when the picked id is a fund template, each
+  # commitment gets its own same-named template if it has one, else the fund's. The fund page's
+  # "Generate <template>" always sends the fund template's id, so this used to give every folio the fund's
+  # version and ignore its override (CO-H3). Tests CO-H3, CO-E2, CO-E4, CO-E5 — features/fund/commitment_template_override.feature
   def resolve_templates(model)
-    if @template_id.present?
-      # The commitment being generated for (or the one the job was started for, during the input check)
-      commitment = model || (@capital_commitment_id.present? && models.first)
+    if @template_id.present? && model.present?
+      # The fund template picked: this commitment's same-named override, or that fund template (one resolver per
+      # run - a few queries for the whole fund, not a few per commitment). Narrowed by id inside @fund, so another
+      # fund's or firm's id finds nothing here (M9-H1, M9-X1)
+      picked = (@template_resolver ||= CommitmentTemplateResolver.new(@fund)).templates(model, "Commitment Template", id: @template_id)
+      # Not a fund template: this commitment's own override, picked by its id on the commitment page (M9-H2).
+      # Read only when the id is no fund template, so a fund-wide run never asks per commitment
+      picked.empty? ? model.documents.templates.where(id: @template_id).to_a : picked
+    elsif @template_id.present?
+      # The input check (no model yet): is the picked id one of the templates this run may use at all?
+      # The commitment the job was started for, if it was started for one
+      commitment = @capital_commitment_id.present? && models.first
       # The fund's own Commitment Template with this id (M9-H1)
       allowed = @fund.documents.templates.where(owner_tag: "Commitment Template", id: @template_id).to_a
       # ... or this commitment's own override template with this id, as offered on the commitment page (M9-H2)
       allowed += commitment.documents.templates.where(id: @template_id).to_a if commitment
       allowed
     elsif model.present?
-      model.templates("Commitment Template", id: @template_id)
+      # Generate All: every fund Commitment Template, each swapped for this commitment's override where it has one
+      model.templates("Commitment Template")
     else
       @fund.documents.templates.where(owner_tag: "Commitment Template")
     end

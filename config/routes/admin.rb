@@ -2,6 +2,8 @@ namespace :admin do
   resources :validation_rules
   resources :validation_rule_overrides
   resources :support_console_queries, only: %i[index show]
+  # add-support-assistant (card ⑧): the read log, super users only
+  resources :support_assistant_reads, only: %i[index show]
 
   namespace :paper_trail do
     resources :versions, except: :index

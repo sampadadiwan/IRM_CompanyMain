@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -5697,6 +5697,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
     t.index ["document_folder_id"], name: "index_support_agents_on_document_folder_id"
     t.index ["entity_id"], name: "index_support_agents_on_entity_id"
     t.index ["form_type_id"], name: "index_support_agents_on_form_type_id"
+  end
+
+  create_table "support_assistant_reads", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "entity_id", null: false
+    t.bigint "agent_chat_session_id"
+    t.bigint "agent_chat_message_id"
+    t.string "request_id", limit: 64
+    t.string "tool", limit: 60, null: false
+    t.string "argument_summary"
+    t.string "outcome", limit: 10, null: false
+    t.string "reason", limit: 60
+    t.boolean "flagged", default: false, null: false
+    t.string "code_rev", limit: 64, null: false
+    t.datetime "created_at", null: false
+    t.index ["agent_chat_session_id"], name: "index_support_assistant_reads_on_agent_chat_session_id"
+    t.index ["entity_id", "created_at"], name: "index_support_assistant_reads_on_entity_id_and_created_at"
+    t.index ["flagged", "created_at"], name: "index_support_assistant_reads_on_flagged_and_created_at"
+    t.index ["request_id"], name: "index_support_assistant_reads_on_request_id"
+    t.index ["user_id", "created_at"], name: "index_support_assistant_reads_on_user_id_and_created_at"
   end
 
   create_table "support_client_mappings", force: :cascade do |t|

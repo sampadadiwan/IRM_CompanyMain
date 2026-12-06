@@ -105,90 +105,26 @@ class McpController < ActionController::API
     render json: { error: e.message }, status: :unauthorized
   end
 
-  # Enforces two-level MCP governance before allowing tool execution.
-  # Level 1: CapHive admin gate — entity.permissions.enable_mcp? (bitflag, managed at /admin/entities)
-  # Level 2: Entity admin gate — entity_setting.mcp_enabled? (boolean, managed at /entities/edit)
-  # Level 3: Role allowlist — entity_setting.mcp_allowed_roles_list
-  # Level 4: Client allowlist — entity_setting.mcp_allowed_clients_list (optional); client kinds,
-  #          matched by the token's app redirect URI (McpClientRegistry), not its self-chosen name
+  # Enforces MCP governance before allowing tool execution — the four levels live in McpGovernance,
+  # shared with the Support Assistant (openspec/changes/add-support-assistant, card ②). The codes and
+  # texts below are what clients have always received (E39).
   # @return [void] renders JSON-RPC error (codes -32000 to -32003) and halts on denial
   def enforce_entity_governance!
-    unless @mcp_entity.permissions.enable_mcp?
-      render json: {
-        jsonrpc: "2.0", id: nil,
-        error: { code: -32_000, message: "MCP is not available for this organization. Contact CapHive to enable AI client integration." }
-      }, status: :forbidden
-      return
-    end
+    application = @mcp_token&.application
+    reason = McpGovernance.check(user: @mcp_user, entity: @mcp_entity, application: application)
+    return if reason == :ok
 
-    setting = @mcp_entity.entity_setting
-
-    unless setting&.mcp_enabled?
-      render json: {
-        jsonrpc: "2.0", id: nil,
-        error: { code: -32_001, message: "MCP is not enabled for this organization. Contact your administrator to enable AI client integration." }
-      }, status: :forbidden
-      return
-    end
-
-    allowed_roles = setting.mcp_allowed_roles_list
-    unless allowed_roles.any? { |role| @mcp_user.has_role?(role) }
-      render json: {
-        jsonrpc: "2.0", id: nil,
-        error: { code: -32_002, message: "Your role does not have MCP access. Contact your administrator to update allowed roles." }
-      }, status: :forbidden
-      return
-    end
-
-    allowed_clients = setting.mcp_allowed_clients_list
-    if allowed_clients.present?
-      application = @mcp_token&.application
-
-      # M2-4 — an app that merely calls itself "Claude" is not the Claude kind: the kind comes from
-      # where its codes are sent. Legacy name entries still match for one release (see the registry).
-      # docs/security/security_review_2026_10.md "Authentication and session — Medium / Low", M2.
-      unless McpClientRegistry.allowed?(application, allowed_clients)
-        render json: {
-          jsonrpc: "2.0", id: nil,
-          error: { code: -32_003, message: "This AI client (#{McpClientRegistry.label_for(application)}) is not authorized for your organization." }
-        }, status: :forbidden
-      end
-    end
+    code, message = if reason == :client_not_allowed
+                      # M2-4 — named by its kind from the redirect URI, not its self-chosen name
+                      [-32_003, "This AI client (#{McpClientRegistry.label_for(application)}) is not authorized for your organization."]
+                    else
+                      McpGovernance::ERRORS.fetch(reason)
+                    end
+    render json: { jsonrpc: "2.0", id: nil, error: { code:, message: } }, status: :forbidden
   end
 
-  # @return [Array<Class>] MCP tool classes accessible by the current user
+  # @return [Array<Class>] MCP tool classes accessible by the current user (one list, McpToolRegistry)
   def authorized_tools
-    [
-      # Fund tools
-      ListFundsTool,
-      GetFundDetailsTool,
-      ListFundRatiosTool,
-      ListFundEventsTool,
-      ListFundDeadlinesTool,
-      # Capital tools
-      ListCapitalCallsTool,
-      ListCapitalCommitmentsTool,
-      ListCapitalDistributionsTool,
-      ListCapitalRemittancesTool,
-      ListCapitalRemittancePaymentsTool,
-      ListCapitalDistributionPaymentsTool,
-      # Portfolio tools
-      ListPortfolioCompaniesTool,
-      GetPortfolioCompanyDetailsTool,
-      GetPortfolioCompanySnapshotTool,
-      ListPortfolioInvestmentsTool,
-      ListPortfolioKpisTool,
-      ListValuationsTool,
-      # Cap table tools
-      GetCapTableTool,
-      GetInvestmentsInCapTableTool,
-      # Document tools
-      ListDocumentsTool,
-      GetDocumentTool,
-      # Commitment tools
-      GetCommitmentDetailsTool,
-      ListFundUnitsTool,
-      ListAccountEntriesTool
-    ].select { |t| t.accessible_by?(@mcp_user) }
+    McpToolRegistry.for(@mcp_user)
   end
 end

@@ -14,6 +14,7 @@ import { Controller } from "@hotwired/stimulus"
 //   t / n / e  quick-add a task / note / event to this page's record (QUICK_CAPTURE_KEYS) - Ctrl+T can't be used:
 //              every browser keeps it for "new tab" and never passes it to the page
 //   q          open / close the Quick view sidebar of this page's record
+//   s          open the Support Assistant, where this user has it (any page; add-support-assistant H36)
 //
 // Entries are read from the page, so they inherit its permissions and translations:
 //   * On this page  - <script type="application/json" data-page-actions> blocks
@@ -125,6 +126,15 @@ export default class extends Controller {
     if (event.key.toLowerCase() === "q" && this.quickCaptureAllowed()) {
       event.preventDefault()
       this.toggleQuickView()
+      return
+    }
+
+    // H36 — S opens the Support Assistant on any page that has it (the layout draws it only for users who
+    // may use it). After the pending-g branch, so "g s" still goes to Investors (E49); after the typing
+    // guard, so an "s" typed in a box stays an "s" (E50).
+    if (event.key.toLowerCase() === "s" && document.querySelector("[data-support-assistant-window]")) {
+      event.preventDefault()
+      window.dispatchEvent(new CustomEvent("support-assistant:open"))
       return
     }
 

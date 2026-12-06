@@ -16,9 +16,10 @@ Feature: FM User Chat with Customer Support Agent
     Then the agent should call the SearchUserGuidesTool
     And the response should reference the capital calls user guide
 
+  # add-support-assistant D7 — data questions go through the MCP lookups (as the user), not raw SQL
   Scenario: FM user asks a data-specific question
     When I send the message "How many funds do I have?"
-    Then the agent should call the FmRunQueryTool
+    Then the agent is offered the data lookups and not the SQL tool
     And the response should include data from the entity's funds
 
   Scenario: FM user rates a response positively

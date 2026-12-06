@@ -666,7 +666,15 @@ class Document < ApplicationRecord
     %w[approved_by folder e_signatures capital_commitment investor_kyc]
   end
 
+  # In memory only (no column): the template this one was swapped in for by name - a KYC's own template standing in
+  # for the picked fund statement template (KycDocGenJob#with_kyc_overrides). An override needs no tag, so it is
+  # generated as the template it replaces would be, e.g. as a statement (period in the name, as_of, statement folder)
+  attr_accessor :stands_in_for
+
   def is_soa_template?
+    # An untagged override of a statement template is a statement (CO-H6)
+    return true if stands_in_for&.is_soa_template?
+
     !!((tag_list&.downcase =~ /\b#{Regexp.escape('soa')}\b/) ||
     (owner_tag&.downcase =~ /\b#{Regexp.escape('soa')}\b/) ||
     (tag_list&.downcase =~ /\b#{Regexp.escape('investor statement')}\b/) ||
