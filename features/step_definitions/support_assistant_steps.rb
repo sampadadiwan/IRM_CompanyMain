@@ -686,7 +686,8 @@ Given("Meera uses the Support Assistant on WhatsApp") do
   @entity.save!(validate: false)
   # WhatsApp offers only the agents of firms with an LLM key (SupportAgent.for_user); the model stays scripted
   @entity.entity_setting.update!(openai_api_key: "sk-test")
-  @user.update_columns(call_code: "91", phone: FactoryBot.dialable_phone_for("91"))
+  # Her own WhatsApp switch is on: only then does WhatsApp answer her number (whatsapp-assistant-trust, D1)
+  @user.update_columns(call_code: "91", phone: FactoryBot.dialable_phone_for("91"), whatsapp_enabled: true)
   @sa_whatsapp_sent = []
   allow(WhatsappGeneralNotification).to receive(:send_session_message) do |params, **|
     @sa_whatsapp_sent << params[:message]

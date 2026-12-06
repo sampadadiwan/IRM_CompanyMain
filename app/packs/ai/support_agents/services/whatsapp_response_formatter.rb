@@ -9,8 +9,9 @@
 #   ```code```
 #
 # HTML tags and chart rendering blocks are stripped; HTML and Markdown tables become one card
-# per row (see #render_card). Message length is capped at 4096 characters (WATI session
-# message limit).
+# per row (see #render_card); "- " / "* " list items become "• " bullets (W9). An answer longer than
+# WATI's 4,096-character session message limit is not cut: .split breaks it into several messages
+# between paragraphs (W16).
 #
 class WhatsappResponseFormatter
   WATI_MAX_LENGTH = 4096
@@ -27,6 +28,43 @@ class WhatsappResponseFormatter
     new(text).format
   end
 
+  # W16 — the formatted text as WhatsApp messages of at most WATI_MAX_LENGTH characters, split at
+  # paragraph breaks, then line breaks, and only as a last resort inside a line
+  #
+  # @param text [String] formatted text
+  # @return [Array<String>] the messages, in order (none for blank text)
+  def self.split(text, limit: WATI_MAX_LENGTH)
+    parts = []
+    current = +""
+    text.to_s.strip.split(/\n{2,}/).each do |paragraph|
+      pieces = paragraph.length <= limit ? [paragraph] : split_long(paragraph, limit)
+      pieces.each do |piece|
+        joined = current.empty? ? piece : "#{current}\n\n#{piece}"
+        if joined.length <= limit
+          current = joined
+        else
+          parts << current unless current.empty?
+          current = piece.dup
+        end
+      end
+    end
+    parts << current unless current.empty?
+    parts
+  end
+
+  # A paragraph over the limit: by lines, and a line over the limit in fixed slices
+  def self.split_long(paragraph, limit)
+    paragraph.split("\n").flat_map { |line| line.length <= limit ? [line] : line.scan(/.{1,#{limit}}/m) }
+             .each_with_object([]) do |line, chunks|
+      if chunks.any? && (chunks.last.length + 1 + line.length) <= limit
+        chunks[-1] = "#{chunks.last}\n#{line}"
+      else
+        chunks << line.dup
+      end
+    end
+  end
+  private_class_method :split_long
+
   def initialize(text)
     @text = text.to_s
     @tables = []
@@ -40,11 +78,10 @@ class WhatsappResponseFormatter
     result = strip_html_tags(result)
     result = convert_markdown_tables(result)
     result = outside_code_blocks(result) do |part|
-      squeeze_spaces(convert_headers(convert_bold(convert_markdown_links(part))))
+      squeeze_spaces(convert_bullets(convert_headers(convert_bold(convert_markdown_links(part)))))
     end
     result = result.gsub(TABLE_PLACEHOLDER) { @tables[::Regexp.last_match(1).to_i] }
-    result = normalize_whitespace(result)
-    truncate(result)
+    normalize_whitespace(result)
   end
 
   private
@@ -155,6 +192,17 @@ class WhatsappResponseFormatter
       .gsub(/__(.+?)__/, '*\1*')
   end
 
+  # W9 — "- item" / "* item" list lines become "• item"; a nested item becomes "◦ item" behind an em
+  # space per level (em spaces survive #squeeze_spaces, which runs next). WhatsApp shows "- " literally,
+  # and a "* " line start reads like a stray bold marker. A "---" rule is not a list item (no space
+  # after the first dash), and neither is a "*bold*" line start.
+  def convert_bullets(text)
+    text.gsub(/^([ \t]*)[-*+][ \t]+(?=\S)/) do
+      depth = ::Regexp.last_match(1).length / 2
+      depth.zero? ? "• " : "#{"\u2003" * depth}◦ "
+    end
+  end
+
   # Convert Markdown headers (## Heading) to *Heading* (WhatsApp bold line)
   def convert_headers(text)
     text.gsub(/^\#{1,6}\s+(.+)$/) { "*#{::Regexp.last_match(1)}*" }
@@ -173,11 +221,5 @@ class WhatsappResponseFormatter
   # Collapse excessive blank lines but preserve paragraph breaks
   def normalize_whitespace(text)
     text.gsub(/\n{3,}/, "\n\n").strip
-  end
-
-  def truncate(text)
-    return text if text.length <= WATI_MAX_LENGTH
-
-    "#{text[0, WATI_MAX_LENGTH - 3]}..."
   end
 end

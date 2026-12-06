@@ -2,9 +2,10 @@
 
 ## Purpose
 
-Lets investors chatting with the AI assistant on WhatsApp choose an assistant, a fund, or an
-option the assistant offers by tapping an interactive list or reply button, while typed numbers
-and names keep working.
+Lets investors chat with their fund manager's AI assistant on WhatsApp: questions are answered
+straight away in one conversation, an assistant or an option the assistant offers is chosen by
+tapping an interactive list or reply button (typed numbers and names keep working), and answers
+are laid out to read well on a phone.
 
 ## Requirements
 
@@ -20,11 +21,11 @@ as the numbered text would be.
 - **THEN** the investor receives one reply-button message with those three buttons, in that order
 
 #### Scenario: Six choices become a list
-- **WHEN** the chat offers six fund choices
+- **WHEN** the chat offers six choices
 - **THEN** the investor receives one list message with six rows, in the offered order
 
 #### Scenario: Eleven choices fall back to numbered text
-- **WHEN** the chat offers eleven fund choices
+- **WHEN** the chat offers eleven choices
 - **THEN** the investor receives a text message listing them as "1 - …" to "11 - …" followed by "Reply with the number."
 
 #### Scenario: WhatsApp rejects the interactive message
@@ -38,36 +39,84 @@ description SHALL carry the full choice text, cut to 72 characters. Titles withi
 be unique; when shortening makes two titles equal, the system SHALL make them distinct. A list's
 button text SHALL be at most 20 characters.
 
-#### Scenario: Long fund name in a list
-- **WHEN** a fund list includes "Domestic Opportunities Fund (INR)"
-- **THEN** its row title is at most 24 characters ending in "…" and its description is "Domestic Opportunities Fund (INR)"
+#### Scenario: Long name in a list
+- **WHEN** a list includes "Domestic Opportunities Advisors"
+- **THEN** its row title is at most 24 characters ending in "…" and its description is "Domestic Opportunities Advisors"
 
 #### Scenario: Two choices shorten to the same title
 - **WHEN** two choices share their first 24 characters
 - **THEN** their row titles in the list differ
 
-### Requirement: Assistant and fund menus are interactive
-The assistant menu SHALL be offered as choices with the list button text "Choose", and the fund
-menu as choices with the list button text "Choose fund", following the interactive-message rule
-above. Selecting a fund SHALL reply "Great! I'll answer your questions about *<fund name>*. What
-would you like to know?" Typing a choice's number, or its full name ignoring case, SHALL select it
-as before; typing "menu" SHALL restart the conversation.
+### Requirement: The assistant menu is interactive and named by fund manager
+When more than one assistant is available, the system SHALL offer one choice per assistant: an LP
+Assistant named by its fund manager, the Support Assistant as "Platform support", with the list
+button text "Choose", following the interactive-message rule above. Only assistants whose fund
+manager has WhatsApp switched on SHALL be offered. With one available assistant there SHALL be no
+menu. Typing a choice's number, or its full name ignoring case, SHALL select it; typing "menu" SHALL
+restart the conversation. There SHALL be no fund menu: the LP Assistant answers about all of the
+investor's funds with that fund manager, as the web chat does.
 
-#### Scenario: Investor taps a fund in the list
-- **WHEN** an investor with six accessible funds taps the row for "One (INR)" in the fund list
-- **THEN** that fund is selected and the investor receives "Great! I'll answer your questions about *One (INR)*. What would you like to know?"
+#### Scenario: Investor taps a fund manager in the list
+- **WHEN** an investor with LP Assistants at four fund managers taps "Beta Partners" in the list
+- **THEN** Beta Partners' assistant is selected
 
-#### Scenario: Investor types a fund number
-- **WHEN** the investor replies "2" to the fund list
-- **THEN** the second fund in the list is selected
+#### Scenario: Investor types a fund manager's number
+- **WHEN** the investor replies "2" to the list
+- **THEN** the second fund manager in the list is selected
 
-#### Scenario: Investor types a fund name
-- **WHEN** the investor replies "one (inr)" to the fund list
-- **THEN** the fund "One (INR)" is selected
+#### Scenario: Fund manager without WhatsApp
+- **WHEN** an investor's second fund manager has WhatsApp switched off
+- **THEN** no menu is shown and the first fund manager's assistant answers
 
-#### Scenario: Investor taps the investment assistant
-- **WHEN** an investor with two assistants taps "Investment queries" in the assistant list
-- **THEN** the LP assistant is selected and the fund choice follows
+### Requirement: A question is answered in one conversation
+The first question SHALL be answered as soon as the assistant is known; a question sent before an
+assistant is chosen SHALL be held and answered once it is, and a question typed at the menu instead
+of a choice SHALL replace the held one and re-offer the menu. A greeting alone SHALL get the LP
+Assistant's welcome with three starter questions to tap ("My commitments", "Payments due", "Latest
+statement"), each reaching the assistant as the full question. Every later question SHALL continue
+the same conversation. A message that is only a goodbye ("thanks", "bye", "done") SHALL end it; the
+same words inside a question SHALL NOT.
+
+#### Scenario: Question answered straight away
+- **WHEN** an investor with one fund manager sends "What is my commitment?"
+- **THEN** the assistant answers it, with no menu
+
+#### Scenario: Question held for the choice
+- **WHEN** an investor with two fund managers sends "How many funds am I invested in?" and taps "Beta Partners"
+- **THEN** Beta Partners' assistant answers "How many funds am I invested in?"
+
+#### Scenario: Follow-up question
+- **WHEN** the investor asks a second question after the first answer
+- **THEN** it is answered in the same conversation, with no menu
+
+#### Scenario: Goodbye word inside a question
+- **WHEN** the investor sends "Is my payment done?"
+- **THEN** the assistant answers it
+
+### Requirement: Messages are delivered reliably
+A message delivered twice by the provider SHALL be answered once. Messages a user sends while an
+answer is on its way SHALL be answered one at a time, in the order sent. A message with no text
+(voice note, image) SHALL get "I can only read text messages for now. Please type your question." An
+answer that fails SHALL get "Sorry, something went wrong while answering that. Please try again in a
+minute." A number on no user's profile SHALL get one reply a day saying it isn't linked to an account.
+
+#### Scenario: Duplicate delivery
+- **WHEN** the provider posts the same message twice
+- **THEN** the assistant is asked once
+
+#### Scenario: Messages while an answer is on its way
+- **WHEN** the investor sends two messages while an earlier answer is being worked out
+- **THEN** both are answered afterwards, in the order sent
+
+### Requirement: Answers read well on a phone
+On WhatsApp the LP Assistant SHALL lead with the direct answer and its key figure in bold, then short
+"Label: value" lines, one block per fund, exact amounts in the fund's currency and dates as
+"Aug 19, 2026". Tables SHALL become one card per row and list items "•" bullets. An answer over
+4,096 characters SHALL be sent as several messages split between paragraphs, with nothing cut off.
+
+#### Scenario: Long answer
+- **WHEN** the answer is two paragraphs of 3,000 characters
+- **THEN** the investor receives two messages that together hold the whole answer
 
 ### Requirement: The assistant can offer choices on WhatsApp
 On WhatsApp only, the assistant SHALL be instructed that when it needs the investor to choose, it
@@ -119,8 +168,8 @@ investor selecting the reply's title, whether or not the message also has text. 
 log the raw reply payload of each such message.
 
 #### Scenario: List reply without text
-- **WHEN** the webhook receives a message whose list reply has the title "One (INR)" and whose text is empty
-- **THEN** the chat handles it as the investor choosing "One (INR)"
+- **WHEN** the webhook receives a message whose list reply has the title "Delta Advisors" and whose text is empty
+- **THEN** the chat handles it as the investor choosing "Delta Advisors"
 
 #### Scenario: Button reply
 - **WHEN** the webhook receives a message with a button reply titled "Distributions"

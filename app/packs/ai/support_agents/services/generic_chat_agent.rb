@@ -182,8 +182,9 @@ class GenericChatAgent < SupportAgentService
 
     channel = ctx[:channel] || "web"
 
-    # Save user message (a background turn saved it already, with its placeholder answer)
-    session.agent_chat_messages.create!(role: "user", content: ctx[:user_message], channel: channel) unless ctx[:assistant_message]
+    # Save user message — unless it is saved already: a background turn saves it with its placeholder answer,
+    # and WhatsApp saves a question held for a menu choice when it arrives (whatsapp-assistant-trust D7, E9)
+    session.agent_chat_messages.create!(role: "user", content: ctx[:user_message], channel: channel) unless ctx[:assistant_message] || ctx[:question_message]
 
     # Prepend escalation notice if session was previously escalated
     ai_response = ctx[:ai_response]
@@ -222,8 +223,10 @@ class GenericChatAgent < SupportAgentService
     message
   end
 
+  # E8 — questions and answers only: WhatsApp menus, taps and refusals (whatsapp_in / whatsapp_out) are in the
+  # transcript, never in the model's history
   def load_conversation_history(chat_session, chat, exclude_ids: [])
-    messages = chat_session.agent_chat_messages.order(:created_at)
+    messages = chat_session.agent_chat_messages.model_history.order(:created_at)
     messages = messages.where.not(id: exclude_ids) if exclude_ids.any?
     messages.each do |msg|
       chat.add_message(role: msg.role, content: msg.content)

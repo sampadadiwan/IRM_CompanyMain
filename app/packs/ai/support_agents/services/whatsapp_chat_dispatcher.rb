@@ -3,57 +3,98 @@
 # Orchestrates inbound WhatsApp conversations.
 #
 # Responsibilities:
-#   1. Identify the user and entity from the incoming message.
-#   2. Find or create a WhatsApp-channel AgentChatSession.
-#   3. Drive a state machine through:
-#        nil / awaiting_agent_selection → handle_agent_selection
-#        awaiting_fund_selection        → handle_fund_selection
-#        active                         → handle_message (or feedback)
-#   4. Call GenericChatAgent for active sessions and return the response via WATI.
+#   1. Identify who is writing: every login on the sender's number with WhatsApp switched on
+#      (WhatsappLogins; openspec/changes/whatsapp-assistant-trust, design D1, D2). The session decides which
+#      of them is acting; a fresh conversation starts as the first.
+#   2. Find or create the number's WhatsApp AgentChatSession — the ONE session the whole conversation
+#      lives in: menu state (wa_state / wa_metadata) and the assistant's messages alike (W3).
+#   3. Drive a small state machine:
+#        nil                       → handle_new_session (pick the assistant, or offer a menu)
+#        awaiting_agent_selection  → handle_agent_selection
+#        active                    → handle_active_session (questions, offered options, feedback)
+#      "awaiting_fund_selection" is a state older releases left behind; such a session starts over (W14).
+#   4. Call GenericChatAgent for questions and send the reply via WATI.
+#   5. Save the whole conversation (whatsapp-assistant-trust, design D6, D7): every inbound message is saved on
+#      arrival as "whatsapp_in" and relabelled "user" if it reaches the assistant; every bot message is saved as
+#      "whatsapp_out". The assistant's answers are saved by GenericChatAgent, as on the web. Only user and
+#      assistant rows are the model's history (E8).
 #
-# The dispatcher only owns channel-specific concerns (menus, fund selection,
-# feedback prompts, response formatting). The agent layer remains channel-agnostic.
+# A session is one assistant and one login (design D4): picking a different one after questions were answered
+# moves on to a new session, so each fund manager's conversations hold only what was asked of them (E11, X4).
+#
+# The LP Assistant has no fund picker: like the web chat (chattable: the user), it answers across every
+# fund the investor holds with that fund manager (W5). A question sent before the assistant is chosen is
+# held and answered once it is (W2).
+#
+# Worked examples (W1…W17): features/ai/whatsapp_assistant_flow.feature
 #
 # @see WhatsappAgentJob
+# @see WhatsappInbox
 # @see GenericChatAgent
 # @see WhatsappResponseFormatter
 class WhatsappChatDispatcher
   SESSION_TIMEOUT = 30.minutes
 
   MENU_KEYWORD_REGEX = /\A\s*(menu)\s*\z/i
-  GOODBYE_KEYWORD_REGEX = /\b(thanks|bye|done)\b/i
+  # W10 — a goodbye only when it is the whole message: "Is my payment done?" is a question
+  GOODBYE_KEYWORD_REGEX = /\A\s*(?:ok(?:ay)?[\s,]+)?(?:thanks?(?:\s+you)?|thank\s*you|thx|ty|bye|good\s*bye|done)[\s.!🙏👍]*\z/i
+  # W2 / W6 — a greeting is not a question to hold: "hi" gets the welcome, not an answer
+  GREETING_REGEX = /\A\s*(?:hi+|hello|hey+|hii+|namaste|good\s+(?:morning|afternoon|evening)|start)[\s.!👋]*\z/i
 
   # List / button texts (WhatsApp allows 20 characters)
   AGENT_BUTTON_TEXT = "Choose"
-  FUND_BUTTON_TEXT = "Choose fund"
   # WhatsApp's limit on the body of a button or list message
   INTERACTIVE_BODY_LIMIT = 1024
 
-  # Agent menu: the button title (fits 20 characters) and the explanation shown above the buttons
-  AGENT_MENU_LABELS = {
-    "LpAssistantAgent" => ["Investment queries", "view fund data, SOA, performance"],
-    "CustomerSupportAgent" => ["Platform support", "how-to questions, troubleshooting"]
-  }.freeze
+  # What each assistant is for, under its name in the menu
+  LP_MENU_ABOUT = "your investments with them"
+  SUPPORT_MENU_ABOUT = "how-to questions and troubleshooting"
 
-  # @param user_id [Integer]
+  # W4 — the LP Assistant's welcome offers three questions to tap: the button title (20 characters) and
+  # the question it asks in full
+  LP_STARTER_QUESTIONS = [
+    { "title" => "My commitments", "text" => "What are my commitments and unfunded amounts?" },
+    { "title" => "Payments due", "text" => "Do I have any capital call payments due?" },
+    { "title" => "Latest statement", "text" => "Send me my latest statement of account." }
+  ].freeze
+
+  # The bot's own messages. WhatsApp formatting: *bold*, _italic_, "• " bullets, short lines.
+  SUPPORT_START_MESSAGE = "I'd like assistance with the platform."
+  ERROR_MESSAGE = "Sorry, something went wrong while answering that. Please try again in a minute."
+  TEXT_ONLY_MESSAGE = "I can only read text messages for now. Please type your question."
+  GOODBYE_MESSAGE = "Glad I could help 🙏\nMessage me any time you have another question."
+  NO_ASSISTANT_MESSAGE = "Sorry, no assistant is available for your account on WhatsApp yet.\n" \
+                         "Please contact your fund manager."
+  MENU_HINT = "Type *menu* at any time to come back here."
+  # metadata["kind"] of a saved fund-manager menu (whatsapp_out)
+  AGENT_MENU_KIND = "agent_menu"
+
+  # @param wa_id [String] the sender's number (country code + phone), as WATI sends it
   # @param message_text [String]
   # @param conversation_id [String] WATI conversation ID from the inbound webhook
-  def self.call(user_id:, message_text:, conversation_id: nil)
-    new(user_id: user_id, message_text: message_text, conversation_id: conversation_id).call
+  def self.call(wa_id:, message_text:, conversation_id: nil)
+    new(wa_id:, message_text:, conversation_id:).call
   end
 
-  def initialize(user_id:, message_text:, conversation_id: nil)
-    @user_id = user_id
-    @user            = User.find_by(id: user_id)
+  def initialize(wa_id:, message_text:, conversation_id: nil)
+    @wa_id           = wa_id.to_s
+    # D1, D2 — the logins on this number whose own WhatsApp switch is on
+    @logins          = WhatsappLogins.on_number(@wa_id).enabled
+    # The acting login: the first until the session says otherwise (find_or_create_wa_session)
+    @user            = @logins.first
     @message         = message_text.to_s.strip
     @conversation_id = conversation_id.presence
   end
 
   def call
+    # The job checked the switch before queueing; a login switched off since then gets no answer
     unless @user
-      send_unrecognised_user_message
+      Rails.logger.warn "[WhatsappChatDispatcher] no login with WhatsApp on for ...#{@wa_id.last(4)}"
       return
     end
+
+    # W11 — a voice note, image or sticker arrives with no text: say so rather than ask the assistant ""
+    return send_message(TEXT_ONLY_MESSAGE) if @message.empty?
 
     session = find_or_create_wa_session
 
@@ -62,18 +103,32 @@ class WhatsappChatDispatcher
       return
     end
 
+    # H4, E9 — saved on arrival, so it sits before the replies it gets; relabelled if it is asked
+    @session = session
+    @inbound = record("whatsapp_in", @message)
+
     case session.wa_state
     when nil
       handle_new_session(session)
     when "awaiting_agent_selection"
       handle_agent_selection(session)
-    when "awaiting_fund_selection"
-      handle_fund_selection(session)
     when "active"
+      # X5 — the LP access (or the assistant) went away mid-conversation: start over, which offers what is left.
+      # The Support Assistant is left to its own gate in limits_refused?, which says it is no longer available (X69).
+      if session.support_agent.agent_type == "LpAssistantAgent" && current_choice(session).nil?
+        reset_session(session)
+        return handle_new_session(session)
+      end
       handle_active_session(session)
+    else
+      # W14 — a session an older release left waiting for a fund starts over
+      reset_session(session)
+      handle_new_session(session)
     end
   rescue StandardError => e
-    Rails.logger.error "[WhatsappChatDispatcher] error for user=#{@user_id}: #{e.class} — #{e.message}\n#{e.backtrace.first(5).join("\n")}"
+    Rails.logger.error "[WhatsappChatDispatcher] error for user=#{@user&.id}: #{e.class} — #{e.message}\n#{e.backtrace&.first(5)&.join("\n")}"
+    # W15 — never leave the investor waiting in silence
+    send_error_message
   end
 
   private
@@ -83,23 +138,27 @@ class WhatsappChatDispatcher
   def find_or_create_wa_session
     session = AgentChatSession
               .joins(:support_agent)
-              .where(analyst_id: @user.id, channel: "whatsapp", status: "active")
+              .where(analyst_id: @logins.map(&:id), channel: "whatsapp", status: "active")
               .where("agent_chat_sessions.updated_at > ?", SESSION_TIMEOUT.ago)
-              .order(updated_at: :desc)
+              # A split updates both sessions at once: the newer (higher id) one is the live conversation
+              .order(updated_at: :desc, id: :desc)
               .first
 
-    return session if session
+    if session
+      # The login this conversation is with acts for the number (E13: any login's message continues it)
+      @user = session.analyst
+      return session
+    end
 
-    # Create a skeleton session without a support_agent; we'll assign it after
-    # agent selection. Use the first enabled chat agent as a placeholder because
-    # the association is NOT NULL. We'll overwrite it when selection is made.
-    placeholder_agent = eligible_agents.first
-    @agent = placeholder_agent
-    return send_no_assistant_available_message if placeholder_agent.nil?
+    # Create a skeleton session; the association is NOT NULL, so the first choice stands in
+    # until one is picked.
+    placeholder = choices.first
+    return send_no_assistant_available_message if placeholder.nil?
 
+    @user = placeholder.user
     AgentChatSession.create!(
       analyst: @user,
-      support_agent: placeholder_agent,
+      support_agent: placeholder.agent,
       channel: "whatsapp",
       status: "active",
       wa_state: nil,
@@ -111,16 +170,16 @@ class WhatsappChatDispatcher
 
   # Called when a session is brand-new (wa_state = nil).
   def handle_new_session(session)
-    agents = eligible_agents
-    if agents.empty?
-      send_message("Sorry, no AI assistants are available for your account at this time.")
-      return
-    end
+    return send_message(NO_ASSISTANT_MESSAGE) if choices.empty?
 
-    if agents.size == 1
-      auto_select_agent(session, agents.first)
+    # W2 — a question sent before the assistant is chosen is answered once it is; a greeting is not held (W6)
+    hold_question(session) unless greeting? || MENU_KEYWORD_REGEX.match?(@message)
+
+    if choices.size == 1
+      # W1, H1, E2 — one choice across every login: no menu
+      select_choice(session, choices.first)
     else
-      present_agent_menu(session, agents)
+      present_agent_menu(session)
     end
   end
 
@@ -134,64 +193,24 @@ class WhatsappChatDispatcher
     options = WhatsappOptions.from_metadata((session.wa_metadata || {})["agent_options"])
     return handle_new_session(session) unless options
 
-    # H5 tapped, or typed number / name
+    # W2 tapped, or typed number / name
     choice = options.match(@message)
     unless choice
-      offer("Please choose one of these.", options, button_text: AGENT_BUTTON_TEXT)
+      # W7 — something else typed at the menu: hold the newest question and ask for the choice again
+      hold_question(session) unless greeting?
+      offer(choose_again_text(session), options, button_text: AGENT_BUTTON_TEXT, kind: AGENT_MENU_KIND)
       return
     end
 
-    @agent = SupportAgent.find_by(id: choice.dig("value", "support_agent_id"))
-    unless @agent
-      Rails.logger.error "[WhatsappChatDispatcher] Invalid agent selection for user=#{@user_id}; message - #{@message}"
-      send_message("Sorry, we couldn't find that agent. Please try again.")
-      return
-    end
-
-    session.update!(support_agent: @agent)
-
-    if @agent.agent_type == "LpAssistantAgent"
-      transition_to_fund_selection(session)
-    else
-      session.update!(wa_state: "active")
-
-      # Transform the selection message to something meaningful before processing
-      # This prevents the AI from saying "I don't understand '2'"
-      @message = "I'd like assistance with the platform."
-      handle_message(session)
-    end
-  end
-
-  # Called when wa_state = "awaiting_fund_selection".
-  def handle_fund_selection(session)
-    if MENU_KEYWORD_REGEX.match?(@message)
+    # D3 — the tapped choice names the assistant and the login it answers as
+    picked = choices.find { |offered| offered.matches?(choice["value"]) }
+    unless picked
+      Rails.logger.error "[WhatsappChatDispatcher] Invalid agent selection for user=#{@user.id}; message - #{@message}"
       reset_session(session)
       return handle_new_session(session)
     end
 
-    metadata = session.wa_metadata || {}
-    fund_options = metadata["fund_options"]
-
-    unless fund_options
-      # First pass — present fund menu
-      present_fund_menu(session)
-      return
-    end
-
-    # H1 tapped, E1 typed number, E2 typed name. The fund id comes from the saved set, which was
-    # built from Fund.for_investor(@user) — never from the reply itself.
-    options = WhatsappOptions.from_metadata(fund_options)
-    choice = options&.match(@message)
-
-    unless choice
-      options ? offer("Please choose a fund.", options, button_text: FUND_BUTTON_TEXT) : present_fund_menu(session)
-      return
-    end
-
-    metadata["selected_fund_id"] = choice.dig("value", "fund_id")
-    session.update!(wa_state: "active", wa_metadata: metadata)
-
-    send_message("Great! I'll answer your questions about *#{choice['text']}*. What would you like to know?")
+    select_choice(session, picked)
   end
 
   # Called when wa_state = "active".
@@ -221,14 +240,14 @@ class WhatsappChatDispatcher
       # Non-feedback reply — fall through to process as a new message
     end
 
+    # W10 — only a message that is nothing but a goodbye ends the chat
     if GOODBYE_KEYWORD_REGEX.match?(@message)
-      send_message("Thanks for chatting! If you have more questions, just send another message.")
-      support_agent = session.support_agent
-      send_feedback_prompt(session) if support_agent.agent_type == "CustomerSupportAgent"
+      send_message(GOODBYE_MESSAGE)
+      send_feedback_prompt(session) if session.support_agent.agent_type == "CustomerSupportAgent"
       return
     end
 
-    # H4, E7, E9 — a tapped or typed offered choice reaches the assistant as its full text;
+    # H4, E7, E9, W4 — a tapped or typed offered choice reaches the assistant as its full text;
     # E8, X3 — anything else is a new question and goes as typed
     chosen = pending&.match(@message)
     @message = chosen["text"] if chosen
@@ -240,56 +259,67 @@ class WhatsappChatDispatcher
 
   def handle_message(session)
     support_agent = session.support_agent
-    chattable = resolve_chattable(session, support_agent)
+    target = chattable_for(support_agent)
 
-    if support_agent.agent_type == "LpAssistantAgent" && chattable.nil?
-      session.update!(wa_state: "awaiting_fund_selection")
-      present_fund_menu(session)
-      return
-    end
+    # F4 — X69, E55, E56: the Support Assistant's gate; E3, E4 — the limits, for both assistants (design D9)
+    return if limits_refused?(session, support_agent)
 
-    # F4 — X69, E55, E56: the Support Assistant's gate and limits, on every question (the LP Assistant is untouched)
-    return if support_assistant_refused?(session, support_agent)
+    # W3 — the assistant answers in THIS session. GenericChatAgent only uses a named session that is the
+    # analyst's, with this agent, record and channel — so the session carries the record first. Before
+    # this, the agent made its own session, the dispatcher found that one (with no menu state) on the
+    # next message, and every second question went back to the menu.
+    session.update!(chattable: target) unless session.chattable == target
+
+    # D7, E9 — the saved row of what is asked (the held question, or this message as typed) becomes the
+    # question; GenericChatAgent then neither saves it again nor gives it to the model twice. A tapped starter
+    # stays a tap, and the assistant saves the full question it stands for.
+    question_row = @question_row || (@inbound if @inbound&.content == @message)
+    question_row&.update!(role: "user")
 
     result = GenericChatAgent.call(
       support_agent_id: support_agent.id,
       analyst_id: @user.id,
-      target: chattable,
+      target: target,
       user_message: @message,
-      channel: "whatsapp"
+      channel: "whatsapp",
+      session_id: session.id,
+      **(question_row ? { question_message: question_row } : {})
     )
+    raise "GenericChatAgent failed for session #{session.id}" if result.respond_to?(:failure?) && result.failure?
 
     # H3 — a trailing Options section becomes choices; E6, X2 — any other answer is sent whole
     text, choices = WhatsappOptions.split_answer(result[:ai_response].to_s)
     formatted = WhatsappResponseFormatter.format(text)
-    return send_message(formatted) if choices.empty?
+    # The answer is saved by GenericChatAgent; it is only sent here
+    return send_long_message(formatted) if choices.empty?
 
     offer_assistant_choices(session, formatted, WhatsappOptions.new(choices.map { |choice| { text: choice } }))
   end
 
   # F4 — the Support Assistant on WhatsApp passes what the web window passes, before every question: the gate
-  # (SupportAgentPolicy#support_assistant?) and the shared limits (SupportAssistantLimits). Before this, the gate
-  # was asked only when the agent was picked, so a 30-minute session outlived a switch turned off, and WhatsApp had
-  # no length or daily limit at all. A refusal is sent as the web says it; nothing reaches the model.
+  # (SupportAgentPolicy#support_assistant?). Before this, the gate was asked only when the agent was picked, so a
+  # 30-minute session outlived a switch turned off.
+  # D9 — both assistants get the shared limits (SupportAssistantLimits), counted per login and assistant: before
+  # whatsapp-assistant-trust the LP Assistant had none. Only messages that reach the assistant get here, so menu
+  # taps, STOP and goodbyes are never counted (E5). A refusal is sent as the web says it; nothing reaches the model.
   #
   # @return [Boolean] true when the question was refused (the reply is already sent)
-  def support_assistant_refused?(session, support_agent)
-    return false unless support_agent.agent_type == "CustomerSupportAgent"
-
+  def limits_refused?(session, support_agent)
     # X69 — a switch turned off mid-session: the job's words, and the session starts over
-    unless SupportAgentPolicy.new(@user, support_agent).support_assistant?
+    if support_agent.agent_type == "CustomerSupportAgent" && !SupportAgentPolicy.new(@user, support_agent).support_assistant?
       send_message(SupportAssistantTurnJob::NO_LONGER_AVAILABLE)
       reset_session(session)
       return true
     end
 
-    # E56 — over 2,000 characters
+    # E56, E4 — over 2,000 characters
     if SupportAssistantLimits.too_long?(@message)
       send_message(SupportAssistantLimits::TOO_LONG)
       return true
     end
 
-    # E55 — the day's cap, checked and counted under the user's row lock as on the web (X70)
+    # E55, E3 — the day's cap, checked and counted under the acting login's row lock as on the web (X70); per
+    # assistant, so 50 at Alpha leaves Beta open (E10)
     limit_reached = false
     @user.with_lock do
       limit_reached = SupportAssistantLimits.daily_limit_reached?(@user, support_agent)
@@ -305,109 +335,183 @@ class WhatsappChatDispatcher
     session.update!(wa_metadata: (session.wa_metadata || {}).merge("pending_options" => options.to_metadata))
 
     if formatted.present? && formatted.length <= INTERACTIVE_BODY_LIMIT
-      offer(formatted, options, button_text: AGENT_BUTTON_TEXT)
+      offer(formatted, options, button_text: AGENT_BUTTON_TEXT, save: false)
     else
-      send_message(formatted) if formatted.present?
-      offer("Choose one:", options, button_text: AGENT_BUTTON_TEXT)
+      send_long_message(formatted) if formatted.present?
+      offer("Choose one:", options, button_text: AGENT_BUTTON_TEXT, save: false)
     end
   end
 
-  def resolve_chattable(session, support_agent)
-    if support_agent.agent_type == "LpAssistantAgent"
-      fund_id = (session.wa_metadata || {})["selected_fund_id"]
-      Fund.find_by(id: fund_id)
-    else
-      support_agent
-    end
+  # The record the assistant answers about. The LP Assistant answers for the investor across the fund
+  # manager's funds, as the web chat does (chat panel: chattable current_user) — W5; the Support
+  # Assistant is about the agent itself.
+  def chattable_for(support_agent)
+    support_agent.agent_type == "LpAssistantAgent" ? @user : support_agent
   end
 
   # ─── Agent selection helpers ─────────────────────────────────────────────
 
-  def eligible_agents
-    @eligible_agents ||= begin
-      all_agents = SupportAgent.for_user(@user).enabled.select(&:chat_enabled?)
-      all_agents.select { |agent| agent_accessible_by_user?(agent) }
-    end
+  # Everything the number's logins may use on WhatsApp, each with the login it answers as (design D1–D3)
+  def choices
+    @choices ||= WhatsappAssistants.choices_for(@logins)
   end
 
-  def agent_accessible_by_user?(agent)
-    case agent.agent_type
-    when "LpAssistantAgent"
-      InvestorAccess.exists?(entity_id: agent.entity_id, user_id: @user.id, approved: true)
-    when "CustomerSupportAgent"
-      # X11 — the Support Assistant's switches decide, as on the web (add-support-assistant, card ②)
-      SupportAgentPolicy.new(@user, agent).support_assistant?
-    else
-      false
-    end
+  # The choice this session already is, if it is still offered (X5: gone when the access is revoked)
+  def current_choice(session)
+    choices.find { |choice| choice.session?(session) }
   end
 
-  def auto_select_agent(session, agent)
+  # D4 — picking a choice: the session becomes it, unless the session already holds questions and answers for
+  # another assistant or login — then the conversation moves on to a new session (E11). Either way the held
+  # question, if any, is answered as the picked login.
+  def select_choice(session, choice)
+    session = split_session(session) if switching?(session, choice)
+    @user = choice.user
+    select_agent(session, choice.agent)
+  end
+
+  # E11, E15, E16 — the session is another assistant or login AND holds something of its own: anything outside the
+  # open menu round (a question and answer, or just that assistant's welcome). Only a session holding nothing but
+  # the round — a new one waiting for its first choice — is pointed at the choice instead.
+  # @return [Boolean]
+  def switching?(session, choice)
+    return false if choice.session?(session)
+
+    session.agent_chat_messages.where.not(id: menu_round_ids(session)).exists?
+  end
+
+  # The rows that lead to the choice being made, and so belong to the conversation it starts: the menu round
+  # ("menu", the menu, the tap), the held question, and the message being handled
+  def menu_round_ids(session)
+    metadata = session.wa_metadata || {}
+    (Array(metadata["menu_message_ids"]) + [metadata["held_question_id"], @inbound&.id]).compact.uniq
+  end
+
+  # E11, X4 — a new session for the newly picked choice, taking over the menu state (held question, options);
+  # the old session keeps its own rows and stops waiting for a menu. select_agent points the new one at the choice.
+  def split_session(session)
+    metadata = session.wa_metadata || {}
+    round_ids = menu_round_ids(session)
+    fresh = AgentChatSession.transaction do
+      created = AgentChatSession.create!(analyst: session.analyst, support_agent: session.support_agent, channel: "whatsapp",
+                                         status: "active", wa_state: session.wa_state, wa_metadata: metadata)
+      # E11 — the menu round belongs to the conversation it led to
+      AgentChatMessage.where(id: round_ids, agent_chat_session_id: session.id)
+                      .update_all(agent_chat_session_id: created.id)
+      session.update!(wa_state: nil, wa_metadata: {})
+      created
+    end
+    @session = fresh
+  end
+
+  # Makes the agent the session's assistant, then answers the held question (W2), or — with none —
+  # welcomes the investor (W4) or opens the Support Assistant chat.
+  def select_agent(session, agent)
     @agent = agent
-    session.update!(support_agent: agent)
+    metadata = (session.wa_metadata || {}).except("agent_options", "menu_message_ids")
+    held = metadata.delete("held_question")
+    # D7 — the held question's own row, saved when it arrived; it becomes the question when asked
+    held_id = metadata.delete("held_question_id")
+    session.update!(support_agent: agent, analyst: @user, chattable: chattable_for(agent), wa_state: "active", wa_metadata: metadata)
 
-    if agent.agent_type == "LpAssistantAgent"
-      transition_to_fund_selection(session)
+    if held.present?
+      @message = held
+      @question_row = session.agent_chat_messages.find_by(id: held_id) if held_id
+      handle_message(session)
+    elsif agent.agent_type == "LpAssistantAgent"
+      send_lp_welcome(session, agent)
     else
-      session.update!(wa_state: "active")
+      # Transform the selection message to something meaningful before processing
+      # This prevents the AI from saying "I don't understand '2'"
+      @message = SUPPORT_START_MESSAGE
       handle_message(session)
     end
   end
 
-  # One choice per agent type, short enough for a reply button; the longer explanation goes in the
-  # message body (H5).
-  def present_agent_menu(session, agents)
-    choices = agents.uniq(&:agent_type).map do |agent|
-      { text: AGENT_MENU_LABELS.fetch(agent.agent_type, AGENT_MENU_LABELS["CustomerSupportAgent"]).first,
-        value: { "agent_type" => agent.agent_type, "support_agent_id" => agent.id } }
-    end
-    options = WhatsappOptions.new(choices)
+  # W2 / W8 — one choice per assistant, named by its fund manager, so two fund managers are two
+  # buttons (before, the menu was one choice per agent TYPE, and two LP Assistants became one button).
+  # H3 — an assistant two logins can use is two choices, "<fund manager> · <investor>"; each value carries
+  # the login it answers as (D3).
+  def present_agent_menu(session)
+    options = WhatsappOptions.new(menu_entries)
 
     metadata = (session.wa_metadata || {}).merge("agent_options" => options.to_metadata)
+    # E11 — the menu round starts with the message that led to it (and the held question); record adds the rest
+    metadata["menu_message_ids"] = [metadata["held_question_id"], @inbound&.id].compact.uniq
     session.update!(wa_state: "awaiting_agent_selection", wa_metadata: metadata)
 
-    explained = agents.uniq(&:agent_type).map do |agent|
-      label, about = AGENT_MENU_LABELS.fetch(agent.agent_type, AGENT_MENU_LABELS["CustomerSupportAgent"])
-      "• *#{label}* — #{about}"
-    end
-    offer("Hi #{@user.first_name}! How can I help you today?\n\n#{explained.join("\n")}\n\n" \
-          "You can type *menu* at any time to see this menu again.", options, button_text: AGENT_BUTTON_TEXT)
+    offer(agent_menu_text(held: metadata["held_question"].present?), options, button_text: AGENT_BUTTON_TEXT, kind: AGENT_MENU_KIND)
   end
 
-  # ─── Fund selection helpers ───────────────────────────────────────────────
-
-  def transition_to_fund_selection(session)
-    funds = accessible_funds
-    if funds.empty?
-      send_message("You don't appear to have access to any funds. Please contact your fund administrator.")
-      return
-    end
-
-    if funds.size == 1
-      fund = funds.first
-      metadata = (session.wa_metadata || {}).merge("selected_fund_id" => fund.id)
-      session.update!(wa_state: "active", wa_metadata: metadata)
-      send_message("I'll answer your questions about *#{fund.name}*. What would you like to know?")
-    else
-      present_fund_menu(session, funds)
+  # H3 — a choice with a short title (the investor's name) shows it on its button; the message lists the full
+  # label. Used only while those titles stay distinct once cut to the button limit, else every title is worked
+  # out from the label as before.
+  def menu_entries
+    limit = WhatsappOptions::BUTTON_TITLE_LIMIT
+    titles = choices.map { |choice| choice.title && (choice.title.length <= limit ? choice.title : "#{choice.title[0, limit - 1].rstrip}…") }
+    given = titles.compact.map(&:downcase)
+    use_titles = given.uniq.size == given.size
+    choices.each_with_index.map do |choice, i|
+      entry = { text: choice.label, value: choice.value }
+      entry[:title] = titles[i] if use_titles && titles[i]
+      entry
     end
   end
 
-  def present_fund_menu(session, funds = nil)
-    funds ||= accessible_funds
-    options = WhatsappOptions.new(funds.map { |fund| { text: fund.name, value: { "fund_id" => fund.id } } })
-
-    metadata = (session.wa_metadata || {}).merge("fund_options" => options.to_metadata)
-    session.update!(wa_state: "awaiting_fund_selection", wa_metadata: metadata)
-
-    offer("Which fund would you like to query?", options, button_text: FUND_BUTTON_TEXT)
+  # "Hi Priya 👋 Which fund manager is your question about?" + one "• *Name*: what for" line per choice
+  def agent_menu_text(held:)
+    question = if !held then "How can I help you today?"
+               elsif choices.all?(&:lp?) then "Which fund manager is your question about?"
+               else "Which would you like help with?"
+               end
+    lines = choices.map { |choice| "• *#{choice.label}*: #{menu_about(choice.agent)}" }
+    "Hi #{@user.first_name} 👋\n#{question}\n\n#{lines.join("\n")}\n\n#{MENU_HINT}"
   end
 
-  def accessible_funds
-    @funds ||= Fund.for_investor(@user)
-                   .distinct
-                   .to_a
-    @funds
+  # W7 — the menu again, after a reply that was not a choice
+  def choose_again_text(session)
+    held = (session.wa_metadata || {})["held_question"].present?
+    held ? "Please pick one first, then I'll answer your question." : "Please pick one of these."
+  end
+
+  def menu_about(agent)
+    agent.agent_type == "LpAssistantAgent" ? LP_MENU_ABOUT : SUPPORT_MENU_ABOUT
+  end
+
+  # W4 — what the LP Assistant can do, with three questions to tap; H7 — it ends by saying the fund manager can
+  # read the conversation (their WhatsApp conversations screen). A tap reaches the assistant as the
+  # full question, the same way an offered option does (H4).
+  def send_lp_welcome(session, agent)
+    options = WhatsappOptions.new(LP_STARTER_QUESTIONS)
+    session.update!(wa_metadata: (session.wa_metadata || {}).merge("pending_options" => options.to_metadata))
+    offer(lp_welcome_text(agent), options, button_text: AGENT_BUTTON_TEXT)
+  end
+
+  def lp_welcome_text(agent)
+    <<~TEXT.strip
+      Hi #{@user.first_name} 👋
+      I'm the investor assistant for *#{agent.entity&.name}*.
+
+      Ask me about your:
+      • Commitments and unfunded amounts
+      • Capital calls and payments due
+      • Distributions received
+      • Statements and documents
+
+      Tap a question below, or type your own.
+
+      #{agent.entity&.name} can see this conversation.
+    TEXT
+  end
+
+  # W2 / W7 — keeps the investor's question until the assistant is chosen
+  def hold_question(session)
+    metadata = (session.wa_metadata || {}).merge("held_question" => @message, "held_question_id" => @inbound&.id)
+    session.update!(wa_metadata: metadata)
+  end
+
+  def greeting?
+    GREETING_REGEX.match?(@message)
   end
 
   # ─── Feedback helpers ─────────────────────────────────────────────────────
@@ -470,28 +574,61 @@ class WhatsappChatDispatcher
 
   # ─── Session reset ────────────────────────────────────────────────────────
 
+  # Back to "no assistant chosen". The session stays the assistant and login it was (E15, X4): pointing it at
+  # another one would hand that assistant this conversation. The next choice splits off a new session instead.
   def reset_session(session)
-    session.update!(
-      wa_state: nil,
-      wa_metadata: {},
-      support_agent: eligible_agents.first || session.support_agent
-    )
+    session.update!(wa_state: nil, wa_metadata: {})
   end
 
   # ─── WATI delivery ────────────────────────────────────────────────────────
 
+  # A bot message: saved in the transcript (whatsapp_out), then sent
   def send_message(text)
+    record("whatsapp_out", text)
+    deliver_text(text)
+  end
+
+  def deliver_text(text)
     WhatsappGeneralNotification.send_session_message(
-      { conversation_id: @conversation_id, whatsapp_number: @user.phone_with_call_code, message: text },
+      { conversation_id: @conversation_id, whatsapp_number: @wa_id, message: text },
       **wati_credentials
     )
+  end
+
+  # W16 — an answer over WhatsApp's 4,096-character limit goes as several messages, split between
+  # paragraphs, instead of being cut off. Answers are saved by GenericChatAgent, so this only sends.
+  def send_long_message(text)
+    WhatsappResponseFormatter.split(text).each { |part| deliver_text(part) }
+  end
+
+  # H4, D6 — one row of the WhatsApp transcript, in the current session. Inside an open menu round its id is
+  # kept, so the round moves with the conversation it leads to (E11). Never raises: a transcript row is not
+  # worth losing the reply over.
+  #
+  # @return [AgentChatMessage, nil]
+  def record(role, content, metadata = {})
+    return if @session.nil? || content.blank?
+
+    message = @session.agent_chat_messages.create!(role:, content:, channel: "whatsapp", metadata:)
+    if @session.wa_state == "awaiting_agent_selection"
+      wa_metadata = @session.wa_metadata || {}
+      @session.update!(wa_metadata: wa_metadata.merge("menu_message_ids" => Array(wa_metadata["menu_message_ids"]) + [message.id]))
+    end
+    message
+  rescue StandardError => e
+    Rails.logger.error "[WhatsappChatDispatcher] could not save a #{role} row in session=#{@session&.id}: #{e.class} — #{e.message}"
+    nil
   end
 
   # Sends a choice set the way its size calls for — reply buttons (2–3) or a list (4–10) — and
   # falls back to numbered text for any other size, or when WATI refuses the interactive message
   # (X1, E3). Typed numbers match the same set either way.
-  def offer(body, options, button_text:)
-    params = { whatsapp_number: @user.phone_with_call_code, body: body }
+  #
+  # A bot menu is saved with its choices (kind "agent_menu" for the fund-manager menu, which the conversations
+  # screen shows only as a summary — X4); choices an answer offers are part of the saved answer (save: false).
+  def offer(body, options, button_text:, kind: nil, save: true)
+    record("whatsapp_out", body, { "kind" => kind, "choices" => options.choices.pluck("text") }.compact) if save
+    params = { whatsapp_number: @wa_id, body: body }
     sent = case options.form
            when :buttons
              WhatsappGeneralNotification.send_interactive_buttons(params.merge(buttons: options.buttons), **wati_credentials)
@@ -500,8 +637,8 @@ class WhatsappChatDispatcher
            end
     return if sent
 
-    Rails.logger.warn "[WhatsappChatDispatcher] interactive send failed user=#{@user_id} form=#{options.form}" unless options.form == :text
-    send_message("#{body}\n\n#{options.numbered_text}\n\nReply with the number.")
+    Rails.logger.warn "[WhatsappChatDispatcher] interactive send failed user=#{@user.id} form=#{options.form}" unless options.form == :text
+    deliver_text("#{body}\n\n#{options.numbered_text}\n\nReply with the number.")
   end
 
   # The WATI account to reply from: the chosen agent's entity once there is one, else the user's own
@@ -510,16 +647,16 @@ class WhatsappChatDispatcher
     { endpoint: @entity_setting.fetch_whatsapp_endpoint, token: @entity_setting.fetch_whatsapp_token }
   end
 
-  def send_unrecognised_user_message
-    # We don't know which WATI endpoint to use for truly unknown users, so we log and drop.
-    Rails.logger.warn "[WhatsappChatDispatcher] Unrecognized user=#{@user_id} entity=#{@user&.entity_id}"
-    send_message("Sorry, we couldn't recognize your account. Please contact support for assistance.") if @user.present?
-    nil
+  # W15 — the apology itself must not raise out of the rescue that sends it
+  def send_error_message
+    send_message(ERROR_MESSAGE) if @user.present?
+  rescue StandardError => e
+    Rails.logger.error "[WhatsappChatDispatcher] could not send the error reply to user=#{@user&.id}: #{e.class} — #{e.message}"
   end
 
   def send_no_assistant_available_message
-    Rails.logger.warn "[WhatsappChatDispatcher] No eligible agents for user=#{@user_id} entity=#{@user&.entity_id}"
-    send_message("Sorry, no AI assistants are available for your account at this time.")
+    Rails.logger.warn "[WhatsappChatDispatcher] No eligible agents for user=#{@user.id} entity=#{@user&.entity_id}"
+    send_message(NO_ASSISTANT_MESSAGE)
     nil
   end
 end

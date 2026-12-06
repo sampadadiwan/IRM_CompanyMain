@@ -54,6 +54,12 @@ class SupportAgentPolicy < ApplicationPolicy
     update?
   end
 
+  # whatsapp-assistant-trust D10 — reading investors' WhatsApp conversations with an LP Assistant: the people who
+  # may configure it (a company admin of its entity). Not show?: investors pass show? for the LP Assistant (X3).
+  def whatsapp_conversations?
+    update? && record.agent_type == "LpAssistantAgent"
+  end
+
   def destroy?
     update?
   end
