@@ -162,6 +162,10 @@ class SupportAgent < ApplicationRecord
   # Used by the show page to disable the Run Now button for unlicensed agents.
   # Defaults to true for unknown agent types so the UI remains usable.
   def entity_flag_enabled?
+    # The Customer Support agent has no support_agents licence flag: CapHive licenses it as the Support
+    # Assistant (Admin › Entities › Permissions), so its card follows that permission
+    return entity.permissions.enable_support_assistant? if agent_type == "CustomerSupportAgent"
+
     flag = SupportAgentsSetupService.flag_for(agent_type)
     entity.support_agents.set?(flag)
   rescue StandardError

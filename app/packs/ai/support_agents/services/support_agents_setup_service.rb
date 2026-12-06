@@ -566,6 +566,21 @@ class SupportAgentsSetupService
       ]
     },
 
+    # ── CustomerSupportAgent ─────────────────────────────────────────────────────
+    # The firm's Customer Support chat, which becomes the Support Assistant window once CapHive turns on
+    # permissions.enable_support_assistant (+ the MCP switches; SupportAgentPolicy#support_assistant?).
+    # It was never provisioned here, so a firm had no agent, no FormType and no "New Support Agent" entry
+    # for it, and the Support Assistant stayed hidden however the permissions were set. Created enabled
+    # with its chat on (the gate needs both); a firm without the permission still sees nothing — the
+    # window is gated on the permission, not on this record.
+    {
+      tag: "CustomerSupportAgent",
+      category: "Ops",
+      agent: { name: "Customer Support Agent", with_steps: false,
+               json_fields: { "chat_config" => { "enabled" => "true" } } },
+      fields: []
+    },
+
     # ── Additional agents (category provisioning only) ───────────────────────────
     {
       tag: "FundStatsAgent",
