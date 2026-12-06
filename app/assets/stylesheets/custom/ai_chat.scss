@@ -284,7 +284,7 @@
   overflow-y: hidden;
   padding-bottom: 4px;     // room for the scrollbar under the buttons
   scrollbar-width: thin;
-  .btn-group { flex: 0 0 auto; max-width: unquote("min(32rem, 70%)"); }  // unquote: libsass would compute min() itself
+  .btn-group { flex: 0 0 auto; max-width: calc(min(32rem, 70%)); }  // calc() wrapper: libsass treats its body as opaque text. A bare min() — even unquote()d — fails `assets:precompile`, because production's :sass css_compressor re-parses the compiled CSS and evaluates min() itself ("Incompatible units")
   .btn-group > .btn:last-child { flex-shrink: 0; white-space: nowrap; }
   .aic-suggestion-text { min-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
