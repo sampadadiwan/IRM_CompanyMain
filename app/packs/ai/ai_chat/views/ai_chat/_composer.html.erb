@@ -18,10 +18,13 @@
     pending      SafeBuffer   a question + pending answer to show on submit (ai_chat_composer#showPending)
     pending_into String       DOM id the pending markup is appended to
     empty_id     String       DOM id of the empty state to remove on submit
+    form_id      String       the form's DOM id, for a field drawn outside it (form="…", e.g. a chip above)
   @see openspec/changes/ai-chat-kit/design.md (card ⑤ Question box)
 %>
+<%# running is written as "true"/"false" whatever the caller passes: Stimulus reads an empty Boolean value
+    (running = nil) as true, which disables Ask (add-support-assistant E45). %>
 <div class="aic-composer px-4 pb-3 pt-2" id="<%= id %>"
-     data-controller="ai-chat-composer" data-ai-chat-composer-running-value="<%= running %>"
+     data-controller="ai-chat-composer" data-ai-chat-composer-running-value="<%= running ? true : false %>"
      data-ai-chat-composer-pending-into-value="<%= local_assigns[:pending_into] %>"
      data-ai-chat-composer-empty-id-value="<%= local_assigns[:empty_id] %>">
   <% if local_assigns[:pending].present? %>
@@ -31,7 +34,8 @@
     <%= local_assigns[:before] %>
     <%= local_assigns[:above] %>
 
-    <%= form_with url: form_url, method: :post, data: { turbo: true, action: "submit->ai-chat-composer#ask turbo:submit-start->ai-chat-composer#sent" } do %>
+    <%= form_with url: form_url, method: :post, id: local_assigns[:form_id],
+                  data: { turbo: true, action: "submit->ai-chat-composer#ask turbo:submit-start->ai-chat-composer#sent" } do %>
       <% local_assigns.fetch(:hidden, {}).each do |name, value| %>
         <%= hidden_field_tag name, value %>
       <% end %>

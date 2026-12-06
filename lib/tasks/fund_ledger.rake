@@ -93,6 +93,46 @@ namespace :fund_ledger do
     builder.run
   end
 
+  # An EXISTING fund's own records put on the fund ledger, every entry mapped, a few plausible made-up entries and
+  # journals added, and statements generated for the last four finished quarters (left as drafts). Unlike the tasks
+  # above it may run in production (first used for US fund 10, entity 2). Everything runs muted: no bell, email or
+  # toast reaches the fund's users. Logic and what it adds: lib/tasks/support/fund_ledger_fund_books.rb
+  #
+  #   bin/rails fund_ledger:fund_books FUND_ID=10 ENTITY_ID=2                      # dry run: the plan + how each entry maps
+  #   bin/rails fund_ledger:fund_books FUND_ID=10 ENTITY_ID=2 EXECUTE=1            # does it
+  #   bin/rails fund_ledger:fund_books FUND_ID=10 ENTITY_ID=2 UNDO=1 EXECUTE=1     # removes only the made-up rows
+  # Optional: USER_ID (the maker; default the entity's second active user), APPROVER_ID (default the first).
+  desc "Put an existing fund on the fund ledger, map every entry, add made-up journals / entries, generate statements " \
+       "(FUND_ID, ENTITY_ID; dry run unless EXECUTE=1; UNDO=1 removes the made-up rows; runs in production)"
+  task fund_books: :environment do
+    require Rails.root.join("lib/tasks/support/fund_ledger_fund_books")
+    fund = Fund.find_by(id: ENV.fetch("FUND_ID") { abort "Give the fund: FUND_ID=<id>" }) || abort("No fund #{ENV.fetch('FUND_ID', nil)}")
+    # Safety: the entity must be the fund's own, so a wrong server or a mistyped fund id stops here
+    entity_id = ENV.fetch("ENTITY_ID") { abort "Give the fund's entity too: ENTITY_ID=<id>" }
+    abort "Fund #{fund.id} (#{fund.name}) belongs to entity #{fund.entity_id}, not #{entity_id} — wrong server or fund?" if fund.entity_id.to_s != entity_id.to_s
+
+    # Maker and approver: users of the fund's entity
+    users = User.where(entity_id: fund.entity_id, active: true)
+    maker = ENV["USER_ID"].present? ? (users.find_by(id: ENV["USER_ID"]) || abort("USER_ID must be an active user of entity #{fund.entity_id}")) : nil
+    approver = ENV["APPROVER_ID"].present? ? (users.find_by(id: ENV["APPROVER_ID"]) || abort("APPROVER_ID must be an active user of entity #{fund.entity_id}")) : nil
+    books = FundLedgerFundBooks.new(fund, maker:, approver:)
+    abort "Entity #{fund.entity_id} has no active user to prepare the journals" unless books.maker
+
+    unless ENV["EXECUTE"] == "1"
+      puts "DRY RUN — nothing written. #{ENV['UNDO'] == '1' ? 'UNDO would remove the made-up rows of:' : 'Would:'}"
+      books.plan.each { |line| puts "  · #{line}" }
+      puts "Run again with EXECUTE=1 to #{ENV['UNDO'] == '1' ? 'undo' : 'do'} it."
+      next
+    end
+
+    begin
+      ENV["UNDO"] == "1" ? books.undo : books.run
+    rescue ArgumentError => e
+      # A refusal (no finished quarter, made-up rows already there) — the reason, not a stack trace
+      abort e.message
+    end
+  end
+
   # Tick and tie: every ledger transaction of a fund against the figures its source screens display (the call, the
   # remittances, the distribution payments, the portfolio investments, the account entries + Mapping rules, the
   # journals). Read only — GET requests as USER_ID, nothing written. Exits 1 when any line doesn't tie.

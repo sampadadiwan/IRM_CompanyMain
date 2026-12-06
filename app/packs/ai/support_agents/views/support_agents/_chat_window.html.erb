@@ -6,7 +6,10 @@
 %>
 <%
   frame_id = agent_chat_frame_id(support_agent)
-  rows = AiChatRows.for_agent_sessions(sessions, url: ->(s) { agent_chat_url(support_agent, chattable, session_id: s.id) })
+  # add-support-assistant § 12 — the window's own links (New, a past conversation) keep this page's chip
+  page_ref = local_assigns[:page_ref]
+  page_params = page_ref ? { page_type: page_ref.type, page_id: page_ref.id, page_path: page_ref.path, page_label: page_ref.label }.compact : {}
+  rows = AiChatRows.for_agent_sessions(sessions, url: ->(s) { agent_chat_url(support_agent, chattable, session_id: s.id, **page_params) })
   messages = session ? session.agent_chat_messages.includes(:feedback).order(:created_at).to_a : []
   items = messages.map { |m| AiChatItem.from_agent_chat_message(m) }
   # add-support-assistant (card ①) — this chat answers in a job and its answers carry a version line
@@ -33,7 +36,7 @@
                 data-action="ai-chat-window#toggleList" id="<%= frame_id %>-list-toggle">
           <i class="ti ti-history"></i>
         </button>
-        <%= link_to agent_chat_url(support_agent, chattable, new_session: 1), class: "btn btn-sm aic-icon-btn",
+        <%= link_to agent_chat_url(support_agent, chattable, new_session: 1, **page_params), class: "btn btn-sm aic-icon-btn",
                     title: "New chat", aria: { label: "New chat" }, id: "#{frame_id}-new-chat", data: { turbo_frame: frame_id } do %>
           <i class="ti ti-edit"></i>
         <% end %>
@@ -53,7 +56,7 @@
   <% end %>
   <%= render layout: "ai_chat/layout",
              locals: { rows: rows, frame: frame_id, variant: :window, active_id: session&.id, root_class: "h-100",
-                       new_url: agent_chat_url(support_agent, chattable, new_session: 1),
+                       new_url: agent_chat_url(support_agent, chattable, new_session: 1, **page_params),
                        storage_key: "agentChat.sidebarCollapsed",
                        ids: { new: "#{frame_id}-sidebar-new", search: "#{frame_id}-search", list: "#{frame_id}-conversations" } } do %>
     <%= render layout: "ai_chat/thread",
@@ -61,7 +64,8 @@
                          empty: items.empty?, empty_state: empty_state,
                          composer: render("support_agents/chat_composer", support_agent: support_agent, chattable: chattable,
                                                                           session: session, new_session: session.nil?, items: items,
-                                                                          value: composer_value) } do %>
+                                                                          value: composer_value, page_ref: page_ref,
+                                                                          include_page: local_assigns.fetch(:include_page, true)) } do %>
       <% items.each do |item| %>
         <% if item.question? %>
           <%= render "ai_chat/question", item: item %>

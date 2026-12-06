@@ -62,7 +62,7 @@ class BaseChatProvider
   # @param request_id [String, nil]
   # @param on_progress [#call, nil] called with the progress labels so far
   # @return [self]
-  def turn_context(code_rev: nil, request_id: nil, on_progress: nil)
+  def turn_context(code_rev: nil, request_id: nil, on_progress: nil, page_ref: nil)
     self
   end
 

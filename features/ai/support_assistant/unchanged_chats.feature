@@ -1,7 +1,7 @@
 # add-support-assistant — every other chat is unchanged (H33, E37): answered inline in the request, no
 # request id, no live stream, no version line, no answer check and no read log. The LP chat's own
 # features (features/ai/lp_assistant/*) run unchanged as the wider guard.
-@rack_test @support_assistant
+@support_assistant
 Feature: Other chats are unchanged by the Support Assistant
 
   Background:
@@ -11,10 +11,10 @@ Feature: Other chats are unchanged by the Support Assistant
   # H33 — Happy path: another agent's window answers inline as before
   Scenario: Another agent answers inline
     Given the model will answer "Valuations rose. See app/packs/funds/x.rb for `the_rule`."
-    When Priya opens the window on "Golden Angels Fund I"
+    When Priya opens the Portfolio Assistant's window on its page
     Then the window's question box has no request id
-    When Priya asks in the window "How are valuations?"
-    Then the window shows the question "How are valuations?" and the answer "Valuations rose. See app/packs/funds/x.rb"
+    When Priya asks the Portfolio Assistant "How are valuations?"
+    Then the Portfolio Assistant window shows the question "How are valuations?" and the answer "Valuations rose. See app/packs/funds/x.rb"
     And the window's answer has no version line
     And nothing was written to the Support Assistant read log
 
@@ -26,8 +26,8 @@ Feature: Other chats are unchanged by the Support Assistant
       """
     And live updates are recorded
     When Priya opens the Specific Fund Assistant for "Golden Angels Fund I"
-    And Priya asks the assistant "Which LPs are overdue on Call 3?"
-    Then the response adds the question "Which LPs are overdue on Call 3?" with "Thinking…" under it
+    And Priya types "Which LPs are overdue on Call 3?" in the assistant and presses Ask
+    Then the assistant page shows the question "Which LPs are overdue on Call 3?" with an answer under it
     And nothing was written to the Support Assistant read log
 
   # H34 — Happy path: an investor on WhatsApp is answered by the investment assistant as before

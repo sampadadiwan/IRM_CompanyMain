@@ -113,6 +113,20 @@
   <%# Quick view sidebar (breadcrumb + menu → Quick view): mounted here, not in a card, so the
       fixed-position offcanvas is never clipped - same reason as event_modal above %>
   <%= turbo_frame_tag "quick_view" if current_user %>
+  <%# The Support Assistant on every fund-side page (add-support-assistant business-rules § 12): S or the
+      breadcrumb "+" menu opens it (the dashboard also has its bubble), at medium size, offering this page
+      as a reference. Not drawn where the page already has this agent's window (its own page). %>
+  <%# E51 — kept in a <template>, which stays in Turbo's cached copy of the page (the window itself is
+      data-turbo-temporary and is not): support-assistant-mount puts a fresh window on the page each time
+      it is shown, so after Back or Forward S and the "+" menu still open it. %>
+  <% if current_user && (sa_agent = support_assistant_window_agent) && !Array(@agent_chat_panel_ids).include?(sa_agent.id) %>
+    <div data-controller="support-assistant-mount">
+      <template data-support-assistant-mount-target="window">
+        <%= render "support_agents/chat_panel", support_agent: sa_agent, chattable: current_user, size: :medium, opener: true,
+                                                bubble: support_assistant_bubble?, frame_params: support_assistant_page_params %>
+      </template>
+    </div>
+  <% end %>
 
   <script src="/modernize/js/app.init.js"></script>
   <script src="/modernize/libs/simplebar/dist/simplebar.min.js"></script>

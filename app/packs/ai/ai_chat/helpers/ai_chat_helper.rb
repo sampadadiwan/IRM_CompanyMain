@@ -52,6 +52,11 @@ module AiChatHelper
   # "Label: value" — the shape of one Key figures bullet (the label is usually bold).
   FIGURE_ITEM = /\A\s*([^:]{1,60}?)\s*:\s*(.+)\z/m
 
+  # Key figures are drawn as cards only when they are headline numbers: at most this many, each value
+  # short. More, or a sentence for a value (a finding per record), stays a plain list (E41).
+  FIGURE_CARDS_MAX = 4
+  FIGURE_VALUE_MAX = 32
+
   # The data-* a chart in a :rich answer needs (MarkdownHelper's chart renderer); nothing else may
   # attach behaviour.
   RICH_DATA_ATTRIBUTES = %w[data-controller data-chart-renderer-spec-value data-chart-renderer-target].freeze
@@ -377,6 +382,8 @@ module AiChatHelper
       [li, label, value] if label && value.present?
     end
     return nil if figures.empty?
+    # Not headline numbers (too many, or a sentence as a value): the section stays a plain list
+    return nil if figures.size > FIGURE_CARDS_MAX || figures.any? { |_li, _label, value| value.strip.length > FIGURE_VALUE_MAX }
 
     section = ai_chat_node(doc, "div")
     # The heading stays, so the cards are introduced like every other section — rebuilt as a
@@ -395,14 +402,16 @@ module AiChatHelper
     section
   end
 
-  # One Key figures card: value large, label underneath, primary accent along the top.
+  # One Key figures tile: a light, compact box — the value at the answer's own size, the label small and
+  # muted underneath (no shadow, no coloured accent: figures support the answer, they do not shout).
   def answer_stat_card(doc, label, value)
     col = ai_chat_node(doc, "div", "col-sm-6 col-lg-3 d-flex")
-    card = ai_chat_node(doc, "div", "card m-2 border-top stat-card-accent border-primary shadow-sm flex-fill")
-    card_body = ai_chat_node(doc, "div", "card-body")
-    figure = ai_chat_node(doc, "h2", "fs-6 fw-normal mb-1")
+    card = ai_chat_node(doc, "div", "card m-1 border bg-body-tertiary shadow-none flex-fill aic-figure")
+    card_body = ai_chat_node(doc, "div", "card-body px-3 py-2")
+    # aic-figure-value / aic-figure-label: what the PPT export reads (ppt_export_controller.js)
+    figure = ai_chat_node(doc, "div", "fw-semibold mb-0 aic-figure-value")
     figure.content = value.strip
-    caption = ai_chat_node(doc, "span", "card-subtitle mb-0 text-primary")
+    caption = ai_chat_node(doc, "div", "small text-body-secondary aic-figure-label")
     caption.content = label.strip
     card_body.add_child(figure)
     card_body.add_child(caption)

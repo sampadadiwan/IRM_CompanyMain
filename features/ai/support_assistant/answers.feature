@@ -1,7 +1,7 @@
 # add-support-assistant — asking and answering (card ① Chat window, card ③ Assistant): the answer runs
 # in a background job, shows the steps it took, and says which app version and data time it was based on.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H3, E2, E7, E9, E12, E40)
-@rack_test @support_assistant
+@support_assistant
 Feature: Support Assistant answers
 
   Background:
@@ -103,7 +103,20 @@ Feature: Support Assistant answers
   # E42 — Edge case: a second question while one is still being answered is refused; no second turn
   Scenario: Second question while one runs
     Given Meera's question "Why is call 3 open?" is waiting to be answered
-    When Meera asks the Support Assistant "And call 4?"
+    When Meera opens the Support Assistant
+    Then Meera cannot press Ask
+    When Meera asks "And call 4?" from another tab
     Then the question is refused with "The last question is still being answered. Please wait for it, then ask again."
     And Meera has 1 question in the Support Assistant
     And the model was not asked
+
+  # E45 — Edge case: a new conversation (no messages yet) can be asked straight away; Ask is never
+  # drawn disabled there (found 2026-12-06: it was, because "nothing running" was written as blank)
+  Scenario: Ask in a new conversation
+    Given the model will answer "The management fee is 2% a year of the commitment."
+    When Meera opens her dashboard
+    And Meera opens the Support Assistant
+    Then Meera can press Ask
+    When Meera asks the Support Assistant "How is the management fee worked out for Golden Angels Fund I?"
+    Then the Support Assistant answers "The management fee is 2% a year of the commitment."
+    And Meera has 1 question in the Support Assistant

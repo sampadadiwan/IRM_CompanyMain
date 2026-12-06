@@ -1,0 +1,10 @@
+# The Support Assistant on every page: the breadcrumb "+" menu entry and the S shortcut's help row
+# (app/packs/ai/support_agents; openspec/changes/add-support-assistant business-rules § 12).
+# en-US and ja fall back to these (config/initializers/i18n.rb).
+en:
+  support_assistant:
+    menu:
+      ask: "Ask the Support Assistant"
+    help:
+      heading: "Support Assistant"
+      open: "Ask the Support Assistant about this page"

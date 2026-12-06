@@ -1,7 +1,7 @@
 # add-support-assistant — "why" answers built on the new lookups (phases 5–6), through the real window:
 # the assistant reads the firm's records with the same MCP tools an external client gets.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H25, H31)
-@rack_test @support_assistant
+@support_assistant
 Feature: Support Assistant why answers
 
   Background:
@@ -45,3 +45,13 @@ Feature: Support Assistant why answers
     When Meera asks the Support Assistant "Why is my management fee this amount?"
     Then the Support Assistant answers "2% a year of each investor's commitment"
     And the lookup "explain_fund_formula" returned "2% a year on commitment"
+
+  # H39 — Happy path: a Call Notice is one investor's, on their remittance in the call; the model is told
+  # so, and is offered the remittance and notification lookups
+  Scenario: Call notice for one investor
+    Given the model will answer "Ravi's notice for Capital call 3 was not sent: the call is not approved yet."
+    When Meera asks the Support Assistant "Why didn't Ravi get the call 3 notice?"
+    Then the Support Assistant answers "Ravi's notice for Capital call 3 was not sent"
+    And the model's instructions say "Call Notice**: the document generated for ONE investor's capital remittance in a capital call"
+    And the model was offered "list_capital_remittances, list_notifications"
+

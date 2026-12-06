@@ -118,7 +118,9 @@ class SupportAgentChatsController < ApplicationController
   def save_turn(message)
     request_id = request_id_param
     placeholder = AgentChatMessage.transaction do
-      @session.agent_chat_messages.create!(role: "user", content: message, channel: "web", metadata: { "request_id" => request_id }.compact)
+      # H35, E46 — the page the question was asked from, and whether the user left its chip on
+      @session.agent_chat_messages.create!(role: "user", content: message, channel: "web",
+                                           metadata: { "request_id" => request_id, "page_ref" => page_ref&.to_h(included: include_page?) }.compact)
       @session.agent_chat_messages.create!(role: "assistant", content: AiChatItem::PLACEHOLDERS.first, channel: "web",
                                            metadata: { "turn_status" => "queued", "request_id" => request_id,
                                                        "progress" => [INVESTIGATING] }.compact)
@@ -224,7 +226,25 @@ class SupportAgentChatsController < ApplicationController
   end
 
   def window_locals
-    { support_agent: @support_agent, chattable: @target, session: @session, sessions: window_sessions }
+    { support_agent: @support_agent, chattable: @target, session: @session, sessions: window_sessions,
+      page_ref:, include_page: include_page? }
+  end
+
+  # H36 — the page the window was opened on (the Support Assistant only), checked again as this user:
+  # a record they may not see drops it silently (X56). Nil for every other chat.
+  #
+  # @return [SupportAssistantPageRef, nil]
+  def page_ref
+    return @page_ref if defined?(@page_ref)
+
+    @page_ref = background? ? SupportAssistantPageRef.from_params(current_user, params) : nil
+  end
+
+  # E46 — the chip is on when the window opens; the box posts include_page only while it is on
+  def include_page?
+    return true if action_name == "index"
+
+    params[:include_page] == "1"
   end
 
   # Replaces the whole window frame: the thread now holds the answer, and the list the conversation.
