@@ -45,7 +45,7 @@ Do NOT select `call_amount_cents`, `amount_to_be_called_cents`, or `collected_am
 | investor_id | bigint | FK to investors — **filter with `{INVESTOR_IDS}`** |
 | call_amount_cents | decimal | Amount called from THIS LP on THIS call |
 | collected_amount_cents | decimal | Amount THIS LP has paid against this call |
-| arrear_amount_cents | decimal | Amount still outstanding (called − collected) |
+| arrear_amount_cents | decimal | Arrear **adjustments** only (penalty/default postings) — NOT what is unpaid, and usually 0. **Never use it for what the LP owes**: outstanding = `call_amount_cents − collected_amount_cents` (0 if negative — overpaid) |
 | capital_fee_cents | decimal | Management fee portion of this call |
 | other_fee_cents | decimal | Other fees |
 | committed_amount_cents | decimal | LP's commitment snapshot at time of call |
@@ -105,7 +105,7 @@ SELECT f.name AS fund_name,
        cal.due_date,
        cr.call_amount_cents / 100     AS my_called,
        cr.collected_amount_cents / 100 AS my_paid,
-       cr.arrear_amount_cents / 100   AS my_outstanding,
+       CASE WHEN cr.call_amount_cents > cr.collected_amount_cents THEN (cr.call_amount_cents - cr.collected_amount_cents) / 100 ELSE 0 END AS my_outstanding,
        cr.status
 FROM capital_remittances cr
 JOIN capital_calls cal ON cal.id = cr.capital_call_id
@@ -126,13 +126,13 @@ LIMIT 50
 ```sql
 SELECT f.name AS fund_name,
        f.currency,
-       SUM(cr.arrear_amount_cents) / 100 AS total_outstanding
+       SUM(cr.call_amount_cents - cr.collected_amount_cents) / 100 AS total_outstanding
 FROM capital_remittances cr
 JOIN funds f ON f.id = cr.fund_id
 WHERE cr.entity_id IN ({ENTITY_ID})
   AND cr.fund_id IN ({FUND_IDS})
   AND cr.investor_id IN ({INVESTOR_IDS})
-  AND cr.arrear_amount_cents > 0
+  AND cr.call_amount_cents > cr.collected_amount_cents
   AND cr.deleted_at IS NULL
   AND f.deleted_at IS NULL
 GROUP BY f.id, f.name, f.currency
@@ -151,7 +151,7 @@ SELECT f.name AS fund_name,
        cr.capital_fee_cents / 100      AS fee,
        cr.other_fee_cents / 100        AS other_fee,
        cr.collected_amount_cents / 100 AS my_paid,
-       cr.arrear_amount_cents / 100    AS my_outstanding,
+       CASE WHEN cr.call_amount_cents > cr.collected_amount_cents THEN (cr.call_amount_cents - cr.collected_amount_cents) / 100 ELSE 0 END AS my_outstanding,
        cr.payment_date,
        cr.status
 FROM capital_remittances cr
@@ -199,7 +199,7 @@ SELECT f.name AS fund_name,
        f.currency,
        cal.name AS call_name,
        cal.due_date,
-       cr.arrear_amount_cents / 100 AS outstanding,
+       (cr.call_amount_cents - cr.collected_amount_cents) / 100 AS outstanding,
        cr.status
 FROM capital_remittances cr
 JOIN capital_calls cal ON cal.id = cr.capital_call_id
@@ -207,7 +207,7 @@ JOIN funds f           ON f.id  = cr.fund_id
 WHERE cr.entity_id IN ({ENTITY_ID})
   AND cr.fund_id IN ({FUND_IDS})
   AND cr.investor_id IN ({INVESTOR_IDS})
-  AND cr.arrear_amount_cents > 0
+  AND cr.call_amount_cents > cr.collected_amount_cents
   AND cal.approved = true
   AND cr.deleted_at IS NULL
   AND cal.deleted_at IS NULL

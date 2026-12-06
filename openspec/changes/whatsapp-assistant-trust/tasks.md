@@ -106,9 +106,9 @@
 
 ## 5. Whole-change checks
 
-- [x] 5.1 Coverage: every H/E/X ID in design.md (H1–H7, E1–E22, X1–X6) has exactly one `# <ID> —` scenario in
+- [x] 5.1 Coverage: every H/E/X ID in design.md (H1–H7, E1–E23, X1–X6) has exactly one `# <ID> —` scenario in
       features/, and every such comment has an ID row.
-      _All 35 IDs (H1–H7, E1–E22, X1–X6) have exactly one "# <ID> —" scenario; no duplicates._
+      _All 36 IDs (H1–H7, E1–E23, X1–X6) have exactly one "# <ID> —" scenario; no duplicates._
 - [x] 5.2 Security checklist: each of the 24 rows in design.md's Security table is implemented as written and
       its test is green (or its `N/A — <reason>` still holds); Brakeman and bundler-audit clean for the change.
       _All 24 rows hold. bundler-audit clean. Brakeman on the changed packs: one High warning in support_agent_chats_controller.rb:280 (safe_constantize on chattable_type), which predates this change and is not edited by it._

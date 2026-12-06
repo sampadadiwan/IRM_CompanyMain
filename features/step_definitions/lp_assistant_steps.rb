@@ -176,3 +176,36 @@ def build_fund_document(name:, fund:, entity: nil)
   doc.update_columns(owner_type: "Fund", owner_id: fund.id)
   doc
 end
+
+# ─── What the LP owes (the skills' example SQL) ───────────────────────────────
+# Staging, 2026-12-06: the skills read capital_remittances/commitments.arrear_amount_cents as "called − collected",
+# but that column only sums arrear adjustments (CommitmentAdjustment) and is almost always 0, so the assistant
+# answered "no outstanding payments" to an investor with ₹1.2 Cr overdue. These steps run the skills' own SQL.
+
+# An approved call of `amount` to the LP, nothing paid, and no arrear adjustment (arrear_amount_cents stays 0)
+Given("the LP has an unpaid call of {int} with no arrear adjustment") do |amount|
+  investor = Investor.find_by!(entity_id: @fund.entity_id, investor_name: "#{@fund.name} LP")
+  @lp_investor_ids = [investor.id]
+  now = Time.current
+  call_id = CapitalCall.insert_all!([{ entity_id: @fund.entity_id, fund_id: @fund.id, name: "Drawdown 1", approved: true,
+                                       call_date: 30.days.ago.to_date, due_date: 10.days.ago.to_date,
+                                       created_at: now, updated_at: now }]).rows.first&.first ||
+            CapitalCall.where(fund_id: @fund.id, name: "Drawdown 1").pick(:id)
+  commitment_id = CapitalCommitment.insert_all!([{ entity_id: @fund.entity_id, fund_id: @fund.id, investor_id: investor.id,
+                                                   folio_id: "F-1", committed_amount_cents: amount * 400,
+                                                   call_amount_cents: amount * 100, collected_amount_cents: 0,
+                                                   arrear_amount_cents: 0, created_at: now, updated_at: now }]).rows.first&.first ||
+                  CapitalCommitment.where(fund_id: @fund.id, folio_id: "F-1").pick(:id)
+  CapitalRemittance.insert_all!([{ entity_id: @fund.entity_id, fund_id: @fund.id, capital_call_id: call_id,
+                                   capital_commitment_id: commitment_id, investor_id: investor.id, folio_id: "F-1",
+                                   status: "Overdue", call_amount_cents: amount * 100, collected_amount_cents: 0,
+                                   arrear_amount_cents: 0, created_at: now, updated_at: now }])
+end
+
+# The first ```sql block under a skill's "### Q: …" heading
+When("the LP runs the {string} skill's query for {string}") do |skill, question|
+  body = Rails.root.join("app/packs/ai/lp_assistant/skills/#{skill}.md").read
+  section = body.split(/^### Q: /).find { |part| part.start_with?("\"#{question}") } || raise("No question \"#{question}\" in #{skill}.md")
+  sql = section[/```sql\n(.*?)```/m, 1] || raise("No SQL under \"#{question}\"")
+  step %(the LP runs the query "#{sql.squish.gsub('"', '\"')}")
+end

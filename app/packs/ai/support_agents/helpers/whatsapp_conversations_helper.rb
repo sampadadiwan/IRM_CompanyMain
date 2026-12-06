@@ -9,16 +9,6 @@ module WhatsappConversationsHelper
     "+#{user.call_code} ••••••#{user.phone.to_s.last(4)}"
   end
 
-  # Who a transcript row is from
-  def whatsapp_message_sender(message, session)
-    case message.role
-    when "user" then session.analyst&.first_name || "Investor"
-    when "whatsapp_in" then "#{session.analyst&.first_name || 'Investor'} (not sent to the assistant)"
-    when "assistant" then "Assistant"
-    else "WhatsApp bot"
-    end
-  end
-
   # E21 — an answer's document links show as the document's name only: the presigned S3 URL in the saved answer
   # stopped working 15 minutes after it was made. The document itself is linked on the "📎" row sent with it.
   # "See [SOA 2025](https://s3…/Documents/11440/…)" → "See 📎 SOA 2025"
@@ -33,7 +23,16 @@ module WhatsappConversationsHelper
   def whatsapp_document_row(message)
     metadata = message.metadata.to_h
     name = message.content.to_s.delete_prefix("📎").strip
-    note = metadata["attached"] ? "sent as an attachment" : "could not be attached; sent as a CapHive link"
-    safe_join(["📎 ", link_to(name, document_path(metadata["document_id"]), target: "_top"), " · ", tag.span(note, class: "text-muted")])
+    note = metadata["attached"] ? "sent as an attachment" : "sent as a CapHive link"
+    safe_join([link_to(name, document_path(metadata["document_id"]), target: "_top"), " · #{note}"])
+  end
+
+  # A WhatsApp answer as the chat kit shows it: its text — WhatsApp's *bold* as Markdown **bold**, document links
+  # named only — and the Options it ended with, which went to the phone as buttons.
+  # "You owe *₹5,000*.\n\n## Options\n- Pay now" → ["You owe **₹5,000**.", ["Pay now"]]
+  # @return [Array(String, Array<String>)]
+  def whatsapp_answer_parts(content)
+    text, buttons = WhatsappOptions.split_answer(whatsapp_transcript_text(content))
+    [text.gsub(/(?<![*\w])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![*\w])/, '**\1**'), buttons]
   end
 end

@@ -339,7 +339,9 @@ Feature: WhatsApp answers the person holding the phone, as they set it up
     And the assistant answers with a link to that document
     When the investor sends "Send me my latest statement" on WhatsApp
     Then the investor receives the document "SOA 2025" as an attachment, before the answer
+    And the attachment is named "SOA 2025.png"
     And the WhatsApp answer says "📎 *SOA 2025* (attached above)"
+    And the WhatsApp answer does not say "valid for"
     And no WhatsApp message holds the S3 link
     And the transcript row "SOA 2025" says the document was "attached"
 
@@ -354,6 +356,21 @@ Feature: WhatsApp answers the person holding the phone, as they set it up
     And the answer gives the document's page in CapHive
     And no WhatsApp message holds the S3 link
     And the transcript row "SOA 2025" says the document was "linked"
+
+  # E23 — Edge case: an answer listing more than 3 documents ("List all my statements") sends none as files —
+  # each is a short CapHive link — so a long history is not a flood of PDFs; still no S3 link
+  Scenario: Many statements in one answer
+    Given Priya's fund "Alpha Capital Fund I" has 4 statements, and the assistant lists them all
+    When the investor sends "List all my statements" on WhatsApp
+    Then the investor receives no attachment
+    And each statement is a CapHive link in the answer
+    And no WhatsApp message holds the S3 link
+
+  # E23 — Edge case: 3 documents are still sent as files
+  Scenario: Three statements in one answer
+    Given Priya's fund "Alpha Capital Fund I" has 3 statements, and the assistant lists them all
+    When the investor sends "List all my statements" on WhatsApp
+    Then the investor receives 3 attachments
 
   # X6 — Error case: the answer links a document this investor may not open (another fund manager's) — it is
   # named only: never attached, never linked

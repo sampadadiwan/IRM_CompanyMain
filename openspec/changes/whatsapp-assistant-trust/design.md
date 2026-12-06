@@ -861,6 +861,7 @@ erDiagram
 | E20 | An earlier suggestion button | chatting with Alpha; an earlier answer offered "Show portfolio companies" (button "Show portfolio comp…"), or the welcome offered "My commitments" | tap the old button | the assistant is asked the full text ("Show portfolio companies" / "What are my commitments and unfunded amounts?"), never the cut title | Switching fund manager | whatsapp_assistant_trust |
 | E21 | A linked document | chatting with Alpha; the answer links "SOA 2025" (a presigned S3 URL, ~800 characters, valid 15 minutes) | "Send me my latest statement" | SOA 2025 arrives as a WhatsApp attachment first; the answer says "📎 *SOA 2025* (attached above)"; no S3 URL in any message; a "📎 SOA 2025" row (document_id, attached) in the transcript, linked to the document's page | Documents in answers | whatsapp_assistant_trust, whatsapp_conversations |
 | E22 | The attachment is refused | as E21; WATI refuses the file (or it is over 15 MB) | the same | no attachment; the answer says "📎 *SOA 2025*: https://<host>/documents/<id>" (log in to open, never expires); still no S3 URL | Documents in answers | whatsapp_assistant_trust |
+| E23 | Many documents in one answer | the answer lists 4 statements ("List all my statements") | the same | no attachments; each statement is "📎 *name*: https://<host>/documents/<id>"; 3 documents are still attached | Documents in answers | whatsapp_assistant_trust |
 
 #### Error Cases
 

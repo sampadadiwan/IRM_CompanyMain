@@ -76,6 +76,11 @@ class WhatsappChatDispatcher
   # E22 — a file over this goes as a CapHive link instead (WATI and WhatsApp limits are higher; this keeps the
   # bytes the job holds in memory small)
   MAX_ATTACHMENT_BYTES = 15.megabytes
+  # E23 — an answer listing more documents than this ("List all my statements") sends none as files: each gets a
+  # CapHive link instead, so 20 quarterly statements are not 20 files in the chat
+  MAX_ATTACHMENTS_PER_ANSWER = 3
+  # E21 — a short line about a link's life ("The link is valid for ~15 minutes."), wrong once the file is sent
+  LINK_VALIDITY_LINE = /^[^\S\n]*[^\n]{0,40}\b(?:links?|urls?)\b[^\n]{0,40}\b(?:valid\s+(?:for|until)|expires?|expiring)\b[^\n]{0,40}$\n?/i
 
   # @param wa_id [String] the sender's number (country code + phone), as WATI sends it
   # @param message_text [String]
@@ -371,19 +376,24 @@ class WhatsappChatDispatcher
       tool ||= document_url_tool(support_agent, target)
       tool&.accessible_document(document_id)
     end
-    links.reduce(text) { |answer, link| answer.sub(link.markdown) { document_line(link) } }
+    attach = links.count(&:document) <= MAX_ATTACHMENTS_PER_ANSWER
+    answer = links.reduce(text) { |reply, link| reply.sub(link.markdown) { document_line(link, attach:) } }
+    # E21 — the assistant is told not to, but a line saying how long "the link" lasts is dropped all the same:
+    # the investor has the file (or a CapHive link that does not expire)
+    links.any?(&:document) ? answer.gsub(LINK_VALIDITY_LINE, "").gsub(/\n{3,}/, "\n\n").strip : answer
   end
 
   # The answer's line for one document link (sending the attachment on the way)
-  def document_line(link)
+  def document_line(link, attach:)
     # X6 — not this investor's to open: named only, never attached or linked
     return "*#{link.name}*" unless link.document
 
-    attached = send_attachment(link.document, link.name)
+    # E23 — too many documents in one answer: links only
+    attached = attach && send_attachment(link.document, link.name)
     record("whatsapp_out", "📎 #{link.name}", { "kind" => DOCUMENT_KIND, "document_id" => link.document.id, "attached" => attached })
     return "📎 *#{link.name}* (attached above)" if attached
 
-    # E22 — WATI refused the file, or it is too big: a short CapHive link to the document's page (login needed,
+    # E22, E23 — WATI refused the file, it is too big, or the answer lists too many: a short CapHive link to the document's page (login needed,
     # never expires) instead of the S3 URL
     page = document_page_url(link.document)
     page ? "📎 *#{link.name}*: #{page}" : "📎 *#{link.name}*"
@@ -395,13 +405,22 @@ class WhatsappChatDispatcher
     return false if file.nil? || file.size.to_i > MAX_ATTACHMENT_BYTES
 
     WhatsappGeneralNotification.send_session_file(
-      { whatsapp_number: @wa_id, caption:, filename: file.original_filename.presence || "#{caption}.pdf",
+      { whatsapp_number: @wa_id, caption:, filename: attachment_filename(document, file),
         mime_type: file.mime_type.presence || "application/pdf", data: file.open(&:read) },
       **wati_credentials
     )
   rescue StandardError => e
     Rails.logger.error "[WhatsappChatDispatcher] could not attach document=#{document.id}: #{e.class} — #{e.message}"
     false
+  end
+
+  # E21 — the name the investor sees on the file: the document's own name, not the stored upload's
+  # ("SOA … FX-001.pdf", not "CapitalCommitment-394.pdf"); "/" would read as a folder
+  def attachment_filename(document, file)
+    extension = File.extname(file.original_filename.to_s).presence ||
+                ".#{Rack::Mime::MIME_TYPES.invert.fetch(file.mime_type.to_s, '.pdf').delete_prefix('.')}"
+    name = document.name.to_s.tr("/\\", "-").strip.presence || "Document"
+    name.downcase.end_with?(extension.downcase) ? name : "#{name}#{extension}"
   end
 
   # The LP Assistant's own document tool, for this login and fund manager (what the answer was made with)

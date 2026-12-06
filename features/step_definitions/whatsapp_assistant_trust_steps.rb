@@ -227,3 +227,32 @@ Then("the transcript row {string} says the document was {string}") do |name, how
   expect(row.content).to eq("📎 #{name}")
   expect(row.metadata).to include("kind" => "document", "document_id" => @wa_document.id, "attached" => (how == "attached"))
 end
+
+# E21 — the file is named after the document, not the stored upload ("CapitalCommitment-394.pdf")
+Then("the attachment is named {string}") do |filename|
+  expect(wa_sent_since_inbound.find { |message| message[:kind] == :file }).to include(filename:)
+end
+
+# E21 — no line about how long "the link" lasts once the file is sent
+Then("the WhatsApp answer does not say {string}") do |text|
+  expect(wa_sent_since_inbound.map { |message| message[:body].to_s }.join("\n")).not_to include(text)
+end
+
+# E23 — an answer listing several documents, each as DocumentUrlTool links it
+Given("Priya's fund {string} has {int} statements, and the assistant lists them all") do |fund_name, count|
+  fund = Fund.find_by!(name: fund_name)
+  @wa_documents = (1..count).map { |n| wa_fund_document(fund, "SOA Q#{n}") }
+  @wa_answer = "You have #{count} statements:\n\n" +
+               @wa_documents.map { |document| "- [#{document.name}](#{wa_presigned_url(document)})" }.join("\n")
+end
+
+Then("each statement is a CapHive link in the answer") do
+  bodies = wa_sent_since_inbound.map { |message| message[:body].to_s }.join("\n")
+  @wa_documents.each do |document|
+    expect(bodies).to include("📎 *#{document.name}*: #{Rails.application.routes.url_helpers.document_url(document, protocol: 'http')}")
+  end
+end
+
+Then("the investor receives {int} attachments") do |count|
+  expect(wa_sent_since_inbound.count { |message| message[:kind] == :file }).to eq(count)
+end

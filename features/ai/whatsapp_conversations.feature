@@ -32,8 +32,8 @@ Feature: A fund manager reads investors' WhatsApp conversations with their LP As
     Then the transcript shows, in order:
       | How many funds am I invested in?                 |
       | Fund-manager menu · Priya chose Alpha Capital    |
-      | Alpha Capital                                    |
-      | You are invested in *1 fund*: Macro Fund.        |
+      | Priya sent “Alpha Capital” · not sent to the assistant |
+      | You are invested in 1 fund: Macro Fund.          |
       | Any payments pending from my side?               |
       | None are due.                                    |
     And the transcript does not show "Beta Partners"
@@ -47,6 +47,7 @@ Feature: A fund manager reads investors' WhatsApp conversations with their LP As
     When I open the WhatsApp conversations tab of Alpha Capital's LP Assistant
     And I open the conversation with "Kumar Family Office"
     Then the transcript shows "Here is your statement: 📎 SOA 2025"
+    And the transcript shows "Buttons offered: Show all my statements · Show my commitments"
     And the transcript links "SOA 2025" to the document's page
     And the transcript does not show "amazonaws"
 

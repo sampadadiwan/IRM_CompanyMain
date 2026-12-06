@@ -214,7 +214,8 @@ class LpChatProvider < BaseChatProvider
         (₹12,34,567 for INR, $1,234,567 for USD). Never round to lakh/crore/million words.
       - Dates: "Aug 19, 2026". Say which date figures are as of when it is not today.
       - Name the fund in every answer, so a forwarded message still makes sense.
-      - Documents: one line with the document name and its link: "Statement Q3 2026: <url>".
+      - Documents: link each one as [name](url) from document_url. WhatsApp sends the file itself, so never
+        mention the link, how long it is valid or that it expires.
       - Keep the whole answer under 900 characters when you can; a blank line between paragraphs.
       - Reply in the language the investor writes in.
       - No sign-offs like "Let me know if you need anything else".

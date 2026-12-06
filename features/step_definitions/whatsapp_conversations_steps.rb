@@ -164,7 +164,10 @@ end
 
 # H6 — the content of each bubble, top to bottom
 Then("the transcript shows, in order:") do |table|
-  shown = all("#whatsapp_transcript [id^='agent_chat_message_']").map { |bubble| bubble.all(":scope > div").last.text.strip }
+  # Each row's own text: a question's bubble, an answer's body, or an event line's text (not its time)
+  shown = all("#whatsapp_transcript [id^='agent_chat_message_']").map do |row|
+    row.first(".aic-question, [data-ai-chat-answer-body], [data-transcript-text]", minimum: 1).text.strip
+  end
   expect(shown).to eq(table.raw.map(&:first))
 end
 
@@ -220,7 +223,7 @@ Given("Priya's conversation with Alpha Capital also has a statement sent with an
   @wa_document = wa_fund_document(FactoryBot.create(:fund, entity: manager, name: "Alpha Fund I"), "SOA 2025")
   @wac_alpha_session.agent_chat_messages.create!(
     role: "assistant", channel: "whatsapp",
-    content: "Here is your statement: [SOA 2025](#{wa_presigned_url(@wa_document)})"
+    content: "Here is your statement: [SOA 2025](#{wa_presigned_url(@wa_document)})\n\n## Options\n- Show all my statements\n- Show my commitments"
   )
   @wac_alpha_session.agent_chat_messages.create!(
     role: "whatsapp_out", channel: "whatsapp", content: "📎 SOA 2025",

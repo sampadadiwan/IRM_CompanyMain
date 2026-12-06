@@ -1,6 +1,7 @@
 <%# One WhatsApp conversation with the LP Assistant, both sides in order (whatsapp-assistant-trust card ⑥;
     copies capital_calls/show: container-fluid, card with header). Read-only. H6, X4: a fund-manager menu shows
-    only which fund manager was chosen — never the other fund managers on it. Content is escaped, never html_safe. %>
+    only which fund manager was chosen — never the other fund managers on it. Questions and event lines are
+    escaped; answers go through the chat kit's sanitising Markdown renderer (AiChatHelper#ai_answer_html). %>
 <div class="container-fluid p-3 mw-100">
   <div class="d-sm-flex align-items-center justify-content-between mb-3">
     <h1 class="h3 mb-0 text-gray-800">
@@ -27,24 +28,14 @@
   </div>
 
   <div class="card">
-    <div class="card-body" id="whatsapp_transcript">
-      <% @messages.each do |message| %>
-        <% from_user = %w[user whatsapp_in].include?(message.role) %>
-        <div class="d-flex mb-2 <%= from_user ? 'justify-content-start' : 'justify-content-end' %>">
-          <div class="p-2 rounded border <%= 'bg-light' if from_user %>" style="max-width: 75%;" id="<%= dom_id(message) %>">
-            <div class="small text-muted mb-1">
-              <%= whatsapp_message_sender(message, @session) %> · <%= l(message.created_at, format: :abbr_date_time) %>
-            </div>
-            <% if message.role == "whatsapp_out" && message.metadata.to_h["kind"] == WhatsappChatDispatcher::AGENT_MENU_KIND %>
-              <div>Fund-manager menu · <%= @session.analyst&.first_name %> chose <%= @support_agent.entity&.name %></div>
-            <% elsif message.role == "whatsapp_out" && message.metadata.to_h["kind"] == WhatsappChatDispatcher::DOCUMENT_KIND %>
-              <div><%= whatsapp_document_row(message) %></div>
-            <% else %>
-              <div><%= simple_format(h(whatsapp_transcript_text(message.content)), {}, sanitize: false) %></div>
-            <% end %>
-          </div>
-        </div>
-      <% end %>
+    <%# The chat kit's look (ai_chat/_question, ai_chat/_answer), as in every assistant's chat window; what only
+        WhatsApp has — menus, taps the assistant never got, documents sent — are muted event lines. %>
+    <div class="card-body ai-chat" id="whatsapp_transcript">
+      <div class="aic-column px-lg-4 pt-2">
+        <% @messages.each do |message| %>
+          <%= render "whatsapp_conversations/transcript_row", message:, session: @session, support_agent: @support_agent %>
+        <% end %>
+      </div>
     </div>
   </div>
 </div>

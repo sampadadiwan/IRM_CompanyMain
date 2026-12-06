@@ -103,7 +103,8 @@ The CS Agent is entity-scoped (not fund-scoped), so the conversation starts imme
 - **Long answers** over WhatsApp's 4,096-character limit arrive as several messages, split between paragraphs.
 - **Documents** an answer links (a statement, a notice) arrive as a WhatsApp attachment, just before the answer,
   which names them "📎 *name* (attached above)". The investor never sees the long, 15-minute S3 link the web chat
-  uses. If WhatsApp will not take the file (or it is over 15 MB), the answer gives a short CapHive link to the
+  uses. An answer listing more than 3 documents sends none as files: each gets a short CapHive link, so a long
+  history is not a flood of PDFs. If WhatsApp will not take the file (or it is over 15 MB), the answer gives a short CapHive link to the
   document's page instead, which asks the investor to log in and never expires. A document the investor may not
   open is named only.
 - **Errors**: if an answer fails, the user is told to try again rather than left waiting.

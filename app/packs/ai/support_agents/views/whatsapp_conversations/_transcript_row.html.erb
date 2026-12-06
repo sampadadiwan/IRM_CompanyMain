@@ -1,0 +1,40 @@
+<%#
+  One row of a WhatsApp transcript, in the chat kit's look. Locals: message (AgentChatMessage), session,
+  support_agent.
+    user         the investor's question → ai_chat/_question (grey bubble; who and when on hover)
+    assistant    the answer → ai_chat/_answer; its Options section was sent as buttons, so it is listed under it
+    whatsapp_out a bot message (welcome, refusal) → the answer look, labelled "WhatsApp bot"; a fund-manager menu
+                 or a document sent (E21) → an event line
+    whatsapp_in  a tap or message the assistant never got (menu pick, "menu", goodbye) → an event line
+%>
+<% kind = message.metadata.to_h["kind"] %>
+<% investor = session.analyst&.first_name || "Investor" %>
+<%# An event line: icon, what happened (data-transcript-text), when %>
+<% event = lambda do |icon, body|
+     tag.div(class: "d-flex justify-content-center align-items-center gap-1 small text-muted mb-4", id: dom_id(message)) do
+       safe_join([tag.i(class: "ti #{icon}"), tag.span(body, data: { transcript_text: true }),
+                  tag.span("· #{l(message.created_at)}")], " ")
+     end
+   end %>
+<% case message.role %>
+<% when "user" %>
+  <%= render "ai_chat/question", item: AiChatItem.from_agent_chat_message(message, asker: investor) %>
+<% when "whatsapp_in" %>
+  <%= event.call("ti-hand-click", safe_join([investor, " sent “", message.content, "” · not sent to the assistant"])) %>
+<% when "whatsapp_out" %>
+  <% if kind == WhatsappChatDispatcher::AGENT_MENU_KIND %>
+    <%= event.call("ti-list", "Fund-manager menu · #{investor} chose #{support_agent.entity&.name}") %>
+  <% elsif kind == WhatsappChatDispatcher::DOCUMENT_KIND %>
+    <%= event.call("ti-paperclip", whatsapp_document_row(message)) %>
+  <% else %>
+    <% text, = whatsapp_answer_parts(message.content) %>
+    <div class="small text-muted mb-1"><i class="ti ti-brand-whatsapp me-1"></i>WhatsApp bot · <%= l(message.created_at) %></div>
+    <%= render "ai_chat/answer", item: AiChatItem.from_agent_chat_message(message, content: text), mode: :rich, ask_buttons: false %>
+  <% end %>
+<% else %>
+  <% text, buttons = whatsapp_answer_parts(message.content) %>
+  <%= render "ai_chat/answer", item: AiChatItem.from_agent_chat_message(message, content: text), mode: :rich, ask_buttons: false %>
+  <% if buttons.any? %>
+    <div class="small text-muted mt-n3 mb-4"><i class="ti ti-square-rounded-chevron-down me-1"></i>Buttons offered: <%= buttons.join(" · ") %></div>
+  <% end %>
+<% end %>

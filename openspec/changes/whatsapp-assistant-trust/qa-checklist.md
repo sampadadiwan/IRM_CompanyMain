@@ -78,6 +78,7 @@ step (J1.3 = journey 1, step 3) · **R** = Role sweep · **C** = Cross-cutting c
 | ☐ | E20 | Old suggestion buttons send the full question | Chatting with Alpha | 1. Ask two questions 2. Scroll up and tap a suggestion under the first answer 3. Open the conversation on the **WhatsApp Conversations** tab | The answer fits the full question; the transcript shows the full question after the cut tap | | |
 | ☐ | E21 | A statement arrives as a file | Chatting with a fund manager whose fund has an approved SOA | 1. Tap **Latest statement** 2. Open the PDF in WhatsApp 3. As a company admin, open the conversation on the **WhatsApp Conversations** tab | The PDF arrives before the answer; the answer names it "(attached above)" with no long link; the transcript's 📎 row opens the document page | | |
 | ☐ | E22 | No long link even if attaching fails | As E21, a document over 15 MB (or WATI refusing files) | 1. Ask for that document | A short CapHive document link, not an amazonaws link | | |
+| ☐ | E23 | A long list is links, not files | An investor with 4+ statements | 1. Send "List all my statements" | Short CapHive links, no PDFs; with 3 or fewer, the PDFs arrive | | |
 
 ## Error Cases
 

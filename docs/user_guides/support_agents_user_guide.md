@@ -474,7 +474,7 @@ Investors can ask your LP Assistant questions about their own holdings on WhatsA
 - One row per conversation: **Investor**, **User**, **Started**, **Messages** and **Last message**, newest first.
 - A **Period** filter (**Last 7 days**, **Last 30 days**, which is the default, **Last 90 days**, **All time**) and a search box that matches the investor's name or the user's first or last name.
 
-**The transcript:** click an investor's name to open the conversation. Messages appear in order with their time. The phone number shows only the country code and its last 4 digits. A menu where the investor picked a fund manager reads "Fund-manager menu · <name> chose <your firm>", so other firms' names are never shown. A message marked **(not sent to the assistant)** was a menu choice or command, not a question.
+**The transcript:** click an investor's name to open the conversation. It looks like the assistants' own chat windows: the investor's questions are grey bubbles on the right (hover for the time), and the answers are plain text under them, with **Buttons offered** listing the choices WhatsApp showed as buttons. What only WhatsApp has appears as small centred lines with their time: a menu where the investor picked a fund manager reads "Fund-manager menu · <name> chose <your firm>", so other firms' names are never shown; a line ending **not sent to the assistant** was a menu choice or command, not a question; and a 📎 line is a document sent to the investor, linked to the document. The phone number shows only the country code and its last 4 digits.
 
 **What you never see:** a conversation the investor had with another fund manager's assistant. Each fund manager and login gets its own conversation.
 
@@ -599,7 +599,7 @@ The agent and its schedule are removed and it disappears from the [Support Agent
 An unset toggle counts as **No**, so the step it controls is silently skipped and the run can still report success. The warning banner on the **General** tab lists every unset toggle; set each one explicitly to clear it.
 
 **What happens when the LP Assistant sends an investor a statement or notice on WhatsApp?**
-The document arrives in the chat as a file, just before the answer, which names it "(attached above)"; the investor does not get the long, short-lived download link the web chat uses. If WhatsApp will not take the file, the answer gives a short link to the document in CapHive, which asks the investor to log in. On the **WhatsApp Conversations** tab the transcript shows a 📎 row; click the document's name to open it.
+The document arrives in the chat as a file, named after the document, just before the answer, which names it "(attached above)"; the investor does not get the long, short-lived download link the web chat uses. An answer that lists more than 3 documents (such as "list all my statements") gives a short link for each instead of sending them all. If WhatsApp will not take the file, the answer gives a short link to the document in CapHive, which asks the investor to log in. On the **WhatsApp Conversations** tab the transcript shows a 📎 row; click the document's name to open it.
 
 **What happens when an investor chats with the LP Assistant on WhatsApp? Are they told we can read it?**
 Yes. The assistant's welcome message ends "<your firm> can see this conversation." Every message (questions, answers and bot menus) is saved and appears on the **WhatsApp Conversations** tab. No one is notified of new messages; open the tab to read them.
