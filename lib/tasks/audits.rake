@@ -9,6 +9,8 @@
 #                                                # copy each batch to gzipped JSONL, then delete it
 #   bundle exec rake audits:optimize                                     # dry run: table size only
 #   EXECUTE=1 bundle exec rake audits:optimize                           # rebuild to give the space back
+#   bundle exec rake audits:backfill_entity_id                           # dry run: rows still without an owner
+#   EXECUTE=1 bundle exec rake audits:backfill_entity_id                 # fill them (AuditEntityBackfill)
 #
 # SAFETY: the audit trail is kept for 7-10 years for fund compliance, so EXECUTE=1 refuses to run without
 # EXPORT (a new file: an existing one is never overwritten) — every row is written there before it is
@@ -19,6 +21,28 @@
 #
 # Run per environment on an app box (production.in and production.us are independent).
 namespace :audits do
+  # Audit Trail by owner (openspec/changes/fix-audit-trail-client-scope, Fix rows 7 and 8). A one-off, run by
+  # hand on each environment right after the deploy that adds audits.entity_id: EXECUTE=1 gives the old rows
+  # their owner (AuditEntityBackfill, ~14 min on the production copy); without it, it reports what is left,
+  # per type. Idempotent: only rows still NULL are touched, so it can be stopped and run again. Safe while
+  # the app runs (row updates by primary key in id slices).
+  # Expected left-overs on production: deleted Kpi rows, old AccountEntry updates, Holding (removed model),
+  # a couple of FundFormula rows, and CapHive's own FaqEntry / GuideSearchSynonym rows (E4, E6).
+  desc "Report audit rows without an owning entity (and with EXECUTE=1 backfill them)"
+  task backfill_entity_id: :environment do
+    execute = ENV["EXECUTE"] == "1"
+    counts = AuditEntityBackfill.run!(dry_run: !execute)
+
+    # One "<Type>: N left" line per audited type, then what the passes filled (or would fill)
+    counts.each do |type, count|
+      puts "#{type}: #{count.left} left"
+      next if count.filled.zero?
+
+      puts "  #{execute ? 'filled' : 'would fill'}: live record #{count.pass1}, own data #{count.pass2}, sibling row #{count.pass3}"
+    end
+    puts(execute ? "Backfill done." : "(dry run: nothing written; EXECUTE=1 to fill)")
+  end
+
   desc "Report (and with EXECUTE=1 delete) every AccountEntry audit"
   task purge_account_entry: :environment do
     execute = ENV["EXECUTE"] == "1"

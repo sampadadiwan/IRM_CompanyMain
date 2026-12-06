@@ -791,9 +791,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
     t.string "remote_address"
     t.string "request_uuid"
     t.datetime "created_at"
+    t.bigint "entity_id"
     t.index ["associated_type", "associated_id"], name: "associated_index"
     t.index ["auditable_type", "auditable_id", "version"], name: "auditable_index"
     t.index ["created_at"], name: "index_audits_on_created_at"
+    t.index ["entity_id", "id"], name: "index_audits_on_entity_id_and_id"
     t.index ["request_uuid"], name: "index_audits_on_request_uuid"
     t.index ["user_id", "user_type"], name: "user_index"
   end

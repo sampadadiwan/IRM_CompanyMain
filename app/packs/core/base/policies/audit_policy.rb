@@ -1,11 +1,30 @@
 class AuditPolicy < ApplicationPolicy
+  # The Audit Trail list (AuditsController#index) and its Excel download (AuditDownloadJob).
+  # openspec/changes/fix-audit-trail-client-scope, Fix rows 3 and 4.
+  #
+  # Rows are chosen by the client that OWNS the changed record (audits.entity_id, stamped by
+  # AuditOwnerStamp), the same tenant rule as BaseScope#resolve. Not by who made the change: an advisor
+  # who edited Blue Peak's commitment and then switched to Golden Angels is in Golden Angels' staff now,
+  # but the change is Blue Peak's (X1, X2), and changes to Golden Angels' records by an LP, CapHive support
+  # or a job are Golden Angels' history (H1, E2, E3). Rows with no owner (NULL) match no client (E5, E6).
   class Scope < Scope
     def resolve
       if user.has_cached_role?(:company_admin)
-        scope.where(user_id: user.entity.employees.pluck(:id))
+        # H1, H2, E1: every change to the firm's records, whoever made it
+        scope.where(entity_id: owner_entity_ids)
       else
-        scope.where(user_id: user.id)
+        # H3, X2: only my own changes, and only to records of the firm I'm in now
+        scope.where(user_id: user.id, entity_id: owner_entity_ids)
       end
+    end
+
+    private
+
+    # The firm's own id; a Group Company also sees its child firms (E1). Unlike BaseScope#resolve the
+    # group's own id is kept: its own settings and users are stamped with it, and would otherwise be
+    # listed nowhere.
+    def owner_entity_ids
+      user.entity_type == "Group Company" ? [user.entity_id, *user.entity.child_ids] : [user.entity_id]
     end
   end
 

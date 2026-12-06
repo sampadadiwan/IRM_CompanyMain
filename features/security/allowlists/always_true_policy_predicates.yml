@@ -22,7 +22,6 @@ ApiTokenPolicy#index?: index? only opens the list page; the rows come from the p
 AssistantPolicy#show?: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 AssistantTaskPolicy#index?: index? only opens the list page; the rows come from the policy Scope.
 AuditPolicy#index?: index? only opens the list page; the rows come from the policy Scope.
-Audited::AuditPolicy#show?: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 BlogPolicy#index?: index? only opens the list page; the rows come from the policy Scope.
 BlogPolicy#show?: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 CapitalCommitmentPolicy#documents?: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
