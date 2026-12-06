@@ -47,7 +47,8 @@ Feature: A fund manager reads investors' WhatsApp conversations with their LP As
     When I open the WhatsApp conversations tab of Alpha Capital's LP Assistant
     And I open the conversation with "Kumar Family Office"
     Then the transcript shows "Here is your statement: 📎 SOA 2025"
-    And the transcript shows "Buttons offered: Show all my statements · Show my commitments"
+    And the transcript offers the buttons "Show all my statements" and "Show my commitments"
+    And the transcript links "📎 SOA 2025" to the document's page
     And the transcript links "SOA 2025" to the document's page
     And the transcript does not show "amazonaws"
 

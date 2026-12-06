@@ -1,0 +1,30 @@
+<%#
+  E21, E22 — a document sent to the investor, as WhatsApp shows an attachment: a small file card with the file's
+  type icon and size (DocumentHelper, as on the documents pages), its name linked to the document's page here,
+  and how it went (attached, or a CapHive link). Locals: message (the "📎" whatsapp_out row), document (nil if
+  it has since been deleted).
+%>
+<% metadata = message.metadata.to_h %>
+<% name = message.content.to_s.delete_prefix("📎").strip %>
+<% how = metadata["attached"] ? "Sent as an attachment" : "Sent as a CapHive link" %>
+<div class="d-flex mb-3" id="<%= dom_id(message) %>">
+  <div class="d-flex align-items-center gap-3 border rounded-3 px-3 py-2 bg-body" style="max-width: 32rem;" data-role="document-card">
+    <%# The file-type icon the documents pages use (DocumentHelper#document_file_type), in the dashboard stats
+        card's icon tile (dashboard_widgets/_stats: a bg-X-subtle square, the icon in an h3) %>
+    <% icon, colour, label = document ? document_file_type(document) : %w[ti-file text-secondary File] %>
+    <div class="p-2 rounded-2 <%= colour.sub('text-', 'bg-') %>-subtle d-flex align-items-center">
+      <h3 class="<%= colour %> mb-0 fs-6"><i class="ti <%= icon %>" aria-label="<%= label %>"></i></h3>
+    </div>
+    <div class="min-w-0">
+      <% if document %>
+        <%= link_to name, document_path(document), class: "d-block text-truncate", title: name, target: "_top",
+                    data: { transcript_text: true } %>
+      <% else %>
+        <span class="d-block text-truncate" title="<%= name %>" data-transcript-text><%= name %></span>
+      <% end %>
+      <div class="small text-muted text-truncate">
+        <%= [(document_file_summary(document) if document), how, l(message.created_at)].compact.join(" · ") %>
+      </div>
+    </div>
+  </div>
+</div>

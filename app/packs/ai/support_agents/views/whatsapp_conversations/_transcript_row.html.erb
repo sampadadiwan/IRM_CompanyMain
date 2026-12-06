@@ -1,10 +1,10 @@
 <%#
   One row of a WhatsApp transcript, in the chat kit's look. Locals: message (AgentChatMessage), session,
-  support_agent.
+  support_agent, documents (document id => Document).
     user         the investor's question → ai_chat/_question (grey bubble; who and when on hover)
     assistant    the answer → ai_chat/_answer; its Options section was sent as buttons, so it is listed under it
     whatsapp_out a bot message (welcome, refusal) → the answer look, labelled "WhatsApp bot"; a fund-manager menu
-                 or a document sent (E21) → an event line
+                 → an event line; a document sent (E21) → a file card, as WhatsApp shows an attachment
     whatsapp_in  a tap or message the assistant never got (menu pick, "menu", goodbye) → an event line
 %>
 <% kind = message.metadata.to_h["kind"] %>
@@ -25,16 +25,35 @@
   <% if kind == WhatsappChatDispatcher::AGENT_MENU_KIND %>
     <%= event.call("ti-list", "Fund-manager menu · #{investor} chose #{support_agent.entity&.name}") %>
   <% elsif kind == WhatsappChatDispatcher::DOCUMENT_KIND %>
-    <%= event.call("ti-paperclip", whatsapp_document_row(message)) %>
+    <%= render "whatsapp_conversations/document_card", message:, document: documents[message.metadata.to_h["document_id"]] %>
   <% else %>
     <% text, = whatsapp_answer_parts(message.content) %>
-    <div class="small text-muted mb-1"><i class="ti ti-brand-whatsapp me-1"></i>WhatsApp bot · <%= l(message.created_at) %></div>
-    <%= render "ai_chat/answer", item: AiChatItem.from_agent_chat_message(message, content: text), mode: :rich, ask_buttons: false %>
+    <div class="d-flex mb-4">
+      <div class="aic-bubble border border-primary border-opacity-50 rounded-4 px-3 pt-2 bg-body">
+        <div class="small text-muted mb-1"><i class="ti ti-brand-whatsapp me-1"></i>WhatsApp bot</div>
+        <%= render "ai_chat/answer", item: AiChatItem.from_agent_chat_message(message, content: text), mode: :rich, ask_buttons: false %>
+      </div>
+    </div>
   <% end %>
 <% else %>
+  <%# An answer in a bubble on the left, as WhatsApp shows the bot's messages (the investor's are grey on the
+      right); the buttons it offered sit under its text, inside the bubble, as on the phone %>
   <% text, buttons = whatsapp_answer_parts(message.content) %>
-  <%= render "ai_chat/answer", item: AiChatItem.from_agent_chat_message(message, content: text), mode: :rich, ask_buttons: false %>
-  <% if buttons.any? %>
-    <div class="small text-muted mt-n3 mb-4"><i class="ti ti-square-rounded-chevron-down me-1"></i>Buttons offered: <%= buttons.join(" · ") %></div>
-  <% end %>
+  <div class="d-flex mb-4">
+    <div class="aic-bubble border border-primary border-opacity-50 rounded-4 px-3 pt-2 bg-body">
+      <%= render "ai_chat/answer", item: AiChatItem.from_agent_chat_message(message, content: text), mode: :rich, ask_buttons: false %>
+      <% if buttons.any? %>
+        <%# The Options the answer ended with, as the investor saw them (the chat kit's suggestion style, not
+            clickable here) %>
+        <div class="d-flex flex-wrap align-items-center gap-2 border-top pt-2 pb-2" data-role="buttons-offered">
+          <span class="small text-muted" data-transcript-text>
+            <i class="ti ti-hand-click me-1"></i>Buttons offered<%= tag.span(":", class: "visually-hidden") %>
+          </span>
+          <% buttons.each do |button| %>
+            <span class="btn btn-sm btn-outline-secondary rounded-pill pe-none" title="<%= button %>"><%= button %></span>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
 <% end %>

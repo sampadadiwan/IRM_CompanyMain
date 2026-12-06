@@ -249,8 +249,11 @@ flowchart LR
   location) **and** equals document `<id>`'s own file key. The id comes from answer text, so the dispatcher asks
   `DocumentUrlTool#accessible_document` (owner scope + `DocumentPolicy#show?`, as the URL was made) before
   attaching.
-- **Transcript:** the `📎` row links to `/documents/<id>`; inside saved answers a document link shows as its name
-  only (`whatsapp_transcript_text`), because the S3 URL is dead after 15 minutes.
+- **Transcript:** the `📎` row is a file card (`_document_card`: `document_file_icon`/`document_file_summary`,
+  documents loaded in one query scoped to the fund manager's entity) linking to `/documents/<id>`; inside saved
+  answers a document link is rewritten to `/documents/<id>` (`whatsapp_transcript_text`), because the S3 URL is
+  dead after 15 minutes. Answers sit in primary-outlined bubbles with their Options as chips; the investor's
+  questions get a success outline (scoped to `.whatsapp-conversation-page`).
 
 ### 3.4 WhatsApp Conversations screen (read-only)
 

@@ -238,3 +238,11 @@ end
 Then("the transcript shows {string}") do |text|
   expect(find("#whatsapp_transcript")).to have_content(text)
 end
+
+# The answer's Options, shown as the buttons the investor saw
+Then("the transcript offers the buttons {string} and {string}") do |first, second|
+  within("#whatsapp_transcript [data-role='buttons-offered']") do
+    expect(page).to have_css(".btn", text: first)
+    expect(page).to have_css(".btn", text: second)
+  end
+end

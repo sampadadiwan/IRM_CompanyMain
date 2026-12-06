@@ -45,6 +45,9 @@ class WhatsappConversationsController < ApplicationController
     @session = whatsapp_sessions.includes(:analyst).find(params[:id])
     @messages = @session.agent_chat_messages.order(:id)
     @investor_name = investor_names([@session.analyst_id])[@session.analyst_id]
+    # E21 — the documents sent in this conversation, for their file cards (type, size): one query, this fund
+    # manager's documents only
+    @documents = sent_documents(@messages)
     # The Assistants page's layout (chat kit): this assistant's WhatsApp conversations beside the thread, newest
     # first (AiChatRows caps the list at 50). The thread's header links back to the tab, so no breadcrumbs.
     @rows = AiChatRows.for_agent_sessions(whatsapp_sessions,
@@ -57,6 +60,14 @@ class WhatsappConversationsController < ApplicationController
   def set_support_agent
     @support_agent = policy_scope(SupportAgent).find(params[:support_agent_id])
     authorize(@support_agent, :whatsapp_conversations?)
+  end
+
+  # @return [Hash{Integer => Document}] document id => the document, for the 📎 rows of these messages
+  def sent_documents(messages)
+    ids = messages.filter_map { |message| message.metadata.to_h["document_id"] if message.metadata.to_h["kind"] == WhatsappChatDispatcher::DOCUMENT_KIND }
+    return {} if ids.empty?
+
+    Document.where(id: ids.uniq, entity_id: @support_agent.entity_id).index_by(&:id)
   end
 
   # This assistant's WhatsApp sessions (SupportAgent has no sessions association; not added — existing model)

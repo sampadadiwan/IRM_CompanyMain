@@ -97,6 +97,20 @@
     animation: aic-blink 1s steps(1) infinite;
   }
 
+  // An answer in a bubble (the WhatsApp transcript only: whatsapp_conversations/_transcript_row) — the bubble is
+  // Bootstrap utilities there; this caps its width like a question's, drops the answer's own bottom margin (its
+  // mb-4 utility) since the bubble's padding takes its place, and always shows the copy/time row, as a WhatsApp
+  // message shows its time (hidden until hover, it was a blank strip at the bottom of the bubble).
+  .aic-bubble {
+    max-width: 85%;
+    > .aic-answer { margin-bottom: 0.5rem !important; }
+    .aic-actions { opacity: 1; margin-top: 0.25rem !important; }
+  }
+
+  // The WhatsApp transcript tells the two sides apart by outline: the assistant's bubbles primary (a Bootstrap
+  // border utility in _transcript_row), the investor's questions success. This page only (its root class).
+  &.whatsapp-conversation-page .aic-question { border: 1px solid rgba(var(--bs-success-rgb), 0.5); }
+
   // Questions: the bubble's colour and shape are Bootstrap utilities in _message; this keeps
   // its width and the asker's own line breaks.
   .aic-question {
