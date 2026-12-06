@@ -106,6 +106,11 @@ class CapitalCallPolicy < FundBasePolicy
     permissioned_employee?(:update)
   end
 
+  # The Reconciliation tab's results frame: the tab is only on the page for those who can run the agent
+  def reconciliation?
+    run_agent?
+  end
+
   # Confirming/reassigning a reconciliation deposit is the same permission as running the
   # agent itself — both create a CapitalRemittancePayment on this call's behalf.
   def confirm_reconciliation_deposit?

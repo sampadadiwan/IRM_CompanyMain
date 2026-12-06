@@ -282,12 +282,10 @@
           <% end %>
         <% end %>
 
-        <%# The reconciliation agent counts as enabled only when the entity flag is set AND the
-            SupportAgent record exists and is enabled — one lookup, reused by the dropdown item,
+        <%# The usable reconciliation agent (flag + run permission + enabled record, see
+            CapitalCallsController#reconciliation_agent_for) — one lookup, reused by the dropdown item,
             the run modal, and the Reconciliation tab (details partial). %>
-        <% reconciliation_agent = if @capital_call.entity.support_agents.set?(:capital_remittance_reconciliation_agent) && policy(@capital_call).run_agent?
-                                    SupportAgent.find_by(agent_type: "RemittanceReconciliationAgent", entity_id: current_user.entity_id, enabled: true)
-                                  end %>
+        <% reconciliation_agent = reconciliation_agent_for(@capital_call) %>
         <% if policy(@capital_call).run_agent? %>
           <div class="dropdown-divider"></div>
 

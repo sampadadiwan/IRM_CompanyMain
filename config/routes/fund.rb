@@ -285,6 +285,7 @@ resources :capital_calls do
   get 'stats', on: :member # stats cards only, reloaded in place once CapitalRemittancesCountersJob fixes the totals
   get 'allocation', on: :member # Allocation tab: stored breakdown of each investor's amount (capital-call-excluded-investors ⑦)
   get 'allocation_preview', on: :collection # live allocation on the new-call form (capital-call-excluded-investors ①)
+  get 'reconciliation', on: :member # Reconciliation tab's results only, reloaded in place when a reconciliation run ends
   post 'confirm_reconciliation_deposit', on: :member
   post 'reassign_reconciliation_deposit', on: :member
   post 'undo_reconciliation_deposit', on: :member

@@ -769,6 +769,9 @@ class RemittanceReconciliationAgent < SupportAgentService
     mark_step_success(step_report, :generate_progress_reports, message: "#{deposits.size} deposit(s)") if step_report
     finalize_report(step_report, status: has_blocking ? "blocked" : "ready") if step_report
 
+    # Reload the call page's Reconciliation tab, so an open page shows the new results without a refresh
+    ctx[:capital_call]&.broadcast_reconciliation_change
+
     ctx[:support_agent_report] = rpt
     true
   end

@@ -10,6 +10,13 @@ class SupportAgentsController < ApplicationController
   # N8-X — a target_type that is not one of SupportAgent::RUN_TARGET_TYPES (or not a model at all)
   class UnknownTargetType < StandardError; end
 
+  # The fixed element on each host page that a manual run's live progress panel replaces (#run's
+  # turbo_stream response). Agents not listed here use the PI show page's cp_cs_progress_wrapper.
+  PROGRESS_WRAPPER_IDS = {
+    "SideLetterObligationAgent" => "slo_progress_wrapper", # capital commitment page
+    "RemittanceReconciliationAgent" => "progress_panel_new" # capital call page, Reconciliation tab
+  }.freeze
+
   before_action :set_support_agent, only: %i[show edit update destroy]
 
   # N8-X — answered as a 404 rather than the 500 `constantize` used to raise. Raised before the
@@ -328,9 +335,11 @@ class SupportAgentsController < ApplicationController
           # Replace the report panel by its ID, and also the host page's
           # fixed wrapper so the first run and re-runs both land in a
           # single, predictable target. CP/CS uses cp_cs_progress_wrapper
-          # (PI show page); SLO uses slo_progress_wrapper (commitment page).
+          # (PI show page); SLO uses slo_progress_wrapper (commitment page);
+          # remittance reconciliation uses the Reconciliation tab's
+          # progress_panel_new (capital call page, _reconciliation_frame).
           panel_locals = { report: @report, support_agent: @support_agent, target: target }
-          wrapper_id = @support_agent.agent_type == "SideLetterObligationAgent" ? "slo_progress_wrapper" : "cp_cs_progress_wrapper"
+          wrapper_id = PROGRESS_WRAPPER_IDS.fetch(@support_agent.agent_type, "cp_cs_progress_wrapper")
           streams = [
             turbo_stream.replace("progress_panel_#{@report.id}",
                                  partial: "support_agents/progress_panel",

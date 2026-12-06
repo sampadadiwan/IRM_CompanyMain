@@ -77,23 +77,8 @@
         <% if show_reconciliation_tab %>
           <div id="reconciliation-tab" class="tab-pane fade">
             <div id="reconciliation" class="associated_entity">
-              <%# Empty Turbo-stream target only — nothing is rendered here on page load. The
-                  Actions dropdown's "Run Reconciliation" submits via Turbo and the run action
-                  streams the live step-progress panel into #progress_panel_new (a hidden tab
-                  pane is still in the DOM, so the stream lands); it disappears again on the
-                  next page load. %>
-              <div id="progress_panel_new"></div>
-
-              <%# `latest` is the most recent report row for this call — during a run that is the
-                  step report (no deposits yet), afterwards the results report. Only the results report
-                  has deposits, so look for the newest one carrying them. %>
-              <% remit_report = SupportAgentReport.where(owner: capital_call, support_agent: reconciliation_agent).order(created_at: :desc).detect { |r| r.json_fields.key?("deposits") } %>
-              <% if remit_report.present? %>
-                <%= render "capital_calls/capital_remittance_reconciliation_panel",
-                    capital_call: capital_call, support_agent: reconciliation_agent, report: remit_report %>
-              <% else %>
-                <p class="text-muted">No reconciliation has been run for this call yet. Use <strong>Actions → Run Reconciliation</strong> to upload a bank statement.</p>
-              <% end %>
+              <%# The progress panel and the results, in a frame the agent reloads when a run ends %>
+              <%= render "capital_calls/reconciliation_frame", capital_call:, reconciliation_agent: %>
             </div>
           </div>
         <% end %>

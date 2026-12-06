@@ -3,10 +3,11 @@ class CapitalCallsController < ApplicationController
   include WithJourneyPanel # show's journey evaluation and the journey action
   include ActionView::Helpers::TextHelper # pluralize, for the bulk-confirm flash
 
-  before_action :set_capital_call, only: %i[show journey workflow_tab stats allocation edit update destroy reminder approve unapprove request_approval notify generate_docs allocate_units recompute_fees generate_remittances
+  before_action :set_capital_call, only: %i[show journey workflow_tab stats reconciliation allocation edit update destroy reminder approve unapprove request_approval notify generate_docs allocate_units recompute_fees generate_remittances
                                             confirm_reconciliation_deposit reassign_reconciliation_deposit undo_reconciliation_deposit
                                             confirm_all_exact_reconciliation_deposits]
   before_action :set_workflowable, only: [:show] # runs after set_capital_call so @capital_call is available
+  helper_method :reconciliation_agent_for # show.html.erb's Actions menu, run modal and Reconciliation tab
 
   # GET /capital_calls or /capital_calls.json
   def index
@@ -65,6 +66,18 @@ class CapitalCallsController < ApplicationController
   # CapitalRemittancesCountersJob sends once the call's totals are fixed (CapitalCall#broadcast_stats_change)
   def stats
     render partial: "capital_calls/stats_frame", locals: { capital_call: @capital_call }
+  end
+
+  # GET /capital_calls/:id/reconciliation — just the Reconciliation tab's results frame, fetched by the
+  # reload_frame broadcast RemittanceReconciliationAgent sends when a run ends
+  # (CapitalCall#broadcast_reconciliation_change), so the results appear without a manual refresh
+  def reconciliation
+    # The same agent lookup the show page uses for the tab itself
+    agent = reconciliation_agent_for(@capital_call)
+    # No usable agent (entity flag off, agent disabled): the tab is not on this viewer's page either
+    return head(:not_found) unless agent
+
+    render partial: "capital_calls/reconciliation_frame", locals: { capital_call: @capital_call, reconciliation_agent: agent }
   end
 
   # GET /capital_calls/allocation_preview?fund_id=… — the live allocation on the new-call form (step 3).
@@ -450,6 +463,16 @@ class CapitalCallsController < ApplicationController
     when :recorded_elsewhere then "Not recorded: this deposit was #{outcome[:error]}. Undo it there first if it belongs to this call."
     else "Could not record payment: #{outcome[:error]}"
     end
+  end
+
+  # The reconciliation agent counts as usable only when the entity flag is set, the viewer may run
+  # agents on the call, AND the SupportAgent record exists and is enabled. One definition for the
+  # show page (Actions menu item, run modal, Reconciliation tab) and the tab's reload frame.
+  def reconciliation_agent_for(capital_call)
+    # Entity flag and run permission first: both are cheap and rule out the lookup
+    return unless capital_call.entity.support_agents.set?(:capital_remittance_reconciliation_agent) && policy(capital_call).run_agent?
+
+    SupportAgent.find_by(agent_type: "RemittanceReconciliationAgent", entity_id: current_user.entity_id, enabled: true)
   end
 
   # Every reconciliation action (confirm / confirm all / reassign / undo) lands back on the

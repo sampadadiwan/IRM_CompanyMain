@@ -371,10 +371,11 @@ class CapitalCall < ApplicationRecord
   # Worked examples J2.2 — openspec/changes/archive/2026-10-02-capital-call-journey/design.md#worked-examples
   has_journey
 
-  # ── Live refresh of the call page's remittances list and stats cards ──────────────────────────
-  # Remittances are created by CapitalCallJob in the background, and the stats cards read counter
-  # caches that only CapitalRemittancesCountersJob fixes afterwards — so without these broadcasts the
-  # page shows an empty list / old totals until the user reloads it. Both go out on one stream,
+  # ── Live refresh of the call page's remittances list, stats cards and reconciliation results ───
+  # Remittances are created by CapitalCallJob in the background, the stats cards read counter
+  # caches that only CapitalRemittancesCountersJob fixes afterwards, and reconciliation results come
+  # from a RemittanceReconciliationAgent run in a job — so without these broadcasts the page shows an
+  # empty list / old totals / no results until the user reloads it. All go out on one stream,
   # [call, :remittances], which show.html.erb subscribes to.
   #
   # Like DocChecks::Broadcast, they send a reload_frame action (app/javascript/custom/turbo_stream_actions.js)
@@ -393,6 +394,19 @@ class CapitalCall < ApplicationRecord
   # shows, so a status/verified filter the user picked (remittances_controller.js) is kept.
   def broadcast_remittances_change
     broadcast_reload_frame(REMITTANCES_FRAME_ID)
+  end
+
+  # The Reconciliation tab's contents (capital_calls/_reconciliation_frame)
+  def reconciliation_frame_id
+    "capital_call_#{id}_reconciliation"
+  end
+
+  # A RemittanceReconciliationAgent run ended, so the tab has a new results report. Like the stats frame,
+  # it renders without a src on first load; the src here is what makes the browser fetch
+  # GET /capital_calls/:id/reconciliation. Sent on the same [call, :remittances] stream, which the page
+  # subscribes to on load — so a run that ends in a second still reaches the page.
+  def broadcast_reconciliation_change
+    broadcast_reload_frame(reconciliation_frame_id, src: Rails.application.routes.url_helpers.reconciliation_capital_call_path(self))
   end
 
   # The call's rolled-up amounts changed (counters fixed). The stats frame renders without a src on

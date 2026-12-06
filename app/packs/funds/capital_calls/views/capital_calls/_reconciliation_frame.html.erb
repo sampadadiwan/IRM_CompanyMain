@@ -1,0 +1,24 @@
+<%# The Reconciliation tab's contents in a frame of their own, so CapitalCall#broadcast_reconciliation_change
+    can reload them when a RemittanceReconciliationAgent run ends — the results appear without a manual
+    refresh. Rendered by capital_calls/_details and by CapitalCallsController#reconciliation (the frame's
+    response). Same shape as _stats_frame: no src on first render, the broadcast supplies it, and
+    refresh="morph" patches only what changed on later reloads. target="_top": Confirm / Reassign / Undo
+    redirect to the whole call page (with its flash), never into this frame.
+    Locals: capital_call, reconciliation_agent %>
+<%= turbo_frame_tag capital_call.reconciliation_frame_id, target: "_top", refresh: "morph" do %>
+  <%# Turbo-stream target for the live step-progress panel: "Run Reconciliation" submits via Turbo and
+      SupportAgentsController#run streams the panel in here (a hidden tab pane is still in the DOM, so
+      the stream lands). Inside the frame on purpose: the reload at the end of the run swaps the panel
+      for the results, so a panel whose last update was missed never keeps spinning above them. %>
+  <div id="progress_panel_new"></div>
+
+  <%# During a run the newest report row is the step report (no deposits yet), afterwards the results
+      report. Only the results report has deposits, so look for the newest one carrying them. %>
+  <% remit_report = SupportAgentReport.where(owner: capital_call, support_agent: reconciliation_agent).order(created_at: :desc).detect { |r| r.json_fields.key?("deposits") } %>
+  <% if remit_report.present? %>
+    <%= render "capital_calls/capital_remittance_reconciliation_panel",
+        capital_call: capital_call, support_agent: reconciliation_agent, report: remit_report %>
+  <% else %>
+    <p class="text-muted">No reconciliation has been run for this call yet. Use <strong>Actions → Run Reconciliation</strong> to upload a bank statement.</p>
+  <% end %>
+<% end %>

@@ -461,6 +461,25 @@ Feature: Capital Remittance Reconciliation Agent
     When I visit the capital call page as the fund admin
     Then I should not see the Reconciliation tab
 
+  # ── 20b. Results appear without a manual refresh ──────────────────────────
+  # The run is a background job; when it ends the agent reloads the Reconciliation tab's frame over
+  # the call page's own stream (CapitalCall#broadcast_reconciliation_change), so the reviewer never
+  # has to refresh the page to see what the statement matched.
+
+  # LR1 — Happy path: a statement uploaded from the run modal shows its results in the open tab, no reload
+  @capital_remittance_reconciliation @ui @jpmc
+  Scenario: A run started from the call page shows its results without a page refresh
+    Given the entity has the capital_remittance_reconciliation_agent flag enabled
+    And there is a remittance under the capital call for investor "Rohit Agarwal" with call amount 500000.0 and KYC bank account "4401928374"
+    And the bank statement has a JPMC sheet with deposit rows:
+      | narration                                                                                                                                                          | amount   |
+      | FEDWIRE CREDIT VIA: WELLS FARGO BANK, N.A./121000248 B/O: ROHIT AGARWAL ORG=/4401928374 ROHIT AGARWAL OBI=CAPITAL CALL 29 IMAD: 0602MMQFMP2L000123 TRN: 0029000123FF | 500000.0 |
+    When I visit the capital call page as the fund admin
+    And I open the Reconciliation tab
+    Then I should see "No reconciliation has been run for this call yet"
+    When I run reconciliation from the call page with the bank statement
+    Then without reloading, the Reconciliation tab shows a "Matched" deposit for "Rohit Agarwal"
+
   # ── 21. Confirm creates a payment ───────────────────────────────────────────
 
   @capital_remittance_reconciliation @ui

@@ -88,6 +88,9 @@ end
 # picked up by run_remit_agent below.
 def attach_bank_statement(sheet_specs)
   tempfile = build_bank_statement_xlsx(sheet_specs)
+  # Kept: the UI scenarios upload this same file through the run modal (and holding the Tempfile
+  # stops it being garbage-collected, which would delete the file before the browser reads it)
+  @statement_xlsx = tempfile
   folder = FactoryBot.create(:folder, owner: @entity, entity: @entity)
   @statement_doc = Document.create!(
     name: "Bank Statement",
@@ -548,6 +551,32 @@ end
 Then('the run reconciliation menu item is locked') do
   expect(page).not_to have_button("Run Reconciliation")
   expect(page).to have_css("span.dropdown-item--locked", text: "Run Reconciliation")
+end
+
+# LR1 — drives the real run modal: Actions → Run Reconciliation, upload the statement the
+# "the bank statement has … sheet" steps built, submit. The test env's inline job adapter runs the agent
+# inside that request; its reload_frame broadcast reaches the page over the in-process async cable.
+When('I run reconciliation from the call page with the bank statement') do
+  # A marker on the current DOM proves the results arrived without a page reload
+  @page_marker = SecureRandom.hex(4)
+  page.execute_script("document.body.dataset.liveReconciliationMarker = '#{@page_marker}'")
+  # Open the Actions dropdown and the run modal from it
+  find("#capital_call_actions_btn").click
+  find("#capital_call_run_reconciliation_btn").click
+  # Upload and submit, as an operator would
+  within("#run-remittance-reconciliation-modal") do
+    attach_file "bank_statement_upload", @statement_xlsx.path
+    click_on "Run Reconciliation"
+  end
+end
+
+# LR1 — the row is inside the tab's reloaded frame, and the marker shows it is the same page
+Then('without reloading, the Reconciliation tab shows a {string} deposit for {string}') do |tag, investor_name|
+  within("##{@capital_call.reconciliation_frame_id}") do
+    row = find("tr", text: investor_name)
+    expect(row).to have_content(tag)
+  end
+  expect(page.evaluate_script("document.body.dataset.liveReconciliationMarker")).to eq(@page_marker)
 end
 
 Then('I should see the payment recorded confirmation') do
