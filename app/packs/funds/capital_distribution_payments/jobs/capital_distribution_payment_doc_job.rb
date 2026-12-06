@@ -1,14 +1,15 @@
 class CapitalDistributionPaymentDocJob < DocGenJob
-  # Returns the Distribution Template using the id , or but name using the model;s commitment or the fund
+  # Override wins (docs/commitment_template_overrides.md): a picked template_id only narrows the FUND's
+  # distribution templates to that one, and the payment's commitment's same-named template still wins (CO-H5).
+  # It used to be rendered as is (Document.find), for every investor, from any id at all.
   def templates(model = nil)
-    if @template_id.present?
-      # The one template picked for the run: read once, not once per notice
-      [@picked_template ||= Document.find(@template_id)]
-    elsif model.present?
+    if model.present?
       # One resolver per run (CommitmentTemplateResolver): same templates, a few queries in all
-      (@template_resolver ||= CommitmentTemplateResolver.new(@fund)).templates(model.capital_commitment, "Distribution Template")
+      (@template_resolver ||= CommitmentTemplateResolver.new(@fund)).templates(model.capital_commitment, "Distribution Template", id: @template_id.presence)
     else
-      @fund.documents.templates.where(owner_tag: "Distribution Template")
+      # The input check: the fund's distribution templates (just the picked one, when one was picked)
+      fund_templates = @fund.documents.templates.where(owner_tag: "Distribution Template")
+      @template_id.present? ? fund_templates.where(id: @template_id) : fund_templates
     end
   end
 

@@ -33,12 +33,17 @@ class KycLevelSoaGenJob < ApplicationJob
   # template-kyc-verification-toggle E8: an unticked statement template lets an unverified KYC through; X3 the template is
   # looked up only inside the commitment's own firm (memoised per firm), and a template not found there falls back to
   # today's "must be verified" rule (KycDocGenJob then reports "No templates found")
+  # A KYC with its own template of the same name is judged by THAT template's setting - it is the one KycDocGenJob
+  # renders for it (KYC-level override wins, CO-E7), as a commitment override is (template-kyc-verification-toggle E4)
   def kyc_allowed?(commitment, template_id)
     @templates_by_entity ||= {}
     template = @templates_by_entity.fetch(commitment.entity_id) do
       @templates_by_entity[commitment.entity_id] = Document.templates.find_by(id: template_id, entity_id: commitment.entity_id)
     end
-    template ? template.allows_generation_for?(commitment.investor_kyc) : commitment.investor_kyc.verified?
+    return commitment.investor_kyc.verified? unless template
+
+    own = commitment.investor_kyc.documents.templates.where(name: template.name).order(:id).last
+    (own || template).allows_generation_for?(commitment.investor_kyc)
   end
 
   def notify_user(user_id, start_date, end_date)

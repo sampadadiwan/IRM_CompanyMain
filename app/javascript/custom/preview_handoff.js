@@ -19,9 +19,11 @@ let previewShowing = false
 // while the tile is still fading out, so it flashed up for a frame
 const PREVIEWING_CLASS = 'turbo-previewing'
 
-// A new visit starts with no preview on screen
+// A new visit starts with no preview on screen - also when it cancels one whose preview was still showing
+// (a click while the cached copy was up): without dropping the class here, that visit's tile stayed hidden
 document.addEventListener('turbo:visit', () => {
   previewShowing = false
+  document.documentElement.classList.remove(PREVIEWING_CLASS)
 })
 
 document.addEventListener('turbo:before-render', (event) => {

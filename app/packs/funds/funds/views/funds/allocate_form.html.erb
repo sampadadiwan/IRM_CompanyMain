@@ -97,11 +97,11 @@
         <div class="form-group">
           <%= form.label :template_name, "Investor Statement Template" %>
           <%
-            # This block renders unconditionally regardless of the generate_soa checkbox
-            # (conditional-visibility only hides it with CSS/JS), so a fund with zero
-            # capital commitments — a brand new fund, or a Cucumber fixture that only sets
-            # up an allocation run — must not crash the whole page just to show this select.
-            statement_document_options = @fund.capital_commitments.first&.templates(["SOA Template", "Investor Statement Template"])&.map { |d| [d.name, d.id] } || []
+            # The FUND's statement templates (one per name), never one commitment's: a fund-wide run given the
+            # first folio's override id rendered that folio's custom template for every investor (investing-entity
+            # statements) or nothing at all (commitment statements). Each folio's override is swapped in by the
+            # job itself (docs/commitment_template_overrides.md, CO-H2). Works for a fund with no commitments too.
+            statement_document_options = CommitmentTemplateResolver.fund_templates(@fund, ["SOA Template", "Investor Statement Template"]).map { |d| [d.name, d.id] }
           %>
           <%= form.select :template_name, statement_document_options, { selected: params[:template_id] }, class: "form-control", name: "template_id"  %>
           <small class="text-muted">Select the template to be used for Investor Statement generation. </small>

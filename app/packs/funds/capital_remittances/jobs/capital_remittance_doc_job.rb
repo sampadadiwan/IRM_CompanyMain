@@ -1,13 +1,16 @@
 class CapitalRemittanceDocJob < DocGenJob
+  # The call templates for one remittance - override wins (docs/commitment_template_overrides.md): each fund
+  # Call Template, swapped for the remittance's commitment's own template of the same name where it has one.
+  # A picked template_id only narrows the FUND's call templates to that one - the commitment's same-named template
+  # still wins (CO-H5). It used to be rendered as is (Document.find), for every investor, from any id at all.
   def templates(model = nil)
-    if @template_id.present?
-      # The one template picked for the run: read once, not once per notice
-      [@picked_template ||= Document.find(@template_id)]
-    elsif model.present?
+    if model.present?
       # One resolver per run (CommitmentTemplateResolver): same templates, a few queries in all
-      (@template_resolver ||= CommitmentTemplateResolver.new(@fund)).templates(model.capital_commitment, "Call Template")
+      (@template_resolver ||= CommitmentTemplateResolver.new(@fund)).templates(model.capital_commitment, "Call Template", id: @template_id.presence)
     else
-      @fund.documents.templates.where(owner_tag: "Call Template")
+      # The input check: the fund's call templates (just the picked one, when one was picked)
+      fund_templates = @fund.documents.templates.where(owner_tag: "Call Template")
+      @template_id.present? ? fund_templates.where(id: @template_id) : fund_templates
     end
   end
 

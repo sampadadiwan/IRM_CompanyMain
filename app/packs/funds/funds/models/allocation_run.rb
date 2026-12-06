@@ -163,7 +163,8 @@ class AllocationRun < ApplicationRecord
   def statement_template_id
     return if template_name.blank?
 
-    templates = fund.capital_commitments.first&.templates(["SOA Template", "Investor Statement Template"]) || []
+    # The fund's own templates, as the allocate screen offers them - never one commitment's override
+    templates = CommitmentTemplateResolver.fund_templates(fund, ["SOA Template", "Investor Statement Template"])
     matches = templates.select { |d| d.name == template_name }
     return matches.first.id if matches.size == 1
     return unless generate_soa
