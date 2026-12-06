@@ -17,6 +17,8 @@ class AgentChatSession < ApplicationRecord
 
   STATUSES = %w[active escalated resolved].freeze
   CHANNELS = %w[web whatsapp].freeze
+  # awaiting_fund_selection is no longer entered (the WhatsApp fund picker was removed); it stays valid so
+  # sessions older releases left in it still save, and WhatsappChatDispatcher starts them over (W14).
   WA_STATES = %w[awaiting_agent_selection awaiting_fund_selection active].freeze
 
   validates :status, presence: true, inclusion: { in: STATUSES }

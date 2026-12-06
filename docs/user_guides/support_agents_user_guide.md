@@ -32,6 +32,7 @@ Support Agents are AI-powered automation tools that run checks, extract data, ge
    - [Deals Report Agent](#7-9-deals-report-agent)
    - [Investor Presentation Analyst](#7-10-investor-presentation-analyst)
    - [Portfolio Assistant](#7-11-portfolio-assistant)
+   - [LP Assistant: WhatsApp Conversations](#7-12-lp-assistant-whatsapp-conversations)
 8. [Frequently Asked Questions](#8-frequently-asked-questions)
 9. [Frequently Asked Questions: AI Governance & Compliance](#9-frequently-asked-questions-ai-governance-compliance)
 10. [Related Guides](#10-related-guides)
@@ -459,6 +460,26 @@ A conversational assistant, not a scheduled checker — it answers questions abo
 
 ---
 
+### 7.12 LP Assistant: WhatsApp Conversations
+
+**Category:** Investor relations
+
+Investors can ask your LP Assistant questions about their own holdings on WhatsApp. The **WhatsApp Conversations** tab on the LP Assistant's page lets you read those chats: what the investor sent, what the assistant answered, and the menus the WhatsApp bot showed. It is read-only.
+
+**Where to find it:** Company menu (house icon) → [**Agents**](/support_agents) → open the **LP Assistant** → **WhatsApp Conversations** tab. Only company admins of your entity see the tab.
+
+**What the tab shows:**
+
+- Cards for **Conversations**, **Messages** and **Investors**, totalled across every page of the list.
+- One row per conversation: **Investor**, **User**, **Started**, **Messages** and **Last message**, newest first.
+- A **Period** filter (**Last 7 days**, **Last 30 days**, which is the default, **Last 90 days**, **All time**) and a search box that matches the investor's name or the user's first or last name.
+
+**The transcript:** click an investor's name to open the conversation. Messages appear in order with their time. The phone number shows only the country code and its last 4 digits. A menu where the investor picked a fund manager reads "Fund-manager menu · <name> chose <your firm>", so other firms' names are never shown. A message marked **(not sent to the assistant)** was a menu choice or command, not a question.
+
+**What you never see:** a conversation the investor had with another fund manager's assistant. Each fund manager and login gets its own conversation.
+
+---
+
 ## 8. Frequently Asked Questions
 
 ### Navigation and getting there
@@ -480,6 +501,12 @@ On the [Support Agents](/support_agents) page, click **LLM Keys** at the top rig
 
 **Can I run an agent from the record it works on instead of the agents page?**
 Yes, for several agents. On a Portfolio Company stakeholder page, open **Misc** for **Run Portfolio Company Agent** or **Run Scoring Agent**; on a KYC record, open **KYC Actions** for **Run Kyc Onboarding Agent**; on a record's notes list, click **Summarise Notes**. A locked, greyed-out item means that agent is not enabled for your entity.
+
+**Where can I read investors' WhatsApp chats with our LP Assistant?**
+Open the Company menu (house icon) → [**Agents**](/support_agents), open the **LP Assistant** and click the **WhatsApp Conversations** tab. It lists each investor's conversation, newest first. Click the investor's name for the full transcript.
+
+**Why don't I see the WhatsApp Conversations tab on the LP Assistant?**
+Only company admins of your entity see it, and only on the LP Assistant. Other agents have no such tab, and an employee without the company admin role does not see it or open it by link. Ask a company admin to give you the role if you need to read these chats.
 
 ### Creating, updating and managing agents
 
@@ -513,6 +540,12 @@ While a run's progress panel shows it as running, click **Cancel** in that panel
 **What permissions do I need and how do I get them?**
 You need the **company_admin** role, which another company admin grants from [**Company menu → User**](/users) → open your user → **Edit** → **Roles**. The agent itself must also be enabled for your entity, which only CapHive support can do.
 
+**How do I find one investor's WhatsApp conversation with the LP Assistant?**
+On the **WhatsApp Conversations** tab, type part of the investor's (stakeholder's) name, or the user's first or last name, in the search box. If they are not listed, set **Period** to **All time**. The default, **Last 30 days**, hides conversations with no message in that time.
+
+**How do I stop an investor using the LP Assistant on WhatsApp?**
+The tab is read-only. The assistant answers only for an approved investor access, so **UnApprove** or remove that person's **Stakeholder User** (investor access), just as you would to stop web access. The investor can also turn off **Whatsapp enabled** in their own **My Profile**.
+
 ### Why use Support Agents
 
 **Why should I use Support Agents instead of checking things manually?**
@@ -529,6 +562,9 @@ Deterministic agents (E-Sign Monitor, Distribution Readiness, Data Quality) stil
 
 **Do agents make decisions or change my data on their own?**
 Agents produce reports, scores and alerts for a person to act on; they do not move money, approve records or change permissions. A few write results back as designed: Note Summarizer saves a summary note, the scoring agents store scores, and KYC Doc Extractor fills empty KYC fields.
+
+**Why read the LP Assistant's WhatsApp conversations?**
+To check what the assistant told your investors and follow up where an answer was incomplete or a question needs a person. You also see what investors commonly ask, which can guide your next report or FAQ.
 
 ### What happens when I…
 
@@ -561,6 +597,15 @@ The agent and its schedule are removed and it disappears from the [Support Agent
 
 **What happens if a Yes/No setting on an agent is left unset?**
 An unset toggle counts as **No**, so the step it controls is silently skipped and the run can still report success. The warning banner on the **General** tab lists every unset toggle; set each one explicitly to clear it.
+
+**What happens when an investor chats with the LP Assistant on WhatsApp? Are they told we can read it?**
+Yes. The assistant's welcome message ends "<your firm> can see this conversation." Every message (questions, answers and bot menus) is saved and appears on the **WhatsApp Conversations** tab. No one is notified of new messages; open the tab to read them.
+
+**What happens when an investor sends STOP to the WhatsApp assistant?**
+They get a reply saying that to stop WhatsApp messages they should turn off WhatsApp in their CapHive profile. Nothing is switched off for them, and the STOP message is not saved to the conversation.
+
+**How many questions can an investor ask the LP Assistant on WhatsApp?**
+Up to 50 questions a day for each fund manager and login, each at most 2,000 characters. Menu choices, STOP and a message that is only a thank-you or goodbye are not counted. Past the limit the investor is told to try again tomorrow.
 
 ### Troubleshooting and edge cases
 
@@ -602,6 +647,12 @@ The agent's **Execution History** tab lists every run with its trigger type (man
 
 **The yellow warning banner will not go away. What does it mean?**
 The banner lists setup gaps the agent found, such as an unset toggle, a missing email recipient or an unuploaded skill file. Re-run **Setup All Agents** to fill defaults, then fix the remaining data items by hand. See [Verifying Setup](#verifying-setup-the-configuration-warning-banner).
+
+**An investor says they asked us something on WhatsApp but it is not on the WhatsApp Conversations tab. Why?**
+First set **Period** to **All time**. If it is still missing, they likely picked another fund manager's assistant in the WhatsApp menu: that conversation belongs to that firm and is never shown to you. A different login on the same phone also has its own conversation.
+
+**Why does the transcript show only the last 4 digits of the investor's phone number?**
+The number is masked to protect the investor's contact details on a screen read by several staff. The full number is in the user's own profile and on their **Stakeholder User** record if you need it.
 
 ---
 

@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # Steps for features/ai/whatsapp_interactive_options.feature — the WhatsApp chat's choices sent as
-# WATI reply buttons / lists (openspec/changes/whatsapp-interactive-options).
+# WATI reply buttons / lists (openspec/changes/whatsapp-interactive-options) — and for
+# features/ai/whatsapp_assistant_flow.feature (see whatsapp_assistant_flow_steps.rb).
 #
 # Inbound messages go through WhatsappAgentJob, as a WATI webhook would deliver them. WATI is
 # never called: WhatsappGeneralNotification's senders are stubbed to record what would be sent,
@@ -12,63 +13,96 @@ module WhatsappInteractiveOptionsHelpers
     @wa_sent = []
     @wa_refuse_interactive = false
     @wa_assistant_messages = []
+    @wa_assistant_kwargs = []
     @wa_answer = "Here you go."
+    @wa_assistant_raises = false
 
+    # Every message records who it went to, so a reply to an unregistered number can be checked (W18)
     allow(WhatsappGeneralNotification).to receive(:send_session_message) do |params, **|
-      @wa_sent << { kind: :text, body: params[:message] }
+      @wa_sent << { kind: :text, body: params[:message], to: params[:whatsapp_number] }
       "{}"
     end
     allow(WhatsappGeneralNotification).to receive(:send_interactive_buttons) do |params, **|
       next false if @wa_refuse_interactive
 
-      @wa_sent << { kind: :buttons, body: params[:body], buttons: params[:buttons].pluck(:text) }
+      @wa_sent << { kind: :buttons, body: params[:body], buttons: params[:buttons].pluck(:text), to: params[:whatsapp_number] }
       true
     end
     allow(WhatsappGeneralNotification).to receive(:send_interactive_list) do |params, **|
       next false if @wa_refuse_interactive
 
-      @wa_sent << { kind: :list, body: params[:body], button_text: params[:button_text], rows: params[:rows] }
+      @wa_sent << { kind: :list, body: params[:body], button_text: params[:button_text], rows: params[:rows],
+                    to: params[:whatsapp_number] }
       true
     end
     allow(GenericChatAgent).to receive(:call) do |**kwargs|
+      raise "LLM provider timed out" if @wa_assistant_raises
+
       @wa_assistant_messages << kwargs[:user_message]
+      @wa_assistant_kwargs << kwargs
       { ai_response: @wa_answer }
     end
+  end
+
+  # Priya, of a family office, with no fund manager yet. Her own WhatsApp switch is on: only then does the
+  # assistant answer her number (whatsapp-assistant-trust, design D1).
+  def wa_create_investor
+    wa_stub_wati_and_assistant
+    @wa_investor_entity = FactoryBot.create(:entity, entity_type: "Family Office")
+    @wa_user = FactoryBot.create(:user, entity: @wa_investor_entity, first_name: "Priya", call_code: "91",
+                                        phone: FactoryBot.dialable_phone_for("91"), whatsapp_enabled: true)
+  end
+
+  # A fund manager with an LLM key (and WhatsApp on, unless whatsapp: false), Priya's family office
+  # as its investor, Priya's approved access, the given funds, and — with assistant: true — an LP
+  # Assistant with chat on. The first one added is @wa_manager.
+  def wa_add_manager(name: nil, funds: [], whatsapp: true, assistant: false)
+    manager = FactoryBot.create(:entity, entity_type: "Investment Fund", **(name ? { name: } : {}))
+    manager.permissions.set(:enable_whatsapp) if whatsapp
+    manager.save!
+    manager.entity_setting.update!(openai_api_key: "sk-test")
+
+    investor = FactoryBot.create(:investor, entity: manager, investor_entity: @wa_investor_entity,
+                                            investor_name: @wa_investor_entity.name)
+    FactoryBot.create(:investor_access, entity: manager, investor:, email: @wa_user.email,
+                                        first_name: @wa_user.first_name, last_name: @wa_user.last_name, approved: true)
+    funds.each do |fund_name|
+      fund = FactoryBot.create(:fund, entity: manager, name: fund_name)
+      AccessRight.create!(entity: manager, owner: fund, access_to_investor_id: investor.id, notify: false)
+    end
+    wa_create_assistant("LpAssistantAgent", manager) if assistant
+
+    @wa_manager ||= manager
+    @wa_investor ||= investor
+    manager
   end
 
   # A fund manager with WhatsApp on and an LLM key, a family-office investor in it, and Priya, who
   # has approved access and the given funds
   def wa_create_investor_with_funds(names)
-    wa_stub_wati_and_assistant
-    @wa_manager = FactoryBot.create(:entity, entity_type: "Investment Fund")
-    @wa_manager.permissions.set(:enable_whatsapp)
-    @wa_manager.save!
-    @wa_manager.entity_setting.update!(openai_api_key: "sk-test")
-
-    investor_entity = FactoryBot.create(:entity, entity_type: "Family Office")
-    @wa_investor = FactoryBot.create(:investor, entity: @wa_manager, investor_entity:, investor_name: investor_entity.name)
-    @wa_user = FactoryBot.create(:user, entity: investor_entity, first_name: "Priya", call_code: "91",
-                                        phone: FactoryBot.dialable_phone_for("91"))
-    FactoryBot.create(:investor_access, entity: @wa_manager, investor: @wa_investor, email: @wa_user.email,
-                                        first_name: @wa_user.first_name, last_name: @wa_user.last_name, approved: true)
-
-    names.each do |name|
-      fund = FactoryBot.create(:fund, entity: @wa_manager, name:)
-      AccessRight.create!(entity: @wa_manager, owner: fund, access_to_investor_id: @wa_investor.id, notify: false)
-    end
+    wa_create_investor
+    wa_add_manager(funds: names)
   end
 
-  def wa_create_assistant(agent_type)
-    SupportAgent.create!(entity: @wa_manager, name: agent_type.titleize.truncate(30), agent_type:, enabled: true,
+  def wa_create_assistant(agent_type, manager = @wa_manager)
+    SupportAgent.create!(entity: manager, name: agent_type.titleize.truncate(30), agent_type:, enabled: true,
                          llm_model: "gpt-test", json_fields: { "chat_config" => { "enabled" => true } })
   end
 
   # One inbound WATI webhook for Priya, processed the way production processes it
-  def wa_inbound(text:, **reply)
-    params = { id: SecureRandom.hex(6), eventType: "message", owner: false, waId: "#{@wa_user.call_code}#{@wa_user.phone}",
-               conversationId: "conv-1", text: }.merge(reply)
+  def wa_inbound(text:, wa_id: nil, **reply)
+    params = { id: SecureRandom.hex(6), eventType: "message", owner: false,
+               waId: wa_id || "#{@wa_user.call_code}#{@wa_user.phone}", conversationId: "conv-1", text: }.merge(reply)
     @wa_sent_mark = @wa_sent.size
-    WhatsappAgentJob.perform_now(params.to_json)
+    wa_scan_for_n_plus_one { WhatsappAgentJob.perform_now(params.to_json) }
+  end
+
+  # PROSOPITE=1 — config/initializers/prosopite.rb scans controller actions only, and the WhatsApp chat runs
+  # in a job, so the job is scanned here (whatsapp-assistant-trust tasks: the phase gate's N+1 check)
+  def wa_scan_for_n_plus_one(&)
+    return yield unless defined?(Prosopite) && ENV["PROSOPITE"].present?
+
+    Prosopite.scan(&)
   end
 
   def wa_session
@@ -85,8 +119,14 @@ Given("a WhatsApp investor with access to these funds:") do |table|
   wa_create_investor_with_funds(table.raw.flatten)
 end
 
-Given("a WhatsApp investor with access to {int} funds") do |count|
-  wa_create_investor_with_funds((1..count).map { |n| format("Fund %02d", n) })
+Given("a WhatsApp investor with funds at these fund managers:") do |table|
+  wa_create_investor
+  table.raw.flatten.each { |name| wa_add_manager(name:, funds: ["#{name} Fund I"], assistant: true) }
+end
+
+Given("a WhatsApp investor with funds at {int} fund managers") do |count|
+  wa_create_investor
+  (1..count).each { |n| wa_add_manager(name: format("Manager %02d", n), funds: ["Fund #{n}"], assistant: true) }
 end
 
 Given("the fund manager has an investment assistant on WhatsApp") do
@@ -149,29 +189,25 @@ Then("the investor receives the text {string}") do |text|
   expect(wa_last_message[:body]).to eq(text)
 end
 
-Then("the investor receives a text with the numbered funds 1 to {int}, ending {string}") do |count, ending|
+Then("the investor receives a text with the numbered fund managers 1 to {int}, ending {string}") do |count, ending|
   expect(wa_last_message[:kind]).to eq(:text), "Last message was #{wa_last_message.inspect}"
   body = wa_last_message[:body]
-  (1..count).each { |n| expect(body).to match(/^#{n} - Fund \d{2}$/) }
+  (1..count).each { |n| expect(body).to match(/^#{n} - Manager \d{2}$/) }
   expect(body).not_to match(/^#{count + 1} - /)
   expect(body).to end_with(ending)
 end
 
-Then("the investor receives a text starting {string} with the numbered funds, ending {string}") do |start, ending|
+Then("the investor receives a text starting {string} with the numbered choices, ending {string}") do |start, ending|
   expect(wa_last_message[:kind]).to eq(:text), "Last message was #{wa_last_message.inspect}"
   expect(wa_last_message[:body]).to start_with(start)
   expect(wa_last_message[:body]).to match(/^1 - /)
   expect(wa_last_message[:body]).to end_with(ending)
 end
 
-Then("the investor's WhatsApp questions are about the fund {string}") do |name|
-  expect(Fund.find(wa_session.wa_metadata["selected_fund_id"]).name).to eq(name)
+Then("the investor is chatting with the investment assistant of {string}") do |name|
   expect(wa_session.wa_state).to eq("active")
-end
-
-Then("the investor's WhatsApp questions are about the fund in row {int} of the list") do |row|
-  offered = WhatsappOptions.from_metadata(wa_session.wa_metadata["fund_options"])
-  expect(wa_session.wa_metadata["selected_fund_id"]).to eq(offered.choices[row - 1].dig("value", "fund_id"))
+  expect(wa_session.support_agent.agent_type).to eq("LpAssistantAgent")
+  expect(wa_session.support_agent.entity.name).to eq(name)
 end
 
 Then("a refused interactive message is logged") do
@@ -180,11 +216,21 @@ end
 
 # ── Phase 2: choices offered by the assistant ──────────────────────────────────────────────
 
-Given("the investor is chatting with the investment assistant about the fund {string}") do |name|
-  wa_create_investor_with_funds([name])
-  wa_create_assistant("LpAssistantAgent")
+Given("the investor is chatting with the investment assistant") do
+  wa_create_investor
+  wa_add_manager(name: "Alpha Capital", funds: ["Fund 1 (INR)"], assistant: true)
   wa_inbound(text: "hi")
-  expect(wa_last_message[:body]).to eq("I'll answer your questions about *#{name}*. What would you like to know?")
+  expect(wa_last_message[:kind]).to eq(:buttons), "Last message was #{wa_last_message.inspect}"
+  expect(wa_last_message[:body]).to include("*Alpha Capital*")
+end
+
+# features/ai/support_assistant/unchanged_chats.feature (H34) names the fund; there is no fund picker any more
+# (whatsapp-assistant-flow), so the fund is simply one the investor holds at the fund manager
+Given("the investor is chatting with the investment assistant about the fund {string}") do |name|
+  wa_create_investor
+  wa_add_manager(name: "Alpha Capital", funds: [name], assistant: true)
+  wa_inbound(text: "hi")
+  expect(wa_last_message[:body]).to include("*Alpha Capital*")
 end
 
 Given("the assistant will answer:") do |answer|

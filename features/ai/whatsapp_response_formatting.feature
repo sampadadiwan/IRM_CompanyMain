@@ -95,3 +95,28 @@ Feature: AI assistant tables are readable on WhatsApp
 
       *Next steps*
       """
+
+  # W9 (whatsapp-assistant-flow) — WhatsApp shows "- " literally and a "* " line start reads like a stray
+  # bold marker, so list items become "•" bullets, nested ones "◦" behind an em space; a "---" rule and a
+  # "*bold*" line start are left alone
+  Scenario: List items become bullets
+    When the assistant's answer is formatted for WhatsApp:
+      """
+      Your commitment in *Macro Fund* is *$1,000,000*.
+
+      - **Called:** $550,000
+        - Paid: $530,000
+      * Uncalled: $450,000
+      ---
+      *Next call* is due Aug 19, 2026.
+      """
+    Then the WhatsApp message should be:
+      """
+      Your commitment in *Macro Fund* is *$1,000,000*.
+
+      • *Called:* $550,000
+       ◦ Paid: $530,000
+      • Uncalled: $450,000
+      ---
+      *Next call* is due Aug 19, 2026.
+      """

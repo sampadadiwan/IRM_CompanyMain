@@ -1,0 +1,262 @@
+@whatsapp_assistant_trust
+Feature: WhatsApp answers the person holding the phone, as they set it up
+  As an investor with one or more CapHive logins on my phone number
+  I want the WhatsApp assistant to answer only when I have switched WhatsApp on, across all my logins
+  So that WhatsApp reaches my data the way signing in on the web does, and nobody else's
+
+  # Worked examples: openspec/changes/whatsapp-assistant-trust/design.md#worked-examples
+  # (H = happy path, E = edge case, X = error case). Code comments name the same IDs.
+
+  Background:
+    Given a WhatsApp investor with funds at these fund managers:
+      | Alpha Capital |
+
+  # ── Who is writing ─────────────────────────────────────────────────────────────────────────────
+
+  # H1 — Happy path: one login with WhatsApp switched on is answered by its fund manager's assistant, no menu
+  Scenario: One login with WhatsApp on is answered
+    When the investor sends "What is my unfunded commitment?" on WhatsApp
+    Then the assistant receives "What is my unfunded commitment?"
+    And the assistant was asked about the investor, with the assistant of "Alpha Capital"
+    And the investor receives only the text "Here you go."
+
+  # E1 — Edge case: the login's own WhatsApp switch is off — told how to turn it on; the assistant is not asked
+  Scenario: WhatsApp switched off in the profile
+    Given the investor's WhatsApp is turned off in their profile
+    When the investor sends "What is my unfunded commitment?" on WhatsApp
+    Then the investor receives only the text:
+      """
+      WhatsApp is turned off in your CapHive profile.
+      Turn it on under My profile to chat with the assistant here.
+      """
+    And the assistant has not been asked anything
+
+  # E14 — Edge case: the investor access's WhatsApp setting is for notices — off, the assistant still answers
+  Scenario: The investor access's WhatsApp setting does not stop the assistant
+    Given the investor's access at "Alpha Capital" has WhatsApp off
+    When the investor sends "What is my unfunded commitment?" on WhatsApp
+    Then the assistant receives "What is my unfunded commitment?"
+    And the investor receives only the text "Here you go."
+
+  # ── STOP ───────────────────────────────────────────────────────────────────────────────────────
+
+  # E6 — Edge case: "stop" on its own says where to stop messages; no setting changes, the assistant is not asked
+  Scenario: STOP says how to stop WhatsApp messages
+    When the investor sends "stop" on WhatsApp
+    Then the investor receives only the text "To stop WhatsApp messages, turn off WhatsApp in your CapHive profile."
+    And the assistant has not been asked anything
+    And the investor's WhatsApp is still switched on
+
+  # E7 — Edge case: "stop" inside a sentence is a question
+  Scenario: STOP inside a sentence is a question
+    When the investor sends "stop the reminder for call 3" on WhatsApp
+    Then the assistant receives "stop the reminder for call 3"
+
+  # ── Order ──────────────────────────────────────────────────────────────────────────────────────
+
+  # E13 — Edge case: two logins share the phone; messages that arrive while an answer is on its way wait,
+  # then are answered one at a time, in order
+  Scenario: Messages from a number with two logins are answered in order
+    Given the investor has a second login on the same number
+    And the investor's earlier message is still being answered
+    When the investor sends "What is my commitment?" on WhatsApp
+    And the investor sends "And my unfunded amount?" on WhatsApp
+    Then the assistant has not been asked anything
+    When the earlier answer is sent
+    Then the assistant was asked, in order:
+      | What is my commitment?  |
+      | And my unfunded amount? |
+
+  # ── Choices across logins ──────────────────────────────────────────────────────────────────────
+
+  # H2 — Happy path: two logins on the phone, at two fund managers — one menu; Beta answers as the second login
+  Scenario: Two logins at two fund managers share one menu
+    Given the investor has a second login on the same number, with funds at "Beta Partners"
+    When the investor sends "How many funds am I invested in?" on WhatsApp
+    Then the investor receives the buttons:
+      | Alpha Capital |
+      | Beta Partners |
+    When the investor taps the button "Beta Partners"
+    Then the assistant receives "How many funds am I invested in?"
+    And the assistant was asked about the second login, with the assistant of "Beta Partners"
+
+  # H3 — Happy path: both logins have access at the same fund manager — two choices, named by investor
+  Scenario: Two logins at the same fund manager are two choices
+    Given the investor's first login is for "Kumar Family Office"
+    And the investor has a second login on the same number, with funds at "Alpha Capital"
+    When the investor sends "What is my commitment?" on WhatsApp
+    Then the investor receives the buttons:
+      | Kumar Family Office |
+      | Priya Sharma        |
+    And the buttons' message says "• *Alpha Capital · Kumar Family Office*: your investments with them"
+    And the buttons' message says "• *Alpha Capital · Priya Sharma*: your investments with them"
+    When the investor taps the button "Priya Sharma"
+    Then the assistant receives "What is my commitment?"
+    And the assistant was asked about the second login, with the assistant of "Alpha Capital"
+
+  # E2 — Edge case: the second login has WhatsApp off — it adds nothing; Alpha answers as the first, no menu
+  Scenario: A login with WhatsApp off is left out
+    Given the investor has a second login on the same number, with WhatsApp off and funds at "Beta Partners"
+    When the investor sends "What is my commitment?" on WhatsApp
+    Then the assistant receives "What is my commitment?"
+    And the assistant was asked about the investor, with the assistant of "Alpha Capital"
+    And the investor receives only the text "Here you go."
+
+  # X5 — Error case: the access is revoked mid-conversation — the next question is refused, nothing is asked
+  Scenario: Access revoked during a conversation
+    Given the investor is chatting with the investment assistant of "Alpha Capital" on WhatsApp
+    And the investor's access at "Alpha Capital" is revoked
+    When the investor sends "What is my commitment?" on WhatsApp
+    Then the investor receives only the text:
+      """
+      Sorry, no assistant is available for your account on WhatsApp yet.
+      Please contact your fund manager.
+      """
+    And the assistant has not been asked anything
+
+  # ── Welcome ────────────────────────────────────────────────────────────────────────────────────
+
+  # H7 — Happy path: the welcome says the fund manager can see the conversation
+  Scenario: The welcome says who can see the conversation
+    When the investor sends "hi" on WhatsApp
+    Then the buttons' message ends "Alpha Capital can see this conversation."
+
+  # ── Limits ─────────────────────────────────────────────────────────────────────────────────────
+
+  # E3 — Edge case: the 50th question of the day is answered, the 51st refused before reaching the assistant
+  Scenario: Fifty questions a day per fund manager
+    Given the investor has asked 49 questions today at "Alpha Capital"
+    When the investor sends "Question fifty?" on WhatsApp
+    Then the investor receives only the text "Here you go."
+    When the investor sends "Question fifty-one?" on WhatsApp
+    Then the investor receives only the text "You've reached today's limit of 50 questions. Please try again tomorrow or contact support."
+    And the assistant was asked 1 question
+
+  # E4 — Edge case: 2,000 characters are allowed, 2,001 refused
+  Scenario: A question longer than 2,000 characters is refused
+    When the investor sends a question of 2000 characters on WhatsApp
+    Then the investor receives only the text "Here you go."
+    When the investor sends a question of 2001 characters on WhatsApp
+    Then the investor receives only the text "Question is too long (2,000 characters at most)"
+    And the assistant was asked 1 question
+
+  # E5 — Edge case: at the limit, a menu tap, STOP and a goodbye are not questions — none is refused for the limit
+  Scenario: Taps, STOP and goodbyes are not counted
+    Given the investor also has funds at "Beta Partners"
+    And the investor has asked 50 questions today at "Alpha Capital"
+    When the investor sends "hi" on WhatsApp
+    And the investor taps the button "Alpha Capital"
+    And the investor sends "STOP" on WhatsApp
+    And the investor sends "Thanks!" on WhatsApp
+    Then no message mentioned the daily limit
+    And the assistant has not been asked anything
+
+  # E10 — Edge case: the limit is per fund manager — 50 at Alpha leaves Beta open
+  Scenario: The limit is counted per fund manager
+    Given the investor also has funds at "Beta Partners"
+    And the investor has asked 50 questions today at "Alpha Capital"
+    When the investor sends "hi" on WhatsApp
+    And the investor taps the button "Beta Partners"
+    And the investor sends "What is my commitment?" on WhatsApp
+    Then the assistant receives "What is my commitment?"
+    And the assistant was asked about the investor, with the assistant of "Beta Partners"
+
+  # ── Complete transcripts ───────────────────────────────────────────────────────────────────────
+
+  # H4 — Happy path: the menu, the tap and the held question are saved in the conversation, in the order they happened
+  Scenario: The fund-manager menu is saved with the conversation
+    Given the investor has a second login on the same number, with funds at "Beta Partners"
+    And the assistant really answers, with a scripted model replying "You are invested in 1 fund."
+    When the investor sends "How many funds am I invested in?" on WhatsApp
+    And the investor taps the button "Alpha Capital"
+    Then the investor's WhatsApp conversation with "Alpha Capital" holds, in order:
+      | user         | How many funds am I invested in?           |
+      | whatsapp_out | Which fund manager is your question about? |
+      | whatsapp_in  | Alpha Capital                              |
+      | assistant    | You are invested in 1 fund.                |
+
+  # E9 — Edge case: the held question is saved once, when it was sent — before the menu
+  Scenario: A held question is saved once
+    Given the investor has a second login on the same number, with funds at "Beta Partners"
+    And the assistant really answers, with a scripted model replying "You are invested in 1 fund."
+    When the investor sends "How many funds am I invested in?" on WhatsApp
+    And the investor taps the button "Alpha Capital"
+    Then the question "How many funds am I invested in?" is saved once, before the menu
+
+  # E8 — Edge case: the next question's history is the earlier question and answer — not the menu or the tap
+  Scenario: The menu is not part of the assistant's history
+    Given the investor has a second login on the same number, with funds at "Beta Partners"
+    And the assistant really answers, with a scripted model replying "You are invested in 1 fund."
+    When the investor sends "How many funds am I invested in?" on WhatsApp
+    And the investor taps the button "Alpha Capital"
+    And the investor sends "And my commitment?" on WhatsApp
+    Then the model was given only these earlier turns:
+      | user      | How many funds am I invested in? |
+      | assistant | You are invested in 1 fund.      |
+
+  # E11 — Edge case: switching fund manager after an answer starts a new conversation for Beta (the second
+  # login), which takes the menu round with it; Alpha's conversation is left as it was
+  Scenario: Switching fund manager starts a new conversation
+    Given the investor has a second login on the same number, with funds at "Beta Partners"
+    And the assistant really answers, with a scripted model replying "You are invested in 1 fund."
+    When the investor sends "How many funds am I invested in?" on WhatsApp
+    And the investor taps the button "Alpha Capital"
+    And the investor sends "menu" on WhatsApp
+    And the investor taps the button "Beta Partners"
+    And the investor sends "What is my commitment at Beta?" on WhatsApp
+    Then the investor's WhatsApp conversation with "Alpha Capital" holds, in order:
+      | user         | How many funds am I invested in?           |
+      | whatsapp_out | Which fund manager is your question about? |
+      | whatsapp_in  | Alpha Capital                              |
+      | assistant    | You are invested in 1 fund.                |
+    And the investor's WhatsApp conversation with "Beta Partners" holds, in order:
+      | whatsapp_in  | menu                                      |
+      | whatsapp_out | How can I help you today?                 |
+      | whatsapp_in  | Beta Partners                             |
+      | whatsapp_out | I'm the investor assistant for *Beta Partners* |
+      | user         | What is my commitment at Beta?            |
+      | assistant    | You are invested in 1 fund.               |
+    And the investor's WhatsApp conversation with "Beta Partners" is the second login's
+
+  # E15 — Edge case: switching back to the fund manager listed first (Beta, then Alpha) also starts a new
+  # conversation; "menu" does not hand Beta's answered conversation to Alpha
+  Scenario: Switching back to the first fund manager keeps the other's conversation
+    Given the investor has a second login on the same number, with funds at "Beta Partners"
+    And the assistant really answers, with a scripted model replying "You are invested in 1 fund."
+    When the investor sends "What is my commitment at Beta?" on WhatsApp
+    And the investor taps the button "Beta Partners"
+    And the investor sends "menu" on WhatsApp
+    And the investor taps the button "Alpha Capital"
+    And the investor sends "How many funds am I invested in?" on WhatsApp
+    Then the investor's WhatsApp conversation with "Beta Partners" holds, in order:
+      | user         | What is my commitment at Beta?             |
+      | whatsapp_out | Which fund manager is your question about? |
+      | whatsapp_in  | Beta Partners                              |
+      | assistant    | You are invested in 1 fund.                |
+    And the investor's WhatsApp conversation with "Beta Partners" is the second login's
+    And the investor's WhatsApp conversation with "Alpha Capital" holds, in order:
+      | whatsapp_in  | menu                                           |
+      | whatsapp_out | How can I help you today?                      |
+      | whatsapp_in  | Alpha Capital                                  |
+      | whatsapp_out | I'm the investor assistant for *Alpha Capital* |
+      | user         | How many funds am I invested in?               |
+      | assistant    | You are invested in 1 fund.                    |
+
+  # E16 — Edge case: a conversation with only a welcome (no question yet) is still that fund manager's; switching
+  # to Beta starts a new one, so Beta never sees Alpha's welcome
+  Scenario: Switching before asking anything leaves the welcome with its fund manager
+    Given the investor has a second login on the same number, with funds at "Beta Partners"
+    When the investor sends "hi" on WhatsApp
+    And the investor taps the button "Alpha Capital"
+    And the investor sends "menu" on WhatsApp
+    And the investor taps the button "Beta Partners"
+    Then the investor's WhatsApp conversation with "Alpha Capital" holds, in order:
+      | whatsapp_in  | hi                                             |
+      | whatsapp_out | How can I help you today?                      |
+      | whatsapp_in  | Alpha Capital                                  |
+      | whatsapp_out | I'm the investor assistant for *Alpha Capital* |
+    And the investor's WhatsApp conversation with "Beta Partners" holds, in order:
+      | whatsapp_in  | menu                                           |
+      | whatsapp_out | How can I help you today?                      |
+      | whatsapp_in  | Beta Partners                                  |
+      | whatsapp_out | I'm the investor assistant for *Beta Partners* |

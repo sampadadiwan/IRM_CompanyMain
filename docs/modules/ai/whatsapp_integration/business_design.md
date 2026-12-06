@@ -17,37 +17,71 @@ This reduces L1 support load, gives investors instant self-service access to fun
 
 ## 3. How It Works — User Journey
 
+```mermaid
+flowchart TD
+    A[Investor sends a WhatsApp message] --> B{Registered number?}
+    B -- no --> B1["One reply a day: number not linked to an account"]
+    B -- yes --> S{"Only 'STOP'?"}
+    S -- yes --> S1["Reply: turn off WhatsApp in your CapHive profile"]
+    S -- no --> W{"WhatsApp switched on<br/>in a login's profile?"}
+    W -- no --> W1["Reply: WhatsApp is turned off in your profile"]
+    W -- yes --> C{Text?}
+    C -- "voice note / image" --> C1["Please type your question"]
+    C -- yes --> D{"Assistants available<br/>(fund manager has WhatsApp on)"}
+    D -- none --> D1["No assistant available"]
+    D -- one --> F
+    D -- several --> E["Menu: one button per fund manager and login<br/>(question held)"]
+    E -- tap / number / name --> F[Assistant chosen]
+    F -- question held or sent --> G[Answer, in the same conversation]
+    F -- "only a greeting" --> H["Welcome + 3 starter questions"]
+    H -- tap --> G
+    G -- next question --> G
+```
+
+Worked examples W1–W18: `features/ai/whatsapp_assistant_flow.feature`; Phase 2 (H/E/X):
+`features/ai/whatsapp_assistant_trust.feature` and `openspec/changes/whatsapp-assistant-trust/design.md`.
+
 ### 3.1 First Message (New Session)
 
 1. User sends any message to the entity's WhatsApp number.
-2. The system identifies the user by their phone number.
-3. **If the user qualifies for only one agent** — the system auto-selects and proceeds immediately (no menu).
-4. **If the user qualifies for multiple agents** — the system responds with a menu:
+2. The system finds every login with that phone number. A number on nobody's profile gets one short reply
+   a day ("This WhatsApp number isn't linked to an account yet…") instead of silence.
+3. **The user's own WhatsApp switch decides.** Only logins with WhatsApp switched on in their CapHive profile
+   are answered — WhatsApp is the user reaching their own data, like signing in on the web. The investor
+   access's WhatsApp setting is for notices and is not read here. With every login switched off, the reply
+   is "WhatsApp is turned off in your CapHive profile. Turn it on under My profile to chat with the
+   assistant here."
+4. **Several logins on one phone are one person** (two emails, a family office and their own name). The
+   assistants offered are pooled across them: those of fund managers that have WhatsApp switched on, where a
+   login has approved investor access (LP Assistant), plus the Support Assistant where its switches allow it.
+   When two logins have access at the same fund manager, it appears twice, "Alpha Capital · Kumar Family
+   Office" and "Alpha Capital · Priya Sharma", and the answer is for the investor picked.
+5. **One assistant** — it is picked without a menu. A question is answered straight away; a greeting
+   ("hi") gets the welcome: what the assistant can do, and three questions to tap
+   (*My commitments*, *Payments due*, *Latest statement*). The welcome ends "*Alpha Capital* can see this
+   conversation." — the fund manager's company admins can read WhatsApp conversations with their assistant.
+6. **Several assistants** — one button (or list row) per fund manager, named by the fund manager, plus
+   *Platform support* where offered:
 
-   > Hi [Name]! How can I help you today?
+   > Hi Priya 👋
+   > Which fund manager is your question about?
    >
-   > 1 - Investment queries (view fund data, SOA, performance)
-   > 2 - Platform support (how-to questions, troubleshooting)
+   > • *Alpha Capital*: your investments with them
+   > • *Beta Partners*: your investments with them
    >
-   > Reply with the number. You can also type *menu* at any time to see this menu again.
+   > Type *menu* at any time to come back here.
 
-5. User replies with their number choice.
+   The question sent first is held and answered as soon as the investor taps a fund manager. Typing
+   something other than a choice re-offers the menu and holds the newest question.
 
-### 3.2 LP Assistant — Fund Selection
+### 3.2 LP Assistant — No Fund Picker
 
-After the LP Assistant is selected (or auto-selected), the system checks the user's accessible funds:
+There is no fund menu. Like the web chat, the LP Assistant answers about **all** of the investor's funds
+with that fund manager; to ask about one fund, the investor names it ("What is my IRR in Fund 1?").
 
-- **One fund** — auto-selected, session starts immediately with that fund.
-- **Multiple funds** — user sees a fund menu:
-
-  > Which fund would you like to query?
-  >
-  > 1 - Growth Fund II
-  > 2 - Venture Partners III
-  >
-  > Reply with the number.
-
-Once a fund is selected, the session is locked to it. All queries run against that fund's data — identical to choosing a fund on the web portal.
+> The fund picker was removed on 2026-12-06: the assistant never used the picked fund (it is scoped to the
+> fund manager), the list mixed funds of several fund managers, and picking a fund of another manager gave
+> an answer about a different fund.
 
 ### 3.3 Customer Support Agent — Immediate Start
 
@@ -57,17 +91,29 @@ The CS Agent is entity-scoped (not fund-scoped), so the conversation starts imme
 
 - Messages go back and forth naturally — user asks, bot responds.
 - The bot uses the **same backend as web chat**: same tools, same data access, same user guides.
+- **One conversation per fund manager**: the menu state and the assistant's messages live in one WhatsApp
+  session, so a follow-up question continues the same conversation. Switching to another fund manager (or
+  investor) with *menu* starts a new conversation, so each fund manager only ever sees what was asked of them.
+- **Limits**: questions of up to 2,000 characters, and 50 questions a day per fund manager — as the Support
+  Assistant on the web. Menu taps, *STOP* and goodbyes are not counted.
+- **STOP**: a message that is only "STOP" is answered "To stop WhatsApp messages, turn off WhatsApp in your
+  CapHive profile." Nothing changes until the user does; "stop the reminder for call 3" is a question.
+- **One message at a time**: messages sent from a phone while an answer is on its way wait, then are answered
+  in the order they were sent (per phone, whichever login they are for). A message WATI posts twice is answered once.
+- **Long answers** over WhatsApp's 4,096-character limit arrive as several messages, split between paragraphs.
+- **Errors**: if an answer fails, the user is told to try again rather than left waiting.
 - **Session timeout**: after 30 minutes of inactivity the session expires. The next message starts a fresh session.
 
 ### 3.5 Returning to the Menu
 
-At any point the user can type the word **menu** (on its own) to restart the selection flow — change agent, change fund, or start fresh.
+At any point the user can type the word **menu** (on its own) to restart the selection flow — change fund manager or assistant, or start fresh.
 
 > Only the exact word **"menu"** triggers this. Phrases like "show menu" or "switch" do not.
 
 ### 3.6 Ending a Conversation
 
-Typing **"thanks"**, **"bye"**, or **"done"** closes the conversation. For CS Agent sessions, this also triggers a feedback prompt (see below).
+A message that is **only** a goodbye — "thanks", "thank you", "bye", "done" — closes the conversation.
+The same words inside a question ("Is my payment done?") do not: the question is answered. For CS Agent sessions, this also triggers a feedback prompt (see below).
 
 ### 3.7 Feedback (CS Agent Only)
 
@@ -92,7 +138,9 @@ If the CS Agent cannot resolve a query, or the user asks to speak to a human:
 
 ### 3.9 Unrecognised Users
 
-If a message comes from a phone number not registered in the system, no reply is sent and the message is silently dropped (we have no endpoint to route it to). Users who believe their number should be registered should contact their fund administrator.
+If a message comes from a phone number not registered in the system, one short reply a day is sent from the
+platform's own WhatsApp account: "This WhatsApp number isn't linked to an account yet. Please ask your fund
+manager to add it to your investor profile." Nothing else is done with the message.
 
 ## 4. Key Capabilities by Agent
 
@@ -110,6 +158,14 @@ If a message comes from a phone number not registered in the system, no reply is
 **Documents**: The bot sends a clickable URL rather than the file itself.
 
 **Charts**: On web, the LP Assistant renders interactive charts. On WhatsApp, the bot provides text-formatted summaries with key numbers.
+
+**Answer style on WhatsApp**: the direct answer first, with the key figure in bold; then short
+"Label: value" lines; one bold-titled block per fund when several funds are involved (tables become
+cards); "•" bullets; exact amounts with the fund's currency (₹12,34,567, $1,234,567); dates as
+"Aug 19, 2026"; the fund named in every answer; in the investor's language.
+
+**Trying it without a phone**: `bin/rails whatsapp:chat USER_ID=<id>` (development) runs the same
+conversation in a terminal and prints each message as WhatsApp would show it.
 
 ### 4.2 Customer Support Agent on WhatsApp
 
@@ -167,11 +223,12 @@ Each entity that wants WhatsApp AI agents must have:
 - ✅ User identification by phone number (`waId`)
 - ✅ `conversation_id` passed from webhook through to reply delivery
 - ✅ Multi-agent routing with agent selection menu
-- ✅ LP Assistant with fund selection (auto-select for single fund)
+- ✅ LP Assistant across all of the investor's funds with the fund manager (fund picker removed 2026-12-06)
+- ✅ Menu with one choice per fund manager; first question held and answered after the choice
 - ✅ CS Agent available to all users — no access restriction
 - ✅ Session persistence and state management (30-min timeout)
 - ✅ *menu* keyword to restart session
-- ✅ Goodbye keywords (`thanks`/`bye`/`done`) to close session
+- ✅ Goodbye keywords (`thanks`/`bye`/`done`, as the whole message) to close session
 - ✅ Feedback collection for CS Agent (positive/negative with notes)
 - ✅ Message formatting for WhatsApp (plain text)
 - ✅ Template message API (v3) with `custom_params`

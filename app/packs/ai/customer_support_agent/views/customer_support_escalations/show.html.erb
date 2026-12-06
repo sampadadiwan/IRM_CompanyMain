@@ -13,9 +13,17 @@
       </div>
       <div class="card-body">
         <% @messages.each do |msg| %>
-          <div class="mb-3 p-2 rounded <%= msg.role == 'user' ? 'bg-light' : 'border' %>">
-            <strong class="<%= msg.role == 'user' ? 'text-primary' : 'text-success' %>">
-              <%= msg.role == 'user' ? (@user&.name || 'User') : 'Agent' %>
+          <%# whatsapp-assistant-trust D6 — a WhatsApp transcript also holds what the user sent that did not reach
+              the assistant (whatsapp_in) and what the bot sent (whatsapp_out) %>
+          <% from_user = %w[user whatsapp_in].include?(msg.role) %>
+          <div class="mb-3 p-2 rounded <%= from_user ? 'bg-light' : 'border' %>">
+            <strong class="<%= from_user ? 'text-primary' : 'text-success' %>">
+              <%= case msg.role
+                  when 'user' then @user&.name || 'User'
+                  when 'whatsapp_in' then "#{@user&.name || 'User'} (not sent to the assistant)"
+                  when 'whatsapp_out' then 'WhatsApp bot'
+                  else 'Agent'
+                  end %>
             </strong>
             <span class="text-muted small ms-2"><%= l(msg.created_at, format: :time_only) %></span>
             <div class="mt-1 <%= msg.role == 'assistant' ? 'markdown-body' : '' %>"><%= render_markdown(msg.content) %></div>

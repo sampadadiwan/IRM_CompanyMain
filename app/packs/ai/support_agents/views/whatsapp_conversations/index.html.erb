@@ -1,0 +1,78 @@
+<%# The LP Assistant's WhatsApp conversations — the lazy "WhatsApp conversations" tab of the assistant's page
+    (whatsapp-assistant-trust card ⑥; copies capital_calls/_index: heading + ⓘ, stats cards = list totals,
+    SearchComponent, standard table). Read-only. H5, E12. %>
+<%= turbo_frame_tag "whatsapp_conversations" do %>
+  <% frame = "whatsapp_conversations" %>
+  <div class="d-sm-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0 text-gray-800">
+      WhatsApp conversations
+      <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
+         title="Investors' WhatsApp chats with this assistant, newest first. Read-only: to stop an investor using it, revoke their investor access."></i>
+    </h1>
+    <%= form_with url: support_agent_whatsapp_conversations_path(@support_agent), method: :get,
+                  data: { turbo_frame: frame }, class: "d-flex align-items-center gap-2" do %>
+      <%= user_guide_info_icon %>
+      <%= hidden_field_tag "search[value]", @search if @search.present? %>
+      <%= label_tag :whatsapp_period, "Period", class: "small text-muted mb-0" %>
+      <%= select_tag :period,
+                     options_for_select([["Last 7 days", "7"], ["Last 30 days", "30"], ["Last 90 days", "90"], ["All time", "all"]], @period),
+                     id: "whatsapp_period", class: "form-select w-auto", onchange: "this.form.requestSubmit()" %>
+    <% end %>
+  </div>
+
+  <%# Totals of the list across all its pages %>
+  <div class="row mb-3" id="whatsapp_conversation_stats">
+    <% [[@stats[:conversations], "Conversations", "primary", "messages", "Conversations in the list, across all pages"],
+        [@stats[:messages], "Messages", "info", "message", "Every message in these conversations: the investor's, the assistant's and the bot's menus"],
+        [@stats[:investors], "Investors", "success", "users", "Different investors in the list"]].each do |stat, subtitle, color, icon, tooltip| %>
+      <%= render(NumberStatsComponent.new(path: nil, amount: stat.to_s, subtitle:, progress_bar_color: color,
+                                          text_info: icon, tooltip:, fs_size: 4)) %>
+    <% end %>
+  </div>
+
+  <%= render SearchComponent.new(data_source: support_agent_whatsapp_conversations_path(@support_agent, period: @period), turbo_frame: frame) %>
+
+  <% if @sessions.empty? %>
+    <div class="text-center text-muted py-5" id="whatsapp_conversations_empty">
+      <i class="ti ti-brand-whatsapp fs-1 d-block mb-2"></i>
+      No WhatsApp conversations in this period.
+      <div class="small mt-1">Investors appear here once they message the assistant on WhatsApp. Try a longer period.</div>
+    </div>
+  <% else %>
+    <div class="table-responsive">
+      <table id="whatsapp_conversations_table" class="table table-bordered dataTable action_table hover">
+        <thead>
+          <tr>
+            <th>Investor <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="The investor the user's access at this fund manager is for"></i></th>
+            <th>User</th>
+            <th>Started <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="When the conversation's first message arrived"></i></th>
+            <th class="text-end">Messages <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Both sides, including the bot's menus"></i></th>
+            <th>Last message</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @sessions.each do |session| %>
+            <% last = @last_messages[session.id] %>
+            <tr id="<%= dom_id(session, :whatsapp) %>">
+              <td><%= link_to(@investor_names[session.analyst_id] || "—", support_agent_whatsapp_conversation_path(@support_agent, session), data: { turbo_frame: "_top" }) %></td>
+              <td><%= session.analyst&.full_name %></td>
+              <td><%= l(session.created_at, format: :abbr_date_time) %></td>
+              <td class="text-end"><%= @message_counts[session.id].to_i %></td>
+              <td class="text-muted">
+                <%= if last.nil? then "—"
+                    elsif last.metadata.to_h["kind"] == WhatsappChatDispatcher::AGENT_MENU_KIND then "Fund-manager menu"
+                    else truncate(last.content, length: WhatsappConversationsController::PREVIEW_LENGTH)
+                    end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%# Same footer as RansackTable: "Showing …" and the page links, on every page count %>
+    <div class="d-flex justify-content-between align-items-center">
+      <%= raw pagy_info(@pagy) %>
+      <%= raw pagy_bootstrap_nav(@pagy, anchor_string: %(data-turbo-frame="#{frame}")) %>
+    </div>
+  <% end %>
+<% end %>
