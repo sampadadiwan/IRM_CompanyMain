@@ -45,6 +45,25 @@ module McpToolRegistry
     GetWorkflowStatusTool
     ListImportUploadsTool
     ListRecordHistoryTool
+    ListDealsTool
+    ListDealPipelineTool
+    ListDealStepsTool
+    ListTasksTool
+    ListNotesTool
+    ListNoticeTemplatesTool
+    ExplainNoticeTemplateTool
+    ListFundNavsTool
+    ListDealingOrdersTool
+    ListDealingDaysTool
+    GetEvergreenTermsTool
+    ListSideLettersTool
+    ListSideLetterObligationsTool
+    ListFeeRatesTool
+    ListCallFeesTool
+    ExplainRemittanceFeesTool
+    ListLedgerJournalsTool
+    ListFinancialStatementsTool
+    GetStatementChecksTool
   ].freeze
 
   module_function
@@ -54,10 +73,16 @@ module McpToolRegistry
     TOOL_CLASS_NAMES.map(&:constantize)
   end
 
+  # The single gate for both callers (add-support-assistant-coverage, card ③): a lookup is offered only
+  # when its area is open to this user — the same firm and module switches that show that area's screens.
+  # A lookup left out here is absent from the /mcp server and from the chat, so calling it by name is an
+  # unknown tool (X4, X6), not a refusal that confirms it exists.
+  #
   # @param user [User]
   # @return [Array<Class>] the tool classes this user may call (E14: a tool not for the role is absent)
   def for(user)
-    all.select { |tool| tool.accessible_by?(user) }
+    # H2–H5, E1–E6 — area switches decide; per call, so a switch change applies to the next question (E7)
+    all.select { |tool| tool.accessible_by?(user) && McpAreas.open?(user, tool.area) }
   end
 
   # X16 — a name the LLM or a client made up is looked up in the list, never constantized.

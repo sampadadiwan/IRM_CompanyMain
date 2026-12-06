@@ -18,6 +18,13 @@ class AuditPolicy < ApplicationPolicy
       end
     end
 
+    # One record's history, as its own page shows it (AuditTrail component): every change, whoever made
+    # it, but only rows owned by my firm — so a record I can open through another firm (an LP's view of a
+    # GP's fund) never shows that firm's history. Used by the Support Assistant's list_record_history (X63).
+    def resolve_owned
+      scope.where(entity_id: owner_entity_ids)
+    end
+
     private
 
     # The firm's own id; a Group Company also sees its child firms (E1). Unlike BaseScope#resolve the

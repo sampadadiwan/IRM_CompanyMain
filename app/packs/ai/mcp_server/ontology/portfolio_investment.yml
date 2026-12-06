@@ -3,6 +3,7 @@
 entity: portfolio_investment
 label: Portfolio Investment
 model: PortfolioInvestment
+area: funds
 description: >-
   One transaction a fund made in a portfolio company — a buy, a sell or a conversion. A
   company's position is the net of its transactions, so almost every question here needs a

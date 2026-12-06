@@ -3,6 +3,7 @@
 entity: kpi
 label: Portfolio KPI
 model: Kpi
+area: kpis
 description: >-
   One reported operating metric for a portfolio company in one reporting period — revenue,
   headcount, burn and so on. Each KPI belongs to a KPI report, and it is the report that

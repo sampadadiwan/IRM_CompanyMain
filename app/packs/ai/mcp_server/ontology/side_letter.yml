@@ -1,0 +1,47 @@
+# Ontology for SideLetter as exposed over MCP (add-support-assistant-coverage, card ④ — side letters).
+---
+entity: side_letter
+label: Side Letter
+model: SideLetter
+area: side_letters
+description: >-
+  A side letter signed with one investor for one commitment, and how far its obligations have been
+  extracted and reviewed.
+
+fields:
+  executed_at:
+    type: date
+    description: When the side letter was signed.
+    sortable: true
+  extraction_status:
+    type: enum
+    values: [pending, ai_extracted, manually_entered, counsel_reviewed]
+    description: How far its obligations have been extracted and reviewed.
+    sortable: true
+
+returned_only:
+  id:
+    type: integer
+    description: Side letter ID — pass it as side_letter_id to list_side_letter_obligations.
+  investor:
+    type: string
+    description: The investor it was signed with.
+  fund:
+    type: string
+    description: The fund of the commitment.
+  folio_id:
+    type: string
+    description: The commitment's folio.
+  obligations:
+    type: integer
+    description: How many obligations it has.
+
+unavailable:
+  notes:
+    reason: Free-text notes on the side letter are not returned.
+
+tools:
+  list_side_letters:
+    kind: list
+    summary: >-
+      Use it to find an investor's side letter before asking for its obligations.

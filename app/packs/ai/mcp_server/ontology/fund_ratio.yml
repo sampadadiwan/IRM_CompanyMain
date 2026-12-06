@@ -3,6 +3,7 @@
 entity: fund_ratio
 label: Fund Ratio
 model: FundRatio
+area: funds
 description: >-
   A stored performance metric for a fund at a point in time — TVPI, DPI, RVPI, IRR and
   similar. Values are computed by CapHive's ratio engine under the fund's own methodology,

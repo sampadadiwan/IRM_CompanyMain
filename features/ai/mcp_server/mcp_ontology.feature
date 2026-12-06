@@ -62,3 +62,22 @@ Feature: MCP tool surfaces are generated from the ontology and match their model
 
   Scenario: Descriptions only cross-reference tools that exist
     Then every tool name referenced in a description exists
+
+  # add-support-assistant-coverage, card ① — every lookup belongs to an area of CapHive, and a catalogue or
+  # area map that gets it wrong does not load (business-rules.md § 1)
+
+  # H1 — Happy path: every lookup names an area the area map defines
+  Scenario: Every lookup belongs to a known area
+    Then every MCP lookup belongs to a known area
+
+  # X1 — Error case: a lookup that declares no area is refused when the catalogue loads, naming the lookup
+  Scenario: A lookup without an area is refused
+    Then a catalogue file whose lookup declares no area is refused, naming the lookup
+
+  # X2 — Error case: an area name the area map does not define is refused, naming the area
+  Scenario: An unknown area is refused
+    Then a catalogue file naming the area "dealz" is refused, naming the area
+
+  # X3 — Error case: an area map naming a switch that does not exist is refused, naming the area and switch
+  Scenario: An unknown switch in the area map is refused
+    Then an area map naming the user switch "enable_dealz" is refused, naming the area and the switch

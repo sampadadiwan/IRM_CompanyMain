@@ -3,6 +3,7 @@
 entity: valuation
 label: Valuation
 model: Valuation
+area: funds
 description: >-
   A per-share valuation struck for a portfolio company on a date. Valuations drive the FMV of
   every holding in that company, so a stale valuation quietly makes every derived number stale.

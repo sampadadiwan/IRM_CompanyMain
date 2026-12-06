@@ -169,6 +169,29 @@ Who has it: CapHive switches it on per organisation, and your company admin must
 integration** on in Settings with your role allowed. Investor (LP) logins never get it, on the web or on
 WhatsApp.
 
+#### What the Support Assistant can look up
+
+It can look up records only in the parts of CapHive that are switched on for your organisation **and** in your
+own module access, the same switches that show those menus to you. If a part is off, it cannot look those
+records up, and it says so and offers to pass your question to CapHive support.
+
+| Area | What it can look up | Switched on by |
+|---|---|---|
+| Funds | Funds, capital calls, commitments, remittances, distributions, fund formulas, fee rates, call fees and the fee lines on a remittance, portfolio companies and valuations | Funds in your module access |
+| Account entries | Account entries and how one was worked out | Funds, plus the organisation's Account entries feature |
+| Units | Fund units | Funds, plus the organisation's Units feature |
+| Deals | Deals, each investor's pipeline step and days idle, and a deal's steps | Deals in your module access |
+| Open-ended funds | NAVs, subscription and redemption orders, dealing days and the fund's dealing terms (never its bank details) | Funds, plus the organisation's Open-ended funds feature |
+| Fund ledger | Ledger journals, their lines and whether they balance | Funds, plus the organisation's Fund ledger feature |
+| Financial statements | Statements and their integrity checks | Funds, plus the organisation's Account entries feature |
+| Side letters | Side letters and the obligations owed under them | The organisation's side-letter agent |
+| Investors, KYC, documents, approvals, imports, KPIs | Those records | The matching module in your module access |
+| Workflows | Where a record's journey is | The organisation's workflow templates feature |
+| Always available | Notifications sent, email bounces, change history, your tasks and notes, email templates | — |
+
+Within an area it still sees only what you can see on screen: for example only the deals and funds you have
+access to, and only the tasks assigned to you in the organisation you are working in.
+
 ---
 
 ## Understanding Responses
@@ -366,6 +389,21 @@ The background work stopped before it finished, for example during a CapHive rel
 
 **Why can't I see the Support Assistant when a colleague can?**
 It needs three switches: CapHive's permission for your organisation, your admin's **AI client integration** setting, and your role being one of the allowed roles there. If your colleague has it and you do not, your role is most likely not allowed; ask your company admin. It is also hidden when CapHive support is logged in as you.
+
+**Why does the assistant say it can't look up deal records (or open-ended fund records) for me?**
+That part of CapHive is switched off for your organisation, or it is not in your module access, so the assistant is not given those lookups at all. It cannot read the records and will not guess figures for them; it offers to pass the question to CapHive support instead. Ask your company admin to add the module to your access, or CapHive to switch the feature on for your organisation. The change applies from your next question. See [What the Support Assistant can look up](#what-the-support-assistant-can-look-up).
+
+**Why can a colleague's assistant answer deal questions when mine can't?**
+The lookups follow each person's own module access as well as the organisation's switches. If your colleague has Deals in their module access and you do not, their assistant gets the deal lookups and yours does not. Your company admin can change your module access.
+
+**What happens to my open conversation when a feature is switched on?**
+Nothing is lost. Earlier answers stay as they were; from your next question the assistant is given the lookups for the newly switched-on area.
+
+**Does an external AI tool connected to CapHive (MCP) follow the same switches?**
+Yes. An AI client connected with your login is offered exactly the lookups your Support Assistant would get, and a lookup for a switched-off area does not exist for it.
+
+**Why doesn't the assistant show the bank details on an open-ended fund's terms?**
+The fund's payment instructions are never returned to the assistant, so it cannot repeat them. Read them on the fund's open-ended settings screen.
 
 ### Troubleshooting and edge cases
 

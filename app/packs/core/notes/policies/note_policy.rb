@@ -4,7 +4,8 @@ class NotePolicy < ApplicationPolicy
       if user.has_cached_role?(:company_admin)
         scope.where(entity_id: user.entity_id)
       else
-        scope.where(user_id: user.id)
+        # E22 — a non-admin's own notes, within the firm they are working in (never another firm's)
+        scope.where(user_id: user.id, entity_id: user.entity_id)
       end
     end
   end

@@ -1,4 +1,12 @@
 class FinancialStatementPolicy < FinancialStatementBasePolicy
+  # E23, X20 — statements are listed only for funds the user may open (show? already needed the fund's
+  # show?; the list was firm-wide). add-support-assistant-coverage, card ⑤
+  class Scope < FinancialStatementBasePolicy::Scope
+    def resolve
+      super.where(fund_id: Pundit.policy_scope(user, Fund).unscope(:order).select(:id))
+    end
+  end
+
   # Generate / Regenerate / Lock change what is published: fund update access
   def regenerate?
     update?

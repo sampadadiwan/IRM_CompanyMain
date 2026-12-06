@@ -3,6 +3,7 @@
 entity: fund_unit
 label: Fund Unit
 model: FundUnit
+area: units
 description: >-
   Units issued against a capital commitment — the unitised representation of an investor's
   holding in a fund. Units are issued from capital remittances and cancelled by

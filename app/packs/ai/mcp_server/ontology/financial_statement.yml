@@ -1,0 +1,50 @@
+# Ontology for FinancialStatement as exposed over MCP (add-support-assistant-coverage, card ④ — statements).
+---
+entity: financial_statement
+label: Financial Statement
+model: FinancialStatement
+area: statements
+description: >-
+  A fund's financial statements for one period: whether they are a draft or locked, how many account
+  entries are not mapped, and the integrity checks that decide whether they can be locked.
+
+unavailable:
+  frozen_data:
+    reason: The locked figures are not returned; read them on the statement's screen.
+  drift_lines:
+    reason: Not returned.
+
+tools:
+  list_financial_statements:
+    kind: detail
+    summary: >-
+      Use it to find a fund's statement for a period before asking for its checks.
+    params:
+      fund_id:
+        type: integer
+        description: Only this fund's statements, from list_funds.
+      limit:
+        type: integer
+        description: At most this many statements (default 50, at most 100).
+    returns:
+      id: Statement ID — pass it to get_statement_checks.
+      fund: The fund.
+      start_date: First day of the period.
+      end_date: Last day of the period.
+      status: draft or locked.
+      checks_passed: How many integrity checks passed.
+      checks_failed: How many failed (any failed check stops the lock).
+      unmapped_count: Account entries not mapped to a statement line.
+  get_statement_checks:
+    kind: detail
+    summary: >-
+      Use it for "why can't this statement be locked" questions: each integrity check, its result and
+      the difference it found.
+    params:
+      financial_statement_id:
+        type: integer
+        description: The statement's ID, from list_financial_statements.
+        required: true
+    returns:
+      checks: Each check — its name, passed / failed / warning / skipped, the difference, and the bank and ledger figures for the cash check.
+      lockable: Whether it can be locked now, and if not why.

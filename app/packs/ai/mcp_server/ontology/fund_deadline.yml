@@ -10,6 +10,7 @@
 entity: fund_deadline
 label: Fund Deadline
 model: Fund
+area: funds
 description: >-
   A date a fund must meet, taken from the fund's own records: capital call due dates,
   distribution dates, obligations under side letters and portfolio investment agreements, compliance duties and

@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 # MCP tool: who changed one record and when (add-support-assistant, new tool 12). Reads the audits
-# of a record the user may open — the same safe path as the AuditTrail component — never the audits
-# table by user, so another firm's rows cannot appear (fix-audit-trail-client-scope).
+# of a record the user may open, kept to the rows the user's firm owns (AuditPolicy::Scope#resolve_owned,
+# audits.entity_id from fix-audit-trail-client-scope): a record opened through another firm — an LP's
+# view of a GP's fund — shows none of that firm's history (X63).
 class ListRecordHistoryTool < ApplicationMcpTool
   ontology "list_record_history"
 
@@ -19,8 +20,11 @@ class ListRecordHistoryTool < ApplicationMcpTool
     return error(message) unless record
     return error("#{record_type} keeps no change history") unless record.respond_to?(:own_and_associated_audits)
 
+    # X63 — only changes owned by the user's firm (audits.entity_id): opening the record is not enough,
+    # as an LP can open a GP's fund but must not read that GP's change history
+    owned = AuditPolicy::Scope.new(server_context[:user], record.own_and_associated_audits).resolve_owned
     # E35 — the latest 50
-    audits = record.own_and_associated_audits.includes(:user).reorder(id: :desc).limit(MAX_ROWS)
+    audits = owned.includes(:user).reorder(id: :desc).limit(MAX_ROWS)
     json(audits.map do |audit|
       { changed_at: audit.created_at, changed_by: audit.user.respond_to?(:full_name) ? audit.user.full_name : "system",
         action: audit.action, record: "#{audit.auditable_type} #{audit.auditable_id}", fields: changes(audit) }

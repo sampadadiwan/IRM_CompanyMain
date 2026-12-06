@@ -3,6 +3,7 @@
 entity: investor
 label: Investor
 model: Investor
+area: investors
 description: >-
   An investor (stakeholder) of the fund manager — the organisation or person that holds commitments
   in its funds. One investor can have several commitments (folios) across funds.

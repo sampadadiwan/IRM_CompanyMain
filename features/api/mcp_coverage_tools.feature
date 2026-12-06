@@ -144,3 +144,20 @@ Feature: MCP coverage tools for the Support Assistant
       | CapHive permission     | -32000 | MCP is not available for this organization. Contact CapHive to enable AI client integration.             |
       | the firm's own switch  | -32001 | MCP is not enabled for this organization. Contact your administrator to enable AI client integration.    |
       | Meera's role           | -32002 | Your role does not have MCP access. Contact your administrator to update allowed roles.                  |
+
+  # X62 — Error case: an LP who may open another firm's fund sees only the notices sent to them on it,
+  # never the notices that firm sent its own staff or other LPs (the notifications screen's rule)
+  Scenario: An LP sees only their own notices on a GP's fund
+    Given Blue Peak's LP "Zoya Khan" has an MCP token and can open Blue Peak's fund
+    And Blue Peak sent "Partner fee memo" to its partner "Bina Rao" and "Your Q3 statement" to the LP about its fund
+    When the MCP client calls "list_notifications" with Blue Peak's fund
+    Then the tool result names "Your Q3 statement"
+    And the tool result does not name "Partner fee memo"
+    And the tool result does not name "Bina Rao"
+
+  # X63 — Error case: an LP who may open another firm's fund reads none of that firm's change history
+  Scenario: An LP reads no history of a GP's fund
+    Given Blue Peak renamed its fund to "Blue Peak Fund One"
+    And Blue Peak's LP "Zoya Khan" has an MCP token and can open Blue Peak's fund
+    When the MCP client calls "list_record_history" with Blue Peak's fund
+    Then the tool result is an empty list

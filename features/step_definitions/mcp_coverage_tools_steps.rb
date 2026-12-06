@@ -7,6 +7,8 @@ module McpCoverageToolsSteps
   # Calls one tool over /mcp and keeps its text result
   def mcp_call_tool(name, arguments)
     @mcp_client ||= McpHttpClient.new(@mcp_token)
+    # Kept so a query-budget step can repeat the same call in-process (add-support-assistant-coverage)
+    @mcp_last_call = [name, arguments]
     @mcp_response = @mcp_client.rpc("tools/call", params: { name:, arguments: })
     reply = JSON.parse(@mcp_response.body)
     expect(reply["error"]).to be_nil, "JSON-RPC error: #{reply['error']}"
@@ -91,7 +93,7 @@ When("the MCP client calls {string} for the formula {string}") do |name, formula
 end
 
 Then("the tool result names {string}") do |text|
-  expect(@mcp_tool_text).to include(text)
+  expect(@mcp_tool_text).to include(text), "expected the tool result to name #{text.inspect}; it was: #{@mcp_tool_text.to_s.truncate(3000)}"
 end
 
 Then("the tool result does not name {string}") do |text|
@@ -150,4 +152,62 @@ Given("the MCP switch {string} is off for Golden Angels") do |switch|
     setting.save!
   else raise "unknown switch #{switch}"
   end
+end
+
+# ---- An LP of another firm's fund (X62, X63) -------------------------------------------------------------
+
+# X62, X63 — Zoya's own firm (an Investor-type entity) has MCP on for investors, and Zoya is an approved LP
+# contact of Blue Peak's fund: she may open the fund, so the record lookup passes and only the tools'
+# own scoping decides what she reads.
+Given("Blue Peak's LP {string} has an MCP token and can open Blue Peak's fund") do |name|
+  investor = cov_investor(name)
+  fund = Fund.find_by!(entity: @blue_peak)
+  first_name, last_name = name.split(" ", 2)
+  lp_firm = investor.investor_entity
+  @lp_user = FactoryBot.create(:user, entity: lp_firm, first_name:, last_name:)
+  # setup_defaults gives an Investor-type firm's user the investor persona — the case being tested
+  expect(@lp_user.reload.curr_role).to eq("investor")
+
+  # Blue Peak's fund is shared with Zoya's folio, and Zoya is its approved contact
+  AccessRight.create!(entity_id: @blue_peak.id, owner: fund, access_to_investor_id: investor.id, metadata: "Investor")
+  InvestorAccess.create!(entity: @blue_peak, investor:, first_name:, last_name:, email: @lp_user.email, granter: @lp_user,
+                         approved: true)
+
+  # The LP's own firm switched AI client access on for its investors (all four MCP gates pass)
+  lp_firm.permissions.set(:enable_mcp)
+  lp_firm.save!(validate: false)
+  setting = lp_firm.entity_setting || lp_firm.build_entity_setting
+  setting.mcp_allowed_roles_list = ["investor"]
+  setting.update!(mcp_enabled: true)
+
+  app = Doorkeeper::Application.create!(name: "Cucumber LP MCP client", redirect_uri: "https://localhost/callback", scopes: "read")
+  @mcp_token = Doorkeeper::AccessToken.create!(application: app, resource_owner_id: @lp_user.id, entity_id: lp_firm.id,
+                                               scopes: "read", expires_in: 1.hour.to_i).plaintext_token
+  # The client is built on the next call, with Zoya's token
+  @mcp_client = nil
+end
+
+# X62 — one event about the fund, notified to a Blue Peak partner and to the LP
+Given("Blue Peak sent {string} to its partner {string} and {string} to the LP about its fund") do |staff_subject, staff_name, lp_subject|
+  first_name, last_name = staff_name.split(" ", 2)
+  partner = FactoryBot.create(:user, entity: @blue_peak, first_name:, last_name:)
+  event = Noticed::Event.create!(record: Fund.find_by!(entity: @blue_peak), params: { entity_id: @blue_peak.id })
+  Noticed::Notification.create!(event:, recipient: partner, subject: staff_subject, email_sent: true, entity_id: @blue_peak.id)
+  Noticed::Notification.create!(event:, recipient: @lp_user, subject: lp_subject, email_sent: true, entity_id: @blue_peak.id)
+end
+
+# X63 — a change Blue Peak made to its own fund (an audit owned by Blue Peak)
+Given("Blue Peak renamed its fund to {string}") do |name|
+  Fund.find_by!(entity: @blue_peak).update!(name:)
+end
+
+When("the MCP client calls {string} with Blue Peak's fund") do |name|
+  mcp_call_tool(name, { "record_type" => "Fund", "record_id" => Fund.find_by!(entity: @blue_peak).id })
+end
+
+# An empty list, not an error: the record was found, and nothing in it is the caller's to read
+Then("the tool result is an empty list") do
+  data = JSON.parse(@mcp_tool_text)
+  # A fixed-filter lookup wraps its rows ({rows:, limited:}, McpFixedListSupport#fixed_list)
+  expect(data.is_a?(Hash) ? data["rows"] : data).to eq([]), "expected no rows; it was: #{@mcp_tool_text.to_s.truncate(1000)}"
 end

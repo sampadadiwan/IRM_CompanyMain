@@ -13,6 +13,7 @@
 entity: capital_call
 label: Capital Call
 model: CapitalCall
+area: funds
 description: >-
   A demand issued by a fund against its investors' committed capital. Each approved call
   generates one capital remittance per applicable commitment, which is where investor-level

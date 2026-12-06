@@ -3,6 +3,7 @@
 entity: capital_distribution_payment
 label: Capital Distribution Payment
 model: CapitalDistributionPayment
+area: funds
 description: >-
   One investor's share of one capital distribution — the per-folio payable behind a
   fund-level distribution.

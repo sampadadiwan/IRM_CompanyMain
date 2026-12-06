@@ -117,6 +117,7 @@ flowchart LR
 | X10 | Switched off mid-turn | Meera asked; Priya unticks before the job starts | the job runs | "Not answered: this assistant is no longer available"; no LLM call | SA: The job re-checks the switches | sa/gate.feature |
 | X11 | WhatsApp, permission off | Enable Support Assistant off | Meera messages the WhatsApp number | The menu doesn't offer Platform support | SA: WhatsApp obeys the same switches | sa/gate.feature |
 | X12 | Client admin can't grant it | — | Arjun opens Settings and the admin entity edit URL | No such field; admin URL refused | SA: CapHive admin turns the permission on | security/support_assistant_isolation.feature |
+| X64 | Investor persona or RM (security sweep 2026-12-06) | Meera is in the investor persona, or holds the RM role — FundBasePolicy then scopes her to other firms' funds (for_investor / for_rm) | Meera POSTs a question directly | "Access Denied"; nothing saved; no LLM call. `support_assistant?` refuses both, matching the window helper; the job and WhatsApp use the same rule | SA: Direct requests obey the same rule | security/support_assistant_isolation.feature |
 
 ---
 
@@ -372,6 +373,8 @@ Rows run over `/mcp` (JSON-RPC, `features/api/`) unless the Feature says `sa/`.
 | X44 | Other firm's workflow | — | `get_workflow_status` of Blue Peak's call | "not found or no access" | MT: Explain tools take one record | security/support_assistant_isolation.feature |
 | X45 | Advisor case (note A2) | An advisor edited Blue Peak's 5512 | Golden Angels' admin: `list_record_history(CapitalCommitment, 5512)` | "not found or no access" | MT: Notifications and history are read through one record | security/support_assistant_isolation.feature |
 | X46 | History needs an id | — | `list_record_history(CapitalCommitment)` | Refused | MT: Notifications and history are read through one record | api/mcp_coverage_tools.feature |
+| X62 | LP sees only their own notices (security sweep 2026-12-06) | Zoya, an LP of Blue Peak's fund, calls over /mcp from her own firm; Blue Peak notified its partner Bina and Zoya about the fund | `list_notifications(Fund, Blue Peak Fund I)` | Only "Your Q3 statement" (hers); never Bina's notice. The notifications themselves go through `Noticed::NotificationPolicy::Scope`, not just the record lookup | MT: Notifications and history are read through one record | api/mcp_coverage_tools.feature |
+| X63 | LP reads no GP history (security sweep 2026-12-06) | As X62; Blue Peak renamed its fund | `list_record_history(Fund, Blue Peak Fund I)` | `[]` — audits limited to the caller's firm (`AuditPolicy::Scope#resolve_owned`, `audits.entity_id`) | MT: Notifications and history are read through one record | api/mcp_coverage_tools.feature |
 
 ---
 

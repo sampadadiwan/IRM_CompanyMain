@@ -1,0 +1,46 @@
+# Ontology for FundLedgerJournal as exposed over MCP (add-support-assistant-coverage, card ④ — ledger).
+---
+entity: fund_ledger_journal
+label: Ledger Journal
+model: FundLedgerJournal
+area: fund_ledger
+description: >-
+  A journal in a fund's ledger (a payment, a receipt, a manual journal…): its date, status, who prepared
+  and approved it, its lines by account, and whether it balances.
+
+tools:
+  list_ledger_journals:
+    kind: detail
+    summary: >-
+      Use it for "why can't this statement be locked / why is the ledger out" questions: one fund's
+      journals in a date window of at most 366 days (the last 90 days when no dates are given).
+    params:
+      fund_id:
+        type: integer
+        description: The fund's ID, from list_funds.
+        required: true
+      from_date:
+        type: string
+        format: date
+        description: First journal date, YYYY-MM-DD.
+      to_date:
+        type: string
+        format: date
+        description: Last journal date, YYYY-MM-DD.
+      status:
+        type: string
+        description: "draft, submitted or approved."
+      limit:
+        type: integer
+        description: At most this many journals (default 50, at most 100).
+    returns:
+      id: Journal ID.
+      journal_date: The journal's date.
+      kind: payment, receipt, journal, opening, adjustment…
+      description: What it is for.
+      status: draft, submitted or approved.
+      prepared_by: Who created it.
+      approved_by: Who approved it, if approved.
+      lines: Each line's account and amount.
+      imbalance: Assets and expenses less liabilities, capital and income; zero when it balances.
+      balanced: Whether it balances.

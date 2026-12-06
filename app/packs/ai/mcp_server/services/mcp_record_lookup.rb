@@ -12,26 +12,47 @@
 #
 # @see openspec/changes/add-support-assistant/design.md (card ④ Data tools)
 module McpRecordLookup
-  # record_type → model. The records a GP asks "why" about; extend deliberately.
+  # record_type → the model and the CapHive area it belongs to. The records a GP asks "why" about; extend
+  # deliberately. The area decides, before any query, whether the type is open to the user at all
+  # (X23, add-support-assistant-coverage card ⑥): a closed area reads like a missing record.
   TYPES = {
-    "Fund" => "Fund",
-    "CapitalCommitment" => "CapitalCommitment",
-    "CapitalCall" => "CapitalCall",
-    "CapitalRemittance" => "CapitalRemittance",
-    "CapitalDistribution" => "CapitalDistribution",
-    "CapitalDistributionPayment" => "CapitalDistributionPayment",
-    "Investor" => "Investor",
-    "InvestorKyc" => "InvestorKyc",
-    "Document" => "Document",
-    "Approval" => "Approval",
-    "AllocationRun" => "AllocationRun",
-    "FundFormula" => "FundFormula",
-    "ImportUpload" => "ImportUpload"
+    "Fund" => { model: "Fund", area: "funds" },
+    "CapitalCommitment" => { model: "CapitalCommitment", area: "funds" },
+    "CapitalCall" => { model: "CapitalCall", area: "funds" },
+    "CapitalRemittance" => { model: "CapitalRemittance", area: "funds" },
+    "CapitalRemittancePayment" => { model: "CapitalRemittancePayment", area: "funds" },
+    "CapitalDistribution" => { model: "CapitalDistribution", area: "funds" },
+    "CapitalDistributionPayment" => { model: "CapitalDistributionPayment", area: "funds" },
+    "AllocationRun" => { model: "AllocationRun", area: "funds" },
+    "FundFormula" => { model: "FundFormula", area: "funds" },
+    "PortfolioInvestment" => { model: "PortfolioInvestment", area: "funds" },
+    "Valuation" => { model: "Valuation", area: "funds" },
+    "Investor" => { model: "Investor", area: "investors" },
+    "InvestorAccess" => { model: "InvestorAccess", area: "investors" },
+    "InvestorKyc" => { model: "InvestorKyc", area: "kycs" },
+    "Document" => { model: "Document", area: "documents" },
+    "Approval" => { model: "Approval", area: "approvals" },
+    "ImportUpload" => { model: "ImportUpload", area: "imports" },
+    "Deal" => { model: "Deal", area: "deals" },
+    "DealInvestor" => { model: "DealInvestor", area: "deals" },
+    "DealingOrder" => { model: "DealingOrder", area: "evergreen" },
+    "DealingDate" => { model: "DealingDate", area: "evergreen" },
+    "SideLetterObligation" => { model: "SideLetterObligation", area: "side_letters" },
+    "FundLedgerJournal" => { model: "FundLedgerJournal", area: "fund_ledger" },
+    "FinancialStatement" => { model: "FinancialStatement", area: "statements" },
+    "Task" => { model: "Task", area: "none" },
+    "CustomNotification" => { model: "CustomNotification", area: "none" }
   }.freeze
 
   NOT_FOUND = "not found or no access"
 
   module_function
+
+  # @param record_type [String]
+  # @return [Class, nil] the model for an allow-listed type
+  def model_for(record_type)
+    TYPES[record_type.to_s]&.fetch(:model)&.constantize
+  end
 
   # Allocation runs have no listing scope of their own (AllocationRunPolicy::Scope is FundBasePolicy's,
   # which calls for_company_admin/for_employee scopes AllocationRun does not have). They are shown on
@@ -51,9 +72,14 @@ module McpRecordLookup
   # @param record_id [Integer, String]
   # @return [Array(Object, String)] [record, nil] or [nil, error message]
   def find(user, record_type, record_id)
-    # X42 — a type outside the list is refused, naming the list
-    model_name = TYPES[record_type.to_s]
-    return [nil, "record_type must be one of: #{TYPES.keys.join(', ')}"] unless model_name
+    # X42, X22 — a type outside the list is refused, naming the list; nothing is constantized
+    type = TYPES[record_type.to_s]
+    return [nil, "record_type must be one of: #{TYPES.keys.join(', ')}"] unless type
+
+    # X23 — a type whose area is closed to this user reads like a missing record, before any query
+    return [nil, "#{record_type} #{record_id} #{NOT_FOUND}"] unless McpAreas.open?(user, type[:area])
+
+    model_name = type[:model]
 
     record = if model_name == "AllocationRun"
                # The fund's update? already decided it (allocation_runs_for)

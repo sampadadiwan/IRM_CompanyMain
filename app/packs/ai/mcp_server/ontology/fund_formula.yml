@@ -3,6 +3,7 @@
 entity: fund_formula
 label: Fund Formula
 model: FundFormula
+area: funds
 description: >-
   One allocation rule of a fund — how a fee, expense, income or other amount is worked out and
   spread across investors when an allocation run runs. Formulas run in sequence order.

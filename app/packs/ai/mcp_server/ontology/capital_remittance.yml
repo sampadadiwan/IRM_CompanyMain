@@ -3,6 +3,7 @@
 entity: capital_remittance
 label: Capital Remittance
 model: CapitalRemittance
+area: funds
 description: >-
   One investor's share of one capital call — generated per applicable commitment when a call
   is created. This is where investor-level called/collected amounts and payment status live;

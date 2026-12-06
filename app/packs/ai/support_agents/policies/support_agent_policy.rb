@@ -135,6 +135,10 @@ class SupportAgentPolicy < ApplicationPolicy
     return false unless record.entity_id == user.entity_id
     # X7 — CapHive support, or support signed in as a client, never gets it
     return false if user.support?
+    # X64 — the GP team's assistant only: an investor persona or an RM is scoped to other firms' funds
+    # (FundBasePolicy for_investor / for_rm), so it is refused here as the window already hides it
+    # (SupportAssistantWindowHelper) — a direct post, the job and WhatsApp included
+    return false if user.curr_role_investor? || user.has_cached_role?(:rm)
 
     entity = record.entity
     # X1 — CapHive's switch for this firm (Admin › Entities › Permissions)

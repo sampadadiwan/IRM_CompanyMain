@@ -4,6 +4,7 @@
 entity: notification
 label: Notification
 model: Noticed::Notification
+area: none
 description: >-
   A notification CapHive sent to one person about one record — a capital call notice, a
   distribution notice, a KYC reminder. One per recipient. Read only through a record: pass the
@@ -18,7 +19,7 @@ tools:
     params:
       record_type:
         type: string
-        description: "The record the notices were about: CapitalCall, CapitalRemittance, CapitalDistribution, CapitalDistributionPayment, CapitalCommitment, Fund, Investor, InvestorKyc, Document, Approval, AllocationRun, FundFormula or ImportUpload."
+        description: "The record the notices were about: CapitalCall, CapitalRemittance, CapitalRemittancePayment, CapitalDistribution, CapitalDistributionPayment, CapitalCommitment, Fund, AllocationRun, FundFormula, PortfolioInvestment, Valuation, Investor, InvestorAccess, InvestorKyc, Document, Approval, ImportUpload, Deal, DealInvestor (a deal pipeline row), DealingOrder (a subscription or redemption), DealingDate, SideLetterObligation, FundLedgerJournal, FinancialStatement, Task or CustomNotification (an email template). Types from parts of CapHive the user cannot open answer \"not found or no access\"."
         required: true
       record_id:
         type: integer

@@ -137,6 +137,16 @@ Given("Meera's role is not on the firm's allowed list") do
   @entity.entity_setting.update!(mcp_allowed_roles_list: ["approver"])
 end
 
+# X64 — curr_role is what FundBasePolicy::Scope switches on (for_investor); set as a persona switch leaves it
+Given("Meera is in the investor persona") do
+  @user.update_columns(curr_role: "investor")
+end
+
+# X64 — the rm role sends FundBasePolicy::Scope down for_rm, whatever the persona
+Given("Meera holds the RM role") do
+  @user.add_role(:rm)
+end
+
 Given("Meera is signed in as CapHive support") do
   # user.support? — a CapHive support user working in the client's firm
   @user.add_role(:support)

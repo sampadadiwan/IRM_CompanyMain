@@ -3,6 +3,7 @@
 entity: approval
 label: Approval
 model: Approval
+area: approvals
 description: >-
   A request sent to investors to approve something (a document, a change), with each investor's
   response.

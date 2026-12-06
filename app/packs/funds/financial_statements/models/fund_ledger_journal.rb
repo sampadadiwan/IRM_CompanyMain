@@ -129,6 +129,16 @@ class FundLedgerJournal < ApplicationRecord
     imbalance_cents.abs < TOLERANCE_CENTS
   end
 
+  # A list of journals reads their accounts' types once (add-support-assistant-coverage, list_ledger_journals):
+  # `types` is { account_id => account_type } for every line of the batch, so imbalance_cents asks nothing more.
+  # @param types [Hash{Integer => String}]
+  # @return [self]
+  def preload_line_types(types)
+    @line_type_ids = kept_lines.filter_map(&:financial_statement_account_id).uniq.sort
+    @line_types = types.slice(*@line_type_ids)
+    self
+  end
+
   private
 
   def kept_lines
