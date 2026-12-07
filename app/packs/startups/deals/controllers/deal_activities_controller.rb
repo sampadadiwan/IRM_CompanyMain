@@ -24,6 +24,10 @@ class DealActivitiesController < ApplicationController
                          @deal_activities.where.not(deal_investor_id: nil).order(sequence: :asc)
                        end
     @pagy, @deal_activities = pagy(@deal_activities) if params[:all].blank?
+
+    # Template rows show "this also deletes N investor steps" — count them for the whole page in
+    # one query. map(&:id) loads @deal_activities, which the view then iterates without re-querying.
+    @derived_counts = DealActivity.derived_counts_for(@deal_activities) if params[:template].present?
   end
 
   # L11 — search is authorized like the list and returns only what the list would show. It used to call

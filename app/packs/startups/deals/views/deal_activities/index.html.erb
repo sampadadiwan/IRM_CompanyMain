@@ -1,3 +1,3 @@
 
-<%= render "/deal_activities/index", deal_activities: @deal_activities, template: false %>
+<%= render "/deal_activities/index", deal_activities: @deal_activities, template: false, derived_counts: @derived_counts %>
 <%= raw pagy_bootstrap_nav(@pagy) unless params[:all].present? %>

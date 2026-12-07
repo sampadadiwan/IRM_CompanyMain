@@ -1,4 +1,6 @@
 <% template ||= false %>
+<%# { template_id => derived step count }, precomputed by the controller; nil means each row counts its own %>
+<% derived_counts ||= nil %>
 <%= turbo_frame_tag "deal_activities_frame", target: "_top" do %>
 
   <div class="d-sm-flex align-items-center justify-content-between mb-4">
@@ -59,7 +61,7 @@
       </thead>
       <tbody id="deal_activities_tbody">
         <% deal_activities.each do |deal_activity| %>
-          <%= render deal_activity %>
+          <%= render deal_activity, derived_counts: derived_counts %>
         <% end %>
       </tbody>
     </table>
