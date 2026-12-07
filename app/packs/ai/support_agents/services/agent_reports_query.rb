@@ -283,13 +283,13 @@ class AgentReportsQuery
 
   # Returns a paginated, filtered collection of completed InvestorKycs for
   # the dashboard table. Eager-loads :investor (for name column) and
-  # :support_agent_report (for status/result columns) to prevent N+1.
+  # :kyc_onboarding_agent_report (for status/result columns) to prevent N+1.
   #
   # @param filter_params [Hash] :status, :kyc_type, :q, :fund_id,
   #   :date_from, :date_to, :page
   # @return [Array(Pagy, Array<InvestorKyc>)]
   def kyc_filtered_records(filter_params = {})
-    scope = kyc_base_scope.includes(:investor, :support_agent_report)
+    scope = kyc_base_scope.includes(:investor, :kyc_onboarding_agent_report)
     scope = apply_kyc_filters(scope, filter_params)
 
     Pagy.new(count: scope.count, page: (filter_params[:page] || 1).to_i, limit: 5)

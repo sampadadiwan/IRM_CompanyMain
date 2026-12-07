@@ -210,6 +210,27 @@ Given("the reminder was last sent on a previous day") do
   report.save!
 end
 
+# ── AML history ───────────────────────────────────────────────────────────
+
+# A finished AML screening of the KYC as it is now: the request body is built by the real service
+# and stored as a JSON string, the way production rows hold it
+Given("the KYC was already screened for AML with its current details") do
+  kyc = @investor_kyc.reload
+  pan = kyc.PAN.present? && KycOnboardingAgent::AML_PAN_FORMAT.match?(kyc.PAN.upcase) ? kyc.PAN : nil
+  body = AmlApiResponseService.new.get_request_body(kyc.full_name, pan, kyc.birth_date).to_json
+  AmlReport.create!(investor_kyc: kyc, entity_id: kyc.entity_id, investor_id: kyc.investor_id,
+                    request_data: { 2.days.ago.to_s => body })
+  kyc.update_column(:aml_status, "No Match")
+end
+
+Given("the KYC's full name was corrected to {string} after its screening") do |name|
+  @investor_kyc.update_column(:full_name, name)
+end
+
+Given("the KYC's AML status was set manually to {string}") do |status|
+  @investor_kyc.update_columns(aml_manual_override: true, aml_status: status)
+end
+
 # ── Agent execution ───────────────────────────────────────────────────────
 
 When("I run the KYC onboarding agent") do

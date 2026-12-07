@@ -89,6 +89,33 @@ Feature: KYC Document Extractor Agent
     When the fund admin triggers document extraction for the KYC
     Then the KYC field "PAN" is set to "ABCDE1234F"
 
+  # Edge case: the model could not read the field and answers "Not visible" — in overwrite mode
+  # that answer used to replace the investor's correct value
+  @kyc_doc_extractor @extraction @rack_test
+  Scenario: An unreadable answer never overwrites an existing value
+    Given there is a KYC for the investor with submission_status "link_sent"
+    And the KYC has an uploaded document "PAN Card"
+    And the KYC field "PAN" already has value "ZZZZZ9999Z"
+    And the KycDocExtractorAgent overwrite_mode is "always"
+    And the KycDocExtractorAgent has a rule: doc_label "PAN Card", prompt "Extract PAN", target_field "PAN"
+    And the LLM returns "Not visible" for the extraction prompt
+    When the fund admin triggers document extraction for the KYC
+    Then the KYC field "PAN" remains "ZZZZZ9999Z"
+    And the extraction result includes 0 extracted fields
+    And the extraction result includes 1 unreadable field
+
+  # Edge case: a blank answer is not written into an empty field either
+  @kyc_doc_extractor @extraction @rack_test
+  Scenario: A blank answer leaves the field for the investor to fill
+    Given there is a KYC for the investor with submission_status "link_sent"
+    And the KYC field "PAN" is blank
+    And the KYC has an uploaded document "PAN Card"
+    And the KycDocExtractorAgent has a rule: doc_label "PAN Card", prompt "Extract PAN", target_field "PAN"
+    And the LLM returns "" for the extraction prompt
+    When the fund admin triggers document extraction for the KYC
+    Then the extraction result includes 0 extracted fields
+    And the extraction result includes 1 unreadable field
+
   @kyc_doc_extractor @extraction @rack_test
   Scenario: Extraction skips rules where the document has not been uploaded
     Given there is a KYC for the investor with submission_status "link_sent"

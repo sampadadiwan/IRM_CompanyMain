@@ -613,7 +613,9 @@ class SupportAgentsController < ApplicationController
     @support_agent = SupportAgent.find(params[:id])
     authorize @support_agent
 
-    report = SupportAgentReport.find(params[:report_id])
+    # Only this agent's own reports: the agent is authorized above, so scoping the lookup through it
+    # stops a report id from another firm being cancelled
+    report = SupportAgentReport.find_by!(id: params[:report_id], support_agent_id: @support_agent.id)
 
     return render json: { status: "error", message: "Agent is not running" }, status: :unprocessable_entity unless report.running?
 

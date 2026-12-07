@@ -107,9 +107,14 @@ class AgentExecutionLog < ApplicationRecord
   # @param total [Integer] number of targets in the run
   # @param processed [Integer] successfully processed count
   # @param errors [Array<Hash>] error entries with :target_name/:target_id and :error keys
+  # @param needs_attention [Integer] of the processed targets, how many the run left "blocked"
+  # @param skipped [Integer] of the processed targets, how many the agent stopped early on
   # @return [Hash] summary for #mark_completed!
-  def self.build_summary(total:, processed:, errors: [])
+  def self.build_summary(total:, processed:, errors: [], needs_attention: 0, skipped: 0)
     summary = { total: total, processed: processed, failed: errors.count }
+    # Subsets of processed, recorded only when present so earlier summaries keep their shape
+    summary[:needs_attention] = needs_attention if needs_attention.positive?
+    summary[:skipped] = skipped if skipped.positive?
     if errors.any?
       summary[:error_details] = errors.first(MAX_ERROR_DETAILS).map do |e|
         # Truncate individual messages — LLM/API errors can embed whole payloads

@@ -124,7 +124,8 @@ export default class extends Controller {
         method: 'POST',
         headers: {
           'Accept': 'text/vnd.turbo-stream.html',
-          'X-CSRF-Token': document.querySelector('[name="csrf-token"]').content
+          // Null-safe: environments without forgery protection (test) render no csrf-token meta tag
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
         },
         body: formData
       })

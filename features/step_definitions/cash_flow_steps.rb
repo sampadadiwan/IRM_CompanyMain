@@ -184,6 +184,20 @@ end
 
 # ─── Cash Flow Agent Setup ───────────────────────────────────────────────────
 
+# A reserve the fund must keep in hand (an account entry tagged with the agent's buffer tag)
+Given('the fund keeps a buffer of {int} cents') do |amount|
+  AccountEntry.create!(
+    id:                 AccountEntry.maximum(:id).to_i + 1,
+    fund:               @fund,
+    entity:             @fund.entity,
+    name:               "Cash Buffer",
+    entry_type:         BUFFER_TAG,
+    reporting_date:     1.day.ago.to_date,
+    amount_cents:       amount,
+    capital_commitment: nil
+  )
+end
+
 Given('the fund has fresh cash account entries worth {int} cents') do |amount|
   # SQLite does not auto-increment id in composite primary key tables,
   # so we generate it manually for the test environment.
@@ -280,6 +294,19 @@ end
 
 Then('the recommended call amount should be greater than 0') do
   expect(@fund_report.json_fields["recommended_call"].to_i).to be > 0
+end
+
+Then('the recommended call should equal the shortfall') do
+  data = @fund_report.json_fields
+  expect(data["buffer_required"].to_i).to be > 0, "the scenario needs a buffer to tell the two formulas apart"
+  expect(data["recommended_call"].to_i).to eq(-data["net_position"].to_i)
+end
+
+Then('after the recommended call the fund should hold exactly its buffer') do
+  data = @fund_report.json_fields
+  left = data["cash_available"].to_i + data["recommended_call"].to_i -
+         data["upcoming_investments"].to_i - data["estimated_expenses"].to_i
+  expect(left).to eq(data["buffer_required"].to_i)
 end
 
 Then('no report email should be queued') do

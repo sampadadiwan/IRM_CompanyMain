@@ -76,3 +76,13 @@ Feature: A support agent runs only over its own firm's records
       | run            | SupportAgentReport |
       | run_with_steps | Kernel             |
       | run_with_steps | SupportAgentReport |
+
+  # N8-C — Edge case: cancel takes a report id. Priya's own agent is authorised, but the id names a
+  # run of Zeta's agent: the lookup is scoped to her agent, so it is not found (handled as a refusal)
+  # and Zeta's run goes on.
+  Scenario: N8-C Cancelling with another firm's report id is refused and the run is untouched
+    Given Zeta Capital has a running "PortfolioCompanyAgent" report on "Zeta Labs"
+    When Priya cancels her "PortfolioCompanyAgent" agent with Zeta's report id
+    Then I am refused
+    And Zeta's report is still running
+

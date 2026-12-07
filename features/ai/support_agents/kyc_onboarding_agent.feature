@@ -29,6 +29,40 @@ Feature: KYC Onboarding Agent
     Then the report final status should be "ready"
     And the AML job should have been enqueued for the investor KYC
 
+  # ── AML runs once per screened identity (each call is paid) ──────────────
+
+  # H — Happy path: screened before with the same name, PAN and birth year — not screened again
+  Scenario: A KYC already screened with the same details is not sent to AML again
+    Given the KYC onboarding agent is fully enabled
+    And AML is enabled for the entity
+    And the KYC has an uploaded document labeled "Passport"
+    And the KYC was already screened for AML with its current details
+    When I run the KYC onboarding agent
+    Then the report final status should be "ready"
+    And the AML job should not have been enqueued for the investor KYC
+    And the AML report entry should mention "AML already run on"
+
+  # E — Edge case: the name was corrected after the last screening — the old result covered a
+  # different name, so it is screened again
+  Scenario: A KYC whose name changed since its AML screening is screened again
+    Given the KYC onboarding agent is fully enabled
+    And AML is enabled for the entity
+    And the KYC has an uploaded document labeled "Passport"
+    And the KYC was already screened for AML with its current details
+    And the KYC's full name was corrected to "Rajesh K Kumar" after its screening
+    When I run the KYC onboarding agent
+    Then the AML job should have been enqueued for the investor KYC
+
+  # E — Edge case: a person set the AML status by hand — the agent never overrides it
+  Scenario: A KYC whose AML status was set manually is never screened automatically
+    Given the KYC onboarding agent is fully enabled
+    And AML is enabled for the entity
+    And the KYC has an uploaded document labeled "Passport"
+    And the KYC's AML status was set manually to "No Match"
+    When I run the KYC onboarding agent
+    Then the AML job should not have been enqueued for the investor KYC
+    And the AML report entry should mention "AML status was set manually"
+
   # ── Initialization guard ─────────────────────────────────────────────────
 
   Scenario: KYC not submitted by investor is skipped entirely

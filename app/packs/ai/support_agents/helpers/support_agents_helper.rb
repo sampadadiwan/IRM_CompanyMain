@@ -12,7 +12,27 @@ module SupportAgentsHelper
     processed = legacy_batch ? s["target_count"].to_i : (s["processed"] || s["successes"]).to_i
     failed    = (s["failed"] || s["errors"]).to_i
     total     = s.key?("total") ? s["total"].to_i : processed + failed
-    { total: total, processed: processed, failed: failed }
+    # Subsets of processed (absent from older logs, so 0): blocked findings and early stops
+    { total: total, processed: processed, failed: failed,
+      needs_attention: s["needs_attention"].to_i, skipped: s["skipped"].to_i }
+  end
+
+  # "12 processed (3 need attention, 1 skipped) · 2 failed" — the one-line run result used by the
+  # execution history row and the scheduler emails. Plain text; callers style it.
+  #
+  # @param summary [Hash, nil] an AgentExecutionLog#result_summary
+  # @return [String]
+  def result_summary_sentence(summary)
+    counts = normalized_result_summary(summary)
+    # What happened inside "processed", only when something did
+    details = []
+    details << "#{counts[:needs_attention]} need#{'s' if counts[:needs_attention] == 1} attention" if counts[:needs_attention].positive?
+    details << "#{counts[:skipped]} skipped" if counts[:skipped].positive?
+
+    sentence = "#{counts[:processed]} processed"
+    sentence += " (#{details.join(', ')})" if details.any?
+    sentence += " · #{counts[:failed]} failed" if counts[:failed].positive?
+    sentence
   end
 
   # Renders execution result_summary hash as stat pill cards (Total / Processed / Failed).
@@ -74,6 +94,9 @@ module SupportAgentsHelper
       { label: "Processed", value: processed, css: processed.positive? ? "exec-stat-pill--success" : "exec-stat-pill--neutral" },
       { label: "Failed",    value: failed,    css: failed.positive?    ? "exec-stat-pill--danger"  : "exec-stat-pill--neutral" }
     ]
+    # Of the processed: found something to fix, or stopped early — shown only when present
+    pills << { label: "Need attention", value: counts[:needs_attention], css: "exec-stat-pill--warning" } if counts[:needs_attention].positive?
+    pills << { label: "Skipped", value: counts[:skipped], css: "exec-stat-pill--neutral" } if counts[:skipped].positive?
 
     content_tag(:div, class: "exec-stat-pills") do
       safe_join(pills.map do |p|

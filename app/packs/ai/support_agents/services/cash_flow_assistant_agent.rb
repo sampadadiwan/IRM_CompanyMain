@@ -288,7 +288,10 @@ class CashFlowAssistantAgent < SupportAgentService
       net_position: net_position,
       runway_days: runway_days,
       fund_status: status,
-      recommended_call: net_position.negative? ? (net_position.abs + buffer) : 0,
+      # net_position already subtracts the buffer, so calling its shortfall restores the buffer
+      # exactly (cash 100, outflows 170, buffer 30 → net −100 → call 100, leaving 30 in hand).
+      # Adding the buffer again over-called LPs by the buffer amount.
+      recommended_call: net_position.negative? ? net_position.abs : 0,
       currency: fund.currency
     )
   end

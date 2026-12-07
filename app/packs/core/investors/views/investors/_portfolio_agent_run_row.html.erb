@@ -9,16 +9,16 @@
     <% end %>
   </td>
   <td>
-    <% if investor.support_agent_report&.updated_at %>
-      <%= time_ago_in_words(investor.support_agent_report.updated_at) %> ago
-      <%= l(investor.support_agent_report.updated_at) %>
+    <% if investor.portfolio_company_agent_report&.updated_at %>
+      <%= time_ago_in_words(investor.portfolio_company_agent_report.updated_at) %> ago
+      <%= l(investor.portfolio_company_agent_report.updated_at) %>
     <% else %>
       <span class="text-muted">Never</span>
     <% end %>
   </td>
   <td>
-    <% if investor.support_agent_report.present? %>
-      <% report = investor.support_agent_report %>
+    <% if investor.portfolio_company_agent_report.present? %>
+      <% report = investor.portfolio_company_agent_report %>
       <% kpi_issues = report.json_fields["kpi_issues"]&.filter { |i| i["severity"] == "blocking" }&.size || 0 %>
       <% valuation_issues = report.json_fields["valuation_issues"]&.filter { |i| i["severity"] == "blocking" }&.size || 0 %>
       <% document_issues = report.json_fields["document_issues"]&.count { |d| d["type"] == "missing" } || 0 %>

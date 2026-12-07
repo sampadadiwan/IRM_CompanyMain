@@ -4,7 +4,7 @@
   ckyc_data = ckyc_enabled ? @investor_kyc.ckyc_data : nil
   kra_enabled = @investor_kyc.entity.permissions.enable_kra?
   kra_data = kra_enabled ? @investor_kyc.kra_data : nil
-  show_onboarding_agent = @investor_kyc.entity.support_agents.set?(:kyc_onboarding_agent) && @investor_kyc.support_agent_report.present?
+  show_onboarding_agent = @investor_kyc.entity.support_agents.set?(:kyc_onboarding_agent) && @investor_kyc.kyc_onboarding_agent_report.present?
   investor_facing = params[:signed_id].present? || current_user&.curr_role_investor?
   kyc_locked = @investor_kyc.submission_completed? || @investor_kyc.submission_verified?
 %>

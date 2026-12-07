@@ -13,10 +13,12 @@
     <td style="padding: 8px 16px 8px 0; color: #666;">Completed at:</td>
     <td style="padding: 8px 0;"><%= @execution_log.completed_at ? l(@execution_log.completed_at.in_time_zone(@schedule&.timezone || 'UTC'), format: :abbr_date_time) : "" %> <%= @schedule&.timezone || 'UTC' %></td>
   </tr>
-  <% if @execution_log.result_summary.present? %>
+  <%# Counts in words (e.g. "12 processed (3 need attention)"), never the raw stored hash %>
+  <% summary = (@execution_log.result_summary || {}).transform_keys(&:to_s) %>
+  <% if summary.key?("processed") || summary.key?("successes") %>
   <tr>
     <td style="padding: 8px 16px 8px 0; color: #666;">Summary:</td>
-    <td style="padding: 8px 0;"><%= @execution_log.result_summary %></td>
+    <td style="padding: 8px 0;"><%= result_summary_sentence(summary) %></td>
   </tr>
   <% end %>
   <% if @schedule %>

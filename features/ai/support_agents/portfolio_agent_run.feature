@@ -52,6 +52,42 @@ Feature: Portfolio Agent Run View
     And I should see "2 Val" button in danger state for "TechCorp"
     And I should see "1 Doc" button in danger state for "TechCorp"
 
+  # E — Edge case: another agent (Note Summarizer) stored a report against the company first. The
+  # row must show the Portfolio Company agent's own report, not whichever report the database
+  # returns first (it used to show the note report's "0 KPI").
+  Scenario: The row shows this agent's report when another agent also reported on the company
+    Given another agent already stored a report for "TechCorp"
+    And the agent report for "TechCorp" has 3 KPI blocking issues
+    When I visit the portfolio agent run page
+    Then I should see "3 KPI" button in danger state for "TechCorp"
+
+  # E — Edge case: Run Now finds every company missing its KPIs and valuations. The run completes,
+  # but the history says how many companies need attention instead of a plain "3 processed".
+  Scenario: Run Now records the companies that need attention in the execution history
+    Given the portfolio company agent is enabled for the entity
+    And the LLM is stubbed for the agent run
+    When I run the agent now from its page
+    And I open the agent's Execution History tab
+    Then the latest run should show 3 processed and 3 needing attention
+
+  # E — Edge case: the firm's agent is not id 2. The button used to post to agent 2 whatever the firm,
+  # so it ran another firm's agent (refused) or none. It now runs this firm's own agent, through the
+  # batch path, and the history counts the companies left blocked.
+  Scenario: Run Agent on Selected Companies runs this firm's own agent
+    Given the portfolio company agent is enabled for the entity
+    And the firm's portfolio company agent is not the one with id 2
+    And the LLM is stubbed for the agent run
+    When I visit the portfolio agent run page
+    And I run the agent on the selected companies
+    And I open the agent's Execution History tab
+    Then the latest run should show 3 processed and 3 needing attention
+
+  # E — Edge case: a firm with no Portfolio Company agent gets a disabled button that says why
+  Scenario: Without a Portfolio Company agent the run button is disabled and says why
+    Given the firm has no portfolio company agent
+    When I visit the portfolio agent run page
+    Then the run agent button should be disabled with "Set up the Portfolio Company agent first"
+
   Scenario: Display agent report with no issues
     Given the agent report for "HealthInc" has no issues
     When I visit the portfolio agent run page

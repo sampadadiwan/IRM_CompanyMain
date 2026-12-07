@@ -320,6 +320,20 @@ When("the {string} job is performed for target type {string} with the id of the 
                               execution_mode: :single_company_with_steps)
 end
 
+Given("Zeta Capital has a running {string} report on {string}") do |agent_type, company|
+  zeta_agent = FactoryBot.create(:support_agent, entity: @n8_zeta, agent_type:, name: "Zeta Agent", enabled: true)
+  @n8_zeta_report = SupportAgentReport.create!(owner: Investor.find_by!(investor_name: company), support_agent: zeta_agent,
+                                               status: :pending, json_fields: { "final_status" => "running" })
+end
+
+When("Priya cancels her {string} agent with Zeta's report id") do |agent_type|
+  c3_send(:post, cancel_support_agent_path(@agents.fetch(agent_type)), { report_id: @n8_zeta_report.id })
+end
+
+Then("Zeta's report is still running") do
+  expect(@n8_zeta_report.reload).to be_running
+end
+
 Then("the run is not found") do
   expect(@c3_response.status).to eq(404)
 end

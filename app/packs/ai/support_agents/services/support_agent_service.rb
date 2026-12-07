@@ -10,6 +10,10 @@ class SupportAgentService < Trailblazer::Operation
   # Class-level step labels that can be overridden by subclasses
   STEP_LABELS = {}.freeze
 
+  # Raised from a step update when the user cancelled the run (support_agents#cancel). The jobs
+  # rescue it to stop the run quietly: no error toast, no retry, no failure email.
+  class Cancelled < StandardError; end
+
   # Returns step definitions introspected from the Trailblazer operation
   def self.step_definitions
     nodes = Trailblazer::Activity::Introspect.Nodes(self)
@@ -70,6 +74,46 @@ class SupportAgentService < Trailblazer::Operation
 
       "'#{key}' is not set, so #{feature} is silently skipped. Set it to Yes or No on the agent edit page."
     end
+  end
+
+  # Ids of the records this agent's run left blocked: its reports saved since the run started whose
+  # final_status is "blocked". For batch runs, which report per-target successes but no outcome.
+  # One query over the reports the run itself saved (one per target), so it stays small.
+  #
+  # @param support_agent [SupportAgent]
+  # @param since [Time] when the run started
+  # @param owner_ids [Array<Integer>] the targets the run processed
+  # @return [Array<Integer>]
+  def self.blocked_owner_ids(support_agent:, since:, owner_ids:)
+    return [] if owner_ids.blank?
+
+    SupportAgentReport.where(support_agent_id: support_agent.id, owner_id: owner_ids, updated_at: since..)
+                      .pluck(:owner_id, :json_fields)
+                      .select { |_id, fields| (fields.is_a?(String) ? JSON.parse(fields) : fields.to_h)["final_status"] == "blocked" }
+                      .map(&:first).uniq
+  end
+
+  # What a finished run means for one target, for history counts and the run toast:
+  #   :needs_attention — the run saved a "blocked" report for the target (it found something to fix)
+  #   :skipped         — the pipeline stopped early without such a report (agent disabled, KYC not
+  #                      yet completed, not a portfolio company, a step that gave up…)
+  #   :clean           — anything else
+  # A stopped pipeline alone is not "needs attention": several agents return false from their
+  # first step on purpose, to skip a target they don't apply to.
+  #
+  # @param result [Trailblazer::Operation::Result, nil] what the agent's call/wtf? returned
+  # @param support_agent [SupportAgent]
+  # @param target [ApplicationRecord] the record the agent ran on
+  # @param since [Time] when this run started (reports saved before it belong to earlier runs)
+  # @return [Symbol]
+  def self.run_outcome(result, support_agent:, target:, since:)
+    # The newest report this run saved for the target, if it saved one
+    report = SupportAgentReport.where(owner: target, support_agent_id: support_agent.id, updated_at: since..)
+                               .order(updated_at: :desc).first
+    return :needs_attention if report&.final_status == "blocked"
+    return :skipped if result.respond_to?(:failure?) && result.failure?
+
+    :clean
   end
 
   def initialize_agent(ctx, **)
@@ -191,6 +235,10 @@ class SupportAgentService < Trailblazer::Operation
 
   # Broadcasts a step update via Turbo Streams
   def broadcast_step(report, step_id, status:, message: nil, count: nil, failed_records: nil)
+    # Stop here if the user cancelled. This runs before the save below, which would otherwise
+    # write this job's older copy of the report over the cancellation.
+    raise Cancelled, "Cancelled by user" if cancelled?(report)
+
     step_data = report.json_fields["steps"]&.find { |s| s["id"] == step_id.to_s }
     return unless step_data
 
@@ -246,6 +294,9 @@ class SupportAgentService < Trailblazer::Operation
   end
 
   def finalize_report(report, status:, failed_step: nil)
+    # A cancellation that arrived after the last step stands: don't write this run's result over it
+    return if cancelled?(report)
+
     report.json_fields["final_status"] = status.to_s
     report.json_fields["failed_step"] = failed_step if failed_step
     report.json_fields["completed_at"] = Time.current.iso8601
@@ -270,9 +321,17 @@ class SupportAgentService < Trailblazer::Operation
     end
   end
 
+  # True when the saved report carries a cancellation. Reads the stored value only, without
+  # reloading: steps may hold unsaved changes on the in-memory report that a reload would discard.
+  #
+  # @param report [SupportAgentReport, nil]
+  # @return [Boolean]
   def cancelled?(report)
-    report.reload
-    report.json_fields["cancelled_at"].present?
+    return false unless report&.persisted?
+
+    stored = SupportAgentReport.where(id: report.id).pick(:json_fields)
+    stored = JSON.parse(stored) if stored.is_a?(String)
+    stored.is_a?(Hash) && stored["cancelled_at"].present?
   end
 
   # --- Batch progress broadcasting ---

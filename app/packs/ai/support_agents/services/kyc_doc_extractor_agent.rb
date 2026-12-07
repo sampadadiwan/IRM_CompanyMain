@@ -24,6 +24,10 @@
 class KycDocExtractorAgent < SupportAgentService
   DESCRIPTION = "Extracts field values from uploaded KYC documents and pre-populates the form."
 
+  # Answers a model gives when it could not find or read a value. Anchored, so a real value that
+  # merely contains one of these words (e.g. an address with "None" in it) is still written.
+  NOT_FOUND_ANSWER = %r{\A(n/?a|null|nil|none|unknown|not\s+(visible|found|available|provided|applicable|legible|readable)|-+)\.?\z}i
+
   LONG_DESCRIPTION = <<~DESC
     Document-first KYC wizard agent. When an investor uploads documents before filling the form,
     this agent reads each document with the configured extraction rules, asks the LLM to extract
@@ -129,6 +133,14 @@ class KycDocExtractorAgent < SupportAgentService
           target_field = rule["target_field"].to_s.strip
           value        = extracted[target_field].to_s.strip
 
+          # The model could not read this field (blank, "N/A", "Not visible"…): never write that
+          # over the form — in overwrite mode it would replace a correct value with nothing
+          unless usable_value?(value)
+            ctx[:results] << { status: :not_found, field: target_field, message: "Could not read this from '#{doc_label}'." }
+            Rails.logger.info("[KycDocExtractorAgent] No usable value for #{target_field} in '#{doc_label}' (got #{value.inspect})")
+            next
+          end
+
           write_field(investor_kyc, target_field, value)
           ctx[:results] << { status: :extracted, field: target_field, value: value }
           Rails.logger.info("[KycDocExtractorAgent] Extracted #{target_field}=#{value.inspect} from '#{doc_label}'")
@@ -153,6 +165,14 @@ class KycDocExtractorAgent < SupportAgentService
       investor_kyc.save(validate: false)
     end
     true
+  end
+
+  # True when the extracted value is something worth writing to the KYC.
+  #
+  # @param value [String] the stripped extracted value
+  # @return [Boolean]
+  def usable_value?(value)
+    value.present? && !NOT_FOUND_ANSWER.match?(value)
   end
 
   # Returns extraction rules array for the KYC's form_type_id.

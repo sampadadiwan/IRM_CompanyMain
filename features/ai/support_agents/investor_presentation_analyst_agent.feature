@@ -57,6 +57,9 @@ Feature: Investor Presentation Analyst Agent
     And each period_record should contain the eight extraction categories
     And the analyst report cross_period_flags should be empty
     And the analyst report should have at least 1 analyst questions
+    # E — Edge case: one deck is no basis for a score (empty flag lists used to score 83 · B+)
+    And the analyst report should have no Management Accountability Score
+    And the analyst report analysis_issues should mention "Not enough history to score"
 
   # ── No matching documents ─────────────────────────────────────────────────────
 

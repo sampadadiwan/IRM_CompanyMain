@@ -95,10 +95,11 @@
   <% end %>
 
   <% if @include_tasks_due %>
+    <%# Task has no title: its text is display_details (calling t.title raised and the email was never sent) %>
     <%
       deal_record = Deal.find_by(id: deal[:deal_id])
       tasks_due = deal_record ? Task.where(owner_id: deal_record.id, owner_type: "Deal")
-                                    .where("due_date >= ? AND due_date <= ?", Date.today, 7.days.from_now)
+                                    .where("due_date >= ? AND due_date <= ?", Time.zone.today, 7.days.from_now)
                                     .where(completed: false)
                                     .order(:due_date) : []
     %>
@@ -106,7 +107,7 @@
       <%= sa_callout(
         tone: :info,
         heading: "Tasks Due (next 7 days)",
-        body: tasks_due.map { |t| "#{h t.title} — due #{t.due_date ? I18n.l(t.due_date, format: :short) : ''}" }.join("<br>").html_safe
+        body: tasks_due.map { |t| "#{h t.display_details.truncate(80)} — due #{t.due_date ? I18n.l(t.due_date, format: :short) : ''}" }.join("<br>").html_safe
       ) %>
     <% end %>
   <% end %>
@@ -115,7 +116,7 @@
     <%
       deal_record ||= Deal.find_by(id: deal[:deal_id])
       tasks_overdue = deal_record ? Task.where(owner_id: deal_record.id, owner_type: "Deal")
-                                        .where("due_date < ?", Date.today)
+                                        .where("due_date < ?", Time.zone.today)
                                         .where(completed: false)
                                         .order(:due_date) : []
     %>
@@ -123,7 +124,7 @@
       <%= sa_callout(
         tone: :danger,
         heading: "Overdue Tasks",
-        body: tasks_overdue.map { |t| "#{h t.title} — was due #{t.due_date ? I18n.l(t.due_date, format: :short) : ''}" }.join("<br>").html_safe
+        body: tasks_overdue.map { |t| "#{h t.display_details.truncate(80)} — was due #{t.due_date ? I18n.l(t.due_date, format: :short) : ''}" }.join("<br>").html_safe
       ) %>
     <% end %>
   <% end %>

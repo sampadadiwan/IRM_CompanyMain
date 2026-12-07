@@ -285,6 +285,11 @@ class RemittanceReconciliationAgent < SupportAgentService
     already_recorded = 0
     recorded_elsewhere = 0
     existing_by_ref = existing_payments_by_reference(ctx)
+    # What each remittance still owes after the deposits scored so far in THIS statement. Every
+    # deposit is judged against it, so two wires for one due amount can't both be "within
+    # tolerance" (and both auto-applied): the second is scored against what is left and becomes
+    # an overpayment, which always goes to Needs review. Keyed by remittance id.
+    remaining_due = {}
 
     ctx[:deposits].each do |deposit|
       if deposit["internal"]
@@ -315,7 +320,7 @@ class RemittanceReconciliationAgent < SupportAgentService
         deposit["tier"] = "needs_review"
         deposit["reasoning"] = identity[:reasoning]
       when :resolved
-        apply_resolved_identity(deposit, identity)
+        apply_resolved_identity(deposit, identity, remaining_due)
         discrepancy_count += 1 if deposit["source_of_funds"] == "discrepancy"
       end
 
@@ -388,6 +393,18 @@ class RemittanceReconciliationAgent < SupportAgentService
         next
       end
 
+      # A statement without bank transaction ids gets a synthetic reference built from its row
+      # number, so the same credit on a re-exported, overlapping statement (different row) gets a
+      # new reference and would be applied again. Before auto-applying such a row, look for a
+      # payment of the same amount on the same date already on this remittance; if there is one,
+      # leave the decision to a reviewer instead of paying twice.
+      if synthetic_reference_lookalike?(deposit, remittance)
+        move_exact_to_needs_review(ctx, deposit,
+                                   "a payment of the same amount and date is already recorded on this remittance — " \
+                                   "confirm this is a second payment before applying it")
+        next
+      end
+
       outcome = RemittanceDepositPaymentApplier.call(deposit: deposit, capital_remittance: remittance, fund: fund)
       deposit["reference_no"] = outcome[:reference_no] if outcome[:reference_no]
       # payment_id is only recorded for a payment that belongs to THIS call — a
@@ -455,6 +472,47 @@ class RemittanceReconciliationAgent < SupportAgentService
     true
   end
 
+  # True when the deposit only has a synthetic (row-based) reference and its remittance already
+  # holds a payment for the same amount on the same date — the likely sign of an overlapping
+  # statement. Deposits carrying the bank's own transaction id are trusted as they are.
+  #
+  # @param deposit [Hash] the scored statement row
+  # @param remittance [CapitalRemittance] the remittance it matched
+  # @return [Boolean]
+  def synthetic_reference_lookalike?(deposit, remittance)
+    # Real bank references are unique per credit: nothing to second-guess
+    return false unless deposit["reference_no"].to_s.start_with?("SYN-")
+    return false if deposit["amount"].nil?
+
+    # Same date rule the applier uses when it records the payment
+    payment_date = deposit["value_date"].present? ? Date.parse(deposit["value_date"]) : Time.zone.today
+    amount_cents = (deposit["amount"].to_d * 100).round(2)
+    remittance.capital_remittance_payments.exists?(amount_cents: amount_cents, payment_date: payment_date)
+  rescue Date::Error
+    # An unreadable date can't be compared; let the applier report it as it always has
+    false
+  end
+
+  # Takes an Exact row out of auto-apply: it becomes a Needs review row with the reason, and the
+  # tier counts computed in score_deposits are corrected so the report and email agree.
+  #
+  # @param ctx [Hash] pipeline context
+  # @param deposit [Hash] the statement row
+  # @param reason [String] reviewer-facing line explaining why
+  # @return [void]
+  def move_exact_to_needs_review(ctx, deposit, reason)
+    deposit["tier"] = "needs_review"
+    deposit["reasoning"] = Array(deposit["reasoning"]) + [reason]
+    # Keep the summary counts in step with the rows
+    if ctx[:tier_counts]
+      ctx[:tier_counts]["exact"] -= 1
+      ctx[:tier_counts]["needs_review"] += 1
+    end
+    ctx[:issues] << { type: :warning,
+                      message: "Deposit for #{deposit['matched_investor_name']} was not auto-applied: #{reason}",
+                      severity: :warning }
+  end
+
   # One query for every payment on this fund whose reference_no matches a deposit on the
   # statement, keyed by reference. Loads the remittance too since the caller needs its call.
   def existing_payments_by_reference(ctx)
@@ -491,13 +549,17 @@ class RemittanceReconciliationAgent < SupportAgentService
 
   # Mutates `deposit` in place for a :resolved identity — separated from score_deposits'
   # main loop purely so that loop stays readable; not meant to be called standalone.
-  def apply_resolved_identity(deposit, identity)
+  # @param remaining_due [Hash{Integer => Float}] what each remittance still owes after earlier
+  #   deposits of this statement; updated here (see score_deposits)
+  def apply_resolved_identity(deposit, identity, remaining_due = {})
     candidate = identity[:candidate]
     via = identity[:via]
 
     kyc_account = candidate.investor_kyc&.bank_account_number.presence
     narration_account = deposit["account_number"]
-    due_amount = candidate.due_amount.to_f
+    # The due amount still open after earlier deposits on this statement matched the same
+    # remittance; the stored due_amount the first time this remittance is seen
+    due_amount = remaining_due.fetch(candidate.id) { candidate.due_amount.to_f }
     reasoning = Array(identity[:reasoning]).dup
 
     # Source-of-funds check, independent of how identity was resolved (PRD §6.4/§6.6): any
@@ -513,6 +575,9 @@ class RemittanceReconciliationAgent < SupportAgentService
     # Needs review row always says *why* it landed there (PRD §8 sample report).
     amount_status, amount_line = classify_amount(deposit["amount"], due_amount)
     reasoning << amount_line
+    # This deposit uses up part of the due amount: later deposits for the same remittance are
+    # scored against what is left (never below zero). A row with no readable amount uses none.
+    remaining_due[candidate.id] = [due_amount - deposit["amount"].to_f, 0].max unless deposit["amount"].nil?
 
     deposit["matched_remittance_id"] = candidate.id
     deposit["matched_commitment_id"] = candidate.capital_commitment_id

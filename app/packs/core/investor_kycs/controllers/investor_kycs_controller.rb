@@ -126,11 +126,12 @@ class InvestorKycsController < ApplicationController
 
     extracted = result[:results]&.count { |r| r[:status] == :extracted } || 0
     skipped   = result[:results]&.count { |r| r[:status] == :skipped }   || 0
-    errors    = result[:results]&.count { |r| r[:status] == :error }     || 0
+    # Fields the documents did not yield: an unreadable value, or the AI call failing for that document
+    unread    = result[:results]&.count { |r| r[:status].in?(%i[not_found error]) } || 0
 
     notice = "Extracted #{extracted} field(s) from your documents."
     notice += " #{skipped} skipped (already filled or document not uploaded)." if skipped.positive?
-    notice += " #{errors} error(s) — check server logs." if errors.positive?
+    notice += " #{unread} field(s) could not be read — please enter them manually." if unread.positive?
 
     redirect_to edit_investor_kyc_url(@investor_kyc, signed_id: params[:signed_id]), notice: notice
   end

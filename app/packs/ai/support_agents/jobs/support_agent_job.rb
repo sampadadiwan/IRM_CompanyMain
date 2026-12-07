@@ -95,6 +95,8 @@ class SupportAgentJob < ApplicationJob
           # If the agent class supports a batch entrypoint, delegate the whole batch to it.
           agent_class = support_agent.agent
           if agent_class.respond_to?(:process_batch)
+            # Reports saved from here on belong to this run (see SupportAgentService.blocked_owner_ids)
+            batch_started_at = 1.second.ago
             # For batch runs, never use with_steps (batch runs always skip step UI)
             batch_result = agent_class.process_batch(
               support_agent_id: support_agent.id,
@@ -113,8 +115,14 @@ class SupportAgentJob < ApplicationJob
             batch_processed = Array(batch_result[:successes]).size
             # build_summary is the shared canonical shape (see AgentExecutionLog) —
             # it also persists capped per-target error details for failure emails
+            # Of the processed records, those the run left blocked ("need attention" in the history)
+            batch_blocked = SupportAgentService.blocked_owner_ids(
+              support_agent: support_agent, since: batch_started_at,
+              owner_ids: Array(batch_result[:successes]).pluck(:id)
+            )
             execution_log.mark_completed!(
-              AgentExecutionLog.build_summary(total: targets.size, processed: batch_processed, errors: batch_errors).merge(batch: true)
+              AgentExecutionLog.build_summary(total: targets.size, processed: batch_processed, errors: batch_errors,
+                                              needs_attention: batch_blocked.size).merge(batch: true)
             )
             # Email the failure details — the in-app toast is transient and manual
             # runs have no schedule-based notifications.
@@ -149,6 +157,11 @@ class SupportAgentJob < ApplicationJob
 
         errors = []
         successes = []
+        # Set when the user cancels the run from its progress panel
+        cancelled = false
+        # Of the processed targets: how many the run left blocked, and how many it skipped
+        needs_attention_count = 0
+        skipped_count = 0
         # A batch run is when multiple targets are processed in one job
         is_batch_run = targets.many?
 
@@ -172,21 +185,37 @@ class SupportAgentJob < ApplicationJob
           # Only single_company_with_steps mode uses with_steps for individual targets
           target_with_steps = (execution_mode == :single_company_with_steps) && with_steps
 
+          # Reports saved from here on belong to this run (see SupportAgentService.run_outcome)
+          run_started_at = 1.second.ago
+
           if target_with_steps
             # Initialize report with steps and pass to agent
             agent_instance = support_agent.agent.new
             report = agent_instance.initialize_report_with_steps({}, model: target, support_agent: support_agent, user_id: user_id)
-            support_agent.agent.call(support_agent_id: support_agent_id, target: target, user_id: user_id, entity_id: support_agent.entity_id, support_agent_report: report, rta_pdf_document_id: rta_pdf_document_id, bank_statement_document_id: bank_statement_document_id, estimated_closing_date: estimated_closing_date)
+            result = support_agent.agent.call(support_agent_id: support_agent_id, target: target, user_id: user_id, entity_id: support_agent.entity_id, support_agent_report: report, rta_pdf_document_id: rta_pdf_document_id, bank_statement_document_id: bank_statement_document_id, estimated_closing_date: estimated_closing_date)
           else
-            support_agent.agent.wtf?(support_agent_id: support_agent_id, target: target, user_id: user_id, entity_id: support_agent.entity_id, rta_pdf_document_id: rta_pdf_document_id, bank_statement_document_id: bank_statement_document_id, estimated_closing_date: estimated_closing_date)
+            result = support_agent.agent.wtf?(support_agent_id: support_agent_id, target: target, user_id: user_id, entity_id: support_agent.entity_id, rta_pdf_document_id: rta_pdf_document_id, bank_statement_document_id: bank_statement_document_id, estimated_closing_date: estimated_closing_date)
           end
+
+          # Did the run find something to fix, stop early, or finish clean? (counts only — a target
+          # that ran without raising is still "processed", as before)
+          outcome = SupportAgentService.run_outcome(result, support_agent: support_agent, target: target, since: run_started_at)
+          needs_attention_count += 1 if outcome == :needs_attention
+          skipped_count += 1 if outcome == :skipped
 
           # Track successes for the batch summary AND the execution log — single
           # runs must count too, or their log summary records "0 processed".
           successes << { id: target.id, name: target_name, type: target.class.name }
           unless is_batch_run
-            # Send individual notification for non-batch or non-PortfolioCompanyAgent
-            message = "#{support_agent.agent_type} processed #{target.class.name} '#{target.try(:investor_name) || target.try(:name) || "ID=#{target.id}"}' successfully"
+            # Send individual notification for non-batch or non-PortfolioCompanyAgent. Named for
+            # people (agent name, record name), and honest about a run that found problems.
+            safe_name = ERB::Util.html_escape(target_name)
+            agent_name = ERB::Util.html_escape(support_agent.name)
+            message, level = case outcome
+                             when :needs_attention then ["#{agent_name}: #{safe_name} needs attention", "warning"]
+                             when :skipped then ["#{agent_name} stopped early for #{safe_name} — nothing was checked. See the agent's Execution History.", "info"]
+                             else ["#{agent_name} finished for #{safe_name}", "success"]
+                             end
 
             # Add link to view reports if this is a PortfolioCompanyAgent
             if support_agent.agent_type == "PortfolioCompanyAgent" && target.is_a?(Investor)
@@ -200,12 +229,20 @@ class SupportAgentJob < ApplicationJob
             end
 
             # For non-batch runs send immediate notifications
-            send_notification(message, user_id, "success")
+            send_notification(message, user_id, level)
           end
+                rescue SupportAgentService::Cancelled
+                  # The user cancelled from the progress panel: stop the whole run here. Not an
+                  # error — no toast, no error entry; the report already says "Cancelled".
+                  cancelled = true
+                  break
                 rescue StandardError => e
                   error_msg = "#{support_agent.agent_type} error processing Target ID=#{target.id}: #{e.message}"
                   Rails.logger.error { error_msg }
                   Rails.logger.error { e.backtrace.join("\n") }
+                  # What the user sees: the agent and record by name, not class names and ids
+                  user_error_msg = "#{ERB::Util.html_escape(support_agent.name)} could not finish for " \
+                                   "#{ERB::Util.html_escape(target_name)}: #{ERB::Util.html_escape(e.message.truncate(150))}"
 
                   error_detail = {
                     support_agent: support_agent.agent_type,
@@ -216,7 +253,7 @@ class SupportAgentJob < ApplicationJob
                   errors << error_detail
 
                   # For batch runs, collect errors; for single runs, send immediate notification
-                  send_notification(error_msg, user_id, "danger") unless is_batch_run
+                  send_notification(user_error_msg, user_id, "danger") unless is_batch_run
 
                   # Mark the report as failed so it can be re-run
                   if target_with_steps && report.present?
@@ -227,6 +264,12 @@ class SupportAgentJob < ApplicationJob
                     report.save!
                   end
         end
+        # A cancelled run ends here: history shows it as stopped by the user, nothing else is sent
+        if cancelled
+          execution_log.mark_failed!("Cancelled by user")
+          return
+        end
+
         # Broadcast batch completion and send summarized notification
         if is_batch_run
           SupportAgentService.broadcast_batch_complete(
@@ -239,7 +282,7 @@ class SupportAgentJob < ApplicationJob
 
           # Use the first target's class name as the batch target type for summary
           batch_target_type = targets.first.class.name
-          send_batch_summary(support_agent, successes, errors, user_id, batch_target_type)
+          send_batch_summary(support_agent, successes, errors, user_id, batch_target_type, needs_attention: needs_attention_count)
 
           # Agent-specific post-batch redirect: delegates to the agent class's
           # broadcast_batch_redirect which builds the correct URL (e.g. obligation
@@ -254,7 +297,8 @@ class SupportAgentJob < ApplicationJob
         # `targets` lets the execution history link back to what was processed (e.g. the capital
         # call a reconciliation ran against); capped so a large batch doesn't bloat the JSON.
         execution_log.mark_completed!(
-          AgentExecutionLog.build_summary(total: targets.size, processed: successes.count, errors: errors)
+          AgentExecutionLog.build_summary(total: targets.size, processed: successes.count, errors: errors,
+                                          needs_attention: needs_attention_count, skipped: skipped_count)
                            .merge(targets: successes.first(AgentExecutionLog::MAX_TARGET_LINKS).map { |t| t.slice(:id, :name, :type) })
         )
         # Email the failure details for batch runs (must come after mark_completed!
@@ -271,7 +315,8 @@ class SupportAgentJob < ApplicationJob
   # Sends a summarized notification for batch runs across multiple target types
   # This is a generic replacement for portfolio-only summaries and builds a
   # contextual link based on the provided batch_target_type.
-  def send_batch_summary(support_agent, successes, errors, user_id, batch_target_type)
+  # @param needs_attention [Integer] of the processed targets, how many the run left blocked
+  def send_batch_summary(support_agent, successes, errors, user_id, batch_target_type, needs_attention: 0)
     total = successes.count + errors.count
     success_count = successes.count
     error_count = errors.count
@@ -279,6 +324,8 @@ class SupportAgentJob < ApplicationJob
     # Build summary message
     message = "<strong>#{support_agent.name}</strong> completed batch run for #{batch_target_type.pluralize}:<br/>"
     message += "✓ <strong>#{success_count}</strong> of <strong>#{total}</strong> processed successfully"
+    # Processed is not the same as fine: say how many records the agent found problems on
+    message += "<br/>⚠ <strong>#{needs_attention}</strong> need attention" if needs_attention.positive?
 
     message += "<br/>✗ <strong>#{error_count}</strong> failed" if error_count.positive?
 

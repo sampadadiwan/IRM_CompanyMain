@@ -1,6 +1,7 @@
 <%
   display_type ||= "card"
-  report = investor_kyc.support_agent_report
+  # This agent's own report: the doc extractor also stores reports against a KYC
+  report = investor_kyc.kyc_onboarding_agent_report
   return if report.blank?
 %>
 <div class="row g-3 mb-3">

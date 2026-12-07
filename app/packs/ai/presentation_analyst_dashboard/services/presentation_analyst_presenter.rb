@@ -189,7 +189,7 @@ class PresentationAnalystPresenter
   # disabled setting as a failed run.
   # @return [Array<SupportAgentReport>]
   def failed_reports
-    @failed_reports ||= (latest_reports - scored_reports).reject { |r| scoring_disabled?(r) }
+    @failed_reports ||= (latest_reports - scored_reports).reject { |r| scoring_disabled?(r) || score_skipped?(r) }
   end
 
   # Latest reports with no score because scoring was deliberately disabled on
@@ -205,6 +205,26 @@ class PresentationAnalystPresenter
   # @return [Boolean]
   def scoring_disabled?(report)
     report.json_fields["scoring_enabled"] == false
+  end
+
+  # Latest reports that ran fine but were deliberately left unscored for lack of evidence (one
+  # period, or the cross-period comparison did not complete). Like scoring-disabled reports they
+  # still carry extraction results and questions; they are neither failed nor in any tier.
+  # @return [Array<SupportAgentReport>]
+  def score_skipped_reports
+    @score_skipped_reports ||= latest_reports.select { |r| score_skipped?(r) && score_for(r).nil? }
+  end
+
+  # @param report [SupportAgentReport]
+  # @return [Boolean]
+  def score_skipped?(report)
+    report.json_fields["score_skipped_reason"].present?
+  end
+
+  # @param report [SupportAgentReport]
+  # @return [String, nil] why the run gave no score
+  def score_skipped_reason(report)
+    report.json_fields["score_skipped_reason"]
   end
 
   # @return [Array<Integer>]
@@ -455,7 +475,8 @@ class PresentationAnalystPresenter
   # though its own row still shows them.
   # @return [Array<SupportAgentReport>]
   def analyzed_reports
-    @analyzed_reports ||= scored_reports + scoring_disabled_reports
+    # Unscored-for-lack-of-history runs are analysed too (their flags/questions count)
+    @analyzed_reports ||= scored_reports + scoring_disabled_reports + (score_skipped_reports - scoring_disabled_reports)
   end
 
   # Tally of flag items across every company's LATEST analysis, one count per

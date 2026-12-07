@@ -148,6 +148,12 @@
                             data-bs-toggle="tooltip" title="Scoring is turned off for this agent — this run still produced cross-period flags and briefing questions">
                         <i class="ti ti-power"></i> Scoring Disabled
                       </span>
+                    <%# Ran fine, but one period (or no comparison) is no basis for a score %>
+                    <% elsif presenter.score_skipped?(report) %>
+                      <span class="badge bg-light text-muted border"
+                            data-bs-toggle="tooltip" title="<%= presenter.score_skipped_reason(report) %>">
+                        <i class="ti ti-hourglass"></i> Not Enough History
+                      </span>
                     <% else %>
                       <span class="badge bg-danger-subtle text-danger"
                             data-bs-toggle="tooltip" title="This run found nothing usable to analyze">

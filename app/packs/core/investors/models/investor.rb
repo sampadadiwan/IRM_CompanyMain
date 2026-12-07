@@ -8,6 +8,12 @@ class Investor < ApplicationRecord
   include Pundit::Authorization
   include ForInvestor
   include WithSupportAgent
+
+  # The latest PortfolioCompanyAgent compliance (KPI / valuation / document) report. Other agents (note summarizer, doc extractor, …) also store
+  # reports against this record, so the unfiltered support_agent_report may be any of them.
+  has_one :portfolio_company_agent_report,
+          -> { latest_only.joins(:support_agent).where(support_agents: { agent_type: "PortfolioCompanyAgent" }).order(id: :desc) },
+          as: :owner, class_name: "SupportAgentReport", inverse_of: false
   include InvestorShared
   include BlocksDestroyWithFundUnits
   # Lets an Investor have a WorkflowTemplate assigned/launched against it —

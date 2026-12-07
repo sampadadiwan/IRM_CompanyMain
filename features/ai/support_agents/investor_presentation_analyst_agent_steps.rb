@@ -483,6 +483,11 @@ Then("the analyst report collection_issues should mention {string}") do |fragmen
     "#{issues.map { |i| i['message'] }.inspect}"
 end
 
+Then("the analyst report should have no Management Accountability Score") do
+  expect(@report.json_fields["score"]).to be_nil, "Expected no score but got #{@report.json_fields['score'].inspect}"
+  expect(@report.json_fields["score_skipped_reason"]).to be_present
+end
+
 Then("the analyst report analysis_issues should mention {string}") do |fragment|
   issues  = @report.json_fields["analysis_issues"] || []
   matching = issues.select { |i| i["message"].to_s.include?(fragment) }

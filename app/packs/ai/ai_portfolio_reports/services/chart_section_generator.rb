@@ -4,9 +4,12 @@ class ChartSectionGenerator
   # @param report [AiPortfolioReport] report context
   # @param section [AiReportSection] section to populate
   # @param cached_document_paths [Array<String>, nil] optional document paths
-  def initialize(report:, section:, cached_document_paths: nil)
+  # @param documents_dir [String, nil] private directory holding this report's documents
+  #   (see AiReportDocuments); nil means no documents
+  def initialize(report:, section:, cached_document_paths: nil, documents_dir: nil)
     @report = report
     @section = section
+    @documents_dir = documents_dir
     @portfolio_company = report.portfolio_company
     @entity = @portfolio_company.entity
     @cached_document_paths = cached_document_paths
@@ -94,6 +97,9 @@ class ChartSectionGenerator
   #
   # @return [Array<String>] document paths
   def find_csv_documents
+    # The caller already listed this report's documents: use them as they are
+    return @cached_document_paths if @cached_document_paths
+
     document_paths = []
 
     # Supported file types for chart generation
@@ -101,22 +107,18 @@ class ChartSectionGenerator
 
     Rails.logger.info "=== Searching for documents ==="
 
-    # Use same path as GenerateSectionContentJob
-    demo_docs_path = Pathname.new('/tmp/test_documents')
-
-    if demo_docs_path.exist?
-      Rails.logger.info "Checking folder: #{demo_docs_path}"
-
+    # Only this report's private copy (AiReportDocuments) — never a shared folder, so another
+    # firm's documents can never be charted here
+    if @documents_dir.present? && Dir.exist?(@documents_dir)
+      docs_path = Pathname.new(@documents_dir)
       supported_extensions.each do |ext|
-        Dir.glob(demo_docs_path.join("*#{ext}")).each do |file_path|
+        Dir.glob(docs_path.join("*#{ext}")).each do |file_path|
           document_paths << file_path
           Rails.logger.info "  ? Found: #{File.basename(file_path)}"
         end
       end
     else
-      Rails.logger.warn "demo_documents folder not found at: #{demo_docs_path}"
-      Rails.logger.info "Creating demo_documents folder..."
-      FileUtils.mkdir_p(demo_docs_path)
+      Rails.logger.info "[ChartSectionGenerator] No documents directory for report #{@report.id}"
     end
 
     Rails.logger.info "Total documents found: #{document_paths.count}"

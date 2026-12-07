@@ -197,6 +197,48 @@ end
 
 
 
+# A scheduled run: no report is passed in and no user started it
+When('the call notice agent runs on a schedule') do
+  allow(LlmService).to receive(:ruby_llm_chat).and_return(double('chat', ask: double(content: 'mocked response')))
+  allow(Turbo::StreamsChannel).to receive(:broadcast_replace_to)
+  @support_agent = SupportAgent.find_or_create_by!(agent_type: 'CallNoticeAgent', entity_id: @entity.id) do |agent|
+    agent.name = 'Call Notice Validator'
+    agent.enabled = true
+  end
+  @result = CallNoticeAgent.call(support_agent_id: @support_agent.id, target: @capital_call)
+  @report = SupportAgentReport.find_by(owner: @capital_call, support_agent: @support_agent)
+end
+
+Then('a call notice report should exist for the capital call') do
+  expect(@report).to be_present, "the scheduled run saved no report"
+  expect(@report.steps).not_to be_empty
+end
+
+Given('the capital call is due in {int} days') do |days|
+  @capital_call.update_column(:due_date, Time.zone.today + days)
+end
+
+# A later call of the same fund (higher id), without remittances — only its place in the list matters
+def call_notice_extra_call(fund, due_date)
+  call = FactoryBot.build(:capital_call, fund: fund, entity: @entity, name: "Call #{SecureRandom.hex(3)}")
+  call.save(validate: false)
+  call.update_column(:due_date, due_date)
+  call
+end
+
+Given('the fund has a newer capital call due in {int} days') do |days|
+  @newer_call = call_notice_extra_call(@fund, Time.zone.today + days)
+end
+
+Given('another fund of the firm has a latest capital call that was due {int} days ago') do |days|
+  other_fund = FactoryBot.create(:fund, entity: @entity, name: "Other Fund #{SecureRandom.hex(2)}")
+  @closed_call = call_notice_extra_call(other_fund, Time.zone.today - days)
+end
+
+Then("the call notice agent's scheduled targets should be only the newer capital call") do
+  expect(CallNoticeAgent.new.targets(@entity.id).pluck(:id)).to eq([@newer_call.id])
+end
+
 # Assertion steps
 Then('the agent should complete successfully') do
   expect(@result).to be_truthy

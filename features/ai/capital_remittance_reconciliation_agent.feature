@@ -241,6 +241,68 @@ Feature: Capital Remittance Reconciliation Agent
     And the report payments_created is 1
     And the CapitalRemittancePayment for "Sandeep Kumar Singh" has amount 200000.0
 
+  # ── 15d. Two credits from one investor never both apply against one due amount ─
+
+  # E — Edge case: the investor's bank sent the full call amount twice (two real bank references).
+  # Each credit used to be compared with the whole due amount, so both were Exact and both applied.
+  # Now the first credit uses up the due amount and the second is an overpayment, held for review.
+  @capital_remittance_reconciliation @matching @auto_apply
+  Scenario: A second full-amount credit from the same investor is held for review, not applied twice
+    Given there is a remittance under the capital call for investor "Sandeep Kumar Singh" with call amount 349920.97 and KYC bank account "50100584951278"
+    And the agent's auto_apply_exact is "Yes"
+    And the bank statement has an ICICI sheet with deposit rows:
+      | narration | amount    |
+      | RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240 | 349920.97 |
+      | RTGS-HDFCR5202606238 4415906-SANDEEPKUMARSINGH-50100584951278-HDFC0000240 | 349920.97 |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then a capital-call-level SupportAgentReport is saved
+    And 1 deposit is tiered "exact"
+    And 1 deposit is tiered "needs_review"
+    And the report payments_created is 1
+
+  # H — Happy path: two part-payments that together stay within the due amount both apply
+  @capital_remittance_reconciliation @matching @auto_apply
+  Scenario: Two part-payments within the due amount both apply
+    Given there is a remittance under the capital call for investor "Sandeep Kumar Singh" with call amount 349920.97 and KYC bank account "50100584951278"
+    And the agent's auto_apply_exact is "Yes"
+    And the bank statement has an ICICI sheet with deposit rows:
+      | narration | amount    |
+      | RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240 | 200000.00 |
+      | RTGS-HDFCR5202606238 4415906-SANDEEPKUMARSINGH-50100584951278-HDFC0000240 | 149920.97 |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then 2 deposits are tiered "exact"
+    And the report payments_created is 2
+
+  # ── 15e. A statement without bank ids that overlaps an earlier one ─────────────
+
+  # E — Edge case: a statement with no bank transaction ids gets references built from its row
+  # number, so a credit already recorded comes back under a new reference when a re-exported,
+  # overlapping statement is run. Same amount, same date, same remittance: a reviewer confirms it.
+  @capital_remittance_reconciliation @auto_apply
+  Scenario: A credit without a bank id matching a payment already on the remittance is held for review
+    Given there is a remittance under the capital call for investor "Sandeep Kumar Singh" with call amount 349920.97 and KYC bank account "50100584951278"
+    And the agent's auto_apply_exact is "Yes"
+    And a payment of 100000.00 dated today is already recorded on the remittance for investor "Sandeep Kumar Singh"
+    And the bank statement has an ICICI sheet without bank transaction ids with deposit rows:
+      | narration | amount    |
+      | RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240 | 100000.00 |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then the deposit with narration "RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240" is tiered "needs_review"
+    And the deposit with narration "RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240" has a reasoning line matching "already recorded on this remittance"
+    And the report payments_created is 0
+
+  # H — Happy path: the same kind of statement with no earlier payment still auto-applies
+  @capital_remittance_reconciliation @auto_apply
+  Scenario: A credit without a bank id and no matching payment still auto-applies
+    Given there is a remittance under the capital call for investor "Sandeep Kumar Singh" with call amount 349920.97 and KYC bank account "50100584951278"
+    And the agent's auto_apply_exact is "Yes"
+    And the bank statement has an ICICI sheet without bank transaction ids with deposit rows:
+      | narration | amount    |
+      | RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240 | 100000.00 |
+    When the RemittanceReconciliationAgent runs for the capital call
+    Then the deposit with narration "RTGS-HDFCR5202606237 4415905-SANDEEPKUMARSINGH-50100584951278-HDFC0000240" is tiered "exact"
+    And the report payments_created is 1
+
   # ── 15c. A name-only partial payment stays Probable ──────────────────────────
 
   @capital_remittance_reconciliation @matching

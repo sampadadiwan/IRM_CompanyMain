@@ -115,16 +115,26 @@
       controller: "filter",
       state: "show"
     ) do %>
+      <%# Runs this firm's own Portfolio Company agent (set up in InvestorsController#setup_portfolio_agent_run) %>
       <div class="d-flex justify-content-end align-items-center mb-3"
            data-controller="portfolio-agent-runner"
            data-portfolio-agent-runner-company-ids-value="<%= display_companies.map(&:id).to_json %>"
-           data-portfolio-agent-runner-agent-id-value="2">
+           data-portfolio-agent-runner-agent-id-value="<%= @portfolio_company_agent&.id %>">
 
-        <button type="button"
-                class="btn btn-success"
-                data-action="click->portfolio-agent-runner#showConfirmation">
-          <i class="ti ti-robot"></i> Run Agent on Selected Companies
-        </button>
+        <% if @portfolio_company_agent %>
+          <button type="button"
+                  class="btn btn-success"
+                  data-action="click->portfolio-agent-runner#showConfirmation">
+            <i class="ti ti-robot"></i> Run Agent on Selected Companies
+          </button>
+        <% else %>
+          <%# No agent to run: say why instead of a button that fails %>
+          <span class="text-muted small me-2">Set up the Portfolio Company agent first (Support Agents › New Support Agent).</span>
+          <button type="button" class="btn btn-success" disabled
+                  title="Set up the Portfolio Company agent first">
+            <i class="ti ti-robot"></i> Run Agent on Selected Companies
+          </button>
+        <% end %>
       </div>
 
       <!-- Turbo Stream subscriptions for per-row live updates (must be outside the <table>) -->
