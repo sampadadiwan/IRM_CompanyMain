@@ -58,6 +58,16 @@ class QuickCaptureOwner
     ids
   end
 
+  # H30, H31 — the contact (InvestorAccess) a note or task on `owner` is "with", or nil. Only a
+  # contact of that very LP: owner was already resolved through the user's scope and policy, and
+  # WithTouchPoint re-checks the pair on save (a tampered id is a validation error, not a leak).
+  # X3-style junk (non-numeric, another LP's contact, no owner) resolves to nil - no contact.
+  def self.resolve_touch_point(owner, id)
+    return nil unless owner.is_a?(Investor) && id.to_s.match?(/\A\d+\z/)
+
+    InvestorAccess.find_by(id: id.to_i, investor_id: owner.id)
+  end
+
   # The breadcrumb trail ("Fund:383", "Investor:12") as records the user may see, in trail order,
   # without the page's own record (`except`) and without duplicates. E14: anything that does not
   # resolve is simply left out.

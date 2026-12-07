@@ -809,3 +809,55 @@ Then("the investor's Tasks tab should show {string} without the page reloading")
   within("#tasks-tab turbo-frame#task_list") { expect(page).to have_content(details, wait: 15) }
   qc_expect_same_page
 end
+
+# ---- A contact's page: notes and tasks recorded with the contact (H30, H31, E23) --------------------
+
+Given('the investor has the contact {string}') do |full_name|
+  first_name, last_name = full_name.split(" ", 2)
+  @qc_contact = InvestorAccess.create!(investor: @qc_investor, entity: @entity, first_name:, last_name:,
+                                       email: "#{first_name.downcase}.#{SecureRandom.hex(3)}@example.com",
+                                       approved: false)
+end
+
+When('I open the contact page of {string}') do |_full_name|
+  visit investor_access_path(@qc_contact)
+  # The Notes tab is open by default; wait for its lazy list
+  within("#notes-tab") { expect(page).to have_content("New Note", wait: 15) }
+  qc_mark_page
+end
+
+When("I open the contact's Tasks tab") do
+  within("#investor_access_tabs") { click_on "Tasks" }
+  within("#tasks-tab") { expect(page).to have_content("New Task", wait: 15) }
+end
+
+Then('the popup should say it is with {string}') do |full_name|
+  within(qc_popup) { expect(page).to have_css("[data-quick-capture-target='touchPointLabel']", text: "with #{full_name}") }
+end
+
+Then('the popup should not say it is with {string}') do |full_name|
+  within(qc_popup) { expect(page).to have_no_content("with #{full_name}") }
+end
+
+Then("the contact's Notes tab should show {string} without the page reloading") do |details|
+  within("#notes-tab turbo-frame#notes_frame") { expect(page).to have_content(details, wait: 15) }
+  qc_expect_same_page
+end
+
+Then("the contact's Tasks tab should show {string} without the page reloading") do |details|
+  within("#tasks-tab turbo-frame#task_list") { expect(page).to have_content(details, wait: 15) }
+  qc_expect_same_page
+end
+
+Then('the {word} {string} should be recorded on the investor with the contact {string}') do |kind, details, _full_name|
+  item = (kind == "note" ? Note : Task).order(:id).last
+  expect(item.details.to_plain_text.strip).to eq(details)
+  expect(item.owner).to eq(@qc_investor)
+  expect(item.touch_point).to eq(@qc_contact)
+end
+
+Then('the note {string} should be recorded with no contact') do |details|
+  note = Note.order(:id).last
+  expect(note.details.to_plain_text.strip).to eq(details)
+  expect(note.touch_point_id).to be_nil
+end

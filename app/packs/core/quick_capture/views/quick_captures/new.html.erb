@@ -70,6 +70,13 @@
               <span data-quick-capture-target="chipLabel"><%= label %></span>
             </span>
           <% end %>
+          <%# H30, H31 — on a contact's page: who the note / task is with. Dropped when the linked
+              record changes (quick-capture#setOwner): a contact belongs to this LP only %>
+          <% if @touch_point %>
+            <span data-quick-capture-target="touchPointLabel">
+              <%= t("quick_capture.chip.with", name: @touch_point.full_name.strip.presence || @touch_point.email) %>
+            </span>
+          <% end %>
         </span>
       </h5>
       <button type="button" class="btn-close ms-3" data-bs-dismiss="modal" aria-label="<%= t_common(:cancel) %>"></button>
@@ -115,6 +122,10 @@
         <%= f.hidden_field :owner_type, value: @owner ? @owner.class.polymorphic_name : personal_owner_types[tab], id: nil,
                                         data: { quick_capture_target: "ownerType", personal_type: personal_owner_types[tab] } %>
         <%= f.hidden_field :owner_id, value: @owner&.id, id: nil, data: { quick_capture_target: "ownerId" } %>
+        <%# H30, H31 — the contact a note or task is with (events have none); cleared with the chip %>
+        <% if @touch_point && tab != "event" %>
+          <%= f.hidden_field :touch_point_id, value: @touch_point.id, id: nil, data: { quick_capture_target: "touchPoint" } %>
+        <% end %>
 
         <div class="modal-body px-4 py-4">
           <%= render "quick_captures/#{tab}_fields", tab.to_sym => record %>

@@ -20,13 +20,17 @@ class QuickCapturesController < ApplicationController
     @owner = QuickCaptureOwner.resolve(current_user, params[:owner_type], params[:owner_id])
     # H5 — the other breadcrumb records the chip's "change" list offers
     @trail = QuickCaptureOwner.resolve_trail(current_user, params[:trail], except: @owner)
+    # H30, H31 — on a contact's page: the person a note or task is recorded with (LP CRM touch point),
+    # so it lists on that contact's Notes / Tasks tabs; nil anywhere else
+    @touch_point = QuickCaptureOwner.resolve_touch_point(@owner, params[:touch_point_id])
 
     # A blank task as TasksController#new would build it, minus the full form's due-date default:
     # a quick task has no due date until a chip is picked (proposal, Validation Rules)
     @task = Task.new(entity_id: current_user.entity_id, for_entity_id: current_user.entity_id,
-                     user: current_user, assigned_to: current_user, owner: @owner)
+                     user: current_user, assigned_to: current_user, owner: @owner, touch_point: @touch_point)
     # H2 — a blank note on the same record, dated today (when the conversation happened)
-    @note = Note.new(entity_id: current_user.entity_id, user: current_user, owner: @owner, on: Time.zone.today)
+    @note = Note.new(entity_id: current_user.entity_id, user: current_user, owner: @owner, on: Time.zone.today,
+                     touch_point: @touch_point)
     # H3 — a blank event as EventsController#new builds it: the next whole hour, one hour long;
     # with no record it goes on the firm-wide calendar (owner = the user's entity)
     start_time = Time.zone.now.beginning_of_hour + 1.hour

@@ -6,7 +6,8 @@ import { Controller } from "@hotwired/stimulus"
 // - tabs: one form per kind of item (Task, Note, Event); switching carries the typed text across
 //   (H6; into an event's title cut to its 100 characters, E10)
 // - the linked record: the Linked to menu → a breadcrumb record (H5) or "Just for me" (H10);
-//   every tab's form gets the same owner
+//   every tab's form gets the same owner. On a contact's page the task / note is also "with" that
+//   contact (H30, H31); changing the record drops the contact (E23)
 // - due-date chips Today / Tomorrow / Next week fill the task's locale date field (H7, E16)
 // - Ctrl/⌘+Enter saves the open tab (H1, H2, H3); the popup shell (event_modal_controller) closes on success
 // - "More options" opens the open tab's full form with what was typed so far (H8, H17); for an
@@ -16,12 +17,12 @@ import { Controller } from "@hotwired/stimulus"
 
 // Fields each tab carries to its full form on "More options"
 const MORE_OPTIONS_FIELDS = {
-  task: ["details", "due_date", "assigned_to_id", "owner_type", "owner_id"],
-  note: ["details", "on", "tags", "owner_type", "owner_id"],
+  task: ["details", "due_date", "assigned_to_id", "owner_type", "owner_id", "touch_point_id"],
+  note: ["details", "on", "tags", "owner_type", "owner_id", "touch_point_id"],
 }
 
 export default class extends Controller {
-  static targets = ["ownerType", "ownerId", "chipLabel", "form", "tabButton", "refusal"]
+  static targets = ["ownerType", "ownerId", "chipLabel", "form", "tabButton", "refusal", "touchPoint", "touchPointLabel"]
   static values = { tab: String, personalLabel: String, newUrls: Object }
 
   // Listen on the whole popup, not just the forms: Bootstrap gives the focus to the popup frame
@@ -131,6 +132,10 @@ export default class extends Controller {
     this.ownerTypeTargets.forEach(el => { el.value = type === "User" ? (el.dataset.personalType ?? "User") : type })
     this.ownerIdTargets.forEach(el => { el.value = id })
     this.chipLabelTarget.textContent = label
+    // E23 — a contact (touch point) is a person at the page's LP only: on any other record, or
+    // "Just for me", the item is no longer "with" them
+    this.touchPointTargets.forEach(el => el.remove())
+    this.touchPointLabelTargets.forEach(el => el.remove())
   }
 
   // A refusal is about the record that was linked at the time - drop it once that changes

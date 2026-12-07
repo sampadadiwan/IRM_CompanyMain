@@ -153,6 +153,49 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     Then the popup should close and the page should say "Task added to Kotak LP"
     And the investor's Tasks tab should show "Send Kotak the side letter" without the page reloading
 
+  # H30 — Happy path: a Quick add note on a contact's page is recorded with that contact (its touch
+  # point), so it shows in the contact's Notes tab. It used to land on the LP alone and never showed
+  # there, even after a reload.
+  Scenario: H30 A Quick add note on a contact's page shows in the contact's Notes tab
+    Given my firm has the investor "Kotak LP" with a note "Met at the AGM"
+    And the investor has the contact "Rahul Mehta"
+    When I open the contact page of "Rahul Mehta"
+    And I press the key "n"
+    Then the quick capture popup should open with the chip "Kotak LP"
+    And the popup should say it is with "Rahul Mehta"
+    When I type the quick note "Rahul wants the Q3 NAV pack"
+    And I press "Ctrl+Enter" in the popup
+    Then the popup should close and the page should say "Note added to Kotak LP"
+    And the contact's Notes tab should show "Rahul wants the Q3 NAV pack" without the page reloading
+    And the note "Rahul wants the Q3 NAV pack" should be recorded on the investor with the contact "Rahul Mehta"
+
+  # H31 — Happy path: the same for a task, on the contact's Tasks tab
+  Scenario: H31 A Quick add task on a contact's page shows in the contact's Tasks tab
+    Given my firm has the investor "Kotak LP" with a note "Met at the AGM"
+    And the investor has the contact "Rahul Mehta"
+    When I open the contact page of "Rahul Mehta"
+    And I open the contact's Tasks tab
+    And I press the key "t"
+    And I type the quick task "Call Rahul about the side letter"
+    And I press "Ctrl+Enter" in the popup
+    Then the popup should close and the page should say "Task added to Kotak LP"
+    And the contact's Tasks tab should show "Call Rahul about the side letter" without the page reloading
+    And the task "Call Rahul about the side letter" should be recorded on the investor with the contact "Rahul Mehta"
+
+  # E23 — Edge case: a contact belongs to its LP only - "Just for me" drops it
+  Scenario: E23 Clearing the linked record on a contact's page drops the contact
+    Given my firm has the investor "Kotak LP" with a note "Met at the AGM"
+    And the investor has the contact "Rahul Mehta"
+    When I open the contact page of "Rahul Mehta"
+    And I press the key "n"
+    And I clear the linked record
+    Then the popup should not say it is with "Rahul Mehta"
+    When I type the quick note "Book the dentist"
+    And I press "Ctrl+Enter" in the popup
+    Then the popup should close and the page should say "Note added"
+    And a note "Book the dentist" dated today should be saved on "me"
+    And the note "Book the dentist" should be recorded with no contact
+
   # H17 — Happy path: More options on the Note tab opens the full note form linked to the fund (D11)
   Scenario: H17 More options carries a fund note to the full note form
     When I visit the fund page

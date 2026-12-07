@@ -49,6 +49,8 @@ module QuickCaptureHelper
       query[:owner_id] = targets[:owner][:id]
     end
     query[:trail] = targets[:trail].map { |target| "#{target[:type]}:#{target[:id]}" } if targets[:trail].any?
+    # H30, H31 — on a contact's page, the person the note / task is with (its touch point)
+    query[:touch_point_id] = quick_capture_contact.id if quick_capture_contact
     new_quick_capture_path(query)
   end
 
@@ -98,11 +100,24 @@ module QuickCaptureHelper
   # @owner_type || controller_name.classify, and @owner_id || params[:id].
   # E6 (no id: list page, dashboard) and E7 (a type not on the allow-list) give nil → "Just for me".
   def quick_capture_page_owner
+    # H30, H31 — a contact (InvestorAccess) is not a record of its own: its notes and tasks are the
+    # LP's, with the contact as their touch point (WithTouchPoint), so the LP is the page's record
+    contact = quick_capture_contact
+    return { type: "Investor", id: contact.investor_id } if contact
+
     type = (@owner_type.presence || controller_name.classify).to_s
     id = (@owner_id.presence || params[:id]).to_s
     return nil unless id.match?(/\A\d+\z/) && QuickCaptureOwner::ATTACHABLE_TYPES.include?(type)
 
     { type:, id: id.to_i }
+  end
+
+  # The LP CRM contact page (investor_accesses#show) - whose Notes and Tasks tabs list only the items
+  # recorded with this person (touch_point_id) - or nil on any other page
+  def quick_capture_contact
+    return nil unless controller_name == "investor_accesses" && action_name == "show"
+
+    @investor_access if @investor_access&.persisted? && @investor_access.investor_id.present?
   end
 
   # E7, H5 — breadcrumb links that point at an attachable record's page, in trail order

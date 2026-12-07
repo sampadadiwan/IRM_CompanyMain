@@ -69,6 +69,7 @@ en:
       event: "Event"
     chip:
       linked_to: "Linked to:"
+      with: "with %{name}"
       personal: "Just for me"
       clear: "No record: a task or note just for you, an event on the company calendar"
       change: "Change"
