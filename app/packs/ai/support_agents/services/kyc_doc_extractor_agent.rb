@@ -8,13 +8,16 @@
 #   - As a DB column attribute if InvestorKyc.column_names includes the target_field
 #   - Otherwise as json_fields[target_field]
 #
-# After primary extraction, two optional post-processing steps run:
+# After primary extraction, three optional post-processing steps run:
+#   0. Document validation — if validate_documents is enabled, the extraction prompt
+#      is augmented to also verify the document matches its label. Combined into the
+#      same LLM call as extraction (zero additional calls).
 #   1. Cross-document verification — extracts the same field from a second document
 #      and compares values. Configured per-rule via cross_verify_doc + cross_verify_prompt.
 #   2. Document freshness check — asks the LLM for the document date and flags docs
 #      older than max_age_months. Configured per-rule via check_freshness + max_age_months.
 #
-# Results from all three steps are merged and stored in
+# Results from all four steps are merged and stored in
 # investor_kyc.json_fields["extraction_results"] for the form UI to render inline indicators.
 #
 # Overwrite behaviour is controlled by json_fields["overwrite_mode"]:
@@ -24,6 +27,7 @@
 # Configuration in SupportAgent.json_fields:
 #   {
 #     "overwrite_mode": "blank_only",
+#     "validate_documents": false,
 #     "extraction_rules": {
 #       "FORM_TYPE_ID": [
 #         {
@@ -115,9 +119,11 @@ class KycDocExtractorAgent < SupportAgentService
       return true
     end
 
-    overwrite    = (@support_agent.json_fields["overwrite_mode"] || "blank_only") == "always"
-    llm          = ctx[:llm]
-    rules_by_doc = rules.group_by { |r| r["doc_label"].to_s.strip }
+    overwrite          = (@support_agent.json_fields["overwrite_mode"] || "blank_only") == "always"
+    validate_documents = [true, "true"].include?(@support_agent.json_fields["validate_documents"])
+    llm                = ctx[:llm]
+    rules_by_doc       = rules.group_by { |r| r["doc_label"].to_s.strip }
+    validation_results = {}
 
     rules_by_doc.each do |doc_label, doc_rules|
       next if doc_label.blank?
@@ -154,7 +160,18 @@ class KycDocExtractorAgent < SupportAgentService
       end
 
       begin
-        extracted = extract_json_from_document(llm, doc, field_map)
+        # Combined validation + extraction when validate_documents is enabled
+        extracted = extract_json_from_document(llm, doc, field_map, validate: validate_documents, doc_label: doc_label)
+
+        # Parse validation result from the combined LLM response
+        if validate_documents
+          doc_valid = extracted.delete("document_valid")
+          doc_note  = extracted.delete("validation_note").to_s.presence
+          # If LLM omits document_valid, treat as valid (graceful degradation)
+          doc_valid = true if doc_valid.nil?
+          validation_results[doc_label] = { document_valid: doc_valid, validation_note: doc_note }
+          Rails.logger.info("[KycDocExtractorAgent] Validation #{doc_label}: valid=#{doc_valid}, note=#{doc_note.inspect}")
+        end
 
         extractable_rules.each do |rule|
           target_field = rule["target_field"].to_s.strip
@@ -193,7 +210,7 @@ class KycDocExtractorAgent < SupportAgentService
     freshness_results = check_freshness(ctx, investor_kyc, rules, llm)
 
     # Store merged results in json_fields for the form UI
-    store_extraction_results(investor_kyc, ctx[:extracted_data], xv_results, freshness_results)
+    store_extraction_results(investor_kyc, ctx[:extracted_data], xv_results, freshness_results, validation_results)
 
     # Persist all extracted values in one save
     if ctx[:results].any? { |r| r[:status] == :extracted }
@@ -349,15 +366,16 @@ class KycDocExtractorAgent < SupportAgentService
     results
   end
 
-  # Merges extraction, cross-verification, and freshness results into a single
-  # array stored in investor_kyc.json_fields["extraction_results"]. Each entry
-  # contains the full picture for one extracted field.
+  # Merges extraction, cross-verification, freshness, and validation results
+  # into a single array stored in investor_kyc.json_fields["extraction_results"].
+  # Each entry contains the full picture for one extracted field.
   #
   # @param investor_kyc [InvestorKyc] the target KYC record
   # @param extracted_data [Hash] { target_field => { value:, primary_doc: } }
   # @param xv_results [Hash] from cross_verify_fields
   # @param freshness_results [Hash] from check_freshness, keyed by doc_label
-  def store_extraction_results(investor_kyc, extracted_data, xv_results, freshness_results)
+  # @param validation_results [Hash] from validation step, keyed by doc_label
+  def store_extraction_results(investor_kyc, extracted_data, xv_results, freshness_results, validation_results = {})
     return if extracted_data.empty?
 
     results = extracted_data.map do |target_field, data|
@@ -369,8 +387,17 @@ class KycDocExtractorAgent < SupportAgentService
         "extracted_at" => Time.current.iso8601
       }
 
-      # Merge cross-verify result
-      if xv_results[target_field]
+      # Merge document validation result (keyed by doc_label)
+      if validation_results[data[:primary_doc]]
+        vr = validation_results[data[:primary_doc]]
+        entry["document_valid"] = vr[:document_valid]
+        entry["validation_note"] = vr[:validation_note]
+        # Override status to invalid_doc when validation failed
+        entry["status"] = "invalid_doc" unless vr[:document_valid]
+      end
+
+      # Merge cross-verify result (only meaningful if document was valid)
+      if xv_results[target_field] && entry["status"] != "invalid_doc"
         xv = xv_results[target_field]
         entry["status"] = xv[:status]
         entry["cross_verify_doc"] = xv[:cross_verify_doc]
@@ -424,14 +451,41 @@ class KycDocExtractorAgent < SupportAgentService
   end
 
   # Sends one LLM call with a JSON prompt covering all fields in field_map,
-  # then parses and returns the resulting Hash. Raises JSON::ParserError on bad output.
-  def extract_json_from_document(llm, doc, field_map)
+  # then parses and returns the resulting Hash. When validate: true, the prompt
+  # also asks the LLM to verify the document matches its label — combined into
+  # the same call for zero additional cost.
+  #
+  # @param llm [RubyLLM::Chat] language model instance
+  # @param doc [Document] the uploaded document
+  # @param field_map [Hash] { target_field => extraction_prompt }
+  # @param validate [Boolean] whether to include document validation in the prompt
+  # @param doc_label [String] the document label for validation context
+  # @return [Hash] parsed JSON with extracted values (and document_valid/validation_note when validating)
+  def extract_json_from_document(llm, doc, field_map, validate: false, doc_label: nil)
+    validation_block = if validate && doc_label.present?
+                         <<~VBLOCK
+                           First, verify: This document is labeled as "#{doc_label}".
+                           Based on its contents, does it match this label?
+
+                           Then extract the following fields from the document:
+                         VBLOCK
+                       else
+                         "Extract the following fields from the document:\n"
+                       end
+
+    fields_block = field_map.map { |field, extraction_prompt| "#{field}: #{extraction_prompt}" }.join("\n")
+
+    response_format = if validate
+                        '{"document_valid": true/false, "validation_note": "<short reason>", "field1": "value1", ...}'
+                      else
+                        '{"field1": "value1", "field2": "value2", ...}'
+                      end
+
     prompt = <<~PROMPT
-      Extract the following fields from the document:
-      #{field_map.map { |field, extraction_prompt| "#{field}: #{extraction_prompt}" }.join("\n")}
+      #{validation_block}#{fields_block}
 
       Reply strictly in JSON with the format:
-      {"field1": "value1", "field2": "value2", ...}
+      #{response_format}
     PROMPT
 
     raw     = llm.ask(prompt, with: [doc.file.url])

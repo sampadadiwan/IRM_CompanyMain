@@ -2,9 +2,9 @@ import { Controller } from "@hotwired/stimulus"
 
 /**
  * Toggles a tooltip popover on extraction-result badges.
- * Shows source documents, extracted values, and freshness info
- * when the badge is clicked. Uses textContent (not innerHTML)
- * for all LLM-sourced values to prevent XSS.
+ * Shows source documents, extracted values, validation notes,
+ * and freshness info when the badge is clicked. Uses textContent
+ * (not innerHTML) for all LLM-sourced values to prevent XSS.
  */
 export default class extends Controller {
   static values = { details: Object }
@@ -57,6 +57,14 @@ export default class extends Controller {
     const lines = []
     lines.push(this._line("Source", d.primary_doc))
     lines.push(this._line("Value", d.primary_value))
+
+    // Document validation info (shown when validate_documents was enabled)
+    if (d.document_valid === false) {
+      lines.push(this._line("Document Valid", "⛔ Invalid"))
+      if (d.validation_note) lines.push(this._line("Reason", d.validation_note))
+    } else if (d.document_valid === true) {
+      lines.push(this._line("Document Valid", "✅ Valid"))
+    }
 
     if (d.cross_verify_doc) {
       lines.push(this._line("Cross-verify doc", d.cross_verify_doc))

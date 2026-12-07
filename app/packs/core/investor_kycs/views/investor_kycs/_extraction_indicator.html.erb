@@ -1,16 +1,20 @@
 <%# Inline extraction-result badge rendered next to a KYC form field.
-    Shows verification status (verified/mismatch/warning) with a clickable tooltip
-    displaying source documents and extracted values.
+    Shows verification status (invalid_doc/mismatch/stale/verified/extracted)
+    with a clickable tooltip displaying source documents and extracted values.
+    Priority: invalid_doc > mismatch > stale > verified > extracted.
     Locals: field_name (String), extraction_results (Array<Hash>) %>
 <%
   result = extraction_results.find { |r| r["target_field"] == field_name }
 %>
 <% if result.present? %>
   <%
-    # Determine badge appearance: mismatch > stale > verified > extracted
+    # Determine badge appearance: invalid_doc > mismatch > stale > verified > extracted
+    has_invalid  = result["document_valid"] == false
     has_mismatch = result["status"] == "mismatch"
     has_stale    = result["freshness_status"] == "stale"
-    badge_class  = if has_mismatch
+    badge_class  = if has_invalid
+                     "bg-danger"
+                   elsif has_mismatch
                      "bg-danger"
                    elsif has_stale
                      "bg-warning text-dark"
@@ -19,7 +23,9 @@
                    else
                      "bg-info text-dark"
                    end
-    badge_label  = if has_mismatch
+    badge_label  = if has_invalid
+                     "Invalid Doc"
+                   elsif has_mismatch
                      "Mismatch"
                    elsif has_stale
                      "Stale Doc"

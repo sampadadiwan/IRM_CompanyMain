@@ -4,9 +4,10 @@
   # sub-rows, and wires up Stimulus to serialise everything into support_agent[json_fields].
   # Document Label and Cross-Verify document use dropdowns populated from standard upload
   # fields plus File-type FormCustomFields so labels match the actual document names.
-  config           = support_agent.json_fields || {}
-  extraction_rules = config["extraction_rules"] || {}
-  overwrite_mode   = config["overwrite_mode"] || "blank_only"
+  config             = support_agent.json_fields || {}
+  extraction_rules   = config["extraction_rules"] || {}
+  overwrite_mode     = config["overwrite_mode"] || "blank_only"
+  validate_documents = [true, "true"].include?(config["validate_documents"])
   form_types       = FormType.where(entity_id: current_user.entity_id,
                                     name: %w[IndividualKyc NonIndividualKyc])
   all_fields_by_ft = FormCustomField.where(form_type_id: form_types.select(:id))
@@ -42,6 +43,22 @@
         Always — overwrite existing field values
       </option>
     </select>
+  </div>
+
+  <%# Validate Documents — single toggle for all documents. When enabled, each
+      document is validated against its label before extraction in the same LLM call. %>
+  <div class="form-group mb-3">
+    <div class="form-check">
+      <input type="checkbox" class="form-check-input"
+             id="validate_documents"
+             data-kyc-doc-extractor-config-target="validateDocuments"
+             data-action="change->kyc-doc-extractor-config#syncConfig"
+             <%= "checked" if validate_documents %>>
+      <label class="form-check-label" for="validate_documents">
+        <strong>Validate Documents</strong>
+        <span class="text-muted small d-block">Verify each uploaded document matches its label before extracting fields (no extra LLM cost)</span>
+      </label>
+    </div>
   </div>
 
   <% if form_types.empty? %>

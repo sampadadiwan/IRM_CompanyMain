@@ -51,7 +51,8 @@
 
 ### What this adds
 
-- Extends `KycDocExtractorAgent` with two new pipeline steps: **cross-document verification** (compare the same field from two documents) and **freshness checking** (validate document age against a configurable limit).
+- Extends `KycDocExtractorAgent` with three new pipeline steps: **document validation** (verify each document matches its label before extraction), **cross-document verification** (compare the same field from two documents), and **freshness checking** (validate document age against a configurable limit).
+- Document validation is combined into the same LLM call as extraction — zero additional calls.
 - Stores extraction + verification results in `InvestorKyc.json_fields["extraction_results"]` and renders **inline field indicators** (🟢/🟡/🔴) on the KYC edit form.
 - Follows the existing pattern of the `KycOnboardingAgent`'s freshness sub-rows and the `KycDocExtractorAgent`'s per-form-type config UI.
 
@@ -59,8 +60,8 @@
 
 ```mermaid
 flowchart LR
-    A["① Config UI<br/>Admin sets extraction +<br/>cross-verify + freshness rules"] -- "rules JSON" --> B
-    B["② Extraction Pipeline<br/>Extracts values from<br/>primary documents"] -- "extracted values" --> C
+    A["① Config UI<br/>Admin sets extraction +<br/>validation + cross-verify +<br/>freshness rules"] -- "rules JSON" --> B
+    B["② Extraction Pipeline<br/>Validates + extracts values<br/>from primary documents"] -- "extracted values" --> C
     B -- "extracted values" --> D
     C["③ Cross-Verification<br/>Compares field across<br/>two documents"] -- "match / mismatch" --> E
     D["④ Freshness Check<br/>Checks document age<br/>against configured limit"] -- "fresh / stale" --> E
@@ -86,10 +87,21 @@ flowchart TD
 | Concept | What it is | Example | Stored in |
 |---|---|---|---|
 | Extraction Rule | Config entry: doc label → prompt → target field | "PAN Card" → "Extract PAN" → "PAN" | `SupportAgent.json_fields["extraction_rules"]` |
+| Validate Documents | Top-level toggle: verify each document matches its label before extraction | validate_documents: true | `SupportAgent.json_fields["validate_documents"]` |
 | Cross-Verify Rule | Extension to extraction rule: second doc + prompt | cross_verify_doc: "CML", cross_verify_prompt: "Extract PAN" | Same JSON, additional keys on the rule hash |
 | Freshness Rule | Extension to extraction rule: age limit | check_freshness: true, max_age_months: 6 | Same JSON, additional keys on the rule hash |
 | Extraction Result | Per-field outcome of running the pipeline | PAN: verified, primary=ABCDE1234F, xv=ABCDE1234F | `InvestorKyc.json_fields["extraction_results"]` |
-| Field Indicator | Coloured badge rendered next to a form field | 🟢 Verified / 🟡 Warning / 🔴 Mismatch | Derived from extraction results at render time |
+| Field Indicator | Coloured badge rendered next to a form field | 🟢 Verified / 🟡 Warning / 🔴 Mismatch / 🔴 Invalid Doc | Derived from extraction results at render time |
+
+#### Document Validation
+
+- Verifies that each uploaded document actually matches its label (e.g., "is this really a PAN card?")
+- **Combined with extraction** — validation is added to the same LLM call, not a separate call. The prompt asks the LLM to first validate then extract.
+- Controlled by a **single top-level toggle** (`validate_documents: true`) on the agent config — not per-rule
+- Uses the document label as context: `"This document is labeled as 'Upload Tax ID'. Based on its contents, does it match this label?"`
+- Reuses the same approach as `KycOnboardingAgent#validate_single_document` default prompt, but combined into the extraction call
+- If validation fails, extracted values are still stored but all fields from that document get a red "Invalid Doc" badge
+- One validation per unique document (grouped like extraction — Upload Tax ID validated once even if 2 rules use it)
 
 #### Cross-Verification
 
@@ -130,16 +142,16 @@ sequenceDiagram
 
 Investor "ABC Corp" has a KYC with no documents uploaded yet.
 
-**Phase 1 — Upload and extraction:**
+**Phase 1 — Upload, validation, and extraction (combined LLM call):**
 
 | # | When | What happens | Behind the scenes | Result |
 |---|---|---|---|---|
 | 1 | RM opens KYC edit | Doc-first wizard shown (no docs yet) | ① loads rules from config | Upload page |
 | 2 | RM uploads PAN Card, Address Proof, CML, Cancelled Cheque | Documents saved | Files attached to KYC | 4 docs uploaded |
 | 3 | RM clicks "Continue to Fill Form →" | Redirect to processing spinner | ② groups rules by doc_label: PAN Card(R1), Address Proof(R2), CML(R3) | Spinner page |
-| 4 | — | LLM extracts PAN from PAN Card → "ABCDE1234F" | ② calls `extract_json_from_document` | PAN value extracted |
-| 5 | — | LLM extracts address from Address Proof → "123 MG Road" | ② calls `extract_json_from_document` | Address value extracted |
-| 6 | — | LLM extracts bank account from CML → "1234567890" | ② calls `extract_json_from_document` | Bank account extracted |
+| 4 | — | LLM validates PAN Card ("does this match Upload Tax ID?") + extracts PAN → "ABCDE1234F" | ② single call: validate + extract | PAN Card valid, PAN extracted |
+| 5 | — | LLM validates Address Proof + extracts address → "123 MG Road" | ② single call: validate + extract | Address Proof valid, address extracted |
+| 6 | — | LLM validates CML + extracts bank account → "1234567890" | ② single call: validate + extract | CML valid, bank account extracted |
 
 **Phase 2 — Cross-verification:**
 
@@ -206,7 +218,9 @@ Investor "ABC Corp" has a KYC with no documents uploaded yet.
 
 | Question | Answer |
 |---|---|
-| Why not merge into KycOnboardingAgent? | The two agents serve different moments: DocExtractor runs at upload time (pre-fill), Onboarding runs post-submission (audit). Merging them would conflate pre-fill and audit flows and break the existing doc-first wizard. |
+| Why not merge into KycOnboardingAgent? | The two agents serve different moments: DocExtractor runs at upload time (pre-fill with validation), Onboarding runs post-submission (audit). Merging them would conflate pre-fill and audit flows and break the existing doc-first wizard. |
+| Why combine validation with extraction instead of a separate step? | The document is already loaded and sent to the LLM for extraction. Adding validation to the same prompt costs zero additional LLM calls. The Onboarding Agent uses separate calls because it doesn't extract in the same step. |
+| Why a single toggle instead of per-rule validation? | Validation checks if the document matches its label — this is a document-level check, not a field-level one. A single toggle keeps the config simple and avoids redundant checkboxes across rules sharing the same document. |
 | Why json_fields instead of a new table? | Extraction results are per-KYC, write-once-per-run, and queried only when rendering the form. A new table adds migration complexity for no query benefit. |
 | What about the ~40 fields from the client? | Those are config entries, not code changes. The admin adds them as extraction rules in the config UI. |
 
@@ -243,7 +257,7 @@ flowchart LR
 | # | Box | Real parts | What it does | When it runs | What it decides | Details |
 |---|---|---|---|---|---|---|
 | ① | Config UI | `_kyc_doc_extractor_config.html.erb`, `kyc_doc_extractor_config_controller.js` | Renders per-form-type rule tables with new X-V and freshness columns | Admin edits agent config | Which rules have cross-verify / freshness enabled | [Card ①](#-config-ui) |
-| ② | Extraction | `KycDocExtractorAgent#extract_and_populate` | Groups rules by doc_label, calls LLM per doc, writes values to KYC | `KycDocExtractorJob` via doc-first flow or manual trigger | Which fields to extract, overwrite mode | [Card ②](#-extraction-pipeline) |
+| ② | Extraction + Validation | `KycDocExtractorAgent#extract_and_populate` | Groups rules by doc_label, validates + extracts via LLM per doc, writes values to KYC | `KycDocExtractorJob` via doc-first flow or manual trigger | Which fields to extract, whether to validate, overwrite mode | [Card ②](#-extraction-pipeline-with-validation) |
 | ③ | Cross-verify | `KycDocExtractorAgent#cross_verify_fields` (NEW) | For rules with cross-verify, extracts from 2nd doc and compares | After extraction, within same job | Match vs mismatch per field | [Card ③](#-cross-verification-step) |
 | ④ | Freshness | `KycDocExtractorAgent#check_freshness` (NEW) | For rules with freshness, extracts doc date and compares to age limit | After extraction, within same job | Fresh vs stale per document | [Card ④](#-freshness-check-step) |
 | ⑤ | Storage | `KycDocExtractorAgent#store_extraction_results` (NEW) | Writes per-field extraction + verification + freshness results to json_fields | After cross-verify and freshness | — (pure storage) | [Card ⑤](#-results-storage) |
@@ -270,8 +284,13 @@ sequenceDiagram
     A->>A: group rules by doc_label
 
     loop Each primary document
-        A->>LLM: extract_json_from_document(doc, fields)
-        LLM-->>A: extracted values
+        alt validate_documents enabled
+            A->>LLM: validate + extract_json_from_document(doc, fields)
+            LLM-->>A: document_valid + extracted values
+        else validation disabled
+            A->>LLM: extract_json_from_document(doc, fields)
+            LLM-->>A: extracted values
+        end
     end
 
     A->>A: write_field for each extracted value
@@ -325,7 +344,7 @@ stateDiagram-v2
 
 | Screen | What changes |
 |---|---|
-| Agent config edit (`_kyc_doc_extractor_config.html.erb`) | New columns: Cross-Verify toggle, Freshness toggle, with sub-row expansion |
+| Agent config edit (`_kyc_doc_extractor_config.html.erb`) | New: Validate Documents toggle (top-level). New columns: Cross-Verify toggle, Freshness toggle, with sub-row expansion |
 | KYC edit form (`_form.html.erb`) | New: summary banner + inline indicator badges + tooltip popovers |
 | Doc-first wizard (`doc_first_for_edit.html.erb`) | Unchanged — extraction triggers after upload as before |
 
@@ -368,6 +387,7 @@ stateDiagram-v2
 | D4 | Comparison is case-insensitive, whitespace-trimmed | PAN "ABCDE 1234F" and "abcde1234f" are the same value |
 | D5 | One LLM call per document, not per rule | Rules sharing a doc are batched — the existing `extract_and_populate` pattern |
 | D6 | Cross-verify batched by cross-verify doc | Multiple rules cross-verifying against the same doc share one LLM call |
+| D7 | Validation combined with extraction | Zero additional LLM calls — validation added to the extraction prompt, not a separate call |
 
 #### D1: Results in json_fields
 
@@ -436,6 +456,7 @@ stateDiagram-v2
 | Rule table rendering, toggle show/hide | `SupportAgent.json_fields` | Updated `json_fields` on save |
 
 **Changes to existing config partial:**
+- Add **Validate Documents** checkbox at the top level (next to Overwrite Mode). Single toggle for all documents — when enabled, every document is validated against its label before extraction in the same LLM call.
 - Add "X-V" (Cross-Verify) checkbox column to each rule row
 - Add "Fresh?" (Freshness) checkbox column to each rule row
 - When X-V is checked: show sub-row with Cross-Verify Document (dropdown of standard + custom File fields) and Cross-Verify Prompt (text input)
@@ -446,7 +467,15 @@ stateDiagram-v2
 - `syncConfig()` extended to serialise new keys per rule: `cross_verify_doc`, `cross_verify_prompt`, `check_freshness`, `max_age_months`
 - New actions: `toggleCrossVerify`, `toggleFreshness` (show/hide sub-rows)
 
-**Rule JSON shape after enhancement:**
+**Top-level config keys (in `SupportAgent.json_fields`):**
+
+| Key | Type | Required | Default |
+|---|---|---|---|
+| `overwrite_mode` | string | No | `"blank_only"` |
+| `validate_documents` | boolean | No | false |
+| `extraction_rules` | object | Yes | `{}` |
+
+**Rule JSON shape after enhancement (per rule in `extraction_rules`):**
 
 | Key | Type | Required | Default |
 |---|---|---|---|
@@ -465,29 +494,46 @@ stateDiagram-v2
 | Why use dropdowns for document labels? | Both Document Label and Cross-Verify Document use `<select>` dropdowns populated from standard upload fields (Tax ID, Address Proof, Correspondence Address Proof) plus File-type FormCustomFields for the form type. This prevents label mismatch errors where the config value doesn't match the actual document name in the database. |
 | Can a document be both a primary source and a cross-verify source? | Yes — CML can be a primary doc for bank_account_number and a cross-verify doc for PAN. |
 
-### ② Extraction pipeline
+### ② Extraction pipeline (with validation)
 
-**What it is:** The existing `extract_and_populate` method, unchanged in core logic.
+**What it is:** The existing `extract_and_populate` method, extended with document validation.
 
 | Owns | Reads/receives | Produces |
 |---|---|---|
-| Rules grouping, LLM calls, field writing | Rules from config, uploaded documents | Extracted values in KYC fields, raw extraction data for ③④⑤ |
+| Rules grouping, validation + extraction LLM calls, field writing | Rules from config, uploaded documents, `validate_documents` flag | Extracted values in KYC fields, validation results, raw extraction data for ③④⑤ |
 
-**Existing flow (unchanged):**
+**Flow (enhanced):**
 1. `rules_for(investor_kyc)` reads extraction_rules from agent json_fields, keyed by form_type_id
 2. Groups rules by `doc_label`
 3. Per document group: finds the matching uploaded document by label
-4. Calls `extract_json_from_document(llm, doc, field_map)` — sends structured JSON prompt
-5. Writes extracted values via `write_field` (DB column if exists, else json_fields)
-6. Respects `overwrite_mode` (blank_only vs always)
+4. If `validate_documents` is enabled: **combines validation into the extraction prompt**. The LLM is asked to first verify the document matches its label, then extract the fields. Single LLM call per document.
+5. Calls `extract_json_from_document(llm, doc, field_map)` — sends structured JSON prompt (now includes `document_valid` and `validation_note` in the response schema when validation is on)
+6. Writes extracted values via `write_field` (DB column if exists, else json_fields)
+7. Respects `overwrite_mode` (blank_only vs always)
+8. After extraction, calls `cross_verify_fields` and `check_freshness` before saving
 
-**Modification:** After extraction, calls new methods `cross_verify_fields` and `check_freshness` before saving.
+**Combined validation + extraction prompt (when validate_documents is on):**
+```
+First, verify: This document is labeled as "Upload Tax ID".
+Based on its contents, does it match this label?
+
+Then extract the following fields:
+PAN: Extract the PAN number from this document...
+
+Reply strictly in JSON:
+{"document_valid": true/false, "validation_note": "short reason",
+ "PAN": "ABCPS1234K"}
+```
+
+**Zero additional LLM calls** — validation piggybacks on the existing extraction call.
 
 **FAQ:**
 
 | Question | Answer |
 |---|---|
-| Does the extraction order change? | No. Extraction still runs first for all rules, then cross-verify, then freshness. The extracted values are written to KYC before cross-verify runs. |
+| Does the extraction order change? | No. Validation + extraction run together per document, then cross-verify, then freshness. |
+| What if validation fails? | Extracted values are still stored, but all fields from that document get a red "Invalid Doc" badge. Extraction is not blocked — the RM sees both the values and the warning. |
+| Why not a separate LLM call for validation? | The document is already loaded for extraction. Combining saves one call per document. The Onboarding Agent uses separate calls because it doesn't extract in the same step. |
 
 ### ③ Cross-verification step
 
@@ -563,7 +609,9 @@ stateDiagram-v2
 | `target_field` | string | Yes | The field name (matches extraction rule) |
 | `primary_doc` | string | Yes | Document label the value was extracted from |
 | `primary_value` | string | Yes | The extracted value |
-| `status` | string | Yes | "extracted", "verified", or "mismatch" |
+| `status` | string | Yes | "extracted", "verified", "mismatch", or "invalid_doc" |
+| `document_valid` | boolean | Only if validation enabled | Whether the document matched its label |
+| `validation_note` | string | Only if validation ran | LLM's reason for valid/invalid |
 | `cross_verify_doc` | string | Only if XV configured | Cross-verify document label |
 | `cross_verify_value` | string | Only if XV ran | Value extracted from cross-verify doc |
 | `freshness_status` | string | Only if freshness configured | "fresh", "stale", or "unknown" |
@@ -613,10 +661,13 @@ stateDiagram-v2
 
 | Condition | Badge | Colour |
 |---|---|---|
+| document_valid == false | 🔴 Invalid Doc | `bg-danger` |
 | status == "mismatch" | 🔴 Mismatch | `bg-danger` |
-| freshness_status == "stale" AND status != "mismatch" | 🟡 Warning | `bg-warning` |
+| freshness_status == "stale" AND status != "mismatch" | 🟡 Stale Doc | `bg-warning` |
 | status == "verified" | 🟢 Verified | `bg-success` |
-| status == "extracted" AND freshness_status != "stale" | 🟢 Extracted | `bg-success` (lighter) |
+| status == "extracted" AND freshness_status != "stale" | 🔵 Extracted | `bg-info` |
+
+**Priority:** invalid_doc > mismatch > stale > verified > extracted
 
 **FAQ:**
 
@@ -782,6 +833,8 @@ None — this change sends no emails, in-app alerts, or messages.
 | H5 | Indicators on form | IK-1 after extraction | RM opens edit form | Badges render: PAN 🟢, Address 🟡, Bank 🔴 | Indicator: verified/warning/mismatch badges | `kyc_doc_extractor_indicators.feature` |
 | H6 | Summary banner | IK-1 after extraction | RM opens edit form | Banner: "3 extracted · 1 mismatch · 1 warning" | Banner: mixed results | `kyc_doc_extractor_indicators.feature` |
 | H7 | Config with XV and freshness | Growth Fund agent config | Admin enables XV on PAN rule, freshness on Address rule | Config saved with new keys | Config: cross-verify and freshness toggles | `kyc_doc_extractor_config.feature` |
+| H8 | Document validation pass | IK-1 with valid PAN Card, validate_documents=true | Extraction runs | document_valid=true for PAN Card, PAN extracted normally | Validation: document matches label | `kyc_doc_extractor_validation.feature` |
+| H9 | Document validation fail | IK-1 with wrong doc uploaded as PAN Card, validate_documents=true | Extraction runs | document_valid=false, fields from that doc get "Invalid Doc" badge | Validation: document does not match label | `kyc_doc_extractor_validation.feature` |
 
 **Edge Cases:**
 
@@ -795,6 +848,7 @@ None — this change sends no emails, in-app alerts, or messages.
 | E6 | LLM returns empty for XV | IK-1, LLM returns null for CML PAN | Extraction runs | PAN XV value null, status "extracted" (not verified, not mismatch) | Cross-verify: LLM returns empty | `kyc_doc_extractor_cross_verify.feature` |
 | E7 | Manual edit after extraction | IK-1, PAN shows 🔴 | RM edits PAN field | Badge stays, tooltip notes "manually edited" | Indicator: RM edits a mismatched field | `kyc_doc_extractor_indicators.feature` |
 | E8 | Config with no XV or freshness | Growth Fund agent with extraction-only rules | Extraction runs | No XV step, no freshness step, indicators show 🟢 Extracted | Config: extraction-only rules | `kyc_doc_extractor_config.feature` |
+| E9 | Validation disabled | Growth Fund agent with validate_documents=false | Extraction runs | No validation step, extraction only | Validation: toggle off | `kyc_doc_extractor_validation.feature` |
 
 **Error Cases:**
 

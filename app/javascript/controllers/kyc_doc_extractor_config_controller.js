@@ -2,12 +2,13 @@ import { Controller } from "@hotwired/stimulus"
 
 /**
  * Manages the KycDocExtractorAgent configuration UI.
- * Serialises overwrite_mode + extraction_rules (keyed by form_type_id) into a single hidden JSON field.
- * Supports cross-verification (cross_verify_doc, cross_verify_prompt) and
- * freshness (check_freshness, max_age_months) sub-row toggles per rule.
+ * Serialises overwrite_mode, validate_documents, and extraction_rules (keyed by
+ * form_type_id) into a single hidden JSON field. Supports cross-verification
+ * (cross_verify_doc, cross_verify_prompt) and freshness (check_freshness,
+ * max_age_months) sub-row toggles per rule.
  */
 export default class extends Controller {
-  static targets = ["jsonField", "overwriteMode", "rulesBody"]
+  static targets = ["jsonField", "overwriteMode", "validateDocuments", "rulesBody"]
 
   connect() {
     this.syncConfig()
@@ -19,6 +20,8 @@ export default class extends Controller {
    */
   syncConfig() {
     const overwriteMode = this.overwriteModeTarget.value
+    // Read validate_documents checkbox; guard against missing target on legacy configs
+    const validateDocuments = this.hasValidateDocumentsTarget ? this.validateDocumentsTarget.checked : false
     const extractionRules = {}
 
     this.rulesBodyTargets.forEach(tbody => {
@@ -69,6 +72,7 @@ export default class extends Controller {
     this.jsonFieldTarget.value = JSON.stringify({
       ...existing,
       overwrite_mode: overwriteMode,
+      validate_documents: validateDocuments,
       extraction_rules: extractionRules
     })
   }
