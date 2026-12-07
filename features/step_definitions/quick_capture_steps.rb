@@ -796,3 +796,16 @@ Then("the fund's calendar should show {string} without the page reloading") do |
   within("#calendar-tab turbo-frame#events_calendar") { expect(page).to have_css(".event-chip", text: title, wait: 15) }
   qc_expect_same_page
 end
+
+# H29 — the investor page opened on its Tasks tab, as a ?tab= link does
+When('I open the Tasks tab of the investor') do
+  visit investor_path(@qc_investor, tab: "tasks-tab")
+  # The lazy tab has loaded its list
+  within("#tasks-tab") { expect(page).to have_content("New Task", wait: 15) }
+  qc_mark_page
+end
+
+Then("the investor's Tasks tab should show {string} without the page reloading") do |details|
+  within("#tasks-tab turbo-frame#task_list") { expect(page).to have_content(details, wait: 15) }
+  qc_expect_same_page
+end

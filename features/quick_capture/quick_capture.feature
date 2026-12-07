@@ -142,6 +142,17 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     Then the popup should close and the page should say "Event added to Alpha AIF I"
     And the fund's calendar should show "LPAC call" without the page reloading
 
+  # H29 — Happy path: a Quick add on an investor page with its Tasks tab open shows in that tab
+  # (its frame is task_list, not tasks_frame - missed at first)
+  Scenario: H29 The investor's Tasks tab on screen refreshes after a Quick add
+    Given my firm has the investor "Kotak LP" with a note "Met at the AGM"
+    When I open the Tasks tab of the investor
+    And I press the key "t"
+    And I type the quick task "Send Kotak the side letter"
+    And I press "Ctrl+Enter" in the popup
+    Then the popup should close and the page should say "Task added to Kotak LP"
+    And the investor's Tasks tab should show "Send Kotak the side letter" without the page reloading
+
   # H17 — Happy path: More options on the Note tab opens the full note form linked to the fund (D11)
   Scenario: H17 More options carries a fund note to the full note form
     When I visit the fund page

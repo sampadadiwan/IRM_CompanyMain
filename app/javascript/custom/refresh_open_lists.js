@@ -13,9 +13,12 @@
 
 // The frames that list each kind of item
 const LIST_FRAMES = {
-  // tasks_stats: the /tasks page's stat cards, which sit outside tasks_frame - they must move
-  // with the list (an Incomplete card that misses the new task would disagree with it)
-  task: "turbo-frame#tasks_frame, turbo-frame#tasks_stats",
+  // tasks_frame: the /tasks page, the dashboard widget, deal tabs. task_list: the Tasks tab on
+  // investor / contact / deal investor pages (H29) - and also the inner frame of tasks/_index, which
+  // inside a tasks_frame is skipped below. tasks_stats: the /tasks page's stat cards, outside
+  // tasks_frame - they must move with the list (an Incomplete card that misses the new task would
+  // disagree with it)
+  task: "turbo-frame#tasks_frame, turbo-frame#task_list, turbo-frame#tasks_stats",
   // notes_frame, or notes_frame_<widget id> on a dashboard (ReportsHelper#with_frame)
   note: "turbo-frame[id^='notes_frame']",
   event: "turbo-frame#events_calendar",
