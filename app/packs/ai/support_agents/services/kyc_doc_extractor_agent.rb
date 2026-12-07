@@ -203,6 +203,13 @@ class KycDocExtractorAgent < SupportAgentService
       end
     end
 
+    # Validate remaining uploaded documents that have no extraction rules.
+    # When validate_documents is on, every uploaded document should be checked —
+    # not just those with rules (which get validated in the combined LLM call).
+    if validate_documents
+      validate_remaining_documents(ctx, investor_kyc, rules_by_doc.keys, llm, validation_results)
+    end
+
     # Run cross-verification for rules that have cross_verify_doc configured
     xv_results = cross_verify_fields(ctx, investor_kyc, rules, llm)
 
@@ -376,7 +383,7 @@ class KycDocExtractorAgent < SupportAgentService
   # @param freshness_results [Hash] from check_freshness, keyed by doc_label
   # @param validation_results [Hash] from validation step, keyed by doc_label
   def store_extraction_results(investor_kyc, extracted_data, xv_results, freshness_results, validation_results = {})
-    return if extracted_data.empty?
+    return if extracted_data.empty? && validation_results.empty?
 
     results = extracted_data.map do |target_field, data|
       entry = {
@@ -414,6 +421,23 @@ class KycDocExtractorAgent < SupportAgentService
       end
 
       entry
+    end
+
+    # Add validation-only entries for documents that had no extraction rules
+    # but were validated via standalone validation call
+    docs_with_extraction = extracted_data.values.map { |d| d[:primary_doc] }.uniq
+    validation_results.each do |doc_label, vr|
+      next if docs_with_extraction.include?(doc_label)
+
+      results << {
+        "target_field" => nil,
+        "primary_doc" => doc_label,
+        "primary_value" => nil,
+        "status" => vr[:document_valid] ? "validated" : "invalid_doc",
+        "document_valid" => vr[:document_valid],
+        "validation_note" => vr[:validation_note],
+        "extracted_at" => Time.current.iso8601
+      }
     end
 
     investor_kyc.json_fields ||= {}
@@ -492,6 +516,51 @@ class KycDocExtractorAgent < SupportAgentService
     content = extract_plain_text(raw)
     content = content.sub(/\A```(?:json)?/i, "").sub(/```$/, "").strip
     JSON.parse(content)
+  end
+
+  # Validates uploaded documents that have no extraction rules configured.
+  # Makes a validation-only LLM call per document to check if it matches its label.
+  # Called when validate_documents is enabled so ALL documents get validated,
+  # not just those with extraction rules (which are validated in the combined call).
+  #
+  # @param ctx [Hash] execution context
+  # @param investor_kyc [InvestorKyc] the target KYC record
+  # @param docs_with_rules [Array<String>] doc_labels that already have extraction rules
+  # @param llm [RubyLLM::Chat] language model instance
+  # @param validation_results [Hash] mutable hash to store validation outcomes
+  def validate_remaining_documents(ctx, investor_kyc, docs_with_rules, llm, validation_results)
+    investor_kyc.documents.each do |doc|
+      doc_label = doc.name.to_s.strip
+      next if doc_label.blank? || doc.file.blank?
+      next if docs_with_rules.include?(doc_label)
+      next if validation_results.key?(doc_label)
+
+      begin
+        prompt = <<~PROMPT
+          This document is labeled as "#{doc_label}".
+          Based on its contents, does it match this label?
+
+          Reply strictly in JSON with the format:
+          {"document_valid": true/false, "validation_note": "<short reason>"}
+        PROMPT
+
+        raw     = llm.ask(prompt, with: [doc.file.url])
+        content = extract_plain_text(raw)
+        content = content.sub(/\A```(?:json)?/i, "").sub(/```$/, "").strip
+        result  = JSON.parse(content)
+
+        doc_valid = result["document_valid"]
+        doc_valid = true if doc_valid.nil?
+        doc_note  = result["validation_note"].to_s.presence
+
+        validation_results[doc_label] = { document_valid: doc_valid, validation_note: doc_note }
+        ctx[:results] << { status: doc_valid ? :validated : :invalid_doc, primary_doc: doc_label, validation_note: doc_note }
+        Rails.logger.info("[KycDocExtractorAgent] Standalone validation #{doc_label}: valid=#{doc_valid}, note=#{doc_note.inspect}")
+      rescue StandardError => e
+        validation_results[doc_label] = { document_valid: true, validation_note: nil }
+        Rails.logger.warn("[KycDocExtractorAgent] Standalone validation error for '#{doc_label}': #{e.message}")
+      end
+    end
   end
 
   # Asks the LLM to extract the date from a document. Returns a Date or nil.

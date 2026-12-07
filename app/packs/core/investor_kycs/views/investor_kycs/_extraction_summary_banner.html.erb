@@ -3,11 +3,14 @@
     Locals: extraction_results (Array<Hash>) %>
 <% if extraction_results.present? %>
   <%
-    total       = extraction_results.size
-    invalid_docs = extraction_results.count { |r| r["document_valid"] == false }
-    mismatches  = extraction_results.count { |r| r["status"] == "mismatch" }
-    stale_only  = extraction_results.count { |r| r["freshness_status"] == "stale" && r["status"] != "mismatch" && r["document_valid"] != false }
-    verified    = extraction_results.count { |r| r["status"] == "verified" }
+    # Separate extraction results from validation-only entries (no target_field)
+    extracted_fields = extraction_results.select { |r| r["target_field"].present? }
+    total       = extracted_fields.size
+    # Count unique invalid documents across all results (extraction + validation-only)
+    invalid_docs = extraction_results.select { |r| r["document_valid"] == false }.map { |r| r["primary_doc"] }.uniq.size
+    mismatches  = extracted_fields.count { |r| r["status"] == "mismatch" }
+    stale_only  = extracted_fields.count { |r| r["freshness_status"] == "stale" && r["status"] != "mismatch" && r["document_valid"] != false }
+    verified    = extracted_fields.count { |r| r["status"] == "verified" }
   %>
   <div class="col-12 mb-3">
     <div class="col-md-6 mx-auto">
@@ -19,8 +22,17 @@
             <div class="small mt-1">
               <%= total %> field<%= total == 1 ? "" : "s" %> extracted.
               <% if invalid_docs > 0 %>
+                <%
+                  # Collect unique invalid doc labels with their validation notes
+                  invalid_entries = extraction_results
+                    .select { |r| r["document_valid"] == false }
+                    .uniq { |r| r["primary_doc"] }
+                %>
                 <span class="text-danger fw-semibold"><%= invalid_docs %> invalid document<%= invalid_docs == 1 ? "" : "s" %></span>
-                detected — uploaded file may not match the expected document type.
+                detected:
+                <% invalid_entries.each do |entry| %>
+                  <br><strong><%= entry["primary_doc"] %></strong> — <%= entry["validation_note"].presence || "does not match expected document type" %>
+                <% end %>
               <% end %>
               <% if mismatches > 0 %>
                 <span class="text-danger fw-semibold"><%= mismatches %> mismatch<%= mismatches == 1 ? "" : "es" %></span>

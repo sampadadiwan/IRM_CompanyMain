@@ -96,17 +96,19 @@ flowchart TD
 #### Document Validation
 
 - Verifies that each uploaded document actually matches its label (e.g., "is this really a PAN card?")
-- **Combined with extraction** — validation is added to the same LLM call, not a separate call. The prompt asks the LLM to first validate then extract.
+- **Two paths depending on whether the document has extraction rules:**
+  - **With extraction rules** — validation is combined into the same LLM call as extraction (zero additional cost). The prompt asks the LLM to first validate then extract.
+  - **Without extraction rules** — a standalone validation-only LLM call is made (one call per document). This ensures ALL uploaded documents are validated when the toggle is on.
 - Controlled by a **single top-level toggle** (`validate_documents: true`) on the agent config — not per-rule
 - Uses the document label as context: `"This document is labeled as 'Upload Tax ID'. Based on its contents, does it match this label?"`
-- Reuses the same approach as `KycOnboardingAgent#validate_single_document` default prompt, but combined into the extraction call
-- If validation fails, extracted values are still stored but all fields from that document get a red "Invalid Doc" badge
+- Reuses the same approach as `KycOnboardingAgent#validate_single_document` default prompt
+- If validation fails, extracted values are still stored but all fields from that document get a red "Invalid Doc" badge. Validation-only results (no extraction fields) also appear in the results array.
 - One validation per unique document (grouped like extraction — Upload Tax ID validated once even if 2 rules use it)
 
 #### Cross-Verification
 
 - Compares the same logical value extracted from two uploaded documents via two separate LLM calls
-- Only runs when the extraction rule has `cross_verify_doc` and `cross_verify_prompt` set
+- Only runs when the extraction rule has `cross_verify_doc` set (XV prompt is optional — falls back to extraction prompt)
 - Comparison is case-insensitive, whitespace-trimmed
 - Does NOT compare extracted value against the form field — that is KycOnboardingAgent's `check_field_to_document_consistency`
 - If the cross-verify document is not uploaded, the step is silently skipped
@@ -344,7 +346,7 @@ stateDiagram-v2
 
 | Screen | What changes |
 |---|---|
-| Agent config edit (`_kyc_doc_extractor_config.html.erb`) | New: Validate Documents toggle (top-level). New columns: Cross-Verify toggle, Freshness toggle, with sub-row expansion |
+| Agent config edit (`_kyc_doc_extractor_config.html.erb`) | Same per-rule layout with per-document pagination (Previous/Next). New: Validate Documents toggle (top-level). Existing: Cross-Verify checkbox + XV doc + XV prompt sub-row per rule, Doc Age Limit per rule |
 | KYC edit form (`_form.html.erb`) | New: summary banner + inline indicator badges + tooltip popovers |
 | Doc-first wizard (`doc_first_for_edit.html.erb`) | Unchanged — extraction triggers after upload as before |
 
@@ -388,6 +390,7 @@ stateDiagram-v2
 | D5 | One LLM call per document, not per rule | Rules sharing a doc are batched — the existing `extract_and_populate` pattern |
 | D6 | Cross-verify batched by cross-verify doc | Multiple rules cross-verifying against the same doc share one LLM call |
 | D7 | Validation combined with extraction | Zero additional LLM calls — validation added to the extraction prompt, not a separate call |
+| D8 | Per-document paginated config UI | Same per-rule layout (Document | Prompt | Target | XV sub-row | Freshness sub-row) but paginated by document with Previous/Next navigation; scales to 40+ rules across 10 documents without a wall of content |
 
 #### D1: Results in json_fields
 
@@ -449,23 +452,59 @@ stateDiagram-v2
 
 ### ① Config UI
 
-**What it is:** The agent config partial and Stimulus controller, extended with cross-verify and freshness columns.
+**What it is:** The agent config partial and Stimulus controller, redesigned with a document-centric layout.
 
 | Owns | Reads/receives | Produces |
 |---|---|---|
-| Rule table rendering, toggle show/hide | `SupportAgent.json_fields` | Updated `json_fields` on save |
+| Document cards, field tables, toggle show/hide | `SupportAgent.json_fields` | Updated `json_fields` on save |
 
-**Changes to existing config partial:**
-- Add **Validate Documents** checkbox at the top level (next to Overwrite Mode). Single toggle for all documents — when enabled, every document is validated against its label before extraction in the same LLM call.
-- Add "X-V" (Cross-Verify) checkbox column to each rule row
-- Add "Fresh?" (Freshness) checkbox column to each rule row
-- When X-V is checked: show sub-row with Cross-Verify Document (dropdown of standard + custom File fields) and Cross-Verify Prompt (text input)
-- When Fresh? is checked: show inline Max Age Months (numeric input)
-- Sub-row pattern copied from `_kyc_onboarding_config.html.erb` freshness sub-rows (same layout: description text below, `d-flex align-items-center gap-2`)
+**Layout — per-document paginated rules (replaces single flat table):**
+
+The old layout was a single flat table of all rules across all documents. With 40+ rules across 10 documents, this became a long wall of repetitive rows.
+
+The new layout adds **pagination by document** — one page per known document (standard uploads + File-type FormCustomFields), navigated with Previous/Next buttons. Each page shows that document's rules in the original per-rule format:
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  IndividualKyc [Default]                          [+ Add Rule] │
+│                                                              │
+│  📄 Upload Tax ID                                            │
+│  2 rules configured                                          │
+│  ┌──────────────────────────────────────────────────────────┐ │
+│  │  Document     │ Extraction Prompt        │ Target  │ [×] │ │
+│  │  Upload Tax ID│ Extract the PAN number...│ PAN     │     │ │
+│  │  ☐ Cross-Verify                                          │ │
+│  │    Extract the same field from another document...        │ │
+│  │  ☐ Doc Age Limit                                         │ │
+│  │    Reject documents older than the specified months       │ │
+│  │───────────────────────────────────────────────────────────│ │
+│  │  Upload Tax ID│ Extract the full name... │ name    │     │ │
+│  │  ☐ Cross-Verify                                          │ │
+│  │  ☐ Doc Age Limit                                         │ │
+│  └──────────────────────────────────────────────────────────┘ │
+│                                                              │
+│  [◀ Previous]        Document 1 of 5          [Next ▶]       │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Key differences from old layout:
+- **Pagination by document** — one page per known document, Previous/Next buttons navigate. Only one page visible at a time — no wall of content.
+- **Page title** — each page shows the document name as heading with rule count.
+- **Same per-rule design** — each rule row has: Document dropdown | Extraction Prompt | Target Field | [×], with Cross-Verify and Doc Age Limit sub-rows below.
+- **Cross-verify is per-rule opt-in** — checkbox below each rule row. When checked, reveals XV doc dropdown + XV prompt. This is opt-in because each XV doc group costs an additional LLM call.
+- **Cross-verify prompt is configurable** — the admin can specify a different prompt for extraction from the XV document (e.g., "Extract the PAN from this CML"). Falls back to the extraction prompt if left blank.
+- **Freshness is per-rule** — Doc Age Limit checkbox + max_age_months input below each rule.
+- **"+ Add Rule"** adds a new rule to the currently visible document page (pre-selects the page's document).
+
+**Top-level settings (above the document pages):**
+- Overwrite Mode dropdown (existing)
+- Validate Documents checkbox (new)
 
 **Changes to Stimulus controller:**
-- `syncConfig()` extended to serialise new keys per rule: `cross_verify_doc`, `cross_verify_prompt`, `check_freshness`, `max_age_months`
-- New actions: `toggleCrossVerify`, `toggleFreshness` (show/hide sub-rows)
+- `syncConfig()` reads rule rows from all document pages (not just visible), producing the same `extraction_rules` JSON shape (backward compatible)
+- New target: `docsContainer` replaces `rulesBody` — holds `[data-doc-page]` elements with pagination
+- Actions: `addRule` (appends to current page, pre-selects document), `removeRule`, `toggleCrossVerify`, `toggleFreshness`, `prevDocument`, `nextDocument`
+- `addRule` pre-selects the current page's document label in the new rule's dropdown
 
 **Top-level config keys (in `SupportAgent.json_fields`):**
 
@@ -483,7 +522,7 @@ stateDiagram-v2
 | `prompt` | string | Yes | — |
 | `target_field` | string | Yes | — |
 | `cross_verify_doc` | string | No | null (absent) |
-| `cross_verify_prompt` | string | No | null (absent) |
+| `cross_verify_prompt` | string | No (optional — defaults to `prompt` if blank) | null (absent) |
 | `check_freshness` | boolean | No | false (absent) |
 | `max_age_months` | integer | No | null (absent) |
 
@@ -493,6 +532,9 @@ stateDiagram-v2
 |---|---|
 | Why use dropdowns for document labels? | Both Document Label and Cross-Verify Document use `<select>` dropdowns populated from standard upload fields (Tax ID, Address Proof, Correspondence Address Proof) plus File-type FormCustomFields for the form type. This prevents label mismatch errors where the config value doesn't match the actual document name in the database. |
 | Can a document be both a primary source and a cross-verify source? | Yes — CML can be a primary doc for bank_account_number and a cross-verify doc for PAN. |
+| Why is cross-verify opt-in per rule? | Each cross-verify doc group costs an additional LLM call. The admin should consciously opt in per rule. Not every rule needs cross-verification (e.g., address extracted from address proof may not appear in any other document). |
+| Why have a separate XV prompt? | The extraction prompt is written for the primary document ("Extract the PAN from this PAN card"). The XV document may be different (e.g., CML), so the admin may need a different prompt ("Extract the PAN from this CML"). If left blank, the extraction prompt is reused as a sensible default. |
+| Why paginate by document? | With 10+ documents and 40+ rules, a single flat table becomes a wall. Pagination groups rules by document and shows one page at a time. The admin focuses on one document, then navigates to the next. |
 
 ### ② Extraction pipeline (with validation)
 
