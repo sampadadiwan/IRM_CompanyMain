@@ -4,9 +4,8 @@ Given("there are Fund Formulas are added to the fund") do
 														name: "Test Allocation",
 														description: "Some random description",
 														formula:
-														# Readers on the formula allowlist (config/formula_sandbox.yml): a new formula
-														# using any other (e.g. arrear_amount_cents) is refused on save since SB1
-														"capital_commitment.call_amount_cents - capital_commitment.collected_amount_cents",
+														# Arrear readers are on the formula allowlist (config/formula_sandbox.yml) since 2026-12-07
+														"capital_commitment.arrear_folio_amount_cents + capital_commitment.arrear_amount_cents",
 														sequence: 31,
 														rule_type: "GenerateAccountEntry",
 														enabled: true,

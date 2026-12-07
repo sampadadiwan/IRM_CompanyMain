@@ -102,6 +102,9 @@ shared:
      investment_date, carry, fund_close, folio_id, fund_id, entity_id, master_fund_id, feeder_fund_id,
      portfolio_company_id, investor_kyc_id, portfolio_investment_ids, entry_type, commitment_date, amount,
      fmv, unrealized_gain, cost_of_sold,
+     # 2026-12-07: a commitment's / remittance's own arrears (called and not collected, plus arrear adjustments).
+     # Plain money columns on records already inside the formula's fund, like call_amount_cents.
+     arrear_amount_cents, arrear_folio_amount_cents,
      # associations and scopes (all inside the fund / firm; master_fund and feeder_fund are in-firm since H9)
      fund, entity, parent, capital_commitment, capital_commitments, capital_remittances, capital_calls,
      capital_distributions, fund_units, commitment_adjustments, master_fund, feeder_fund, exchange_rates,

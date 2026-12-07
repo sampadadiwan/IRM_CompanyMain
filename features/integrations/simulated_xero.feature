@@ -6,6 +6,9 @@ Feature: Simulated Xero — Xero's report formats
     And the user has role "company_admin"
     And the entity has integrations switched on
     And my entity has portfolio companies "Rhea Tech"
+    # The date comes before the connection: connecting seeds the four months up to "today", and the
+    # scenarios must see the same months whatever the real date (H11 broke in December 2026)
+    And today is Nov 20, 2026
     And "Rhea Tech" has a simulated Xero connection
 
   # E20 — Edge case: the profit and loss report's shape (latest month first, rows carry account ids)
@@ -18,8 +21,7 @@ Feature: Simulated Xero — Xero's report formats
   # H11 — Happy path: edit an amount in the console, Sync now, the KPI follows
   @integrations @rack_test
   Scenario: H11 Edit an amount, Sync now
-    Given today is Nov 20, 2026
-    And "Rhea Tech" has KPIs "Revenue, COGS, Operating expenses, Cash"
+    Given "Rhea Tech" has KPIs "Revenue, COGS, Operating expenses, Cash"
     And the Xero amounts are the shared ones for the last three closed months
     And a Xero fetch ran
     And the Xero accounts are mapped by suggestion
