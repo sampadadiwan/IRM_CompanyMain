@@ -741,3 +741,58 @@ end
 Then('the popup should close and the page should say the task was added to my company') do
   step %(the popup should close and the page should say "Task added to #{@entity.name}")
 end
+
+# ---- The lists on screen refresh after a Quick add (H26–H28) ---------------------------------------
+
+# A mark on <body>: a full reload or a Turbo visit replaces <body> and drops it, a frame redraw
+# (custom/refresh_open_lists.js) keeps it
+def qc_mark_page
+  page.execute_script("document.body.dataset.qcSamePage = '1'")
+end
+
+def qc_expect_same_page
+  expect(page.evaluate_script("document.body.dataset.qcSamePage")).to eq("1")
+end
+
+When('I open the tasks list') do
+  visit tasks_path
+  expect(page).to have_css("#quick-capture-menu", wait: 15)
+  qc_mark_page
+end
+
+When('I open the notes list') do
+  visit notes_path
+  expect(page).to have_css("#quick-capture-menu", wait: 15)
+  qc_mark_page
+end
+
+When("I open the fund's Calendar tab") do
+  visit fund_path(@fund)
+  click_link "Manage"
+  find("#fund_calendar_tab").click
+  # The lazy tab has loaded its calendar
+  within("#calendar-tab") { expect(page).to have_css(".events-calendar--embedded", wait: 15) }
+  qc_mark_page
+end
+
+# The /tasks page's stat card (the counters controller counts up to the value)
+Then('the {string} task card should show {int}') do |title, count|
+  within("turbo-frame#tasks_stats [data-task-stat-title='#{title}']") do
+    expect(page).to have_css("[data-counters-target='output']", exact_text: count.to_s, wait: 15)
+  end
+end
+
+Then('the tasks list should show {string} without the page reloading') do |details|
+  within("turbo-frame#tasks_frame") { expect(page).to have_content(details, wait: 15) }
+  qc_expect_same_page
+end
+
+Then('the notes list should show {string} without the page reloading') do |details|
+  within("turbo-frame#notes_frame") { expect(page).to have_content(details, wait: 15) }
+  qc_expect_same_page
+end
+
+Then("the fund's calendar should show {string} without the page reloading") do |title|
+  within("#calendar-tab turbo-frame#events_calendar") { expect(page).to have_css(".event-chip", text: title, wait: 15) }
+  qc_expect_same_page
+end

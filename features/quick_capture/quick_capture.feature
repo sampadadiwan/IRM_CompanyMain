@@ -112,6 +112,36 @@ Feature: Quick Capture - add a task, a note or an event to the record on screen 
     And I press "Ctrl+Enter" in the popup
     Then the Quick view "Tasks" section should list, in order, "Send the LPAC pack"
 
+  # H26 — Happy path: a Quick add on the tasks list shows in that list, and its stat cards count it,
+  # without leaving the page (before, only the Quick view sidebar refreshed)
+  Scenario: H26 The tasks list on screen refreshes after a Quick add
+    When I open the tasks list
+    Then the "Incomplete" task card should show 0
+    When I press the key "t"
+    And I type the quick task "Book the LPAC venue"
+    And I press "Ctrl+Enter" in the popup
+    Then the popup should close and the page should say "Task added"
+    And the tasks list should show "Book the LPAC venue" without the page reloading
+    And the "Incomplete" task card should show 1
+
+  # H27 — Happy path: a Quick add on the notes list shows in that list without leaving the page
+  Scenario: H27 The notes list on screen refreshes after a Quick add
+    When I open the notes list
+    And I press the key "n"
+    And I type the quick note "Kotak asked for the Q3 NAV pack"
+    And I press "Ctrl+Enter" in the popup
+    Then the popup should close and the page should say "Note added"
+    And the notes list should show "Kotak asked for the Q3 NAV pack" without the page reloading
+
+  # H28 — Happy path: a Quick add on a fund page with its Calendar tab open shows on that calendar
+  Scenario: H28 The fund's calendar on screen refreshes after a Quick add
+    When I open the fund's Calendar tab
+    And I press the key "e"
+    And I fill the quick event "LPAC call" in 0 days at "09:00"
+    And I press "Ctrl+Enter" in the popup
+    Then the popup should close and the page should say "Event added to Alpha AIF I"
+    And the fund's calendar should show "LPAC call" without the page reloading
+
   # H17 — Happy path: More options on the Note tab opens the full note form linked to the fund (D11)
   Scenario: H17 More options carries a fund note to the full note form
     When I visit the fund page

@@ -4,7 +4,14 @@
     and the ransack filter card on each of those requests. %>
 <% unless turbo_frame_request? %>
   <%= render "/layouts/filter", associations: [:for_entity, :user, :assigned_to], hidden_fields: {owner_id: params[:owner_id], owner_type: params[:owner_type], assigned_to_id: params[:assigned_to_id]} %>
-  <%= render "/tasks/stats" %>
+<% end %>
+<%# The stat cards have a frame of their own, so a task added from a popup on this page
+    (custom/refresh_open_lists.js) can redraw them with the list - the frame's own request is the
+    one frame request that renders them. target: "_top": a card opens its filtered /tasks page. %>
+<% if !turbo_frame_request? || turbo_frame_request_id == "tasks_stats" %>
+  <%= turbo_frame_tag "tasks_stats", target: "_top", class: "d-block" do %>
+    <%= render "/tasks/stats" %>
+  <% end %>
 <% end %>
 <%= turbo_frame_tag "tasks_frame", target: "_top" do %>
     <% if params[:timeline].present? %>

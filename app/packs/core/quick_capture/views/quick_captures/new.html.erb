@@ -105,7 +105,7 @@
       <%= form_with model: record, url: polymorphic_path(record.class), id: "quick_capture_#{tab}_form",
                     class: "quick-capture-form #{'d-none' unless tab == @tab}", role: "tabpanel",
                     aria: { labelledby: "quick_capture_#{tab}_tab" },
-                    data: { quick_capture_target: "form", tab: } do |f| %>
+                    data: { quick_capture_target: "form", tab:, refresh_lists: tab } do |f| %>
         <%= hidden_field_tag :quick, "1", id: nil %>
         <%= hidden_field_tag "event[source]", "quick_capture", id: nil if tab == "event" %>
         <%# E20 — polymorphic_name, not class.name: an IndividualKyc is stored and looked up as
