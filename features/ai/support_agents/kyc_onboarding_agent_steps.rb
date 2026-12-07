@@ -210,6 +210,27 @@ Given("the reminder was last sent on a previous day") do
   report.save!
 end
 
+# ── AML history ───────────────────────────────────────────────────────────
+
+# A finished AML screening of the KYC as it is now: the request body is built by the real service
+# and stored as a JSON string, the way production rows hold it
+Given("the KYC was already screened for AML with its current details") do
+  kyc = @investor_kyc.reload
+  pan = kyc.PAN.present? && KycOnboardingAgent::AML_PAN_FORMAT.match?(kyc.PAN.upcase) ? kyc.PAN : nil
+  body = AmlApiResponseService.new.get_request_body(kyc.full_name, pan, kyc.birth_date).to_json
+  AmlReport.create!(investor_kyc: kyc, entity_id: kyc.entity_id, investor_id: kyc.investor_id,
+                    request_data: { 2.days.ago.to_s => body })
+  kyc.update_column(:aml_status, "No Match")
+end
+
+Given("the KYC's full name was corrected to {string} after its screening") do |name|
+  @investor_kyc.update_column(:full_name, name)
+end
+
+Given("the KYC's AML status was set manually to {string}") do |status|
+  @investor_kyc.update_columns(aml_manual_override: true, aml_status: status)
+end
+
 # ── Agent execution ───────────────────────────────────────────────────────
 
 When("I run the KYC onboarding agent") do
@@ -328,4 +349,19 @@ Then("the AML report entry should mention {string}") do |text|
   matching = aml_entries.select { |entry| entry["message"]&.include?(text) }
   expect(matching).not_to be_empty,
     "Expected an AML report entry mentioning '#{text}' but got: #{aml_entries.inspect}"
+end
+
+# The model replies with a real RubyLLM::Message whose content is prose, not the JSON asked for
+Given("the LLM will answer the document check in prose instead of JSON") do
+  reply = RubyLLM::Message.new(role: :assistant, content: "I cannot tell from this image.")
+  allow(LlmService).to receive(:ruby_llm_chat).and_return(double("chat", ask: reply))
+end
+
+# The report was saved (no SystemStackError) and its parse-error issue holds the reply as plain text
+Then("the report should keep the LLM's reply {string} for the unreadable {string} check") do |reply, label|
+  @report ||= SupportAgentReport.where(owner: @investor_kyc).order(:id).last
+  @report.reload
+  issue = Array(@report.json_fields["document_issues"]).find { |i| i["type"] == "llm_parse_error" && i["message"].to_s.include?(label) }
+  expect(issue).to be_present, "no parse-error issue for #{label}: #{@report.json_fields['document_issues'].inspect}"
+  expect(issue["raw"]).to eq(reply)
 end

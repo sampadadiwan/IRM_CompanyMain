@@ -191,6 +191,12 @@ Then('the extraction result includes {int} error(s)') do |count|
   expect(results.count { |r| r[:status] == :error }).to eq(count)
 end
 
+# Fields the model answered with a blank or "not found" value — never written to the KYC
+Then('the extraction result includes {int} unreadable field(s)') do |count|
+  results = @extraction_result[:results] || []
+  expect(results.count { |r| r[:status] == :not_found }).to eq(count)
+end
+
 # ── Magic link investor can see button ────────────────────────────────────────
 
 When('I open the KYC edit page as the investor via a valid signed link for doc extraction') do

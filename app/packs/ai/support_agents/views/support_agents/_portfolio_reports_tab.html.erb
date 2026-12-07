@@ -36,12 +36,9 @@
               <%= final_status.to_s.titleize %>
             </td>
             <td>
-              <% if data[:run_at].present? %>
-                <% run_at = Time.zone.parse(data[:run_at]) rescue nil %>
-                <%= run_at ? l(run_at, format: :long_date_time) : "--" %>
-              <% else %>
-                --
-              <% end %>
+              <%# Batch runs save completed_at, not run_at: fall back to it, then to when the report was saved %>
+              <% run_at = (Time.zone.parse(data[:run_at].presence || data[:completed_at].to_s) rescue nil) || report.updated_at %>
+              <%= l(run_at, format: :long_date_time) %>
             </td>
             <td>
               <% if data[:triggered_by] == 'manual' %>

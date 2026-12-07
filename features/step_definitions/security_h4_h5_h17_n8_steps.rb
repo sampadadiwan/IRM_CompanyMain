@@ -320,6 +320,38 @@ When("the {string} job is performed for target type {string} with the id of the 
                               execution_mode: :single_company_with_steps)
 end
 
+Given("Zeta Capital has a running {string} report on {string}") do |agent_type, company|
+  zeta_agent = FactoryBot.create(:support_agent, entity: @n8_zeta, agent_type:, name: "Zeta Agent", enabled: true)
+  @n8_zeta_report = SupportAgentReport.create!(owner: Investor.find_by!(investor_name: company), support_agent: zeta_agent,
+                                               status: :pending, json_fields: { "final_status" => "running" })
+end
+
+When("Priya cancels her {string} agent with Zeta's report id") do |agent_type|
+  c3_send(:post, cancel_support_agent_path(@agents.fetch(agent_type)), { report_id: @n8_zeta_report.id })
+end
+
+# A finished run of Zeta's agent: its log and the report it saved (N8-D)
+Given("Zeta Capital has a finished {string} run on {string}") do |agent_type, company|
+  @n8_zeta_agent = FactoryBot.create(:support_agent, entity: @n8_zeta, agent_type:, name: "Zeta Agent", enabled: true)
+  SupportAgentReport.create!(owner: Investor.find_by!(investor_name: company), support_agent: @n8_zeta_agent,
+                             status: :completed, json_fields: { "final_status" => "blocked" })
+  @n8_zeta_log = AgentExecutionLog.create!(support_agent: @n8_zeta_agent, entity: @n8_zeta, trigger_type: "manual", status: "completed",
+                                           attempt_number: 1, started_at: Time.current, completed_at: Time.current,
+                                           result_summary: { total: 1, processed: 1, failed: 0 })
+end
+
+When("Priya opens Zeta's run output through her own agent") do
+  c3_send(:get, execution_report_support_agent_path(@agents.fetch("PortfolioCompanyAgent"), log_id: @n8_zeta_log.id))
+end
+
+When("Priya opens Zeta's run output through Zeta's agent") do
+  c3_send(:get, execution_report_support_agent_path(@n8_zeta_agent, log_id: @n8_zeta_log.id))
+end
+
+Then("Zeta's report is still running") do
+  expect(@n8_zeta_report.reload).to be_running
+end
+
 Then("the run is not found") do
   expect(@c3_response.status).to eq(404)
 end

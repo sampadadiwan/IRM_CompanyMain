@@ -31,6 +31,15 @@ Given('the agent has run for {string} {int} hours ago') do |company_name, hours|
 end
 
 
+# A report from a different agent on the same company, created before this agent's own report
+Given('another agent already stored a report for {string}') do |company_name|
+  investor = Investor.find_by(investor_name: company_name, entity: @entity)
+  other_agent = FactoryBot.create(:support_agent, entity: @entity, agent_type: "NoteSummarizerAgent",
+                                                  name: "Note Summarizer", enabled: true)
+  SupportAgentReport.create!(owner: investor, support_agent: other_agent,
+                             json_fields: { "final_status" => "ready", "kpi_issues" => [] })
+end
+
 Given('the agent report for {string} has {int} KPI blocking issues') do |company_name, count|
   investor = Investor.find_by(investor_name: company_name, entity: @entity)
   report = SupportAgentReport.find_or_create_by(owner: investor, support_agent: @support_agent)
@@ -374,4 +383,92 @@ end
 
 Then('the page should be ready to receive batch completion updates') do
   expect(page).to have_css('#portfolio_agent_events', visible: false)
+end
+
+# ── Run Now and Execution History (run outcome counts) ────────────────────────
+
+Given('the portfolio company agent is enabled for the entity') do
+  # The Run Now button shows only when the firm has the agent's licence flag
+  @entity.support_agents.set!(:portfolio_company_agent)
+end
+
+# The agent page's Run Now button (General tab). Jobs run inline in tests, so the run has finished
+# once the page comes back.
+When('I run the agent now from its page') do
+  visit support_agent_path(@support_agent)
+  begin
+    accept_confirm { click_button "Run Now" }
+  rescue Capybara::ModalNotFound
+    # No browser confirm on this page build: the click above already submitted
+  end
+  # The request runs the job before it returns; wait for its log to finish rather than racing it
+  deadline = 60.seconds.from_now
+  sleep 0.5 until AgentExecutionLog.where(support_agent: @support_agent).last&.status == "completed" || Time.current > deadline
+  expect(AgentExecutionLog.where(support_agent: @support_agent).last&.status).to eq("completed")
+end
+
+When("I open the agent's Execution History tab") do
+  visit support_agent_path(@support_agent)
+  click_on "Execution History"
+end
+
+# Expands the newest run; its output loads into the row's lazy frame (support_agents#execution_report)
+When('I open the latest run') do
+  within("#execution-history-tab") do
+    first("[data-bs-target^='#execution-details-']").click
+    # Wait for the frame's content, not the loading spinner
+    expect(page).to have_css(".exec-report", wait: 30)
+  end
+end
+
+Then('the run explains {string}') do |title|
+  within(".exec-report") do
+    expect(page).to have_css(".wizard-help-box", text: title)
+  end
+end
+
+Then('the run shows the {string} tab with {string}') do |tab_label, names|
+  within(".exec-report") do
+    expect(page).to have_link(tab_label)
+    names.split(",").map(&:strip).each { |name| expect(page).to have_text(name) }
+  end
+end
+
+Then('the latest run should show {int} processed and {int} needing attention') do |processed, attention|
+  within("#execution-history-tab") do
+    stats = first(".exec-mini-stats")
+    expect(stats).to be_present
+    expect(stats.text).to match(/#{processed} processed\s*· #{attention} needs? attention/)
+  end
+end
+
+# Burns ids so this firm's agent is never id 2 (the id the run button used to hardcode)
+Given("the firm's portfolio company agent is not the one with id 2") do
+  if @support_agent.id <= 2
+    other = FactoryBot.create(:entity, entity_type: "Investment Fund")
+    2.times { FactoryBot.create(:support_agent, entity: other, agent_type: "PortfolioCompanyAgent", name: "Other PortCo", enabled: true) }
+    old = @support_agent
+    @support_agent = FactoryBot.create(:support_agent, entity: @entity, agent_type: "PortfolioCompanyAgent",
+                                                       name: old.name, enabled: true, json_fields: old.json_fields)
+    old.destroy
+  end
+  expect(@support_agent.id).not_to eq(2)
+end
+
+Given('the firm has no portfolio company agent') do
+  SupportAgent.where(entity_id: @entity.id, agent_type: "PortfolioCompanyAgent").destroy_all
+end
+
+# The list's run button → the app's confirm popup → Proceed. Jobs run inline, so wait for the log.
+When('I run the agent on the selected companies') do
+  click_button "Run Agent on Selected Companies"
+  within("#confirmModal") { click_button "Proceed" }
+  deadline = 60.seconds.from_now
+  sleep 0.5 until AgentExecutionLog.where(support_agent: @support_agent).last&.status == "completed" || Time.current > deadline
+  expect(AgentExecutionLog.where(support_agent: @support_agent).last&.status).to eq("completed")
+end
+
+Then('the run agent button should be disabled with {string}') do |text|
+  button = find_button("Run Agent on Selected Companies", disabled: true)
+  expect(button[:title].to_s + page.text).to include(text)
 end

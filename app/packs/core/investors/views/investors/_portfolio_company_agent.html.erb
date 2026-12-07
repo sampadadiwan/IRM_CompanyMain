@@ -1,5 +1,7 @@
 <% display_type ||= "card" %>
-<% report = investor.support_agent_report %>
+<%# This agent's own report: other agents also store reports against an investor %>
+<% report = investor.portfolio_company_agent_report %>
+<% return if report.blank? %>
 <% cards = [
   {
     icon: "ti ti-chart-histogram",

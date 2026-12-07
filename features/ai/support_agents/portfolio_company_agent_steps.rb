@@ -94,6 +94,27 @@ Given("the portfolio company has submitted KPIs for the current period") do
     as_of:             kpi_as_of_in_window,
     period:            "Quarter"
   )
+  # "Submitted" means the report carries data: a report with no KPI rows is the empty request
+  # shell, which the agent counts as not submitted
+  # A KPI row needs its mapping (the company's reported name → the fund's standard KPI)
+  mapping = InvestorKpiMapping.where(entity_id: @entity.id, investor_id: @portfolio_company.id, reported_kpi_name: "Revenue")
+                              .first_or_create!(standard_kpi_name: "Revenue")
+  FactoryBot.create(:kpi, entity: @entity, kpi_report: @kpi_report, portfolio_company: @portfolio_company,
+                          name: "Revenue", value: "100", display_value: "100", investor_kpi_mapping: mapping)
+end
+
+# E — Edge case: the fund asked for KPIs (an empty shell report exists for the period) but the
+# company has not submitted anything yet
+Given("the portfolio company has only been sent a KPI request for the current period") do
+  @kpi_report = FactoryBot.create(
+    :kpi_report,
+    portfolio_company: @portfolio_company,
+    entity:            @entity,
+    user:              @user,
+    as_of:             kpi_as_of_in_window,
+    period:            "Quarter",
+    status:            "link_sent"
+  )
 end
 
 Given("the portfolio company has no KPI reports") do
@@ -208,6 +229,11 @@ Then("the portfolio agent report should have a blocking KPI issue") do
   blocking = kpi_issues.any? { |i| i["severity"] == "blocking" }
   expect(blocking).to be(true),
     "Expected a blocking KPI issue but got: #{kpi_issues.inspect}"
+end
+
+Then("the portfolio agent KPI issue should say {string}") do |text|
+  messages = Array(@report.json_fields["kpi_issues"]).map { |i| i["message"].to_s }
+  expect(messages).to include(a_string_including(text)), "KPI issues: #{messages.inspect}"
 end
 
 Then("the portfolio agent report should have a successful valuation issue") do

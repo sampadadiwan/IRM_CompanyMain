@@ -266,6 +266,25 @@ Given('the bank statement has an Axis sheet with deposit rows:') do |table|
   add_bank_statement_sheet(name: "Axis", ifsc: "UTIB", table: axis_sheet_rows(deposits: parse_amount_table(table)))
 end
 
+# ICICI layout with the Tran Id column left blank: each row gets a synthetic "SYN-" reference
+Given('the bank statement has an ICICI sheet without bank transaction ids with deposit rows:') do |table|
+  rows = icici_sheet_rows(deposits: parse_amount_table(table))
+  rows = [rows.first] + rows.drop(1).map { |r| r.dup.tap { |row| row[1] = nil } }
+  add_bank_statement_sheet(name: "ICICI", ifsc: "ICIC", table: rows)
+end
+
+# A payment already on the remittance (an earlier statement's credit), dated today — the date an
+# ICICI row without a value date is recorded on
+Given('a payment of {float} dated today is already recorded on the remittance for investor {string}') do |amount, investor_name|
+  remittance = @remittances_by_investor.fetch(investor_name)
+  outcome = RemittanceDepositPaymentApplier.call(
+    deposit: { "amount" => amount, "value_date" => Time.zone.today.iso8601,
+               "sheet" => "Earlier", "row" => 1, "raw_narration" => "EARLIER-STATEMENT", "tran_id" => "EARLIER-1" },
+    capital_remittance: remittance, fund: @fund
+  )
+  expect(outcome[:status]).to eq(:created), "fixture payment failed: #{outcome[:error]}"
+end
+
 Given('the bank statement has an ICICI sheet with a withdrawal row {string} amount {float}') do |narration, amount|
   add_bank_statement_sheet(name: "ICICI", ifsc: "ICIC", table: icici_sheet_rows(withdrawals: [[narration, amount]]))
 end
@@ -367,6 +386,11 @@ end
 Then('the deposit with narration {string} is tiered {string}') do |narration, tier|
   deposit = find_deposit_by_narration(narration)
   expect(deposit[:tier]).to eq(tier), "Expected tier '#{tier}' for '#{narration}', got '#{deposit[:tier]}' (reasoning: #{deposit[:reasoning]})"
+end
+
+Then('{int} deposit(s) is/are tiered {string}') do |count, tier|
+  tiers = Array(remit_report_json[:deposits]).pluck(:tier)
+  expect(tiers.count(tier)).to eq(count), "Tiers on the report: #{tiers.inspect}"
 end
 
 Then('the deposit with narration {string} has source_of_funds {string}') do |narration, source_of_funds|

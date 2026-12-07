@@ -24,14 +24,8 @@
     <td style="padding: 8px 16px 8px 0; color: #666;">Summary:</td>
     <td style="padding: 8px 0;">
       <%# legacy manual-run logs stored "successes"/"errors" — same fallback as the execution history tab %>
-      <%= (summary["processed"] || summary["successes"]).to_i %> processed,
-      <span style="color: #dc3545;"><%= (summary["failed"] || summary["errors"]).to_i %> failed</span>
+      <%= result_summary_sentence(summary) %>
     </td>
-  </tr>
-  <% elsif @execution_log.result_summary.present? %>
-  <tr>
-    <td style="padding: 8px 16px 8px 0; color: #666;">Summary:</td>
-    <td style="padding: 8px 0;"><%= @execution_log.result_summary %></td>
   </tr>
   <% end %>
 </table>

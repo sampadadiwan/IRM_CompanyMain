@@ -76,7 +76,7 @@ class InvestorsController < ApplicationController
     @pagy, @investors = pagy(@investors, limit: params[:per_page]) if params[:multi_portfolio_dashboard].blank? && params[:portfolio_agent_run].blank? && params[:all].blank?
 
     # For portfolio_agent_run, fetch last run times efficiently
-    @investors = @investors.includes(:support_agent_report) if params[:portfolio_agent_run].present?
+    @investors = @investors.includes(:portfolio_company_agent_report) if params[:portfolio_agent_run].present?
   end
 
   def portfolio_investments_report
@@ -251,6 +251,13 @@ class InvestorsController < ApplicationController
     @support_agents = SupportAgent.where(entity_id: current_user.entity_id)
                                   .order(:name)
 
+    # The agent "Run Agent on Selected Companies" runs: this firm's own enabled Portfolio Company
+    # agent. The page used to post to agent id 2 whatever the firm, so other firms' clicks were
+    # refused (another firm's agent) or ran the wrong agent. nil = the button is disabled.
+    @portfolio_company_agent = SupportAgent.where(entity_id: current_user.entity_id,
+                                                  agent_type: "PortfolioCompanyAgent", enabled: true)
+                                           .order(:id).first
+
     # Efficiently get last run time for each company using a LEFT JOIN
     @last_run_times = {}
   end
@@ -260,7 +267,8 @@ class InvestorsController < ApplicationController
       @investor = Investor.find(params[:investor_id])
       authorize @investor
       @report_type = params[:report_type] # 'kpi', 'valuation', or 'document'
-      @report = SupportAgentReport.latest_only.find_by(owner: @investor)
+      # The compliance report (KPI / valuation / document) — not whichever agent wrote last
+      @report = @investor.portfolio_company_agent_report
     rescue StandardError => e
       Rails.logger.error "Error in report_detail: #{e.message}"
       Rails.logger.error e.backtrace.join("\n")

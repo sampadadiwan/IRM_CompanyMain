@@ -77,6 +77,12 @@ class InvestorKyc < ApplicationRecord
   include WithIncomingEmail
   include InvestorKycConcern
   include WithSupportAgent
+
+  # The latest KycOnboardingAgent onboarding report. Other agents (note summarizer, doc extractor, …) also store
+  # reports against this record, so the unfiltered support_agent_report may be any of them.
+  has_one :kyc_onboarding_agent_report,
+          -> { latest_only.joins(:support_agent).where(support_agents: { agent_type: "KycOnboardingAgent" }).order(id: :desc) },
+          as: :owner, class_name: "SupportAgentReport", inverse_of: false
   # M14 — a change of account number / IFSC clears Bank Verified, unverifies, is recorded and needs a second
   # person (openspec/changes/archive/2026-11-10-bank-detail-change-controls, design card ②)
   include BankDetailChangeGuard

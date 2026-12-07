@@ -189,3 +189,74 @@ Then('an internal error notification should be sent') do
     hash_including(execution_log_id: @execution_log.id)
   )
 end
+
+# --- Run outcome counts (needs attention / skipped) ---
+
+Then('the execution log summary should count {int} processed, {int} needing attention and {int} failed') do |processed, attention, failed|
+  summary = @execution_log.result_summary.to_h.stringify_keys
+  expect([summary["processed"].to_i, summary["needs_attention"].to_i, summary["failed"].to_i])
+    .to eq([processed, attention, failed]), "result_summary: #{summary.inspect}"
+end
+
+# Renders the real success email for the run (the runner step stubs the mailer, so call through)
+Then("the run's success email should say {string}") do |text|
+  allow(AgentSchedulerMailer).to receive(:with).and_call_original
+  # Same params AgentSchedulerNotifier#email_data passes
+  mail = AgentSchedulerMailer.with(execution_log_id: @execution_log.id, user_id: @notification_user.id,
+                                   entity_id: @entity.id).agent_success.message
+  body = Nokogiri::HTML(mail.html_part ? mail.html_part.body.decoded : mail.body.decoded).text.squish
+  expect(body).to include(text)
+  # Never the raw stored hash
+  expect(body).not_to include('"processed"')
+end
+
+# --- Stale runs ---
+
+# A run of this schedule stuck in a status since some time ago (its worker died)
+Given('an execution log of the schedule has been {string} since {int} {word} ago') do |status, amount, unit|
+  started = amount.public_send(unit).ago
+  @stale_log = AgentExecutionLog.create!(support_agent: @support_agent, entity: @entity, agent_schedule: @schedule,
+                                         trigger_type: :scheduled, status: status, attempt_number: 1,
+                                         created_at: started)
+end
+
+Given('failure notifications are recorded') do
+  @notified_log_ids = []
+  allow(AgentFailureNotifier).to receive(:new) do |log|
+    notifier = double("failure notifier")
+    allow(notifier).to receive(:notify_failure) { @notified_log_ids << log.id }
+    notifier
+  end
+end
+
+Then('that execution log status should be {string}') do |status|
+  expect(@stale_log.reload.status).to eq(status)
+end
+
+Then('that execution log error should mention {string}') do |text|
+  expect(@stale_log.reload.error_message.to_s).to include(text)
+end
+
+Then('a failure was notified for that execution log') do
+  expect(@notified_log_ids).to include(@stale_log.id)
+end
+
+Then('no failure was notified') do
+  expect(@notified_log_ids).to be_empty
+end
+
+# --- PortfolioCompanyAgent active window (scheduled batch runs only run inside it) ---
+
+# A window from the period end to 400 days after it always contains today
+Given("the agent's active window covers today") do
+  @support_agent.update!(json_fields: @support_agent.json_fields.to_h.merge(
+    "start_days_after_period_end" => "0", "end_days_after_period_end" => "400"
+  ))
+end
+
+# 200-201 days after the last period end: the last quarter ended at most ~92 days ago, so never today
+Given("today is outside the agent's active window") do
+  @support_agent.update!(json_fields: @support_agent.json_fields.to_h.merge(
+    "start_days_after_period_end" => "200", "end_days_after_period_end" => "201"
+  ))
+end

@@ -141,6 +141,25 @@ class SupportAgentsController < ApplicationController
     render partial: "support_agents/kyc_run_output_panel", locals: { report: @report }
   end
 
+  # What one run produced, for its Execution History row: the reports the run saved, each shown
+  # with the agent's own result view (support_agents/_run_output). Loaded into the row's lazy
+  # Turbo Frame when the row is opened, so the history list itself stays one query.
+  #
+  # @return [void]
+  def execution_report
+    @support_agent = SupportAgent.find(params[:id])
+    authorize @support_agent, :show?
+
+    # Only this agent's own runs (tenant isolation, as in #kyc_run_output)
+    log = AgentExecutionLog.find_by!(id: params[:log_id], support_agent_id: @support_agent.id)
+    # Agents with a results tab: pick the run's reports through that tab's own query, so the
+    # tab shows exactly the rows it would list
+    results_tab = AgentReportsQuery.results_tab(@support_agent.agent_type)
+    scope = AgentReportsQuery.new(@support_agent).public_send(results_tab[:query]) if results_tab
+    render partial: "support_agents/execution_report",
+           locals: { log: log, support_agent: @support_agent, run_reports: log.run_reports(scope: scope), results_tab: results_tab }
+  end
+
   # Initializes a new support agent for creation.
   #
   # @return [void]
@@ -613,7 +632,9 @@ class SupportAgentsController < ApplicationController
     @support_agent = SupportAgent.find(params[:id])
     authorize @support_agent
 
-    report = SupportAgentReport.find(params[:report_id])
+    # Only this agent's own reports: the agent is authorized above, so scoping the lookup through it
+    # stops a report id from another firm being cancelled
+    report = SupportAgentReport.find_by!(id: params[:report_id], support_agent_id: @support_agent.id)
 
     return render json: { status: "error", message: "Agent is not running" }, status: :unprocessable_entity unless report.running?
 

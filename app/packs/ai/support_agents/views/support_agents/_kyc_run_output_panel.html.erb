@@ -3,7 +3,8 @@
     per-KYC <turbo-frame id="kyc_run_output_<kyc_id>"> in a hidden detail <tr>.
     The kyc-run-output Stimulus controller shows the parent row on connect and
     hides it on close.
-    Locals: report (SupportAgentReport) %>
+    Locals: report (SupportAgentReport),
+            closable (Boolean, default true — false where there is no detail row to close, e.g. Execution History) %>
 <turbo-frame id="kyc_run_output_<%= report.owner_id %>">
   <% items = kyc_run_output_items(report) %>
   <% counts = kyc_run_output_counts(items) %>
@@ -42,9 +43,11 @@
             Run On: <strong><%= report.created_at ? l(report.created_at, format: :short) : "—" %></strong>
           </div>
         </div>
-        <button class="btn btn-sm btn-outline-secondary border-0" data-action="kyc-run-output#close" title="Close">
-          <i class="ti ti-x fs-5"></i>
-        </button>
+        <% if local_assigns.fetch(:closable, true) %>
+          <button class="btn btn-sm btn-outline-secondary border-0" data-action="kyc-run-output#close" title="Close">
+            <i class="ti ti-x fs-5"></i>
+          </button>
+        <% end %>
       </div>
     </div>
 
@@ -134,15 +137,33 @@
           </div>
         <% end %>
       <% else %>
-        <p class="text-muted text-center my-4">No items found in this report.</p>
+        <%# Nothing listed: no check found a problem, or the checks are switched off — say which %>
+        <p class="text-muted text-center my-4">
+          <i class="ti ti-circle-check text-success me-1"></i>
+          No field or document problems found. Checks switched off in the agent's settings don't run and aren't listed.
+        </p>
       <% end %>
     </div>
 
-    <%# Footer %>
-    <div class="px-3 py-2 border-top bg-light text-end rounded-bottom">
-      <button class="btn btn-sm btn-outline-secondary" data-action="kyc-run-output#close">
-        Close
-      </button>
-    </div>
+    <%# AML screening: whether this run started it, and if not, why not %>
+    <% aml = Array(report.json_fields["aml_report"]).last %>
+    <% if aml.present? %>
+      <div class="px-3 py-2 border-top small d-flex align-items-center gap-2"
+           data-bs-toggle="tooltip"
+           title="AML screening runs again when the investor's identity details (name, PAN…) change since the last screening">
+        <i class="ti ti-shield-search <%= aml["type"] == "completed" ? "text-success" : "text-body-secondary" %>"></i>
+        <span class="text-body-secondary">AML screening:</span>
+        <span><%= aml["type"] == "completed" ? "Started on this run" : "Not started. #{aml['message'].to_s.sub(/\ANot triggered - /, '').upcase_first}" %></span>
+      </div>
+    <% end %>
+
+    <%# Footer: Close only where there is a detail row to close %>
+    <% if local_assigns.fetch(:closable, true) %>
+      <div class="px-3 py-2 border-top bg-light text-end rounded-bottom">
+        <button class="btn btn-sm btn-outline-secondary" data-action="kyc-run-output#close">
+          Close
+        </button>
+      </div>
+    <% end %>
   </div>
 </turbo-frame>

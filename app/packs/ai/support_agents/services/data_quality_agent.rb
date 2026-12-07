@@ -130,8 +130,8 @@ class DataQualityAgent < SupportAgentService
         c.collected_amount_cents.to_i > c.committed_amount_cents.to_i
       end
       items = overflows.map do |c|
-        { "name" => c.investor_name.presence || "Commitment ##{c.id}",
-          "reason" => "Collected #{c.collected_amount} exceeds committed #{c.committed_amount}" }
+        quality_issue(:commitment_overflow, c.investor_name.presence || "Commitment ##{c.id}",
+                      "Collected #{c.collected_amount} exceeds committed #{c.committed_amount}")
       end
       ctx[:issues][:commitment_issues].concat(items)
       ctx[:fund_data][fund.id][:issues][:commitment_issues].concat(items)
@@ -173,7 +173,7 @@ class DataQualityAgent < SupportAgentService
     ctx[:funds].each do |fund|
       pc_ids = fund.portfolio_investments.pluck(:portfolio_company_id).uniq
       stale = Investor.where(id: pc_ids).select { |pc| pc.valuations.where(valuation_date: cutoff..).empty? }
-      items = stale.map { |pc| { "name" => pc.investor_name, "reason" => "No valuation in the last #{stale_days} days" } }
+      items = stale.map { |pc| quality_issue(:missing_valuation, pc.investor_name, "No valuation in the last #{stale_days} days") }
       ctx[:issues][:valuation_issues].concat(items)
       ctx[:fund_data][fund.id][:issues][:valuation_issues].concat(items)
       status = stale.any? ? :fail : :pass
@@ -214,8 +214,10 @@ class DataQualityAgent < SupportAgentService
 
     # FX rates are entity-wide — same result for every fund, so propagate to all
     fx_items = stale_pairs.map do |r|
-      { "name" => "#{r.from}/#{r.to}",
-        "reason" => "Last updated #{r.updated_at.to_date} (#{(Time.zone.today - r.updated_at.to_date).to_i} days ago)" }
+      # Emailed, so the date is in the email format ("Aug 19, 2026"), not ISO
+      quality_issue(:stale_fx_rate, "#{r.from}/#{r.to}",
+                    "Last updated #{I18n.l(r.updated_at.to_date, format: :email, locale: :en)} " \
+                    "(#{(Time.zone.today - r.updated_at.to_date).to_i} days ago)")
     end
     fx_status = stale_pairs.any? ? :fail : :pass
 
@@ -294,7 +296,33 @@ class DataQualityAgent < SupportAgentService
     report = ctx[:support_agent_report]
     mark_step_running(report, :generate_progress_reports) if report
     super(ctx, model: ctx[:target_model], support_agent: support_agent)
+
+    # The score and per-check results were only ever emailed: keep them on the saved report too
+    saved = ctx[:support_agent_report]
+    if saved
+      saved.json_fields["health_score"] = ctx[:health_score]
+      saved.json_fields["check_results"] = ctx[:check_results]
+      saved.json_fields_will_change!
+      saved.save!
+    end
+
     mark_step_success(report, :generate_progress_reports, message: "Report saved") if report
     finalize_report(report, status: :ready) if report
+    # Explicit true: the last line used to be `finalize_report(...) if report`, which is nil on
+    # scheduled runs (no step report) and put the run on Trailblazer's failure track
+    true
+  end
+
+  # One finding in the shape every reader needs: "name"/"reason" for the quality email, and
+  # message/severity/type for the saved report — the base reporter drops any issue without a
+  # message, which is why the saved report used to be empty.
+  #
+  # @param type [Symbol] which check found it
+  # @param name [String] the record (investor, company or currency pair)
+  # @param reason [String] what is wrong
+  # @return [Hash]
+  def quality_issue(type, name, reason)
+    { "name" => name, "reason" => reason,
+      type: type, message: "#{name}: #{reason}", severity: :warning }
   end
 end

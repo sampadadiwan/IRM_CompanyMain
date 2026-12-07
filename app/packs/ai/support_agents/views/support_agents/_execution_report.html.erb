@@ -1,0 +1,91 @@
+<%#
+  The output of one run, inside its Execution History row. Rendered by support_agents#execution_report
+  into the row's lazy frame.
+
+    1. Help box — what the run did, how to read the output, what to do (SupportAgentsHelper::RUN_OUTPUT_GUIDES)
+    2. A note when a later run already replaced these records' results
+    3. The output itself, with views the agent already has:
+       - agents with a results tab (AgentReportsQuery::RESULTS_TABS) → that tab, limited to this run's records
+       - others → one block per record: its name, status and the agent's own result view (_run_output)
+
+  Locals: log (AgentExecutionLog), support_agent (SupportAgent),
+          run_reports (Array<Hash> from AgentExecutionLog#run_reports — { report:, replaced: }),
+          results_tab (Hash from AgentReportsQuery.results_tab, or nil)
+%>
+<%= turbo_frame_tag "execution_report_#{log.id}" do %>
+  <div class="exec-report p-3" data-controller="tooltip">
+    <% guide = run_output_guide(support_agent.agent_type) %>
+
+    <% if run_reports.empty? %>
+      <%# Nothing to show: say why rather than leave the row blank %>
+      <div class="text-body-secondary small">
+        <i class="ti ti-info-circle me-1"></i>
+        This run saved no result — it ended before checking any record, or its result has since been removed.
+        <% if results_tab %>
+          The <%= link_to results_tab[:label], support_agent_path(support_agent, tab: results_tab[:tab]), data: { turbo_frame: "_top" } %> tab lists every result the agent has.
+        <% end %>
+      </div>
+    <% else %>
+      <%# Step 1: what this output is and what to do with it %>
+      <%= render "report_builder/wizard/help_box",
+                 icon: guide[:icon], title: guide[:title], body: guide[:body],
+                 example: guide[:todo], example_icon: "ti-hand-finger-right" %>
+
+      <%# Step 2: one result per record — a later run overwrote this one's %>
+      <% if run_reports.first[:replaced] %>
+        <div class="alert alert-info py-2 px-3 small d-flex align-items-center gap-2">
+          <i class="ti ti-history"></i>
+          <span>These records were checked again by a later run, which replaced this run's result. Showing the latest result, from <%= l(run_reports.first[:report].updated_at) %>.</span>
+        </div>
+      <% end %>
+
+      <%# Step 3: the output %>
+      <% if results_tab %>
+        <%# The agent's own results tab, with only this run's records %>
+        <div class="small text-body-secondary mb-2">
+          <i class="ti ti-table me-1"></i>
+          The <%= link_to results_tab[:label], support_agent_path(support_agent, tab: results_tab[:tab]), data: { turbo_frame: "_top" } %> tab,
+          showing the <%= pluralize(run_reports.size, "record") %> this run checked.
+        </div>
+        <%= render results_tab[:partial], support_agent: support_agent, results_tab[:local] => run_reports.pluck(:report) %>
+      <% else %>
+        <% run_reports.each do |entry| %>
+          <% report = entry[:report] %>
+          <div class="border rounded mb-3">
+            <%# Which record, and how the agent left it %>
+            <div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom bg-body-tertiary">
+              <i class="ti ti-file-search text-body-secondary"></i>
+              <%= execution_target_link(support_agent, type: report.owner_type, id: report.owner_id,
+                                                       name: report.owner_name.presence || report.owner.try(:name) || report.owner.try(:investor_name) || "#{report.owner_type.titleize} ##{report.owner_id}") %>
+              <span class="text-body-secondary small"><%= report.owner_type.titleize %></span>
+              <%# Only agents that finish with ready/blocked have a status; others' badge would read "Unknown" %>
+              <% if report.final_status.present? %>
+                <span class="ms-auto" data-bs-toggle="tooltip"
+                      title="<%= { 'ready' => 'The agent found nothing that needs you on this record',
+                                   'blocked' => 'The agent found something that needs you — see below',
+                                   'failed' => 'The agent could not finish on this record — see below' }[report.final_status] || 'How the agent left this record' %>">
+                  <%= render "support_agents/status_badge", report: report %>
+                </span>
+              <% end %>
+            </div>
+            <div class="p-2">
+              <% if report.owner.nil? %>
+                <%# The record was deleted since: the result views all read it, so say so instead %>
+                <div class="small text-body-secondary p-2"><i class="ti ti-trash me-1"></i>This record has been deleted, so its result can't be shown.</div>
+              <% else %>
+                <%= render "support_agents/run_output", report: report, support_agent: support_agent %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      <% end %>
+
+      <% if run_reports.size >= AgentExecutionLog::MAX_RUN_REPORTS %>
+        <div class="small text-body-secondary">
+          <i class="ti ti-info-circle me-1"></i>
+          Showing the first <%= AgentExecutionLog::MAX_RUN_REPORTS %> records, those that need you first.
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

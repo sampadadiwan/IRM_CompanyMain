@@ -483,6 +483,21 @@ Then("the analyst report collection_issues should mention {string}") do |fragmen
     "#{issues.map { |i| i['message'] }.inspect}"
 end
 
+Then("the analyst report should have no Management Accountability Score") do
+  expect(@report.json_fields["score"]).to be_nil, "Expected no score but got #{@report.json_fields['score'].inspect}"
+  expect(@report.json_fields["score_skipped_reason"]).to be_present
+end
+
+# A deck whose text is blank: read_document_text gives nothing, so it is "Could not read … — skipped"
+Given("Acme Analytics has an investor presentation that cannot be read") do
+  attach_kpi_presentation(portfolio_company: @portfolio_company, text: "   \n", as_of: Date.new(2025, 12, 31))
+end
+
+Then("the analyst report should have no score and no reason for skipping one") do
+  expect(@report.json_fields["score"]).to be_nil
+  expect(@report.json_fields["score_skipped_reason"]).to be_nil
+end
+
 Then("the analyst report analysis_issues should mention {string}") do |fragment|
   issues  = @report.json_fields["analysis_issues"] || []
   matching = issues.select { |i| i["message"].to_s.include?(fragment) }

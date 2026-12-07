@@ -1,0 +1,53 @@
+<%#
+  What a run produced for one record, for agents without a results tab (agents with one show
+  that tab instead — see _execution_report). Each uses the view the agent already has elsewhere:
+
+    Remittance Reconciliation → the capital call's Reconciliation panel (deposits, tiers, actions)
+    KYC Onboarding            → the KYC run-output panel (KYC Dashboard eye icon)
+    Data Quality (per fund)   → the quality email itself (DataQualityMailer.report_html)
+    Side Letter (scheduled)   → the due-date scan's counts, as the history's stat pills
+    CP/CS, Side Letter (extraction) → the step panel, plus what still needs review
+    anything else             → the agent's step panel, with what each step found written out
+
+  Locals: report (SupportAgentReport), support_agent (SupportAgent)
+%>
+<% case [support_agent.agent_type, report.owner_type] %>
+<% in ["RemittanceReconciliationAgent", "CapitalCall"] %>
+  <%= render "capital_calls/capital_remittance_reconciliation_panel", capital_call: report.owner, report: report %>
+<% in ["KycOnboardingAgent", _] %>
+  <%= render "support_agents/kyc_run_output_panel", report: report, closable: false %>
+<% in ["DataQualityAgent", "Fund"] %>
+  <%= render "layouts/sandboxed_email", html: DataQualityMailer.report_html(report) %>
+<% in ["SideLetterObligationAgent", "Entity"] %>
+  <%# The scheduled due-date scan (ObligationEnforcement): counts only, no steps %>
+  <% counts = report.json_fields["counts"] || {} %>
+  <div class="p-2">
+    <%= exec_stat_pills([
+          { label: "Upcoming", value: counts["upcoming"].to_i, css: "exec-stat-pill--neutral", help: "Due within the obligation's reminder days" },
+          { label: "Due", value: counts["due"].to_i, css: counts["due"].to_i.positive? ? "exec-stat-pill--warning" : "exec-stat-pill--neutral", help: "Due today" },
+          { label: "Overdue", value: counts["overdue"].to_i, css: counts["overdue"].to_i.positive? ? "exec-stat-pill--danger" : "exec-stat-pill--neutral", help: "Past due, and re-sent on the escalation cadence" },
+          { label: "Alerted", value: report.json_fields["alerted"].to_i, css: "exec-stat-pill--success", help: "Obligations sent to their owners on this run, one email per person" },
+          { label: "No recipient", value: report.json_fields["unroutable"].to_i, css: report.json_fields["unroutable"].to_i.positive? ? "exec-stat-pill--danger" : "exec-stat-pill--neutral", help: "Obligations with no owner and nobody to fall back to, so nobody was told" }
+        ]) %>
+    <div class="small text-body-secondary mt-2">
+      <i class="ti ti-table me-1"></i>
+      Each obligation and its due date is on the <%= link_to "Obligations", support_agent_path(support_agent, tab: "obligations"), data: { turbo_frame: "_top" } %> tab.
+    </div>
+  </div>
+<% else %>
+  <% if report.steps.any? %>
+    <%= render "support_agents/progress_panel", report: report, support_agent: support_agent, target: report.owner,
+                                                collapsed: false, show_step_details: true %>
+  <% else %>
+    <%# Older or single-step runs kept no step record: say so, not "No recent run" %>
+    <div class="small text-body-secondary p-2"><i class="ti ti-info-circle me-1"></i>The agent kept no step-by-step record for this one.</div>
+  <% end %>
+  <%# Extraction agents (CP/CS, Side Letter) note what still needs someone, e.g. obligations awaiting review %>
+  <% Array(report.json_fields["extraction_issues"]).each do |issue| %>
+    <div class="alert alert-<%= issue["severity"] == "warning" ? "info" : "danger" %> py-2 px-3 small d-flex align-items-center gap-2 mb-2">
+      <i class="ti <%= issue["severity"] == "warning" ? "ti-eye-check" : "ti-alert-triangle" %>"></i>
+      <span><%= issue["message"] %></span>
+      <%= link_to "Review on the Obligations tab", support_agent_path(support_agent, tab: "obligations"), class: "ms-auto", data: { turbo_frame: "_top" } %>
+    </div>
+  <% end %>
+<% end %>

@@ -32,6 +32,8 @@
 .reconciliation-narration {
   font-family: var(--bs-font-monospace, "SFMono-Regular", Consolas, monospace);
   word-break: break-all;
+  // break-all lets the table squeeze the column to a few characters a line; keep it readable
+  min-width: 18rem;
 }
 
 .reconciliation-table {

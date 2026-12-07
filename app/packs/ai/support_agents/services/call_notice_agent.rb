@@ -53,10 +53,19 @@ class CallNoticeAgent < SupportAgentService
   #
   # @param entity_id [Integer] the entity ID to scope targets
   # @return [ActiveRecord::Relation<CapitalCall>] capital calls for the entity
+  # Scheduled and "Run Now" runs check each fund's latest capital call only, and only while it is
+  # still open (due today or later): a fund has one call in flight at a time, and a call past its
+  # due date has nothing left to send. A fund whose latest call has closed contributes nothing —
+  # never an older call. Running the agent from a call's own page passes that call directly and
+  # does not use this list.
+  #
+  # @param entity_id [Integer] the firm
+  # @return [ActiveRecord::Relation<CapitalCall>]
   def targets(entity_id)
-    # Return the list of targets for this agent
-    # This is a placeholder implementation
-    CapitalCall.where(entity_id: entity_id)
+    # The newest call of each fund (ids grow with creation)
+    latest_ids = CapitalCall.where(entity_id: entity_id).group(:fund_id).maximum(:id).values
+    # ...that is still open
+    CapitalCall.where(id: latest_ids).where(due_date: Time.zone.today..)
   end
 
   # Setup health check — call notices cannot be generated without a Call
@@ -78,6 +87,11 @@ class CallNoticeAgent < SupportAgentService
   # @return [Boolean] true on success
   def initialize_agent(ctx, **)
     super
+    # Scheduled and batch runs arrive without a report. Create one, so the checks below actually
+    # run (each step is skipped when there is no report) and the result is saved on the record.
+    ctx[:support_agent_report] ||= initialize_report_with_steps(
+      ctx, model: ctx[:target], support_agent: @support_agent, user_id: ctx[:user_id]
+    )
     report = ctx[:support_agent_report]
     if report
       mark_step_running(report, :initialize_agent)

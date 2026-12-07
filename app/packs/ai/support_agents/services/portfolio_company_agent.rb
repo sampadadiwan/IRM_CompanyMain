@@ -416,10 +416,21 @@ class PortfolioCompanyAgent < SupportAgentService
     # Query for KPI reports with as_of in the period's date range.
     # Range match (not exact): any report tagged within Q2 (Apr 1 – Jun 30) counts.
     # Ordered desc to get the most recent report first.
-    kpi_report = portfolio_company.portfolio_kpi_reports
-                                  .where(as_of: period_info[:period_start]..period_info[:period_end])
-                                  .order(as_of: :desc)
-                                  .first
+    in_period = portfolio_company.portfolio_kpi_reports
+                                 .where(as_of: period_info[:period_start]..period_info[:period_end])
+    # Only a report that carries data counts as submitted. The empty "shell" created to ask the
+    # company for its KPIs (status shell_created/link_sent, no KPI rows) used to count, so the
+    # company showed KPI ✓ and no reminder was sent. Submitted:
+    #   - the company submitted it (submitted/reviewed — KPI rows may still be importing), or
+    #   - it has KPI rows (entered or imported by the fund, whose reports keep the default status),
+    #     unless it is a company draft that failed the workbook check (draft_saved)
+    has_kpis = Kpi.where("kpis.kpi_report_id = kpi_reports.id").arel.exists
+    kpi_report = in_period.where(status: %w[submitted reviewed])
+                          .or(in_period.where.not(status: "draft_saved").where(has_kpis))
+                          .order(as_of: :desc)
+                          .first
+    # A report exists for the period but holds no submitted data yet: the request is still open
+    kpi_requested = kpi_report.nil? && in_period.exists?
 
     # Store for downstream steps — check_document_presence uses this to verify
     # that documents are attached to the KPI report.
@@ -429,7 +440,7 @@ class PortfolioCompanyAgent < SupportAgentService
       ctx[:issues][:kpi_issues] << {
         key: :kpi,
         type: :info,
-        message: "#{period_info[:period_label]} KPIs submitted (as_of: #{kpi_report.as_of})",
+        message: "#{period_info[:period_label]} KPIs submitted (as of #{I18n.l(kpi_report.as_of)})",
         severity: :success
       }
       Rails.logger.debug { "[#{self.class.name}] #{period_info[:period_label]} KPIs found for Investor ID=#{portfolio_company.id} (as_of: #{kpi_report.as_of})" }
@@ -438,7 +449,12 @@ class PortfolioCompanyAgent < SupportAgentService
       ctx[:issues][:kpi_issues] << {
         key: :kpi,
         type: :missing,
-        message: "#{period_info[:period_label]} KPIs not submitted (expected as_of between #{period_info[:period_start]} and #{period_info[:period_end]})",
+        message: if kpi_requested
+                   "#{period_info[:period_label]} KPIs requested, not yet submitted"
+                 else
+                   "#{period_info[:period_label]} KPIs not submitted (expected a report dated " \
+                     "#{I18n.l(period_info[:period_start].to_date)} to #{I18n.l(period_info[:period_end].to_date)})"
+                 end,
         severity: :blocking
       }
       Rails.logger.warn { "[#{self.class.name}] #{period_info[:period_label]} KPIs missing for Investor ID=#{portfolio_company.id} (checked #{period_info[:period_start]}..#{period_info[:period_end]})" }

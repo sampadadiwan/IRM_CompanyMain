@@ -127,18 +127,19 @@ class AiReportSectionsController < ApplicationController
     authorize @section
     user_prompt = params[:prompt]
 
-    # Use ChartSectionGenerator which has document context
-    generator = ChartSectionGenerator.new(report: @report, section: @section)
+    # Only this report's own documents, in a private directory removed when the block ends
+    chart_config = AiReportDocuments.with_local_copy(@report) do |documents_dir|
+      # Use ChartSectionGenerator which has document context
+      generator = ChartSectionGenerator.new(report: @report, section: @section, documents_dir: documents_dir)
 
-    # Get document paths and convert them to context
+      # Get document paths and convert them to context
+      document_paths = generator.find_csv_documents
+      temp_csv_paths = generator.get_or_create_converted_files(document_paths)
 
-    document_paths = generator.find_csv_documents
-    temp_csv_paths = generator.get_or_create_converted_files(document_paths)
-
-    # Now pass documents to the chart service
-
-    chart_service = PortfolioChartAgentService.new(csv_paths: temp_csv_paths, skip_cleanup: true)
-    chart_config = chart_service.generate_chart!(prompt: user_prompt)
+      # Now pass documents to the chart service (inside the block, while the files still exist)
+      chart_service = PortfolioChartAgentService.new(csv_paths: temp_csv_paths, skip_cleanup: true)
+      chart_service.generate_chart!(prompt: user_prompt)
+    end
 
     render json: { success: true, chart_config: chart_config }
   rescue StandardError => e
@@ -223,62 +224,77 @@ class AiReportSectionsController < ApplicationController
     Rails.logger.info "Web search: #{web_search_enabled}"
 
     begin
-      if section_type == "Custom Charts"
-        # Charts logic (unchanged)
-        generator = ChartSectionGenerator.new(report: @report, section: @section)
+      # Every branch below reads documents: give it a private copy of this report's own folder
+      # (never a shared folder another firm's job may have filled), removed when the block ends
+      generation_failed = false
+      refined_content = AiReportDocuments.with_local_copy(@report) do |documents_dir|
+        if section_type == "Custom Charts"
+          # Charts logic (unchanged)
+          generator = ChartSectionGenerator.new(report: @report, section: @section, documents_dir: documents_dir)
 
-        if user_prompt.present?
-          new_chart_html = generator.add_chart_from_prompt(user_prompt: user_prompt)
-          refined_content = current_content + new_chart_html
-        else
-          @section.update(agent_chart_ids: [])
-          refined_content = generator.generate_charts_html
-        end
-
-        @section.update(content_html: refined_content)
-
-      else
-        # Text sections - the agent of the portfolio company's firm, not of the analyst's firm
-        agent = SupportAgent.find_or_create_by!(
-          agent_type: 'PortfolioReportAgent',
-          entity_id: @report.portfolio_company.entity_id
-        ) do |a|
-          a.name = 'Portfolio Report Generator'
-          a.enabled = true
-        end
-
-        action = user_prompt.present? ? 'refine' : 'generate'
-
-        result = PortfolioReportAgent.call(
-          support_agent_id: agent.id,
-          target: @section,
-          action: action,
-          document_folder_path: "/tmp/test_documents",
-          current_content: current_content,
-          user_prompt: user_prompt,
-          web_search_enabled: web_search_enabled
-        )
-
-        if result.success?
-          refined_content = result[:generated_content]
-          # NOTE: Saving is handled by PortfolioReportAgent.save_section step
-          # Reload section to get updated timestamps
-          @section.reload
-
-          # Cache the content for quick toggling within session
-          session_id = session.id.to_s
-          if web_search_enabled
-            SectionContentCache.store(@section.id, session_id, web_content: refined_content)
+          if user_prompt.present?
+            new_chart_html = generator.add_chart_from_prompt(user_prompt: user_prompt)
+            refined_content = current_content + new_chart_html
           else
-            SectionContentCache.store(@section.id, session_id, document_content: refined_content)
+            @section.update(agent_chart_ids: [])
+            refined_content = generator.generate_charts_html
           end
 
-          Rails.logger.info "? Generated #{section_type} (web_search: #{web_search_enabled})"
+          @section.update(content_html: refined_content)
+
         else
-          Rails.logger.error "? Failed #{section_type}"
-          render json: { success: false, error: "Generation failed" }, status: :unprocessable_entity
-          return
+          # Text sections - the agent of the portfolio company's firm, not of the analyst's firm
+          agent = SupportAgent.find_or_create_by!(
+            agent_type: 'PortfolioReportAgent',
+            entity_id: @report.portfolio_company.entity_id
+          ) do |a|
+            a.name = 'Portfolio Report Generator'
+            a.enabled = true
+          end
+
+          action = user_prompt.present? ? 'refine' : 'generate'
+
+          result = PortfolioReportAgent.call(
+            support_agent_id: agent.id,
+            target: @section,
+            action: action,
+            document_folder_path: documents_dir,
+            current_content: current_content,
+            user_prompt: user_prompt,
+            web_search_enabled: web_search_enabled
+          )
+
+          if result.success?
+            refined_content = result[:generated_content]
+            # NOTE: Saving is handled by PortfolioReportAgent.save_section step
+            # Reload section to get updated timestamps
+            @section.reload
+
+            # Cache the content for quick toggling within session
+            session_id = session.id.to_s
+            if web_search_enabled
+              SectionContentCache.store(@section.id, session_id, web_content: refined_content)
+            else
+              SectionContentCache.store(@section.id, session_id, document_content: refined_content)
+            end
+
+            Rails.logger.info "? Generated #{section_type} (web_search: #{web_search_enabled})"
+          else
+            Rails.logger.error "? Failed #{section_type}"
+            # Leave the block without content; the error is rendered once the copy is cleaned up
+            generation_failed = true
+            next
+          end
         end
+
+        # The block's value is the content to return
+        refined_content
+      end
+
+      # The agent could not generate this section: same response as before
+      if generation_failed
+        render json: { success: false, error: "Generation failed" }, status: :unprocessable_entity
+        return
       end
 
       # C3-7 - AI / chart output and the client's current_content are sanitized before returning

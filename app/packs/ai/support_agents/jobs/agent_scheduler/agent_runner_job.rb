@@ -45,6 +45,9 @@ class AgentRunnerJob
     else
       handle_failure(result[:error])
     end
+  rescue SupportAgentService::Cancelled
+    # A user cancelled the run from its progress panel: record it, but no retry and no failure email
+    @execution_log.mark_failed!("Cancelled by user")
   rescue StandardError => e
     handle_failure(e.message)
   end
@@ -91,6 +94,8 @@ class AgentRunnerJob
   # @param targets [Array] agent targets
   # @return [Hash] execution result
   def execute_agent_batch(targets)
+    # Reports saved from here on belong to this run (see SupportAgentService.blocked_owner_ids)
+    run_started_at = 1.second.ago
     result = @support_agent.agent.process_batch(
       support_agent_id: @support_agent.id,
       targets: targets,
@@ -99,8 +104,21 @@ class AgentRunnerJob
       execution_mode: :scheduled
     )
 
+    # nil = the agent chose not to run today (PortfolioCompanyAgent outside its active window). That
+    # is a finished run with nothing processed — reading result[:successes] on it used to raise, so
+    # the run was marked failed, retried, and a failure email went out every day outside the window.
+    if result.nil?
+      return build_execution_result([], []).tap do |r|
+        r[:summary][:note] = "The agent skipped this run: today is outside its active window"
+      end
+    end
+
+    # Which processed records the run left blocked — counted as "need attention" in the summary
+    blocked = SupportAgentService.blocked_owner_ids(support_agent: @support_agent, since: run_started_at,
+                                                    owner_ids: result[:successes].pluck(:id))
     successes = result[:successes].map do |s|
-      { success: true, target_id: s[:id], target_name: s[:name] }
+      { success: true, target_id: s[:id], target_name: s[:name],
+        outcome: blocked.include?(s[:id]) ? :needs_attention : :clean }
     end
 
     errors = result[:errors].map do |e|
@@ -115,7 +133,9 @@ class AgentRunnerJob
   # @param target [Object] the target to process
   # @return [Hash] result with :success, :target_id, :target_name, and :error (if failed)
   def process_single_target(target)
-    @support_agent.agent.call(
+    # Reports saved from here on belong to this run (see SupportAgentService.run_outcome)
+    run_started_at = 1.second.ago
+    result = @support_agent.agent.call(
       support_agent_id: @support_agent.id,
       target: target,
       entity_id: @entity.id
@@ -123,9 +143,15 @@ class AgentRunnerJob
 
     {
       success: true,
+      # Still a success (no retry, no failure email) — but history shows when the agent found
+      # something to fix, or stopped early, instead of counting it as plainly processed
+      outcome: SupportAgentService.run_outcome(result, support_agent: @support_agent, target: target, since: run_started_at),
       target_id: target.id,
       target_name: target.try(:name) || target.try(:to_s)
     }
+  rescue SupportAgentService::Cancelled
+    # Not a per-target error: stop the whole run (handled in #perform)
+    raise
   rescue StandardError => e
     Rails.logger.error("[AgentRunnerJob] Error processing target #{target.id}: #{e.message}")
 
@@ -164,7 +190,10 @@ class AgentRunnerJob
       summary: AgentExecutionLog.build_summary(
         total: successes.count + errors.count,
         processed: successes.count,
-        errors: errors
+        errors: errors,
+        # Outcomes come from process_single_target, or from the blocked reports of a batch run
+        needs_attention: successes.count { |r| r[:outcome] == :needs_attention },
+        skipped: successes.count { |r| r[:outcome] == :skipped }
       )
     }
   end
