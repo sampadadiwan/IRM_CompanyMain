@@ -72,6 +72,16 @@ Feature: Investor Presentation Analyst Agent
     And the analyst report should have 0 period_records
     And the analyst report collection_issues should mention "No presentation documents found"
 
+  # E — Edge case: the deck is there but nothing can be read from it (blank, or the file is gone). Nothing
+  # was extracted, so there is no score — and no "Not enough history" reason either, which used to show
+  # a run that read nothing as a neutral "Not Enough History". The blocking issue says what happened.
+  Scenario: A deck that cannot be read gives no score and says nothing was extracted
+    Given Acme Analytics has an investor presentation that cannot be read
+    When I run the investor presentation analyst agent for Acme Analytics
+    Then the analyst report should have 0 period_records
+    And the analyst report should have no score and no reason for skipping one
+    And the analyst report analysis_issues should mention "No records extracted"
+
   # ── Digest caching — questions reused when flags unchanged ───────────────────
 
   Scenario: Questions are reused when cross-period flags have not changed

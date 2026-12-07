@@ -731,3 +731,11 @@
     &:hover, &:focus { color: #94a3b8; }
   }
 }
+
+// A run's output in the Execution History: the help box above it uses the report builder's
+// .wizard-help-box, which reads its colour from these variables
+.exec-report,
+.portfolio-agent-run {
+  --wizard-accent: var(--bs-primary);
+  --wizard-accent-rgb: var(--bs-primary-rgb);
+}

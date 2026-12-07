@@ -96,6 +96,17 @@ Feature: KYC Onboarding Agent
     And the report should have a blocking document issue mentioning "PAN Card"
     And the AML job should not have been enqueued for the investor KYC
 
+  # E — Edge case: the model answers in prose instead of JSON. The issue used to hold the whole
+  # RubyLLM::Message, whose to_json can recurse without end (SystemStackError) — the run then died
+  # without saving its report. It now keeps the reply's text and the report is saved.
+  Scenario: An LLM reply that is not JSON is kept as text and the report is still saved
+    Given the KYC onboarding agent is fully enabled
+    And the agent has a PAN Card document validity rule
+    And the KYC has an uploaded document labeled "PAN Card"
+    And the LLM will answer the document check in prose instead of JSON
+    When I run the KYC onboarding agent
+    Then the report should keep the LLM's reply "I cannot tell from this image." for the unreadable "PAN Card" check
+
   # ── Expiry checks ────────────────────────────────────────────────────────
 
   Scenario: Expired KYC produces a blocking issue and triggers a reminder email

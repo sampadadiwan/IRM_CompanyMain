@@ -136,8 +136,10 @@ module SupportAgentHelper
     end
     JSON.parse(content)
   rescue JSON::ParserError
-    # Record issue if LLM output cannot be parsed
-    ctx[:issues][:document_issues] << { type: :error, message: "Error extracting data from #{doc.name}", severity: :warning, raw: raw }
+    # Record issue if LLM output cannot be parsed. Keep the reply's text, not the RubyLLM::Message:
+    # that object's to_json recurses without end, so saving the report raised SystemStackError
+    ctx[:issues][:document_issues] << { type: :error, message: "Error extracting data from #{doc.name}", severity: :warning,
+                                        raw: content.to_s.truncate(500) }
     Rails.logger.warn("[SupportAgent] LLM parse error for document #{doc.name}, raw=#{raw.inspect}")
     nil
   end

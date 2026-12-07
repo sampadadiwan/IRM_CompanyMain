@@ -412,6 +412,28 @@ When("I open the agent's Execution History tab") do
   click_on "Execution History"
 end
 
+# Expands the newest run; its output loads into the row's lazy frame (support_agents#execution_report)
+When('I open the latest run') do
+  within("#execution-history-tab") do
+    first("[data-bs-target^='#execution-details-']").click
+    # Wait for the frame's content, not the loading spinner
+    expect(page).to have_css(".exec-report", wait: 30)
+  end
+end
+
+Then('the run explains {string}') do |title|
+  within(".exec-report") do
+    expect(page).to have_css(".wizard-help-box", text: title)
+  end
+end
+
+Then('the run shows the {string} tab with {string}') do |tab_label, names|
+  within(".exec-report") do
+    expect(page).to have_link(tab_label)
+    names.split(",").map(&:strip).each { |name| expect(page).to have_text(name) }
+  end
+end
+
 Then('the latest run should show {int} processed and {int} needing attention') do |processed, attention|
   within("#execution-history-tab") do
     stats = first(".exec-mini-stats")

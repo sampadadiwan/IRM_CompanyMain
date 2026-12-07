@@ -181,6 +181,76 @@ class AgentExecutionLog < ApplicationRecord
     seconds.zero? ? "#{minutes}m" : "#{minutes}m #{seconds}s"
   end
 
+  # Most reports shown when a run is opened in the Execution History
+  MAX_RUN_REPORTS = 20
+
+  # When this run's agent saved its reports: the run's own start..finish, with a few seconds'
+  # slack (a report is written just before the log is closed). Kept tight so runs started in
+  # the same minute don't show each other's reports. nil when the run never started.
+  #
+  # @return [Range, nil]
+  def report_window
+    return nil if started_at.blank?
+
+    (started_at - 5.seconds)..((completed_at || started_at) + 5.seconds)
+  end
+
+  # What the run produced for people: the reports its agent saved while it ran, records that
+  # need attention first. Most agents keep one report per record and overwrite it on the next run;
+  # when that already happened, the records the run lists (result_summary targets) are returned
+  # with their newer report and replaced: true, so the screen can say so instead of showing nothing.
+  #
+  # Example: Data Quality ran on Growth Fund at 18:31 → [{ report: <Growth Fund report>, replaced: false }];
+  # opened after the next night's run → [{ report: <that night's report>, replaced: true }].
+  #
+  # @param limit [Integer] most reports returned (a batch beyond it is on the agent's own tabs)
+  # @param scope [ActiveRecord::Relation, nil] the agent's results-tab query (AgentReportsQuery), so
+  #   only reports that tab would list are picked — e.g. RTA's result rows, not its step-tracking row
+  # @return [Array<Hash>] { report: SupportAgentReport, replaced: Boolean }
+  def run_reports(limit: MAX_RUN_REPORTS, scope: nil)
+    window = report_window
+    return [] unless window
+
+    # The tab query's own order/limit would fight the ones below
+    base = scope ? scope.unscope(:order, :limit) : SupportAgentReport.where(support_agent_id: support_agent_id)
+    agent_reports = base.includes(:owner)
+    # Targets name their own class (IndividualKyc); reports store the base class (InvestorKyc)
+    listed_targets = Array((result_summary || {}).with_indifferent_access[:targets])
+    targets = listed_targets.map { |t| t.merge("type" => self.class.base_type(t["type"])) }
+    # Step 1: the reports this run saved — only for the records it lists, when it lists them
+    reports = agent_reports.where(updated_at: window).order(updated_at: :desc).limit(limit * 2).to_a
+    listed = targets.to_set { |t| [t["type"], t["id"].to_i] }
+    reports = reports.select { |r| listed.include?([r.owner_type, r.owner_id]) } if listed.any? && reports.any? { |r| listed.include?([r.owner_type, r.owner_id]) }
+    replaced = false
+    # Step 2: none left — the records this run listed, as their latest report now stands
+    if reports.empty?
+      reports = targets.group_by { |t| t["type"] }.flat_map do |type, items|
+        agent_reports.latest_only.where(owner_type: type, owner_id: items.pluck("id")).to_a
+      end
+      replaced = reports.any?
+    end
+    # Step 3: agents that run on the firm (Cash Flow, Deals Report) also save one report per fund or
+    # deal — those are the output; the firm-level one only holds the steps
+    per_record = reports.reject { |r| r.owner_type == "Entity" }
+    reports = per_record if per_record.any?
+    # Step 4: one report per record (the newest), records that need attention first
+    reports.sort_by { |r| -r.updated_at.to_f }
+           .uniq { |r| [r.owner_type, r.owner_id] }
+           .sort_by { |r| r.final_status == "blocked" ? 0 : 1 }
+           .first(limit)
+           .map { |r| { report: r, replaced: replaced } }
+  end
+
+  # The class name a polymorphic owner_type stores for a record type: the STI base class
+  # ("IndividualKyc" → "InvestorKyc"); unknown names are returned as they are.
+  #
+  # @param type [String]
+  # @return [String]
+  def self.base_type(type)
+    klass = type.to_s.safe_constantize
+    klass.respond_to?(:base_class) ? klass.base_class.name : type.to_s
+  end
+
   # Determines if this execution can be retried based on schedule retry settings.
   #
   # @return [Boolean] true if retry is allowed (failed status and attempts remaining)

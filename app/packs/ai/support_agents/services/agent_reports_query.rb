@@ -12,6 +12,28 @@
 #   @fund_reports         = query.fund_reports
 #   @portfolio_reports    = query.portfolio_reports
 class AgentReportsQuery
+  # The agents whose output already has a results tab on the agent's page: the query that
+  # loads it, the tab partial, its collection local, the tab's label and ?tab= value.
+  # The Execution History shows a run's output with the same tab, limited to that run's records.
+  RESULTS_TABS = {
+    "CashFlowAssistantAgent" => { query: :fund_reports, partial: "support_agents/fund_reports_tab", local: :fund_reports, label: "Fund Reports", tab: "fund_reports" },
+    "PortfolioCompanyAgent" => { query: :portfolio_reports, partial: "support_agents/portfolio_reports_tab", local: :portfolio_reports, label: "Portfolio Agent Reports", tab: "portfolio_reports" },
+    "PortfolioScoringAgent" => { query: :scoring_reports, partial: "support_agents/scoring_reports_tab", local: :scoring_reports, label: "Scoring Reports", tab: "scoring_reports" },
+    "DealsReportAgent" => { query: :deal_reports, partial: "support_agents/deal_reports_tab", local: :deal_reports, label: "Deal Reports", tab: "deal_reports" },
+    "DealManagementAgent" => { query: :deal_reports, partial: "support_agents/deal_reports_tab", local: :deal_reports, label: "Deal Reports", tab: "deal_reports" },
+    "NoteSummarizerAgent" => { query: :note_summaries, partial: "support_agents/note_summaries_tab", local: :note_summaries, label: "Note Summaries", tab: "note_summaries" },
+    "PresentationAnalystAgent" => { query: :presentation_reports, partial: "support_agents/presentation_reports_tab", local: :presentation_reports, label: "Presentation Reports", tab: "presentation_reports" },
+    "RtaReconciliationAgent" => { query: :rta_reports, partial: "support_agents/rta_reconciliation_reports_tab", local: :rta_reports, label: "Reconciliation History", tab: "rta_reports" }
+  }.freeze
+
+  # The results tab for an agent type (see RESULTS_TABS), or nil when it has none.
+  #
+  # @param agent_type [String]
+  # @return [Hash, nil]
+  def self.results_tab(agent_type)
+    RESULTS_TABS[agent_type]
+  end
+
   # @param support_agent [SupportAgent] the agent whose reports to load
   # @param params [Hash, ActionController::Parameters] request params (may contain +owner_id+)
   def initialize(support_agent, params = {})

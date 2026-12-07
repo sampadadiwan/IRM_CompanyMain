@@ -86,3 +86,16 @@ Feature: A support agent runs only over its own firm's records
     Then I am refused
     And Zeta's report is still running
 
+  # N8-D — Edge case: a run's output (Execution History) takes a log id. Through her own agent the
+  # lookup is scoped to that agent, so Zeta's run is not found; through Zeta's agent the policy refuses.
+  # Either way nothing of Zeta's result is shown.
+  Scenario Outline: N8-D Opening another firm's run output <how> is refused
+    Given Zeta Capital has a finished "PortfolioCompanyAgent" run on "Zeta Labs"
+    When Priya opens Zeta's run output <how>
+    Then I am refused
+
+    Examples:
+      | how                    |
+      | through her own agent  |
+      | through Zeta's agent   |
+

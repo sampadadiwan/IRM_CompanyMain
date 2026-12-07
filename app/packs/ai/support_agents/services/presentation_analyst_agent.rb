@@ -472,6 +472,15 @@ class PresentationAnalystAgent < SupportAgentService
     flags   = ctx[:cross_period_flags] || {}
     records = ctx[:period_records]
 
+    # Nothing could be read at all: no score, and no "not enough history" either — that would hide
+    # a failed run behind a neutral badge. The blocking "No records extracted" issue already says why,
+    # and the dashboard shows it as a run that found nothing usable.
+    if records.to_a.empty?
+      mark_step_skipped(report, :compute_scores, message: "No presentation could be read") if report
+      ctx[:score] = nil
+      return true
+    end
+
     # No evidence, no score. With one deck (or a comparison that failed) every flag list is empty,
     # and empty lists score as neutral/perfect: 83 · B+, counted as High Accountability for a
     # company nobody could compare. Store no score and say why instead.

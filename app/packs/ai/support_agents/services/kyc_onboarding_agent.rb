@@ -640,7 +640,10 @@ class KycOnboardingAgent < SupportAgentService
       Rails.logger.info { "[KycOnboardingAgent][DocValidity] FAIL — #{label}, explanation=#{result['explanation']}" }
     end
   rescue JSON::ParserError
-    ctx[:issues][:document_issues] << { type: :llm_parse_error, name: doc.name, message: "Could not ascertain #{label}", severity: :warning, raw: raw, step: :document_validity }
+    # Keep the reply's text, not the RubyLLM::Message: that object's to_json recurses without end,
+    # so saving the report raised SystemStackError and the whole run died without a report
+    ctx[:issues][:document_issues] << { type: :llm_parse_error, name: doc.name, message: "Could not ascertain #{label}", severity: :warning,
+                                        raw: content.to_s.truncate(500), step: :document_validity }
     Rails.logger.warn("[KycOnboardingAgent] LLM parse error for document #{label}, raw=#{raw.inspect}")
   rescue Faraday::ResourceNotFound, Faraday::Error => e
     ctx[:issues][:document_issues] << { type: :document_unavailable, name: doc.name, message: "Document file not accessible (#{e.class})", severity: :warning, step: :document_validity }

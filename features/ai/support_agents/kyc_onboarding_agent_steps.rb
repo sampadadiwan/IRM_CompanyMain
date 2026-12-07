@@ -350,3 +350,18 @@ Then("the AML report entry should mention {string}") do |text|
   expect(matching).not_to be_empty,
     "Expected an AML report entry mentioning '#{text}' but got: #{aml_entries.inspect}"
 end
+
+# The model replies with a real RubyLLM::Message whose content is prose, not the JSON asked for
+Given("the LLM will answer the document check in prose instead of JSON") do
+  reply = RubyLLM::Message.new(role: :assistant, content: "I cannot tell from this image.")
+  allow(LlmService).to receive(:ruby_llm_chat).and_return(double("chat", ask: reply))
+end
+
+# The report was saved (no SystemStackError) and its parse-error issue holds the reply as plain text
+Then("the report should keep the LLM's reply {string} for the unreadable {string} check") do |reply, label|
+  @report ||= SupportAgentReport.where(owner: @investor_kyc).order(:id).last
+  @report.reload
+  issue = Array(@report.json_fields["document_issues"]).find { |i| i["type"] == "llm_parse_error" && i["message"].to_s.include?(label) }
+  expect(issue).to be_present, "no parse-error issue for #{label}: #{@report.json_fields['document_issues'].inspect}"
+  expect(issue["raw"]).to eq(reply)
+end

@@ -115,6 +115,19 @@
       controller: "filter",
       state: "show"
     ) do %>
+      <%# What this screen is for and how to read the table (help box shared with the report builder) %>
+      <div class="portfolio-agent-run">
+        <%= render "report_builder/wizard/help_box",
+                   icon: "ti-building-skyscraper",
+                   title: "Check that each portfolio company has sent what it owes you",
+                   body: "The Portfolio Company agent checks each company below for the most recently completed period: were its KPIs submitted, " \
+                         "is there a valuation for the period, and are the required documents uploaded. Each company's last result is in the Agent Report column " \
+                         "— green means nothing is missing, red names what is. Click a result for the details.",
+                   example: "Narrow the list with the filters above, then Run Agent on Selected Companies. Where the agent is set to, it emails each company " \
+                            "one reminder listing only what is missing.",
+                   example_icon: "ti-hand-finger-right" %>
+      </div>
+
       <%# Runs this firm's own Portfolio Company agent (set up in InvestorsController#setup_portfolio_agent_run) %>
       <div class="d-flex justify-content-end align-items-center mb-3"
            data-controller="portfolio-agent-runner"
@@ -150,14 +163,19 @@
 
       <!-- Subscribe to Turbo Stream for batch completion updates -->
         <div class="table-responsive">
-          <table class="table table-bordered table-hover">
+          <table class="table table-bordered table-hover" data-controller="tooltip">
             <thead>
               <tr>
                 <th>Company Name</th>
                 <th>Sector</th>
                 <th>Tags</th>
-                <th>Last Run</th>
-                <th>Agent Report</th>
+                <th>Last Run
+                  <i class="ti ti-info-circle" data-bs-toggle="tooltip" title="When the agent last checked this company. Its result below is from that run."></i>
+                </th>
+                <th>Agent Report
+                  <i class="ti ti-info-circle" data-bs-toggle="tooltip"
+                     title="What the last run found for the period: KPIs submitted, a valuation for the period, and required documents uploaded. Green: nothing missing. Red: something is. Click a result for the details."></i>
+                </th>
               </tr>
             </thead>
             <tbody>

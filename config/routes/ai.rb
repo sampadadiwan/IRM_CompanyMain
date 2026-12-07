@@ -21,6 +21,8 @@ resources :support_agents do
     get 'step_details'
     get 'deal_steps'
     get 'kyc_run_output'
+    # What one run produced (Execution History row, loaded when opened)
+    get 'execution_logs/:log_id/report', action: :execution_report, as: :execution_report
   end
 
   # Agent Schedule routes

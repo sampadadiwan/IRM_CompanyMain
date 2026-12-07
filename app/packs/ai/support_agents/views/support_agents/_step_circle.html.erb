@@ -22,6 +22,9 @@
 <div id="step_<%= step_num %>"
      class="text-center"
      style="cursor: pointer; min-width: 60px;"
+     <%# Hover: the step's full name and what it found; click: the full details %>
+     title="<%= [step["label"], step["message"].presence || { "skipped" => "Not needed on this run", nil => "Not reached" }[status]].compact.join(" — ") %>"
+     data-bs-toggle="tooltip"
      data-action="click->support-agent-progress#toggleStepDetails"
      data-step-id="<%= step['id'] %>"
      data-step-num="<%= step_num %>">
@@ -32,7 +35,8 @@
   </div>
 
   <div class="small text-muted mt-1" style="font-size: 10px; line-height: 1.2;">
-    <%= step["short_label"] || step["label"]&.truncate(10) %>
+    <%# The whole name, wrapped — the saved short_label is a 10-character cut ("KYC Pre-Chec") that says nothing %>
+    <%= step["label"].presence || step["short_label"] %>
   </div>
 
   <div style="font-size: 9px;">
