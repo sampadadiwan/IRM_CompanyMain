@@ -561,11 +561,18 @@ module FormulaSandbox
       return unless name == :raise
 
       # raise is allowed only for the engine's own control-flow errors (SkipRule, CheckFailed, CheckWarning)
+      # or a message string (a plain RuntimeError)
       @errors << "raise of non-allowlisted error" unless raisable_argument?(node.arguments&.arguments&.first)
     end
 
     def raisable_argument?(arg)
       return true if arg.nil? # bare `raise` re-raises the current error
+
+      # C2-X14 — `raise "3 commitments have no unit type"` is the documented way to fail a run check
+      # (docs/modules/allocation/allocation_run_checks.md D2). A message raises a plain RuntimeError, and
+      # anything interpolated into it is still walked like the rest of the formula, so
+      # `raise "#{Pathname.new('/etc/passwd').read}"` stays refused (constant call Pathname.new).
+      return true if arg.is_a?(Prism::StringNode) || arg.is_a?(Prism::InterpolatedStringNode)
 
       if constant?(arg)
         @profile[:raisable].include?(constant_name(arg))

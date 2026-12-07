@@ -252,6 +252,15 @@ Feature: C2 - stored formulas are evaluated only after an allowlist check of the
     Then the text "return 0 if capital_commitment.nil?; puts 'debug'; 1" checked with profile "fund_formula" and locals "capital_commitment" passes
     And the text "begin; 1; rescue; 2; end" checked with profile "fund_formula" and locals "" is refused with "node RescueNode"
 
+  # C2-X14 — Edge case: a check may raise a message (the documented way to fail it), but the message cannot
+  # smuggle a read out, and raise takes no other error class than the engine's own
+  @security @rack_test
+  Scenario: C2-X14 raise with a message is allowed; what is interpolated into it is still checked
+    Then the text "raise '3 commitments have no unit type'" checked with profile "run_check" and locals "" passes
+    And the text "raise \"#{@fund.name} has no unit settings\"" checked with profile "run_check" and locals "" passes
+    And the text "raise \"#{Pathname.new('/etc/passwd').read}\"" checked with profile "run_check" and locals "" is refused with "constant call Pathname.new"
+    And the text "raise Pathname.new('/etc/passwd').read" checked with profile "run_check" and locals "" is refused with "raise of non-allowlisted error"
+
   # C2-X10 — Edge case: any custom field name reads through custom_fields, but Object's own methods do not
   @security @rack_test
   Scenario: C2-X10 Custom field readers versus Object methods

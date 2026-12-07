@@ -58,6 +58,8 @@ Feature: Allocation run pre-run and post-run checks
     When the "pre" checks are run for that allocation run
     Then check "The check" should have result "<result>" mentioning "<summary>"
 
+    # 1 / 0: a check that errors fails and keeps the error's class. (A typo such as @fund.no_such_method
+    # can no longer be saved at all: new formulas must pass the formula allowlist.)
     Examples:
       | formula                                                               | result  | summary                            |
       | @fund.present? && @end_date == Date.new(2024, 3, 31)                  | pass    | Passed                             |
@@ -67,7 +69,7 @@ Feature: Allocation run pre-run and post-run checks
       | check!(false, "Fund has no unit settings")                            | fail    | Fund has no unit settings          |
       | raise CheckWarning, "Valuations are stale"                            | warn    | Valuations are stale               |
       | raise SkipRule, "Not applicable to this fund"                         | skipped | Not applicable to this fund        |
-      | @fund.no_such_method                                                  | fail    | NoMethodError                      |
+      | 1 / 0                                                                 | fail    | ZeroDivisionError                  |
 
   @rack_test
   Scenario: Every check runs even after one fails

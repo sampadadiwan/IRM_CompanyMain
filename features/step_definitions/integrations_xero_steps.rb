@@ -537,7 +537,12 @@ end
 
 When("I change {string} Sales to {int} in the Xero console") do |month, amount|
   record = xero_records("MonthlyAmount").find { |r| r.fields["AccountCode"] == "200" && r.fields["Month"] == month_of(month).strftime("%Y-%m") }
-  visit integration_simulator_console_records_path(xero_conn, record_type: "MonthlyAmount", edit: record.id)
+  # Open the console page that holds the record, in the grid's own order. The Background seeds the four
+  # months up to the real date, so after "today is …" the grid can pass one page (25) and the record
+  # is not on page 1 (seen in December 2026).
+  ordered_ids = xero_records("MonthlyAmount").order(updated_at: :desc, id: :desc).pluck(:id)
+  page_no = (ordered_ids.index(record.id) / IntegrationSimulatorConsoleController::PAGE) + 1
+  visit integration_simulator_console_records_path(xero_conn, record_type: "MonthlyAmount", edit: record.id, page: page_no)
   find("#console_#{record.id}_Amount").set(amount.to_s)
   click_button "console_save_#{record.id}"
 end
