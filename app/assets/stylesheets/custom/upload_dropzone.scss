@@ -1,0 +1,254 @@
+// Multi-file upload drop zone (layouts/_multi_upload + multiple_upload_controller.js).
+//
+// Restyles Uppy v2's inline Dashboard: a compact dashed drop zone with an upload icon when
+// empty, a tinted state on hover / while dragging, and a plain list card once files are added.
+//
+// Every rule is scoped under `.upload-dropzone .uppy-Dashboard` for two reasons:
+//  - vendor/uppy.css is imported *after* custom/* in application.scss, so equal-specificity
+//    rules here would lose; the extra class wins without !important;
+//  - other Uppy widgets (single-file FileInput, StatusBar elsewhere) stay untouched.
+//
+// Colours are theme variables only, so light and dark mode both follow Bootstrap.
+
+// Icons are drawn as CSS masks so they take the theme colour from `background-color`
+$upload-dropzone-icon-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2'/%3E%3Cpath d='M7 9l5-5 5 5'/%3E%3Cpath d='M12 4v12'/%3E%3C/svg%3E");
+$upload-dropzone-icon-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2'/%3E%3Cpath d='M7 11l5 5 5-5'/%3E%3Cpath d='M12 4v12'/%3E%3C/svg%3E");
+$upload-dropzone-radius: 0.75rem;
+
+// A 44px tinted circle (::before) with the icon centred in it (::after), above the element's text.
+// The element must be positioned (the title sets relative; the drag hint is already absolute,
+// and must stay so — in flow it would push the drop zone down even while hidden).
+@mixin upload-dropzone-badge($icon) {
+  padding-top: 56px;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  &::before {
+    top: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: var(--bs-primary-bg-subtle);
+  }
+
+  &::after {
+    top: 11px;
+    width: 22px;
+    height: 22px;
+    background-color: var(--bs-primary);
+    -webkit-mask: $icon center / contain no-repeat;
+    mask: $icon center / contain no-repeat;
+  }
+}
+
+.upload-dropzone .uppy-Dashboard {
+  font-family: inherit;
+
+  // ---- Outer box: invisible while empty (the dashed zone is the box), a card once files exist
+  .uppy-Dashboard-inner {
+    background-color: transparent;
+    border: 0;
+    border-radius: $upload-dropzone-radius;
+  }
+
+  // ---- Empty state: the dashed drop zone
+  .uppy-Dashboard-AddFiles {
+    height: 100%;
+    margin: 0;
+    // --bs-border-color is too faint for a dashed line (and this theme's "secondary" is cyan);
+    // a translucent body colour is a neutral grey in both light and dark mode
+    border: 1.5px dashed rgba(var(--bs-body-color-rgb), 0.25);
+    border-radius: $upload-dropzone-radius;
+    background-color: var(--bs-tertiary-bg);
+    cursor: pointer; // multiple_upload_controller opens the picker on a click anywhere here
+    transition: border-color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+
+    &:hover {
+      border-color: rgba(var(--bs-primary-rgb), 0.6);
+      background-color: var(--bs-primary-bg-subtle);
+
+      .uppy-Dashboard-AddFiles-title::before { background-color: var(--bs-body-bg); }
+    }
+  }
+
+  .uppy-Dashboard-AddFiles-title {
+    @include upload-dropzone-badge($upload-dropzone-icon-up);
+    position: relative;
+    max-width: none;
+    margin: 0;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    color: var(--bs-body-color);
+    font-size: inherit;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: center;
+
+    button { font-weight: 400; }
+  }
+
+  .uppy-Dashboard-browse {
+    color: var(--bs-primary);
+
+    &:hover,
+    &:focus {
+      border-bottom: 0;
+      text-decoration: underline;
+    }
+  }
+
+  // Uppy only shows the note on tall Dashboards; the compact zone needs it too
+  .uppy-Dashboard-AddFiles-info {
+    display: block;
+    position: static;
+    margin-top: 0.25rem;
+    padding: 0;
+  }
+
+  .uppy-Dashboard-note {
+    max-width: none;
+    padding: 0 1rem;
+    color: var(--bs-secondary-color);
+    font-size: 0.8rem;
+  }
+
+  // ---- Dragging files over the zone
+  .uppy-Dashboard-dropFilesHereHint {
+    @include upload-dropzone-badge($upload-dropzone-icon-down);
+    inset: 0;
+    color: var(--bs-body-color);
+    font-size: inherit;
+    background-image: none;
+    background-color: var(--bs-primary-bg-subtle);
+    border: 1.5px solid var(--bs-primary);
+    border-radius: $upload-dropzone-radius;
+
+    // The badge sits above the text, in the vertical centre of the zone
+    &::before { top: calc(50% - 38px); background-color: var(--bs-body-bg); }
+    &::after { top: calc(50% - 27px); }
+  }
+
+  &.uppy-Dashboard--isDraggingOver .uppy-Dashboard-AddFiles { opacity: 0; }
+}
+
+// ---- Files added: a bordered list card (multiple_upload_controller toggles .has-files)
+.upload-dropzone.has-files .uppy-Dashboard {
+  .uppy-Dashboard-inner {
+    border: 1px solid var(--bs-border-color);
+    background-color: var(--bs-body-bg);
+    overflow: hidden;
+  }
+
+  // The status bar is rendered (1px, empty) even with no files; only draw its edge under a list
+  .uppy-StatusBar { border-top: 1px solid var(--bs-border-color-translucent); }
+
+  // "+ Add more" panel: the drop zone again, inside the card
+  .uppy-Dashboard-AddFilesPanel {
+    background-color: var(--bs-body-bg);
+
+    .uppy-Dashboard-AddFiles {
+      height: calc(100% - 40px - 1rem);
+      margin: 0.5rem;
+    }
+  }
+}
+
+.upload-dropzone .uppy-Dashboard {
+  // Header: "2 files uploaded" + "Add more"
+  .uppy-DashboardContent-bar {
+    height: 44px;
+    padding: 0 0.9rem;
+    color: var(--bs-body-color);
+    background-color: var(--bs-tertiary-bg);
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+
+  .uppy-DashboardContent-title {
+    font-size: inherit;
+    font-weight: 400;
+    color: var(--bs-body-color);
+  }
+
+  .uppy-DashboardContent-back,
+  .uppy-DashboardContent-addMore {
+    color: var(--bs-primary);
+    font-size: inherit;
+    font-weight: 400;
+  }
+
+  // Uppy shows the "Add more" caption only on wide Dashboards; the list layout keeps it narrow
+  .uppy-DashboardContent-addMore {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: auto;
+  }
+
+  .uppy-DashboardContent-addMoreCaption { display: inline; }
+
+  // One row per file: icon, name + size, progress ring / tick, remove
+  .uppy-Dashboard-files .uppy-Dashboard-Item {
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--bs-border-color-translucent);
+  }
+
+  .uppy-Dashboard-Item-preview {
+    width: 36px;
+    height: 36px;
+  }
+
+  // Uppy paints the tile in the file type's colour (inline style, hence !important); keep the
+  // tile neutral and let only the small type glyph carry colour
+  .uppy-Dashboard-Item-previewInnerWrap {
+    border-radius: 0.5rem;
+    box-shadow: none;
+    background-color: var(--bs-secondary-bg) !important;
+  }
+
+  .uppy-Dashboard-Item-previewIconBg { display: none; }
+
+  .uppy-Dashboard-Item-previewIcon {
+    width: 20px;
+    height: 20px;
+
+    svg { width: 100%; height: 100%; }
+  }
+
+  // Upload-complete tick (a hard-coded #1bb240 fill attribute; CSS outranks it)
+  .uppy-Dashboard-Item-progressIcon--circle circle { fill: var(--bs-success); }
+
+  .uppy-Dashboard-Item-name {
+    color: var(--bs-body-color);
+    font-size: inherit;
+    font-weight: 400;
+  }
+
+  .uppy-Dashboard-Item-status {
+    color: var(--bs-secondary-color);
+    font-size: 0.8rem;
+  }
+
+  // Overall status bar under the list: thin bar in the theme's primary, green when done
+  .uppy-StatusBar {
+    color: var(--bs-secondary-color);
+    background-color: var(--bs-body-bg);
+
+    &::before { background-color: var(--bs-secondary-bg); }
+  }
+
+  .uppy-StatusBar-progress { background-color: var(--bs-primary); }
+  .uppy-StatusBar.is-complete .uppy-StatusBar-progress { background-color: var(--bs-success); }
+  .uppy-StatusBar.is-error .uppy-StatusBar-progress { background-color: var(--bs-danger); }
+  .uppy-StatusBar.is-complete .uppy-StatusBar-statusIndicator { color: var(--bs-success); }
+  .uppy-StatusBar-statusPrimary { color: var(--bs-body-color); font-weight: 400; }
+
+  // Inline, Uppy's "Done" just clears the list (the uploaded files stay attached to the form),
+  // which reads like an undo. scaffolds.scss hid it for wide Dashboards; the list layout needs it too.
+  .uppy-StatusBar-actionBtn--done { display: none; }
+}

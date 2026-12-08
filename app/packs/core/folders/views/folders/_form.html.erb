@@ -26,36 +26,56 @@
         <%= form.select :parent_id, Folder.for(current_user).map{|f| [f.full_path, f.id]} ,{}, disabled: disabled, class: "form-control select2"  %>
       </div>
 
-      <div class="form-group nonpdf">
-        <%= form.label :orignal, "Allow Orignal Format Download" %>
-        <%= form.check_box :orignal, class: "form-check-input",
-                  data: {action: "click->docform#onOrignalChange"} %>
-        <small class="text-muted">Allow orignal format to be downloaded (No conversion or watermarking)</small>
+      <%# iOS toggles, same toggle-row markup as the user form. The nonpdf / pdfopts classes stay on
+          each row: docform_controller shows/hides rows by them. %>
+      <div class="toggle-row nonpdf">
+        <div>
+          <%= form.label :orignal, "Allow Orignal Format Download", class: "toggle-row-label" %>
+          <small class="form-text text-muted d-block">Allow orignal format to be downloaded (No conversion or watermarking)</small>
+        </div>
+        <label class="ios-toggle">
+          <%= form.check_box :orignal, class: "ios-toggle-input",
+                    data: {action: "click->docform#onOrignalChange"} %>
+          <span class="ios-toggle-slider"></span>
+        </label>
       </div>
 
-      <div class="form-group pdfopts">
-        <%= form.label :download, "Allow Download" %>
-        <%= form.check_box :download, class: "form-check-input",
-                data: {action: "click->docform#onPdfOptChange"}  %>
-        <small class="text-muted">Enable users to download this document</small>
+      <div class="toggle-row pdfopts">
+        <div>
+          <%= form.label :download, "Allow Download", class: "toggle-row-label" %>
+          <small class="form-text text-muted d-block">Enable users to download this document</small>
+        </div>
+        <label class="ios-toggle">
+          <%= form.check_box :download, class: "ios-toggle-input",
+                  data: {action: "click->docform#onPdfOptChange"} %>
+          <span class="ios-toggle-slider"></span>
+        </label>
       </div>
 
-      <div class="form-group pdfopts">
-        <%= form.label :printing, "Allow Printing" %>
-        <%= form.check_box :printing, class: "form-check-input",
-                data: {action: "click->docform#onPdfOptChange"} %>
-        <small class="text-muted">Enable users to print this document</small>
+      <div class="toggle-row pdfopts">
+        <div>
+          <%= form.label :printing, "Allow Printing", class: "toggle-row-label" %>
+          <small class="form-text text-muted d-block">Enable users to print this document</small>
+        </div>
+        <label class="ios-toggle">
+          <%= form.check_box :printing, class: "ios-toggle-input",
+                  data: {action: "click->docform#onPdfOptChange"} %>
+          <span class="ios-toggle-slider"></span>
+        </label>
       </div>
-
 
       <% if current_user.enable_ai_chat %>
-      <div class="form-group pdfopts">
-        <%= form.label :knowledge_base %>
-        <%= form.check_box :knowledge_base, class: "form-check-input" %>
-        <small class="text-muted">Enable users to chat with documents in this folder</small>
+      <div class="toggle-row pdfopts">
+        <div>
+          <%= form.label :knowledge_base, class: "toggle-row-label" %>
+          <small class="form-text text-muted d-block">Enable users to chat with documents in this folder</small>
+        </div>
+        <label class="ios-toggle">
+          <%= form.check_box :knowledge_base, class: "ios-toggle-input" %>
+          <span class="ios-toggle-slider"></span>
+        </label>
       </div>
       <% end %>
-
 
       <%= render "layouts/multi_upload", form: form, title: "Folder Documents",
                   for_model: "folder" %>
