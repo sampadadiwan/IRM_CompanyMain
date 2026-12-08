@@ -49,6 +49,36 @@ Feature: FormCustomField Validations
     And I save the form type
     Then the "Code" FCF should have validation rule "max_length" equal to "5"
 
+  # Unique is accepted only for Text, Long text, Number and Money (FormCustomField#validation_rules_consistent)
+  @ui
+  Scenario: The Unique switch is offered for a TextField and saved
+    Given the entity has a persisted TextField FCF named "Code" for "Investor"
+    When I visit the form type edit page for "Investor"
+    And I expand the validation rules panel for the "Code" custom field
+    Then the Unique switch should be visible within that panel
+    When I turn on the Unique switch
+    And I save the form type
+    Then the "Code" FCF should have validation rule "unique" equal to "true"
+
+  @ui
+  Scenario: The Unique switch is not offered for a CheckBox
+    Given the entity has a persisted CheckBox FCF named "Consent" for "Investor"
+    When I visit the form type edit page for "Investor"
+    And I expand the validation rules panel for the "Consent" custom field
+    Then the Unique switch should not be visible within that panel
+
+  # Was: the hidden switch stayed on and every save failed with "invalid keys for CheckBox: unique"
+  @ui
+  Scenario: Changing a Unique field to a Check box turns Unique off and the form saves
+    Given the entity has a persisted TextField FCF named "Code" for "Investor"
+    And the "Code" FCF has the Unique rule on
+    When I visit the form type edit page for "Investor"
+    And I expand the validation rules panel for the "Code" custom field
+    And I change the type of the "Code" custom field to "Check box"
+    Then the Unique switch should not be visible within that panel
+    When I save the form type
+    Then the "Code" FCF should be saved as a CheckBox with no Unique rule
+
   # ── Data Capture: WITHOUT validation rules — anything is accepted ─────────
   # These confirm that the absence of validation_rules does not block any value.
 

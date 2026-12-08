@@ -187,6 +187,16 @@ h1 {
   cursor: pointer;
 }
 
+// Older toggle markup inside a form group: `form .form-group label { display: unset }` made it inline (the
+// box collapsed, only the knob showed, over the next text) and `form .nested-fields .form-group label
+// { width: 100% }` stretched the track across the column. Put its fixed box back. The newer
+// .ios-toggle__track component is not matched and keeps its inline-flex.
+form .form-group label.ios-toggle:has(> .ios-toggle-slider) {
+  display: inline-block;
+  width: 48px;
+  height: 28px;
+}
+
 .ios-toggle-input {
   position: absolute !important;
   width: 1px !important;

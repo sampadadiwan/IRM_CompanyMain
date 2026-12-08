@@ -230,13 +230,17 @@
             <%= f.number_field :vr_max_selections, class: "form-control", min: 0 %>
           </div>
 
-          <div class="form-group col-md-4">
-            <%= f.label :vr_unique, "Unique" %>
-            <label class="ios-toggle mb-0">
-              <%= f.check_box :vr_unique, class: "ios-toggle-input" %>
-              <span class="ios-toggle-slider"></span>
-            </label>
-            <small class="form-text text-muted">No two records can have the same value.</small>
+          <%# Same row as Required / Read only / Show in filter: label and meaning left, switch right. Not a
+              .form-group: the old `form .form-group label` rules there flattened the switch.
+              Only the types whose rules allow "unique" (FormCustomField#validation_rules_consistent). %>
+          <div class="col-12 fcf-vr-textfield fcf-vr-textarea fcf-vr-numberfield fcf-vr-money">
+            <div class="fcf-rule">
+              <div><%= f.label :vr_unique, "Unique" %><div class="small text-muted">No two records can have the same value.</div></div>
+              <label class="ios-toggle mb-0">
+                <%= f.check_box :vr_unique, class: "ios-toggle-input" %>
+                <span class="ios-toggle-slider"></span>
+              </label>
+            </div>
           </div>
           <div class="form-group col-md-8">
             <%= f.label :vr_error_message, "Custom Error Message" %>

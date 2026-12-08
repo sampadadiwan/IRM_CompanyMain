@@ -120,7 +120,8 @@ end
 
 Then('the number-range inputs should not be visible within that panel') do
   within(@vr_panel) do
-    all(".fcf-vr-numberfield", visible: :all).each do |el|
+    # Number-only inputs: a row also meant for text fields (Unique) is rightly shown on a TextField
+    all(".fcf-vr-numberfield:not(.fcf-vr-textfield)", visible: :all).each do |el|
       expect(el).not_to be_visible,
         "Expected number-range input to be hidden for this field type but it was visible"
     end
@@ -226,4 +227,45 @@ end
 Then('I should see {string} on the page') do |text|
   # Default wait (15s), not 5s: under parallel load a redirected page can take longer to render visibly
   expect(page).to have_content(text)
+end
+
+# ── Unique switch: offered only where the type's rules allow "unique" ──────────
+# FormCustomField#validation_rules_consistent accepts "unique" only for TextField, TextArea, NumberField and Money.
+# The switch was offered on every type since #1427, so turning it on for e.g. a Check box failed the whole save
+# ("invalid keys for CheckBox: unique").
+
+# Through the model's own setter: it stores true (the check box only shows ticked for true or "1", not "true")
+Given('the {string} FCF has the Unique rule on') do |name|
+  fcf = @form_type.form_custom_fields.find_by!(name: FormCustomField.to_name(name))
+  fcf.update!(vr_unique: "1")
+end
+
+# The row is display:none (fcf-setup) on a type that cannot be unique, so its label is not visible
+Then('the Unique switch should be visible within that panel') do
+  expect(@vr_panel).to have_css("label", exact_text: "Unique", visible: true)
+end
+
+Then('the Unique switch should not be visible within that panel') do
+  expect(@vr_panel).to have_no_css("label", exact_text: "Unique", visible: true)
+end
+
+# Clicks the switch itself (its label wraps the hidden check box), as a person would
+When('I turn on the Unique switch') do
+  box = @vr_panel.find("input[type=checkbox][name$='[vr_unique]']", visible: :all)
+  box.find(:xpath, "..").click
+  expect(box).to be_checked
+end
+
+# Picks the type in the open field's Type dropdown by its label ("Check box", "Date", ...)
+When('I change the type of the {string} custom field to {string}') do |name, type_label|
+  fcf = @form_type.form_custom_fields.find_by!(name: FormCustomField.to_name(name))
+  find(".fcf-pane[data-fcf-key='#{fcf.id}']").find("[data-fcf-type]").select(type_label)
+end
+
+# The save went through: the editor shows no error box and the field holds the new type
+Then('the {string} FCF should be saved as a {word} with no Unique rule') do |name, field_type|
+  expect(page).to have_no_content("prohibited this form_type from being saved")
+  fcf = @form_type.form_custom_fields.find_by!(name: FormCustomField.to_name(name)).reload
+  expect(fcf.field_type).to eq(field_type)
+  expect(fcf.validation_rules || {}).not_to have_key("unique")
 end
