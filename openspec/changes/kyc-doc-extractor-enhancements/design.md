@@ -468,32 +468,31 @@ The new layout adds **pagination by document** — one page per known document (
 ┌──────────────────────────────────────────────────────────────┐
 │  IndividualKyc [Default]                          [+ Add Rule] │
 │                                                              │
-│  📄 Upload Tax ID                                            │
+│  📄 Upload Tax ID           [◀ Previous] Doc 1 of 5 [Next ▶]│
 │  2 rules configured                                          │
 │  ┌──────────────────────────────────────────────────────────┐ │
-│  │  Document     │ Extraction Prompt        │ Target  │ [×] │ │
-│  │  Upload Tax ID│ Extract the PAN number...│ PAN     │     │ │
-│  │  ☐ Cross-Verify                                          │ │
-│  │    Extract the same field from another document...        │ │
-│  │  ☐ Doc Age Limit                                         │ │
-│  │    Reject documents older than the specified months       │ │
+│  │  #  │ Document     │ Extraction Prompt     │ Target │ [×] │ │
+│  │  1. │ Upload Tax ID│ Extract the PAN...    │ PAN    │     │ │
+│  │  ☐ Cross-Verify — compare with another doc   [CML ▼]     │ │
+│  │    [Extract PAN from this CML document...               ] │ │
+│  │  ☐ Doc Age Limit — max document age          [6] mo.      │ │
 │  │───────────────────────────────────────────────────────────│ │
-│  │  Upload Tax ID│ Extract the full name... │ name    │     │ │
-│  │  ☐ Cross-Verify                                          │ │
-│  │  ☐ Doc Age Limit                                         │ │
+│  │  2. │ Upload Tax ID│ Extract the full...   │ name   │     │ │
+│  │  ☐ Cross-Verify — compare with another doc                │ │
+│  │  ☐ Doc Age Limit — max document age                       │ │
 │  └──────────────────────────────────────────────────────────┘ │
-│                                                              │
-│  [◀ Previous]        Document 1 of 5          [Next ▶]       │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 Key differences from old layout:
-- **Pagination by document** — one page per known document, Previous/Next buttons navigate. Only one page visible at a time — no wall of content.
+- **Pagination by document** — one page per known document, Previous/Next buttons navigate (inline with document heading). Only one page visible at a time — no wall of content.
 - **Page title** — each page shows the document name as heading with rule count.
-- **Same per-rule design** — each rule row has: Document dropdown | Extraction Prompt | Target Field | [×], with Cross-Verify and Doc Age Limit sub-rows below.
-- **Cross-verify is per-rule opt-in** — checkbox below each rule row. When checked, reveals XV doc dropdown + XV prompt. This is opt-in because each XV doc group costs an additional LLM call.
-- **Cross-verify prompt is configurable** — the admin can specify a different prompt for extraction from the XV document (e.g., "Extract the PAN from this CML"). Falls back to the extraction prompt if left blank.
-- **Freshness is per-rule** — Doc Age Limit checkbox + max_age_months input below each rule.
+- **Rule numbering** — each rule within a document page is numbered sequentially (1., 2., 3., ...). Numbers update dynamically when rules are added or removed.
+- **Same per-rule design** — each rule row has: # | Document dropdown | Extraction Prompt | Target Field | [×], with Cross-Verify and Doc Age Limit sub-rows below.
+- **Inline help text** — Cross-Verify and Doc Age Limit sub-rows show help text inline next to the checkbox label (e.g., "Cross-Verify — compare with another doc"), not on a separate line below. Saves vertical space.
+- **Cross-verify is per-rule opt-in** — checkbox below each rule row. When checked, reveals XV doc dropdown + XV prompt textarea. This is opt-in because each XV doc group costs an additional LLM call.
+- **Cross-verify prompt textarea** — wider textarea (rows="2") for the XV extraction prompt, spanning full width of the sub-row. The admin can specify a different prompt for extraction from the XV document. Falls back to the extraction prompt if left blank.
+- **Freshness is per-rule** — Doc Age Limit checkbox + max_age_months input, with help text inline next to the checkbox.
 - **"+ Add Rule"** adds a new rule to the currently visible document page (pre-selects the page's document).
 
 **Top-level settings (above the document pages):**

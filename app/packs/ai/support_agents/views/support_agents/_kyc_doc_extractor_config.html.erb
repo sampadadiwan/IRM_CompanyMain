@@ -123,24 +123,26 @@
             <table class="table table-bordered mb-0">
               <thead>
                 <tr>
-                  <th style="width:25%;">Document</th>
+                  <th style="width:30px;">#</th>
+                  <th style="width:22%;">Document</th>
                   <th>Extraction Prompt</th>
-                  <th style="width:20%;">Target Field</th>
+                  <th style="width:18%;">Target Field</th>
                   <th style="width:50px;"></th>
                 </tr>
               </thead>
               <tbody data-rules-body>
                 <% if doc_rules.empty? %>
                   <tr data-empty-row>
-                    <td colspan="4" class="text-muted text-center py-3">
+                    <td colspan="5" class="text-muted text-center py-3">
                       No rules configured for this document. Click "+ Add Rule" above.
                     </td>
                   </tr>
                 <% end %>
-                <% doc_rules.each do |rule| %>
+                <% doc_rules.each_with_index do |rule, rule_idx| %>
                   <% xv_checked = rule["cross_verify_doc"].present? %>
                   <% freshness_checked = [true, "true"].include?(rule["check_freshness"]) %>
                   <tr data-rule-row>
+                    <td class="text-center text-muted" data-rule-number><%= rule_idx + 1 %>.</td>
                     <td>
                       <select class="form-control form-control-sm"
                               data-field="doc_label"
@@ -171,9 +173,9 @@
                       </button>
                     </td>
                   </tr>
-                  <%# Cross-Verify sub-row — same design as original %>
+                  <%# Cross-Verify sub-row — help text below checkbox label %>
                   <tr data-xv-row>
-                    <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+                    <td colspan="5" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
                       <div class="d-flex align-items-center gap-2">
                         <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
                           <input type="checkbox" data-field="cross_verify_enabled"
@@ -193,19 +195,19 @@
                           </select>
                         </div>
                       </div>
+                      <div class="text-muted small mt-1" style="padding-left:1.25rem;">Compare with another document and flag mismatches</div>
                       <div style="<%= 'display:none;' unless xv_checked %>" data-xv-prompt-wrap class="mt-2">
-                        <textarea class="form-control form-control-sm" rows="1"
-                                  placeholder="e.g. Extract the PAN number from this document."
+                        <textarea class="form-control form-control-sm" rows="2"
+                                  placeholder="e.g. Extract the PAN number from this document. Reply with just the value."
                                   data-field="cross_verify_prompt"
                                   data-action="input->kyc-doc-extractor-config#syncConfig"
                                   style="margin-left:1.25rem; width:calc(100% - 1.25rem);"><%= rule["cross_verify_prompt"] %></textarea>
                       </div>
-                      <div class="text-muted small mt-1" style="padding-left:1.25rem;">Extract the same field from another document and compare values</div>
                     </td>
                   </tr>
-                  <%# Doc Age Limit sub-row — same design as original %>
+                  <%# Doc Age Limit sub-row — help text below checkbox label %>
                   <tr data-freshness-row>
-                    <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+                    <td colspan="5" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
                       <div class="d-flex align-items-center gap-2">
                         <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
                           <input type="checkbox" data-field="check_freshness"
@@ -240,6 +242,7 @@
     <%# Template for cloning new rows via Stimulus addRule action %>
     <template id="<%= template_id %>">
       <tr data-rule-row>
+        <td class="text-center text-muted" data-rule-number></td>
         <td>
           <select class="form-control form-control-sm"
                   data-field="doc_label"
@@ -268,9 +271,9 @@
           </button>
         </td>
       </tr>
-      <%# Cross-Verify sub-row template %>
+      <%# Cross-Verify sub-row template — help text below checkbox %>
       <tr data-xv-row>
-        <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+        <td colspan="5" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
           <div class="d-flex align-items-center gap-2">
             <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
               <input type="checkbox" data-field="cross_verify_enabled"
@@ -288,19 +291,19 @@
               </select>
             </div>
           </div>
+          <div class="text-muted small mt-1" style="padding-left:1.25rem;">Compare with another document and flag mismatches</div>
           <div style="display:none;" data-xv-prompt-wrap class="mt-2">
-            <textarea class="form-control form-control-sm" rows="1"
-                      placeholder="e.g. Extract the PAN number from this document."
+            <textarea class="form-control form-control-sm" rows="2"
+                      placeholder="e.g. Extract the PAN number from this document. Reply with just the value."
                       data-field="cross_verify_prompt"
                       data-action="input->kyc-doc-extractor-config#syncConfig"
                       style="margin-left:1.25rem; width:calc(100% - 1.25rem);"></textarea>
           </div>
-          <div class="text-muted small mt-1" style="padding-left:1.25rem;">Extract the same field from another document and compare values</div>
         </td>
       </tr>
-      <%# Doc Age Limit sub-row template %>
+      <%# Doc Age Limit sub-row template — help text below checkbox %>
       <tr data-freshness-row>
-        <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+        <td colspan="5" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
           <div class="d-flex align-items-center gap-2">
             <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
               <input type="checkbox" data-field="check_freshness"

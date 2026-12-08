@@ -68,11 +68,17 @@ export default class extends Controller {
 
       if (rules.length > 0) extractionRules[formTypeId] = rules
 
-      // Update rule counts on each document page header
+      // Update rule counts and sequential numbering on each document page
       container.querySelectorAll("[data-doc-page]").forEach(page => {
-        const count = page.querySelectorAll("tr[data-rule-row]").length
+        const pageRules = page.querySelectorAll("tr[data-rule-row]")
+        const count = pageRules.length
         const countEl = page.querySelector("[data-rule-count]")
         if (countEl) countEl.textContent = `${count} rule${count === 1 ? "" : "s"} configured`
+
+        pageRules.forEach((row, idx) => {
+          const numEl = row.querySelector("[data-rule-number]")
+          if (numEl) numEl.textContent = `${idx + 1}.`
+        })
       })
     })
 
@@ -179,7 +185,7 @@ export default class extends Controller {
     if (tbody && tbody.querySelectorAll("tr[data-rule-row]").length === 0) {
       const emptyRow = document.createElement("tr")
       emptyRow.setAttribute("data-empty-row", "")
-      emptyRow.innerHTML = `<td colspan="4" class="text-muted text-center py-3">No rules configured for this document. Click "+ Add Rule" above.</td>`
+      emptyRow.innerHTML = `<td colspan="5" class="text-muted text-center py-3">No rules configured for this document. Click "+ Add Rule" above.</td>`
       tbody.appendChild(emptyRow)
     }
 
