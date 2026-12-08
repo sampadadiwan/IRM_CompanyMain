@@ -58,8 +58,11 @@
       with its `# <ID> — …` comment and the header linking business-rules.md.
 - [ ] 1.14 UI review: the upload form error box beside `documents/_form`'s existing errors, and the card
       beside `documents/_fix_me` on `documents/show`; apply the UI self-review checklist.
-- [ ] 1.15 N+1 check: `PROSOPITE=1` run of the phase 1 features; read `log/prosopite.log` (truncate first,
+- [x] 1.15 N+1 check: `PROSOPITE=1` run of the phase 1 features; read `log/prosopite.log` (truncate first,
       never commit); fix every N+1 in this change's code.
+      Done 2026-12-08 in the phase 4 PROSOPITE=1 run (234/234, incl. template_check_upload/rules/drift/backfill/
+      generation): nothing in upload, generation or backfill; only one query per Support Assistant lookup when
+      a turn looks up the same template twice (bounded by the 25-lookups-per-answer cap).
 - [x] 1.16 Run the phase 1 features green before starting phase 2.
 
 ## 2. Generation gate
@@ -73,7 +76,10 @@
 - [x] 2.3 Write `features/documents/template_check_generation.feature` (H5–H8, E27–E29, E31–E34, X8).
 - [ ] 2.4 UI review: no screens changed in this phase (toast and email text only — check wording against
       the proposal's Behavior Rules).
-- [ ] 2.5 N+1 check under Prosopite for the phase 2 feature.
+- [x] 2.5 N+1 check under Prosopite for the phase 2 feature.
+      Done 2026-12-08 in the phase 4 PROSOPITE=1 run (234/234, incl. template_check_upload/rules/drift/backfill/
+      generation): nothing in upload, generation or backfill; only one query per Support Assistant lookup when
+      a turn looks up the same template twice (bounded by the 25-lookups-per-answer cap).
 - [x] 2.6 Run the phase 2 feature green before starting phase 3.
 
 ## 3. Support Assistant: check lookup, record check, guide, answer filter
@@ -139,14 +145,25 @@
 
 ## 5. Whole-change checks
 
-- [ ] 5.1 Coverage: every H/E/X ID in business-rules.md (H1–H16, E1–E61, X1–X20) has exactly one
+- [x] 5.1 Coverage: every H/E/X ID in business-rules.md (H1–H16, E1–E61, X1–X20) has exactly one
       `# <ID> —` scenario in features/, and every such comment has an ID row.
-- [ ] 5.2 Security checklist: each of the 24 rows in design.md's Security table is implemented as written
+      Done 2026-12-08: 100 rows, each with one scenario in the file its row names. E63 was a step inside the
+      drift scenario → its own scenario; a second E44 comment in template_check.feature removed.
+- [x] 5.2 Security checklist: each of the 24 rows in design.md's Security table is implemented as written
       and its test is green (or its `N/A — <reason>` still holds); Brakeman and bundler-audit clean for the
       change (docs/security/feature_security_checklist.md).
-- [ ] 5.3 Post-deploy steps: write `post_deploy_steps/add-sablon-template-check.md` from design.md's
+      Done 2026-12-08: all 24 rows checked in code; every test ID has its scenario (5.1) and ran green. Brakeman:
+      none of its 73 warnings is in a file of this change. bundler-audit: one advisory (websocket-driver 0.9.1,
+      also on main); this change adds no gems. Row 6: the job reloads by id, then re-checks check_template?.
+- [x] 5.3 Post-deploy steps: write `post_deploy_steps/add-sablon-template-check.md` from design.md's
       *Post-deploy steps* (tc-backfill-dry, tc-backfill, tc-cs-list, tc-qa); run
       `bin/rails post_deploy:lint` and `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/post_deploy_steps.feature` green.
-- [ ] 5.4 `bundle exec rubocop` clean on changed files (incl. `IRM/RelationBlankPresent`); Packwerk check
+      Done 2026-12-08: post_deploy:lint "all files well-formed"; post_deploy_steps.feature green. The backfill
+      steps are under `all` (staging_in + both production regions, as the design table says).
+- [x] 5.4 `bundle exec rubocop` clean on changed files (incl. `IRM/RelationBlankPresent`); Packwerk check
       clean (`core` references no `ai`/`funds` constant).
+      Done 2026-12-08: no new offenses (existing files: same count as main, template_fix_agent.rb one fewer;
+      db/schema*.rb are generated). Packwerk crashes on main too (ViewedBiesController defined in two packs), so
+      checked by hand: no core file in the change names an ai/funds constant; the funds generators are
+      registered from config/initializers/template_context_registry.rb.
 - [ ] 5.5 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off.

@@ -45,7 +45,6 @@ Feature: Support Assistant checks a document template
     And the Support Assistant answer does not show "capital_commitment_doc_generator"
 
   # H12 — Happy path: for Delta LLP (ubo_no 2) the UBO 2 condition is Yes and UBO 3 is No; no KYC values
-  # E44 — Edge case: the same lookup works with the KYC itself as the record
   Scenario: Condition value for Delta LLP
     Given the fund has a commitment from "Delta LLP" whose KYC is "verified"
     And "Delta LLP"'s KYC has the custom field "ubo_no" set to "2"

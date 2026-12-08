@@ -32,9 +32,12 @@ Scenario: Each rule's effect
   When the merge engine renders the template file "else_question" for a non-individual investor
   Then the rendered document does not contain "ELSE TEXT"
   And the rendered document contains "After"
-  # E63 — "=x:if" with no end is a value to the engine: it renders (rule 6 is listed, but does not stop)
-  When the merge engine renders the template file "equals_no_end" for a non-individual investor
-  Then the rendered document contains "STILL PRINTED"
   # E64 — "x:endif" is never the «x:endIf» the engine looks for: it refuses to render
   When the merge engine renders the template file "endif_lowercase" for a non-individual investor
   Then the merge engine refuses to render it
+
+# E63 — Edge case: "=x:if" with no end is a value to the engine, so it renders (rule 6 is listed, but does not
+# stop generation)
+Scenario: Equals sign on a section with no end
+  When the merge engine renders the template file "equals_no_end" for a non-individual investor
+  Then the rendered document contains "STILL PRINTED"
