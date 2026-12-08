@@ -59,6 +59,14 @@ class FormCustomFieldPolicy < ApplicationPolicy
     show?
   end
 
+  # A field's settings in the custom form editor (FormTypesController#field_pane): whoever may edit its form type,
+  # except that Calculation / GridColumns fields are CapHive support's only — the editor never lists them for anyone
+  # else (FormTypeEditorHelper#fcf_shown_in_editor?), so their settings must not be fetchable by URL either (LP-X1)
+  def editor_pane?
+    new_policy(record.form_type).edit? &&
+      (user.support? || FormCustomField::HIDDEN_FIELDS.exclude?(record.field_type))
+  end
+
   def update?
     show? && (record.field_type != "Calculation" || user.support?)
   end

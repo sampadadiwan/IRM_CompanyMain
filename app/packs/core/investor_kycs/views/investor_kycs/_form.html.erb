@@ -3,7 +3,7 @@
   # Compute dynamic step layout upfront so it can be used in both the nav and the form panels.
   # extra_step_numbers: sorted integers 4–9 for any non-regulatory custom fields assigned to those steps.
   # regulatory step is always last when present.
-  regulatory_custom_fields          = investor_kyc.form_type.present? ? investor_kyc.form_custom_fields.regulatory.includes(:rich_text_info) : []
+  regulatory_custom_fields          = investor_kyc.form_type.present? ? investor_kyc.form_custom_fields.regulatory : []
   show_regulatory_step              = regulatory_custom_fields.present? && !(current_user&.curr_role_investor? || params[:signed_id].present?)
   extra_step_numbers                = investor_kyc.form_type&.extra_step_numbers || []
   regulatory_display_step           = 3 + extra_step_numbers.count + 1

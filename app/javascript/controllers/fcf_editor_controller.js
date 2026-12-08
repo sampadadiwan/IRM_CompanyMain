@@ -5,8 +5,12 @@ import { Controller } from "@hotwired/stimulus"
 //
 // Only the screen is new. Each field is still a cocoon nested-fields pane holding its real form_custom_fields_attributes
 // inputs (form_types/_form_custom_fields). This controller shows one pane at a time and builds the friendlier widgets
-// — choice chips, number format, user picker — which write into those real inputs. With JavaScript off nothing here
-// runs: every pane shows, stacked, and the form still saves (the .fcf-js / .fcf-nojs classes, form_type_editor.scss).
+// — choice chips, number format, user picker — which write into those real inputs.
+//
+// A saved field's settings (the pane's body) are fetched when the field is first opened (loadBody,
+// FormTypesController#field_pane): the page carries only each pane's id, position and step inputs plus the facts the
+// list needs (data-fcf-facts). Rendering every field's settings up front made 236-field KYC forms take ~25 s to open.
+// So a pane is "loaded" or not, and fieldOf reads the facts until it is. What the editor does is unchanged.
 //
 // Nothing is written to a stored value unless the user changes it: opening and saving an untouched form submits
 // exactly what the old page did.
@@ -21,11 +25,12 @@ const USER_IDS_MAX = 50
 export default class extends Controller {
   static targets = ["pane", "list", "search", "count", "summary", "empty", "dirty", "discard", "reordered",
                     "leaveModal", "leaveCount"]
-  static values = { users: Array, steps: Array }
+  static values = { users: Array, steps: Array, conditions: Array }
 
   // Runs before the pane targets connect (Stimulus connects targets before connect())
   initialize() {
-    this.snapshots = new Map() // pane -> its inputs as first rendered (position aside), to count unsaved changes
+    this.snapshots = new Map() // pane -> its own inputs (id, step) as first rendered, to count unsaved changes
+    this.bodySnapshots = new Map() // pane -> its settings' inputs as first loaded
     this.positionSnapshots = new Map() // pane -> its position as first rendered
     this.newCount = 0
     this.ready = false
@@ -40,7 +45,6 @@ export default class extends Controller {
     this.onEdit = (event) => this.edited(event)
     this.element.addEventListener("input", this.onEdit)
     this.element.addEventListener("change", this.onEdit)
-    this.element.addEventListener("trix-change", this.onEdit)
 
     // The list is rebuilt often, so its clicks and drags are handled here once
     this.bindList()
@@ -86,7 +90,6 @@ export default class extends Controller {
   disconnect() {
     this.element.removeEventListener("input", this.onEdit)
     this.element.removeEventListener("change", this.onEdit)
-    this.element.removeEventListener("trix-change", this.onEdit)
     this.element.removeEventListener("keydown", this.onKeydown)
     this.form?.removeEventListener("submit", this.onSubmit)
     window.removeEventListener("beforeunload", this.onBeforeUnload)
@@ -101,10 +104,10 @@ export default class extends Controller {
   paneTargetConnected(pane) {
     // A new pane is a copy of cocoon's template, so it has no id: give it a key of its own
     if (!pane.dataset.fcfKey) pane.dataset.fcfKey = `new-${++this.newCount}`
-    this.initWidgets(pane)
-    this.applyType(pane)
-    this.snapshots.set(pane, this.serialize(pane))
+    this.snapshots.set(pane, this.serializeShell(pane))
     this.positionSnapshots.set(pane, this.position(pane).value)
+    // Settings rendered in the page (a new field, or a failed save's): set up now; the rest when they load
+    if (this.loaded(pane)) this.setupBody(pane)
     if (!this.ready) return
 
     // Added with Add Field: last in its step, opened, label focused
@@ -117,6 +120,7 @@ export default class extends Controller {
 
   paneTargetDisconnected(pane) {
     this.snapshots.delete(pane)
+    this.bodySnapshots.delete(pane)
     this.positionSnapshots.delete(pane)
     if (!this.ready) return
     this.renderList()
@@ -137,8 +141,95 @@ export default class extends Controller {
 
   userIds(pane) { return this.input(pane, "[data-fcf-user-ids]") }
 
-  // A field's facts, read from its inputs
+  // ── A field's settings, loaded when first opened ──────────────────────────────────────────────────────────
+
+  // Whether the pane's settings are in the page (rendered there, or fetched)
+  loaded(pane) { return pane.dataset.fcfLoaded === "true" }
+
+  // What the server says about a field whose settings are not loaded (FormTypeEditorHelper#fcf_facts)
+  facts(pane) {
+    pane.fcfFacts ||= JSON.parse(pane.dataset.fcfFacts || "{}")
+    return pane.fcfFacts
+  }
+
+  // The widgets, snapshot and step dropdown of settings just put in the page
+  setupBody(pane) {
+    this.initWidgets(pane)
+    this.applyType(pane)
+    // The step dropdown has no name: it shows the pane's own step input, which a drag may have changed already
+    this.syncStepSelect(pane)
+    this.bodySnapshots.set(pane, this.serializeBody(pane))
+  }
+
+  // Fetch a saved field's settings (FormTypesController#field_pane); once, however often it is opened
+  loadBody(pane) {
+    if (pane.fcfLoading) return
+    const body = this.input(pane, "[data-fcf-body]")
+    pane.fcfLoaderHtml ||= body.innerHTML
+    pane.fcfLoading = fetch(pane.dataset.fcfBodyUrl, { headers: { Accept: "text/html" }, credentials: "same-origin" })
+      .then((response) => {
+        // A refusal redirects (to the home page): not settings
+        if (!response.ok || response.redirected) throw new Error(`settings not loaded (${response.status})`)
+        return response.text()
+      })
+      .then((html) => {
+        body.innerHTML = html
+        pane.dataset.fcfLoaded = "true"
+        this.setupBody(pane)
+        // Validation as typed, as for the settings rendered with the page (client_side_validations bound those on load)
+        this.bindValidation(pane)
+        // Bootstrap tooltips in the new settings (tooltip_controller rescans on this event)
+        pane.dispatchEvent(new CustomEvent("tooltip:reinit", { bubbles: true }))
+        if (this.active === pane) this.showBody(pane)
+        this.updateDirty()
+      })
+      .catch(() => {
+        pane.fcfLoading = null
+        body.innerHTML = '<div class="alert alert-danger small">This field\'s settings could not be loaded. <a href="#" data-fcf-retry>Try again</a></div>'
+        body.querySelector("[data-fcf-retry]").addEventListener("click", (event) => {
+          event.preventDefault()
+          body.innerHTML = pane.fcfLoaderHtml
+          this.loadBody(pane)
+        })
+      })
+  }
+
+  // client_side_validations' input handlers on fetched settings — the same handlers it put on every field's inputs
+  // when they were all rendered with the page
+  bindValidation(pane) {
+    const csv = window.ClientSideValidations
+    if (!csv?.enablers?.input || !this.form?.ClientSideValidations) return
+    this.input(pane, "[data-fcf-body]").querySelectorAll("input[name], select[name], textarea[name]").forEach((el) => {
+      if (el.type !== "submit" && el.type !== "button") csv.enablers.input(el)
+    })
+  }
+
+  syncStepSelect(pane) {
+    const select = this.input(pane, "[data-fcf-step-select]")
+    if (select) select.value = this.input(pane, "[data-fcf-step]").value
+  }
+
+  // A field's choices: from its chips once loaded, else read from its stored meta_data the same way
+  choicesOf(pane) {
+    return this.loaded(pane) ? (pane.fcfChoices || []) : parseChoices(this.facts(pane).meta || "").choices
+  }
+
+  // A field's facts: read from its inputs once its settings are loaded, else from the server's facts
   fieldOf(pane) {
+    if (!this.loaded(pane)) {
+      const facts = this.facts(pane)
+      return {
+        ...facts,
+        key: pane.dataset.fcfKey,
+        step: this.input(pane, "[data-fcf-step]").value,
+        position: parseInt(this.position(pane).value, 10),
+        internal: pane.dataset.fcfInternal === "true",
+        error: pane.dataset.fcfError === "true",
+        isNew: pane.dataset.fcfPersisted !== "true",
+        // Remove is in the settings, so a field not loaded is not being removed
+        removed: false
+      }
+    }
     const typeSelect = this.input(pane, "[data-fcf-type]")
     const name = this.input(pane, "[data-fcf-name]")?.dataset.fcfName || this.input(pane, "[data-fcf-name-input]")?.value || ""
     return {
@@ -174,12 +265,18 @@ export default class extends Controller {
     this.emptyTarget.classList.toggle("d-none", this.panes().length > 0)
     if (!pane) return
 
-    // The pane's lists depend on the other fields, which may have changed since it was last open
+    // Keep Turbo's own history state (null would make Back a full reload)
+    history.replaceState(history.state, "", `#field-${pane.dataset.fcfKey}`)
+    // Settings not loaded yet: fetch them (the loader shows meanwhile); they are shown when they arrive
+    if (this.loaded(pane)) this.showBody(pane)
+    else this.loadBody(pane)
+  }
+
+  // An opened field's lists depend on the other fields, which may have changed since it was last open
+  showBody(pane) {
     this.buildConditionOptions(pane)
     this.buildUserPicker(pane)
     this.renderPreview(pane)
-    // Keep Turbo's own history state (null would make Back a full reload)
-    history.replaceState(history.state, "", `#field-${pane.dataset.fcfKey}`)
   }
 
   // ── The list ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -308,6 +405,7 @@ export default class extends Controller {
     }
     order.splice(index, 0, dragged)
     this.input(dragged, "[data-fcf-step]").value = step
+    this.syncStepSelect(dragged)
     // Only the step it lands in is renumbered. Single-page forms show every field by position whatever its step, so
     // renumbering the whole list would also move fields in other steps on those forms
     this.renumber(order.filter((pane) => this.input(pane, "[data-fcf-step]").value === step))
@@ -377,7 +475,12 @@ export default class extends Controller {
     this.renderPreview(pane)
   }
 
-  stepChanged() { this.renderList() }
+  // The step dropdown writes the pane's own step input (the one submitted), then the list regroups
+  stepChanged(event) {
+    const pane = this.paneOf(event.target)
+    this.input(pane, "[data-fcf-step]").value = event.target.value
+    this.renderList()
+  }
 
   // Required and Read only cannot both be on (FormCustomField#read_only_and_required): turning one on turns the other off
   flagChanged(event) {
@@ -433,13 +536,9 @@ export default class extends Controller {
     pane.dataset.fcfRawNeeded = "false"
 
     if (OPTION_TYPES.includes(type)) {
-      // Ruby's split(",") keeps a leading blank (start with nothing picked) and drops trailing ones
-      const parts = value.split(",").map((s) => s.trim())
-      while (parts.length && parts[parts.length - 1] === "") parts.pop()
-      const blankFirst = parts[0] === "" && parts.length > 0
-      const choices = blankFirst ? parts.slice(1) : parts
-      if (choices.some((c) => c === "")) pane.dataset.fcfRawNeeded = "true"
-      pane.fcfChoices = choices.filter((c) => c !== "")
+      const { blankFirst, choices, hasBlank } = parseChoices(value)
+      if (hasBlank) pane.dataset.fcfRawNeeded = "true"
+      pane.fcfChoices = choices
       this.input(pane, "[data-fcf-blank-first]").checked = blankFirst
       this.renderChips(pane)
     } else if (type === "NumberField") {
@@ -511,7 +610,7 @@ export default class extends Controller {
     const rules = [...pane.querySelectorAll("[data-fcf-checks] input, [data-fcf-checks] select")]
       .some((el) => (el.type === "checkbox" ? el.checked : el.type !== "hidden" && el.value !== ""))
     if (rules) this.input(pane, "[data-fcf-checks]").classList.add("open")
-    const info = pane.querySelector("[data-fcf-info] input[type=hidden]")
+    const info = this.input(pane, "[data-fcf-info-text]")
     if (info && info.value.trim() !== "") this.input(pane, "[data-fcf-info]").classList.add("open")
   }
 
@@ -579,14 +678,16 @@ export default class extends Controller {
     const select = this.input(pane, "[data-fcf-condition-on]")
     const current = select.value
     const own = this.fieldOf(pane).name
-    // The server's list (FormTypeEditorHelper#fcf_condition_options) also holds fields this page hides, e.g.
-    // calculations — keep it, and add the fields added here but not saved yet
-    pane.fcfServerConditions ||= [...select.options].map((option) => [option.text, option.value])
-    const options = [...pane.fcfServerConditions]
+    // The server's list, sent once for the whole form (conditions value, FormTypeEditorHelper#fcf_condition_fields):
+    // it also holds fields this page hides, e.g. calculations. Each pane is rendered with only its current choice —
+    // the full list in every pane was N×N options and froze large forms
+    const options = [["— always —", ""], ...this.conditionsValue.filter(([, name]) => name !== own)]
+    const names = new Set(options.map(([, name]) => name))
+    // Then the fields added here but not saved yet
     this.orderedPanes().filter((p) => p !== pane && !p.classList.contains("fcf-removed")).map((p) => this.fieldOf(p))
-      .filter((f) => f.name && f.name !== own && !options.some(([, name]) => name === f.name))
-      .forEach((f) => options.push([f.label || f.name, f.name]))
-    if (current && !options.some(([, name]) => name === current)) options.push([`${current} (not a field on this form)`, current])
+      .filter((f) => f.name && f.name !== own && !names.has(f.name))
+      .forEach((f) => { options.push([f.label || f.name, f.name]); names.add(f.name) })
+    if (current && !names.has(current)) options.push([`${current} (not a field on this form)`, current])
     select.innerHTML = options.map(([label, name]) => `<option value="${esc(name)}">${esc(label)}</option>`).join("")
     select.value = current
     this.updateConditionDatalist(pane)
@@ -600,7 +701,7 @@ export default class extends Controller {
     pane.querySelectorAll("[data-fcf-condition-part]").forEach((el) => el.classList.toggle("fcf-dim", on === ""))
     const value = this.input(pane, "[data-fcf-condition-value]")
     const parent = this.panes().find((p) => this.fieldOf(p).name === on)
-    const choices = parent && OPTION_TYPES.includes(this.fieldOf(parent).type) ? (parent.fcfChoices || []) : []
+    const choices = parent && OPTION_TYPES.includes(this.fieldOf(parent).type) ? this.choicesOf(parent) : []
     let list = pane.querySelector("datalist[data-fcf-condition-list]")
     if (!list) {
       list = document.createElement("datalist")
@@ -723,13 +824,21 @@ export default class extends Controller {
 
   // ── Unsaved changes ───────────────────────────────────────────────────────────────────────────────────────
 
-  // A pane's submitted inputs as one string; widgets have no name, so only stored values count. Position is left out:
-  // one drag renumbers several fields, and is counted once (dirtyCount)
-  serialize(root) {
-    return [...root.querySelectorAll("input[name], select[name], textarea[name]")]
+  // Submitted inputs as one string; widgets have no name, so only stored values count. Position is left out: one drag
+  // renumbers several fields, and is counted once (dirtyCount)
+  serialize(elements) {
+    return [...elements]
       .filter((el) => !el.name.endsWith("[position]"))
       .map((el) => `${el.name}=${el.type === "checkbox" || el.type === "radio" ? el.checked : el.value}`)
       .join("&")
+  }
+
+  // The pane's own inputs (step; position is counted apart) — in the page whether or not its settings are loaded
+  serializeShell(pane) { return this.serialize(pane.querySelectorAll(":scope > input[name]")) }
+
+  // The settings' inputs, once loaded
+  serializeBody(pane) {
+    return this.serialize(this.input(pane, "[data-fcf-body]").querySelectorAll("input[name], select[name], textarea[name]"))
   }
 
   // The form's own inputs above the fields: Form for, Tag (and the debug-only regulatory env)
@@ -742,8 +851,10 @@ export default class extends Controller {
     let count = this.serializeHeader() !== this.headerSnapshot ? 1 : 0
     let reordered = false
     this.panes().forEach((pane) => {
-      // A new field is a change; so is any edited one
-      if (pane.dataset.fcfPersisted !== "true" || this.serialize(pane) !== this.snapshots.get(pane)) count += 1
+      // A new field is a change; so is any edited one — its step, or its settings once loaded
+      const edited = this.serializeShell(pane) !== this.snapshots.get(pane) ||
+        (this.bodySnapshots.has(pane) && this.serializeBody(pane) !== this.bodySnapshots.get(pane))
+      if (pane.dataset.fcfPersisted !== "true" || edited) count += 1
       if (pane.dataset.fcfPersisted === "true" && this.position(pane).value !== this.positionSnapshots.get(pane)) reordered = true
     })
     // A new order is one change, however many fields it renumbered
@@ -777,6 +888,16 @@ export default class extends Controller {
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+// Choices stored in meta_data as "A,B,C" (",A,B" = start with nothing picked). Ruby's split(",") keeps a leading blank
+// and drops trailing ones; a blank between two choices is something the chips cannot show (hasBlank)
+function parseChoices(value) {
+  const parts = value.split(",").map((s) => s.trim())
+  while (parts.length && parts[parts.length - 1] === "") parts.pop()
+  const blankFirst = parts[0] === "" && parts.length > 0
+  const choices = blankFirst ? parts.slice(1) : parts
+  return { blankFirst, choices: choices.filter((c) => c !== ""), hasBlank: choices.some((c) => c === "") }
+}
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]))

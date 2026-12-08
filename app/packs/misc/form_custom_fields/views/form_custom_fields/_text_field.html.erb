@@ -1,17 +1,6 @@
 <div class="form-group <%= field.form_class(current_user) %>" <%= field.data_attributes&.html_safe %> <%= field.data_attributes&.html_safe %> >
     <%= f.label field.name, field.human_label %>
-    <% if field.info.present? %>
-        <%= tag.i "",                                                     # empty <i> element
-         class:    "ti ti-info-triangle text-primary",
-         role:     "button",
-         tabindex: 0,
-         data: {
-           bs_toggle:    "tooltip",
-           bs_html:      true,                                   # ← allow HTML
-           bs_custom_class: "wide-tooltip",
-           bs_title:     field.info.body.to_html                # sanitised HTML
-         } %>
-   <% end %>
+    <%= custom_field_info_icon(field) %>
 
     <% vr = field.validation_rules || {} %>
     <%= f.text_field field.name, class: "form-control custom_field",

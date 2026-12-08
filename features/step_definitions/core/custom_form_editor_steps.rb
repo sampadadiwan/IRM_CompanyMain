@@ -265,3 +265,121 @@ end
 Then('the {string} field\'s type is {string}') do |label, field_type|
   expect(cfe_field(label).field_type).to eq(field_type)
 end
+
+# ── Large forms (FTE-H1, FTE-H2, FTE-H3, FTE-E1) ───────────────────────────────────────────────────────────────
+
+# The field's "More information" (FormCustomField#info, plain text)
+Given('the {string} custom form\'s {string} field has the information {string}') do |_class_name, label, text|
+  cfe_field(label).update_column(:info, text)
+end
+
+Given('the {string} custom form\'s {string} field shows only when {string} {string} {string}') do |_class_name, label, condition_on, criteria, value|
+  cfe_field(label).update_columns(condition_on:, condition_criteria: criteria, condition_params: value, condition_state: "show")
+end
+
+# Trix editors anywhere in the custom form editor, hidden panes included (there should be none: each one started on
+# load costs a full-page layout)
+Then('the form editor has {int} rich text editor(s)') do |count|
+  expect(page).to have_css(".fcf-editor trix-editor", count:, visible: :all)
+end
+
+# The open field's "More information" box is open (it holds text) and shows that text
+Then('the open field\'s more information shows {string}') do |text|
+  expect(find(".fcf-pane.active [data-fcf-info-text]").value).to eq(text)
+end
+
+Then('the form editor shows no unsaved changes') do
+  expect(find("[data-fcf-editor-target='dirty']", visible: :all).text.strip).to eq("")
+end
+
+When('I write {string} as the field\'s more information in the form editor') do |text|
+  within(".fcf-pane.active") do
+    click_on "More information about this field"
+    find("[data-fcf-info-text]").fill_in(with: text)
+  end
+end
+
+Then('the {string} field\'s information is {string}') do |label, text|
+  expect(cfe_field(label).info).to eq(text)
+end
+
+# The record's own form: a new stakeholder of this entity, with the Investor custom form's fields
+When('I open the new investor form') do
+  visit new_investor_path('investor[entity_id]': @entity.id)
+  expect(page).to have_css("label", text: "Founder")
+end
+
+# The ⓘ rendered right after the field's label (FormTypeHelper#custom_field_info_icon)
+When('I hover the information icon beside {string}') do |label|
+  find(:xpath, "//label[normalize-space()='#{label}']/following-sibling::i[contains(@class,'ti-info-triangle')][1]").hover
+end
+
+# Shown as text: the typed tags appear as characters, and no element is made from them
+Then('the tooltip reads {string} with no markup rendered') do |text|
+  tip = find(".tooltip.field-info-tooltip .tooltip-inner")
+  expect(tip.text).to eq(text)
+  expect(tip).to have_no_css("b")
+end
+
+# Settings in the page: the open field's (fetched once it is opened), none of the others' — they hold only their id,
+# position and step until opened (FormTypesController#field_pane)
+Then('only the open field\'s settings are in the page') do
+  expect(page).to have_css(".fcf-pane.active [data-fcf-label]")
+  expect(page).to have_css(".fcf-pane [data-fcf-label]", count: 1, visible: :all)
+  expect(page).to have_css(".fcf-pane[data-fcf-loaded='false']", minimum: 1, visible: :all)
+end
+
+Then('{int} fields\' settings are in the page') do |count|
+  expect(page).to have_css(".fcf-pane [data-fcf-label]", count:, visible: :all)
+end
+
+# ── Field settings load when opened (LP-*) ───────────────────────────────────────────────────────────────────────
+
+# ?debug=1: CapHive support's view — the stored name is editable and a Support section shows
+When('I open the custom form editor for {string} with debug on') do |_class_name|
+  visit edit_form_type_path(@form_type, debug: 1)
+  expect(page).to have_css(".fcf-editor.fcf-ready")
+end
+
+When('I clear the stored name in the form editor') do
+  within(".fcf-pane.active") do
+    find("[data-fcf-name-input]").fill_in(with: "")
+    # Leaving the box is what client_side_validations validates on
+    find("[data-fcf-label]").click
+  end
+end
+
+# client_side_validations' inline message (ActionView form builder: .field_with_errors + label.message)
+Then('the open field shows the error {string} before saving') do |message|
+  expect(page).to have_css(".fcf-pane.active .field_with_errors label.message", text: message)
+end
+
+Then('the form editor\'s Only when offers {string}') do |labels|
+  # The open field's settings may still be arriving
+  select = find(".fcf-pane.active [data-fcf-condition-on]")
+  options = select.all("option").map { |o| o.text.strip }
+  expect(options).to eq(["— always —"] + labels.split(",").map(&:strip))
+end
+
+Then('the open field shows the Support settings and an editable stored name') do
+  within(".fcf-pane.active") do
+    expect(page).to have_css("h6", text: "Support")
+    expect(page).to have_css("[data-fcf-name-input]")
+  end
+end
+
+# LP-X1 — the browser asks for the settings URL directly (a non-support user; the editor never lists this field)
+When('I fetch the hidden calculation field\'s settings by URL') do
+  visit field_pane_form_type_path(@form_type, field_id: @hidden_fcf.id)
+end
+
+# LP-X2 — a form type and field of a firm the user does not belong to
+Given('another firm has a custom form with a field {string}') do |label|
+  other = FactoryBot.create(:entity, entity_type: "Investment Fund")
+  @other_form_type = other.form_types.create!(name: "Investor", tag: "Default")
+  @other_fcf = @other_form_type.form_custom_fields.create!(name: FormCustomField.to_name(label), label:, field_type: "TextField")
+end
+
+When('I fetch that firm\'s field settings by URL') do
+  visit field_pane_form_type_path(@other_form_type, field_id: @other_fcf.id)
+end

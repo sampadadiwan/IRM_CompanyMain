@@ -87,17 +87,16 @@ When('I visit the form type edit page for {string}') do |class_name|
 end
 
 # Opens the field's "More checks" (validation rules) in the custom form editor and keeps that block as @vr_panel for
-# the scoped assertions below. In a browser the editor shows one field at a time, so the field is first opened from
-# the list; rack_test runs no JavaScript, so every field's checks are already on the page.
+# the scoped assertions below. The editor shows one field at a time and fetches a field's settings when it is opened
+# (FormTypesController#field_pane), so the field is opened from the list first — in a browser: there is nothing to
+# open without JavaScript.
 When('I expand the validation rules panel for the {string} custom field') do |name|
   fcf = @form_type.form_custom_fields.find_by!(name: FormCustomField.to_name(name))
   pane = find(".fcf-pane[data-fcf-key='#{fcf.id}']", visible: :all)
-  unless Capybara.current_driver == :rack_test
-    find("[data-fcf-row][data-key='#{fcf.id}']").click
-    # The checks start open when the field already has a rule; only open them when closed
-    checks = pane.find("[data-fcf-checks]", visible: :all)
-    pane.find("[data-fcf-checks-toggle]").click unless checks[:class].to_s.split.include?("open")
-  end
+  find("[data-fcf-row][data-key='#{fcf.id}']").click
+  # The checks start open when the field already has a rule; only open them when closed (waits for the settings)
+  checks = pane.find("[data-fcf-checks]", visible: :all)
+  pane.find("[data-fcf-checks-toggle]").click unless checks[:class].to_s.split.include?("open")
   @vr_panel = pane.find("[data-fcf-checks]", visible: :all)
 end
 

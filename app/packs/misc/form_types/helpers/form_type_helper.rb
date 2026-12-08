@@ -1,4 +1,14 @@
 module FormTypeHelper
+  # The ⓘ beside a custom field's label on the record's form, showing the field's "Additional information" on hover.
+  # info is plain text (it was rich text, but only ever held plain sentences): no bs_html, so Bootstrap shows the
+  # title as text, never as markup; .field-info-tooltip keeps its line breaks. Nothing when it is blank.
+  def custom_field_info_icon(field)
+    return if field.info.blank?
+
+    tag.i("", class: "ti ti-info-triangle text-primary", role: "button", tabindex: 0,
+              data: { bs_toggle: "tooltip", bs_custom_class: "wide-tooltip field-info-tooltip", bs_title: field.info })
+  end
+
   # model: the model that has the form_type
   # form: the form object
   # step: the step of the form; only multi-step/wizard forms should pass this to render one
@@ -20,7 +30,7 @@ module FormTypeHelper
                   step.to_s # :one → "one", "end" → "end"
                 end
 
-    fields = custom_fields.presence || model.form_type.form_custom_fields.includes(:rich_text_info).visible.not_regulatory
+    fields = custom_fields.presence || model.form_type.form_custom_fields.visible.not_regulatory
 
     fields = fields.where(step: step_name) if step_name.present?
     fields = fields.where.not(name: except) if except.present? && fields.respond_to?(:where)
