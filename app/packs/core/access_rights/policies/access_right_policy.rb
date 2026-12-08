@@ -4,7 +4,8 @@ class AccessRightPolicy < ApplicationPolicy
   end
 
   def show?
-    belongs_to_entity?(user, record) || support? || record.user_id == user.id || record.investor.investor_entity_id == user.entity_id
+    # Support only in firms it may act in (SUP-1)
+    belongs_to_entity?(user, record) || support_for?(record) || record.user_id == user.id || record.investor.investor_entity_id == user.entity_id
   end
 
   def create?
@@ -27,8 +28,9 @@ class AccessRightPolicy < ApplicationPolicy
     update?
   end
 
+  # Support only in firms it may act in (SUP-1)
   def destroy?
-    update? || support?
+    update? || support_for?(record)
   end
 
   # LA2 — in the /admin panel, granting, changing or removing access is for super users only;

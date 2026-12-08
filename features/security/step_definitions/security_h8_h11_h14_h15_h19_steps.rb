@@ -462,9 +462,14 @@ Given('I am signed in as an approver of another firm {string}') do |firm|
   kpi_sign_in_outsider(firm, "Investment Fund", :approver)
 end
 
-Given('I am signed in as a support user of another firm {string}') do |firm|
-  # Support approves as themselves (the 232 prod approvals by 2 support users)
+Given('I am signed in as a support user of another firm {string} mapped to the fund') do |firm|
+  # Support approves as themselves (the 232 prod approvals by 2 support users), in a fund firm it is
+  # mapped to: outside its own firm support needs a live mapping (FUNDS-COV-4, 2026-12-08)
   kpi_sign_in_outsider(firm, "Company", :support, :approver)
+  @entity.permissions.set(:enable_support)
+  @entity.save!
+  FactoryBot.create(:support_client_mapping, user: User.find_by!(entity_id: Entity.find_by!(name: firm).id),
+                                             entity: @entity, enabled: true, end_date: Time.zone.today + 1.year)
 end
 
 Given('I am signed in as an approver of my firm') do

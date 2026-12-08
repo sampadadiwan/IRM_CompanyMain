@@ -29,16 +29,15 @@ class TaskPolicy < ApplicationPolicy
     index?
   end
 
+  # Support sees every task (support-only ones too) in firms it may act in; everyone else, and
+  # support elsewhere, the usual create? test on tasks not meant for support (SUP-4)
   def show?
-    if support?
-      create?
-    else
-      create? && record.for_support == false
-    end
+    support_for?(record, record.owner) || (create? && record.for_support == false)
   end
 
   def create?
-    return true if support?
+    # Support only in firms it may act in: the task's and its owner's (SUP-4)
+    return true if support_for?(record, record.owner)
     return true if lp_query?
     return false unless belongs_to_entity?(user, record)
     # D: the parent is in one of the user's firms (funds_api_security_policy_plan.md)

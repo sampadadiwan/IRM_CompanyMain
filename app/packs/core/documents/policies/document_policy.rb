@@ -237,7 +237,8 @@ class DocumentPolicy < ApplicationPolicy
   def destroy?
     (permissioned_employee?(:destroy) &&
     !record.signed? && # cannot delete signed documents
-    (!record.sent_for_esign || record.esign_expired? || record.esign_failed? || record.esign_voided?)) || support?
+    (!record.sent_for_esign || record.esign_expired? || record.esign_failed? || record.esign_voided?)) ||
+      support_for?(record) # support only in firms it may act in (SUP-4)
   end
 
   # The owning firm's staff reading their own document: an employee of the document's firm (or of its

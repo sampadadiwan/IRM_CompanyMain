@@ -14,7 +14,8 @@ class AmlReportPolicy < ApplicationPolicy
   end
 
   def show?
-    (record.entity.entity_setting.aml_enabled? && record.investor_kyc && Pundit.policy(user, record.investor_kyc).permissioned_employee?(:investor_kyc_read)) || support?
+    (record.entity.entity_setting.aml_enabled? && record.investor_kyc && Pundit.policy(user, record.investor_kyc).permissioned_employee?(:investor_kyc_read)) ||
+      support_for?(record) # support only in firms it may act in (SUP-4)
   end
 
   def new?

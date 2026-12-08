@@ -81,12 +81,12 @@ Feature: KPI approval isolation - 2026-10 security review (H14)
     When I reject the second KPI by its address
     Then the KPI "EBITDA" should not exist in the database
 
-  # H14-H2 — Happy path: support still approves and rejects KPIs as themselves
+  # H14-H2 — Happy path: support mapped to the fund firm still approves and rejects KPIs as themselves
   @security @rack_test
   Scenario: H14-H2 A support user approves and rejects the fund's KPIs
     Given there is an unapproved KPI "name=Revenue;value=1000" for the company
     And there is an unapproved KPI "name=EBITDA;value=500" for the company as the second KPI
-    And I am signed in as a support user of another firm "CapHive Support"
+    And I am signed in as a support user of another firm "CapHive Support" mapped to the fund
     When I approve the KPI by its address
     Then the KPI "Revenue" should have "approved" status in the database
     When I reject the second KPI by its address

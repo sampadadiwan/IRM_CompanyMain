@@ -102,6 +102,30 @@ class ApplicationPolicy
                         .distinct.count(:entity_id) == firm_ids.size
   end
 
+  # The support switch of a single policy method (`... || support_for?(record)`), limited to the firms
+  # support may act in. A bare `support?` was true for any CapHive support user in any firm, and for a
+  # whole Login-as session (even one acting as an LP), whatever firm the record was in.
+  #  - Records in the user's own firm(s): as before. That keeps a switched support user, support in its
+  #    own firm, and a Login-as session inside the acted-as user's firm working unchanged.
+  #  - Records of other firms: only CapHive support on its own role with a live mapping to each firm
+  #    (support_mapped_to_firms?). A Login-as session never reaches outside the acted-as user's firm.
+  # Worked examples SUP-1..SUP-H3 — features/security/support_switch_mapped_firms.feature
+  def support_for?(*records)
+    # Not support at all: the switch never applied
+    return false unless user.support?
+
+    # The firms involved (an Entity is its own firm); one without a firm can't be matched
+    records = records.flatten.compact
+    firm_ids = records.map { |r| r.is_a?(Entity) ? r.id : r.try(:entity_id) }.uniq
+    return false if firm_ids.empty? || firm_ids.include?(nil)
+
+    # SUP-H1/H2 — the user's own firm(s): unchanged
+    return true if firm_ids.all? { |firm_id| users_firm?(user, firm_id) }
+
+    # SUP-1..SUP-4 — another firm: mapped support only, never a Login-as session
+    support_mapped_to_firms?(records)
+  end
+
   def belongs_to_investor_entity?(user, record)
     user.entity_id == record.investor&.investor_entity_id if record.respond_to?(:investor)
   end

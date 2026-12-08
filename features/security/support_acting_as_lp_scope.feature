@@ -1,10 +1,10 @@
 @funds @security
 Feature: Support signed in as an LP sees only that LP's records (coverage review 2026-12-08, access.md gap 1)
-  A CapHive support user who uses Login as on an LP gets the LP's own rights only (PE1). Today
-  ApplicationPolicy#permissioned_employee? ends in `else support?`, and User#support? is true while
-  support_user_id is set (the acting session) or the user holds the support role. So for any record
-  outside the user's own firm, the employee branch answers "yes" for support — whatever the firm and
-  whatever the support user's client mappings.
+  A CapHive support user who uses Login as on an LP gets the LP's own rights only (PE1).
+  ApplicationPolicy#permissioned_employee? used to end in `else support?`, true for a whole Login-as
+  session and for any support user, whatever the firm. Since 2026-12-08 it ends in
+  support_mapped_to_firms?: outside the user's own firm only support on its own role with a live
+  mapping gets in, and a Login-as session never does.
   People: Anita (CapHive support, authenticator) from the two-factor cast; Kiran and Meera, LPs of
   "Sahyadri Fund I" at "Sahyadri Capital"; "Western Ghats Ventures", a firm Anita has no mapping to.
 

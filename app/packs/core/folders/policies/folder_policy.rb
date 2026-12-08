@@ -33,7 +33,8 @@ class FolderPolicy < ApplicationPolicy
   end
 
   def update?
-    (create? || support?) && !record.system?
+    # Support only in firms it may act in (SUP-4)
+    (create? || support_for?(record)) && !record.system?
   end
 
   def generate_report?

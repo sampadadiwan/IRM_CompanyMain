@@ -124,7 +124,12 @@ migrate the others toward. `users_controller.rb#cross_site_link` evals a server-
 > an enabled, unexpired `SupportClientMapping` to the record's firm and every parent's firm, each firm
 > having `enable_support`. Cross-client work between mapped clients keeps working; reach into unmapped
 > firms, and an LP's Login-as session reaching other LPs' records, are closed. Tests FUNDS-COV-2/3/4 in
-> `features/security/support_acting_as_lp_scope.feature`. The text below is the original finding.
+> `features/security/support_acting_as_lp_scope.feature`. The same day the single-method switches
+> (`... || support?` in EntityPolicy, AccessRightPolicy, DocumentPolicy#destroy?, FolderPolicy,
+> InvestorKycPolicy, AmlReportPolicy, TaskPolicy, EmailBounceEventPolicy) became
+> `ApplicationPolicy#support_for?` — own firm as before, other firms mapped support only — and
+> `RolePolicy#destroy?` became super-only. Tests SUP-* in `features/security/support_switch_mapped_firms.feature`.
+> The text below is the original finding.
 
 > **Status: REQUIRED / accepted by design — do not "fix".** After review, a switched support user
 > keeping **both** `:support` and `:company_admin` is intentional. The `# user.remove_role(:support)`
