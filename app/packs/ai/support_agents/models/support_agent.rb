@@ -125,6 +125,21 @@ class SupportAgent < ApplicationRecord
     effective_model
   end
 
+  # The "about this agent" text on its card and General tab (steps as "•" lines, see
+  # SupportAgentsHelper#format_agent_description). From the agent's service class; chat-only agents
+  # (Customer Support) have no service class, so their chat provider's LONG_DESCRIPTION is used.
+  #
+  # @return [String, nil]
+  def long_description
+    # Step 1: the agent's own service class
+    agent_class = agent_type.to_s.safe_constantize
+    return agent_class::LONG_DESCRIPTION if agent_class&.const_defined?(:LONG_DESCRIPTION)
+
+    # Step 2: the chat provider that answers for it
+    provider = BaseChatProvider.provider_class_for(self)
+    provider::LONG_DESCRIPTION if provider.const_defined?(:LONG_DESCRIPTION, false)
+  end
+
   # Returns the list of starter questions surfaced as clickable chips in the
   # chat panel's welcome state. Each agent type provides its own set so the
   # generic chat UI can teach users what they can ask without per-host wiring.

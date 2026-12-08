@@ -161,6 +161,12 @@ Feature: Support Assistant on every page
     Then the Support Assistant opens wide and centred, ready to type
     And the Support Assistant offers this page "Golden Angels Fund I (Fund)"
 
+  # H — Happy path: Customer Support has no service class of its own, so its page used to show no steps.
+  # About This Agent now lists what a fund manager can ask it, each with an example (from its chat provider).
+  Scenario: The agent's page lists what you can ask the Support Assistant
+    When Meera opens the Customer Support agent's page
+    Then the agent's page lists what you can ask: "Why a figure is what it is, How to do something, Pass it to a person"
+
   # E52 — Edge case: on the Customer Support agent's own page, S opens that page's own window for it
   Scenario: S on the agent's own page
     When Meera opens the Customer Support agent's page

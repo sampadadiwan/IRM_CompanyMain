@@ -1116,6 +1116,14 @@ When("Meera opens the Customer Support agent's page") do
   visit support_agent_path(sa_agent)
 end
 
+# The About This Agent panel's numbered steps (SupportAgent#long_description)
+Then("the agent's page lists what you can ask: {string}") do |titles|
+  within("#general-tab") do
+    expect(page).to have_css(".agent-section-label", text: /what you can ask/i)
+    titles.split(",").map(&:strip).each { |title| expect(page).to have_css(".agent-step-title", text: title) }
+  end
+end
+
 Then("the Support Assistant opens, ready to type") do
   expect(page).to have_css("##{sa_frame}-question", visible: true, wait: 30)
   expect(page).to have_css("[data-support-assistant-window]", count: 1)

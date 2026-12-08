@@ -21,6 +21,31 @@ class FmCsChatProvider < BaseChatProvider
   # D11 — room for a data lookup, a code search and a read per step of a "why" answer (spike 0.2: 20)
   MAX_TOOL_CALLS = 25
 
+  # What the agent's card and General tab say it does (SupportAgent#long_description): each "•" line is
+  # a numbered step, "Title — example" — here the kinds of question a fund manager can ask, each with
+  # one example and what the assistant does with it. Kept in step with system_prompt below.
+  LONG_DESCRIPTION = <<~DESC
+    The Support Assistant window: ask it about your own funds and investors, in plain words. It looks up
+    your real records (only what you are allowed to see), checks how CapHive works the answer out, and
+    explains it. It only explains — it never changes anything.
+
+    What you can ask:
+    • Why a figure is what it is — "Why is Investor A's unfunded commitment what it is?" It looks up the
+      commitment and the calls on it and shows the working.
+    • Why something did or didn't happen — "Why didn't Investor B get the call notice for Drawdown 5?" It
+      checks that investor's remittance and its emails, and names the reason: the call is not approved, the
+      notice is awaiting approval, no contact is subscribed, or the email bounced.
+    • How a calculation works — "How is the management fee worked out for this fund?" It explains the rule
+      in business terms, with this fund's own figures.
+    • How to do something — "How do I send a distribution notice?" It answers from the user guides, with
+      the menu and button names you will see.
+    • About the page you are on — Keep the page chip on and ask "Why is this total different from last
+      quarter?"; it knows which record you are looking at.
+    • Find records — "Show the open tasks for Growth Fund." Each record in the answer is a link you can open.
+    • Pass it to a person — When it can't find the answer, it offers to send your question to the CapHive
+      support team, with a summary of what you asked.
+  DESC
+
   # The empty chat's suggestions: the "why" questions it is for
   SUGGESTED_QUESTIONS = [
     "Why is this investor's unfunded commitment what it is?",
