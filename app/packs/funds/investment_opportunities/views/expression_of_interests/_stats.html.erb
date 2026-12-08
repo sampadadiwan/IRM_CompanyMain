@@ -8,6 +8,7 @@
     }
   %>
 
+<%# eoi_stat_counts: all five numbers from one query (was a COUNT per card) %>
 <div class="row">
   <% eoi_types.each do |type, data| %>
     <div class="col">
@@ -16,7 +17,7 @@
           <div class="card-body">
             <div class="d-flex align-items-center">
               <div>
-                <h3 class="fs-8"><%= policy_scope(@expression_of_interests.send(type)).count %></h3>
+                <h3 class="fs-8"><%= eoi_stat_counts(@expression_of_interests)[type] %></h3>
                 <h6 class="card-subtitle mb-1 text-<%= data[:progress_bar_color] %>"><%= data[:subtitle] %></h6>
               </div>
               <div class="ms-auto">

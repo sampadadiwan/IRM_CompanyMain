@@ -76,24 +76,30 @@ class FinancialStatementCalculator
   end
 
   def call
-    # 1. Figures per (entry type, name) — measured from the go-live eve for a ledger fund (D4)
-    pairs = pair_figures
-    # 2. Routed to accounts by the rules; the rest is Unmapped
-    figures, unmapped, assignments = map_pairs(pairs)
-    # 2b. Fund ledger: the other side of every income / expense figure, then the recipes' and journals' legs (⑤)
-    unruled = []
-    figures, unruled = ledger_figures(figures) if @ledger
-    # 3. Integrity checks over the account figures, then completeness warnings
-    checks = self.class.checks(fund:, end_date:, figures:, accounts: mapping.accounts, setting:,
-                               changes_account_keys: self.class.changes_account_keys(fund), base:, unruled:)
-    checks << self.class.cash_check(@ledger, figures:, end_date:, base:) if @ledger
-    # Fund ledger E86 / E87 (review A1): this period's openings = the previous locked set's closings
-    checks << self.class.continuity_check(fund:, start_date:, figures:, accounts: mapping.accounts) if @ledger
-    # Fund ledger E82–E85: what the fixed recipes can't get right on their own (FundLedgerWarnings)
-    checks.concat(FundLedgerWarnings.new(@ledger, start_date:, end_date:).checks) if @ledger
-    checks << warning("ledger_span", @ledger_span) if @ledger_span
-    Result.new(figures:, unmapped:, warnings: @warnings, pairs:, assignments:, checks: checks + warning_checks(pairs, assignments),
-               unruled:, ledger: @ledger)
+    # The ledger values every holding at several dates (unrealised gains, unvalued-holdings warning), and each
+    # holding's investments ask the price of the same instrument / company / date again and again: reuse each
+    # answer for this calculation. Re-entrant (an outer cache is kept); Valuation saves clear it, and the
+    # calculation itself writes no prices.
+    PriceResolver.with_cache do
+      # 1. Figures per (entry type, name) — measured from the go-live eve for a ledger fund (D4)
+      pairs = pair_figures
+      # 2. Routed to accounts by the rules; the rest is Unmapped
+      figures, unmapped, assignments = map_pairs(pairs)
+      # 2b. Fund ledger: the other side of every income / expense figure, then the recipes' and journals' legs (⑤)
+      unruled = []
+      figures, unruled = ledger_figures(figures) if @ledger
+      # 3. Integrity checks over the account figures, then completeness warnings
+      checks = self.class.checks(fund:, end_date:, figures:, accounts: mapping.accounts, setting:,
+                                 changes_account_keys: self.class.changes_account_keys(fund), base:, unruled:)
+      checks << self.class.cash_check(@ledger, figures:, end_date:, base:) if @ledger
+      # Fund ledger E86 / E87 (review A1): this period's openings = the previous locked set's closings
+      checks << self.class.continuity_check(fund:, start_date:, figures:, accounts: mapping.accounts) if @ledger
+      # Fund ledger E82–E85: what the fixed recipes can't get right on their own (FundLedgerWarnings)
+      checks.concat(FundLedgerWarnings.new(@ledger, start_date:, end_date:).checks) if @ledger
+      checks << warning("ledger_span", @ledger_span) if @ledger_span
+      Result.new(figures:, unmapped:, warnings: @warnings, pairs:, assignments:, checks: checks + warning_checks(pairs, assignments),
+                 unruled:, ledger: @ledger)
+    end
   end
 
   # ⑥ Cash check (D10, D11): the Bank system account's balance at the end date against the fund's bank statement balance entry

@@ -427,6 +427,9 @@ class Document < ApplicationRecord
   def notification_recipients
     rights = access_rights.to_a
     rights += owner.access_rights.to_a if %w[Fund Deal SecondarySale InvestmentOpportunity].include? owner_type
+    # Each investor right's recipients start from right.investor: load them all in one query instead of one
+    # per right. Preloader on the rights already in hand, so the same rights (saved or not) are used.
+    ActiveRecord::Associations::Preloader.new(records: rights, associations: :investor).call
 
     rights.flat_map(&:notification_recipients)
           .uniq { |user, investor| [user&.id, investor&.id] }

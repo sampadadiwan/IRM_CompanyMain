@@ -55,10 +55,11 @@
         <%= f.label :sourceable_id, "Portfolio investment", class: "form-label" %>
         <% if obligation.new_record? %>
           <%= f.hidden_field :sourceable_type, value: "PortfolioInvestment" %>
+          <%# :investment_instrument preloaded: each option's label (PortfolioInvestment#to_s) names it - one query, not one per option %>
           <%= f.select :sourceable_id,
                        options_from_collection_for_select(
                          PortfolioInvestment.where(entity_id: current_user.entity_id)
-                                            .includes(:portfolio_company, :fund)
+                                            .includes(:portfolio_company, :fund, :investment_instrument)
                                             .order(:portfolio_company_name),
                          :id, :to_s, obligation.sourceable_id),
                        { include_blank: "Select portfolio investment" },

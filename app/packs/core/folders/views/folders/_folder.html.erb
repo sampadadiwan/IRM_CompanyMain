@@ -8,7 +8,8 @@
 <% end %>
 </td>
 <td class="text-col">
-  <%= folder.parent&.full_path %>
+  <%# parent_for_callbacks: the parent FoldersController#index preloaded, else ancestry's lookup as before %>
+  <%= folder.parent_for_callbacks&.full_path %>
 </td>
 <td class="text-col">
   <%= folder.full_path %>

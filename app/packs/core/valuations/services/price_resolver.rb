@@ -52,6 +52,10 @@ class PriceResolver
     valuation = scope.order(valuation_date: :desc).order(Arel.sql(SOURCE_RANK_SQL)).first
     return nil unless valuation
 
+    # The valuation was found BY this instrument's id: hand it the instrument the caller already holds, so its
+    # currency (Valuation#currency → investment_instrument) doesn't load the same row again
+    valuation.association(:investment_instrument).target = instrument if valuation.investment_instrument_id == instrument.id
+
     Resolution.new(valuation:, source: valuation.source, provider: valuation.provider, as_of: valuation.valuation_date,
                    value_cents: valuation.per_share_value_cents, previous_market_value_cents: previous_market(valuation))
   end

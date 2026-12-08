@@ -11,14 +11,18 @@ class ComplianceInputs
     new(entity).inputs
   end
 
-  def initialize(entity)
+  # setup / fund_packs: a caller that already loaded them (ComplianceGettingStarted) passes them in so the
+  # same rows are not queried again in one request; fund_packs must be the entity's active attachments with
+  # :fund, :compliance_pack and :compliance_pack_version preloaded. Omitted, they are loaded here as before.
+  def initialize(entity, setup: nil, fund_packs: nil)
     @entity = entity
-    @setup = ComplianceEntitySetup.for(entity)
+    @setup = setup || ComplianceEntitySetup.for(entity)
+    @fund_packs = fund_packs
   end
 
   def inputs
     by_key = {}
-    FundCompliancePack.active.where(entity_id: @entity.id).includes(:fund, :compliance_pack, :compliance_pack_version).find_each do |fp|
+    active_fund_packs.each do |fp|
       next if fp.compliance_pack_version.nil?
 
       used = used_inputs(fp)
@@ -49,7 +53,9 @@ class ComplianceInputs
     keys = Array(keys).map(&:to_s)
     return 0 if keys.empty?
 
-    FundCompliancePack.active.where(entity_id: @entity.id).includes(:compliance_pack_version).sum do |fp|
+    # Passed-in attachments are reused; else the original query, which needs only the version preloaded
+    fund_packs = @fund_packs || FundCompliancePack.active.where(entity_id: @entity.id).includes(:compliance_pack_version)
+    fund_packs.sum do |fp|
       v = fp.compliance_pack_version
       next 0 unless v
 
@@ -58,6 +64,14 @@ class ComplianceInputs
   end
 
   private
+
+  # The entity's active attachments in id order — the order find_each walked them in, so labels, pack lists
+  # and missing-fund lists come out the same whether the rows were passed in or loaded here
+  def active_fund_packs
+    return @fund_packs.sort_by(&:id) if @fund_packs
+
+    FundCompliancePack.active.where(entity_id: @entity.id).includes(:fund, :compliance_pack, :compliance_pack_version).find_each
+  end
 
   # Inputs referenced by the checks that apply to this attachment's classification
   def used_inputs(fund_pack)

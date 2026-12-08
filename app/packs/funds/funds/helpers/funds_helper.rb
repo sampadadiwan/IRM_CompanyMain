@@ -203,7 +203,10 @@ module FundsHelper
   # @return [Hash] A hash containing user access counts and specific investor access collections.
   def calculate_user_access_stats(model, investor_accesses, tag: nil)
     # Investor accesses that are not approved
-    unapproved_investor_accesses = investor_accesses.unapproved.includes(:user, :granter).distinct
+    # .preload(:investor) on each list below: rows show the contact's investor name and the advisor filter
+    # reads ia.investor - one query per list, not one per contact. preload (never a JOIN) leaves the lists'
+    # own queries and counts unchanged.
+    unapproved_investor_accesses = investor_accesses.unapproved.includes(:user, :granter).preload(:investor).distinct
 
     approved_email_enabled = investor_accesses.approved.email_enabled
 
@@ -220,9 +223,9 @@ module FundsHelper
     end
 
     # Investor accesses that are approved, have email enabled, and are not investor advisors
-    approved_investor_access = subscribed.not_investor_advisors.includes(:user, :granter).distinct
+    approved_investor_access = subscribed.not_investor_advisors.includes(:user, :granter).preload(:investor).distinct
     # Investor accesses that are approved, have email enabled, and are investor advisors
-    approved_investor_access_ia = subscribed.investor_advisors.includes(:user, :granter).distinct
+    approved_investor_access_ia = subscribed.investor_advisors.includes(:user, :granter).preload(:investor).distinct
 
     # Filter Investor Advisors to ensure they have permission to the fund
     # The same rule the send path applies (Investor#advisor_notifiable?), so the preview counts
@@ -235,7 +238,7 @@ module FundsHelper
     end
 
     # Tag-excluded contacts (both regular and IA) shown as a single "not subscribed" list
-    tag_excluded_investor_accesses = tag_excluded.includes(:user, :granter).distinct
+    tag_excluded_investor_accesses = tag_excluded.includes(:user, :granter).preload(:investor).distinct
 
     # Number of users who either have email disabled or are not approved
     no_of_users_no_email = investor_accesses.where("email_enabled=? or approved = ?", false, false).count
@@ -245,7 +248,7 @@ module FundsHelper
     no_of_users_with_email = no_of_users - no_of_users_no_email
 
     # Investor accesses that are email disabled
-    email_disabled_investor_accesses = investor_accesses.email_disabled.includes(:user, :granter).distinct
+    email_disabled_investor_accesses = investor_accesses.email_disabled.includes(:user, :granter).preload(:investor).distinct
 
     {
       unapproved_investor_accesses: unapproved_investor_accesses,

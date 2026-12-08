@@ -15,6 +15,9 @@ class DealInvestorsController < ApplicationController
     end
 
     @deal_investors = @deal_investors.includes(:deal, :rich_text_notes, investor: :investor_entity, deal_activities: :rich_text_details)
+    # preload :entity - a grid column reads deal_investor.entity on every row (one load per row, from the
+    # query cache). preload, not includes, so the list's own query is unchanged.
+    @deal_investors = @deal_investors.preload(:entity)
     @deal_investors = @deal_investors.not_declined if [nil, "", "false", false].include?(params[:all])
     @deal_investors = @deal_investors.where(entity_id: params[:entity_id]) if params[:entity_id].present?
     # Default ordering is by last_interaction_date desc — the date a user asserted on a

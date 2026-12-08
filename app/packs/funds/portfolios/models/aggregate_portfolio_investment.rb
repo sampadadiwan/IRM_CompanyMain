@@ -116,6 +116,9 @@ class AggregatePortfolioInvestment < ApplicationRecord
 
     # Fetch PIs before the end_date and calculate their state as of that date
     records = portfolio_investments.before(end_date).includes(:fund).to_a
+    # Each investment's price lookup (latest_valuation_on) reads its instrument and portfolio company - the
+    # holding's own, loaded once here - instead of loading them again per investment
+    share_instrument_and_company(records)
     # Each buy's quantities as of end_date for all of them in grouped queries, not four SUMs per buy (H10):
     # set_buy_quantities' sold/transferred, and net_quantity_on's (only asked for a past date - today uses
     # net_quantity). Sells use neither.
@@ -284,6 +287,19 @@ class AggregatePortfolioInvestment < ApplicationRecord
 
   def accepted_valuation_on(end_date)
     PriceResolver.lookup(instrument: investment_instrument, owner: portfolio_company, as_of: end_date, policy: SourcePolicy.for(fund))&.valuation
+  end
+
+  # Hands each investment this holding's instrument and portfolio company, so as_of's per-investment price
+  # lookups don't load the same two rows once per investment. Only where the ids match (an investment under
+  # another instrument or company keeps loading its own) and only when nothing is loaded on it yet.
+  def share_instrument_and_company(records)
+    # Read once here: the holding's own rows (already preloaded by callers that value many holdings)
+    instrument = investment_instrument
+    company = portfolio_company
+    records.each do |pi|
+      pi.association(:investment_instrument).target = instrument if instrument && pi.investment_instrument_id == instrument.id && !pi.association(:investment_instrument).loaded?
+      pi.association(:portfolio_company).target = company if company && pi.portfolio_company_id == company.id && !pi.association(:portfolio_company).loaded?
+    end
   end
 
   # Calculates FMV in base currency (raw cents)

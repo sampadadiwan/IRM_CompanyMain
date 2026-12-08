@@ -56,7 +56,9 @@ class FinancialStatementAccountsController < ApplicationController
     # The period chooser: the fund's statement sets (and "since the ledger start date"); default the newest
     @periods = helpers.fl_account_periods(@fund, @setting)
     @from, @to = chosen_period
-    load_ledger if @tab == "ledger"
+    # The ledger values holdings at several dates and asks the same price / FX rate again and again: reuse each
+    # answer for this request (the caches fund ratio runs use; Valuation and rate writes clear them, and a GET writes none)
+    FxRateResolver.with_cache { PriceResolver.with_cache { load_ledger } } if @tab == "ledger"
     load_filled if @tab == "filled"
     fund_breadcrumbs(@account.name)
   end
