@@ -41,7 +41,7 @@ When('the imported data is deleted') do
   Chewy.strategy(:bypass) { ImportUploadDeleteAllJob.perform_now(@import_upload.id, @user.id) }
 end
 
-Then('the onboarding import should have imported {int} row and failed {int}') do |imported, failed|
+Then('the onboarding import should have imported {int} row(s) and failed {int}') do |imported, failed|
   expect([@import_upload.processed_row_count, @import_upload.failed_row_count]).to eq([imported, failed])
 end
 
@@ -162,4 +162,9 @@ Then('the onboarding sample sheet should have the columns {string} and {string} 
     expect(index).to be_present, "#{header} is not a column of the sample sheet"
     expect(sheet.row(3)[index]).to be_present, "the sample's full example leaves #{header} blank"
   end
+end
+
+# H-FT3 — the KYC form the onboarded stakeholder's blank KYC uses
+Then('the stakeholder {string} KYC should be on the form tagged {string}') do |name, tag|
+  expect(onboarded_investor(name).investor_kycs.first.form_type&.tag).to eq(tag)
 end

@@ -607,7 +607,14 @@ The **Form Tag** column is the key to loading jurisdiction-specific custom field
 - `Non Individual` + `GIFT` tag → loads the Non-Individual GIFT Form Type's custom fields
 - `Individual` + `Default` tag → loads the Individual Default Form Type
 
-The Form Tag column is required: a blank tag fails the row with "Form Tag not specified", and a tag with no matching form type fails with "Form Type not found".
+A blank Form Tag is allowed:
+
+- **New KYC, one form of that KYC type** → that form is used.
+- **New KYC, several forms (e.g. Default and GIFT)** → the **Default** form is used.
+- **New KYC, several forms and none tagged Default** → the row fails with "Form Tag not specified. Set Form Tag to one of: …".
+- **Update Only row on an existing KYC** → the KYC keeps the form it already has (a blank tag never moves a GIFT KYC onto Default).
+
+A tag with no matching form type fails the row with "Form Type not found".
 
 ### Running the import
 

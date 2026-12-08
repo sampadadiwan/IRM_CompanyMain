@@ -199,7 +199,9 @@ Import notes (Orios trial):
   5 April, `en-US` as 4 May. `yyyy-mm-dd` always works — prefer it.
 - **Optional columns** (unstarred in the template) may be left out for investor and capital-call
   uploads; a capital-call workbook needs no "Exchange Rates" sheet unless it has rates.
-- **Form Tag** may be left blank when the entity has exactly one form type of that kind.
+- **Form Tag** may be left blank. A new record then gets the only form type of that kind, else the one
+  tagged `Default`; with several and none `Default` the row fails and names the tags. An Update Only
+  row with a blank Form Tag keeps the record's own form type.
 - **Feature flags** (`permissions`) can only be changed by CapHive support.
 
 ---

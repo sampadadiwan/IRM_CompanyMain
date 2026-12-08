@@ -79,7 +79,7 @@ The document is filled from what is known at onboarding: the commitment (amount 
 |---|---|---|
 | Stakeholder Name, Primary Email, Category, Tags | 2. Stakeholder | Name, email and category |
 | Add User, First Name, Last Name, Country Code, Phone | 3. User | Only for a user |
-| Kyc Type, Form Tag, Pan/Tax Id, Investor Signatory Emails | 4. KYC | Optional (Individual, your latest KYC form, no Tax ID, no signatories) |
+| Kyc Type, Form Tag, Pan/Tax Id, Investor Signatory Emails | 4. KYC | Optional (Individual, your Default KYC form — or the only one, no Tax ID, no signatories) |
 | Add Commitment, Fund, Commitment Date, Committed Amount, Unit Type, Fund Close, Folio Id, Commitment Template, Generate Document | 5. Commitment | Only for a commitment (Commitment Template and Generate Document optional) |
 | Add Advisor, Advisor Email, Advisor First Name, Advisor Last Name, Advisor Firm | 6. Investor Advisor | Only for an advisor (needs a commitment) |
 | Send Kyc Email, Kyc Email Template | 7. Send KYC Notification | Optional |

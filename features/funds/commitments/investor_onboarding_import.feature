@@ -22,6 +22,20 @@ Scenario: A full row onboards the stakeholder, user, KYC and commitment like the
   And the stakeholder "Import LP" should have a commitment of 0 in the fund linked to its KYC
   And everything onboarded for "Import LP" should be stamped with the upload
 
+# H-FT3 — Happy path: a blank Form Tag gives the LP the Default KYC form, not the latest one. With
+# Non Individual forms Default + Gift (Gift newest), a blank row used to get Gift with no warning;
+# an explicit tag still picks its own form. Same rule as the KYC and commitment imports.
+Scenario: H-FT3 A blank Form Tag uses the Default KYC form, a named tag its own form
+  Given my firm has "NonIndividualKyc" form types tagged "Default, Gift"
+  And an onboarding import sheet with the rows
+    | Stakeholder Name | Primary Email       | Category    | Kyc Type       | Form Tag |
+    | Blank Form LP    | blankform@example.com | Prospective | Non Individual |          |
+    | Gift Form LP     | giftform@example.com  | Prospective | Non Individual | gift     |
+  When the onboarding sheet is imported
+  Then the onboarding import should have imported 2 rows and failed 0
+  And the stakeholder "Blank Form LP" KYC should be on the form tagged "Default"
+  And the stakeholder "Gift Form LP" KYC should be on the form tagged "Gift"
+
 Scenario: Only the stakeholder columns are needed, and sections switch on from their columns
   Given an onboarding import sheet with the rows
     | Stakeholder Name | Primary Email  | Category    |
