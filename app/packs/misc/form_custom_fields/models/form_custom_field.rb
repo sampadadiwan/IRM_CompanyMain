@@ -105,7 +105,10 @@ class FormCustomField < ApplicationRecord
   validates :condition_state, inclusion: { in: VALID_CONDITION_STATES }, allow_blank: true
   validates :reg_env, inclusion: { in: REGULATORY_ENVS }, allow_blank: true
 
-  has_rich_text :info
+  # info: the field's "Additional information", shown as a tooltip beside its label (custom_field_info_icon). A plain
+  # text column — it was ActionText rich text, but only ever held plain sentences, and a Trix editor per field froze
+  # the custom form editor on large forms (migration AddInfoToFormCustomFields copied the old values across)
+  normalizes :info, with: ->(value) { value.to_s.strip.presence }
 
   RENDERERS = { Money: "/form_custom_fields/display/money", DateField: "/form_custom_fields/display/date", MultiSelect: "/form_custom_fields/display/multi_select", CheckBox: "/form_custom_fields/display/check_box", NumberField: "/form_custom_fields/display/number", TextArea: "/form_custom_fields/display/text_area" }.freeze
 

@@ -49,6 +49,36 @@ module FormTypeEditorHelper
     FCF_TYPE_LABELS.key?(current.camelize) ? current.camelize : current
   end
 
+  # Whether the editor lists this field at all: Calculation / GridColumns only for CapHive support (whatever the URL
+  # says); other internal fields only for support, or with ?debug / ?internal. Shared by the page and, for the first
+  # half, FormCustomFieldPolicy#editor_pane? (which guards fetching a field's settings by URL)
+  def fcf_shown_in_editor?(fcf)
+    return false if fcf.field_type.in?(FormCustomField::HIDDEN_FIELDS) && !current_user.support?
+
+    !fcf.internal || current_user.support? || params[:debug].present? || params[:internal].present?
+  end
+
+  # A saved field's settings are fetched when it is opened (FormTypesController#field_pane) — unless this request holds
+  # something for it the database does not: a failed save's typed values or errors, a removal, or a new field. Those
+  # are rendered in the page, so nothing typed is lost (LP-E2). A position or step alone lives in the page anyway.
+  def fcf_lazy_pane?(fcf)
+    fcf.persisted? && fcf.errors.empty? && !fcf.marked_for_destruction? && (fcf.changed - %w[position step]).empty?
+  end
+
+  # What the editor's list, search and "Only when" need about a field whose settings are not loaded — the same facts
+  # fcf_editor_controller#fieldOf reads from a loaded field's inputs, worked out as those inputs would start
+  def fcf_facts(fcf)
+    # The Type dropdown starts on fcf_type_value; a browser shows the first option when that value is not offered
+    options = fcf_type_options(fcf)
+    type, type_label = options.detect { |_label, value| value == fcf_type_value(fcf) }&.reverse || options.first&.reverse
+    { label: fcf.label.to_s.strip, name: fcf.name.to_s.strip, type:, typeLabel: type_label,
+      required: fcf.required == true, readOnly: fcf.read_only == true,
+      # The editor turns "Show in filter" off for a type that cannot be a filter
+      filter: fcf.filter_in_search == true && FormCustomField::UNFILTERABLE_TYPES.exclude?(type),
+      conditional: fcf.condition_on.present?, someUsers: fcf.show_user_ids.to_s.strip.present?,
+      help: fcf.help_text.to_s.strip, meta: fcf.meta_data.to_s }
+  end
+
   # [label, value] pairs for the condition's criteria dropdown
   def fcf_criteria_options
     FCF_CRITERIA_LABELS.map { |value, label| [label, value] }
@@ -106,13 +136,27 @@ module FormTypeEditorHelper
       "Document" => [["Template (standard field)", "template"]] }.fetch(form_type.name.to_s, [])
   end
 
-  # [label, value] pairs for one field's "Only when" dropdown: blank (always), the candidates except itself, and
-  # its current value even when it matches nothing — shown as typed so opening and saving the form loses nothing.
+  # [label, value] pairs for one field's "Only when" dropdown AS RENDERED: blank (always) and the current value only,
+  # even when it matches nothing — shown as typed so opening and saving the form loses nothing.
+  #
+  # The full candidate list is NOT repeated in every field's pane: with N fields that is N×N <option>s (236 fields ≈
+  # 56,000 options, megabytes of HTML), which froze the browser on large KYC forms. The list goes to the page once
+  # (fcf_condition_fields, the editor's conditions value) and fcf_editor_controller#buildConditionOptions fills the
+  # dropdown when a field is opened — which it already did, to add fields created but not yet saved.
   def fcf_condition_options(form_type, field)
-    options = fcf_condition_fields(form_type).reject { |_label, name| name == field.name }
     current = field.condition_on
-    options += [["#{current} (not a field on this form)", current]] if current.present? && options.none? { |_l, n| n == current }
-    [["— always —", ""]] + options
+    return [["— always —", ""]] if current.blank?
+
+    # The current value's label from the memoised name => label index (a field never conditions on itself, so its
+    # own name is "not a field on this form", as before)
+    label = fcf_condition_labels(form_type)[current] unless current == field.name
+    [["— always —", ""], [label || "#{current} (not a field on this form)", current]]
+  end
+
+  # name => label for every condition candidate, built once per request from fcf_condition_fields
+  def fcf_condition_labels(form_type)
+    @fcf_condition_labels ||= {}.compare_by_identity
+    @fcf_condition_labels[form_type] ||= fcf_condition_fields(form_type).to_h { |label, name| [name, label] }
   end
 
   # The firm's users for the "Visible to" picker, as [id, "Name (email)"]. One query; the picker is built in the
