@@ -129,7 +129,7 @@ Created comprehensive Cucumber feature tests to verify the cap table quantity co
    - Only sets show_quantity_diluted=false
    - Expected: "Quantity actual" visible (default), "Quantity- fully diluted" hidden
 
-### 2. Step Definitions: `features/step_definitions/investment.rb`
+### 2. Step Definitions: `features/step_definitions/startups/investment.rb`
 
 **New Steps Added:**
 

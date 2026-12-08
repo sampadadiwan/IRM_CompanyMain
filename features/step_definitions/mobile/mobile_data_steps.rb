@@ -84,7 +84,10 @@ Given("Arka Growth Fund I is set up for Sharma Family Office") do
             FactoryBot.create(:capital_distribution_payment, fund:, entity: fm, capital_distribution: dist,
                                                              investor:, capital_commitment: cc, folio_id: cc.folio_id,
                                                              payment_date: Date.new(2026, 8, 15))
-  payment.update_columns(capital_commitment_id: cc.id, investor_id: investor.id, payment_date: Date.new(2026, 8, 15))
+  # capital_commitment_id is attr_readonly (update_columns refuses it); update_all is the fixture's raw write
+  CapitalDistributionPayment.where(id: payment.id).update_all(capital_commitment_id: cc.id, investor_id: investor.id,
+                                                              payment_date: Date.new(2026, 8, 15))
+  payment.reload
   payment.update_columns(net_payable_cents: rupees_cents(3_000_000), gross_payable_cents: rupees_cents(3_000_000), completed: true)
   arka[:payment] = payment
   # Pinned last: creating calls and distributions re-runs the commitment's counter caches

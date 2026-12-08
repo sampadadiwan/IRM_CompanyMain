@@ -34,7 +34,7 @@ Given('a KYC is created for the investor with {string}') do |args|
   @investor_kyc = FactoryBot.build(:investor_kyc, entity: @entity, investor: @investor)
   key_values(@investor_kyc, args)
   # investor_user: false → admin-created path (triggers send_kyc_form_on_create when flag=true)
-  InvestorKycCreate.wtf?(investor_kyc: @investor_kyc, investor_user: false).success?.should
+  expect(InvestorKycCreate.wtf?(investor_kyc: @investor_kyc, investor_user: false).success?).to eq(true)
   # Explicitly fire employee "KYC updated" notification — mirrors the path InvestorKycAction takes
   # when investor_user=true, here fired unconditionally to prove the employee path is tag-independent.
   @investor_kyc.updated_notification
@@ -75,7 +75,7 @@ When('a capital call is created with {string}') do |args|
   @capital_call.setup_defaults
   result = CapitalCallCreate.wtf?(capital_call: @capital_call)
   puts result
-  result.success?.should
+  expect(result.success?).to eq(true)
   @capital_call.reload
   puts "\n####CapitalCall####\n"
   puts @capital_call.to_json
@@ -88,7 +88,7 @@ When('the capital call is approved') do
   @capital_call.approved_by_user = @user
   result = CapitalCallApprove.wtf?(capital_call: @capital_call)
   puts result
-  result.success?.should
+  expect(result.success?).to eq(true)
   @capital_call.reload
   # Approving no longer sends anything by itself, so run the same "Notify" job the
   # call-level Send Notification button enqueues (approved + send flag + not yet notified).

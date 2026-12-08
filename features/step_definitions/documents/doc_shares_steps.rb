@@ -6,24 +6,24 @@ end
 Given('a doc share exists for {string} with email {string} and email sent is true') do |document_name, email|
   document = Document.find_by(name: document_name)
   @doc_share = FactoryBot.build(:doc_share, document: document, email: email, email_sent: true)
-  DocShareCreationService.wtf?(doc_share: @doc_share).success?.should == true
+  expect(DocShareCreationService.wtf?(doc_share: @doc_share).success?).to eq(true)
 end
 
 Given('a doc share exists with email {string} and email sent is true') do |email|
   @doc_share = FactoryBot.build(:doc_share, email: email, email_sent: true, document: @document) 
-  DocShareCreationService.wtf?(doc_share: @doc_share).success?.should == true
+  expect(DocShareCreationService.wtf?(doc_share: @doc_share).success?).to eq(true)
 end
 
 Given('a doc share exists for {string} with email {string} and email sent is false') do |document_name, email|
   document = Document.find_by(name: document_name)
   @doc_share = FactoryBot.build(:doc_share, document: document, email: email, email_sent: false)
-  DocShareCreationService.wtf?(doc_share: @doc_share).success?.should == true
+  expect(DocShareCreationService.wtf?(doc_share: @doc_share).success?).to eq(true)
 end
 
 Given('a doc share exists for {string} with email {string}') do |document_name, email|
   document = Document.find_by(name: document_name)
   @doc_share = FactoryBot.build(:doc_share, document: document, email: email)
-  DocShareCreationService.wtf?(doc_share: @doc_share).success?.should == true
+  expect(DocShareCreationService.wtf?(doc_share: @doc_share).success?).to eq(true)
 end
 
 Given('the doc share has a token {string}') do |token_type|

@@ -24,7 +24,7 @@ Given('there is a note without owner {string}') do |details|
 end
 
 Then('an note should be created') do
-  Note.count.should == 1
+  expect(Note.count).to eq(1)
 end
 
 Then('I should see the note details on the details page') do

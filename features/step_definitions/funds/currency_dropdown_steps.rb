@@ -85,7 +85,7 @@ Given('there is a portfolio investment for the fund {string}') do |attributes|
 
   # Use the service to create portfolio investment (handles validations and aggregate creation)
   result = PortfolioInvestmentCreate.wtf?(portfolio_investment: pi)
-  result.success?.should == true
+  expect(result.success?).to eq(true)
 
   @portfolio_investment = pi
 

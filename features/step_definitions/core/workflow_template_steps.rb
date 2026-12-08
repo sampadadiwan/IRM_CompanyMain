@@ -113,12 +113,12 @@ Then("the workflow template {string} should not exist") do |name|
 end
 
 Then("the template should have {int} step(s)") do |count|
-  @workflow_template.reload.workflow_steps.count.should == count
+  expect(@workflow_template.reload.workflow_steps.count).to eq(count)
 end
 
 Then("step {int} should be named {string}") do |position, name|
   step = @workflow_template.workflow_steps.find_by!(position: position)
-  step.name.should == name
+  expect(step.name).to eq(name)
 end
 
 Then("step {int} should have actor {string}") do |position, first_name|
@@ -129,16 +129,16 @@ end
 
 Then("step {int} should have {int} actor(s)") do |position, count|
   step = @workflow_template.workflow_steps.find_by!(position: position)
-  step.workflow_step_actors.count.should == count
+  expect(step.workflow_step_actors.count).to eq(count)
 end
 
 Then("I should be denied access") do
-  @denied.should == true
+  expect(@denied).to eq(true)
 end
 
 Then("the folder {string} should have workflow template {string}") do |folder_name, template_name|
   folder = Folder.find_by!(name: folder_name, entity: @entity)
-  folder.reload.workflow_assignment&.workflow_template&.name.should == template_name
+  expect(folder.reload.workflow_assignment&.workflow_template&.name).to eq(template_name)
 end
 
 Then("the folder {string} should have no workflow template") do |folder_name|
@@ -191,11 +191,11 @@ When("I press {string} on the workflow template page") do |label|
 end
 
 Then("the workflow template {string} should be disabled") do |name|
-  WorkflowTemplate.find_by!(name: name, entity: @entity).reload.enabled.should == false
+  expect(WorkflowTemplate.find_by!(name: name, entity: @entity).reload.enabled).to eq(false)
 end
 
 Then("the workflow template {string} should be enabled") do |name|
-  WorkflowTemplate.find_by!(name: name, entity: @entity).reload.enabled.should == true
+  expect(WorkflowTemplate.find_by!(name: name, entity: @entity).reload.enabled).to eq(true)
 end
 
 When("I visit the workflow templates page") do
@@ -274,7 +274,7 @@ end
 
 Then("the workflow template {string} should have gated_button_labels {string}") do |name, expected|
   template = WorkflowTemplate.find_by!(name: name, entity: @entity)
-  template.reload.gated_button_labels.should == expected
+  expect(template.reload.gated_button_labels).to eq(expected)
 end
 
 Then("the workflow template show page should list {string} as locked buttons") do |labels|

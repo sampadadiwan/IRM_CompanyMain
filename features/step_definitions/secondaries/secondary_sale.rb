@@ -35,13 +35,13 @@
     puts "\n####Sale####\n"
     puts @sale.to_json
 
-    @sale.name.should == @input_sale.name
-    @sale.start_date.should == @input_sale.start_date
-    @sale.end_date.should == @input_sale.end_date
-    @sale.percent_allowed.should == @input_sale.percent_allowed
-    @sale.min_price.should == @input_sale.min_price
-    @sale.max_price.should == @input_sale.max_price
-    @sale.visible_externally.should == false
+    expect(@sale.name).to eq(@input_sale.name)
+    expect(@sale.start_date).to eq(@input_sale.start_date)
+    expect(@sale.end_date).to eq(@input_sale.end_date)
+    expect(@sale.percent_allowed).to eq(@input_sale.percent_allowed)
+    expect(@sale.min_price).to eq(@input_sale.min_price)
+    expect(@sale.max_price).to eq(@input_sale.max_price)
+    expect(@sale.visible_externally).to eq(false)
   end
 
   Then('I should see the sale details on the details page') do
@@ -81,7 +81,7 @@
     puts "\n####Visible Sale####\n"
     puts "visible_externally = #{@sale.visible_externally}"
     find(".show_details_link").click
-    @sale.visible_externally.should == true
+    expect(@sale.visible_externally).to eq(true)
     within("tr#visible_externally") do
         expect(page).to have_content("Yes")
     end
@@ -129,38 +129,38 @@ end
 
 Then('the sales total_offered_quantity should be {string}') do |arg|
   @sale.reload
-  @sale.total_offered_quantity.should == arg.to_i
+  expect(@sale.total_offered_quantity).to eq(arg.to_i)
 end
 
 
 Given('I should have {string} access to the sale {string}') do |access_type, arg|
   puts "Checking access #{access_type} on fund #{@sale} for #{@user} as #{arg}"
-  Pundit.policy(@user, @sale).send("#{access_type}?").to_s.should == arg
+  expect(Pundit.policy(@user, @sale).send("#{access_type}?").to_s).to eq(arg)
 end
 
 Then('user {string} have {string} access to the offer') do |truefalse, offer_access|
   offer_access.split(",").each do |access|
     puts "##Checking access #{access} on offer #{@offer} for #{@user.email} as #{truefalse}"
-    Pundit.policy(@user, @offer).send("#{access}?").to_s.should == truefalse
+    expect(Pundit.policy(@user, @offer).send("#{access}?").to_s).to eq(truefalse)
   end
 end
 
 Then('user {string} have {string} access to the interest') do |truefalse, interest_access|
   interest_access.split(",").each do |access|
     puts "##Checking access #{access} on interest #{@interest} for #{@user.email} as #{truefalse}"
-    Pundit.policy(@user, @interest).send("#{access}?").to_s.should == truefalse
+    expect(Pundit.policy(@user, @interest).send("#{access}?").to_s).to eq(truefalse)
   end
 end
 
 Given('another user should have {string} access to the sale {string}') do |access_type, truefalse|
   puts "##Checking access #{access_type} on interest #{@sale} for #{@another_user.email} as #{truefalse}"
-  Pundit.policy(@another_user, @sale).send("#{access_type}?").to_s.should == truefalse
+  expect(Pundit.policy(@another_user, @sale).send("#{access_type}?").to_s).to eq(truefalse)
 end
 
 Given('employee investor should have {string} access to the sale {string}') do |access_type, truefalse|
   @employee_investor = @investor_entity.employees.first
   puts "##Checking access #{access_type} on interest #{@sale} for #{@employee_investor.email} as #{truefalse}"
-  Pundit.policy(@employee_investor, @sale).send("#{access_type}?").to_s.should == truefalse
+  expect(Pundit.policy(@employee_investor, @sale).send("#{access_type}?").to_s).to eq(truefalse)
 end
 
 
@@ -237,7 +237,7 @@ Given('there are {string} investments {string} in the company') do |count, args|
     i = FactoryBot.build(:investment, entity: @company, investor: @investor,
       funding_round: @funding_round)
     key_values(i, args)
-    SaveInvestment.wtf?(investment: i).success?.should == true
+    expect(SaveInvestment.wtf?(investment: i).success?).to eq(true)
     puts "\n####Investment Created####\n"
     puts i.to_json
   end
@@ -246,9 +246,9 @@ end
 Then('I should see the offer') do
   @offer = Offer.last
 
-  @offer.user_id.should == @user.id
-  @offer.secondary_sale_id.should == @sale.id
-  @offer.entity_id.should == @company.id
+  expect(@offer.user_id).to eq(@user.id)
+  expect(@offer.secondary_sale_id).to eq(@sale.id)
+  expect(@offer.entity_id).to eq(@company.id)
   expect(page).to have_content(@user.full_name)
   expect(page).to have_content(@company.name)
   expect(page).to have_content(@sale.name)
@@ -258,13 +258,13 @@ end
 Then('the sale offer amount must not be updated') do
   @sale.reload
   puts @sale.to_json
-  @sale.total_offered_quantity.should_not == @offer.quantity
+  expect(@sale.total_offered_quantity).not_to eq(@offer.quantity)
 end
 
 Then('the sale offer amount must be updated') do
   @sale.reload
   puts @sale.to_json
-  @sale.total_offered_quantity.should == @offer.quantity
+  expect(@sale.total_offered_quantity).to eq(@offer.quantity)
 end
 
 Then('when the offer is approved') do
@@ -362,39 +362,39 @@ Then('when the allocation is done') do
 end
 
 Then('the sale must be allocated correctly') do
-  @sale.total_offered_quantity.should == @sale.offers.approved.sum(:quantity)
+  expect(@sale.total_offered_quantity).to eq(@sale.offers.approved.sum(:quantity))
   # @sale.total_offered_amount_cents.should == @sale.offers.approved.sum(:amount_cents)
   # @sale.total_interest_amount_cents.should == @sale.interests.short_listed.sum(:amount_cents)
-  @sale.total_interest_quantity.should == @sale.interests.short_listed.sum(:quantity)
-  @sale.allocation_quantity.should == @sale.offers.approved.sum(:allocation_quantity)
-  @sale.allocation_quantity.should == @sale.interests.short_listed.sum(:allocation_quantity)
-  @sale.allocation_interest_amount_cents.should == @sale.interests.short_listed.sum(:allocation_amount_cents)
+  expect(@sale.total_interest_quantity).to eq(@sale.interests.short_listed.sum(:quantity))
+  expect(@sale.allocation_quantity).to eq(@sale.offers.approved.sum(:allocation_quantity))
+  expect(@sale.allocation_quantity).to eq(@sale.interests.short_listed.sum(:allocation_quantity))
+  expect(@sale.allocation_interest_amount_cents).to eq(@sale.interests.short_listed.sum(:allocation_amount_cents))
 
-  @sale.allocation_offer_amount_cents.should == @sale.offers.approved.sum(:allocation_amount_cents)
+  expect(@sale.allocation_offer_amount_cents).to eq(@sale.offers.approved.sum(:allocation_amount_cents))
 end
 
 
 Then('the offers must be allocated correctly') do
   @sale.offers.approved.each do |offer|
     if @sale.cmf_allocation_percentage[offer.custom_matching_vals] <= 1
-      offer.allocation_percentage.should == @sale.cmf_allocation_percentage[offer.custom_matching_vals] * 100
+      expect(offer.allocation_percentage).to eq(@sale.cmf_allocation_percentage[offer.custom_matching_vals] * 100)
     else
-      offer.allocation_percentage.should == 100.0
+      expect(offer.allocation_percentage).to eq(100.0)
     end
     # puts offer.to_json
-    offer.allocation_quantity.should == (offer.quantity * offer.allocation_percentage / 100).ceil
+    expect(offer.allocation_quantity).to eq((offer.quantity * offer.allocation_percentage / 100).ceil)
   end
 end
 
 Then('the interests must be allocated correctly') do
   @sale.interests.short_listed.each do |interest|
     if @sale.cmf_allocation_percentage[interest.custom_matching_vals] <= 1
-      interest.allocation_percentage.should == 100.0
+      expect(interest.allocation_percentage).to eq(100.0)
     else
       interest.allocation_percentage.should be_within(0.1).of(100.0 / @sale.cmf_allocation_percentage[interest.custom_matching_vals])
     end
     # puts interest.to_json
-    interest.allocation_quantity.should  == (interest.quantity * interest.allocation_percentage / 100).ceil
+    expect(interest.allocation_quantity).to eq((interest.quantity * interest.allocation_percentage / 100).ceil)
   end
 end
 
@@ -411,12 +411,12 @@ end
 
 Then('there are {string} investor investments in the cap table') do |count|
   investor_ids = Investor.all.collect(&:id)
-  Investment.where(investor_id: investor_ids).count.should == count.to_i
+  expect(Investment.where(investor_id: investor_ids).count).to eq(count.to_i)
 end
 
 Then('the investor investments quantity should be the interest quantity') do
   investor_ids = Investor.all.collect(&:id)
-  Investment.where(investor_id: investor_ids).sum(:quantity).should == Interest.short_listed.escrow_deposited.sum(:quantity)
+  expect(Investment.where(investor_id: investor_ids).sum(:quantity)).to eq(Interest.short_listed.escrow_deposited.sum(:quantity))
 end
 
 Then('the offers completetion page must be visible') do
@@ -488,7 +488,7 @@ end
 Then('user {string} have {string} access to the sale') do |truefalse, accesses|
   accesses.split(",").each do |access|
     puts "##Checking access #{access} on fund #{@sale.name} for #{@user.email} as #{truefalse}"
-    Pundit.policy(@user, @sale).send("#{access}?").to_s.should == truefalse
+    expect(Pundit.policy(@user, @sale).send("#{access}?").to_s).to eq(truefalse)
   end
 end
 
@@ -498,7 +498,7 @@ Then('existing investor user {string} have {string} access to the sale') do |tru
   @employee_investor.reload
   accesses.split(",").each do |access|
     puts "##Checking access #{access} on fund #{@sale.name} for #{@employee_investor.email} as #{truefalse}"
-    Pundit.policy(@employee_investor, @sale).send("#{access}?").to_s.should == truefalse
+    expect(Pundit.policy(@employee_investor, @sale).send("#{access}?").to_s).to eq(truefalse)
   end
 end
 
@@ -545,7 +545,7 @@ end
 Then('the SPAs must be generated for each verified allocation') do
   @sale.reload
   @sale.allocations.verified.each do |allocation|
-    allocation.documents.where(name: "SPA #{allocation.offer.full_name} #{allocation.interest.buyer_entity_name}").to_a.should_not == []
+    expect(allocation.documents.where(name: "SPA #{allocation.offer.full_name} #{allocation.interest.buyer_entity_name}").to_a).not_to eq([])
   end
 end
 
@@ -631,8 +631,8 @@ end
 
 Then('the SPA should be marked as accepted and signed') do
   @signed_offer = AdhaarEsign.last.owner
-  @signed_offer.final_agreement.should == true
-  @signed_offer.esign_completed.should == true
+  expect(@signed_offer.final_agreement).to eq(true)
+  expect(@signed_offer.esign_completed).to eq(true)
 end
 
 Then('the seller must receive email with subject {string}') do |subject|
@@ -653,9 +653,9 @@ end
 
 Then('the document folder should be different for the new sale') do
   @sale_new = SecondarySale.last
-  @sale_new.id.should_not == @sale.id
-  @sale_new.name.should == @sale.name
-  @sale_new.document_folder_id.should_not == @sale.document_folder_id
+  expect(@sale_new.id).not_to eq(@sale.id)
+  expect(@sale_new.name).to eq(@sale.name)
+  expect(@sale_new.document_folder_id).not_to eq(@sale.document_folder_id)
 end
 
 
@@ -727,18 +727,18 @@ Then('the sale must be allocated as per the file {string}') do |file_name|
     user_data = [headers, row].transpose.to_h
     allocation = allocations[idx-1]
     puts "Checking #{allocation}"
-    allocation.offer.full_name.should == user_data["Offer"]
-    allocation.offer.price.should == user_data["Offer Price"].to_i
-    allocation.offer.quantity.should == user_data["Offer Quantity"].to_i
+    expect(allocation.offer.full_name).to eq(user_data["Offer"])
+    expect(allocation.offer.price).to eq(user_data["Offer Price"].to_i)
+    expect(allocation.offer.quantity).to eq(user_data["Offer Quantity"].to_i)
 
-    allocation.interest.buyer_entity_name.should == user_data["Interest"]
-    allocation.interest.price.should == user_data["Interest Price"].to_i
-    allocation.interest.quantity.should == user_data["Interest Quantity"].to_i
+    expect(allocation.interest.buyer_entity_name).to eq(user_data["Interest"])
+    expect(allocation.interest.price).to eq(user_data["Interest Price"].to_i)
+    expect(allocation.interest.quantity).to eq(user_data["Interest Quantity"].to_i)
 
-    allocation.quantity.should == user_data["Allocation Quantity"].to_i
-    allocation.amount.to_d.should == user_data["Allocation Amount"].to_i
+    expect(allocation.quantity).to eq(user_data["Allocation Quantity"].to_i)
+    expect(allocation.amount.to_d).to eq(user_data["Allocation Amount"].to_i)
 
-    allocation.verified.should == (user_data["Verified"] == "Yes")
+    expect(allocation.verified).to eq((user_data["Verified"] == "Yes"))
 
   end
 end
@@ -767,24 +767,24 @@ end
 Then('the allocations must be verified {string}') do |verified|
   @sale.allocations.each do |allocation|
     puts "Checking allocation #{allocation} #{verified}"
-    allocation.verified.should == (verified == "true")
+    expect(allocation.verified).to eq((verified == "true"))
   end
 end
 
 Then('the corresponding offers must verified {string}') do |verified|
   @sale.allocations.each do |allocation|
     puts "Checking offer #{allocation.offer} #{verified}"
-    allocation.offer.verified.should == allocation.verified
-    allocation.offer.verified.should == (verified == "true")
-    allocation.offer.allocation_quantity.should == allocation.offer.allocations.verified.sum(:quantity)
+    expect(allocation.offer.verified).to eq(allocation.verified)
+    expect(allocation.offer.verified).to eq((verified == "true"))
+    expect(allocation.offer.allocation_quantity).to eq(allocation.offer.allocations.verified.sum(:quantity))
   end
 end
 
 Then('the corresponding interests must verified {string}') do |verified|
   @sale.allocations.each do |allocation|
     puts "Checking interest #{allocation.interest} #{verified}"
-    allocation.interest.verified.should == allocation.verified
-    allocation.interest.verified.should == (verified == "true")
-    allocation.interest.allocation_quantity.should == allocation.interest.allocations.verified.sum(:quantity)
+    expect(allocation.interest.verified).to eq(allocation.verified)
+    expect(allocation.interest.verified).to eq((verified == "true"))
+    expect(allocation.interest.allocation_quantity).to eq(allocation.interest.allocations.verified.sum(:quantity))
   end
 end

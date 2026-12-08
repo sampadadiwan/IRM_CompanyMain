@@ -107,12 +107,9 @@ end
 
 Then('an deal should be created') do
   @created = Deal.last
-  @created.name.should
-  @deal.name
-  @created.amount.should
-  @deal.amount
-  @created.status.should
-  @deal.status
+  expect(@created.name).to eq(@deal.name)
+  expect(@created.amount).to eq(@deal.amount)
+  expect(@created.status).to eq(@deal.status)
   @deal = @created
 end
 
@@ -173,7 +170,7 @@ end
 Given('there exists a deal {string} for my company') do |arg1|
   @deal = FactoryBot.build(:deal)
   key_values(@deal, arg1)
-  CreateDeal.wtf?(deal: @deal).success?.should
+  expect(CreateDeal.wtf?(deal: @deal).success?).to eq(true)
   puts "\n####Deal####\n"
   puts @deal.to_json
 end
@@ -185,14 +182,14 @@ end
 
 Then('the deal should be started') do
   @deal.reload
-  @deal.start_date.should_not
+  expect(@deal.start_date).not_to eq(nil)
   @deal.deal_activities.should_not be_nil
 end
 
 Given('given there is a deal {string} for the entity') do |arg1|
   @deal = FactoryBot.build(:deal, entity_id: @entity.id)
   key_values(@deal, arg1)
-  CreateDeal.wtf?(deal: @deal).success?.should
+  expect(CreateDeal.wtf?(deal: @deal).success?).to eq(true)
   puts "\n####Deal####\n"
   puts @deal.to_json
 end
@@ -214,23 +211,23 @@ Given('I grant {string} access to the deal for user {string}') do |perms, email|
 end
 
 Given('I have {string} access to the deal') do |should|
-  Pundit.policy(@user, @deal).show?.should == (should == "true")
+  expect(Pundit.policy(@user, @deal).show?).to eq((should == "true"))
 end
 
 Given('I should not have access to the deal') do
-  Pundit.policy(@user, @deal).show?.should == false
+  expect(Pundit.policy(@user, @deal).show?).to eq(false)
 end
 
 Given('I have {string} access to the deal data room') do |arg|
-  Pundit.policy(@user, @deal.data_room_folder).show?.to_s.should == arg
+  expect(Pundit.policy(@user, @deal.data_room_folder).show?.to_s).to eq(arg)
 end
 
 Then('another user {string} have access to the deal data room') do |arg|
-  Pundit.policy(@another_user, @deal.data_room_folder).show?.to_s.should == arg
+  expect(Pundit.policy(@another_user, @deal.data_room_folder).show?.to_s).to eq(arg)
 end
 
 Given('another user {string} have access to the deal') do |arg|
-  Pundit.policy(@another_user, @deal).show?.to_s.should == arg
+  expect(Pundit.policy(@another_user, @deal).show?.to_s).to eq(arg)
 end
 
 Given('another entity is an investor {string} in entity') do |arg|
@@ -283,7 +280,7 @@ Given('there are {string} exisiting deals {string} with another firm in the star
     @investor = FactoryBot.create(:investor, investor_entity: @another_entity, entity: company)
     (1..count.to_i).each do
       deal = FactoryBot.build(:deal, entity: company)
-      CreateDeal.wtf?(deal:).success?.should
+      expect(CreateDeal.wtf?(deal:).success?).to eq(true)
 
       begin
         FactoryBot.create(:deal_investor, investor: @investor, entity: company, deal:)
@@ -379,9 +376,9 @@ Then('the deal data room should be setup') do
   @deal.reload
   puts "\n####Data Room####\n"
   puts @deal.data_room_folder.to_json
-  @deal.data_room_folder.should_not
-  @deal.data_room_folder.name.should
-  @deal.data_room_folder.full_path.should == "/Deals/#{@deal.name}/Overview"
+  expect(@deal.data_room_folder).not_to eq(nil)
+  expect(@deal.data_room_folder.name).to eq("Overview") # Deal#data_room_folder_name
+  expect(@deal.data_room_folder.full_path).to eq("/Deals/#{@deal.name}/Overview")
 end
 
 def select_investor_and_save(investor_id, tags)

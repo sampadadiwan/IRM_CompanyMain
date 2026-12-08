@@ -64,16 +64,16 @@ Then('an investment should be created') do
   puts "\n####Investment Created####\n"
   puts @created.to_json
 
-  @created.investor_id.should == @investment.investor_id
-  @created.category.should == @investment.category
-  @created.investment_type.should == @investment.investment_type
-  @created.investment_instrument.should == @investment.investment_instrument
-  @created.quantity.should == @investment.quantity
-  @created.price_cents.should == @investment.price_cents
-  @created.currency.should == @investment.entity.currency
-  @created.amount.should == @investment.price * @investment.quantity
-  @created.liquidation_preference.should == @investment.liquidation_preference
-  @created.spv.should == @investment.spv
+  expect(@created.investor_id).to eq(@investment.investor_id)
+  expect(@created.category).to eq(@investment.category)
+  expect(@created.investment_type).to eq(@investment.investment_type)
+  expect(@created.investment_instrument).to eq(@investment.investment_instrument)
+  expect(@created.quantity).to eq(@investment.quantity)
+  expect(@created.price_cents).to eq(@investment.price_cents)
+  expect(@created.currency).to eq(@investment.entity.currency)
+  expect(@created.amount).to eq(@investment.price * @investment.quantity)
+  expect(@created.liquidation_preference).to eq(@investment.liquidation_preference)
+  expect(@created.spv).to eq(@investment.spv)
 
   @investment = @created
 end
@@ -118,21 +118,21 @@ Given('given there is a investment {string} for the entity') do |arg1|
 end
 
 Given('I should have access to the investment') do
-  Pundit.policy(@user, @investment).show?.should == true
+  expect(Pundit.policy(@user, @investment).show?).to eq(true)
 end
 
 
 Given('I should have access to the aggregate_investment') do
-  Pundit.policy(@user, @investment.aggregate_investment).show?.should == true
+  expect(Pundit.policy(@user, @investment.aggregate_investment).show?).to eq(true)
 end
 
 
 Given('another user has {string} access to the investment') do |arg|
-  Pundit.policy(@another_user, @investment).show?.to_s.should == arg
+  expect(Pundit.policy(@another_user, @investment).show?.to_s).to eq(arg)
 end
 
 Then('another user has {string} access to the aggregate_investment') do |arg|
-  Pundit.policy(@another_user, @investment.aggregate_investment).show?.to_s.should == arg
+  expect(Pundit.policy(@another_user, @investment.aggregate_investment).show?.to_s).to eq(arg)
 end
 
 
@@ -164,7 +164,7 @@ Given('there are {string} investments {string}') do |count, args|
       i.funding_round = @option_pool.funding_round
     end
 
-    SaveInvestment.wtf?(investment: i).success?.should == true
+    expect(SaveInvestment.wtf?(investment: i).success?).to eq(true)
     puts "\n####Investment Created####\n"
     puts i.to_json
   end
@@ -353,8 +353,8 @@ Given('I upload investments file {string}') do |string|
   expect(page).to have_content("Import Upload:")
   ImportUploadJob.perform_now(ImportUpload.last.id)
   # binding.pry if ImportUpload.last.failed_row_count > 0
-  ImportUpload.last.failed_row_count.should == 0
-  ImportUpload.last.status.should == "Completed"
+  expect(ImportUpload.last.failed_row_count).to eq(0)
+  expect(ImportUpload.last.status).to eq("Completed")
 end
 
 Then('{string} Investments should be created for the portfolio company with expected details') do |count|
@@ -374,15 +374,15 @@ Then('{string} Investments should be created for the portfolio company with expe
     user_data = [headers, row].transpose.to_h
     cc = investments[idx-1]
     puts "Checking import of #{cc.investor_name}"
-    cc.category.should == user_data["Category"].strip
-    cc.currency.should == user_data["Currency"]
-    cc.investor_name.should == user_data["Investor Name"]
-    cc.investment_date.should == Date.local_parse(user_data["Investment Date"].to_s)
-    cc.investment_type.should == user_data["Investment Type"]
-    cc.funding_round.should == user_data["Funding Round"]
-    cc.quantity.should == user_data["Quantity"].to_i
-    cc.price.cents.should == user_data["Price"].to_i * 100.0
-    cc.import_upload_id.should == ImportUpload.last.id
+    expect(cc.category).to eq(user_data["Category"].strip)
+    expect(cc.currency).to eq(user_data["Currency"])
+    expect(cc.investor_name).to eq(user_data["Investor Name"])
+    expect(cc.investment_date).to eq(Date.local_parse(user_data["Investment Date"].to_s))
+    expect(cc.investment_type).to eq(user_data["Investment Type"])
+    expect(cc.funding_round).to eq(user_data["Funding Round"])
+    expect(cc.quantity).to eq(user_data["Quantity"].to_i)
+    expect(cc.price.cents).to eq(user_data["Price"].to_i * 100.0)
+    expect(cc.import_upload_id).to eq(ImportUpload.last.id)
   end
 end
 
@@ -401,15 +401,15 @@ Then('Investments should have the updated data from {string}') do |file_name|
     user_data = [headers, row].transpose.to_h
     cc = investments[idx-1]
     puts "Checking import of #{cc.investor_name}"
-    cc.category.should == user_data["Category"].strip
-    cc.currency.should == user_data["Currency"]
-    cc.investor_name.should == user_data["Investor Name"]
-    cc.investment_date.should == Date.local_parse(user_data["Investment Date"].to_s)
-    cc.investment_type.should == user_data["Investment Type"]
-    cc.funding_round.should == user_data["Funding Round"]
-    cc.quantity.should == user_data["Quantity"].to_i
-    cc.price.cents.should == user_data["Price"].to_i * 100.0
-    cc.import_upload_id.should == ImportUpload.last.id
+    expect(cc.category).to eq(user_data["Category"].strip)
+    expect(cc.currency).to eq(user_data["Currency"])
+    expect(cc.investor_name).to eq(user_data["Investor Name"])
+    expect(cc.investment_date).to eq(Date.local_parse(user_data["Investment Date"].to_s))
+    expect(cc.investment_type).to eq(user_data["Investment Type"])
+    expect(cc.funding_round).to eq(user_data["Funding Round"])
+    expect(cc.quantity).to eq(user_data["Quantity"].to_i)
+    expect(cc.price.cents).to eq(user_data["Price"].to_i * 100.0)
+    expect(cc.import_upload_id).to eq(ImportUpload.last.id)
   end
 end
 

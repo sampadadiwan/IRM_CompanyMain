@@ -5,7 +5,7 @@
 Given('there is an investor advisor {string} named {string} {string} at {string}') do |email, first_name, last_name, firm|
   firm_entity = Entity.find_by(name: firm) || FactoryBot.create(:entity, name: firm, entity_type: "Investor Advisor")
   user = FactoryBot.create(:user, email:, first_name:, last_name:, entity: firm_entity)
-  user.reload.has_cached_role?(:investor_advisor).should == true
+  expect(user.reload.has_cached_role?(:investor_advisor)).to eq(true)
 end
 
 Given('the fund has an ad-hoc KYC notification {string}') do |subject|
@@ -24,10 +24,10 @@ end
 
 Given('the fund has a commitment with folio id {string}') do |folio_id|
   investor = Investor.create!(entity: @fund.entity, investor_name: "Taken LP", primary_email: "taken-lp@example.com", category: "Prospective")
-  CapitalCommitmentCreate.call(capital_commitment: CapitalCommitment.new(
+  expect(CapitalCommitmentCreate.call(capital_commitment: CapitalCommitment.new(
     entity_id: @fund.entity_id, fund: @fund, investor:, folio_id:, fund_close: "First Close",
     commitment_date: Time.zone.today, folio_currency: @fund.currency, orig_folio_committed_amount: 0
-  )).success?.should == true
+  )).success?).to eq(true)
 end
 
 # ── Onboarding through the service ───────────────────────────────────────────
@@ -59,12 +59,12 @@ def onboard_through_service(name, args, extra = {})
 end
 
 Then('the onboarding should succeed') do
-  @onboarding.errors.full_messages.should
-  @onboarding_result.success?.should == true
+  expect(@onboarding.errors.full_messages).to eq([])
+  expect(@onboarding_result.success?).to eq(true)
 end
 
 Then('the onboarding should fail with {string}') do |message|
-  @onboarding_result.success?.should
+  expect(@onboarding_result.success?).to eq(false)
   @onboarding.errors.full_messages.join(" | ").should include(message)
 end
 
@@ -129,45 +129,43 @@ end
 
 Then('the stakeholder {string} should have an approved user {string}') do |name, email|
   access = onboarded_investor(name).investor_accesses.find_by!(email:)
-  access.approved.should
-  access.user.email.should == email
+  expect(access.approved).to eq(true)
+  expect(access.user.email).to eq(email)
 end
 
 Then('the stakeholder {string} should have a blank {string} KYC') do |name, kyc_type|
   kycs = onboarded_investor(name).investor_kycs
-  kycs.count.should
+  expect(kycs.count).to eq(1)
   kyc = kycs.first
-  kyc.kyc_type.should
-  InvestorKyc.kyc_types.key(kyc_type)
-  kyc.type.should
-  (kyc_type == "Individual" ? "IndividualKyc" : "NonIndividualKyc")
-  kyc.completed_by_investor.should == false
+  expect(kyc.kyc_type).to eq(InvestorKyc.kyc_types.key(kyc_type))
+  expect(kyc.type).to eq((kyc_type == "Individual" ? "IndividualKyc" : "NonIndividualKyc"))
+  expect(kyc.completed_by_investor).to eq(false)
 end
 
 Then('the stakeholder {string} should have a commitment of 0 in the fund linked to its KYC') do |name|
   investor = onboarded_investor(name)
   commitment = @fund.capital_commitments.find_by!(investor:)
-  commitment.committed_amount_cents.should
-  commitment.investor_kyc_id.should == investor.investor_kycs.first.id
+  expect(commitment.committed_amount_cents).to eq(0)
+  expect(commitment.investor_kyc_id).to eq(investor.investor_kycs.first.id)
 end
 
 Then('the stakeholder {string} should have no commitments') do |name|
-  CapitalCommitment.exists?(investor: onboarded_investor(name)).should == false
+  expect(CapitalCommitment.exists?(investor: onboarded_investor(name))).to eq(false)
 end
 
 Then('{string} should be an investor advisor of {string} in the fund') do |email, name|
   investor = onboarded_investor(name)
   advisor = InvestorAdvisor.find_by!(entity_id: investor.investor_entity_id, email:)
-  AccessRight.where(owner: @fund, user_id: advisor.user_id).count.should
-  investor.investor_accesses.find_by!(email:).approved.should == true
+  expect(AccessRight.where(owner: @fund, user_id: advisor.user_id).count).to be > 0
+  expect(investor.investor_accesses.find_by!(email:).approved).to eq(true)
 end
 
 Then('there should be no stakeholder {string}') do |name|
-  @entity.investors.exists?(investor_name: name).should == false
+  expect(@entity.investors.exists?(investor_name: name)).to eq(false)
 end
 
 Then('there should be no user {string}') do |email|
-  User.exists?(email:).should == false
+  expect(User.exists?(email:)).to eq(false)
 end
 
 # Jobs run inline in tests, but the wizard's request runs on the app server's thread
@@ -205,18 +203,18 @@ When('I look up the advisor {string} in the onboarding wizard') do |email|
 end
 
 Then('the advisor lookup should return {string} {string} at {string}') do |first_name, last_name, firm|
-  @advisor_lookup.slice("first_name", "last_name", "entity_name").should == { "first_name" => first_name, "last_name" => last_name, "entity_name" => firm }
+  expect(@advisor_lookup.slice("first_name", "last_name", "entity_name")).to eq({ "first_name" => first_name, "last_name" => last_name, "entity_name" => firm })
 end
 
 Then('the advisor lookup should return nothing') do
-  @advisor_lookup.should == {}
+  expect(@advisor_lookup).to eq({})
 end
 
 # ── Duplicate stakeholder name / email ───────────────────────────────────────
 
 # Nothing else was created by the refused onboarding (the Background makes no stakeholders)
 Then('{string} should be the only stakeholder onboarded') do |name|
-  Investor.where(entity_id: @entity.id).pluck(:investor_name).should == [name]
+  expect(Investor.where(entity_id: @entity.id).pluck(:investor_name)).to eq([name])
 end
 
 When('I start onboarding {string} with the email {string}') do |name, email|
@@ -269,17 +267,17 @@ Then('the advisor {string} should belong to a new firm {string}, not to that com
 end
 
 Then('the advisor {string} should belong to the firm {string}') do |email, name|
-  User.find_by!(email:).entity.should == Entity.find_by!(name:, entity_type: "Investor Advisor")
+  expect(User.find_by!(email:).entity).to eq(Entity.find_by!(name:, entity_type: "Investor Advisor"))
 end
 
 Then("the onboarding wizard's advisor firms should be {string}") do |names|
-  InvestorOnboarding.new(current_user: @user).advisor_firms.pluck(:name).should == names.split(",").map(&:strip)
+  expect(InvestorOnboarding.new(current_user: @user).advisor_firms.pluck(:name)).to eq(names.split(",").map(&:strip))
 end
 
 # ── Tax ID ───────────────────────────────────────────────────────────────────
 
 Then('the KYC of {string} should have the Tax ID {string}') do |name, pan|
-  InvestorKyc.find_by!(investor_id: onboarded_investor(name).id).PAN.should == pan
+  expect(InvestorKyc.find_by!(investor_id: onboarded_investor(name).id).PAN).to eq(pan)
 end
 
 Then('the KYC of {string} should have no Tax ID') do |name|

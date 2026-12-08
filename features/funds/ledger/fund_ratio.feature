@@ -117,6 +117,15 @@ Scenario Outline: Import Fund Ratio sets latest flag correctly
   Given Im logged in as a user "<user>" for an entity "<entity>"
   Given the user has role "company_admin"
   And there is a fund "<fund>" for the entity
+  # fund_ratios.xlsx also has folio DF1 and portfolio company rows: set them up so no row fails
+  Given there is an existing investor "" with "1" users
+  Given there is an existing investor "" with "1" users
+  And there is an existing portfolio company "name=MyFavStartup;category=Portfolio Company"
+  And there is an investment instrument for the portfolio company "name=Stock;category=Unlisted;sub_category=Equity;sector=Tech"
+  Given there are "3" portfolio investments "quantity=200;category=Unlisted"
+  Given my firm is an investor in the fund
+  Given there are capital commitments of "committed_amount_cents=100000000" from each investor
+  Given there is a CapitalCommitment with "folio_id=DF1"
   Given a Bulk Upload is performed for FundRatios with file "fund_ratios_older.xlsx"
   Then all FundRatios for the fund should have latest set to true
   Given a Bulk Upload is performed for FundRatios with file "fund_ratios.xlsx"

@@ -1,23 +1,23 @@
 Then('the folder should have no owner') do
-  @folder.owner.should == nil
+  expect(@folder.owner).to eq(nil)
 end
 
 Then('the folder should have no access_rights') do
-  @folder.access_rights.should == []
+  expect(@folder.access_rights).to eq([])
 end
 
 Then('the deal document folder should be created') do
-  @deal.document_folder.should_not == nil
-  @deal.document_folder_id.should == @deal.document_folder.id
-  @deal.document_folder.owner.should == @deal
+  expect(@deal.document_folder).not_to eq(nil)
+  expect(@deal.document_folder_id).to eq(@deal.document_folder.id)
+  expect(@deal.document_folder.owner).to eq(@deal)
 end
 
 Then('the deal data room should be created') do
   @data_room = @deal.data_room_folder
-  @data_room.should_not == nil
-  @data_room.owner.should == @deal
-  @data_room.name.should == "Overview"
-  @data_room.full_path.should == "/Deals/#{@deal.name}/Overview"
+  expect(@data_room).not_to eq(nil)
+  expect(@data_room.owner).to eq(@deal)
+  expect(@data_room.name).to eq("Overview")
+  expect(@data_room.full_path).to eq("/Deals/#{@deal.name}/Overview")
 end
 
 Then('the deal data room should have the correct access_rights') do
@@ -25,7 +25,7 @@ Then('the deal data room should have the correct access_rights') do
   @data_room.reload
   puts "\n####data_room.access_rights####\n"
   puts @data_room.access_rights.to_json
-  @deal.access_rights.length.should == @data_room.access_rights.length
+  expect(@deal.access_rights.length).to eq(@data_room.access_rights.length)
 end
 
 Given('there is a child folder in the data room') do
@@ -33,10 +33,10 @@ Given('there is a child folder in the data room') do
 end
 
 Then('the child folder should have the correct access_rights') do
-  @child_folder.owner.should == @data_room.owner
+  expect(@child_folder.owner).to eq(@data_room.owner)
   puts "\n####child_folder.access_rights####\n"
   puts @child_folder.access_rights.to_json
-  @child_folder.access_rights.length.should == @data_room.access_rights.length
+  expect(@child_folder.access_rights.length).to eq(@data_room.access_rights.length)
 end
 
 Given('the folder has children {string}') do |string|
@@ -94,7 +94,7 @@ Given('I am tracking FolderAccessJob enqueues') do
 end
 
 Then('FolderAccessJob should have been enqueued {string} times') do |count|
-  @folder_access_job_count.should == count.to_i
+  expect(@folder_access_job_count).to eq(count.to_i)
 end
 
 Then('the child folders should have the same access rights') do
@@ -105,8 +105,8 @@ Then('the child folders should have the same access rights') do
     ar.should_not be_nil
     # Replicated copies must not carry cascade=true forward, or Folder#access_rights_changed
     # would enqueue another FolderAccessJob for a subtree the original job already covered.
-    ar.cascade.should == false
-    ar.entity_id.should == @folder.entity_id
+    expect(ar.cascade).to eq(false)
+    expect(ar.entity_id).to eq(@folder.entity_id)
   end
 end
 
@@ -115,8 +115,8 @@ Then('the documents should have the same access rights') do
     puts "Checking document #{doc.name} access rights"
     ar = doc.access_rights.find_by(user_id: @user.id)
     ar.should_not be_nil
-    ar.entity_id.should == @folder.entity_id
-    ar.parent_access_right_id.should == @root_folder_ar.id
+    expect(ar.entity_id).to eq(@folder.entity_id)
+    expect(ar.parent_access_right_id).to eq(@root_folder_ar.id)
   end
 end
 
@@ -150,7 +150,7 @@ end
 Then('the child folders access_rights should be deleted') do
   @folder.reload.descendants.each do |folder|
     puts "Checking post delete folder #{folder.name} access rights"
-    folder.access_rights.where(user_id: @user.id).length.should == 0
+    expect(folder.access_rights.where(user_id: @user.id).length).to eq(0)
   end
 
   # Trigger the background job manually to simulate cascading deletion
@@ -160,11 +160,11 @@ end
 Then('the documents access_rights should be deleted') do
   Document.where(folder_id: @folder.reload.descendant_ids).each do |doc|
     puts "Checking post delete document #{doc.name} access rights"
-    doc.access_rights.where(user_id: @user.id).length.should == 0
+    expect(doc.access_rights.where(user_id: @user.id).length).to eq(0)
   end
 
   # Ensure that when the parent is deleted, no access rights remain with parent_id set
-  AccessRight.where(parent_access_right_id: @root_folder_ar.id).length.should == 0
+  expect(AccessRight.where(parent_access_right_id: @root_folder_ar.id).length).to eq(0)
 end
 
 Then('the user should have no cascading access_rights in their cache') do

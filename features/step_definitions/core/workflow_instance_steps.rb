@@ -326,7 +326,7 @@ Then("the step-1 actors should have received a re-notification email") do
       m.header["X-Mailer-Action"].to_s == "step_activation"
   end
   puts "\n[Assert notify] total deliveries: #{ActionMailer::Base.deliveries.count}, step_activation: #{activation_mails.count}"
-  ActionMailer::Base.deliveries.count.should >= 2
+  expect(ActionMailer::Base.deliveries.count).to be >= 2
 end
 
 # WorkflowMailer#step_activation always subjects its emails "Action Required: ...",
@@ -390,7 +390,7 @@ Then("the investor_kyc {string} should have workflow template {string}") do |obj
   kyc.reload
   actual = kyc.workflow_assignment&.workflow_template&.name
   puts "\n[Assert template] investor_kyc \"#{obj_name}\" → assigned: \"#{actual || 'none'}\""
-  actual.should == template_name
+  expect(actual).to eq(template_name)
 end
 
 # Generic: any workflowable type should have an active instance (folder, investor_kyc, capital_commitment, approval)
@@ -401,11 +401,11 @@ Then("the {word} {string} should have an active workflow instance") do |type, ob
   inst = instances.first
   puts "\n[Assert instance] #{type} \"#{obj_name}\" → active instances: #{instances.count}"
   puts "  instance ##{inst.id}: status=#{inst.status}, step=#{inst.current_step_position}" if inst
-  instances.count.should == 1
+  expect(instances.count).to eq(1)
 end
 
 Then("the active instance should be at step {int}") do |step_pos|
-  @instance.reload.current_step_position.should == step_pos
+  expect(@instance.reload.current_step_position).to eq(step_pos)
 end
 
 Then("I should see a workflow launch error") do
@@ -416,31 +416,31 @@ Then("the active instance for {string} should be at step {int}") do |folder_name
   folder    = Folder.find_by!(name: folder_name, entity: @entity)
   # After advance, the instance might be complete — check any non-archived instance
   instance  = folder.workflow_instances.where.not(status: :archived).first!
-  instance.reload.current_step_position.should == step_pos
+  expect(instance.reload.current_step_position).to eq(step_pos)
 end
 
 Then("the active instance for {string} should have status {string}") do |folder_name, expected_status|
   folder   = Folder.find_by!(name: folder_name, entity: @entity)
   # No status filter — caller may assert any status including "archived"
   instance = folder.workflow_instances.order(created_at: :desc).first!
-  instance.reload.status.should == expected_status
+  expect(instance.reload.status).to eq(expected_status)
 end
 
 Then("all previous actor responses for the instance should be archived") do
-  @instance.reload.workflow_actor_responses.active.count.should == 0
+  expect(@instance.reload.workflow_actor_responses.active.count).to eq(0)
 end
 
 Then("the instance resolution for {string} should be {string}") do |folder_name, expected|
   folder    = Folder.find_by!(name: folder_name, entity: @entity)
   instance  = folder.workflow_instances.instance_active.first!
   result    = WorkflowStepResolver.call(instance: instance)[:resolution]
-  result.key?(expected.to_sym).should == true
+  expect(result.key?(expected.to_sym)).to eq(true)
 end
 
 # Generic: any workflowable type should still have its template after a blocked removal (folder, investor_kyc, capital_commitment, approval)
 Then("the {word} {string} should still have workflow template {string}") do |type, obj_name, template_name|
   workflowable = find_workflowable!(type, obj_name)
-  workflowable.reload.workflow_assignment&.workflow_template&.name.should == template_name
+  expect(workflowable.reload.workflow_assignment&.workflow_template&.name).to eq(template_name)
 end
 
 # ── Phase 5: Template type scoping + auto-assignment ──────────────────────────
@@ -522,7 +522,7 @@ end
 # Asserts that the workflowable has exactly N workflow assignments (catches double-assignment bugs).
 Then("the {word} {string} should have exactly {int} workflow assignment") do |type, obj_name, expected_count|
   workflowable = find_workflowable!(type, obj_name)
-  WorkflowAssignment.where(workflowable: workflowable).count.should == expected_count
+  expect(WorkflowAssignment.where(workflowable: workflowable).count).to eq(expected_count)
 end
 
 # Asserts that the workflowable has no workflow template assigned.
@@ -595,7 +595,7 @@ Then("the {word} {string} should have workflow status {string}") do |type, obj_n
     # KEEP: poll interval of a bounded wait, not a fixed delay
     sleep 0.2
   end
-  status.should == expected_status
+  expect(status).to eq(expected_status)
 end
 
 # ── Private helpers ────────────────────────────────────────────────────────────

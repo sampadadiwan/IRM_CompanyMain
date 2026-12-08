@@ -36,7 +36,7 @@ end
 
 Then("the call fee formula result should be {float}") do |expected|
   @formula_error.should be_nil
-  @formula_result.should == expected
+  expect(@formula_result).to eq(expected)
 end
 
 Then("the call fee formula should fail with a FormulaError containing {string}") do |text|
@@ -49,7 +49,7 @@ Then("the call fee formula error should contain {string}") do |text|
 end
 
 Then("the call fee formula error cause should be a {string}") do |klass|
-  @formula_error.cause.class.name.should == klass
+  expect(@formula_error.cause.class.name).to eq(klass)
 end
 
 Then("the call fee formula should fail with an UnsafeEvalError") do

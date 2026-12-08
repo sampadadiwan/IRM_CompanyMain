@@ -411,7 +411,7 @@ Then('the account entries generated match the account entries in {string}') do |
 	count = idx
   end
 
-  count.should == 810
+  expect(count).to eq(810)
 
 end
 
@@ -444,12 +444,12 @@ Then('Given I upload {string} file for Account Entries') do |file|
   ImportUploadJob.perform_now(ImportUpload.last.id)
   # sleep(4)
   # binding.pry if ImportUpload.last.failed_row_count > 0
-  ImportUpload.last.failed_row_count.should == 0
-  ImportUpload.last.status.should == "Completed"
+  expect(ImportUpload.last.failed_row_count).to eq(0)
+  expect(ImportUpload.last.status).to eq("Completed")
 end
 
 Then('There should be {string} account_entries created') do |count|
-  AccountEntry.count.should == count.to_i
+  expect(AccountEntry.count).to eq(count.to_i)
 end
 
 Given('Given I upload {string} {string} error file for Account Entries') do |file, err_count|
@@ -467,7 +467,7 @@ Given('Given I upload {string} {string} error file for Account Entries') do |fil
   expect(page).to have_content("Import Upload:")
   ImportUploadJob.perform_now(ImportUpload.last.id)
   #sleep((4)
-  ImportUpload.last.failed_row_count.should == err_count.to_i
+  expect(ImportUpload.last.failed_row_count).to eq(err_count.to_i)
 end
 
 Then('I should see that the duplicate account entries are not uploaded') do
@@ -479,7 +479,7 @@ Then('I should see that the duplicate account entries are not uploaded') do
   data.each_with_index do |row, idx|
     next if idx < 21 # skip rows
     # column after headers should have error "Duplicate, already present"
-    row[headers.length].include?("Duplicate Account Entry").should == true
+    expect(row[headers.length].include?("Duplicate Account Entry")).to eq(true)
   end
 end
 
@@ -499,17 +499,17 @@ Then('the account_entries must have the data in the sheet') do
       ap cc
 
       puts "Checking import of #{cc.name}"
-      cc.name.should == user_data["Name"].strip
-      cc.fund.name.should == user_data["Fund"]
+      expect(cc.name).to eq(user_data["Name"].strip)
+      expect(cc.fund.name).to eq(user_data["Fund"])
       # The investor is now derived from the folio's commitment, not from an Investor column
-      cc.investor.should == cc.capital_commitment&.investor
-      cc.folio_id.should == user_data["Folio No"].to_s
-      cc.amount_cents.should == user_data["Amount (Fund Currency)"].to_f * 100
-      cc.folio_amount_cents.should == user_data["Amount (Folio Currency)"].to_f * 100 if user_data["Amount (Folio Currency)"].present?
-      cc.entry_type.should == user_data["Entry Type"]
-      cc.reporting_date.should == Date.local_parse(user_data["Reporting Date"]) if user_data["Reporting Date"].present?
-      cc.notes.should == user_data["Notes"]
-      cc.import_upload_id.should == ImportUpload.where(import_type: "AccountEntry").last.id
+      expect(cc.investor).to eq(cc.capital_commitment&.investor)
+      expect(cc.folio_id).to eq(user_data["Folio No"].to_s)
+      expect(cc.amount_cents).to eq(user_data["Amount (Fund Currency)"].to_f * 100)
+      expect(cc.folio_amount_cents).to eq(user_data["Amount (Folio Currency)"].to_f * 100) if user_data["Amount (Folio Currency)"].present?
+      expect(cc.entry_type).to eq(user_data["Entry Type"])
+      expect(cc.reporting_date).to eq(Date.local_parse(user_data["Reporting Date"])) if user_data["Reporting Date"].present?
+      expect(cc.notes).to eq(user_data["Notes"])
+      expect(cc.import_upload_id).to eq(ImportUpload.where(import_type: "AccountEntry").last.id)
     end
 
 end
@@ -538,21 +538,21 @@ Then('the account entries are adjusted upon fund unit transfer') do
   @from_cc.account_entries.each do |entry|
     if entry.json_fields["transfer_id"].present?
       puts "Checking account entry for #{entry.id} for #{@from_cc.folio_id} to contain transfer_id #{@transfer_token}"
-      entry.json_fields["transfer_id"].should == @transfer_token
+      expect(entry.json_fields["transfer_id"]).to eq(@transfer_token)
       # entry.json_fields["orig_amount"].should == entry.amount_cents / retained_ratio
-      entry.amount_cents.round(0).should == (entry.json_fields["orig_amount"].to_f * retained_ratio).round(0)
+      expect(entry.amount_cents.round(0)).to eq((entry.json_fields["orig_amount"].to_f * retained_ratio).round(0))
     end
   end
 
   @to_cc.account_entries.each do |entry|
     if entry.json_fields["transfer_id"].present?
       puts "Checking account entry for #{entry.id} for #{@to_cc.folio_id} to contain transfer_id #{@transfer_token}"
-      entry.json_fields["transfer_id"].should == @transfer_token
-      entry.investor_id.should == @to_cc.investor_id
-      entry.folio_id.should == @to_cc.folio_id
-      entry.commitment_name.should == @to_cc.to_s
+      expect(entry.json_fields["transfer_id"]).to eq(@transfer_token)
+      expect(entry.investor_id).to eq(@to_cc.investor_id)
+      expect(entry.folio_id).to eq(@to_cc.folio_id)
+      expect(entry.commitment_name).to eq(@to_cc.to_s)
       # entry.json_fields["orig_amount"].should == entry.amount_cents / transfer_ratio
-      entry.amount_cents.round(0).should == (entry.json_fields["orig_amount"].to_f * transfer_ratio).round(0)
+      expect(entry.amount_cents.round(0)).to eq((entry.json_fields["orig_amount"].to_f * transfer_ratio).round(0))
     end
   end
 end
@@ -574,12 +574,12 @@ Then('the other account entries are pro-rated') do
   @from_cc.account_entries.each do |entry|
     next unless entry.json_fields["transfer_id"] == @transfer_token
     next if entry.name == @excluded_ae_name
-    entry.amount_cents.round(0).should == (entry.json_fields["orig_amount"].to_f * retained).round(0)
+    expect(entry.amount_cents.round(0)).to eq((entry.json_fields["orig_amount"].to_f * retained).round(0))
   end
 
   @to_cc.account_entries.each do |entry|
     next unless entry.json_fields["transfer_id"] == @transfer_token
     next if entry.name == @excluded_ae_name
-    entry.amount_cents.round(0).should == (entry.json_fields["orig_amount"].to_f * @transfer_ratio).round(0)
+    expect(entry.amount_cents.round(0)).to eq((entry.json_fields["orig_amount"].to_f * @transfer_ratio).round(0))
   end
 end

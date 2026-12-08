@@ -38,16 +38,16 @@ include CurrencyHelper
 
   Then('a portfolio investment should be created') do
     @portfolio_investment = PortfolioInvestment.last
-    @portfolio_investment.quantity.should == @new_portfolio_investment.quantity
-    @portfolio_investment.amount.should == @new_portfolio_investment.amount
-    @portfolio_investment.base_amount.should == @new_portfolio_investment.base_amount
-    @portfolio_investment.ex_expenses_base_amount.should == @new_portfolio_investment.ex_expenses_base_amount
+    expect(@portfolio_investment.quantity).to eq(@new_portfolio_investment.quantity)
+    expect(@portfolio_investment.amount).to eq(@new_portfolio_investment.amount)
+    expect(@portfolio_investment.base_amount).to eq(@new_portfolio_investment.base_amount)
+    expect(@portfolio_investment.ex_expenses_base_amount).to eq(@new_portfolio_investment.ex_expenses_base_amount)
     if @portfolio_investment.investment_instrument.currency != @portfolio_investment.fund.currency
-      @portfolio_investment.amount_cents.should == @portfolio_investment.convert_currency(@portfolio_investment.investment_instrument.currency, @portfolio_investment.fund.currency, @portfolio_investment.base_amount_cents, @portfolio_investment.investment_date)
-      @portfolio_investment.amount_cents.should_not == @portfolio_investment.base_amount_cents
+      expect(@portfolio_investment.amount_cents).to eq(@portfolio_investment.convert_currency(@portfolio_investment.investment_instrument.currency, @portfolio_investment.fund.currency, @portfolio_investment.base_amount_cents, @portfolio_investment.investment_date))
+      expect(@portfolio_investment.amount_cents).not_to eq(@portfolio_investment.base_amount_cents)
     end
-    @portfolio_investment.portfolio_company_name.should == @new_portfolio_investment.portfolio_company_name
-    @portfolio_investment.investment_instrument.name.should == @investment_instrument.name
+    expect(@portfolio_investment.portfolio_company_name).to eq(@new_portfolio_investment.portfolio_company_name)
+    expect(@portfolio_investment.investment_instrument.name).to eq(@investment_instrument.name)
   end
 
   Then('I should see the portfolio investment details on the details page') do
@@ -72,7 +72,7 @@ include CurrencyHelper
       key_values(pi, args)
       result = PortfolioInvestmentCreate.wtf?(portfolio_investment: pi)
       # binding.pry if result.failure?
-      result.success?.should == true
+      expect(result.success?).to eq(true)
       puts "\n#########PortfolioInvestment##########\n"
       puts pi.to_json
     end
@@ -81,13 +81,13 @@ include CurrencyHelper
 
   Then('an aggregate portfolio investment should be created') do
     @api = AggregatePortfolioInvestment.last
-    @api.quantity.should == PortfolioInvestment.all.sum(:quantity)
-    @api.bought_quantity.should == PortfolioInvestment.buys.sum(:quantity)
-    @api.bought_amount_cents.should == PortfolioInvestment.buys.sum(:net_bought_amount_cents)
-    @api.sold_quantity.should == PortfolioInvestment.sells.sum(:quantity)
-    @api.sold_amount_cents.should == PortfolioInvestment.sells.sum(:net_amount_cents)
+    expect(@api.quantity).to eq(PortfolioInvestment.all.sum(:quantity))
+    expect(@api.bought_quantity).to eq(PortfolioInvestment.buys.sum(:quantity))
+    expect(@api.bought_amount_cents).to eq(PortfolioInvestment.buys.sum(:net_bought_amount_cents))
+    expect(@api.sold_quantity).to eq(PortfolioInvestment.sells.sum(:quantity))
+    expect(@api.sold_amount_cents).to eq(PortfolioInvestment.sells.sum(:net_amount_cents))
     quantity = PortfolioInvestment.buys.sum(:quantity)
-    @api.avg_cost_cents.round.should == (PortfolioInvestment.buys.sum(:amount_cents) / quantity).round(0) if quantity > 0
+    expect(@api.avg_cost_cents.round).to eq((PortfolioInvestment.buys.sum(:amount_cents) / quantity).round(0)) if quantity > 0
   end
 
   Then('I should see the aggregate portfolio investment details on the details page') do
@@ -106,27 +106,27 @@ include CurrencyHelper
 
 
 Then('an aggregate portfolio investment should not be created') do
-  AggregatePortfolioInvestment.count.should == 0
+  expect(AggregatePortfolioInvestment.count).to eq(0)
 end
 
 Then('the aggregate portfolio investment should have the right rollups') do
   @api = AggregatePortfolioInvestment.last
-  @api.quantity.should == PortfolioInvestment.buys.sum(:net_quantity)
-  @api.ex_expenses_amount_cents.should == PortfolioInvestment.sum(:ex_expenses_amount_cents)
-  @api.transfer_amount_cents.should == PortfolioInvestment.sum(:transfer_amount_cents)
-  @api.transfer_quantity.should == PortfolioInvestment.sum(:transfer_quantity)
-  @api.cost_of_remaining_cents.should == PortfolioInvestment.sum(:cost_of_remaining_cents)
-  @api.unrealized_gain_cents.should == PortfolioInvestment.sum(:unrealized_gain_cents)
-  @api.gain_cents.should == PortfolioInvestment.sum(:gain_cents)
-  @api.fmv_cents.should == PortfolioInvestment.sum(:fmv_cents)
-  @api.sold_amount_cents.should == PortfolioInvestment.sells.sum(:amount_cents)
-  @api.sold_quantity.should == PortfolioInvestment.sells.sum(:quantity)
-  @api.bought_amount_cents.should == PortfolioInvestment.buys.sum(:amount_cents)
-  @api.net_bought_amount_cents.should == PortfolioInvestment.buys.sum(:net_bought_amount_cents)
-  @api.bought_quantity.should == PortfolioInvestment.buys.sum(:quantity)
-  @api.instrument_currency_fmv_cents.should == PortfolioInvestment.buys.sum(:instrument_currency_fmv_cents)
-  @api.instrument_currency_cost_of_remaining_cents.should == PortfolioInvestment.buys.sum(:instrument_currency_cost_of_remaining_cents)
-  @api.instrument_currency_unrealized_gain_cents.should == PortfolioInvestment.buys.sum(:instrument_currency_unrealized_gain_cents)
+  expect(@api.quantity).to eq(PortfolioInvestment.buys.sum(:net_quantity))
+  expect(@api.ex_expenses_amount_cents).to eq(PortfolioInvestment.sum(:ex_expenses_amount_cents))
+  expect(@api.transfer_amount_cents).to eq(PortfolioInvestment.sum(:transfer_amount_cents))
+  expect(@api.transfer_quantity).to eq(PortfolioInvestment.sum(:transfer_quantity))
+  expect(@api.cost_of_remaining_cents).to eq(PortfolioInvestment.sum(:cost_of_remaining_cents))
+  expect(@api.unrealized_gain_cents).to eq(PortfolioInvestment.sum(:unrealized_gain_cents))
+  expect(@api.gain_cents).to eq(PortfolioInvestment.sum(:gain_cents))
+  expect(@api.fmv_cents).to eq(PortfolioInvestment.sum(:fmv_cents))
+  expect(@api.sold_amount_cents).to eq(PortfolioInvestment.sells.sum(:amount_cents))
+  expect(@api.sold_quantity).to eq(PortfolioInvestment.sells.sum(:quantity))
+  expect(@api.bought_amount_cents).to eq(PortfolioInvestment.buys.sum(:amount_cents))
+  expect(@api.net_bought_amount_cents).to eq(PortfolioInvestment.buys.sum(:net_bought_amount_cents))
+  expect(@api.bought_quantity).to eq(PortfolioInvestment.buys.sum(:quantity))
+  expect(@api.instrument_currency_fmv_cents).to eq(PortfolioInvestment.buys.sum(:instrument_currency_fmv_cents))
+  expect(@api.instrument_currency_cost_of_remaining_cents).to eq(PortfolioInvestment.buys.sum(:instrument_currency_cost_of_remaining_cents))
+  expect(@api.instrument_currency_unrealized_gain_cents).to eq(PortfolioInvestment.buys.sum(:instrument_currency_unrealized_gain_cents))
 end
 
 
@@ -148,12 +148,12 @@ end
 Then('the fmv must be calculated for the portfolio') do
   PortfolioInvestment.all.each do |pi|
     if pi.buy?
-      pi.net_quantity.should == pi.quantity + pi.sold_quantity - pi.transfer_quantity
-      pi.fmv_cents.should == (pi.net_quantity * @valuation.per_share_value_in(pi.fund.currency, pi.investment_date))
+      expect(pi.net_quantity).to eq(pi.quantity + pi.sold_quantity - pi.transfer_quantity)
+      expect(pi.fmv_cents).to eq((pi.net_quantity * @valuation.per_share_value_in(pi.fund.currency, pi.investment_date)))
     else
-      pi.net_quantity.should == pi.quantity
-      pi.fmv_cents.should == 0
-      pi.gain_cents.should == pi.amount_cents.abs + pi.cost_of_sold_cents
+      expect(pi.net_quantity).to eq(pi.quantity)
+      expect(pi.fmv_cents).to eq(0)
+      expect(pi.gain_cents).to eq(pi.amount_cents.abs + pi.cost_of_sold_cents)
     end
   end
 end
@@ -171,7 +171,7 @@ Given('The old valuations are deleted') do
 end
 
 Then('There should be {string} portfolio investments created') do |count|
-  PortfolioInvestment.count.should == count.to_i
+  expect(PortfolioInvestment.count).to eq(count.to_i)
 end
 
 Then('the portfolio investments must have the data in the sheet') do
@@ -188,20 +188,20 @@ Then('the portfolio investments must have the data in the sheet') do
     pi = portfolio_investments[idx-1]
     puts "Checking import of #{pi.portfolio_company_name}"
     ap pi
-    pi.portfolio_company_name.should == user_data["Portfolio Company Name"].strip
-    pi.fund.name.should == user_data["Fund"]
-    pi.ex_expenses_base_amount_cents.should == user_data["Amount (Excluding Expenses)"].to_d * 100
-    pi.base_amount_cents.should == pi.ex_expenses_base_amount_cents + pi.expense_cents
+    expect(pi.portfolio_company_name).to eq(user_data["Portfolio Company Name"].strip)
+    expect(pi.fund.name).to eq(user_data["Fund"])
+    expect(pi.ex_expenses_base_amount_cents).to eq(user_data["Amount (Excluding Expenses)"].to_d * 100)
+    expect(pi.base_amount_cents).to eq(pi.ex_expenses_base_amount_cents + pi.expense_cents)
     if pi.investment_instrument.currency != pi.fund.currency
-      pi.amount_cents.should == pi.convert_currency(pi.investment_instrument.currency, pi.fund.currency, pi.base_amount_cents, pi.investment_date)
+      expect(pi.amount_cents).to eq(pi.convert_currency(pi.investment_instrument.currency, pi.fund.currency, pi.base_amount_cents, pi.investment_date))
     end
-    pi.quantity.should == user_data["Quantity"].to_d
-    pi.investment_instrument.name.should == user_data["Instrument"]
-    pi.investment_instrument.investment_domicile.should == user_data["Investment Domicile"]
-    pi.notes.should == user_data["Notes"]
-    pi.investment_date.should == Date.local_parse(user_data["Investment Date"].to_s)
-    pi.properties["custom_field_1"].should == user_data["Custom Field 1"]
-    pi.import_upload_id.should == ImportUpload.last.id
+    expect(pi.quantity).to eq(user_data["Quantity"].to_d)
+    expect(pi.investment_instrument.name).to eq(user_data["Instrument"])
+    expect(pi.investment_instrument.investment_domicile).to eq(user_data["Investment Domicile"])
+    expect(pi.notes).to eq(user_data["Notes"])
+    expect(pi.investment_date).to eq(Date.local_parse(user_data["Investment Date"].to_s))
+    expect(pi.properties["custom_field_1"]).to eq(user_data["Custom Field 1"])
+    expect(pi.import_upload_id).to eq(ImportUpload.last.id)
   end
 
 end
@@ -217,11 +217,11 @@ Given('Given I upload {string} file for portfolio companies of the fund') do |fi
   expect(page).to have_content("Import Upload:", wait: 15)  # wait for save redirect
   ImportUploadJob.perform_now(ImportUpload.last.id)
   @import_upload = ImportUpload.last
-  @import_upload.failed_row_count.should == 0
+  expect(@import_upload.failed_row_count).to eq(0)
 end
 
 Then('There should be {string} valuations created') do |count|
-  Valuation.count.should == count.to_i
+  expect(Valuation.count).to eq(count.to_i)
 end
 
 Then('the valuations must have the data in the sheet') do
@@ -237,25 +237,25 @@ Then('the valuations must have the data in the sheet') do
     user_data = [headers, row].transpose.to_h
     val = valuations[idx-1]
     puts "Checking import of #{val.owner.investor_name}"
-    val.investment_instrument.name.should == user_data["Instrument"].strip
-    val.valuation_date.should == Date.local_parse(user_data["Valuation Date"].to_s)
-    val.per_share_value_cents.should == user_data["Per Share Value"].to_d * 100
-    val.owner.investor_name.should == user_data["Portfolio Company"].strip
-    val.import_upload_id.should == ImportUpload.last.id
+    expect(val.investment_instrument.name).to eq(user_data["Instrument"].strip)
+    expect(val.valuation_date).to eq(Date.local_parse(user_data["Valuation Date"].to_s))
+    expect(val.per_share_value_cents).to eq(user_data["Per Share Value"].to_d * 100)
+    expect(val.owner.investor_name).to eq(user_data["Portfolio Company"].strip)
+    expect(val.import_upload_id).to eq(ImportUpload.last.id)
   end
 end
 
 
 Then('there must be {string} portfolio attributions created') do |count|
-  PortfolioAttribution.count.should == count.to_i
+  expect(PortfolioAttribution.count).to eq(count.to_i)
   PortfolioAttribution.all.each do |pa|
     ap pa
-    pa.sold_pi.sell?.should == true
-    pa.sold_pi.cost_of_sold_cents.should == PortfolioAttribution.all.map{|x| x.quantity * x.bought_pi.cost_cents}.sum
-    pa.sold_pi.gain_cents.should == pa.sold_pi.amount_cents + pa.sold_pi.cost_of_sold_cents
-    pa.bought_pi.buy?.should == true
-    pa.bought_pi.sold_quantity.should == pa.quantity
-    pa.bought_pi.net_quantity.should == pa.bought_pi.quantity + pa.bought_pi.sold_quantity
+    expect(pa.sold_pi.sell?).to eq(true)
+    expect(pa.sold_pi.cost_of_sold_cents).to eq(PortfolioAttribution.all.map{|x| x.quantity * x.bought_pi.cost_cents}.sum)
+    expect(pa.sold_pi.gain_cents).to eq(pa.sold_pi.amount_cents + pa.sold_pi.cost_of_sold_cents)
+    expect(pa.bought_pi.buy?).to eq(true)
+    expect(pa.bought_pi.sold_quantity).to eq(pa.quantity)
+    expect(pa.bought_pi.net_quantity).to eq(pa.bought_pi.quantity + pa.bought_pi.sold_quantity)
     expect(pa.sold_pi.quantity).to be_within(0.0001).of(PortfolioAttribution.sum(:quantity))
   end
 end
@@ -265,9 +265,9 @@ Then('the aggregate portfolio investments must have cost of sold computed') do
   @fund.portfolio_investments.sells.each do |pi|
     api = pi.aggregate_portfolio_investment
     puts "Cost: #{api.cost_of_remaining_cents} = Bought Amount: #{api.bought_amount} - Cost of sold: #{api.cost_of_sold}"
-    api.cost_of_sold_cents.should == api.portfolio_investments.sells.sum(:cost_of_sold_cents)
+    expect(api.cost_of_sold_cents).to eq(api.portfolio_investments.sells.sum(:cost_of_sold_cents))
     # binding.pry if api.cost_of_remaining_cents != api.bought_amount_cents + api.cost_of_sold_cents
-    api.cost_of_remaining_cents.should == api.bought_amount_cents + api.cost_of_sold_cents
+    expect(api.cost_of_remaining_cents).to eq(api.bought_amount_cents + api.cost_of_sold_cents)
   end
 end
 
@@ -285,7 +285,7 @@ Given('I create a new stock adjustment {string}') do |args|
 end
 
 Then('the valuations must be adjusted') do
-  (@valuation.per_share_value_cents / @stock_adjustment.adjustment).round(0).should == @valuation.reload.per_share_value_cents.round(0)
+  expect((@valuation.per_share_value_cents / @stock_adjustment.adjustment).round(0)).to eq(@valuation.reload.per_share_value_cents.round(0))
 end
 
 Then('the Portfolio investments must be adjusted') do
@@ -296,14 +296,14 @@ Then('the Portfolio investments must be adjusted') do
     cpi = @current_portfolio_investments[idx]
     # ap cpi
 
-    cpi.quantity.should == opi.quantity * @stock_adjustment.adjustment
-    cpi.amount_cents.should == opi.amount_cents
+    expect(cpi.quantity).to eq(opi.quantity * @stock_adjustment.adjustment)
+    expect(cpi.amount_cents).to eq(opi.amount_cents)
     # cpi.fmv_cents.should be_within(100).of(opi.fmv_cents)
-    cpi.cost_of_sold_cents.should == opi.cost_of_sold_cents
+    expect(cpi.cost_of_sold_cents).to eq(opi.cost_of_sold_cents)
 
-    cpi.net_quantity.should == opi.net_quantity * @stock_adjustment.adjustment
+    expect(cpi.net_quantity).to eq(opi.net_quantity * @stock_adjustment.adjustment)
     net_amount_cents = opi.buy? ? opi.net_quantity * opi.cost_cents : opi.amount_cents
-    opi.net_amount_cents.should == net_amount_cents
+    expect(opi.net_amount_cents).to eq(net_amount_cents)
     cpi.gain_cents.should be_within(100).of(opi.gain_cents)
   end
 end
@@ -312,8 +312,8 @@ Then('the Portfolio attributions must be adjusted') do
   @current_portfolio_attributions = PortfolioAttribution.all
   @orig_portfolio_attributions.each_with_index do |opa, idx|
     cpa = @current_portfolio_attributions[idx]
-    cpa.quantity.should == opa.quantity * @stock_adjustment.adjustment
-    cpa.cost_of_sold_cents.should == opa.cost_of_sold_cents
+    expect(cpa.quantity).to eq(opa.quantity * @stock_adjustment.adjustment)
+    expect(cpa.cost_of_sold_cents).to eq(opa.cost_of_sold_cents)
   end
 end
 
@@ -364,24 +364,24 @@ Then('There should be {string} reports created') do |string|
     /Fund report generation has started|Fund report generation completed/i,
     wait: 20
   )
-  FundReport.where(fund_id: @fund.id).count.should == string.to_i
+  expect(FundReport.where(fund_id: @fund.id).count).to eq(string.to_i)
   SebiReportJob::ALL_REPORT_JOBS.each do |report_name|
-    FundReport.where(fund_id: @fund.id).pluck(:name).include?(report_name).should == true
+    expect(FundReport.where(fund_id: @fund.id).pluck(:name).include?(report_name)).to eq(true)
   end
 end
 
 Then('Sebi report should be generated for the fund') do
   # doc name should include SEBI Report
-  Document.last.owner_id.should == @fund.id
-  Document.last.name.include?("SEBI Report").should == true
+  expect(Document.last.owner_id).to eq(@fund.id)
+  expect(Document.last.name.include?("SEBI Report")).to eq(true)
   doc = Document.last
   ff = doc.file.download
   generated_excel =  Spreadsheet.open(Rails.root.join(ff.path))
   result_excel = Spreadsheet.open(Rails.root.join("./public/sample_uploads/result_sebi_report.xls"))
-  generated_excel.worksheets.count.should == result_excel.worksheets.count
+  expect(generated_excel.worksheets.count).to eq(result_excel.worksheets.count)
   generated_excel.worksheets.each_with_index do |ws, idx|
-    ws.name.should == result_excel.worksheets[idx].name
-    ws.rows.count.should == result_excel.worksheets[idx].rows.count
+    expect(ws.name).to eq(result_excel.worksheets[idx].name)
+    expect(ws.rows.count).to eq(result_excel.worksheets[idx].rows.count)
     result_sheet_rows = result_excel.worksheets[idx].rows
 
     ws.rows.each_with_index do |row, ridx|
@@ -405,67 +405,67 @@ Given('I create a new stock conversion {string}  from {string} to {string}') do 
   @stock_conversion = StockConversion.new(entity_id: @entity.id, from_portfolio_investment: @from_portfolio_investment, to_instrument: @to_instrument, from_instrument: @from_instrument, fund: @fund, conversion_date: Date.today)
   key_values(@stock_conversion, args)
 
-  StockConverter.wtf?(stock_conversion: @stock_conversion).success?.should == true
+  expect(StockConverter.wtf?(stock_conversion: @stock_conversion).success?).to eq(true)
 end
 
 Then('the from portfolio investments must be adjusted') do
   @from_portfolio_investment.reload
   if StockConversion.where(id: @stock_conversion.id).count == 1
     puts "Checking from portfolio investment for conversions"
-    @from_portfolio_investment.transfer_quantity.should == @stock_conversion.from_quantity
-    @from_portfolio_investment.transfer_amount_cents.should == -@stock_conversion.from_quantity * @from_portfolio_investment.cost_cents
-    @from_portfolio_investment.net_quantity.should == @from_portfolio_investment.quantity + @from_portfolio_investment.sold_quantity - @stock_conversion.from_quantity
-    @from_portfolio_investment.notes.should == @stock_conversion.notes
+    expect(@from_portfolio_investment.transfer_quantity).to eq(@stock_conversion.from_quantity)
+    expect(@from_portfolio_investment.transfer_amount_cents).to eq(-@stock_conversion.from_quantity * @from_portfolio_investment.cost_cents)
+    expect(@from_portfolio_investment.net_quantity).to eq(@from_portfolio_investment.quantity + @from_portfolio_investment.sold_quantity - @stock_conversion.from_quantity)
+    expect(@from_portfolio_investment.notes).to eq(@stock_conversion.notes)
   else
     puts "Checking from portfolio investment for reversals"
-    @from_portfolio_investment.transfer_quantity.should == 0
-    @from_portfolio_investment.transfer_amount_cents.should == 0
-    @from_portfolio_investment.net_quantity.should == @from_portfolio_investment.quantity + @from_portfolio_investment.sold_quantity
-    @from_portfolio_investment.notes.should == ""
+    expect(@from_portfolio_investment.transfer_quantity).to eq(0)
+    expect(@from_portfolio_investment.transfer_amount_cents).to eq(0)
+    expect(@from_portfolio_investment.net_quantity).to eq(@from_portfolio_investment.quantity + @from_portfolio_investment.sold_quantity)
+    expect(@from_portfolio_investment.notes).to eq("")
   end
   # Check the api
   api = @from_portfolio_investment.aggregate_portfolio_investment
-  api.transfer_amount_cents.should == @from_portfolio_investment.aggregate_portfolio_investment.portfolio_investments.sum(:transfer_amount_cents)
-  api.cost_of_remaining_cents.should == api.bought_amount_cents + api.transfer_amount_cents + api.cost_of_sold_cents
+  expect(api.transfer_amount_cents).to eq(@from_portfolio_investment.aggregate_portfolio_investment.portfolio_investments.sum(:transfer_amount_cents))
+  expect(api.cost_of_remaining_cents).to eq(api.bought_amount_cents + api.transfer_amount_cents + api.cost_of_sold_cents)
 end
 
 Then('the to portfolio investments must be created') do
   @stock_conversion.reload
   @to_portfolio_investment = @stock_conversion.to_portfolio_investment
-  @to_portfolio_investment.entity_id.should == @from_portfolio_investment.entity_id
-  @to_portfolio_investment.fund_id.should == @from_portfolio_investment.fund_id
-  @to_portfolio_investment.form_type_id.should == @from_portfolio_investment.form_type_id
-  @to_portfolio_investment.portfolio_company_id.should == @from_portfolio_investment.portfolio_company_id
-  @to_portfolio_investment.portfolio_company_name.should == @from_portfolio_investment.portfolio_company_name
-  @to_portfolio_investment.investment_date.should == @from_portfolio_investment.investment_date
-  @to_portfolio_investment.quantity.should == @stock_conversion.to_quantity
-  @to_portfolio_investment.folio_id.should == @from_portfolio_investment.folio_id
-  @to_portfolio_investment.capital_commitment_id.should == @from_portfolio_investment.capital_commitment_id
-  @to_portfolio_investment.investment_instrument_id.should == @stock_conversion.to_instrument_id
-  @to_portfolio_investment.notes.should == @stock_conversion.notes
-  @to_portfolio_investment.base_amount_cents.should == @to_portfolio_investment.convert_currency(@from_portfolio_investment.investment_instrument.currency, @to_portfolio_investment.investment_instrument.currency, @from_portfolio_investment.base_cost_cents, @from_portfolio_investment.investment_date) * @stock_conversion.from_quantity
+  expect(@to_portfolio_investment.entity_id).to eq(@from_portfolio_investment.entity_id)
+  expect(@to_portfolio_investment.fund_id).to eq(@from_portfolio_investment.fund_id)
+  expect(@to_portfolio_investment.form_type_id).to eq(@from_portfolio_investment.form_type_id)
+  expect(@to_portfolio_investment.portfolio_company_id).to eq(@from_portfolio_investment.portfolio_company_id)
+  expect(@to_portfolio_investment.portfolio_company_name).to eq(@from_portfolio_investment.portfolio_company_name)
+  expect(@to_portfolio_investment.investment_date).to eq(@from_portfolio_investment.investment_date)
+  expect(@to_portfolio_investment.quantity).to eq(@stock_conversion.to_quantity)
+  expect(@to_portfolio_investment.folio_id).to eq(@from_portfolio_investment.folio_id)
+  expect(@to_portfolio_investment.capital_commitment_id).to eq(@from_portfolio_investment.capital_commitment_id)
+  expect(@to_portfolio_investment.investment_instrument_id).to eq(@stock_conversion.to_instrument_id)
+  expect(@to_portfolio_investment.notes).to eq(@stock_conversion.notes)
+  expect(@to_portfolio_investment.base_amount_cents).to eq(@to_portfolio_investment.convert_currency(@from_portfolio_investment.investment_instrument.currency, @to_portfolio_investment.investment_instrument.currency, @from_portfolio_investment.base_cost_cents, @from_portfolio_investment.investment_date) * @stock_conversion.from_quantity)
 
-  @stock_conversion.to_portfolio_investment_id.should == @to_portfolio_investment.id
+  expect(@stock_conversion.to_portfolio_investment_id).to eq(@to_portfolio_investment.id)
 end
 
 
 Then('the APIs must have the right quantity post transfer') do
   AggregatePortfolioInvestment.all.each do |api|
-    api.quantity.should == api.portfolio_investments.buys.sum(:net_quantity)
-    api.transfer_amount_cents.should == api.portfolio_investments.sum(:transfer_amount_cents)
+    expect(api.quantity).to eq(api.portfolio_investments.buys.sum(:net_quantity))
+    expect(api.transfer_amount_cents).to eq(api.portfolio_investments.sum(:transfer_amount_cents))
   end
 end
 
 Then('When I reverse the stock conversion') do
-  StockConverterReverse.wtf?(stock_conversion: @stock_conversion).success?.should == true
+  expect(StockConverterReverse.wtf?(stock_conversion: @stock_conversion).success?).to eq(true)
 end
 
 Then('the to portfolio investments must be deleted') do
-  PortfolioInvestment.where(id: @stock_conversion.to_portfolio_investment_id).count.should == 0
+  expect(PortfolioInvestment.where(id: @stock_conversion.to_portfolio_investment_id).count).to eq(0)
 end
 
 Then('the stock conversion must be deleted') do
-  StockConversion.where(id: @stock_conversion.id).count.should == 0
+  expect(StockConversion.where(id: @stock_conversion.id).count).to eq(0)
 end
 
 When('I upload investment instruments file {string}') do |string|
@@ -481,7 +481,7 @@ end
 
 Then('{string} investment instruments should be created') do |count|
   count = count.to_i
-  InvestmentInstrument.count.should == count
+  expect(InvestmentInstrument.count).to eq(count)
 end
 
 Then('I should see the investment instrument details on the import page') do
@@ -497,14 +497,14 @@ end
 
 Then('the aggregate portfolio investment should have a quantity of {string}') do |quantity|
   @api = AggregatePortfolioInvestment.last
-  @api.quantity.should == quantity.to_i
+  expect(@api.quantity).to eq(quantity.to_i)
 end
 
 Then('the total number of portfolio investments with snapshots should be {string}') do |count|
   # Get all the snapshots of the fund
   fund_ids = Fund.with_snapshots.where(orignal_id: @fund.id).pluck(:id)
   # Get all the PIs including snapshots of the orignal fund
-  PortfolioInvestment.unscoped.with_snapshots.where(fund_id: fund_ids).count.should == count.to_i
+  expect(PortfolioInvestment.unscoped.with_snapshots.where(fund_id: fund_ids).count).to eq(count.to_i)
 end
 
 Given('I generate a portfolio as of report for {string}') do |string|

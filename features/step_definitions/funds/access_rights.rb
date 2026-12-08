@@ -117,7 +117,7 @@ end
 Then('user {string} have {string} access to the fund') do |truefalse, accesses|
   accesses.split(",").each do |access|
     puts "##Checking access #{access} on fund #{@fund.name} for #{@user.email} as #{truefalse}"
-    Pundit.policy(@user, @fund).send("#{access}?").to_s.should == truefalse
+    expect(Pundit.policy(@user, @fund).send("#{access}?").to_s).to eq(truefalse)
   end
 end
 
@@ -126,11 +126,11 @@ Then('user {string} have {string} access to the fund unit settings') do |truefal
     @fund.fund_unit_settings.each do |fus|
       puts "##Checking access #{access} on FUS #{fus} for #{@user.email} as #{truefalse}"
       if @user.curr_role == "employee"
-        Pundit.policy(@user, fus).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, fus).send("#{access}?").to_s).to eq(truefalse)
       elsif @user.curr_role == "investor"
-        Pundit.policy(@user, fus).send("#{access}?").to_s.should == "false"
+        expect(Pundit.policy(@user, fus).send("#{access}?").to_s).to eq("false")
       else
-        Pundit.policy(@user, fus).send("#{access}?").to_s.should == "false"
+        expect(Pundit.policy(@user, fus).send("#{access}?").to_s).to eq("false")
       end
     end
   end
@@ -141,11 +141,11 @@ Then('user {string} have {string} access to the fund units') do |truefalse, acce
     @fund.fund_units.each do |fu|
       puts "##Checking access #{access} on Fund Unit #{fu} for #{@user.email} as #{truefalse}"
       if @user.curr_role == "employee"
-        Pundit.policy(@user, fu).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, fu).send("#{access}?").to_s).to eq(truefalse)
       elsif @user.curr_role == "investor" && fu.investor.investor_entity_id == @user.entity_id
-        Pundit.policy(@user, fu).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, fu).send("#{access}?").to_s).to eq(truefalse)
       else
-        Pundit.policy(@user, fu).send("#{access}?").to_s.should == "false"
+        expect(Pundit.policy(@user, fu).send("#{access}?").to_s).to eq("false")
       end
     end
   end
@@ -156,9 +156,9 @@ Then('user {string} have {string} access to the fund formulas') do |truefalse, a
     @fund.fund_formulas.each do |ff|
       puts "##Checking access #{access} on Fund Formula #{ff} for #{@user.email} as #{truefalse}"
       if @user.curr_role == "employee"
-        Pundit.policy(@user, ff).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, ff).send("#{access}?").to_s).to eq(truefalse)
       else
-        Pundit.policy(@user, ff).send("#{access}?").to_s.should == "false"
+        expect(Pundit.policy(@user, ff).send("#{access}?").to_s).to eq("false")
       end
     end
   end
@@ -170,11 +170,11 @@ Then('user {string} have {string} access to the portfolio investments') do |true
     @fund.portfolio_investments.each do |pi|
       puts "##Checking access #{access} on Portfolio Investment #{pi} for #{@user.email} as #{truefalse}"
       if @user.curr_role == "employee"
-        Pundit.policy(@user, pi).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, pi).send("#{access}?").to_s).to eq(truefalse)
       elsif @user.curr_role == "investor"
-        Pundit.policy(@user, pi).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, pi).send("#{access}?").to_s).to eq(truefalse)
       else
-        Pundit.policy(@user, pi).send("#{access}?").to_s.should == "false"
+        expect(Pundit.policy(@user, pi).send("#{access}?").to_s).to eq("false")
       end
     end
   end
@@ -185,11 +185,11 @@ Then('user {string} have {string} access to the aggregate portfolio investments'
     @fund.aggregate_portfolio_investments.each do |pi|
       puts "##Checking access #{access} on Portfolio Investment #{pi} for #{@user.email} as #{truefalse}"
       if @user.curr_role == "employee"
-        Pundit.policy(@user, @fund).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, @fund).send("#{access}?").to_s).to eq(truefalse)
       elsif @user.curr_role == "investor"
-        Pundit.policy(@user, @fund).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, @fund).send("#{access}?").to_s).to eq(truefalse)
       else
-        Pundit.policy(@user, @fund).send("#{access}?").to_s.should == "false"
+        expect(Pundit.policy(@user, @fund).send("#{access}?").to_s).to eq("false")
       end
     end
   end
@@ -203,11 +203,11 @@ Then('user {string} have {string} access to the fund ratios') do |truefalse, acc
       puts "##Checking access #{access} on Fund Ratio #{fr} for #{@user.email} as #{result}"
       # Fund Ratios cannot be edited but can be destroyed
       if @user.curr_role == "employee"
-        Pundit.policy(@user, fr).send("#{access}?").to_s.should == result
+        expect(Pundit.policy(@user, fr).send("#{access}?").to_s).to eq(result)
       elsif @user.curr_role == "investor"
-        Pundit.policy(@user, fr).send("#{access}?").to_s.should == result
+        expect(Pundit.policy(@user, fr).send("#{access}?").to_s).to eq(result)
       else
-        Pundit.policy(@user, fr).send("#{access}?").to_s.should == "false"
+        expect(Pundit.policy(@user, fr).send("#{access}?").to_s).to eq("false")
       end
     end
   end
@@ -221,11 +221,11 @@ Then('user {string} have {string} access to the capital commitment') do |truefal
     @fund.capital_commitments.includes(:investor).each do |cc|
       puts "##Checking access #{access} on capital_commitment from #{cc.investor.investor_name} for #{@user.email} as #{truefalse}"
       if @user.curr_role == "employee"
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq(truefalse)
       elsif @user.curr_role == "investor" && cc.investor.investor_entity_id == @user.entity_id
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq(truefalse)
       else
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == "false"
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq("false")
       end
     end
   end
@@ -237,11 +237,11 @@ Then('user {string} have {string} access to his own capital commitment') do |tru
       puts "##Checking access #{access} on capital_commitment from #{cc.investor.investor_name} for #{@user.email} is #{Pundit.policy(@user, cc).send("#{access}?")}"
 
       if(cc.investor.investor_entity_id == @user.entity_id)
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq(truefalse)
       elsif(@user.investor_advisor?)
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq(truefalse)
       else
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == "false"
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq("false")
       end
 
     end
@@ -267,7 +267,7 @@ Then('user {string} have {string} access to the capital calls') do |truefalse, a
   accesses.split(",").each do |access|
     @fund.capital_calls.each do |cc|
       puts "##Checking access #{access} on capital_call from #{cc.name} for #{@user.email} as #{truefalse}"
-      Pundit.policy(@user, cc).send("#{access}?").to_s.should == truefalse
+      expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq(truefalse)
     end
   end
 end
@@ -278,7 +278,7 @@ Then('user {string} have {string} access to the capital remittances') do |truefa
   accesses.split(",").each do |access|
     @fund.capital_remittances.includes(:investor).each do |cc|
       puts "##Checking access #{access} on capital_remittance from #{cc.investor.investor_name} for #{@user.email} as #{truefalse}"
-      Pundit.policy(@user, cc).send("#{access}?").to_s.should == truefalse
+      expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq(truefalse)
     end
   end
 end
@@ -289,11 +289,11 @@ Then('user {string} have {string} access to his own capital remittances') do |tr
     @fund.capital_remittances.includes(:investor).each do |cc|
       puts "##Checking access #{access} on capital_remittance from #{cc.investor.investor_name} for #{@user.email} is #{Pundit.policy(@user, cc).send("#{access}?")}"
       if(cc.investor.investor_entity_id == @user.entity_id)
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq(truefalse)
       elsif(@user.investor_advisor?)
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq(truefalse)
       else
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == "false"
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq("false")
       end
     end
   end
@@ -304,7 +304,7 @@ Then('user {string} have {string} access to the capital distributions') do |true
   accesses.split(",").each do |access|
     @fund.capital_distributions.each do |cc|
       puts "##Checking access #{access} on capital_distribution from #{cc.title} for #{@user.email} as #{truefalse}"
-      Pundit.policy(@user, cc).send("#{access}?").to_s.should == truefalse
+      expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq(truefalse)
     end
   end
 end
@@ -317,7 +317,7 @@ Then('user {string} have {string} access to his own fund') do |truefalse, access
   puts "##### Checking #{ap @user} with roles #{ap @user.roles} access to funds with rights #{ap @fund.access_rights}"
   accesses.split(",").each do |access|
     acc = Pundit.policy(@user, @fund).send("#{access}?")
-    acc.to_s.should == truefalse
+    expect(acc.to_s).to eq(truefalse)
   end
 end
 
@@ -327,7 +327,7 @@ Then('user {string} have {string} access to the capital distribution payments') 
     accesses.split(",").each do |access|
       @fund.capital_distribution_payments.includes(:investor).each do |cc|
         puts "##Checking access #{access} on capital_distribution_payments from #{cc.investor.investor_name} for #{@user.email} as #{truefalse}"
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq(truefalse)
       end
     end
 end
@@ -339,11 +339,11 @@ Then('user {string} have {string} access to his own capital distribution payment
     @fund.capital_distribution_payments.includes(:investor).each do |cc|
       puts "##Checking access #{access} on capital_distribution_payments from #{cc.investor.investor_name} for #{@user.email} as #{Pundit.policy(@user, cc).send("#{access}?")}"
       if(cc.investor.investor_entity_id == @user.entity_id)
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq(truefalse)
       elsif(@user.investor_advisor?)
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == truefalse
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq(truefalse)
       else
-        Pundit.policy(@user, cc).send("#{access}?").to_s.should == "false"
+        expect(Pundit.policy(@user, cc).send("#{access}?").to_s).to eq("false")
       end
     end
   end
@@ -362,7 +362,7 @@ Then('{string} has {string} "{string}" access to the fund_ratios') do |arg1,true
   accesses.split(",").each do |access|
     @fund.fund_ratios.each do |fr|
       puts "##Checking access #{access} on fund_ratios from #{@fund.name} for #{@user.email} as #{truefalse}"
-      Pundit.policy(@user, fr).send("#{access}?").to_s.should == truefalse
+      expect(Pundit.policy(@user, fr).send("#{access}?").to_s).to eq(truefalse)
     end
   end
 end

@@ -24,30 +24,30 @@ investor_kycs = @entity.investor_kycs.order(id: :asc).to_a
     user_data = [headers, row].transpose.to_h
     kyc = investor_kycs[idx-1]
     puts "Checking import of #{kyc.investor.investor_name}"
-    kyc.investor.investor_name.should == user_data["Investor"].strip
-    kyc.full_name.should == user_data["Investing Entity"]&.strip
-    kyc.PAN.should == user_data["Pan"]&.strip
-    kyc.address.should == user_data["Address"].strip
-    kyc.corr_address.should == user_data["Correspondence Address"]&.strip
-    InvestorKyc.kyc_types[kyc.kyc_type].should == user_data["Kyc Type"].strip
-    kyc.custom_fields["residency"].should == user_data["Residency"]&.strip
-    kyc.birth_date.to_date.should == user_data["Date Of Birth"].to_date
-    kyc.bank_name.should == user_data["Bank Name"].strip
-    kyc.bank_account_number.should == user_data["Bank Account Number"].to_s.strip
-    kyc.bank_account_type.should == user_data["Account Type"].strip
-    kyc.ifsc_code.should == user_data["Ifsc Code"].strip
-    kyc.verified.should == (user_data["Verified"]&.strip&.downcase == "yes" || user_data["Verified"]&.strip&.downcase == "true")
+    expect(kyc.investor.investor_name).to eq(user_data["Investor"].strip)
+    expect(kyc.full_name).to eq(user_data["Investing Entity"]&.strip)
+    expect(kyc.PAN).to eq(user_data["Pan"]&.strip)
+    expect(kyc.address).to eq(user_data["Address"].strip)
+    expect(kyc.corr_address).to eq(user_data["Correspondence Address"]&.strip)
+    expect(InvestorKyc.kyc_types[kyc.kyc_type]).to eq(user_data["Kyc Type"].strip)
+    expect(kyc.custom_fields["residency"]).to eq(user_data["Residency"]&.strip)
+    expect(kyc.birth_date.to_date).to eq(user_data["Date Of Birth"].to_date)
+    expect(kyc.bank_name).to eq(user_data["Bank Name"].strip)
+    expect(kyc.bank_account_number).to eq(user_data["Bank Account Number"].to_s.strip)
+    expect(kyc.bank_account_type).to eq(user_data["Account Type"].strip)
+    expect(kyc.ifsc_code).to eq(user_data["Ifsc Code"].strip)
+    expect(kyc.verified).to eq((user_data["Verified"]&.strip&.downcase == "yes" || user_data["Verified"]&.strip&.downcase == "true"))
 
     if user_data["Form Tag"].present?
       form_type = @entity.form_types.where(name: kyc.type, tag: user_data["Form Tag"].strip).last
       puts "Checking form type for #{kyc.investor.investor_name} with tag #{user_data["Form Tag"].strip} #{form_type&.name}"
       puts "FCF: " + form_type.form_custom_fields.pluck(:name).to_s if form_type
-      kyc.form_type.should == form_type
+      expect(kyc.form_type).to eq(form_type)
     else
       form_type = @entity.form_types.where(name: kyc.type).last
       puts "Checking form type for #{kyc.investor.investor_name} with no tag #{form_type&.name}"
       puts "FCF: " + form_type.form_custom_fields.pluck(:name).to_s if form_type
-      kyc.form_type.should == form_type
+      expect(kyc.form_type).to eq(form_type)
     end
   end
 end
@@ -65,7 +65,7 @@ Given('there is a FormType {string} with custom fields {string}') do |form_type_
 end
 
 Then('there are {string} records for the form type {string}') do |count, name|
-  FormType.where(name: name, entity_id: @entity.id).count.should == count.to_i
+  expect(FormType.where(name: name, entity_id: @entity.id).count).to eq(count.to_i)
 end
 
 When('I navigate to the new {string} KYC page') do |kyc_type|

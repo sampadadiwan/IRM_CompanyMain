@@ -19,11 +19,11 @@
 
   Then('an user should be created') do
     @created_user = User.last
-    @created_user.first_name.should == @new_user.first_name
-    @created_user.last_name.should == @new_user.last_name
-    @created_user.email.should == @new_user.email
-    @created_user.phone.should == @new_user.phone
-    @created_user.entity_id.should == @user.entity_id
+    expect(@created_user.first_name).to eq(@new_user.first_name)
+    expect(@created_user.last_name).to eq(@new_user.last_name)
+    expect(@created_user.email).to eq(@new_user.email)
+    expect(@created_user.phone).to eq(@new_user.phone)
+    expect(@created_user.entity_id).to eq(@user.entity_id)
   end
 
   Then('I should see the user details on the details page') do
@@ -53,7 +53,7 @@
     puts "\n####User roles####\n"
     puts @created_user.roles.collect(&:name)
     roles.split(",").each do |role|
-      @created_user.has_cached_role?(role.to_sym).should == true
+      expect(@created_user.has_cached_role?(role.to_sym)).to eq(true)
     end
   end
 

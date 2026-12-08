@@ -15,8 +15,8 @@ Given('I upload an allocation file {string}') do |file_name|
   expect(page).to have_content("Import Upload:")
   ImportUploadJob.perform_now(ImportUpload.last.id)
   #sleep(5)
-  ImportUpload.last.failed_row_count.should == 0
-  ImportUpload.last.status.should == "Completed"
+  expect(ImportUpload.last.failed_row_count).to eq(0)
+  expect(ImportUpload.last.status).to eq("Completed")
 end
 
 Then('I should find allocations created with correct data') do

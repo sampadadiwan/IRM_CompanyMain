@@ -20,16 +20,11 @@ end
 
 Then('a deal investor should be created') do
   @created = DealInvestor.last
-  @created.deal_id.should
-  @deal.id
-  @created.investor_id.should
-  @deal_investor.investor_id
-  @created.primary_amount.should
-  @deal_investor.primary_amount
-  @created.secondary_investment.should
-  @deal_investor.secondary_investment
-  @created.entity_id.should
-  @deal.entity_id
+  expect(@created.deal_id).to eq(@deal.id)
+  expect(@created.investor_id).to eq(@deal_investor.investor_id)
+  expect(@created.primary_amount).to eq(@deal_investor.primary_amount)
+  expect(@created.secondary_investment).to eq(@deal_investor.secondary_investment)
+  expect(@created.entity_id).to eq(@deal.entity_id)
   @deal_investor = @created
 end
 

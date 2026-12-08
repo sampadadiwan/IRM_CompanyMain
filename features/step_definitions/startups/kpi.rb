@@ -147,9 +147,9 @@ And('Given I upload a kpi mappings file for the company') do
 end
 
 Then('There should be {string} Kpi Report with {string} Kpis created') do |kpi_report_count, kpi_count|
-  KpiReport.count.should == kpi_report_count.to_i
-  Kpi.count.should == kpi_count.to_i
-  Kpi.unapproved.count.should == kpi_count.to_i
+  expect(KpiReport.count).to eq(kpi_report_count.to_i)
+  expect(Kpi.count).to eq(kpi_count.to_i)
+  expect(Kpi.unapproved.count).to eq(kpi_count.to_i)
 end
 
 Then('the KPIs must have the data in the sheet') do
@@ -165,13 +165,10 @@ Then('the KPIs must have the data in the sheet') do
     user_data = [headers, row].transpose.to_h
     kpi = kpis[idx - 1]
     puts "Checking import of #{kpi.name}"
-    kpi.name.should
-    user_data["Name"].strip
-    kpi.kpi_report.period.should
-    user_data["Period"].strip
-    kpi.value.should
-    user_data["Value"].to_f
-    kpi.kpi_report.as_of.should == user_data["As Of"]
+    expect(kpi.name).to eq(user_data["Name"].strip)
+    expect(kpi.kpi_report.period).to eq(user_data["Period"].strip)
+    expect(kpi.value).to eq(user_data["Value"].to_f)
+    expect(kpi.kpi_report.as_of).to eq(user_data["As Of"])
   end
 end
 
@@ -291,7 +288,7 @@ When('the KPI {string} tagged {string} is unapproved') do |kpi_name, tag|
 end
 
 Then('the KPI {string} should have RAG status {string}') do |kpi_name, expected_rag_status|
-  kpi_under_test(kpi_name).rag_status.should == expected_rag_status
+  expect(kpi_under_test(kpi_name).rag_status).to eq(expected_rag_status)
 end
 
 Then('the KPI {string} should have no RAG status') do |kpi_name|
@@ -323,8 +320,8 @@ When('I attempt to save an Investor KPI Mapping for {string} with RAG comparator
 end
 
 Then('the mapping save should fail with an error about RAG thresholds') do
-  @attempted_mapping.errors.any?.should == true
-  @attempted_mapping.persisted?.should == false
+  expect(@attempted_mapping.errors.any?).to eq(true)
+  expect(@attempted_mapping.persisted?).to eq(false)
 end
 
 When('I visit the Investor KPI Mapping show page for {string}') do |kpi_name|
@@ -379,20 +376,15 @@ Then('the Investor Kpi Mappings must have the data in the sheet') do
     kpi_map = InvestorKpiMapping.find_by(standard_kpi_name: user_data["Standard Kpi Name"].strip, reported_kpi_name: user_data["Reported Kpi Name"].strip, entity: @entity)
     puts "Checking import of #{kpi_map.standard_kpi_name} (ID: #{kpi_map.id})"
 
-    kpi_map.standard_kpi_name.should
-    user_data["Standard Kpi Name"].strip
-    kpi_map.reported_kpi_name.should
-    user_data["Reported Kpi Name"].strip
-    kpi_map.category.should
-    user_data["Category"].strip
-    kpi_map.data_type.should
-    user_data["Data Type"].strip.downcase
-    kpi_map.parent_id.should == user_data["Parent Id"].strip.to_i if user_data["Parent Id"].present?
-    kpi_map.position.should == user_data["Position"] if user_data["Position"].present?
-    kpi_map.show_in_report.should
-    user_data["Show In Report"].to_s.downcase
-    kpi_map.lower_threshold.should == user_data["Lower Threshold"] if user_data["Lower Threshold"].present?
-    kpi_map.upper_threshold.should == user_data["Upper Threshold"] if user_data["Upper Threshold"].present?
+    expect(kpi_map.standard_kpi_name).to eq(user_data["Standard Kpi Name"].strip)
+    expect(kpi_map.reported_kpi_name).to eq(user_data["Reported Kpi Name"].strip)
+    expect(kpi_map.category).to eq(user_data["Category"].strip)
+    expect(kpi_map.data_type).to eq(user_data["Data Type"].strip.downcase)
+    expect(kpi_map.parent_id).to eq(user_data["Parent Id"].strip.to_i) if user_data["Parent Id"].present?
+    expect(kpi_map.position).to eq(user_data["Position"]) if user_data["Position"].present?
+    expect(kpi_map.show_in_report).to eq((user_data["Show In Report"].to_s.downcase == "yes"))
+    expect(kpi_map.lower_threshold).to eq(user_data["Lower Threshold"]) if user_data["Lower Threshold"].present?
+    expect(kpi_map.upper_threshold).to eq(user_data["Upper Threshold"]) if user_data["Upper Threshold"].present?
   end
 end
 
@@ -563,21 +555,21 @@ end
 
 Then('Quarterly KPI should be cumulated correctly for {string}') do |kpi_name|
   quarterly_kpis = Kpi.joins(:kpi_report).where(name: kpi_name, 'kpi_reports.period': "Quarter")
-  quarterly_kpis.count.should
+  expect(quarterly_kpis.count).to be > 0
   quarterly_kpis.each do |kpi|
     puts "Checking Quarterly KPI #{kpi.name} for period #{kpi.kpi_report.as_of}"
     quarter = ((kpi.kpi_report.as_of.month - 1) / 3) + 1
     year = kpi.kpi_report.as_of.year
     months_in_quarter = Date.new(year, ((quarter - 1) * 3) + 1, 1)..Date.new(year, ((quarter - 1) * 3) + 3, -1)
     expected_sum = Kpi.joins(:kpi_report).where(name: kpi_name, 'kpi_reports.period': "Month", 'kpi_reports.as_of': months_in_quarter, 'kpi_reports.tag_list': 'Actual').sum(:value)
-    kpi.value.should == expected_sum
+    expect(kpi.value).to eq(expected_sum)
     puts "Expected sum: #{expected_sum}, Actual sum: #{kpi.value}"
   end
 end
 
 Then('YTD KPI should be cumulated correctly for {string}') do |kpi_name|
   ytd_kpis = Kpi.joins(:kpi_report).where(name: kpi_name, 'kpi_reports.period': "YTD")
-  ytd_kpis.count.should
+  expect(ytd_kpis.count).to be > 0
   ytd_kpis.each do |kpi|
     months = (kpi.portfolio_company.json_fields['month_offset_for_fy'] || 3).to_i
     puts "Checking YTD KPI #{kpi.name} for period #{kpi.kpi_report.as_of}"
@@ -589,7 +581,7 @@ Then('YTD KPI should be cumulated correctly for {string}') do |kpi_name|
     expected_sum = Kpi.joins(:kpi_report).where(name: kpi_name, 'kpi_reports.period': "Month", 'kpi_reports.as_of': months_so_far, 'kpi_reports.tag_list': 'Actual', portfolio_company_id: kpi.portfolio_company_id).sum(:value)
 
     binding.pry if kpi.value != expected_sum
-    kpi.value.should == expected_sum
+    expect(kpi.value).to eq(expected_sum)
     puts "Expected sum: #{expected_sum}, Actual sum: #{kpi.value}"
   end
 end

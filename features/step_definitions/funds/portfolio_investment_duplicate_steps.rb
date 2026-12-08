@@ -36,11 +36,11 @@ Then('I should not see the duplicate investment confirmation') do
 end
 
 Then('there should be {string} sell portfolio investments with quantity {string}') do |count, quantity|
-  PortfolioInvestment.sells.where(quantity: quantity.to_d).count.should == count.to_i
+  expect(PortfolioInvestment.sells.where(quantity: quantity.to_d).count).to eq(count.to_i)
 end
 
 Then('the most recently created sell should have ref_id {string}') do |ref_id|
-  PortfolioInvestment.sells.order(:id).last.ref_id.should == ref_id.to_i
+  expect(PortfolioInvestment.sells.order(:id).last.ref_id).to eq(ref_id.to_i)
 end
 
 # NOTE: deliberately not reusing the shared "there must be {string} portfolio attributions
@@ -51,13 +51,13 @@ end
 Then('each sell should have the correct realized gain and the buy lot should not be over-allocated') do
   attributions = PortfolioAttribution.all.to_a
   attributions.each do |pa|
-    pa.sold_pi.sell?.should == true
-    pa.cost_of_sold_cents.should == pa.quantity * pa.bought_pi.cost_cents
-    pa.sold_pi.gain_cents.should == pa.sold_pi.amount_cents + pa.sold_pi.cost_of_sold_cents
+    expect(pa.sold_pi.sell?).to eq(true)
+    expect(pa.cost_of_sold_cents).to eq(pa.quantity * pa.bought_pi.cost_cents)
+    expect(pa.sold_pi.gain_cents).to eq(pa.sold_pi.amount_cents + pa.sold_pi.cost_of_sold_cents)
   end
 
   buy = PortfolioInvestment.buys.first
-  buy.sold_quantity.should == attributions.sum(&:quantity)
-  buy.net_quantity.should == buy.quantity + buy.sold_quantity
-  (buy.net_quantity >= 0).should == true
+  expect(buy.sold_quantity).to eq(attributions.sum(&:quantity))
+  expect(buy.net_quantity).to eq(buy.quantity + buy.sold_quantity)
+  expect((buy.net_quantity >= 0)).to eq(true)
 end

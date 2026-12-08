@@ -8,23 +8,23 @@
 
 
   Given('I have {string} access to the document') do |should|
-    Pundit.policy(@user, @document).show?.should == (should == "true")
+    expect(Pundit.policy(@user, @document).show?).to eq((should == "true"))
   end
 
   Given('I should have {string} to the document') do |doc_access|
-    Pundit.policy(@user, @document).show?.should == (doc_access == "true")
+    expect(Pundit.policy(@user, @document).show?).to eq((doc_access == "true"))
   end
 
   Given('I should not have access to the document') do
-    Pundit.policy(@user, @document).show?.should == false
+    expect(Pundit.policy(@user, @document).show?).to eq(false)
   end
 
   Then('another user has {string} access to the document') do |arg|
-    Pundit.policy(@another_user, @document).show?.to_s.should == arg
+    expect(Pundit.policy(@another_user, @document).show?.to_s).to eq(arg)
   end
 
   Then('employee investor has {string} access to the document') do |arg|
-    Pundit.policy(@employee_investor, @document).show?.to_s.should == arg
+    expect(Pundit.policy(@employee_investor, @document).show?.to_s).to eq(arg)
   end
 
 
@@ -94,15 +94,15 @@ Then('an document should be created') do
   puts "\n####Document####\n"
   puts @created_doc.to_json
 
-  @created_doc.name.should == @document.name
-  (!!@created_doc.download).should == (!!@document.download)
-  (!!@created_doc.printing).should == (!!@document.printing)
-  @created_doc.tag_list.should == @document.tag_list if @document.tag_list
-  @created_doc.user_id.should == @user.id
+  expect(@created_doc.name).to eq(@document.name)
+  expect((!!@created_doc.download)).to eq((!!@document.download))
+  expect((!!@created_doc.printing)).to eq((!!@document.printing))
+  expect(@created_doc.tag_list).to eq(@document.tag_list) if @document.tag_list
+  expect(@created_doc.user_id).to eq(@user.id)
   if @created_doc.owner != nil
-    @created_doc.entity_id.should == @created_doc.owner.entity_id
+    expect(@created_doc.entity_id).to eq(@created_doc.owner.entity_id)
   else
-    @created_doc.entity_id.should == @user.entity_id
+    expect(@created_doc.entity_id).to eq(@user.entity_id)
   end
   @document = @created_doc
 end
@@ -138,12 +138,12 @@ Then('the document should have the same access rights as the folder') do
   puts "\n####Folder Access Right####\n"
   puts @folder.reload.access_rights.to_json
 
-  @document.access_rights.count.should == @folder.access_rights.count
+  expect(@document.access_rights.count).to eq(@folder.access_rights.count)
   @document.access_rights.each_with_index do |dar, idx|
     far = @folder.access_rights[idx]
-    far.access_to_investor_id.should == dar.access_to_investor_id
-    far.access_to_category.should == dar.access_to_category
-    far.entity_id.should == dar.entity_id
+    expect(far.access_to_investor_id).to eq(dar.access_to_investor_id)
+    expect(far.access_to_category).to eq(dar.access_to_category)
+    expect(far.entity_id).to eq(dar.entity_id)
   end
 end
 
@@ -162,31 +162,31 @@ Then('I should see the document in all documents page') do
 end
 
 Then('the deal document details must be setup right') do
-  @deal.data_room_folder.name.should == "Overview"
-  @deal.data_room_folder.owner.should == @deal
+  expect(@deal.data_room_folder.name).to eq("Overview")
+  expect(@deal.data_room_folder.owner).to eq(@deal)
 
-  @document.owner.should == @deal
-  @document.folder.name.should == "Overview"
-  @document.folder.full_path.should == "/Deals/#{@deal.name}/Overview"
+  expect(@document.owner).to eq(@deal)
+  expect(@document.folder.name).to eq("Overview")
+  expect(@document.folder.full_path).to eq("/Deals/#{@deal.name}/Overview")
 end
 
 
 Then('the sale document details must be setup right') do
-  @document.owner.should == @sale
-  @document.folder.name.should == @sale.name
-  @document.folder.full_path.should == "/Secondary Sales/#{@sale.name}"
+  expect(@document.owner).to eq(@sale)
+  expect(@document.folder.name).to eq(@sale.name)
+  expect(@document.folder.full_path).to eq("/Secondary Sales/#{@sale.name}")
 end
 
 Then('the offer document details must be setup right') do
-  @document.owner.should == @offer
-  @document.folder.name.should == "#{@offer.user.full_name}-#{@offer.id}"
-  @document.folder.full_path.should == "/Secondary Sales/#{@offer.secondary_sale.name}/Offers/#{@offer.user.full_name}-#{@offer.id}"
+  expect(@document.owner).to eq(@offer)
+  expect(@document.folder.name).to eq("#{@offer.user.full_name}-#{@offer.id}")
+  expect(@document.folder.full_path).to eq("/Secondary Sales/#{@offer.secondary_sale.name}/Offers/#{@offer.user.full_name}-#{@offer.id}")
 end
 
 Then('the interest document details must be setup right') do
-  @document.owner.should == @interest
-  @document.folder.name.should == "#{@interest.interest_entity.name}-#{@interest.id}"
-  @document.folder.full_path.should == "/Secondary Sales/#{@interest.secondary_sale.name}/Interests/#{@interest.interest_entity.name}-#{@interest.id}"
+  expect(@document.owner).to eq(@interest)
+  expect(@document.folder.name).to eq("#{@interest.interest_entity.name}-#{@interest.id}")
+  expect(@document.folder.full_path).to eq("/Secondary Sales/#{@interest.secondary_sale.name}/Interests/#{@interest.interest_entity.name}-#{@interest.id}")
 end
 
 
@@ -197,9 +197,9 @@ Given('I visit the deal investor details page') do
 end
 
 When('the deal investor document details must be setup right') do
-  @document.owner.should == @deal_investor
-  @document.folder.name.should == "#{@deal_investor.investor_name}"
-  @document.folder.full_path.should == "/Deals/#{@deal.name}/Deal Investors/#{@deal_investor.investor_name}"
+  expect(@document.owner).to eq(@deal_investor)
+  expect(@document.folder.name).to eq("#{@deal_investor.investor_name}")
+  expect(@document.folder.full_path).to eq("/Deals/#{@deal.name}/Deal Investors/#{@deal_investor.investor_name}")
 end
 
 
@@ -273,7 +273,7 @@ Then('user should be able to add esignatures') do
 
   # Check for the presence of labels within the datalist
   datalist.all(:option, visible:false).each do |option|
-    @fund.signature_labels.include?(option.value).should == true
+    expect(@fund.signature_labels.include?(option.value)).to eq(true)
   end
   all("input[id^='document_e_signatures_attributes_']").first.set(@fund.signature_labels.first)
 end
@@ -434,7 +434,7 @@ Then('the generated Investor Statement has permissions {string}') do |permission
   key_val = permissions.split(";").to_h { |kv| kv.split("=") }
   key_val.each do |k, v|
     puts "Asserting #{k} to #{v} on #{@document.name}"
-    @document.send("#{k}").to_s.should == v
+    expect(@document.send("#{k}").to_s).to eq(v)
   end
 end
 

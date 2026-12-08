@@ -16,7 +16,7 @@
 
 5. **Testing**:
     - **Integration Tests**: Added a new cucumber scenario to [`kpi_workbook_reading.feature`](features/startups/kpi_workbook_reading.feature) verifying that different denominations are correctly scaled during import.
-    - **Step Definitions**: Added new steps to [`kpi_workbook_steps.rb`](features/step_definitions/kpi_workbook_steps.rb) to support denomination-aware testing.
+    - **Step Definitions**: Added new steps to [`kpi_workbook_steps.rb`](features/step_definitions/startups/kpi_workbook_steps.rb) to support denomination-aware testing.
     - **Test Data**: Generated a sample Excel file `public/sample_uploads/kpi_extraction/denomination_test.xlsx` for the new test case.
 
 6. **Impact**:

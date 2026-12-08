@@ -183,15 +183,15 @@ Given('Given I upload a offer file {string}') do |file_name|
     ImportUploadJob.perform_now(ImportUpload.last.id)
     #sleep(5)
 
-    ImportUpload.last.failed_row_count.should == 0
-    ImportUpload.last.status.should == "Completed"
+    expect(ImportUpload.last.failed_row_count).to eq(0)
+    expect(ImportUpload.last.status).to eq("Completed")
 end
 
 Then('when the offers are approved') do
   @sale.reload
   @sale.offers.each do |offer|
     offer.granted_by_user_id = @user.id
-    OfferApprove.wtf?(offer: offer, current_user: @user).success?.should == true
+    expect(OfferApprove.wtf?(offer: offer, current_user: @user).success?).to eq(true)
   end
 end
 
@@ -202,12 +202,12 @@ Then('offer approval notification is sent') do
 end
 
 Then('the notification should be sent successfully') do
-  OfferNotifier::Notification.count.should == @sale.offers.count
+  expect(OfferNotifier::Notification.count).to eq(@sale.offers.count)
 end
 
 Then('the sale offered quantity should be {string}') do |quantity|
   @sale.reload
-  @sale.total_offered_quantity.should == quantity.to_i
+  expect(@sale.total_offered_quantity).to eq(quantity.to_i)
 end
 
 
@@ -225,17 +225,17 @@ Then('the offers must have the data in the sheet') do
     user_data = [headers, row].transpose.to_h
     offer = offers[idx-1]
     puts "Checking import of #{offer}"
-    offer.quantity.should == user_data["Quantity"]
-    offer.offer_type.should == user_data["Founder/Employee/Investor"]
-    offer.investor.investor_name.should == user_data["Investor"] if offer.offer_type == "Investor"
-    offer.user.email.should == user_data["Email"]
-    offer.address.should == user_data["Address"]
-    offer.PAN.should == user_data["Pan"]
-    offer.seller_signatory_emails.should == user_data["Seller Signatory Emails"]
-    offer.bank_account_number.should == user_data["Bank Account"].to_s
-    offer.ifsc_code.should == user_data["Ifsc Code"]
-    offer.demat.should == user_data["Demat"].to_s
-    offer.city.should == user_data["City"]
+    expect(offer.quantity).to eq(user_data["Quantity"])
+    expect(offer.offer_type).to eq(user_data["Founder/Employee/Investor"])
+    expect(offer.investor.investor_name).to eq(user_data["Investor"]) if offer.offer_type == "Investor"
+    expect(offer.user.email).to eq(user_data["Email"])
+    expect(offer.address).to eq(user_data["Address"])
+    expect(offer.PAN).to eq(user_data["Pan"])
+    expect(offer.seller_signatory_emails).to eq(user_data["Seller Signatory Emails"])
+    expect(offer.bank_account_number).to eq(user_data["Bank Account"].to_s)
+    expect(offer.ifsc_code).to eq(user_data["Ifsc Code"])
+    expect(offer.demat).to eq(user_data["Demat"].to_s)
+    expect(offer.city).to eq(user_data["City"])
   end
 end
 
@@ -356,6 +356,6 @@ end
 Then('the offer investors must have access rights to the sale') do
   @sale.reload
   @sale.offers.each do |offer|
-    offer.investor.access_rights.where(owner: @sale).count.should == 1
+    expect(offer.investor.access_rights.where(owner: @sale).count).to eq(1)
   end
 end

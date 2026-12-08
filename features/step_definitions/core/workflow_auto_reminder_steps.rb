@@ -98,13 +98,13 @@ end
 Then("a reminder email should be enqueued for {string}") do |email|
   actor     = User.find_by!(email: email, entity: @entity)
   delivered = ActionMailer::Base.deliveries.any? { |mail| mail.to.include?(actor.email) }
-  delivered.should == true
+  expect(delivered).to eq(true)
 end
 
 Then("no reminder email should be enqueued for {string}") do |email|
   actor     = User.find_by!(email: email, entity: @entity)
   delivered = ActionMailer::Base.deliveries.any? { |mail| mail.to.include?(actor.email) }
-  delivered.should == false
+  expect(delivered).to eq(false)
 end
 
 Then("a reminder state change should be logged for the instance") do
@@ -112,7 +112,7 @@ Then("a reminder state change should be logged for the instance") do
   logged = @instance.workflow_state_changes
                     .where(channel: :auto_reminder, to_state: "reminder_sent")
                     .exists?
-  logged.should == true
+  expect(logged).to eq(true)
 end
 
 Then("the CSV should include a row with to_state {string}") do |state|

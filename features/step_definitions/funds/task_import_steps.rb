@@ -29,8 +29,8 @@ Given('Given I upload a {string} file for {string}') do |file, type|
        puts "Row #{idx}: #{row.inspect}"
     end
   end
-  iu.failed_row_count.should == 0
-  iu.status.should == "Completed"
+  expect(iu.failed_row_count).to eq(0)
+  expect(iu.status).to eq("Completed")
 end
 
 Then('There should be {string} tasks created with data in {string}') do |count, file_name|
@@ -38,9 +38,9 @@ Then('There should be {string} tasks created with data in {string}') do |count, 
   # or just count all if that's expected.
   puts "Tasks count: #{Task.count}"
   puts "Tasks: #{Task.all.pluck(:id, :details, :import_upload_id).inspect}"
-  Task.where(task_recurrence_rule_id: nil).count.should == count.to_i
+  expect(Task.where(task_recurrence_rule_id: nil).count).to eq(count.to_i)
 end
 
 Then('There should be {string} task recurrence rules created with data in {string}') do |count, file_name|
-  TaskRecurrenceRule.count.should == count.to_i
+  expect(TaskRecurrenceRule.count).to eq(count.to_i)
 end

@@ -45,7 +45,7 @@ Added `features/startups/portco_kpi_workflow.feature` with 15 scenarios covering
 | 14 | `@kpi_submit_guard` | Invalid XLSX (no date headers) disables Save Draft and Submit Report |
 | 15 | `@kpi_submit_guard` | Uploading a corrected XLSX re-enables both buttons |
 
-Step definitions in `features/step_definitions/portco_kpi_workflow_steps.rb` include:
+Step definitions in `features/step_definitions/startups/portco_kpi_workflow_steps.rb` include:
 - XLSX generation helpers (`kpi_xlsx_base64`, `dispatch_kpi_upload`) that build real XLSX files in memory via caxlsx and dispatch them as `File` objects to the Stimulus controller.
 - Magic link session isolation using a named Capybara session (`:magic_link`) with teardown via an `After('@kpi_magic_link')` hook.
 - Polling via `eventually` before dispatching XLSX events to handle Stimulus's async importmap loading.

@@ -54,7 +54,7 @@ def log_in(user)
   # Same post-conditions as the form step: off the sign-in page, page settled, login recorded
   expect(page).not_to have_current_path('/users/sign_in', wait: 15)
   wait_for_page_to_settle
-  User.find(user.id).sign_in_count.should > 0
+  expect(User.find(user.id).sign_in_count).to be > 0
 end
 
 def ui_login_required?(user = nil)
@@ -109,7 +109,7 @@ When(/^I fill and submit the login page$/) do
   # A fixed sleep is too short under parallel load; Capybara retries until true.
   expect(page).not_to have_current_path('/users/sign_in', wait: 15)
   wait_for_page_to_settle
-  User.find_by_email(@user.email).sign_in_count.should > 0
+  expect(User.find_by_email(@user.email).sign_in_count).to be > 0
 end
 
 # Lets the post-login page finish its own requests (lazy turbo-frames, chart fetches) before the

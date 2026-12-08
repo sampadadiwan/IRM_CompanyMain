@@ -27,17 +27,17 @@ Given('the units are generated') do
 end
 
 Then('there should be correct units for the calls payment for each investor') do
-  FundUnit.count.should == CapitalCommitment.count * CapitalCall.count
+  expect(FundUnit.count).to eq(CapitalCommitment.count * CapitalCall.count)
   CapitalCommitment.all.each do |cc|
     puts "Checking units for #{cc}"
-    cc.fund_units.length.should > 0
+    expect(cc.fund_units.length).to be > 0
     cc.fund_units.each do |fu|
       ap fu
-      fu.unit_type.should == cc.unit_type
-      fu.owner_type.should == "CapitalRemittance"
+      expect(fu.unit_type).to eq(cc.unit_type)
+      expect(fu.owner_type).to eq("CapitalRemittance")
 
       capital_remittance = fu.owner
-      fu.price_cents.should == fu.owner.capital_call.unit_prices[fu.unit_type]["price"].to_d * 100.0
+      expect(fu.price_cents).to eq(fu.owner.capital_call.unit_prices[fu.unit_type]["price"].to_d * 100.0)
 
       if capital_remittance.collected_amount_cents >= capital_remittance.call_amount_cents
         amount_cents = capital_remittance.call_amount_cents # - capital_remittance.allocated_unit_amount_cents
@@ -45,8 +45,8 @@ Then('there should be correct units for the calls payment for each investor') do
         amount_cents = capital_remittance.collected_amount_cents # - capital_remittance.allocated_unit_amount_cents
       end
 
-      fu.amount_cents.should == amount_cents
-      fu.quantity.round(2).should == ( amount_cents / (fu.price_cents + fu.premium_cents)).round(2)
+      expect(fu.amount_cents).to eq(amount_cents)
+      expect(fu.quantity.round(2)).to eq(( amount_cents / (fu.price_cents + fu.premium_cents)).round(2))
     end
   end
 end
@@ -66,12 +66,12 @@ Given('Given I upload a fund unit settings {string} for the fund') do |file_name
   expect(page).to have_content("Import Upload:")
   ImportUploadJob.perform_now(ImportUpload.last.id)
   #sleep((4)
-  ImportUpload.last.failed_row_count.should == 0
-  ImportUpload.last.status.should == "Completed"
+  expect(ImportUpload.last.failed_row_count).to eq(0)
+  expect(ImportUpload.last.status).to eq("Completed")
 end
 
 Then('There should be {string} fund unit settings created with data in {string}') do |count, file_name|
-  FundUnitSetting.all.count.should == count.to_i
+  expect(FundUnitSetting.all.count).to eq(count.to_i)
 
   file = File.open("./public/sample_uploads/#{file_name}", "r")
   data = Roo::Spreadsheet.open(file.path) # open spreadsheet
@@ -86,19 +86,19 @@ Then('There should be {string} fund unit settings created with data in {string}'
     fus = fund_unit_settings[idx-1]
     puts "Checking import of #{fus.to_json}"
 
-    fus.fund_id.should == Fund.find_by(name: row_data["Fund"]).id
-    fus.name.should == row_data["Class/Series"]
-    fus.management_fee.should == row_data["Management Fee %"]
-    fus.setup_fee.should == row_data["Setup Fee %"]
-    fus.gp_units.should == row_data["Gp Units"].strip.casecmp?("Yes")
-    fus.carry.should == row_data["Carry %"]
-    fus.isin.should == row_data["Isin"]
+    expect(fus.fund_id).to eq(Fund.find_by(name: row_data["Fund"]).id)
+    expect(fus.name).to eq(row_data["Class/Series"])
+    expect(fus.management_fee).to eq(row_data["Management Fee %"])
+    expect(fus.setup_fee).to eq(row_data["Setup Fee %"])
+    expect(fus.gp_units).to eq(row_data["Gp Units"].strip.casecmp?("Yes"))
+    expect(fus.carry).to eq(row_data["Carry %"])
+    expect(fus.isin).to eq(row_data["Isin"])
 
     # Check that the custom fields got imported
     custom_field_headers.each do |cf_header|
       puts "Checking custom field #{cf_header}"
       cf_name = FormCustomField.to_name(cf_header)
-      fus.custom_fields[cf_name].to_s.should == row_data[cf_header].to_s.strip
+      expect(fus.custom_fields[cf_name].to_s).to eq(row_data[cf_header].to_s.strip)
 
       fcf = FormCustomField.where(name: cf_name).first
       puts "Checking custom field #{fcf.name}"
@@ -121,9 +121,9 @@ Then('Given I upload {string} file for Fund Units of the fund') do |file_name|
   expect(page).to have_content("Import Upload:")
   ImportUploadJob.perform_now(ImportUpload.last.id)
   #sleep((4)
-  ImportUpload.last.failed_row_count.should == 0
+  expect(ImportUpload.last.failed_row_count).to eq(0)
   # status is nil when no errors
-  ImportUpload.last.status.should == "Completed"
+  expect(ImportUpload.last.status).to eq("Completed")
 end
 
 Then('There should be {string} fund units created with data in the sheet') do |count|
@@ -142,18 +142,18 @@ Then('There should be {string} fund units created with data in the sheet') do |c
 
     puts "Checking import of #{fund_unit.to_json}"
 
-    fund_unit.quantity.should == row_data["Quantity"].to_f
-    fund_unit.unit_type.should == row_data["Unit Type"]
-    fund_unit.price_cents.should == row_data["Price"].to_f * 100.0
-    fund_unit.premium_cents.should == row_data["Premium"].to_f * 100.0
-    fund_unit.issue_date.should == Date.local_parse(row_data["Issue Date"])
-    fund_unit.reason.should == row_data["Reason"]
-    fund_unit.owner.folio_id.should == row_data["Folio No"].to_s
+    expect(fund_unit.quantity).to eq(row_data["Quantity"].to_f)
+    expect(fund_unit.unit_type).to eq(row_data["Unit Type"])
+    expect(fund_unit.price_cents).to eq(row_data["Price"].to_f * 100.0)
+    expect(fund_unit.premium_cents).to eq(row_data["Premium"].to_f * 100.0)
+    expect(fund_unit.issue_date).to eq(Date.local_parse(row_data["Issue Date"]))
+    expect(fund_unit.reason).to eq(row_data["Reason"])
+    expect(fund_unit.owner.folio_id).to eq(row_data["Folio No"].to_s)
 
     if fund_unit.quantity.positive?
-      fund_unit.owner_type.should == "CapitalRemittance"
+      expect(fund_unit.owner_type).to eq("CapitalRemittance")
     else
-      fund_unit.owner_type.should == "CapitalDistributionPayment"
+      expect(fund_unit.owner_type).to eq("CapitalDistributionPayment")
     end
   end
 end
@@ -181,7 +181,7 @@ When('fund units are transferred {string}') do |transfer|
   result = FundUnitTransferService.wtf?(transfer: @transfer)
 
   puts result[:error]
-  result.success?.should == true
+  expect(result.success?).to eq(true)
   @transfer_token = result[:transfer_token]
 end
 
@@ -219,22 +219,22 @@ Then('the units should be transferred') do
   from_fu = @from_cc.fund_units.last
   to_fu = @to_cc.fund_units.last
 
-  from_fu.quantity.should == -@transfer_quantity
-  from_fu.price_cents.should == @price * 100
-  from_fu.premium_cents.should == @premium * 100
-  from_fu.reason.include?("Transfer from #{@from_cc.folio_id} to #{@to_cc.folio_id}").should == true
-  to_fu.quantity.should == @transfer_quantity
-  to_fu.price_cents.should == @price * 100
-  to_fu.premium_cents.should == @premium * 100
-  to_fu.reason.include?("Transfer from #{@from_cc.folio_id} to #{@to_cc.folio_id}").should == true
+  expect(from_fu.quantity).to eq(-@transfer_quantity)
+  expect(from_fu.price_cents).to eq(@price * 100)
+  expect(from_fu.premium_cents).to eq(@premium * 100)
+  expect(from_fu.reason.include?("Transfer from #{@from_cc.folio_id} to #{@to_cc.folio_id}")).to eq(true)
+  expect(to_fu.quantity).to eq(@transfer_quantity)
+  expect(to_fu.price_cents).to eq(@price * 100)
+  expect(to_fu.premium_cents).to eq(@premium * 100)
+  expect(to_fu.reason.include?("Transfer from #{@from_cc.folio_id} to #{@to_cc.folio_id}")).to eq(true)
 
 
   @transfer.reload
-  @transfer.status.should == "completed"
+  expect(@transfer.status).to eq("completed")
 
 
   @from_cc.reload
-  @from_cc.committed_amount_cents.should == @from_cc_committed_amount_cents * (1 - @transfer_ratio)
+  expect(@from_cc.committed_amount_cents).to eq(@from_cc_committed_amount_cents * (1 - @transfer_ratio))
 
 end
 
@@ -313,6 +313,7 @@ When('the fund units are transferred excluding the first account entry') do
   # before from_commitment's date (both conditions enforced by validate_transfer).
   @to_cc = @fund.capital_commitments
                  .where(unit_type: @from_cc.unit_type)
+                 .where(folio_currency: @from_cc.folio_currency) # cross-currency transfers are refused
                  .where.not(id: @from_cc.id)
                  .where("commitment_date <= ?", @from_cc.commitment_date)
                  .first
@@ -337,20 +338,20 @@ When('the fund units are transferred excluding the first account entry') do
   )
   result = FundUnitTransferService.wtf?(transfer:)
   puts result[:error]
-  result.success?.should == true
+  expect(result.success?).to eq(true)
   @transfer_token = result[:transfer_token]
 end
 
 Then('the excluded account entry is copied in full to the to commitment') do
   @excluded_ae.reload
   # Service rounds to 2 decimal places; compare at that precision.
-  @excluded_ae.amount_cents.round(2).should == @excluded_ae_orig_amount.round(2)
+  expect(@excluded_ae.amount_cents.round(2)).to eq(@excluded_ae_orig_amount.round(2))
 
   to_entry = @to_cc.account_entries.detect { |e| e.json_fields["transfer_id"] == @transfer_token && e.name == @excluded_ae_name }
   to_entry.should_not be_nil
-  to_entry.amount_cents.round(2).should == @excluded_ae_orig_amount.round(2)
-  to_entry.investor_id.should  == @to_cc.investor_id
-  to_entry.folio_id.should     == @to_cc.folio_id
+  expect(to_entry.amount_cents.round(2)).to eq(@excluded_ae_orig_amount.round(2))
+  expect(to_entry.investor_id).to eq(@to_cc.investor_id)
+  expect(to_entry.folio_id).to eq(@to_cc.folio_id)
 end
 
 Then('the fund unit counter caches are correct after transfer') do
@@ -369,7 +370,7 @@ Then('there should be correct units generated for the latest payment') do
     fund_unit = cr.fund_units.last
     crp = cr.capital_remittance_payments.last
     puts "Checking fund unit for #{cr.id} with fund unit id #{fund_unit.id} amount #{fund_unit.amount} against payment #{crp.id} amount #{crp.amount}"
-    fund_unit.amount.should == crp.amount
+    expect(fund_unit.amount).to eq(crp.amount)
   end
 end
 
@@ -378,12 +379,12 @@ Then('the total units should match the total paid amount') do
     total_paid = cr.capital_remittance_payments.sum(&:amount)
     total_units = cr.fund_units.sum(&:amount)
     puts "Checking total paid #{total_paid} against total units amount #{total_units}"
-    total_paid.should == total_units
+    expect(total_paid).to eq(total_units)
   end
 end
 
 Then('the total units should be {string}') do |count|
-  FundUnit.count.should == count.to_i
+  expect(FundUnit.count).to eq(count.to_i)
 end
 
 Then('I can fetch the fund unit setting associated with the commitments') do
@@ -418,18 +419,18 @@ Then('There should be {string} fund units created with data in the {string} shee
 
     puts "Checking import of #{fund_unit.to_json}"
 
-    fund_unit.quantity.should == row_data["Quantity"].to_f
-    fund_unit.unit_type.should == row_data["Unit Type"]
-    fund_unit.price_cents.should == row_data["Price"].to_f * 100.0
-    fund_unit.premium_cents.should == row_data["Premium"].to_f * 100.0
-    fund_unit.issue_date.should == Date.local_parse(row_data["Issue Date"])
-    fund_unit.reason.should == row_data["Reason"]
-    fund_unit.owner.folio_id.should == row_data["Folio No"].to_s
+    expect(fund_unit.quantity).to eq(row_data["Quantity"].to_f)
+    expect(fund_unit.unit_type).to eq(row_data["Unit Type"])
+    expect(fund_unit.price_cents).to eq(row_data["Price"].to_f * 100.0)
+    expect(fund_unit.premium_cents).to eq(row_data["Premium"].to_f * 100.0)
+    expect(fund_unit.issue_date).to eq(Date.local_parse(row_data["Issue Date"]))
+    expect(fund_unit.reason).to eq(row_data["Reason"])
+    expect(fund_unit.owner.folio_id).to eq(row_data["Folio No"].to_s)
 
     if fund_unit.quantity.positive?
-      fund_unit.owner_type.should == "CapitalRemittance"
+      expect(fund_unit.owner_type).to eq("CapitalRemittance")
     else
-      fund_unit.owner_type.should == "CapitalDistributionPayment"
+      expect(fund_unit.owner_type).to eq("CapitalDistributionPayment")
     end
   end
 end
@@ -443,17 +444,17 @@ Then('the remittances are adjusted upon fund unit transfer') do
   @from_cc.capital_remittances.each do |cr|
     if cr.json_fields["transfer_id"].present?
       puts "Checking capital remittance for #{cr.id} for #{@from_cc.folio_id} to contain transfer_id #{@transfer_token}"
-      cr.json_fields["transfer_id"].should == @transfer_token
+      expect(cr.json_fields["transfer_id"]).to eq(@transfer_token)
       # cr.json_fields["orig_call_amount"].should == cr.call_amount_cents / retained_ratio
-      cr.call_amount_cents.should == (cr.json_fields["orig_call_amount"].to_f * retained_ratio).round
+      expect(cr.call_amount_cents).to eq((cr.json_fields["orig_call_amount"].to_f * retained_ratio).round)
       # cr.json_fields["orig_collected_amount"].should == cr.collected_amount_cents / retained_ratio
-      cr.collected_amount_cents.should == (cr.json_fields["orig_collected_amount"].to_f * retained_ratio).round
+      expect(cr.collected_amount_cents).to eq((cr.json_fields["orig_collected_amount"].to_f * retained_ratio).round)
 
       cr.capital_remittance_payments.each do |crp|
         puts "Checking capital remittance payment for #{crp.id} for #{@from_cc.folio_id} to contain transfer_id #{@transfer_token}"
-        crp.json_fields["transfer_id"].should == @transfer_token
+        expect(crp.json_fields["transfer_id"]).to eq(@transfer_token)
         # crp.json_fields["orig_amount"].should == crp.amount_cents / retained_ratio
-        crp.amount_cents.should == (crp.json_fields["orig_amount"].to_f * retained_ratio).round
+        expect(crp.amount_cents).to eq((crp.json_fields["orig_amount"].to_f * retained_ratio).round)
       end
     end
   end
@@ -464,20 +465,20 @@ Then('the remittances are adjusted upon fund unit transfer') do
     if cr.json_fields["transfer_id"].present?
       puts "Checking capital remittance for #{cr.id} for #{@to_cc.folio_id} to contain transfer_id #{@transfer_token}"
 
-      cr.investor_id.should == @to_cc.investor_id
-      cr.folio_id.should == @to_cc.folio_id
-      cr.investor_name.should == @to_cc.investor_name
-      cr.json_fields["transfer_id"].should == @transfer_token
+      expect(cr.investor_id).to eq(@to_cc.investor_id)
+      expect(cr.folio_id).to eq(@to_cc.folio_id)
+      expect(cr.investor_name).to eq(@to_cc.investor_name)
+      expect(cr.json_fields["transfer_id"]).to eq(@transfer_token)
       # cr.json_fields["orig_call_amount"].should == cr.call_amount_cents / transfer_ratio
-      cr.call_amount_cents.should == (cr.json_fields["orig_call_amount"].to_f * transfer_ratio).round
+      expect(cr.call_amount_cents).to eq((cr.json_fields["orig_call_amount"].to_f * transfer_ratio).round)
       # cr.json_fields["orig_collected_amount"].should == cr.collected_amount_cents / transfer_ratio
-      cr.collected_amount_cents.should == (cr.json_fields["orig_collected_amount"].to_f * transfer_ratio).round
+      expect(cr.collected_amount_cents).to eq((cr.json_fields["orig_collected_amount"].to_f * transfer_ratio).round)
 
       cr.capital_remittance_payments.each do |crp|
         puts "Checking capital remittance payment for #{crp.id} for #{@to_cc.folio_id} to contain transfer_id #{@transfer_token}"
-        crp.json_fields["transfer_id"].should == @transfer_token
+        expect(crp.json_fields["transfer_id"]).to eq(@transfer_token)
         # crp.json_fields["orig_amount"].should == crp.amount_cents / transfer_ratio
-        crp.amount_cents.should == (crp.json_fields["orig_amount"].to_f * transfer_ratio).round
+        expect(crp.amount_cents).to eq((crp.json_fields["orig_amount"].to_f * transfer_ratio).round)
       end
     end
   end
@@ -491,23 +492,23 @@ Then('distributions are adjusted upon fund unit transfer') do
   @from_cc.capital_distribution_payments.each do |cdp|
     if cdp.json_fields["transfer_id"].present?
       puts "Checking capital distribution payment for #{cdp.id} for #{@from_cc.folio_id} to contain transfer_id #{@transfer_token}"
-      cdp.json_fields["transfer_id"].should == @transfer_token
+      expect(cdp.json_fields["transfer_id"]).to eq(@transfer_token)
       # cdp.json_fields["orig_gross_payable"].should == cdp.gross_payable_cents / retained_ratio
-      cdp.gross_payable_cents.round(0).should == (cdp.json_fields["orig_gross_payable"].to_f * retained_ratio).round(0)
+      expect(cdp.gross_payable_cents.round(0)).to eq((cdp.json_fields["orig_gross_payable"].to_f * retained_ratio).round(0))
       # cdp.json_fields["orig_units_quantity"].should == cdp.units_quantity / retained_ratio
-      cdp.units_quantity.round(0).should == (cdp.json_fields["orig_units_quantity"].to_f * retained_ratio).round(0)
+      expect(cdp.units_quantity.round(0)).to eq((cdp.json_fields["orig_units_quantity"].to_f * retained_ratio).round(0))
     end
   end
 
   @to_cc.capital_distribution_payments.each do |cdp|
     if cdp.json_fields["transfer_id"].present?
       puts "Checking capital distribution payment for #{cdp.id} for #{@to_cc.folio_id} to contain transfer_id #{@transfer_token}"
-      cdp.json_fields["transfer_id"].should == @transfer_token
-      cdp.investor_id.should == @to_cc.investor_id
+      expect(cdp.json_fields["transfer_id"]).to eq(@transfer_token)
+      expect(cdp.investor_id).to eq(@to_cc.investor_id)
       # cdp.json_fields["orig_gross_payable"].should == cdp.gross_payable_cents / transfer_ratio
-      cdp.gross_payable_cents.round(0).should == (cdp.json_fields["orig_gross_payable"].to_f * transfer_ratio).round(0)
+      expect(cdp.gross_payable_cents.round(0)).to eq((cdp.json_fields["orig_gross_payable"].to_f * transfer_ratio).round(0))
       # cdp.json_fields["orig_units_quantity"].should == cdp.units_quantity / transfer_ratio
-      cdp.units_quantity.round(0).should == (cdp.json_fields["orig_units_quantity"].to_f * transfer_ratio).round(0)
+      expect(cdp.units_quantity.round(0)).to eq((cdp.json_fields["orig_units_quantity"].to_f * transfer_ratio).round(0))
     end
   end
 end
@@ -520,20 +521,20 @@ Then('adjustments are create upon fund unit transfer') do
   to_adjustment = @to_cc.commitment_adjustments.where(adjustment_type: "Transfer").last
 
   puts "Checking commitment adjustment for #{from_adjustment.id} for #{@from_cc.folio_id}"
-  from_adjustment.reason.include?("Transfer from #{@from_cc.folio_id} to #{@to_cc.folio_id}").should == true
+  expect(from_adjustment.reason.include?("Transfer from #{@from_cc.folio_id} to #{@to_cc.folio_id}")).to eq(true)
   # from_adjustment.amount_cents.should == -(@from_cc_committed_amount_cents * transfer_ratio).round
-  from_adjustment.folio_amount_cents.should == -(@from_cc_folio_committed_amount_cents * transfer_ratio).round
-  from_adjustment.adjustment_type.should == "Transfer"
-  from_adjustment.as_of.should == @from_cc.commitment_date
-  from_adjustment.transfer_date.should == @transfer.transfer_date
+  expect(from_adjustment.folio_amount_cents).to eq(-(@from_cc_folio_committed_amount_cents * transfer_ratio).round)
+  expect(from_adjustment.adjustment_type).to eq("Transfer")
+  expect(from_adjustment.as_of).to eq(@from_cc.commitment_date)
+  expect(from_adjustment.transfer_date).to eq(@transfer.transfer_date)
 
   puts "Checking commitment adjustment for #{to_adjustment.id} for #{@to_cc.folio_id}"
-  to_adjustment.reason.include?("Transfer from #{@from_cc.folio_id} to #{@to_cc.folio_id}").should == true
+  expect(to_adjustment.reason.include?("Transfer from #{@from_cc.folio_id} to #{@to_cc.folio_id}")).to eq(true)
   # to_adjustment.amount_cents.should == (@from_cc_committed_amount_cents * transfer_ratio).round
-  to_adjustment.folio_amount_cents.should == (@from_cc_folio_committed_amount_cents * transfer_ratio).round
-  to_adjustment.adjustment_type.should == "Transfer"
-  to_adjustment.as_of.should == @from_cc.commitment_date
-  to_adjustment.transfer_date.should == @transfer.transfer_date
+  expect(to_adjustment.folio_amount_cents).to eq((@from_cc_folio_committed_amount_cents * transfer_ratio).round)
+  expect(to_adjustment.adjustment_type).to eq("Transfer")
+  expect(to_adjustment.as_of).to eq(@from_cc.commitment_date)
+  expect(to_adjustment.transfer_date).to eq(@transfer.transfer_date)
 end
 
 Given('the fund has {int} fund units of type {string}') do |count, unit_type|
@@ -634,7 +635,7 @@ Then('the fund units download should contain {int} unit rows') do |count|
   tmp.write(Base64.decode64(b64))
   tmp.close
   sheet = Roo::Spreadsheet.open(tmp.path, extension: :xlsx)
-  (sheet.last_row - 1).should == count
+  expect((sheet.last_row - 1)).to eq(count)
 end
 
 When('I search the fund units list for {string}') do |text|

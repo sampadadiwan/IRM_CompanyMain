@@ -254,7 +254,7 @@ end
 
 Then('{string} regulatory fields are not added to the {string} form') do |reg_env, class_name|
   @form_type ||= FormType.where(name: class_name).last
-  @form_type.form_custom_fields.where(reg_env: reg_env).count.should == 0
+  expect(@form_type.form_custom_fields.where(reg_env: reg_env).count).to eq(0)
 end
 
 Given('I go and edit the {string} custom form with tag {string} and url param {string}') do |class_name, tag, url_param|
@@ -440,7 +440,7 @@ When('I try to create a custom field {string} for {string} without options') do 
 end
 
 Then('the custom field should not be saved with error {string}') do |msg|
-  @cf_save_result.should == false
+  expect(@cf_save_result).to eq(false)
   @cf_errors.full_messages.join(" ").should include(msg)
 end
 
@@ -459,15 +459,15 @@ end
 # for the intentional blank choice that makes a dropdown start with nothing selected — it has
 # to survive trimming, so it needs to be expressible here.
 Then('the custom field options should be {string}') do |expected|
-  @cf.options.should == expected.split("|").map { |option| option == "EMPTY" ? "" : option }
+  expect(@cf.options).to eq(expected.split("|").map { |option| option == "EMPTY" ? "" : option })
 end
 
 Then('the first custom field option should be blank') do
-  @cf.options.first.should == ""
+  expect(@cf.options.first).to eq("")
 end
 
 Then('the custom field meta_data should be {string}') do |expected|
-  @cf.meta_data.should == expected
+  expect(@cf.meta_data).to eq(expected)
 end
 
 # Simulates a row saved before the option lists were cleaned: the value still carries the

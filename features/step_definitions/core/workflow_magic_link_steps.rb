@@ -55,7 +55,7 @@ end
 
 Then("the payload actor_id matches {string}") do |email|
   actor = User.find_by!(email: email, entity: @entity)
-  @verified_payload[:actor_id].to_i.should == actor.id
+  expect(@verified_payload[:actor_id].to_i).to eq(actor.id)
 end
 
 Then("the token verification should return nil") do
@@ -68,7 +68,7 @@ Then("a step activation email should be enqueued for {string}") do |email|
   actor     = User.find_by!(email: email, entity: @entity)
   # :inline adapter delivers synchronously into ActionMailer::Base.deliveries
   delivered = ActionMailer::Base.deliveries.any? { |mail| mail.to.include?(actor.email) }
-  delivered.should == true
+  expect(delivered).to eq(true)
 end
 
 # ── Magic link page ───────────────────────────────────────────────────────────
@@ -93,7 +93,7 @@ Then("the magic link page should show the response form") do
   # Verify token decodes and the instance step matches
   @ml_result.should_not be_nil
   @instance ||= WorkflowInstance.find(@ml_result[:instance_id])
-  @instance.current_step_position.should == @ml_result[:step_position].to_i
+  expect(@instance.current_step_position).to eq(@ml_result[:step_position].to_i)
 end
 
 Then("the response form should list state {string}") do |state|
@@ -107,7 +107,7 @@ Then("the magic link page should show the moved-on message") do
   # The step in the token no longer matches the instance's current step
   @ml_result.should_not be_nil
   @instance ||= WorkflowInstance.find(@ml_result[:instance_id])
-  @instance.current_step_position.should_not == @ml_result[:step_position].to_i
+  expect(@instance.current_step_position).not_to eq(@ml_result[:step_position].to_i)
 end
 
 # Simulates the controller's verify_magic_link_token guards and records the routing decision
@@ -159,7 +159,7 @@ When("I evaluate the magic link routing for actor {string} on the instance at st
 end
 
 Then("the magic link routing should be {string}") do |expected|
-  @ml_routing.to_s.should == expected
+  expect(@ml_routing.to_s).to eq(expected)
 end
 
 Then("the magic link previous response for {string} should exist") do |_email|
@@ -221,7 +221,7 @@ When("I try to submit {string} via magic link for actor {string} on step {int} o
 end
 
 Then("the actor response channel should be {string}") do |channel|
-  @last_magic_link_response.reload.channel.should == channel
+  expect(@last_magic_link_response.reload.channel).to eq(channel)
 end
 
 Then("the second magic link submission should be rejected") do

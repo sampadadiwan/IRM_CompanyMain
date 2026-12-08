@@ -10,8 +10,8 @@ Given("a Bulk Upload is performed for FundRatios with file {string}") do |file_n
   click_on("Save")
   expect(page).to have_content("Import Upload:", wait: 15)
   ImportUploadJob.perform_now(ImportUpload.last.id)
-  ImportUpload.last.failed_row_count.should
-  ImportUpload.last.status.should == "Completed"
+  expect(ImportUpload.last.failed_row_count).to eq(0), -> { "failed rows: #{ImportUpload.last.row_errors.inspect} #{ImportUpload.last.error_text}" }
+  expect(ImportUpload.last.status).to eq("Completed")
 end
 
 Given("there is a CapitalCommitment with {string}") do |arg|
@@ -108,7 +108,7 @@ Then('the fund ratios computed must match the ratios in {string}') do |file_name
   puts "Total Fund Ratios matched: #{count}"
   puts "Total Fund Ratios in DB: #{FundRatio.all.count}"
 
-  count.should == FundRatio.all.count
+  expect(count).to eq(FundRatio.all.count)
 end
 
 Given('I have an Excel file {string}') do |file_path|
@@ -229,13 +229,10 @@ Then('the FundRatios should be linked to the PortfolioScenario {string} from fil
             else
               @fund
             end
-    fund_ratio.value.should
-    user_data["Value"].to_d
-    fund_ratio.computation_context_id.should
-    portfolio_scenario&.id
-    fund_ratio.scenario.should
-    user_data["Scenario"]&.strip
-    fund_ratio.owner.should == owner
+    expect(fund_ratio.value).to eq(user_data["Value"].to_d)
+    expect(fund_ratio.computation_context_id).to eq(portfolio_scenario&.id)
+    expect(fund_ratio.scenario).to eq(user_data["Scenario"]&.strip)
+    expect(fund_ratio.owner).to eq(owner)
   end
 end
 
@@ -272,22 +269,19 @@ Then('the FundRatios should be have owner from file {string}') do |file_name|
               @fund
             end
 
-    fund_ratio.value.should
-    user_data["Value"].to_d
-    fund_ratio.display_value.should
-    if fund_ratio.name.include?("IRR") || ["XIRR", "Fund Utilization", "Gross Portfolio IRR"].include?(fund_ratio.name)
+    expect(fund_ratio.value).to eq(user_data["Value"].to_d)
+    expect(fund_ratio.display_value).to eq(if fund_ratio.name.include?("IRR") || ["XIRR", "Fund Utilization", "Gross Portfolio IRR"].include?(fund_ratio.name)
       "#{user_data['Value'].to_d.to_f.round(2)} %"
     else
       "#{user_data['Value'].to_d.to_f.round(2)} x"
-    end
+    end)
     if portfolio_scenario.present?
       expect(fund_ratio.computation_context_id).to eq(portfolio_scenario.id)
       expect(fund_ratio.computation_context_type).to eq("PortfolioScenario")
     end
-    user_data["Scenario"].present? ? user_data["Scenario"].strip : "Default"
-    fund_ratio.scenario.should
-    fund_ratio.end_date.should
-    fund_ratio.owner.should == owner
+    expect(fund_ratio.scenario).to eq(user_data["Scenario"].present? ? user_data["Scenario"].strip : "Default")
+    expect(fund_ratio.end_date).to eq(end_date)
+    expect(fund_ratio.owner).to eq(owner)
   end
 end
 
@@ -433,8 +427,8 @@ Given('Given I upload fund formulas update only sheet for the fund') do
   click_on("Save")
   expect(page).to have_content("Import Upload:")
   ImportUploadJob.perform_now(ImportUpload.last.id)
-  ImportUpload.last.failed_row_count.should == 0
-  ImportUpload.last.status.should == "Completed"
+  expect(ImportUpload.last.failed_row_count).to eq(0)
+  expect(ImportUpload.last.status).to eq("Completed")
 end
 
 Given('Given I upload fund formulas for the fund') do
@@ -455,8 +449,8 @@ Given('Given I upload fund formulas for the fund') do
   click_on("Save")
   expect(page).to have_content("Import Upload:")
   ImportUploadJob.perform_now(ImportUpload.last.id)
-  ImportUpload.last.failed_row_count.should == 0
-  ImportUpload.last.status.should == "Completed"
+  expect(ImportUpload.last.failed_row_count).to eq(0)
+  expect(ImportUpload.last.status).to eq("Completed")
 end
 
 Then('There should be {string} fund formulas created') do |string|
@@ -475,14 +469,14 @@ Then('the fund formulas must have the data in the sheet') do
     ff = ffs[idx-1]
     # create hash from headers and cells
     user_data = [headers, row].transpose.to_h
-    ff.fund.should == @fund
-    ff.name.should == user_data["Name"]
-    ff.rule_for.should == user_data["Rule For"]
-    ff.description.should == user_data["Description"]
-    ff.generate_ytd_qtly.should == (user_data["Generate Ytd, Quarterly, Since Inception Numbers"]&.downcase == "yes")
-    ff.tag_list.should == user_data["Tag List"].split(",").map(&:strip)
-    ff.rule_type.should == user_data["Rule Type"]
-    ff.formula.should == user_data["Formula"]
+    expect(ff.fund).to eq(@fund)
+    expect(ff.name).to eq(user_data["Name"])
+    expect(ff.rule_for).to eq(user_data["Rule For"])
+    expect(ff.description).to eq(user_data["Description"])
+    expect(ff.generate_ytd_qtly).to eq((user_data["Generate Ytd, Quarterly, Since Inception Numbers"]&.downcase == "yes"))
+    expect(ff.tag_list).to eq(user_data["Tag List"].split(",").map(&:strip))
+    expect(ff.rule_type).to eq(user_data["Rule Type"])
+    expect(ff.formula).to eq(user_data["Formula"])
   end
 end
 
@@ -499,17 +493,17 @@ Then('the fund formulas must have the data in the update only sheet') do
     p "VALIDATING FUND FORMULA #{ff.id}"
     p [ff.id, ff.sequence, ff.name]
 
-    ff.name.should == user_data["Name"]
-    ff.rule_for.should == user_data["Rule For"]
-    ff.description.should == user_data["Description"]
-    ff.generate_ytd_qtly.should == (user_data["Generate Ytd, Quarterly, Since Inception Numbers"]&.downcase == "yes")
-    ff.tag_list.should == user_data["Tag List"].split(",").map(&:strip)
-    ff.rule_type.should == user_data["Rule Type"]
-    ff.formula.should == user_data["Formula"]
-    ff.meta_data.should == user_data["Metadata"]
-    ff.enabled.should == (user_data["Enabled"]&.downcase == "yes")
-    ff.roll_up.should == (user_data["Rollup"]&.downcase == "yes")
-    ff.sequence.should == user_data["Sequence"].to_i
+    expect(ff.name).to eq(user_data["Name"])
+    expect(ff.rule_for).to eq(user_data["Rule For"])
+    expect(ff.description).to eq(user_data["Description"])
+    expect(ff.generate_ytd_qtly).to eq((user_data["Generate Ytd, Quarterly, Since Inception Numbers"]&.downcase == "yes"))
+    expect(ff.tag_list).to eq(user_data["Tag List"].split(",").map(&:strip))
+    expect(ff.rule_type).to eq(user_data["Rule Type"])
+    expect(ff.formula).to eq(user_data["Formula"])
+    expect(ff.meta_data).to eq(user_data["Metadata"])
+    expect(ff.enabled).to eq((user_data["Enabled"]&.downcase == "yes"))
+    expect(ff.roll_up).to eq((user_data["Rollup"]&.downcase == "yes"))
+    expect(ff.sequence).to eq(user_data["Sequence"].to_i)
   end
 end
 

@@ -21,18 +21,12 @@ end
 
 Then('an investment_opportunity should be created') do
   db_investment_opportunity = InvestmentOpportunity.last
-  db_investment_opportunity.company_name.should
-  @investment_opportunity.company_name
-  db_investment_opportunity.details.to_plain_text
-  @investment_opportunity.details.to_plain_text
-  db_investment_opportunity.fund_raise_amount_cents.should
-  @investment_opportunity.fund_raise_amount_cents
-  db_investment_opportunity.min_ticket_size_cents.should
-  @investment_opportunity.min_ticket_size_cents
-  db_investment_opportunity.last_date.should
-  @investment_opportunity.last_date
-  db_investment_opportunity.currency.should
-  @investment_opportunity.currency
+  expect(db_investment_opportunity.company_name).to eq(@investment_opportunity.company_name)
+  expect(db_investment_opportunity.details.to_plain_text).to eq(@investment_opportunity.details.to_plain_text)
+  expect(db_investment_opportunity.fund_raise_amount_cents).to eq(@investment_opportunity.fund_raise_amount_cents)
+  expect(db_investment_opportunity.min_ticket_size_cents).to eq(@investment_opportunity.min_ticket_size_cents)
+  expect(db_investment_opportunity.last_date).to eq(@investment_opportunity.last_date)
+  expect(db_investment_opportunity.currency).to eq(@investment_opportunity.currency)
   @investment_opportunity = db_investment_opportunity
 end
 
@@ -99,7 +93,7 @@ Then('The document must be created with the owner set to the investment_opportun
   puts "\n####Uploaded Doc####\n"
   puts @document.to_json
   @investment_opportunity.reload
-  @investment_opportunity.documents.first.should == @document
+  expect(@investment_opportunity.documents.first).to eq(@document)
 end
 
 When('I create an EOI {string}') do |arg1|
@@ -124,16 +118,11 @@ Then('the EOI must be created') do
   puts "\n####EOI####\n"
   puts db_expression_of_interest.to_json
 
-  db_expression_of_interest.entity_id.should
-  @investment_opportunity.entity_id
-  db_expression_of_interest.investment_opportunity_id.should
-  @investment_opportunity.id
-  db_expression_of_interest.investor_id.should
-  @expression_of_interest.investor_id
-  db_expression_of_interest.amount_cents.should
-  @expression_of_interest.amount_cents
-  db_expression_of_interest.details.to_plain_text.should
-  @expression_of_interest.details.to_plain_text
+  expect(db_expression_of_interest.entity_id).to eq(@investment_opportunity.entity_id)
+  expect(db_expression_of_interest.investment_opportunity_id).to eq(@investment_opportunity.id)
+  expect(db_expression_of_interest.investor_id).to eq(@expression_of_interest.investor_id)
+  expect(db_expression_of_interest.amount_cents).to eq(@expression_of_interest.amount_cents)
+  expect(db_expression_of_interest.details.to_plain_text).to eq(@expression_of_interest.details.to_plain_text)
   @expression_of_interest = db_expression_of_interest
 end
 
@@ -155,7 +144,7 @@ end
 
 Then('the investment_opportunity eoi amount should be {string}') do |amount|
   puts @investment_opportunity.reload.to_json
-  @investment_opportunity.eoi_amount_cents.should == amount.to_i
+  expect(@investment_opportunity.eoi_amount_cents).to eq(amount.to_i)
 end
 
 Then('when the EOI is approved') do
@@ -300,13 +289,10 @@ end
 
 When('a new investor should be created from the EOI') do
   @new_investor = Investor.last
-  @new_investor.entity_id.should
-  @expression_of_interest.entity_id
-  @new_investor.investor_name.should
-  @expression_of_interest.investor_name
-  @new_investor.primary_email.should
-  @expression_of_interest.investor_email
-  @new_investor.category.should == "LP"
+  expect(@new_investor.entity_id).to eq(@expression_of_interest.entity_id)
+  expect(@new_investor.investor_name).to eq(@expression_of_interest.investor_name)
+  expect(@new_investor.primary_email).to eq(@expression_of_interest.investor_email)
+  expect(@new_investor.category).to eq("LP")
 end
 
 Given('there is a custom notification {string} in place for the IO') do |args|

@@ -33,7 +33,7 @@
     *   User flows for both CKYC and KRA enabled scenarios.
     *   Functionality for editing and re-fetching KYC data.
     *   Investor-initiated KYC completion process.
-*   API calls to external CKYC/KRA services are stubbed in [`features/step_definitions/kyc_data.rb`](features/step_definitions/kyc_data.rb) to ensure consistent and isolated test execution.
+*   API calls to external CKYC/KRA services are stubbed in [`features/step_definitions/kyc/kyc_data.rb`](features/step_definitions/kyc/kyc_data.rb) to ensure consistent and isolated test execution.
 
 **Impact**:
 

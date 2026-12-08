@@ -51,7 +51,7 @@ end
 Given('there exists a deal {string} for company') do |arg1|
   @deal = FactoryBot.build(:deal, entity: @entity)
   key_values(@deal, arg1)
-  CreateDeal.call(deal: @deal).success?.should
+  expect(CreateDeal.call(deal: @deal).success?).to eq(true)
   puts "\n####Deal####\n"
   puts @deal.to_json
 end

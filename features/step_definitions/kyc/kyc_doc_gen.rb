@@ -47,5 +47,5 @@ Then('the document should be successfully generated for the KYC') do
   else
      "#{@template_name} - #{@kyc.to_s}"
   end
-  @kyc.documents.where(name: name).count.should == 1
+  expect(@kyc.documents.where(name: name).count).to eq(1)
 end

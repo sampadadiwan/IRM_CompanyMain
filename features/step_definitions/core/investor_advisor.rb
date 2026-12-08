@@ -4,7 +4,7 @@
 
     emails.split(",").each do |email|
         u = FactoryBot.create(:user, email:, entity: @investor_advisor_entity)
-        u.has_cached_role?(:investor_advisor).should ==  true
+        expect(u.has_cached_role?(:investor_advisor)).to eq(true)
     end
   end
 
@@ -35,11 +35,11 @@
         investor = @entity.investors.where(investor_name: user_data["Stakeholder"].strip).first
         # Check if user is added as an investor_advisor
         puts "Checking investor_advisor #{user.email} for #{investor.investor_entity.name}"
-        investor.investor_entity.investor_advisors.where(user_id: user.id, entity_id: investor.investor_entity_id).count.should > 0
+        expect(investor.investor_entity.investor_advisors.where(user_id: user.id, entity_id: investor.investor_entity_id).count).to be > 0
         # Check if he has permission to the Fund
         puts "Checking access_rights for investor_advisor #{user.email} for #{@fund.name}"
         fund = @entity.funds.where(name: user_data["Name"].strip).first
-        fund.access_rights.where(user_id: user.id, entity_id: investor.investor_entity_id).count.should > 0
+        expect(fund.access_rights.where(user_id: user.id, entity_id: investor.investor_entity_id).count).to be > 0
         # Check if he has been give investor access
         puts "Checking investor_access for #{user.email} in #{@entity.name}\n\n"
         @entity.investor_accesses.where(email: user.email).first.should_not be_nil
@@ -186,7 +186,7 @@ end
 Then('the AccessRight for the advisor must be added for the fund') do
   @capital_commitment ||= CapitalCommitment.first
   @investor_advisor ||= InvestorAdvisor.last
-  @capital_commitment.fund.reload.access_rights.where(user_id: @investor_advisor.user.id, entity_id: @investor_advisor.entity_id).count.should > 0
+  expect(@capital_commitment.fund.reload.access_rights.where(user_id: @investor_advisor.user.id, entity_id: @investor_advisor.entity_id).count).to be > 0
 end
 
 Then('the AccessRights Cache for the advisor must not have the fund') do

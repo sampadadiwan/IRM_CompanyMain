@@ -32,7 +32,7 @@ The changes were made to:
     *   `Fund` model (`app/packs/funds/funds/models/fund.rb`) now includes `STANDARD_COLUMNS`.
     *   `FundRatio` model (`app/packs/funds/funds/models/fund_ratio.rb`) now includes `ADDITIONAL_COLUMNS_FROM`.
     *   `PortfolioInvestment` model (`app/packs/funds/portfolios/models/portfolio_investment.rb`) now includes `ADDITIONAL_COLUMNS` and `ADDITIONAL_COLUMNS_FROM`.
-*   **Cucumber Tests**: New and updated Cucumber scenarios in `features/funds/portfolio/portfolio.feature` and `features/step_definitions/portfolio.rb` to cover portfolio scenario and investment creation, as well as import functionalities.
+*   **Cucumber Tests**: New and updated Cucumber scenarios in `features/funds/portfolio/portfolio_*.feature` and `features/step_definitions/funds/portfolio.rb` to cover portfolio scenario and investment creation, as well as import functionalities.
 
 ## Refactoring / Behavior Changes
 *   The `WithExchangeRate` concern now allows for specifying a date when fetching exchange rates, providing more accurate historical calculations.
@@ -46,7 +46,7 @@ The changes were made to:
     *   Creating new scenario investments, including validation error handling.
     *   Importing portfolio investments and verifying their creation and computed values.
     *   Verifying PI details on the details page.
-*   Minor adjustments to existing step definitions in `features/step_definitions/fund_ratio.rb` and `features/step_definitions/investor_kyc.rb`.
+*   Minor adjustments to existing step definitions in `features/step_definitions/funds/fund_ratio.rb` and `features/step_definitions/kyc/investor_kyc.rb`.
 *   Removed `binding.pry` statements from step definitions.
 
 ## Impact

@@ -118,7 +118,7 @@ When('I parse the period string {string}') do |period_string|
 end
 
 Then('the parsed type should be {string}') do |type|
-  KpiDateUtils.detect_period_type(@period_string).downcase.should == type.downcase
+  expect(KpiDateUtils.detect_period_type(@period_string).downcase).to eq(type.downcase)
 end
 
 # Handle the case where the input string itself might be empty in the feature file

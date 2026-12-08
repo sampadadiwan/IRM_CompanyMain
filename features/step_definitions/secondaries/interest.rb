@@ -37,7 +37,7 @@
   end
 
   Then('when the interest is shortlisted') do
-    InterestShortList.call(interest: @created_interest, short_listed_status: Interest::STATUS_SHORT_LISTED, current_user: @created_interest.entity.employees.sample).success?.should == true
+    expect(InterestShortList.call(interest: @created_interest, short_listed_status: Interest::STATUS_SHORT_LISTED, current_user: @created_interest.entity.employees.sample).success?).to eq(true)
   end
 
 
@@ -77,7 +77,7 @@
     puts "max_price #{@interest.price < @sale.max_price}"
     puts @interest.to_json
 
-    InterestCreate.call(interest: @interest).success?.should == true
+    expect(InterestCreate.call(interest: @interest).success?).to eq(true)
 
   end
 
@@ -141,7 +141,7 @@
   Then('the interest should be shortlisted') do
     #sleep(1)
     @created_interest.reload
-    @created_interest.short_listed.should == true
+    expect(@created_interest.short_listed).to eq(true)
     within("#short_listed") do
         expect(page).to have_content("Yes")
     end
@@ -165,7 +165,7 @@ Given('given I upload an interests file {string}') do |file_name|
   ImportUploadJob.perform_now(ImportUpload.last.id)
   # sleep(5)
 
-  ImportUpload.last.failed_row_count.should == 0
-  ImportUpload.last.status.should == "Completed"
+  expect(ImportUpload.last.failed_row_count).to eq(0)
+  expect(ImportUpload.last.status).to eq("Completed")
 
 end

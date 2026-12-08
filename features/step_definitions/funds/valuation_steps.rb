@@ -40,7 +40,7 @@ Then('I should see the value bridge details on the details page') do
     # Check if the json_fields match
     current_valuation.json_fields.each do |field, field_value|
       puts "Checking field: #{key} #{field} #{bridge_valuation.json_fields[field]} with value: #{field_value}"
-      bridge_valuation.json_fields[field].should == field_value
+      expect(bridge_valuation.json_fields[field]).to eq(field_value)
     end
     
   end

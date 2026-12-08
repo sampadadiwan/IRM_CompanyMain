@@ -126,7 +126,7 @@ end
 
 Then('the remittances have verified set to {string}') do |flag|
   CapitalRemittance.all.each do |cr|
-    cr.verified.should == (flag == "true")
+    expect(cr.verified).to eq((flag == "true"))
   end
 end
 
@@ -140,7 +140,7 @@ end
 
 Then('the remittances have notification_sent set to {string}') do |flag|
   CapitalRemittance.all.each do |cr|
-    cr.reload.notification_sent.should == (flag == "true")
+    expect(cr.reload.notification_sent).to eq((flag == "true"))
   end
 end
 
@@ -173,7 +173,7 @@ Given('remittances are paid {string} and verified') do |paid_percentage|
 
     # Verify the capital remittance after the payment
     result = CapitalRemittanceVerify.call(capital_remittance: cr)
-    result.success?.should == true
+    expect(result.success?).to eq(true)
   end
 end
 

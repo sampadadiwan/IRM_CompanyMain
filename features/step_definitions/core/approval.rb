@@ -28,9 +28,9 @@
 
   Then('an approval should be created') do
     db_approval = Approval.last
-    db_approval.title.should == @approval.title
-    db_approval.due_date.should == @approval.due_date
-    db_approval.agreements_reference.body.to_plain_text.should == @approval.agreements_reference.body.to_plain_text
+    expect(db_approval.title).to eq(@approval.title)
+    expect(db_approval.due_date).to eq(@approval.due_date)
+    expect(db_approval.agreements_reference.body.to_plain_text).to eq(@approval.agreements_reference.body.to_plain_text)
 
     @approval = db_approval
   end
@@ -108,8 +108,8 @@
     # Was sleep(2): retry until the responses are there; fails only where the old check failed
     eventually do
       @approval.reload
-      @approval.approval_responses.pending.count.should > 0
-      @approval.approval_responses.pending.count.should == @approval.pending_investors.count
+      expect(@approval.approval_responses.pending.count).to be > 0
+      expect(@approval.approval_responses.pending.count).to eq(@approval.pending_investors.count)
     end
   end
 
@@ -120,14 +120,14 @@
     # Was sleep(1): retry the check until the approve request has committed
     eventually do
       @approval.reload
-      @approval.approved.should == true
+      expect(@approval.approved).to eq(true)
     end
   end
 
 
   When('the approval is approved internally') do
     @approval.approved = true
-    ApprovalApprove.wtf?(approval: @approval).success?.should == true
+    expect(ApprovalApprove.wtf?(approval: @approval).success?).to eq(true)
   end
 
   Then('the investor gets the approval notification') do
@@ -229,22 +229,22 @@
     eventually do
       @approval.reload
       @approval_response = @approval.approval_responses.first
-      @approval_response.status.should == arg
+      expect(@approval_response.status).to eq(arg)
     end
   end
 
 
 Then('the approval response user is correctly captured') do
-  @approval_response.response_user_id.should == @approval_response.investor.investor_accesses.approved.first.user_id
+  expect(@approval_response.response_user_id).to eq(@approval_response.investor.investor_accesses.approved.first.user_id)
 end
 
 
   Then('the approved count of the approval is {string}') do |arg|
-    @approval.approved_count.should == arg.to_i
+    expect(@approval.approved_count).to eq(arg.to_i)
   end
 
   Then('the rejected count of the approval is {string}') do |arg|
-    @approval.rejected_count.should == arg.to_i
+    expect(@approval.rejected_count).to eq(arg.to_i)
   end
 
 
@@ -481,11 +481,11 @@ Then('the approval response page says {string}') do |text|
 end
 
 Then('the approval response is still {string}') do |status|
-  @approval.approval_responses.first.reload.status.should == status
+  expect(@approval.approval_responses.first.reload.status).to eq(status)
 end
 
 When('the approval reminder is sent internally') do
-  ApprovalReminder.wtf?(approval: @approval).success?.should == true
+  expect(ApprovalReminder.wtf?(approval: @approval).success?).to eq(true)
 end
 
 When('the first investor approves and the second investor rejects') do
@@ -503,20 +503,20 @@ end
 Then('user {string} have {string} access to the approval') do |truefalse, accesses|
   accesses.split(",").each do |access|
     puts "Checking approval policy #{access}? for #{@user.email} — expected #{truefalse}"
-    Pundit.policy(@user, @approval).send("#{access}?").to_s.should == truefalse
+    expect(Pundit.policy(@user, @approval).send("#{access}?").to_s).to eq(truefalse)
   end
 end
 
 Then('the approval should have the right access rights') do
   if @approval.owner_type == "Fund"
-    @approval.owner.access_rights.count.should == @approval.access_rights.count
+    expect(@approval.owner.access_rights.count).to eq(@approval.access_rights.count)
     @approval.owner.access_rights.each do |ar|
       puts "Checking Access Right: #{ar}"
-      @approval.access_rights.where(access_to_investor_id: ar.access_to_investor_id).count.should == 1
+      expect(@approval.access_rights.where(access_to_investor_id: ar.access_to_investor_id).count).to eq(1)
     end
   else
     puts "No owner access rights copied"
-    @approval.access_rights.count.should == 0
+    expect(@approval.access_rights.count).to eq(0)
   end
 end
 
@@ -525,11 +525,11 @@ Then('the approval should have the right approval responses created') do
     @approval.approval_responses.each do |approval_response|
       # The approval response should be created for the right owner
       puts "Checking Approval Response Owner: #{approval_response.owner}"
-      @approval.owner.approval_for(approval_response.investor_id).include?(approval_response.owner).should == true
+      expect(@approval.owner.approval_for(approval_response.investor_id).include?(approval_response.owner)).to eq(true)
     end
   else
     @approval.approval_responses.each do |approval_response|
-      approval_response.owner.should == nil
+      expect(approval_response.owner).to eq(nil)
     end
   end
 end

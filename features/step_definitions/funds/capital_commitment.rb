@@ -45,9 +45,9 @@
     # find(".show_details_link").click
 
     @capital_commitment = CapitalCommitment.last
-    @capital_commitment.investor_name.should == @new_capital_commitment.investor_name
-    @capital_commitment.unit_type.should == @new_capital_commitment.unit_type
-    @capital_commitment.orig_folio_committed_amount_cents.should == @new_capital_commitment.orig_folio_committed_amount_cents
+    expect(@capital_commitment.investor_name).to eq(@new_capital_commitment.investor_name)
+    expect(@capital_commitment.unit_type).to eq(@new_capital_commitment.unit_type)
+    expect(@capital_commitment.orig_folio_committed_amount_cents).to eq(@new_capital_commitment.orig_folio_committed_amount_cents)
 
     expect(page).to have_content(@capital_commitment.investor_name)
     expect(page).to have_content(@capital_commitment.entity.name)
@@ -60,7 +60,7 @@
 
   Then('the fund total committed amount must be {string}') do |amount|
     @fund.reload
-    (@fund.committed_amount_cents / 100).should == amount.to_i
+    expect((@fund.committed_amount_cents / 100)).to eq(amount.to_i)
   end
 
   Given('there are capital commitments of {string} from each investor') do |args|
@@ -79,13 +79,13 @@
     @capital_commitment = FactoryBot.build(:capital_commitment, fund: @fund, investor: inv)
     key_values(@capital_commitment, args)
     result = CapitalCommitmentCreate.wtf?(capital_commitment: @capital_commitment)
-    result.success?.should == true
+    expect(result.success?).to eq(true)
     puts "\n####CapitalCommitment####\n"
     puts @capital_commitment.to_json
   end
 
   Then('the capital commitment percentages should be updated correctly') do
-    @capital_commitment.fund.reload.check_percentage_calcs.should == []
+    expect(@capital_commitment.fund.reload.check_percentage_calcs).to eq([])
   end
 
 Given('the fund has capital commitments from each investor') do
@@ -101,16 +101,16 @@ Given('the fund has capital commitments from each investor') do
 end
 
 Then('There should be {string} capital commitments created') do |count|
-  @fund.capital_commitments.count.should == count.to_i
+  expect(@fund.capital_commitments.count).to eq(count.to_i)
 end
 
 Then('the import upload must be updated correctly for capital commitments') do
   @import_upload = ImportUpload.last
-  @import_upload.failed_row_count.should == 0
-  @import_upload.processed_row_count.should == @fund.capital_commitments.count
-  @import_upload.total_rows_count.should == @fund.capital_commitments.count
-  @import_upload.status.should == "Completed"
-  @import_upload.import_type.should == "CapitalCommitment"
+  expect(@import_upload.failed_row_count).to eq(0)
+  expect(@import_upload.processed_row_count).to eq(@fund.capital_commitments.count)
+  expect(@import_upload.total_rows_count).to eq(@fund.capital_commitments.count)
+  expect(@import_upload.status).to eq("Completed")
+  expect(@import_upload.import_type).to eq("CapitalCommitment")
 end
 
 Then('the capital commitments must have the data in the sheet') do
@@ -127,31 +127,31 @@ Then('the capital commitments must have the data in the sheet') do
     user_data = [headers, row].transpose.to_h
     cc = capital_commitments[idx-1]
     puts "Checking import of #{cc.investor.investor_name}"
-    cc.investor.investor_name.should == user_data["Stakeholder"].strip
-    cc.fund.name.should == user_data["Fund"]
-    cc.commitment_date.should == Date.local_parse(user_data["Commitment Date"].to_s)
-    cc.folio_currency.should == user_data["Folio Currency"]
-    cc.folio_committed_amount_cents.should == user_data["Committed Amount (Folio Currency)"].to_i * 100
-    cc.committed_amount_cents.should == user_data["Committed Amount (Fund Currency)"].to_i * 100 if user_data["Committed Amount (Fund Currency)"].present?
-    cc.folio_id.should == user_data["Folio No"].to_s
-    cc.esign_emails.should == user_data["Investor Signatory Emails"]
-    cc.import_upload_id.should == ImportUpload.last.id
+    expect(cc.investor.investor_name).to eq(user_data["Stakeholder"].strip)
+    expect(cc.fund.name).to eq(user_data["Fund"])
+    expect(cc.commitment_date).to eq(Date.local_parse(user_data["Commitment Date"].to_s))
+    expect(cc.folio_currency).to eq(user_data["Folio Currency"])
+    expect(cc.folio_committed_amount_cents).to eq(user_data["Committed Amount (Folio Currency)"].to_i * 100)
+    expect(cc.committed_amount_cents).to eq(user_data["Committed Amount (Fund Currency)"].to_i * 100) if user_data["Committed Amount (Fund Currency)"].present?
+    expect(cc.folio_id).to eq(user_data["Folio No"].to_s)
+    expect(cc.esign_emails).to eq(user_data["Investor Signatory Emails"])
+    expect(cc.import_upload_id).to eq(ImportUpload.last.id)
     exchange_rate = cc.get_exchange_rate(cc.folio_currency, cc.fund.currency, cc.commitment_date)
     puts "Using exchange_rate #{exchange_rate}"
     committed = cc.foreign_currency? ? (cc.folio_committed_amount_cents * exchange_rate.rate) : cc.folio_committed_amount_cents
     binding.pry if cc.committed_amount_cents != committed
-    cc.committed_amount_cents.should == committed
+    expect(cc.committed_amount_cents).to eq(committed)
   end
 end
 
 Then('the capital commitments must have the correct feeder fund data') do
   cc_with_feeder_fund = @fund.capital_commitments.find_by(folio_id: "201")
-  cc_with_feeder_fund.feeder_fund.should == @feeder_fund
-  cc_with_feeder_fund.is_feeder_fund.should == true
+  expect(cc_with_feeder_fund.feeder_fund).to eq(@feeder_fund)
+  expect(cc_with_feeder_fund.is_feeder_fund).to eq(true)
 
   cc_without_feeder_fund = @fund.capital_commitments.find_by(folio_id: "202")
   cc_without_feeder_fund.feeder_fund.should be_nil
-  cc_without_feeder_fund.is_feeder_fund.should == false
+  expect(cc_without_feeder_fund.is_feeder_fund).to eq(false)
 end
 
 Then('the capital commitments must keep their feeder fund data when the column is absent') do
@@ -160,29 +160,29 @@ Then('the capital commitments must keep their feeder fund data when the column i
 
   # The re-imported sheet has no Feeder Fund column at all, so the link set by the first
   # import has to survive - but the rest of the row must still have been applied.
-  cc_with_feeder_fund.notes.should == "Updated by re-import"
-  cc_without_feeder_fund.notes.should == "Updated by re-import"
+  expect(cc_with_feeder_fund.notes).to eq("Updated by re-import")
+  expect(cc_without_feeder_fund.notes).to eq("Updated by re-import")
 
-  cc_with_feeder_fund.feeder_fund.should == @feeder_fund
-  cc_with_feeder_fund.is_feeder_fund.should == true
+  expect(cc_with_feeder_fund.feeder_fund).to eq(@feeder_fund)
+  expect(cc_with_feeder_fund.is_feeder_fund).to eq(true)
 
   cc_without_feeder_fund.feeder_fund.should be_nil
-  cc_without_feeder_fund.is_feeder_fund.should == false
+  expect(cc_without_feeder_fund.is_feeder_fund).to eq(false)
 end
 
 Then('the capital commitments must have the percentages updated') do
   puts "### Checking capital commitments percentages"
   ap CapitalCommitment.all.pluck(:id, :percentage)
-  CapitalCommitment.where(percentage: 0).count.should == 0
+  expect(CapitalCommitment.where(percentage: 0).count).to eq(0)
 end
 
 Then('the capital commitments are updated with remittance numbers') do
   CapitalCommitment.all.each do |cc|
     cc.reload
-    cc.call_amount_cents.should == cc.capital_remittances.sum(:call_amount_cents)
-    cc.collected_amount_cents.should == cc.capital_remittances.verified.sum(:collected_amount_cents)
-    cc.folio_collected_amount_cents.should == cc.capital_remittances.verified.sum(:folio_collected_amount_cents)
-    cc.folio_call_amount_cents.should == cc.capital_remittances.sum(:folio_call_amount_cents)
+    expect(cc.call_amount_cents).to eq(cc.capital_remittances.sum(:call_amount_cents))
+    expect(cc.collected_amount_cents).to eq(cc.capital_remittances.verified.sum(:collected_amount_cents))
+    expect(cc.folio_collected_amount_cents).to eq(cc.capital_remittances.verified.sum(:folio_collected_amount_cents))
+    expect(cc.folio_call_amount_cents).to eq(cc.capital_remittances.sum(:folio_call_amount_cents))
   end
 end
 
@@ -287,7 +287,7 @@ end
 Then('the commitment amounts change correctly') do
   @fund.reload
   @fund.capital_commitments.each do |cc|
-    cc.committed_amount_cents.should == cc.orig_committed_amount_cents + cc.adjustment_amount_cents
+    expect(cc.committed_amount_cents).to eq(cc.orig_committed_amount_cents + cc.adjustment_amount_cents)
   end
 end
 
@@ -300,12 +300,12 @@ Given('Given the commitments have a cc {string}') do |email|
 end
 
 When('the capital commitment is resaved') do
-  CapitalCommitmentUpdate.wtf?(capital_commitment: @capital_commitment).success?.should == true
+  expect(CapitalCommitmentUpdate.wtf?(capital_commitment: @capital_commitment).success?).to eq(true)
   @capital_commitment.reload
 end
 
 Then('when the adjustment is destroyed') do
-  AdjustmentDestroy.wtf?(commitment_adjustment: @commitment_adjustment).success?.should == true
+  expect(AdjustmentDestroy.wtf?(commitment_adjustment: @commitment_adjustment).success?).to eq(true)
 end
 
 When('a commitment adjustment {string} is created') do |args|
@@ -317,18 +317,18 @@ end
 Then('the capital commitment should have a orig commitment amount {string}') do |orig_committed_amount|
   @capital_commitment.reload
   puts "Checking orig_committed_amount  #{@capital_commitment.orig_committed_amount}"
-  @capital_commitment.orig_committed_amount.should == orig_committed_amount.to_i
+  expect(@capital_commitment.orig_committed_amount).to eq(orig_committed_amount.to_i)
 end
 
 Then('the capital commitment should have a committed amount {string}') do |committed_amount_cents|
   @capital_commitment.reload
   puts "Checking committed amount #{@capital_commitment.committed_amount}"
-  @capital_commitment.committed_amount_cents.should == committed_amount_cents.to_i
+  expect(@capital_commitment.committed_amount_cents).to eq(committed_amount_cents.to_i)
 end
 
 Then('the capital commitment should have a arrears amount {string}') do |arrear_amount_cents|
   @capital_commitment.reload
-  @capital_commitment.arrear_amount_cents.should == arrear_amount_cents.to_i
+  expect(@capital_commitment.arrear_amount_cents).to eq(arrear_amount_cents.to_i)
 end
 
 When('a commitment adjustment {string} is created for the last remittance') do |args|
@@ -401,18 +401,18 @@ end
 Then('the last remittance should have a arrears amount {string}') do |arrear_amount_cents|
   @capital_remittance.reload
   puts @capital_remittance.to_json
-  @capital_remittance.arrear_amount_cents.should == arrear_amount_cents.to_i
+  expect(@capital_remittance.arrear_amount_cents).to eq(arrear_amount_cents.to_i)
 end
 
 Then('a reverse remittance payment must be generated for the remittance') do
   @capital_remittance.reload
   @reverse_payment = @capital_remittance.capital_remittance_payments.last
-  @reverse_payment.fund_id.should == @capital_remittance.fund_id
-  @reverse_payment.amount_cents.should == @capital_remittance.arrear_amount_cents
-  @reverse_payment.folio_amount_cents.should == @capital_remittance.arrear_folio_amount_cents
-  @reverse_payment.amount_cents.should == @commitment_adjustment.amount_cents
-  @reverse_payment.folio_amount_cents.should == @commitment_adjustment.folio_amount_cents
-  @reverse_payment.payment_date.should == @commitment_adjustment.as_of
+  expect(@reverse_payment.fund_id).to eq(@capital_remittance.fund_id)
+  expect(@reverse_payment.amount_cents).to eq(@capital_remittance.arrear_amount_cents)
+  expect(@reverse_payment.folio_amount_cents).to eq(@capital_remittance.arrear_folio_amount_cents)
+  expect(@reverse_payment.amount_cents).to eq(@commitment_adjustment.amount_cents)
+  expect(@reverse_payment.folio_amount_cents).to eq(@commitment_adjustment.folio_amount_cents)
+  expect(@reverse_payment.payment_date).to eq(@commitment_adjustment.as_of)
 end
 
 Then('the collected amounts must be computed properly') do
@@ -420,9 +420,9 @@ Then('the collected amounts must be computed properly') do
   @capital_remittance.reload
   @capital_commitment.reload
 
-  @capital_call.collected_amount_cents.should == @capital_call.capital_remittances.sum(:collected_amount_cents)
-  @capital_commitment.collected_amount_cents.should == @capital_commitment.capital_remittances.sum(:collected_amount_cents)
-  @capital_commitment.folio_collected_amount_cents.should == @capital_commitment.capital_remittances.sum(:folio_collected_amount_cents)
+  expect(@capital_call.collected_amount_cents).to eq(@capital_call.capital_remittances.sum(:collected_amount_cents))
+  expect(@capital_commitment.collected_amount_cents).to eq(@capital_commitment.capital_remittances.sum(:collected_amount_cents))
+  expect(@capital_commitment.folio_collected_amount_cents).to eq(@capital_commitment.capital_remittances.sum(:folio_collected_amount_cents))
 end
 
 
