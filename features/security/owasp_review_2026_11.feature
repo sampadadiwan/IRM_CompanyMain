@@ -1,3 +1,4 @@
+@core @security @import
 Feature: OWASP Top 10 review 2026-11 - Critical and High fixes, without changing working behaviour
   Each finding's attack is refused, and the real production values next to it keep working: every stored
   formula, grid key, PDF password field, custom field name and sub_domain shape the fixes were checked against

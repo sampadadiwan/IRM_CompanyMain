@@ -1,3 +1,4 @@
+@core
 Feature: Workflow step kinds
   A workflow step is human (approvers vote — today's behaviour), system (passes when a registered
   data check passes) or acknowledge (one person confirms). Existing steps stay human, and a step's

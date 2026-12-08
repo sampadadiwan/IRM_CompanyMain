@@ -1,3 +1,4 @@
+@core @notification
 Feature: Journey ticks and reminders
   A 15-minute tick re-evaluates every journey so progress made without anyone looking is picked
   up and approvers of a newly current human step are told promptly. The daily reminder job

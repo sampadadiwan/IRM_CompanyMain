@@ -1,0 +1,22 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//IRM//FinOps reminders//EN
+BEGIN:VEVENT
+UID:sp-renewal-2027@irm-finops
+DTSTAMP:20261208T120000Z
+DTSTART;TZID=Asia/Kolkata:20270308T100000
+DTEND;TZID=Asia/Kolkata:20270308T110000
+SUMMARY:AWS: size Compute Savings Plan renewal (expires 5 Apr 2027)
+DESCRIPTION:FinOps review Dec 2026 (docs/finops/2026-12/finops_review.html) action C1.\nCompute SP ($0.38/hr) ends 2027-04-05 and does NOT auto-renew - without a new purchase servers go on-demand next day.\n1. bundle exec rake "aws:finops_dump[production.in]"\n2. Shrink Observability (Mumbai) t3.large -> t3.medium\; check DB-Replica memory.\n3. Buy ~8% less (Dec utilization 91.6%) minus right-sizing.\n4. Queue the new plan to start 2027-04-05. Use a Compute SP so it also covers t4g later.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:AWS: size Compute Savings Plan renewal (expires 5 Apr 2027)
+TRIGGER:-P7D
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:AWS: size Compute Savings Plan renewal (expires 5 Apr 2027)
+TRIGGER:-P1D
+END:VALARM
+END:VEVENT
+END:VCALENDAR

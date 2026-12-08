@@ -46,6 +46,8 @@ class CapitalDistributionPaymentsController < ApplicationController
     @capital_distribution_payment.entity_id = @capital_distribution_payment.capital_distribution.entity_id
     @capital_distribution_payment.fund_id = @capital_distribution_payment.capital_distribution.fund_id
     authorize(@capital_distribution_payment)
+    # A payment created already completed needs the Mark Payment Completed rule (DIST-COV-3)
+    authorize(@capital_distribution_payment, :payments_completed?) if @capital_distribution_payment.completed
     result = CapitalDistributionPaymentCreate.call(capital_distribution_payment: @capital_distribution_payment)
     respond_to do |format|
       if result.success?
@@ -65,6 +67,9 @@ class CapitalDistributionPaymentsController < ApplicationController
   def update
     started_at = Time.current # before the change, so later sign-offs given before it are reset
     @capital_distribution_payment.assign_attributes(capital_distribution_payment_params)
+    # Ticking Completed (edit form or API) needs the Mark Payment Completed rule: an approved or imported
+    # distribution (DIST-COV-3). Unticking is not guarded (journey E9).
+    authorize(@capital_distribution_payment, :payments_completed?) if @capital_distribution_payment.will_save_change_to_completed?(to: true)
     result = CapitalDistributionPaymentUpdate.call(capital_distribution_payment: @capital_distribution_payment)
     respond_to do |format|
       if result.success?

@@ -1,3 +1,4 @@
+@funds @security @import
 Feature: C2 - stored formulas are evaluated only after an allowlist check of their parse tree
   Fund formulas, run checks, call-fee formulas, Calculation custom fields and the entity expense filter
   are Ruby text evaluated in the app process. FormulaSandbox parses each one (never runs it) with the

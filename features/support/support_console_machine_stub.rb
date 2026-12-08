@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The support machine as EC2 sees it, for features/support_console/machine.feature (card ⑨).
+# The support machine as EC2 sees it, for features/ai/support_console/machine.feature (card ⑨).
 #
 # Every @support_console scenario starts with no machine found, so the console behaves as it did
 # before machine control (a relay that cannot be reached is simply unavailable). A scenario that

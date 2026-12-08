@@ -1,3 +1,4 @@
+@core @api
 Feature: OAuth clients are recognised by where their codes go, not by the name they chose
   Dynamic client registration (POST /oauth/registration) was open to any redirect URI and any name,
   the MCP "Allowed AI Clients" list matched apps by name, and the mail add-in was trusted by name —

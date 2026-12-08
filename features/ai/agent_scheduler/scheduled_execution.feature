@@ -1,3 +1,4 @@
+@ai
 Feature: Scheduled Agent Execution
     As a system Administrator
     I want support agents to run automatically at their scheduled times

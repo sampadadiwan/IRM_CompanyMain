@@ -730,7 +730,7 @@ docs/user_guides/faqs/*.yml  ── commit, review diff, merge
 | `features/ai/guide_faqs/chatbot_misses.feature` | A no-hit message appears in its cluster for a mapped support user only; Create FAQ from this prefills the form; dismiss hides the cluster. |
 | `features/ai/guide_faqs/faq_import.feature` | Import from a fixture guide is idempotent and does not overwrite an app-edited entry. |
 
-The existing `features/customer_support_agent/guide_search_ranking.feature` scenarios keep running
+The existing `features/ai/customer_support_agent/guide_search_ranking.feature` scenarios keep running
 against the fallback backend.
 
 ### Retrieval eval (runs against a real index, staging or local)
@@ -801,7 +801,7 @@ v1 deliberately keeps the system small. Where it differs from Part 2, this secti
 | All-FAQs index page for anyone who can read the guides (`/faqs`, linked from User Guides and the sidebar), with an in-page filter; uses database FAQs where a guide has them, else the Markdown FAQ | `app/packs/ai/guide_faqs/controllers/faqs_controller.rb`, `services/faq_catalog.rb`, `app/javascript/controllers/faq_index_controller.js` |
 | Raw app paths are not allowed in guide text or FAQ answers: a fixed path is a link on the on-screen label, a path with an ID is described in words (enforced by `GuideReferenceCheck#path_errors` on publish and by `UserGuideLint`) | `lib/guide_reference_check.rb`, `lib/user_guide_lint.rb` |
 | Rake tasks: `guide_faqs:import_markdown`, `guide_faqs:export`, `guide_faqs:import`, `guide_faqs:verify`, `guide_search:reindex`, `guide_search:eval` | `lib/tasks/guide_faqs.rake` |
-| Cucumber: access, lifecycle, validation, verification, search, synonyms, spreadsheet round trip | `features/customer_support_agent/faq_manager.feature` |
+| Cucumber: access, lifecycle, validation, verification, search, synonyms, spreadsheet round trip | `features/ai/customer_support_agent/faq_manager.feature` |
 
 ### Simplifications against Part 2
 

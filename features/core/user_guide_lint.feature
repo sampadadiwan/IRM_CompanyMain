@@ -1,4 +1,4 @@
-@user_guides
+@user_guides @core
 Feature: User guide drift guard
   As a fund manager reading a user guide or asking the Customer Support Agent a "how to" question
   I want every navigation path, cross-link and FAQ entry in docs/user_guides to stay valid

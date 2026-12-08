@@ -50,7 +50,8 @@ class EntityPolicy < ApplicationPolicy
   # advisor holding a grant on it, and staff of a company that has it as a stakeholder (a GP
   # looking at its LP).
   def full_details?
-    return true if user.entity_id == record.id || support?
+    # Support in firms it may act in (SUP-3)
+    return true if user.entity_id == record.id || support_for?(record)
     return true if user.entity_type == "Group Company" && user.entity&.child_ids&.include?(record.id)
     return true if InvestorAccess.exists?(user_id: user.id, entity_id: record.id)
     return true if InvestorAdvisor.exists?(user_id: user.id, entity_id: record.id)
@@ -62,12 +63,15 @@ class EntityPolicy < ApplicationPolicy
     support?
   end
 
+  # The New Entity form: whoever may create one (update? on a record with no id was support? alone)
   def new?
-    update?
+    create?
   end
 
+  # Firm settings: the firm's own admin, or support in a firm it is mapped to (decided 2026-12-08:
+  # mapped only, even for a firm the support user just created) (SUP-2)
   def update?
-    ((user.entity_id == record.id) && user.has_cached_role?(:company_admin) && !user.investor_advisor?) || support?
+    ((user.entity_id == record.id) && user.has_cached_role?(:company_admin) && !user.investor_advisor?) || support_for?(record)
   end
 
   ENTITY_SETTING_ATTRIBUTES = [:id, :mailbox, :individual_kyc_doc_list, :non_individual_kyc_doc_list, :sandbox, :sandbox_emails, :cc,

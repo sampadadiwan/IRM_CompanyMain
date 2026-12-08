@@ -1,3 +1,4 @@
+@core @security
 Feature: Quick Capture security - the popup and its saves never reach records the user can't open
   Each scenario changes what the browser sends (a hidden field, the popup's address) the way a
   tampered request would, and checks the server refuses it.

@@ -1,3 +1,4 @@
+@ai
 Feature: Portfolio Agent Run View
   As a fund manager
   I want to run portfolio company agents on selected companies

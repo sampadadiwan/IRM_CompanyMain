@@ -148,6 +148,8 @@ resources :form_types do
   get 'generate_upload_xlsx', on: :member
   get 'edit_step_labels', on: :member
   patch 'update_step_labels', on: :member
+  # The custom form editor fetches one field's settings when the field is opened (FormTypesController#field_pane)
+  get 'field_pane/:field_id', on: :member, action: :field_pane, as: :field_pane
 end
 
 resources :e_signatures do

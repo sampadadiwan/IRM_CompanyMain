@@ -1,6 +1,7 @@
 # The Deals report email lists each deal's tasks due this week and overdue. It read t.title, which a
 # Task does not have, so any deal with a task due made the email raise and it was never sent. It now
 # shows the task's text (Task#display_details).
+@ai @notification
 Feature: Deals report email lists the deals' tasks
 
   Background:

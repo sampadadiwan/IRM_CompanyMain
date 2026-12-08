@@ -1,3 +1,4 @@
+@ai
 Feature: Investment Fit Section
   As an analyst
   I want to generate an investment fit section in portfolio reports

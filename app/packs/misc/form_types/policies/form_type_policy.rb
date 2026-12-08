@@ -49,6 +49,12 @@ class FormTypePolicy < ApplicationPolicy
     update?
   end
 
+  # One field's settings, fetched by the editor when the field is opened: part of editing the form type. Which fields
+  # may be fetched is FormCustomFieldPolicy#editor_pane?
+  def field_pane?
+    edit?
+  end
+
   def destroy?
     update?
   end

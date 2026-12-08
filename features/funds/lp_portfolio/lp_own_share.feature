@@ -1,3 +1,4 @@
+@funds
 Feature: LP sees their own share
   Under Allocated, with their own share, each LP sees Your Cost and Your FMV beside the fund's figures, read from
   their own folio entries under the allocation formula and the Your FMV formula — never recomputed on screen.

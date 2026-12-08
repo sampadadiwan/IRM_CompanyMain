@@ -1,4 +1,4 @@
-@bank_detail_change
+@bank_detail_change @funds @security
 Feature: The maker of a bank change cannot verify it by any route (OWASP review 2026-11 M14 — §5 refusals)
   A direct request, an API call or a crafted Bank Verified tick from the person who made an awaiting bank change is
   refused or ignored, with the reason; people who may not verify at all are refused as before; another firm sees

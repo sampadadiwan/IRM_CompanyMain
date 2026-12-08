@@ -1,7 +1,7 @@
 # add-support-assistant — every other chat is unchanged (H33, E37): answered inline in the request, no
 # request id, no live stream, no version line, no answer check and no read log. The LP chat's own
 # features (features/ai/lp_assistant/*) run unchanged as the wider guard.
-@support_assistant
+@support_assistant @ai @notification
 Feature: Other chats are unchanged by the Support Assistant
 
   Background:

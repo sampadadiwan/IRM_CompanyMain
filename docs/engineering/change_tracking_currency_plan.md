@@ -221,8 +221,8 @@ and an index merge on `fund_id` and `reporting_date`.
 Cucumber was not run. Commands:
 
 ```
-TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/fund/change_tracking_currency.feature \
-  features/fund/fund_tracking_currency_lock.feature features/fund/tracking_currency_job.feature
+TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/funds/ledger/change_tracking_currency.feature \
+  features/funds/ledger/fund_tracking_currency_lock.feature features/funds/ledger/tracking_currency_job.feature
 ```
 
 (`tracking_currency_job.feature` is included because `fix_tracking_rollups` now runs on every pass.)

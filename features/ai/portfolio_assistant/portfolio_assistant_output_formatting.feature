@@ -1,3 +1,4 @@
+@ai
 Feature: PortfolioAssistant output formatting fixes
   As a portfolio manager reading the Portfolio Assistant's chat responses
   I want the assistant's own text preserved and its hyperlinks to open correctly

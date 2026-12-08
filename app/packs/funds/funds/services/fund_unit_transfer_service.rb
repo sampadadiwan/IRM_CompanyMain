@@ -65,6 +65,18 @@ class FundUnitTransferService < Trailblazer::Operation
       ctx[:error] = msg
       valid = false
     end
+    # The transfer copies folio-currency amounts (folio_committed, folio_call, folio_amount, ...) from one folio
+    # to the other unconverted, so INR paise were booked as USD cents and the fund total grew. Refused instead
+    # of converted. A blank folio_currency is the fund's currency, as in CapitalCommitment's monetize.
+    # Worked example COMMITMENTS-COV-1 — features/funds/commitments/commitment_currency_and_delete_coverage.feature
+    from_currency = from_commitment.folio_currency.presence || from_commitment.fund.currency
+    to_currency = to_commitment.folio_currency.presence || to_commitment.fund.currency
+    if from_currency != to_currency
+      msg += "Commitments are not in the same folio currency (#{from_currency}, #{to_currency})."
+      Rails.logger.error(msg)
+      ctx[:error] = msg
+      valid = false
+    end
     if quantity <= 0 || BigDecimal(from_commitment.total_fund_units_quantity.to_s) < quantity
       msg += "From commitment does not have enough units."
       Rails.logger.error(msg)

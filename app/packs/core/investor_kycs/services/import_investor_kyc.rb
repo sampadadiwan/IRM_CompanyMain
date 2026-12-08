@@ -66,8 +66,10 @@ class ImportInvestorKyc < ImportUtil
     # Check for valid kyc type
     raise "Kyc Type '#{kyc_type}' is not valid. Use 'Individual' or 'Non Individual'" unless ["Individual", "Non Individual"].include?(kyc_type)
 
-    # Determine the form type for the row being processed
-    form_type = get_form_type(import_upload, user_data, form_type_name: "#{kyc_type.delete(' ').strip}Kyc")
+    # Determine the form type for the row being processed. An Update Only row with a blank Form Tag
+    # keeps the KYC's own form (E-FT2); a new KYC gets the tagged form, else the only / Default one (H-FT2)
+    form_type = get_form_type(import_upload, user_data, form_type_name: "#{kyc_type.delete(' ').strip}Kyc",
+                                                        current: (investor_kyc.form_type if investor_kyc.persisted?))
 
     verified = %w[yes true].include?(user_data["Verified"]&.downcase)
     send_kyc_form_to_user = %w[yes true].include?(user_data["Send Kyc Form To User"]&.downcase)

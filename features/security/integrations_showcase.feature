@@ -1,3 +1,4 @@
+@integrations @security
 Feature: Integration showcase — who may prepare and run scenarios
   Worked examples: openspec/changes/integration-showcase/design.md#worked-examples (X2)
 
@@ -7,7 +8,7 @@ Feature: Integration showcase — who may prepare and run scenarios
     And the entity has integrations switched on
 
   # X2 — Error case: an employee, or another firm's admin, can't prepare or run Alpha's showcase
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X2 Not allowed
     Given there is another tenant "Beta Partners" with a fund "Beta Fund"
     When I prepare the showcase for "Beta Partners"

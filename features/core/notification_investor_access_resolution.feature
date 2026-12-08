@@ -1,4 +1,4 @@
-@rack_test
+@rack_test @core @notification
 Feature: Notification channel gates read the access of the folio the notification is about
   Covers NotificationExtensions#investor_access / #email_enabled / #whatsapp_enabled
   (config/initializers/noticed.rb) for a contact who holds two investor accesses in the same

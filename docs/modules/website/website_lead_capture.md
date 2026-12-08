@@ -156,7 +156,7 @@ Both numbers are published verbatim in `website_src/pages/privacy.html` §7. **C
 
 ## 6. Tests
 
-`features/core/website_leads.feature`, 24 scenarios, all passing. They drive Rack::Test through the full middleware stack rather than Capybara, because the Origin header is the thing under test, the body must be real `multipart/form-data`, and the throttle scenario needs `X-Forwarded-For` (127.0.0.1 is deliberately safelisted).
+`features/ops/website_leads.feature`, 24 scenarios, all passing. They drive Rack::Test through the full middleware stack rather than Capybara, because the Origin header is the thing under test, the body must be real `multipart/form-data`, and the throttle scenario needs `X-Forwarded-For` (127.0.0.1 is deliberately safelisted).
 
 Covered: valid submission stored and announced; **notification addressed to `hello@caphive.com` with the prospect as `Reply-To` and every submitted field in the body**; full message in the notification; UTM persistence; landing page; IP recorded; malformed email; missing name; oversized message; honeypot; too-fast submission; **missing `_ts` accepted**; throttle on the sixth submission; allowed origin echoed; credentials never allowed; `Vary: Origin`; unlisted origin refused; **the other stack's origin refused**; unset `WEBSITE_HOSTS` trusting nothing; preflight; staff index and show; ordinary user denied; anonymous denied.
 

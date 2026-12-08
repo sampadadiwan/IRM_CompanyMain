@@ -1,4 +1,4 @@
-# Webhook endpoints in @integrations scenarios (openspec/changes/integration-webhook-out). Real
+# Webhook endpoints in @integration_stubs scenarios (openspec/changes/integration-webhook-out). Real
 # addresses are stubbed with WebMock (slack_stubs.rb blocks every other outside request) and DNS is
 # answered here, so the real WebhookClient — address checks, pinned IP, signing — runs unchanged.
 module WebhookStubs
@@ -38,12 +38,12 @@ module WebhookRetryWaits
 end
 IntegrationDeliveryJob.prepend(WebhookRetryWaits)
 
-Before("@integrations") do
+Before("@integration_stubs") do
   dns = webhook_dns
   WebhookAddress.test_resolver = ->(host) { [dns[host]] }
   WebhookRetryWaits.waits = []
 end
 
-After("@integrations") do
+After("@integration_stubs") do
   WebhookAddress.test_resolver = nil
 end

@@ -1,3 +1,4 @@
+@integrations
 Feature: Activity — every exchange with another system
   Worked examples: openspec/changes/integration-connections/business-rules.md § 3
   (pull passes — H8, H9, E13–E18, E20, E21, X8–X10 — arrive with the first pull connector, M2)
@@ -9,7 +10,7 @@ Feature: Activity — every exchange with another system
     And my entity has a Slack connection to "#fund-ops"
 
   # H7 — Happy path: 25 entries a page, newest first
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H7 Activity list
     Given the connection has 30 activity entries, the newest at "10:42"
     When I open the Activity tab of "Slack · #fund-ops"
@@ -19,7 +20,7 @@ Feature: Activity — every exchange with another system
     Then I see 5 activity rows
 
   # E19 — Edge case: a lost queue hand-off is delivered once by the sweep
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E19 Queue hand-off lost
     Given Slack accepts webhook messages
     And a "capital_call.approved" delivery has been Queued for 15 minutes
@@ -28,7 +29,7 @@ Feature: Activity — every exchange with another system
     And Slack accepted the message once
 
   # X11 — Error case: a failed entry explains why in plain words
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X11 Failed entry explains why
     Given Slack answers the webhook with 403 "invalid_token"
     And a "capital_call.approved" delivery is Queued

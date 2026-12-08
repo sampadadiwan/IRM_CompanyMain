@@ -1,3 +1,4 @@
+@documents @security
 Feature: Document storage — tenant isolation and sign-in safety
   Worked examples: openspec/changes/document-storage-sync/business-rules.md (X1, X2, X5–X9)
 
@@ -8,7 +9,7 @@ Feature: Document storage — tenant isolation and sign-in safety
     And the showcase is prepared
 
   # X5 — Error case: another firm's admin can't see or change this firm's storage connection
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario Outline: X5 Another firm's connection
     Given my entity has a simulated <storage> connection copying into its investor folder
     When an admin of another firm opens and changes my <storage> Storage tab
@@ -22,7 +23,7 @@ Feature: Document storage — tenant isolation and sign-in safety
       | Box          |
 
   # X6 — Error case: an employee who isn't a company admin can't change it either
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X6 Employee
     Given my entity has a simulated Google Drive connection copying into its investor folder
     When an employee of my firm opens and changes my Google Drive Storage tab
@@ -30,7 +31,7 @@ Feature: Document storage — tenant isolation and sign-in safety
     And nothing changed on the Google Drive connection
 
   # X7 — Error case: another firm's documents never reach this firm's storage — by event or by a forged entry
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X7 Other firm's documents
     Given my entity has a simulated SharePoint connection copying into its investor folder
     And the SharePoint connection copies "fund_documents" too
@@ -41,7 +42,7 @@ Feature: Document storage — tenant isolation and sign-in safety
     And SharePoint holds no file named "Beta PPM.pdf"
 
   # X8 — Error case: a reconnect that signs in to another account is refused; the connection keeps its grant
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario Outline: X8 Reconnect to another account
     Given I connect <storage> as account "acct-1"
     And the <storage> connection is marked as needing reconnecting
@@ -56,7 +57,7 @@ Feature: Document storage — tenant isolation and sign-in safety
       | Box          |
 
   # X9 — Error case: the simulated vendors refuse a request without a live token, and nothing leaves CapHive
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X9 Unknown token refused by the simulators
     Given my entity has a simulated Box connection copying into its investor folder
     When a request with an unknown token reaches each simulated storage system

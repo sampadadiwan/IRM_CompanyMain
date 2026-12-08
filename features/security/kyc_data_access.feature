@@ -1,3 +1,4 @@
+@kyc @security
 Feature: CKYC and KRA data access - 2026-10 security review (C7)
   CKYC / KRA rows hold an investor's PAN, addresses and the paid lookups made for them. They are
   now authorized against the KYC they belong to: the comparison screen opens for the users who can

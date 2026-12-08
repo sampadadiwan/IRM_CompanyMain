@@ -1,3 +1,4 @@
+@ai @notification
 Feature: KYC Onboarding Agent
   As a fund administrator
   I want the KYC onboarding agent to validate investor KYC records end-to-end

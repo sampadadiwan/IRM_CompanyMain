@@ -1,4 +1,5 @@
 # Worked examples (H10-H12, E8-E10, E14-E16, X2): openspec/changes/fix-portfolio-dashboard-widgets-2/design.md#worked-examples
+@ai
 Feature: Summarise Notes says which notes it covers and where the summary goes
   The Note Summariser summarises the last completed quarter (or month). The run window names those dates, a manual
   run says where the summary will appear, and a period with no notes says why its summary is empty.

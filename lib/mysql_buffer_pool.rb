@@ -2,7 +2,7 @@
 
 # Sizing MySQL's InnoDB buffer pool on the DB boxes, and the pure decisions around resizing it —
 # used by `rake "ops:mysql_buffer_pool[<env>]"` (lib/tasks/mysql_buffer_pool.rake) and
-# features/misc/mysql_buffer_pool.feature.
+# features/ops/mysql_buffer_pool.feature.
 #
 # Why: every DB box ran MySQL's default 128 MB pool. On prod IN that is 0.5% of a 26 GB dataset,
 # and up to 3.7% of reads went to disk (Grafana, 2026-11-09). Capping Elasticsearch and Redis

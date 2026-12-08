@@ -237,7 +237,8 @@ class DocumentPolicy < ApplicationPolicy
   def destroy?
     (permissioned_employee?(:destroy) &&
     !record.signed? && # cannot delete signed documents
-    (!record.sent_for_esign || record.esign_expired? || record.esign_failed? || record.esign_voided?)) || support?
+    (!record.sent_for_esign || record.esign_expired? || record.esign_failed? || record.esign_voided?)) ||
+      support_for?(record) # support only in firms it may act in (SUP-4)
   end
 
   # The owning firm's staff reading their own document: an employee of the document's firm (or of its
@@ -247,6 +248,31 @@ class DocumentPolicy < ApplicationPolicy
   def fund_side?
     user.present? && user.curr_role_employee? && belongs_to_entity?(user, record) && show?
   end
+
+  # A document that belongs to ONE stakeholder's own record (their commitment, a remittance or distribution
+  # payment of it, their KYC) is shared only with that stakeholder, whatever access right reaches it. Folder
+  # grants cascade onto every document below the folder (FolderAccessJob, Folder#set_parent_permissions,
+  # Document#setup_access_rights), so a grant on a fund's own folder also landed on every other LP's
+  # commitment documents. Fund-wide documents (owner Fund, CapitalCall, Folder, none, ...) are not affected.
+  # Worked example DOCUMENTS-COV-1/2 — features/security/fund_root_folder_grant.feature
+  LP_OWNED_DOCUMENT_TABLES = {
+    "CapitalCommitment" => "capital_commitments",
+    "CapitalRemittance" => "capital_remittances",
+    "CapitalDistributionPayment" => "capital_distribution_payments",
+    # KYC owner_type is the STI base class; the subclasses cover legacy rows
+    "InvestorKyc" => "investor_kycs", "IndividualKyc" => "investor_kycs", "NonIndividualKyc" => "investor_kycs"
+  }.freeze
+
+  # SQL for Document.for_investor: keep a document unless it is LP-owned and its owner's investor is not the
+  # viewer's stakeholder row (the `investors` row for_investor joins). One primary-key lookup per LP-owned row.
+  LP_OWNED_DOCUMENT_CONDITION = begin
+    types = LP_OWNED_DOCUMENT_TABLES.keys.map { |t| "'#{t}'" }.join(", ")
+    own = LP_OWNED_DOCUMENT_TABLES.map do |type, table|
+      "(documents.owner_type = '#{type}' AND EXISTS (SELECT 1 FROM #{table} lp_owner " \
+        "WHERE lp_owner.id = documents.owner_id AND lp_owner.investor_id = investors.id))"
+    end
+    "(documents.owner_type IS NULL OR documents.owner_type NOT IN (#{types}) OR #{own.join(' OR ')})"
+  end.freeze
 
   def show_investor?
     not_generated_or_approved && Document.for_investor(user, record.entity)

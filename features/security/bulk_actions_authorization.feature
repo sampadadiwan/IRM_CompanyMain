@@ -1,4 +1,4 @@
-@security
+@security @core
 Feature: Bulk actions are authorized - 2026-10 security review (H6)
   Every bulk action first asks the model's policy for bulk_actions? on the class (LPs and other
   investor personas are refused outright on every fund, KYC and secondaries route), then its job holds

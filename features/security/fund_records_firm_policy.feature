@@ -1,3 +1,4 @@
+@funds @security
 Feature: Fund records stay in their firm, decided by the policy
   A fund record (call, remittance, distribution, commitment, …) may only be created on, or moved to, a
   fund of a firm the user acts for. The policy checks the record's fund as well as the record's own

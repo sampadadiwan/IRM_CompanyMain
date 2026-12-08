@@ -1,4 +1,4 @@
-@notification
+@notification @core
 Feature: Access Right Notification
   Granting a user direct access to a resource (AccessRight#user_id present) can send
   them a notification email, via AccessRight#send_notification -> AccessRightNotifier

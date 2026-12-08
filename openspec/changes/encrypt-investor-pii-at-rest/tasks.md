@@ -70,15 +70,15 @@
       Method Contracts); verify a commitments report with related PAN shows plaintext.
 - [ ] 2.5 Write `features/core/investor_kyc_pii_lookups.feature` covering H12–H23, E23–E42, X3–X6
       ([business-rules §4–6](business-rules.md#4-exact-lookups--phase-2)) and
-      `features/core/report_builder/encrypted_columns.feature` covering H24–H25, E43–E48, X7
+      `features/reports/report_builder/encrypted_columns.feature` covering H24–H25, E43–E48, X7
       ([§7](business-rules.md#7-reports--phase-2)).
 - [ ] 2.6 UI review: KYC list filter panel + flash, Offers search ⓘ, report builder column menu —
       each beside its current screen (design *Screen standards*); no layout differences besides the
       message and tooltips.
-- [ ] 2.7 N+1 check: `PROSOPITE=1 TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/investor_kyc_pii_lookups.feature features/core/report_builder/encrypted_columns.feature`;
+- [ ] 2.7 N+1 check: `PROSOPITE=1 TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/investor_kyc_pii_lookups.feature features/reports/report_builder/encrypted_columns.feature`;
       read `log/prosopite.log`; fix every N+1 in this change's code.
-- [ ] 2.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/investor_kyc_pii_lookups.feature features/core/report_builder/encrypted_columns.feature`
-      until green, then re-run the existing `features/core/report_builder/` and
+- [ ] 2.8 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/investor_kyc_pii_lookups.feature features/reports/report_builder/encrypted_columns.feature`
+      until green, then re-run the existing `features/reports/report_builder/` and
       `features/security/secondaries_isolation.feature` to confirm no regression, before starting phase 3.
 
 ## 3. Raw readers, regions and developer copies (lld: Background Jobs, Security Detail, Configuration and Rollout)
@@ -86,9 +86,9 @@
 - [ ] 3.1 `FmQueryScope`: explicit column list minus `encrypted_attributes` for allowed tables;
       `FmRunQueryTool#validate` refuses SQL naming an encrypted column with the not-available message;
       one prompt line in `FmCsChatProvider` (lld Security Detail); verify the existing
-      `features/customer_support_agent/fm_user_chat.feature` still passes.
+      `features/ai/customer_support_agent/fm_user_chat.feature` still passes.
 - [ ] 3.2 Add `PiiEncryption::SqliteDecryptor` and call it from `EntityDbDumpJob#process_entity_dump`
-      after the script (lld Background Jobs); verify `features/misc/entity_db_dump.feature` still passes.
+      after the script (lld Background Jobs); verify `features/ops/entity_db_dump.feature` still passes.
 - [ ] 3.3 Add `PiiEncryption::DevCopyScrubber` + `scrub_dev_copy` task (refuses outside a development
       DB); add the pre-flight `OTHER_REGION_FP` check; verify a dry run in development prints counts.
 - [ ] 3.4 Docs: `docs/operations/prod_restore.md` step 4b (scrub), `docs/operations/dr/dr_guide.md`

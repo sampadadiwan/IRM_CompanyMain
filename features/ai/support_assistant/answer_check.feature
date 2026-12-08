@@ -1,7 +1,7 @@
 # add-support-assistant — the answer check (card ⑦): before an answer is saved, code, paths, identifiers
 # and secrets are removed; an answer that explains access becomes the fixed reply.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H15, H16, E23, X27–X32, X35–X37, X47)
-@support_assistant
+@support_assistant @ai @notification
 Feature: Support Assistant answer check
 
   Background:

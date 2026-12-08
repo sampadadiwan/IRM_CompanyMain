@@ -44,7 +44,7 @@ class AccountEntrySqlite < ApplicationRecordSqlite
     # "no such table", after which Rails' insert_all finds no primary key and raises "No unique index found
     # for id" for the rest of the process. Re-read this table's schema from the scratch database being written
     # (one cheap read per batch of up to 10,000 rows).
-    # X1 - features/fund/allocation_scratch_schema_cache.feature
+    # X1 - features/funds/ledger/allocation_scratch_schema_cache.feature
     connection_pool.schema_cache.clear_data_source_cache!(table_name)
     super
   end

@@ -1,3 +1,4 @@
+@ai @security
 Feature: MCP tools return only the caller's own firm's and own folio's data
   WHY THIS FEATURE EXISTS
   The MCP server lets an external AI client (Claude, ChatGPT, …) read fund data over an OAuth

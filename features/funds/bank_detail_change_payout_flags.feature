@@ -1,4 +1,4 @@
-@bank_detail_change
+@bank_detail_change @funds
 Feature: Payouts flag bank changes still waiting for a second approver (OWASP review 2026-11 M14 — §7)
   Wherever a distribution is paid, a KYC whose bank details changed and wait for a second person is flagged — never
   blocked: the distribution journey panel warns until investors are emailed, the readiness check's bank step fails

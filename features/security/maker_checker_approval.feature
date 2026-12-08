@@ -1,4 +1,4 @@
-@security @maker_checker
+@security @maker_checker @funds @notification
 Feature: Maker–checker cannot be bypassed (OWASP review 2026-11 M13 — F5)
   The rule lives in the Approve permission, so a preparer is refused on every path — the page, a direct URL, the
   JSON API and bulk approve — and nobody outside the firm, no investor and no read-only user can approve or ask

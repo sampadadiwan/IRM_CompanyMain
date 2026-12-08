@@ -69,8 +69,11 @@ namespace :mobile do
     payment = CapitalDistributionPayment.find_by(capital_distribution: dist, folio_id: cc.folio_id) ||
               FactoryBot.create(:capital_distribution_payment, fund:, entity: fm, capital_distribution: dist, investor:,
                                                                capital_commitment: cc, folio_id: cc.folio_id)
-    payment.update_columns(capital_commitment_id: cc.id, investor_id: investor.id, payment_date: Date.new(2026, 8, 15),
-                           net_payable_cents: cents.call(3_000_000), gross_payable_cents: cents.call(3_000_000), completed: true)
+    # capital_commitment_id is attr_readonly on a payment (update_columns refuses it); the demo's raw write uses update_all
+    CapitalDistributionPayment.where(id: payment.id)
+                              .update_all(capital_commitment_id: cc.id, investor_id: investor.id, payment_date: Date.new(2026, 8, 15),
+                                          net_payable_cents: cents.call(3_000_000), gross_payable_cents: cents.call(3_000_000), completed: true)
+    payment.reload
 
     # The website card's figures, pinned last (creating calls re-runs the counter caches)
     cc.update_columns(committed_amount_cents: cents.call(50_000_000), call_amount_cents: cents.call(20_000_000),

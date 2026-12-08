@@ -1,3 +1,4 @@
+@secondaries @import @notification
 Feature: Secondary Sale
   Can create and view a sale as a company
 

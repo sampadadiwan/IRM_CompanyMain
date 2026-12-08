@@ -1,3 +1,4 @@
+@core @security
 Feature: OWASP review 2026-11 Group A - the code-only Medium fixes, without changing working behaviour
   Each Medium fix's attack is refused, and the normal case next to it keeps working.
   Explained in docs/security/owasp_2026_11_changes.md › "Group A — twelve code-only Medium fixes".

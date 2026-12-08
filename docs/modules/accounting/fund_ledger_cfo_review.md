@@ -6,7 +6,7 @@ close the books every quarter and sign them off for the auditor, the trustee and
 
 - **Reviewed:** proposal, design, business rules (H/E/X 1–85), the recipes (`FundLedgerLegDeriver`), the
   calculator's ledger branch, mirror, splits, warnings, lock / unlock, journals, day book, templates and the
-  Cucumber features under `features/funds/fund_ledger/`.
+  Cucumber features under `features/funds/ledger/`.
 - **Companion docs:** [minimal_fund_ledger.md](minimal_fund_ledger.md) (why derived),
   [fund_ledger_event_mapping.md](fund_ledger_event_mapping.md) (gaps G1–G7 and splits),
   [fund_ledger_requirements_questions.md](fund_ledger_requirements_questions.md) (ops questions).
@@ -17,7 +17,7 @@ close the books every quarter and sign them off for the auditor, the trustee and
 ## Status (2026-11-12)
 
 Built: the pilot minimum (A1, A3, C1) plus C2 and D1 — `openspec/changes/fund-ledger-derived/business-rules.md` section
-8 (H36, H37, E86–E90, X29), `features/funds/fund_ledger/cfo_review.feature`.
+8 (H36, H37, E86–E90, X29), `features/funds/ledger/cfo_review.feature`.
 
 | Item | Status | Where the user sees it |
 |---|---|---|

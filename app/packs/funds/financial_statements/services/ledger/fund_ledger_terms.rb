@@ -4,7 +4,7 @@
 #   FundLedgerTerms.t(:day_book)                 → "Day book"     (IN) · "Journal report" (US)
 #   FundLedgerTerms.account_label("tds_payable") → "TDS payable"  (IN) · "Withholding tax payable" (US)
 # Usable from models, services, mailers and views (views use FundLedgerHelper#fl_t). Worked examples U1, U2 —
-# features/funds/fund_ledger/usability.feature.
+# features/funds/ledger/usability.feature.
 module FundLedgerTerms
   module_function
 

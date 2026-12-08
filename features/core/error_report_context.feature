@@ -1,4 +1,4 @@
-@notification
+@notification @core
 Feature: Error emails carry the context needed to act on them
   In order to act on a production error report without guessing
   As support

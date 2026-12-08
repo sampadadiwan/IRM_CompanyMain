@@ -1,5 +1,6 @@
 # Excluded investors in a capital call — security rows (direct requests that bypass the screens).
 # Worked examples: openspec/changes/capital-call-excluded-investors/business-rules.md §6; design.md › Security
+@funds @security
 Feature: Capital call exclusions — access and protected fields
 
   Background:

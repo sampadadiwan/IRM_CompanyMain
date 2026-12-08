@@ -1,3 +1,4 @@
+@ai
 Feature: LP Assistant Tools
   As a Limited Partner (investor)
   I want the LP Assistant tools to enforce my access scope

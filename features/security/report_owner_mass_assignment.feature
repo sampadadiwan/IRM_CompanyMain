@@ -1,3 +1,4 @@
+@core @security @notification
 Feature: Report owner cannot be re-assigned - 2026-10 security review (H17)
   The report form posted hidden entity_id and user_id fields and update applied them, so a report
   could be re-owned by another firm's user. AI insights run with the owner's visibility, so that

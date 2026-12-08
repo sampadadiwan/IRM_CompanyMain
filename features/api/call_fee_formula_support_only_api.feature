@@ -1,3 +1,4 @@
+@funds @api
 Feature: Formula call fees cannot be changed over the JSON API except by CapHive support
   The capital call's JSON PATCH takes the same call_fees_attributes as the edit form. Naming a formula fee by its id
   does not let a fund manager rewrite its Ruby or delete it; the request fails with the reason and nothing changes.

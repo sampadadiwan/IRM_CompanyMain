@@ -1,3 +1,4 @@
+@core
 Feature: Recurring Task Generation
   In order to manage long-term responsibilities
   As a user

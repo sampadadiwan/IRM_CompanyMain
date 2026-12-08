@@ -2,7 +2,7 @@
 # Found from a live failure: every question that used get_portfolio_company_snapshot failed with
 # "The last response has unanswered tool calls (get_portfolio_company_snapshot)…", and the
 # conversation then refused every later question.
-@rack_test
+@rack_test @ai
 Feature: Portfolio Company Assistant tool resilience
 
   Background:

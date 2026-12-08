@@ -2935,6 +2935,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
     t.integer "import_upload_id", comment: "ID of the import upload that created or updated this form custom field"
     t.json "validation_rules"
     t.boolean "filter_in_search", default: false, null: false
+    t.text "info", comment: "Additional information shown as a tooltip beside the field's label (plain text; was ActionText)"
     t.index ["form_type_id"], name: "index_form_custom_fields_on_form_type_id"
     t.index ["import_upload_id"], name: "index_form_custom_fields_on_import_upload_id"
     t.index ["name", "form_type_id"], name: "index_form_custom_fields_on_name_and_form_type_id", unique: true

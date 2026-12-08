@@ -1,3 +1,4 @@
+@integrations
 Feature: Microsoft Teams channels receive CapHive's events
   A company admin adds a Teams channel with the address Teams Workflows gives. Each subscribed event posts
   an Adaptive Card with the same sentence as Slack, names in bold and never formatted, and an Open in
@@ -11,7 +12,7 @@ Feature: Microsoft Teams channels receive CapHive's events
     And Alpha has the fund "Alpha Growth Fund I" with call "Q3 2026 Drawdown" of 250000000 INR due on "2026-12-15"
 
   # H1 — Happy path: add a channel from the Integrations page; no secret page, the address is not shown
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H1 Add a Teams channel
     When I open the Integrations page
     And I click "Add channel" on the "teams" card
@@ -22,7 +23,7 @@ Feature: Microsoft Teams channels receive CapHive's events
     And a security event "integration.connected" is recorded
 
   # X1 — Error case: only a Teams Workflows address is accepted
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X1 Not a Teams address
     When I open the Add Teams channel form
     And I add the endpoint "#fund-ops" at "https://hooks.northwind.example/caphive"
@@ -30,7 +31,7 @@ Feature: Microsoft Teams channels receive CapHive's events
     And my entity has 0 Teams channels
 
   # X2 — Error case: the webhook address rules apply too
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X2 Teams host on a private network
     Given "prod-00.westeurope.logic.azure.com" now resolves to "10.0.0.5"
     When I open the Add Teams channel form
@@ -39,7 +40,7 @@ Feature: Microsoft Teams channels receive CapHive's events
     And my entity has 0 Teams channels
 
   # H2 — Happy path: the call approved card
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H2 Call approved card
     Given my entity has a Teams channel "#fund-ops" subscribed to "capital_call.approved"
     And Teams accepts the channel's messages
@@ -50,7 +51,7 @@ Feature: Microsoft Teams channels receive CapHive's events
     And "#fund-ops" has 1 "Capital call approved" entry "Delivered"
 
   # H3 — Happy path: Send test message
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H3 Test message
     Given my entity has a Teams channel "#fund-ops" subscribed to "capital_call.approved"
     And Teams accepts the channel's messages
@@ -59,7 +60,7 @@ Feature: Microsoft Teams channels receive CapHive's events
     And Teams received the card text "CapHive is connected to this channel."
 
   # H4 — Happy path: investor details, only when switched on (as Slack D14)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H4 Payment card with investor details
     Given the call has 20 remittances, 13 of them paid, and Rhea Family Trust's 12500000 is pending
     And my entity has a Teams channel "#fund-ops" subscribed to "capital_remittance.paid"
@@ -69,7 +70,7 @@ Feature: Microsoft Teams channels receive CapHive's events
     Then Teams received the card text "Rhea Family Trust paid INR 1,25,00,000 in full on Q3 2026 Drawdown (Alpha Growth Fund I): 14 of 20 investors paid."
 
   # E1 — Edge case: names are literal text, never markdown or HTML
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E1 Names with formatting characters
     Given my entity has a Teams channel "#fund-ops" subscribed to "capital_call.approved"
     And Teams accepts the channel's messages
@@ -78,7 +79,7 @@ Feature: Microsoft Teams channels receive CapHive's events
     Then the card has the literal text run "[Alpha](https://evil.example) <b>*Co*</b>"
 
   # E2 — Edge case: Teams throttling is retried
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E2 Throttled, then delivered
     Given my entity has a Teams channel "#fund-ops" subscribed to "capital_call.approved"
     And Teams answers 429 with Retry-After 30 once, then 202
@@ -86,7 +87,7 @@ Feature: Microsoft Teams channels receive CapHive's events
     Then "#fund-ops" has 1 "Capital call approved" entry "Delivered" after 2 attempts
 
   # X3 — Error case: a deleted or turned-off workflow (404) needs reconnecting, with one alert; Reconnect resumes
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X3 Workflow gone, then reconnected
     Given my entity has a Teams channel "#fund-ops" subscribed to "capital_call.approved"
     And Teams answers 404
@@ -98,7 +99,7 @@ Feature: Microsoft Teams channels receive CapHive's events
     Then the connection "#fund-ops" is "connected"
 
   # H5 — Happy path: a simulated channel lists what arrived; nothing leaves CapHive
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H5 Simulated Teams channel
     Given my entity has a simulated Teams channel
     When I send a test message on the endpoint
@@ -107,7 +108,7 @@ Feature: Microsoft Teams channels receive CapHive's events
     And no request left CapHive
 
   # E3 — Edge case: a simulated fault is retried, then delivered
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E3 Simulated fault
     Given my entity has a simulated Teams channel
     And that connection is subscribed to "capital_call.approved"

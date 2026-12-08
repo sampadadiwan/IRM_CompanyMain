@@ -1,3 +1,4 @@
+@core @api @import
 Feature: JSON the client-onboarding agent needs
   The onboarding agent drives imports over the website's own .json endpoints with a bearer token.
   It needs each import's outcome, the entity's settings (sandbox) and a JSON reply when imported

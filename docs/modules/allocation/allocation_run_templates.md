@@ -187,8 +187,8 @@ sequenceDiagram
 
 ## Tests
 
-`features/fund/allocation_run_templates.feature` with steps in
-`features/step_definitions/allocation_run_templates.rb`. The engine is stubbed at
+`features/funds/ledger/allocation_run_templates.feature` with steps in
+`features/step_definitions/funds/allocation_run_templates.rb`. The engine is stubbed at
 `AllocationGroupRunJob#run_engine` so the ordering, fail-early, Pending-as-failure, resume
 and restart behaviours are tested without running real allocations; two `@javascript`
 scenarios cover the templates page → run modal → pre-flight → progress flow and the

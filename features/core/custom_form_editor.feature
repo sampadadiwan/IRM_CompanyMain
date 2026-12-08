@@ -1,4 +1,4 @@
-@custom_form_editor
+@custom_form_editor @core
 Feature: Custom form editor
   The custom form edit page lists the fields on the left, grouped by wizard step, and shows one field's settings on
   the right. Only the screen changed: the page still submits the same nested form_custom_fields_attributes, so these
@@ -132,3 +132,92 @@ Feature: Custom form editor
     Then I should see "Stored under the older type name text_field"
     When I save the custom form
     Then the "Founder" field's type is "TextField"
+
+  # ── Large forms: the page must not start a rich text editor, or render every "Only when" list, per field ──────
+  # A 236-field KYC form froze the browser for ~50 s ("Page unresponsive: Wait / Kill"): every field's Trix editor
+  # for "More information" started on load, each forcing a layout of the whole page, and each field repeated the full
+  # "Only when" list. "More information" is now plain text; the list is sent to the page once.
+
+  # FTE-H1 — Happy path: no rich text editor anywhere in the editor; a field holding information opens with its box
+  # open and the stored text in a plain text box, not counted as a change, and saved unchanged
+  Scenario: A field's more information is a plain text box
+    Given the "Investor" custom form's "Domicile" field has the information "Country of tax residence"
+    When I open the custom form editor for "Investor"
+    Then the form editor has 0 rich text editors
+    When I open the "Domicile" field in the form editor
+    Then the open field's more information shows "Country of tax residence"
+    And the form editor shows no unsaved changes
+    When I save the custom form
+    Then the "Domicile" field's information is "Country of tax residence"
+
+  # FTE-H2 — Happy path: "More information" on a field with none opens an empty box; what is typed is saved, trimmed
+  Scenario: Information typed after opening More information is saved
+    When I open the custom form editor for "Investor"
+    And I open the "Founder" field in the form editor
+    And I write "  Name of the founding partner  " as the field's more information in the form editor
+    Then the form editor shows "1 unsaved change"
+    When I save the custom form
+    Then the "Founder" field's information is "Name of the founding partner"
+
+  # FTE-H3 — Happy path: on the record's own form the information is the ⓘ tooltip beside the field's label, shown
+  # as text — markup typed into it is never rendered as HTML (the old rich text tooltip was rendered as HTML)
+  Scenario: The information shows as plain text beside the field on the record's form
+    Given the "Investor" custom form's "Founder" field has the information "Use the <b>full</b> legal name"
+    When I open the new investor form
+    And I hover the information icon beside "Founder"
+    Then the tooltip reads "Use the <b>full</b> legal name" with no markup rendered
+
+  # FTE-E1 — Edge case: an unopened field's settings are not in the page at all (fetched when opened, LP-H1), and a
+  # stored condition on a field never opened still saves unchanged
+  Scenario: A stored condition on an unopened field survives an untouched save
+    Given the "Investor" custom form's "Founder" field shows only when "domicile" "eq" "Foreign"
+    When I open the custom form editor for "Investor"
+    Then only the open field's settings are in the page
+    When I save the custom form
+    Then the "Founder" field shows only when "domicile" "eq" "Foreign"
+
+  # ── Field settings load when a field is opened ──────────────────────────────────────────────────────────────────
+  # The page ships the list and each field's position and step; a field's settings are fetched when it is opened
+  # (FormTypesController#field_pane). Nothing about what the editor does may change — these pin that down.
+
+  # LP-E1 — Edge case: a field opened after the page loaded is validated as it is typed, like the first one
+  Scenario: A field opened later is validated as it is typed
+    When I open the custom form editor for "Investor" with debug on
+    And I open the "Founder" field in the form editor
+    And I clear the stored name in the form editor
+    Then the open field shows the error "can't be blank" before saving
+
+  # LP-E5 — Edge case: "Only when" offers every other field — unopened ones and a new one not saved yet
+  Scenario: Only when offers every other field, opened or not
+    When I open the custom form editor for "Investor"
+    And I add the field "Region" in the form editor
+    And I open the "Founder" field in the form editor
+    Then the form editor's Only when offers "Category (standard field), Domicile, Score, Region"
+
+  # LP-E7 — Edge case: debug-only settings (Support section, editable stored name) still show on a field opened later
+  Scenario: Debug settings show on a field opened later
+    When I open the custom form editor for "Investor" with debug on
+    And I open the "Domicile" field in the form editor
+    Then the open field shows the Support settings and an editable stored name
+
+  # LP-H1 — Happy path: the page carries no field's settings but the open one's; opening another fetches its settings,
+  # and the first stays loaded
+  Scenario: A field's settings are fetched when it is opened
+    When I open the custom form editor for "Investor"
+    Then only the open field's settings are in the page
+    When I open the "Founder" field in the form editor
+    Then 2 fields' settings are in the page
+
+  # LP-X1 — Security: a Calculation field's settings are CapHive support's only — not fetchable by URL either
+  Scenario: A hidden calculation field's settings cannot be fetched by URL
+    Given the "Investor" custom form also has a hidden calculation field at position 10
+    When I fetch the hidden calculation field's settings by URL
+    Then I should see "Access Denied"
+    And I should not see "Calc total"
+
+  # LP-X2 — Security: another firm's form type's field settings are refused
+  Scenario: Another firm's field settings cannot be fetched by URL
+    Given another firm has a custom form with a field "Secret note"
+    When I fetch that firm's field settings by URL
+    Then I should see "Access Denied"
+    And I should not see "Secret note"

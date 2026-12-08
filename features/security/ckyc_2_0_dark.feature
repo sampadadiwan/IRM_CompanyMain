@@ -1,4 +1,4 @@
-@ckyc-http
+@ckyc-http @kyc @security
 Feature: CKYC 2.0 stays dark unless CKYC_VERSION is 2
 
   CKYC 1.0 is the live CKYC. CKYC 2.0 stays in the code but is not seen, reached or run.

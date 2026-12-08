@@ -265,7 +265,7 @@ Scenario 4 keys on `[file, method]`, not file — a file-level string match is e
 commitment path. It follows one level of indirection, since `CapitalCallJob#notify` delegates
 to `blocked_by_attachment_size?`.
 
-Behaviour is covered in `features/fund/fund_commitment_adhoc_notification.feature`, whose 24
+Behaviour is covered in `features/funds/commitments/fund_commitment_adhoc_notification.feature`, whose 24
 pre-existing attachment scenarios are also tagged `@attachment` — they are the regression
 suite for the extraction described below.
 

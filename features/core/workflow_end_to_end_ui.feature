@@ -1,3 +1,4 @@
+@core
 Feature: Workflow End-to-End via the UI
   Every workflowable object type (Folder, Investor KYC, Capital Commitment, Capital Call,
   Approval) exposes a Workflow tab on its show page. This feature drives the entire

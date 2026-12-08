@@ -1,3 +1,4 @@
+@ai
 Feature: PortfolioAssistant data manager correctness fixes
   As a portfolio manager chatting with the Portfolio Assistant
   I want cross-portfolio queries and single-company summaries to be correct and not crash

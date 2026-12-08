@@ -44,7 +44,7 @@
       `features/security/support_assistant_coverage_isolation.feature` (X21),
       `features/api/mcp_domain_tools.feature` (H24, H25, E25–E27, X22 — record-type rows on existing lookups),
       `features/ai/mcp_server/mcp_ontology.feature` additions (H1, X1–X3), with new steps in
-      `features/step_definitions/mcp_domain_tools_steps.rb` (grep step text first).
+      `features/step_definitions/api/mcp_domain_tools_steps.rb` (grep step text first).
 - [x] 1.10 UI review: no screens changed in this phase (the four lists only return fewer rows) — the Tasks,
       Notes and Dealing screens are opened in the browser by list_scope_fixes.feature and the existing task,
       note, evergreen and statement features (layout untouched; no view changed).

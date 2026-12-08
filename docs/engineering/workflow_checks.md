@@ -1185,7 +1185,7 @@ end
 `CapitalCallJourneySetup`, and assert the journey through the evaluator's results:
 
 ```gherkin
-# features/fund/capital_call_journey_undo.feature (excerpt) — E13
+# features/funds/capital_calls/capital_call_journey_undo.feature (excerpt) — E13
 Scenario: After a figures edit, Recompute Call passes the remittances and marks the notices stale
   Given there is a capital call "percentage_called=10"
   And the call is ready for sign-off
@@ -1201,9 +1201,9 @@ Scenario: After a figures edit, Recompute Call passes the remittances and marks 
 |---|---|
 | `features/core/workflow_step_kinds.feature` | registry validation (E1, X1, X2) |
 | `features/core/workflow_evaluated_steps.feature` | test checks through the evaluator |
-| `features/fund/capital_call_journey.feature` | every capital call check on real data, incl. E19 (5,000 remittances), E20, E21 |
-| `features/fund/capital_call_journey_undo.feature` | checks + invalidation (E7, E8, E12, E13, E24) |
-| `features/fund/capital_call_journey_ui.feature` | messages and `action_target` in the browser (H3, H18) |
+| `features/funds/capital_calls/capital_call_journey.feature` | every capital call check on real data, incl. E19 (5,000 remittances), E20, E21 |
+| `features/funds/capital_calls/capital_call_journey_undo.feature` | checks + invalidation (E7, E8, E12, E13, E24) |
+| `features/funds/capital_calls/capital_call_journey_ui.feature` | messages and `action_target` in the browser (H3, H18) |
 
 ---
 
@@ -1254,7 +1254,7 @@ That only reaches companies set up afterwards, because setup never edits an exis
 (`journey_progress!` for forward work, `journey_undo` for undoing work). Otherwise the step only
 moves at the next 15-minute tick.
 
-**6. Test it** with a Cucumber scenario in `features/fund/capital_call_journey.feature`: data that
+**6. Test it** with a Cucumber scenario in `features/funds/capital_calls/capital_call_journey.feature`: data that
 fails, data that passes, and the message.
 
 Checklist before merging:

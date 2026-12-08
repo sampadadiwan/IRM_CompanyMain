@@ -18,7 +18,7 @@ Section 3 (do the numbers look reasonable) and the AI investigator are not.
 | Drill-down links | `app/packs/funds/funds/helpers/allocation_run_reports_helper.rb` |
 | Entry point | the check button and status badge on `views/funds/allocate_form.html.erb` |
 | Backfill | `lib/tasks/allocation_run_checker.rake` |
-| Feature | `features/fund/allocation_run_checker.feature` |
+| Feature | `features/funds/ledger/allocation_run_checker.feature` |
 
 One report per run (`allocation_run_reports` has a unique index on `allocation_run_id`).
 Re-checking overwrites it, so the badge on the allocation screen is never stale.

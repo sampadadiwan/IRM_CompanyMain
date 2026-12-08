@@ -302,12 +302,12 @@ the app.
 Playwright cannot assert status codes or observe 301s, so the feature drives the
 full middleware stack with a `Rack::Test` client that sets an explicit `Host`
 header per request — the same precedent as
-`features/step_definitions/rack_attack_404_steps.rb`. An `Around('@website')`
+`features/security/step_definitions/rack_attack_404_steps.rb`. An `Around('@website')`
 hook in `features/support/website.rb` sets
 `WEBSITE_HOSTS=caphive.test,www.caphive.test` for the scenario and restores it
 after (`.test` avoids any interaction with the suite's `BASE_DOMAIN=localhost:<port>`).
 
-Scenarios in `features/misc/website.feature`:
+Scenarios in `features/ops/website.feature`:
 
 1. Apex `/` → 200 with website index content
 2. Apex `/about.html` → 200; `/about` (extensionless) → 200

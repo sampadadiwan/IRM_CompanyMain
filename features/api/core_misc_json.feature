@@ -1,3 +1,4 @@
+@core @api
 Feature: Core and misc endpoints answer bearer-token callers in JSON
   The core / misc endpoints the Funds pack relies on (KYCs, KYC data, approval responses, access rights,
   valuations) answer a bearer-token caller in JSON where they used to crash (500) or redirect (302).

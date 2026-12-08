@@ -256,7 +256,7 @@ sequenceDiagram
 - A generated script left from an earlier restore is replaced on every
   restore, so a rotated credential never lingers.
 - The schedule text lives in `Dr::BackupSchedule::CRON_LINES`
-  (`lib/dr/backup_schedule.rb`). `features/misc/dr_backup_schedule.feature`
+  (`lib/dr/backup_schedule.rb`). `features/ops/dr_backup_schedule.feature`
   fails if it drifts from the Packer recipe.
 - Note: the live staging box's RPO is **60 minutes** (hourly incrementals), not
   the 30 the bake's schedule gives.

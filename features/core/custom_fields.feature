@@ -1,4 +1,4 @@
-@form_custom_fields
+@form_custom_fields @core
 Feature: CustomFields
   Test behavior of the CustomFields
 

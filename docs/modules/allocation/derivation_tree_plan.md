@@ -209,8 +209,8 @@ does). Aggregate in SQL; do not load all folios.
 
 New `features/fund/derivation_tree.feature` and
 `features/step_definitions/derivation_tree_steps.rb`. Reuse the Background and run/entry steps
-from `features/fund/allocation_run_checker.feature` and
-`features/step_definitions/allocation_run_checker.rb`. Entries can be created directly with a
+from `features/funds/ledger/allocation_run_checker.feature` and
+`features/step_definitions/funds/allocation_run_checker.rb`. Entries can be created directly with a
 hand-written `explanation`; you do not need to run the engine.
 
 Scanner (no browser, in the style of `features/ai/mcp_server/mcp_ontology.feature`), as a
@@ -244,7 +244,7 @@ Derivation and page:
   database-specific SQL.
 - Always prefix: `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/fund/derivation_tree.feature`.
   Redis must be up on `localhost:6379`. Run only the new feature and
-  `features/fund/allocation_run_checker.feature` (shared steps), not the whole suite.
+  `features/funds/ledger/allocation_run_checker.feature` (shared steps), not the whole suite.
 - The user's standing preference is that Cucumber runs start on their say-so — ask before the
   first run; until then verify with `bin/rails runner` and `bundle exec rubocop` on touched files.
 - Do not commit. Leave the work in the tree on branch `allocation-run-review-proposals`.

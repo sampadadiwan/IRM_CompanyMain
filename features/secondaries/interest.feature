@@ -1,3 +1,4 @@
+@secondaries
 Feature: Interest
   Can create and view an interest as a secondary buyer
 

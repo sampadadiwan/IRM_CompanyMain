@@ -1,3 +1,4 @@
+@core
 Feature: Page alerts
   Flash messages render as icon cards (layouts/_alerts.html.erb, FlashAlertsHelper):
   a completed save is green and names the record, a soft delete offers Undo, and a

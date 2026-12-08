@@ -1,4 +1,4 @@
-@cross-region-cache
+@cross-region-cache @auth @security @notification
 Feature: Web two-factor code attempts are counted on the server
   The website's two-factor challenge kept its attempt count only in the cookie session, so an
   attacker who had the password could save the cookie after the password step and replay it for

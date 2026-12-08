@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# document-storage-sync: region app credentials for the storage connectors in @integrations scenarios (real sign-in
+# document-storage-sync: region app credentials for the storage connectors in @integration_stubs scenarios (real sign-in
 # hosts are stubbed by the steps), and the upload thresholds a scenario may lower to exercise resumable uploads.
 module DocumentStorageStubs
   CREDENTIALS = { client_id: "test-storage-client", client_secret: "test-storage-secret" }.freeze
@@ -16,7 +16,7 @@ module DocumentStorageStubs
   end
 end
 
-Around("@integrations") do |_scenario, block|
+Around("@integration_stubs") do |_scenario, block|
   DocumentStorageStubs::PROVIDERS.each { |provider| provider.test_credentials = DocumentStorageStubs::CREDENTIALS }
   block.call
 ensure

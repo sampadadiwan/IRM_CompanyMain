@@ -4,7 +4,7 @@
 # SupportAgentPolicy#run? checks with users_firm?. SupportAgentJob refuses any target outside the agent's own
 # firm, so a job enqueued by any path cannot reach another tenant's record either.
 # Worked examples: docs/security/security_review_2026_10.md (N8 row, L14 row)
-@security @rack_test
+@security @rack_test @ai
 Feature: A support agent runs only over its own firm's records
 
   Background:

@@ -1,3 +1,4 @@
+@ai
 Feature: AI Fix Me for document templates
   As a fund admin
   I want to describe a problem with a Word template and have an AI agent fix it

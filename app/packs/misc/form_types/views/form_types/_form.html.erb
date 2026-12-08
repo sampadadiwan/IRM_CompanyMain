@@ -17,8 +17,11 @@
   The custom form editor: the fields listed on the left (grouped by wizard step, drag to reorder), one field's settings
   on the right, one Save for everything. Only the screen changed: every field is still a nested
   form_custom_fields_attributes row with the inputs it always had (form_types/_form_custom_fields), so
-  FormTypesController#update and form_type_params receive exactly what they did before. With JavaScript off the list is
-  hidden and every field's settings show stacked, as the old page did.
+  FormTypesController#update and form_type_params receive exactly what they did before.
+
+  A saved field's settings are fetched when it is opened (FormTypesController#field_pane); the page itself carries only
+  each field's id, position and step plus the facts the list shows. Rendering every field's settings up front made large
+  KYC forms (236+ fields, ~6 MB of HTML) take ~25 s to open. JavaScript is needed to open a field's settings.
 %>
 <%= render FormCard.new(title: "Customize: #{[@form_type.name.presence || 'New', @form_type.tag.presence].compact.join(' · ')}") do %>
 
@@ -47,19 +50,17 @@
       shown_fields = form_type.form_custom_fields.sort_by do |fcf|
         [FormCustomField.steps[fcf.step] || FormCustomField.steps["end"], fcf.position || Float::INFINITY]
       end
-      shown_fields = shown_fields.reject do |fcf|
-        # Calculation/GridColumns are always hidden from non-support users, regardless of debug params
-        (fcf.field_type.in?(FormCustomField::HIDDEN_FIELDS) && !current_user.support?) ||
-          # Other internal fields are hidden unless support/debug/internal params
-          (fcf.internal && !(current_user.support? || params[:debug].present? || params[:internal].present?))
-      end
+      # Calculation/GridColumns only for support, whatever the params; other internal fields for support or with
+      # ?debug / ?internal (FormTypeEditorHelper#fcf_shown_in_editor?)
+      shown_fields = shown_fields.select { |fcf| fcf_shown_in_editor?(fcf) }
     %>
 
     <%= form.hidden_field :entity_id %>
 
     <div class="fcf-editor" data-controller="fcf-editor"
          data-fcf-editor-users-value="<%= fcf_user_options(form_type).to_json %>"
-         data-fcf-editor-steps-value="<%= fcf_step_options(form_type).to_json %>">
+         data-fcf-editor-steps-value="<%= fcf_step_options(form_type).to_json %>"
+         data-fcf-editor-conditions-value="<%= fcf_condition_fields(form_type).to_json %>">
 
       <%# Header: which record type the form is for, and its tag %>
       <div class="row g-2 align-items-end mb-3">
@@ -140,8 +141,10 @@
             </div>
             <div id='form_custom_fields'>
               <% shown_fields.each do |fcf| %>
-                <%= form.fields_for :form_custom_fields, fcf do |field| %>
-                  <%= render 'form_custom_fields', f: field, form_type: %>
+                <%# Indexed by the field's id (a new one, after a failed save, by its place): the settings fetched later
+                    are named the same way, so Save sends one entry per field %>
+                <%= form.fields_for :form_custom_fields, fcf, child_index: fcf.id || "new_#{fcf.object_id}" do |field| %>
+                  <%= render 'form_custom_fields', f: field, form_type:, lazy: fcf_lazy_pane?(fcf) %>
                 <% end %>
               <% end %>
             </div>

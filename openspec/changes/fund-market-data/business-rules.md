@@ -4,8 +4,8 @@
 > **Companion documents:** [Proposal](proposal.md) · [Spec](specs/) · [Design](design.md) · [QA checklist](qa-checklist.md) · [Tasks](tasks.md)
 
 > Every business rule of this change as a worked example. Each row is one Cucumber scenario (the
-> **Feature** column names the file under `features/market_data/`, or
-> `features/fund/evergreen/` for `nav_market_data`), carries its ID in a comment above the scenario,
+> **Feature** column names the file under `features/funds/market_data/`, or
+> `features/funds/evergreen/` for `nav_market_data`), carries its ID in a comment above the scenario,
 > and is a row in the QA checklist. The design's cards cite these IDs. Edge and error tables are
 > exhaustive: an edge case found during apply gets a new row here **and** a scenario.
 >

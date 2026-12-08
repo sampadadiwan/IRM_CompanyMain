@@ -1,4 +1,4 @@
-@whatsapp_conversations
+@whatsapp_conversations @ai
 Feature: A fund manager reads investors' WhatsApp conversations with their LP Assistant
   As a company admin of a fund manager
   I want to read what investors asked our assistant on WhatsApp, and what it answered

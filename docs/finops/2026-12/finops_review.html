@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AWS FinOps Review — December 2026 (825199636520)</title>
+  <style>
+    :root { --ink:#1f2933; --head:#102a43; --line:#d9e2ec; --soft:#f0f4f8; --zebra:#f8fafc; --accent:#2f6fde; --good:#1f8a4c; --warn:#b7791f; --bad:#c53030; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; max-width: 1100px; margin: 2rem auto; padding: 0 1.5rem 4rem; line-height: 1.55; }
+    h1, h2, h3 { color: var(--head); line-height: 1.25; }
+    h1 { margin-bottom: .2rem; }
+    h2 { border-bottom: 2px solid var(--line); padding-bottom: .3rem; margin-top: 2.6rem; }
+    .meta { color: #52606d; font-size: .92rem; margin: 0 0 1.5rem; }
+    .meta code { font-size: .85rem; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .93rem; }
+    th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+    th { background: var(--soft); }
+    tr:nth-child(even) td { background: var(--zebra); }
+    td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    code { background: var(--soft); border-radius: 4px; padding: .1rem .3rem; font-size: .88em; }
+    blockquote { border-left: 4px solid #f0b429; background: #fffbea; margin: 1rem 0; padding: .6rem 1rem; }
+    .note { border-left: 4px solid var(--accent); background: #eef4ff; padding: .6rem 1rem; margin: 1rem 0; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .8rem; margin: 1.2rem 0; }
+    .kpi { border: 1px solid var(--line); border-radius: 8px; padding: .8rem 1rem; }
+    .kpi .v { font-size: 1.6rem; font-weight: 650; color: var(--head); font-variant-numeric: tabular-nums; }
+    .kpi .l { font-size: .85rem; color: #52606d; }
+
+    .bars { display: grid; grid-template-columns: 70px 1fr 70px; gap: .25rem .6rem; align-items: center; font-size: .85rem; margin: 1rem 0; }
+    .bar { height: 16px; background: var(--accent); border-radius: 3px; }
+    .bar.peak { background: #7aa5f0; }
+    .bar.mtd { background: repeating-linear-gradient(45deg, #b9cdf5, #b9cdf5 4px, #dbe6fb 4px, #dbe6fb 8px); }
+    .bars .amt { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .tag { display: inline-block; font-size: .75rem; font-weight: 600; padding: .05rem .45rem; border-radius: 999px; white-space: nowrap; }
+    .low  { background: #e3f7ea; color: var(--good); }
+    .med  { background: #fff3dc; color: var(--warn); }
+    .plan { background: #e8eefc; color: var(--accent); }
+    .fin  { background: #f3e8fd; color: #6b2fb3; }
+    ul.check { list-style: none; padding-left: 0; }
+    ul.check li::before { content: "☐ "; color: #52606d; }
+    footer { margin-top: 3rem; color: #7b8794; font-size: .85rem; border-top: 1px solid var(--line); padding-top: .8rem; }
+    @media print { body { margin: 0; } h2 { break-after: avoid; } table, .kpis { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+
+<h1>AWS FinOps Review — December 2026</h1>
+<p class="meta">
+  Account <code>825199636520</code> (shared by production.in and production.us) ·
+  Data collected 2026-12-08 with <code>rake "aws:finops_dump[production.in]"</code> ·
+  Scope: Cost Explorer for the whole account; resource scan of <code>ap-south-1</code>, <code>ap-south-2</code>, <code>us-east-1</code> ·
+  Read-only — nothing in AWS was changed.
+</p>
+
+<h2 id="summary">Summary</h2>
+<p>
+  The account is in good shape. Spend has been <strong>flat at about $1,080/month</strong> since September,
+  Savings Plans cover <strong>100%</strong> of compute, and there is no large waste.
+  Realistic savings are about <strong>$155–200/month (14–19%)</strong>, mostly from
+  <strong>how backups are stored and replicated</strong>, not from servers. Jump to the <a href="#actions">action plan</a>.
+</p>
+<div class="kpis">
+  <div class="kpi"><div class="v">$1,077</div><div class="l">November 2026 bill (incl. GST)</div></div>
+  <div class="kpi"><div class="v">100%</div><div class="l">Savings Plan coverage of compute</div></div>
+  <div class="kpi"><div class="v">91.6%</div><div class="l">Savings Plan utilization (~$38/mo unused)</div></div>
+  <div class="kpi"><div class="v">$155–200</div><div class="l">Estimated monthly savings available</div></div>
+</div>
+
+<h2 id="trend">Monthly spend (unblended, USD)</h2>
+<div class="bars">
+  <span>Dec 2025</span><div class="bar" style="width:68.0%"></div><span class="amt">$897</span>
+  <span>Jan 2026</span><div class="bar" style="width:71.2%"></div><span class="amt">$939</span>
+  <span>Feb</span><div class="bar" style="width:67.3%"></div><span class="amt">$888</span>
+  <span>Mar</span><div class="bar" style="width:80.7%"></div><span class="amt">$1,064</span>
+  <span>Apr</span><div class="bar" style="width:81.0%"></div><span class="amt">$1,068</span>
+  <span>May</span><div class="bar" style="width:78.9%"></div><span class="amt">$1,041</span>
+  <span>Jun</span><div class="bar" style="width:82.3%"></div><span class="amt">$1,086</span>
+  <span>Jul</span><div class="bar peak" style="width:96.9%"></div><span class="amt">$1,279</span>
+  <span>Aug</span><div class="bar peak" style="width:100%"></div><span class="amt">$1,319</span>
+  <span>Sep</span><div class="bar" style="width:83.2%"></div><span class="amt">$1,097</span>
+  <span>Oct</span><div class="bar" style="width:84.7%"></div><span class="amt">$1,118</span>
+  <span>Nov</span><div class="bar" style="width:81.7%"></div><span class="amt">$1,077</span>
+  <span>Dec (MTD)</span><div class="bar mtd" style="width:24.5%"></div><span class="amt">$323</span>
+</div>
+<p>The July–August peak was on-demand EC2 (<strong>$222</strong> in August) before the EC2 Instance Savings Plan started on 2026-08-31, plus higher EC2-Other ($315 vs $178 now). Since then, compute has been fully covered.</p>
+
+<h2 id="breakdown">Where November's $1,077 went</h2>
+<table>
+  <tr><th>Item</th><th class="num">$/mo</th><th>What it is</th></tr>
+  <tr><td>Savings Plans (fixed fees)</td><td class="num">446</td><td>Pays for all 11 running servers (t3.large / t3.medium). Compute SP $0.38/hr + EC2 Instance SP (t3, Mumbai) $0.24/hr.</td></tr>
+  <tr><td>EC2 - Other</td><td class="num">178</td><td>NAT gateways $93 · EBS disks $43 · snapshots $36 · cross-region snapshot copies $7</td></tr>
+  <tr><td>Tax (18% GST)</td><td class="num">164</td><td>15% of the bill — see finding 9</td></tr>
+  <tr><td>S3</td><td class="num">134</td><td>Storage $73 · <strong>replication + upload requests ≈ $57</strong></td></tr>
+  <tr><td>VPC (public IPv4)</td><td class="num">43</td><td>13 public IPs at $3.65 each (Mumbai + us-east-1)</td></tr>
+  <tr><td>AWS Backup</td><td class="num">40</td><td>Backups of the S3 documents bucket (~343 GB) in Mumbai and Singapore</td></tr>
+  <tr><td>Load balancers</td><td class="num">34</td><td>One ALB each in Mumbai and us-east-1</td></tr>
+  <tr><td>WAF</td><td class="num">23</td><td>Web ACLs + rules, Mumbai and us-east-1</td></tr>
+  <tr><td>GuardDuty</td><td class="num">12</td><td>Mostly S3 data-event analysis (10M events) — driven by backup object count</td></tr>
+</table>
+<p>By region: Mumbai $423 · global (Savings Plans) $275 · tax $164 · us-east-1 $112 · Hyderabad $66 · Singapore $22 · us-east-2 $16. Singapore and us-east-2 hold only DR copies (S3 replicas, AWS Backup, snapshots).</p>
+
+<h2 id="findings">Findings, ranked by savings</h2>
+<table>
+  <tr><th>#</th><th>Finding</th><th class="num">Est. $/mo</th><th>Effort</th></tr>
+  <tr><td>1</td><td><strong>xtrabackup buckets hold about 12.4M objects averaging ~38 KB.</strong> Each object is charged for the upload, again for replication (Hyderabad / us-east-2), and again for GuardDuty scanning. Cause: a nightly full plus an incremental <strong>every 30 minutes</strong> (49 backups/day), each stored as roughly one object per table file. A bigger chunk size would <em>not</em> help — see B1.</td><td class="num">30–50</td><td><span class="tag med">Medium</span></td></tr>
+  <tr><td>2</td><td><strong>The documents are stored five times</strong>: Mumbai, Hyderabad replica, Singapore replica, AWS Backup Mumbai, AWS Backup Singapore. <strong>Decided 2026-12-08: drop both Singapore copies</strong> (~$22/mo) and keep AWS Backup in Mumbai — see B2.</td><td class="num">~22</td><td><span class="tag low">Low</span></td></tr>
+  <tr><td>3</td><td><strong>No S3 gateway endpoint in either VPC</strong> (they are free). Database backups to S3 go through the Mumbai NAT gateway — about 360 GB/month at $0.056/GB.</td><td class="num">15–20</td><td><span class="tag low">Low (Pulumi)</span></td></tr>
+  <tr><td>4</td><td><strong>The us-east-1 NAT gateway costs $32/month for 3 GB in 14 days.</strong> A small NAT instance (t4g.nano) would do the job.</td><td class="num">~28</td><td><span class="tag med">Medium</span></td></tr>
+  <tr><td>5</td><td><strong>App servers and Observability have public IPs</strong> although they sit behind the load balancer. <strong>Observability: fixed in code 2026-12-08</strong> (private subnet, no public IP). App servers deferred: deploys SSH to their public IPs. CkycHost's Elastic IP is billed while that server is stopped.</td><td class="num">~22</td><td><span class="tag med">Medium</span></td></tr>
+  <tr><td>6</td><td><strong><code>docs.caphive.com.production.ap-south-2-backup-xtra</code> (328 GB) looks orphaned.</strong> It has no lifecycle rules; <code>aws.rake</code> names <code>…-backup-xtra-ap-south2</code> as production.in's real replica backup bucket. Delete if unused, otherwise add 180-day expiry.</td><td class="num">~8, growing</td><td><span class="tag low">Low</span></td></tr>
+  <tr><td>7</td><td><strong>Leftovers</strong> — see the housekeeping list below.</td><td class="num">~20</td><td><span class="tag low">Low</span></td></tr>
+  <tr><td>8</td><td><strong>Savings Plans:</strong> ~$38/month of commitment goes unused. Don't buy more. Shrink the Compute SP by ~8% at its April 2027 renewal. The EC2 Instance SP ties Mumbai to t3 until August 2027, which blocks Graviton (t4g) savings there until then. Calendar reminders: <code>reminder_2027-03_savings_plan_renewal.ics</code>, <code>reminder_2027-07_graviton_switch.ics</code> (this folder).</td><td class="num">~40 at renewal</td><td><span class="tag plan">Plan</span></td></tr>
+  <tr><td>9</td><td><strong>GST:</strong> if the company GSTIN is set in AWS's billing tax settings, the $164/month may be claimable as input tax credit. Not visible in the data — a question for finance.</td><td class="num">up to 164</td><td><span class="tag fin">Finance</span></td></tr>
+</table>
+
+<h2 id="housekeeping">Housekeeping list (finding 7)</h2>
+<table>
+  <tr><th>Resource</th><th>Region</th><th>State</th><th>Action</th></tr>
+  <tr><td><code>vol-0b7a3dd4e909548cf</code> (50 GB gp3, encrypted)</td><td>ap-south-1</td><td>Unattached since 2026-12-03</td><td>Data disk of a CkycHost instance that Pulumi replaced 11 minutes after launch (<code>delete_on_termination=False</code> in <code>ckyc_host.py</code>). <strong>Remove — decided 2026-12-08</strong>, with a safety snapshot (A2).</td></tr>
+  <tr><td>CkycHost <code>i-0df38ef157ffca0ac</code> (t3.medium, 80 GB, Elastic IP)</td><td>ap-south-1</td><td>Stopped since 2026-12-03</td><td>Confirm it is still needed; disks + IP billed while stopped</td></tr>
+  <tr><td>irm-support-console-production-in <code>i-0954ea578a8777701</code> (40 GB)</td><td>ap-south-1</td><td>Stopped since 2026-12-04</td><td>Confirm it is still needed</td></tr>
+  <tr><td>DbCheckInstance <code>i-0ef1dd073cd3f1b13</code></td><td>ap-south-1</td><td>Running (launched 2026-12-08)</td><td>Should return to <em>stopped</em> after the backup check — kept stopped by design (<code>aws_ebs.rake</code>), not terminated</td></tr>
+  <tr><td>3 old AMIs + snapshots: <code>ami-020181b44389e8f42</code> “Prod-Redis-ES-DB” (2023-07-22), <code>ami-0de8935534661c778</code> “Prod” (2023-07-22), <code>ami-05ae94d2f08fbc6c0</code> “DB_Redis_ES_Prod” (2025-03-23)</td><td>ap-south-1</td><td>Older than 180 days; used by no instance and referenced nowhere in IRM or IRM-Infra</td><td><strong>Remove — decided 2026-12-08</strong> (A2). The weekly <code>aws:cost_cleanup_prod</code> sweep never deletes AMI-backed snapshots, so they need an explicit deregister.</td></tr>
+  <tr><td>1 target group with no load balancer</td><td>ap-south-1</td><td>Unused</td><td>Delete (free, but clutter)</td></tr>
+</table>
+
+<h2 id="rightsizing">Right-sizing — wait for the Savings Plan renewal</h2>
+<table>
+  <tr><th>Server</th><th>Type</th><th class="num">14-day avg CPU</th><th class="num">Peak</th><th>Advice</th></tr>
+  <tr><td>Observability (Mumbai)</td><td>t3.large</td><td class="num">0.8%</td><td class="num">48%</td><td>Safe to shrink to t3.medium (us-east-1 already uses t3.medium)</td></tr>
+  <tr><td>DB-Replica (Mumbai)</td><td>t3.large</td><td class="num">2.4%</td><td class="num">52%</td><td>Probably memory-bound (MySQL); check memory before changing</td></tr>
+  <tr><td>AppServer ×2 (Mumbai)</td><td>t3.large</td><td class="num">2.1–2.3%</td><td class="num">~100%</td><td>Keep — spiky load</td></tr>
+  <tr><td>DB-Redis-ES (Mumbai)</td><td>t3.large</td><td class="num">6.5%</td><td class="num">~100%</td><td>Keep</td></tr>
+  <tr><td>AppServer ×2 (us-east-1)</td><td>t3.large</td><td class="num">1.5%</td><td class="num">~100%</td><td>Keep — spiky load</td></tr>
+  <tr><td>DB-Replica (us-east-1)</td><td>t3.large</td><td class="num">1.6%</td><td class="num">47%</td><td>As Mumbai replica</td></tr>
+</table>
+<div class="note">
+  Savings Plans already cover 100% of server hours, so shrinking servers now only increases the unused commitment — the cash saving arrives when the next commitment is bought smaller. Pair right-sizing with the <strong>April 2027</strong> Compute SP renewal.
+</div>
+
+<h2 id="not-worth-it">Considered and rejected</h2>
+<p><strong>Moving backup buckets to Glacier Instant Retrieval.</strong> Glacier IR bills every object as at least 128 KB, so ~38 KB objects would cost about 3.4× more, plus about $240 per bucket in one-time transition fees. Fix finding 1 first; tiering may pay off once objects are larger.</p>
+
+<h2 id="run">Run the December changes — one task</h2>
+<p>Every AWS-side change decided this month is in <code>lib/tasks/finops/dec2026.rake</code>. It is a dry run unless <code>EXECUTE=1</code> is set, refuses to run outside the production account, and is safe to re-run: each step only does what is still left.</p>
+<pre>cd ~/work/IRM
+bundle exec rake "finops:dec2026[production.in]"             # 1. dry run — read the plan (also prints AWS Backup vault lock state)
+EXECUTE=1 bundle exec rake "finops:dec2026[production.in]"   # 2. apply
+# 3. one or two days later, once the Singapore buckets have emptied themselves:
+EXECUTE=1 bundle exec rake "finops:dec2026[production.in]"   #    deletes the empty buckets</pre>
+<p><strong>AWS Backup steps (3a, 3b) need admin credentials.</strong> The app's IAM user (<code>dev</code>) has no AWS Backup permissions — the first dry run (2026-12-08) got AccessDenied — so run those steps with an admin CLI profile. Only the AWS Backup calls use it; everything else still runs as the app keys.</p>
+<pre>aws configure sso --profile admin && aws sso login --profile admin     # once
+BACKUP_PROFILE=admin bundle exec rake "finops:dec2026[production.in]"             # dry run
+BACKUP_PROFILE=admin EXECUTE=1 bundle exec rake "finops:dec2026[production.in]"   # apply</pre>
+<table>
+  <tr><th>Step</th><th>What it does</th><th>Safety check</th></tr>
+  <tr><td>1</td><td>Deregisters the 3 old AMIs and deletes their snapshots</td><td>Skips an AMI any instance still uses, and a snapshot another AMI shares</td></tr>
+  <tr><td>2</td><td>Deletes the orphaned CkycHost disk <code>vol-0b7a3dd4e909548cf</code></td><td>Only if still unattached; takes a safety snapshot first (auto-removed after 180 days)</td></tr>
+  <tr><td>3a</td><td>Removes AWS Backup copy rules to Singapore</td><td>Other copy rules kept; prints each vault's lock state</td></tr>
+  <tr><td>3b</td><td>Deletes the S3 recovery points in Singapore vaults</td><td>Vault-Locked vaults skipped</td></tr>
+  <tr><td>3c</td><td>Removes S3 replication rules aimed at Singapore</td><td>Rules to Hyderabad / us-east-2 kept</td></tr>
+  <tr><td>3d</td><td>Empties the <code>.sg</code> buckets, deletes them once empty</td><td>Emptied by a lifecycle rule, not by bulk deletes</td></tr>
+</table>
+<p>Not in the task, on purpose: the Pulumi changes (Observability, S3 gateway endpoints — review <code>pulumi preview</code> first) and the open decisions. The task prints these at the end.</p>
+
+<h2 id="actions">Action plan</h2>
+<p>Ordered by when to do them. Each action has who decides, the exact change, the saving, and how to confirm it worked.
+<strong>Most resources are managed by Pulumi (<code>~/work/IRM-Infra</code>) — change them there, not with the AWS CLI, or the next <code>pulumi up</code> will undo the fix or report drift.</strong></p>
+
+<style>
+  .act { border: 1px solid var(--line); border-radius: 8px; padding: .2rem 1.1rem .8rem; margin: 1rem 0; }
+  .act h3 { margin: .8rem 0 .3rem; font-size: 1.05rem; }
+  .act .facts { font-size: .88rem; color: #52606d; margin: 0 0 .5rem; }
+  .act pre { background: var(--soft); border-radius: 6px; padding: .7rem .9rem; overflow-x: auto; font-size: .84rem; line-height: 1.45; }
+  h3.when { margin-top: 2rem; color: var(--accent); text-transform: uppercase; font-size: .85rem; letter-spacing: .05em; }
+</style>
+
+<h3 class="when">This week — safe, small changes</h3>
+
+<div class="act">
+  <h3>A1. Add free S3 gateway endpoints to both production VPCs <span class="tag low">Low</span></h3>
+  <p class="facts">Finding 3 · Saves ~$15–20/mo · Owner: infra · Risk: none — S3 traffic from private subnets just takes a shorter path</p>
+  <p><strong>Code written 2026-12-08</strong> in <code>IRM-Infra/network.py</code>, inside <code>create_nat_gateway()</code> — not yet applied. Private route table only: the public route table declares its routes inline, so Pulumi would keep removing the endpoint's route there (and public subnets reach S3 through the internet gateway for free). No bucket policy filters on source IP, so nothing loses access.</p>
+<pre>ec2.VpcEndpoint(f"s3-gateway-endpoint-{region}-{stack}",
+                vpc_id=vpc.id,
+                service_name=f"com.amazonaws.{region}.s3",
+                vpc_endpoint_type="Gateway",
+                route_table_ids=[private_route_table.id],
+                tags={"Name": f"s3-gateway-endpoint-{region}-{stack}"},
+                opts=pulumi.ResourceOptions(provider=provider))</pre>
+<pre>pulumi preview --stack production-ap-south-1   # expect: 1 to create, nothing else
+pulumi up      --stack production-ap-south-1
+pulumi up      --stack production-us-east-1     # after preview, same check</pre>
+  <p><strong>Check:</strong> the next run of <code>aws:finops_dump</code> shows <code>nat_bytes_14d</code> for Mumbai well below the current 38 GB; the January bill shows lower <code>APS3-NatGateway-Bytes</code> (was $20).</p>
+</div>
+
+<div class="act">
+  <h3>A2. Remove the orphaned CkycHost disk and the 3 old AMIs <span class="tag low">Low</span> <span class="tag plan">Decided</span></h3>
+  <p class="facts">Finding 7 · Saves ~$7/mo · Owner: infra · Done by <code>rake finops:dec2026</code> (steps 1–2) — see <a href="#run">Run the December changes</a></p>
+  <p>Each AMI is skipped if any instance (running or stopped) still uses it; its snapshots are deleted only if no other AMI uses them. The disk is skipped unless it is unattached, and gets a safety snapshot first — that snapshot backs no AMI, so the weekly 180-day sweep removes it on its own.</p>
+  <p><strong>Root cause:</strong> <code>ckyc_host.py</code> keeps the data disk when the instance is replaced (on purpose — it holds fund data), so every CkycHost replacement leaves a 50 GB disk behind. Check for unattached disks after each CkycHost change.</p>
+</div>
+
+<div class="act">
+  <h3>A3. Decide on the two stopped Mumbai servers <span class="tag low">Low</span></h3>
+  <p class="facts">Finding 7 · Saves ~$15/mo if retired · Owner: product + infra</p>
+  <ul>
+    <li><strong>CkycHost</strong> (<code>i-0df38ef157ffca0ac</code>, stopped since 12-03, 80 GB + Elastic IP <code>13.205.124.121</code>) — managed by <code>IRM-Infra/ckyc_host.py</code>. If it is not coming back, remove it there and run <code>pulumi up</code>, which also releases the IP.</li>
+    <li><strong>irm-support-console-production-in</strong> (<code>i-0954ea578a8777701</code>, stopped since 12-04, 40 GB) — if it is only started on demand, keep it; it costs ~$3.6/mo stopped.</li>
+  </ul>
+</div>
+
+<div class="act">
+  <h3>A4. Confirm the Hyderabad backup-xtra bucket is orphaned, then expire it <span class="tag low">Low</span></h3>
+  <p class="facts">Finding 6 · Saves ~$8/mo and stops growth · Owner: infra · Risk: verify first — it is a backup bucket</p>
+<pre># 1. Where does Mumbai's backup-xtra actually replicate to? (expect …-backup-xtra-ap-south2)
+aws s3api get-bucket-replication --bucket docs.caphive.com.production-backup-xtra \
+  --query 'ReplicationConfiguration.Rules[].Destination.Bucket'
+# 2. Is anything configured to write to the suspect bucket?
+grep -rn "ap-south-2-backup-xtra" ~/work/IRM/.env.production.in ~/work/IRM/config ~/work/IRM/lib ~/work/IRM-Infra
+# 3. Is it still growing? (flat object count over 30 days = nobody writes to it)
+aws cloudwatch get-metric-statistics --region ap-south-2 --namespace AWS/S3 --metric-name NumberOfObjects \
+  --dimensions Name=BucketName,Value=docs.caphive.com.production.ap-south-2-backup-xtra Name=StorageType,Value=AllStorageTypes \
+  --start-time $(date -u -d '-30 days' +%F) --end-time $(date -u +%F) --period 86400 --statistics Average</pre>
+  <p>If all three say “unused”: give it the same 180-day rule as its sibling (<code>irm-backup-retention-180d</code>) so it empties itself, then delete the bucket once it is empty. Deleting 328 GB of versioned objects by hand is slow and error-prone; a lifecycle rule does it for free.</p>
+</div>
+
+<div class="act">
+  <h3>A5. Make sure DbCheckInstance goes back to stopped <span class="tag low">Low</span></h3>
+  <p class="facts">Housekeeping · Avoids ~$65/mo if it were left running · Owner: whoever ran today's backup check</p>
+  <p><code>i-0ef1dd073cd3f1b13</code> (Mumbai) has been running since 2026-12-08. The us-east-1 one is correctly stopped. If the check is finished:
+  <code>aws ec2 stop-instances --region ap-south-1 --instance-ids i-0ef1dd073cd3f1b13</code></p>
+</div>
+
+<div class="act">
+  <h3>A6. Ask finance about GST input tax credit <span class="tag fin">Finance</span></h3>
+  <p class="facts">Finding 9 · Up to $164/mo recoverable · Owner: finance</p>
+  <p>Check whether AWS invoices carry the company GSTIN (Billing console → <em>Tax settings</em>). If not, add it so future invoices qualify for input tax credit.</p>
+</div>
+
+<h3 class="when">This month — needs a change and a test</h3>
+
+<div class="act">
+  <h3>B1. Cut the number of backup objects <span class="tag med">Medium</span></h3>
+  <p class="facts">Finding 1 · Saves ~$15–50/mo (S3 requests, replication, GuardDuty) · Owner: infra · Risk: touches the backup chain — prove with a DbCheckInstance restore</p>
+  <p><strong>Why there are so many objects.</strong> <code>db_backup_xtra.sh</code> runs a full backup nightly at 23:00 and an incremental <strong>every 30 minutes</strong> (49 backups/day), and uploads each with <code>xbcloud put</code>. xbcloud stores every xbstream chunk as its own S3 object, and a chunk never spans two files — so each backup becomes at least one object per table file (an incremental writes a <code>.delta</code> and a <code>.meta</code> per table, even unchanged ones). 12.4M objects over the 180-day retention ≈ 69,000/day ≈ 1,400 per backup.</p>
+
+  <h4>Option 1 — bigger chunk size: <em>not recommended</em></h4>
+  <p>The chunk size (xtrabackup <code>--read-buffer-size</code>, default 10 MB) only caps how big one object can get. It reduces objects only for files larger than 10 MB, which are a handful of large tables. The ~38 KB average shows almost all objects are small files, which stay one object each whatever the chunk size. Expected saving: close to zero. It is harmless for old backups (each chunk records its own length, so <code>xbcloud get</code> reads any mix), but there is little to gain.</p>
+
+  <h4>Option 2 — incrementals hourly instead of every 30 minutes: quick win</h4>
+  <p>Halves the object count (~$15–25/mo). It is a one-line change to the baked cron (<code>/etc/cron.d/irm-db-backup</code>, rebuilt into the DB AMI by the weekly bake). <strong>Cost: worst-case data loss on a restore (RPO) goes from 30 to 60 minutes</strong> — a business decision. No effect on old backups or the restore code.</p>
+
+  <h4>Option 3 — one S3 object per backup: biggest saving, real project</h4>
+  <p>Upload the xbstream file the script already writes as a single object (<code>aws s3 cp "$backup_file" s3://BUCKET/NAME.xbstream</code>, multipart and parallel) and restore with <code>aws s3 cp s3://BUCKET/NAME.xbstream - | xbstream -x -C "$dir"</code>. ~1,400 objects per backup become 1 (~$30–50/mo).</p>
+  <p><strong>Old backups — what has to change:</strong></p>
+  <ul>
+    <li><strong>Restores:</strong> backups are found by S3 folder (<code>…-full/</code>, <code>…-incr/</code> in <code>get_latest_full</code> / <code>get_all_incrs</code>). The restore code must read both formats until every old backup has aged out — 30 days in <code>db-backup</code>, 180 days in <code>backup-xtra</code>.</li>
+    <li><strong>Mixed chains are fine:</strong> an incremental depends on the previous backup's LSN, not on how it was stored, so a new-format incremental on an old-format full restores correctly once both readers exist. Switching just before the 23:00 full still keeps each new chain in one format.</li>
+    <li><strong>Also update:</strong> <code>rake xtrabackup:cleanup_old_backups</code> (lists folders via <code>common_prefixes</code>), <code>DbBackupFreshnessJob</code>, and the DR drill scripts — anything that lists backups by folder.</li>
+  </ul>
+  <p><strong>Recommendation:</strong> skip option 1. Measure first, then do option 2 now if a 60-minute RPO is acceptable, and option 3 as a planned change with a restore drill.</p>
+<pre># Objects in one backup (pick a real name from the bucket listing)
+aws s3api list-objects-v2 --bucket docs.caphive.com.production-backup-xtra \
+  --prefix &lt;YYYY-MM-DD_HHMMSS-incr&gt;/ --query 'length(Contents)'</pre>
+</div>
+
+<div class="act">
+  <h3>B2. Document backup copies — drop Singapore, keep AWS Backup in Mumbai <span class="tag low">Low</span> <span class="tag plan">Decided in part</span></h3>
+  <p class="facts">Finding 2 · Saves ~$22/mo · Owner: founders / compliance</p>
+  <table>
+    <tr><th>Copy</th><th>Protects against</th><th class="num">≈ $/mo</th></tr>
+    <tr><td>Versioning on the Mumbai bucket</td><td>Accidental delete / overwrite</td><td class="num">in storage</td></tr>
+    <tr><td>Replica in Hyderabad, <strong>Object Lock COMPLIANCE 30 days</strong> (decision 2026-11-08, <code>lib/dr/backup_lock.rb</code>)</td><td>Mumbai region outage; deletion by anyone — even stolen app keys or AWS root — of anything written in the last 30 days</td><td class="num">~9 + requests</td></tr>
+    <tr><td><s>Replica in Singapore (Glacier IR)</s></td><td>Both Indian regions down. <strong>Already idle:</strong> no data replicated there last month</td><td class="num">~1 → 0</td></tr>
+    <tr><td><s>AWS Backup copy in Singapore</s></td><td>As above</td><td class="num">~21 → 0</td></tr>
+    <tr><td>AWS Backup in Mumbai</td><td>Restoring the whole bucket to a past point in time; deletion of documents <em>older</em> than 30 days — <strong>but only if its vault is locked</strong></td><td class="num">~19</td></tr>
+  </table>
+  <p><strong>Decided 2026-12-08 — drop both Singapore copies:</strong></p>
+  <p>Done by <code>rake finops:dec2026</code> (step 3) — see <a href="#run">Run the December changes</a>. The task removes Singapore copy rules from the backup plans first, so no new copies arrive, then deletes the Singapore recovery points, removes any replication rules aimed at Singapore (keeping the Hyderabad ones), and empties and deletes the <code>.sg</code> buckets. A Vault-Locked vault is reported and left to expire on its schedule. Nothing in IRM-Infra or <code>aws:provision_s3_buckets</code> created these copies, so nothing will re-create them.</p>
+
+  <h4>Do we need AWS Backup at all?</h4>
+  <p><strong>Yes — keep AWS Backup in Mumbai.</strong> The Hyderabad replica with its 30-day COMPLIANCE lock covers a region outage and deletion of recent documents. But <strong>Object Lock only protects a version for 30 days after it is written</strong>: a document uploaded last year is unlocked in both Mumbai and Hyderabad, and the app's keys (S3 full access) could delete every version of it.</p>
+  <p>AWS Backup closes that gap. The first dry run of <code>finops:dec2026</code> showed that <strong>the app's IAM user has no AWS Backup permissions at all</strong> (AccessDenied on even listing plans and vaults), so stolen app keys — the main threat the lock was designed for — cannot touch the recovery points, locked vault or not. For ~$19/mo, it is the only copy of older KYC and fund documents that the app keys cannot delete.</p>
+  <p><strong>Optional extra:</strong> AWS Backup Vault Lock (compliance mode) would also protect against a compromised <em>admin</em> account. It becomes permanent after its grace period, so decide the retention first. Step 3a of <code>finops:dec2026</code>, run with <code>BACKUP_PROFILE</code>, prints whether the vault is locked today.</p>
+  <p><strong>Keep it that way:</strong> never grant the app's IAM user <code>backup:*</code> permissions — doing so would turn this copy into one the app keys can delete.</p>
+</div>
+
+<div class="act">
+  <h3>B3. Re-check the us-east-1 NAT gateway after A1 <span class="tag med">Medium</span></h3>
+  <p class="facts">Finding 4 · Saves ~$28/mo · Owner: infra</p>
+  <p>Once S3 traffic uses the gateway endpoint, little remains on this NAT (it carried 3 GB in 14 days). If the next dump confirms that, replace it in <code>network.py</code> with a small NAT instance (e.g. a t4g.nano running fck-nat). Keep Mumbai's managed NAT — it serves production and DR.</p>
+</div>
+
+<div class="act">
+  <h3>B4. Public IPs: Observability done in code, app servers later <span class="tag med">Medium</span></h3>
+  <p class="facts">Finding 5 · Saves ~$7/mo now, ~$15/mo more later · Owner: infra</p>
+  <p><strong>Observability — changed 2026-12-08 in <code>IRM-Infra/compute.py</code></strong> (not yet applied): private subnet, no public IP. Its security group allows no SSH and Grafana is reached only through the ALB, so the public IP served no purpose; outbound traffic (alerts, apt) uses the NAT. Moving subnets <strong>replaces</strong> the instance from the latest Observability AMI — dashboards come back, but Prometheus history kept on the old disk is lost.</p>
+<pre>cd ~/work/IRM-Infra
+pulumi preview --stack production-ap-south-1   # expect: Observability replaced, target-group attachment updated
+pulumi up      --stack production-ap-south-1
+pulumi up      --stack production-us-east-1     # after the same preview check</pre>
+  <p><strong>App servers — deferred.</strong> Capistrano deploys by SSH straight to their public IPs (<code>config/deploy/production_*.rb</code>, rewritten from Pulumi's <code>public_ips</code> output by <code>aws_utils.rb</code>), and there is no bastion or SSM Session Manager. Removing their IPs means moving deploys and the DR drill to SSM or a bastion first. Do it for security rather than cost: <strong>their security group allows SSH (port 22) from <code>0.0.0.0/0</code></strong>, which is the bigger issue.</p>
+</div>
+
+<h3 class="when">Calendar — dated decisions</h3>
+
+<div class="act">
+  <h3>C1. March 2027: size the Compute Savings Plan renewal <span class="tag plan">Plan</span></h3>
+  <p class="facts">Finding 8 + right-sizing · Saves ~$40/mo · Owner: founders</p>
+  <ul>
+    <li>The Compute SP ($0.38/hr) ends <strong>2027-04-05</strong>. Savings Plans do not renew automatically — without a new purchase, servers fall back to on-demand prices the next day.</li>
+    <li>Before buying: shrink Observability (Mumbai) t3.large → t3.medium and check DB-Replica memory. Then buy roughly 8% less than today, plus whatever the right-sizing removed.</li>
+    <li>Rerun <code>aws:finops_dump</code> in March so the purchase is based on current use.</li>
+    <li>Reminder: import <code>reminder_2027-03_savings_plan_renewal.ics</code> (this folder) into your calendar — 8 March 2027, alerts a week and a day before.</li>
+  </ul>
+</div>
+
+<div class="act">
+  <h3>C2. August 2027: consider Graviton when the EC2 Instance SP ends <span class="tag plan">Plan</span></h3>
+  <p class="facts">Finding 8 · Owner: infra</p>
+  <p>The EC2 Instance SP (t3, Mumbai, $0.24/hr) ends <strong>2027-08-31</strong>. Moving to t4g is ~20% cheaper per hour, but needs arm64 AMIs. Decide before then whether to rebuild the AMIs, and replace it with a Compute SP, which covers any instance family.</p>
+  <p>Reminder: import <code>reminder_2027-07_graviton_switch.ics</code> — 5 July 2027, eight weeks ahead, enough time to build and test arm64 AMIs.</p>
+</div>
+
+<div class="act">
+  <h3>C3. Monthly: rerun the dump and this review <span class="tag low">Low</span></h3>
+<pre>cd ~/work/IRM && bundle exec rake "aws:finops_dump[production.in]"   # one run covers both envs (shared account)</pre>
+  <p>Put the next report in <code>docs/finops/2027-01/</code> and compare against this one.</p>
+</div>
+
+<table>
+  <tr><th>Action</th><th class="num">Est. $/mo</th><th>When</th></tr>
+  <tr><td>A1 S3 gateway endpoints</td><td class="num">15–20</td><td>This week</td></tr>
+  <tr><td>A2–A5 housekeeping + orphaned bucket</td><td class="num">~30</td><td>This week (A2 decided)</td></tr>
+  <tr><td>A6 GST input tax credit</td><td class="num">up to 164</td><td>This week (finance)</td></tr>
+  <tr><td>B1 fewer backup objects (option 2 or 3)</td><td class="num">15–50</td><td>This month</td></tr>
+  <tr><td>B2 drop Singapore copies</td><td class="num">~22</td><td>Now (decided)</td></tr>
+  <tr><td>B3 us-east-1 NAT instance</td><td class="num">~28</td><td>This month</td></tr>
+  <tr><td>B4 Observability private (app servers later)</td><td class="num">~7 (+15)</td><td>Code ready</td></tr>
+  <tr><td>C1 smaller Savings Plan</td><td class="num">~40</td><td>April 2027</td></tr>
+  <tr><th>Total (excluding GST)</th><th class="num">~155–200</th><th></th></tr>
+</table>
+
+<h2 id="guardduty">GuardDuty on the backup buckets — keep it</h2>
+<p>GuardDuty's S3 Protection ($10/mo, 10M events) cannot exclude individual buckets; the only switch is account-wide, which would also stop watching the customer documents bucket. It does not judge the backups' contents — it watches <em>who accesses</em> them (leaked keys, unusual API calls, known-bad IPs). The xtrabackup buckets hold full copies of the production database, so they are the most valuable thing to steal in the account. Keep it on, and cut its cost through B1: fewer objects means fewer events.</p>
+
+<h2 id="decisions">Decisions log</h2>
+<table>
+  <tr><th>Date</th><th>Decision</th><th>How</th></tr>
+  <tr><td>2026-12-08</td><td>Drop both Singapore copies (AWS Backup copy + <code>.sg</code> replica buckets)</td><td><code>rake finops:dec2026</code> step 3 (B2). <strong>S3 part applied 2026-12-08:</strong> both <code>.sg</code> buckets set to empty themselves — re-run <code>EXECUTE=1</code> after 2026-12-10 to delete them. <strong>AWS Backup part pending:</strong> needs <code>BACKUP_PROFILE</code> (admin) or the console.</td></tr>
+  <tr><td>2026-12-08</td><td>Remove 3 old AMIs + snapshots and the orphaned CkycHost data disk</td><td><strong>Done 2026-12-08</strong> by <code>rake finops:dec2026</code> steps 1–2. Safety snapshot of the disk: <code>snap-00c00334fdf6226c8</code> (removed by the weekly sweep after 180 days).</td></tr>
+  <tr><td>2026-12-08</td><td>Observability: no public IP, private subnet</td><td><code>IRM-Infra/compute.py</code>, pending <code>pulumi up</code> (B4)</td></tr>
+  <tr><td>2026-12-08</td><td>Add S3 gateway endpoints (private route tables)</td><td><code>IRM-Infra/network.py</code>, pending <code>pulumi up</code> (A1)</td></tr>
+  <tr><td>2026-12-08</td><td>Keep GuardDuty S3 Protection; reduce its cost via fewer backup objects</td><td>B1</td></tr>
+  <tr><td>2026-12-08</td><td>Don't change xbcloud chunk size</td><td>B1 option 1</td></tr>
+  <tr><td>2026-12-08</td><td>Keep AWS Backup in Mumbai — the app keys have no AWS Backup permissions, so it protects documents older than the 30-day lock</td><td>B2</td></tr>
+  <tr><td>Open</td><td>Add Vault Lock to the Mumbai backup vault?</td><td>B2 — run step 3a with <code>BACKUP_PROFILE</code> to see its state</td></tr>
+  <tr><td>Open</td><td>Hourly incrementals (60-min RPO)?</td><td>B1 option 2</td></tr>
+</table>
+
+<h2 id="method">Method and limits</h2>
+<ul>
+  <li>Raw data: <code>tmp/finops_dumps/production.in/825199636520/20261208T103630Z/</code>. Rerun monthly with <code>bundle exec rake "aws:finops_dump[production.in]"</code>.</li>
+  <li>The production.in keys (IAM user <code>dev</code>) could not read RDS, Lambda, ECS/EKS/ECR, DynamoDB, KMS, Secrets Manager, Compute Optimizer, or Cost Explorer reservation/recommendation data. Cost Explorer shows <strong>$0</strong> on those services (databases run on EC2), so no spend is hidden.</li>
+  <li>Dollar figures are estimates from November 2026 Cost Explorer data and on-demand list prices; savings ranges are approximate.</li>
+</ul>
+
+<footer>Generated 2026-12-08 from a read-only AWS dump · docs/finops/2026-12/finops_review.html</footer>
+</body>
+</html>

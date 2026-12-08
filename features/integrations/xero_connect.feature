@@ -1,3 +1,4 @@
+@integrations @notification
 Feature: Xero — connect a portfolio company's books
   A founder connects through a link (no CapHive account), or an admin connects directly; Xero's
   organisations are chosen after sign-in. Run against the simulated Xero (real hosts stubbed in H4).
@@ -10,7 +11,7 @@ Feature: Xero — connect a portfolio company's books
     And my entity has portfolio companies "Rhea Tech, Orbit Labs"
 
   # H1 — Happy path: the admin sends the founder a connect link
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H1 Link sent
     When I send a simulated Xero connect link for "Rhea Tech" to "kiran@rheatech.in"
     Then I should see "Connect link sent to kiran@rheatech.in (valid until"
@@ -18,7 +19,7 @@ Feature: Xero — connect a portfolio company's books
     And the link for "Rhea Tech" was sent by Meera
 
   # H2 — Happy path: the founder connects through the link (one organisation)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H2 Founder connects
     Given a simulated Xero connect link was sent for "Rhea Tech" to "kiran@rheatech.in"
     When the founder opens the link and allows Xero with "One organisation"
@@ -28,7 +29,7 @@ Feature: Xero — connect a portfolio company's books
     And a security event "integration.connected" is recorded via the connect link
 
   # H3 — Happy path: the founder picks one of two organisations
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H3 Choose among two
     Given a simulated Xero connect link was sent for "Rhea Tech" to "kiran@rheatech.in"
     When the founder opens the link and allows Xero with "Two organisations (to try choosing)"
@@ -37,13 +38,13 @@ Feature: Xero — connect a portfolio company's books
     And "Rhea Tech" has a Xero connection to "Simulated Xero holdings", connected via the link
 
   # H4 — Happy path: an admin connects directly (Xero's real hosts stubbed)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H4 Admin connects directly
     When I connect Xero for "Rhea Tech" myself and Xero grants the organisation "Rhea Tech Pvt Ltd"
     Then "Rhea Tech" has a Xero connection to "Rhea Tech Pvt Ltd", connected by Meera
 
   # E1 — Edge case: an expired link
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E1 Expired link
     Given a simulated Xero connect link was sent for "Rhea Tech" to "kiran@rheatech.in"
     And the link is 8 days old
@@ -52,7 +53,7 @@ Feature: Xero — connect a portfolio company's books
     And "Rhea Tech" has no Xero connection
 
   # E2 — Edge case: a used link
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E2 Used link
     Given a simulated Xero connect link was sent for "Rhea Tech" to "kiran@rheatech.in"
     And the founder opened the link and allowed Xero with "One organisation"
@@ -60,7 +61,7 @@ Feature: Xero — connect a portfolio company's books
     Then the founder sees "This link has expired. Ask Alpha Capital for a new one."
 
   # E4 — Edge case: cancelled at Xero; the link still works
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E4 Cancelled at Xero
     Given a simulated Xero connect link was sent for "Rhea Tech" to "kiran@rheatech.in"
     When the founder opens the link and cancels at Xero
@@ -69,7 +70,7 @@ Feature: Xero — connect a portfolio company's books
     And the link can still be used
 
   # X1 — Error case: the organisation is already connected to another company of the firm
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X1 Organisation already connected
     Given "Orbit Labs" has a simulated Xero connection
     And a simulated Xero connect link was sent for "Rhea Tech" to "kiran@rheatech.in"

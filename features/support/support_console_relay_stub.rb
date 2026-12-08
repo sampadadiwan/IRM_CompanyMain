@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # A scripted stand-in for the relay on the support machine (design card ④), for
-# features/support_console/. Scenarios tagged @support_console point the Rails side at
+# features/ai/support_console/. Scenarios tagged @support_console point the Rails side at
 # SupportConsoleRelayStub::URL; @sync-http turns WebMock on so the stubs below answer.
 module SupportConsoleRelayStub
   URL = "http://support-relay.test"

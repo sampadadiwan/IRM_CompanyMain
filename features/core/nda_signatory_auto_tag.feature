@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+@core
 Feature: NDA Signatory Auto-Tag (Module 10)
   As a GP I want newly added investors to automatically get a default signatory
   tagged for folder NDAs, and I want the on-creation auto-tag to be scoped to

@@ -1,0 +1,229 @@
+# Browser-based step definitions for FormCustomField validation features.
+# Uses Capybara for all UI interactions.
+
+# ── Private helpers ────────────────────────────────────────────────────────────
+
+def fcv_form_type(class_name)
+  # Find or create an empty FormType for the given class — does NOT add FCFs.
+  @entity.form_types.where(name: class_name, tag: "Default").first_or_initialize.tap do |ft|
+    ft.save!(validate: false) if ft.new_record?
+  end
+end
+
+def fcv_parse_rules(rules_str)
+  return {} if rules_str.blank?
+  rules_str.split(",").each_with_object({}) do |pair, h|
+    k, v = pair.split("=", 2)
+    h[k.strip] = v.strip
+  end
+end
+
+# ── Backend setup: FCF creation ────────────────────────────────────────────────
+
+# Creates (or updates) a single persisted FCF with no constraints.
+Given('the entity has a persisted {word} FCF named {string} for {string}') do |field_type, name, class_name|
+  @form_type = fcv_form_type(class_name)
+  @fcf = @form_type.form_custom_fields
+                   .where(name: FormCustomField.to_name(name))
+                   .first_or_initialize
+  @fcf.assign_attributes(field_type: field_type,
+                          position:   @form_type.form_custom_fields.count + 1)
+  @fcf.save!
+end
+
+# Creates a persisted FCF with required: true.
+Given('the entity has a persisted {word} FCF named {string} for {string} with required true') do |field_type, name, class_name|
+  @form_type = fcv_form_type(class_name)
+  @fcf = @form_type.form_custom_fields
+                   .where(name: FormCustomField.to_name(name))
+                   .first_or_initialize
+  @fcf.assign_attributes(field_type: field_type,
+                          position:   @form_type.form_custom_fields.count + 1,
+                          required:   true)
+  @fcf.save!
+end
+
+# Creates a persisted FCF with validation_rules parsed from "key=value,..." CSV.
+Given('the entity has a persisted {word} FCF named {string} for {string} with validation_rules {string}') do |field_type, name, class_name, rules_str|
+  @form_type = fcv_form_type(class_name)
+  @fcf = @form_type.form_custom_fields
+                   .where(name: FormCustomField.to_name(name))
+                   .first_or_initialize
+  @fcf.assign_attributes(field_type:       field_type,
+                          position:         @form_type.form_custom_fields.count + 1,
+                          validation_rules: fcv_parse_rules(rules_str))
+  @fcf.save!
+end
+
+# ── Backend setup: investor creation ──────────────────────────────────────────
+
+# Builds and saves an investor linked to @form_type, bypassing custom-field
+# validation so the step works regardless of FCF required/rule settings.
+# This prevents FactoryBot.create from failing when the FormType already has
+# required custom fields.
+Given('there is a test investor') do
+  raise "Call a FCF setup step first so @form_type is defined" unless @form_type
+
+  investor_entity = FactoryBot.create(:entity,
+    name:        "Test Investor Entity #{SecureRandom.hex(4)}",
+    entity_type: "Investment Fund")
+
+  @investor = FactoryBot.build(:investor,
+    investor_entity_id: investor_entity.id,
+    entity_id:          @entity.id,
+    investor_name:      "Test Investor")
+
+  # Assign form_type so the edit page renders custom field inputs.
+  @investor.form_type          = @form_type
+  @investor.skip_cf_before_save = true  # skip both required-field and format checks
+  @investor.save!
+end
+
+# ── FCF setup UI steps ─────────────────────────────────────────────────────────
+
+When('I visit the form type edit page for {string}') do |class_name|
+  @form_type ||= @entity.form_types.where(name: class_name, tag: "Default").last
+  visit edit_form_type_path(@form_type)
+end
+
+# Opens the field's "More checks" (validation rules) in the custom form editor and keeps that block as @vr_panel for
+# the scoped assertions below. The editor shows one field at a time and fetches a field's settings when it is opened
+# (FormTypesController#field_pane), so the field is opened from the list first — in a browser: there is nothing to
+# open without JavaScript.
+When('I expand the validation rules panel for the {string} custom field') do |name|
+  fcf = @form_type.form_custom_fields.find_by!(name: FormCustomField.to_name(name))
+  pane = find(".fcf-pane[data-fcf-key='#{fcf.id}']", visible: :all)
+  find("[data-fcf-row][data-key='#{fcf.id}']").click
+  # The checks start open when the field already has a rule; only open them when closed (waits for the settings)
+  checks = pane.find("[data-fcf-checks]", visible: :all)
+  pane.find("[data-fcf-checks-toggle]").click unless checks[:class].to_s.split.include?("open")
+  @vr_panel = pane.find("[data-fcf-checks]", visible: :all)
+end
+
+# Visibility assertions driven by Stimulus fcf-setup controller.
+# All use @vr_panel (a specific Element, not an ambiguous id selector).
+
+Then('the date-range inputs should not be visible within that panel') do
+  within(@vr_panel) do
+    all(".fcf-vr-datefield", visible: :all).each do |el|
+      expect(el).not_to be_visible,
+        "Expected date-range input to be hidden for this field type but it was visible"
+    end
+  end
+end
+
+Then('the number-range inputs should be visible within that panel') do
+  within(@vr_panel) do
+    expect(page).to have_css(".fcf-vr-numberfield", visible: true)
+  end
+end
+
+Then('the number-range inputs should not be visible within that panel') do
+  within(@vr_panel) do
+    all(".fcf-vr-numberfield", visible: :all).each do |el|
+      expect(el).not_to be_visible,
+        "Expected number-range input to be hidden for this field type but it was visible"
+    end
+  end
+end
+
+Then('the text-length inputs should be visible within that panel') do
+  within(@vr_panel) do
+    expect(page).to have_css(".fcf-vr-textfield", visible: true)
+  end
+end
+
+# Fills a validation rule input by its visible label text (more stable than IDs,
+# which embed an unpredictable index in the form_custom_fields_attributes array).
+When('I fill in the {string} validation input with {string}') do |label_text, value|
+  within(@vr_panel) do
+    fill_in label_text, with: value
+  end
+end
+
+When('I save the form type') do
+  # Was sleep(1) before the reload: wait for the save's response (page_load_helpers.rb)
+  wait_for_page_after(timeout: 1) { click_on "Save" }
+  @form_type.reload
+end
+
+Then('the {string} FCF should have validation rule {string} equal to {string}') do |name, rule_key, expected|
+  fcf = @form_type.form_custom_fields.find_by!(name: FormCustomField.to_name(name))
+  fcf.reload
+  actual = (fcf.validation_rules || {})[rule_key].to_s
+  expect(actual).to eq(expected),
+    "Expected validation_rules['#{rule_key}'] = #{expected.inspect}, got #{actual.inspect}"
+end
+
+# ── Data capture browser steps ─────────────────────────────────────────────────
+
+When('I visit the investor edit page') do
+  raise "No @investor found — add 'Given there is a test investor' step" unless @investor
+  visit edit_investor_path(@investor)
+end
+
+# Sets a custom field value via JavaScript, bypassing browser-enforced HTML5
+# constraints (maxlength, min, max, pattern). Selenium's fill_in sends keystrokes
+# which ARE limited by maxlength — typing "TOOLONGVALUE" into a maxlength=5 input
+# would only commit "TOOLO", defeating the server-side validation test.
+def set_custom_field(page, field_name, value)
+  field_id = "investor_properties_#{field_name}"
+  # Strip min/max/pattern BEFORE assigning the value so Chrome's native date
+  # picker does not silently ignore out-of-range values. We do this here rather
+  # than only in I submit the investor form so the value is accepted by the DOM
+  # before any input-event handlers run. Fire 'input' afterward so any Stimulus
+  # controllers that track the field (e.g. locale-date sync) stay in sync.
+  result = page.evaluate_script(<<~JS)
+    (function() {
+      var el = document.getElementById(#{field_id.to_json});
+      if (!el) return { found: false };
+      ['min', 'max', 'minlength', 'maxlength', 'pattern'].forEach(function(attr) {
+        el.removeAttribute(attr);
+      });
+      el.value = #{value.to_json};
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      return { found: true, valueback: el.value };
+    })()
+  JS
+  raise "Custom field #{field_id} not found in DOM" unless result["found"]
+  raise "Value not accepted by browser: expected #{value.inspect}, got #{result["valueback"].inspect}" unless result["valueback"] == value
+end
+
+When('I fill in custom field {string} with {string}') do |field_name, value|
+  set_custom_field(page, field_name, value)
+end
+
+When('I clear custom field {string}') do |field_name|
+  set_custom_field(page, field_name, "")
+end
+
+When('I fill in custom field {string} with a date 1 year ago') do |field_name|
+  set_custom_field(page, field_name, (Time.zone.today - 1.year).iso8601)
+end
+
+When("I fill in custom field {string} with today's date") do |field_name|
+  set_custom_field(page, field_name, Time.zone.today.iso8601)
+end
+
+When('I submit the investor form') do
+  # Strip HTML5 constraint attributes from ALL form inputs so the browser does not
+  # block the submit. Server-side Rails validation is what's under test; client-side
+  # constraints (required, min, max, minlength, maxlength, pattern) on ANY field —
+  # including standard ones like primary_email which has required: true — would
+  # swallow the submit event and prevent Rails validation from running at all.
+  page.execute_script(<<~JS)
+    document.querySelectorAll('form input, form select, form textarea').forEach(function(el) {
+      ['required', 'min', 'max', 'minlength', 'maxlength', 'pattern'].forEach(function(attr) {
+        el.removeAttribute(attr);
+      });
+    });
+  JS
+  # Was sleep(2): wait for the response page, so the next step's "I should see ..." reads the
+  # result and not the form being left (labels like "required" are on both)
+  wait_for_page_after(timeout: 2) { click_on "Save" }
+end
+
+Then('I should see {string} on the page') do |text|
+  # Default wait (15s), not 5s: under parallel load a redirected page can take longer to render visibly
+  expect(page).to have_content(text)
+end

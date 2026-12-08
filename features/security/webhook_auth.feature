@@ -1,3 +1,4 @@
+@integrations @security @notification
 Feature: Provider webhooks prove who sent them, and a captured one cannot be replayed
   WATI (WhatsApp) and the Digio / DocuSign branches of /documents/signature_progress used to apply
   any post, so anyone could drive a user's WhatsApp agent by phone number or mark an agreement

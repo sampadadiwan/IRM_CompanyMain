@@ -1,7 +1,7 @@
 # add-support-assistant — asking and answering (card ① Chat window, card ③ Assistant): the answer runs
 # in a background job, shows the steps it took, and says which app version and data time it was based on.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H3, E2, E7, E9, E12, E40)
-@support_assistant
+@support_assistant @ai
 Feature: Support Assistant answers
 
   Background:

@@ -1,3 +1,4 @@
+@ai
 Feature: LP assistant follows the LP's visible holdings
   The LP assistant reads portfolio holdings only through the visible-holdings placeholders, filled from the same
   rule as every LP portfolio screen; a query on holdings without them is rejected.

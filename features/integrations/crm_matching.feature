@@ -1,3 +1,4 @@
+@integrations
 Feature: Matches and the review list
   Investors paired with Salesforce Accounts by a person; won opportunities wait for Accept or Dismiss.
   Run against the simulated Salesforce.
@@ -11,7 +12,7 @@ Feature: Matches and the review list
     And my entity has a simulated Salesforce connection
 
   # H3 — Happy path: suggestions, then Confirm
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H3 Suggest and confirm
     When I open the Matches tab of the Salesforce connection
     And I click Suggest matches
@@ -21,7 +22,7 @@ Feature: Matches and the review list
     And 20 investors are matched to Salesforce Accounts
 
   # E27 — Edge case: in a real browser, the message after an in-page action is shown (Turbo stream)
-  @integrations
+  @integration_stubs
   Scenario: E27 Messages after in-page actions
     When I open the Matches tab of the Salesforce connection in the browser
     And I click Suggest matches
@@ -30,7 +31,7 @@ Feature: Matches and the review list
     And the matches grid shows 20 "Matched"
 
   # H4 — Happy path: pick an Account by searching
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H4 Pick an Account
     Given the Salesforce org has an Account "Showcase LP 01 Pvt Ltd"
     When I search Salesforce Accounts for "Showcase LP 01 Pvt" on "Showcase LP 01"'s row
@@ -39,7 +40,7 @@ Feature: Matches and the review list
     And "Showcase LP 01" is matched to the Account "Showcase LP 01 Pvt Ltd"
 
   # E9 — Edge case: an ambiguous name isn't suggested
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E9 Ambiguous name
     Given the Salesforce org has an Account "Showcase LP 02"
     When I open the Matches tab of the Salesforce connection
@@ -47,7 +48,7 @@ Feature: Matches and the review list
     Then "Showcase LP 02" is not suggested
 
   # E10 — Edge case: unmatching stops sending
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E10 Unmatch stops sending
     Given all showcase LPs are matched to their Salesforce Accounts
     When I unmatch "Showcase LP 20"
@@ -55,7 +56,7 @@ Feature: Matches and the review list
     Then the newest delivery is "Delivered" with 19 sent and detail "1 not matched"
 
   # X5 — Error case: an Account already matched to another investor
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X5 Account already matched
     Given all showcase LPs but "Showcase LP 02" are matched to their Salesforce Accounts
     When I search Salesforce Accounts for "Showcase LP 01" on "Showcase LP 02"'s row
@@ -63,7 +64,7 @@ Feature: Matches and the review list
     Then I should see "That Salesforce Account is already matched to Showcase LP 01."
 
   # H5 — Happy path: a won opportunity appears in Review
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H5 Item appears
     Given the Salesforce opportunity "Zeta — Fund II" is Closed Won
     When a Salesforce pass runs
@@ -71,7 +72,7 @@ Feature: Matches and the review list
     Then I see the review item "Zeta — Fund II" for "Zeta Capital"
 
   # H6 — Happy path: accept as a new investor
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H6 Accept as new investor
     Given the Salesforce opportunity "Zeta — Fund II" is Closed Won
     And a Salesforce pass ran
@@ -83,7 +84,7 @@ Feature: Matches and the review list
     And "Zeta Capital" is matched to the Account "Zeta Capital"
 
   # H7 — Happy path: accept onto an existing investor
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H7 Accept onto an existing investor
     Given the Salesforce has a won opportunity "LP 03 top-up" for the Account "Showcase LP 03"
     And a Salesforce pass ran
@@ -92,7 +93,7 @@ Feature: Matches and the review list
     And "Showcase LP 03" is matched to the Account "Showcase LP 03"
 
   # E11 — Edge case: fetched twice, listed once
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E11 Fetched twice, listed once
     Given the Salesforce opportunity "Zeta — Fund II" is Closed Won
     When a Salesforce pass runs
@@ -100,7 +101,7 @@ Feature: Matches and the review list
     Then the review list holds 1 item
 
   # E12 — Edge case: a dismissed item stays dismissed when unchanged
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E12 Dismissed stays dismissed
     Given the Salesforce opportunity "Zeta — Fund II" is Closed Won
     And a Salesforce pass ran
@@ -110,7 +111,7 @@ Feature: Matches and the review list
     Then the review item "Zeta — Fund II" is "dismissed" by Meera
 
   # E13 — Edge case: a dismissed item returns when its amount changes
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E13 Dismissed returns on change
     Given the Salesforce opportunity "Zeta — Fund II" is Closed Won
     And a Salesforce pass ran
@@ -120,7 +121,7 @@ Feature: Matches and the review list
     Then the review item "Zeta — Fund II" is "pending"
 
   # E14 — Edge case: a change after accept is flagged, the commitment unchanged
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E14 Changed after accept
     Given the Salesforce opportunity "Zeta — Fund II" is Closed Won
     And a Salesforce pass ran
@@ -132,7 +133,7 @@ Feature: Matches and the review list
     And "Zeta Capital"'s commitment "ZETA-01" is still 20000000
 
   # X6 — Error case: the commitment's own rules refuse (folio already used)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X6 Folio already used
     Given the Salesforce opportunity "Zeta — Fund II" is Closed Won
     And a Salesforce pass ran
@@ -142,7 +143,7 @@ Feature: Matches and the review list
     And the review item "Zeta — Fund II" is "pending"
 
   # X14 — Error case: the opportunity is already linked to another commitment (a message, not an error page)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X14 Opportunity already linked
     Given the Salesforce has a won opportunity "LP 03 top-up" for the Account "Showcase LP 03"
     And a Salesforce pass ran

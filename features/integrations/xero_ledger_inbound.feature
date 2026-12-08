@@ -1,3 +1,4 @@
+@integrations
 Feature: Xero · fund books — From Xero
   Each closed month's movements of the From Xero accounts become one ledger journal, balanced against the clearing
   account and waiting for a second person's approval. Later changes in Xero update a waiting journal, or add a
@@ -15,14 +16,14 @@ Feature: Xero · fund books — From Xero
     And the Xero books are mapped: "404" From Xero to "Professional fees", "270" From Xero to "Interest income"
 
   # H3 — Happy path: one balanced journal per month, approved by someone else
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H3 Monthly journal
     When the Xero sync runs
     Then last month's Xero journal waits for approval with lines "Professional fees=50,000, Interest income=8,000, Xero clearing=42,000"
     And Meera can't approve it and Ravi can
 
   # E2 — Edge case: a waiting journal is updated in place
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E2 Waiting journal updated
     Given the Xero sync runs
     And Xero account "404" has "55,000" last month
@@ -31,7 +32,7 @@ Feature: Xero · fund books — From Xero
     And last month's Xero journal waits for approval with lines "Professional fees=55,000, Interest income=8,000, Xero clearing=47,000"
 
   # E3 — Edge case: after approval, only the difference
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E3 Correction after approval
     Given the Xero sync runs
     And the Xero journal for last month is approved by Ravi
@@ -40,7 +41,7 @@ Feature: Xero · fund books — From Xero
     Then a correction journal "C1" waits with lines "Professional fees=5,000, Xero clearing=5,000"
 
   # E4 — Edge case: nothing changed, nothing written
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E4 Nothing changed
     Given the Xero sync runs
     When the Xero sync runs again
@@ -48,21 +49,21 @@ Feature: Xero · fund books — From Xero
     And the newest Xero sync wrote 0
 
   # E5 — Edge case: months before the ledger go-live are never synced
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E5 Before go-live
     Given Xero has amounts for "404" before the ledger go-live
     When the Xero sync runs
     Then no Xero journal is dated before the ledger go-live
 
   # E6 — Edge case: an unmapped account never moves
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E6 Unmapped account
     When the Xero sync runs
     Then Xero account "412" is Not mapped
     And last month's Xero journal waits for approval with lines "Professional fees=50,000, Interest income=8,000, Xero clearing=42,000"
 
   # X5 — Error case: Xero refuses CapHive's access
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X5 Access refused
     Given a fault "refused" is set for "every" call
     When the Xero sync runs

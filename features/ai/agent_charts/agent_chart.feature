@@ -1,3 +1,4 @@
+@ai
 Feature: Agent Charts
   As a fund manager
   I want to create and manage AI-generated Chart.js charts

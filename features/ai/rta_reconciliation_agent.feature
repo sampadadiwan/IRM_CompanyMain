@@ -1,3 +1,4 @@
+@ai
 Feature: RTA Reconciliation Agent
   As a fund operations admin I want an RtaReconciliationAgent that accepts an uploaded
   RTA unit statement PDF and reconciles its figures against CapHive's capital_commitments

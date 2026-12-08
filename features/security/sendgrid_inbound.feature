@@ -1,4 +1,4 @@
-@security @sendgrid_inbound @rack_test
+@security @sendgrid_inbound @rack_test @integrations @notification
 Feature: SendGrid inbound email - 2026-10 security review (H2)
   SendGrid Inbound Parse posts every email sent to an owner address (<type>.<id>@...) to
   /incoming_emails/sendgrid, which files it - with its attachments - against that owner. The webhook

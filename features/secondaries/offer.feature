@@ -1,3 +1,4 @@
+@secondaries @import @notification
 Feature: Offer
   Can create and view a offers as a company employee
 

@@ -1,3 +1,4 @@
+@funds @api
 Feature: Fund unit settings JSON — read back each class's fees (G45)
   A FundUnitSetting import writes one row per unit class (management fee, set-up fee, carry, GP units, ISIN).
   API callers read them back with GET /fund_unit_settings.json, filtered by fund or by the upload that wrote them.

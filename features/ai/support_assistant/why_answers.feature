@@ -1,7 +1,7 @@
 # add-support-assistant — "why" answers built on the new lookups (phases 5–6), through the real window:
 # the assistant reads the firm's records with the same MCP tools an external client gets.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H25, H31)
-@support_assistant
+@support_assistant @ai
 Feature: Support Assistant why answers
 
   Background:

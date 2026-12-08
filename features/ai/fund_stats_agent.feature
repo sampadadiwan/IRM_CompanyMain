@@ -1,3 +1,4 @@
+@ai
 Feature: Fund Stats Agent
   The Fund Stats Agent emails each fund's statistics for the current period. The funds list's
   "Run Fund Stats Agent" button used to run for no fund at all (it sent the firm's id with no

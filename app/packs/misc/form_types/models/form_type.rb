@@ -4,6 +4,31 @@ class FormType < ApplicationRecord
   # These models can have multiple form types attached to them, so when we upload the data we cannot auto create the form types
   MULTIPLE_FORM_TYPES_ALLOWED = %w[CapitalCommitment InvestorKyc IndividualKyc NonIndividualKyc Offer Interest SupportAgent].freeze
 
+  # The tag a new form type gets (FormTypesController#new) and the one the screens show for a blank tag
+  DEFAULT_TAG = "Default".freeze
+
+  # The form type a blank Form Tag means, among the form types of ONE kind (same name, same entity):
+  #  - exactly one → that one, whatever its tag (nothing to choose)
+  #  - several     → the one tagged Default
+  #  - otherwise   → nil, and the caller decides (an import refuses the row; onboarding keeps its fallback)
+  # Shared by the Excel imports (ImportUtil#form_type_without_tag) and Onboard Stakeholder
+  # (InvestorOnboard#create_kyc), so a blank tag means the same form everywhere.
+  def self.for_blank_tag(form_types)
+    # Materialise once: the caller may pass a relation or an already-loaded array
+    form_types = form_types.to_a
+    # Only one form of this kind: a blank tag can only mean it
+    return form_types.first if form_types.one?
+
+    # Several: a blank tag means the Default one
+    form_types.detect(&:default_tag?)
+  end
+
+  # True for the Default form type. tag is NOT NULL with a "Default" column default, so it is never blank;
+  # the comparison ignores case and stray spaces from a hand-typed tag.
+  def default_tag?
+    tag.to_s.strip.casecmp?(DEFAULT_TAG)
+  end
+
   belongs_to :entity
 
   validates :name, :tag, presence: true

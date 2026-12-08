@@ -1,3 +1,4 @@
+@core @notification
 Feature: Email bounce and complaint detection & reporting
   Notifier-driven emails are tagged for SES bounce/complaint tracking. SES reports bounces
   and complaints back via SNS, which are recorded and shown in a scoped report, with a

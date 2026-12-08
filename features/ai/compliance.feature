@@ -1,3 +1,4 @@
+@ai
 Feature: Compliance
   Compliance tests for error rates
 

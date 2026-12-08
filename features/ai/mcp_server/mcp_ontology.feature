@@ -1,3 +1,4 @@
+@ai
 Feature: MCP tool surfaces are generated from the ontology and match their models
   As an external AI client querying CapHive over MCP
   I want the tools' advertised attributes to match what the models actually support

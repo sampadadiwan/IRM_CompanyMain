@@ -1,3 +1,4 @@
+@integrations
 Feature: Instant sync — the CRM tells CapHive to fetch now
   A company admin turns on Instant sync for a CRM connection and gets a push address and a token, shown once. The
   CRM's own automation posts to it when something changes, and CapHive fetches within a minute. The push is only a
@@ -11,7 +12,7 @@ Feature: Instant sync — the CRM tells CapHive to fetch now
     And my entity has a simulated "salesforce" connection
 
   # H1 — Happy path: Turn on shows the address, the token once and the CRM's steps
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H1 Turn on
     When I turn on Instant sync
     Then I see the push address and a token starting "chpush_"
@@ -20,7 +21,7 @@ Feature: Instant sync — the CRM tells CapHive to fetch now
     Then the token is no longer shown
 
   # H2 — Happy path: a push fetches at once
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H2 Push
     Given Instant sync is on
     When the CRM pushes with the token
@@ -29,21 +30,21 @@ Feature: Instant sync — the CRM tells CapHive to fetch now
     And the Instant sync tab says "1 push"
 
   # E1 — Edge case: a burst of pushes is one fetch now and one a minute later
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E1 Burst
     Given Instant sync is on
     When the CRM pushes 5 times within a minute
     Then 1 fetch was started at once and 1 a minute later
 
   # E2 — Edge case: Authorization: Bearer works too
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E2 Bearer token
     Given Instant sync is on
     When the CRM pushes with the token as a Bearer token
     Then the push is answered 202 "syncing"
 
   # E3 — Edge case: paused — accepted, nothing fetched
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E3 Paused
     Given Instant sync is on
     And that connection is "paused"
@@ -52,7 +53,7 @@ Feature: Instant sync — the CRM tells CapHive to fetch now
     And the connection has 0 "Sync (instant)" entries
 
   # E4 — Edge case: a new token replaces the old one
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E4 New token
     Given Instant sync is on
     When I issue a new Instant sync token
@@ -62,7 +63,7 @@ Feature: Instant sync — the CRM tells CapHive to fetch now
     Then the push is answered 202 "syncing"
 
   # H3 — Happy path: Turn off — pushes are refused, the hourly sync carries on
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H3 Turn off
     Given Instant sync is on
     When I turn off Instant sync
@@ -70,7 +71,7 @@ Feature: Instant sync — the CRM tells CapHive to fetch now
     Then the push is answered 401
 
   # E5 — Edge case: only CRMs that can push have the tab
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E5 No tab for Slack
     Given my entity has a simulated "slack" connection
     When I open that connection

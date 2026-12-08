@@ -7,9 +7,9 @@ this fix.
 
 - **Rule code:** `CapitalCommitment#templates` — `app/packs/funds/capital_commitments/models/concerns/commitment_documents.rb`
 - **Bulk twin (same answer, fewer queries):** `CommitmentTemplateResolver` — `app/packs/funds/capital_commitments/services/commitment_template_resolver.rb`
-- **Tests:** `features/fund/commitment_template_override.feature` (CO-*, end to end through the screens — except
+- **Tests:** `features/funds/commitments/commitment_template_override.feature` (CO-*, end to end through the screens — except
   CO-H5 / CO-X2, which drive the notice jobs directly because no screen sends a picked notice template),
-  `features/fund/commitment_template_resolver.feature` (TR-*, rule + bulk/single parity)
+  `features/funds/commitments/commitment_template_resolver.feature` (TR-*, rule + bulk/single parity)
 
 ---
 
@@ -98,7 +98,7 @@ flowchart TD
 
 ## 4. Worked examples
 
-Each example names the feature scenario that proves it (`features/fund/commitment_template_override.feature`).
+Each example names the feature scenario that proves it (`features/funds/commitments/commitment_template_override.feature`).
 
 ### Bug 1 — CO-H1: statement from an overridden template on the commitment page
 

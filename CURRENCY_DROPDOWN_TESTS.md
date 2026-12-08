@@ -4,7 +4,7 @@
 Created comprehensive Cucumber feature tests and step definitions for the `show_currency_filter` metadata parameter across three dashboard widgets.
 
 ## Feature File
-**Location**: `/home/anios/IRM/features/fund/currency_dropdown_visibility.feature`
+**Location**: `/home/anios/IRM/features/funds/currency_dropdown_visibility.feature`
 
 ### Test Scenarios (6 total)
 
@@ -24,7 +24,7 @@ Created comprehensive Cucumber feature tests and step definitions for the `show_
 - **Selector**: `select[id^="valuation_currency_select"]`
 
 ## Step Definitions
-**Location**: `/home/anios/IRM/features/step_definitions/currency_dropdown_steps.rb`
+**Location**: `/home/anios/IRM/features/step_definitions/funds/currency_dropdown_steps.rb`
 
 ### New Steps Added
 
@@ -63,33 +63,33 @@ metadata: "{report_id: #{@valuation_report.id}, show_currency_filter: true}"
 
 ### Dry Run (verify step definitions)
 ```bash
-bundle exec cucumber features/fund/currency_dropdown_visibility.feature --dry-run
+bundle exec cucumber features/funds/currency_dropdown_visibility.feature --dry-run
 ```
 
 ### Run All Scenarios
 ```bash
-bundle exec cucumber features/fund/currency_dropdown_visibility.feature
+bundle exec cucumber features/funds/currency_dropdown_visibility.feature
 ```
 
 ### Run Specific Scenarios
 ```bash
 # Fund Ratios - show dropdown
-bundle exec cucumber features/fund/currency_dropdown_visibility.feature:9
+bundle exec cucumber features/funds/currency_dropdown_visibility.feature:9
 
 # Fund Ratios - hide dropdown
-bundle exec cucumber features/fund/currency_dropdown_visibility.feature:19
+bundle exec cucumber features/funds/currency_dropdown_visibility.feature:19
 
 # Portfolio Stats - show dropdown
-bundle exec cucumber features/fund/currency_dropdown_visibility.feature:29
+bundle exec cucumber features/funds/currency_dropdown_visibility.feature:29
 
 # Portfolio Stats - hide dropdown
-bundle exec cucumber features/fund/currency_dropdown_visibility.feature:37
+bundle exec cucumber features/funds/currency_dropdown_visibility.feature:37
 
 # Valuations - show dropdown
-bundle exec cucumber features/fund/currency_dropdown_visibility.feature:45
+bundle exec cucumber features/funds/currency_dropdown_visibility.feature:45
 
 # Valuations - hide dropdown
-bundle exec cucumber features/fund/currency_dropdown_visibility.feature:53
+bundle exec cucumber features/funds/currency_dropdown_visibility.feature:53
 ```
 
 ## Implementation Notes
@@ -123,7 +123,7 @@ Each scenario creates:
 To run the tests:
 ```bash
 cd /home/anios/IRM
-bundle exec cucumber features/fund/currency_dropdown_visibility.feature
+bundle exec cucumber features/funds/currency_dropdown_visibility.feature
 ```
 
 Expected behavior:

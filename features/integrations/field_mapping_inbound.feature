@@ -1,3 +1,4 @@
+@integrations
 Feature: Field mapping — won deals in
   An admin chooses which deals count as won and which fields fill a draft commitment in Review.
   Worked examples: openspec/changes/integration-field-mapping/business-rules.md § 4
@@ -10,7 +11,7 @@ Feature: Field mapping — won deals in
     And my entity has a simulated Salesforce connection
 
   # H6 — Happy path: the fund's own amount field
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H6 Their amount field
     Given a Salesforce opportunity "Horizon Capital — Fund I" at stage "Closed Won" with "Commitment_Amount__c" 30000000
     When I set the won deals' amount to "Commitment_Amount__c" on the Fields tab
@@ -19,7 +20,7 @@ Feature: Field mapping — won deals in
     Then the review item "Horizon Capital — Fund I" has the amount 30000000
 
   # E7 — Edge case: the fund's own won stage
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E7 Their won rule
     Given a Salesforce opportunity "Horizon Capital — Fund I" at stage "Signed" with "Commitment_Amount__c" 30000000
     And a Salesforce opportunity "Old Deal — Fund I" at stage "Closed Won" with "Commitment_Amount__c" 10000000
@@ -28,14 +29,14 @@ Feature: Field mapping — won deals in
     Then the review list holds "Horizon Capital — Fund I" and not "Old Deal — Fund I"
 
   # X10 — Error case: a field the object doesn't have
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X10 Unreadable field
     When I set the won deals' amount to "Nope__c" on the Fields tab
     Then I should see "Nope__c isn't a field of Opportunity"
     And the won deals still use CapHive's defaults
 
   # X11 — Error case: a checkbox won field with a value that isn't true or false
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X11 Checkbox won value
     When I set the won deals to "IsWon" = "Won!" on the Fields tab
     Then I should see "IsWon is a checkbox; its value is true or false"

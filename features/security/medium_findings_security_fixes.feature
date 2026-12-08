@@ -1,3 +1,4 @@
+@core @security
 Feature: Medium security fixes (M2, M3, M5)
   As a security-conscious system
   I want document-share tokens to expire, the doc-share index to be tenant-scoped,

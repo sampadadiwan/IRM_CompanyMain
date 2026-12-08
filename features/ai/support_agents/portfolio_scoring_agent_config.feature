@@ -1,3 +1,4 @@
+@ai
 Feature: Portfolio Scoring Agent configuration health check
   As a fund manager
   I want misconfigured skill files surfaced on the agent page

@@ -1,3 +1,4 @@
+@funds @api
 Feature: Calls and distributions in bulk, and the fields to confirm them (phase 10)
   Approve / allocate units for many calls and approve / redeem units for many distributions in one
   request — each exactly as its single button, with the same permission — and read back what happened:

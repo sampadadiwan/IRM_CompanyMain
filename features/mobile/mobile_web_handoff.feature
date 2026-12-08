@@ -1,6 +1,6 @@
 # LP mobile app — opening a website page from the app, already signed in (design card ⑦).
 # Worked examples: openspec/changes/lp-mobile-app/design.md#worked-examples
-@cross-region-cache @rack_test
+@cross-region-cache @rack_test @mobile
 Feature: LP mobile app website hand-off
 
   Background:

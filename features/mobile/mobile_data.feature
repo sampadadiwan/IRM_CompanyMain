@@ -2,7 +2,7 @@
 # .json endpoints with its phone token wherever they exist; only Home, the LP document list and
 # /me are mobile endpoints.
 # Worked examples: openspec/changes/lp-mobile-app/design.md#worked-examples
-@cross-region-cache
+@cross-region-cache @mobile @notification
 Feature: LP mobile app data
 
   Background:

@@ -72,7 +72,7 @@
 
 ## Test Results (Cucumber)
 
-All identified edge cases have been implemented in `features/admin/support_client_mapping_edge_cases.feature` and are passing.
+All identified edge cases have been implemented in `features/ops/admin/support_client_mapping_edge_cases.feature` and are passing.
 
 ### Verified Scenarios:
 - [x] **Locked-In User**: Confirmed `revert` raises "Cannot revert a disabled mapping" if mapping is disabled while switched.

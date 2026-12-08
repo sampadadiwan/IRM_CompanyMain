@@ -1,3 +1,4 @@
+@ai
 Feature: The compliance assistant's data tools reject what they cannot safely run
   As a fund manager running AI compliance rules
   I want the assistant's data tools to refuse arguments they cannot execute safely

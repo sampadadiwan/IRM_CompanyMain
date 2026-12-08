@@ -1,5 +1,5 @@
 # Worked examples X10–X12, X16–X18 — openspec/changes/grid-columns-inline-settings/business-rules.md#3-custom-fields-on-record-pages--phase-4
-@rack_test @security
+@rack_test @security @core
 Feature: Custom fields in place — access
   Only a company admin of the firm, not acting as an investor, may open or save a record type's custom fields from a
   record's page. Direct requests are refused the same way; a save changes nothing but the panel's field settings.

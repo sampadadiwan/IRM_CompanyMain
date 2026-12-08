@@ -1,3 +1,4 @@
+@integrations
 Feature: Field mapping — defaults keep today's behaviour
   Without a saved mapping, a Salesforce connection sends, matches and fetches exactly as before, and the
   change doesn't resend anything. Worked examples: openspec/changes/integration-field-mapping/business-rules.md § 1
@@ -11,14 +12,14 @@ Feature: Field mapping — defaults keep today's behaviour
     And all showcase LPs are matched to their Salesforce Accounts
 
   # H1 — Happy path: no mapping, today's object and fields
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H1 No mapping, today's fields
     When I click "Send all figures" on the Salesforce connection
     Then the newest delivery is "Delivered" with 20 sent
     And the simulated Salesforce has 20 "CapHive_Commitment__c" records with today's 11 fields
 
   # E1 — Edge case: records sent before field mapping existed aren't sent again
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E1 Upgrade doesn't resend
     Given all figures were sent the way they were before field mapping existed
     When I click "Send all figures" on the Salesforce connection

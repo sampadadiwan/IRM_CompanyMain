@@ -1,3 +1,4 @@
+@reports @security
 Feature: Company report address removed - 2026-10 security review (H16)
   /entities/:id/report rendered any entities/ template named in its report parameter behind an
   always-true policy, so any signed-in user could render another company's edit form with its tax id

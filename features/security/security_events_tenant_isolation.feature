@@ -1,4 +1,4 @@
-@security @rack_test
+@security @rack_test @core
 Feature: Security Events — who may see which firm's events (OWASP 2026-11 M11)
   The security event trail is firm-scoped by the policy alone: a company admin sees their own firm, CapHive support
   the firms they support while support is switched on, CapHive super users everything — including failures on

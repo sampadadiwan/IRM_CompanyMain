@@ -3,7 +3,7 @@
 # Artha's users must not reach Zeta's reports, companies, folders or templates. Section and collated
 # HTML is sanitized by AiReportHtml when stored, when shown and when returned as JSON.
 # Worked examples: docs/security/security_review_2026_10.md (## C3 — AI Portfolio Reports)
-@security @rack_test
+@security @rack_test @reports
 Feature: AI Portfolio Reports stay inside the firm that owns the portfolio company
 
   Background:

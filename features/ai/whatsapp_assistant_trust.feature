@@ -1,4 +1,4 @@
-@whatsapp_assistant_trust
+@whatsapp_assistant_trust @ai @notification
 Feature: WhatsApp answers the person holding the phone, as they set it up
   As an investor with one or more CapHive logins on my phone number
   I want the WhatsApp assistant to answer only when I have switched WhatsApp on, across all my logins

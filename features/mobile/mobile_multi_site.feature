@@ -3,7 +3,7 @@
 #
 # The suite stands in for two regions in one process (cross_region_steps.rb): a link is minted
 # with CURRENT_SITE=IN and redeemed after switching CURRENT_SITE to US.
-@cross-region-cache @cross-region-issuance
+@cross-region-cache @cross-region-issuance @mobile
 Feature: LP mobile app across regions and fund managers
 
   Background:
