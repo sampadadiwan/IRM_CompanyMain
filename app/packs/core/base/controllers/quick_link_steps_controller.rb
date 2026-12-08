@@ -3,7 +3,10 @@ class QuickLinkStepsController < ApplicationController
 
   # GET /quick_link_steps or /quick_link_steps.json
   def index
-    @quick_link_steps = policy_scope(QuickLinkStep)
+    # quick_link_steps has no entity_id column, so policy_scope(QuickLinkStep) (the default
+    # BaseScope#resolve filters on entity_id) raised "Unknown column". A step is listed exactly when
+    # its quick link is: scope through QuickLinkPolicy::Scope.
+    @quick_link_steps = QuickLinkStep.where(quick_link_id: policy_scope(QuickLink).select(:id))
   end
 
   # GET /quick_link_steps/1 or /quick_link_steps/1.json

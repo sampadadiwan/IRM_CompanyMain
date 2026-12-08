@@ -139,6 +139,8 @@ class DocumentsController < ApplicationController
   end
 
   def investor
+    # Every link here passes entity_id; without it the page raised NoMethodError on nil (500) - 400 instead
+    params.require(:entity_id)
     if params[:entity_id].present?
       @entity = Entity.find(params[:entity_id])
       @documents = Document.for_investor(current_user, @entity)

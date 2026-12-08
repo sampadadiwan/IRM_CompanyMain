@@ -12,6 +12,8 @@ class StockAdjustmentsController < ApplicationController
 
   # GET /stock_adjustments/new
   def new
+    # Every link here passes portfolio_company_id; without it the page raised NoMethodError on nil (500) - 400 instead
+    params.require(:portfolio_company_id)
     @stock_adjustment = StockAdjustment.new
     @stock_adjustment.entity_id = current_user.entity_id
     @stock_adjustment.user_id = current_user.id

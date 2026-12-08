@@ -207,6 +207,11 @@ module DocumentHelper
     if belongs_to_entity_id?(current_user, entity_id) && current_user.has_cached_role?(:company_admin)
       folders = if params[:folder_id].present?
                   Folder.find(params[:folder_id]).subtree.includes(:nda_config).order(:name).arrange
+                elsif entity.nil?
+                  # No folder and no entity (DocumentsController#folder without a folder_id): nothing to
+                  # root the tree at - an empty tree, as the documents list there is empty too
+                  # (Document.none), instead of NoMethodError on nil.root_folder
+                  {}
                 else
                   entity.root_folder.subtree.includes(:nda_config).order(:name).arrange
                 end

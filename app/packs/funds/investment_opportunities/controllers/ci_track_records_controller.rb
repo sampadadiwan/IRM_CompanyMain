@@ -3,7 +3,9 @@ class CiTrackRecordsController < ApplicationController
 
   # GET /ci_track_records or /ci_track_records.json
   def index
-    @ci_track_records = CiTrackRecord.all
+    # CiTrackRecord.all skipped the policy scope, so verify_policy_scoped raised (500) on every
+    # visit; the user's own firm's records, via CiTrackRecordPolicy::Scope
+    @ci_track_records = policy_scope(CiTrackRecord)
   end
 
   # GET /ci_track_records/1 or /ci_track_records/1.json
