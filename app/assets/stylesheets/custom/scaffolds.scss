@@ -1702,6 +1702,12 @@ button:disabled {
   }
 }
 
+/* A custom field's "Additional information" (FormTypeHelper#custom_field_info_icon): plain text, so its own line
+   breaks are kept */
+.field-info-tooltip .tooltip-inner {
+  white-space: pre-line;
+}
+
 #portfolioReportTabs {
   .ms-3{
     color: black !important;

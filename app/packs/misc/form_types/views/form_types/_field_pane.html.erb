@@ -1,0 +1,12 @@
+<%#
+  One field's settings, fetched by the custom form editor when the field is opened (FormTypesController#field_pane).
+  Named exactly as the edit page names them — form_type[form_custom_fields_attributes][<field id>][…] — so Save sends
+  one entry per field, as before. No form tag and no id input: the pane already holds the field's id.
+
+  Locals: form_type, fcf
+%>
+<%= fields(model: form_type) do |form| %>
+  <%= form.fields_for :form_custom_fields, fcf, child_index: fcf.id, include_id: false do |f| %>
+    <%= render "form_types/form_custom_field_body", f:, form_type: %>
+  <% end %>
+<% end %>

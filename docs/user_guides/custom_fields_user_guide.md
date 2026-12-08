@@ -200,6 +200,7 @@ Click a field in the list to open its settings on the right. They are in four se
 | 4 · When it shows | **On … of the form** | Which page of a multi-step form the field is on — Step 1, 2, 3, or Steps 4–9 (extra, KYC only). "Step 3 (Default)" puts it on the last fixed page. Single-page forms ignore this. |
 | | **Only when** | Conditional visibility as one sentence: *Only when [field] [is] [value]*. See [Conditional Visibility](#conditional-visibility). |
 | | **Visible to** | *Everyone*, or *Only these users…* picked from your company's users. See [Showing a Field to Specific Users](#showing-a-field-to-specific-users). |
+| Below the sections | **More information about this field** | Optional plain text, shown when someone hovers the ⓘ beside the field's label on the form. Use it for guidance too long for **Help text** (which sits under the field). Line breaks are kept; formatting such as bold or links is not — anything typed shows exactly as typed. Opens by itself when the field already has some. |
 
 ---
 

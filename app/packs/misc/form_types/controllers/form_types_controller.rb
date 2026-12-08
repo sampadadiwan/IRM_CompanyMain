@@ -1,5 +1,5 @@
 class FormTypesController < ApplicationController
-  before_action :set_form_type, only: %i[show edit update destroy clone rename_fcf configure_grids add_regulatory_fields generate_upload_xlsx edit_step_labels update_step_labels]
+  before_action :set_form_type, only: %i[show edit update destroy clone rename_fcf configure_grids add_regulatory_fields generate_upload_xlsx edit_step_labels update_step_labels field_pane]
 
   # GET /form_types or /form_types.json
   def index
@@ -72,6 +72,20 @@ class FormTypesController < ApplicationController
   # GET /form_types/1/edit
   def edit
     @bread_crumbs = { 'Custom Forms': form_types_path, "#{@form_type.name} #{@form_type.tag}": form_type_path(@form_type), Edit: nil }
+  end
+
+  # GET /form_types/1/field_pane/:field_id — one field's settings for the custom form editor, fetched when the field is
+  # opened. The edit page ships only the list and each field's position and step: rendering every field's settings up
+  # front made large KYC forms (236+ fields) take ~25 s to open. The inputs are named exactly as the edit page names
+  # them (child index = the field's id), so Save submits the same params as before.
+  def field_pane
+    # From the form type's loaded fields (set_form_type), so the field's form_type is the same object: no extra query
+    @form_custom_field = @form_type.form_custom_fields.detect { |fcf| fcf.id == params[:field_id].to_i }
+    raise ActiveRecord::RecordNotFound unless @form_custom_field
+
+    # LP-X1 — Calculation / GridColumns settings are CapHive support's only, as in the editor's list
+    authorize(@form_custom_field, :editor_pane?)
+    render partial: "form_types/field_pane", locals: { form_type: @form_type, fcf: @form_custom_field }
   end
 
   # POST /form_types or /form_types.json
@@ -226,8 +240,8 @@ class FormTypesController < ApplicationController
 
   # Use callbacks to share common setup or constraints between actions.
   def set_form_type
-    # This is to ensure that the form_custom_fields are loaded with all rich text fields to avoid n+1 queries
-    @form_type = FormType.includes(form_custom_fields: :rich_text_info).find(params[:id])
+    # Load the fields with the form type: the editor and show page list every one
+    @form_type = FormType.includes(:form_custom_fields).find(params[:id])
     authorize(@form_type)
   end
 
