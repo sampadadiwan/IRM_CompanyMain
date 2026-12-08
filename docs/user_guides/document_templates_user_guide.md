@@ -24,9 +24,10 @@ People call templates by many names: a **contribution agreement template**, **su
 12. [Secondary Sale Templates](#secondary-sale-templates)
 13. [KYC Templates](#kyc-templates)
 14. [Investment Opportunity Templates](#investment-opportunity-templates)
-15. [Fixing a Broken Template](#fixing-a-broken-template)
-16. [Frequently Asked Questions](#frequently-asked-questions)
-17. [Related Guides](#related-guides)
+15. [Template Check](#template-check)
+16. [Fixing a Broken Template](#fixing-a-broken-template)
+17. [Frequently Asked Questions](#frequently-asked-questions)
+18. [Related Guides](#related-guides)
 
 ---
 
@@ -204,6 +205,10 @@ Commitment agreement and investor statement actions appear only when the folio's
 - **E-signature.** Signer slots from the template are copied onto the document; nothing is sent until someone uses **Send For eSignatures**.
 - **Who is notified.** Only the user who started it, by in-app alerts. If anything failed you also get an error email listing each failure. Investors receive nothing at this stage.
 - **Skipped records.** KYC not verified, a commitment with `skip_doc_gen` set to Yes (call and distribution notices), an offer that is not approved, an interest that is not shortlisted or an allocation that is not verified.
+- **Template Check.** Each Word template's [Template Check](#template-check) result is read once per run (a template never checked is checked then, and the result is stored on its card):
+  - **No problems:** generated as usual, nothing added.
+  - **Problems that do not stop the merge engine** (for example a field with no `=`): generated as before, plus one warning per template: "Template '[name]' has N problems that can put wrong content in documents — open its Template check." The warning is in the alerts and the error email.
+  - **A problem that stops the merge engine** (a section with no end, crossed sections, two block fields on one line, a misspelt `:endif`): no document is made from that template for any record, with one message: "'[name]' was not generated: [reason]. Open its Template check." Other templates in the same run still generate.
 
 ---
 
@@ -232,6 +237,32 @@ Only verified KYCs get documents, and only templates placed directly in that fol
 ## Investment Opportunity Templates
 
 An investment opportunity's **Document For** list has **Template** and **Document**, intended for expression-of-interest documents. **Generate Documents** is currently not offered on expressions of interest, so no documents are produced from an opportunity template today.
+
+---
+
+## Template Check
+
+Every Word template is checked against the rules of the merge engine that fills in documents. The check catches the field mistakes that otherwise only show up in a generated PDF: placeholder text such as «investor_kyc.PAN», or a section that prints for every investor when it should be hidden.
+
+- **When it runs:** whenever a Word template's file is uploaded or replaced: from **New Template**, from **Edit** on a template, and from imports and the API. Renaming a template, changing its tag or its signatories does not check it again. PDF templates and documents that are not templates are never checked.
+- **A file with problems is refused.** The form stays open and lists every problem (up to 50; the rest are counted). Fix the fields in Word and upload the file again. The stored template, if you were replacing its file, keeps its old file.
+- **The Template check card** on a Word template's page shows the last result for its current file: **✓ No problems found** with how many values, conditions and loops it has, **⚠ N problems found** with the list, or **Not checked yet** for a template stored before the check existed. **Check now** checks it again (once a minute at most); the card updates by itself when the check finishes. Only people who can edit the template see the button.
+
+Each problem row shows **Where** (the text just before the field, so you can find it in Word), **Field** (the field as written; in Word, **Alt+F9** shows field codes), **Problem** and **Fix**. A **Stops generation** badge marks problems that make the merge engine refuse the whole template.
+
+| Problem | What it does in a generated document | Fix in Word |
+|---|---|---|
+| Equals sign on a block field (`=x:if`) | The condition is ignored: the section always prints | Delete the `=` at the start |
+| Unknown or misspelt keyword (`x:elseIf`, `x:endif`, `x:unless`) | The field prints as text and the section always prints | Use `:elsif`, `:endIf`; there is no `:unless`: use the opposite condition with `:if` |
+| An `:else` / `:elsif` of a condition whose name contains `?` (`investor_kyc.individual?:else`) | The engine never sees the branch: both branches are lost when the condition is false | Use a condition name without `?`, or two separate `:if` sections |
+| Field with no = and no keyword (`investor_kyc.PAN`) | Prints «investor_kyc.PAN» | Add `=` at the start |
+| Field the merge engine cannot read (no `\* MERGEFORMAT`, a space in the name) | Prints its «…» text | Insert it again with **Insert → Quick Parts → Field → MergeField**; no spaces or quotes in the name |
+| Typed «…» text, not a merge field | Prints as typed | Delete it and insert a real merge field |
+| Section with no end | **Stops generation** | Add the `…:endIf` / `…:endEach` where the section should end |
+| Section end with no start | Prints as text | Delete it, or add the start it belongs to |
+| Sections cross, or an end does not match its start | **Stops generation** | Close the inner section first; make the start and end names the same |
+| Two block fields on one line | **Stops generation** (or shows the wrong section) | Put each on a line of its own |
+| Text on a line the merge engine removes | The text is deleted from every document | Move the field to a line of its own |
 
 ---
 
@@ -329,6 +360,9 @@ Nothing is generated from it. The **Generate** actions look only for templates w
 
 ### What happens when I …
 
+**What happens to my existing templates when the Template Check is released?**
+Nothing changes in them and they are not refused. Each one shows **Not checked yet** until someone clicks **Check now**, its file is replaced, or ops runs the one-off check of all stored templates. Only a new upload or a replaced file can be refused.
+
 **What happens when I generate documents from a template (doc gen)?**
 A background job fills each matching template for each record and saves a PDF on the record's **Documents** tab, named after the template and the investor. The document starts unapproved and hidden from investors. You get in-app progress alerts and, if anything failed, an error email; investors are not notified. See [What Happens When Documents Are Generated](#what-happens-when-documents-are-generated).
 
@@ -354,6 +388,27 @@ Everyone with access to the document and, for a fund template, everyone with acc
 No. Generation only creates unapproved documents. Investors receive documents when you send the call or distribution notification, use **Send Document**, or send the document for e-signature, and only after it has been approved.
 
 ### Troubleshooting and edge cases
+
+**Why was my template refused with "This template has N problems the merge engine cannot handle"?**
+The Template Check found fields the merge engine would print as placeholder text, sections it would always show, or a structure it cannot generate at all. The form lists each problem with where it is and how to fix it; fix them in Word (**Alt+F9** shows field codes) and upload again. Nothing was saved, and a template you were replacing keeps its old file. See [Template Check](#template-check).
+
+**Why does a section print for every investor even though it is inside an :if?**
+Usually the condition field starts with `=` (`=x:if`), is misspelt (`x:endif`, `x:elseIf`) or shares its line with text or another block field. The engine then ignores the condition. Open the template and click **Check now** on its **Template check** card: each such field is listed with the fix.
+
+**Why does my template say "Not checked yet"?**
+It was stored before the Template Check existed, and nobody has checked it since. Click **Check now** on the card (you need edit rights on the template); the result appears on the card when the check finishes. Templates are not refused or changed by **Check now**: it only reports.
+
+**Why did generation say "'[name]' was not generated: the section starting «…» has no end"?**
+That template has a problem that makes the merge engine refuse it, so it was skipped for every record in the run; other templates still generated. Open the template, fix the problems its **Template check** card lists, replace the file with **Edit**, and generate again.
+
+**Why does generation warn "Template '[name]' has N problems that can put wrong content in documents"?**
+The documents were generated, but the template has fields the engine mishandles, such as a field printed as «…» text or a section shown for everyone. Open the template's **Template check** card for the list, fix them in Word and replace the file. The warning stops once the new file has no problems.
+
+**Why did Check now do nothing the second time?**
+A template is checked at most once a minute, so a second click within a minute shows the last result again. Wait a minute and click again, for example after replacing the file.
+
+**Why was my upload refused with "This template could not be checked"?**
+The file is not a readable Word document (for example a renamed PDF or text file, or a damaged .docx), or it is larger than 25 MB. Open it in Word, **Save As** a Word Document (.docx), reduce large images if needed, and upload it again.
 
 **Why do I get "already exists as a template with this tag here" when saving a template?**
 The fund (or sale) already has a live template with the same **Name** and **Document For** tag. Open that template and replace its file with **Edit**, or delete it first and then upload the new one. Using a different name also works, but both templates will then be generated.

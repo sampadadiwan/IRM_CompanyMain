@@ -274,6 +274,11 @@
          </div>
          <% end %>
 
+         <%# Word templates: the stored Template Check result (add-sablon-template-check, card ⑤) %>
+         <% if own_document && @document.template? && @document.word_document? %>
+            <%= render "documents/template_check_card", document: @document %>
+         <% end %>
+
          <% if @document.text.present? %>
             <div class="card shadow-sm border-0 mb-4" id="document_description_card">
                <div class="card-header border-bottom py-3">

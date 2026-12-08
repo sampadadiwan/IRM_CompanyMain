@@ -421,6 +421,8 @@ resources :fees
 
 resources :documents do
   post 'run_fix', on: :member
+  # Template check card's "Check now" (add-sablon-template-check, card ⑤)
+  resource :template_check, only: :create
   patch 'send_for_esign', on: :member
   patch 'force_send_for_esign', on: :member
   patch 'cancel_esign', on: :member

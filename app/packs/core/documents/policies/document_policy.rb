@@ -286,6 +286,12 @@ class DocumentPolicy < ApplicationPolicy
     update? && record.template? && user.has_cached_role?(:company_admin)
   end
 
+  # Template check card's "Check now": anyone who may edit the template (X5, X7). Seeing the card
+  # needs only show? (add-sablon-template-check, card ⑤ Access).
+  def check_template?
+    update? && record.template?
+  end
+
   private
 
   # A document uploaded through its owner lands in the owner's firm: a folder of any other firm is refused

@@ -58,3 +58,19 @@ Feature: AI Fix Me for document templates
     Then a template fix agent report should exist with status "ready"
     And a new draft document should exist, distinct from the template
     And the fix should report a passing content check
+
+  # E59 — Edge case: the fixer's field insert refuses "=" on a condition (the insert tool is not offered to
+  # the model today, so the workspace call the tool makes is exercised directly)
+  Scenario: Fixer refuses equals on a condition
+    When the Fix Me workspace inserts the merge field "=investor_kyc.individual?:if" into the template
+    Then the insert is refused with "block fields never start with \"=\""
+
+  # E60 — Edge case: the draft is checked like an upload; its problems show in the Fix Me result panel
+  Scenario: Fixer draft checked
+    Given the template fix admin is a company admin
+    And the fund has a commitment template stored before the Template Check, made from "bare"
+    And the Fix Me AI reports back "Corrected the clause numbering."
+    When I open the fix me modal and describe the issue "Numbering is wrong"
+    Then a template fix agent report should exist with status "ready"
+    And I should see "Template check: 1 problem"
+    And I should see "Field with no = and no keyword"

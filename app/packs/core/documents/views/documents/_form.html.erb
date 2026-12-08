@@ -13,6 +13,16 @@
             </ul>
           </div>
         </div>
+        <%# The Template Check's problems for the chosen file (add-sablon-template-check, H1, J2.1) %>
+        <% check = document.template_check_result %>
+        <% if check && !check.clean? && check.error.nil? %>
+          <div class="card border-danger-subtle mb-3" id="template_check_errors">
+            <div class="card-body">
+              <%= render "documents/template_check_problems", problems: check.problems.map(&:as_json) %>
+              <div class="text-muted small mt-2">In Word, Alt+F9 shows field codes. Fix each field, then choose the file again.</div>
+            </div>
+          </div>
+        <% end %>
       <% end %>
 
       <%

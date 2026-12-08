@@ -34,6 +34,9 @@ module DocumentGeneratorBase
   end
 
   def convert(template, context, file_name, to_pdf: true, template_name: nil, doc_template: nil)
+    # E31 — a template whose check stops generation is refused before the merge
+    template_check_guard!(doc_template)
+
     # Mail Merge
     file_path = File.expand_path("#{file_name}.docx")
     Rails.logger.debug { "#{self.class} Generating document at #{file_path}" }
@@ -393,6 +396,23 @@ module DocumentGeneratorBase
   # known. Its pdf_conversion_engine picks the conversion path below -- every existing
   # caller that doesn't pass it (or a template that hasn't opted in) gets the unchanged
   # LibreOffice path. See docs/modules/documents/m365_graph_pdf_conversion.md.
+  # Raises TemplateCheck::Stopped for a template whose check stops generation (add-sablon-template-check,
+  # design D5). A DocGenJob run already decided for its templates (and never calls this for a stopped one),
+  # so its decision is reused with no query; other callers (evergreen orders, investing-entity statements)
+  # read the stored check, checking it first when there is none.
+  def template_check_guard!(doc_template)
+    return unless doc_template.is_a?(Document) && doc_template.template? && doc_template.word_document?
+    return if ActiveSupport::IsolatedExecutionState[DocGenJob::TEMPLATE_CHECK_GATES]&.key?(doc_template.id)
+
+    check = TemplateCheck.current_or_check!(doc_template, source: "generation")
+    raise TemplateCheck::Stopped, check.generation_stop_message(doc_template.name) if check&.stops_generation?
+  rescue TemplateCheck::Stopped
+    raise
+  rescue StandardError => e
+    # E34 — the check itself failing never blocks generation
+    Rails.logger.warn { "[DocumentGeneratorBase] Template Check skipped for template #{doc_template&.id}: #{e.class}: #{e.message}" }
+  end
+
   def convert_to_accessible_pdf(file_name, template_name = nil, doc_template: nil)
     docx_path = "#{file_name}.docx"
     pdf_path  = "#{file_name}.pdf"
