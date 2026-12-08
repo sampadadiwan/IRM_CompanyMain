@@ -1,4 +1,4 @@
-# Steps for features/misc/ckyc_kra_followups.feature. Helpers (fake_registry, json_answer, registry_calls,
+# Steps for features/kyc/ckyc_kra_followups.feature. Helpers (fake_registry, json_answer, registry_calls,
 # ckyc_row) come from ckyc_kra_errors_steps.rb.
 
 Given('the CKYC registry finds the records {string} and {string} for the PAN') do |first, second|

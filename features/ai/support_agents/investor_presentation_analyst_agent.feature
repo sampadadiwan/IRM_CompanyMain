@@ -1,3 +1,4 @@
+@ai @slow
 Feature: Investor Presentation Analyst Agent
   As a fund manager
   I want the agent to read investor presentations across periods

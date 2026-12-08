@@ -1,3 +1,4 @@
+@core @api
 Feature: Import pipeline, entity settings and totals — fixes from the Orios onboarding trial
   An API client (the client-onboarding agent) onboards a fund only through the website's .json
   endpoints. What it needs: to see an import's outcome and why rows failed, dates read the way the

@@ -1,3 +1,4 @@
+@core @security @notification
 Feature: The Audit Trail shows a client the full history of its own records, and nothing of other clients'
   The Audit Trail list (top menu → Audit Trail, a record's one-record view, the deleted-records
   "Audit Trail" button), its Excel download and CapHive's Admin → Audits list choose rows by the

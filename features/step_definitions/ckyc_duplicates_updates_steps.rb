@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/ckyc_duplicates_updates.feature (CKYC 2.0 possible duplicates and updates).
+# Steps for features/kyc/ckyc_duplicates_updates.feature (CKYC 2.0 possible duplicates and updates).
 # Registration helpers come from ckyc_registration_steps.rb.
 
 module CkycDuplicatesSteps

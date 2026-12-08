@@ -1,3 +1,4 @@
+@core
 Feature: Tasks List Filters
   As a user
   I want the tasks list to offer the same filters as the kanban board

@@ -2,15 +2,15 @@
 
 # Steps for bank detail change controls (OWASP review 2026-11 M14,
 # openspec/changes/archive/2026-11-10-bank-detail-change-controls — business-rules.md has every H/E/X row):
-#   features/core/bank_detail_change_reset.feature              §1 Clear on change
+#   features/funds/bank_detail_change_reset.feature              §1 Clear on change
 #   features/security/bank_detail_change_fields.feature         §2 Protected fields
-#   features/core/bank_detail_change_record.feature             §3 Change record and KYC page
-#   features/core/bank_detail_change_emails.feature             §4 Change emails
-#   features/core/bank_detail_change_second_person.feature      §5 Second person
+#   features/funds/bank_detail_change_record.feature             §3 Change record and KYC page
+#   features/funds/bank_detail_change_emails.feature             §4 Change emails
+#   features/funds/bank_detail_change_second_person.feature      §5 Second person
 #   features/security/bank_detail_change_second_person.feature  §5 refusals
-#   features/core/bank_detail_name_match.feature                §6 Bank check name rule
+#   features/funds/bank_detail_name_match.feature                §6 Bank check name rule
 #   features/funds/bank_detail_change_payout_flags.feature      §7 Payout flags and journey warnings
-#   features/core/bank_detail_payout_fields.feature             §8 Payout custom fields
+#   features/funds/bank_detail_payout_fields.feature             §8 Payout custom fields
 #   features/security/bank_detail_payout_fields.feature         §8 refusals
 #
 # The people, firms and KYCs are the cast in business-rules.md "Shared setup": Horizon Capital (checks off: Meera,

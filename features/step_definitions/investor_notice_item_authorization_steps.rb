@@ -1,4 +1,4 @@
-# Step definitions for features/misc/investor_notice_item_authorization.feature
+# Step definitions for features/core/investor_notice_item_authorization.feature
 #
 # Covers InvestorNoticeItemPolicy (new — the controller previously had no
 # authorize/policy_scope calls at all) and InvestorNoticeEntryPolicy#index?

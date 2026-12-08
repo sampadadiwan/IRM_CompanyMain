@@ -1,4 +1,4 @@
-# Steps for features/fund/ag_grid_date_filter.feature
+# Steps for features/funds/ag_grid_date_filter.feature
 #
 # Reused, do not redefine:
 #   "I visit the Portfolio Investments AG Grid page" — ag_grid_health_steps.rb

@@ -28,7 +28,7 @@ class DailyMorningJob < ApplicationJob
 
       # Auto lock the Allocation runs over 24 hours old (was a week, changed 2026-12-01). This job runs once a
       # night, so a run is locked on the first night it is over 24 hours old: 24-48 hours after it was run.
-      # features/fund/allocation_run_auto_lock.feature (AL1-AL3)
+      # features/funds/ledger/allocation_run_auto_lock.feature (AL1-AL3)
       Rails.logger.debug "Auto lock the Allocation runs over 24 hours old"
       # Sets the flag only (as the Lock button does): .update ran validations and the rule engine per run, so a
       # run that a rule refused stayed unlocked, silently, and was retried every night

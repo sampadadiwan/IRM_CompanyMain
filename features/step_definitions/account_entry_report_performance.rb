@@ -1,4 +1,4 @@
-# Step definitions for features/fund/account_entry_report_performance.feature.
+# Step definitions for features/funds/ledger/account_entry_report_performance.feature.
 #
 # The point of this feature is the QUERY BUDGET against account_entries, not just the
 # numbers on the page, so most steps either count queries around a page load or read the

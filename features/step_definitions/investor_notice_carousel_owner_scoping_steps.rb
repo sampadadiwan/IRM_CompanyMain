@@ -1,4 +1,4 @@
-# Step definitions for features/misc/investor_notice_carousel_owner_scoping.feature
+# Step definitions for features/core/investor_notice_carousel_owner_scoping.feature
 #
 # End-to-end check that InvestorNoticeJob-generated entries (owner-scoped or
 # entity-wide — see InvestorNotice#investors) actually surface, or don't

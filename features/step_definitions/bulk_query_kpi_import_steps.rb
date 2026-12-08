@@ -1,4 +1,4 @@
-# Steps for features/startup/bulk_query_kpi_import.feature (bulk-path-query-optimisation, phase 4).
+# Steps for features/startups/bulk_query_kpi_import.feature (bulk-path-query-optimisation, phase 4).
 # Setup and the import itself reuse kpi_workbook_steps.rb ("the KPI workbook file {string} for a kpi report",
 # "the target KPIs are {string}", "the KpiWorkbookReader processes the file"); counts use query_budget_steps.rb.
 

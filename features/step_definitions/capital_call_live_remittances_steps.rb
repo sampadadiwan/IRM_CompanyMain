@@ -1,4 +1,4 @@
-# Steps for features/fund/capital_call_live_remittances.feature — the call page reloading its
+# Steps for features/funds/capital_calls/capital_call_live_remittances.feature — the call page reloading its
 # Remittances tab and stats cards when CapitalCallJob / CapitalRemittancesCountersJob finish
 # (CapitalCall#broadcast_remittances_change, #broadcast_stats_change).
 

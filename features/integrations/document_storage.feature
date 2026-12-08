@@ -1,3 +1,4 @@
+@integrations @slow
 Feature: Document storage — CapHive's investor documents copied into SharePoint / OneDrive, Google Drive and Box
   The real connectors, run against each vendor's simulated system; sign-in against the vendors' real hosts is stubbed.
   Layout: <folder>/<Fund>/<Investor>/<kind>/<file>. One-way: CapHive never deletes or changes what it didn't put there.
@@ -10,7 +11,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
     And the showcase is prepared
 
   # H1 — Happy path: a real sign-in to each vendor connects; nothing is copied until a folder is chosen
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H1 Connect
     When I connect <storage> as account "acct-4417"
     Then I was sent to "<host>" to sign in
@@ -25,7 +26,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          | account.box.com           | Box · meera@alpha.example.com          |
 
   # H2 — Happy path: the folder is chosen by browsing the account's own storage
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H2 Choose the folder
     Given my entity has a simulated <storage> connection
     When I choose "<folder>" in "<location>" on the <storage> Storage tab
@@ -39,7 +40,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          | All Files                      | Investor Relations |
 
   # H3 — Happy path: an uploaded agreement is copied to <folder>/<Fund>/<Investor>/Agreements
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H3 Agreement copied
     Given my entity has a simulated <storage> connection copying into its investor folder
     When an agreement "Side letter" is uploaded for "Showcase LP 01"
@@ -55,7 +56,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          | All Files                      | Investor Relations |
 
   # H4 — Happy path: a generated call notice is copied only once it is approved
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H4 Call notice copied on approval
     Given my entity has a simulated <storage> connection copying into its investor folder
     When a call notice for "Showcase LP 02" is generated
@@ -70,7 +71,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          | Investor Relations |
 
   # H5 — Happy path: Copy all now queues every document not yet copied, each its own Activity entry
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H5 Copy all now
     Given 3 agreements are already uploaded for Showcase LPs
     And my entity has a simulated <storage> connection copying into its investor folder
@@ -87,7 +88,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          | Investor Relations |
 
   # H6 — Happy path: a file replaced in CapHive becomes a new version of the same file
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H6 Replaced → new version
     Given my entity has a simulated <storage> connection copying into its investor folder
     And an agreement "Subscription agreement" is uploaded for "Showcase LP 03"
@@ -104,7 +105,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          |
 
   # H7 — Happy path: a large file goes up in a resumable upload session, chunk by chunk
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H7 Large file, resumable upload
     Given my entity has a simulated <storage> connection copying into its investor folder
     And <storage> accepts at most 1024 bytes in one request, then chunks of 32768 bytes
@@ -120,7 +121,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          |
 
   # H8 — Happy path: deleting in CapHive is recorded; the copy in storage is kept
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H8 Deleted in CapHive, kept in storage
     Given my entity has a simulated <storage> connection copying into its investor folder
     And an agreement "Old side letter" is uploaded for "Showcase LP 05"
@@ -136,7 +137,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          |
 
   # E1 — Edge case: KYC documents are off unless switched on
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E1 KYC off by default
     Given my entity has a simulated Google Drive connection copying into its investor folder
     When a KYC document "PAN card" is uploaded for "Showcase LP 06"
@@ -147,7 +148,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
     Then Google Drive holds "Address proof.pdf" in "Investor Documents / KYC / Showcase LP 06"
 
   # E2 — Edge case: the kinds are chosen on the Storage tab
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E2 Choose kinds
     Given my entity has a simulated SharePoint connection copying into its investor folder
     When I switch off every kind but "Capital call notices" on the SharePoint Storage tab
@@ -156,7 +157,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
     Then SharePoint holds no file named "Side letter.pdf"
 
   # E3 — Edge case: a document event before any folder is chosen fails with what to do; Copy all now later copies it
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E3 No folder yet
     Given my entity has a simulated Box connection
     When an agreement "Side letter" is uploaded for "Showcase LP 01"
@@ -164,7 +165,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
     And the Box connection is "connected"
 
   # E4 — Edge case: the same document sent again unchanged makes no second file
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: E4 Re-delivery is idempotent
     Given my entity has a simulated <storage> connection copying into its investor folder
     And an agreement "Side letter" is uploaded for "Showcase LP 01"
@@ -179,7 +180,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          |
 
   # E5 — Edge case: Copy all now twice queues nothing new
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E5 Copy all now again
     Given 2 agreements are already uploaded for Showcase LPs
     And my entity has a simulated SharePoint connection copying into its investor folder
@@ -189,7 +190,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
     And SharePoint holds 1 file named "Agreement 1.pdf"
 
   # E6 — Edge case: the hourly catch-up copies documents approved without an event (a bulk update)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E6 Hourly catch-up
     Given my entity has a simulated Google Drive connection copying into its investor folder
     And a call notice for "Showcase LP 07" is generated
@@ -198,14 +199,14 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
     Then Google Drive holds "Call notice - Showcase LP 07.pdf" in "Investor Documents / Showcase Fund I / Showcase LP 07 / Capital call notices"
 
   # E7 — Edge case: characters SharePoint refuses are replaced
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E7 SharePoint names made safe
     Given my entity has a simulated SharePoint connection copying into its investor folder
     When an agreement "Q3: notice <draft>? *final*" is uploaded for "Showcase LP 08"
     Then SharePoint holds "Q3- notice -draft-- -final-.pdf" in "Investor Documents / Showcase Fund I / Showcase LP 08 / Agreements"
 
   # E8 — Edge case: Google Drive and Box keep the name as written, except a slash
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: E8 Other vendors keep names
     Given my entity has a simulated <storage> connection copying into its investor folder
     When an agreement "Q3: notice A/B" is uploaded for "Showcase LP 08"
@@ -217,7 +218,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          |
 
   # E9 — Edge case: a file of the same name that CapHive didn't put there is never overwritten
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: E9 Name taken by someone else's file
     Given my entity has a simulated <storage> connection copying into its investor folder
     And someone already keeps a file "Side letter.pdf" in <storage> under "Showcase LP 01"
@@ -233,7 +234,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          |
 
   # E10 — Edge case: a copy deleted in storage is copied again when the document next changes
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E10 Deleted in storage → copied again
     Given my entity has a simulated Box connection copying into its investor folder
     And an agreement "Side letter" is uploaded for "Showcase LP 01"
@@ -243,7 +244,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
     And the newest Box copy is "Delivered" with detail starting "Copied to"
 
   # E11 — Edge case: an expired access token is renewed once, unseen
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: E11 Token renewed
     Given my entity has a simulated <storage> connection copying into its investor folder
     And the <storage> access token has expired
@@ -257,7 +258,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          |
 
   # E12 — Edge case: rate limited, retried
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: E12 Rate limited, retried
     Given my entity has a simulated <storage> connection copying into its investor folder
     And the simulated <storage> answers "rate_limited" on the next call
@@ -272,7 +273,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          |
 
   # E13 — Edge case: the simulator console shows the copied documents as a folder tree
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E13 Console folder tree
     Given my entity has a simulated SharePoint connection copying into its investor folder
     And an agreement "Side letter" is uploaded for "Showcase LP 01"
@@ -280,7 +281,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
     And the SharePoint console's folder tree shows "Showcase LP 01"
 
   # E15 — Edge case: the chosen folder deleted in storage is noticed by the daily check, even with no document changes
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E15 Folder deleted in storage
     Given my entity has a simulated Box connection copying into its investor folder
     And the Box investor folder is deleted in Box
@@ -288,7 +289,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
     Then the newest Box pass is "Failed" with detail "The folder All Files / Investor Relations no longer exists in Box. Choose another on the Storage tab"
 
   # X2 — Error case: access revoked is noticed by the daily check → Needs reconnecting, one alert
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X2 Access revoked, noticed by the hourly pass
     Given my entity has a simulated SharePoint connection copying into its investor folder
     And the simulated SharePoint answers "refused" on every call
@@ -297,7 +298,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
     And the SharePoint connection is "needs_reconnect" with 1 alert to Meera
 
   # X1 — Error case: the folder's permission is removed → Needs reconnecting, one alert
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: X1 Permission revoked
     Given my entity has a simulated <storage> connection copying into its investor folder
     And the simulated <storage> answers "refused" on every call
@@ -313,7 +314,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
       | Box          | Box                   |
 
   # X3 — Error case: the vendor stays down → Failed after every retry, the failure clock starts
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X3 Unavailable
     Given my entity has a simulated Google Drive connection copying into its investor folder
     And the simulated Google Drive answers "unavailable" on every call
@@ -322,7 +323,7 @@ Feature: Document storage — CapHive's investor documents copied into SharePoin
     And the newest Google Drive copy is "Failed" after 6 attempts
 
   # X4 — Error case: a folder that no longer exists can't be chosen
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X4 Folder gone
     Given my entity has a simulated Box connection
     When I try to use a Box folder that doesn't exist

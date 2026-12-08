@@ -1,4 +1,4 @@
-# Step definitions for features/fund/entry_explanation.feature. Entries are built by the steps in
+# Step definitions for features/funds/ledger/entry_explanation.feature. Entries are built by the steps in
 # formula_entry_steps.rb (tagged @entry_explanation, which also cleans them up); these open an
 # AccountEntryExplanation over them and read its nodes.
 

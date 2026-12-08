@@ -1,4 +1,4 @@
-# Steps for: features/core/investor_kyc_send_workflow.feature
+# Steps for: features/kyc/investor_kyc_send_workflow.feature
 
 # ─────────────────────────────────────────────────────────────────────────────
 # DATA SETUP

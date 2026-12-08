@@ -1,3 +1,4 @@
+@integrations
 Feature: Adding a webhook endpoint and its signing secret
   A company admin adds an endpoint with a name and an HTTPS address. CapHive checks the address,
   shows the signing secret once and never again; rotating issues a new secret, shown once.
@@ -9,7 +10,7 @@ Feature: Adding a webhook endpoint and its signing secret
     And the entity has integrations switched on
 
   # H1 — Happy path: add an endpoint; the secret is shown once
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H1 Add endpoint
     When I open the Integrations page
     And I click "Add endpoint" on the "webhook" card
@@ -23,7 +24,7 @@ Feature: Adding a webhook endpoint and its signing secret
     And I should see "This secret was already shown"
 
   # X1 — Error case: the address must be HTTPS
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X1 Not HTTPS
     When I open the Add endpoint form
     And I add the endpoint "Northwind notices" at "http://hooks.northwind.example/caphive"
@@ -31,7 +32,7 @@ Feature: Adding a webhook endpoint and its signing secret
     And my entity has 0 webhook endpoints
 
   # X2 — Error case: private, loopback and link-local addresses are refused
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: X2 Private address
     When I open the Add endpoint form
     And I add the endpoint "Internal" at "<address>"
@@ -45,7 +46,7 @@ Feature: Adding a webhook endpoint and its signing secret
       | https://169.254.169.254/latest |
 
   # X3 — Error case: no user name or password in the address
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X3 Password in the address
     When I open the Add endpoint form
     And I add the endpoint "Northwind notices" at "https://user:pass@hooks.northwind.example/x"
@@ -53,7 +54,7 @@ Feature: Adding a webhook endpoint and its signing secret
     And my entity has 0 webhook endpoints
 
   # H4 — Happy path: rotate the secret; the new one is shown once
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H4 Rotate
     Given my entity has a webhook endpoint "Northwind notices" at "https://hooks.northwind.example/caphive"
     When I open the connection "Northwind notices"

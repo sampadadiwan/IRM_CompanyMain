@@ -1,4 +1,4 @@
-@whatsapp_response_formatting
+@whatsapp_response_formatting @ai @notification
 Feature: AI assistant tables are readable on WhatsApp
   As an investor chatting with the LP assistant on WhatsApp
   I want tables in its answers laid out as one card per row

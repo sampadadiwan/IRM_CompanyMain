@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Step definitions for features/core/kyc_doc_first_wizard.feature
+# Step definitions for features/kyc/kyc_doc_first_wizard.feature
 # Tests the doc-first KYC wizard browser flow: upload docs → extraction → pre-filled edit form,
 # both for company_admin (via new KYC) and for investors (via magic link to existing KYC).
 

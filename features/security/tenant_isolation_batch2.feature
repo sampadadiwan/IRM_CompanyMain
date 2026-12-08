@@ -1,3 +1,4 @@
+@core @security
 Feature: Tenant isolation - batch 2 of the 2026-10-17 advisor-role review
   B1 company pages, B3 what a switched advisor's lists show, B4 the smaller isolation fixes.
   Each refusal is paired with the legitimate use that must keep working.

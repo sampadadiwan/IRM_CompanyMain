@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/mysql_buffer_pool.feature. Pure: numbers in, plan out.
+# Steps for features/ops/mysql_buffer_pool.feature. Pure: numbers in, plan out.
 
 Given("a DB box with {int} MB RAM, {int} MB reserved for other services and mysqld resident at {int} MB") do |ram, reserved, rss|
   @mbp_box = { total_bytes: ram * MysqlBufferPool::MB, reserved_bytes: reserved * MysqlBufferPool::MB,

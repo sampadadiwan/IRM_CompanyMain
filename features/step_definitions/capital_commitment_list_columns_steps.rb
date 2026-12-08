@@ -1,4 +1,4 @@
-# Steps for features/fund/capital_commitment_list_columns.feature
+# Steps for features/funds/commitments/capital_commitment_list_columns.feature
 
 Given('the entity has saved commitment columns {string}') do |keys|
   # The entity's own commitment column choice (a FormType with grid view preferences)

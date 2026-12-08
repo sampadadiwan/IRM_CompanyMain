@@ -1,3 +1,4 @@
+@integrations @notification
 Feature: Zoho Books — a portfolio company's books into KPIs
   Connected per portfolio company, by the founder through a link or by an admin, in whichever Zoho data centre the
   company uses; organisations are chosen after sign-in, as with Xero. A daily fetch of the last three closed months
@@ -12,7 +13,7 @@ Feature: Zoho Books — a portfolio company's books into KPIs
     And my entity has portfolio companies "Rhea Tech, Orbit Labs"
 
   # ZB1 — Happy path: the founder connects through a link and picks one of two organisations
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: ZB1 Founder connects and chooses
     When I send a simulated "Zoho Books" connect link for "Rhea Tech" to "kiran@rheatech.in"
     Then "kiran@rheatech.in" receives one email with a connect link
@@ -23,14 +24,14 @@ Feature: Zoho Books — a portfolio company's books into KPIs
     And the link is used
 
   # ZB2 — Happy path: an admin in the US data centre connects directly; tokens and API go to that data centre
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: ZB2 Admin connects in another data centre
     When I connect Zoho Books for "Rhea Tech" myself through "https://accounts.zoho.com" and Zoho grants the organisation "Rhea Tech Inc"
     Then "Rhea Tech" has a "Zoho Books" connection to "Rhea Tech Inc", connected by Meera
     And the "Zoho Books" connection reads from "https://www.zohoapis.com"
 
   # ZB3 — Happy path: suggestions by Zoho account type, then three closed months through one import
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: ZB3 Three closed months
     Given "Rhea Tech" has KPIs "Revenue, COGS, Operating expenses, Cash"
     And "Rhea Tech" has a simulated "Zoho Books" connection with the shared amounts
@@ -55,7 +56,7 @@ Feature: Zoho Books — a portfolio company's books into KPIs
     And the connection has 2 pass "Completed" with read 3, written 12, skipped 0, failed 0
 
   # ZB4 — Edge case: nothing changed, nothing imported
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: ZB4 Unchanged skipped
     Given "Rhea Tech" has KPIs "Revenue, COGS, Operating expenses, Cash"
     And "Rhea Tech" has a simulated "Zoho Books" connection with the shared amounts
@@ -67,7 +68,7 @@ Feature: Zoho Books — a portfolio company's books into KPIs
     And the connection has 3 pass "Completed" with read 3, written 0, skipped 12, failed 0
 
   # ZB5 — Edge case: the session renews once; Zoho keeps the refresh token
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: ZB5 Renewal keeps the refresh token
     Given "Rhea Tech" has a simulated "Zoho Books" connection
     And the "Zoho Books" session has expired
@@ -77,7 +78,7 @@ Feature: Zoho Books — a portfolio company's books into KPIs
     And the connection has 1 pass "Completed" with read 3, written 0, skipped 0, failed 0
 
   # ZB6 — Error case: the renewal token no longer works (Zoho answers HTTP 200 with an error)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: ZB6 Renewal refused
     Given "Rhea Tech" has a simulated "Zoho Books" connection
     And the "Zoho Books" session has expired
@@ -87,7 +88,7 @@ Feature: Zoho Books — a portfolio company's books into KPIs
     And the fetcher connection is "needs_reconnect" with 1 alert to Meera
 
   # ZB7 — Error case: too many requests once, retried
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: ZB7 Rate limited
     Given "Rhea Tech" has a simulated "Zoho Books" connection
     And the simulated "Zoho Books" answers "rate_limited" on the next call
@@ -95,7 +96,7 @@ Feature: Zoho Books — a portfolio company's books into KPIs
     Then the connection has 1 pass "Completed" after 2 attempts
 
   # ZB8 — Error case: the organisation is already connected to another portfolio company of the firm
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: ZB8 Organisation already connected
     Given "Orbit Labs" has a simulated "Zoho Books" connection
     And a simulated "Zoho Books" connect link was sent for "Rhea Tech" to "kiran@rheatech.in"
@@ -104,7 +105,7 @@ Feature: Zoho Books — a portfolio company's books into KPIs
     And "Rhea Tech" has no "Zoho Books" connection
 
   # ZB9 — Edge case: report groups are walked to the accounts; group totals aren't added twice
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: ZB9 Nested report groups
     When a Zoho Books profit and loss with groups "Gross Profit › Operating Income" holding accounts of 700 and 300 is parsed
     Then the parser finds 2 accounts totalling 1000

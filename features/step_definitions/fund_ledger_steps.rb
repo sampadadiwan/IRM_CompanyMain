@@ -1,4 +1,4 @@
-# Step definitions for features/funds/fund_ledger/*.feature and features/security/fund_ledger_security.feature —
+# Step definitions for features/funds/ledger/*.feature and features/security/fund_ledger_security.feature —
 # the optional derived fund ledger. Every scenario names its H/E/X ID; the rows are in
 # openspec/changes/fund-ledger-derived/business-rules.md (shared setup: Alpha AIF I, Golden Capital, ₹ lakh).
 #
@@ -1603,7 +1603,7 @@ Then('the journals list shows no journals') do
   expect(page).to have_no_css("#fl_journals_table")
 end
 
-### Splits and event warnings (features/funds/fund_ledger/splits.feature — H30–H35, E79–E85, X28) ###########
+### Splits and event warnings (features/funds/ledger/splits.feature — H30–H35, E79–E85, X28) ###########
 
 module FundLedgerSplitWorld
   def fl_new_account(name, type)
@@ -1745,7 +1745,7 @@ Then('the fund has no splits') do
   expect(FundLedgerSplit.where(fund_id: @fund.id).count).to eq(0)
 end
 
-### CFO review: continuity, support as locked, trial balance, Dr / Cr form (features/funds/fund_ledger/cfo_review.feature) ###
+### CFO review: continuity, support as locked, trial balance, Dr / Cr form (features/funds/ledger/cfo_review.feature) ###
 
 module FundLedgerReviewWorld
   def fl_trial_balance
@@ -1857,7 +1857,7 @@ When('I post a new journal with lines:') do |table|
   expect(@fl_journal).not_to be_nil
 end
 
-# Query budget (features/funds/fund_ledger/query_budget.feature): the SQL a page runs — cache hits and schema lookups
+# Query budget (features/funds/ledger/query_budget.feature): the SQL a page runs — cache hits and schema lookups
 # excluded — must stay within the budget, whatever the fund's size
 def fl_budget_path(name)
   case name

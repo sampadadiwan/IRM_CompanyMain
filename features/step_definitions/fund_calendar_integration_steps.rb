@@ -1,4 +1,4 @@
-# Steps for features/misc/fund_calendar_integrations.feature (and the fund-page calendar scenario in
+# Steps for features/integrations/fund_calendar_integrations.feature (and the fund-page calendar scenario in
 # events.feature). Most drive the services directly: Event callbacks, EventReminderJob,
 # FundDeadlines, WeeklyTaskDigest / TaskDigestMailer and the AI tools. Jobs run inline in Cucumber
 # (features/support/active_job_inline_patch.rb), so a reminder is sent as soon as it is scheduled.

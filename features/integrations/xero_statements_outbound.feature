@@ -1,3 +1,4 @@
+@integrations
 Feature: Xero · fund books for statements-only funds — To Xero, no echo, reconcile
   Each closed month's total of every To Xero mapping rule, as the statements compute it, is posted as one Xero
   manual journal against the Xero clearing account; later only the difference. Xero's own figures never go back.
@@ -13,14 +14,14 @@ Feature: Xero · fund books for statements-only funds — To Xero, no echo, reco
     And Xero account "300" maps "To Xero" to the rule "Capital · Contributions"
 
   # H6 — Happy path: the rule's month total as one posted manual journal (capital: a credit)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H6 Monthly manual journal
     Given someone in CapHive enters "Capital · Contributions" of "1,00,000" last month
     When the Xero sync runs
     Then Xero's manual journal 1 for last month is "Alpha AIF I" with lines "300=-100000, 899=100000"
 
   # E8 — Edge case: a later change posts only the difference
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E8 Difference only
     Given someone in CapHive enters "Capital · Contributions" of "1,00,000" last month
     And the Xero sync runs
@@ -30,7 +31,7 @@ Feature: Xero · fund books for statements-only funds — To Xero, no echo, reco
     And Xero's manual journal 1 for last month is "Alpha AIF I" with lines "300=-100000, 899=100000"
 
   # E9 — Edge case: nothing new, nothing posted
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E9 Nothing again
     Given someone in CapHive enters "Capital · Contributions" of "1,00,000" last month
     And the Xero sync runs
@@ -38,7 +39,7 @@ Feature: Xero · fund books for statements-only funds — To Xero, no echo, reco
     Then Xero has 1 manual journal
 
   # E10 — Edge case: a running total is sent as the month's change (asset: a debit)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E10 Running total
     Given Xero account "090" maps "To Xero" to the rule "Bank · HDFC"
     And a running total "Bank · HDFC" of "5,00,000" at the end of 2 months ago
@@ -47,7 +48,7 @@ Feature: Xero · fund books for statements-only funds — To Xero, no echo, reco
     Then Xero's manual journal 1 for last month is "Alpha AIF I" with lines "090=150000, 899=-150000"
 
   # E11 — Edge case: Xero's own figures never go back to Xero
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E11 No echo
     Given Xero account "404" maps "From Xero" to the rule "Non Deal Expense · Audit Fees"
     And someone in CapHive enters "Capital · Contributions" of "1,00,000" last month
@@ -58,7 +59,7 @@ Feature: Xero · fund books for statements-only funds — To Xero, no echo, reco
     And last month has the Xero entries "Non Deal Expense · Audit Fees=50,000"
 
   # X12 — Error case: a month Xero has locked fails alone
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X12 Period locked in Xero
     Given someone in CapHive enters "Capital · Contributions" of "1,00,000" last month
     And Xero's period lock date is the end of last month
@@ -68,7 +69,7 @@ Feature: Xero · fund books for statements-only funds — To Xero, no echo, reco
     And the Xero connection is "connected"
 
   # H7 — Happy path: both sides agree, by mapping rule
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H7 Reconcile
     Given Xero account "404" maps "From Xero" to the rule "Non Deal Expense · Audit Fees"
     And someone in CapHive enters "Capital · Contributions" of "1,00,000" last month

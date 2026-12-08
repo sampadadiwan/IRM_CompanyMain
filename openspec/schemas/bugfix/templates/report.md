@@ -109,7 +109,7 @@ sequenceDiagram
 
 | Also touches this code | Does this fix change it? | Needs checking |
 |---|---|---|
-| <!-- e.g. `MultiSiteUserSyncJob` --> | <!-- No --> | <!-- features/login/multi_site.feature --> |
+| <!-- e.g. `MultiSiteUserSyncJob` --> | <!-- No --> | <!-- features/auth/login/multi_site.feature --> |
 
 ---
 

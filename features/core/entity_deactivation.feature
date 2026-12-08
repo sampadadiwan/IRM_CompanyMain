@@ -1,3 +1,4 @@
+@core
 Feature: Entity Deactivation
   As CapHive support
   I want to deactivate an off-boarded client entity from the entity page

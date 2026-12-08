@@ -2,7 +2,7 @@
 # offered only when that area is open to the user: the same firm and module switches that show the area's
 # screens. External AI clients (/mcp) and the Support Assistant share the one gate (McpToolRegistry.for).
 # Worked examples: openspec/changes/add-support-assistant-coverage/business-rules.md (§ 1, § 7)
-@api
+@api @ai
 Feature: MCP lookups follow the firm's and the user's switches
 
   Background:

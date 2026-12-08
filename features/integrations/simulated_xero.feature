@@ -1,3 +1,4 @@
+@integrations
 Feature: Simulated Xero — Xero's report formats
   Worked examples: openspec/changes/xero-connector/business-rules.md § 6
 
@@ -12,14 +13,14 @@ Feature: Simulated Xero — Xero's report formats
     And "Rhea Tech" has a simulated Xero connection
 
   # E20 — Edge case: the profit and loss report's shape (latest month first, rows carry account ids)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E20 Report shape
     When the Xero client reads the profit and loss for last month with 2 earlier periods
     Then the report has 3 month columns, latest first
     And the parser finds 5 accounts with amounts for each of the 3 months
 
   # H11 — Happy path: edit an amount in the console, Sync now, the KPI follows
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H11 Edit an amount, Sync now
     Given "Rhea Tech" has KPIs "Revenue, COGS, Operating expenses, Cash"
     And the Xero amounts are the shared ones for the last three closed months

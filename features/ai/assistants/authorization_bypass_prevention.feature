@@ -1,3 +1,4 @@
+@ai
 Feature: Cross-tenant authorization boundaries for AI assistant chats
   As a CapHive customer
   I want the AI assistant chat panel to refuse to open a chat scoped to another tenant's record

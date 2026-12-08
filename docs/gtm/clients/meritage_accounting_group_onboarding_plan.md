@@ -195,7 +195,7 @@ each one as its Fund Advisor**:
     record. `email_enabled` in `config/initializers/noticed.rb` deliberately lets a
     switched-out advisor through when the record's policy allows it, and `InvestorKycPolicy` is
     written not to depend on where the advisor is switched. Covered by
-    `features/advisor/investor_advisor_notifications.feature`.
+    `features/core/investor_advisor_notifications.feature`.
   - **Missed when switched out, because the advisor is never picked:** maker-checker "Request
     approval" and "approval withdrawn" (`MakerCheckerNotices` selects
     `User.where(entity_id: record.entity_id)`; its header says recipients are never advisors)

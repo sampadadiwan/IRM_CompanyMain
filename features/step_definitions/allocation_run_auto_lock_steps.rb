@@ -1,4 +1,4 @@
-# Steps for features/fund/allocation_run_auto_lock.feature (DailyMorningJob's auto-lock).
+# Steps for features/funds/ledger/allocation_run_auto_lock.feature (DailyMorningJob's auto-lock).
 
 # A finished run on @fund, back-dated by `age` (created_at is what the auto-lock reads)
 def auto_lock_run(age, locked:)

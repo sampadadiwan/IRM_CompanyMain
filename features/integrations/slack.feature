@@ -1,3 +1,4 @@
+@integrations
 Feature: Slack messages for business events
   What Slack receives for each event: literal names, the firm's link, plain counts by default and
   investor names only when an admin switched them on for that channel. Slack's webhook is stubbed.
@@ -13,7 +14,7 @@ Feature: Slack messages for business events
     And Slack accepts webhook messages
 
   # H14 — Happy path: the call approved message
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H14 Call approved message
     When Raj approves the call
     Then Slack received the text "Capital call Q3 2026 Drawdown approved for Alpha Growth Fund I: INR 25,00,00,000 due on Dec 15, 2026."
@@ -21,20 +22,20 @@ Feature: Slack messages for business events
     And the message links "Open in CapHive" to the call
 
   # H15 — Happy path: the paid count
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H15 Paid count message
     When Rhea's remittance becomes Paid
     Then Slack received a text ending "14 of 20 investors paid."
 
   # H16 — Happy path: the distribution message
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H16 Distribution message
     Given the fund has a distribution "Q3 2026 Income" of 42000000
     When Raj approves the distribution
     Then Slack received the text "Distribution Q3 2026 Income approved for Alpha Growth Fund I: INR 4,20,00,000."
 
   # H17 — Happy path: Send test message on a real connection
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H17 Test message
     When I open the connection "Slack · #fund-ops"
     And I click "Send test message"
@@ -43,7 +44,7 @@ Feature: Slack messages for business events
     And "Slack · #fund-ops" has 1 "Test message" entry "Delivered"
 
   # H18 — Happy path: with investor details on, the payment message names the investor
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H18 Payment message with investor details
     Given investor details are on for "Slack · #fund-ops"
     When Rhea's remittance becomes Paid
@@ -52,7 +53,7 @@ Feature: Slack messages for business events
     And the stored payload does not mention "Rhea Family Trust"
 
   # E31 — Edge case: formatting characters are literal
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E31 Names with formatting characters
     Given the fund is renamed "<b>Alpha</b> & *Co*"
     When Raj approves the call
@@ -60,7 +61,7 @@ Feature: Slack messages for business events
     And Slack received a fallback text containing "&lt;b&gt;Alpha&lt;/b&gt; &amp; *Co*"
 
   # E32 — Edge case: rate limited once, then accepted
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E32 Rate limited then accepted
     Given Slack answers the webhook with 429 Retry-After 1 once, then 200
     When Raj approves the call
@@ -68,7 +69,7 @@ Feature: Slack messages for business events
     And Slack accepted the message once
 
   # E33 — Edge case: no test message on a paused connection
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E33 Test message on a paused connection
     Given that connection is "paused"
     When I open the connection "Slack · #fund-ops"
@@ -77,7 +78,7 @@ Feature: Slack messages for business events
     Then no message was posted to Slack
 
   # E36 — Edge case: switching on is confirmed and recorded
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E36 Switching on is confirmed and recorded
     When I open the connection "Slack · #fund-ops"
     Then the investor details confirmation reads "Everyone in #fund-ops will see investor names and amounts, including guests and shared-channel members. Messages stay in Slack after you disconnect. Include them?"
@@ -87,7 +88,7 @@ Feature: Slack messages for business events
     And a security event "integration.investor_details_on" is recorded
 
   # E37 — Edge case: switching off restores the default message
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E37 Switching off
     Given investor details are on for "Slack · #fund-ops"
     When I switch investor details off
@@ -97,14 +98,14 @@ Feature: Slack messages for business events
     Then Slack received a text not mentioning "Rhea Family Trust"
 
   # E38 — Edge case: the call message is unchanged with details on
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E38 Call approved unchanged with details on
     Given investor details are on for "Slack · #fund-ops"
     When Raj approves the call
     Then Slack received the text "Capital call Q3 2026 Drawdown approved for Alpha Growth Fund I: INR 25,00,00,000 due on Dec 15, 2026."
 
   # X14 — Error case: channel archived → refused, Needs reconnecting, one alert
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X14 Channel archived
     Given Slack answers the webhook with 410 "channel_is_archived"
     When Raj approves the call
@@ -113,7 +114,7 @@ Feature: Slack messages for business events
     And "Meera" gets 1 "needs_reconnect" alert
 
   # X15 — Error case: the test message is refused
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X15 Test refused
     Given Slack answers the webhook with 404 "no_service"
     When I open the connection "Slack · #fund-ops"
@@ -122,7 +123,7 @@ Feature: Slack messages for business events
     And the connection "Slack · #fund-ops" is "needs_reconnect"
 
   # X16 — Error case: Slack down on every attempt
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X16 Slack down
     Given Slack answers the webhook with 503 every time
     When Raj approves the call

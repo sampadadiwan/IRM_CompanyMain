@@ -1,8 +1,8 @@
-# Steps for features/fund/portfolio_report_company_quarter_activity.feature, features/startup/kpi_change_direction.feature,
-# features/fund/portfolio_report_change_direction.feature and features/fund/portfolio_report_fmv_per_unit_change.feature.
+# Steps for features/funds/reports/portfolio_report_company_quarter_activity.feature, features/startups/kpi_change_direction.feature,
+# features/funds/reports/portfolio_report_change_direction.feature and features/funds/reports/portfolio_report_fmv_per_unit_change.feature.
 # They build on the Inflexor quarter data and its helpers in portfolio_report_quarter_metrics_steps.rb.
 
-# ── Quarter activity in the company report (features/fund/portfolio_report_company_quarter_activity.feature) ───────────────
+# ── Quarter activity in the company report (features/funds/reports/portfolio_report_company_quarter_activity.feature) ───────────────
 
 # A purchase in a second fund, created here if it does not exist yet. H5
 Given('{string} buys {int} crore of shares in the second fund {string} on {string}') do |name, crore, fund_name, date|
@@ -40,14 +40,14 @@ Then('the data of {string} in the fund {string} shows {word} {string} crore') do
   expect(value.cents.to_d / CRORE_CENTS).to be_within(0.05).of(expected.to_d), "#{field} was #{value.cents.to_d / CRORE_CENTS} crore"
 end
 
-# ── KPI change direction (features/startup/kpi_change_direction.feature) ──────────────────────────────────────────────
+# ── KPI change direction (features/startups/kpi_change_direction.feature) ──────────────────────────────────────────────
 
 Then('the {string} KPI {string} for {string} should show in red in the grid') do |period, name, as_of|
   kpi = kpi_for_change(period, name, as_of)
   within(".value_#{kpi.id}") { expect(page).to have_css('.text-danger') }
 end
 
-# ── Budget difference and fair market value change (features/fund/portfolio_report_change_direction.feature) ──────────────
+# ── Budget difference and fair market value change (features/funds/reports/portfolio_report_change_direction.feature) ──────────────
 
 # change_percent is private and takes plain amounts, so it is called on a bare instance, as the other steps do
 When('the fair market value change is worked out from {float} to {float}') do |base, current|
@@ -63,7 +63,7 @@ Then('the fair market value change is {string}') do |expected|
   expect(@fmv_change).to eq(expected)
 end
 
-# ── Per-unit fair market value change (features/fund/portfolio_report_fmv_per_unit_change.feature) ─────────────────────────
+# ── Per-unit fair market value change (features/funds/reports/portfolio_report_fmv_per_unit_change.feature) ─────────────────────────
 # Small figures instead of the Inflexor crore data: units, a value per unit in rupees (stored as cents), and a cost of 1 crore
 # that the fair market value does not read.
 

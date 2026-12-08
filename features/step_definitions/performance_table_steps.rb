@@ -1,4 +1,4 @@
-# Steps for features/startup/kpi_performance_table_change.feature. They call the service directly: the rows are what the
+# Steps for features/startups/kpi_performance_table_change.feature. They call the service directly: the rows are what the
 # performance table page colours and prints. The service's monthly scope compares the period with 'month', which MySQL
 # matches whatever the case but the SQLite test database does not, so the reports are made with that spelling.
 

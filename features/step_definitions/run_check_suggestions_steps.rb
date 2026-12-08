@@ -1,4 +1,4 @@
-# Step definitions for features/fund/run_check_suggestions.feature -- suggesting a fund's pre/post-run
+# Step definitions for features/funds/run_check_suggestions.feature -- suggesting a fund's pre/post-run
 # check formulas (AccountEntryAllocation::RunCheckSuggestions) and adding or exporting them.
 #
 # Suggestion sets are generated through FundFormulaOperation.start! (the controller's path), which the

@@ -1,4 +1,4 @@
-# Edge-case steps for features/fund/evergreen/orders.feature, order_journeys.feature and
+# Edge-case steps for features/funds/evergreen/orders.feature, order_journeys.feature and
 # partial_payments.feature: refusals captured instead of raised, lock-up fee checks, past redemptions,
 # direct cancels and accept-received attempts.
 # Worked examples E80–E97, X40–X54 — openspec/changes/open-ended-funds/design.md#worked-examples

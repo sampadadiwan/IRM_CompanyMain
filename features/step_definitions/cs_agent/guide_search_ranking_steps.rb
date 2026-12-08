@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Step definitions for features/customer_support_agent/guide_search_ranking.feature
+# Step definitions for features/ai/customer_support_agent/guide_search_ranking.feature
 # Exercises SearchUserGuidesTool directly against docs/user_guides, no LLM involved.
 
 When("the guide search tool is called with keywords {string}") do |keywords|

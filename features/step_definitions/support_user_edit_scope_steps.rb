@@ -1,6 +1,6 @@
 # Steps for the PE1 / PE2 / LA2 scenarios of docs/security/privilege_login_as_signed_links_fixes.md:
 #   features/security/support_user_edit_scope.feature   (PE1 — who support may open and edit)
-#   features/login/two_factor_method_reset.feature        (PE2 — who support may reset two-factor for)
+#   features/auth/login/two_factor_method_reset.feature        (PE2 — who support may reset two-factor for)
 #   features/security/admin_users_super_only.feature      (LA2 — the admin panel's write actions are super-only)
 #
 # People and firms come from the two-factor cast (TwoFactorRequiredWorld in two_factor_required_steps.rb:

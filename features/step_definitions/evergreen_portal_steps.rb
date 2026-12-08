@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/investor_portal.feature.
+# Steps for features/funds/evergreen/investor_portal.feature.
 # Worked examples H37, H38, H39, E12, E17, E48, E49, E50, X19 — openspec/changes/open-ended-funds/design.md#worked-examples
 
 Given('{string} holds {string} units of class {string} in folio {string} issued {string} at {string}') do |name, units, unit_type, folio, issued, price|

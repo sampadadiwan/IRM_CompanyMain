@@ -1,3 +1,4 @@
+@core @api
 Feature: OAuth tokens are stored hashed, and tokens issued before the change keep working
   Doorkeeper stored access tokens, refresh tokens, authorization codes and client secrets in
   plaintext, so anyone holding a copy of the database (the production dump restored onto the dev

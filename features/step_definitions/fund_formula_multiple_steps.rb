@@ -1,4 +1,4 @@
-# Step definitions for features/fund/fund_formula_multiple.feature
+# Step definitions for features/funds/ledger/fund_formula_multiple.feature
 #
 # Model-level steps exercise FundFormula's GenerateAccountEntryMultiple helpers
 # (multiple_entry_names / multiple_entry_prefix / formula_for_entry_name) and

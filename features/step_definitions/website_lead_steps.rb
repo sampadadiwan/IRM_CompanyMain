@@ -2,7 +2,7 @@
 
 require 'rack/test'
 
-# Step definitions for features/core/website_leads.feature.
+# Step definitions for features/ops/website_leads.feature.
 #
 # These drive Rack::Test against the FULL middleware stack rather than Capybara,
 # for three reasons the browser cannot give us:

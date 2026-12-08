@@ -1,3 +1,4 @@
+@funds @security
 Feature: EOI workflow flags - 2026-10 security review (H19)
   An investor fills in their own expression of interest - amount, KYC, details - but approving it,
   verifying it, opening the Data Room and allocating it are the opportunity firm's decisions. Each

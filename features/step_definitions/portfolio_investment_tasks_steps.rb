@@ -1,4 +1,4 @@
-# Steps for features/fund/portfolio_investment_tasks.feature — tasks owned by a
+# Steps for features/funds/portfolio/portfolio_investment_tasks.feature — tasks owned by a
 # PortfolioInvestment (Task#owner is polymorphic, same as Investor and
 # CapitalCommitment).
 #

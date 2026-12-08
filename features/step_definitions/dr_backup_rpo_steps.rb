@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/dr_backup_rpo.feature. Pure: crontab text and byte counts in memory.
+# Steps for features/ops/dr_backup_rpo.feature. Pure: crontab text and byte counts in memory.
 
 Given("a live backup crontab:") do |text|
   @dr_crontab = "#{text}\n"

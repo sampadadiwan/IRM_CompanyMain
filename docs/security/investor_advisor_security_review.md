@@ -403,7 +403,7 @@ If any operation inside the block raises, the entire transaction is rolled back.
 | `app/packs/core/investors/controllers/investor_advisors_controller.rb` | #1 (entity_id forced server-side), #3 (revert guard), #5 (strong params), #7 (fund nil-guard), Detailed inline documentation |
 | `app/packs/core/base/controllers/concerns/with_authentication.rb` | #6 (POST-only verb guard), Detailed inline documentation |
 | `app/packs/core/investors/services/import_investor_advisor.rb` | #2 (role whitelist in import), Detailed inline documentation |
-| `features/advisor/investor_advisor.feature` | Added `SEC-1` through `SEC-17` security scenarios |
+| `features/core/investor_advisor.feature` | Added `SEC-1` through `SEC-17` security scenarios |
 | `features/step_definitions/investor_advisor.rb` | Implemented security assertions and permission synchronization checks |
 
 ---
@@ -413,7 +413,7 @@ If any operation inside the block raises, the entire transaction is rolled back.
 All security scenarios (`@security` tag) pass successfully.
 
 ```bash
-bundle exec cucumber features/advisor/investor_advisor.feature --tags @security
+bundle exec cucumber features/core/investor_advisor.feature --tags @security
 ```
 
 Key scenarios verified:

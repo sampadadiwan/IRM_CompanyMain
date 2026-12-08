@@ -1,4 +1,4 @@
-# Steps for features/core/document_screens.feature - the Documents list (folder path heading, Status
+# Steps for features/documents/document_screens.feature - the Documents list (folder path heading, Status
 # column, row actions menu), the document show page cards and Approve popup, and the document form
 # (tag suggestions, New folder popup, iOS toggles). IDs DS1-DS8 are the scenario comments there.
 

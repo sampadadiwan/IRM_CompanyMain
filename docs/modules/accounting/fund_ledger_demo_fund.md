@@ -5,7 +5,7 @@ on development and staging. Every run creates a new fund. It never touches an ex
 production.
 
 - Code: `lib/tasks/support/fund_ledger_demo_fund.rb` (the builder), `lib/tasks/fund_ledger.rake` (the task)
-- Tests: `features/funds/fund_ledger/demo_fund.feature` (D1–D4)
+- Tests: `features/funds/ledger/demo_fund.feature` (D1–D4)
 - Not the same as `fund_ledger:seed_demo`, which **fills an existing fund** and adds warnings on purpose
 
 ## Running it

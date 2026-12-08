@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/review_fixes.feature — Decisions 3 and 4
+# Steps for features/funds/evergreen/review_fixes.feature — Decisions 3 and 4
 # (docs/modules/funds/evergreen_design_decisions.md) and the review fixes of 10 Oct 2026.
 # Worked examples H101–H103, E301–E317, X201–X203. Shared helpers come from the other evergreen step
 # files (evergreen_dealing_date, evergreen_order_of, evergreen_fill_of, evergreen_person, …).

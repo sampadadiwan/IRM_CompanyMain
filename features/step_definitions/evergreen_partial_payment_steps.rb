@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/partial_payments.feature (§ Accept received amount).
+# Steps for features/funds/evergreen/partial_payments.feature (§ Accept received amount).
 # Worked examples E72, E73, X31 — openspec/changes/open-ended-funds/design.md#worked-examples
 
 # Record a part payment through the same service as the order page / tracker

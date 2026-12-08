@@ -1,4 +1,4 @@
-# Steps for features/core/employee_fund_access.feature - the user page's "Fund Access" screen
+# Steps for features/funds/employee_fund_access.feature - the user page's "Fund Access" screen
 # (Users::FundAccessesController), which grants one employee access to many funds at once.
 
 def efa_employee(first_name)

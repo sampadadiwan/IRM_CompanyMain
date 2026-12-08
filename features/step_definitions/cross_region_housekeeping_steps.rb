@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/login/cross_region_housekeeping.feature.
+# Steps for features/auth/login/cross_region_housekeeping.feature.
 #
 # The task is invoked through Rake so the dry-run/EXECUTE=1 gate is exercised as an operator
 # would hit it, rather than by calling an inner method directly. Rake tasks are once-only, so

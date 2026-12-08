@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+@ai
 Feature: KYC Onboarding Agent — Improvements
   As a fund administrator
   I want the KYC onboarding agent to validate documents based on setup table config,

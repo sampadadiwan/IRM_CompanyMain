@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/order_journeys.feature.
+# Steps for features/funds/evergreen/order_journeys.feature.
 # Worked examples H12–H15, E19, E20 — openspec/changes/open-ended-funds/design.md#worked-examples
 
 Given('{string} has a verified KYC') do |name|

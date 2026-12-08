@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Query record, alerts and retention — features/support_console/query_record.feature and retention.feature.
+# Query record, alerts and retention — features/ai/support_console/query_record.feature and retention.feature.
 
 Given('the relay answers {string} after these lookups:') do |text, table|
   queries = table.hashes.map do |row|

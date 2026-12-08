@@ -17,7 +17,7 @@ names. Background is in
   screen's behaviour.**
 - The detail pivot is built only when a folio, entry name or entry type is chosen
   (`explicit_filters?`): a pivot of every name against every folio in a run is unreadable.
-- Tests are `features/fund/fund_totals_tie_out.feature` +
+- Tests are `features/funds/fund_totals_tie_out.feature` +
   `features/step_definitions/fund_totals_tie_out.rb`.
 
 ## What is being built
@@ -183,7 +183,7 @@ In `config/routes/fund.rb`, inside `resources :allocation_runs`:
 New `features/fund/fund_totals_sheet.feature` and
 `features/step_definitions/fund_totals_sheet_steps.rb`. Reuse the Background and the
 "finished allocation run" / "the run produced …" steps from
-`features/fund/allocation_run_checker.feature` and
+`features/funds/ledger/allocation_run_checker.feature` and
 `features/step_definitions/allocation_run_checker.rb`.
 
 - the sheet lists one row per entry name with the sum of the folio entries
@@ -207,7 +207,7 @@ New `features/fund/fund_totals_sheet.feature` and
 - The test database is **SQLite**, production is MySQL — no database-specific SQL.
 - Always prefix: `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/fund/fund_totals_sheet.feature`.
   Redis must be up on `localhost:6379`. Run only the new feature and
-  `features/fund/allocation_run_checker.feature` (shared steps), not the whole suite.
+  `features/funds/ledger/allocation_run_checker.feature` (shared steps), not the whole suite.
 - The user's standing preference is that Cucumber runs start on their say-so — ask before the
   first run; until then verify with `bin/rails runner` and `bundle exec rubocop` on touched files.
 - Do not commit. Leave the work in the tree on branch `allocation-run-review-proposals`.

@@ -708,13 +708,13 @@ git commit -m "feat: add SendOtpToWhatsappJob for WhatsApp OTP delivery"
 ### Task 9: Cucumber tests for 2FA enrollment
 
 **Files:**
-- Create: `features/login/two_factor_enrollment.feature`
+- Create: `features/auth/login/two_factor_enrollment.feature`
 - Create: `features/step_definitions/two_factor_steps.rb`
 
 - [ ] **Step 1: Create the enrollment feature file**
 
 ```gherkin
-# features/login/two_factor_enrollment.feature
+# features/auth/login/two_factor_enrollment.feature
 Feature: Two-Factor Authentication Enrollment
   Users with 2FA enabled need to set up their authenticator app before first use.
 
@@ -803,13 +803,13 @@ end
 
 - [ ] **Step 3: Run the enrollment tests**
 
-Run: `bundle exec cucumber features/login/two_factor_enrollment.feature`
+Run: `bundle exec cucumber features/auth/login/two_factor_enrollment.feature`
 Expected: All scenarios pass.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add features/login/two_factor_enrollment.feature \
+git add features/auth/login/two_factor_enrollment.feature \
        features/step_definitions/two_factor_steps.rb
 git commit -m "test: add Cucumber tests for 2FA enrollment"
 ```
@@ -819,13 +819,13 @@ git commit -m "test: add Cucumber tests for 2FA enrollment"
 ### Task 10: Cucumber tests for 2FA verification (password login)
 
 **Files:**
-- Create: `features/login/two_factor_verification.feature`
+- Create: `features/auth/login/two_factor_verification.feature`
 - Modify: `features/step_definitions/two_factor_steps.rb`
 
 - [ ] **Step 1: Create the verification feature file**
 
 ```gherkin
-# features/login/two_factor_verification.feature
+# features/auth/login/two_factor_verification.feature
 Feature: Two-Factor Authentication Verification
   Users with 2FA enabled must enter a TOTP code after password authentication.
 
@@ -923,13 +923,13 @@ end
 
 - [ ] **Step 3: Run the verification tests**
 
-Run: `bundle exec cucumber features/login/two_factor_verification.feature`
+Run: `bundle exec cucumber features/auth/login/two_factor_verification.feature`
 Expected: All scenarios pass.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add features/login/two_factor_verification.feature \
+git add features/auth/login/two_factor_verification.feature \
        features/step_definitions/two_factor_steps.rb
 git commit -m "test: add Cucumber tests for 2FA verification with password login"
 ```
@@ -939,13 +939,13 @@ git commit -m "test: add Cucumber tests for 2FA verification with password login
 ### Task 11: Cucumber tests for 2FA with magic link
 
 **Files:**
-- Create: `features/login/two_factor_magic_link.feature`
+- Create: `features/auth/login/two_factor_magic_link.feature`
 - Modify: `features/step_definitions/two_factor_steps.rb`
 
 - [ ] **Step 1: Create the magic link + 2FA feature file**
 
 ```gherkin
-# features/login/two_factor_magic_link.feature
+# features/auth/login/two_factor_magic_link.feature
 Feature: Two-Factor Authentication with Magic Link
   Users with 2FA enabled must complete 2FA after clicking a magic link.
 
@@ -982,13 +982,13 @@ Feature: Two-Factor Authentication with Magic Link
 
 - [ ] **Step 2: Run the magic link tests**
 
-Run: `bundle exec cucumber features/login/two_factor_magic_link.feature`
+Run: `bundle exec cucumber features/auth/login/two_factor_magic_link.feature`
 Expected: All scenarios pass.
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add features/login/two_factor_magic_link.feature
+git add features/auth/login/two_factor_magic_link.feature
 git commit -m "test: add Cucumber tests for 2FA with magic link"
 ```
 
@@ -997,13 +997,13 @@ git commit -m "test: add Cucumber tests for 2FA with magic link"
 ### Task 12: Cucumber tests for backup codes
 
 **Files:**
-- Create: `features/login/two_factor_backup_codes.feature`
+- Create: `features/auth/login/two_factor_backup_codes.feature`
 - Modify: `features/step_definitions/two_factor_steps.rb`
 
 - [ ] **Step 1: Create the backup codes feature file**
 
 ```gherkin
-# features/login/two_factor_backup_codes.feature
+# features/auth/login/two_factor_backup_codes.feature
 Feature: Two-Factor Authentication Backup Codes
   Users can use backup codes if they don't have access to their authenticator app.
 
@@ -1065,13 +1065,13 @@ end
 
 - [ ] **Step 3: Run the backup codes tests**
 
-Run: `bundle exec cucumber features/login/two_factor_backup_codes.feature`
+Run: `bundle exec cucumber features/auth/login/two_factor_backup_codes.feature`
 Expected: All scenarios pass.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add features/login/two_factor_backup_codes.feature \
+git add features/auth/login/two_factor_backup_codes.feature \
        features/step_definitions/two_factor_steps.rb
 git commit -m "test: add Cucumber tests for 2FA backup codes"
 ```
@@ -1085,12 +1085,12 @@ git commit -m "test: add Cucumber tests for 2FA backup codes"
 
 - [ ] **Step 1: Run existing Cucumber login tests**
 
-Run: `bundle exec cucumber features/login/login.feature`
+Run: `bundle exec cucumber features/auth/login/login.feature`
 Expected: All existing login scenarios pass (no regression).
 
 - [ ] **Step 2: Run all 2FA Cucumber tests**
 
-Run: `bundle exec cucumber features/login/two_factor_*.feature`
+Run: `bundle exec cucumber features/auth/login/two_factor_*.feature`
 Expected: All 2FA scenarios pass.
 
 - [ ] **Step 3: Run RSpec tests**

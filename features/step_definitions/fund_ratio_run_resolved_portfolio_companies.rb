@@ -1,4 +1,4 @@
-# Step definitions for features/fund/fund_ratio_run_resolved_portfolio_companies.feature.
+# Step definitions for features/funds/ledger/fund_ratio_run_resolved_portfolio_companies.feature.
 # Tests FundRatioRun#resolved_portfolio_companies directly against a persisted run record,
 # covering all filter combinations: explicit IDs, tags, sectors, and their interactions.
 

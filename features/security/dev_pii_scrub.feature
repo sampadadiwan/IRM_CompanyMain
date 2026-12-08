@@ -1,3 +1,4 @@
+@ops @security
 Feature: P1 - a production copy restored for development has its investors' personal data scrubbed
   EntitySetting.disable_all (step 4 of docs/operations/prod_restore.md) now also runs DevPiiScrubber, so every
   restored dump replaces PANs, bank account numbers, dates of birth, provider responses, identity custom fields and

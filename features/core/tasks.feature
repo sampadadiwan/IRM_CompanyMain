@@ -1,3 +1,4 @@
+@core @notification
 Feature: Tasks
   As a user
   I want to manage tasks

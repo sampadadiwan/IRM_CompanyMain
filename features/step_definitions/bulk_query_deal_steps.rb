@@ -1,4 +1,4 @@
-# Steps for features/deal/bulk_query_deal_steps.feature (round 3 query fixes D1, D2 - tmp/query_fixes_round3.md).
+# Steps for features/startups/deals/bulk_query_deal_steps.feature (round 3 query fixes D1, D2 - tmp/query_fixes_round3.md).
 # The budgets themselves use the generic steps in query_budget_steps.rb.
 
 Given('the deal has {int} investors with no steps yet') do |count|

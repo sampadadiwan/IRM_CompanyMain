@@ -1,5 +1,5 @@
-# Steps for features/documents/template_kyc_verification.feature and
-# features/fund/capital_call_journey_kyc_template.feature
+# Steps for features/kyc/template_kyc_verification.feature and
+# features/funds/capital_calls/capital_call_journey_kyc_template.feature
 # (openspec/changes/archive/2026-11-28-template-kyc-verification-toggle/design.md#worked-examples)
 
 # A template document on the owner (the fund by default), filled from one of public/sample_uploads' .docx files
@@ -203,7 +203,7 @@ When("a request generates {string} for {string}'s commitment, bypassing the menu
   # The job's error email ("we get the email with error") is what the scenario waits on; no flash is asserted here
 end
 
-# ── Capital call / distribution notices (features/fund/capital_call_journey_kyc_template.feature) ──
+# ── Capital call / distribution notices (features/funds/capital_calls/capital_call_journey_kyc_template.feature) ──
 
 When("the call's notice job runs") do
   tkv_run(CapitalRemittanceDocJob, @capital_call.id, nil, @user.id)

@@ -1,3 +1,4 @@
+@core @security
 Feature: M29 - the AiPolars / account_entries#adhoc endpoint is removed
   AccountEntriesController#adhoc sent params[:query] to an LLM and eval'd the Polars code it returned
   (AiPolars). It had no view and no links, so it is deleted rather than hardened: the action, its policy

@@ -1,3 +1,4 @@
+@ai @security
 Feature: LP assistant SQL reads only the LP's own data - 2026-10 security review (H5)
   The LP assistant runs SQL the model writes. Its old checks matched the SQL text and each could be
   missed: a comma join, a parenthesised join, a placeholder inside a comment, no investor filter on

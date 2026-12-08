@@ -1,7 +1,7 @@
 # Steps for the round 2 query-budget scenarios (tmp/query_fixes_round2.md):
 #   features/ai/bulk_query_agents.feature           R1 (RTA), R2 (portfolio scoring), R5 (all-FAQs catalog)
 #   features/secondaries/bulk_query_secondaries.feature   R3 (allocation complete email)
-#   features/misc/bulk_query_approvals.feature      R4 (approval responses list)
+#   features/core/bulk_query_approvals.feature      R4 (approval responses list)
 # The budgets themselves use the generic steps in query_budget_steps.rb.
 
 # ── R1: RTA reconciliation ────────────────────────────────────────────────────

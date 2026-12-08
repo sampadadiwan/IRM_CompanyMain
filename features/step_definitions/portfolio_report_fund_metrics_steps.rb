@@ -1,4 +1,4 @@
-# Steps for features/fund/portfolio_report_fund_metrics.feature. They call the generator's fund-level context building
+# Steps for features/funds/reports/portfolio_report_fund_metrics.feature. They call the generator's fund-level context building
 # directly: the context is what the Word template reads, and building a whole .docx adds nothing to what is checked here.
 
 def report_fund(name)

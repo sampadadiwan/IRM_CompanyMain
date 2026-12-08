@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/dr_drill_hygiene.feature. Pure: lock files, deploy files and the
+# Steps for features/ops/dr_drill_hygiene.feature. Pure: lock files, deploy files and the
 # environment are given in memory - nothing reads S3, runs Pulumi or talks to a server.
 
 # Pulumi lock content, as the S3 backend stores it (lowercase JSON keys)

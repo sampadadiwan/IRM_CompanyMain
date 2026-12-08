@@ -1,4 +1,4 @@
-# Steps for the Doc Questions retirement (deploy 2) — features/core/doc_checks_retirement.feature.
+# Steps for the Doc Questions retirement (deploy 2) — features/documents/doc_checks_retirement.feature.
 # Worked examples R1–R5 in openspec/changes/document-checks/design.md#worked-examples
 
 require Rails.root.join("db/migrate/20261005090000_retire_doc_questions.rb")

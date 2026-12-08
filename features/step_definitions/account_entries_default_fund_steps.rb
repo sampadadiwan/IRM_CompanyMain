@@ -1,4 +1,4 @@
-# Step definitions for features/fund/account_entries_default_fund.feature.
+# Step definitions for features/funds/ledger/account_entries_default_fund.feature.
 # Fixtures (funds, entries, employee, the feed helpers) come from
 # account_entries_index_query_steps.rb.
 

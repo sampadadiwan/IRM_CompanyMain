@@ -1,3 +1,4 @@
+@ai
 Feature: Web Search Source Links
   As an analyst
   I want web search content appended to document content

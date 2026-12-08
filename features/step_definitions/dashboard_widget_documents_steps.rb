@@ -1,4 +1,4 @@
-# Steps for features/core/documents_widget.feature (fix-portfolio-dashboard-widgets: Documents widget Folder ID).
+# Steps for features/documents/documents_widget.feature (fix-portfolio-dashboard-widgets: Documents widget Folder ID).
 # Worked examples: openspec/changes/fix-portfolio-dashboard-widgets/design.md#worked-examples
 
 Given('the entity has a folder {string} outside the company folder with the document {string}') do |folder_name, document_name|

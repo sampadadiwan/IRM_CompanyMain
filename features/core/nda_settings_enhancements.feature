@@ -2,7 +2,7 @@
 
 # Worked examples from design.md#worked-examples
 # @see openspec/changes/nda-settings-enhancements/design.md
-@rack_test
+@rack_test @core
 Feature: NDA Settings Enhancements
   As a GP I want the NDA settings workflow to handle inherited NDA overrides
   gracefully, lock validity types after acceptance, show expiry summaries,

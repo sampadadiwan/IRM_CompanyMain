@@ -1,4 +1,4 @@
-# Steps for features/fund/portfolio_report_kpi_vs_budget.feature. They call the report's KPI rows directly: the rows
+# Steps for features/funds/reports/portfolio_report_kpi_vs_budget.feature. They call the report's KPI rows directly: the rows
 # are what the Word template reads, and building a whole .docx adds nothing to what is checked here.
 
 Given('the {string} KPI mapping is shown in the portfolio report') do |name|

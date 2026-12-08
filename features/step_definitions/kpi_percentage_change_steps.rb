@@ -1,4 +1,4 @@
-# Steps for features/startup/kpi_ytd_yoy_percentage_change.feature
+# Steps for features/startups/kpi_ytd_yoy_percentage_change.feature
 
 When('the KPI percentage change job runs') do
   KpiPercentageChangeJob.perform_now([@portfolio_company.id], @user.id)

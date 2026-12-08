@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/clock_sync_monitoring.feature - a configuration guard over the
+# Steps for features/ops/clock_sync_monitoring.feature - a configuration guard over the
 # provisioned Grafana rules and the Capistrano clock check, in the style of
 # notification_attachment_size_steps.rb. It reads the files; it does not talk to Grafana.
 

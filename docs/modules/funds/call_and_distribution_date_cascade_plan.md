@@ -146,8 +146,8 @@ than bulk SQL.
 
 ### 4. Cucumber coverage (no RSpec)
 
-Add scenarios to `features/fund/capital_calls.feature` and
-`features/fund/capital_distributions.feature` (the closest existing analog is the "recompute
+Add scenarios to `features/funds/capital_calls/capital_calls.feature` and
+`features/funds/distributions/capital_distributions.feature` (the closest existing analog is the "recompute
 fees" scenario shape already in `capital_calls.feature:71-88`):
 - Editing `call_date` on an existing call updates `remittance_date` on all its remittances
   (including a verified one) to the new date, and triggers the recompute-fees job (assert via the

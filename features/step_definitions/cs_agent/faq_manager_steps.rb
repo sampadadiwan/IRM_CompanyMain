@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Step definitions for features/customer_support_agent/faq_manager.feature.
+# Step definitions for features/ai/customer_support_agent/faq_manager.feature.
 # Access scenarios reuse the request steps in internal_docs_steps.rb; search scenarios reuse
 # "the guide search tool is called with keywords" from guide_search_ranking_steps.rb.
 

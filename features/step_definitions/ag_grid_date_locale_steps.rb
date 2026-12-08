@@ -1,4 +1,4 @@
-# Steps for features/fund/ag_grid_date_locale.feature — asserts AG Grid date
+# Steps for features/funds/ag_grid_date_locale.feature — asserts AG Grid date
 # cells render in the locale WithLocale resolved from the Accept-Language
 # header, i.e. the same format Rails uses for server-rendered dates.
 #

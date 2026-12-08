@@ -1,4 +1,4 @@
-@bank_detail_change
+@bank_detail_change @funds @security
 Feature: Only the right people mark and unmark payout fields (OWASP review 2026-11 M14 — §8 refusals)
   Marking a custom field as a payout field only tightens the rules, so a company admin (or CapHive support) may do it;
   unmarking or deleting a marked field loosens them, so only CapHive support may. Only text fields on KYC forms can

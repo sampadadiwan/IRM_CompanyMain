@@ -1,4 +1,4 @@
-# Steps for features/fund/bulk_query_remittances.feature (bulk-path-query-optimisation, phase 2).
+# Steps for features/funds/capital_calls/bulk_query_remittances.feature (bulk-path-query-optimisation, phase 2).
 # Setup reuses capital_call_live_remittances_steps.rb ("there is a capital call {string} whose remittances
 # are not generated yet", "the call's remittances are generated"); query counts use query_budget_steps.rb.
 

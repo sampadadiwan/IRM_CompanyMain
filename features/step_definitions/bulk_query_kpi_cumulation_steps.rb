@@ -1,4 +1,4 @@
-# Steps for features/startup/bulk_query_kpi_cumulation.feature (bulk-path-query-optimisation, phase 3).
+# Steps for features/startups/bulk_query_kpi_cumulation.feature (bulk-path-query-optimisation, phase 3).
 # Setup and value checks reuse features/step_definitions/kpi.rb ("the following Monthly KPI Reports exist
 # with KPIs:", "I run the KpiCumulateJob for the portfolio company", "I should see a {string} KPI ...");
 # query counts use query_budget_steps.rb.

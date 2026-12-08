@@ -1,4 +1,4 @@
-@security @rack_test
+@security @rack_test @auth
 Feature: A user's email cannot be changed once the user is created
   As a platform operator
   I want a user's email fixed after creation

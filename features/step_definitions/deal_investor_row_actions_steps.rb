@@ -1,5 +1,5 @@
 # Steps for the caret menu that sits next to each investor name in the deal's
-# investor grid (features/deal/deal_investor_row_actions.feature).
+# investor grid (features/startups/deals/deal_investor_row_actions.feature).
 #
 # The menu is built in JS by deals_list_ag_grid_controller#setupRowActionsMenu and
 # appended to <body>, not to the row — AG Grid virtualises rows, so a per-row menu

@@ -1,3 +1,4 @@
+@funds @api
 Feature: Fund JSON API — lists page and say how big they are
   For bearer-token callers every paged fund list adds size headers (total-count, total-pages,
   current-page, page-limit, link). Rows are exactly what they were before: per_page and `all` are not

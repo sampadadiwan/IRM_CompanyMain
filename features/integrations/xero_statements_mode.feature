@@ -1,3 +1,4 @@
+@integrations
 Feature: Xero · fund books — the mode is fixed per connection
   A connection made while the fund's ledger is off books Xero as account entries (statements mode); one made with
   the ledger on books journals (ledger mode). Switching the ledger on later stops a statements connection until
@@ -12,7 +13,7 @@ Feature: Xero · fund books — the mode is fixed per connection
     And I am logged in as Meera for the ledger
 
   # E12 — Edge case: the ledger is switched on after a statements connection — nothing moves, and it says why
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E12 Ledger switched on later
     Given Alpha AIF I has a simulated Xero for its books
     And the standard statements mapping
@@ -24,7 +25,7 @@ Feature: Xero · fund books — the mode is fixed per connection
     And the Xero card on Setup warns that the connection must be made again
 
   # E13 — Edge case: a reconnect keeps statements mode; disconnecting and connecting again makes a ledger connection
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E13 Reconnect keeps the mode; connect again changes it
     Given Alpha AIF I has a simulated Xero for its books
     And the ledger is on
@@ -36,7 +37,7 @@ Feature: Xero · fund books — the mode is fixed per connection
     And the Mapping tab offers ledger accounts
 
   # E14 — Edge case: a ledger connection whose ledger is switched off says so on the Statements tab and syncs nothing
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E14 Ledger connection, ledger off later
     Given the ledger is on
     And I connect a simulated Xero from Setup

@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // Setup wizard step 5 — the opening balance as a Balance Sheet (fund_ledger_setups/_opening): adds up what the fund owns
 // and what it owes plus investors' capital as the user types, says whether they balance, and keeps "Send for approval"
 // off until they do (the model refuses an unbalanced journal anyway). Text is written with textContent only.
-// Worked example W7 — features/funds/fund_ledger/setup_wizard.feature
+// Worked example W7 — features/funds/ledger/setup_wizard.feature
 export default class extends Controller {
   static targets = ["owns", "owes", "ownsTotal", "owesTotal", "status", "submit"]
 

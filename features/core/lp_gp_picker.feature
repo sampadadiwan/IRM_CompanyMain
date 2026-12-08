@@ -1,3 +1,4 @@
+@core
 Feature: LP dashboard GP picker keeps the picked GP
   An LP with access to several GPs picks one in the top-bar GP picker. The pick must stick:
   it goes into the URL (so Back from a fund page returns to it) and into the session (so the

@@ -1,3 +1,4 @@
+@funds @api
 Feature: Fund writes over the JSON API do what the website does
   A bearer-token caller creates, updates and deletes fund records through the same actions and
   operations as the website forms, and gets JSON answers (201 / 200 / 204 / 422) where the website

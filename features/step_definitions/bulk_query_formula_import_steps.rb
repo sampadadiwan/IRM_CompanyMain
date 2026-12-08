@@ -1,4 +1,4 @@
-# Steps for features/fund/bulk_query_formula_import.feature (bulk-path-query-optimisation, phase 5).
+# Steps for features/funds/ledger/bulk_query_formula_import.feature (bulk-path-query-optimisation, phase 5).
 # The import goes through the real pipeline (ImportUpload + ImportUploadJob), with a sheet written by
 # FundFormulaAttributes.to_xlsx - the same writer run check suggestions use (run_check_suggestions_steps.rb).
 

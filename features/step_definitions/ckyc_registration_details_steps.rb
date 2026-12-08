@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/ckyc_registration_details.feature (CKYC 2.0 phase 5). KYC helpers come from
+# Steps for features/kyc/ckyc_registration_details.feature (CKYC 2.0 phase 5). KYC helpers come from
 # ckyc_lookup_steps.rb.
 
 Given("CERSAI's district master is loaded for {string}") do |states|

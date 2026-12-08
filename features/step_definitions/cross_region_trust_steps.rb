@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/login/cross_region_trust.feature.
+# Steps for features/auth/login/cross_region_trust.feature.
 #
 # The inter-region secret lives in encrypted credentials, so scenarios stub CrossSiteTrust.secret
 # rather than writing credentials files. SITES is pointed at hosts that do not exist so the peer

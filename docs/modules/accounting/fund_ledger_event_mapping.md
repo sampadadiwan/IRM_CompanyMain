@@ -17,7 +17,7 @@ future.
 ## Status (2026-11-12) — built
 
 The recommended order (section 8) is built; see `openspec/changes/fund-ledger-derived/business-rules.md` section 7
-(H30–H35, E79–E85, X28) and `features/funds/fund_ledger/splits.feature`.
+(H30–H35, E79–E85, X28) and `features/funds/ledger/splits.feature`.
 
 | Gap / option | Status | Where the user sees it |
 |---|---|---|

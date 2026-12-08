@@ -1,3 +1,4 @@
+@core @security
 Feature: Security L5 - security headers and host checking
   Every response now enforces object-src 'none', base-uri 'self' and frame-ancestors 'self', sends
   the full Content-Security-Policy as report-only (nonce scripts, CDN allowlist, reports to

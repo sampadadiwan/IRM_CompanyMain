@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Step definitions for features/customer_support_agent/cs_dashboard_access.feature
+# Step definitions for features/ai/customer_support_agent/cs_dashboard_access.feature
 
 When("I view the sidebar navigation") do
   visit "/"

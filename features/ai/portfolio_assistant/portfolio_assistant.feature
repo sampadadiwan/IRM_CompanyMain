@@ -1,3 +1,4 @@
+@ai
 Feature: Portfolio Assistant chat provider routing
   As an FM analyst chatting via the support_agents bubble
   I want the adapter to wrap the right BaseAssistant subclass

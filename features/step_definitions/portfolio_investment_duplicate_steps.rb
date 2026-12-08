@@ -1,4 +1,4 @@
-# Steps for features/fund/portfolio_investment_duplicate.feature — the duplicate-sell
+# Steps for features/funds/portfolio/portfolio_investment_duplicate.feature — the duplicate-sell
 # confirmation flow (portfolio_investment_duplicate_check_controller.js +
 # PortfolioInvestmentsController#check_duplicate_sell / PortfolioInvestment.matching_sells).
 #

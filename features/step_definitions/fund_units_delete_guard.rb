@@ -1,4 +1,4 @@
-# Steps for features/fund/fund_units_delete_guard.feature — deletes refused while fund units are
+# Steps for features/funds/fund_units_delete_guard.feature — deletes refused while fund units are
 # allocated against the record (BlocksDestroyWithFundUnits), and allowed once they are deleted.
 
 # Picks the record of the given kind that has fund units allocated against it, from the data

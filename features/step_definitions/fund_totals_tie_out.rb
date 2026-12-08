@@ -1,4 +1,4 @@
-# Step definitions for features/fund/fund_totals_tie_out.feature.
+# Step definitions for features/funds/fund_totals_tie_out.feature.
 #
 # Shares its Background and its run/entry steps with
 # features/step_definitions/allocation_run_checker.rb — the allocation engine is never run

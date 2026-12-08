@@ -1,3 +1,4 @@
+@integrations
 Feature: Xero · fund books — connecting and mapping
   A company admin connects a ledger fund to its Xero organisation from ⚙ Setup and maps each Xero account
   to one of the fund's ledger accounts with a direction (From Xero / To Xero), with a clearing account each side.
@@ -12,7 +13,7 @@ Feature: Xero · fund books — connecting and mapping
     And I am logged in as Meera for the ledger
 
   # H1 — Happy path: connect from ⚙ Setup; the first sync lists Xero's accounts
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H1 Connect
     When I connect a simulated Xero from Setup
     Then Alpha AIF I has a Xero connection "Xero · Alpha AIF I (simulated)" owned by the fund
@@ -20,7 +21,7 @@ Feature: Xero · fund books — connecting and mapping
     Then the Mapping tab lists 6 Xero accounts Not mapped
 
   # H2 — Happy path: map with directions and choose the clearing accounts
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H2 Map with directions
     Given Alpha AIF I has a simulated Xero for its books
     When I choose the clearing accounts "Xero clearing (liability)" and Xero "899 CapHive clearing" on the Mapping tab
@@ -34,7 +35,7 @@ Feature: Xero · fund books — connecting and mapping
 
   # E1 — Edge case: no Xero for a fund whose ledger is off (and, since xero-statements-funds, whose financial
   # statements aren't set up either — with statements set up it connects in statements mode from the Statements tab)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E1 Ledger off
     Given the ledger is not on
     And Alpha AIF I has no financial statements settings
@@ -43,7 +44,7 @@ Feature: Xero · fund books — connecting and mapping
     Then the request is refused and no Xero connection is made
 
   # X1 — Error case: one ledger account can't go both ways on a connection
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X1 Same account both ways
     Given Alpha AIF I has a simulated Xero for its books
     And the Xero books are mapped: "404" From Xero to "Professional fees", "270" From Xero to "Interest income"
@@ -52,7 +53,7 @@ Feature: Xero · fund books — connecting and mapping
     And Xero account "090" is Not mapped
 
   # X2 — Error case: the Xero clearing account can't be mapped
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X2 Clearing mapped
     Given Alpha AIF I has a simulated Xero for its books
     And the clearing accounts are "Xero clearing" and Xero "899"
@@ -62,7 +63,7 @@ Feature: Xero · fund books — connecting and mapping
 
   # integration-portfolio-scale H2 — Happy path: a second fund copies the first fund's mapping; ledger accounts
   # paired by name, clearing accounts carried over; an account the second fund lacks is reported
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H3 Copy the mapping of another fund
     Given Alpha AIF I has a simulated Xero for its books
     And the clearing accounts are "Xero clearing" and Xero "899"

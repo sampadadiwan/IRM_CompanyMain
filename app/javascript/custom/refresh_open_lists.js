@@ -7,7 +7,7 @@
 // are fetched again: the page alert ("Task added to Alpha AIF I · View") stays on screen.
 //
 // Called by event_modal_controller#submitEnd for a form marked data-refresh-lists="task|note|event".
-// Worked examples (features/quick_capture/quick_capture.feature): H26 the /tasks list and its stat
+// Worked examples (features/core/quick_capture.feature): H26 the /tasks list and its stat
 // cards, H27 the /notes list (both frames the page itself: no src), H28 a fund's Calendar tab (a
 // lazy frame with its own src).
 

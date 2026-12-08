@@ -101,7 +101,7 @@ Then('the helper refuses them with an error that says they are already loaded') 
   expect(@holdings_error.message).to include("not loaded yet")
 end
 
-# ── Consolidated company fund lines (features/fund/portfolio_report_company_fund_lines.feature) ─────────────────────────
+# ── Consolidated company fund lines (features/funds/reports/portfolio_report_company_fund_lines.feature) ─────────────────────────
 
 Given('the fund has commitments and collections, some of them dated after 30 September 2026') do
   build_fund_money_fixture(AS_OF_AFTER_DATES, fund: @fund)
@@ -185,7 +185,7 @@ Then('the roll-forward of {string} adds up') do |name|
     .to eq(line.cost_of_remaining.cents)
 end
 
-# ── Fund totals (features/fund/portfolio_report_fund_totals.feature) ──────────────────────────────────────────────
+# ── Fund totals (features/funds/reports/portfolio_report_fund_totals.feature) ──────────────────────────────────────────────
 
 INFLEXOR_FUND = "Inflexor Technology Discovery Fund 1".freeze
 
@@ -242,7 +242,7 @@ Then('the total of {string} shows {word} {string}') do |fund_name, field, expect
   end
 end
 
-# ── Company page fund data (features/fund/portfolio_report_company_fund_data.feature) ─────────────────────────────
+# ── Company page fund data (features/funds/reports/portfolio_report_company_fund_data.feature) ─────────────────────────────
 
 Given('{string} sells {int} crore of shares on {string}') do |name, crore, date|
   company = Investor.find_by!(investor_name: name)

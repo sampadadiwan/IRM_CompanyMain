@@ -1,3 +1,4 @@
+@core @notification
 Feature: Workflow Instance Reset
   An admin can reset an active workflow instance back to step 1.
   The reset:

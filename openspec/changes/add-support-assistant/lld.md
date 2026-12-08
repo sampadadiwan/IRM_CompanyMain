@@ -65,7 +65,7 @@
 | ③ | `app/packs/ai/support_agents/services/chat_providers/base_chat_provider.rb` | Modified | hooks with no-op defaults |
 | ③ | `app/packs/ai/support_agents/services/generic_chat_agent.rb` | Modified | `user_message_saved:` path; call `turn_context`, `answer_filter`, `message_metadata` |
 | ③ | `app/packs/ai/customer_support_agent/services/fm_cs_chat_provider.rb` | Modified | tools, brief, cap 25, hooks, suggestions |
-| ③ | `features/customer_support_agent/fm_user_chat.feature`, `features/step_definitions/cs_agent/fm_user_chat_steps.rb` | Modified | "data-specific question" expects a data tool instead of `FmRunQueryTool` |
+| ③ | `features/ai/customer_support_agent/fm_user_chat.feature`, `features/step_definitions/cs_agent/fm_user_chat_steps.rb` | Modified | "data-specific question" expects a data tool instead of `FmRunQueryTool` |
 | ④ Data tools | `app/packs/ai/mcp_server/services/mcp_tool_registry.rb` | New | `.for(user)` (moved list + 11 new) |
 | ④ | `app/packs/ai/mcp_server/services/mcp_tool_bridge.rb` | New | `.tools_for(user:, entity:, recorder:)` |
 | ④ | `app/packs/ai/mcp_server/tools/{list_investors,list_investor_kycs,list_notifications,list_email_bounces,list_allocation_runs,list_fund_formulas}_tool.rb` | New (P1) | ontology-bound tools |

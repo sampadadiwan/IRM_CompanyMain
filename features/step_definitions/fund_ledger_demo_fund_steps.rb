@@ -1,4 +1,4 @@
-# Step definitions for features/funds/fund_ledger/demo_fund.feature — the fund_ledger:demo_fund rake task's builder
+# Step definitions for features/funds/ledger/demo_fund.feature — the fund_ledger:demo_fund rake task's builder
 # (lib/tasks/support/fund_ledger_demo_fund.rb). Users come from the shared ledger setup: Meera makes, Ravi approves.
 require Rails.root.join("lib/tasks/support/fund_ledger_demo_fund").to_s
 

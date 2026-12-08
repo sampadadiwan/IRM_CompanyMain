@@ -1,5 +1,6 @@
 # Worked examples H1–H9, H16–H18, E1–E12, E23–E27, X6 — openspec/changes/grid-columns-inline-settings/business-rules.md#1-table-columns--phase-1
 # (X1–X5, X7–X9, X19, X20: features/security/grid_columns_inline_settings_isolation.feature)
+@core @slow
 Feature: Table columns in place
   Every customisable table has a columns button next to its search box that opens the table's columns in a side
   panel; saving stores the whole list at once and reloads only the table. Configure Grids shows the same list.

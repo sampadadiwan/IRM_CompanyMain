@@ -1,3 +1,4 @@
+@documents
 Feature: Reading stats in the document viewer
   The viewer times each page while it is on screen with the tab in front and sends the seconds to
   CapHive, which keeps one running total per reader per page. The owning firm's staff see who read

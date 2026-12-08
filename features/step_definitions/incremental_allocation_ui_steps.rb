@@ -1,4 +1,4 @@
-# Step definitions for features/fund/incremental_allocation_ui.feature -- support previews and applies
+# Step definitions for features/funds/ledger/incremental_allocation_ui.feature -- support previews and applies
 # incremental allocation (and recomputing tracking starting values) through FundFormulaOperation.
 #
 # Operations are started and applied through the same model methods the controller calls

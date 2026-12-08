@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/site_registry.feature.
+# Steps for features/ops/site_registry.feature.
 #
 # SiteRegistry memoises its parsed settings per process, so every scenario here must stub ENV
 # and call reset!, then restore both on the way out - otherwise the first scenario's stub leaks

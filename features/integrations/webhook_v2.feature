@@ -1,3 +1,4 @@
+@integrations
 Feature: Event connections — funds, replay and the message sent
   A Slack, Teams or webhook connection can be limited to some of the firm's funds. A webhook's events of a date range
   can be sent again (replayed) with their delivery ids and an X-CapHive-Replay header. Activity shows the message each
@@ -14,7 +15,7 @@ Feature: Event connections — funds, replay and the message sent
     And the endpoint answers 200
 
   # H1 — Happy path: limited to another fund, nothing is sent; limited to this fund, it is
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H1 Only these funds
     When I limit "Northwind notices" to the funds "Alpha Credit Fund"
     Then I should see "Events saved"
@@ -26,7 +27,7 @@ Feature: Event connections — funds, replay and the message sent
     Then the endpoint received 1 request
 
   # X1 — Error case: "Only these funds" with none chosen, or another firm's fund, is refused
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X1 No fund chosen
     When I limit "Northwind notices" to the funds ""
     Then I should see "Choose at least one fund, or All funds."
@@ -36,7 +37,7 @@ Feature: Event connections — funds, replay and the message sent
     Then "Northwind notices" sends for every fund
 
   # H2 — Happy path: replay today's events — same delivery id, marked as a replay
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H2 Replay a date range
     Given Raj approves the call
     When I replay the events of "Northwind notices" from today to today
@@ -46,14 +47,14 @@ Feature: Event connections — funds, replay and the message sent
     And the Activity of "Northwind notices" shows a "Replay" entry "Delivered"
 
   # E1 — Edge case: nothing in the range
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E1 Nothing to replay
     When I replay the events of "Northwind notices" from today to today
     Then I should see "No events between"
     And the endpoint received nothing
 
   # E2 — Edge case: at most 92 days at a time; the start before the end
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E2 Range limits
     When I replay the events of "Northwind notices" from "2026-01-01" to "2026-11-25"
     Then I should see "Replay at most 92 days at a time."
@@ -61,7 +62,7 @@ Feature: Event connections — funds, replay and the message sent
     Then I should see "The start date is after the end date."
 
   # H3 — Happy path: Activity shows the JSON that was sent, never the signature
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H3 The message sent
     Given Raj approves the call
     When I open the Activity of "Northwind notices"
@@ -69,7 +70,7 @@ Feature: Event connections — funds, replay and the message sent
     And the Activity page doesn't show the signing secret
 
   # H4 — Happy path: a Teams channel's Activity shows the card's sentence; Teams can be limited to funds too
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H4 Teams message and funds
     Given my entity has a Teams channel "#fund-ops" subscribed to "capital_call.approved"
     And Teams accepts the channel's messages
@@ -79,7 +80,7 @@ Feature: Event connections — funds, replay and the message sent
     And the Events tab of "#fund-ops" offers the funds "Alpha Credit Fund, Alpha Growth Fund I"
 
   # X2 — Error case: an employee can't replay
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X2 Employee replays
     Given Raj approves the call
     And I am not a company admin

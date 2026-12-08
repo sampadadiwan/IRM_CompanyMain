@@ -1,4 +1,4 @@
-# Steps for features/fund/investor_onboarding.feature (Onboard Stakeholder wizard).
+# Steps for features/funds/commitments/investor_onboarding.feature (Onboard Stakeholder wizard).
 
 # ── Setup ─────────────────────────────────────────────────────────────────────
 

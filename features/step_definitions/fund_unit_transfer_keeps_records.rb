@@ -1,4 +1,4 @@
-# Steps for features/fund/fund_unit_transfer_keeps_records.feature — a transfer must never delete
+# Steps for features/funds/commitments/fund_unit_transfer_keeps_records.feature — a transfer must never delete
 # (or soft-delete) the source commitment's remittances, payments, distribution payments or units.
 
 # Live and soft-deleted counts of the records a transfer touches on one commitment.

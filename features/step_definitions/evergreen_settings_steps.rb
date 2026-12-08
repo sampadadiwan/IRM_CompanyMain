@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/settings.feature and regression.feature.
+# Steps for features/funds/evergreen/settings.feature and regression.feature.
 # Worked examples H1, H2, X1–X4, E1, E47 — openspec/changes/open-ended-funds/design.md#worked-examples
 
 Given('the entity has evergreen funds switched on') do

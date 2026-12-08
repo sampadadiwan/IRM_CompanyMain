@@ -1,7 +1,7 @@
 # Steps for the "require two-factor for support and super" change (OWASP 2026-11 M8):
-#   features/login/two_factor_required_roles.feature   (RR — business-rules §1)
-#   features/login/two_factor_required_rollout.feature (RO — §2)
-#   features/login/two_factor_turn_off.feature         (TO — §3)
+#   features/auth/login/two_factor_required_roles.feature   (RR — business-rules §1)
+#   features/auth/login/two_factor_required_rollout.feature (RO — §2)
+#   features/auth/login/two_factor_turn_off.feature         (TO — §3)
 #   features/security/two_factor_required_roles.feature (SEC — every refusal / direct request)
 #
 # The people are the cast in openspec/changes/archive/2026-11-10-require-2fa-privileged-roles/business-rules.md

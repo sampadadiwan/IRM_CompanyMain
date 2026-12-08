@@ -1,3 +1,4 @@
+@startups @security
 Feature: KPI approval isolation - 2026-10 security review (H14)
   The portfolio company submits KPIs; the fund that owns them (the KPI's entity) reviews them.
   Approving, rejecting and unapproving were role checks only, so an approver or company admin of any

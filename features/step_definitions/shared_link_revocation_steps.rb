@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Steps for features/security/shared_link_revocation.feature (SG1, SG3) and the SG2 scenarios in
-# features/misc/approval.feature.
+# features/core/approval.feature.
 # Design and worked examples: docs/security/privilege_login_as_signed_links_fixes.md
 #
 # Links are opened from the email the app actually sent (so the token is the one the app minted),

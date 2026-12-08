@@ -581,7 +581,7 @@ Because the code is TOTP, tests read the expected value straight off the user re
 - Both login entry points — password *and* magic link ([section 5](#5-component-changes) explains why the magic-link path is the easy one to miss).
 - The authenticator-mode SMS fallback button: present when the number is usable, absent when not, and subject to the same rate limits as an SMS-mode user.
 - Rate limiting: cap reached returns a refusal and no send is recorded.
-- ~~Destination allowlist: a non-US number is refused at enrollment with the mode still selectable.~~ **Amended** — a valid non-US mobile is now offered SMS like any other; only an unusable number (invalid, or a landline) hides the mode. Covered by `features/login/two_factor_sms.feature`.
+- ~~Destination allowlist: a non-US number is refused at enrollment with the mode still selectable.~~ **Amended** — a valid non-US mobile is now offered SMS like any other; only an unusable number (invalid, or a landline) hides the mode. Covered by `features/auth/login/two_factor_sms.feature`.
 - Synchronous send failures: `21610` (opted out) and `21211` (invalid number) each record a failed delivery, are not retried, and surface their own message rather than a generic one.
 - Normalisation: a table-driven scenario over real-world formats — leading zeros, embedded spaces, an already-`+`-prefixed number, a call code stored with and without `+`.
 

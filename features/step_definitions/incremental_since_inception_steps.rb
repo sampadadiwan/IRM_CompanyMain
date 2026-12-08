@@ -1,4 +1,4 @@
-# Step definitions for features/fund/incremental_since_inception.feature
+# Step definitions for features/funds/incremental_since_inception.feature
 # The fund setup, seed, formula, run and amount steps are shared with
 # fund_formula_multiple_steps.rb and account_entries.rb.
 

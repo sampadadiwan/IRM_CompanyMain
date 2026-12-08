@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/gp_screens.feature.
+# Steps for features/funds/evergreen/gp_screens.feature.
 # Worked examples H31–H35, E38, E45, E46 — openspec/changes/open-ended-funds/design.md#worked-examples
 
 Then('I should see the evergreen tabs') do

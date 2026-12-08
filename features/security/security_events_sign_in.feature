@@ -1,4 +1,4 @@
-@security @rack_test
+@security @rack_test @auth
 Feature: Security event trail — sign-in, two-factor, account changes and the recorder (OWASP 2026-11 M11)
   Every sign-in through every door, every refused attempt, two-factor and account changes are recorded as
   append-only security events — who, which firm, which door, from which IP — so a firm and CapHive can see who got

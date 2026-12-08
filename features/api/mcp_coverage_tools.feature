@@ -2,7 +2,7 @@
 # an external AI client calls them (the Support Assistant gets the same tools in-process). Each reads
 # only what the user may see, returns named fields only, and refuses another firm's ids alike.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H19–H32, E30–E36, X40–X46)
-@api
+@api @ai
 Feature: MCP coverage tools for the Support Assistant
 
   Background:

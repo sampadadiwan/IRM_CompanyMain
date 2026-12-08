@@ -54,7 +54,7 @@ flowchart LR
 
 - **ID legend:** **H** = happy path · **E** = edge case · **X** = error (exception) case. IDs run across the whole file.
 - **Spec scenario** column: `<short name>: <scenario>`. Short names: **CN** = ckyc-connection, **LK** = ckyc-lookup, **RG** = ckyc-registration.
-- **Feature** column: the Cucumber file. `misc/` = `features/misc/`, `security/` = `features/security/`.
+- **Feature** column: the Cucumber file. `misc/` = `features/kyc/`, `security/` = `features/security/`.
 - Every scenario carries a comment above it: `# E12 — Edge case: …`.
 - Digio's hosted service is faked one level below `Ckyc::Client`'s public methods (HTTP via WebMock), using fixtures in `features/support/ckyc/` (assumption A14).
 - Dates shown as `dd/mm/yyyy` in the IST time zone.
@@ -272,12 +272,12 @@ A fund's private keys exist only on the CKYC host. `ckyc:keys:backup` keeps an e
 
 | Group | H | E | X | Feature |
 |---|---|---|---|---|
-| 1 Connection | 3 | 9 | 6 | `features/misc/ckyc_connection.feature` |
-| 2 Lookup | 9 | 19 | 10 | `features/misc/ckyc_lookup.feature` |
-| 3 Consent fallbacks | 3 | 3 | 2 | `features/misc/ckyc_consent_fallbacks.feature` |
-| 4 Registration details | 3 | 13 | 3 | `features/misc/ckyc_registration_details.feature` |
-| 5 Register and track | 5 | 12 | 10 | `features/misc/ckyc_registration.feature` |
-| 6 Duplicates and updates | 3 | 4 | 5 | `features/misc/ckyc_duplicates_updates.feature` |
+| 1 Connection | 3 | 9 | 6 | `features/kyc/ckyc_connection.feature` |
+| 2 Lookup | 9 | 19 | 10 | `features/kyc/ckyc_lookup.feature` |
+| 3 Consent fallbacks | 3 | 3 | 2 | `features/kyc/ckyc_consent_fallbacks.feature` |
+| 4 Registration details | 3 | 13 | 3 | `features/kyc/ckyc_registration_details.feature` |
+| 5 Register and track | 5 | 12 | 10 | `features/kyc/ckyc_registration.feature` |
+| 6 Duplicates and updates | 3 | 4 | 5 | `features/kyc/ckyc_duplicates_updates.feature` |
 | 7 Screens and access | 3 | 4 | 9 | `misc/ckyc_registration` + `features/security/ckyc_access.feature` |
-| 8 Key backup | 1 | 0 | 3 | `features/misc/ckyc_key_vault.feature` |
+| 8 Key backup | 1 | 0 | 3 | `features/kyc/ckyc_key_vault.feature` |
 | **Total** | **30** | **64** | **48** | |

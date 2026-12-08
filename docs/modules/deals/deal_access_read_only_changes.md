@@ -57,7 +57,7 @@ Where `permissioned_employee?(perm = nil)` checks:
 ## Test Coverage
 
 ### New Scenario
-**File:** [features/deal/deal_step_tasks_access.feature](../../../features/deal/deal_step_tasks_access.feature)
+**File:** [features/startups/deals/deal_step_tasks_access.feature](../../../features/startups/deals/deal_step_tasks_access.feature)
 
 **Scenario: "Read-only employee cannot change deal activity status from grid view"**
 
@@ -152,7 +152,7 @@ access_right.save!
 
 ```bash
 cd /home/anios/IRM
-bundle exec cucumber features/deal/deal_step_tasks_access.feature
+bundle exec cucumber features/startups/deals/deal_step_tasks_access.feature
 ```
 
 Expected output:

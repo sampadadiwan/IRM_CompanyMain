@@ -586,8 +586,8 @@ Exact UTC times are to be confirmed against provider publication times in phase 
    - `db/schema.rb`, `db/schema_test.rb` — both add tables/columns → keep both, re-run `db:clean_schema`.
    - `config/initializers/sidekiq.rb` — both add cron entries → keep both.
    - `openspec/changes/open-ended-market-data/` (from `cbdf9d381`) — superseded by `fund-market-data`; left as is.
-3. Re-run phases 1–7 feature files (`features/market_data/*.feature`) and the OEF NAV features
-   (`features/fund/evergreen/nav*.feature`) green before touching ⑧.
+3. Re-run phases 1–7 feature files (`features/funds/market_data/*.feature`) and the OEF NAV features
+   (`features/funds/evergreen/nav*.feature`) green before touching ⑧.
 4. Move this change's Part 4 requirements into a `specs/funds/fund-nav/spec.md` MODIFIED delta;
    remove them from `fx-rates`, `market-prices`, `derivative-contracts`; `openspec validate --strict`.
 5. Implement phase 8 (files marked OEF in the File Map).
@@ -622,14 +622,14 @@ Exact UTC times are to be confirmed against provider publication times in phase 
 
 | Feature file | Stubs / fixtures | Factories | New step definitions |
 |---|---|---|---|
-| `features/market_data/fund_features.feature` | — | `:market_data_setting` | `market_data_steps.rb`: entity features, fund features, migration backfill |
-| `features/market_data/fx_rate_sources.feature` | — | `:exchange_rate` with `source` and `:fund_owned` traits | resolver/FMV assertions; allocation (SQLite) comparison; fund-own rate steps (H21, E68–E72, X33–X34) |
-| `features/market_data/fx_feed.feature` (`@sync-http`) | WebMock + `features/support/fixtures/market_data/ecb_*.xml` | second entity (E73) | "the FX feed runs for …", email assertions, "entity {name} lists only its own market rates" (E73) |
-| `features/market_data/market_prices.feature` | — | `:investment_instrument` `:market` trait, `:valuation` source traits | |
-| `features/market_data/price_feed.feature` (`@sync-http`) | fixtures `nse_bhavcopy_*.csv`, `amfi_navall_*.txt`, `nse_corp_actions_*.csv` | — | recompute-count assertion via job spy |
-| `features/market_data/derivatives_listed.feature` (`@sync-http` for F&O) | fixture `nse_fo_*.csv` | `:derivative_contract`, `:derivative_event` | `derivative_steps.rb` |
-| `features/market_data/derivatives_otc.feature` | upload xlsx fixture | same | |
-| `features/fund/evergreen/nav_market_data.feature` (OEF) | reuse NAV fixtures | reuse | extends `evergreen_nav_steps.rb` |
+| `features/funds/market_data/fund_features.feature` | — | `:market_data_setting` | `market_data_steps.rb`: entity features, fund features, migration backfill |
+| `features/funds/market_data/fx_rate_sources.feature` | — | `:exchange_rate` with `source` and `:fund_owned` traits | resolver/FMV assertions; allocation (SQLite) comparison; fund-own rate steps (H21, E68–E72, X33–X34) |
+| `features/funds/market_data/fx_feed.feature` (`@sync-http`) | WebMock + `features/support/fixtures/market_data/ecb_*.xml` | second entity (E73) | "the FX feed runs for …", email assertions, "entity {name} lists only its own market rates" (E73) |
+| `features/funds/market_data/market_prices.feature` | — | `:investment_instrument` `:market` trait, `:valuation` source traits | |
+| `features/funds/market_data/price_feed.feature` (`@sync-http`) | fixtures `nse_bhavcopy_*.csv`, `amfi_navall_*.txt`, `nse_corp_actions_*.csv` | — | recompute-count assertion via job spy |
+| `features/funds/market_data/derivatives_listed.feature` (`@sync-http` for F&O) | fixture `nse_fo_*.csv` | `:derivative_contract`, `:derivative_event` | `derivative_steps.rb` |
+| `features/funds/market_data/derivatives_otc.feature` | upload xlsx fixture | same | |
+| `features/funds/evergreen/nav_market_data.feature` (OEF) | reuse NAV fixtures | reuse | extends `evergreen_nav_steps.rb` |
 
 Each scenario carries `# <ID> — <Happy path|Edge case|Error case>: …` and the file header links to
 `openspec/changes/fund-market-data/business-rules.md`. Runs: `TEST_ENV_NUMBER=$RANDOM`, Redis on 6379;

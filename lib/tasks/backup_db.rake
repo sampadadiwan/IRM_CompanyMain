@@ -35,7 +35,7 @@ namespace :db do
   end
 
   # The baked backup schedule + log rotation (identical to the Packer recipe —
-  # features/misc/dr_backup_schedule.feature H4 guards the two against drift).
+  # features/ops/dr_backup_schedule.feature H4 guards the two against drift).
   # Without the schedule file nothing ever runs the backup script, armed or not.
   def dr_install_backup_schedule(ssh, prefix = "")
     dr_install_root_file(ssh, Dr::BackupSchedule::CRON_PATH, Dr::BackupSchedule::CRON_CONTENT, "0644", prefix)

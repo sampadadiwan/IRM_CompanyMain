@@ -1,4 +1,4 @@
-@security
+@security @ops
 Feature: The admin panel's user and access write actions are for super users only (LA2)
   In /admin a support user keeps the read-only list and show pages, but cannot create, edit or remove a
   user, an investor access or an access right there: a password set from the admin form signed someone

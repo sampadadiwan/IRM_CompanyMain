@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/dr_drill_report.feature. The run data is the 2026-11-08 staging drill's
+# Steps for features/ops/dr_drill_report.feature. The run data is the 2026-11-08 staging drill's
 # real figures, built in memory; nothing reads AWS, a transcript or a run directory.
 
 # The 22 checks dr:verify printed on each server that day; the first server is 0.4 h, the second

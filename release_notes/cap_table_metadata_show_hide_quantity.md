@@ -91,7 +91,7 @@ Created comprehensive Cucumber feature tests to verify the cap table quantity co
 
 ## Test Files Created
 
-### 1. Feature File: `features/startup/captable_quantity_columns.feature`
+### 1. Feature File: `features/startups/captable_quantity_columns.feature`
 
 **Purpose:** Test the independent visibility control of two quantity columns in the cap table widget.
 
@@ -183,17 +183,17 @@ This data ensures:
 
 ### Run all cap table quantity column tests:
 ```bash
-bundle exec cucumber features/startup/captable_quantity_columns.feature
+bundle exec cucumber features/startups/captable_quantity_columns.feature
 ```
 
 ### Run a specific scenario:
 ```bash
-bundle exec cucumber features/startup/captable_quantity_columns.feature:11  # Line number of scenario
+bundle exec cucumber features/startups/captable_quantity_columns.feature:11  # Line number of scenario
 ```
 
 ### Run with detailed output:
 ```bash
-bundle exec cucumber features/startup/captable_quantity_columns.feature --format pretty
+bundle exec cucumber features/startups/captable_quantity_columns.feature --format pretty
 ```
 
 ## Expected Test Results
@@ -209,7 +209,7 @@ All 7 scenarios should pass, verifying:
 
 The new tests:
 - Reuse existing step definitions for setup (user login, portfolio company creation, investment creation)
-- Follow the same pattern as existing cap table tests in `features/startup/captable.feature`
+- Follow the same pattern as existing cap table tests in `features/startups/captable.feature`
 - Use the same Capybara matchers and expectations
 - Maintain consistency with the project's testing conventions
 

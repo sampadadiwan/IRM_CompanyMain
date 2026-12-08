@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/nav.feature and the performance-fee part of fees.feature.
+# Steps for features/funds/evergreen/nav.feature and the performance-fee part of fees.feature.
 # Portfolio fair value is stubbed on NavInputs: valuations and holdings are covered by the existing
 # portfolio features; these scenarios test how a NAV is assembled from it.
 # Worked examples H3–H6, H29, H30, E7–E11, E38–E44, X5–X9 — openspec/changes/open-ended-funds/design.md#worked-examples

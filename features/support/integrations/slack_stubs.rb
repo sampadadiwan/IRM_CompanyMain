@@ -1,4 +1,4 @@
-# Slack's HTTP endpoints, stubbed for @integrations scenarios (openspec/changes/integration-connections,
+# Slack's HTTP endpoints, stubbed for @integration_stubs scenarios (openspec/changes/integration-connections,
 # LLD Test Plumbing). No scenario ever reaches Slack: WebMock blocks every outside request, so a
 # simulator or a refusal path that tried to call out would fail loudly.
 module SlackStubs
@@ -23,7 +23,7 @@ module SlackStubs
 end
 World(SlackStubs)
 
-Around("@integrations") do |_scenario, block|
+Around("@integration_stubs") do |_scenario, block|
   require "webmock/cucumber"
   # The first scenario's World exists before webmock/cucumber is required here, so it doesn't get
   # WebMock's helpers (a_request, have_been_made) from the require's World(...) — add them directly.

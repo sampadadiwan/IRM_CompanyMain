@@ -1,4 +1,4 @@
-# Steps for features/fund/change_tracking_currency.feature (ChangeTrackingCurrencyJob and the
+# Steps for features/funds/ledger/change_tracking_currency.feature (ChangeTrackingCurrencyJob and the
 # support-only Change Tracking Currency screen). "the fund's tracking currency should be {string}" and
 # "... should still be blank" come from fund_tracking_currency_lock_steps.rb; "I should see {string}"
 # and "I click {string}" from features/common.rb.

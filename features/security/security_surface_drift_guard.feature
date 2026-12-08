@@ -1,3 +1,4 @@
+@core @security
 Feature: New unauthenticated, unauthorized or CSRF-exempt endpoints cannot appear unreviewed
   WHY THIS FEATURE EXISTS
   Every finding of the October 2026 security review has its own scenario, but those scenarios only

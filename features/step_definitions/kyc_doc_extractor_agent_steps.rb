@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Step definitions for features/core/kyc_doc_extractor_agent.feature
+# Step definitions for features/kyc/kyc_doc_extractor_agent.feature
 
 # ── Background helpers ────────────────────────────────────────────────────────
 

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# AI chat kit — features/ai_chat/*.feature.
+# AI chat kit — features/ai/chat/*.feature.
 # @see openspec/changes/ai-chat-kit/design.md#worked-examples
 
 # E8, X6, E7 — AiChatHelper#ai_answer_html, called as a view would.
@@ -39,7 +39,7 @@ Then('the rendered answer has no italics') do
   expect(@rendered_answer.css("em")).to be_empty
 end
 
-# ---- Assistants page (features/ai_chat/assistants_page.feature) --------------------------------------
+# ---- Assistants page (features/ai/chat/assistants_page.feature) --------------------------------------
 
 ASSISTANT_CLASSES = [FundAssistant, SpecificFundAssistant, PortfolioAssistant, PortfolioCompanyAssistant,
                      CapitalCommitmentAssistant].freeze
@@ -239,7 +239,7 @@ Then('the live question box holds {string}') do |question|
   expect(live_composer_update[:locals][:value]).to eq(question)
 end
 
-# ---- Record analysis chat (features/ai_chat/kpi_chat.feature) ------------------------------------------
+# ---- Record analysis chat (features/ai/chat/kpi_chat.feature) ------------------------------------------
 
 Given('Priya has a chat about {string} that asked {string}') do |fund_name, question|
   @chat = Chat.create!(user: @user, entity: @entity, owner: Fund.find_by!(name: fund_name), name: "#{fund_name} analysis")
@@ -351,7 +351,7 @@ Then("the chat's questions are not shown") do
   expect(page).to have_no_css("#chat-panel")
 end
 
-# ---- Floating agent window (features/ai_chat/floating_window.feature) ------------------------------------
+# ---- Floating agent window (features/ai/chat/floating_window.feature) ------------------------------------
 
 Given('Golden Angels has the {string} agent {string} with chat on') do |agent_type, name|
   agent = FactoryBot.create(:support_agent, entity: @entity, agent_type:, name:, enabled: true,
@@ -593,7 +593,7 @@ Then('{string} is in Kavya\'s own LP chat') do |question|
   expect(AgentChatMessage.where(agent_chat_session: sessions, content: question)).to exist
 end
 
-# ---- Customer Support extras (features/ai_chat/customer_support.feature) ---------------------------------
+# ---- Customer Support extras (features/ai/chat/customer_support.feature) ---------------------------------
 
 Given('Priya has a Customer Support conversation {string} answered {string}') do |question, answer|
   agent = @agents["CustomerSupportAgent"]
@@ -678,7 +678,7 @@ Then('the rating is refused and nothing is saved') do
   expect(AgentChatMessageFeedback.where(agent_chat_message: @cs_answer)).not_to exist
 end
 
-# ---- Browser smoke (features/ai_chat/browser_smoke.feature, Playwright) ----------------------------------
+# ---- Browser smoke (features/ai/chat/browser_smoke.feature, Playwright) ----------------------------------
 
 # A short delay, so the browser can be seen showing the pending question before the answer replaces it.
 Given('the agent answers slowly {string}') do |text|
@@ -786,7 +786,7 @@ Then('the model was asked without any document') do
   expect(@ask_with).to eq([])
 end
 
-# ---- Answer layout (features/ai_chat/answer_layout.feature) -------------------------------------------------
+# ---- Answer layout (features/ai/chat/answer_layout.feature) -------------------------------------------------
 
 LAYOUT_ANSWER = <<~MD
   ## Summary
@@ -961,7 +961,7 @@ Then('the slides show {string} without the slide editor') do |title|
   expect(page).to have_no_css("[data-controller~='slides-editor']", visible: :all)
 end
 
-# ---- Optional widgets (features/ai_chat/widgets.feature) -----------------------------------------------------
+# ---- Optional widgets (features/ai/chat/widgets.feature) -----------------------------------------------------
 
 Then('the answer shows a {string} verdict banner reading {string} and {string}') do |colour, label, reason|
   banner = @rendered_answer.at_css("[data-ai-chat-verdict]")
@@ -1024,7 +1024,7 @@ Then('logging it for {string} writes {string}') do |source, line|
   expect(logged).to include(line)
 end
 
-# ---- AI Slides deck (features/ai_chat/slides.feature) --------------------------------------------------------
+# ---- AI Slides deck (features/ai/chat/slides.feature) --------------------------------------------------------
 
 FULL_BLUEPRINT = [
   { "template" => "title", "title" => "AX: steady value", "subtitle" => "Where it stands.",
@@ -1178,7 +1178,7 @@ Then('Export offers AI Slides for that chat in a new tab, and not Chat Slides \\
   expect(page).to have_no_css("[data-controller~='slideshow'], .aic-slideshow", visible: :all, wait: 0)
 end
 
-# ---- Export PowerPoint (features/ai_chat/ppt_export.feature) -------------------------------------------------
+# ---- Export PowerPoint (features/ai/chat/ppt_export.feature) -------------------------------------------------
 
 # Four: the most an answer draws as tiles (AiChatHelper::FIGURE_CARDS_MAX), so the deck's tile layout is exercised
 EXPORT_FIGURES = { "Overdue LPs" => "3", "Called" => "₹4,50,00,000", "Received" => "₹3,75,00,000",

@@ -1,4 +1,4 @@
-@security
+@security @auth
 Feature: Login as — who support may become, through either door (LA1, LA3, PE3)
   Login as skips the target's own two-factor, so the rule sits on the target as well as the actor:
   never a CapHive super or support colleague (even one switched into the client firm), never someone

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/dr_backups_locked.feature. Pure: lock configurations as plain hashes.
+# Steps for features/ops/dr_backups_locked.feature. Pure: lock configurations as plain hashes.
 
 def dr_lock_config(state, mode = nil, days = nil)
   { enabled: state == "on", mode: mode, days: days }

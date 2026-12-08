@@ -1,3 +1,4 @@
+@ai
 Feature: Support agent configuration health checks (all agents)
   As a fund manager
   I want every support agent to surface broken or missing configuration

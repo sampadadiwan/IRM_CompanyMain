@@ -15,7 +15,7 @@
     - Values extracted from Excel workbooks are now automatically scaled. For example, a value of `10.0` with a "Millions" denomination is stored as `10,000,000.0`.
 
 5. **Testing**:
-    - **Integration Tests**: Added a new cucumber scenario to [`kpi_workbook_reading.feature`](features/startup/kpi_workbook_reading.feature) verifying that different denominations are correctly scaled during import.
+    - **Integration Tests**: Added a new cucumber scenario to [`kpi_workbook_reading.feature`](features/startups/kpi_workbook_reading.feature) verifying that different denominations are correctly scaled during import.
     - **Step Definitions**: Added new steps to [`kpi_workbook_steps.rb`](features/step_definitions/kpi_workbook_steps.rb) to support denomination-aware testing.
     - **Test Data**: Generated a sample Excel file `public/sample_uploads/kpi_extraction/denomination_test.xlsx` for the new test case.
 

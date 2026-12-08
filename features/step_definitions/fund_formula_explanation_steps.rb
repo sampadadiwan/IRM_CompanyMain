@@ -1,4 +1,4 @@
-# Step definitions for features/fund/fund_formula_explanation.feature
+# Step definitions for features/funds/ledger/fund_formula_explanation.feature
 #
 # These tests exercise parse_statement and reparse_and_save at the model level —
 # no browser or login required. A minimal FundFormula instance (not saved) is used

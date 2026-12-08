@@ -1,4 +1,4 @@
-@security
+@security @funds
 Feature: LPs do not list staff-only fund records - 2026-10 security review (H18)
   Fund reports, fund formulas, capital calls, capital distributions, unit settings and ratio formulas are
   staff-only records: no LP screen, mobile endpoint or MCP answer is meant to list them. The six

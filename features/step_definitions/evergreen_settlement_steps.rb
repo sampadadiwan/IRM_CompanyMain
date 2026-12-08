@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/settlement.feature and documents.feature.
+# Steps for features/funds/evergreen/settlement.feature and documents.feature.
 # Worked examples H22–H25, H36, E2, E31, E32, E51 — openspec/changes/open-ended-funds/design.md#worked-examples
 
 def evergreen_fill_of(name, date)

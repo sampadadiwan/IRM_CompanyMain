@@ -390,7 +390,7 @@ One rake task, for any environment, adds what was missing:
   used because that port is not open; the two exporters report their own process RSS instead.
 - **Code:** what is installed, pinned versions and the pure decisions live in
   `lib/data_box_exporters.rb`; the task is `lib/tasks/observability_exporters.rake`; the
-  scenarios are `features/misc/data_box_exporters.feature`.
+  scenarios are `features/ops/data_box_exporters.feature`.
 
 ```mermaid
 graph LR

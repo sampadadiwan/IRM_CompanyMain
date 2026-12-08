@@ -1,4 +1,4 @@
-# Scenario Studio (FundScenario) - model-level steps, see features/fund/fund_scenarios.feature
+# Scenario Studio (FundScenario) - model-level steps, see features/funds/fund_scenarios.feature
 
 def fund_scenario_params(str)
   str.split(";").to_h { |kv| kv.split("=", 2) }

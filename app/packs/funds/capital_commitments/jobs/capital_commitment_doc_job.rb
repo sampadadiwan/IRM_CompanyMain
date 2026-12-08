@@ -68,7 +68,7 @@ class CapitalCommitmentDocJob < DocGenJob
   # Override wins (docs/commitment_template_overrides.md): when the picked id is a fund template, each
   # commitment gets its own same-named template if it has one, else the fund's. The fund page's
   # "Generate <template>" always sends the fund template's id, so this used to give every folio the fund's
-  # version and ignore its override (CO-H3). Tests CO-H3, CO-E2, CO-E4, CO-E5 — features/fund/commitment_template_override.feature
+  # version and ignore its override (CO-H3). Tests CO-H3, CO-E2, CO-E4, CO-E5 — features/funds/commitments/commitment_template_override.feature
   def resolve_templates(model)
     if @template_id.present? && model.present?
       # The fund template picked: this commitment's same-named override, or that fund template (one resolver per

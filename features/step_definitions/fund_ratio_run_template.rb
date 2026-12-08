@@ -1,4 +1,4 @@
-# Step definitions for features/fund/fund_ratio_run_template.feature.
+# Step definitions for features/funds/ledger/fund_ratio_run_template.feature.
 # Tests CRUD operations and trigger actions (single, all, by-tag) for
 # FundRatioRunTemplate. Trigger steps run FundRatiosScenarioJob synchronously
 # (perform_now) so the resulting FundRatioRun is available for assertions

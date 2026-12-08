@@ -1,4 +1,4 @@
-# Steps for: features/core/dynamic_kyc_steps.feature
+# Steps for: features/kyc/dynamic_kyc_steps.feature
 
 # Maps wizard display step number to FormCustomField step enum key.
 # Display steps 1–3 are the fixed infrastructure steps; 4–9 are extra dynamic steps.

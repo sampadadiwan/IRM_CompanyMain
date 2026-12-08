@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/login/cross_region_login.feature - the hand-off driven over real HTTP.
+# Steps for features/auth/login/cross_region_login.feature - the hand-off driven over real HTTP.
 #
 # The suite emulates a two-region deployment in one process: both regions resolve to the same
 # Capybara app, and a scenario "moves" between them by swapping CURRENT_SITE and sending the

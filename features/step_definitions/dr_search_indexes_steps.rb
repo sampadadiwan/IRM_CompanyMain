@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/dr_search_indexes.feature. Pure: index classes are discovered from the
+# Steps for features/ops/dr_search_indexes.feature. Pure: index classes are discovered from the
 # file tree and graded with given counts - nothing here talks to Elasticsearch or a server.
 
 When("the search indexes a DR owns are discovered") do

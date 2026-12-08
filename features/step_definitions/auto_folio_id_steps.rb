@@ -1,4 +1,4 @@
-# Auto-assigned folio IDs — features/fund/auto_folio_id.feature (FundFolioIds, CapitalCommitment#assign_folio_id)
+# Auto-assigned folio IDs — features/funds/commitments/auto_folio_id.feature (FundFolioIds, CapitalCommitment#assign_folio_id)
 #
 # The When steps drive the real screens in the browser (fund settings form, New Commitment form, import
 # upload page). Givens only seed data. The New Commitment form has client-side validations

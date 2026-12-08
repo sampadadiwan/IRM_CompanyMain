@@ -136,5 +136,5 @@ refs `EX261202150326435YMC` and `EX261202150407528VGU`. Our live account doesn't
   `KycData#kra_reuse_answer?`.
 - **Provider setting:** `EntitySetting::KRA_SERVICE_PROVIDERS`; the turn-on rule is in
   `EntityEnabled#validate_critical_flags`.
-- **Tests:** `features/misc/kra_lookup.feature`, `features/misc/kra_lookup_screens.feature`.
+- **Tests:** `features/kyc/kra_lookup.feature`, `features/kyc/kra_lookup_screens.feature`.
 - **Post-deploy steps:** `post_deploy_steps/kra-lookup-phase-1.md`.

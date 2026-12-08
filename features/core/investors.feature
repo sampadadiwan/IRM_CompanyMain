@@ -1,3 +1,4 @@
+@core @import @notification @slow
 Feature: Investor
   Can create and view an investor as a company
 

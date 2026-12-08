@@ -13,7 +13,7 @@ question.
 
 **Decided and built 8 October 2026: 1 — yes, 2 — yes.** Both are in the design
 (openspec/changes/open-ended-funds, NAV builder card, worked examples E197–E204), described in the
-user guide, and tested in `features/fund/evergreen/nav_corrections.feature`.
+user guide, and tested in `features/funds/evergreen/nav_corrections.feature`.
 
 ---
 
@@ -196,7 +196,7 @@ flowchart TD
   follow the same rule, so nothing ever says "ready" while the button is blocked.
 - Dates already confirmed are not touched.
 
-**Agreed: Yes** (10 October 2026). Built: `DealingDate#last_deadline`, checked by `DealingConfirm`, the dealing date page, the Ready to confirm alert and the journey step; scenarios in `features/fund/evergreen/review_fixes.feature` (H101, H102, E301–E303).
+**Agreed: Yes** (10 October 2026). Built: `DealingDate#last_deadline`, checked by `DealingConfirm`, the dealing date page, the Ready to confirm alert and the journey step; scenarios in `features/funds/evergreen/review_fixes.feature` (H101, H102, E301–E303).
 
 ---
 
@@ -276,7 +276,7 @@ flowchart TD
 **Recommended: B.** It catches exactly the "dealt twice at one price" mistake, needs no new setting,
 and its message tells the GP what to do.
 
-**Agreed: B** (10 October 2026). Built: `DealingPricer.reused_on`, used by pricing, the Confirm refusal and the Approve NAV journey step; scenarios in `features/fund/evergreen/review_fixes.feature` (E304, H103, X201).
+**Agreed: B** (10 October 2026). Built: `DealingPricer.reused_on`, used by pricing, the Confirm refusal and the Approve NAV journey step; scenarios in `features/funds/evergreen/review_fixes.feature` (E304, H103, X201).
 
 ---
 

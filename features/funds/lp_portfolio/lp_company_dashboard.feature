@@ -1,3 +1,4 @@
+@funds @slow
 Feature: LP Company Dashboard
   An LP opens one page per portfolio company — the holdings card for the selected fund, then the widgets of the
   LP layout chosen for the company by its tags. It replaces the per-holding preview page, and the fund team can

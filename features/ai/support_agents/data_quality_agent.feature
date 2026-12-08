@@ -2,6 +2,7 @@
 # (the report keeps only issues with a message, and these had none), no health score, and a scheduled
 # run ended on the failure track. Each finding now carries a message, and the score and per-check
 # results are saved on the report.
+@ai
 Feature: Data Quality agent saves what it finds
 
   Background:

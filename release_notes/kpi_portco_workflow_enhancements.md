@@ -25,7 +25,7 @@ This PR hardens the end-to-end KPI self-reporting workflow for Portfolio Compani
 - **Safety net**: Wrapped `reader.onload` in a try-catch so that any future parsing failure in `XLSXLib.read` renders a visible "Please fix these errors before submitting" error and activates the submit guard, rather than silently dropping the exception.
 
 ### Cucumber Test Coverage
-Added `features/startup/portco_kpi_workflow.feature` with 15 scenarios covering the full lifecycle:
+Added `features/startups/portco_kpi_workflow.feature` with 15 scenarios covering the full lifecycle:
 
 | # | Tag | Scenario |
 |---|-----|----------|

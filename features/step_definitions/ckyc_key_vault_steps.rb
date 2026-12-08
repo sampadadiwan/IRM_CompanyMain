@@ -1,4 +1,4 @@
-# Steps for features/misc/ckyc_key_vault.feature: CkycKeyVault in a throwaway repo root with its own key
+# Steps for features/kyc/ckyc_key_vault.feature: CkycKeyVault in a throwaway repo root with its own key
 require Rails.root.join("lib/tasks/support/ckyc_key_vault").to_s
 
 module CkycKeyVaultSteps

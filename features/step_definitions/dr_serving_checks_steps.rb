@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/dr_serving_checks.feature. Pure: facts in, verdicts out.
+# Steps for features/ops/dr_serving_checks.feature. Pure: facts in, verdicts out.
 
 When("{int} document files are looked up and {int} are missing") do |checked, missing|
   @dr_grade = Dr::ServingChecks.grade_documents(checked: checked, missing_ids: (1..missing).to_a)

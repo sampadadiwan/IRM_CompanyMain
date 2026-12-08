@@ -1,4 +1,4 @@
-# Steps for features/fund/capital_distribution_wizard.feature
+# Steps for features/funds/distributions/capital_distribution_wizard.feature
 # Every other distribution scenario switches to Classic Form; these click through the steps.
 
 When('I open the new Capital Distribution wizard for {string}') do |fund_name|

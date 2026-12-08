@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/wording.feature (E212–E215)
+# Steps for features/funds/evergreen/wording.feature (E212–E215)
 
 # rack_test: every following request reports this browser locale, which WithLocale reads
 Given('the browser asks for the locale {string}') do |locale|

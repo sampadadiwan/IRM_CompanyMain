@@ -1,4 +1,4 @@
-# Steps for features/compliance/document_content_checks.feature and the Phase 3 rows of
+# Steps for features/funds/compliance/document_content_checks.feature and the Phase 3 rows of
 # sebi_aif_pack.feature (E55, E56), changes_over_time.feature (H54, E103, E104, E129, E130, E135) and
 # features/security/compliance_tenant_isolation.feature (X48, X49).
 # The AI is always stubbed at LlmService.ruby_llm_chat (ComplianceFakeDraftChat from the drafting steps);

@@ -1,4 +1,4 @@
-# Step definitions for features/fund/allocation_run_checker.feature.
+# Step definitions for features/funds/ledger/allocation_run_checker.feature.
 #
 # The allocation engine is never run here. Every scenario builds the account entries the
 # engine would have produced by hand, which is the only way to make a run that is deliberately

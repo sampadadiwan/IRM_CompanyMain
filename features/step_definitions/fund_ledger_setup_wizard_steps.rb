@@ -1,4 +1,4 @@
-# Steps of features/funds/fund_ledger/setup_wizard.feature (W1–W11): the ledger Setup wizard, four questions. Uses FundLedgerWorld
+# Steps of features/funds/ledger/setup_wizard.feature (W1–W11): the ledger Setup wizard, four questions. Uses FundLedgerWorld
 # (fund_ledger_steps.rb) for @fund, fl_account, fl_named_fund, fl_setting.
 
 When("I open the setup wizard") do

@@ -1,3 +1,4 @@
+@core @security
 Feature: Security C5 - a stakeholder's linked firm, and the users a merge moves
   A stakeholder's linked firm (investor_entity_id) decides which portal users are its contacts. The
   stakeholder form no longer accepts it, and a merge re-homes the old firm's users only when both

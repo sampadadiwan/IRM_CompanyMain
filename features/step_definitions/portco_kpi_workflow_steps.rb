@@ -1,4 +1,4 @@
-# Steps for: features/startup/portco_kpi_workflow.feature
+# Steps for: features/startups/portco_kpi_workflow.feature
 
 # ─────────────────────────────────────────────────────────────────────────────
 # DATA SETUP

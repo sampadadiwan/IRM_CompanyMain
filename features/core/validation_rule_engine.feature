@@ -1,3 +1,4 @@
+@core @slow
 Feature: Validation Rule Engine
   Rules fire warnings and blockers on Valuation, AllocationRun, FundRatio, CapitalCall, and CapitalRemittance records.
   Company admins can view all rules and customise them per entity via overrides.

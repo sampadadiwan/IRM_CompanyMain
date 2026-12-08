@@ -1,4 +1,4 @@
-@custom_form_editor
+@custom_form_editor @core
 Feature: Custom form editor
   The custom form edit page lists the fields on the left, grouped by wizard step, and shows one field's settings on
   the right. Only the screen changed: the page still submits the same nested form_custom_fields_attributes, so these

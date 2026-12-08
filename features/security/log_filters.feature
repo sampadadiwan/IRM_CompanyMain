@@ -1,3 +1,4 @@
+@ops @security
 Feature: Security L8 - KYC and bank PII is filtered from logs
   Request logs, exception mail and ActiveRecord #inspect now show [FILTERED] for PAN, IFSC, date
   of birth, bank account numbers, Aadhaar, passport and the KYC document data fields. The short

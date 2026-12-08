@@ -1,4 +1,4 @@
-# Steps for features/misc/sidekiq_redis_fetch_error.feature.
+# Steps for features/ops/sidekiq_redis_fetch_error.feature.
 #
 # These exercise SidekiqRedisFetchError directly rather than through the error handler
 # in config/initializers/exception_notification.rb: that handler is registered inside

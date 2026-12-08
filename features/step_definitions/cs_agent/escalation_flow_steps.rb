@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Step definitions for features/customer_support_agent/escalation_flow.feature
+# Step definitions for features/ai/customer_support_agent/escalation_flow.feature
 
 Given("I have an active chat session") do
   @chat_session = FactoryBot.create(:agent_chat_session,

@@ -1,5 +1,5 @@
-# Steps for features/misc/favorites.feature and features/security/favorites_access.feature
-# (openspec/changes/archive/2026-11-28-entity-level-favorites/design.md#worked-examples). The older features/misc/favorite.feature keeps
+# Steps for features/core/favorites.feature and features/security/favorites_access.feature
+# (openspec/changes/archive/2026-11-28-entity-level-favorites/design.md#worked-examples). The older features/core/favorite.feature keeps
 # its own steps in favorite.rb.
 
 def fav_user(first_name)

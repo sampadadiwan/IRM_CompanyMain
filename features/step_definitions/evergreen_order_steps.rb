@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/orders.feature (and reused by later evergreen features).
+# Steps for features/funds/evergreen/orders.feature (and reused by later evergreen features).
 # Worked examples H7–H11, E3–E5, E13–E16, E18, X10–X16 — openspec/changes/open-ended-funds/design.md#worked-examples
 
 After { travel_back }

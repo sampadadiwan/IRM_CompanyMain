@@ -1,7 +1,7 @@
 # add-support-assistant — the four read-only code tools (card ⑤): they read only the pinned copy, which
 # holds no security or sign-in code, and refuse path tricks.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H9–H12, E15, E41, X18–X24)
-@support_assistant
+@support_assistant @ai
 Feature: Support Assistant code tools
 
   Background:

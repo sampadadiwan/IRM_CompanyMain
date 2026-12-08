@@ -1,3 +1,4 @@
+@integrations
 Feature: Showcase scenarios for QuickBooks Online, Zoho Books and Tally
   Prepare adds a Showcase Portco per accounting system, with the standard KPIs and simulated books; each has a
   "Portco books → KPIs" scenario that runs CapHive's real provider, parser, mapping, pass and KPI import.
@@ -10,14 +11,14 @@ Feature: Showcase scenarios for QuickBooks Online, Zoho Books and Tally
     And the showcase is prepared
 
   # SH1 — Happy path: Prepare adds a portco per accounting system
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: SH1 Prepared books
     Then Alpha's showcase has "Showcase Retail" with the standard KPIs and a simulated "QuickBooks" connection
     And Alpha's showcase has "Showcase SaaS" with the standard KPIs and a simulated "Zoho Books" connection
     And Alpha's showcase has "Showcase Traders" with the standard KPIs and a simulated "Tally" connection
 
   # SH2 — Happy path: each system's books become KPIs; a correction waits for approval
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: SH2 Portco books → KPIs
     When I run all of the scenario "<scenario>"
     Then the run of "<scenario>" is "passed"
@@ -29,7 +30,7 @@ Feature: Showcase scenarios for QuickBooks Online, Zoho Books and Tally
       | portco_books_to_kpis_tally      |
 
   # SH3 — Edge case: a firm prepared before this change prepares again and gets the three portcos, keeping the rest
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: SH3 Prepared before the accounting connectors
     Given the showcase was prepared before the accounting connectors
     When I open the Scenarios tab

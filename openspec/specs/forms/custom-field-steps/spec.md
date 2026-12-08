@@ -28,7 +28,7 @@ integer value.
 #### Scenario: KYC wizard
 - **WHEN** an Investor KYC form type has one custom field on each step from one to nine
 - **THEN** the KYC wizard shows nine steps
-- **AND** values entered on every step are saved (see `features/core/dynamic_kyc_steps.feature`)
+- **AND** values entered on every step are saved (see `features/kyc/dynamic_kyc_steps.feature`)
 
 ### Requirement: Each custom field renders on only one wizard panel
 A wizard form that renders custom fields on more than one panel SHALL pass `step:` on every
@@ -43,4 +43,4 @@ user entered.
 - **WHEN** an Investor KYC form type has a custom field on step 1 and a custom field on the default step
 - **AND** a user fills in the step 1 field, moves through the wizard and saves
 - **THEN** the step 3 panel does not show the step 1 field
-- **AND** the investor KYC keeps the value entered on step 1 (see `features/core/dynamic_kyc_steps.feature`)
+- **AND** the investor KYC keeps the value entered on step 1 (see `features/kyc/dynamic_kyc_steps.feature`)

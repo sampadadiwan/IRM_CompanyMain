@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/ckyc_registration.feature (CKYC 2.0 register and track). KYC labels and
+# Steps for features/kyc/ckyc_registration.feature (CKYC 2.0 register and track). KYC labels and
 # Sourav's investor sign-in come from ckyc_lookup_steps.rb / ckyc_consent_steps.rb; the district
 # master and officers from ckyc_registration_details_steps.rb.
 

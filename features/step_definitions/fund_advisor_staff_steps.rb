@@ -2,8 +2,8 @@
 
 # Fund Advisors count as staff of the firms they advise (EntityStaff), wherever they are switched.
 # Worked examples: openspec/changes/fund-advisor-staff-notifications/design.md#worked-examples
-#   features/advisor/fund_advisor_staff.feature                pickers and checks (② ③)
-#   features/advisor/fund_advisor_staff_notifications.feature  recipients and delivery (④ ⑤ ⑥)
+#   features/funds/fund_advisor_staff.feature                pickers and checks (② ③)
+#   features/funds/fund_advisor_staff_notifications.feature  recipients and delivery (④ ⑤ ⑥)
 #
 # The cast is design.md "Shared setup": Acme Ventures (Priya, Raj), Birch Capital, Cedar Partners (Carl) and the
 # advisors of Meritage Accounting Group (Bob, Frank, Maggie, Rita, Dana, Ian). BaseNotifier skips email_enabled in
@@ -569,7 +569,7 @@ Then("{string} is still unapproved") do |call|
   expect(fas_call(call).approved).to be false
 end
 
-# ── advisor kind labels (features/advisor/advisor_kind_labels.feature) ─────────
+# ── advisor kind labels (features/core/advisor_kind_labels.feature) ─────────
 
 Given("{string} also acts as an investor at {string}") do |name, firm|
   grant = fas_grant(name, firm)

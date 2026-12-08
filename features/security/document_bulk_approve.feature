@@ -1,4 +1,4 @@
-@security
+@security @documents
 Feature: Bulk document approval - 2026-10 security review (H1)
   The "Approve Generated Documents" page (approve by date range, and "Approve KYC Docs" on the KYC
   list) approves every unapproved generated document of the firm in one go, and with "notification"

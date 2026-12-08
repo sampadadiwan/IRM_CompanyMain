@@ -254,7 +254,7 @@ Grid views now show `reported_kpi_name` (raw Excel name, e.g., "Enterprise") for
 
 ## Cucumber Test Coverage
 
-5 new scenarios added to `features/startup/kpi_workbook_reading.feature`:
+5 new scenarios added to `features/startups/kpi_workbook_reading.feature`:
 
 | Scenario | Fixture File | What It Tests |
 |---|---|---|

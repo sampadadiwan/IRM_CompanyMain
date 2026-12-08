@@ -1,4 +1,4 @@
-# Step definitions for features/login/two_factor_method_reset.feature
+# Step definitions for features/auth/login/two_factor_method_reset.feature
 #
 # Shared setup steps (user creation, TOTP enrollment/verification, mode selection) live in
 # two_factor_steps.rb and features/common.rb — only reset-specific steps are defined here.

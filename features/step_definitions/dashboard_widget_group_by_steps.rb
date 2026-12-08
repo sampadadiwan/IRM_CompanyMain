@@ -1,4 +1,4 @@
-# Steps for features/fund/portfolio_investments_widget_group_by.feature (fix-portfolio-dashboard-widgets: Group by column).
+# Steps for features/funds/portfolio/portfolio_investments_widget_group_by.feature (fix-portfolio-dashboard-widgets: Group by column).
 # Worked examples: openspec/changes/fix-portfolio-dashboard-widgets/design.md#worked-examples
 
 Then('the field {string} should be a list including {string}') do |key, option|

@@ -1,4 +1,4 @@
-# Steps for features/core/investor_kyc_commitments_tab.feature — the KYC page's Commitments tab and the
+# Steps for features/kyc/investor_kyc_commitments_tab.feature — the KYC page's Commitments tab and the
 # "KYC verified" popup (investor_kycs/_verified_modal) shown straight after Verify.
 
 def kyc_tab_commitment(folio_id, fund_name, investor_kyc:)

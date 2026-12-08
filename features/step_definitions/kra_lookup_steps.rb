@@ -1,4 +1,4 @@
-# Steps for features/misc/kra_lookup.feature (openspec change kra-lookup-phase-1).
+# Steps for features/kyc/kra_lookup.feature (openspec change kra-lookup-phase-1).
 # KRA is faked one level below KycVerify#get_kra_pan_response (its private api_ call), so the real request
 # body is built and recorded, and KycVerify's parsing and timeouts run for real.
 
@@ -231,7 +231,7 @@ Then(/^(without live Digio keys|with live Digio keys|in production with live Dig
   expect(kra_url_called(REGISTRY_KEYS.fetch(keys))).to eq(url)
 end
 
-# ---- Screens (features/misc/kra_lookup_screens.feature) ------------------------------------------------
+# ---- Screens (features/kyc/kra_lookup_screens.feature) ------------------------------------------------
 
 Given('KRA returns the found record only for date of birth {string}') do |dob|
   pan = @ckyc_kra_kyc.PAN

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Step definitions for features/customer_support_agent/feedback_review.feature
+# Step definitions for features/ai/customer_support_agent/feedback_review.feature
 
 When("I click on a feedback item in the queue") do
   visit "/cs_feedback_reviews/#{@feedback.id}"

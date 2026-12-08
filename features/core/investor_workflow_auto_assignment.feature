@@ -1,10 +1,11 @@
+@core
 Feature: Investor Workflow Auto-Assignment
   Investor workflows are distinguished by `category` rather than by a separate workflowable_type:
     - "Investor Onboarding" fires the moment a non-portfolio-company investor is created
       (catch-all, auto_launch).
     - A Portfolio Company template can be assigned on create (auto_launch false). KPI imports no
       longer launch it: KPI reports have their own journey (openspec/changes/kpi-report-journey,
-      design Decision 10; covered by features/startup/kpi_report_journey.feature E14).
+      design Decision 10; covered by features/startups/kpi_report_journey.feature E14).
 
   Background:
     Given Im logged in as a user "" for an entity "entity_type=Company"

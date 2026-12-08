@@ -1,3 +1,4 @@
+@documents
 Feature: Embedded eSigning eligibility
   A logged-in signer is offered "Sign now" on a document that is waiting for their signature, only when
   Embedded eSigning is on for the document's entity, their login email is the signer's email, and it is

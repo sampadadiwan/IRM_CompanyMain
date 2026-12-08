@@ -1,4 +1,4 @@
-# Step definitions for features/misc/investor_notice_owner_scoping.feature
+# Step definitions for features/core/investor_notice_owner_scoping.feature
 #
 # Covers InvestorNoticeJob/InvestorNotice#investors owner-scoping (a
 # Fund/SecondarySale-owned notice targets only that owner's granted-access

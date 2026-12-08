@@ -1,6 +1,6 @@
 # The "Document generated" toast (DocumentGeneratedAlert, documents/_generated_alert) and the row it
 # puts at the top of an open Documents list (generated_document_controller.js, DocumentsController#list_row)
-# - features/core/doc_gen.feature.
+# - features/documents/doc_gen.feature.
 #
 # The job runs in the test thread while the browser has the page open: the async cable adapter
 # (config/cable.yml, test) is in-process, so its broadcasts reach the page Capybara's server served.

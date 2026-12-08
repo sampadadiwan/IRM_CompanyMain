@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/startup/kpi_upload_validation.feature — server-side KPI workbook validation
+# Steps for features/startups/kpi_upload_validation.feature — server-side KPI workbook validation
 # (KpiUploadValidate → KpiWorkbookReader#validate). Workbooks are generated in memory with caxlsx so
 # each scenario states its cells explicitly; the reader sees exactly what Roo would read from Excel.
 

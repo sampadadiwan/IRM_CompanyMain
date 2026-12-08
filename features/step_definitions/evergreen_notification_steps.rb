@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/notifications.feature (and E64 in regression.feature).
+# Steps for features/funds/evergreen/notifications.feature (and E64 in regression.feature).
 # Recipients are resolved by name: an investor name means every portal user of that investor; any
 # other name is an employee (or advisor / outside user) created by these steps or the login step.
 # Worked examples H40–H56, E52–E65, X21–X25 — openspec/changes/open-ended-funds/design.md#worked-examples

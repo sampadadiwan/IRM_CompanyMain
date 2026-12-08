@@ -1,4 +1,4 @@
-@security
+@security @core @notification
 Feature: Support edits only users of firms it is mapped to (PE1)
   A CapHive support user opens and edits a client's user only when they hold the support role in their
   own right AND have an enabled mapping to that user's firm, and the firm lets support in. An acting

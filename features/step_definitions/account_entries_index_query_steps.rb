@@ -1,5 +1,5 @@
-# Step definitions for features/fund/account_entries_index_query.feature, and the shared
-# fixtures for features/fund/account_entries_default_fund.feature.
+# Step definitions for features/funds/ledger/account_entries_index_query.feature, and the shared
+# fixtures for features/funds/ledger/account_entries_default_fund.feature.
 #
 # features/support/env.rb excludes `account_entries` from DatabaseCleaner's truncation, so
 # rows survive between scenarios and a reused fund id would pick them up. Clean up here

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# "Hide personal data from the AI" — features/support_console/no_pii_*.feature.
+# "Hide personal data from the AI" — features/ai/support_console/no_pii_*.feature.
 # Records and ids: openspec/changes/support-console-no-pii/business-rules.md#shared-setup
 
 # Inserted with their ids from the shared setup, so scenarios can name "KYC #501" as the screen does.

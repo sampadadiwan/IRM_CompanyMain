@@ -1,4 +1,4 @@
-# Steps of features/funds/fund_ledger/close_period.feature (H40, H41, E94): Close the period (fund-ledger-simplify K1 / K2),
+# Steps of features/funds/ledger/close_period.feature (H40, H41, E94): Close the period (fund-ledger-simplify K1 / K2),
 # and of the Setup-page scenarios (E95). Uses FundLedgerWorld (fund_ledger_steps.rb) for @fund, fl_cents.
 
 # The Q1 FY27 records upload the bank statement balance ("Cash In Hand · Cash In Hand", a running total) for 30 Jun; move

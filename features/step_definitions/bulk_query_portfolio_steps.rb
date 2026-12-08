@@ -1,4 +1,4 @@
-# Steps for features/fund/bulk_query_portfolio.feature (bulk-path-query-optimisation, phase 6).
+# Steps for features/funds/portfolio/bulk_query_portfolio.feature (bulk-path-query-optimisation, phase 6).
 # Setup reuses portfolio.rb ("there are {string} portfolio investments {string}", "an aggregate portfolio
 # investment should be created") and date_range_sanity.rb ("I import portfolio investments"); counts use
 # query_budget_steps.rb.

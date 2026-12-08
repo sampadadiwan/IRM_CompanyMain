@@ -1,4 +1,4 @@
-# Step definitions for features/misc/investor_notice_preview_image.feature
+# Step definitions for features/core/investor_notice_preview_image.feature
 #
 # Regression for _preview.html.erb rendering <img src=""> (a broken-image
 # icon) when a notice has no link and its GP entity has no logo.

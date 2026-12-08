@@ -1,4 +1,4 @@
-# Steps for features/startup/kpi_dashboard_widgets.feature (fix-portfolio-dashboard-widgets: KPI widgets).
+# Steps for features/startups/kpi_dashboard_widgets.feature (fix-portfolio-dashboard-widgets: KPI widgets).
 # Worked examples: openspec/changes/fix-portfolio-dashboard-widgets/design.md#worked-examples
 # The KPI reports themselves come from 'the following Monthly KPI Reports exist with KPIs:' (kpi.rb).
 

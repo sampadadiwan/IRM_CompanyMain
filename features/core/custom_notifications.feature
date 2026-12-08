@@ -1,4 +1,4 @@
-@notification
+@notification @core @import @slow
 Feature: CustomNotifications
   Test behavior of the Custom Notifications
 

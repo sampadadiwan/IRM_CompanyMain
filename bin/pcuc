@@ -3,7 +3,7 @@
 #   pcuc --tags @notification
 #   pcuc --tags @notification -n 8
 #   pcuc --tags '@notification and not @javascript'     # the fast, browser-free subset
-#   pcuc features/core/document.feature
+#   pcuc features/documents/document.feature
 #   pcuc                                                # whole suite
 #
 # Run from the repo root. To call it as plain `pcuc` / `cuc` / `pcuc-status` from anywhere:
@@ -74,7 +74,7 @@ pcuc() {
       # tagargs repeats the tags for the progress dry run, which must select the same scenarios.
       --tags|-t)             tags="$tags $2"; cuke+=(--tags "$2"); tagargs+=(--tags "$2"); shift 2 ;;
       *.feature|*.feature:<->) files+=("$1"); shift ;;
-      # Anything that exists on disk is a path to run - a directory like features/fund included.
+      # Anything that exists on disk is a path to run - a directory like features/funds included.
       # Without this a directory fell through to cucumber's options, left `files` empty, and the
       # `parallel` profile's trailing `features` then ran the entire suite.
       *) if [[ -e "$1" ]]; then files+=("$1"); else cuke+=("$1"); fi; shift ;;
@@ -94,7 +94,7 @@ pcuc() {
   if [[ -n "$tags" ]]; then
     local pattern
     local -a roots
-    # Narrow inside the paths given, so `pcuc features/fund --tags @notification` stays in that
+    # Narrow inside the paths given, so `pcuc features/funds --tags @notification` stays in that
     # directory; fall back to the whole features tree when no path was named.
     roots=(${files:-features})
     pattern=$(print -- $tags | sed -E 's/(\bnot[[:space:]]+|~)@[A-Za-z0-9_]+//g' \

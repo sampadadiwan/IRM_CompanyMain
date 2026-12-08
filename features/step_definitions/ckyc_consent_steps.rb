@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/ckyc_consent_fallbacks.feature and X27 in features/security/ckyc_access.feature
+# Steps for features/kyc/ckyc_consent_fallbacks.feature and X27 in features/security/ckyc_access.feature
 # (CKYC 2.0 consent without an OTP, business-rules.md › 3). KYC and registry helpers come from
 # ckyc_lookup_steps.rb; the e-sign provider call (EsignJob) is stubbed and its completion simulated.
 

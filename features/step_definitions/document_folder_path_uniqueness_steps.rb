@@ -1,4 +1,4 @@
-# Steps for features/core/document_folder_path_uniqueness.feature
+# Steps for features/documents/document_folder_path_uniqueness.feature
 #
 # Model-level only (no browser): folder creation hangs off WithFolder's lazy
 # #document_folder reader and the rename off UpdateDocumentFolderPathJob, so building the

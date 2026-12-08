@@ -1,4 +1,4 @@
-# Steps for features/fund/commitment_template_override.feature - a commitment's own template with the same
+# Steps for features/funds/commitments/commitment_template_override.feature - a commitment's own template with the same
 # name as a fund template replaces it for that commitment, on every generation path (docs/commitment_template_overrides.md).
 # Commitments come from "the fund has a commitment from {string} whose KYC is {string}" (template_kyc_verification_steps.rb).
 

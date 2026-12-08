@@ -1,5 +1,5 @@
 # Steps for Document Checks export (xlsx) and import (ImportUpload type DocCheck) —
-# features/core/doc_check_import.feature. Self-contained: the Doc Questions import steps go when Doc Questions
+# features/documents/doc_check_import.feature. Self-contained: the Doc Questions import steps go when Doc Questions
 # is retired (deploy 2).
 # Worked examples H14, H15, E24, E25, X11, X12 in openspec/changes/document-checks/design.md#worked-examples
 

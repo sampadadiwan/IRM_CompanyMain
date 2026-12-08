@@ -1,3 +1,4 @@
+@startups @security
 Feature: Portfolio scenario isolation - 2026-10 security review (H8)
   The "Summary Scenario" what-if computes a fund's IRR and every portfolio company's IRR. It was not
   authorized at all, so anyone signed in could read any fund's IRRs by its id. It is now for the

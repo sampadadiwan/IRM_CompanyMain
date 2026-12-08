@@ -1,4 +1,4 @@
-# One allocation run per fund at a time (features/fund/one_allocation_run_per_fund.feature).
+# One allocation run per fund at a time (features/funds/ledger/one_allocation_run_per_fund.feature).
 # Why: runs 3499/3500 of fund 316 ran together on 2026-11-10 and corrupted October -- see
 # docs/modules/allocation/allocation_process.md, "One run per fund at a time".
 #

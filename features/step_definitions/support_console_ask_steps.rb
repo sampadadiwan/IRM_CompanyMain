@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Asking, streaming and stopping — features/support_console/ask.feature.
+# Asking, streaming and stopping — features/ai/support_console/ask.feature.
 # The relay is SupportConsoleRelayStub (features/support/support_console_relay_stub.rb).
 
 # A question with personal data hidden, the default, goes to /turns/hidden (support-console-no-pii X18).

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Step definitions for features/customer_support_agent/judge_scoring.feature
+# Step definitions for features/ai/customer_support_agent/judge_scoring.feature
 
 Given("an assistant message exists for a CS agent chat session") do
   @chat_session = FactoryBot.create(:agent_chat_session,

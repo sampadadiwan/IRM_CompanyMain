@@ -270,7 +270,7 @@ the `nil` branch in `TwoFactorDispatch` already routes to mode selection.
 | Twilio Verify check | `app/packs/core/users/services/twilio_sms_verification.rb` |
 | Rate limits | `app/packs/core/users/services/otp_sms_rate_limiter.rb` |
 | Delivery audit rows | `app/packs/core/users/models/otp_delivery.rb` |
-| Coverage | `features/login/two_factor_*.feature`, `features/core/user.feature` |
+| Coverage | `features/auth/login/two_factor_*.feature`, `features/core/user.feature` |
 
 Tests cannot reach the real Twilio API: `TwilioSmsDelivery.client` raises
 `TestEnvironmentSendBlocked` under `RAILS_ENV=test`. Scenarios that exercise sends must be

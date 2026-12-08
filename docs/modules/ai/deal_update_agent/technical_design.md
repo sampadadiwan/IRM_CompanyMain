@@ -136,7 +136,7 @@ The agent-to-item link lives on `agent_ingested_emails` via a polymorphic `filed
 ### Cucumber Features
 | File | Purpose |
 |------|---------|
-| `features/deal/deal_update_agent_v2.feature` | 14 scenarios — happy path, security drops, warehouse, resolution, address management |
+| `features/startups/deals/deal_update_agent_v2.feature` | 14 scenarios — happy path, security drops, warehouse, resolution, address management |
 | `features/step_definitions/deal_update_agent_v2/setup_steps.rb` | Before/After hooks, LLM stub, fixture setup |
 | `features/step_definitions/deal_update_agent_v2/authentication_steps.rb` | Webhook simulation, drop assertions |
 | `features/step_definitions/deal_update_agent_v2/processing_steps.rb` | LLM stubbing, job execution, Note/Task assertions |
@@ -301,7 +301,7 @@ The controller routes by address lookup (one indexed DB query per inbound email)
 
 ## Testing
 
-### Cucumber Features (`features/deal/deal_update_agent_v2.feature`)
+### Cucumber Features (`features/startups/deals/deal_update_agent_v2.feature`)
 
 25 scenarios tagged `@deal_update_agent_v2`, organized into eight groups:
 
@@ -327,8 +327,8 @@ The controller routes by address lookup (one indexed DB query per inbound email)
 ### Running
 
 ```bash
-bundle exec cucumber features/deal/deal_update_agent_v2.feature          # all 25 scenarios
-bundle exec cucumber features/deal/deal_update_agent_v2.feature:16       # single scenario by line
+bundle exec cucumber features/startups/deals/deal_update_agent_v2.feature          # all 25 scenarios
+bundle exec cucumber features/startups/deals/deal_update_agent_v2.feature:16       # single scenario by line
 bundle exec cucumber --tags @deal_update_agent                           # by tag
 ```
 
@@ -435,7 +435,7 @@ Blocked on Product's functional spec. Scope questions listed in `docs/modules/ai
 | `app/packs/startups/deals/views/warehouse_items/index.html.erb` | Conflicting badge (yellow) when subject/body stakeholders differ |
 | `app/packs/startups/deals/views/warehouse_items/_resolve_form.html.erb` | Uniform 160px inputs, inline-block task row, locale date picker with readonly, two-row layout |
 | `app/javascript/controllers/warehouse_resolve_controller.js` | **New** — toggles task fields on intent change (hidden attr + style.display dual toggle) |
-| `features/deal/deal_update_agent_v2.feature` | 11 new scenarios (auto-reply, signature, attachments, assignee) |
+| `features/startups/deals/deal_update_agent_v2.feature` | 11 new scenarios (auto-reply, signature, attachments, assignee) |
 
 ---
 

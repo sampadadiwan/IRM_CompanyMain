@@ -1,4 +1,4 @@
-# Steps for the KPI report journey features (features/startup/kpi_report_journey*.feature and
+# Steps for the KPI report journey features (features/startups/kpi_report_journey*.feature and
 # kpi_mapping_deletion.feature). Worked examples — openspec/changes/kpi-report-journey/design.md#worked-examples
 
 # ── Managed by (H6, X1) ─────────────────────────────────────────────────────────

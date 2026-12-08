@@ -1,4 +1,4 @@
-# Steps for features/fund/portfolio_snapshot.feature: the batch / cached paths against the per-holding ones.
+# Steps for features/funds/portfolio/portfolio_snapshot.feature: the batch / cached paths against the per-holding ones.
 
 def snapshot_check_date(text)
   case text

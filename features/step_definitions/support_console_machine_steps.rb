@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Starting and stopping the support machine, idle stop, and conversation usage —
-# features/support_console/machine.feature. EC2 is SupportConsoleMachineStub.
+# features/ai/support_console/machine.feature. EC2 is SupportConsoleMachineStub.
 
 HEALTH_URL = "#{SupportConsoleRelayStub::URL}/health".freeze
 

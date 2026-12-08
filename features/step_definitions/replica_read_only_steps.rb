@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/replica_read_only.feature. Pure guard plus a read of the two DR files.
+# Steps for features/ops/replica_read_only.feature. Pure guard plus a read of the two DR files.
 
 Given("a replica {string} replicating from {string} with IO {string} and SQL {string}") do |host, source, io, sql|
   @rro_host = host

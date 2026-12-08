@@ -1,3 +1,4 @@
+@core @notification
 Feature: Workflow Step Notifications
   Each workflow step defaults to emailing its assigned actors when the step becomes the
   active step (on launch, or once an earlier step passes). A step can opt out via

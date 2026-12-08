@@ -1,4 +1,4 @@
-@notification @rack_test
+@notification @rack_test @core
 Feature: Entity Mailer Support Emails
   In order to ensure support emails go to the right people
   As a system

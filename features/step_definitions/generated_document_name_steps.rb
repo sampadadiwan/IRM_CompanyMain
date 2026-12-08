@@ -1,5 +1,5 @@
 # Template document name patterns (GeneratedDocumentName, DocumentGeneratorBase#upload)
-# - features/core/generated_document_name.feature.
+# - features/documents/generated_document_name.feature.
 #
 # Expected names are written with the same {tokens} as the pattern; expected_document_name fills
 # in the record's own values so the scenarios don't hard-code generated investor names / folios.

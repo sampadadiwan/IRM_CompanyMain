@@ -6,7 +6,7 @@ Q1–Q3. The cash reconciliation check (post-run example 4) is waiting on a work
 (`run_checks.rb`, `check_context.rb`, `check_helpers.rb`, `check_failed.rb`, `check_warning.rb`),
 `RunFormulas#run_pre_checks` / `#run_post_checks` / `#persist_check_results`,
 `AllocationRunReportBuild#check_run_checks`, `AllocationRunReadiness`. Tests:
-`features/fund/allocation_run_checks.feature`.
+`features/funds/ledger/allocation_run_checks.feature`.
 
 ## Problem
 
@@ -488,7 +488,7 @@ than this feature correctly finds no checks in scope.
 
 ## Tests (Cucumber)
 
-`features/fund/allocation_run_checks.feature` (steps in
+`features/funds/ledger/allocation_run_checks.feature` (steps in
 `features/step_definitions/allocation_run_checks_steps.rb`; it reuses the allocation run checker's
 steps and cleanup hook):
 

@@ -1,4 +1,4 @@
-# Steps for features/fund/distribution_fee_copy_to_all.feature
+# Steps for features/funds/distributions/distribution_fee_copy_to_all.feature
 #
 # "my browser sends an Accept-Language header of {string}" is reused from
 # ransack_filter_date_locale_steps.rb — do not redefine it here.

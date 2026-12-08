@@ -1,4 +1,4 @@
-# Steps for features/fund/allocation_scratch_schema_cache.feature.
+# Steps for features/funds/ledger/allocation_scratch_schema_cache.feature.
 #
 # Every scratch SQLite database the allocation engine uses is reached through ApplicationRecordSqlite's one
 # connection pool (WithScratchSqlite swaps the scratch connection in per thread), so they share one schema

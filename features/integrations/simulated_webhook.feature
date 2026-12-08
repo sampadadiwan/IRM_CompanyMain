@@ -1,3 +1,4 @@
+@integrations
 Feature: Simulated webhook receiver
   A simulated endpoint receives CapHive's messages in process: it checks the signature, lists what
   arrived in the simulator console and can be told to fail. Nothing is posted to the network.
@@ -10,7 +11,7 @@ Feature: Simulated webhook receiver
     And my entity has a simulated webhook endpoint
 
   # H5 — Happy path: the ping arrives with a valid signature
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H5 Simulated receiver
     When I send a test message on the endpoint
     Then I should see "Test message sent"
@@ -19,7 +20,7 @@ Feature: Simulated webhook receiver
     And no request left CapHive
 
   # E7 — Edge case: an unavailable receiver is retried, then delivered
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E7 Simulated fault
     Given that connection is subscribed to "capital_call.approved"
     And Alpha has the fund "Alpha Growth Fund I" with call "Q3 2026 Drawdown" of 250000000 INR due on "2026-12-15"

@@ -17,7 +17,7 @@
 
 - [x] 1.1 Prepare the worktree for Cucumber: symlink the main checkout's `node_modules` and
       `config/credentials/{test,development}.key`; confirm Redis is up on 6379. Verify with
-      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/core/exchange_rates.feature` passing.
+      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/funds/ledger/exchange_rates.feature` passing.
 - [x] 1.2 Append `enable_evergreen_funds` (reserved, bridge) then `enable_market_rates
       enable_market_prices enable_derivatives` to `flag :permissions` in `EntityEnabled`; show them in
       `EntityDashboard` (LLD › File Map ①, Schema Detail `entities`). Verify in the Rails console that
@@ -32,8 +32,8 @@
 - [x] 1.4 Switch every reader and writer of the six booleans to the flags (policies, views,
       `FundsController#fund_params`, `ImportFund`, `FundDashboard`) per design card ① table; columns
       stay but are unused (LLD › File Map ①). Verify with `grep -rnw` that no app code reads the six
-      columns, and that `features/core/access_rights_fund_models.feature`,
-      `features/fund/fund_access.feature` and `features/fund/master_fund_portfolio_access.feature`
+      columns, and that `features/funds/access_rights_fund_models.feature`,
+      `features/funds/fund_access.feature` and `features/funds/portfolio/master_fund_portfolio_access.feature`
       pass.
 - [x] 1.5 Create `market_data_settings` and `MarketDataSetting` (`for_entity`,
       `limits_for`), `MarketDataSettingPolicy`, `MarketData::SettingsController`
@@ -49,9 +49,9 @@
       turning the entity flag off masks the fund flag.
 - [x] 1.8 Write the user-guide section for entity Market Data settings and fund Features (with FAQ
       via the `user-guide-faqs` skill and a mermaid diagram). Verify with UserGuideLint.
-- [x] 1.9 Write `features/market_data/fund_features.feature` covering **H1, H2, H3, E1–E10, X1–X5**
+- [x] 1.9 Write `features/funds/market_data/fund_features.feature` covering **H1, H2, H3, E1–E10, X1–X5**
       (X4/X5 exercised on the entity defaults, since no fund on `main` is open-ended). Run
-      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/market_data/fund_features.feature` and
+      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/funds/market_data/fund_features.feature` and
       the three access features from 1.4 until green before starting phase 2.
 
 ## 2. FX sources and the rate resolver
@@ -70,7 +70,7 @@
       (`get_rate`, `convert`, `setup_variable_exchange` with `policy:` default entity),
       `Valuation#per_share_value_in(…, fund:)` and its two callers, `KpiFxConverter`,
       `PortfolioInvestmentCreate` line 27 (design card ⑤ table; LLD › File Map ⑤). Verify with
-      `features/fund/tracking_currency_job.feature`, `features/startup/kpi_currency_conversion.feature`
+      `features/funds/ledger/tracking_currency_job.feature`, `features/startups/kpi_currency_conversion.feature`
       and the fund ratio features passing unchanged.
 - [x] 2.4 Make the rate hooks source-aware: skip jobs for `derived`; `ExchangeRatePortfolioInvestmentJob`
       recomputes only funds accepting the source; `ExchangeRateCommitmentAdjustmentJob` only for
@@ -92,10 +92,10 @@
       `l(...)`. Verify visually at desktop and narrow width.
 - [x] 2.8 Update the user guide for exchange rates (sources, precedence, derived rates, corrections,
       gain split) with FAQ and a mermaid diagram. Verify with UserGuideLint.
-- [x] 2.9 Write `features/market_data/fx_rate_sources.feature` covering **H5, H9, H21, E16–E33, E68–E72, X8–X10, X33, X34**
+- [x] 2.9 Write `features/funds/market_data/fx_rate_sources.feature` covering **H5, H9, H21, E16–E33, E68–E72, X8–X10, X33, X34**
       (E28 compares a live conversion with an allocation-run conversion). Run
-      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/market_data/fx_rate_sources.feature` and
-      `features/core/exchange_rates.feature` until green before starting phase 3.
+      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/funds/market_data/fx_rate_sources.feature` and
+      `features/funds/ledger/exchange_rates.feature` until green before starting phase 3.
 
 ## 3. FX rate feed
 
@@ -118,8 +118,8 @@
 - [x] 3.6 Entity Market Data card: pairs tracked, last run, Run history page (`MarketData::RunsController`).
       Verify in dev after a manual job run.
 - [x] 3.7 Update the user guide (FX feed, failures, what to do) with FAQ. Verify with UserGuideLint.
-- [x] 3.8 Write `features/market_data/fx_feed.feature` covering **H4, E11–E15, E73, X6, X7** with WebMock
-      stubs. Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/market_data/fx_feed.feature`
+- [x] 3.8 Write `features/funds/market_data/fx_feed.feature` covering **H4, E11–E15, E73, X6, X7** with WebMock
+      stubs. Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/funds/market_data/fx_feed.feature`
       until green before starting phase 4.
 
 ## 4. Instruments and price sources
@@ -137,15 +137,15 @@
 - [x] 4.4 Implement `PriceResolver` (precedence manual > market > cost, policy filter, `Resolution`,
       `MissingPrice`) and route `PortfolioComputations` and `AggregatePortfolioInvestment#fmv_on_date`
       through it, including `with_resolution:` (LLD › Method Contracts `PriceResolver`). Verify
-      `features/fund/portfolio.feature` and `aggregate_portfolio_investments.feature` pass unchanged.
+      `features/funds/portfolio/portfolio.feature` and `aggregate_portfolio_investments.feature` pass unchanged.
 - [x] 4.5 `PortfolioInvestmentCreate#create_valuation` writes a `cost` row (find_or_initialize by
       source); `Valuation#update_owner` per source (design card ④). Verify E40 in the console.
 - [x] 4.6 Instrument form/import fields (ISIN, ticker, exchange, pricing method, Market badge) and
       valuation screens/upload (Source, Price type). Verify visually and with a sample upload.
 - [x] 4.7 Update the user guide for instruments and valuations with FAQ. Verify with UserGuideLint.
-- [x] 4.8 Write `features/market_data/market_prices.feature` covering **H6, H7, E34–E41, X11–X14, X35**.
-      Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/market_data/market_prices.feature` and
-      `features/fund/investment_instrument_form.feature` until green before starting phase 5.
+- [x] 4.8 Write `features/funds/market_data/market_prices.feature` covering **H6, H7, E34–E41, X11–X14, X35**.
+      Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/funds/market_data/market_prices.feature` and
+      `features/funds/portfolio/investment_instrument_form.feature` until green before starting phase 5.
 
 ## 5. Price feed and corporate actions
 
@@ -163,8 +163,8 @@
       produces the same StockAdjustment as a hand-entered one.
 - [x] 5.5 Update the user guide (price feed, test feed, corporate actions) with FAQ. Verify with
       UserGuideLint.
-- [x] 5.6 Write `features/market_data/price_feed.feature` covering **H8, H10, E42–E47, X15**. Run
-      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/market_data/price_feed.feature` until green
+- [x] 5.6 Write `features/funds/market_data/price_feed.feature` covering **H8, H10, E42–E47, X15**. Run
+      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/funds/market_data/price_feed.feature` until green
       before starting phase 6.
 
 ## 6. Derivatives — listed contracts and FX forwards
@@ -188,8 +188,8 @@
       reminder in letter_opener.
 - [x] 6.7 Update the user guide (derivatives, events, exercise, exposure, reminders) with FAQ and a
       mermaid diagram. Verify with UserGuideLint.
-- [x] 6.8 Write `features/market_data/derivatives_listed.feature` covering **H11–H16, E48–E55, E57,
-      X16–X25**. Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/market_data/derivatives_listed.feature`
+- [x] 6.8 Write `features/funds/market_data/derivatives_listed.feature` covering **H11–H16, E48–E55, E57,
+      X16–X25**. Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/funds/market_data/derivatives_listed.feature`
       until green before starting phase 7.
 
 ## 7. Derivatives — OTC swaps
@@ -200,8 +200,8 @@
       in the console.
 - [x] 7.2 Swap fields on the contract form and statement upload mapping. Verify visually.
 - [x] 7.3 Update the user guide for swaps. Verify with UserGuideLint.
-- [x] 7.4 Write `features/market_data/derivatives_otc.feature` covering **H17, X26**. Run
-      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/market_data/derivatives_otc.feature`, then
+- [x] 7.4 Write `features/funds/market_data/derivatives_otc.feature` covering **H17, X26**. Run
+      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/funds/market_data/derivatives_otc.feature`, then
       re-run phases 1–6 features, until green before starting phase 8.
 
 ## 8. Open-ended NAV checks (on `open-ended-funds`, after merging `market-data` into it)
@@ -209,7 +209,7 @@
 - [ ] 8.1 Gate: with phases 1–7 green, merge `market-data` into `open-ended-funds` (the user runs or
       approves the merge; never auto-commit); resolve the expected conflicts (`entity_enabled.rb` identical line, `db/schema.rb` +
       `schema_test.rb`, `config/initializers/sidekiq.rb`) per LLD › Bridge (phase 8) detail. Verify by
-      re-running every feature from phases 1–7 plus `features/fund/evergreen/nav.feature` and
+      re-running every feature from phases 1–7 plus `features/funds/evergreen/nav.feature` and
       `nav_from_portfolio.feature` green.
 - [ ] 8.2 Reconcile specs: restate the NAV requirements from `fx-rates`, `market-prices` and
       `derivative-contracts` as MODIFIED deltas of `openspec/specs/funds/fund-nav` and remove them
@@ -229,9 +229,9 @@
       `EvergreenOpsNotifier`. Verify the email in letter_opener.
 - [ ] 8.7 Update the open-ended funds user guide (NAV lines, exceptions, staleness) with FAQ. Verify
       with UserGuideLint.
-- [ ] 8.8 Write `features/fund/evergreen/nav_market_data.feature` covering **H18–H20, E58–E67,
-      X27–X31**. Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/fund/evergreen/nav_market_data.feature`
-      and the existing `features/fund/evergreen/` NAV features until green before starting phase 9.
+- [ ] 8.8 Write `features/funds/evergreen/nav_market_data.feature` covering **H18–H20, E58–E67,
+      X27–X31**. Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/funds/evergreen/nav_market_data.feature`
+      and the existing `features/funds/evergreen/` NAV features until green before starting phase 9.
 
 ## 9. Derivative exposure limits (separate, later phase)
 
@@ -254,8 +254,8 @@
       `exposure_alerts`, pre-trade confirm popup. Verify X32 and E88 in dev.
 - [ ] 9.7 Update the derivatives user guide (exposure, presets, hard rules) with FAQ and a mermaid
       diagram. Verify with UserGuideLint.
-- [ ] 9.8 Write `features/market_data/exposure_limits.feature` covering **H22, H23, E56, E74–E88,
-      X32, X36–X38**. Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/market_data/exposure_limits.feature`
+- [ ] 9.8 Write `features/funds/market_data/exposure_limits.feature` covering **H22, H23, E56, E74–E88,
+      X32, X36–X38**. Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/funds/market_data/exposure_limits.feature`
       until green before starting phase 10.
 
 ## 10. Coverage, clean-up and QA

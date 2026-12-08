@@ -1,4 +1,4 @@
-# Steps for features/core/kyc_step_labels.feature. @ckyc_kra_kyc comes from
+# Steps for features/kyc/kyc_step_labels.feature. @ckyc_kra_kyc comes from
 # "the investor has an unverified KYC with PAN ..." (ckyc_kra_errors_steps.rb).
 
 When('I open the edit page of the KYC') do

@@ -1,4 +1,4 @@
-# Steps for features/fund/investor_tab_new_commitment.feature
+# Steps for features/funds/commitments/investor_tab_new_commitment.feature
 
 Given('there is a stakeholder {string} for the entity') do |name|
   investor_entity = FactoryBot.create(:entity, entity_type: "Investor", name: "#{name} Entity")

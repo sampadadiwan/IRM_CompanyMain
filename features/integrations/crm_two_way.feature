@@ -1,3 +1,4 @@
+@integrations @notification
 Feature: HubSpot and Dynamics 365 two-way read-back — edits put right, accounts gone, resend all
   CapHive owns the figures it sends; each HubSpot or Dynamics 365 sync reads them back and puts right what someone
   edited or deleted in the CRM. A matched company / account that no longer exists is unmatched with one alert.
@@ -12,7 +13,7 @@ Feature: HubSpot and Dynamics 365 two-way read-back — edits put right, account
     And Showcase Fund I has an approved call with a remittance per LP
 
   # H1 — Happy path: a figure edited in the CRM is put right
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H1 Edited figure put right
     Given my entity has a simulated <crm> connection
     And all showcase LPs are matched to their <crm> accounts
@@ -29,7 +30,7 @@ Feature: HubSpot and Dynamics 365 two-way read-back — edits put right, account
       | Dynamics 365 | cap_called |
 
   # H2 — Happy path: a record deleted in the CRM is recreated, linked to the LP's company / account again
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H2 Deleted record recreated
     Given my entity has a simulated <crm> connection
     And all showcase LPs are matched to their <crm> accounts
@@ -46,7 +47,7 @@ Feature: HubSpot and Dynamics 365 two-way read-back — edits put right, account
       | Dynamics 365 |
 
   # H3 — Happy path: nothing drifted, nothing sent
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H3 Nothing drifted
     Given my entity has a simulated <crm> connection
     And all showcase LPs are matched to their <crm> accounts
@@ -61,7 +62,7 @@ Feature: HubSpot and Dynamics 365 two-way read-back — edits put right, account
       | Dynamics 365 |
 
   # H4 — Happy path: Resend all sends every matched record, unchanged ones too
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H4 Resend all
     Given my entity has a simulated <crm> connection
     And all showcase LPs are matched to their <crm> accounts
@@ -75,7 +76,7 @@ Feature: HubSpot and Dynamics 365 two-way read-back — edits put right, account
       | Dynamics 365 |
 
   # H5 — Happy path: an edit made in the simulator console is put right by Sync now
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H5 Console edit put right on Sync now
     Given my entity has a simulated <crm> connection
     And all showcase LPs are matched to their <crm> accounts
@@ -92,7 +93,7 @@ Feature: HubSpot and Dynamics 365 two-way read-back — edits put right, account
       | Dynamics 365 | cap_committed |
 
   # E1 — Edge case: numbers compare as numbers (HubSpot answers text, Dynamics money a decimal)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: E1 Numbers compare as numbers
     Given my entity has a simulated <crm> connection
     And all showcase LPs are matched to their <crm> accounts
@@ -108,7 +109,7 @@ Feature: HubSpot and Dynamics 365 two-way read-back — edits put right, account
       | Dynamics 365 |
 
   # E2 — Edge case: with the switch off, edits and deletes are only counted
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: E2 Switch off
     Given my entity has a simulated <crm> connection
     And all showcase LPs are matched to their <crm> accounts
@@ -128,7 +129,7 @@ Feature: HubSpot and Dynamics 365 two-way read-back — edits put right, account
       | Dynamics 365 |
 
   # E3 — Edge case: a matched company / account deleted in the CRM is unmatched, with one alert in the CRM's word
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: E3 Company or account gone
     Given my entity has a simulated <crm> connection
     And all showcase LPs are matched to their <crm> accounts
@@ -149,7 +150,7 @@ Feature: HubSpot and Dynamics 365 two-way read-back — edits put right, account
       | Dynamics 365 | 1 Dynamics 365 Account to match again    | 1 matched Account gone from Dynamics 365 |
 
   # E4 — Edge case: a Dynamics 365 account merged into another (deactivated, not deleted) counts as gone
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E4 Dynamics account merged
     Given my entity has a simulated Dynamics 365 connection
     And all showcase LPs are matched to their Dynamics 365 accounts

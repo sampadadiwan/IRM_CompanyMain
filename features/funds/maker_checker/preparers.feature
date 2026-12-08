@@ -1,4 +1,4 @@
-@maker_checker
+@maker_checker @funds
 Feature: Who is a preparer (OWASP review 2026-11 M13 — F2)
   Anyone who created, imported or changed the figures of a capital call or distribution — on the record itself or on
   its remittances, payments or fee lines — is recorded as a preparer, once per person. Names, notes, custom fields,

@@ -1,4 +1,4 @@
-# Step definitions for features/fund/fund_formula_syntax_validation.feature
+# Step definitions for features/funds/ledger/fund_formula_syntax_validation.feature
 #
 # Exercises FundFormula's model validations (formula_syntax_valid?) directly —
 # no browser, no persistence required, since the check runs on #valid?.

@@ -1,6 +1,6 @@
 # Who sees and who changes favorites, including favorites pinned for everyone - requests that bypass the UI
 # Worked examples: openspec/changes/archive/2026-11-28-entity-level-favorites/design.md#worked-examples
-@security
+@security @core
 Feature: Favorites access
 
 Background:

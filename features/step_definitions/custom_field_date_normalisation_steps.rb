@@ -1,4 +1,4 @@
-# Steps for features/misc/custom_field_date_normalisation.feature: Date custom fields are stored
+# Steps for features/core/custom_field_date_normalisation.feature: Date custom fields are stored
 # as YYYY-MM-DD on save. Worked examples in
 # openspec/changes/fix-custom-field-date-money-filters/design.md#worked-examples
 

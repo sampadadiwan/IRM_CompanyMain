@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Steps shared by features/login/cross_region_issuance.feature and
-# features/login/cross_region_login.feature.
+# Steps shared by features/auth/login/cross_region_issuance.feature and
+# features/auth/login/cross_region_login.feature.
 #
 # SiteRegistry memoises its parsed settings per process, so every scenario stubs SITES and
 # CURRENT_SITE and resets the registry, then restores both afterwards. The inter-region secret

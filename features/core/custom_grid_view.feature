@@ -1,4 +1,4 @@
-@form_custom_fields
+@form_custom_fields @core @slow
 Feature: Grid View Preferences
   Can create custom grid views
 

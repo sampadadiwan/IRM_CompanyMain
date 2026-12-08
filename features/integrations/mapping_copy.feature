@@ -1,3 +1,4 @@
+@integrations
 Feature: Copy an account mapping from another connection
   Twenty companies on the same chart of accounts need the same mapping once, not twenty times.
   Worked examples: openspec/changes/integration-portfolio-scale/business-rules.md § 1
@@ -17,7 +18,7 @@ Feature: Copy an account mapping from another connection
     And "Orbit Labs" has a second simulated Xero connection
 
   # H1 — Happy path: accounts paired by code, KPIs by name; a KPI the company lacks is reported
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H1 Copy from a sibling connection
     When I copy the mapping of "Rhea Tech" on the Mapping tab
     Then I should see "5 accounts copied from Xero · Rhea Tech (simulated)"
@@ -32,7 +33,7 @@ Feature: Copy an account mapping from another connection
     And the mapped KPIs are "Orbit Labs"'s own
 
   # E1 — Edge case: what was already chosen here is kept
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E1 Rows already set are left alone
     Given account "200" is set to Ignore
     When I copy the mapping of "Rhea Tech" on the Mapping tab
@@ -40,7 +41,7 @@ Feature: Copy an account mapping from another connection
     And account "200" is "ignored"
 
   # E2 — Edge case: nothing to copy (a company with no matching accounts left)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E2 Copying twice copies nothing the second time
     When I copy the mapping of "Rhea Tech" on the Mapping tab
     And I copy the mapping of "Rhea Tech" on the Mapping tab
@@ -48,7 +49,7 @@ Feature: Copy an account mapping from another connection
     And I should see "0 accounts copied"
 
   # E3 — Edge case: only connections of the same system with a mapping are offered
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E3 Which connections are offered
     When I open the Mapping tab of the Xero connection
     Then the copy list offers only "Xero · Rhea Tech (simulated)"

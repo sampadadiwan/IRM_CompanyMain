@@ -1,4 +1,4 @@
-# Step definitions for features/login/user_registration_edit.feature
+# Step definitions for features/auth/login/user_registration_edit.feature
 #
 # Regression for WithAuthentication#authenticate_user! raising ArgumentError
 # on Devise::RegistrationsController#edit (authenticate_scope! calls

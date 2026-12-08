@@ -1,5 +1,5 @@
 # Steps for the portfolio report combined packet change (openspec/changes/portfolio-report-combined-packet).
-# F4 extract steps first: features/fund/portfolio_report_extracts.feature
+# F4 extract steps first: features/funds/reports/portfolio_report_extracts.feature
 
 EXTRACT_PERIOD_START = Date.new(2024, 1, 1)
 EXTRACT_PERIOD_END = Date.new(2025, 12, 31)
@@ -287,7 +287,7 @@ Then('only an empty extract exists for the company and period') do
   expect(extracts.first.data).to be_blank
 end
 
-# ── Consolidated report (F1: features/fund/consolidated_portfolio_report.feature) ──────────────────
+# ── Consolidated report (F1: features/funds/reports/consolidated_portfolio_report.feature) ──────────────────
 
 REPORT_FIXTURES = "public/sample_uploads/portfolio_reports_test".freeze
 PACKET_PERIOD_START = Date.new(2026, 1, 1)
@@ -515,7 +515,7 @@ Then('no extract was created') do
   expect(PortfolioReportExtract.count).to eq(0)
 end
 
-# ── The packet run (F2: features/fund/portfolio_report_combined_packet.feature) ─────────────────────
+# ── The packet run (F2: features/funds/reports/portfolio_report_combined_packet.feature) ─────────────────────
 
 SECTION_NAMES = ["Overview", "Quarterly Update", "AI Risk", "Financial Analysis", "Risk Factors"].freeze
 
@@ -751,7 +751,7 @@ Then('the combined document {string} package is intact') do |name_prefix|
   end
 end
 
-# ── The parts list (F3: features/fund/portfolio_report_parts_list.feature) ──────────────────────────
+# ── The parts list (F3: features/funds/reports/portfolio_report_parts_list.feature) ──────────────────────────
 
 # The runs are recorded instead of queued, so a scenario can see what the page handed to the job.
 # The app server runs in this process, so the stub applies to the request too.

@@ -1,4 +1,4 @@
-# Step definitions for features/misc/investor_notice_criteria.feature
+# Step definitions for features/core/investor_notice_criteria.feature
 #
 # Covers InvestorNoticeCriteriaEvaluator (a Dentaku expression, never Ruby
 # eval, that further narrows an already-generated notice audience at render

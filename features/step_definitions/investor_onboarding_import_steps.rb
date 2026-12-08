@@ -1,4 +1,4 @@
-# Steps for features/fund/investor_onboarding_import.feature (ImportInvestorOnboarding).
+# Steps for features/funds/commitments/investor_onboarding_import.feature (ImportInvestorOnboarding).
 # The sheet is built with the importer's own header list (InvestorOnboarding.columns), then run
 # through the real service, so a column renamed in InvestorOnboardingColumns fails here.
 

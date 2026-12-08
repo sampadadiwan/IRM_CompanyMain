@@ -1,4 +1,4 @@
-@maker_checker
+@maker_checker @funds @notification
 Feature: Request approval and the switch-off notice (OWASP review 2026-11 M13 — F6)
   With the setting on, someone who can't approve a call or distribution themselves clicks Request approval: every
   checker (an approver with fund access who didn't prepare it) gets an email and a bell alert, at most once an hour.

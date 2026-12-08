@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/dealing.feature and gates.feature (and the settlement feature).
+# Steps for features/funds/evergreen/dealing.feature and gates.feature (and the settlement feature).
 # Worked examples H16–H21, H26, E6, E21–E30, E33, E34, X17, X20 — openspec/changes/open-ended-funds/design.md#worked-examples
 
 def evergreen_order_of(name, kind = nil)

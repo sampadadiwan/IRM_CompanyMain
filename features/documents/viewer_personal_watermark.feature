@@ -1,3 +1,4 @@
+@documents
 Feature: Personal watermark in the document viewer
   The watermark names the person reading - "name · email", or the link's email for an emailed-link
   reader - and the viewer adds the date-time when the page opens, downloads or prints. The stamping

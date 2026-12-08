@@ -1,5 +1,6 @@
 # Doc generation on templates whose numbered lists take their levels from a list style
 # Worked examples: openspec/changes/fix-docx-preserver-list-style/report.md#verification
+@documents
 Feature: DOCX formatting preserver and list styles
   Generated documents are post-processed before PDF conversion so LibreOffice keeps the template's list
   indentation. A list pasted in from another Word document often takes its levels from a list style, and

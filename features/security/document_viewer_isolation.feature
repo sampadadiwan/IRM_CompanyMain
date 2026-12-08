@@ -1,3 +1,4 @@
+@documents @security
 Feature: Document viewer - comments and reading stats stay with the owning firm
   Every new viewer endpoint refuses a direct request that bypasses the UI: another firm's staff, an LP
   and an anonymous caller are refused, and the owning firm's staff are allowed.

@@ -1,4 +1,4 @@
-# Step definitions for features/fund/financial_statements/*.feature — fund financial statements
+# Step definitions for features/funds/financial_statements/*.feature — fund financial statements
 # built from account entries. Worked examples (H/E/X) are listed in
 # openspec/changes/fund-financial-statements/design.md#worked-examples
 #

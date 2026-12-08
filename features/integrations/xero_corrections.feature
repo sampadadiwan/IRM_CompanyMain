@@ -1,3 +1,4 @@
+@integrations
 Feature: Xero — corrections after approval
   Xero's new value for an approved figure waits as an unapproved KPI; approving it is the existing KPI
   approval. Worked examples: openspec/changes/xero-connector/business-rules.md § 4
@@ -18,14 +19,14 @@ Feature: Xero — corrections after approval
     And a Xero fetch ran
 
   # H9 — Happy path: approving the waiting value replaces the approved one
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H9 Correction approved
     When the waiting "Revenue" for "Oct 2026" of "Rhea Tech" is approved
     Then "Rhea Tech" has "Revenue" for "Oct 2026" of 1290000 "approved"
     And "Rhea Tech" has 0 unapproved "Revenue" for "Oct 2026"
 
   # H10 — Happy path: left unapproved, nothing changes and nothing is sent again
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H10 Correction left
     When a Xero fetch runs
     Then "Rhea Tech" has "Revenue" for "Oct 2026" of 1240000 "approved"
@@ -33,7 +34,7 @@ Feature: Xero — corrections after approval
     And there are 2 Xero KPI imports
 
   # E18 — Edge case: a newer Xero value updates the waiting one (never a second copy)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E18 A newer value updates the waiting one
     Given the accountant changes "Oct 2026" Sales to 1300000
     When a Xero fetch runs
@@ -42,7 +43,7 @@ Feature: Xero — corrections after approval
     And "Rhea Tech" has "Revenue" for "Oct 2026" of 1240000 "approved"
 
   # X11 — Error case: nobody to run the import as
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X11 No one to run the import as
     Given the admin who connected Xero no longer exists
     And the accountant changes "Oct 2026" Sales to 1300000

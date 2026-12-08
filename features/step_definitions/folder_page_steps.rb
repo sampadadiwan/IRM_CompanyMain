@@ -1,4 +1,4 @@
-# Steps for features/core/folder_page.feature - folders/show: header (path + actions), the
+# Steps for features/documents/folder_page.feature - folders/show: header (path + actions), the
 # "New documents start with" defaults card and the Documents tab. IDs FP1-FP4 are the scenario comments.
 
 When('I open the folder page of the child folder') do

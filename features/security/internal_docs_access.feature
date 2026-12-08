@@ -1,4 +1,4 @@
-@internal_docs
+@internal_docs @core @security
 Feature: Internal docs viewer access control
   As CapHive
   I want the marketing and strategy documentation browsable only by CapHive staff

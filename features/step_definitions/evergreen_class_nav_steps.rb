@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/class_nav.feature (and class_expenses.feature): how the shared NAV
+# Steps for features/funds/evergreen/class_nav.feature (and class_expenses.feature): how the shared NAV
 # lines are split between classes by each class's stake.
 # Worked examples H1–H6, E1–E24, X1–X6 — openspec/changes/evergreen-share-classes/design.md#worked-examples
 

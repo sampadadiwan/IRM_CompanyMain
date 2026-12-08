@@ -1,3 +1,4 @@
+@ai
 Feature: Create AI Portfolio Report from Folder
     As an analyst
     I want to create an AI portfolio report from a document Folder

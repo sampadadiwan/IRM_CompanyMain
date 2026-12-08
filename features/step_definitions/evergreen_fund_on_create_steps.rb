@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/evergreen_fund_on_create.feature: choose closed-ended or open-ended on
+# Steps for features/funds/evergreen/evergreen_fund_on_create.feature: choose closed-ended or open-ended on
 # New Fund, create an open-ended fund with its terms in one go, and no switching afterwards.
 # Worked examples H1–H5, E1–E6, X1–X5 — openspec/changes/evergreen-fund-on-create/design.md#worked-examples
 

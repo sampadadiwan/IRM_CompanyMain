@@ -297,8 +297,8 @@ denylist. They will render.
 | C1-X5 | xlsx with one literal row and one expression row | import | literal saved, expression row reported |
 
 File: `features/security/dashboard_widget_metadata_parse.feature`. Must keep passing:
-`features/core/dashboard_widget_metadata.feature`, `features/fund/dashboard_widgets_import.feature`,
-`features/fund/currency_dropdown_visibility.feature`, `features/funds/lp_portfolio/lp_company_dashboard.feature`.
+`features/core/dashboard_widget_metadata.feature`, `features/funds/dashboard_widgets_import.feature`,
+`features/funds/currency_dropdown_visibility.feature`, `features/funds/lp_portfolio/lp_company_dashboard.feature`.
 
 ---
 
@@ -368,7 +368,7 @@ and styles all keep working.
 | C3-X | new form | Artha user opens it | only Artha's companies listed |
 
 File: `features/security/ai_portfolio_reports_isolation.feature`. Must keep passing:
-`features/ai/ai_portfolio_reports/*.feature`, `features/ai_chat/floating_window.feature`.
+`features/ai/ai_portfolio_reports/*.feature`, `features/ai/chat/floating_window.feature`.
 
 ---
 
@@ -407,7 +407,7 @@ today because no provider reads Entity data.)
 | H3-X | LP on the GP's LP agent | target self → works; target another user | refused |
 
 File: `features/security/support_agent_chat_target.feature`. Must keep passing:
-`features/ai_chat/floating_window.feature`, `features/customer_support_agent/fm_user_chat.feature`.
+`features/ai/chat/floating_window.feature`, `features/ai/customer_support_agent/fm_user_chat.feature`.
 
 ---
 
@@ -503,7 +503,7 @@ table returns an error, which the model reads before retrying.
 
 File: `features/security/lp_assistant_run_query.feature`. Must keep passing:
 `features/ai/lp_assistant/lp_assistant.feature`, `lp_assistant_portfolio_scope.feature`,
-`features/customer_support_agent/*`.
+`features/ai/customer_support_agent/*`.
 
 ---
 
@@ -542,7 +542,7 @@ elsewhere, fail with "Report owner is no longer in this firm".
 | H17-X | support user switched in creates a report, then leaves | edit report name | saves |
 
 File: `features/security/report_owner_mass_assignment.feature`. Must keep passing:
-`features/ai/report_insight_agent.feature`, `features/core/report_builder/*`.
+`features/ai/report_insight_agent.feature`, `features/reports/report_builder/*`.
 
 ---
 
@@ -751,7 +751,7 @@ it). A new advisor-firm account no longer picks up other firms' unclaimed grants
 
 File: `features/security/user_creation.feature`. Must keep passing: `features/core/user.feature`,
 `features/core/investor_access.feature`, `features/security/user_email_locked.feature`,
-`features/login/user_registration_edit.feature`, the investor-advisor import features.
+`features/auth/login/user_registration_edit.feature`, the investor-advisor import features.
 
 ---
 
@@ -780,8 +780,8 @@ create rights, as today); advisors with staff grants; support; an investor on th
 | C7-H, H2 | firm A admin / employee with KYC update + create | compare, refresh, OTP download | work |
 | C7-X | successful fetch row | admin deletes | refused |
 
-File: `features/security/kyc_data_access.feature`. Must keep passing: `features/misc/ckyc_kra.feature`,
-`features/misc/kyc.feature`, `features/api/core_misc_json.feature`.
+File: `features/security/kyc_data_access.feature`. Must keep passing: `features/kyc/ckyc_kra.feature`,
+`features/kyc/kyc.feature`, `features/api/core_misc_json.feature`.
 
 ---
 
@@ -816,7 +816,7 @@ a single document.
 | H1-X, X2 | support / LP user | open page | allowed / denied |
 
 File: `features/security/document_bulk_approve.feature`. Must keep passing: the capital-call and
-distribution journey features, the evergreen folio KYC feature, `features/core/document_access.feature`.
+distribution journey features, the evergreen folio KYC feature, `features/documents/document_access.feature`.
 
 ---
 
@@ -873,8 +873,8 @@ filing (`incoming_emails#create`).
 | H2-7, 8 | previous token still listed / deal-ingest address | post | accepted / routed to deal ingest |
 
 File: `features/security/sendgrid_inbound.feature` (the `post_to_sendgrid` step sends the token). Must
-keep passing: `features/misc/incoming_email.feature`, `features/core/custom_notifications.feature`,
-`features/misc/outlook_email_matcher.feature`, `features/deal/deal_update_agent_v2.feature`.
+keep passing: `features/integrations/incoming_email.feature`, `features/core/custom_notifications.feature`,
+`features/integrations/outlook_email_matcher.feature`, `features/startups/deals/deal_update_agent_v2.feature`.
 
 ---
 
@@ -932,7 +932,7 @@ add-in tokens stop working on `/mcp`.
 | H12-X | mail add-in token | call `/mcp` | 401 |
 
 File: `features/security/mail_addin_oauth.feature`. Must keep passing:
-`features/misc/outlook_email_matcher.feature`, `features/ai/mcp_server/mcp_transport.feature`.
+`features/integrations/outlook_email_matcher.feature`, `features/ai/mcp_server/mcp_transport.feature`.
 
 ---
 
@@ -967,7 +967,7 @@ longer resets the count.
 | H13-X | 3 wrong enrollment-verify codes | — | back to sign-in |
 
 File: `features/security/two_factor_attempts.feature` (`@cross-region-cache`). Must keep passing:
-`features/login/two_factor_*.feature`, `features/mobile/mobile_sign_in.feature`,
+`features/auth/login/two_factor_*.feature`, `features/mobile/mobile_sign_in.feature`,
 `features/security/rack_attack_404_blocking*.feature`.
 
 ---
@@ -1083,7 +1083,7 @@ File: `features/security/two_factor_attempts.feature` (`@cross-region-cache`). M
 | H6-H3 | company admin | bulk verify offers | verified (500 today) |
 | H6-X1 | update on fund A only | bulk disable A and B | only A disabled |
 
-File: `features/security/bulk_actions_authorization.feature`. Must keep passing: `features/misc/kyc.feature`,
+File: `features/security/bulk_actions_authorization.feature`. Must keep passing: `features/kyc/kyc.feature`,
 `capital_call_bulk_verify_remittances*.feature`, `capital_remittance_bulk_notification_sent.feature`,
 `fund_import.feature`, `fund_ratio.feature`, `incremental_allocation_ui.feature`,
 `secondaries/secondary_sale*.feature`, `bulk_query_*.feature`, `api/calls_distributions_bulk.feature`,
@@ -1119,7 +1119,7 @@ can destroy in.
 | H7-X1 | destroy on A, read on B | delete_all for all funds | A's deleted, B's remain |
 
 File: `features/security/account_entries_delete_all.feature`. Must keep passing:
-`features/fund/account_entries_default_fund.feature`.
+`features/funds/ledger/account_entries_default_fund.feature`.
 
 ---
 
@@ -1542,7 +1542,7 @@ generate SPA → `generate_docs?`, and fix its wrong arguments. LPs are refused 
 | puma 6.6.1 → `~> 7.2, >= 7.2.1` | PROXY-protocol CVEs (not exposed today) | — | Rename `on_worker_boot` → `before_worker_boot`, `on_restart` → `before_restart` in `config/puma.rb` and `config/deploy/templates/puma.rb.erb`; verify prometheus_exporter instrumentation |
 | crass 1.0.7 → 1.0.8 | CSS sanitizer fix | — | none |
 
-Must keep passing: `features/core/document_download_job.feature`, `doc_gen.feature`,
+Must keep passing: `features/documents/document_download_job.feature`, `doc_gen.feature`,
 `portfolio_report.feature`, `market_data/market_prices.feature`, the roo import features,
 `template_fix_agent.feature`.
 

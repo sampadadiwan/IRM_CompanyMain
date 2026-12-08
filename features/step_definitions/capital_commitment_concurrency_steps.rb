@@ -1,4 +1,4 @@
-# Steps for features/fund/capital_commitment_concurrent_updates.feature
+# Steps for features/funds/commitments/capital_commitment_concurrent_updates.feature
 # (openspec/changes/remove-capital-commitment-optimistic-lock/design.md#worked-examples)
 #
 # "Changed by another process" = the commitment is touched through a separate CapitalCommitment object

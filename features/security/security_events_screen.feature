@@ -1,4 +1,4 @@
-@security @rack_test
+@security @rack_test @core @notification
 Feature: Security Events screen, admin alerts, weekly pack and retention (OWASP 2026-11 M11)
   Company admins see their own firm's security events — with filters, cards that count the filtered rows, and a
   spreadsheet by email — and are emailed when someone gets or loses admin or approver power, or CapHive support

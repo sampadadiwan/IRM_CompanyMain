@@ -1,4 +1,4 @@
-# Step definitions for features/fund/account_entry_audit.feature.
+# Step definitions for features/funds/ledger/account_entry_audit.feature.
 # Funds, the "Alpha Fee" entry and its commitment come from account_entries_index_query_steps.rb;
 # "I delete the entry" from account_entries_default_fund_steps.rb; the portfolio investment from
 # validation_rules.rb.

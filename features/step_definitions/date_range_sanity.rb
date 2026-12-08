@@ -1,4 +1,4 @@
-# Step definitions for the date range sanity rules (features/fund/date_range_sanity_*.feature).
+# Step definitions for the date range sanity rules (features/funds/**/date_range_sanity_*.feature).
 # Seeding, overrides, rule evaluation and the valuation / fund ratio form steps are reused from
 # validation_rules.rb; this file adds relative dates, controller-level triggers, imports and
 # background-job assertions.

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/ckyc_lookup.feature (CKYC 2.0 lookup, business-rules.md › 2. Lookup).
+# Steps for features/kyc/ckyc_lookup.feature (CKYC 2.0 lookup, business-rules.md › 2. Lookup).
 # The hosted service is CkycFake (features/support/ckyc_fake.rb); connection helpers come from
 # ckyc_2_steps.rb (Ckyc2Steps).
 

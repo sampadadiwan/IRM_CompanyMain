@@ -1,4 +1,4 @@
-# Steps for features/fund/portfolio_stats_widget_settings.feature
+# Steps for features/funds/portfolio/portfolio_stats_widget_settings.feature
 # (openspec/changes/fix-portfolio-dashboard-widgets-2/design.md#worked-examples)
 
 Given('view caching is on') do

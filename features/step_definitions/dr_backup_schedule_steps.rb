@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/dr_backup_schedule.feature. Everything here is pure: the crontab text,
+# Steps for features/ops/dr_backup_schedule.feature. Everything here is pure: the crontab text,
 # grades and Packer recipe are read or built in memory - nothing talks to a DB server or AWS.
 
 PACKER_DB_RECIPE_PATH = Rails.root.join("config/deploy/templates/packer/db_redis_es.ami.pkr.hcl")

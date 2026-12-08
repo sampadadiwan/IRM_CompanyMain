@@ -17,7 +17,7 @@ module IntegrationsEntitlementsSteps
 end
 World(IntegrationsEntitlementsSteps)
 
-Before("@integrations") { ActionMailer::Base.deliveries.clear }
+Before("@integration_stubs") { ActionMailer::Base.deliveries.clear }
 
 Given("{string} is switched off for my firm") { |key| set_integration(key, on: false) }
 Given("{string} is switched on for my firm") { |key| set_integration(key, on: true) }

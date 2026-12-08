@@ -2,7 +2,7 @@
 # Each scenario runs the real agent code and counts queries by the line that issued them
 # (features/step_definitions/query_budget_steps.rb).
 
-@rack_test
+@rack_test @ai
 Feature: AI agents read their data in a fixed number of queries
 
   # R1 — Happy path: the RTA agent loads a scheme's commitments and investors once, not once per folio

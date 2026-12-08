@@ -1,3 +1,4 @@
+@funds
 Feature: LP sees only the holdings allocated to their folio
   Under an Allocated LP portfolio view a holding is listed only when one of the LP's folios has a non-zero
   entry under the fund's allocation formula, dated on or before today. Every LP list and total follows it.

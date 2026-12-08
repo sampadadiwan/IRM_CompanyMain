@@ -1,4 +1,4 @@
-# Steps for features/compliance/compliance_screens.feature and X69 (rack_test).
+# Steps for features/funds/compliance/compliance_screens.feature and X69 (rack_test).
 # Lazy tab frames are requested the way Turbo does: the frame URL with a Turbo-Frame header.
 
 def cmp_frame_visit(frame, path)

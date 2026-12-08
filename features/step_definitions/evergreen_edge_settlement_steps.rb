@@ -1,5 +1,5 @@
 # Edge-case steps for settlement, payments, units and dealing-date documents:
-# features/fund/evergreen/edge_settlement.feature and the edge scenarios of dealing_documents.feature.
+# features/funds/evergreen/edge_settlement.feature and the edge scenarios of dealing_documents.feature.
 # Worked examples E140–E150, X85–X94 (and X29) — openspec/changes/open-ended-funds/design.md#worked-examples
 # Helpers reused from evergreen_settlement_steps.rb (evergreen_fill_of), evergreen_dealing_steps.rb
 # (evergreen_dealing_date, evergreen_order_of) and evergreen_document_steps.rb (evergreen_doc_session, …).

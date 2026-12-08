@@ -1,4 +1,4 @@
-# Steps for features/fund/capital_call_requires_commitments.feature
+# Steps for features/funds/capital_calls/capital_call_requires_commitments.feature
 # (openspec/changes/block-capital-call-without-commitments, worked examples in design.md Part 4)
 
 # Runs CapitalCallCreate the way the controller and importer do. closes is comma separated ("All",

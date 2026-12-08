@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/dealing_documents.feature (and E51 in documents.feature):
+# Steps for features/funds/evergreen/dealing_documents.feature (and E51 in documents.feature):
 # contract notes and redemption advices generated from the fund's (or folio's) Word templates on a
 # dealing date — Generate documents → Approve & send — and the email-only path without templates.
 # Worked examples H57–H62, E66–E70, X26–X30 — openspec/changes/open-ended-funds/design.md#worked-examples

@@ -1,4 +1,4 @@
-# Step definitions for features/misc/investor_notice_item_link.feature
+# Step definitions for features/core/investor_notice_item_link.feature
 #
 # Covers InvestorNoticeLinkInterpolator: [user.xxx] variables in
 # InvestorNoticeItem#link resolved per viewer at render time, the save-time

@@ -1,3 +1,4 @@
+@ai @notification
 Feature: Portfolio Company Agent
   As a fund administrator
   I want the portfolio company agent to validate KPI submissions, documents, and valuations

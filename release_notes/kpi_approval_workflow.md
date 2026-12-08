@@ -27,7 +27,7 @@ Previously, KPI data imported via workbooks or services was immediately "live." 
 - Scoping: Multiple services and models were updated to default to `.approved` KPIs for calculations and display.
 
 ## Testing
-- Added `features/startup/kpi_approval.feature` for integration testing of the approval workflow.
+- Added `features/startups/kpi_approval.feature` for integration testing of the approval workflow.
 - Updated existing KPI step definitions to handle the new status and grid view parameters.
 - Manual verification of the "Approve All" and "Recompute Cumulative" flows in the development environment.
 

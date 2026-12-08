@@ -1,4 +1,4 @@
-# Step definitions for features/misc/investor_notices.feature
+# Step definitions for features/core/investor_notices.feature
 #
 # Covers the GP-scoped notices carousel on the LP dashboard:
 # InvestorNotice.notices(user, gp_entity_id:) must only return notices

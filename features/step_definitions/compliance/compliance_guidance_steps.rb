@@ -1,4 +1,4 @@
-# Steps for features/compliance/compliance_guidance.feature — Phase 5 newcomer guidance, check
+# Steps for features/funds/compliance/compliance_guidance.feature — Phase 5 newcomer guidance, check
 # descriptions and "How we checked" (business-rules group 13). rack_test throughout.
 
 GS_KEYS = { "owner" => "owner", "attach" => "attach", "inputs" => "inputs", "lists" => "lists", "first run" => "first_run",

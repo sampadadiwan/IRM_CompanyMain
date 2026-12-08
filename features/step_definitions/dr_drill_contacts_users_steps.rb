@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/dr_drill_contacts_users.feature. DrillStack's pieces are exercised
+# Steps for features/ops/dr_drill_contacts_users.feature. DrillStack's pieces are exercised
 # directly - activating them process-wide would silence the rest of the test run.
 
 Given("an in-memory cache for the drill suppression count") do

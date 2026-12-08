@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The link list (join_map.json) — features/support_console/tenant_scope.feature H7, E6.
+# The link list (join_map.json) — features/ai/support_console/tenant_scope.feature H7, E6.
 # The SQL rules themselves are node tests, run with "the support machine tests matching … run".
 
 # H7 — built the way publish_code builds it, from the app's own schema

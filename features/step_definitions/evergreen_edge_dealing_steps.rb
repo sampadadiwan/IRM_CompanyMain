@@ -1,4 +1,4 @@
-# Edge-case steps for dealing dates and gates (features/fund/evergreen/dealing.feature, gates.feature,
+# Edge-case steps for dealing dates and gates (features/funds/evergreen/dealing.feature, gates.feature,
 # edge_dealing.feature). Reuses the helpers in evergreen_dealing_steps.rb (evergreen_order_of,
 # evergreen_dealing_date).
 # Worked examples E100–E119, X55–X62 — openspec/changes/open-ended-funds/design.md#worked-examples

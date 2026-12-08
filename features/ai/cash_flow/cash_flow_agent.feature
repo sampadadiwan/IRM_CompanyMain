@@ -1,3 +1,4 @@
+@ai @notification
 Feature: Cash Flow Assistant Agent
   As a fund manager
   I want the cash flow agent to analyze fund positions and generate reports

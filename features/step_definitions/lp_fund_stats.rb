@@ -1,4 +1,4 @@
-# Steps for features/fund/lp_fund_stats.feature - the LP fund page stats cards
+# Steps for features/funds/lp_fund_stats.feature - the LP fund page stats cards
 # (CapitalRemittance.lp_totals / CapitalDistributionPayment.lp_totals, the lp_fund_stats_scope in
 # both controllers, the _lp_stats partials and NumberStatsComponent#short_units).
 # Amounts in the feature tables are major units of the fund currency; the models work in cents.

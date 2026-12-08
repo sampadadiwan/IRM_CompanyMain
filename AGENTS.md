@@ -20,8 +20,8 @@ This document provides essential information for AI agents working on the IRM (I
 `.feature` files under `features/` instead.
 
 - **Run all features:** `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber`
-- **Run a single feature:** `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/deal/deal_investor.feature`
-- **Run a single scenario:** `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/deal/deal_investor.feature:10`
+- **Run a single feature:** `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/startups/deals/deal_investor.feature`
+- **Run a single scenario:** `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/startups/deals/deal_investor.feature:10`
 - **Run Playwright tests:** `npx playwright test`
 
 Two prerequisites, both of which fail confusingly when missed:

@@ -1,4 +1,4 @@
-# Steps for: features/core/investor_kyc_visibility_rule.feature
+# Steps for: features/kyc/investor_kyc_visibility_rule.feature
 # Worked examples V1-V11: openspec/changes/kyc-advisor-notification-delivery-fix/design.md#worked-examples
 
 # ─────────────────────────────────────────────────────────────────────────────

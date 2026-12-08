@@ -1,4 +1,4 @@
-# Steps for features/misc/ckyc_kra_errors.feature.
+# Steps for features/kyc/ckyc_kra_errors.feature.
 # Digio is faked one level below KycVerify's public methods (its private api_* HTTP calls), so the
 # parsing, timeouts -> RegistryUnavailable and request/response logging in KycVerify run for real.
 

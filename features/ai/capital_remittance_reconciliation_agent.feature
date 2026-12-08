@@ -1,3 +1,4 @@
+@ai @notification
 Feature: Capital Remittance Reconciliation Agent
   As a fund operations admin I want an agent that reads a bank statement workbook, parses
   every deposit narration through a bank-specific parser registry, and scores each deposit

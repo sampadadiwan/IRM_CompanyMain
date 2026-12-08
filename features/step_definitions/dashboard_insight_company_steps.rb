@@ -1,6 +1,6 @@
 # Steps for the company insight widgets: KPI Movers, KPI Threshold Watch, Monitoring Status, Investment Timeline,
-# Ownership Trend (features/startup/dashboard_insight_company_widgets.feature), Peer KPI Comparison
-# (features/fund/dashboard_insight_peer_kpi.feature) and their isolation rows
+# Ownership Trend (features/startups/dashboard_insight_company_widgets.feature), Peer KPI Comparison
+# (features/funds/dashboard_insight_peer_kpi.feature) and their isolation rows
 # (features/security/dashboard_insight_company_isolation.feature).
 # Worked examples: openspec/changes/archive/2026-11-07-dashboard-insight-widgets/business-rules.md §2, §3, §4 (H13, E31, E32, X8)
 #

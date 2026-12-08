@@ -1,4 +1,4 @@
-# Steps for features/compliance/ai_check_drafting.feature and the drafting rows of
+# Steps for features/funds/compliance/ai_check_drafting.feature and the drafting rows of
 # features/security/compliance_tenant_isolation.feature (E64, E65, X43).
 # The AI is always stubbed at LlmService.ruby_llm_chat; every prompt it receives is captured so
 # scenarios can check what was (and was not) sent.

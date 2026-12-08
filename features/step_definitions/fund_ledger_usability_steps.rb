@@ -1,4 +1,4 @@
-# Steps of features/funds/fund_ledger/usability.feature (U1–U10): market terms, the Overview, quick fill, day book
+# Steps of features/funds/ledger/usability.feature (U1–U10): market terms, the Overview, quick fill, day book
 # periods. Uses FundLedgerWorld (fund_ledger_steps.rb) for @fund, fl_account, fl_setting.
 
 # U2: the deployment's locale is read on every call (FundLedgerTerms.locale), so a scenario can switch it;

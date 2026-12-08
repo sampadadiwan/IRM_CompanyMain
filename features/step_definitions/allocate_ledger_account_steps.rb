@@ -1,4 +1,4 @@
-# Steps for features/fund/allocate_ledger_account.feature -- the AllocateLedgerAccount and
+# Steps for features/funds/ledger/allocate_ledger_account.feature -- the AllocateLedgerAccount and
 # AllocateLedgerAccountIndividual rule types, which allocate GL journal lines to investors.
 # Reuses the allocation run checks steps (folios, formulas, "the Allocation Run ... is created") and the
 # financial statement steps ("the fund has statement accounts:").

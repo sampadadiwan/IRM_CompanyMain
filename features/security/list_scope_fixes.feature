@@ -2,7 +2,7 @@
 # too: tasks "assigned to me" and a non-admin's own notes stay within the firm the user is working in, and the
 # fund team's dealing days are unchanged while an investor is still refused.
 # Worked examples: openspec/changes/add-support-assistant-coverage/business-rules.md (§ 6)
-@security
+@security @core
 Feature: Task and note lists stay within the firm
 
   Background:

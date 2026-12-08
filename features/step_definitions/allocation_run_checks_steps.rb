@@ -1,4 +1,4 @@
-# Step definitions for features/fund/allocation_run_checks.feature -- a fund's own pre-run and
+# Step definitions for features/funds/ledger/allocation_run_checks.feature -- a fund's own pre-run and
 # post-run checks (FundFormulas with rule type PreRunCheck / PostRunCheck).
 #
 # Most scenarios run the checks directly through AccountEntryAllocation::RunChecks against entries

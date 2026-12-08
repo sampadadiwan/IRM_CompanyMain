@@ -1,3 +1,4 @@
+@ai
 Feature: Presentation Analyst Dashboard
   As a fund manager
   I want my portfolio companies bucketed by Management Accountability tier

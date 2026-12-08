@@ -1,5 +1,5 @@
 # Steps for the KYC's Document checks tab, resolving items, the attention list and access
-# (features/core/doc_check_results.feature, kyc_doc_checks_journey.feature).
+# (features/documents/doc_check_results.feature, kyc_doc_checks_journey.feature).
 # Worked examples H4–H6, H8, H9, H12, E19, X6–X8, X10 in openspec/changes/document-checks/design.md#worked-examples
 
 def doc_check_item(item)

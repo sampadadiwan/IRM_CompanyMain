@@ -1,9 +1,9 @@
-@form_custom_fields @rack_test
+@form_custom_fields @rack_test @core
 Feature: Custom field visibility by step on single-page vs multi-step forms
   Single-page forms (e.g. CapitalCommitment) render all their custom fields on one
   page, regardless of which wizard "Step" is configured on each field in the form
   builder. Only genuine multi-step wizard forms (e.g. InvestorKyc, already covered by
-  features/core/dynamic_kyc_steps.feature) split fields across pages by step.
+  features/kyc/dynamic_kyc_steps.feature) split fields across pages by step.
   #
   # Regression test for: choosing anything other than the "Step 3 (Default)" option
   # for a field on a single-page form used to make that field disappear entirely,

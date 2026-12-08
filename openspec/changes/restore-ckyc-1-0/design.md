@@ -586,7 +586,7 @@ Main journey: see the [proposal's Workflow Journey](proposal.md#workflow-journey
     back.
 - **Why:** this is the user's decision, and nothing of 2.0's tests is lost.
 - **Not chosen:** `--tags "not @ckyc-v2"` in `cucumber.yml` (the user asked for commenting).
-- **Where:** `features/misc/ckyc_*.feature`, `features/security/ckyc_access.feature`.
+- **Where:** `features/kyc/ckyc_*.feature`, `features/security/ckyc_access.feature`.
 
 #### D10. Digio's v1.3 document, its sample requests, one reply shape
 
@@ -1213,7 +1213,7 @@ and tasks reuse them.
 - Phase 2: the fixtures become the document's examples, and the restored scenarios' registry texts and CKYC numbers
   follow (names unchanged). A few `@ckyc-http` scenarios stub Digio with WebMock to check the exact paths and
   request bodies (H10, E32, X13); the tag already turns WebMock on (`webmock_toggle.rb`).
-- New scenarios go in `features/misc/ckyc_1_0_lookup.feature` (phase 2), `features/misc/ckyc_1_0_robustness.feature`
+- New scenarios go in `features/kyc/ckyc_1_0_lookup.feature` (phase 2), `features/kyc/ckyc_1_0_robustness.feature`
   (phase 3) and `features/security/ckyc_2_0_dark.feature` (phase 1).
 - Every scenario carries `# <ID> — <path>`, and code comments name the IDs they implement.
 

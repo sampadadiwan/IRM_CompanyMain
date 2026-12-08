@@ -158,10 +158,10 @@ flowchart LR
 
 | File | Action |
 |---|---|
-| `features/misc/ckyc_kra.feature` | restore 1.0 `@ckyc` scenarios; #1980 versions tagged `@ckyc-v2` and commented beside them; keep "Edit and Refetch KRA data with new DOB" as #1975 left it |
-| `features/misc/ckyc_kra_errors.feature` | restore the 8 `@ckyc` scenarios; KRA scenarios as today |
-| `features/misc/ckyc_kra_followups.feature` | restore 3 `@ckyc` scenarios |
-| `features/misc/ckyc_kra_review.feature` | drop #1980's one-line change |
+| `features/kyc/ckyc_kra.feature` | restore 1.0 `@ckyc` scenarios; #1980 versions tagged `@ckyc-v2` and commented beside them; keep "Edit and Refetch KRA data with new DOB" as #1975 left it |
+| `features/kyc/ckyc_kra_errors.feature` | restore the 8 `@ckyc` scenarios; KRA scenarios as today |
+| `features/kyc/ckyc_kra_followups.feature` | restore 3 `@ckyc` scenarios |
+| `features/kyc/ckyc_kra_review.feature` | drop #1980's one-line change |
 | `features/step_definitions/ckyc_kra_errors_steps.rb`, `ckyc_kra_followups_steps.rb`, `kyc_data.rb`, `investor.rb` | restore 1.0 step bodies + `fake_registry` + `sample_*` fixtures; #1980 bodies of same-text steps → `ckyc_2_shared_steps.rb`, commented |
 
 **Reviewer checks**
@@ -394,9 +394,9 @@ Messages: design ③ table. Matching rules (phase 2):
 
 | Feature file | Stubs / fixtures | New step definitions |
 |---|---|---|
-| `features/misc/ckyc_kra*.feature` (restored) | `fake_registry` at `KycVerify#api_*`; `sample_*` in `kyc_data.rb` (P2: document examples) | restored 1.0 steps |
-| `features/misc/ckyc_1_0_lookup.feature` (new) | `fake_registry`; `@ckyc-http` rows: WebMock on `{base}/digio-ckyc/v4/client/kyc/ckyc/*`, asserting bodies | `features/step_definitions/ckyc_1_0_steps.rb` (new) |
-| `features/misc/ckyc_1_0_robustness.feature` (new) | `fake_registry`; request paths recorded by an `ActiveSupport::Notifications.subscribe("start_processing.action_controller")` hook for that scenario | same file |
+| `features/kyc/ckyc_kra*.feature` (restored) | `fake_registry` at `KycVerify#api_*`; `sample_*` in `kyc_data.rb` (P2: document examples) | restored 1.0 steps |
+| `features/kyc/ckyc_1_0_lookup.feature` (new) | `fake_registry`; `@ckyc-http` rows: WebMock on `{base}/digio-ckyc/v4/client/kyc/ckyc/*`, asserting bodies | `features/step_definitions/ckyc_1_0_steps.rb` (new) |
+| `features/kyc/ckyc_1_0_robustness.feature` (new) | `fake_registry`; request paths recorded by an `ActiveSupport::Notifications.subscribe("start_processing.action_controller")` hook for that scenario | same file |
 | `features/security/ckyc_2_0_dark.feature` (new) | `CKYC_VERSION` via `features/support/ckyc_version.rb` | same file |
 | 2.0 features (8 files) | first line `@ckyc-v2`, every line commented | none |
 

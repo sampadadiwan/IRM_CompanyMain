@@ -1,3 +1,4 @@
+@ai
 Feature: Deal Management Agent
   As a fund operator I want a DealManagementAgent that monitors an open deal,
   flags stagnant investors and overdue activities, checks document completeness,
@@ -182,14 +183,14 @@ Feature: Deal Management Agent
 
   # ── 9. Reports ────────────────────────────────────────────────────────────
 
-  @deal_management @reports
+  @deal_management
   Scenario: Re-running the agent overwrites the existing deal report
     Given there is an open deal with 1 active investor
     And the DealManagementAgent has already run once for the deal
     When the DealManagementAgent runs for the deal
     Then there is exactly 1 deal-level SupportAgentReport for the deal
 
-  @deal_management @reports
+  @deal_management
   Scenario: Score leaderboard in deal report is sorted descending by ai_score
     Given there is an open deal with 2 active investors with documents
     And the agent has a scoring_skill_file uploaded

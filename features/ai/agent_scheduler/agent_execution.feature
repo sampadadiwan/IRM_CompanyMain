@@ -1,3 +1,4 @@
+@ai @notification
 Feature: Agent Execution via Scheduler
     As a system administrator
     I want support agents to execute correctly when triggered by the scheduler

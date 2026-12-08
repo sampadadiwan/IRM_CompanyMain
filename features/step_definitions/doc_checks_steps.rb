@@ -1,4 +1,4 @@
-# Steps for Document Checks (features/core/doc_check_*.feature, kyc_doc_checks_journey.feature).
+# Steps for Document Checks (features/documents/doc_check_*.feature, kyc_doc_checks_journey.feature).
 # The AI is replaced by DocChecks::FakeReader under @doc_checks_fake_ai.
 # Worked examples in openspec/changes/document-checks/design.md#worked-examples
 

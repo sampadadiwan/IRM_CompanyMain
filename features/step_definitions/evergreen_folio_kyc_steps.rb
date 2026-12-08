@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/folio_kyc_orders.feature, folio_kyc_link.feature and
+# Steps for features/funds/evergreen/folio_kyc_orders.feature, folio_kyc_link.feature and
 # folio_statements.feature. Every evergreen folio carries an approved KYC; orders record it.
 # Worked examples — openspec/changes/evergreen-folio-soa/design.md#worked-examples
 

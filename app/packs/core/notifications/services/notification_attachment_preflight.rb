@@ -96,7 +96,7 @@ class NotificationAttachmentPreflight
   end
 
   # One-line form, for a Noticed::Notification#skip_reason, a flash, or a log line. The exact
-  # wording is depended on by features/fund/*.feature and by rows already written to
+  # wording is depended on by features/funds/**/*.feature and by rows already written to
   # skip_reason in production, so it is left alone.
   def self.sentence_for(detail)
     case detail[:rule]

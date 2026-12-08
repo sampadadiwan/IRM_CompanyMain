@@ -1,4 +1,4 @@
-# Steps for openspec/changes/fund-market-data (features/market_data/*.feature).
+# Steps for openspec/changes/fund-market-data (features/funds/market_data/*.feature).
 # Worked examples: openspec/changes/fund-market-data/business-rules.md
 
 # ---------- Phase 1: entity features, fund features, Market Data settings ----------

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Step definitions for features/customer_support_agent/fm_user_chat.feature
+# Step definitions for features/ai/customer_support_agent/fm_user_chat.feature
 
 When("I navigate to the customer support agent page") do
   visit "/support_agents/#{@support_agent.id}"

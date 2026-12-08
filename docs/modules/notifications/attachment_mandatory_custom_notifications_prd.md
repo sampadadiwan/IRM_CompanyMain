@@ -4,7 +4,7 @@
 Add an **Attachment Mandatory** option to `CustomNotification`. When enabled, a recipient's notification email is only sent if every document name listed in `attachment_names` resolves to at least one matching document for that recipient's commitment/KYC record. Recipients missing a required document are skipped (not sent to), while the rest of the batch still goes out. Once the whole batch finishes, the admin who triggered the send receives a summary email listing who was skipped and why.
 
 ## 2. Problem Statement
-`CustomNotification.attachment_names` (`app/packs/core/notifications/models/custom_notification.rb`) lets an admin list document names (comma-separated, wildcards supported) to attach to a notification email. Today, if a name matches no document, `attach_custom_notification_documents` (`app/packs/core/base/mailers/application_mailer.rb:154-182`) silently skips it — the email still sends, potentially with zero attachments. This is explicitly asserted as current behavior in `features/fund/fund_commitment_adhoc_notification.feature:188-198` ("Notification sends successfully with zero attachments when attachment_names matches nothing").
+`CustomNotification.attachment_names` (`app/packs/core/notifications/models/custom_notification.rb`) lets an admin list document names (comma-separated, wildcards supported) to attach to a notification email. Today, if a name matches no document, `attach_custom_notification_documents` (`app/packs/core/base/mailers/application_mailer.rb:154-182`) silently skips it — the email still sends, potentially with zero attachments. This is explicitly asserted as current behavior in `features/funds/commitments/fund_commitment_adhoc_notification.feature:188-198` ("Notification sends successfully with zero attachments when attachment_names matches nothing").
 
 For notifications where the attachment *is* the point of the email (e.g. a capital call notice, a K-1), sending without it is worse than not sending at all — the recipient gets an email that looks complete but is missing the one thing they need.
 
@@ -92,7 +92,7 @@ sequenceDiagram
 - Update `custom_notifications_controller.rb` strong params.
 
 ## 9. Test Plan (Cucumber only — no RSpec)
-Extend `features/fund/fund_commitment_adhoc_notification.feature` / `features/step_definitions/fund.rb`:
+Extend `features/funds/commitments/fund_commitment_adhoc_notification.feature` / `features/step_definitions/fund.rb`:
 - Mandatory attachment present for all recipients → notification sends normally to everyone.
 - Mandatory attachment missing for one investor among several → that investor is skipped; others still receive the email.
 - Batch summary email is delivered to the triggering admin, listing the skipped investor(s) and reason, once all recipient jobs in the batch complete.

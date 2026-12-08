@@ -1,4 +1,4 @@
-# Steps for Settings → Document Checks (features/core/doc_check_setup.feature): a tile per document, each
+# Steps for Settings → Document Checks (features/documents/doc_check_setup.feature): a tile per document, each
 # document edited in its own side panel, suggested checks reviewed and added in one go.
 # Worked examples H1, H2, E1–E5, E16, X4 in openspec/changes/document-checks/design.md#worked-examples
 

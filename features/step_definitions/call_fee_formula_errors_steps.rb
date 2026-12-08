@@ -1,4 +1,4 @@
-# Step definitions for features/fund/call_fee_formula_errors.feature
+# Step definitions for features/funds/capital_calls/call_fee_formula_errors.feature
 #
 # Exercises CallFee#calculate_formula directly on unsaved records - no browser, no
 # persistence. An unsaved Fund has no fund_unit_settings, so fund_unit_setting is nil

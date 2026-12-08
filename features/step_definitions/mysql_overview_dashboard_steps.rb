@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/mysql_overview_dashboard.feature. Pure: the saved board JSON, patched in
+# Steps for features/ops/mysql_overview_dashboard.feature. Pure: the saved board JSON, patched in
 # memory by GrafanaProvisioner#fix_mysql_overview_replication! - no Grafana connection.
 
 When("the MySQL Overview replication patch is applied twice to the {string} board") do |region|

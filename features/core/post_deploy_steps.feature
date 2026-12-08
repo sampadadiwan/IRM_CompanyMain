@@ -1,4 +1,4 @@
-@rack_test
+@rack_test @core
 Feature: Post-deploy steps — every deploy asks each environment's open steps
   Each change writes post_deploy_steps/<change>.md with a section per environment. After every deploy,
   post_deploy:checklist asks the deployer to answer each step the deployed release has for that environment and

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# features/support_console/provisioning.feature — the provisioning tasks' pure decisions, with no AWS call.
+# features/ai/support_console/provisioning.feature — the provisioning tasks' pure decisions, with no AWS call.
 
 def load_support_console_tasks
   return if defined?(SupportConsoleDbAccess)

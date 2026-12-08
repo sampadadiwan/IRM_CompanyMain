@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/data_box_limits.feature. Pure: numbers, docker-inspect-shaped JSON,
+# Steps for features/ops/data_box_limits.feature. Pure: numbers, docker-inspect-shaped JSON,
 # crontab text and the repo's start script in memory.
 
 DATA_BOX_IMAGE_ENV = ["PATH=/usr/share/elasticsearch/bin:/usr/bin", "ELASTIC_CONTAINER=true"].freeze

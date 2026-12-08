@@ -32,10 +32,10 @@ end
 # the next request instead, and we go straight to where the form would have landed:
 # after_sign_in_path_for -> root_path (WithAuthentication). What Users::SessionsController#create
 # does beyond that doesn't matter to these scenarios: its session_token cookie is never checked on
-# later requests, and its "Signed in successfully" flash is only asserted in features/login/.
+# later requests, and its "Signed in successfully" flash is only asserted in features/auth/login/.
 #
 # Falls back to the real form where the form IS the thing under test:
-#   - anything under features/login/ (form, magic link, 2FA flows, the sign-in flash)
+#   - anything under features/auth/login/ (form, magic link, 2FA flows, the sign-in flash)
 #   - scenarios tagged @ui_login
 #   - users with 2FA on, whose form login is a challenge rather than a sign-in
 def log_in(user)
@@ -59,7 +59,7 @@ end
 
 def ui_login_required?(user = nil)
   # @current_scenario is set by the Before hook at the bottom of this file
-  return true if @current_scenario&.location&.file.to_s.start_with?("features/login/")
+  return true if @current_scenario&.location&.file.to_s.start_with?("features/auth/login/")
   return true if @current_scenario&.source_tag_names&.include?("@ui_login")
 
   user&.two_factor_enabled? || false

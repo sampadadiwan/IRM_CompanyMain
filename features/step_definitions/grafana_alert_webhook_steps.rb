@@ -1,4 +1,4 @@
-# Steps for features/core/grafana_alert_webhook.feature.
+# Steps for features/integrations/grafana_alert_webhook.feature.
 #
 # The endpoint is called in-process through Rack::MockRequest — it is an API with no page
 # to drive — and WATI is stubbed, so nothing leaves the test.

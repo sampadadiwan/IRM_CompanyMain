@@ -425,7 +425,7 @@ erDiagram
        or in existing code the change's pages and jobs call.
      - Every page, frame, popup and job is a row, list pages with a per-row badge included; no open
        "+ N" terms. Each row's budget is asserted by a Cucumber step ("runs at most N database
-       queries", see features/funds/fund_ledger/query_budget.feature) on data with many holdings /
+       queries", see features/funds/ledger/query_budget.feature) on data with many holdings /
        events / locked sets.
      - A page builds only what it shows; anything heavy per view or per row runs in a job that stores
        its result (with when it was worked out), and the page reads it. -->

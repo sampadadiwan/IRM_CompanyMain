@@ -2,7 +2,7 @@
 # at a working size, and it offers the page as a reference the user can keep in the question or leave out.
 # In the browser throughout: real key presses, clicks and the chip's own checkbox.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H35–H38, E46–E52, X56–X61)
-@support_assistant
+@support_assistant @ai
 Feature: Support Assistant on every page
 
   Background:

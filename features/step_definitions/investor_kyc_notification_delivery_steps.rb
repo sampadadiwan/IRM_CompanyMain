@@ -1,4 +1,4 @@
-# Steps for: features/core/investor_kyc_notification_delivery.feature
+# Steps for: features/kyc/investor_kyc_notification_delivery.feature
 #
 # These build an InvestorKycNotifier event + notification directly (mirroring the
 # Noticed::Event.create! / Noticed::Notification.create! pattern already used in

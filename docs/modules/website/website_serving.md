@@ -307,7 +307,7 @@ hook in `features/support/website.rb` sets
 `WEBSITE_HOSTS=caphive.test,www.caphive.test` for the scenario and restores it
 after (`.test` avoids any interaction with the suite's `BASE_DOMAIN=localhost:<port>`).
 
-Scenarios in `features/misc/website.feature`:
+Scenarios in `features/ops/website.feature`:
 
 1. Apex `/` → 200 with website index content
 2. Apex `/about.html` → 200; `/about` (extensionless) → 200

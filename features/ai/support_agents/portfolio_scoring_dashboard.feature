@@ -1,3 +1,4 @@
+@ai
 Feature: Portfolio Scoring Dashboard
   As a fund manager
   I want my portfolio companies bucketed by grade tier

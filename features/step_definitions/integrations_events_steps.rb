@@ -178,7 +178,7 @@ Given("the job queue is unavailable") do
   Thread.current[:integrations_queue_down] = true
 end
 
-After("@integrations") do
+After("@integration_stubs") do
   Thread.current[:integrations_queue_down] = nil
 end
 

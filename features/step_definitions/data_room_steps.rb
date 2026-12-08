@@ -1,4 +1,4 @@
-# Step definitions for features/core/data_rooms.feature
+# Step definitions for features/documents/data_rooms.feature
 
 # ── GP Entity setup ─────────────────────────────────────────────────────────
 

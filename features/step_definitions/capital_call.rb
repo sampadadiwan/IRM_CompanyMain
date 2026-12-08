@@ -1525,7 +1525,7 @@ Then('the generated doc must be attached to the capital remittances') do
 end
 
 # ---------------------------------------------------------------------------
-# Duplicate call template regression (features/fund/call_notice_duplicate_template.feature)
+# Duplicate call template regression (features/funds/capital_calls/call_notice_duplicate_template.feature)
 # ---------------------------------------------------------------------------
 
 Given('the fund also has a legacy duplicate of the capital call template') do

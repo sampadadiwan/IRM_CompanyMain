@@ -1,4 +1,4 @@
-# Step definitions for features/fund/account_entry_restore_import.feature.
+# Step definitions for features/funds/ledger/account_entry_restore_import.feature.
 #
 # Reused: the user / fund steps, "the fund has folios", "there is an enabled fund formula" and
 # "there is a finished allocation run" (allocation_run_checker.rb), "there is a portfolio investment

@@ -92,7 +92,7 @@ flowchart TB
 | `app/packs/core/investor_kycs/controllers/kyc_datas_controller.rb` | The OTP steps, refresh, the compare screen, plus plain CRUD on `KycData`. |
 | `app/packs/core/investor_kycs/policies/kyc_data_policy.rb` | Who may see / fetch / delete. Always defers to the parent KYC's policy. |
 | `app/packs/core/investor_kycs/services/CKYC_KRA_Workflow_Design.md` | The original design doc (longer, more formal). |
-| `features/misc/ckyc_kra.feature` | Happy paths + validations (Digio is stubbed). |
+| `features/kyc/ckyc_kra.feature` | Happy paths + validations (Digio is stubbed). |
 | `features/security/kyc_data_access.feature` | Cross-firm / permission checks (C7-*). |
 
 ---
@@ -427,7 +427,7 @@ scrubbed): the error *wording* the matchers look for (`mobile|auth factor`, `exp
   `response_data`) instead of sending a new one. Only the **Resend OTP** button asks for a new OTP.
 - U2: masked mobile, attempts left, numeric one-time-code input, "Change it" / "Skip for now" (step 1).
 
-**Tests:** `features/misc/ckyc_kra_errors.feature` (22 scenarios) covers §10.2/§10.3: registry down
+**Tests:** `features/kyc/ckyc_kra_errors.feature` (22 scenarios) covers §10.2/§10.3: registry down
 (timeout, 5xx, non-JSON), KRA on hold / DOB mismatch / not found / code 007, CKYC mobile mismatch, wrong
 and expired OTP, OTP limits and reset, DOB/PAN changes, lower-case PAN, invalid rows never sent, wrong OTP
 staying on screen, verified-KYC lock, mobile validation, KRA/OTP refresh, investor skip. Digio is faked
@@ -447,7 +447,7 @@ U8 "Date of incorporation" for non-individuals, item 6 (KRA DOB format) and the 
   source (`kra_email`, `kra_phone`, `ckyc_email`, `ckyc_phone`; labels "KRA Email" …), created on the KYC's form
   type on first use. Use selected saves every shown source's; Select KRA/CKYC Data only that source's.
   Other CKYC images still need a product decision; E8 (choose between several CKYC search results) not started.
-- Tests: `features/misc/ckyc_kra_review.feature` (7 scenarios).
+- Tests: `features/kyc/ckyc_kra_review.feature` (7 scenarios).
 
 **Follow-ups (branch `ckyc-kra-followups`):**
 - E8: when CKYC's search returns several records, status becomes **Multiple Found** and the user picks one on
@@ -460,7 +460,7 @@ U8 "Date of incorporation" for non-individuals, item 6 (KRA DOB format) and the 
 - The investor "can't replace filled-in name/addresses" rule is enforced in investor_kycs#assign_kyc_data
   (`InvestorKyc#registry_fill_locked_for?`), not just by the greyed-out buttons.
 - KycData page: **Edit** shows only with edit rights (Delete was already hidden for successful fetches).
-- Tests: `features/misc/ckyc_kra_followups.feature` (4 scenarios).
+- Tests: `features/kyc/ckyc_kra_followups.feature` (4 scenarios).
 
 
 
@@ -513,7 +513,7 @@ Setting KRA up for a client, testing it and reading its failures: [kra.md](kra.m
   request is refused.
 - Nobody may change a verified KYC this way (unchanged).
 
-Tests: `features/misc/kra_lookup.feature`, `features/misc/kra_lookup_screens.feature`.
+Tests: `features/kyc/kra_lookup.feature`, `features/kyc/kra_lookup_screens.feature`.
 
 ---
 

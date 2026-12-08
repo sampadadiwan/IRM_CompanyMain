@@ -1,4 +1,4 @@
-# Steps for features/startup/kpi_approve_all_job.feature (KpiApproveAllJob).
+# Steps for features/startups/kpi_approve_all_job.feature (KpiApproveAllJob).
 # The job is run with perform_now under the :test adapter so the KpiCumulateJob it queues is only
 # recorded, not run inline (inline cumulation recurses - see kpi_autofill_on_approval_steps.rb).
 

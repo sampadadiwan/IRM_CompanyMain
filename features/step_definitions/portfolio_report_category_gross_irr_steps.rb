@@ -1,4 +1,4 @@
-# Steps for features/fund/portfolio_report_kpi_category.feature and features/fund/portfolio_report_fund_total_gross_irr.feature.
+# Steps for features/funds/reports/portfolio_report_kpi_category.feature and features/funds/reports/portfolio_report_fund_total_gross_irr.feature.
 # The KPI ones call the report's KPI rows directly (see portfolio_report_kpi_steps.rb), as the rows are what the Word template reads.
 
 # An empty string clears the category
@@ -19,7 +19,7 @@ Then('the report has no row {string}') do |name|
   expect(@report_rows.map(&:header)).not_to include(name)
 end
 
-# ── Fund totals and company fund lines (features/fund/portfolio_report_fund_total_gross_irr.feature) ─────────────────────
+# ── Fund totals and company fund lines (features/funds/reports/portfolio_report_fund_total_gross_irr.feature) ─────────────────────
 
 # A ratio of a second fund set up by 'a second fund {string} that only Company D invests in...'
 Given('the fund {string} has a {string} ratio of {float} on {string}') do |fund_name, name, value, date|

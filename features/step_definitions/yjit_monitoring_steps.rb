@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/yjit_monitoring.feature. The alert-rule steps ("I read the provisioned
+# Steps for features/ops/yjit_monitoring.feature. The alert-rule steps ("I read the provisioned
 # Grafana alert rules", "there should be an alert rule titled", "that rule should watch") are
 # shared with clock_sync_monitoring_steps.rb.
 

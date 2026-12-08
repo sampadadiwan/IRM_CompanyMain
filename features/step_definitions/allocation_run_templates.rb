@@ -1,4 +1,4 @@
-# Step definitions for features/fund/allocation_run_templates.feature.
+# Step definitions for features/funds/ledger/allocation_run_templates.feature.
 #
 # The allocation engine is never run here: AllocationGroupRunJob#run_engine is stubbed so
 # the scenarios test ordering, fail-early, Pending-as-failure, resume and restart behaviour

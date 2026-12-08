@@ -1,4 +1,4 @@
-# Steps for features/misc/ckyc_kra_review.feature (per-field review U4, step indicator U1, U8 label).
+# Steps for features/kyc/ckyc_kra_review.feature (per-field review U4, step indicator U1, U8 label).
 # The KYC (@ckyc_kra_kyc) comes from "the investor has an unverified KYC with PAN ..." in
 # ckyc_kra_errors_steps.rb.
 

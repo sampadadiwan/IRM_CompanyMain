@@ -1,4 +1,4 @@
-# Steps for features/core/folders_list.feature - folders#index paged with pagy. IDs FL1-FL5 are the
+# Steps for features/documents/folders_list.feature - folders#index paged with pagy. IDs FL1-FL5 are the
 # scenario comments.
 
 # Regular folders under the firm's root folder, named with a two-digit number so path order = number order

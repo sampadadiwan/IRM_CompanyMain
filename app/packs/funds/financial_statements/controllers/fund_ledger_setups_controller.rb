@@ -9,7 +9,7 @@
 # Q1 posts to FundLedgerSettingsController#apply_template / #copy_chart (return_to back here), so their checks and
 # security tests are shared. Q2–Q4 save here. Every action needs update access to the fund's ledger
 # (FundLedgerSettingPolicy#update?): setting up is changing.
-# Worked examples W1–W8 — features/funds/fund_ledger/setup_wizard.feature
+# Worked examples W1–W8 — features/funds/ledger/setup_wizard.feature
 class FundLedgerSetupsController < ApplicationController
   include FinancialStatementFundContext
 

@@ -1,4 +1,4 @@
-# The fund's money figures as of a date (features/fund/fund_as_of_amounts.feature).
+# The fund's money figures as of a date (features/funds/fund_as_of_amounts.feature).
 # Expectations are read from the rows that were created, so a callback that adjusts an amount cannot make a scenario lie.
 
 AS_OF_PERIOD_END = Date.new(2026, 9, 30)

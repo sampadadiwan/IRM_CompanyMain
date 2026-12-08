@@ -1,4 +1,4 @@
-# Steps for features/core/fund_documents_panel.feature - the fund page Documents panel:
+# Steps for features/documents/fund_documents_panel.feature - the fund page Documents panel:
 # the LP "Latest Documents" list and the name/tag search box
 # (DocumentsController#folder + Document.name_or_tags_matching).
 

@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/nav_corrections.feature — the two NAV corrections decided on
+# Steps for features/funds/evergreen/nav_corrections.feature — the two NAV corrections decided on
 # 8 Oct 2026: fee payments settle the class that owed them, and money for orders not yet dealt is
 # kept out of the NAV. Worked examples E197–E204 — openspec/changes/open-ended-funds/design.md#worked-examples
 

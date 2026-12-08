@@ -1,4 +1,4 @@
-# Steps for features/fund/commitment_template_resolver.feature and capital_call_entity_touch.feature.
+# Steps for features/funds/commitments/commitment_template_resolver.feature and capital_call_entity_touch.feature.
 
 # Template rows are inserted directly (no callbacks / file upload): these scenarios are about which rows
 # CommitmentTemplateResolver picks, not about uploading templates

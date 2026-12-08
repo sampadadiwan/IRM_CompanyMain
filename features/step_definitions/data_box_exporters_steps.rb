@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Steps for features/misc/data_box_exporters.feature. Pure: unit text, scripts and YAML in memory,
+# Steps for features/ops/data_box_exporters.feature. Pure: unit text, scripts and YAML in memory,
 # plus the repo's Prometheus / .env files. The alert-rule steps ("I read the provisioned Grafana
 # alert rules", ...) live in clock_sync_monitoring_steps.rb and "the dashboard has one {string}
 # row" in yjit_monitoring_steps.rb.

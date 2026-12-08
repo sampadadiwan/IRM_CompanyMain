@@ -2,7 +2,7 @@
 # and workflow-status lookups now accept. Called over /mcp with a bearer token, as an external AI client
 # calls them (the Support Assistant gets the same lookups in-process). Read-only, as the asking user.
 # Worked examples: openspec/changes/add-support-assistant-coverage/business-rules.md (§ 2–5, § 7)
-@api
+@api @ai
 Feature: MCP lookups for deals, open-ended funds, side letters, fees, ledger, tasks and templates
 
   Background:

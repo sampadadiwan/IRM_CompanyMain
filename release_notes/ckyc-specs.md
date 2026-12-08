@@ -27,7 +27,7 @@
 
 **Testing**:
 
-*   Comprehensive Cucumber tests have been added in [`features/misc/ckyc_kra.feature`](features/misc/ckyc_kra.feature) to validate:
+*   Comprehensive Cucumber tests have been added in [`features/kyc/ckyc_kra.feature`](features/kyc/ckyc_kra.feature) to validate:
     *   Successful CKYC and KRA data fetching and assignment.
     *   Error handling and input validations for CKYC/KRA.
     *   User flows for both CKYC and KRA enabled scenarios.

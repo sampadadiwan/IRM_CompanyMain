@@ -1,3 +1,4 @@
+@ai
 Feature: KYC Agent Dashboard
   As a fund administrator
   I want the KYC dashboard to show aggregate stats, status breakdowns, and filtered tables

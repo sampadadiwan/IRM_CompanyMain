@@ -1,4 +1,4 @@
-# Steps for features/fund/evergreen/advisor_portal.feature — investor advisors on the evergreen
+# Steps for features/funds/evergreen/advisor_portal.feature — investor advisors on the evergreen
 # investor screens. An advisor is a user of an "Investor Advisor" firm who is granted an
 # InvestorAdvisor on the investor's own entity, an AccessRight on the fund (entity_id = the
 # investor's entity) and an approved InvestorAccess on the investor — exactly what

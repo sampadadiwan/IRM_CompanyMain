@@ -248,7 +248,7 @@ index table/row partial. RAG badge added to `kpi_reports/_grid_view_table.html.e
 
 ### Phase 5 — Cleanup and tests
 `rag_rules` JSON column removed (same migration as Phase 2). All Cucumber coverage across
-`features/startup/kpis.feature`, `kpi_rag_status_examples.feature`, and
+`features/startups/kpis.feature`, `kpi_rag_status_examples.feature`, and
 `kpi_upload_validation_extended.feature` rewritten against the new fields — including a scenario
 that saves a comparator *after* the actual to prove the dependent-recompute cascade, and one that
 proves invalid threshold ordering is rejected at the model layer. The "malformed hand-typed

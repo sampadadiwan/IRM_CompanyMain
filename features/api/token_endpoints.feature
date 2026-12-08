@@ -1,3 +1,4 @@
+@core @api @notification
 Feature: The token endpoints do not reveal which accounts exist and cannot be hammered
   devise-api's /users/tokens/sign_in answered an unknown email differently from a wrong password
   (and named a locked account), /users/tokens/sign_up let anyone create a user, the website's

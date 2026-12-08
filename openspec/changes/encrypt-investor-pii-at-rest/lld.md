@@ -100,7 +100,7 @@
 | ⑧ | `docs/operations/dr/dr_guide.md` | Modified | Re-run `pii_encryption:encrypt` after restore |
 | tests | `features/security/investor_pii_encryption.feature` | New | F1 |
 | tests | `features/core/investor_kyc_pii_lookups.feature` | New | F2 |
-| tests | `features/core/report_builder/encrypted_columns.feature` | New | F3 |
+| tests | `features/reports/report_builder/encrypted_columns.feature` | New | F3 |
 | tests | `features/security/investor_pii_raw_readers.feature` | New | F4 |
 | tests | `features/step_definitions/investor_pii_encryption_steps.rb` | New | Raw-value, plain-row, rake steps |
 
@@ -380,7 +380,7 @@ N/A — no third-party API is added. Elasticsearch is internal; index mapping ch
 |---|---|---|---|
 | `features/security/investor_pii_encryption.feature` | `without_encryption` to create plain rows; toggle window via `ActiveRecord::Encryption.config.support_unencrypted_data` stub | `:investor_kyc`, `:offer`, `:interest`, `:fee`, `:kyc_data`, `:aml_report` | `the raw "PAN" of KYC "…" is not "…"`, `I run "pii_encryption:encrypt[test]" with EXECUTE`, `the window is closed` |
 | `features/core/investor_kyc_pii_lookups.feature` | Chewy `:urgent` strategy for indexes; import xlsx fixtures | existing | `I filter KYCs with "PAN" "contains" "ABCPM"`, `I search KYCs for "…"` |
-| `features/core/report_builder/encrypted_columns.feature` | existing report builder steps | existing | `the report column "…" shows "…"` |
+| `features/reports/report_builder/encrypted_columns.feature` | existing report builder steps | existing | `the report column "…" shows "…"` |
 | `features/security/investor_pii_raw_readers.feature` | FM chatbot LLM stub (fm_user_chat), `entity_db_dump_steps.rb`, `Rails.env` stubs for region tests | existing | `the chatbot runs SQL "…"`, `the dump file's "investor_kycs" "PAN" is "…"` |
 
 - Region tests: tasks accept `test` as a region in the test env; wrong-region and staging refusals use stubbed `Rails.env`.

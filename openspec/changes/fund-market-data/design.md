@@ -1373,9 +1373,9 @@ the QA checklist and tasks reuse them.
 
 ### Testing
 
-Cucumber only. New features under `features/market_data/` (`fund_features`, `fx_rate_sources`,
+Cucumber only. New features under `features/funds/market_data/` (`fund_features`, `fx_rate_sources`,
 `fx_feed`, `market_prices`, `price_feed`, `derivatives_listed`, `derivatives_otc`) and
-`features/fund/evergreen/nav_market_data.feature` (phase 8). Provider HTTP is stubbed with WebMock
+`features/funds/evergreen/nav_market_data.feature` (phase 8). Provider HTTP is stubbed with WebMock
 from fixture files in `features/support/fixtures/market_data/`; steps reuse
 `exchange_rate.rb`, `valuation_steps.rb`, `portfolio.rb`, `evergreen_nav_steps.rb`, with a new
 `market_data_steps.rb` and `derivative_steps.rb`. Existing access features

@@ -1,3 +1,4 @@
+@core @security
 Feature: Security C6 - who can create a user, and which grants a new user picks up
   The New User form posts to Devise registrations#create, which now authorizes the request with
   UserPolicy#create? (a company admin of the new user's firm, or support), never carries the
