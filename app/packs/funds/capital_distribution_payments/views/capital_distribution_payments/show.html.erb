@@ -27,12 +27,15 @@
                     payments_completed_msg = "This will mark the payment as completed. Proceed?"
                 %>
 
+                <%# Only on an approved or imported distribution, like the bulk action (DIST-COV-3) %>
+                <% if policy(@capital_distribution_payment).payments_completed? %>
                 <%= button_to payments_completed_capital_distribution_payment_path(@capital_distribution_payment),
                         method: :patch, class: "dropdown-item", form_class: "deleteButton",
                         data: { action: "click->confirm#popup", turbo: false,
                                 msg: payments_completed_msg,
                                 method: :patch } do %>
                     <i class="ti ti-check"></i>Mark Payment Completed
+                <% end %>
                 <% end %>
 
                 <%= link_to "Preview Notification", preview_capital_distribution_payment_path(@capital_distribution_payment.id, email_method: "send_notification"), target: "_blank", class: "dropdown-item ti ti-mail" %>

@@ -16,8 +16,11 @@ class CapitalDistributionPaymentPolicy < FundBasePolicy
     permissioned_employee?(:update)
   end
 
+  # Same rule as the bulk Mark Payments Completed (CapitalDistributionPolicy#payments_completed?): only on an
+  # approved or imported distribution. Worked examples DIST-COV-3/4 —
+  # features/funds/distributions/distribution_payment_completion_and_fees.feature
   def payments_completed?
-    permissioned_employee?(:update)
+    permissioned_employee?(:update) && CapitalDistributionPolicy.new(user, record.capital_distribution).payments_completed?
   end
 
   def edit?

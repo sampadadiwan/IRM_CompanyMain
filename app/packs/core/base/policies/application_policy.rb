@@ -80,6 +80,28 @@ class ApplicationPolicy
     user.entity_id == entity_id || (user.entity_type == "Group Company" && user.entity.child_ids.include?(entity_id))
   end
 
+  # CapHive support on its own role (not a Login-as session), with an enabled, unexpired mapping to every
+  # firm given, each firm allowing support: the BaseScope#resolve_admin / UserPolicy#support_mapped_to_target?
+  # test, narrowed by end_date like SupportConsolePolicy.
+  def support_mapped_to_firms?(records)
+    # Only a real support user; everyone else returns here without a query
+    return false unless user.has_cached_role?(:support)
+    # FUNDS-COV-2/3 — a Login-as session is the acted-as user, never support
+    return false if user.support_user_id.present?
+
+    # The firms involved: the record's and each parent's (an Entity parent is its own firm)
+    firm_ids = records.compact.map { |r| r.is_a?(Entity) ? r.id : r.entity_id }.uniq
+    # A record with no firm can't be matched to a mapping
+    return false if firm_ids.empty? || firm_ids.include?(nil)
+
+    # FUNDS-COV-4 — an enabled, unexpired mapping per firm, and each firm has enable_support
+    SupportClientMapping.joins(:entity)
+                        .where(user_id: user.id, entity_id: firm_ids, enabled: true)
+                        .where("support_client_mappings.end_date IS NULL OR support_client_mappings.end_date >= ?", Time.zone.today)
+                        .merge(Entity.where_permissions(:enable_support))
+                        .distinct.count(:entity_id) == firm_ids.size
+  end
+
   def belongs_to_investor_entity?(user, record)
     user.entity_id == record.investor&.investor_entity_id if record.respond_to?(:investor)
   end
@@ -155,7 +177,10 @@ class ApplicationPolicy
         ar.present? && (perm.nil? || perm == :read || ar.permissions.set?(perm))
       end
     else
-      support?
+      # FUNDS-COV-2/3/4 — outside the user's own firms only CapHive support gets in, and only in firms
+      # it is mapped to: the record's firm and every parent's firm. A "Login as" session is never support
+      # here: it keeps the acted-as user's own rights (same rule as UserPolicy PE1).
+      support_mapped_to_firms?([record, *parents])
     end
   end
 

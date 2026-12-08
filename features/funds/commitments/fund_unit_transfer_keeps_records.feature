@@ -22,6 +22,7 @@ Scenario Outline: Transfer keeps every source record and adds one "out" unit
   Given the capital calls are approved
   And Given import file "fund_ratios/capital_remittance_payments.xlsx" for "CapitalRemittancePayment"
   Given the units are generated
+  And Given import file "fund_ratios/capital_commitments_inr_buyer.xlsx" for "CapitalCommitment"
   Given I note the records of the transfer's from and to commitments
   When fund units are transferred "<transfer>"
   Then no record of the from commitment is deleted by the transfer

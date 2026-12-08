@@ -121,6 +121,7 @@ Scenario Outline: Transfer Fund Units
   Given the capital calls are approved
   And Given import file "fund_ratios/capital_remittance_payments.xlsx" for "CapitalRemittancePayment"
   Given the units are generated
+  And Given import file "fund_ratios/capital_commitments_inr_buyer.xlsx" for "CapitalCommitment"
   When fund units are transferred "<transfer>"
   Then the units should be transferred
   And I should be able to see the transferred fund units
@@ -151,6 +152,7 @@ Scenario Outline: Transfer Fund Units Validations
   Given the capital calls are approved
   And Given import file "fund_ratios/capital_remittance_payments.xlsx" for "CapitalRemittancePayment"
   Given the units are generated
+  And Given import file "fund_ratios/capital_commitments_inr_buyer.xlsx" for "CapitalCommitment"
   Given there is a fund "name=Demo Fund 3;currency=INR;unit_types=A1,A2" for the entity
   When fund units are transferred "<transfer>" and from_commitment has attrs "<from_commitment>" and to_commitment has attrs "<to_commitment>"
   Then I should get the error "<message>"
@@ -169,6 +171,8 @@ Examples:
     |name=Merger;unit_types=A,B,C| percentage_called=20;generate_remittances_verified=true | price=1000,premium=100,transfer_ratio=.5,transfer_account_entries=true,account_entries_excluded=nil | commitment_date=2020-01-01;unit_type=A2 | commitment_date=2020-01-01;unit_type=A1| Commitments are not the same unit type. |
     # different fund and different unit type — date ordering check skipped when funds differ
     |name=Merger;unit_types=A,B,C| percentage_called=20;generate_remittances_verified=true | price=1000,premium=100,transfer_ratio=.5,transfer_account_entries=true,account_entries_excluded=nil | commitment_date=2020-01-01;unit_type=A2;fund_id=1  | commitment_date=2020-01-02;unit_type=A1;fund_id=2 | Commitments are not from the same fund.Commitments are not the same unit type. |
+    # different folio currencies — COMMITMENTS-COV-1: refused, the folio amounts would be copied unconverted
+    |name=Merger;unit_types=A,B,C| percentage_called=20;generate_remittances_verified=true | price=1000,premium=100,transfer_ratio=.5,transfer_account_entries=true,account_entries_excluded=nil | commitment_date=2020-01-01 | commitment_date=2020-01-01;folio_currency=USD | Commitments are not in the same folio currency (INR, USD). |
 
 
 @import @rack_test
@@ -187,6 +191,7 @@ Scenario Outline: Transfer Fund Units - Invalid Ratio
   And Given import file "fund_ratios/capital_calls.xlsx" for "CapitalCall"
   And Given import file "fund_ratios/capital_remittance_payments.xlsx" for "CapitalRemittancePayment"
   Given the units are generated
+  And Given import file "fund_ratios/capital_commitments_inr_buyer.xlsx" for "CapitalCommitment"
   When fund units are transferred with ratio percentage <ratio>
   Then I should get the error "<message>"
 
@@ -214,6 +219,7 @@ Scenario: Transfer Fund Units - fails when from commitment has no remaining unit
   Given the capital calls are approved
   And Given import file "fund_ratios/capital_remittance_payments.xlsx" for "CapitalRemittancePayment"
   Given the units are generated
+  And Given import file "fund_ratios/capital_commitments_inr_buyer.xlsx" for "CapitalCommitment"
   Given the fund units are fully transferred
   When fund units are transferred with ratio percentage 50
   Then I should get the error "From commitment does not have enough units."
@@ -237,6 +243,7 @@ Scenario: Transfer while the commitment was changed by unrelated activity
   Given the capital calls are approved
   And Given import file "fund_ratios/capital_remittance_payments.xlsx" for "CapitalRemittancePayment"
   Given the units are generated
+  And Given import file "fund_ratios/capital_commitments_inr_buyer.xlsx" for "CapitalCommitment"
   When I open the transfer page for the fund's first commitment
   And a document is uploaded to the source commitment after the transfer page loads
   And I submit a transfer of 50 percent to the fund's last commitment
@@ -261,6 +268,7 @@ Scenario: Second transfer exceeds the units left by the first
   Given the capital calls are approved
   And Given import file "fund_ratios/capital_remittance_payments.xlsx" for "CapitalRemittancePayment"
   Given the units are generated
+  And Given import file "fund_ratios/capital_commitments_inr_buyer.xlsx" for "CapitalCommitment"
   Given the fund units are fully transferred
   When I open the transfer page for the fund's first commitment
   And I submit a transfer of 50 percent to the fund's last commitment
@@ -285,6 +293,7 @@ Scenario: Transfer Fund Units without account entries
   Given the capital calls are approved
   And Given import file "fund_ratios/capital_remittance_payments.xlsx" for "CapitalRemittancePayment"
   Given the units are generated
+  And Given import file "fund_ratios/capital_commitments_inr_buyer.xlsx" for "CapitalCommitment"
   When fund units are transferred "price=1000,premium=100,transfer_ratio=.5,transfer_account_entries=false,account_entries_excluded=nil"
   Then the units should be transferred
   And account entries are not affected by the transfer
@@ -310,6 +319,7 @@ Scenario: Transfer Fund Units with excluded account entries
   Given the capital calls are approved
   And Given import file "fund_ratios/capital_remittance_payments.xlsx" for "CapitalRemittancePayment"
   Given the units are generated
+  And Given import file "fund_ratios/capital_commitments_inr_buyer.xlsx" for "CapitalCommitment"
   When the fund units are transferred excluding the first account entry
   Then the excluded account entry is copied in full to the to commitment
   And the other account entries are pro-rated
@@ -332,6 +342,7 @@ Scenario: Fund unit counter caches are correct after transfer
   Given the capital calls are approved
   And Given import file "fund_ratios/capital_remittance_payments.xlsx" for "CapitalRemittancePayment"
   Given the units are generated
+  And Given import file "fund_ratios/capital_commitments_inr_buyer.xlsx" for "CapitalCommitment"
   When fund units are transferred "price=1000,premium=100,transfer_ratio=.5,transfer_account_entries=true,account_entries_excluded=nil"
   Then the fund unit counter caches are correct after transfer
 

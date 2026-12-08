@@ -118,6 +118,14 @@ migrate the others toward. `users_controller.rb#cross_site_link` evals a server-
 <a id="h1"></a>
 ### H1 — Support role keeps cross-tenant access after switch — REQUIRED BY DESIGN (accepted risk)
 
+> **Update 2026-12-08 — narrowed to mapped firms.** The `else support?` fallthrough in
+> `ApplicationPolicy#permissioned_employee?` is now `support_mapped_to_firms?`: a record outside the
+> user's own firms opens only for a user holding `:support` themselves (not a Login-as session) who has
+> an enabled, unexpired `SupportClientMapping` to the record's firm and every parent's firm, each firm
+> having `enable_support`. Cross-client work between mapped clients keeps working; reach into unmapped
+> firms, and an LP's Login-as session reaching other LPs' records, are closed. Tests FUNDS-COV-2/3/4 in
+> `features/security/support_acting_as_lp_scope.feature`. The text below is the original finding.
+
 > **Status: REQUIRED / accepted by design — do not "fix".** After review, a switched support user
 > keeping **both** `:support` and `:company_admin` is intentional. The `# user.remove_role(:support)`
 > line in `SupportClientMapping#switch` is deliberately left commented out. This section is retained
