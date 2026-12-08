@@ -16,13 +16,27 @@ module CkycKraErrorHelpers
 
   # Sends KycVerify#<public_method> through its real code and fakes the HTTP call underneath with
   # `answer` (a FakeHttpResponse, or a Proc that raises / returns one).
+  def registry_bodies
+    @registry_bodies ||= Hash.new { |bodies, api_method| bodies[api_method] = [] }
+  end
+
   def fake_registry(public_method, api_method, answer)
     allow_any_instance_of(KycVerify).to receive(public_method).and_call_original
+    allow_any_instance_of(KycVerify).to receive(:resend_ckyc_otp).and_call_original if public_method == :download_ckyc_response
     calls = registry_calls
-    allow_any_instance_of(KycVerify).to receive(api_method) do |*|
+    bodies = registry_bodies
+    allow_any_instance_of(KycVerify).to receive(api_method) do |_verify, body|
       calls[api_method] += 1
+      bodies[api_method] << body
+      next json_answer(ckyc_v1_resent_answer) if api_method == :api_download_ckyc_response && body[:otp].to_s.empty?
+
       answer.is_a?(Proc) ? answer.call : answer
     end
+  end
+
+  def otp_requests_made
+    resends = registry_bodies[:api_download_ckyc_response].count { |body| body[:otp].to_s.empty? }
+    registry_calls[:api_send_otp] + resends + (@digio_ckyc ? @digio_ckyc.otp_requests : 0)
   end
 
   def json_answer(hash, code: 200)
@@ -42,6 +56,16 @@ module CkycKraErrorHelpers
     end
   end
 
+  def ckyc_download_success
+    json_answer(ckyc_v1_download_answer(first_name: "Test", last_name: "Investor"))
+  end
+
+  # A happy CKYC registry for search + OTP; download is set per scenario
+  def fake_ckyc_search_and_otp
+    fake_registry(:search_ckyc, :api_search_ckyc, json_answer(ckyc_v1_search_answer))
+    fake_registry(:send_otp, :api_send_otp, json_answer(ckyc_v1_otp_answer))
+  end
+
   # CKYC 2.0 is faked over HTTP by CkycFake (features/support/ckyc_fake.rb, @ckyc-http)
   def ckyc_initiate_count
     ckyc_fake.calls_to(:initiate).size
@@ -57,10 +81,11 @@ module CkycKraErrorHelpers
 
   # The fund user's path for a KYC, in the browser: New KYC → PAN and date of birth → Next, which saves the KYC
   # and asks KRA (the KRA result page). The KYC the flow saved becomes the scenario's KYC.
-  def look_up_kyc_in_browser(pan: @ckyc_kra_kyc.PAN, birth_date: @ckyc_kra_kyc.birth_date)
+  def look_up_kyc_in_browser(pan: @ckyc_kra_kyc.PAN, birth_date: @ckyc_kra_kyc.birth_date, phone: nil)
     before = InvestorKyc.maximum(:id).to_i
     step "I navigate to the new individual KYC page"
     step %(I fill in kyc "PAN" with "#{pan}")
+    step %(I fill in kyc "phone" with "#{phone}") if phone
     # the date of birth is asked only when KRA is on (CKYC 2.0 needs just the PAN)
     step %(I fill in kyc "birth_date" with "#{birth_date.strftime('%d/%m/%Y')}") if page.has_field?("individual_kyc_birth_date", wait: 0)
     form_path = current_path
@@ -71,7 +96,7 @@ module CkycKraErrorHelpers
 
   # On the OTP page of the scenario's KYC (a GET re-shows a pending OTP without sending another, E6)
   def on_ckyc_otp_page
-    visit fetch_ckyc_data_investor_kyc_path(@ckyc_kra_kyc) unless page.has_field?("otp", wait: 0)
+    visit fetch_ckyc_data_investor_kyc_path(@ckyc_kra_kyc, phone: ckyc_row&.phone) unless page.has_field?("otp", wait: 5)
     expect(page).to have_field("otp")
   end
 
@@ -128,8 +153,27 @@ Then('the KRA registry was not called') do
   expect(registry_calls[:api_get_kra_pan_response]).to eq(0)
 end
 
+Given('the CKYC registry rejects the OTP request with {string}') do |error|
+  fake_registry(:search_ckyc, :api_search_ckyc, json_answer(ckyc_v1_search_answer))
+  fake_registry(:send_otp, :api_send_otp, json_answer(ckyc_v1_refusal(error)))
+end
+
 Given('the CKYC registry rejects the download with {string}') do |error|
-  ckyc_fake.refuse(:download, message: error)
+  fake_ckyc_search_and_otp
+  fake_registry(:download_ckyc_response, :api_download_ckyc_response, json_answer(ckyc_v1_refusal(error)))
+  @ckyc_download_faked = true
+end
+
+When('I start a CKYC fetch with mobile {string}') do |phone|
+  look_up_kyc_in_browser(phone:)
+  click_on "Continue to CKYC" if page.has_button?("Continue to CKYC", wait: 2) || page.has_link?("Continue to CKYC", wait: 0)
+end
+
+Given('a CKYC fetch has sent an OTP to {string}') do |phone|
+  fake_ckyc_search_and_otp
+  fake_registry(:download_ckyc_response, :api_download_ckyc_response, ckyc_download_success) unless @ckyc_download_faked
+  step %(I start a CKYC fetch with mobile "#{phone}")
+  step "I should be on the OTP entry page"
 end
 
 # New KYC → Next (KRA) → Continue to CKYC: the CKYC search, which sends the OTP
@@ -156,9 +200,8 @@ When('{int} minutes pass since the last OTP') do |minutes|
   ckyc_row.ckyc_identity&.update_columns(otp_sent_at: minutes.minutes.ago)
 end
 
-# CKYC 2.0: each initiate sends the OTP
 Then('the CKYC registry was asked for {int} OTP(s)') do |count|
-  expect(ckyc_initiate_count).to eq(count)
+  expect(otp_requests_made).to eq(count)
 end
 
 When('I download the CKYC data with OTP {string}') do |otp|
@@ -196,17 +239,14 @@ Then("the KRA data has the new date of birth") do
 end
 
 Given('CKYC data was downloaded for the KYC') do
-  step "a CKYC fetch has sent an OTP to the investor"
+  step %(a CKYC fetch has sent an OTP to "9820012345")
   step %(I download the CKYC data with OTP "123456")
   step "the fetch succeeds"
   expect(ckyc_row.reload.external_identifier).to be_present
 end
 
 When("the CKYC data's PAN is changed to {string}") do |pan|
-  visit edit_kyc_data_path(ckyc_row)
-  fill_in "kyc_data_PAN", with: pan
-  click_on "Save"
-  expect(page).to have_no_current_path(edit_kyc_data_path(ckyc_row), wait: 30)
+  ckyc_row.update!(PAN: pan)
 end
 
 Then('the CKYC data has no CKYC number and no answer') do
@@ -235,8 +275,8 @@ Given('the KYC has successful CKYC and KRA data') do
                   response: { "kyc_information" => { "status" => "Validated", "status_code" => "007" },
                               "personal_information" => { "pan_number" => @ckyc_kra_kyc.PAN, "name" => "TEST INVESTOR" } })
   KycData.create!(entity: @entity, investor_kyc: @ckyc_kra_kyc, source: "ckyc", PAN: @ckyc_kra_kyc.PAN,
-                  phone: "9820012345", status: "Success", external_identifier: "10012345678901",
-                  response: { "success" => true, "download_response" => { "personal_details" => { "pan" => @ckyc_kra_kyc.PAN, "full_name" => "MR TEST INVESTOR" } } })
+                  phone: "9820012345", status: "Success", external_identifier: "INHELN17011111",
+                  response: ckyc_v1_download_answer(first_name: "Test", last_name: "Investor", pan: @ckyc_kra_kyc.PAN).deep_stringify_keys)
 end
 
 Given('the KYC is verified') do

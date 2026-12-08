@@ -47,7 +47,7 @@ class KycDatasController < ApplicationController
   # Renders the form for creating a new KYCData record
   def new
     @kyc_data = KycData.new(kyc_data_params)
-    @kyc_data.api_version = 2 if @kyc_data.ckyc? # CKYC 2.0: no mobile number needed
+    @kyc_data.api_version = 2 if @kyc_data.ckyc? && Ckyc.v2? # CKYC 2.0: no mobile number needed (E13: 1.0 rows stay 1)
 
     # If the entity is not explicitly set, inherit it from the linked investor_kyc
     @kyc_data.entity ||= @kyc_data.investor_kyc.entity
@@ -74,7 +74,7 @@ class KycDatasController < ApplicationController
   # Handles submission of the new KYCData form
   def create
     @kyc_data = KycData.new(kyc_data_params)
-    @kyc_data.api_version = 2 if @kyc_data.ckyc? # CKYC 2.0: no mobile number needed
+    @kyc_data.api_version = 2 if @kyc_data.ckyc? && Ckyc.v2? # CKYC 2.0: no mobile number needed (E13: 1.0 rows stay 1)
     authorize(@kyc_data)
 
     if @kyc_data.save
@@ -204,7 +204,7 @@ class KycDatasController < ApplicationController
     # E6: a GET (a redirect, refresh or Back) re-shows a pending OTP instead of sending another; only the
     # Resend OTP button (PUT) asks for a new one
     if request.get? && (pending_request_id = @kyc_data.pending_otp_request_id)
-      flash.now[:notice] = "An OTP was already sent to the investor. Enter it below, or use Resend OTP."
+      flash.now[:notice] = "An OTP was already sent to #{@kyc_data.ckyc_v1? ? @kyc_data.masked_phone : 'the investor'}. Enter it below, or use Resend OTP."
       return render :enter_ckyc_otp, locals: { ckyc_data: @kyc_data, request_id: pending_request_id, back_to: }
     end
 
@@ -250,9 +250,11 @@ class KycDatasController < ApplicationController
 
     # Without a request_id there is no OTP to check: the OTP step has to start again
     return redirect_to(back_to, alert: "This OTP session has ended. Please request a new OTP.") if request_id.blank?
-    return render_otp_screen(request_id, back_to, "Please enter the OTP the investor received.") if otp.blank?
+    return render_otp_screen(request_id, back_to, "Please enter the OTP #{@kyc_data.ckyc_v1? ? "sent to the investor's mobile" : 'the investor received'}.") if otp.blank?
 
     success, msg = CkycKraService.new.get_ckyc_data(otp.to_s.strip, @kyc_data, request_id, channel: params[:otp_channel].presence || "MOBILE")
+    # E28: CKYC cancelled the OTP after too many wrong ones, so there is nothing left to enter it against
+    return redirect_to(back_to, alert: msg) if !success && @kyc_data.ckyc_v1? && @kyc_data.reload.pending_otp_request_id.nil?
     return render_otp_screen(request_id, back_to, msg) unless success
 
     redirect_to back_to, notice: msg
@@ -270,7 +272,7 @@ class KycDatasController < ApplicationController
   # E8: the chosen record gets the OTP
   def select_ckyc_record
     back_to = safe_back_to || compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @kyc_data.investor_kyc_id)
-    success, msg, request_id = CkycKraService.new.choose_ckyc_record_and_send_otp(@kyc_data, params[:ckyc_number])
+    success, msg, request_id = CkycKraService.new.choose_ckyc_record_and_send_otp(@kyc_data, params[:ckyc_reference_id])
 
     if @kyc_data.reload.status == KycData::CONSENT_NEEDED
       redirect_to ckyc_consent_kyc_data_path(@kyc_data, back_to:), notice: msg

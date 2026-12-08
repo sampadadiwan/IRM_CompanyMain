@@ -118,8 +118,10 @@
         </div>
       </div>
 
-       <%# CKYC 2.0 registry status and actions (openspec/changes/ckyc-2-0-digio, ⑨) %>
-       <%= render "investor_kycs/ckyc_panel", investor_kyc: investor_kyc, current_user: current_user %>
+       <%# CKYC 2.0 registry status and actions (openspec/changes/ckyc-2-0-digio, ⑨); dark unless CKYC_VERSION=2 (E14) %>
+       <% if Ckyc.v2? %>
+         <%= render "investor_kycs/ckyc_panel", investor_kyc: investor_kyc, current_user: current_user %>
+       <% end %>
 
        <!-- Other Details Card -->
        <div class="card shadow-sm border-0 mb-4">

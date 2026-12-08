@@ -153,9 +153,8 @@ class InvestorKycsController < ApplicationController
     @investor_kyc.full_name = @investor_kyc.investor.investor_name if @investor_kyc.investor.present? && @investor_kyc.individual?
     authorize(@investor_kyc)
 
-    # E4: continuing the KYC this session just started (browser Back) - show its PAN and DOB again. KRA-only
-    # entities; with CKYC on the lookup stays as CKYC 2.0 has it
-    _token, continuing_kyc = new_kyc_lookup(@investor_kyc) unless @investor_kyc.entity&.permissions&.enable_ckyc?
+    # E4: continuing the KYC this session just started (browser Back) - show its PAN and DOB again.
+    _token, continuing_kyc = new_kyc_lookup(@investor_kyc)
     if continuing_kyc
       @investor_kyc.PAN = continuing_kyc.PAN if @investor_kyc.PAN.blank?
       @investor_kyc.birth_date = continuing_kyc.birth_date if @investor_kyc.birth_date.blank?
@@ -385,6 +384,11 @@ class InvestorKycsController < ApplicationController
     @investor_kyc = result.investor_kyc
     remember_lookup_token(@investor_kyc) if result.success?
 
+    if result.success? && @investor_kyc.entity.permissions.enable_ckyc? && !Ckyc.v2?
+      phone = KycData.normalize_value_for(:phone, investor_kyc_params[:phone]) if investor_kyc_params[:phone].present?
+      CkycKraService.new.fetch_ckyc_data(@investor_kyc, phone:, create: true)
+    end
+
     # Broadcast an informational alert to the user
     UserAlert.new(message: "Creating KYC...", user_id: current_user.id, level: "info").broadcast if current_user.present?
 
@@ -401,10 +405,11 @@ class InvestorKycsController < ApplicationController
         kra_enabled = @investor_kyc.entity.permissions.enable_kra?
 
         # Redirect to appropriate data fetch flow
+        lookup = { id: @investor_kyc.id, back_to: params[:back_to] }.compact
         if kra_enabled
-          redirect_to download_kra_data_investor_kyc_path(id: @investor_kyc.id, back_to: params[:back_to])
+          redirect_to download_kra_data_investor_kyc_path(**lookup)
         elsif ckyc_enabled
-          redirect_to fetch_ckyc_data_investor_kyc_path(id: @investor_kyc.id, back_to: params[:back_to])
+          redirect_to fetch_ckyc_data_investor_kyc_path(**lookup)
         else
           # Neither CKYC nor KRA enabled
           back_to = params[:back_to] || edit_investor_kyc_path(@investor_kyc)
@@ -432,7 +437,7 @@ class InvestorKycsController < ApplicationController
         UserAlert.new(message: "Initialising KRA Data Object...", user_id: current_user.id, level: "info").broadcast if current_user.present?
 
         # Create the KRA data object
-        @kra_data = CkycKraService.new.fetch_kra_data(@investor_kyc, phone: params[:phone], create: true)
+        @kra_data = CkycKraService.new.fetch_kra_data(@investor_kyc, create: true)
 
         # This is a GET, so a refresh or Back would repeat the paid call: CkycKraService#get_kra_data shows the
         # stored answer for the same PAN + DOB while it is inside its reuse window (H3, design ③)
@@ -457,14 +462,16 @@ class InvestorKycsController < ApplicationController
     @ckyc_enabled = @investor_kyc.entity.permissions.enable_ckyc?
 
     # Render view with fetched KRA data and additional context
-    render :fetch_kra_data, locals: { kra_data: @kra_data, kra_result: @kra_result, ckyc_enabled: @ckyc_enabled, phone: params[:phone], back_to: params[:back_to] }
+    render :fetch_kra_data, locals: { kra_data: @kra_data, kra_result: @kra_result, ckyc_enabled: @ckyc_enabled, back_to: params[:back_to] }
   end
 
-  # Step 2: CKYC lookup (CKYC 2.0). No mobile number is asked: CKYC sends the OTP to the contacts on the
-  # investor's own record, or downloads straight away when their consent is already on file (H7, H8).
+  # Step 2: CKYC lookup. CKYC 1.0 (the live one) sends the OTP to the mobile the user typed. CKYC 2.0 asks no
+  # mobile: it sends the OTP to the contacts on the investor's own record, or downloads straight away when
+  # their consent is already on file (H7, H8).
   def fetch_ckyc_data
     compare_path = compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id)
     return redirect_to(edit_investor_kyc_path(@investor_kyc), alert: "Add a PAN to the KYC first.") if @investor_kyc.PAN.blank?
+    return fetch_ckyc_data_v1(compare_path) unless Ckyc.v2?
 
     ActiveRecord::Base.connected_to(role: :writing) do
       UserAlert.new(message: "Initialising CKYC Data Object...", user_id: current_user.id, level: "info").broadcast if current_user.present?
@@ -552,7 +559,7 @@ class InvestorKycsController < ApplicationController
 
   # District choices for a state or a pincode, for the CKYC details form (E28)
   def ckyc_districts
-    authorize(InvestorKyc, :index?)
+    authorize(InvestorKyc)
     pincode = params[:pincode].to_s.strip
     # A pincode decides the districts (and their state) on its own; otherwise the state's districts
     return render(json: CkycDistrict.choices_for_pincode(pincode)) if pincode.match?(/\A\d{6}\z/)
@@ -1092,12 +1099,67 @@ class InvestorKycsController < ApplicationController
     session[registry_skip_key(investor_kyc)].present?
   end
 
+  # CKYC 1.0 (restored from before #1980): E6 no 10-digit mobile -> no call; X3 a pending OTP is shown again, not
+  # re-sent; H6 several records -> choose one; H2 one record -> OTP screen
+  def fetch_ckyc_data_v1(compare_path)
+    # E31: CKYC's OTP is only for individuals, so a company's lookup makes no paid call (D16)
+    if @investor_kyc.non_individual?
+      # the comparison opens only with some CKYC/KRA data; without any it would replace this message with its own
+      return redirect_to(@investor_kyc.kyc_datas.exists? ? compare_path : edit_investor_kyc_path(@investor_kyc), alert: CkycKraService::CKYC_INDIVIDUALS_ONLY)
+    end
+
+    # D7: the mobile typed on the lookup form is on the CKYC data row (CkycKraService#fetch_ckyc_data), never in the address
+    @ckyc_data = ActiveRecord::Base.connected_to(role: :writing) { CkycKraService.new.fetch_ckyc_data(@investor_kyc, create: true) }
+    phone = @ckyc_data&.phone
+    if phone.blank? || phone.length != 10
+      no_mobile = "A 10-digit mobile number is needed to send the CKYC OTP."
+      return redirect_to(edit_kyc_data_path(@ckyc_data), alert: no_mobile) if @ckyc_data&.persisted?
+
+      # the comparison opens only with some CKYC/KRA data; without any it would replace this message with its own
+      return redirect_to(@investor_kyc.kyc_datas.exists? ? compare_path : edit_investor_kyc_path(@investor_kyc), alert: no_mobile)
+    end
+
+    ActiveRecord::Base.connected_to(role: :writing) do
+      UserAlert.new(message: "Initialising CKYC Data Object...", user_id: current_user.id, level: "info").broadcast if current_user.present?
+
+      # a refresh / Back on this GET must not send another OTP while one is still pending
+      if (pending_request_id = @ckyc_data&.pending_otp_request_id)
+        flash.now[:notice] = "An OTP was already sent to #{@ckyc_data.masked_phone}. Enter it below, or use Resend OTP."
+        return render "kyc_datas/enter_ckyc_otp", locals: { ckyc_data: @ckyc_data, request_id: pending_request_id, back_to: compare_path }
+      end
+
+      UserAlert.new(message: "Searching CKYC Data...", user_id: current_user.id, level: "info").broadcast if current_user.present?
+
+      @ckyc_success, @ckyc_msg, @request_id = if @ckyc_data.present?
+                                                CkycKraService.new.search_ckyc_data_and_send_otp(@ckyc_data)
+                                              else
+                                                [false, "CKYC data creation failed.", nil]
+                                              end
+    end
+
+    if @ckyc_data&.status == KycData::MULTIPLE_FOUND
+      # no banner: the choose page says how many records there are (as KycDatasController#send_ckyc_otp)
+      redirect_to choose_ckyc_record_kyc_data_path(@ckyc_data, back_to: compare_path)
+    elsif @ckyc_success
+      flash.now[:notice] = @ckyc_msg
+      render "kyc_datas/enter_ckyc_otp", locals: { ckyc_data: @ckyc_data, request_id: @request_id, back_to: compare_path }
+    else
+      redirect_to compare_path, alert: @ckyc_msg
+    end
+  end
+
   # E2: format checks on the initial form's lookup inputs. With KRA on and CKYC off the date of birth is required
   # (E1); with CKYC on it stays optional, as CKYC 2.0 has it. A value that is present must be usable.
   def registry_input_errors(entity)
     errors = []
     pan = KycData.normalize_value_for(:PAN, investor_kyc_params[:PAN])
     errors << [:PAN, "must look like ABCDE1234F (5 letters, 4 digits, 1 letter)"] unless pan.match?(/\A[A-Z]{5}[0-9]{4}[A-Z]\z/)
+
+    # E5: CKYC 1.0 sends the OTP to this mobile; a blank one is asked for again at the CKYC step (E6)
+    if entity.permissions.enable_ckyc? && !Ckyc.v2? && investor_kyc_params[:phone].present?
+      phone = KycData.normalize_value_for(:phone, investor_kyc_params[:phone])
+      errors << [:phone, "must be a 10-digit mobile number"] unless phone.length == 10
+    end
 
     dob = investor_kyc_params[:birth_date]
     if entity.permissions.enable_kra?

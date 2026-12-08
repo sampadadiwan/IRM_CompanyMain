@@ -603,7 +603,8 @@ class InvestorKyc < ApplicationRecord
   end
 
   def self.ransackable_scopes(_auth_object = nil)
-    %i[verified expired not_expired due ckyc_status_eq]
+    # ckyc_status_eq is CKYC 2.0's list filter: dark unless CKYC_VERSION=2 (E15)
+    Ckyc.v2? ? %i[verified expired not_expired due ckyc_status_eq] : %i[verified expired not_expired due]
   end
 
   # CKYC 2.0 list filter (H23, E47): q[ckyc_status_eq]=<CkycIdentity status>. "not_registered" means a
@@ -651,14 +652,17 @@ class InvestorKyc < ApplicationRecord
 
   # The CKYC identity for this KYC's entity + PAN (created on first use). Only in the India region,
   # where CKYC exists (D12); identities are cheap rows, so every KYC with a PAN gets one.
+  # Nothing unless CKYC 2.0 runs (CKYC_VERSION=2, restore-ckyc-1-0 E14).
   def assign_ckyc_identity
+    return unless Ckyc.v2?
+
     self.ckyc_identity = CkycConnection.india_region? ? CkycIdentity.for(self) : nil
   end
 
   # The identity, linking one now when this KYC was saved before CKYC 2.0 and has none yet. Writes:
   # call it only from POSTs and jobs. Pages use ckyc_identity_found.
   def ckyc_identity!
-    return ckyc_identity if ckyc_identity || !CkycConnection.india_region?
+    return ckyc_identity if ckyc_identity || !Ckyc.v2? || !CkycConnection.india_region?
 
     identity = CkycIdentity.for(self)
     return if identity.nil?

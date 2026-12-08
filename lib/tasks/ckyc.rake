@@ -7,7 +7,14 @@
 #   … | bin/rails ckyc:keys:backup ENV_NAME=staging.in FUND=acme     # fund's private keys → encrypted file
 #   bin/rails ckyc:keys:restore ENV_NAME=staging.in FUND=acme | …    # and back (lib/tasks/support/ckyc_key_vault.rb)
 #   bin/rails ckyc:keys:show ENV_NAME=staging.in FUND=acme           # what a backup holds (names, sizes, hashes)
+#
+# A fund's own CKYC host (lib/tasks/support/ckyc_host.rb); dry run unless EXECUTE=1:
+#   bin/rails ckyc:host:create CLIENT=acme ENV_NAME=staging.in        # instance, security group, Elastic IP
+#   bin/rails ckyc:host:admin_open CLIENT=acme ENV_NAME=staging.in PORT=1432   # Digio's UI from your IP only
+#   bin/rails ckyc:host:admin_close CLIENT=acme ENV_NAME=staging.in   # back to the Rails servers only
+#   bin/rails ckyc:host:show CLIENT=acme ENV_NAME=staging.in
 require_relative "support/ckyc_key_vault"
+require_relative "support/ckyc_host"
 
 namespace :ckyc do
   desc "Load CERSAI's district + pincode master into ckyc_districts (dry run unless EXECUTE=1)"
@@ -78,6 +85,48 @@ namespace :ckyc do
       v = vault.call
       puts v.show
     rescue CkycKeyVault::Error => e
+      abort e.message
+    end
+  end
+
+  # AWS access comes from ENV_NAME's Rails credentials (aws:environment), never from the shell
+  namespace :host do
+    host = lambda do
+      env_name = ENV.fetch("ENV_NAME") { abort "ENV_NAME=staging.in (or production.in) is required" }
+      stack = env_name.split(".").first
+      abort "Production: only someone with production access runs this, with CONFIRM_PRODUCTION=true" if stack == "production" && ENV["CONFIRM_PRODUCTION"] != "true"
+      Rake::Task["aws:environment"].reenable
+      Rake::Task["aws:environment"].invoke(env_name)
+      CkycHost.new(client: ENV.fetch("CLIENT", nil), stack:, region: ENV.fetch("AWS_REGION", nil),
+                   execute: ENV["EXECUTE"] == "1", app_server: ENV.fetch("APP_SERVER", "AppServer"))
+    end
+
+    desc "Create a fund's own CKYC host: instance with Docker, security group, Elastic IP (dry run unless EXECUTE=1)"
+    task :create do # rubocop:disable Rails/RakeEnvironment -- laptop-only, AWS calls only
+      host.call.create(instance_type: ENV.fetch("INSTANCE_TYPE", "t3.medium"))
+    rescue CkycHost::Error => e
+      abort e.message
+    end
+
+    desc "Open Digio's UI (PORT+2800) and API (PORT) on a fund's CKYC host to one IP (default: yours)"
+    task :admin_open do # rubocop:disable Rails/RakeEnvironment -- laptop-only, AWS calls only
+      ip = ENV.fetch("IP") { Net::HTTP.get(URI("https://checkip.amazonaws.com")).strip }
+      host.call.admin_open(port: ENV.fetch("PORT") { abort "PORT=<the round's service port> is required" }, ip:)
+    rescue CkycHost::Error => e
+      abort e.message
+    end
+
+    desc "Close every internet rule on a fund's CKYC host, leaving only the Rails servers (dry run unless EXECUTE=1)"
+    task :admin_close do # rubocop:disable Rails/RakeEnvironment -- laptop-only, AWS calls only
+      host.call.admin_close
+    rescue CkycHost::Error => e
+      abort e.message
+    end
+
+    desc "Show a fund's CKYC host: instance, Elastic IP, security group rules"
+    task :show do # rubocop:disable Rails/RakeEnvironment -- laptop-only, AWS calls only
+      host.call.show
+    rescue CkycHost::Error => e
       abort e.message
     end
   end

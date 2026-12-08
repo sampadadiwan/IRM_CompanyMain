@@ -3,8 +3,11 @@
 # that environment's credentials file). Without a backup, losing the host's data disk means new keys and a
 # fresh CERSAI approval for every fund.
 #
-# What is kept: the fund's private keys and their certificates (api-server/ckyc2-keys/), its JWT keys
-# (api-server/jwt-keys/) and Digio's api-server/ckyc-properties.yml, as a tar stream in and out:
+# What is kept, as a tar stream in and out:
+# - CKYC 2.0: the fund's private keys and their certificates (api-server/ckyc2-keys/), its JWT keys
+#   (api-server/jwt-keys/) and Digio's api-server/ckyc-properties.yml
+# - CKYC 1.0 (restore-ckyc-1-0, docs/operations/ckyc_1_3_setup.md): the fund's keystore and certificate
+#   (api-server/ckyc-keys/private_key.jks and its .cer)
 #
 #   ssh … 'tar -C /opt/ckyc/<fund>/api-server -cf - ckyc2-keys jwt-keys ckyc-properties.yml' \
 #     | bin/rails ckyc:keys:backup ENV_NAME=staging.in FUND=<fund>
@@ -20,9 +23,12 @@ require "time"
 require "yaml"
 
 class CkycKeyVault
-  ALLOWED = %r{\A(ckyc2-keys/[\w.-]+\.(pem|crt|cer)|jwt-keys/[\w.-]+\.pem|ckyc-properties\.yml)\z}
+  ALLOWED = %r{\A(ckyc2-keys/[\w.-]+\.(pem|crt|cer)|ckyc-keys/[\w.-]+\.(jks|cer|pem)|jwt-keys/[\w.-]+\.pem|ckyc-properties\.yml)\z}
   REQUIRED = %w[ckyc2-keys/encryption_private_key.pem ckyc2-keys/signing_private_key.pem
                 ckyc2-keys/mtls_private_key.pem ckyc-properties.yml].freeze
+  REQUIRED_V1 = %w[ckyc-keys/private_key.jks].freeze
+  # Keystores are binary: kept byte for byte (YAML stores them base64-encoded)
+  BINARY = /\.jks\z/
   MAX_FILE_BYTES = 64 * 1024
   MAX_TAR_BYTES = 1024 * 1024
 
@@ -45,7 +51,8 @@ class CkycKeyVault
   # Reads a tar stream and writes the encrypted backup. Returns a summary (names, sizes, fingerprints).
   def backup(tar_io, source: nil)
     files = read_tar(tar_io)
-    missing = REQUIRED - files.keys
+    required = files.keys.any? { |name| name.start_with?("ckyc-keys/") } ? REQUIRED_V1 : REQUIRED
+    missing = required - files.keys
     raise Error, "Not saved: the tar is missing #{missing.join(', ')}" if missing.any?
 
     FileUtils.mkdir_p(File.dirname(path))
@@ -98,7 +105,8 @@ class CkycKeyVault
         raise Error, "Not saved: unexpected file #{name}" unless name.match?(ALLOWED)
         raise Error, "Not saved: #{name} is larger than #{MAX_FILE_BYTES / 1024} KB" if entry.header.size > MAX_FILE_BYTES
 
-        files[name] = entry.read.to_s.force_encoding("UTF-8")
+        content = entry.read.to_s
+        files[name] = name.match?(BINARY) ? content.b : content.force_encoding("UTF-8")
       end
     end
     raise Error, "Not saved: the tar stream was empty" if files.empty?

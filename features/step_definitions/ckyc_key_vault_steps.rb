@@ -90,3 +90,21 @@ end
 Then("showing the backup of {string} fails") do |fund|
   expect { vault(fund).show }.to raise_error(ActiveSupport::MessageEncryptor::InvalidMessage)
 end
+
+Given("a fund's CKYC 1.0 keystore from the host for {string}") do |fund|
+  step %(a fund's CKYC files from the host for "#{fund}")
+  @host_files = { "ckyc-keys/private_key.jks" => ("\xFE\xED\xFE\xED".b + SecureRandom.random_bytes(2048)),
+                  "ckyc-keys/#{fund}_public_key.cer" => "-----BEGIN CERTIFICATE-----\n#{fund}\n-----END CERTIFICATE-----\n" }
+end
+
+Given("a fund's CKYC 1.0 keystore from the host for {string} without {string}") do |fund, name|
+  step %(a fund's CKYC 1.0 keystore from the host for "#{fund}")
+  @host_files.delete(name)
+end
+
+Then("the backup of {string} does not hold the keystore in the clear") do |fund|
+  raw = File.binread(vault(fund).path)
+  keystore = @host_files["ckyc-keys/private_key.jks"]
+  expect(raw).not_to include(keystore[4, 32])
+  expect(raw).not_to include(Base64.strict_encode64(keystore)[0, 40])
+end

@@ -258,7 +258,8 @@ When('I open the KRA step for the KYC') do
 end
 
 When('I open the KRA step for the KYC with mobile {string}') do |phone|
-  visit(download_kra_data_investor_kyc_path(@ckyc_kra_kyc, phone:))
+  ckyc_kra_svc.fetch_ckyc_data(@ckyc_kra_kyc, phone:, create: true)
+  visit(download_kra_data_investor_kyc_path(@ckyc_kra_kyc))
 end
 
 When('I open the KRA data page') do

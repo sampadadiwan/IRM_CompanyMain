@@ -633,9 +633,11 @@ class UsersController < ApplicationController
     # (UserPolicy#change_enable_support?), so nobody else's form submission can switch it back on
     scalar_fields -= %i[enable_support] unless @user&.persisted? && policy(@user).change_enable_support?
 
+    # CKYC 2.0's verifying-officer details are set by company admins only
+    admin_fields = scalar_fields + (Ckyc.v2? ? User::CKYC_OFFICER_KEYS : [])
     permitted = if current_user.has_cached_role?(:company_admin)
-                  params.require(:user).permit(*scalar_fields, *User::CKYC_OFFICER_KEYS,
-                                               role_name: [], permissions: [], extended_permissions: [], properties: {}, preferences: {})
+                  params.require(:user).permit(*admin_fields, role_name: [], permissions: [], extended_permissions: [],
+                                                              properties: {}, preferences: {})
                 else
                   params.require(:user).permit(*scalar_fields, properties: {})
                 end
@@ -647,9 +649,10 @@ class UsersController < ApplicationController
 
   # CKYC 2.0: the CkycOfficer tag and the officer's details (json_fields ckyc_officer_*) put a person on CERSAI
   # registrations, so only a company admin changes them. Anyone else's submission keeps them as they were, and
-  # a properties hash (which replaces json_fields whole) never drops them.
+  # a properties hash (which replaces json_fields whole) never drops them. Without CKYC 2.0 (CKYC_VERSION=2)
+  # nobody changes them (E17).
   def protect_ckyc_officer(permitted)
-    admin = current_user.has_cached_role?(:company_admin)
+    admin = Ckyc.v2? && current_user.has_cached_role?(:company_admin)
     unless admin
       if permitted.key?(:tag_list)
         tags = permitted[:tag_list].to_s.split(",").map(&:strip) - [User::CKYC_OFFICER_TAG]

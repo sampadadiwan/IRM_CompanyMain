@@ -2,6 +2,20 @@
 # docs/security/owasp_2026_11_changes.md › "P1". Reused: "there is a user … for an entity …" (features/common.rb).
 
 # A KYC with known personal values (written past validation so the values are exactly as given)
+Given("an individual KYC row with CKYC phone {string}") do |phone|
+  investor = FactoryBot.create(:investor, entity: @entity, investor_name: "CKYC Scrub Investor",
+                                          investor_entity: FactoryBot.create(:entity, entity_type: "Investor"))
+  kyc = FactoryBot.create(:investor_kyc, entity: @entity, investor:, PAN: "ABCDE1234F")
+  row = KycData.create!(entity: @entity, investor_kyc: kyc, source: "ckyc", PAN: "ABCDE1234F", phone:, api_version: 1)
+  @scrub_ckyc_row_id = row.id
+end
+
+Then('the CKYC row phone is no longer {string} and is 10 digits') do |phone|
+  value = KycData.find(@scrub_ckyc_row_id).phone
+  expect(value).not_to eq(phone)
+  expect(value).to match(/\A\d{10}\z/)
+end
+
 Given("a scrub test KYC {string} with PAN {string}, bank account {string}, IFSC {string} and birth date {string}") do |name, pan, account, ifsc, birth_date|
   investor = FactoryBot.create(:investor, entity: @entity, investor_name: name,
                                           investor_entity: FactoryBot.create(:entity, entity_type: "Investor"))

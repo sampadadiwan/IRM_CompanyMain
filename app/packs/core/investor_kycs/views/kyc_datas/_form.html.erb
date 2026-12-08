@@ -22,7 +22,7 @@
                     url:path,
                     method: method,
                     validate: true,
-                    data: {turbo: false, controller: ("submit-once" if kyc_data.kra?)}
+                    data: {turbo: false, controller: "submit-once"}
                     ) do |form| %>
 
                     <%# The KRA form has the kra-lookup-phase-1 layout; CKYC keeps its own unchanged (CKYC 2.0 owns that flow) %>
@@ -91,7 +91,20 @@
                     </div>
                     <% end %>
 
-
+                    <%# CKYC 1.0 (the live one) sends the OTP to this mobile; CKYC 2.0 asks none (restore-ckyc-1-0, J2.1) %>
+                    <% if kyc_data.ckyc? && !Ckyc.v2? %>
+                    <div class="form-group">
+                        <%= form.label :phone do %>
+                            Mobile number
+                            <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Must be the mobile registered with CKYC (usually the one given to their bank). The OTP is sent there."></i>
+                        <% end %>
+                        <div class="input-group">
+                            <span class="input-group-text">+91</span>
+                            <%= form.text_field :phone, class: "form-control", inputmode: "numeric", autocomplete: "tel-national", placeholder: "98200 12345" %>
+                        </div>
+                        <small class="form-text text-muted"><i class="ti ti-device-mobile-message"></i> Required to send the CKYC OTP.</small>
+                    </div>
+                    <% end %>
 
                     <% if kyc_data.kra? %>
                     <%# E16: saving this form asks KRA (a paid call), so the button says so %>

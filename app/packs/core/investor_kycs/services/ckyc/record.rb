@@ -1,59 +1,52 @@
-# Reads a stored CKYC download, whichever API fetched it (design ⑤, D4):
-# - version 1 (CKYC 1.0, before this change): { "success", "download_response" => { "personal_details", "images" } }
-# - version 2 (CKYC 2.0 via the hosted Digio service): { "ckyc_no", "personal_details", "id_details", "image_details" }
-# KycData's readers go through here, so old 1.0 results keep showing after the switch (E19).
+# Reads a stored CKYC download (design ⑤, D13). CKYC 1.0 under Digio's v1.3 document and CKYC 2.0 download the
+# same shape: { "ckyc_no", "personal_details", "id_details", "image_details" }. KycData's readers go through here.
 module Ckyc
   class Record
-    # 2.0 calls the correspondence address "curr_", 1.0 called it "corr_"
+    # The download calls the correspondence address "curr_"; KycData asks for it by its older name, "corr_"
     V2_KEY = ->(key) { key.to_s.sub(/\Acorr_address_/, "curr_address_") }
 
     attr_reader :response, :version
 
-    def initialize(response, version)
+    def initialize(response, version = 2)
       @response = response.is_a?(Hash) ? response : {}
-      # A 1.0 download kept on a row that has moved to 2.0 (A51) is read the 1.0 way until 2.0 replaces it
-      @version = version.to_i == 2 && !@response.key?("download_response") ? 2 : 1
+      @version = version
     end
 
-    def v2? = version == 2
+    # Every stored download reads the same shape, but callers still need the source API version.
+    def v2? = version.to_i == 2
 
     def usable?
-      return false if response.blank?
-
-      v2? ? personal_details.present? : response["success"] != false
+      personal_details.present?
     end
 
     def personal_details
-      (v2? ? response["personal_details"] : response.dig("download_response", "personal_details")) || {}
+      details = response["personal_details"]
+      details.is_a?(Hash) ? details : {}
     end
 
-    # A personal_details value by its 1.0 name. 2.0 district codes are numbers (CERSAI's list), not
-    # names, so they are left out of addresses until phase 5 maps them.
+    # A personal_details value by its older name. District codes that are numbers (CERSAI's list), not names,
+    # are left out of addresses until they are mapped. The document's download gives first, middle and last
+    # names without a full name, so the full name is built from them when it is missing.
     def [](key)
       key = key.to_s
-      value = personal_details[v2? ? V2_KEY.call(key) : key]
-      return nil if v2? && key.end_with?("_address_dist") && value.to_s.match?(/\A\d+\z/)
+      value = personal_details[V2_KEY.call(key)]
+      return nil if key.end_with?("_address_dist") && value.to_s.match?(/\A\d+\z/)
+      return personal_details.values_at("first_name", "middle_name", "last_name").compact_blank.join(" ").presence if key == "full_name" && value.blank?
 
       value
     end
 
     def ckyc_number
-      v2? ? (response["ckyc_no"].presence || personal_details["ckyc_number"]) : personal_details["ckyc_reference_id"]
+      response["ckyc_no"].presence || personal_details["ckyc_number"]
     end
 
     def phone
-      if v2?
-        number = personal_details["mobile_no"].to_s.strip
-        number.presence && "#{personal_details['mobile_isd_code'].to_s.strip}#{number}"
-      else
-        "#{personal_details['mob_code']&.strip}#{personal_details['mobile_no']&.strip}"
-      end
+      number = personal_details["mobile_no"].to_s.strip
+      number.presence && "#{personal_details['mobile_isd_code'].to_s.strip}#{number}"
     end
 
-    # [{ "image_type", "data" (plain base64), "type" (jpg/pdf) }] for both versions
+    # [{ "image_type", "data" (plain base64), "type" (jpg/pdf) }]
     def images
-      return Array(response.dig("download_response", "images")) unless v2?
-
       Array(response["image_details"]).filter_map do |image|
         next unless image.is_a?(Hash) && image["data"].present?
 
@@ -63,7 +56,7 @@ module Ckyc
 
     # The record without its images, for the JSON table on the KYC data page
     def without_images
-      v2? ? response.except("image_details") : response["download_response"]&.except("images")
+      response.except("image_details")
     end
   end
 end

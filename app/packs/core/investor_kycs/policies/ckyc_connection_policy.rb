@@ -1,6 +1,7 @@
 # CKYC connections are CapHive-only (spec: Access to connections): CapHive super users manage them in
 # Admin › CKYC connections; fund users, fund admins and investors never see them.
 # openspec/changes/ckyc-2-0-digio/business-rules.md X26
+# Used by both CKYC versions: each fund's lookups run on its own DigiCKYC service (restore-ckyc-1-0, D17).
 class CkycConnectionPolicy < ApplicationPolicy
   def index? = super_user?
   def show? = super_user?

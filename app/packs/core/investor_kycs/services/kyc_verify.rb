@@ -32,6 +32,65 @@ class KycVerify
     end
   end
 
+  # CKYC 1.0 calls, as Digio's DigiCKYC v1.3 document (docs/operations/ckyc_1_3_digio/digio_digickyc_guide.md) gives them: search, get_otp and download.
+  # Download only (D16). They go to the fund's own DigiCKYC service (its CkycConnection: URL and the API login
+  # made in that service), never to our Digio account: CERSAI answers only the server whose IP and public key
+  # the fund registered (D17). Each call also sends the fund's FI code (D12).
+  CKYC_PATH = "/digio-ckyc/v4/client/kyc/ckyc".freeze
+
+  # The fund has no usable CKYC connection (none, not Live and tested, or outside India)
+  class CkycNotSetUp < StandardError; end
+
+  # Search by PAN. One record: search_response.ckyc_reference_id; several: search_results (D12)
+  def search_ckyc(ckyc_data)
+    request_body = {
+      customer_id: ckyc_customer_id(ckyc_data),
+      fi_code: ckyc_fi_code(ckyc_data),
+      id_values: [{ id_no: ckyc_data.PAN, id_type: "PAN" }]
+    }
+
+    json_response = parse_registry_response { api_search_ckyc(request_body, ckyc_service(ckyc_data)) }
+    store_kyc_data(ckyc_data, json_response, request: request_body)
+    json_response
+  end
+
+  # Sends an OTP to the record's registered mobile, if the mobile typed matches it. The reply's request_id
+  # is what the download (and a resend) is made against.
+  def send_otp(ckyc_data)
+    request_body = {
+      customer_id: ckyc_customer_id(ckyc_data),
+      fi_code: ckyc_fi_code(ckyc_data),
+      ckyc_id: ckyc_data.external_identifier,
+      customer_type: "INDIVIDUAL",
+      auth_values: [{ auth_factor_type: "MOBILE_NO", auth_factor_value: ckyc_data.phone }]
+    }
+
+    json_response = parse_registry_response { api_send_otp(request_body, ckyc_service(ckyc_data)) }
+    store_kyc_data(ckyc_data, json_response, request: request_body)
+    json_response
+  end
+
+  # Downloads the record with the OTP. Success has no "success" key, only the record (personal_details).
+  def download_ckyc_response(otp, ckyc_data, request_id)
+    request_body = {
+      customer_id: ckyc_customer_id(ckyc_data),
+      fi_code: ckyc_fi_code(ckyc_data),
+      otp: otp,
+      request_id: request_id,
+      validate: "Y"
+    }
+
+    json_response = parse_registry_response { api_download_ckyc_response(request_body, ckyc_service(ckyc_data)) }
+    store_kyc_data(ckyc_data, json_response, request: request_body)
+    json_response
+  end
+
+  # The document's resend: a download with an empty OTP on the pending request, so the OTP keeps its request id
+  # (D14). Digio answers success: false with "OTP re-sent successfully ...".
+  def resend_ckyc_otp(ckyc_data, request_id)
+    download_ckyc_response("", ckyc_data, request_id)
+  end
+
   # Digio's KRA fetch endpoint. get_pan_details, which we used to call, now answers API_DEPRECATED.
   KRA_FETCH_PATH = "/v3/client/kyc/kra/download_pan".freeze
 
@@ -55,6 +114,23 @@ class KycVerify
 
   private
 
+  # Stable per investor KYC and carries no PAN, name or phone
+  def ckyc_customer_id(ckyc_data)
+    "KYC-#{ckyc_data.investor_kyc_id}"
+  end
+
+  def ckyc_fi_code(ckyc_data)
+    ckyc_data.entity&.entity_setting&.fi_code
+  end
+
+  # [base URL, Basic auth] of the fund's DigiCKYC service
+  def ckyc_service(ckyc_data)
+    connection = ckyc_data.entity&.ckyc_connection
+    raise CkycNotSetUp, "No usable CKYC connection for entity #{ckyc_data.entity_id}" unless connection&.usable?
+
+    [connection.service_url.to_s.chomp("/"), Base64.strict_encode64("#{connection.api_client_id}:#{connection.api_client_secret}")]
+  end
+
   def auth_headers_json
     {
       "authorization" => "Basic #{AUTH_TOKEN}",
@@ -69,7 +145,7 @@ class KycVerify
     }
   end
 
-  # The Digio account KRA calls use (CKYC 2.0 calls each fund manager's own connection, Ckyc::Client). Digio's
+  # The Digio account KRA calls use (CKYC calls each fund's own DigiCKYC service: #ckyc_service, Ckyc::Client). Digio's
   # sandbox has no real registry data, so staging carries the live account's keys as DIGIO_CLIENT_ID_PROD /
   # DIGIO_SECRET_PROD with DIGIO_BASE_URL_PROD, and its KRA calls go to live Digio (paid, real records).
   # Production's own account is already live. Without those keys (development) the environment's own account is
@@ -100,13 +176,17 @@ class KycVerify
     raise RegistryUnavailable, "Digio could not be reached: #{e.class}"
   end
 
-  # Stores the request and response data in the KYC data object
+  # Stores the request and response data in the KYC data object, under one key per call. The key is the time to
+  # the second, as KycData#log_registry_event writes it, with " #2" etc. added for calls in the same second (a
+  # CKYC search and its OTP request usually are): a bare time key would let one call's entry overwrite the other's.
   def store_kyc_data(kyc_data, response, request: nil)
-    now = Time.zone.now
     kyc_data.request_data ||= {}
     kyc_data.response_data ||= {}
-    kyc_data.request_data[now] = request if request
-    kyc_data.response_data[now] = response
+    now = Time.zone.now.to_s
+    taken = (kyc_data.request_data.keys + kyc_data.response_data.keys).map(&:to_s)
+    key = taken.include?(now) ? "#{now} ##{taken.uniq.count { |k| k.start_with?(now) } + 1}" : now
+    kyc_data.request_data[key] = request if request
+    kyc_data.response_data[key] = response
   end
 
   # API methods below
@@ -117,6 +197,21 @@ class KycVerify
 
   def api_verify_pan_card(file_path)
     HTTParty.post("#{BASE_URL}/v3/client/kyc/analyze/file/idcard", headers: auth_headers_multipart, body: { unique_request_id: SecureRandom.hex(10), front_part: File.new(file_path), should_verify: "true" })
+  end
+
+  def api_search_ckyc(request_body, service)
+    base_url, auth_token = service
+    HTTParty.post("#{base_url}#{CKYC_PATH}/search", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json, **TIMEOUTS)
+  end
+
+  def api_send_otp(request_body, service)
+    base_url, auth_token = service
+    HTTParty.post("#{base_url}#{CKYC_PATH}/get_otp", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json, **TIMEOUTS)
+  end
+
+  def api_download_ckyc_response(request_body, service)
+    base_url, auth_token = service
+    HTTParty.post("#{base_url}#{CKYC_PATH}/download", headers: { "authorization" => "Basic #{auth_token}", 'Content-Type' => 'application/json' }, body: request_body.to_json, **TIMEOUTS)
   end
 
   # deserialize_codes: state/country (and other KRA codes) come back as names, e.g. "Maharashtra" not "006" (H2)

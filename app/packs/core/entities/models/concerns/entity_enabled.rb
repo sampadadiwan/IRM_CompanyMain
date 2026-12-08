@@ -63,9 +63,10 @@ module EntityEnabled
     !self.class.permissions.to_value(self, permissions_in_database.to_i).enable_kra?
   end
 
-  # CKYC 2.0 (openspec/changes/ckyc-2-0-digio, D10): Enable CKYC can be switched ON only in the India region and with a
-  # Live connection whose last test passed. Checked only when the flag is being switched on, so an entity that
-  # already has it (or whose connection later fails) still saves; CKYC actions check CkycConnection#usable? themselves.
+  # Enable CKYC can be switched ON only in the India region and with a Live connection whose last test passed
+  # (ckyc-2-0-digio D10). Both versions call the fund's own service through that connection (restore-ckyc-1-0
+  # D17, E24). Checked only when the flag is being switched on, so an entity that already has it (or whose
+  # connection later fails) still saves; CKYC actions check CkycConnection#usable? themselves.
   def validate_ckyc_connection
     return unless permissions.enable_ckyc? && !ckyc_enabled_in_database?
 
@@ -83,9 +84,10 @@ module EntityEnabled
     saved.respond_to?(:enable_ckyc?) ? saved.enable_ckyc? : self.class.permissions.to_array(saved.to_i).include?(:enable_ckyc)
   end
 
+  # A CKYC 2.0 connection event: only with CKYC_VERSION=2
   def record_ckyc_enabled
     change = saved_change_to_permissions
-    return unless change
+    return unless Ckyc.v2? && change
 
     before, after = change.map { |v| v.respond_to?(:enable_ckyc?) ? v.enable_ckyc? : self.class.permissions.to_array(v.to_i).include?(:enable_ckyc) }
     return if before == after

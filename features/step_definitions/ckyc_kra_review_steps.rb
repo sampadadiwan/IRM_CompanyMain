@@ -20,13 +20,13 @@ end
 
 Given('the KYC has CKYC data with name {string}, permanent address {string} and correspondence address {string}') do |name, perm, corr|
   KycData.create!(entity: @entity, investor_kyc: @ckyc_kra_kyc, source: "ckyc", PAN: @ckyc_kra_kyc.PAN,
-                  phone: "9820012345", status: "Success", external_identifier: "10012345678901",
-                  response: { "success" => true,
-                              "download_response" => { "personal_details" => {
+                  phone: "9820012345", status: "Success", external_identifier: "INHELN17011111",
+                  response: { "ckyc_no" => "99892672230965",
+                              "personal_details" => {
                                 "pan" => @ckyc_kra_kyc.PAN, "full_name" => name,
-                                "email" => "ckyc@example.com", "mob_code" => "", "mobile_no" => "9822222222",
-                                "perm_address_line1" => perm, "corr_address_line1" => corr
-                              } } })
+                                "email" => "ckyc@example.com", "mobile_isd_code" => "", "mobile_no" => "9822222222",
+                                "perm_address_line1" => perm, "curr_address_line1" => corr
+                              } })
 end
 
 Then('the field review offers {string}, {string} and {string}') do |*columns|

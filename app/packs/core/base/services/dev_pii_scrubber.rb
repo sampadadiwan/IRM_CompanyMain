@@ -37,7 +37,7 @@ class DevPiiScrubber
     "offers" => { "PAN" => :pan, "bank_account_number" => :digits, "pan_card_data" => :empty, "address_proof_data" => :empty },
     "interests" => { "PAN" => :pan, "bank_account_number" => :digits },
     "fees" => { "bank_account_number" => :digits },
-    "kyc_data" => { "PAN" => :pan, "birth_date" => :date, "response" => :empty, "response_data" => :empty },
+    "kyc_data" => { "PAN" => :pan, "birth_date" => :date, "phone" => :digits, "response" => :empty, "response_data" => :empty },
     "aml_reports" => { "PAN" => :pan, "birth_date" => :date, "response_data" => :empty },
     "esign_logs" => { "response_data" => :empty },
     "investors" => { "pan" => :pan },
@@ -65,7 +65,7 @@ class DevPiiScrubber
   AUDITED_TYPES = %w[InvestorKyc IndividualKyc NonIndividualKyc Offer Interest Fee KycData AmlReport Investor Entity
                      CapitalCommitment].freeze
   AUDITED_KEYS = %w[PAN pan bank_account_number birth_date virtual_bank_account pan_card_data address_proof_data
-                    response response_data].freeze
+                    response response_data phone].freeze
 
   BATCH = 1_000
 

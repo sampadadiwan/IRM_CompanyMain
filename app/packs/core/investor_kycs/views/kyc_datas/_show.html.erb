@@ -75,7 +75,7 @@
       </td>
       <td>
         <%= kyc_data.ckyc_number %>
-        <% if kyc_data.ckyc_1_0_record? %>
+        <% if Ckyc.v2? && kyc_data.ckyc_1_0_record? %>
           <span class="badge bg-secondary-lt ms-1" data-bs-toggle="tooltip" title="This record was fetched with Digio's older CKYC API, before CKYC 2.0. Look it up again to refresh it.">Fetched from CKYC 1.0</span>
         <% end %>
       </td>

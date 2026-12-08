@@ -5,6 +5,8 @@ class CkycConsentDownloadJob < ApplicationJob
   queue_as :default
 
   def perform(signed_document_id, notify_user_id = nil)
+    return unless Ckyc.v2? # CKYC 2.0 only (CKYC_VERSION=2); a cron entry left from before still does nothing
+
     signed = Document.find(signed_document_id)
     investor_kyc = signed.owner
     return unless investor_kyc.is_a?(InvestorKyc)

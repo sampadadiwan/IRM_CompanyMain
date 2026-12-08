@@ -4,7 +4,11 @@
     - Failure / no DOB: editable PAN and DOB with Try again (D4, E8, E11), gated by the reuse rule (E5).
     - Support with ?debug=true: Force re-fetch (H7). %>
 <% found = @kra_result[:success] && @kra_data&.full_name.present? %>
-<% review_here = found && !@ckyc_enabled %>
+<% ckyc_v1 = @ckyc_enabled && !Ckyc.v2? %>
+<% ckyc_row = ckyc_v1 ? CkycKraService.new.fetch_ckyc_data(@investor_kyc) : nil %>
+<% ckyc_phone_invalid = ckyc_v1 && (ckyc_row&.phone.blank? || ckyc_row.phone.length != 10) %>
+<%# With no usable mobile there is no CKYC step to come, so KRA's data is reviewed here, as with CKYC off (V9.3.16) %>
+<% review_here = found && (!@ckyc_enabled || ckyc_phone_invalid) %>
 <% can_assign = policy(@investor_kyc).assign_kyc_data? %>
 <% can_retry = !@kra_result[:success] && policy(@investor_kyc).compare_kyc_datas? && !@investor_kyc.verified %>
 <% fill_locked = @investor_kyc.registry_fill_locked_for?(current_user) %>
@@ -107,11 +111,14 @@
     <% end %>
 
     <% if @ckyc_enabled %>
-      <span class="d-inline-block" data-bs-toggle="tooltip"
-            title="Searches CKYC by PAN. CKYC sends an OTP to the investor's registered mobile and email, unless their consent is already on file">
+      <% ckyc_title = if !ckyc_v1 then "Searches CKYC by PAN. CKYC sends an OTP to the investor's registered mobile and email, unless their consent is already on file"
+                      elsif ckyc_phone_invalid then "A 10-digit mobile number is needed for the CKYC OTP. Go back and add it to use CKYC."
+                      else "Searches CKYC and sends an OTP to the investor's mobile"
+                      end %>
+      <span class="d-inline-block" data-bs-toggle="tooltip" title="<%= ckyc_title %>">
         <%= button_to fetch_ckyc_data_investor_kyc_path(id: @investor_kyc.id), method: :get,
-              class: (@kra_result[:success] ? "btn btn-primary" : "btn btn-outline-primary"),
-              data: { turbo: false } do %>
+              class: (@kra_result[:success] && !review_here ? "btn btn-primary" : "btn btn-outline-primary"),
+              disabled: ckyc_phone_invalid, form: { data: { turbo: false, controller: "submit-once" } } do %>
           Continue to CKYC <i class="ti ti-arrow-right"></i>
         <% end %>
       </span>

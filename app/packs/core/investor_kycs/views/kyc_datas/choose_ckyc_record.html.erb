@@ -7,18 +7,18 @@
       <i class="ti ti-info-circle fs-5"></i>
       <div>
         CKYC has <strong><%= candidates.size %> records</strong> for PAN <strong><%= ckyc_data.PAN %></strong>.
-        Pick the one that belongs to this investor — the OTP is sent to the contacts registered on that record.
+        Pick the one that belongs to this investor — the OTP is sent to the <%= ckyc_data.ckyc_v2? ? "contacts" : "mobile" %> registered on that record.
         <div class="small text-muted mt-1">Check the name, father's or spouse's name and age with the investor if you're not sure.</div>
       </div>
     </div>
 
-    <%= form_tag select_ckyc_record_kyc_data_path(ckyc_data, back_to:), method: :put, data: { turbo: false } do %>
+    <%= form_tag select_ckyc_record_kyc_data_path(ckyc_data, back_to:), method: :put, data: { turbo: false, controller: "submit-once" } do %>
       <div class="list-group mb-3" data-testid="ckyc-candidates">
         <% candidates.each_with_index do |candidate, index| %>
           <% photo = candidate["photo"].to_s %>
           <% photo_ok = photo.length > 100 && photo.match?(/\A[A-Za-z0-9+\/=\s]+\z/) %>
-          <label class="list-group-item d-flex gap-3 align-items-center" for="ckyc_number_<%= index %>">
-            <%= radio_button_tag :ckyc_number, candidate["ckyc_number"], candidates.size == 1, id: "ckyc_number_#{index}", class: "form-check-input mt-0", required: true %>
+          <label class="list-group-item d-flex gap-3 align-items-center" for="ckyc_reference_id_<%= index %>">
+            <%= radio_button_tag :ckyc_reference_id, candidate["ckyc_reference_id"], candidates.size == 1, id: "ckyc_reference_id_#{index}", class: "form-check-input mt-0", required: true %>
             <% if photo_ok %>
               <img src="data:image/<%= candidate['image_type'].presence || 'jpeg' %>;base64,<%= photo.gsub(/\s/, '') %>" alt="" class="rounded border" style="width: 48px; height: 48px; object-fit: cover;">
             <% else %>
@@ -29,13 +29,11 @@
               <span class="d-block small text-muted">
                 <% if candidate["fathers_name"].present? %>Father / spouse: <%= candidate["fathers_name"].to_s.squish.titleize %> · <% end %>
                 <% if candidate["age"].present? %>Age <%= candidate["age"] %> · <% end %>
-                <% if candidate["ckyc_reference_id"].present? %>
-                  <% contacts = [("Mobile #{KycData.mask_contact(candidate['mobile_number'])}" if candidate["mobile_number"].present?),
-                                 ("Email #{KycData.mask_contact(candidate['email'])}" if candidate["email"].present?)].compact %>
-                  <%= contacts.presence&.join(" · ") || "No mobile or email on record" %>
-                <% else %>
-                  CKYC no. <%= candidate["masked_ckyc_no"].presence || "••••#{candidate['ckyc_number'].to_s.last(4)}" %>
-                <% end %>
+                <% number = (candidate["masked_ckyc_no"].presence || candidate["ckyc_number"]).to_s %>
+                <% if number.present? %>CKYC no. ••••<%= number.last(4) %> · <% end %>
+                <% contacts = [("Mobile ••••#{candidate['mobile_number'].to_s.last(4)}" if candidate["mobile_number"].present?),
+                               ("Email #{KycData.mask_contact(candidate['email'])}" if candidate["email"].present?)].compact %>
+                <%= contacts.presence&.join(" · ") || (ckyc_data.ckyc_v2? ? "No mobile or email on record" : "No mobile on record") %>
                 <% if candidate["kyc_date"].present? %> · KYC on <%= candidate["kyc_date"] %><% end %>
               </span>
             </span>
@@ -45,7 +43,7 @@
 
       <div class="d-flex flex-wrap gap-2 align-items-center">
         <%= button_tag type: "submit", class: "btn btn-primary" do %>
-          <i class="ti ti-device-mobile-message"></i> Use this record
+          <i class="ti ti-device-mobile-message"></i> <%= ckyc_data.ckyc_v2? ? "Use this record" : "Send OTP to this record" %>
         <% end %>
         <%= link_to back_to, class: "btn btn-outline-secondary", data: { turbo: false } do %>
           <i class="ti ti-arrow-right"></i> Skip for now

@@ -5,6 +5,8 @@ class CkycStatusPollJob < ApplicationJob
   queue_as :default
 
   def perform
+    return unless Ckyc.v2? # CKYC 2.0 only (CKYC_VERSION=2); a cron entry left from before still does nothing
+
     CkycSubmission.due_for_poll.includes(:entity, :ckyc_identity).find_each do |submission|
       poll(submission)
     rescue StandardError => e

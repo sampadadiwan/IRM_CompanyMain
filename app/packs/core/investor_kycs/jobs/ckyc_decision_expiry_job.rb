@@ -5,6 +5,8 @@ class CkycDecisionExpiryJob < ApplicationJob
   queue_as :default
 
   def perform
+    return unless Ckyc.v2? # CKYC 2.0 only (CKYC_VERSION=2); a cron entry left from before still does nothing
+
     CkycSubmission.where(status: "awaiting_decision").where(decision_deadline_on: ...Time.zone.today).find_each do |submission|
       submission.decision_expired!
     rescue StandardError => e

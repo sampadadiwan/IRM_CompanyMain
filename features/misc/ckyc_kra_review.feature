@@ -1,4 +1,3 @@
-@ckyc-http
 Feature: CKYC and KRA - per-field review and step indicator
 
   The compare screen lets the user pick each field (name, permanent and correspondence address) from
@@ -44,7 +43,8 @@ Feature: CKYC and KRA - per-field review and step indicator
     And the KYC has CKYC data with name "CKYC NAME", permanent address "20 CKYC Road" and correspondence address "21 CKYC Lane"
     When I open the CKYC and KRA comparison for the KYC
     And I click the "Select KRA Data" button
-    Then the KYC's name is "Kra Name"
+    Then I should see the message "Investor kyc was successfully updated"
+    And the KYC's name is "Kra Name"
     And the KYC's permanent address is "10 KRA ROAD"
     And the KYC's correspondence address is "11 KRA LANE"
 
@@ -83,5 +83,6 @@ Feature: CKYC and KRA - per-field review and step indicator
     And the KYC has CKYC data with name "CKYC NAME", permanent address "20 CKYC Road" and correspondence address "21 CKYC Lane"
     When I open the CKYC and KRA comparison for the KYC
     And I click the "Select KRA Data" button
-    Then the KYC's custom field "kra_email" is "kra@example.com"
+    Then I should see the message "Investor kyc was successfully updated"
+    And the KYC's custom field "kra_email" is "kra@example.com"
     And the KYC's custom field "ckyc_email" is ""

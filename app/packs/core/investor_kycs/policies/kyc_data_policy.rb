@@ -62,12 +62,13 @@ class KycDataPolicy < ApplicationPolicy
   # CKYC 2.0 consent fallbacks (phase 4). The consent step and the consent form are for whoever may edit
   # the record; the face check is the investor's own (a fund user can't take the investor's live photo,
   # E21). Impersonation is refused in the controller, which can see the session (X27).
+  # Dark unless CKYC_VERSION=2 (restore-ckyc-1-0, X10).
   def ckyc_consent?
-    update?
+    Ckyc.v2? && update?
   end
 
   def send_ckyc_consent_form?
-    update? && !user.curr_role_investor?
+    Ckyc.v2? && update? && !user.curr_role_investor?
   end
 
   def use_ckyc_uploaded_form?
@@ -75,7 +76,7 @@ class KycDataPolicy < ApplicationPolicy
   end
 
   def ckyc_face_auth?
-    update? && user.curr_role_investor? && record.investor_kyc&.investor&.investor_entity_id == user.entity_id
+    Ckyc.v2? && update? && user.curr_role_investor? && record.investor_kyc&.investor&.investor_entity_id == user.entity_id
   end
 
   def new?

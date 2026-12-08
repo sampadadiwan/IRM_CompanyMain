@@ -10,14 +10,17 @@ class CkycKraService
   # fixes the account.
   KRA_ACCOUNT_ERRORS = %w[CREDENTIALS_NOT_CONFIGURED API_DEPRECATED].freeze
   KRA_NOT_CONFIGURED = "Not Configured".freeze
+  CKYC_NOT_SET_UP = "CKYC isn't set up for this fund yet. Continue with KRA data if you have it, or fill the KYC by hand, and ask CapHive support to connect the fund's CKYC service.".freeze
+  CKYC_INDIVIDUALS_ONLY = "CKYC lookup by OTP works only for individuals. Continue with KRA data if you have it, or fill the KYC by hand.".freeze
 
   # Finds this KYC's CKYC row for its PAN. With create: true the row is created if missing, and the
   # phone is brought up to date, so a retry with a corrected mobile reuses the same row.
   # Check the returned row with #fetchable? before making a paid call: a row that failed validation
   # is returned unsaved with its errors.
-  # CKYC 2.0 needs no mobile number (the OTP goes to the record's own contacts); phone is ignored.
+  # CKYC 1.0 sends the OTP to the mobile typed here. CKYC 2.0 needs none (the OTP goes to the record's own
+  # contacts), so there the phone is ignored.
   def fetch_ckyc_data(investor_kyc, phone: nil, create: false)
-    find_or_prepare(investor_kyc, :ckyc, phone: nil, create:)
+    find_or_prepare(investor_kyc, :ckyc, phone: (phone unless Ckyc.v2?), create:)
   end
 
   # Same for KRA, which needs the KYC's date of birth: the row is looked up by PAN only (one KRA row per
@@ -34,13 +37,15 @@ class CkycKraService
 
   REGISTRY_DOWN_MESSAGE = "The %s registry isn't responding right now. Please try again in a few minutes, or continue without it.".freeze
 
-  # ── CKYC 2.0 (via the fund's hosted Digio service; Ckyc::Lookup does the work) ──
-  # Each returns [success, message, request_id]. success with a request_id = an OTP was sent;
-  # success without one = the record was downloaded (consent already on file).
+  # Each CKYC step runs CKYC 1.0 (Digio v1.3, the live one) unless the server runs CKYC 2.0 (Ckyc.v2?,
+  # restore-ckyc-1-0 D2). Each returns [success, message, request_id]. success with a request_id = an OTP
+  # was sent; on 2.0, success without one = the record was downloaded (consent already on file).
 
-  # Step 1: searches by PAN (or reuses a recent search) and opens the download: sends the OTP, or
-  # downloads straight away when the investor's consent is on file. Several records -> MULTIPLE_FOUND.
+  # Step 1: searches by PAN, then sends the OTP (1.0: to the typed mobile; 2.0: to the record's contacts, or
+  # downloads straight away when the investor's consent is on file). Several records -> MULTIPLE_FOUND.
   def search_ckyc_data_and_send_otp(ckyc_data)
+    return search_ckyc_data_and_send_otp_v1(ckyc_data) unless Ckyc.v2?
+
     upgrade_to_ckyc_v2(ckyc_data)
     blocked = not_fetchable_reason(ckyc_data, "CKYC")
     return [false, blocked, nil] if blocked
@@ -48,8 +53,10 @@ class CkycKraService
     ckyc_tuple(Ckyc::Lookup.new(ckyc_data).start)
   end
 
-  # Resend OTP: opens a new download for the same record
+  # Resend OTP: 1.0 asks for another OTP for the chosen record; 2.0 opens a new download for it
   def send_ckyc_otp(ckyc_data)
+    return send_ckyc_otp_v1(ckyc_data) unless Ckyc.v2?
+
     upgrade_to_ckyc_v2(ckyc_data)
     blocked = not_fetchable_reason(ckyc_data, "CKYC")
     return [false, blocked, nil] if blocked
@@ -57,8 +64,9 @@ class CkycKraService
     ckyc_tuple(Ckyc::Lookup.new(ckyc_data).resend)
   end
 
-  # Step 2: downloads the record with the OTP the investor received on their mobile or email
+  # Step 2: downloads the record with the OTP the investor received (2.0: on their mobile or email)
   def get_ckyc_data(otp, ckyc_data, request_id, channel: "MOBILE")
+    return get_ckyc_data_v1(otp, ckyc_data, request_id) unless Ckyc.v2?
     return [false, V1_PENDING_MESSAGE] if ckyc_data.ckyc_v1?
 
     result = Ckyc::Lookup.new(ckyc_data).download_with_otp(otp, request_id:, channel:)
@@ -92,8 +100,10 @@ class CkycKraService
     [false, unexpected_failure(kra_data, "KRA", "download_pan", e)]
   end
 
-  # E7: the user picked one of the records CKYC's search returned; only a reference from that search is accepted
+  # E7: the user picked one of the records CKYC's search returned; only a record from that search is accepted
   def choose_ckyc_record_and_send_otp(ckyc_data, reference_id)
+    return choose_ckyc_record_and_send_otp_v1(ckyc_data, reference_id) unless Ckyc.v2?
+
     # 1.0's search results have no 2.0 reference ids: search again on 2.0
     return search_ckyc_data_and_send_otp(ckyc_data) if ckyc_data.ckyc_v1?
 
@@ -107,13 +117,216 @@ class CkycKraService
 
   private
 
+  # ── CKYC 1.0 (Digio v1.3), restored from before #1980 ──
+
+  # H2 one record -> OTP; H6 several -> MULTIPLE_FOUND, nothing sent; X7/X12 not found; E9 OTP limits first;
+  # E31 company KYCs make no call (CKYC's OTP is only for individuals, D16)
+  def search_ckyc_data_and_send_otp_v1(ckyc_data)
+    return [false, CKYC_INDIVIDUALS_ONLY, nil] if ckyc_data&.investor_kyc&.kyc_type.to_s == "non_individual"
+
+    upgrade_to_ckyc_v1(ckyc_data)
+    blocked = not_fetchable_reason(ckyc_data, "CKYC") || ckyc_data.otp_block_reason
+    return [false, blocked, nil] if blocked
+
+    response = KycVerify.new.search_ckyc(ckyc_data)
+
+    unless response["success"] == true
+      log_ckyc_failure(ckyc_data, response, "Not Found")
+      return [false, ckyc_failure_message(:search, ckyc_data, response), nil]
+    end
+
+    # The document always gives the first match in search_response, and every match in search_results when
+    # there are several. CKYC numbers come masked: records are told apart by their reference id.
+    results = Array(response["search_results"]).select { |result| result.is_a?(Hash) && result["ckyc_reference_id"].present? }
+    if results.size > 1
+      # H6: several CKYC records for one PAN - the user picks one (choose_ckyc_record) before any OTP is sent
+      ckyc_data.update(status: KycData::MULTIPLE_FOUND, external_identifier: nil)
+      return [false, "CKYC has #{results.size} records for PAN #{ckyc_data.PAN}. Choose the investor's record to send the OTP.", nil]
+    end
+
+    reference_id = response.dig("search_response", "ckyc_reference_id").presence || results.first&.dig("ckyc_reference_id")
+    ckyc_data.update(external_identifier: reference_id)
+    request_ckyc_otp_v1(ckyc_data)
+  rescue StandardError => e
+    [false, unexpected_failure(ckyc_data, "CKYC", "search", e), nil]
+  end
+
+  # Resend OTP: on the pending request when there is one (D14), else a new OTP for the stored record.
+  # E9 limits are checked before either paid call.
+  def send_ckyc_otp_v1(ckyc_data)
+    upgrade_to_ckyc_v1(ckyc_data)
+    blocked = not_fetchable_reason(ckyc_data, "CKYC") || ckyc_data.otp_block_reason
+    return [false, blocked, nil] if blocked
+
+    request_id = ckyc_data.pending_otp_request_id
+    request_id ? resend_ckyc_otp_v1(ckyc_data, request_id) : request_ckyc_otp_v1(ckyc_data)
+  rescue StandardError => e
+    [false, unexpected_failure(ckyc_data, "CKYC", "send_otp", e), nil]
+  end
+
+  # get_otp for the record in external_identifier. X4 the mobile isn't the registered one; E26 the record has none.
+  def request_ckyc_otp_v1(ckyc_data)
+    blocked = ckyc_data.otp_block_reason
+    return [false, blocked, nil] if blocked
+
+    response = KycVerify.new.send_otp(ckyc_data)
+
+    unless response["success"] == true && response["request_id"].present?
+      log_ckyc_failure(ckyc_data, response, "Send OTP Failed")
+      return [false, ckyc_failure_message(:send_otp, ckyc_data, response), nil]
+    end
+
+    ckyc_data.record_otp_sent!
+    # The OTP step reads the request id back from the log (it no longer travels in the page address), so make
+    # sure it is there even if the call log didn't capture this response
+    if ckyc_data.pending_otp_request_id != response["request_id"]
+      ckyc_data.log_registry_event({ "step" => "send_otp", "request_id" => response["request_id"] })
+      ckyc_data.persist_call_log!
+    end
+    [true, response["message"], response["request_id"]]
+  end
+
+  # H12 resent on the same request; E29 CKYC refuses more resends (the OTP is cancelled, D15); E30 Digio's own
+  # 90 s rule
+  def resend_ckyc_otp_v1(ckyc_data, request_id)
+    response = KycVerify.new.resend_ckyc_otp(ckyc_data, request_id)
+    text = registry_text(response)
+
+    if text.match?(/re-?sent successfully/i)
+      ckyc_data.record_otp_sent!
+      return [true, "The OTP was sent again to #{ckyc_data.masked_phone}.", request_id]
+    end
+
+    if text.match?(/after 90\s*s/i)
+      # CKYC counts its 90 s from the first OTP of the request, so it can refuse after our own wait has passed
+      seconds = ckyc_data.otp_wait_seconds.positive? ? ckyc_data.otp_wait_seconds : KycData::OTP_RESEND_WAIT.to_i
+      return [false, "An OTP was sent a moment ago. Please wait #{seconds} seconds before requesting another.", nil]
+    end
+
+    cancel_ckyc_otp(ckyc_data) if text.match?(/resend otp exceeded/i)
+    log_ckyc_failure(ckyc_data, response, "Send OTP Failed")
+    [false, ckyc_failure_message(:resend, ckyc_data, response), nil]
+  end
+
+  # H3/H11 right OTP; X5/X6/E27 wrong or expired OTP; E28 too many wrong OTPs cancel it; E10 a download resets the
+  # OTP allowance. Success is the record itself (personal_details), never a missing "success": false.
+  def get_ckyc_data_v1(otp, ckyc_data, request_id)
+    response = KycVerify.new.download_ckyc_response(otp, ckyc_data, request_id)
+
+    unless response["personal_details"].is_a?(Hash)
+      cancel_ckyc_otp(ckyc_data) if registry_text(response).match?(/validation was unsuccessful/i)
+      log_ckyc_failure(ckyc_data, response, "Failed")
+      return [false, ckyc_failure_message(:download, ckyc_data, response)]
+    end
+
+    ckyc_data.update(status: "Success", response: response)
+    # The OTP is used up, so the next fetch starts a fresh OTP allowance
+    ckyc_data.clear_otp_state!
+    [true, "CKYC Data found for PAN: #{ckyc_data.PAN}"]
+  rescue StandardError => e
+    [false, unexpected_failure(ckyc_data, "CKYC", "download", e)]
+  end
+
+  # H6 the chosen record gets the OTP; X2 only a record from the search is accepted
+  def choose_ckyc_record_and_send_otp_v1(ckyc_data, reference_id)
+    chosen = ckyc_data.ckyc_search_candidates.find { |candidate| candidate["ckyc_reference_id"].to_s == reference_id.to_s }
+    return [false, "Please choose one of the CKYC records found for this PAN.", nil] unless chosen
+
+    ckyc_data.update(external_identifier: chosen["ckyc_reference_id"], status: nil)
+    upgrade_to_ckyc_v1(ckyc_data)
+    blocked = not_fetchable_reason(ckyc_data, "CKYC")
+    return [false, blocked, nil] if blocked
+
+    request_ckyc_otp_v1(ckyc_data)
+  rescue StandardError => e
+    [false, unexpected_failure(ckyc_data, "CKYC", "send_otp", e), nil]
+  end
+
+  # D15: CKYC cancelled the pending OTP. It is forgotten (the next send asks for a new one), but the OTP allowance
+  # is not refilled, so cancelled OTPs still count towards the limit.
+  def cancel_ckyc_otp(ckyc_data)
+    ckyc_data.log_registry_event({ "step" => "otp_cancelled" })
+    ckyc_data.persist_call_log!
+  end
+
+  def registry_text(response)
+    [response["error_message"], response["error"], response["message"]].compact_blank.first.to_s
+  end
+
+  # Design ③'s messages. Digio's text is matched on the document's wording, case-insensitively, and kept in
+  # brackets after the message (and in response_data).
+  def ckyc_failure_message(step, ckyc_data, response)
+    text = registry_text(response)
+    message =
+      case step
+      when :search
+        "No CKYC record was found for PAN #{ckyc_data.PAN}. Continue with KRA data if you have it, or fill the KYC by hand."
+      when :send_otp
+        if text.match?(/not registered in the kyc record/i)
+          "This CKYC record has no mobile number, so CKYC can't send an OTP. Continue with KRA data if you have it, or fill the KYC by hand."
+        elsif text.match?(/does not match|auth.?factor|mismatch/i)
+          "#{ckyc_data.masked_phone} isn't the mobile registered with CKYC for this PAN. Ask the investor which number they gave their bank or registry, then change it and try again."
+        else
+          "The OTP could not be sent to #{ckyc_data.masked_phone}. The mobile must be the one registered with CKYC."
+        end
+      when :resend
+        if text.match?(/resend otp exceeded/i)
+          "CKYC won't resend this OTP again. Fetch CKYC data again to get a new OTP."
+        else
+          "The OTP could not be sent again to #{ckyc_data.masked_phone}. Please try again in a few minutes."
+        end
+      when :download
+        case text
+        when /validation was unsuccessful/i
+          "That OTP was entered wrongly too many times, so CKYC cancelled it. Fetch CKYC data again to get a new OTP."
+        when /invalid otp/i
+          left = remaining_attempts(text)
+          "That OTP is not correct#{" (#{left} attempt#{'s' if left != '1'} left)" if left}. Please check it with the investor and try again."
+        when /expir/i
+          "This OTP has expired. Use Resend OTP to get a new one."
+        else
+          "The CKYC record could not be downloaded. Please try again, or use Resend OTP."
+        end
+      end
+    [message, registry_detail(text)].compact_blank.join(" ")
+  end
+
+  # "Invalid OTP entered. Remaining attempts:2" -> "2"
+  def remaining_attempts(text)
+    text[/Remaining attempts\s*[:=]\s*(\d+)/i, 1]
+  end
+
+  # Logs CKYC failure and updates status in the DB
+  def log_ckyc_failure(ckyc_data, response, status)
+    Rails.logger.warn("CKYC failure: kyc_data_id=#{ckyc_data.id} status=#{status} response_keys=#{response.keys.sort.join(',')}")
+    ckyc_data.update(status: status)
+  end
+
+  # E12: a row a CKYC 2.0 lookup prepared (V9.3.17/18) goes back to 1.0. Any 2.0 answer stays on the row: a 2.0
+  # download reads the same way as a 1.0 one (X14), until a 1.0 download replaces it.
+  def switch_to_ckyc_v1(kyc_data)
+    return unless kyc_data.api_version.to_i == 2
+
+    kyc_data.assign_attributes(api_version: 1, external_identifier: nil)
+  end
+
+  # A 1.0 step reached on a row 2.0 prepared (not through find_or_prepare) moves it back first
+  def upgrade_to_ckyc_v1(ckyc_data)
+    return unless ckyc_data&.persisted? && ckyc_data.ckyc_v2?
+
+    switch_to_ckyc_v1(ckyc_data)
+    ckyc_data.save
+  end
+
   def find_or_prepare(investor_kyc, source, phone:, create:)
     pan = KycData.normalize_value_for(:PAN, investor_kyc.PAN)
     kyc_data = investor_kyc.kyc_datas.where(source:, PAN: pan).last
     return kyc_data unless create
 
     kyc_data ||= investor_kyc.kyc_datas.new(entity: investor_kyc.entity, source:, PAN: pan)
-    switch_to_ckyc_v2(kyc_data) if source == :ckyc
+    if source == :ckyc
+      Ckyc.v2? ? switch_to_ckyc_v2(kyc_data) : switch_to_ckyc_v1(kyc_data)
+    end
     kyc_data.birth_date = investor_kyc.birth_date if investor_kyc.birth_date.present?
     kyc_data.phone = phone if phone.present?
     kyc_data.save if kyc_data.new_record? || kyc_data.changed?
@@ -151,7 +364,10 @@ class CkycKraService
     return if fetchable?(kyc_data)
 
     errors = kyc_data&.errors&.full_messages.presence&.to_sentence
-    ["The #{label} check could not be started.", errors || "Please check the PAN#{' and date of birth' if label == 'KRA'}."].join(" ")
+    checks = if label == "KRA" then " and date of birth"
+             elsif !Ckyc.v2? then " and mobile number"
+             end
+    ["The #{label} check could not be started.", errors || "Please check the PAN#{checks}."].join(" ")
   end
 
   def registry_detail(detail, registry = "Registry")
@@ -167,7 +383,10 @@ class CkycKraService
       kyc_data.persist_call_log!
     end
 
-    if error.is_a?(KycVerify::RegistryUnavailable)
+    if error.is_a?(KycVerify::CkycNotSetUp)
+      Rails.logger.warn("#{label} #{step} not set up for KycData #{kyc_data&.id}: #{error.message}")
+      CKYC_NOT_SET_UP
+    elsif error.is_a?(KycVerify::RegistryUnavailable)
       Rails.logger.warn("#{label} #{step} unavailable for KycData #{kyc_data&.id}: #{error.message}")
       kyc_data&.update(status: "Unavailable") if kyc_data&.persisted?
       format(REGISTRY_DOWN_MESSAGE, label)

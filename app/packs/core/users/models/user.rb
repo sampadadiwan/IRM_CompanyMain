@@ -46,6 +46,8 @@ class User < ApplicationRecord
   CKYC_OFFICER_TAG = "CkycOfficer".freeze
   CKYC_OFFICER_KEYS = %w[ckyc_officer_designation ckyc_officer_emp_code ckyc_officer_ckyc_id].freeze
   TAG_SUGGESTIONS = (NOTIFICATION_TAGS + [CKYC_OFFICER_TAG]).freeze
+  # The CkycOfficer tag is offered only where CKYC 2.0 runs (CKYC_VERSION=2, E17)
+  def self.tag_suggestions = Ckyc.v2? ? TAG_SUGGESTIONS : NOTIFICATION_TAGS
   store_accessor :json_fields, *CKYC_OFFICER_KEYS
   before_validation :squish_ckyc_officer_details
   with_options if: :ckyc_officer? do

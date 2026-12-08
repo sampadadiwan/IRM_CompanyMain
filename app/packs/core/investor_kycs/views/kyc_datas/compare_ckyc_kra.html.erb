@@ -5,8 +5,7 @@
 <% can_assign = policy(@investor_kyc).assign_kyc_data? %>
 <%# H6/X7: only an investor whose name/addresses are filled is locked out; fund users may always pick fields %>
 <% disabled = @investor_kyc.registry_fill_locked_for?(current_user) %>
-<%# With CKYC shown the page stays as CKYC 2.0 has it; the KRA-only wording and double-click guard apply only without CKYC %>
-<% once = show_ckyc ? {} : { data: { turbo: false, controller: "submit-once" } } %>
+<% once = { data: { turbo: false, controller: "submit-once" } } %>
 <% disabled_hint = "Name and addresses are already filled on this KYC." %>
 <% back_here = compare_ckyc_kra_kyc_datas_path(investor_kyc_id: @investor_kyc.id) %>
 

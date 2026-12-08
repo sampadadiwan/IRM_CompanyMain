@@ -262,10 +262,11 @@ class InvestorKycPolicy < ApplicationPolicy
     create? && record.entity.permissions.enable_ckyc?
   end
 
+  # CKYC 2.0 predicates below are dark unless CKYC_VERSION=2 (restore-ckyc-1-0, X10).
   # CKYC 2.0 registration details (phase 5): the fund's own team with the KYC update right; never the
   # investor, since the officer and KYC mode are the fund's statements
   def ckyc_details?
-    permissioned_employee?(:investor_kyc_update) && record.entity.permissions.enable_ckyc?
+    Ckyc.v2? && permissioned_employee?(:investor_kyc_update) && record.entity.permissions.enable_ckyc?
   end
 
   def update_ckyc_details?
@@ -275,11 +276,16 @@ class InvestorKycPolicy < ApplicationPolicy
   # CKYC 2.0 register / update / resubmit (design ⑨): fund users who can verify the KYC (X25), never
   # the investor (X28)
   def ckyc_register?
-    user.present? && !user.curr_role_investor? && kyc_approver? && record.entity.permissions.enable_ckyc?
+    Ckyc.v2? && user.present? && !user.curr_role_investor? && kyc_approver? && record.entity.permissions.enable_ckyc?
   end
 
   def ckyc_update?
     ckyc_register?
+  end
+
+  # District list for the CKYC 2.0 address fields (class-level, like index?)
+  def ckyc_districts?
+    Ckyc.v2? && index?
   end
 
   def update?

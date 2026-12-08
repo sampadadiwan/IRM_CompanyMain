@@ -121,7 +121,7 @@
             <%= link_to "Send Status: Verified",
                             investor_kycs_path(filter: true, q: ransack_query_params("submission_status", :eq, "verified")),
                             class: "dropdown-item d-flex align-items-center ti ti-shield-check" %>
-            <% if current_user.entity&.permissions&.enable_ckyc? %>
+            <% if Ckyc.v2? && current_user.entity&.permissions&.enable_ckyc? %>
               <div class="dropdown-divider"></div>
               <%# CKYC 2.0 (H23): verified KYCs whose person isn't in the registry yet %>
               <%= link_to "CKYC: Not registered", investor_kycs_path(filter: true, q: { ckyc_status_eq: "not_registered" }),
@@ -231,7 +231,7 @@
             end
           end
           # CKYC 2.0 column (H27) for funds with CKYC
-          if current_user.curr_role != "investor" && current_user.entity&.permissions&.enable_ckyc?
+          if Ckyc.v2? && current_user.curr_role != "investor" && current_user.entity&.permissions&.enable_ckyc?
             default_columns_map = default_columns_map.merge("CKYC; text-col" => "ckyc_status_label; text-col")
           end
         %>

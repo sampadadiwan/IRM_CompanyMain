@@ -8,7 +8,11 @@ Given('an entity with a fund and an investor exists') do
   @investor.investor_entity.permissions.set(:enable_kycs)
   @investor.investor_entity.save!
   @investor_user.add_role(:investor)
-  # Stub the KRA API call; CKYC 2.0 is faked over HTTP by CkycFake (@ckyc-http, see ckyc_ready_connection)
+  # Stub CKYC/KRA API calls
+  allow_any_instance_of(KycVerify).to receive(:search_ckyc).and_return(JSON.parse(sample_ckyc_search_response))
+  allow_any_instance_of(KycVerify).to receive(:send_otp).and_return(JSON.parse(sample_send_otp_response))
+  allow_any_instance_of(KycVerify).to receive(:download_ckyc_response).and_return(JSON.parse(sample_download_ckyc_response))
+  allow_any_instance_of(KycVerify).to receive(:resend_ckyc_otp).and_return(JSON.parse(sample_resend_otp_response))
   allow_any_instance_of(KycVerify).to receive(:get_kra_pan_response).and_return(JSON.parse(sample_kra_response))
 end
 
@@ -24,6 +28,14 @@ def ckyc_ready_connection(entity)
                                                    api_client_id: "test-app", api_client_secret: "test-secret").tap { |c| c.update_columns(status: "connected") }
 end
 
+CKYC_FUND_SERVICE_URL = "http://ckyc-test.test:1431".freeze
+
+def ckyc_fund_service(entity)
+  ENV["AWS_REGION"] = "ap-south-1"
+  entity.ckyc_connection || CkycConnection.create!(entity:, environment: "live", service_url: CKYC_FUND_SERVICE_URL,
+                                                   api_client_id: "fund-app", api_client_secret: "fund-secret").tap { |c| c.update_columns(status: "connected") }
+end
+
 def ckyc_fake_people
   CKYC_LOOKUP_PEOPLE.each do |pan, reference_id|
     next if ckyc_fake.people.key?(pan)
@@ -34,8 +46,8 @@ end
 
 Given('CKYC is enabled for the entity with a valid FI code') do
   @entity.entity_setting.update(fi_code: 'FI123456')
-  ckyc_ready_connection(@entity)
-  @entity.permissions.set(:enable_ckyc)
+  ckyc_fund_service(@entity)
+  @entity.reload.permissions.set(:enable_ckyc)
   @entity.save!
 end
 
@@ -63,8 +75,7 @@ When('I click the {string} button') do |string|
 end
 
 Then('I should be on the OTP entry page') do
-  expect(page).to have_content("CKYC — Enter OTP")
-  expect(page).to have_content("An OTP has been sent by CKYC")
+  expect(page).to have_content("OTP has been sent to the registered mobile number")
 end
 
 When('I enter a valid OTP') do
@@ -244,8 +255,8 @@ end
 
 Given('CKYC and KRA are enabled for the entity with a valid FI code') do
   @entity.entity_setting.update!(fi_code: 'FI123456', kra_service_provider: "CDSL")
-  ckyc_ready_connection(@entity)
-  @entity.permissions.set(:enable_kra)
+  ckyc_fund_service(@entity)
+  @entity.reload.permissions.set(:enable_kra)
   @entity.permissions.set(:enable_ckyc)
   @entity.save!
 end
@@ -427,132 +438,34 @@ end
   end
 
   def sample_ckyc_search_response
-    {
-      success: true,
-      error_message: "string",
-      search_response: {
-        ckyc_number: Faker::Alphanumeric.alphanumeric(number: 10),
-        masked_ckyc_no: "{CKYC Masked Number for example: XXXXXXXXXX1234}",
-        name: "MR DINESH  RATHORE",
-        fathers_name: "Mr TEJA  RAM RATHORE",
-        age: "30",
-        image_type: "jpg",
-        photo: "{Base64 Value of Image}",
-        kyc_date: "08-04-2017",
-        updated_date: "08-04-2017",
-        remarks: "string",
-        ckyc_prefix: "NORMAL_ACCOUNT"
-      },
-      search_results: [
-        {
-          ckyc_number: Faker::Alphanumeric.alphanumeric(number: 10),
-          masked_ckyc_no: "{CKYC Masked Number for example: XXXXXXXXXX1234}",
-          name: "MR DINESH  RATHORE",
-          fathers_name: "Mr TEJA  RAM RATHORE",
-          age: "30",
-          image_type: "jpg",
-          photo: "{Base64 Value of Image}",
-          kyc_date: "08-04-2017",
-          updated_date: "08-04-2017",
-          remarks: "string",
-          ckyc_prefix: "NORMAL_ACCOUNT"
-        }
-      ]
-    }.to_json
+    ckyc_v1_search_answer(ckyc_v1_record(name: "MR DINESH  RATHORE", mobile: "XXXXXX6045")).to_json
   end
 
   def sample_send_otp_response
-    {
-      success: true,
-      message: "OTP has been sent to the registered mobile number XXXXXX6045",
-      request_id: "123456"
-    }.to_json
+    ckyc_v1_otp_answer(request_id: "RQTQR89WVNH5RAHY", mobile: "8678676045").to_json
+  end
+
+  def sample_resend_otp_response
+    ckyc_v1_resent_answer(mobile_last4: "6045").to_json
   end
 
   def sample_download_ckyc_response
+    address = { line1: "#{Time.zone.now.strftime('%H:%M:%S')} BERA NAVODA", line2: "BER KALAN", line3: "JAITARAN", city: "JAITARAN",
+                dist: "Pali", state: "RJ", country: "IN", pincode: "306302" }
     {
-      success: true,
-      download_response: {
-        personal_details: {
-          ckyc_number: Faker::Alphanumeric.alphanumeric(number: 10),
-          ckyc_reference_id: "{CKYC_REFERENCE_ID}",
-          type: "INDIVIDUAL/CORP/HUF etc",
-          kyc_type: %w[normal ekyc minor].sample, # "normal/ekyc/minor",
-          prefix: "MR",
-          first_name: "DINESH",
-          middle_name: "",
-          last_name: "RATHORE",
-          full_name: "MR DINESH RATHORE",
-          maiden_prefix: "",
-          maiden_first_name: "",
-          maiden_middle_name: "",
-          maiden_last_name: "",
-          maiden_full_name: "",
-          father_spouse_flag: "father/spouse",
-          father_prefix: "Mr",
-          father_first_name: "TEJA",
-          father_middle_name: "",
-          father_last_name: "RAM RATHORE",
-          father_full_name: "Mr TEJA  RAM RATHORE",
-          mother_prefix: "Mrs",
-          mother_first_name: "",
-          mother_middle_name: "",
-          mother_last_name: "",
-          mother_full_name: "",
-          gender: "M",
-          dob: "{}",
-          pan: "{}",
-          perm_address_line1: "#{Time.zone.now.strftime('%H:%M:%S')} BERA NAVODA",
-          perm_address_line2: "BER KALAN",
-          perm_address_line3: "JAITARAN",
-          perm_address_city: "JAITARAN",
-          perm_address_dist: "Pali",
-          perm_address_state: "RJ",
-          perm_address_country: "IN",
-          perm_address_pincode: "306302",
-          perm_current_same: "Y/N",
-          corr_address_line1: "BERA NAVODA",
-          corr_address_line2: "BER KALAN",
-          corr_address_line3: "JAITARAN",
-          corr_address_city: "JAITARAN",
-          corr_address_dist: "Pali",
-          corr_address_state: "RJ",
-          corr_address_country: "IN",
-          corr_address_pincode: "306302",
-          mobile_no: "1234543215",
-          email: "somegoodemail@GMAIL.COM",
-          date: "02-04-2017",
-          place: "Bangalore"
-        },
-        id_details: [
-          {
-            type: "PAN",
-            id_no: "ABCDE1234F",
-            ver_status: true
-          }
-        ],
-        images: [
-          {
-            image_type: "PHOTO",
-            type: "jpg/pdf",
-            data: "{BASE64}"
-          },
-          {
-            image_type: "PAN",
-            type: "jpg/pdf",
-            data: "{BASE64}"
-          },
-          {
-            image_type: "AADHAAR/PASSPORT/VOTER/DL",
-            type: "jpg/pdf",
-            data: "{BASE64}"
-          },
-          {
-            image_type: "SIGNATURE",
-            type: "jpg/pdf",
-            data: "{BASE64}"
-          }
-        ]
-      }
+      ckyc_no: Faker::Number.number(digits: 14).to_s,
+      update_flags: nil,
+      personal_details: {
+        identification_type: "INDIVIDUAL", constitution_type: "Individual", ckyc_number: Faker::Number.number(digits: 14).to_s,
+        account_type: "Normal", prefix: "MR", first_name: "DINESH", middle_name: "", last_name: "RATHORE",
+        full_name: "MR DINESH RATHORE", father_spouse_flag: "Father", father_prefix: "Mr", father_first_name: "TEJA",
+        father_last_name: "RAM RATHORE", gender: "M", dob: "{}", pan: "{}",
+        **address.transform_keys { |k| :"perm_address_#{k}" }, perm_current_same: "N",
+        **address.merge(line1: "BERA NAVODA").transform_keys { |k| :"curr_address_#{k}" },
+        mobile_isd_code: "", mobile_no: "1234543215", email: "somegoodemail@GMAIL.COM", dec_date: "02-04-2017", dec_place: "Bangalore"
+      },
+      id_details: [{ type: "PAN", id_no: "ABCDE1234F", ver_status: "Yes" }],
+      image_details: %w[PHOTO PAN AADHAAR SIGNATURE].map { |type| { reference_id: nil, type:, data: "{BASE64}", extension: "jpg" } },
+      related_person_details: []
     }.to_json
   end

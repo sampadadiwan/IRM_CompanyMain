@@ -11,6 +11,8 @@ class CkycSubmitJob < ApplicationJob
   UNEXPECTED_MESSAGE = "Something went wrong on CapHive's side while sending. CapHive support can see the details.".freeze
 
   def perform(submission_id)
+    return unless Ckyc.v2? # CKYC 2.0 only (CKYC_VERSION=2); a cron entry left from before still does nothing
+
     submission = CkycSubmission.find_by(id: submission_id)
     return unless submission&.status == "waiting_to_send"
 

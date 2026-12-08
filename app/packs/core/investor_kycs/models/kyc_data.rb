@@ -112,15 +112,16 @@ class KycData < ApplicationRecord
   # OTP screen again instead of sending (and paying for) a new OTP
   OTP_PENDING_FOR = 10.minutes
 
-  # The request_id of the OTP sent last, while it is still pending (nil once used or too old).
-  # Read from the send_otp response logged in response_data, whose keys are timestamps.
+  # The request_id of the OTP sent last, while it is still pending (nil once used, too old, or cancelled by
+  # CKYC: an "otp_cancelled" entry newer than it, D15). Read from the send_otp response logged in response_data,
+  # whose keys are timestamps.
   def pending_otp_request_id
     return if otp_sent_at.nil? || otp_sent_at < OTP_PENDING_FOR.ago
 
-    (response_data || {}).sort_by { |at, _| at.to_s }.reverse_each do |_, logged|
-      return logged["request_id"] if logged.is_a?(Hash) && logged["request_id"].present?
+    latest = (response_data || {}).sort_by { |at, _| at.to_s }.reverse_each.map(&:last).find do |logged|
+      logged.is_a?(Hash) && (logged["step"] == "otp_cancelled" || logged["request_id"].present?)
     end
-    nil
+    latest&.dig("request_id").presence
   end
 
   # KRA reuse rule (design ③, D3). A stored KRA answer for the same PAN + DOB is shown again instead of paying
@@ -156,23 +157,20 @@ class KycData < ApplicationRecord
   # CKYC 2.0: the record has no mobile/email, so consent is needed by consent form or face check (phase 4)
   CONSENT_NEEDED = "Consent Needed".freeze
 
-  # The records the last CKYC search returned (from the search response logged in response_data), each with
-  # ckyc_number, masked_ckyc_no, name, fathers_name, age, kyc_date, ... - empty when there was no search
+  # The records the last CKYC search returned, each with ckyc_reference_id (what the OTP is asked for), a masked
+  # ckyc_number / masked_ckyc_no (shown, never sent), name, fathers_name, age, kyc_date, mobile_number (masked), ...
+  # Several matches come in search_results, a single one only in search_response. Empty when there was no search.
   def ckyc_search_candidates
-    # 1.0 logged the search response itself; 2.0 logs { "call", "request", "response" }
+    # 1.0 logs the search answer itself; 2.0 logs { "call", "request", "response" }
     results = (response_data || {}).sort_by { |at, _| at.to_s }.reverse_each.lazy.filter_map do |_, logged|
       next unless logged.is_a?(Hash)
 
-      found = logged["search_results"].is_a?(Array) ? logged["search_results"] : logged.dig("response", "search_results")
-      found if found.is_a?(Array)
+      answer = logged["response"].is_a?(Hash) ? logged["response"] : logged
+      if answer["search_results"].is_a?(Array) then answer["search_results"]
+      elsif answer["search_response"].is_a?(Hash) then [answer["search_response"]]
+      end
     end.first
-    Array(results).filter_map do |result|
-      next unless result.is_a?(Hash)
-
-      # 2.0 searches return a registry reference, not the CKYC number; both are kept under ckyc_number
-      result = result.merge("ckyc_number" => result["ckyc_reference_id"]) if result["ckyc_number"].blank? && result["ckyc_reference_id"].present?
-      result if result["ckyc_number"].present?
-    end
+    Array(results).select { |result| result.is_a?(Hash) && result["ckyc_reference_id"].present? }
   end
 
   # CKYC 2.0: where the pending OTP went, as CKYC masked it ("84******39" -> "84••••39"), from the
