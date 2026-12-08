@@ -193,3 +193,35 @@ tools:
       owner_name: Name of the owning record.
       file_url: Signed URL for the file itself.
       view_link: Relative CapHive URL for the document.
+  check_document_template:
+    kind: detail
+    summary: >-
+      Use it when a Word template or a document generated from one shows placeholder text such as
+      «investor_kyc.PAN», prints a section it should hide, or fails to generate. Runs the Template
+      Check on one template and lists every merge field the merge engine mishandles, with where it is
+      and how to fix it. With record_type and record_id it also says how each condition comes out for
+      that record (Yes / No), and which fields the record does not have — never the record's values.
+    notes:
+      - Provide document_id, or document_name (matched exactly among the templates you may open).
+      - Only Word (.docx) templates are checked; record checks work for CapitalCommitment, InvestorKyc and Fund.
+      - Merge field names in the result may be quoted to the user exactly as returned.
+    params:
+      document_id:
+        type: integer
+        description: The template's document ID.
+      document_name:
+        type: string
+        description: The template's exact name, when the ID is not known.
+      record_type:
+        type: string
+        description: "Optional: CapitalCommitment, InvestorKyc or Fund — the record to check the conditions for."
+      record_id:
+        type: integer
+        description: "Optional: that record's ID."
+    returns:
+      status: clean, problems or unreadable.
+      problems: Each problem — rule, title, field, where (the text before it), fix, stops_generation, auto_fixable.
+      summary: How many value fields, conditions and loops the template has.
+      checked_at: When the result was worked out.
+      record_check: For the record given — conditions (Yes / No), missing fields, loops that are not lists.
+      view_link: Relative CapHive URL of the template.

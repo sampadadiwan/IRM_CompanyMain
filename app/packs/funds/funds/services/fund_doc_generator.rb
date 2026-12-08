@@ -23,6 +23,13 @@ class FundDocGenerator
     end
   end
 
+  # The merge data a fund template is filled with, for the Template Check's record check
+  # (TemplateContextRegistry, add-sablon-template-check card ⑦). prepare_context reads no instance state,
+  # so it runs on an instance that generates nothing.
+  def self.context_for(fund, start_date, end_date)
+    allocate.prepare_context(fund, start_date, end_date)
+  end
+
   def prepare_context(fund, start_date, end_date)
     currency = fund.currency
     capital_commitments_between_dates = in_period(fund.capital_commitments, :commitment_date, start_date, end_date)

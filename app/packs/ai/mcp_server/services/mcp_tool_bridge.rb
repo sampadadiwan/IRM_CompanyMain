@@ -16,10 +16,13 @@ module McpToolBridge
   # @param user [User]
   # @param entity [Entity]
   # @param recorder [#call, nil] called after each call with tool:, summary:, outcome:, reason:
+  # @param keep_terms [Set, nil] the chat's collector for names its answer check must keep (merge field names
+  #   from check_document_template, add-sablon-template-check H11); /mcp passes none
   # @return [Array<RubyLLM::Tool>]
-  def tools_for(user:, entity:, recorder: nil)
+  def tools_for(user:, entity:, recorder: nil, keep_terms: nil)
     # H7, E14 — the tools /mcp would offer this user, no more
-    McpToolRegistry.for(user).map { |klass| Tool.new(klass, { user: user, entity: entity }, recorder) }
+    server_context = { user: user, entity: entity, keep_terms: keep_terms }.compact
+    McpToolRegistry.for(user).map { |klass| Tool.new(klass, server_context, recorder) }
   end
 
   # Keeps an argument summary short: names and values, each value cut to 100 characters (E26).

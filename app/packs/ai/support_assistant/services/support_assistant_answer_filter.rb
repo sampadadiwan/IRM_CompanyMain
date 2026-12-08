@@ -93,14 +93,20 @@ class SupportAssistantAnswerFilter
   CODE_LINK = %r{/(?:app|lib|config|db|spec|features|vendor)/}
   # Stands in for a kept link while rules 4 and 5 run: private-use characters and digits, which no rule matches
   LINK_MARK = /\u{E000}(\d+)\u{E001}/
+  # Stands in for a kept merge-field name (add-sablon-template-check H11, E47)
+  TERM_MARK = /\u{E004}(\d+)\u{E005}/
 
   attr_reader :kinds
 
   # @param secrets [Array<String>] this firm's own key values (X31), compared exactly
   # @param on_secret [#call, nil] called once when a secret was removed (the alert)
-  def initialize(secrets: [], on_secret: nil)
+  # @param keep_terms [Enumerable<String>] names a lookup returned this turn that the answer may show: merge
+  #   field names from check_document_template (add-sablon-template-check H11). Read when the answer is
+  #   checked, so the collection may grow while the turn runs. Any other identifier is still removed (E47).
+  def initialize(secrets: [], on_secret: nil, keep_terms: [])
     @secrets = Array(secrets).compact_blank.select { |value| value.length >= 8 }
     @on_secret = on_secret
+    @keep_terms = keep_terms
     @kinds = []
   end
 
@@ -117,6 +123,9 @@ class SupportAssistantAnswerFilter
 
     # Rules 2, 3 and the server-address rule run on the whole text, links included
     result = remove_secrets(original)
+    # H11 — merge-field names the template lookup returned are set aside next (after the secret rule, so a
+    # secret-shaped name is still removed), so no code or identifier rule cuts them
+    result, terms = set_terms_aside(result)
     result = remove(result, FENCE, "code")
     # X73 — an indented block is code as much as a fenced one
     result = remove_indented_code(result)
@@ -130,6 +139,7 @@ class SupportAssistantAnswerFilter
     result = remove(result, CAMEL_DEFINITION, "identifier")
     IDENTIFIERS.each { |pattern| result = remove(result, pattern, "identifier") }
     result = restore_links(result, links)
+    result = restore_terms(result, terms)
     @kinds.uniq!
 
     # Rule 6 — X32: more than half the words were code
@@ -190,6 +200,26 @@ class SupportAssistantAnswerFilter
   # @return [String] the text with every mark replaced by its link
   def restore_links(text, links)
     text.gsub(LINK_MARK) { links[Regexp.last_match(1).to_i] }
+  end
+
+  # H11 — each kept name, with or without backticks around it, becomes a mark; longest first, so a name is
+  # never cut by a shorter one inside it. Names under 3 characters are not kept (they would match words).
+  def set_terms_aside(text)
+    names = Array(@keep_terms&.to_a).map(&:to_s).select { |name| name.length >= 3 }.uniq.sort_by { |name| -name.length }
+    return [text, []] if names.empty?
+
+    pattern = Regexp.union(names.flat_map { |name| [/`#{Regexp.escape(name)}`/, /(?<![\w.=])#{Regexp.escape(name)}(?!\w)/] })
+    terms = []
+    marked = text.gsub(pattern) do |match|
+      terms << match.delete("`")
+      "\u{E004}#{terms.size - 1}\u{E005}"
+    end
+    [marked, terms]
+  end
+
+  # Kept names come back in code style, as the chat shows field names
+  def restore_terms(text, terms)
+    text.gsub(TERM_MARK) { "`#{terms[Regexp.last_match(1).to_i]}`" }
   end
 
   # X68 — every IPv4 address is removed unless the words just before it say it is a version

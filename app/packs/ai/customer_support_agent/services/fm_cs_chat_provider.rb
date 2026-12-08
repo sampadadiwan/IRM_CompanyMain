@@ -58,6 +58,15 @@ class FmCsChatProvider < BaseChatProvider
   GUIDES_LABEL = "Searching the user guides"
   PAST_LABEL = "Checking your past conversations"
   ESCALATE_LABEL = "Passing this to the support team"
+  # add-sablon-template-check, card ⑧
+  TEMPLATE_CHECK_LABEL = "Checking the template"
+  TEMPLATE_GUIDE_LABEL = "Reading the template guide"
+
+  # The Support Assistant's own guides, loaded on demand with load_skill (document_templates.md)
+  SKILLS_DIR = Rails.root.join("app/packs/ai/customer_support_agent/skills").freeze
+  SKILL_DESCRIPTION = "Load one troubleshooting guide by name. Available: document_templates — how Word " \
+                      "templates are filled in, the merge-field problems the Template Check reports, how to " \
+                      "fix each in Word, and how to answer template questions."
 
   # H1 — answers are written by a job and arrive on the conversation's stream
   def self.runs_in_background?
@@ -118,6 +127,16 @@ class FmCsChatProvider < BaseChatProvider
         question to CapHive support with escalate_to_human. Quote no figures for them, and never say why.
       - Stay on CapHive support. Decline general knowledge, investment advice and anything outside the platform.
 
+      ## Document templates
+      - For a question about a Word template, or about a generated document with placeholder text («…»), a
+        section shown to the wrong investor, missing text, or a "was not generated" message: first call
+        load_skill with skill_name "document_templates" and follow it, then call check_document_template.
+        Do not load that guide for other questions.
+      - Merge field names that check_document_template returned may be shown exactly as returned, in
+        backticks. They are the only code-like names you may show.
+      - You cannot change a template. Give the fixes as steps in Word and say the file is replaced with Edit
+        on the template's page.
+
       ## Linking records
       - When a lookup returns a view_link for a record, make that record's name in your answer a markdown
         link to it, so the user can open the record: [Please send IC details](/tasks/123).
@@ -177,9 +196,11 @@ class FmCsChatProvider < BaseChatProvider
   def tools
     [
       SearchUserGuidesTool.new,
+      # add-sablon-template-check H11 — the document templates guide, on demand
+      LoadSkillTool.new(skills_dir: SKILLS_DIR, description: SKILL_DESCRIPTION),
       SearchPastMessagesTool.new(analyst_id: analyst.id, support_agent_id: support_agent.id),
       EscalateToHumanTool.new(session: chat_session, user: analyst, entity: support_agent.entity),
-      *McpToolBridge.tools_for(user: analyst, entity: support_agent.entity, recorder: read_recorder),
+      *McpToolBridge.tools_for(user: analyst, entity: support_agent.entity, recorder: read_recorder, keep_terms: template_terms),
       *SupportAssistantCodeTool.all(guard: code_guard, recorder: read_recorder)
     ]
   end
@@ -202,6 +223,8 @@ class FmCsChatProvider < BaseChatProvider
     # H35 — the page the question was asked from (SupportAssistantPageRef), or nil
     @page_ref = page_ref
     @progress = []
+    # Names kept by the answer check are this turn's only (the tools and the check share the one set)
+    template_terms.clear
     self
   end
 
@@ -218,8 +241,15 @@ class FmCsChatProvider < BaseChatProvider
   def answer_filter
     @answer_filter ||= SupportAssistantAnswerFilter.new(
       secrets: firm_llm_keys,
-      on_secret: -> { SupportAssistantRead.record_secret_in_answer!(read_context) }
+      on_secret: -> { SupportAssistantRead.record_secret_in_answer!(read_context) },
+      # H11, E47 — merge field names check_document_template returned this turn survive the check
+      keep_terms: template_terms
     )
+  end
+
+  # The merge field names the template lookup returned this turn (filled while the turn runs)
+  def template_terms
+    @template_terms ||= Set.new
   end
 
   # H5, H17 — what the answer was based on, and what the check removed
@@ -246,6 +276,8 @@ class FmCsChatProvider < BaseChatProvider
     when /user_guide/ then GUIDES_LABEL
     when /past_message/ then PAST_LABEL
     when /escalate/ then ESCALATE_LABEL
+    when "check_document_template" then TEMPLATE_CHECK_LABEL
+    when "load_skill" then TEMPLATE_GUIDE_LABEL
     when /\A(?:list|get|explain|search|count|aggregate)_(.+)\z/ then "Looking up #{Regexp.last_match(1).tr('_', ' ')}"
     else "Looking up records"
     end

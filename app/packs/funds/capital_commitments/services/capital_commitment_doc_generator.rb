@@ -21,12 +21,11 @@ class CapitalCommitmentDocGenerator
     end
   end
 
-  private
-
-  def generate(capital_commitment, fund_doc_template_path, fund_doc_template)
-    template = Sablon.template(File.expand_path(fund_doc_template_path))
-
-    context = {
+  # The merge data a commitment template is filled with, images aside (they download files). Shared with the
+  # Template Check's record check (TemplateContextRegistry, add-sablon-template-check card ⑦), so both read
+  # the same names and values.
+  def self.context_for(capital_commitment)
+    {
       date: Time.zone.today.strftime("%d %B %Y"),
       entity: capital_commitment.entity,
       fund: TemplateDecorator.decorate(capital_commitment.fund),
@@ -35,6 +34,14 @@ class CapitalCommitmentDocGenerator
       fund_unit_setting: TemplateDecorator.decorate(capital_commitment.fund_unit_setting),
       capital_remittances: TemplateDecorator.decorate_collection(capital_commitment.capital_remittances.verified.order(:created_at))
     }
+  end
+
+  private
+
+  def generate(capital_commitment, fund_doc_template_path, fund_doc_template)
+    template = Sablon.template(File.expand_path(fund_doc_template_path))
+
+    context = self.class.context_for(capital_commitment)
 
     # Can we have more than one LP signer ?
     add_image(context, :investor_signature, capital_commitment.investor_kyc.signature)

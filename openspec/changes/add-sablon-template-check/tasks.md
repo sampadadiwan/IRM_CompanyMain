@@ -78,27 +78,34 @@
 
 ## 3. Support Assistant: check lookup, record check, guide, answer filter
 
-- [ ] 3.1 Extract `CapitalCommitmentDocGenerator.context_for`, `FundDocGenerator.context_for`,
+- [x] 3.1 Extract `CapitalCommitmentDocGenerator.context_for`, `FundDocGenerator.context_for`,
       `KycDocGenerator.context_for` (generators call them; output unchanged) — verify the existing
       commitment, fund and KYC doc-gen features still pass.
-- [ ] 3.2 `TemplateContextRegistry` + `config/initializers/template_context_registry.rb` — verify
+- [x] 3.2 `TemplateContextRegistry` + `config/initializers/template_context_registry.rb` — verify
       `TemplateContextRegistry.context_for(CapitalCommitment.first)` returns the generator's keys.
-- [ ] 3.3 `TemplateRecordCheck` (segment walk, `while_preventing_writes`, per-field errors, no values
+- [x] 3.3 `TemplateRecordCheck` (segment walk, `while_preventing_writes`, per-field errors, no values
       returned) — verify on dev data that D1234-like data gives `gteq_2` Yes / `gteq_3` No.
-- [ ] 3.4 `document.yml` ontology entry + `CheckDocumentTemplateTool` + `McpToolRegistry` — verify
+- [x] 3.4 `document.yml` ontology entry + `CheckDocumentTemplateTool` + `McpToolRegistry` — verify
       `features/ai/mcp_server/mcp_ontology.feature` stays green.
-- [ ] 3.5 `LoadSkillTool(skills_dir:)`; `customer_support_agent/skills/document_templates.md`;
+- [x] 3.5 `LoadSkillTool(skills_dir:)`; `customer_support_agent/skills/document_templates.md`;
       `FmCsChatProvider` tools + prompt block + progress labels — verify the LP assistant's skill features
       still pass.
-- [ ] 3.6 `SupportAssistantAnswerFilter(keep_terms:)` fed from the two template tools' results this turn —
+- [x] 3.6 `SupportAssistantAnswerFilter(keep_terms:)` fed from the two template tools' results this turn —
       verify `why_answers.feature` still passes.
-- [ ] 3.7 Update `docs/modules/ai/support_assistant.md` (new lookup, guide, filter carve-out) with mermaid.
-- [ ] 3.8 Write `features/ai/support_assistant/template_check.feature` (H11, H12, E43–E48, E55, E57, E58,
+- [x] 3.7 Update `docs/modules/ai/support_assistant.md` (new lookup, guide, filter carve-out) with mermaid.
+- [x] 3.8 Write `features/ai/support_assistant/template_check.feature` (H11, H12, E43–E48, E55, E57, E58,
       X10–X12) and `features/ai/mcp_server/check_document_template.feature` (E56).
-- [ ] 3.9 UI review: chat answers render field names in code style and the problem list readably; compare
+      Done: E56 lives in `features/api/mcp_check_document_template.feature` (bearer-token features go under
+      features/api). E55 (WhatsApp, "no fix action") moves to phase 4, where the fix tool exists.
+- [x] 3.9 UI review: chat answers render field names in code style and the problem list readably; compare
       with an existing Support Assistant answer.
-- [ ] 3.10 N+1 check under Prosopite for the phase 3 features.
-- [ ] 3.11 Run the phase 3 features green before starting phase 4.
+- [x] 3.10 N+1 check under Prosopite for the phase 3 features.
+- [x] 3.11 Run the phase 3 features green before starting phase 4.
+      Done 2026-12-08: template_check.feature 10/10, mcp_check_document_template.feature 1/1; regression set
+      (all support_assistant features, mcp_ontology, mcp_coverage_tools, lp_assistant, generated_document_name,
+      template_check_generation) 210/211, the one failure a focus-timing check in anywhere.feature that passed
+      on rerun. Prosopite: only one-query-per-lookup repeats when a scenario makes two lookups in a turn.
+      3.3's dev-data check is covered by the H12 scenario (ubo_no 2 → gteq_2 Yes, gteq_3 No) instead of dev data.
 
 ## 4. Automatic fix through the Support Assistant
 

@@ -245,7 +245,7 @@ real chat window.
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | E43 | Missing field on record | template with `=investor_kyc.custom_fields.ubo_nmbr` | asked with D1234 | listed "does not exist on this record — prints blank" | SAT: Field missing on the record | ai/support_assistant/template_check.feature |
-| E44 | KYC and fund records | KYC template; fund template | asked with Delta LLP's KYC; with Alpha AIF I | conditions evaluated for each | SAT: Condition value for Delta LLP | ai/support_assistant/template_check.feature |
+| E44 | KYC and fund records | KYC template; fund template | asked with Delta LLP's KYC; with Alpha AIF I | conditions evaluated for each (a KYC is an IndividualKyc / NonIndividualKyc: looked up by its base class) | SAT: KYC and fund records | ai/support_assistant/template_check.feature |
 | E45 | Unsupported record type | call notice template | asked with a capital call | "a record check is not available…"; problems still listed | SAT: Check a template | ai/support_assistant/template_check.feature |
 | E46 | Non-template question | — | Meera asks about a call amount | guide not loaded | SAT: Other question does not load it | ai/support_assistant/template_check.feature |
 | E47 | Other identifier | model answer also names `capital_commitment_doc_generator` | H11 | that name removed; field name kept | SAT: Other identifier still removed | ai/support_assistant/template_check.feature |
@@ -256,8 +256,8 @@ real chat window.
 | E52 | Already clean | `clean.docx` | Meera asks to fix | "This template has no problems to fix"; no copy | SAT: Nothing to fix automatically | ai/support_assistant/template_fix.feature |
 | E53 | Two previews | Meera previews twice | confirms the first | first applies; a later apply of the second is refused (file changed) and re-previews | SAT: File changed since preview | ai/support_assistant/template_fix.feature |
 | E54 | At 14:59 | preview at 14:20:00 | "yes, overwrite" at 14:34:59 | applied | SAT: Confirmed fix | ai/support_assistant/template_fix.feature |
-| E55 | WhatsApp | Meera on WhatsApp | asks to fix | no fix action; explains how to fix and that fixing is in the web chat | SAT: Check a template | ai/support_assistant/template_check.feature |
-| E56 | External AI client | MCP client of Golden Angels | lists tools; calls `check_document_template` | lookup listed and works; no fix tool | SAT: Check a template | ai/mcp_server/check_document_template.feature |
+| E55 | WhatsApp | Meera on WhatsApp | asks to fix | no fix action; explains how to fix and that fixing is in the web chat | (phase 4, with the fix tool) | ai/support_assistant/template_check.feature |
+| E56 | External AI client | MCP client of Golden Angels | lists tools; calls `check_document_template` | lookup listed and works; no fix tool | MCP: External client checks a template | api/mcp_check_document_template.feature |
 | E57 | PDF template | a PDF template | Meera asks to check it | "This is not a Word template; only Word templates are checked" | SAT: Check a template | ai/support_assistant/template_check.feature |
 | E58 | Name matches two | two templates named "FATCA check" (Fund I, Fund II) | asked by name | both listed with fund; asks which | SAT: Check a template | ai/support_assistant/template_check.feature |
 | E61 | Fixer is the uploader | Meera uploaded the template | she fixes it | no bell | SAT: Uploader notified (negative) | ai/support_assistant/template_fix.feature |

@@ -41,6 +41,8 @@ flowchart LR
 | Backfill | `TemplateCheckBackfill`, `lib/tasks/template_checks.rake` | One-off check of every stored Word template. Dry run by default; `EXECUTE=1` stores; `ENTITY_ID` limits it to one entity. |
 | Fixer | `app/packs/core/documents/services/sablon_template_fixer.rb` | Applies the auto-fixable problems to a copy (used by the Support Assistant's fix tool, phase 4). Never changes a word. |
 | Field builder | `app/packs/core/documents/services/docx_field_builder.rb` | The 5-run Word complex field. Shared by the fixer and `DocxWorkspace`. |
+| Merge data registry | `TemplateContextRegistry`, `config/initializers/template_context_registry.rb` | CapitalCommitment, InvestorKyc (by base class) and Fund register their generator's `context_for`, so the record check reads what generation merges. |
+| Record check | `app/packs/core/documents/services/template_record_check.rb` | How each field comes out for one record (Yes / No, missing, not a list, could not be evaluated), inside `while_preventing_writes`, never a value. Used by the Support Assistant's `check_document_template` (see `docs/modules/ai/support_assistant.md` §17). |
 
 ## The rules
 

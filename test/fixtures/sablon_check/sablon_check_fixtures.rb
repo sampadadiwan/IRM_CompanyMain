@@ -122,6 +122,8 @@ module SablonCheckFixtures
                         "{e:if}", "E", "Date: {e:endIf}"],
     "partly_fixable" => ["{=a:if}", "A", "{=a:endIf}", "{#{KYC_IF}:if}", "No end"],
     "missing_field" => ["UBO: {=investor_kyc.custom_fields.ubo_nmbr}"],
+    # E44 — a fund template's condition and value
+    "fund_conditions" => ["{fund.capital_commitments:if(any?)}", "Commitments: {=fund.name}", "{fund.capital_commitments:endIf}"],
     "writer_field" => ["Touched: {=capital_commitment.touch}"],
     "fifty" => (1..50).map { |i| "Field #{i}: {investor_kyc.field_#{i}}" },
     "fifty_one" => (1..51).map { |i| "Field #{i}: {investor_kyc.field_#{i}}" }
