@@ -56,8 +56,13 @@
       `template_check_backfill.feature` (E25, E26), `features/ai/support_agents/template_fix_agent.feature`
       additions (E59, E60), and `features/security/template_check_security.feature` (X5, X6), each scenario
       with its `# <ID> — …` comment and the header linking business-rules.md.
-- [ ] 1.14 UI review: the upload form error box beside `documents/_form`'s existing errors, and the card
+- [x] 1.14 UI review: the upload form error box beside `documents/_form`'s existing errors, and the card
       beside `documents/_fix_me` on `documents/show`; apply the UI self-review checklist.
+      Done 2026-12-08: screenshotted the form error, and the card unchecked / with problems / clean. Fixed: the
+      problem table outgrew the form and the card (long field names never wrapped, so Problem and Fix scrolled out
+      of sight) → fixed layout with column widths, field names wrap; the card's "checked" time now uses the
+      locale default like History beside it. Sample files: public/sample_uploads/template_check/ (11 files,
+      docs/modules/documents/template_check_samples.md) and `rake template_checks:load_samples` (not production).
 - [x] 1.15 N+1 check: `PROSOPITE=1` run of the phase 1 features; read `log/prosopite.log` (truncate first,
       never commit); fix every N+1 in this change's code.
       Done 2026-12-08 in the phase 4 PROSOPITE=1 run (234/234, incl. template_check_upload/rules/drift/backfill/
@@ -74,8 +79,12 @@
 - [x] 2.2 `DocumentGeneratorBase#convert` guard when `doc_template:` given (`TemplateCheck::Stopped`) —
       verify an evergreen order document with `no_end` fails with the plain message.
 - [x] 2.3 Write `features/documents/template_check_generation.feature` (H5–H8, E27–E29, E31–E34, X8).
-- [ ] 2.4 UI review: no screens changed in this phase (toast and email text only — check wording against
+- [x] 2.4 UI review: no screens changed in this phase (toast and email text only — check wording against
       the proposal's Behavior Rules).
+      Done 2026-12-08: stop "'No end' was not generated: the section starting «…» has no end. Open its Template
+      check." and warning "Template '…' has N problems that can put wrong content in documents — open its Template
+      check." match the Behavior Rules (one message per template, problem named, others generate); both are
+      asserted word for word in template_check_generation.feature.
 - [x] 2.5 N+1 check under Prosopite for the phase 2 feature.
       Done 2026-12-08 in the phase 4 PROSOPITE=1 run (234/234, incl. template_check_upload/rules/drift/backfill/
       generation): nothing in upload, generation or backfill; only one query per Support Assistant lookup when

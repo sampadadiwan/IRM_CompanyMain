@@ -19,7 +19,7 @@
       <% else %>
         <span class="badge bg-warning-subtle text-warning fs-3">⚠ <%= pluralize(check.problem_count, "problem") %> found</span>
       <% end %>
-      <span class="text-muted small">checked <%= l(check.created_at, format: :abbr_date_time) %></span>
+      <span class="text-muted small">checked <%= l(check.created_at) %></span>
     </div>
     <% summary = check.summary %>
     <% if check.clean? %>
