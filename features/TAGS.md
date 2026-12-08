@@ -71,13 +71,35 @@ flowchart TB
   F --> X["api/ · security/<br/>(cross-cutting: any area)"]
 ```
 
-`auth/login/` is a folder on purpose: `features/step_definitions/login.rb` uses the real
+`auth/login/` is a folder on purpose: `features/step_definitions/shared/login.rb` uses the real
 sign-in form (not Warden's shortcut) for every scenario under `features/auth/login/`. Put a
 feature there only if the login form itself is under test; other auth features go in `auth/`.
 
 pcuc balances workers by each file's recorded runtime (`--group-by runtime`), not by folder, so
 the layout is for finding things, not for speed. Moving a file does lose its timing (the record
 in `tmp/pcuc_scenario_times.tsv` is keyed by path): rewrite the path there when you move one.
+
+### Step definitions follow the same areas
+
+A step file lives under `features/step_definitions/<area>/`, chosen by **who calls its steps**
+(measured with a Cucumber dry run, 2026-12-08), not by its name:
+
+| Where | When |
+|---|---|
+| `step_definitions/<area>/` | ≥ 60 % of the scenario steps it matches are in features of that area |
+| `features/security/step_definitions/` | ≥ 60 % come from `features/security/` |
+| `step_definitions/api/` | ≥ 60 % come from `features/api/` |
+| `step_definitions/shared/` | no single owner (`login.rb`, `investor.rb`, `access_rights_cache_steps.rb` …) |
+
+Existing topic sub-folders stay inside their area (`ai/cs_agent/`, `ai/support_agents/`,
+`funds/compliance/`, `startups/deal_update_agent_v2/`).
+
+Cucumber loads every `.rb` under `features/` wherever it sits, so a step file can't go missing by
+moving. What a move *can* change is **load order** (alphabetical by path): if two files define the
+same top-level method or constant, the one loaded last wins. Today that happens only for
+`resolve_actor_list` (`core/workflow_instance_steps.rb` and `core/workflow_magic_link_steps.rb`;
+the magic-link one, a superset, wins) and `CRORE_CENTS` (same value in two files). Keep such pairs
+in one folder, or better, define the helper once.
 
 A feature under `features/security/` gets the area it protects plus `@security`
 (e.g. `security/integrations_xero.feature` → `@integrations @security`).

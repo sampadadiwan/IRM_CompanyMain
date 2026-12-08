@@ -137,7 +137,7 @@
 - [x] 4.4 Implement `PriceResolver` (precedence manual > market > cost, policy filter, `Resolution`,
       `MissingPrice`) and route `PortfolioComputations` and `AggregatePortfolioInvestment#fmv_on_date`
       through it, including `with_resolution:` (LLD › Method Contracts `PriceResolver`). Verify
-      `features/funds/portfolio/portfolio.feature` and `aggregate_portfolio_investments.feature` pass unchanged.
+      `features/funds/portfolio/portfolio_*.feature` and `aggregate_portfolio_investments.feature` pass unchanged.
 - [x] 4.5 `PortfolioInvestmentCreate#create_valuation` writes a `cost` row (find_or_initialize by
       source); `Valuation#update_owner` per source (design card ④). Verify E40 in the console.
 - [x] 4.6 Instrument form/import fields (ISIN, ticker, exchange, pricing method, Market badge) and

@@ -7,7 +7,7 @@ Feature: The admin panel's user and access write actions are for super users onl
   form that no longer offers Password, Roles or Entity (Admin::ApplicationController#authorize_resource,
   UserPolicy#admin_update?, InvestorAccessPolicy#admin_create?, UserDashboard::FORM_ATTRIBUTES_EDIT).
   Brief: docs/security/privilege_login_as_signed_links_fixes.md (LA2).
-  People and firms: the two-factor cast (features/step_definitions/two_factor_required_steps.rb) —
+  People and firms: the two-factor cast (features/step_definitions/shared/two_factor_required_steps.rb) —
   Anita (support) and Sam (super) at CapHive; Arjun (employee) at Sahyadri Capital, whose LP is
   Priya Family Office.
 

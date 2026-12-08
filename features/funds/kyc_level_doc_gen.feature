@@ -1,4 +1,4 @@
-@doc_gen @funds @import @notification @slow
+@doc_gen @funds @import @notification
 Feature: KYC level Call and Dist Payment notice generation and notification
 
 

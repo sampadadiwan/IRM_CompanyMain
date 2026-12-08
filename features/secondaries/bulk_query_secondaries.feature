@@ -1,5 +1,5 @@
 # Query budgets for the secondaries pack (round 2 of the bulk-path query work, tmp/query_fixes_round2.md).
-# Counts queries by the line that issued them (features/step_definitions/query_budget_steps.rb).
+# Counts queries by the line that issued them (features/step_definitions/shared/query_budget_steps.rb).
 
 @notification @import @secondaries
 Feature: Secondary sale notifications load their recipients in a fixed number of queries

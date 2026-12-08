@@ -3,7 +3,7 @@
 #   pcuc --tags @notification
 #   pcuc --tags @notification -n 8
 #   pcuc --tags '@notification and not @javascript'     # the fast, browser-free subset
-#   pcuc features/documents/document.feature
+#   pcuc features/documents/document_create.feature
 #   pcuc                                                # whole suite
 #
 # Run from the repo root. To call it as plain `pcuc` / `cuc` / `pcuc-status` from anywhere:

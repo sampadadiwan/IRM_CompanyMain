@@ -1,4 +1,4 @@
-@ckyc-http @kyc @slow
+@ckyc-http @kyc
 Feature: CKYC and KRA - edge and error cases
 
   What the user sees and what is stored when a registry says no, is down, or the inputs change.

@@ -6,7 +6,7 @@ Feature: Support edits only users of firms it is mapped to (PE1)
   CapHive super or support user is edited only by themselves or a super user — never by another
   support user, and never by a client's company admin (UserPolicy#update?, #show?).
   Brief: docs/security/privilege_login_as_signed_links_fixes.md (PE1).
-  People and firms: the two-factor cast (features/step_definitions/two_factor_required_steps.rb) —
+  People and firms: the two-factor cast (features/step_definitions/shared/two_factor_required_steps.rb) —
   Anita (support), Sam (super), Ravi (support) at CapHive; Neha (company admin) and Arjun (employee) at
   Sahyadri Capital; Tara (company admin) at Western Ghats Ventures.
 

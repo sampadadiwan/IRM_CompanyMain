@@ -388,7 +388,7 @@ whichever environment runs them):
       bundle exec cucumber --no-profile --tags @m365_live features/m365_pdf_conversion.feature
       ```
 - [x] `features/documents/doc_gen_m365.feature` — the same Investor Statement and
-      Commitment Agreement flows as `features/documents/doc_gen.feature`,
+      Commitment Agreement flows as `features/documents/doc_gen_commitment_agreements.feature`,
       duplicated with `pdf_conversion_engine=m365` set on the template, so
       the real `DocumentGeneratorBase → M365PdfConversion` path is exercised
       end to end, not just the operation in isolation.

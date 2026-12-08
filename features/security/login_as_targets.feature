@@ -4,7 +4,7 @@ Feature: Login as — who support may become, through either door (LA1, LA3, PE3
   never a CapHive super or support colleague (even one switched into the client firm), never someone
   who switched "Enable support" off, and the sign-in-link door applies the very same rule.
   Brief: docs/security/privilege_login_as_signed_links_fixes.md (LA1, LA3, PE3).
-  People and firms: the two-factor cast (features/step_definitions/two_factor_required_steps.rb).
+  People and firms: the two-factor cast (features/step_definitions/shared/two_factor_required_steps.rb).
 
   Background:
     Given it is "2026-12-02 10:00" in India

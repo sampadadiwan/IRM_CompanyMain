@@ -59,4 +59,4 @@ examples: `openspec/changes/document-storage-sync/`. Firm setup: [SharePoint](sh
 | Connectors and clients | `sharepoint/`, `google_drive/`, `box/` — `*Provider` < `DocumentStorageProvider`, `*Client` < `DocumentStorageClient` |
 | Simulators | `<vendor>/simulator/*` on `DocumentStorageMockApi` and `DocumentStorageSimulatedDrive` (folder tree in the console) |
 | Storage tab | `IntegrationDocumentStorageController`, `document_storage/views/integration_document_storage/` |
-| Features | `features/integrations/document_storage.feature`, `showcase_document_storage.feature`, `security/integrations_document_storage.feature` |
+| Features | `features/integrations/document_storage_*.feature`, `showcase_document_storage.feature`, `security/integrations_document_storage.feature` |

@@ -1,4 +1,4 @@
-# Same document-generation flows as features/documents/doc_gen.feature, but routed through
+# Same document-generation flows as features/documents/doc_gen_*.feature, but routed through
 # M365PdfConversion (Document#pdf_conversion_engine == "m365") instead of the default
 # LibreOffice path. Exercises the real Microsoft Graph API, so it needs live
 # M365_TENANT_ID/M365_CLIENT_ID/M365_CLIENT_SECRET/M365_DRIVE_ID credentials and is

@@ -324,7 +324,7 @@ much they matter.
 ### Test coverage gaps
 - No scenario for **Resend OTP**, **wrong OTP**, **CKYC search not found**, or the **DOB/phone
   change** case in (3).
-- Digio is stubbed with `allow_any_instance_of(KycVerify)` (`features/step_definitions/kyc_data.rb:12`),
+- Digio is stubbed with `allow_any_instance_of(KycVerify)` (`features/step_definitions/kyc/kyc_data.rb:12`),
   so the HTTP layer (`digio_credentials`, date format, headers) is never exercised.
 
 ---
@@ -513,7 +513,7 @@ Setting KRA up for a client, testing it and reading its failures: [kra.md](kra.m
   request is refused.
 - Nobody may change a verified KYC this way (unchanged).
 
-Tests: `features/kyc/kra_lookup.feature`, `features/kyc/kra_lookup_screens.feature`.
+Tests: `features/kyc/kra_lookup_*.feature`, `features/kyc/kra_lookup_screens.feature`.
 
 ---
 

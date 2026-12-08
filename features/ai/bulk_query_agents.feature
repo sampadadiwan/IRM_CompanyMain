@@ -1,6 +1,6 @@
 # Query budgets for the ai-pack agents (round 2 of the bulk-path query work, tmp/query_fixes_round2.md).
 # Each scenario runs the real agent code and counts queries by the line that issued them
-# (features/step_definitions/query_budget_steps.rb).
+# (features/step_definitions/shared/query_budget_steps.rb).
 
 @rack_test @ai
 Feature: AI agents read their data in a fixed number of queries

@@ -1,5 +1,5 @@
 # Query budgets for deal step generation (round 3 of the bulk-path query work, tmp/query_fixes_round3.md).
-# Counts queries by the line that issued them (features/step_definitions/query_budget_steps.rb).
+# Counts queries by the line that issued them (features/step_definitions/shared/query_budget_steps.rb).
 # acts_as_list keeps deal steps numbered by shifting every later step when one is inserted; appending a step after
 # the last one has nothing to shift, so D1/D2 skip that UPDATE there and keep it for inserts among existing steps.
 

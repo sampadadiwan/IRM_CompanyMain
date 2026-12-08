@@ -361,7 +361,7 @@ Both are built (tasks section 15) and tested in `nav_corrections.feature` (8 of 
 
 ### 9.4 Closed-end regression: one failing scenario
 
-`features/funds/distributions/capital_distributions.feature:272` ("An oversized document on a distribution payment
+`features/funds/distributions/capital_distributions_attachment_size.feature:9` ("An oversized document on a distribution payment
 stops every notification") fails: a "Needs your review" journey email is sent. The scenario and the
 distribution journey both come from `main` commits this branch doesn't touch, and it fails on its
 own, so it looks pre-existing — not confirmed on `main` yet.

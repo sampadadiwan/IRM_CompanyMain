@@ -1,4 +1,4 @@
-@ckyc-http @kyc @slow
+@ckyc-http @kyc
 Feature: CKYC and KRA Verification
 
   As an employee or company admin

@@ -109,7 +109,7 @@ correct it if an email bounced or was sent outside the system.
 
 ## Test coverage
 
-`features/funds/capital_calls/capital_call_notify_decoupling.feature` covers the new behavior directly:
+`features/funds/capital_calls/capital_call_notify_decoupling_*.feature` covers the new behavior directly:
 approving alone sends nothing; sending the notification twice doesn't double-email; the sandbox
 warning appears in the confirmation modal when sandbox mode is on; manually editing a remittance's
 `notification_sent` flag flips its button label; and the reminder/payment-notification methods are

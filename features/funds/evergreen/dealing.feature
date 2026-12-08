@@ -1,4 +1,4 @@
-@funds @notification @slow
+@funds @notification
 Feature: Evergreen dealing dates — list, pricing, confirm, roll, carry forward, undo
   Worked examples H16, H17, H18, H21, H26, E6, E21, E22, E23, E24, E25, E26, E33, E34, X17, X20, E102, E103, E105–E110, E346, E208, E209, E210, E221, E222, E223, X56–X62
   — openspec/changes/open-ended-funds/design.md#worked-examples

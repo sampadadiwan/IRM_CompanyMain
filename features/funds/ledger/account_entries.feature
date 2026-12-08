@@ -1,4 +1,4 @@
-@funds @import @notification @slow
+@funds @import @notification
 Feature: Account Entries
   Can run allocation
 

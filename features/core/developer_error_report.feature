@@ -57,4 +57,4 @@ Feature: Developer error emails carry a "who / what / where" report
   @error_report
   Scenario: A handled error reported without a source names the line that reported it
     When code reports an error through ErrorReport without naming a source
-    Then the reported error report shows "Source" as "features/step_definitions/developer_error_report_steps.rb"
+    Then the reported error report shows "Source" as "features/step_definitions/core/developer_error_report_steps.rb"

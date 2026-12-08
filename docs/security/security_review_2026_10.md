@@ -298,7 +298,7 @@ denylist. They will render.
 
 File: `features/security/dashboard_widget_metadata_parse.feature`. Must keep passing:
 `features/core/dashboard_widget_metadata.feature`, `features/funds/dashboard_widgets_import.feature`,
-`features/funds/currency_dropdown_visibility.feature`, `features/funds/lp_portfolio/lp_company_dashboard.feature`.
+`features/funds/currency_dropdown_visibility.feature`, `features/funds/lp_portfolio/lp_company_dashboard_*.feature`.
 
 ---
 
@@ -701,7 +701,7 @@ not moved. A posted `investor_entity_id` is ignored.
 | C5-X | support | relinks in admin panel | saved, cascade runs |
 
 File: `features/security/stakeholder_entity_link.feature`. Must keep passing:
-`features/core/investors.feature` (Investor Entity Update, email-change scenarios),
+`features/core/investors_email_and_entity.feature` (Investor Entity Update, email-change scenarios),
 `features/core/investor_access.feature`.
 
 ---
@@ -873,7 +873,7 @@ filing (`incoming_emails#create`).
 | H2-7, 8 | previous token still listed / deal-ingest address | post | accepted / routed to deal ingest |
 
 File: `features/security/sendgrid_inbound.feature` (the `post_to_sendgrid` step sends the token). Must
-keep passing: `features/integrations/incoming_email.feature`, `features/core/custom_notifications.feature`,
+keep passing: `features/integrations/incoming_email.feature`, `features/core/custom_notifications_*.feature`,
 `features/integrations/outlook_email_matcher.feature`, `features/startups/deals/deal_update_agent_v2.feature`.
 
 ---

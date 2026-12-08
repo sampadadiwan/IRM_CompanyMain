@@ -64,7 +64,7 @@ come from the clash, not from the code. If that happens, delete the affected
 
 ```sh
 pcuc -n 4 features/fund                       # a directory
-pcuc -n 4 features/documents/document.feature      # one file (file:line works too)
+pcuc -n 4 features/documents/document_create.feature      # one file (file:line works too)
 pcuc -n 4 --tags @notification                # by tag
 pcuc -n 4 --tags '@notification and not @javascript'   # fast, browser-free subset
 pcuc -n 4                                     # whole suite
@@ -135,5 +135,5 @@ approximate count from `log/test_N.log` for older runs.
 number so it never shares a DB with another run:
 
 ```sh
-TEST_ENV_NUMBER=$RANDOM cuc features/documents/document.feature
+TEST_ENV_NUMBER=$RANDOM cuc features/documents/document_create.feature
 ```

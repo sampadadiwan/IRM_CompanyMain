@@ -94,7 +94,7 @@ Feature: Resetting the two-factor method
 
   # ── PE2 — support resets only for users of a mapped firm, never for CapHive staff ──
   # Brief: docs/security/privilege_login_as_signed_links_fixes.md (PE2). People and firms: the two-factor
-  # cast (features/step_definitions/two_factor_required_steps.rb); steps in support_user_edit_scope_steps.rb.
+  # cast (features/step_definitions/shared/two_factor_required_steps.rb); steps in support_user_edit_scope_steps.rb.
 
   # PE2-X1 — Edge case: support cannot reset two-factor for a user of a firm they are not mapped to
   Scenario: PE2-X1 Support cannot reset two-factor for a user of an unmapped firm

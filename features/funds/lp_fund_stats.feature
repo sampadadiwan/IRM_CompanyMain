@@ -1,4 +1,4 @@
-@funds @slow
+@funds
 Feature: LP fund page stats cards for calls and distributions
   On the LP fund page, the Calls section shows Called (before fees) / Fees / Collected / Under Verification / Due / Overdue
   cards (verified basis: a payment is collected once the fund verifies it) and the

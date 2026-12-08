@@ -135,7 +135,7 @@ Feature: Presentation Analyst Dashboard
   # ── Run modal — rendering only, never submitted. Submitting it runs the
   #    real Trailblazer pipeline under the :inline job adapter, which makes a
   #    live LLM call (see the @llm-tagged scenarios in
-  #    investor_presentation_analyst_agent.feature) — the sibling Portfolio
+  #    investor_presentation_analyst_agent_*.feature) — the sibling Portfolio
   #    Scoring Dashboard's own suite never submits its run modal for the same
   #    reason, so this dashboard follows that convention rather than adding a
   #    scenario that would need real API keys to pass. ─────────────────────
