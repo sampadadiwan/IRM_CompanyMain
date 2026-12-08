@@ -8,6 +8,13 @@ class KycDocGenerator
   include CurrencyHelper
   include DocumentGeneratorBase
 
+  # The merge data a KYC template is filled with, images aside, for the Template Check's record check
+  # (TemplateContextRegistry, add-sablon-template-check card ⑦). prepare_context reads no instance state,
+  # so it runs on an instance that generates nothing.
+  def self.context_for(investor_kyc, start_date, end_date, fund_id = nil)
+    allocate.send(:prepare_context, investor_kyc, start_date, end_date, fund_id)
+  end
+
   # Parse options to extract fund_id, capital_commitment_id, and file_name
   def parse_options(options)
     fund_id = options[:fund_id]

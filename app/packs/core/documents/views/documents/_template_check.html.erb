@@ -1,0 +1,38 @@
+<%# The Template check card's body: the stored result for the template's current file. Replaced in place
+    by "Check now" and by TemplateCheckJob's broadcast (add-sablon-template-check, card ⑤; H2, H4, J1.1–J1.4).
+    Never runs the check itself (page load reads the stored row only). Locals: document, checking. %>
+<% check = checking ? nil : document.current_template_check %>
+<div id="<%= dom_id(document, :template_check) %>">
+  <% if checking %>
+    <div class="d-flex align-items-center gap-2 text-muted">
+      <span class="spinner-border spinner-border-sm" role="status"></span> Checking…
+    </div>
+  <% elsif check.nil? %>
+    <span class="badge bg-secondary-subtle text-secondary">Not checked yet</span>
+    <div class="text-muted small mt-2">What's next: click Check now to check this template's merge fields.</div>
+  <% else %>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <% if check.clean? %>
+        <span class="badge bg-success-subtle text-success fs-3">✓ No problems found</span>
+      <% elsif check.status == "unreadable" %>
+        <span class="badge bg-warning-subtle text-warning fs-3">⚠ The file could not be checked</span>
+      <% else %>
+        <span class="badge bg-warning-subtle text-warning fs-3">⚠ <%= pluralize(check.problem_count, "problem") %> found</span>
+      <% end %>
+      <span class="text-muted small">checked <%= l(check.created_at) %></span>
+    </div>
+    <% summary = check.summary %>
+    <% if check.clean? %>
+      <div class="text-muted small">
+        <%= pluralize(summary["values"].to_i, "value") %>, <%= pluralize(summary["conditions"].to_i, "condition") %>,
+        <%= pluralize(summary["loops"].to_i, "loop") %>
+      </div>
+    <% else %>
+      <p class="mb-2">Documents from this template may contain wrong or placeholder text.</p>
+      <%= render "documents/template_check_problems", problems: check.problems %>
+      <div class="text-muted small mt-2">
+        What's next: fix the fields in Word and replace the file, or ask the Support Assistant to fix it.
+      </div>
+    <% end %>
+  <% end %>
+</div>

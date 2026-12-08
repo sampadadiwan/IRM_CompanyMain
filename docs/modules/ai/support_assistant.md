@@ -90,6 +90,7 @@ flowchart LR
 14. [Rollout](#14-rollout)
 15. [Open questions](#15-open-questions)
 16. [FAQ](#16-faq)
+17. [Document templates: the Template Check lookup](#17-document-templates-the-template-check-lookup)
 
 ---
 
@@ -510,6 +511,9 @@ Runs on the final answer **before** it is saved or shown.
 | Entity-setting secrets | values of `*_api_key` and similar columns, if a data tool ever returned one | remove, **and alert** |
 | Access explanations | the answer explains roles, permissions, policies or access rights | replace the **whole** answer with the §9.1 fixed reply; log `access_explained` |
 
+- **Kept names (§17):** merge field names that `check_document_template` returned in the *same*
+  turn are set aside before the rules run and come back in code style. Every other identifier is
+  still removed (`keep_terms`, add-sablon-template-check H11, E47).
 - The filter logs *what kind* of thing it removed, never the removed text itself.
 - If more than half the answer would be removed, show *"I couldn't explain this without showing
   internal details. Please contact support."* and log it.
@@ -928,3 +932,135 @@ tools** from §10, which improve their coverage too.
 **Q: What does the GP see if the assistant can't explain something?**
 A plain message suggesting they contact support, and the read log shows what was tried. Nothing
 half-explained with internal details leaks through (E3, E4).
+
+---
+
+## 17. Document templates: the Template Check lookup
+
+Added by OpenSpec `add-sablon-template-check` (phase 3). Design: that change's design.md, cards ⑦ and ⑧.
+The Template Check itself is described in `docs/modules/documents/template_check.md`.
+
+### The idea in one picture
+
+A GP asks "Why did the UBO 3 page print for Delta LLP?". The assistant:
+- loads a troubleshooting guide;
+- checks the template;
+- asks how each condition comes out for that one record;
+- answers with the merge field names, never the investor's values.
+
+```mermaid
+sequenceDiagram
+  participant GP as Meera (chat window)
+  participant M as Model
+  participant G as load_skill
+  participant T as check_document_template
+  participant F as Answer filter
+  GP->>M: Why did the UBO 3 page print for Delta LLP?
+  M->>G: document_templates
+  G-->>M: rules, fixes in Word, how to answer
+  M->>T: document_id, record_type CapitalCommitment, record_id
+  T-->>M: 7 problems; gteq_2 Yes, gteq_3 No (no values)
+  Note over T,F: field names go into keep_terms
+  M->>F: answer naming `=investor_kyc…gteq_3:if`
+  F-->>GP: field name kept; any other identifier removed
+```
+
+### The parts
+
+| Part | File | Job |
+|---|---|---|
+| Guide | `app/packs/ai/customer_support_agent/skills/document_templates.md` | How templates are filled in, the problem table, the record check, how to answer. Loaded only for template questions. |
+| Guide loader | `LoadSkillTool.new(skills_dir:, description:)` | The LP Assistant's tool, pointed at the Support Assistant's own folder with its own description. |
+| Lookup | `CheckDocumentTemplateTool` (`ontology/document.yml` › `check_document_template`) | Finds the template by id or exact name (Pundit), returns the stored check or checks and stores one (source `assistant`). With a record it adds the record check. |
+| Merge data | `TemplateContextRegistry` + `config/initializers/template_context_registry.rb` | CapitalCommitment, InvestorKyc and Fund register the generator's own `context_for`, so the check reads exactly what generation merges. |
+| Record check | `TemplateRecordCheck` | Evaluates each field the way Sablon does, inside `while_preventing_writes`. Returns Yes / No, missing fields, loops that are not lists, and fields that could not be evaluated. Never a value. |
+| Kept names | `SupportAssistantAnswerFilter(keep_terms:)`, `FmCsChatProvider#template_terms` | One `Set` per chat, cleared every turn. The lookup adds field names to it and the filter keeps them. |
+
+### One example, start to finish
+
+- **Data:**
+  - "FATCA check" is the broken staging shape (7 problems).
+  - Delta LLP's KYC has `ubo_no` = 2.
+- **The lookup returns:**
+  - `problem_count: 7`;
+  - `record_check.conditions`: `…compare_ubo_no_gteq_2:if` Yes, `…compare_ubo_no_gteq_3:if` No.
+- **The model answers:**
+  - the UBO 3 condition has a leading `=`, so it is read as a value and the page always prints;
+  - for Delta LLP the condition is No, so once the `=` is removed the page is hidden.
+- **The filter:**
+  - keeps `=investor_kyc.custom_fields.compare_ubo_no_gteq_3:if`, because the lookup returned it;
+  - removes `capital_commitment_doc_generator`, because no lookup returned it (E47).
+
+### Edge cases
+
+| ID | Case | What happens |
+|---|---|---|
+| E43 | The template names a field the record does not have | "does not exist on this record — prints blank" |
+| E45 | The record type has no record check (e.g. CapitalCall) | "A record check is not available…"; problems still listed |
+| E46 | A question that is not about templates | The prompt says not to load the guide |
+| E48 | The template was never checked | The lookup checks it and stores a row; its card shows it |
+| E57 | A PDF template | "This is not a Word template; only Word templates are checked." |
+| E58 | Two templates share the name | Both are listed with their record; the model asks which |
+| X10, X12 | Another firm's template or record | "not found or no access", the same as a missing id |
+| X11 | A field that writes (`=capital_commitment.touch`) | "could not be evaluated"; the record is unchanged |
+
+### The fix (phase 4): preview, then apply
+
+`SupportAssistantFixTemplateTool` (`fix_document_template`) is the assistant's only write. It is offered in the
+web chat only (D8, E55) — never on WhatsApp, never over MCP.
+
+```mermaid
+sequenceDiagram
+  actor M as Meera
+  participant A as Model
+  participant T as fix_document_template
+  participant X as SablonTemplateFixer
+  participant F as Answer filter
+  M->>A: fix the FATCA check template
+  A->>T: preview(document_id)
+  T->>X: fix a scratch copy (nothing saved)
+  X-->>T: 6 changes, 55 = 55 words
+  T-->>A: reference (signed, 15 min) + changes
+  T->>F: overwrite warning (app-written)
+  F-->>M: answer + warning, word for word
+  M->>A: yes, overwrite   (next turn)
+  A->>T: apply(reference)
+  T->>T: same user, chat, file; not this turn; nonce unused
+  T->>T: one transaction: lock, before-fix copy, fixed file, check row with nonce
+  T-->>A: changes, links, problems left
+  Note over T: after commit: bell to the uploader (TemplateFixedNotifier)
+```
+
+| Control | Where | Worked example |
+|---|---|---|
+| The warning never depends on the model | The tool pushes it to `FmCsChatProvider#answer_notices`; `SupportAssistantAnswerFilter(append:)` adds it under the answer after every rule | H13 |
+| May edit the template | `McpRecordLookup` (visible) + `DocumentPolicy#update?`, at preview **and** apply | X13, X15 |
+| Same user, chat, template, file | Reference payload vs the turn's user, chat session, document id, current file id | X14, X17 |
+| Not in the preview's turn | Payload `request_id` ≠ this turn's | X19 |
+| 15 minutes, once | `message_verifier(:template_fix)` expiry; `template_checks.fix_nonce` unique | E54, X16, X20 |
+| No word changes | The fixer's word gate (per split and for the whole file) | X9 |
+| Old file kept | A `Document` that is not a template, no owner tag, no `from_template` (so it never counts as generated); linked by `template_checks.before_fix_document_id` | H14, H16 |
+
+- Files go straight to permanent storage (`attach(…, storage: :store)`), so the stored check's `file_id` is
+  the final one; if the transaction fails, the uploaded files are deleted and the template is unchanged.
+- Every call is in `SupportAssistantRead` (tool `fix_document_template`, reasons such as `expired`,
+  `file_changed`, `same_turn`, `already_applied`).
+
+### FAQ
+
+**Q: Can the assistant change a template?**
+Only through `fix_document_template`, only in the web chat, only for problems the fixer can fix without changing a
+word, and only after the user replies "yes, overwrite" to the app's own warning in a later turn.
+
+**Q: Why does the record check never return values?**
+The answer may name a field, but an investor's data (PAN, UBO names, amounts) must not reach the model's answer for a
+"why" question. Yes / No is enough to explain which section shows.
+
+**Q: Why are field names allowed when every other identifier is removed?**
+A merge field name is what the GP types into Word, not internal code. Only names the lookup returned in the same turn
+are kept, so a model cannot slip a class or column name through by calling it a field.
+
+**Q: Do external MCP clients get this lookup?**
+Yes. `check_document_template` is in `McpToolRegistry`, behind the documents area. Clients get the same result, without
+the answer filter (they get no code tools either).
+

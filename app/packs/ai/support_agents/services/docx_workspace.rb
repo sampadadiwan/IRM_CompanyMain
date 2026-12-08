@@ -33,17 +33,19 @@ class DocxWorkspace
   class InvalidPart < StandardError; end
 
   # Sablon's actual FieldHandlers (sablon/processor/document/field_handlers.rb):
-  # InsertionHandler (^=), ConditionalHandler (:if/:elsif|:elseIf/:else/:endIf),
+  # InsertionHandler (^=), ConditionalHandler (:if/:elsif|:elsIf/:else/:endIf - not :elseIf),
   # EachLoopHandler (:each(item)/:endEach). Notably there is NO ':unless' —
   # an LLM asked to hide a block when a condition is false will readily invent
   # one (confirmed live: it produced 'expr:unless'/'expr:endUnless', which no
   # handler claims, so Sablon leaves the field's cached display text — the
   # literal "«...»" — sitting untouched in the generated document, and the
   # "hidden" block still renders unconditionally). Reject anything that isn't
-  # a real Sablon operation up front instead of only catching it at render time.
-  VALID_SABLON_TAIL = /:(if|elsif|elseIf|else|endIf|each\([^)]+\)|endEach)\z/
+  # a real Sablon operation up front instead of only catching it at render time. The rules live in
+  # SablonTemplateCheck (add-sablon-template-check, design D13) - one keyword list for every caller.
 
   attr_reader :dir, :change_log, :initial_paragraph_counts, :content_check
+  # The Template Check of the saved draft (E60), set by save_as_new_document!
+  attr_reader :draft_template_check
 
   def initialize(document)
     @document = document
@@ -548,7 +550,11 @@ class DocxWorkspace
     # rest of Document.create!'s kwargs override any of these slice carries over.
     settings = @document.attributes.slice("download", "printing", "force_esign_order", "display_on_page")
 
-    Document.create!(
+    # E60 — the draft is checked like any template, but saved even with problems: it is for review,
+    # and its result is shown in the Fix Me panel and on the draft's own Template check card
+    @draft_template_check = SablonTemplateCheck.call_file(final_path)
+
+    draft = Document.create!(
       **settings,
       name: "#{@document.name} #{name_suffix}",
       entity: @document.entity,
@@ -568,8 +574,11 @@ class DocxWorkspace
       orignal: true,
       user: @document.user,
       from_template: @document,
-      file: File.open(final_path, "rb")
+      file: File.open(final_path, "rb"),
+      skip_template_check: true
     )
+    TemplateCheck.record!(draft, @draft_template_check, source: "upload", user: @document.user)
+    draft
   end
 
   def cleanup!
@@ -672,45 +681,25 @@ class DocxWorkspace
     [best_start, best_len]
   end
 
+  # E59 — the Template Check's rules 1–3 for one expression: no "=" on a block field, only keywords the
+  # engine accepts (:elsif, not :elseIf; no :unless), and a value field starts with "="
   def validate_sablon_expression!(expression)
-    return if expression.start_with?("=") || expression.match?(VALID_SABLON_TAIL)
+    problem = SablonTemplateCheck.expression_problem(expression)
+    return unless problem
 
+    reason = problem.rule == 1 ? "block fields never start with \"=\"" : problem.title.downcase
     raise ArgumentError,
-          "Invalid Sablon expression #{expression.inspect}. A standalone merge-field paragraph must be " \
-          "either a value insertion ('=expr') or end with one of Sablon's real operations: ':if', " \
-          "':elsif', ':elseIf', ':else', ':endIf', ':each(item)', ':endEach'. There is no ':unless' in " \
-          "Sablon — an unrecognized operation is NOT stripped at render time, it prints as literal " \
-          "garbage text and the enclosed block still renders unconditionally. To show a block only when " \
-          "a condition is false, use the negated boolean with ':if' (e.g. 'foo.non_individual?:if' ... " \
-          "':endIf'), or 'X:if' ... 'X:else' ... ':endIf'."
+          "Invalid Sablon expression #{expression.inspect}: #{reason}. #{problem.fix}. A standalone merge-field " \
+          "paragraph is either a value insertion ('=expr') or ends with one of Sablon's real operations: " \
+          "#{SablonTemplateCheck::KEYWORDS.join(', ')}. There is no ':unless' in Sablon - an unrecognized " \
+          "operation prints as literal text and the enclosed block still renders unconditionally. To show a " \
+          "block only when a condition is false, use the negated boolean with ':if', or 'X:if' ... 'X:else' ... 'X:endIf'."
   end
 
-  # Builds the 5-run Word complex-field sequence (begin/instrText/separate/
-  # display/end) as sibling <w:r> nodes bound to `doc` — the exact structure
-  # Word itself uses for its own «=...» merge fields, and the only form
-  # Sablon's ComplexField parser (lib/sablon/parser/mail_merge.rb) recognizes.
+  # The 5-run Word complex-field sequence (begin/instrText/separate/display/end), bound to `doc` -
+  # built by DocxFieldBuilder, shared with SablonTemplateFixer
   def merge_field_runs(doc, expression, display_text)
-    begin_run = Nokogiri::XML::Node.new("w:r", doc)
-    begin_run.add_child(Nokogiri::XML::Node.new("w:fldChar", doc).tap { |n| n["w:fldCharType"] = "begin" })
-
-    instr_run = Nokogiri::XML::Node.new("w:r", doc)
-    instr_text = Nokogiri::XML::Node.new("w:instrText", doc)
-    instr_text["xml:space"] = "preserve"
-    instr_text.content = " MERGEFIELD  #{expression}  \\* MERGEFORMAT "
-    instr_run.add_child(instr_text)
-
-    separate_run = Nokogiri::XML::Node.new("w:r", doc)
-    separate_run.add_child(Nokogiri::XML::Node.new("w:fldChar", doc).tap { |n| n["w:fldCharType"] = "separate" })
-
-    display_run = Nokogiri::XML::Node.new("w:r", doc)
-    t = Nokogiri::XML::Node.new("w:t", doc)
-    t.content = display_text
-    display_run.add_child(t)
-
-    end_run = Nokogiri::XML::Node.new("w:r", doc)
-    end_run.add_child(Nokogiri::XML::Node.new("w:fldChar", doc).tap { |n| n["w:fldCharType"] = "end" })
-
-    [begin_run, instr_run, separate_run, display_run, end_run]
+    DocxFieldBuilder.runs(doc, expression, display_text)
   end
 
   def validate_part!(part_name)

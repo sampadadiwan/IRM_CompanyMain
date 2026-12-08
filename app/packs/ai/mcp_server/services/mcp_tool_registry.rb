@@ -64,6 +64,7 @@ module McpToolRegistry
     ListLedgerJournalsTool
     ListFinancialStatementsTool
     GetStatementChecksTool
+    CheckDocumentTemplateTool
   ].freeze
 
   module_function

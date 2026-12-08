@@ -55,6 +55,8 @@ class ScriptedLlm
       return Struct.new(:content).new(@script.answer) if @tools.empty?
 
       @script.calls.each do |name, args|
+        # Arguments known only when the call is made (a fix reference a preview returned, even in this turn)
+        args = args.call if args.respond_to?(:call)
         call = Struct.new(:name, :arguments).new(name, args)
         @hooks.each { |hook| hook.call(call) }
         tool = @tools.find { |candidate| candidate.name == name }

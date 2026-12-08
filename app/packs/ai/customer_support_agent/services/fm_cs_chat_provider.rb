@@ -58,6 +58,17 @@ class FmCsChatProvider < BaseChatProvider
   GUIDES_LABEL = "Searching the user guides"
   PAST_LABEL = "Checking your past conversations"
   ESCALATE_LABEL = "Passing this to the support team"
+  # add-sablon-template-check, card ⑧
+  TEMPLATE_CHECK_LABEL = "Checking the template"
+  TEMPLATE_GUIDE_LABEL = "Reading the template guide"
+  FIX_PREVIEW_LABEL = "Preparing the fix"
+  FIX_APPLY_LABEL = "Fixing the template"
+
+  # The Support Assistant's own guides, loaded on demand with load_skill (document_templates.md)
+  SKILLS_DIR = Rails.root.join("app/packs/ai/customer_support_agent/skills").freeze
+  SKILL_DESCRIPTION = "Load one troubleshooting guide by name. Available: document_templates — how Word " \
+                      "templates are filled in, the merge-field problems the Template Check reports, how to " \
+                      "fix each in Word, and how to answer template questions."
 
   # H1 — answers are written by a job and arrive on the conversation's stream
   def self.runs_in_background?
@@ -118,6 +129,15 @@ class FmCsChatProvider < BaseChatProvider
         question to CapHive support with escalate_to_human. Quote no figures for them, and never say why.
       - Stay on CapHive support. Decline general knowledge, investment advice and anything outside the platform.
 
+      ## Document templates
+      - For a question about a Word template, or about a generated document with placeholder text («…»), a
+        section shown to the wrong investor, missing text, or a "was not generated" message: first call
+        load_skill with skill_name "document_templates" and follow it, then call check_document_template.
+        Do not load that guide for other questions.
+      - Merge field names that check_document_template returned may be shown exactly as returned, in
+        backticks. They are the only code-like names you may show.
+      #{template_fix_prompt}
+
       ## Linking records
       - When a lookup returns a view_link for a record, make that record's name in your answer a markdown
         link to it, so the user can open the record: [Please send IC details](/tasks/123).
@@ -177,10 +197,14 @@ class FmCsChatProvider < BaseChatProvider
   def tools
     [
       SearchUserGuidesTool.new,
+      # add-sablon-template-check H11 — the document templates guide, on demand
+      LoadSkillTool.new(skills_dir: SKILLS_DIR, description: SKILL_DESCRIPTION),
       SearchPastMessagesTool.new(analyst_id: analyst.id, support_agent_id: support_agent.id),
       EscalateToHumanTool.new(session: chat_session, user: analyst, entity: support_agent.entity),
-      *McpToolBridge.tools_for(user: analyst, entity: support_agent.entity, recorder: read_recorder),
-      *SupportAssistantCodeTool.all(guard: code_guard, recorder: read_recorder)
+      *McpToolBridge.tools_for(user: analyst, entity: support_agent.entity, recorder: read_recorder, keep_terms: template_terms),
+      *SupportAssistantCodeTool.all(guard: code_guard, recorder: read_recorder),
+      # add-sablon-template-check D8, E55 — the only write, in the web chat only (never WhatsApp or MCP)
+      *template_fix_tool
     ]
   end
 
@@ -202,12 +226,16 @@ class FmCsChatProvider < BaseChatProvider
     # H35 — the page the question was asked from (SupportAssistantPageRef), or nil
     @page_ref = page_ref
     @progress = []
+    # Names kept by the answer check, and the app's notices under the answer, are this turn's only (the
+    # tools and the check share the one set and list)
+    template_terms.clear
+    answer_notices.clear
     self
   end
 
   # H4 — a fixed label per kind of lookup, added once each in the order they happen
   def on_tool_call(tool_call)
-    label = progress_label(tool_call.name.to_s)
+    label = progress_label(tool_call.name.to_s, tool_call.arguments)
     return if label.nil? || progress.last == label
 
     progress << label
@@ -218,8 +246,22 @@ class FmCsChatProvider < BaseChatProvider
   def answer_filter
     @answer_filter ||= SupportAssistantAnswerFilter.new(
       secrets: firm_llm_keys,
-      on_secret: -> { SupportAssistantRead.record_secret_in_answer!(read_context) }
+      on_secret: -> { SupportAssistantRead.record_secret_in_answer!(read_context) },
+      # H11, E47 — merge field names check_document_template returned this turn survive the check
+      keep_terms: template_terms,
+      # H13 — the fix preview's overwrite warning, shown under the answer word for word
+      append: answer_notices
     )
+  end
+
+  # App-written text shown under this turn's answer, as written (the fix preview's overwrite warning)
+  def answer_notices
+    @answer_notices ||= []
+  end
+
+  # The merge field names the template lookup returned this turn (filled while the turn runs)
+  def template_terms
+    @template_terms ||= Set.new
   end
 
   # H5, H17 — what the answer was based on, and what the check removed
@@ -240,12 +282,18 @@ class FmCsChatProvider < BaseChatProvider
   end
 
   # @return [String, nil]
-  def progress_label(tool_name)
+  def progress_label(tool_name, arguments = nil)
     case tool_name
+    # The fix's two steps read differently (add-sablon-template-check card ⑧)
+    when "fix_document_template"
+      mode = arguments.to_h.transform_keys(&:to_s)["mode"].to_s
+      mode == "apply" ? FIX_APPLY_LABEL : FIX_PREVIEW_LABEL
     when "search_code", "read_code", "find_definition", "list_code_dir" then CODE_LABEL
     when /user_guide/ then GUIDES_LABEL
     when /past_message/ then PAST_LABEL
     when /escalate/ then ESCALATE_LABEL
+    when "check_document_template" then TEMPLATE_CHECK_LABEL
+    when "load_skill" then TEMPLATE_GUIDE_LABEL
     when /\A(?:list|get|explain|search|count|aggregate)_(.+)\z/ then "Looking up #{Regexp.last_match(1).tr('_', ' ')}"
     else "Looking up records"
     end
@@ -291,6 +339,35 @@ class FmCsChatProvider < BaseChatProvider
       support_agent: support_agent,
       analyst: analyst
     ).order(updated_at: :desc).first
+  end
+
+  # D8, E55 — the fix tool, in the web chat only
+  def template_fix_tool
+    return [] unless channel == "web"
+
+    [SupportAssistantFixTemplateTool.new(user: analyst, session: chat_session, request_id: @request_id,
+                                         recorder: read_recorder, keep_terms: template_terms, notices: answer_notices)]
+  end
+
+  # The fix rules (card ⑧): preview only when asked, apply only after "yes, overwrite" in the next message
+  def template_fix_prompt
+    if channel == "web"
+      <<~PROMPT.strip
+        - When check_document_template lists problems with auto_fixable true, offer to fix them: say "say 'fix it'".
+        - Call fix_document_template with mode "preview" only when the user asks you to fix the template. The app
+          shows the overwrite warning under your answer: do not repeat it; ask the user to read it and reply
+          "yes, overwrite".
+        - Call mode "apply" with the preview's reference only when the user's next message says "yes, overwrite".
+          Never call apply in the same turn as preview. If the user says anything else, do not apply and say
+          "OK, I've left the template as it is."
+        - If apply is refused as expired or because the file changed, call preview again.
+        - After apply, say what changed, link the template and the before-fix copy, list any problems left for a
+          person, and tell the user to regenerate documents that were made from the old file.
+      PROMPT
+    else
+      "- You cannot change a template here. Give the fixes as steps in Word, and say the automatic fix is " \
+        "available in the Support Assistant in the web app."
+    end
   end
 
   def whatsapp_formatting_prompt

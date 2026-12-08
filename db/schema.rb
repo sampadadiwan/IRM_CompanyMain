@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -2285,6 +2285,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
     t.index ["entity_id"], name: "index_documents_on_entity_id"
     t.index ["folder_id"], name: "index_documents_on_folder_id"
     t.index ["form_type_id"], name: "index_documents_on_form_type_id"
+    t.index ["from_template_id"], name: "index_documents_on_from_template_id"
     t.index ["owner_tag", "created_at"], name: "index_documents_on_owner_tag_and_created_at"
     t.index ["owner_type", "owner_id"], name: "index_documents_on_owner"
     t.index ["provider_doc_id"], name: "index_documents_on_provider_doc_id"
@@ -5941,6 +5942,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
     t.index ["template_authoring_run_id", "normalised_text"], name: "idx_tb_unique_text_per_run", unique: true
     t.index ["template_authoring_run_id", "review_status"], name: "idx_tb_on_run_and_review_status"
     t.index ["template_authoring_run_id"], name: "idx_tb_on_run"
+  end
+
+  create_table "template_checks", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "document_id", null: false
+    t.string "file_id", null: false
+    t.string "status", limit: 12, null: false
+    t.integer "problem_count", default: 0, null: false
+    t.integer "stop_count", default: 0, null: false
+    t.integer "auto_fixable_count", default: 0, null: false
+    t.json "result"
+    t.string "source", limit: 12, null: false
+    t.bigint "user_id"
+    t.bigint "before_fix_document_id"
+    t.string "fix_nonce", limit: 36
+    t.datetime "created_at", null: false
+    t.index ["before_fix_document_id"], name: "index_template_checks_on_before_fix_document_id"
+    t.index ["document_id", "file_id", "created_at"], name: "index_template_checks_on_doc_file_created"
+    t.index ["entity_id"], name: "index_template_checks_on_entity_id"
+    t.index ["fix_nonce"], name: "index_template_checks_on_fix_nonce", unique: true
+    t.index ["user_id"], name: "index_template_checks_on_user_id"
   end
 
   create_table "ticker_feeds", force: :cascade do |t|

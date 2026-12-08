@@ -21,7 +21,8 @@ class DocxInsertMergeFieldTool < RubyLLM::Tool
               "conditional, so both render unconditionally and duplicate the " \
               "numbering. The expression must not contain spaces, and must be a " \
               "REAL Sablon operation: '=expr' (value), or expr ending in ':if', " \
-              "':elsif', ':elseIf', ':else', ':endIf', ':each(item)', or ':endEach'. " \
+              "':elsif', ':else', ':endIf', ':each(item)', or ':endEach' - never ':elseIf', and a block " \
+              "field never starts with '='. " \
               "Sablon has NO ':unless' — to show a block only when a condition is " \
               "false, wrap it with the negated boolean's ':if' (e.g. " \
               "'foo.non_individual?:if' ... ':endIf'), never invent an ':unless' " \

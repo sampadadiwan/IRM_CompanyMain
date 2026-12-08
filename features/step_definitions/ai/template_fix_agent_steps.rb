@@ -85,3 +85,31 @@ Then('the fix should report a passing content check') do
   expect(content_check.dig("word_count", "original")).to eq(content_check.dig("word_count", "fixed"))
   expect(content_check["word_for_word_match"]).to be(true)
 end
+
+# E60 — a template saved without the Template Check (as before the release), from a named fixture in
+# test/fixtures/sablon_check/sablon_check_fixtures.rb
+Given('the fund has a commitment template stored before the Template Check, made from {string}') do |fixture|
+  require Rails.root.join("test/fixtures/sablon_check/sablon_check_fixtures").to_s
+  path = SablonCheckFixtures.write(fixture, Dir.mktmpdir("fix-me-fixture-"))
+  @template_document = Document.create!(entity: @entity, owner: @fund, folder: @fund.document_folder, user: @user,
+                                        owner_tag: "Commitment Template", name: "Fixture #{fixture}", template: true,
+                                        file: File.open(path, "rb"), skip_template_check: true)
+end
+
+# E59 — the call DocxInsertMergeFieldTool makes, on the Background's template
+When('the Fix Me workspace inserts the merge field {string} into the template') do |expression|
+  workspace = DocxWorkspace.new(@template_document)
+  @fix_me_insert_error = nil
+  begin
+    workspace.insert_merge_field_paragraph!("word/document.xml", 0, position: "after", expression:, display_text: "«#{expression}»")
+  rescue ArgumentError => e
+    @fix_me_insert_error = e
+  ensure
+    workspace.cleanup!
+  end
+end
+
+Then('the insert is refused with {string}') do |message|
+  expect(@fix_me_insert_error).to be_present
+  expect(@fix_me_insert_error.message).to include(message)
+end

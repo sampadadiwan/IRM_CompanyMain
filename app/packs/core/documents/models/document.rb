@@ -172,6 +172,9 @@ class Document < ApplicationRecord
   after_initialize :init
 
   include FileUploader::Attachment(:file)
+  # Word templates are checked against the merge engine's rules on upload/replace (after the file
+  # attachment, so its promotion has run when the result is stored). add-sablon-template-check, card ①.
+  include TemplateCheckable
 
   after_create_commit :after_create_commit_callbacks
 

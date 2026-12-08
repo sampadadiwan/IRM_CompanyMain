@@ -1,0 +1,37 @@
+<%# The Template Check's problem rows - shared by the template form's error box and the Template check card
+    (add-sablon-template-check, card ⑤). Locals: problems (hashes with string keys, as stored). At most 50
+    rows (E5, E6). Every value is escaped: template text is data (E8). %>
+<% shown = problems.first(50) %>
+<%# Fixed layout: the field names are long single words, so without it the table outgrows the card and the
+    Problem and Fix columns scroll out of sight %>
+<div class="table-responsive">
+  <table class="table table-sm align-middle mb-0" id="template_check_problems" style="table-layout: fixed">
+    <thead>
+      <tr>
+        <th style="width:4%">#</th>
+        <th style="width:22%" data-bs-toggle="tooltip" data-bs-container="body" title="The text just before the field in the template, so you can find it in Word">Where <i class="ti ti-info-circle text-muted"></i></th>
+        <th style="width:26%" data-bs-toggle="tooltip" data-bs-container="body" title="The merge field as written in the template. In Word, Alt+F9 shows field codes">Field <i class="ti ti-info-circle text-muted"></i></th>
+        <th style="width:20%" data-bs-toggle="tooltip" data-bs-container="body" title="Which rule of the merge engine the field breaks">Problem <i class="ti ti-info-circle text-muted"></i></th>
+        <th style="width:28%" data-bs-toggle="tooltip" data-bs-container="body" title="What to change in Word. Stops generation: no document is made from this template until it is fixed">Fix <i class="ti ti-info-circle text-muted"></i></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% shown.each_with_index do |problem, i| %>
+        <tr>
+          <td><%= i + 1 %></td>
+          <td class="text-break"><%= problem["where"] %></td>
+          <td><code class="text-break"><%= problem["field"] %></code></td>
+          <td><%= problem["title"] %></td>
+          <td>
+            <%= problem["fix"] %>
+            <% if problem["stops_generation"] %><span class="badge bg-danger-subtle text-danger ms-1">Stops generation</span><% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<% if problems.size > shown.size %>
+  <% more = problems.size - shown.size %>
+  <div class="text-muted small mt-1">…and <%= more %> more <%= "problem".pluralize(more) %></div>
+<% end %>
