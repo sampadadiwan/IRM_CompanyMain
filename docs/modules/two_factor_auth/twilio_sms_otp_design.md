@@ -572,7 +572,7 @@ No backfill and no migration of existing users: everyone stays on their current 
 
 Cucumber only, per project convention — no RSpec.
 
-Because the code is TOTP, tests read the expected value straight off the user record with `current_otp`, exactly as `features/step_definitions/two_factor_steps.rb` does for WhatsApp. There is no need to intercept the message body.
+Because the code is TOTP, tests read the expected value straight off the user record with `current_otp`, exactly as `features/step_definitions/auth/two_factor_steps.rb` does for WhatsApp. There is no need to intercept the message body.
 
 - A `@stub-twilio` tag mirroring the existing `@stub-whatsapp`, stubbing the HTTP call and recording what would have been sent.
 - Enrollment: happy path, invalid code, and the SMS option hidden when the stored number is blank, unparseable, a landline, or outside the allowlist — one scenario per reason.

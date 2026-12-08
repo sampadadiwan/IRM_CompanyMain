@@ -137,11 +137,11 @@ The agent-to-item link lives on `agent_ingested_emails` via a polymorphic `filed
 | File | Purpose |
 |------|---------|
 | `features/startups/deals/deal_update_agent_v2.feature` | 14 scenarios — happy path, security drops, warehouse, resolution, address management |
-| `features/step_definitions/deal_update_agent_v2/setup_steps.rb` | Before/After hooks, LLM stub, fixture setup |
-| `features/step_definitions/deal_update_agent_v2/authentication_steps.rb` | Webhook simulation, drop assertions |
-| `features/step_definitions/deal_update_agent_v2/processing_steps.rb` | LLM stubbing, job execution, Note/Task assertions |
-| `features/step_definitions/deal_update_agent_v2/warehouse_steps.rb` | Warehouse preconditions, resolve/discard assertions |
-| `features/step_definitions/deal_update_agent_v2/address_steps.rb` | Address generation, custom address editing assertions |
+| `features/step_definitions/startups/deal_update_agent_v2/setup_steps.rb` | Before/After hooks, LLM stub, fixture setup |
+| `features/step_definitions/startups/deal_update_agent_v2/authentication_steps.rb` | Webhook simulation, drop assertions |
+| `features/step_definitions/startups/deal_update_agent_v2/processing_steps.rb` | LLM stubbing, job execution, Note/Task assertions |
+| `features/step_definitions/startups/deal_update_agent_v2/warehouse_steps.rb` | Warehouse preconditions, resolve/discard assertions |
+| `features/step_definitions/startups/deal_update_agent_v2/address_steps.rb` | Address generation, custom address editing assertions |
 
 ---
 

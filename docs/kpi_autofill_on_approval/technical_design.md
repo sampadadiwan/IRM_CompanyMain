@@ -318,7 +318,7 @@ All three bugs are **pre-existing on main** — not caused by the approval featu
 | `app/packs/startups/kpis/models/concerns/kpi_cumulative.rb` | Modified | Tag-aware queries, tag-scoped process_cumulative_kpi, forward fill YTD per month, quarterly fallback, mapping backfill |
 | `app/packs/startups/kpis/controllers/kpis_controller.rb` | Modified | Approval flash messages |
 | `features/startups/kpi_autofill_on_approval.feature` | New | 4 cucumber scenarios |
-| `features/step_definitions/kpi_autofill_on_approval_steps.rb` | New | Step definitions |
+| `features/step_definitions/startups/kpi_autofill_on_approval_steps.rb` | New | Step definitions |
 
 ---
 

@@ -71,7 +71,7 @@ This test validates:
 **Result:** 17 steps passed ✓
 
 ### Step Definitions
-**File:** [features/step_definitions/deal_step_tasks_steps.rb](../../../features/step_definitions/deal_step_tasks_steps.rb)
+**File:** [features/step_definitions/startups/deal_step_tasks_steps.rb](../../../features/step_definitions/startups/deal_step_tasks_steps.rb)
 
 - **When I try to change the activity … from the grid**: Simulates read-only user clicking activity badge and attempting status change
 - **Then no deal activity patch request should be sent**: Verifies fetch spy intercepted zero PATCH calls

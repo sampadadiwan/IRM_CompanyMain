@@ -20,7 +20,7 @@ This design has two core properties:
 | [app/packs/ai/lp_assistant/tools/document_url_tool.rb](../../app/packs/ai/lp_assistant/tools/document_url_tool.rb) | Resolves a `document_id` into a signed S3 URL after re-verifying access. |
 | [app/packs/ai/lp_assistant/skills/*.md](../../app/packs/ai/lp_assistant/skills/) | Per-domain runtime skills loaded on demand by the LLM. |
 | [features/ai/lp_assistant/lp_assistant.feature](../../features/ai/lp_assistant/lp_assistant.feature) | Cucumber coverage for tools and scope guards. |
-| [features/step_definitions/lp_assistant_steps.rb](../../features/step_definitions/lp_assistant_steps.rb) | Step definitions for the above. |
+| [features/step_definitions/shared/lp_assistant_steps.rb](../../features/step_definitions/shared/lp_assistant_steps.rb) | Step definitions for the above. |
 
 ## Single-entity access design
 

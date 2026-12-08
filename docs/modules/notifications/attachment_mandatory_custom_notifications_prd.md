@@ -92,7 +92,7 @@ sequenceDiagram
 - Update `custom_notifications_controller.rb` strong params.
 
 ## 9. Test Plan (Cucumber only — no RSpec)
-Extend `features/funds/commitments/fund_commitment_adhoc_notification.feature` / `features/step_definitions/fund.rb`:
+Extend `features/funds/commitments/fund_commitment_adhoc_notification.feature` / `features/step_definitions/funds/fund.rb`:
 - Mandatory attachment present for all recipients → notification sends normally to everyone.
 - Mandatory attachment missing for one investor among several → that investor is skipped; others still receive the email.
 - Batch summary email is delivered to the triggering admin, listing the skipped investor(s) and reason, once all recipient jobs in the batch complete.

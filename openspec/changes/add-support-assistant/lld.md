@@ -65,7 +65,7 @@
 | ③ | `app/packs/ai/support_agents/services/chat_providers/base_chat_provider.rb` | Modified | hooks with no-op defaults |
 | ③ | `app/packs/ai/support_agents/services/generic_chat_agent.rb` | Modified | `user_message_saved:` path; call `turn_context`, `answer_filter`, `message_metadata` |
 | ③ | `app/packs/ai/customer_support_agent/services/fm_cs_chat_provider.rb` | Modified | tools, brief, cap 25, hooks, suggestions |
-| ③ | `features/ai/customer_support_agent/fm_user_chat.feature`, `features/step_definitions/cs_agent/fm_user_chat_steps.rb` | Modified | "data-specific question" expects a data tool instead of `FmRunQueryTool` |
+| ③ | `features/ai/customer_support_agent/fm_user_chat.feature`, `features/step_definitions/ai/cs_agent/fm_user_chat_steps.rb` | Modified | "data-specific question" expects a data tool instead of `FmRunQueryTool` |
 | ④ Data tools | `app/packs/ai/mcp_server/services/mcp_tool_registry.rb` | New | `.for(user)` (moved list + 11 new) |
 | ④ | `app/packs/ai/mcp_server/services/mcp_tool_bridge.rb` | New | `.tools_for(user:, entity:, recorder:)` |
 | ④ | `app/packs/ai/mcp_server/tools/{list_investors,list_investor_kycs,list_notifications,list_email_bounces,list_allocation_runs,list_fund_formulas}_tool.rb` | New (P1) | ontology-bound tools |
@@ -358,9 +358,9 @@ hand per the local-migrate drift note; reversible (`drop_table`).
 | `…/answers.feature`, `why_answers.feature` | scripted LLM; clock stub for E6 | capital_commitment, allocation_run | `Given the assistant will call:` (table of tool + args), `And then answer:` (docstring) |
 | `…/data_tools.feature` | scripted LLM | — | `Then the assistant was offered the user's MCP tools` |
 | `…/code_tools.feature`, `code_copy.feature` | `test/fixtures/support_assistant_code/` tree; `SUPPORT_ASSISTANT_CODE_DIR` → tmp per worker | — | `Given the code copy "test0001" is built from the fixture tree` |
-| `…/answer_check.feature` | scripted final answers | — | reuse answer-layout steps from `features/step_definitions/ai_chat_steps.rb` |
+| `…/answer_check.feature` | scripted final answers | — | reuse answer-layout steps from `features/step_definitions/ai/ai_chat_steps.rb` |
 | `…/read_log.feature` | — | — | `Then the read log for that answer has {n} rows` |
-| `…/unchanged_chats.feature` | existing LP/console stubs | — | reuse `features/step_definitions/cs_agent/*`, LP steps |
+| `…/unchanged_chats.feature` | existing LP/console stubs | — | reuse `features/step_definitions/ai/cs_agent/*`, LP steps |
 | `features/api/mcp_coverage_tools.feature` | bearer token helper (existing MCP features) | approval, workflow_instance, import_upload, email_bounce_event | `When the client calls "{tool}" with:` |
 | `features/security/support_assistant_isolation.feature` | Blue Peak tenant | — | style of `tenant_isolation_batch1.feature` |
 

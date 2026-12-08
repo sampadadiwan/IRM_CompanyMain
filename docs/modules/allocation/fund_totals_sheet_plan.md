@@ -18,7 +18,7 @@ names. Background is in
 - The detail pivot is built only when a folio, entry name or entry type is chosen
   (`explicit_filters?`): a pivot of every name against every folio in a run is unreadable.
 - Tests are `features/funds/fund_totals_tie_out.feature` +
-  `features/step_definitions/fund_totals_tie_out.rb`.
+  `features/step_definitions/funds/fund_totals_tie_out.rb`.
 
 ## What is being built
 
@@ -184,7 +184,7 @@ New `features/fund/fund_totals_sheet.feature` and
 `features/step_definitions/fund_totals_sheet_steps.rb`. Reuse the Background and the
 "finished allocation run" / "the run produced …" steps from
 `features/funds/ledger/allocation_run_checker.feature` and
-`features/step_definitions/allocation_run_checker.rb`.
+`features/step_definitions/funds/allocation_run_checker.rb`.
 
 - the sheet lists one row per entry name with the sum of the folio entries
 - a result that exists only at fund level still gets a row

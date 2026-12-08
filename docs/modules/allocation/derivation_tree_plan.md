@@ -210,7 +210,7 @@ does). Aggregate in SQL; do not load all folios.
 New `features/fund/derivation_tree.feature` and
 `features/step_definitions/derivation_tree_steps.rb`. Reuse the Background and run/entry steps
 from `features/funds/ledger/allocation_run_checker.feature` and
-`features/step_definitions/allocation_run_checker.rb`. Entries can be created directly with a
+`features/step_definitions/funds/allocation_run_checker.rb`. Entries can be created directly with a
 hand-written `explanation`; you do not need to run the engine.
 
 Scanner (no browser, in the style of `features/ai/mcp_server/mcp_ontology.feature`), as a

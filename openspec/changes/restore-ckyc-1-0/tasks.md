@@ -29,7 +29,7 @@
       `ckyc_kra_errors.feature`, `ckyc_kra_followups.feature`, `ckyc_kra_review.feature` from `e430d8ae01^`, keeping
       KRA phase 1's scenarios and steps; their #1980 versions tagged `@ckyc-v2` and commented beside them; restore
       `fake_registry` and the `sample_*` fixtures; move #1980 bodies of same-text steps into
-      `features/step_definitions/ckyc_2_shared_steps.rb`, commented. Add the ID comments. Verify:
+      `features/step_definitions/kyc/ckyc_2_shared_steps.rb`, commented. Add the ID comments. Verify:
       `bundle exec cucumber --dry-run features/kyc/ckyc_kra*.feature` shows no undefined or ambiguous step.
 - [x] 1.4 Restore `KycVerify` 1.0 calls verbatim (LLD Restore Map › `kyc_verify.rb`; D2). Verify:
       `git diff e430d8ae01^ -- app/packs/core/investor_kycs/services/kyc_verify.rb` shows no 1.0 difference.
@@ -60,7 +60,7 @@
       initializer boots with the names missing in Redis.
 - [x] 1.11 Write `features/security/ckyc_2_0_dark.feature` (H1, E1, E2, E3, E14–E19, E24, X10, X11) and the
       phase-1 rows of `features/kyc/ckyc_1_0_lookup.feature` (H4, E4, E6, E7, E8, E12, E13, X7, X8), with steps in
-      `features/step_definitions/ckyc_1_0_steps.rb` (check both step file names are new first); headers link to
+      `features/step_definitions/shared/ckyc_1_0_steps.rb` (check both step file names are new first); headers link to
       business-rules.md.
 - [x] 1.12 UI review: new KYC form, KRA step, OTP screen, choose page and CKYC data form beside the same screens at
       tag V9.3.16 (design *Screen standards*: "itself before #1980"); KYC page and list without 2.0 parts. Fix

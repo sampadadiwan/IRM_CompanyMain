@@ -30,7 +30,7 @@
       step uses the number. Verify: grep shows no `WhatsappInbox.send(:lock_key, …id)`.
 - [x] 1.6 Write `features/ai/whatsapp_assistant_trust.feature` (header links design.md#worked-examples) with
       H1, E1, E6, E7, E13, E14, each with its `# <ID> — …` comment; steps in
-      `features/step_definitions/whatsapp_assistant_trust_steps.rb` reusing the Phase 1 helpers.
+      `features/step_definitions/ai/whatsapp_assistant_trust_steps.rb` reusing the Phase 1 helpers.
 - [x] 1.7 UI review: no screens changed in this phase.
 - [x] 1.8 N+1 check: `PROSOPITE=1 TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/whatsapp_assistant_trust.feature`;
       truncate `log/prosopite.log` first, fix every N+1 in this change's code, never commit the log.

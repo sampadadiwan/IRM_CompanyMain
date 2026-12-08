@@ -29,7 +29,7 @@ It is interpreted by **two independent, drifting implementations**:
 
 - `Kpi#determine_rag_status_from_rules` (`app/packs/startups/kpis/models/kpi.rb:145-174`) —
   meant to persist `Kpi#rag_status`, comparing against any tagged report. **Its only caller
-  anywhere in the codebase is a Cucumber step** (`features/step_definitions/kpi.rb:173`) — there
+  anywhere in the codebase is a Cucumber step** (`features/step_definitions/startups/kpi.rb:173`) — there
   is no controller action, job, or callback that runs it in the live product. This write path is
   effectively dead.
 - `KpiWorkbookReader#plausibility_checks` (`app/packs/startups/kpis/services/kpi_workbook_reader.rb:1002-1021`)

@@ -435,7 +435,7 @@ Two established ways to deal with this, both already in the codebase:
    only if click-through is flaky for your wizard.
 
 2. **Switch to Classic mode first, if your wizard has the toggle from §4** — this is what
-   `features/step_definitions/custom_notification_ui.rb`'s shared navigation step does:
+   `features/step_definitions/core/custom_notification_ui.rb`'s shared navigation step does:
 
    ```ruby
    When('I click {string} in the new notification dropdown') do |option|

@@ -489,7 +489,7 @@ than this feature correctly finds no checks in scope.
 ## Tests (Cucumber)
 
 `features/funds/ledger/allocation_run_checks.feature` (steps in
-`features/step_definitions/allocation_run_checks_steps.rb`; it reuses the allocation run checker's
+`features/step_definitions/funds/allocation_run_checks_steps.rb`; it reuses the allocation run checker's
 steps and cleanup hook):
 
 - **Formulas:** checks need no entry type; `generate_ytd_qtly`/`roll_up` are rejected; entry

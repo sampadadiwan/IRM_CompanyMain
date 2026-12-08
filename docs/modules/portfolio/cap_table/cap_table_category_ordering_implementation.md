@@ -46,7 +46,7 @@ Created comprehensive documentation covering:
 ### 3. Test Coverage
 **Files Created:**
 - `features/startups/captable_category_ordering.feature` - 6 test scenarios
-- Step definitions in `features/step_definitions/investment.rb`
+- Step definitions in `features/step_definitions/startups/investment.rb`
 
 **Test Scenarios:**
 1. Default ordering by quantity (descending)
@@ -223,6 +223,6 @@ Potential improvements for future versions:
 - Widget wrapper: `app/packs/startups/investments/views/investments/widgets/_captable.html.erb`
 - Documentation: `docs/cap_table_configuration.md`
 - Tests: `features/startups/captable_category_ordering.feature`
-- Test steps: `features/step_definitions/investment.rb`
+- Test steps: `features/step_definitions/startups/investment.rb`
 - Column visibility tests: `features/startups/captable_quantity_columns.feature`
 - Original cap table tests: `features/startups/captable.feature`

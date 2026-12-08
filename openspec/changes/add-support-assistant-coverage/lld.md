@@ -298,7 +298,7 @@ N/A — no third-party call.
 | `features/security/list_scope_fixes.feature` | Playwright, signed-in users | `:task`, `:note`, `:dealing_date` | "{user} was assigned a task at Blue Peak" |
 | `features/ai/mcp_server/mcp_ontology.feature` | test ontology dir for X1–X3 | — | "a catalogue entry without an area" |
 
-- New step file: `features/step_definitions/mcp_domain_tools_steps.rb`; grep step text first (dry-run misses
+- New step file: `features/step_definitions/api/mcp_domain_tools_steps.rb`; grep step text first (dry-run misses
   ambiguous steps).
 - Runs: `TEST_ENV_NUMBER=$RANDOM pcuc -n 4`, in the background, no code edits while running.
 

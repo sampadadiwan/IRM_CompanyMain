@@ -709,7 +709,7 @@ git commit -m "feat: add SendOtpToWhatsappJob for WhatsApp OTP delivery"
 
 **Files:**
 - Create: `features/auth/login/two_factor_enrollment.feature`
-- Create: `features/step_definitions/two_factor_steps.rb`
+- Create: `features/step_definitions/auth/two_factor_steps.rb`
 
 - [ ] **Step 1: Create the enrollment feature file**
 
@@ -751,7 +751,7 @@ Feature: Two-Factor Authentication Enrollment
 - [ ] **Step 2: Create step definitions for 2FA**
 
 ```ruby
-# features/step_definitions/two_factor_steps.rb
+# features/step_definitions/auth/two_factor_steps.rb
 Given("the user has two-factor authentication enabled but not configured") do
   @user.update!(two_factor_enabled: true)
   # otp_secret is nil — will be generated on enrollment page
@@ -810,7 +810,7 @@ Expected: All scenarios pass.
 
 ```bash
 git add features/auth/login/two_factor_enrollment.feature \
-       features/step_definitions/two_factor_steps.rb
+       features/step_definitions/auth/two_factor_steps.rb
 git commit -m "test: add Cucumber tests for 2FA enrollment"
 ```
 
@@ -820,7 +820,7 @@ git commit -m "test: add Cucumber tests for 2FA enrollment"
 
 **Files:**
 - Create: `features/auth/login/two_factor_verification.feature`
-- Modify: `features/step_definitions/two_factor_steps.rb`
+- Modify: `features/step_definitions/auth/two_factor_steps.rb`
 
 - [ ] **Step 1: Create the verification feature file**
 
@@ -883,7 +883,7 @@ Feature: Two-Factor Authentication Verification
 
 - [ ] **Step 2: Add step definitions**
 
-Append to `features/step_definitions/two_factor_steps.rb`:
+Append to `features/step_definitions/auth/two_factor_steps.rb`:
 
 ```ruby
 Then("I should be on the 2FA verification page") do
@@ -930,7 +930,7 @@ Expected: All scenarios pass.
 
 ```bash
 git add features/auth/login/two_factor_verification.feature \
-       features/step_definitions/two_factor_steps.rb
+       features/step_definitions/auth/two_factor_steps.rb
 git commit -m "test: add Cucumber tests for 2FA verification with password login"
 ```
 
@@ -940,7 +940,7 @@ git commit -m "test: add Cucumber tests for 2FA verification with password login
 
 **Files:**
 - Create: `features/auth/login/two_factor_magic_link.feature`
-- Modify: `features/step_definitions/two_factor_steps.rb`
+- Modify: `features/step_definitions/auth/two_factor_steps.rb`
 
 - [ ] **Step 1: Create the magic link + 2FA feature file**
 
@@ -998,7 +998,7 @@ git commit -m "test: add Cucumber tests for 2FA with magic link"
 
 **Files:**
 - Create: `features/auth/login/two_factor_backup_codes.feature`
-- Modify: `features/step_definitions/two_factor_steps.rb`
+- Modify: `features/step_definitions/auth/two_factor_steps.rb`
 
 - [ ] **Step 1: Create the backup codes feature file**
 
@@ -1037,7 +1037,7 @@ Feature: Two-Factor Authentication Backup Codes
 
 - [ ] **Step 2: Add step definitions**
 
-Append to `features/step_definitions/two_factor_steps.rb`:
+Append to `features/step_definitions/auth/two_factor_steps.rb`:
 
 ```ruby
 Given("the user has two-factor authentication enabled and configured with backup codes") do
@@ -1072,7 +1072,7 @@ Expected: All scenarios pass.
 
 ```bash
 git add features/auth/login/two_factor_backup_codes.feature \
-       features/step_definitions/two_factor_steps.rb
+       features/step_definitions/auth/two_factor_steps.rb
 git commit -m "test: add Cucumber tests for 2FA backup codes"
 ```
 

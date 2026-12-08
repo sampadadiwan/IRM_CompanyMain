@@ -581,7 +581,7 @@ Main journey: see the [proposal's Workflow Journey](proposal.md#workflow-journey
   - In `ckyc_kra*.feature`, the #1980 versions of rewritten scenarios are kept, tagged and commented, next to the
     restored 1.0 scenario.
   - The #1980 bodies of step definitions that 1.0 restores (same step text) move to
-    `features/step_definitions/ckyc_2_shared_steps.rb`, fully commented, because duplicates would be ambiguous.
+    `features/step_definitions/kyc/ckyc_2_shared_steps.rb`, fully commented, because duplicates would be ambiguous.
   - A `features/support/ckyc_version.rb` `Around('@ckyc-v2')` hook sets `CKYC_VERSION=2`, ready for when they come
     back.
 - **Why:** this is the user's decision, and nothing of 2.0's tests is lost.

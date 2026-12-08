@@ -24,7 +24,7 @@ Created comprehensive Cucumber feature tests and step definitions for the `show_
 - **Selector**: `select[id^="valuation_currency_select"]`
 
 ## Step Definitions
-**Location**: `/home/anios/IRM/features/step_definitions/currency_dropdown_steps.rb`
+**Location**: `/home/anios/IRM/features/step_definitions/funds/currency_dropdown_steps.rb`
 
 ### New Steps Added
 

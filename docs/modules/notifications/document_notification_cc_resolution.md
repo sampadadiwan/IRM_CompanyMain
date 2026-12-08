@@ -229,7 +229,7 @@ flowchart TD
 | Fan out per pair, passing `investor_id` | `documents/services/document_sender.rb` |
 | Preview shows one row per email with its stakeholder | `documents_controller.rb`, `views/documents/show_email_list.html.erb` |
 | `stub_document_notification_recipients` — one helper for pinning recipients in a scenario, so no stub site can miss the pairs accessor | `features/support/document_notification_stub.rb`, used by `document.rb` and `whats_app_delivery.rb` |
-| Three scenarios: cc recovery, recipient-set parity, the gap log | `features/documents/document.feature`, `features/step_definitions/document.rb` |
+| Three scenarios: cc recovery, recipient-set parity, the gap log | `features/documents/document_send_and_esign.feature`, `features/step_definitions/documents/document.rb` |
 
 ### The category-right exception
 

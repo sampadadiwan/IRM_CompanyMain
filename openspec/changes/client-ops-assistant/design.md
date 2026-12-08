@@ -943,7 +943,7 @@ The full H/E/X tables (with Given / When / Then, spec scenario and feature per r
 
 Cucumber only for the app, under `features/ops_assistant/` (UI) and `features/api/ops_assistant_*.feature`
 (token and approval endpoints), with the relay faked as the Support Console's features do
-(`features/step_definitions/support_console_steps.rb` patterns reused). Machine-side rows (sandbox,
+(`features/step_definitions/ai/support_console_steps.rb` patterns reused). Machine-side rows (sandbox,
 `api-mcp`) are covered by the machine's existing node test suite (`support_console/machine/test/`).
 Traceability: every scenario has a comment `# H3 — Edge case: …`, and code comments name the IDs of the
 paths they implement.
