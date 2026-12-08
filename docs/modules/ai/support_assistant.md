@@ -1004,10 +1004,53 @@ sequenceDiagram
 | X10, X12 | Another firm's template or record | "not found or no access", the same as a missing id |
 | X11 | A field that writes (`=capital_commitment.touch`) | "could not be evaluated"; the record is unchanged |
 
+### The fix (phase 4): preview, then apply
+
+`SupportAssistantFixTemplateTool` (`fix_document_template`) is the assistant's only write. It is offered in the
+web chat only (D8, E55) — never on WhatsApp, never over MCP.
+
+```mermaid
+sequenceDiagram
+  actor M as Meera
+  participant A as Model
+  participant T as fix_document_template
+  participant X as SablonTemplateFixer
+  participant F as Answer filter
+  M->>A: fix the FATCA check template
+  A->>T: preview(document_id)
+  T->>X: fix a scratch copy (nothing saved)
+  X-->>T: 6 changes, 55 = 55 words
+  T-->>A: reference (signed, 15 min) + changes
+  T->>F: overwrite warning (app-written)
+  F-->>M: answer + warning, word for word
+  M->>A: yes, overwrite   (next turn)
+  A->>T: apply(reference)
+  T->>T: same user, chat, file; not this turn; nonce unused
+  T->>T: one transaction: lock, before-fix copy, fixed file, check row with nonce
+  T-->>A: changes, links, problems left
+  Note over T: after commit: bell to the uploader (TemplateFixedNotifier)
+```
+
+| Control | Where | Worked example |
+|---|---|---|
+| The warning never depends on the model | The tool pushes it to `FmCsChatProvider#answer_notices`; `SupportAssistantAnswerFilter(append:)` adds it under the answer after every rule | H13 |
+| May edit the template | `McpRecordLookup` (visible) + `DocumentPolicy#update?`, at preview **and** apply | X13, X15 |
+| Same user, chat, template, file | Reference payload vs the turn's user, chat session, document id, current file id | X14, X17 |
+| Not in the preview's turn | Payload `request_id` ≠ this turn's | X19 |
+| 15 minutes, once | `message_verifier(:template_fix)` expiry; `template_checks.fix_nonce` unique | E54, X16, X20 |
+| No word changes | The fixer's word gate (per split and for the whole file) | X9 |
+| Old file kept | A `Document` that is not a template, no owner tag, no `from_template` (so it never counts as generated); linked by `template_checks.before_fix_document_id` | H14, H16 |
+
+- Files go straight to permanent storage (`attach(…, storage: :store)`), so the stored check's `file_id` is
+  the final one; if the transaction fails, the uploaded files are deleted and the template is unchanged.
+- Every call is in `SupportAssistantRead` (tool `fix_document_template`, reasons such as `expired`,
+  `file_changed`, `same_turn`, `already_applied`).
+
 ### FAQ
 
 **Q: Can the assistant change a template?**
-No. In phase 3 the lookup only reads. It gives the fix as steps in Word, and the GP replaces the file with **Edit**.
+Only through `fix_document_template`, only in the web chat, only for problems the fixer can fix without changing a
+word, and only after the user replies "yes, overwrite" to the app's own warning in a later turn.
 
 **Q: Why does the record check never return values?**
 The answer may name a field, but an investor's data (PAN, UBO names, amounts) must not reach the model's answer for a

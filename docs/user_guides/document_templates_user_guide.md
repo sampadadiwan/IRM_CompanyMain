@@ -268,6 +268,21 @@ Each problem row shows **Where** (the text just before the field, so you can fin
 
 ## Fixing a Broken Template
 
+### Let the Support Assistant fix the merge fields
+
+Ask the Support Assistant (the **Ask Customer Support** button in the web app) about the template — for example *"What's wrong with the FATCA check template?"*. It runs the Template Check and explains each problem. For one investor it can also say which conditions come out Yes or No (*"Why did the UBO 3 page print for Delta LLP?"*), without showing that investor's data.
+
+When some problems can be fixed automatically, the assistant offers it. The fix has two steps, so the live template is never overwritten by surprise:
+
+1. **Say "fix it".** The assistant prepares the fix on a scratch copy; nothing is saved. Under its answer the app shows an **overwrite warning**: what will change, that no word of the document changes, how many documents were generated from the template (they are not changed), how many of those are out for e-signature or signed, and the name the old file will be kept under.
+2. **Reply "yes, overwrite"** in your next message, within 15 minutes. The template's file is replaced with the fixed one; the old file is kept in the same folder as "*name* (before fix *date time*)". That copy is not a template, so generation never uses it.
+
+What it can fix: the leading `=` on a block field, known misspellings (`:elseIf`, `:endif`), a missing `=` or `\* MERGEFORMAT`, typed «…» text, and block fields that share a line with text or with each other. What it leaves for you (and names): sections with no end, crossed sections, `:unless`, names with spaces, and block fields in table rows. A line it cannot split without joining two words is left as it is.
+
+You need edit rights on the template. The fix is only in the web app, not on WhatsApp. If someone else uploaded the template, they get a bell alert with a link to the old file.
+
+### Fix Me: an AI-reviewed draft
+
 If generated documents have duplicated or skipped clause numbers, unexpected blank space, or a section that shows for every investor when it should not, a company administrator can open the template and click **Fix Me**. The [Template Fix Agent](agents/template_fix_agent_user_guide) returns a corrected draft to review; the original template is never changed until you replace its file yourself.
 
 ---
@@ -394,6 +409,21 @@ The Template Check found fields the merge engine would print as placeholder text
 
 **Why does a section print for every investor even though it is inside an :if?**
 Usually the condition field starts with `=` (`=x:if`), is misspelt (`x:endif`, `x:elseIf`) or shares its line with text or another block field. The engine then ignores the condition. Open the template and click **Check now** on its **Template check** card: each such field is listed with the fix.
+
+**Can the Support Assistant fix my template for me?**
+Yes, for the problems marked as fixable automatically (the leading `=`, misspelt keywords, a missing `=` or switch, typed «…» text, fields sharing a line). Ask it about the template, say "fix it", read the overwrite warning under its answer, and reply "yes, overwrite" in your next message. It never changes a word of the document. See [Let the Support Assistant fix the merge fields](#let-the-support-assistant-fix-the-merge-fields).
+
+**What happens to documents already generated from a template the assistant fixed?**
+Nothing: they were made from the old file and stay as they are, including those out for e-signature or signed. The overwrite warning tells you how many there are. Regenerate the ones that should change.
+
+**Where is my old file after a fix, and can generation pick it up?**
+It is kept in the template's folder as "*name* (before fix *date time*)", with the original file unchanged. It is not a template and has no tag, so no generation ever uses it. Download it from there if you want to compare.
+
+**Why did the assistant say my fix preview expired or the file changed?**
+A preview can be applied for 15 minutes, once, in the chat where it was made, and only to the file it was made for. After that, or if someone replaced the file in the meantime, the assistant prepares a fresh preview and shows a new warning, so you always confirm exactly what will be written.
+
+**Why does the assistant say it cannot fix my template?**
+Either you may only view the template (ask someone who can edit it), you are on WhatsApp (the fix is only in the web app), or every problem left needs a person — for example a section with no end. The assistant explains how to fix those in Word.
 
 **Why does my template say "Not checked yet"?**
 It was stored before the Template Check existed, and nobody has checked it since. Click **Check now** on the card (you need edit rights on the template); the result appears on the card when the check finishes. Templates are not refused or changed by **Check now**: it only reports.

@@ -256,7 +256,7 @@ real chat window.
 | E52 | Already clean | `clean.docx` | Meera asks to fix | "This template has no problems to fix"; no copy | SAT: Nothing to fix automatically | ai/support_assistant/template_fix.feature |
 | E53 | Two previews | Meera previews twice | confirms the first | first applies; a later apply of the second is refused (file changed) and re-previews | SAT: File changed since preview | ai/support_assistant/template_fix.feature |
 | E54 | At 14:59 | preview at 14:20:00 | "yes, overwrite" at 14:34:59 | applied | SAT: Confirmed fix | ai/support_assistant/template_fix.feature |
-| E55 | WhatsApp | Meera on WhatsApp | asks to fix | no fix action; explains how to fix and that fixing is in the web chat | (phase 4, with the fix tool) | ai/support_assistant/template_check.feature |
+| E55 | WhatsApp | Meera on WhatsApp | asks to fix | no fix action; explains how to fix and that fixing is in the web chat | SAT: No fix on WhatsApp | ai/support_assistant/template_fix.feature |
 | E56 | External AI client | MCP client of Golden Angels | lists tools; calls `check_document_template` | lookup listed and works; no fix tool | MCP: External client checks a template | api/mcp_check_document_template.feature |
 | E57 | PDF template | a PDF template | Meera asks to check it | "This is not a Word template; only Word templates are checked" | SAT: Check a template | ai/support_assistant/template_check.feature |
 | E58 | Name matches two | two templates named "FATCA check" (Fund I, Fund II) | asked by name | both listed with fund; asks which | SAT: Check a template | ai/support_assistant/template_check.feature |

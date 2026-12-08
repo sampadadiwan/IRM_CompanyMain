@@ -612,6 +612,10 @@ stateDiagram-v2
 - **Why:** `template: false` + no owner tag keeps it out of every generation's template lists.
 - **Not chosen:** a file-version table — new subsystem for one caller.
 - **Where:** `SupportAssistantFixTemplateTool#apply`, `Document` (Trackable audit).
+- **Built (2026-12-08):** the copy is created **without** `from_template` — with it, the copy would read as a
+  generated document (`Document.generated`, `subject_to_approval?`, the template's `generated_documents` and
+  the warning's own count). It is linked by `template_checks.before_fix_document_id` instead. Both files are
+  uploaded straight to permanent storage, so the check row's `file_id` is final; on failure they are deleted.
 
 #### D11. Generalise LoadSkillTool with skills_dir
 
@@ -965,7 +969,11 @@ sequenceDiagram
   yes, overwrite; never call apply in the same turn as preview.
 - `load_skill("document_templates")` is named in the prompt for template / generated-document questions.
 - Progress labels: "Checking the template", "Preparing the fix", "Fixing the template".
-- Every call is recorded in `SupportAssistantRead` like other lookups (fix with `kind: "fix"`).
+- Every call is recorded in `SupportAssistantRead` like other lookups; the table has no `kind` column, so a fix
+  is marked by its tool name `fix_document_template`, with reasons `expired`, `other_chat`, `same_turn`,
+  `file_changed`, `already_applied`, `not_allowed`.
+- The warning is shown by the app, not the model: the tool hands it to the answer filter's `append:` list,
+  which adds it under the answer after every rule (H13).
 
 **Worked examples:** H11–H16, E43–E58, X10–X20 ([business-rules § 5](business-rules.md#5-support-assistant--phases-3-and-4)).
 

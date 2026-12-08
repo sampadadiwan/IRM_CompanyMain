@@ -24,3 +24,43 @@ Scenario: Other firm
   Given "Omar" is a company admin of another firm "Northwind"
   When "Omar" posts Check now for the template "FATCA check" directly
   Then the direct request was refused
+
+# X14 — Security: a fix reference made in another chat is refused; nothing changes
+@support_assistant
+Scenario: Fix reference from another chat
+  Given the Support Assistant is on for my firm
+  And the model will preview a fix of the template "FATCA check"
+  And the model's next turn starts afresh
+  And the model will apply a fix reference for "FATCA check" made in another chat
+  When Meera asks the Support Assistant "yes, overwrite"
+  Then the lookup "fix_document_template" returned "made in another chat or by another user"
+  And there is no before-fix copy of "FATCA check"
+
+# X15 — Security: another firm's template id reads as not found; nothing is prepared
+@support_assistant
+Scenario: Fix another firm's template
+  Given the Support Assistant is on for my firm
+  And another firm has the template "Blue FATCA" made from "fatca_broken" and a commitment from "Zeta LLP"
+  And the model will preview a fix of the other firm's template
+  When Meera asks the Support Assistant "Fix the Blue FATCA template"
+  Then the lookup "fix_document_template" returned "not found or no access"
+  And the answer shows no overwrite warning
+
+# X18 — Security: CapHive support signed in as the firm gets no Support Assistant, so no fix
+@support_assistant
+Scenario: Support session cannot fix
+  Given the Support Assistant is on for my firm
+  And Meera is signed in as CapHive support
+  When Meera opens her dashboard
+  Then the dashboard does not offer the Support Assistant
+
+# X19 — Security: an apply in the same turn as its preview is refused; only the warning is shown
+@support_assistant
+Scenario: Apply in the preview turn
+  Given the Support Assistant is on for my firm
+  And the model will preview a fix of the template "FATCA check"
+  And the model will apply the fix it previewed for "FATCA check"
+  When Meera asks the Support Assistant "fix it"
+  Then the lookup "fix_document_template" returned "only after the user replies"
+  And the answer shows the overwrite warning for "FATCA check"
+  And there is no before-fix copy of "FATCA check"

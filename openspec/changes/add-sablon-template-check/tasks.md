@@ -109,25 +109,33 @@
 
 ## 4. Automatic fix through the Support Assistant
 
-- [ ] 4.1 `SablonTemplateFixer` (operation order 2 → 1 → 3 → 4 → 5 → 9/10, per-operation word gate, final
+- [x] 4.1 `SablonTemplateFixer` (operation order 2 → 1 → 3 → 4 → 5 → 9/10, per-operation word gate, final
       gate, re-check, numbering rule), ID comments — verify on `fatca_broken.docx`: 6 changes, 55 = 55
       words, re-check clean, and the fixed file renders D1234 to 5 pages locally.
-- [ ] 4.2 `SupportAssistantFixTemplateTool` preview (app-written warning text from the proposal, grouped
+- [x] 4.2 `SupportAssistantFixTemplateTool` preview (app-written warning text from the proposal, grouped
       generated/e-sign count, signed reference with `request_id`) — verify nothing is written during preview.
-- [ ] 4.3 Apply (verify token, same user/session/file, not same turn, `update?`, `lock!`, copy + attach +
+- [x] 4.3 Apply (verify token, same user/session/file, not same turn, `update?`, `lock!`, copy + attach +
       audit comment + `TemplateCheck` with nonce in one transaction; after-commit notifier) — verify an
       injected failure after the copy leaves the template unchanged (lld.md › Transactions).
-- [ ] 4.4 `TemplateFixedNotifier` (bell to the uploader when not the fixer, link to the copy).
-- [ ] 4.5 Register the fix tool in `FmCsChatProvider#tools` for `channel == "web"` only; prompt rules for
+- [x] 4.4 `TemplateFixedNotifier` (bell to the uploader when not the fixer, link to the copy).
+- [x] 4.5 Register the fix tool in `FmCsChatProvider#tools` for `channel == "web"` only; prompt rules for
       preview/apply; `SupportAssistantRead` entries with `kind: "fix"`.
-- [ ] 4.6 Update the user guide FAQ (fix, overwrite warning, before-fix copy) and the module doc.
-- [ ] 4.7 Write `features/ai/support_assistant/template_fix.feature` (H9, H10, H13–H16, E35–E42, E49–E54,
+- [x] 4.6 Update the user guide FAQ (fix, overwrite warning, before-fix copy) and the module doc.
+- [x] 4.7 Write `features/ai/support_assistant/template_fix.feature` (H9, H10, H13–H16, E35–E42, E49–E54,
       E61, X9, X13, X16, X17, X20) and add X14, X15, X18, X19 to
       `features/security/template_check_security.feature`.
-- [ ] 4.8 UI review: overwrite warning and fix answer in the chat match the proposal's mockups; the bell
+      Done 2026-12-08: E55 is "No fix on WhatsApp" in template_fix.feature (through the WhatsApp steps); the
+      injected-failure check of 4.3 is the first apply of X20 "Apply twice". 4.1 checked with a runner on every
+      fixture (FATCA: 6 changes, 55 = 55 words, re-check clean). Read-log "kind: fix" is the tool name (no
+      kind column); the before-fix copy has no from_template (design D10 "Built" note).
+- [x] 4.8 UI review: overwrite warning and fix answer in the chat match the proposal's mockups; the bell
       notification matches existing document notifications; the card after a fix shows ✓.
-- [ ] 4.9 N+1 check under Prosopite for the phase 4 features.
-- [ ] 4.10 Run the phase 4 features green before starting phase 5.
+- [x] 4.9 N+1 check under Prosopite for the phase 4 features.
+- [x] 4.10 Run the phase 4 features green before starting phase 5.
+      Done 2026-12-08: 234/234 with PROSOPITE=1 (all support_assistant features, template_check_* features,
+      template_check_security, template_fix_agent, mcp_ontology, mcp_check_document_template, lp_assistant).
+      Prosopite: nothing in the fix tool or notifier. UI: warning and after-fix answer screenshotted in the chat;
+      the warning's place is the folder path; the bell uses the standard notification list (message + url).
 
 ## 5. Whole-change checks
 

@@ -52,3 +52,20 @@ not lists. It never returns the record's values — do not guess them.
 - A template with problems is refused on upload; generation skips a template whose problem stops it and
   warns for the others. The template's page has a **Template check** card with **Check now**.
 - Only Word templates are checked; a PDF template is not filled in by the merge engine.
+
+## Fixing it for the user (web chat only)
+
+- Problems with `auto_fixable` true (the equals sign, known misspellings, a missing `=` or switch, typed
+  «…» text, block fields sharing a line) can be fixed automatically. Offer it: "say 'fix it'".
+- On "fix it", call `fix_document_template` with mode "preview". Nothing is saved. The app shows the
+  overwrite warning under your answer; ask the user to read it and reply "yes, overwrite".
+- Only when the user's next message says "yes, overwrite", call mode "apply" with the preview's reference.
+  Anything else: "OK, I've left the template as it is."
+- After apply: what changed, the links to the template and to the "(before fix …)" copy, any problem left
+  for a person (sections with no end, crossed sections, `:unless`, names with spaces, table-row lines),
+  and: regenerate the documents made from the old file — they are not changed.
+- The fix never changes a word of the document. A line it cannot split safely is listed as
+  "could not be fixed safely" and left as it is.
+- If the user may only view the template, the fix is refused: they need someone who can edit it.
+- On WhatsApp there is no automatic fix: give the steps in Word, and say the fix is in the web app's
+  Support Assistant.

@@ -103,16 +103,28 @@ class SupportAssistantAnswerFilter
   # @param keep_terms [Enumerable<String>] names a lookup returned this turn that the answer may show: merge
   #   field names from check_document_template (add-sablon-template-check H11). Read when the answer is
   #   checked, so the collection may grow while the turn runs. Any other identifier is still removed (E47).
-  def initialize(secrets: [], on_secret: nil, keep_terms: [])
+  # @param append [Array<String>] app-written text shown under the answer as written, after every rule
+  #   (the template fix's overwrite warning, add-sablon-template-check H13). Read when the answer is checked.
+  def initialize(secrets: [], on_secret: nil, keep_terms: [], append: [])
     @secrets = Array(secrets).compact_blank.select { |value| value.length >= 8 }
     @on_secret = on_secret
     @keep_terms = keep_terms
+    @append = append
     @kinds = []
   end
 
   # @param text [String] the model's final answer
-  # @return [String] the answer to save
+  # @return [String] the answer to save, with the app's own notices under it (H13: never filtered or dropped)
   def call(text)
+    notices = Array(@append).compact_blank
+    answer = check(text)
+    notices.empty? ? answer : [answer, *notices].join("\n\n")
+  end
+
+  private
+
+  # The rules, on the model's text only
+  def check(text)
     @kinds = []
     original = text.to_s
     # Rule 1 — X35, X36, X37 (H16: the fixed reply itself is not an explanation)
@@ -149,8 +161,6 @@ class SupportAssistantAnswerFilter
     end
     tidy(result)
   end
-
-  private
 
   def access_explained?(text)
     prose = text.gsub(ACCESS_REPLY, "")
