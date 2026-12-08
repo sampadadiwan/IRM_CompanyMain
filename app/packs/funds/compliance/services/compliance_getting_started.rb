@@ -73,6 +73,22 @@ class ComplianceGettingStarted
 
   private
 
+  # One ComplianceInputs per service, fed the setup and attachments loaded in initialize, so the steps and
+  # details that each ask for inputs (3. inputs, monitoring) do not reload the same rows every time
+  def compliance_inputs
+    @compliance_inputs ||= ComplianceInputs.new(@entity, setup: @setup, fund_packs: @fund_packs)
+  end
+
+  # The inputs list, worked out once per service (ComplianceInputs.for(@entity) gave the same list)
+  def inputs_list
+    @inputs_list ||= compliance_inputs.inputs
+  end
+
+  # The firm's eligible approvers, loaded once per service: the owner step and its details both read them
+  def eligible_approvers
+    @eligible_approvers ||= ComplianceAccess.eligible_approvers(@entity)
+  end
+
   def routes
     Rails.application.routes.url_helpers
   end
@@ -89,7 +105,7 @@ class ComplianceGettingStarted
 
   # 1. E183: one eligible person is enough — their approvals are labelled Self-approved (R11)
   def owner_step
-    approvers = ComplianceAccess.eligible_approvers(@entity)
+    approvers = eligible_approvers
     done = @setup.persisted? && @setup.owner_id.present? && approvers.any?
     note = tr("owner.single") if done && approvers.size == 1
     step("owner", done, path: routes.compliance_entity_setup_path, note:)
@@ -102,11 +118,11 @@ class ComplianceGettingStarted
 
   # 3. H81 / E180: names the unmapped inputs and how many checks they block
   def inputs_step
-    missing = @fund_packs.any? ? ComplianceInputs.for(@entity).select(&:missing?) : []
+    missing = @fund_packs.any? ? inputs_list.select(&:missing?) : []
     done = @fund_packs.any? && missing.empty?
     names = missing.map(&:label).join(", ")
     packs = missing.flat_map(&:packs).uniq.join(", ")
-    checks = ComplianceInputs.blocked_checks_count(@entity, missing.map(&:key))
+    checks = compliance_inputs.blocked_checks_count(missing.map(&:key))
     detail = missing.any? ? tr("inputs.todo", count: ActionController::Base.helpers.pluralize(missing.size, "input"), packs:, names:) : nil
     step("inputs", done, detail:, path: routes.compliance_entity_setup_path(anchor: "setup_inputs"),
                          checks: ActionController::Base.helpers.pluralize(checks, "check"),
@@ -162,7 +178,7 @@ class ComplianceGettingStarted
 
   # The owner and every eligible approver (company admins included, as maker–checker counts them)
   def owner_details
-    approvers = ComplianceAccess.eligible_approvers(@entity)
+    approvers = eligible_approvers
     [line(@setup.owner&.full_name || none, @setup.owner.present?, label: tr("owner.details.owner")),
      line(approvers.map(&:full_name).join(", ").presence || none, approvers.any?, label: tr("owner.details.approvers"))]
   end
@@ -181,13 +197,13 @@ class ComplianceGettingStarted
 
   # Each input the attached checks read: mapped, optional, or the checks a missing one blocks (H81)
   def inputs_details
-    inputs = ComplianceInputs.for(@entity)
+    inputs = inputs_list
     return [line(tr("inputs.details.no_packs"), nil)] if inputs.empty?
 
     inputs.map do |inp|
       label = "#{inp.label.upcase_first} (#{inp.packs.join(', ')})"
       if inp.missing?
-        blocked = ComplianceInputs.blocked_checks_count(@entity, [inp.key])
+        blocked = compliance_inputs.blocked_checks_count([inp.key])
         missing = inp.type == "fund_figure" ? tr("inputs.details.missing_for", funds: inp.missing_funds.join(", ")) : tr("inputs.details.unmapped")
         line("#{missing} — #{tr('inputs.details.blocks', count: ActionController::Base.helpers.pluralize(blocked, 'check'))}", false, label:)
       elsif inp.optional && !inp.mapped
@@ -233,7 +249,8 @@ class ComplianceGettingStarted
     end
 
     lines = [line(tr("monitoring.details.switched_off"), false)]
-    missing = ComplianceInputs.missing_labels(@entity)
+    # Same as ComplianceInputs.missing_labels(@entity), from the inputs this service already worked out
+    missing = inputs_list.select(&:missing?).map { |i| i.label.upcase_first }
     lines << line(tr("monitoring.details.refused", names: missing.join(", "))) if missing.any?
     lines
   end

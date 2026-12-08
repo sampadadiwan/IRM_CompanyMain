@@ -43,7 +43,9 @@ class DealsController < ApplicationController
       # B4-4: only the hits this user's list would show (PolicyScopedSearch).
       @deals = PolicyScopedSearch.restrict(current_user, Deal, hits)
     else
-      redirect_to deals_path
+      # A blank query goes back to the list; return so the render below doesn't run as well
+      # (redirect + render raised DoubleRenderError)
+      return redirect_to(deals_path)
     end
 
     assign_deals_view

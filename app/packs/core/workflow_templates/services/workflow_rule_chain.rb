@@ -25,9 +25,12 @@ class WorkflowRuleChain
 
   attr_reader :entity, :workflowable_type
 
-  def initialize(entity:, workflowable_type:)
+  # rules: the chain's rules when the caller already loaded them (same where / order / includes as #rules),
+  # so a page showing several chains reads every rule in one query; nil loads them as before
+  def initialize(entity:, workflowable_type:, rules: nil)
     @entity            = entity
     @workflowable_type = workflowable_type
+    @rules             = rules
   end
 
   # The chain for a rule's own entity and type — what a template's page needs for each of its rules

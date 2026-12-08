@@ -59,12 +59,16 @@ class FundLedgerLegDeriver
     Rails.cache.fetch(["fund_ledger_unrealised", @fund.id, date.iso8601, holdings_version], expires_in: HOLDINGS_CACHE_TTL) do
       # Holdings with something bought by the date, in one query (not one exists? per holding); the others have no value yet
       bought = PortfolioInvestment.where(fund_id: @fund.id, investment_date: ..date).distinct.pluck(:aggregate_portfolio_investment_id)
-      AggregatePortfolioInvestment.where(id: bought).includes(:fund, :portfolio_company, :investment_instrument).sum do |holding|
+      holdings = AggregatePortfolioInvestment.where(id: bought).includes(:fund, :portfolio_company, :investment_instrument).to_a
+      # Every holding's bought / converted / sold quantities at the date in three grouped queries (the batch
+      # FundPortfolioCalcs uses), instead of as_of reading its own four per holding; same figures
+      quantity_parts = AggregatePortfolioInvestment.net_quantity_parts_by_id(holdings, date)
+      holdings.sum do |holding|
         # E91: bought but not valued yet (e.g. bought mid-quarter, first valued at quarter end) — carried at cost, so no
         # paper gain or loss; the statements warn (FundLedgerWarnings fl_unvalued_holdings)
         next 0.to_d unless holding.accepted_valuation_on(date)
 
-        holding.as_of(date).unrealized_gain_cents.to_d
+        holding.as_of(date, quantity_parts: quantity_parts[holding.id]).unrealized_gain_cents.to_d
       end
     end
   end

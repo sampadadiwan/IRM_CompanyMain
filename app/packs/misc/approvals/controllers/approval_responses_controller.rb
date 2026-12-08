@@ -5,7 +5,9 @@ class ApprovalResponsesController < ApplicationController
 
   # GET /approval_responses or /approval_responses.json
   def index
-    @approval_responses = policy_scope(ApprovalResponse).includes(:approval, :entity, :response_user, :investor)
+    # :owner too - each row's Edit check (ApplicationPolicy#get_model_with_access_rights) reads record.owner,
+    # which was one owner query (e.g. a capital commitment) per row
+    @approval_responses = policy_scope(ApprovalResponse).includes(:approval, :entity, :response_user, :investor, :owner)
     @approval = nil
     if params[:approval_id].present?
       @approval = Approval.find(params[:approval_id])

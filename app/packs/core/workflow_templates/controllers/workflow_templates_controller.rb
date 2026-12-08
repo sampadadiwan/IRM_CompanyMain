@@ -152,8 +152,17 @@ class WorkflowTemplatesController < ApplicationController
   # chain whose live rules merely have conditions is selective, not broken (see WorkflowRuleChain).
   def dormant_rule_chains
     types = WorkflowAutoAssignmentRule.where(entity_id: current_user.entity_id).distinct.pluck(:workflowable_type)
+    # Every rule of the entity in one query, in WorkflowRuleChain#rules' order and preload, split per type:
+    # one chain per type was one rules query (+ one template query) each
+    rules_by_type = WorkflowAutoAssignmentRule.where(entity_id: current_user.entity_id).order(:priority, :id)
+                                              .includes(:workflow_template).group_by(&:workflowable_type)
+    # Kept for the view: WorkflowTemplatesHelper#workflow_rule_chain_for reuses these chains (same key)
+    # for each template row's disable message instead of building and loading them again
+    @workflow_rule_chains = rules_by_type.to_h do |type, rules|
+      [[current_user.entity_id, type], WorkflowRuleChain.new(entity: current_user.entity, workflowable_type: type, rules:)]
+    end
     types.filter_map do |type|
-      chain = WorkflowRuleChain.new(entity: current_user.entity, workflowable_type: type)
+      chain = @workflow_rule_chains[[current_user.entity_id, type]]
       verdict = chain.verdict
       { type: type, templates: verdict[:templates] } if verdict
     end

@@ -37,6 +37,14 @@ class ReportsController < ApplicationController
     @report.user = current_user
     @report.curr_role = current_user.curr_role
     @report.entity = current_user.entity
+    # "Save Report" saves the page it was clicked on (the referer); with no referer there is no
+    # page to save, and URI(nil) raised ArgumentError (500) - 400 instead. authorize first, so
+    # verify_authorized is satisfied and the user's permission is still checked as before.
+    if request.referer.blank?
+      authorize @report
+      return head(:bad_request)
+    end
+
     @report.url = URI(request.referer).request_uri
 
     @report.name = ""

@@ -98,6 +98,10 @@ class ApplicationController < ActionController::Base
   def show_deleted
     authorize controller_name.classify.constantize, :index?
     model_class = controller_name.classify.constantize
+    # Some resources get the show_deleted route but their model isn't soft-deletable (no
+    # paranoia, so no only_deleted): there is nothing to list - answer 404, not a NoMethodError 500
+    return head(:not_found) unless model_class.respond_to?(:only_deleted)
+
     @q = model_class.only_deleted.ransack(params[:q])
     @pagy, @records = pagy(policy_scope(@q.result))
     @deletion_users = deletion_users_for(model_class, @records)

@@ -15,6 +15,8 @@ class ExcusedInvestorsController < ApplicationController
 
   # GET /excused_investors/new
   def new
+    # Every link here passes capital_commitment_id; without it the page raised NoMethodError on nil (500) - 400 instead
+    params.require(:capital_commitment_id)
     @excused_investor = ExcusedInvestor.new
     @excused_investor.capital_commitment_id = params[:capital_commitment_id]
     @excused_investor.entity_id = @excused_investor.capital_commitment.entity_id

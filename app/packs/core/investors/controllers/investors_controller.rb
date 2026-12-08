@@ -269,6 +269,10 @@ class InvestorsController < ApplicationController
       @report_type = params[:report_type] # 'kpi', 'valuation', or 'document'
       # The compliance report (KPI / valuation / document) — not whichever agent wrote last
       @report = @investor.portfolio_company_agent_report
+    rescue ActiveRecord::RecordNotFound
+      # No such investor (or no investor_id): nothing was authorized, so rendering the error view
+      # made verify_authorized raise a 500 - let deny_access answer instead
+      raise
     rescue StandardError => e
       Rails.logger.error "Error in report_detail: #{e.message}"
       Rails.logger.error e.backtrace.join("\n")

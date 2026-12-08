@@ -23,7 +23,9 @@ class FolderPolicy < ApplicationPolicy
 
   def create?
     # D: the parent is in one of the user's firms (funds_api_security_policy_plan.md)
-    belongs_to_entity?(user, record) && parent_in_users_firms?(record.parent)
+    # parent_for_callbacks: a parent already handed in (Folder.preload_parents on the index), else ancestry's
+    # #parent as before, so a list of folders doesn't run one parent query per row here
+    belongs_to_entity?(user, record) && parent_in_users_firms?(record.parent_for_callbacks)
   end
 
   def new?

@@ -14,7 +14,8 @@ class DashboardWidgetsController < ApplicationController
   end
 
   def metadata_help
-    dashboard_name = params[:dashboard_name]
+    # The widget form's JS always sends dashboard_name; without it WIDGETS[nil] raised (500) - 400 instead
+    dashboard_name = params.require(:dashboard_name)
     widget_name = params[:widget_name]
     @dashboard_widget = DashboardWidget::WIDGETS[dashboard_name].find { |w| w.widget_name == widget_name }
   end

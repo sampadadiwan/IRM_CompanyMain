@@ -40,7 +40,7 @@ module WorkflowTemplatesHelper
     # The rule that runs first is the one whose records are most at stake, so its chain is the one to
     # report on — a template's rules are all one type in practice, but nothing enforces that.
     rule  = template.workflow_auto_assignment_rules.min_by { |r| [r.priority, r.id] }
-    chain = WorkflowRuleChain.for_rule(rule) if rule
+    chain = workflow_rule_chain_for(rule) if rule
     return "" if chain.blank?
 
     successor = chain.successor_for(rule)
@@ -53,6 +53,13 @@ module WorkflowTemplatesHelper
       " Records that matched #{rules_pronoun(template)} will fall through to \"#{name}\" where they also " \
         "meet its conditions, and otherwise get no workflow."
     end
+  end
+
+  # The chain for a rule's entity and type, built once per page: the templates list asks for every row,
+  # and each new chain re-read the same rules (one query per row). Held on the view, so per request.
+  def workflow_rule_chain_for(rule)
+    @workflow_rule_chains ||= {}
+    @workflow_rule_chains[[rule.entity_id, rule.workflowable_type]] ||= WorkflowRuleChain.for_rule(rule)
   end
 
   # Status of one rule in the rules table: whether it can ever win, and when it cannot, why.

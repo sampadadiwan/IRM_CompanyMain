@@ -38,7 +38,9 @@ module McpGovernance
     return :mcp_not_enabled unless setting&.mcp_enabled?
 
     # Level 3 — X5: the user's role is not on the firm's allowed list
-    return :role_not_allowed unless setting.mcp_allowed_roles_list.any? { |role| user.has_role?(role) }
+    # has_cached_role? reads the user's already-loaded roles (one load per request) instead of a SQL query per
+    # allowed role; with no resource it matches exactly the global roles has_role?(role) queried for.
+    return :role_not_allowed unless setting.mcp_allowed_roles_list.any? { |role| user.has_cached_role?(role) }
 
     # Level 4 — external clients only (the chat passes NO_CLIENT)
     return :client_not_allowed if application_refused?(setting, application)

@@ -39,6 +39,13 @@ class NotificationsController < ApplicationController
     end
   end
 
+  # GET /notifications/new: the route exists but notifications are only ever created by the app, and
+  # nothing links here - the template rendered with no record and raised (500). Answer 404.
+  def new
+    skip_authorization
+    head :not_found
+  end
+
   def mark_as_read
     params[:mark] == "read" ? @notification.mark_as_read : @notification.mark_as_unread
     respond_to do |format|

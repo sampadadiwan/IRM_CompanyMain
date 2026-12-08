@@ -20,6 +20,10 @@
         <tbody>
           <% if @records.any? %>
             <% @records.each do |record| %>
+              <%# An STI subclass (IndividualKyc…) has no restore_deleted route of its own - only its base
+                  class (investor_kycs) does, so polymorphic_path raised. Fall back to the base class only
+                  when the subclass route is missing; every record with its own route keeps it. %>
+              <% restore_target = respond_to?(:"restore_deleted_#{record.model_name.singular_route_key}_path") ? record : record.becomes(record.class.base_class) %>
               <tr>
                 <td class="ps-4">
                   <span class="text-muted fw-medium">#<%= record.id %></span>
@@ -82,7 +86,7 @@
                       <i class="ti ti-folder-share me-1"></i> Restore Folder & All Docs
                     <% end %>
                   <% elsif deleted_folder %>
-                    <%= button_to polymorphic_path([:restore_deleted, record]),
+                    <%= button_to polymorphic_path([:restore_deleted, restore_target]),
                                   method: :put,
                                   form_class: "deleteButton",
                                   data: { action: "click->confirm#popup", turbo: false, method: :put, notification: "no",
@@ -91,7 +95,7 @@
                       <i class="ti ti-restore me-1"></i> Restore Record & Folder
                     <% end %>
                   <% else %>
-                    <%= button_to polymorphic_path([:restore_deleted, record]),
+                    <%= button_to polymorphic_path([:restore_deleted, restore_target]),
                                 method: :put,
                                 form_class: "deleteButton",
                                 data: { action: "click->confirm#popup", turbo: false, method: :put, notification: "no", msg: "Are you sure you want to restore this #{record.class.model_name.human}?" },

@@ -4,6 +4,13 @@ class InvestorAccessPolicy < ApplicationPolicy
     # !user.investor_advisor?
   end
 
+  # The search action had no policy method, so every visit was a NoMethodError 500. Nothing links to
+  # it and its query branch discards the hits, so it was never a working feature: refuse it cleanly
+  # (deny_access) instead of switching on an unfinished search.
+  def search?
+    false
+  end
+
   def show?
     user.has_cached_role?(:company_admin) &&
       (belongs_to_entity?(user, record) || user.entity_id == record.investor.investor_entity_id)

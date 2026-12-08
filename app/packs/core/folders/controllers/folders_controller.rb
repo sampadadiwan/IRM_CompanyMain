@@ -8,8 +8,11 @@ class FoldersController < ApplicationController
   # GET /folders or /folders.json
   def index
     @bread_crumbs = { Folders: folders_path }
-    @folders = policy_scope(Folder).order(:full_path).includes(:parent)
+    # No includes(:parent): ancestry's #parent ignores the association cache (and there is no parent_id column)
+    @folders = policy_scope(Folder).order(:full_path)
     @folders = @folders.not_system if params[:all].blank?
+    # Load the list once and give each row its parent from one query (the row partial and FolderPolicy read it)
+    Folder.preload_parents(@folders.load)
   end
 
   # Returns a list of data_rooms for the current user

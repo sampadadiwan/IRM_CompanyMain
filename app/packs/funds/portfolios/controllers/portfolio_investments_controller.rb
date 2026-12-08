@@ -46,6 +46,9 @@ class PortfolioInvestmentsController < ApplicationController
 
   # GET /portfolio_investments/new
   def new
+    # Every link passes portfolio_investment[fund_id]; without it the form raised on nil fund.currency
+    # (500) - 400 instead
+    params.require(:portfolio_investment).require(:fund_id)
     @portfolio_investment = params[:portfolio_investment].present? ? PortfolioInvestment.new(portfolio_investment_params) : PortfolioInvestment.new
     @portfolio_investment.entity_id = current_user.entity_id
     @portfolio_investment.investment_date ||= Time.zone.today

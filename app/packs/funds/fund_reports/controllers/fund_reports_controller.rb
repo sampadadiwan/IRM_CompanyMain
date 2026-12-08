@@ -45,6 +45,8 @@ class FundReportsController < ApplicationController
 
   # GET /fund_reports/new
   def new
+    # Every link here passes fund_id; without it the page raised NoMethodError on nil (500) - 400 instead
+    params.require(:fund_id)
     @fund_report = FundReport.new
     @fund_report.fund_id = params[:fund_id]
     @fund_report.entity_id = current_user.entity_id

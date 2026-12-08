@@ -1,4 +1,10 @@
 class FormCustomField < ApplicationRecord
+  # DocChecks::Kyc.fields_for memoizes a KYC form's fields for the request / job: forget them when a field
+  # changes (after_save, not after_commit, so a field added earlier in the same transaction is seen at once)
+  after_save { UnitOfWorkCache.clear(:kyc_doc_check_fields) }
+  after_destroy { UnitOfWorkCache.clear(:kyc_doc_check_fields) }
+  after_rollback { UnitOfWorkCache.clear(:kyc_doc_check_fields) }
+
   HIDDEN_FIELDS = %w[Calculation GridColumns].freeze
 
   VALID_FIELD_TYPES = %w[TextField NumberField DateField TextArea CheckBox Radio Select

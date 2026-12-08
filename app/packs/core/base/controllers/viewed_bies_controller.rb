@@ -4,7 +4,8 @@ class ViewedBiesController < ApplicationController
   # GET /viewed_bies
   def index
     @q = ViewedBy.ransack(params[:q])
-    @viewed_bies = policy_scope(@q.result)
+    # includes(:user): each row shows its viewer's name - one users query for the list, not one per row
+    @viewed_bies = policy_scope(@q.result).includes(:user)
   end
 
   # GET /viewed_bies/1
