@@ -93,6 +93,46 @@ Feature: A fund manager reads investors' WhatsApp conversations with their LP As
     Then I am refused and see none of the conversation
     And I do not see "What is my Beta commitment?"
 
+  # X7 — Error case: a conversation left at the fund-manager menu is filed under the first fund manager until a
+  # choice is made; nobody picked Alpha, so it is not Alpha's — not listed, and its link is refused (staging:
+  # Awesome Fund listed "Hi" + the menu, labelled "chose Awesome Fund")
+  Scenario: A conversation left at the fund-manager menu
+    Given Priya also left a WhatsApp conversation at the fund-manager menu, filed under Alpha Capital's LP Assistant:
+      | whatsapp_in  | What is my Beta commitment?                                                    |            |
+      | whatsapp_out | Hi Priya 👋 Which fund manager is your question about? • *Alpha Capital* • *Beta Partners* | agent_menu |
+    And I am Meera, a company admin of "Alpha Capital"
+    When I open the WhatsApp conversations tab of Alpha Capital's LP Assistant
+    Then the conversations list shows only "Kumar Family Office"
+    And the WhatsApp conversation cards show 1 conversation, 6 messages and 1 investor
+    When I open the link of Priya's conversation left at the fund-manager menu
+    Then I am refused and see none of the conversation
+    And I do not see "What is my Beta commitment?"
+
+  # E26 — Edge case: a button the investor tapped, asked as the full question on the next row, says it was asked —
+  # not "not sent to the assistant"
+  Scenario: A tapped suggestion in the transcript
+    Given Priya's conversation with Alpha Capital goes on:
+      | whatsapp_in | Show my distributions r…       |
+      | user        | Show my distributions received |
+      | assistant   | You have received none yet.    |
+    And I am Meera, a company admin of "Alpha Capital"
+    When I open the WhatsApp conversations tab of Alpha Capital's LP Assistant
+    And I open the conversation with "Kumar Family Office"
+    Then the transcript shows "Priya picked “Show my distributions r…” · asked in full below"
+    And the transcript shows "Priya sent “Alpha Capital” · not sent to the assistant"
+
+  # E27 — Edge case: "menu" typed and the menu left unanswered — the transcript does not claim Alpha was chosen
+  Scenario: A menu the investor left without choosing
+    Given Priya's conversation with Alpha Capital goes on:
+      | whatsapp_in  | menu                                                                                     |            |
+      | whatsapp_out | Hi Priya 👋 How can I help you today? • *Alpha Capital* • *Beta Partners* | agent_menu |
+    And I am Meera, a company admin of "Alpha Capital"
+    When I open the WhatsApp conversations tab of Alpha Capital's LP Assistant
+    And I open the conversation with "Kumar Family Office"
+    Then the transcript shows "Fund-manager menu · Priya chose Alpha Capital"
+    And the transcript shows "Fund-manager menu · no fund manager chosen"
+    And the transcript does not show "Beta Partners"
+
   # Query budget (design.md › Query budget): the list's queries do not grow with its rows
   Scenario: The list's queries do not grow with its rows
     Given Alpha Capital's LP Assistant has 8 more WhatsApp conversations

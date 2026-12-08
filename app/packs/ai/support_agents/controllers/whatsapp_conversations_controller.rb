@@ -15,6 +15,11 @@ class WhatsappConversationsController < ApplicationController
   PER_PAGE = 10
   # The last message's preview in the list
   PREVIEW_LENGTH = 80
+  # X7 — a row that shows the investor reached the assistant: a question or answer, or a bot message with no kind
+  # (the welcome; menus are "agent_menu", documents "document" and only follow an answer). JSON_EXTRACT of a
+  # missing key is NULL on MySQL and SQLite alike.
+  REACHED_SQL = "agent_chat_messages.role IN ('user', 'assistant') OR " \
+                "(agent_chat_messages.role = 'whatsapp_out' AND JSON_EXTRACT(agent_chat_messages.metadata, '$.kind') IS NULL)"
 
   before_action :set_support_agent
 
@@ -41,9 +46,12 @@ class WhatsappConversationsController < ApplicationController
 
   # GET /support_agents/:support_agent_id/whatsapp_conversations/:id — one transcript (H6)
   def show
-    # X1, X4 — found only among this assistant's WhatsApp sessions
+    # X1, X4, X7 — found only among this assistant's WhatsApp sessions the investor took to it
     @session = whatsapp_sessions.includes(:analyst).find(params[:id])
-    @messages = @session.agent_chat_messages.order(:id)
+    # One conversation's rows, loaded once: the notes below look at each row's neighbours
+    @messages = @session.agent_chat_messages.order(:id).to_a
+    # E26, E27 — what a menu or a pick turned into, read from the rows after it
+    @notes = transcript_notes(@messages)
     @investor_name = investor_names([@session.analyst_id])[@session.analyst_id]
     # E21 — the documents sent in this conversation, for their file cards (type, size): one query, this fund
     # manager's documents only
@@ -62,6 +70,41 @@ class WhatsappConversationsController < ApplicationController
     authorize(@support_agent, :whatsapp_conversations?)
   end
 
+  # E26, E27 — notes on rows whose meaning depends on what came after them, worked out in one pass:
+  #   chosen_menu_ids  menus answered by choosing this assistant: a reached row (REACHED_SQL) follows before the
+  #                    next menu. A round that moved to another fund manager's conversation is not here at all
+  #                    (WhatsappChatDispatcher#split_session), so an unfollowed menu was left without a choice.
+  #   pick_ids         picks (whatsapp_in) asked in full: the next row is the question the dispatcher saved for it.
+  #                    Example: "Show my distributions r…" (a cut button title) then "Show my distributions received".
+  # @return [Hash{Symbol => Set<Integer>}]
+  def transcript_notes(messages)
+    chosen = Set.new
+    pending_menus = []
+    picks = Set.new
+    messages.each_with_index do |message, index|
+      if agent_menu?(message)
+        # A menu waits for a choice
+        pending_menus << message.id
+      elsif reached_row?(message)
+        # The investor reached this assistant: every menu still waiting was answered with it
+        chosen.merge(pending_menus)
+        pending_menus.clear
+      end
+      # A pick the assistant was asked as its full question, saved as the very next row
+      picks << message.id if message.role == "whatsapp_in" && messages[index + 1]&.role == "user"
+    end
+    { chosen_menu_ids: chosen, pick_ids: picks }
+  end
+
+  def agent_menu?(message)
+    message.role == "whatsapp_out" && message.metadata.to_h["kind"] == WhatsappChatDispatcher::AGENT_MENU_KIND
+  end
+
+  # REACHED_SQL, for loaded rows
+  def reached_row?(message)
+    %w[user assistant].include?(message.role) || (message.role == "whatsapp_out" && message.metadata.to_h["kind"].nil?)
+  end
+
   # @return [Hash{Integer => Document}] document id => the document, for the 📎 rows of these messages
   def sent_documents(messages)
     ids = messages.filter_map { |message| message.metadata.to_h["document_id"] if message.metadata.to_h["kind"] == WhatsappChatDispatcher::DOCUMENT_KIND }
@@ -70,9 +113,18 @@ class WhatsappConversationsController < ApplicationController
     Document.where(id: ids.uniq, entity_id: @support_agent.entity_id).index_by(&:id)
   end
 
-  # This assistant's WhatsApp sessions (SupportAgent has no sessions association; not added — existing model)
+  # This assistant's WhatsApp sessions (SupportAgent has no sessions association; not added — existing model),
+  # only those the investor took to this assistant (X7)
   def whatsapp_sessions
-    AgentChatSession.where(support_agent_id: @support_agent.id, channel: "whatsapp")
+    sessions = AgentChatSession.where(support_agent_id: @support_agent.id, channel: "whatsapp")
+    # X7 — a new conversation is filed under the first fund manager on the menu until the investor picks one
+    # (WhatsappChatDispatcher#find_or_create_wa_session). One left at the menu ("Hi", the menu, nothing picked)
+    # was never this assistant's, and a question held there was meant for whoever the investor would have picked.
+    # Reached = a question or answer, or a bot message other than a menu (the welcome). This also drops the
+    # empty sessions older releases left behind.
+    reached = AgentChatMessage.where(agent_chat_session_id: sessions.select(:id))
+                              .where(REACHED_SQL)
+    sessions.where(id: reached.select(:agent_chat_session_id))
   end
 
   def within_period(sessions)

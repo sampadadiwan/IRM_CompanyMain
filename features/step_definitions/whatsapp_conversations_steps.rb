@@ -99,6 +99,20 @@ Given("Priya also has a WhatsApp conversation with Beta Partners' LP Assistant, 
   @wac_beta_session = wac_conversation(wa_lp_agent("Beta Partners"), @wa_user, [["user", question, nil]])
 end
 
+# X7 — a session the dispatcher filed under Alpha (the menu's first choice) while the investor had not picked anyone
+Given("Priya also left a WhatsApp conversation at the fund-manager menu, filed under Alpha Capital's LP Assistant:") do |table|
+  @wac_menu_session = wac_conversation(wa_lp_agent("Alpha Capital"), @wa_user, table.raw)
+  @wac_menu_session.update!(wa_state: "awaiting_agent_selection")
+end
+
+# E26, E27 — more rows in the Background's conversation, after its own: [role, content, kind]
+Given("Priya's conversation with Alpha Capital goes on:") do |table|
+  table.raw.each do |role, content, kind|
+    metadata = kind.present? ? { "kind" => kind } : {}
+    @wac_alpha_session.agent_chat_messages.create!(role:, content:, metadata:, channel: "whatsapp")
+  end
+end
+
 # Query budget — more rows, each a different investor
 Given("Alpha Capital's LP Assistant has {int} more WhatsApp conversations") do |count|
   count.times do |i|
@@ -138,6 +152,11 @@ end
 # X2, X3
 When("I open the link of Alpha Capital's WhatsApp conversations list") do
   visit support_agent_whatsapp_conversations_path(wa_lp_agent("Alpha Capital"))
+end
+
+# X7 — the link of the conversation nobody took to Alpha
+When("I open the link of Priya's conversation left at the fund-manager menu") do
+  visit support_agent_whatsapp_conversation_path(wa_lp_agent("Alpha Capital"), @wac_menu_session)
 end
 
 # X4 — Beta's session id under Alpha's assistant

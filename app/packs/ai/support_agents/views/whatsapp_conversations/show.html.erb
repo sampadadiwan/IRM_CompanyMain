@@ -11,6 +11,6 @@
                      ids: { new: "whatsapp-new", search: "whatsapp-search", list: "whatsapp-conversations-list" } } do %>
   <%= turbo_frame_tag "whatsapp-thread", class: "d-flex flex-column h-100", style: "min-height: 0;", data: { turbo_action: "advance" } do %>
     <%= render "whatsapp_conversations/thread", session: @session, messages: @messages, support_agent: @support_agent,
-                                                investor_name: @investor_name, documents: @documents %>
+                                                investor_name: @investor_name, documents: @documents, notes: @notes %>
   <% end %>
 <% end %>

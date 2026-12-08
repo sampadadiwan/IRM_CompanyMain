@@ -3,7 +3,7 @@
   the header names the assistant (back to its WhatsApp Conversations tab) and the investor, with the user, the
   masked number and when it started; the rows are _transcript_row. Read-only, so the question box is a note.
   Lives inside the "whatsapp-thread" frame. Locals: session, messages, support_agent, investor_name,
-  documents (document id => Document, for the file cards).
+  documents (document id => Document, for the file cards), notes (WhatsappConversationsController#transcript_notes).
 %>
 <% user = session.analyst %>
 <% header = capture do %>
@@ -37,7 +37,7 @@
                                session_meta: "#{user&.full_name} · #{ai_chat_when(session.updated_at)}" },
                        header:, empty: messages.empty?, empty_state:, composer: read_only } do %>
     <% messages.each do |message| %>
-      <%= render "whatsapp_conversations/transcript_row", message:, session:, support_agent:, documents: %>
+      <%= render "whatsapp_conversations/transcript_row", message:, session:, support_agent:, documents:, notes: %>
     <% end %>
   <% end %>
 </div>

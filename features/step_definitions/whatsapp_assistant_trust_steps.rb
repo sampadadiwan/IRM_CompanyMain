@@ -256,3 +256,24 @@ end
 Then("the investor receives {int} attachments") do |count|
   expect(wa_sent_since_inbound.count { |message| message[:kind] == :file }).to eq(count)
 end
+
+# ─── A conversation that went quiet (E24, E25) ───────────────────────────────────────────────────
+
+# E24, E25 — past WhatsappChatDispatcher::SESSION_TIMEOUT: the next message starts a new conversation
+When("the WhatsApp conversation goes quiet for {int} minutes") do |minutes|
+  logins = [@wa_user, @wa_login2].compact.map(&:id)
+  AgentChatSession.where(analyst_id: logins, channel: "whatsapp").update_all(updated_at: minutes.minutes.ago)
+end
+
+# E25 — the full question, saved in a conversation with the fund manager whose answer offered it
+Then("the last question saved is {string}, in the conversation with {string}") do |text, name|
+  question = AgentChatMessage.where(role: "user").order(:id).last
+  expect(question&.content).to eq(text)
+  expect(question.agent_chat_session.support_agent).to eq(wa_lp_agent(name))
+end
+
+# E25 — no menu was left waiting for a choice (the tap did not open one)
+Then("the investor has no WhatsApp conversation left at the fund-manager menu") do
+  logins = [@wa_user, @wa_login2].compact.map(&:id)
+  expect(AgentChatSession.where(analyst_id: logins, channel: "whatsapp", wa_state: "awaiting_agent_selection")).not_to exist
+end

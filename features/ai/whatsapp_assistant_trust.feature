@@ -332,6 +332,63 @@ Feature: WhatsApp answers the person holding the phone, as they set it up
     And the investor taps the button "Show portfolio comp…"
     Then the last question saved is "Show portfolio companies"
 
+  # E24 — Edge case: the conversation went quiet, and the investor taps "Beta Partners" on the old menu still in
+  # the chat — that is the choice: Beta's welcome, not a held question sent to Beta once the menu is answered
+  # (staging: "Demo Fund" was held, then asked of Demo Fund's assistant, which answered with a portfolio summary)
+  Scenario: Starting a new conversation with a fund manager's name chooses it
+    Given the investor also has funds at "Beta Partners"
+    When the investor sends "hi" on WhatsApp
+    And the investor taps the button "Alpha Capital"
+    And the investor sends "How many funds am I invested in?" on WhatsApp
+    And the WhatsApp conversation goes quiet for 31 minutes
+    And the investor taps the button "Beta Partners"
+    Then the investor's WhatsApp conversation with "Beta Partners" holds, in order:
+      | whatsapp_in  | Beta Partners                                  |
+      | whatsapp_out | I'm the investor assistant for *Beta Partners* |
+    And the assistant was asked, in order:
+      | How many funds am I invested in? |
+
+  # E25 — Edge case: a cut suggestion button on an answer from a conversation that went quiet is asked in full, of
+  # the fund manager whose answer offered it — no menu (staging: "Show my latest Statemen…" was held, the investor
+  # picked the other fund manager, and the cut title was what that assistant got)
+  Scenario: Tapping a suggestion from an earlier conversation asks its fund manager
+    Given the investor also has funds at "Beta Partners"
+    And the assistant really answers, with a scripted model replying:
+      """
+      You are invested in 1 fund.
+
+      ## Options
+      - Show my latest Statement of Account
+      - Show portfolio companies
+      """
+    When the investor sends "hi" on WhatsApp
+    And the investor taps the button "Beta Partners"
+    And the investor sends "How many funds am I invested in?" on WhatsApp
+    And the WhatsApp conversation goes quiet for 31 minutes
+    And the investor taps the button "Show my latest Stat…"
+    Then the last question saved is "Show my latest Statement of Account", in the conversation with "Beta Partners"
+    And the investor has no WhatsApp conversation left at the fund-manager menu
+
+  # E25 — Edge case: a suggestion whose button shows it whole ("Show portfolio companies" fits) may just be typed —
+  # held, and the menu asks which fund manager, as for any first question (W2)
+  Scenario: A whole suggestion from an earlier conversation still asks which fund manager
+    Given the investor also has funds at "Beta Partners"
+    And the assistant really answers, with a scripted model replying:
+      """
+      You are invested in 1 fund.
+
+      ## Options
+      - Show my latest Statement of Account
+      - Show portfolio companies
+      """
+    When the investor sends "hi" on WhatsApp
+    And the investor taps the button "Beta Partners"
+    And the investor sends "How many funds am I invested in?" on WhatsApp
+    And the WhatsApp conversation goes quiet for 31 minutes
+    And the investor sends "Show portfolio companies" on WhatsApp
+    Then the buttons' message says "Which fund manager is your question about?"
+    And the last question saved is "How many funds am I invested in?"
+
   # E21 — Edge case: a document the answer links arrives as an attachment, before the answer; the answer names it
   # and the ~800-character S3 link (dead after 15 minutes) is never sent
   Scenario: A linked statement is sent as an attachment

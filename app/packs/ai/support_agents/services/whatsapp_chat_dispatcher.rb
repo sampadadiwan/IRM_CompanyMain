@@ -185,6 +185,16 @@ class WhatsappChatDispatcher
   def handle_new_session(session)
     return send_message(NO_ASSISTANT_MESSAGE) if choices.empty?
 
+    # E24 — the message is a fund manager's name (a button on a menu still in the chat, or typed): that is the
+    # choice, made at once — not a question to hold and send to the assistant once the menu is answered
+    menu_choice = old_menu_choice_for(@message)
+    return select_choice(session, menu_choice) if menu_choice
+
+    # E25 — a cut suggestion title tapped on an answer from an earlier conversation (this one is new: the last
+    # went quiet): asked in full, of the fund manager whose answer offered it
+    offered = earlier_conversation_suggestion(session, @message)
+    return ask_offered_suggestion(session, *offered) if offered
+
     # W2 — a question sent before the assistant is chosen is answered once it is; a greeting is not held (W6)
     hold_question(session) unless greeting? || MENU_KEYWORD_REGEX.match?(@message)
 
@@ -297,12 +307,55 @@ class WhatsappChatDispatcher
   def suggestion_sets(session)
     answers = session.agent_chat_messages.where(role: "assistant").order(id: :desc)
                      .limit(EARLIER_SUGGESTIONS_LOOKBACK).pluck(:content)
-    sets = answers.filter_map do |content|
-      texts = WhatsappOptions.split_answer(content.to_s).last
-      WhatsappOptions.new(texts.map { |text| { text: } }) if texts.any?
-    end
+    sets = answers.filter_map { |content| answer_options(content) }
     sets << WhatsappOptions.new(LP_STARTER_QUESTIONS) if session.support_agent.agent_type == "LpAssistantAgent"
     sets
+  end
+
+  # The suggestions an answer ended with, titled as they were when sent (nil when it offered none)
+  # @return [WhatsappOptions, nil]
+  def answer_options(content)
+    texts = WhatsappOptions.split_answer(content.to_s).last
+    WhatsappOptions.new(texts.map { |text| { text: } }) if texts.any?
+  end
+
+  # E25 — the choice and full question behind a suggestion button tapped on an answer from one of the number's
+  # earlier WhatsApp conversations, newest answer first. Example: Demo Fund's answer offered "Show my latest
+  # Statement of Account"; WhatsApp sends back its cut title "Show my latest Statemen…" after that conversation
+  # timed out → [Demo Fund's choice, "Show my latest Statement of Account"].
+  #   - Only a title cut from its suggestion (title ≠ text) counts: a title that is the whole suggestion
+  #     ("Show portfolio companies") may just be typed, so it is held and the menu asks, as before (W2).
+  #   - X5 — the fund manager must still be offered to this number; if not, nothing is found.
+  #   - X4 — the question goes to the fund manager whose answer offered it, never to another one.
+  # @return [Array(WhatsappAssistants::Choice, String), nil]
+  def earlier_conversation_suggestion(session, message)
+    reply = message.to_s.strip
+    return nil if reply.empty?
+
+    # The number's other WhatsApp conversations, as a subquery; their latest answers in one query
+    earlier = AgentChatSession.where(analyst_id: @logins.map(&:id), channel: "whatsapp").where.not(id: session.id).select(:id)
+    answers = AgentChatMessage.where(agent_chat_session_id: earlier, role: "assistant").order(id: :desc)
+                              .limit(EARLIER_SUGGESTIONS_LOOKBACK).includes(:agent_chat_session)
+    answers.each do |answer|
+      # A cut title that is exactly the message, among this answer's suggestions
+      hit = answer_options(answer.content)&.to_metadata&.find do |option|
+        option["title"] != option["text"] && option["title"].casecmp?(reply)
+      end
+      next unless hit
+
+      # The newest answer offering it decides; its fund manager must still be a choice (X5)
+      choice = current_choice(answer.agent_chat_session)
+      return choice && [choice, hit["text"]]
+    end
+    nil
+  end
+
+  # E25 — answers the full suggestion as the fund manager that offered it. The tapped title's row stays a tap
+  # (whatsapp_in, as E20 leaves it): no row is held, so the assistant saves the full question itself.
+  def ask_offered_suggestion(session, choice, text)
+    @message = text
+    hold_question(session, row: nil)
+    select_choice(session, choice)
   end
 
   # E17 — the choice whose menu button or full label is exactly the message, when the number has a menu at all
@@ -644,9 +697,10 @@ class WhatsappChatDispatcher
     TEXT
   end
 
-  # W2 / W7 — keeps the investor's question until the assistant is chosen
-  def hold_question(session)
-    metadata = (session.wa_metadata || {}).merge("held_question" => @message, "held_question_id" => @inbound&.id)
+  # W2 / W7 — keeps the investor's question until the assistant is chosen. row: the saved row that becomes the
+  # question when it is asked (the message as typed); nil when the question is not that row's text (E25)
+  def hold_question(session, row: @inbound)
+    metadata = (session.wa_metadata || {}).merge("held_question" => @message, "held_question_id" => row&.id)
     session.update!(wa_metadata: metadata)
   end
 
