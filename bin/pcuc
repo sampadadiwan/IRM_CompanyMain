@@ -35,13 +35,51 @@ PCUC_RUNTIME_LOG=tmp/parallel_runtime_cucumber.log
 
 # Writes per-file totals (sum of each file's latest scenario times) as parallel_tests' runtime log.
 # With no record yet, the existing log is left as it is.
+#
+# Only entries that still point at a scenario count. The record is keyed by location and never
+# forgets one, so after a file is edited (a line inserted above, a scenario moved or deleted) its old
+# locations stay in the record with their old times and would be added to the new ones. Seen
+# 2026-12-08: 23% of the recorded seconds were such leftovers (quick_capture.feature: 1439 s recorded,
+# 215 s real), so workers were balanced on inflated files. What counts, by the line it names today:
+#   "file:LINE"         a Scenario / Example keyword line (a scenario)
+#   "file:ROW:OUTLINE"  a table row whose OUTLINE line is a scenario keyword (one Examples row;
+#                       Gherkin also allows plain "Scenario:" above an Examples table)
+#   "file:ROW"          the older key for an Examples row: counted only when the row has no
+#                       "file:ROW:OUTLINE" entry, else the same row would be counted twice
+# A step's data-table row never counts. The record itself is left untouched: a stale entry is
+# ignored, not deleted, and comes back into use if its line holds a scenario again.
 _pcuc_seed_runtimes() {
   [[ -s $PCUC_TIMES ]] || return 0
-  # "features/x.feature:12" and outline rows "features/x.feature:30:21" -> "features/x.feature".
-  # A file the record has never seen keeps whatever time the existing log has for it.
-  awk -F'\t' 'FNR == NR { f = $1; sub(/\.feature:.*/, ".feature", f); t[f] += $2; next }
-              { split($0, a, ":"); if (!(a[1] in t)) old[a[1]] = a[2] }
-              END { for (f in t) printf "%s:%.1f\n", f, t[f]; for (f in old) print f ":" old[f] }' \
+  awk -F'\t' '
+    # Reads a feature file into L[file, n] once.
+    function load(f,   line, n) {
+      if (f in seen) return
+      seen[f] = 1; n = 0
+      while ((getline line < f) > 0) L[f, ++n] = line
+      close(f)
+    }
+    function scenario_line(f, n) { return L[f, n] ~ /^[ \t]*(Scenario|Example)( Outline| Template)?:/ }
+    function row_line(f, n)      { return L[f, n] ~ /^[ \t]*\|/ }
+    # A row of an Examples table (not the data table of a step): the block of rows sits under "Examples:".
+    function examples_row(f, n,   m) {
+      if (!row_line(f, n)) return 0
+      for (m = n - 1; m > 0 && (row_line(f, m) || L[f, m] ~ /^[ \t]*(#.*)?$/); m--) ;
+      return L[f, m] ~ /^[ \t]*(Examples|Scenarios):/
+    }
+    FNR == NR {
+      n = split($1, p, ":"); f = p[1]; load(f)
+      if (n == 3) { if (examples_row(f, p[2]) && scenario_line(f, p[3])) { t[f] += $2; has_row[f, p[2]] = 1 } }
+      else if (scenario_line(f, p[2])) t[f] += $2
+      else if (examples_row(f, p[2])) old_row[f, p[2]] = $2   # decided in END, once every key is read
+      next
+    }
+    # The existing runtime log: the fallback time for a file with no live entry.
+    { split($0, a, ":"); prev[a[1]] = a[2] }
+    END {
+      for (k in old_row) if (!(k in has_row)) { split(k, q, SUBSEP); t[q[1]] += old_row[k] }
+      for (f in t) printf "%s:%.1f\n", f, t[f]
+      for (f in prev) if (!(f in t)) print f ":" prev[f]
+    }' \
     $PCUC_TIMES $PCUC_RUNTIME_LOG(N) > $PCUC_RUNTIME_LOG.tmp \
     && mv $PCUC_RUNTIME_LOG.tmp $PCUC_RUNTIME_LOG
 }
