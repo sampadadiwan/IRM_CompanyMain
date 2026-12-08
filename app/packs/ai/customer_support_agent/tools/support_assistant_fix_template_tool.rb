@@ -24,6 +24,8 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
   NOT_ALLOWED = "You can view this template but not change it, so it cannot be fixed from here. " \
                 "Ask someone who can edit the template."
   NOT_WORD = "This is not a Word template; only Word templates can be fixed."
+  WORDS_WOULD_CHANGE = "This template's problems cannot be fixed automatically without changing the document's " \
+                       "words, so nothing was prepared. Fix them in Word."
   CLEAN = "This template has no problems to fix."
   EXPIRED = "This preview has expired or is not valid. Call fix_document_template with mode \"preview\" again and " \
             "show the new warning."
@@ -86,13 +88,19 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
     template, message = editable_template(document_id)
     return refuse(document_id, "preview", message, "not_allowed") unless template
 
-    result = template.file.download { |file| SablonTemplateFixer.call(file.path) }
+    # The fixed copy is only read here, so its temp folder goes as soon as the fixer is done
+    result = template.file.download { |file| SablonTemplateFixer.call(file.path) { |fixed| fixed } }
     keep_fields(result)
-    # E52 — nothing to fix; E40, E51 — only problems a person must fix: no warning, no reference
+    # E52 — nothing to fix
     return done(document_id, "preview", message: CLEAN) if result.problems_before.zero?
+    # X9 backstop — the fixer refused its own result because a word would change (checked before "nothing to
+    # fix", since a refused result reports no changes)
+    return done(document_id, "preview", message: WORDS_WOULD_CHANGE, remaining: problem_rows(result.remaining)) unless result.accepted?
+    # E40, E51 — only problems a person must fix: no warning, no reference
     return done(document_id, "preview", message: nothing_fixable_message, remaining: problem_rows(result.remaining)) if result.changes.empty?
-    # Backstop: the fixer refused its own result (the words would change)
-    return done(document_id, "preview", message: "The fix would change the document's words, so it was not prepared.") unless result.accepted?
+
+    # The before-fix copy's time: the same in the warning and, through the reference, at apply
+    @copy_at = Time.zone.now
 
     warning = warning_text(template, result)
     # H13 — the app shows the warning itself, under the answer
@@ -147,33 +155,42 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
       # X17, E53 — the file must still be the one previewed
       return CHANGED unless template.file.id == payload["file_id"]
 
-      result = template.file.download { |file| SablonTemplateFixer.call(file.path) }
-      return "There is nothing to fix automatically any more." if result.changes.empty? || !result.accepted?
-
-      # H14, H16 — the old file, kept as a copy that is never a template
-      copy = before_fix_copy(template)
-      template.file.open { |io| copy.file_attacher.attach(io, storage: :store, metadata: file_metadata(template)) }
-      stored << copy.file
-      copy.save!
-
-      # The fixed file, straight to permanent storage, so the stored check's file id is the final one
-      metadata = file_metadata(template)
-      File.open(result.fixed_path, "rb") { |io| template.file_attacher.attach(io, storage: :store, metadata:) }
-      stored << template.file
-      template.skip_template_check = true
-      template.audit_comment = "Fixed by #{@user.full_name} via the Support Assistant"
-      template.save!
-
-      # The fixed file's check, with the reference's nonce (single use)
-      fixed_result = SablonTemplateCheck.call_file(result.fixed_path)
-      check = TemplateCheck.record!(template, fixed_result, source: "fix", user: @user, before_fix_document: copy,
-                                                            fix_nonce: payload["nonce"])
-      [copy, check, result]
+      # The fixed copy's temp folder lives until the transaction's writes are done, then goes
+      template.file.download do |file|
+        SablonTemplateFixer.call(file.path) { |result| save_fix(template, payload, result, stored) }
+      end
     end
   rescue StandardError
     # Nothing was saved: remove the files uploaded for it, then report the failure
     stored.each { |file| file.delete if file.exists? }
     raise
+  end
+
+  # The writes of the fix (inside apply_fix's transaction). Returns [copy, check, fix result] or a refusal text.
+  def save_fix(template, payload, result, stored)
+    return WORDS_WOULD_CHANGE unless result.accepted?
+    return "There is nothing to fix automatically any more." if result.changes.empty?
+
+    # H14, H16 — the old file, kept as a copy that is never a template, named as the warning said
+    @copy_at = Time.zone.parse(payload["copy_at"].to_s) || Time.zone.now
+    copy = before_fix_copy(template)
+    template.file.open { |io| copy.file_attacher.attach(io, storage: :store, metadata: file_metadata(template)) }
+    stored << copy.file
+    copy.save!
+
+    # The fixed file, straight to permanent storage, so the stored check's file id is the final one
+    metadata = file_metadata(template)
+    File.open(result.fixed_path, "rb") { |io| template.file_attacher.attach(io, storage: :store, metadata:) }
+    stored << template.file
+    template.skip_template_check = true
+    template.audit_comment = "Fixed by #{@user.full_name} via the Support Assistant"
+    template.save!
+
+    # The fixed file's check, with the reference's nonce (single use)
+    fixed_result = SablonTemplateCheck.call_file(result.fixed_path)
+    check = TemplateCheck.record!(template, fixed_result, source: "fix", user: @user, before_fix_document: copy,
+                                                          fix_nonce: payload["nonce"])
+    [copy, check, result]
   end
 
   # ── Helpers ───────────────────────────────────────────────────────────────────────────────────────
@@ -197,8 +214,9 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
                  send_email: false)
   end
 
+  # The time is the preview's (kept in the reference), so the copy has the name the warning gave
   def copy_name(template)
-    "#{template.name} (before fix #{I18n.l(Time.zone.now)})"
+    "#{template.name} (before fix #{I18n.l(@copy_at || Time.zone.now)})"
   end
 
   def file_metadata(template)
@@ -208,7 +226,8 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
   # D9 — the reference: who, which chat, which template and file, which turn, and a single-use nonce
   def sign(template)
     verifier.generate({ "document_id" => template.id, "user_id" => @user.id, "chat_session_id" => @session&.id,
-                        "file_id" => template.file.id, "request_id" => @request_id, "nonce" => SecureRandom.uuid },
+                        "file_id" => template.file.id, "request_id" => @request_id, "nonce" => SecureRandom.uuid,
+                        "copy_at" => (@copy_at || Time.zone.now).iso8601 },
                       purpose: PURPOSE, expires_in: EXPIRES_IN)
   end
 
@@ -228,7 +247,8 @@ class SupportAssistantFixTemplateTool < RubyLLM::Tool
   def warning_text(template, result)
     generated = Document.where(from_template_id: template.id)
     generated_count = generated.count
-    esign_count = generated.where(sent_for_esign: true).or(generated.where.not(esign_status: "")).count
+    # Out for signature or signed — not cancelled, voided, expired or failed ones (the statuses DocGenJob uses)
+    esign_count = generated.where(esign_status: Document::ESIGN_ACTIVE_STATUSES + Document::ESIGN_COMPLETED_STATUSES).count
     # The folder as the Documents screen shows it: "Funds › Golden Angels Fund I › Documents"
     place = template.folder&.full_path.to_s.split("/").compact_blank.join(" › ")
     affects = ["Every document generated from this template from now on uses the fixed file."]

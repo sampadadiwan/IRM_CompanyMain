@@ -356,3 +356,21 @@ module TemplateCheckGenerationHelpers
   end
 end
 World(TemplateCheckGenerationHelpers)
+
+# ── Review of PR 2005 ───────────────────────────────────────────────────────────────────────────
+
+# X21 — a stored template the check cannot read is left to the engine: whatever the generator does, it is not
+# a Template Check stop
+Then("the generator did not stop for the template check") do
+  expect(@tc_generator_error).not_to be_a(TemplateCheck::Stopped), "stopped with: #{@tc_generator_error&.message}"
+end
+
+# E65 — an earlier click's check is still waiting in the queue (the cache key is set; the test cache keeps
+# nothing, so the key is stubbed for this template)
+Given("a Check now of the template {string} is already queued") do |name|
+  key = "template_check:#{tc_template(name).id}"
+  allow(Rails.cache).to receive(:write).and_call_original
+  allow(Rails.cache).to receive(:write).with(key, true, hash_including(unless_exist: true)).and_return(false)
+  allow(Rails.cache).to receive(:exist?).and_call_original
+  allow(Rails.cache).to receive(:exist?).with(key).and_return(true)
+end

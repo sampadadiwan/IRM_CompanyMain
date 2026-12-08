@@ -147,6 +147,12 @@ All rows: Meera saves the fixture as a new template (Template on) and reads the 
 | E62 | Branch of a "?" condition | `else_question.docx`: `investor_kyc.individual?:if` … `:else` … `:endIf` | Meera uploads it | refused; 1 row, rule 2: "the condition name contains \"?\""; the engine builds the branch regex from the name unescaped, so the :else is never seen (found by the drift guard while building) | TFC: Unknown keyword | documents/template_check_rules.feature |
 | E63 | Stop follows the engine: "=" start | `equals_no_end.docx`: `=x:if` with no end | uploaded / generated | rule 1 + rule 6 listed; rule 6 has no "Stops generation" (the engine takes `=x:if` as a value and renders); the FATCA file is likewise warning-only at generation (H8) | TFC: Stop problem (negative) | documents/template_check_sablon_drift.feature |
 | E64 | Stop follows the engine: misspelt end | `endif_lowercase.docx`: `x:if` … `x:endif` | uploaded | one rule-2 row (E12) marked "Stops generation": the engine never finds «x:endIf» and raises | TFC: Stop problem | documents/template_check_rules.feature |
+| E65 | Check now while one is queued (review of PR 2005) | an earlier Check now is still queued | Check now again | card shows "Checking…", not the previous result | TFC: Check now | documents/template_check_upload.feature |
+| E66 | Before-fix copy name (review) | preview at 10:31 | "yes, overwrite" 14 min 59 s later | the copy is named with the preview's time, as the warning said | SAT: Confirmed fix | ai/support_assistant/template_fix.feature |
+| E67 | E-signature count (review) | 2 generated documents: one e-signature cancelled, one sent | preview | warning: "1 of those 2 is out for e-signature or signed" | SAT: Overwrite warning | ai/support_assistant/template_fix.feature |
+| E68 | Ordinary words and links (review) | lookup returned the bare field «date» and FATCA fields | answer uses "date" in prose and a link whose path holds a field name | "date" stays prose; the link is whole | SAT: Field names in answers | ai/support_assistant/template_check.feature |
+| E69 | Typed «…» sharing a run (review) | `two_typed.docx`: "Name: «investor_name», PAN: «pan»", "«pan» and «pan»" | fix | 4 changes, every word kept, nothing left | SAT: Confirmed fix | ai/support_assistant/template_fix.feature |
+| E70 | Two sections in one table row (review) | `row_two_sections.docx`: «x:endIf» and «y:if» in one row | uploaded | refused with 3 rows (rule 9 not fixable in a row); no error | TFC: Two block fields on one line | documents/template_check_rules.feature |
 
 ### Error cases
 
@@ -277,6 +283,9 @@ real chat window.
 | X18 | Impersonated session | support signed in as Meera | asks to fix | Support Assistant refused (existing gate) | SAT: View-only user | security/template_check_security.feature |
 | X19 | Apply in the preview turn | model scripted to call preview and apply in one turn | Meera: "fix it" | apply refused; only the warning shown | SAT: Preview shows the warning | security/template_check_security.feature |
 | X20 | Apply twice | H14 done | scripted apply with the same reference | "already applied"; no second copy | SAT: Confirmed fix | ai/support_assistant/template_fix.feature |
+| X21 | Unreadable template outside the run loop (review) | a stored template the check cannot read | a generator runs it outside DocGenJob | not refused as a Template Check stop (left to the engine, as E34) | TFC: Stop problem (negative) | documents/template_check_generation.feature |
+| X22 | Fix would change words (review) | the fixer's final word check refuses | preview | "cannot be fixed automatically without changing the document's words"; no warning, no copy | SAT: Word gate | ai/support_assistant/template_fix.feature |
+| X23 | No template copy left in /tmp (review) | — | preview and apply | the fixer's temp folder is removed each time | SAT: Confirmed fix | ai/support_assistant/template_fix.feature |
 
 ---
 

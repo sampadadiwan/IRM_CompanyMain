@@ -103,6 +103,17 @@ Scenario: Check now twice
   Then the template check card shows "⚠ 7 problems found"
   And the template "FATCA check" has 1 stored check
 
+# E65 — Edge case: Check now while an earlier click's check is still queued (none has finished since) shows
+# "Checking…", not the stored result
+Scenario: Check now while one is queued
+  Given the fund has the template "FATCA check" made from "fatca_broken"
+  When I open the template "FATCA check"
+  Then the template check card shows "Not checked yet"
+  Given a Check now of the template "FATCA check" is already queued
+  When I click Check now
+  Then the template check card shows "Checking…"
+  And the template "FATCA check" has 0 stored checks
+
 # X1 — Error case: a text file renamed .docx is refused as unreadable
 Scenario: Not a Word file
   When I upload "not_a_word_file" as a new template "Fake" for the fund

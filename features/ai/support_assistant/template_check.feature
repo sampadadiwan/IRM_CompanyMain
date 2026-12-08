@@ -67,6 +67,13 @@ Feature: Support Assistant checks a document template
     When Meera asks the Support Assistant "Check the FATCA and fund summary templates"
     Then the record check says "fund.capital_commitments:if(any?)" is "Yes"
     And the lookup "check_document_template" returned "\"investor_kyc.custom_fields.compare_ubo_no_gteq_3:if\",\"value\":\"Yes\""
+    # The same KYC named by its own class (NonIndividualKyc) is checked as an InvestorKyc
+    Given the model's next turn starts afresh
+    And the model will look up the template "FATCA check" for "Delta LLP"'s KYC by its own type
+    And the model will answer "Checked against the KYC."
+    When Meera asks the Support Assistant "Check the FATCA template for Delta LLP's KYC"
+    Then that KYC's own type is not InvestorKyc
+    And the record check says "investor_kyc.custom_fields.compare_ubo_no_gteq_3:if" is "Yes"
 
   # E43 — Edge case: a field the record does not have prints blank
   Scenario: Field missing on the record
@@ -133,3 +140,15 @@ Feature: Support Assistant checks a document template
     Then the lookup "check_document_template" returned "not found or no access"
     And the lookup "check_document_template" did not return "Blue FATCA"
     And the lookup "check_document_template" did not return "problem_count"
+
+  # E68 — Edge case: a bare field named with an ordinary word ("date") is not kept as code in the prose; a kept
+  # name inside a link's path leaves the link whole
+  Scenario: Ordinary words and links in the answer
+    Given the fund has the template "Signed letter" made from "bare_date"
+    And the model will look up the template "Signed letter"
+    And the model will look up the template "FATCA check"
+    And the model will answer "The date field has no = so the commitment date prints as its name. See [the condition](/documents?q=investor_kyc.custom_fields.compare_ubo_no_gteq_3:if)."
+    When Meera asks the Support Assistant "Why does the date print wrong?"
+    Then the saved answer has "the commitment date prints as its name"
+    And the saved answer does not have "`date`"
+    And the saved answer has "(/documents?q=investor_kyc.custom_fields.compare_ubo_no_gteq_3:if)"

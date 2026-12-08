@@ -176,3 +176,22 @@
       checked by hand: no core file in the change names an ai/funds constant; the funds generators are
       registered from config/initializers/template_context_registry.rb.
 - [ ] 5.5 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off.
+
+## 6. Review of PR 2005 (2026-12-08)
+
+- [x] 6.1 Rule 9 in a table row crashed the check (no locator) → every line problem names its block fields;
+      E70 "Two sections in one table row".
+- [x] 6.2 Two typed «…» in one run crashed the fixer (detached run) → the others move to the text copies;
+      E69 outline row "Typed twice".
+- [x] 6.3 Unreadable template blocked outside DocGenJob with an empty reason → guard skips "unreadable" (E34);
+      X21.
+- [x] 6.4 Word-gate refusal reported as "nothing fixable" → checked first, own message; X22.
+- [x] 6.5 Fixer temp folders never removed → `SablonTemplateFixer.call` with a block removes them; X23.
+- [x] 6.6 Copy name used the apply time → the preview time travels in the reference (`copy_at`); E66.
+- [x] 6.7 Bare-word kept names turned prose into code, and broke links → only names with . : = _, links held back;
+      E68.
+- [x] 6.8 Record check refused subclass names (IndividualKyc) → `TemplateContextRegistry.registered_type_for`
+      (only registered names are constantized); E44.
+- [x] 6.9 E-sign count included cancelled → ESIGN_ACTIVE + ESIGN_COMPLETED statuses; E67.
+- [x] 6.10 Second Check now while queued showed the old result → "Checking…" while the earlier key is set; E65.
+- [x] 6.11 Merge with main: both branches had migration 20261208120000 → ours renumbered 20261208130000.

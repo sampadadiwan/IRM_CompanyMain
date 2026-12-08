@@ -215,16 +215,21 @@ class SupportAssistantAnswerFilter
   # H11 — each kept name, with or without backticks around it, becomes a mark; longest first, so a name is
   # never cut by a shorter one inside it. Names under 3 characters are not kept (they would match words).
   def set_terms_aside(text)
-    names = Array(@keep_terms&.to_a).map(&:to_s).select { |name| name.length >= 3 }.uniq.sort_by { |name| -name.length }
+    # Only names that read as merge fields (a ".", ":", "=" or "_" in them): a bare field such as «date» would
+    # otherwise turn every "date" in the prose into code
+    names = Array(@keep_terms&.to_a).map(&:to_s).select { |name| name.length >= 3 && name.match?(/[.:=_]/) }
+    names = names.uniq.sort_by { |name| -name.length }
     return [text, []] if names.empty?
 
     pattern = Regexp.union(names.flat_map { |name| [/`#{Regexp.escape(name)}`/, /(?<![\w.=])#{Regexp.escape(name)}(?!\w)/] })
     terms = []
+    # Links are held back while names are marked, so a name inside a link's path is left as it is
+    text, links = set_links_aside(text)
     marked = text.gsub(pattern) do |match|
       terms << match.delete("`")
       "\u{E004}#{terms.size - 1}\u{E005}"
     end
-    [marked, terms]
+    [restore_links(marked, links), terms]
   end
 
   # Kept names come back in code style, as the chat shows field names

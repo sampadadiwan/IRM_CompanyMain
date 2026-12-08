@@ -75,6 +75,14 @@ Scenario: Generator outside the run loop
   When the commitment generator runs "No end" for "Dorsey Family Office"'s commitment on its own
   Then the generator stopped with "'No end' was not generated: the section starting «investor_kyc.individual?:if» has no end"
 
+# X21 — Error case: outside a DocGenJob run, a stored template the check cannot read is left to the engine (as in
+# a run, E34): it is not refused as a Template Check stop
+Scenario: Unreadable template outside the run loop
+  Given the fund has the template "Not Word" made from "not_a_word_file"
+  And the fund has a commitment from "Dorsey Family Office" whose KYC is "verified"
+  When the commitment generator runs "Not Word" for "Dorsey Family Office"'s commitment on its own
+  Then the generator did not stop for the template check
+
 # E32 — Edge case: the fixed FATCA template shows the Entity 3 page only where the KYC has 3 controlling persons
 Scenario: FATCA fixed end to end
   Given the fund has the checked template "FATCA check" made from "fatca_fixed"

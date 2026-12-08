@@ -208,3 +208,48 @@ Given("the Support Assistant is on for my firm") do
   enable_support_assistant!(@entity)
   sa_build_copy
 end
+
+# ── Review of PR 2005 ───────────────────────────────────────────────────────────────────────────
+
+module TemplateFixReviewHelpers
+  # The fixer's temp folders on this machine
+  def tfx_tmp_dirs
+    Dir.glob(File.join(Dir.tmpdir, "template-fix-*"))
+  end
+end
+World(TemplateFixReviewHelpers)
+
+# X23 — remembered before the fix runs, so only this scenario's folders are compared
+Given("the fixer's temp folders are counted") do
+  @tfx_tmp_before = tfx_tmp_dirs
+end
+
+Then("no fixed copy is left in the temp folder") do
+  expect(tfx_tmp_dirs - @tfx_tmp_before).to be_empty
+end
+
+# X22 — the fixer's final word check refuses its own result (a backstop the rules never reach by design)
+Given("the fixer's word check would refuse the fix") do
+  allow_any_instance_of(SablonFieldReader).to receive(:words_outside_fields).and_wrap_original do |original, *args|
+    words = original.call(*args)
+    # The file as first read keeps its words; every later read has one more, so the final check differs
+    @tfx_reads = (@tfx_reads || 0) + 1
+    @tfx_reads == 1 ? words : words + ["changed"]
+  end
+end
+
+# E66 — the name the warning promised for the old file
+Then("the overwrite warning names the old file") do
+  @tfx_promised_copy = sa_last_answer.content[/kept as "([^"]+)"/, 1]
+  expect(@tfx_promised_copy).to be_present
+end
+
+Then("the before-fix copy has the name the warning gave") do
+  expect(tfx_copies(@tfx_promised_copy.split(" (before fix").first).pluck(:name)).to eq([@tfx_promised_copy])
+end
+
+# E67 — one generated document's e-signature: "cancelled" or "sent"
+Given("{int} document(s) from {string} has/have the e-signature status {string}") do |count, name, status|
+  Document.where(from_template_id: tfx_template(name).id).order(:id).limit(count)
+          .where(esign_status: [nil, ""]).find_each { |doc| doc.update_columns(sent_for_esign: true, esign_status: status) }
+end

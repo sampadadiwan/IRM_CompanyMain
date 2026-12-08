@@ -28,14 +28,19 @@ class SablonTemplateFixer
     end
   end
 
-  # Fixes the .docx at `path`; the fixed copy is written to `output_path` (a temp file by default)
-  def self.call(path, output_path: nil)
-    new(path, output_path).call
+  # Fixes the .docx at `path`; the fixed copy is written to `output_path`. With no `output_path` it goes to a
+  # temp folder that exists only while the block runs: the result is yielded, the folder removed, and the
+  # block's value returned (no template copy is left behind in /tmp).
+  def self.call(path, output_path: nil, &block)
+    return new(path, output_path).call if output_path
+    raise ArgumentError, "give an output_path or a block" unless block
+
+    Dir.mktmpdir("template-fix-") { |dir| yield new(path, File.join(dir, File.basename(path.to_s))).call }
   end
 
   def initialize(path, output_path)
     @path = path.to_s
-    @output_path = output_path || File.join(Dir.mktmpdir("template-fix-"), File.basename(@path))
+    @output_path = output_path
     @changes = []
     @skipped = []
   end
@@ -49,7 +54,8 @@ class SablonTemplateFixer
 
     # Rules 1–4 per field, then rule 5 (H9, H10, E41, E42)
     fix_field_instructions(problems.select { |p| p.auto_fixable? && p.rule.in?([1, 2, 3, 4]) })
-    problems.select { |p| p.auto_fixable? && p.rule == 5 }.each { |p| fix_literal(p.locator[:literal]) }
+    literals = problems.select { |p| p.auto_fixable? && p.rule == 5 }.map { |p| p.locator[:literal] }
+    literals.each { |literal| fix_literal(literal, literals) }
 
     # Rules 9–10 on the corrected fields - re-read so pairing sees the corrected keywords (E36)
     after_fields = SablonTemplateCheck.call(SablonFieldReader.new(@parts)).problems
@@ -122,21 +128,28 @@ class SablonTemplateFixer
   end
 
   # Rule 5 — the run holding «name» becomes: text before / a real field / text after (E16)
-  def fix_literal(literal)
+  # `literals` are all the typed «…» being fixed: those typed in the same <w:t> as this one move to the copy
+  # of its text that now holds them (two in one run, or the same one twice)
+  def fix_literal(literal, literals = [literal])
     text_node = literal.text_node
-    run = text_node.ancestors.find { |a| a.name == "r" }
-    return @skipped << "«#{literal.inner}» could not be fixed safely" unless run
+    run = text_node&.ancestors&.find { |a| a.name == "r" }
+    return @skipped << "«#{literal.inner}» could not be fixed safely" unless run&.parent
 
     before, after = text_node.content.split(literal.text, 2)
     expression = SablonTemplateCheck.corrected_expression(literal.inner)
     rpr = run.at_xpath("w:rPr", NS)
     # The pieces replace the run, in order
     pieces = []
-    pieces << text_run(run, before) if before.present?
+    text_pieces = [before, after].compact_blank.map { |text| text_run(run, text) }
+    pieces << text_pieces.first if before.present?
     pieces.concat(DocxFieldBuilder.runs(run.document, expression, run_properties: rpr))
-    pieces << text_run(run, after) if after.present?
+    pieces << text_pieces.last if after.present?
     pieces.each { |piece| run.add_previous_sibling(piece) }
     run.remove
+    # The other «…» of the same <w:t> now sit in one of the plain-text copies (never in the new field)
+    (literals - [literal]).select { |other| other.text_node == text_node }.each do |other|
+      other.text_node = text_pieces.filter_map { |piece| piece.at_xpath("w:t", NS) }.find { |t| t.content.include?(other.text) }
+    end
     @changes << "Turned the typed text #{literal.text} into a merge field «#{expression}»"
   end
 

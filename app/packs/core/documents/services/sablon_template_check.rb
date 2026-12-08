@@ -394,7 +394,10 @@ class SablonTemplateCheck
     where = text.strip.presence || entry[:first].where
     where = "…#{where[-SablonFieldReader::WHERE_LENGTH..]}" if where.length > SablonFieldReader::WHERE_LENGTH
     paragraph = entry[:kind] == :paragraph
-    locator = { line: entry[:node], control_fields: entry[:fields] } if paragraph
+    # Every line problem names its block fields (rule 9's stop test reads them, also for a table row); only a
+    # paragraph line has a node the fixer can split
+    locator = { control_fields: entry[:fields] }
+    locator[:line] = entry[:node] if paragraph
 
     # Rule 9 — fields of two different sections share the line: the second is detached (H3, E36)
     if entry[:groups].size > 1

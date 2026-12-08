@@ -405,7 +405,10 @@ module DocumentGeneratorBase
     return if ActiveSupport::IsolatedExecutionState[DocGenJob::TEMPLATE_CHECK_GATES]&.key?(doc_template.id)
 
     check = TemplateCheck.current_or_check!(doc_template, source: "generation")
-    raise TemplateCheck::Stopped, check.generation_stop_message(doc_template.name) if check&.stops_generation?
+    # E34 — a file the check could not read (too large, not a Word zip) is left to the engine, as DocGenJob does
+    return if check.nil? || check.status == "unreadable"
+
+    raise TemplateCheck::Stopped, check.generation_stop_message(doc_template.name) if check.stops_generation?
   rescue TemplateCheck::Stopped
     raise
   rescue StandardError => e

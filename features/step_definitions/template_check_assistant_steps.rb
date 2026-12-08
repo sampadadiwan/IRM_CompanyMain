@@ -127,3 +127,30 @@ end
 Then("the template {string} has a stored check from the assistant lookup") do |name|
   expect(TemplateCheck.current_for(tca_template(name))&.source).to eq("assistant")
 end
+
+# ── Review of PR 2005 ───────────────────────────────────────────────────────────────────────────
+
+# E44 — the KYC named by its own single-table class (IndividualKyc / NonIndividualKyc), as a client may send it
+Given("the model will look up the template {string} for {string}'s KYC by its own type") do |name, investor|
+  kyc = InvestorKyc.find(tkv_commitment(investor).investor_kyc_id)
+  # An LLP's KYC is a non-individual one (the factory leaves the subclass unset)
+  kyc.update_column(:type, "NonIndividualKyc") if kyc.type.blank? || kyc.type == "InvestorKyc"
+  kyc = InvestorKyc.find(kyc.id)
+  @tca_kyc_type = kyc.type
+  @scripted_llm.calls << ["check_document_template", { "document_id" => tca_template(name).id, "record_type" => kyc.type,
+                                                       "record_id" => kyc.id }]
+end
+
+Then("that KYC's own type is not InvestorKyc") do
+  expect(@tca_kyc_type).to be_present
+  expect(@tca_kyc_type).not_to eq("InvestorKyc")
+end
+
+# E68 — the answer as saved (the text the answer check produced)
+Then("the saved answer has {string}") do |text|
+  expect(sa_last_answer.content).to include(text)
+end
+
+Then("the saved answer does not have {string}") do |text|
+  expect(sa_last_answer.content).not_to include(text)
+end

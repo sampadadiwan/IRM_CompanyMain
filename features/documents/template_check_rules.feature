@@ -145,3 +145,10 @@ Scenario: Misspelt end stops generation
   Then the template check lists these problems:
     | Field   | Problem                     | Fix                         |
     | x:endif | Unknown or misspelt keyword | Use :endIf Stops generation |
+
+# E70 — Edge case: one section ends and the next starts in the same table row: listed (the row cannot be split
+# automatically), never a crash
+Scenario: Two sections in one table row
+  When I upload "row_two_sections" as a new template "Row sections" for the fund
+  Then I should see "This template has 3 problems the merge engine cannot handle."
+  And the template check lists 3 problems

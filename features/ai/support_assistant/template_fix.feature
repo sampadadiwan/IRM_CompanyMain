@@ -25,8 +25,10 @@ Feature: Support Assistant fixes a document template
   # H14, H9 — Happy path: "yes, overwrite" in the next message applies it: 6 changes, every word kept, no
   # problem left, the old file kept as a copy, the history says who fixed it, the card shows ✓
   # E61 — Edge case: Meera uploaded the template herself, so nobody gets a bell alert
+  # X23 — Error case: neither the preview nor the apply leaves a copy of the template in the temp folder
   Scenario: Confirmed fix
-    Given the model will preview a fix of the template "FATCA check"
+    Given the fixer's temp folders are counted
+    And the model will preview a fix of the template "FATCA check"
     And the model will answer "Please read the warning below."
     When Meera asks the Support Assistant "Fix the FATCA check template"
     Given the model's next turn starts afresh
@@ -39,6 +41,7 @@ Feature: Support Assistant fixes a document template
     And the history of the template "FATCA check" says "Fixed by Meera Iyer via the Support Assistant"
     And the answer recorded the steps "Fixing the template"
     And no template fixed alert was sent
+    And no fixed copy is left in the temp folder
     When I open the template "FATCA check"
     Then the template check card shows "No problems found"
 
@@ -61,6 +64,7 @@ Feature: Support Assistant fixes a document template
 
   # H10, E35, E36, E41, E42 — Happy path: each fixable rule, a numbered line, two fields on one line, a field
   # code split over runs and a header field are all fixed, with every word kept and nothing left
+  # E69 — Edge case: two typed «…» in one run of text, and the same one twice, are each turned into a field
   Scenario Outline: Fixable templates
     Given the fund has the template "<template>" made from "<file>"
     And the model will preview a fix of the template "<template>"
@@ -78,6 +82,7 @@ Feature: Support Assistant fixes a document template
       | Two on a line  | two_fields_text | 1       |
       | Split code     | split_code      | 1       |
       | Header         | header          | 3       |
+      | Typed twice    | two_typed       | 4       |
 
   # E37, E38, E39, E50 — Edge case: what a person must fix is left and named; the rest is fixed and saved
   # X9 — Edge case: a line that cannot be split without joining words is left, and the words are unchanged
@@ -127,14 +132,17 @@ Feature: Support Assistant fixes a document template
     And the template "FATCA check" has not changed
 
   # E54 — Edge case: 14 minutes 59 seconds after the preview, the reply still applies it
+  # E66 — Edge case: the old file is kept under the name the warning gave, with the preview's time
   Scenario: Reply just in time
     Given the model will preview a fix of the template "FATCA check"
     When Meera asks the Support Assistant "Fix the FATCA check template"
+    Then the overwrite warning names the old file
     Given 14 minutes and 59 seconds pass
     And the model's next turn starts afresh
     And the model will apply the fix it previewed for "FATCA check"
     When Meera asks the Support Assistant "yes, overwrite"
     Then the template "FATCA check" has the fixed file with 0 problems left
+    And the before-fix copy has the name the warning gave
 
   # X16 — Error case: 15 minutes 1 second after the preview the reference has expired; nothing changes
   Scenario: Expired preview
@@ -206,3 +214,24 @@ Feature: Support Assistant fixes a document template
     When Meera sends "Fix the FATCA check template" on WhatsApp
     Then the model was not offered "fix_document_template"
     And the model's instructions say "the automatic fix is available in the Support Assistant in the web app"
+
+  # E67 — Edge case: the warning counts generated documents out for e-signature or signed, not cancelled ones
+  Scenario: E-signature count
+    Given the fund has 2 commitments with verified KYC
+    And "Investor 1"'s KYC has the custom field "ubo_no" set to "2"
+    And "Investor 2"'s KYC has the custom field "ubo_no" set to "3"
+    When documents are generated for every commitment of the fund
+    Given 1 document from "FATCA check" has the e-signature status "cancelled"
+    And 1 document from "FATCA check" has the e-signature status "sent"
+    And the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Then the overwrite warning says "1 of those 2 is out for e-signature or signed"
+
+  # X22 — Error case: when the fixer's word check refuses the fix, the preview says so, not "nothing can be fixed"
+  Scenario: Fix would change words
+    Given the fixer's word check would refuse the fix
+    And the model will preview a fix of the template "FATCA check"
+    When Meera asks the Support Assistant "Fix the FATCA check template"
+    Then the lookup "fix_document_template" returned "cannot be fixed automatically without changing the document's words"
+    And the answer shows no overwrite warning
+    And there is no before-fix copy of "FATCA check"

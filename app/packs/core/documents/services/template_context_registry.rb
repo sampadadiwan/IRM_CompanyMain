@@ -34,6 +34,16 @@ module TemplateContextRegistry
     (klass.respond_to?(:base_class) ? klass.base_class : klass).name
   end
 
+  # The registered type a client-given type name stands for (E44): itself, or the registered base class of a
+  # single-table subclass ("IndividualKyc" → "InvestorKyc"). Only the registered names are turned into classes,
+  # never the given one; nil when it is neither.
+  def registered_type_for(type_name)
+    name = type_name.to_s
+    return name if registered?(name)
+
+    types.find { |type| type.constantize.descendants.any? { |klass| klass.name == name } }
+  end
+
   # The merge data for one record, or nil when its type is not registered
   def context_for(record)
     builder = builders[type_name_for(record)]

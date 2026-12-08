@@ -124,6 +124,12 @@ module SablonCheckFixtures
     "missing_field" => ["UBO: {=investor_kyc.custom_fields.ubo_nmbr}"],
     # E44 — a fund template's condition and value
     "fund_conditions" => ["{fund.capital_commitments:if(any?)}", "Commitments: {=fund.name}", "{fund.capital_commitments:endIf}"],
+    # Review of PR 2005: one section ends and the next starts in the same table row (rule 9 in a row)
+    "row_two_sections" => ["row: {x:if} | A", "row: {x:endIf} | {y:if}", "row: B | {y:endIf}"],
+    # Review of PR 2005: two typed «…» in one run of text, and the same one twice
+    "two_typed" => ["Name: «investor_name», PAN: «pan»", "Again: «pan» and «pan»"],
+    # Review of PR 2005: a bare field whose name is an ordinary word
+    "bare_date" => ["Signed on {date}", "Fund: {=fund.name}"],
     "writer_field" => ["Touched: {=capital_commitment.touch}"],
     "fifty" => (1..50).map { |i| "Field #{i}: {investor_kyc.field_#{i}}" },
     "fifty_one" => (1..51).map { |i| "Field #{i}: {investor_kyc.field_#{i}}" }

@@ -16,6 +16,9 @@ class CheckDocumentTemplateTool < ApplicationMcpTool
     return error("Provide either document_id or document_name.") if document_id.blank? && document_name.blank?
     return error("Provide record_id with record_type.") if record_type.present? && record_id.blank?
 
+    # E44 — a subclass name (IndividualKyc) is checked as its registered base type (InvestorKyc)
+    record_type = TemplateContextRegistry.registered_type_for(record_type) || record_type if record_type.present?
+
     # X10 — a template the user may not open reads as not found
     template, message = find_template(user, document_id, document_name)
     return message if message.is_a?(MCP::Tool::Response)
