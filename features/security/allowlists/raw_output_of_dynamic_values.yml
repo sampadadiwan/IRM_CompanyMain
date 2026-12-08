@@ -150,6 +150,8 @@ app/packs/core/documents/views/documents/index.html.erb | raw(pagy_info(@pagy)):
 app/packs/core/email_deliverability/views/email_bounce_events/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/entities/views/entities/widgets/_funds.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/entities/views/entities/widgets/_funds.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+app/packs/core/folders/views/folders/_index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
+app/packs/core/folders/views/folders/_index.html.erb | raw(pagy_info(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/investor_accesses/views/investor_accesses/index.html.erb | raw(pagy_bootstrap_nav(@pagy)): Pagy pagination HTML built by the gem from page numbers; no user text.
 app/packs/core/investor_kycs/views/investor_kyc_mailer/kyc_required_reminder.html.erb | @investor_kyc.notification_msg.html_safe: 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 app/packs/core/investor_kycs/views/investor_kyc_mailer/notify_kyc_required.html.erb | @investor_kyc.notification_msg.html_safe: 'Email view: mail clients do not run scripts; emails were out of scope on 2026-11-05. Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
