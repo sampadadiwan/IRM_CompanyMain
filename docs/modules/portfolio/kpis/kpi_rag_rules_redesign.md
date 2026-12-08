@@ -29,7 +29,7 @@ It is interpreted by **two independent, drifting implementations**:
 
 - `Kpi#determine_rag_status_from_rules` (`app/packs/startups/kpis/models/kpi.rb:145-174`) —
   meant to persist `Kpi#rag_status`, comparing against any tagged report. **Its only caller
-  anywhere in the codebase is a Cucumber step** (`features/step_definitions/kpi.rb:173`) — there
+  anywhere in the codebase is a Cucumber step** (`features/step_definitions/startups/kpi.rb:173`) — there
   is no controller action, job, or callback that runs it in the live product. This write path is
   effectively dead.
 - `KpiWorkbookReader#plausibility_checks` (`app/packs/startups/kpis/services/kpi_workbook_reader.rb:1002-1021`)
@@ -248,7 +248,7 @@ index table/row partial. RAG badge added to `kpi_reports/_grid_view_table.html.e
 
 ### Phase 5 — Cleanup and tests
 `rag_rules` JSON column removed (same migration as Phase 2). All Cucumber coverage across
-`features/startup/kpis.feature`, `kpi_rag_status_examples.feature`, and
+`features/startups/kpis.feature`, `kpi_rag_status_examples.feature`, and
 `kpi_upload_validation_extended.feature` rewritten against the new fields — including a scenario
 that saves a comparator *after* the actual to prove the dependent-recompute cascade, and one that
 proves invalid threshold ordering is rejected at the model layer. The "malformed hand-typed

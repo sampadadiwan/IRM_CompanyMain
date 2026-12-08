@@ -55,10 +55,14 @@
         <%= form.date_field :payment_date, class: "form-control"  %>
       </div>
 
+      <%# Ticking Completed needs an approved or imported distribution (DIST-COV-3); an already-completed
+          payment keeps the box so it can be unticked (journey E9). %>
+      <% if capital_distribution_payment.completed || (capital_distribution_payment.capital_distribution && policy(capital_distribution_payment).payments_completed?) %>
       <div class="form-group">
         <%= form.label :completed %>
         <%= form.check_box :completed, class: "form-check-input"  %>
       </div>
+      <% end %>
 
       <%= custom_form_fields(capital_distribution_payment, form) %>
 

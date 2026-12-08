@@ -1,3 +1,4 @@
+@startups @api
 Feature: KPI reports over the JSON API
   The client-onboarding agent creates KPI reports with the bearer-token API, sending the portfolio
   company's workbook as a multipart file. The workbook check runs on that file exactly as it does on the

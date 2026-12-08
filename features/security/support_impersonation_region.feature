@@ -1,3 +1,4 @@
+@core @security
 Feature: Security M5 - no region switch while support is impersonating
   The region hand-off credential names only the user's email, so a support user who switched
   region while impersonating was signed in on the other region AS the client, with no record of

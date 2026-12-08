@@ -55,6 +55,15 @@ class CapitalDistributionPayment < ApplicationRecord
   attr_readonly :fund_id # never moves to another fund (funds_api_security_policy_plan.md, B)
   belongs_to :entity
   belongs_to :capital_distribution, touch: true
+  # H10 — a payment stays on the distribution and folio it was made for, both in the payment's fund. Moving it
+  # would move its amounts with it (counter_culture), even into another firm's distribution. attr_readonly alone
+  # is not enough: it drops the column from the UPDATE but still reports a saved change, so the counters would
+  # move anyway; the validations refuse the save. ensure_commitment re-derives the commitment from investor_id +
+  # folio_id before validation, so changing either of those is refused as a commitment change.
+  # Worked examples DIST-COV-7/8/9 — features/api/distribution_payment_move_api.feature
+  attr_readonly :capital_distribution_id, :capital_commitment_id
+  validate { validate_parent_in_own_fund(:capital_distribution) }
+  validate { validate_parent_in_own_fund(:capital_commitment) }
   has_many :fund_units, as: :owner, dependent: :destroy
 
   belongs_to :investor

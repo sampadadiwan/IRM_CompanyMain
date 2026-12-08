@@ -1,4 +1,4 @@
-@whatsapp_assistant_flow
+@whatsapp_assistant_flow @ai @notification
 Feature: The LP Assistant on WhatsApp answers without getting in the way
   As an investor chatting with my fund manager's assistant on WhatsApp
   I want my question answered straight away, in one conversation, in messages I can read on a phone

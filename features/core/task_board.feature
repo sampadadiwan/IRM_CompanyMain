@@ -1,3 +1,4 @@
+@core @notification
 Feature: Tasks Kanban Board
   As a user
   I want a kanban board view of my tasks

@@ -467,7 +467,7 @@ module ApplicationHelper
   # Scoped to the render on purpose. A longer-lived cache is NOT safe here: the
   # investor-advisor switch changes the user's entity and roles mid-session, and
   # an entry that outlives it answers with pre-switch permissions (SEC-12 in
-  # features/advisor/investor_advisor.feature catches exactly that).
+  # features/core/investor_advisor.feature catches exactly that).
   def task_permits?(task, question)
     @task_policy_memo ||= {}
     key = [task.owner_type, task.owner_id, task.entity_id, task.for_support, question]

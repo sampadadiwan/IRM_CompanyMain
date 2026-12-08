@@ -1,3 +1,4 @@
+@integrations
 Feature: Simulated HubSpot and Dynamics 365
   Each CRM's simulator answers with the vendor's URLs, shapes and errors, so the connector is fully usable with no
   real account. Worked examples: openspec/changes/crm-connectors-hubspot-dynamics/business-rules.md § 4
@@ -9,14 +10,14 @@ Feature: Simulated HubSpot and Dynamics 365
     And my entity has investors "Rhea Family Trust, Orion Pension"
 
   # H13 — Happy path: a simulated HubSpot sign-in through CapHive's copy of HubSpot's consent page
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H13 Simulated HubSpot sign-in
     Given HubSpot is not set up in this region
     When I try a simulated HubSpot connection and allow it
     Then the HubSpot connection "HubSpot · Simulated portal (simulated)" is connected with a company per investor
 
   # H14 — Happy path: fundraising marks a deal Closed won in the console; Sync now fetches it
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H14 Mark Closed won in the console
     Given my entity has a simulated HubSpot connection
     When I mark "Zeta — Fund II" won in the HubSpot console
@@ -24,7 +25,7 @@ Feature: Simulated HubSpot and Dynamics 365
     Then the HubSpot review list holds "Zeta — Fund II"
 
   # E14 — Edge case: HubSpot's properties in CapHive's common description
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E14 HubSpot describe shape
     Given my entity has a simulated HubSpot connection
     When the HubSpot client describes "p_caphive_commitment"
@@ -33,7 +34,7 @@ Feature: Simulated HubSpot and Dynamics 365
     And the described HubSpot field "caphive_note" has type "string"
 
   # H15 — Happy path: fundraising closes an opportunity as won in the console; Sync now fetches it
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H15 Close as won in the console
     Given my entity has a simulated Dynamics 365 connection
     When I mark "Zeta — Fund II" won in the Dynamics 365 console
@@ -41,7 +42,7 @@ Feature: Simulated HubSpot and Dynamics 365
     Then the Dynamics 365 review list holds "Zeta — Fund II"
 
   # E15 — Edge case: Dataverse's table definition in CapHive's common description
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E15 Dynamics describe shape
     Given my entity has a simulated Dynamics 365 connection
     When the Dynamics 365 client describes "cap_commitment"
@@ -50,14 +51,14 @@ Feature: Simulated HubSpot and Dynamics 365
     And the described Dynamics 365 field "cap_paid" has type "currency"
 
   # E16 — Edge case: OData the simulator doesn't implement is refused, never ignored
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E16 Unsupported OData refused
     Given my entity has a simulated Dynamics 365 connection
     When the simulated Dynamics 365 is asked for opportunities with the filter "startswith(name,'Z')"
     Then it answers 400 with Dataverse's error "The function 'startswith' is not supported."
 
   # X12 — Error case: an unknown token is refused by both simulators; nothing reaches the network
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X12 Unknown token
     Given my entity has a simulated HubSpot connection
     And my entity has a simulated Dynamics 365 connection

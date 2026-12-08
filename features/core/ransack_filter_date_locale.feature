@@ -1,3 +1,4 @@
+@core
 Feature: Ransack filter date locale handling
   The generic search filter used across the app's index pages (_filter.html.erb /
   _condition_fields.html.erb) swaps a date/datetime attribute's value field to a

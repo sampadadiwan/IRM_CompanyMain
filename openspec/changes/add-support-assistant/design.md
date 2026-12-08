@@ -601,7 +601,7 @@ stateDiagram-v2
   (Summary + Checks + What to do; Verdict when asked "is this right?"). WhatsApp keeps plain text (as today).
 - **Dates in answers:** the brief gives the model the user's locale `date.formats.default` pattern
   (e.g. `%d/%m/%Y`) and asks for dates in it — spike 0.2 saw `30 Nov 2026` without this.
-- **Why:** one look across chats; the layout is already tested (`features/ai_chat/answer_layout.feature`, `widgets.feature`).
+- **Why:** one look across chats; the layout is already tested (`features/ai/chat/answer_layout.feature`, `widgets.feature`).
 - **Not chosen:** a support-specific template (drifts from the kit).
 - **Where:** `GenericChatAgent#setup_ruby_llm_chat` (unchanged), `FmCsChatProvider#system_prompt`,
   `SupportAssistantAnswerFilter` (layout-preserving, card ⑦).

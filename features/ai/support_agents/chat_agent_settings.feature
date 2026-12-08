@@ -1,3 +1,4 @@
+@ai
 Feature: Chat-only support agents
   LP Assistant, Portfolio Assistant and Customer Support are chat windows: they have no service class
   to run. Their agent page used to offer Run Now, which raised, and unticking "Enable Chat Assistant"

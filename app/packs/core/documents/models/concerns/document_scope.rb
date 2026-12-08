@@ -23,6 +23,9 @@ module DocumentScope
                    .merge(InvestorAccess.approved_for_user(user))
                    # LPs never see the stray import zips (fund users still do, via their own entity scope)
                    .not_import_archive
+                   # Another stakeholder's own-record documents never reach this user, even through a
+                   # cascaded folder grant - DocumentPolicy::LP_OWNED_DOCUMENT_CONDITION (DOCUMENTS-COV-1/2)
+                   .where(DocumentPolicy::LP_OWNED_DOCUMENT_CONDITION)
 
       # B3 (b): an advisor switched into a client lists only what they can open - see
       # DocumentPolicy.ids_a_switched_advisor_can_open. Everyone else is unchanged.

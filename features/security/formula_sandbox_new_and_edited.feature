@@ -1,3 +1,4 @@
+@funds @security
 Feature: New and edited formulas must pass the formula allowlist, in every sandbox mode
   A formula saved after this change must pass the allowlist in config/formula_sandbox.yml, whatever FORMULA_SANDBOX
   says, so nothing new escapes it. The formulas stored before it are grandfathered: they keep saving and running

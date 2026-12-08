@@ -1,5 +1,5 @@
 # Worked examples X1–X5, X7–X9, X19, X20 — openspec/changes/grid-columns-inline-settings/business-rules.md#1-table-columns--phase-1
-@rack_test @security
+@rack_test @security @core
 Feature: Table columns in place — access
   Only a company admin of the firm, not acting as an investor, may open or save a table's columns. Direct requests
   that bypass the page are refused the same way, and a save changes nothing but columns, headings and order.

@@ -1366,7 +1366,7 @@ cite the IDs; the QA checklist and tasks reuse them.
   `ActiveRecord::Encryption.without_encryption { … }`; "raw value" steps read with
   `connection.select_value`.
 - ES steps reuse the existing Chewy test strategy; chatbot steps reuse
-  `features/customer_support_agent/fm_user_chat.feature` stubs; dump steps reuse
+  `features/ai/customer_support_agent/fm_user_chat.feature` stubs; dump steps reuse
   `entity_db_dump_steps.rb`.
 - Every scenario carries `# <ID> — <path>`; code comments name the IDs of the branches they implement.
 

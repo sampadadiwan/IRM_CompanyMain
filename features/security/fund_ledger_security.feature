@@ -1,3 +1,4 @@
+@funds @security
 Feature: Fund ledger — security
   Every ledger action is refused at the endpoint for users without access, another firm's users, and
   attempts to set fields the form doesn't edit.

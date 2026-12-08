@@ -1,3 +1,4 @@
+@integrations @security
 Feature: Integration connections — access and isolation
   Only company admins of a firm with Integrations on manage its connections; other firms, employees,
   and CapHive support signed in as a client (for new grants) are refused, including direct requests.
@@ -8,7 +9,7 @@ Feature: Integration connections — access and isolation
     And the user has role "company_admin"
 
   # X3 — Error case: a firm with neither Integrations nor market data is refused
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X3 Feature off
     When I open the Integrations page
     Then I am denied access
@@ -17,7 +18,7 @@ Feature: Integration connections — access and isolation
     And no sign-in was started
 
   # X4 — Error case: an employee who is not a company admin is refused
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X4 Employee without admin role
     Given the entity has integrations switched on
     And my entity has a Slack connection to "#fund-ops"
@@ -28,7 +29,7 @@ Feature: Integration connections — access and isolation
     Then the connection "Slack · #fund-ops" is "connected"
 
   # X5 — Error case: another firm's connection is neither shown nor changed
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X5 Other firm's admin
     Given the entity has integrations switched on
     And there is another tenant "Beta Partners" with a fund "Beta Fund"
@@ -39,7 +40,7 @@ Feature: Integration connections — access and isolation
     Then the other tenant's connection is still "connected"
 
   # X6 — Error case: support signed in as the client can't connect
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X6 Support connects as client
     Given the entity has integrations switched on
     When CapHive support signed in as me tries to connect Slack
@@ -48,7 +49,7 @@ Feature: Integration connections — access and isolation
     And my entity has 0 Slack connections
 
   # X7 — Error case: an unknown system key is not found
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X7 Unknown system
     Given the entity has integrations switched on
     When I post to "/integrations/acme/connect"
@@ -56,7 +57,7 @@ Feature: Integration connections — access and isolation
     And my entity has 0 Slack connections
 
   # E11 — Edge case: support signed in as the client may still pause
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: E11 Support may pause
     Given the entity has integrations switched on
     And my entity has a Slack connection to "#fund-ops"
@@ -64,14 +65,14 @@ Feature: Integration connections — access and isolation
     Then the connection "Slack · #fund-ops" is "paused"
 
   # E35 — Edge case: a connection's owner must be in the same firm
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: E35 Owner from another firm
     Given the entity has integrations switched on
     And there is another tenant "Beta Partners" with a fund "Beta Fund"
     Then a connection for my entity owned by the fund "Beta Fund" is refused
 
   # X18 — Error case: another firm's market data runs never show on my page
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X18 Other firm's feed runs
     Given the entity has "enable_market_rates" switched on
     And Market Data settings select FX provider "ecb" and price providers ""
@@ -83,7 +84,7 @@ Feature: Integration connections — access and isolation
     And the page does not show "Failed"
 
   # X13 — Error case: another firm's connection never receives this firm's events
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X13 Other firm's connection
     Given the entity has integrations switched on
     And there is another tenant "Beta Partners" with a fund "Beta Fund"
@@ -95,7 +96,7 @@ Feature: Integration connections — access and isolation
     Then "Slack · #beta-ops" has no activity
 
   # X17 — Error case: support signed in as Meera cannot switch investor details on
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X17 Support cannot switch on investor details
     Given the entity has integrations switched on
     And my entity has a Slack connection to "#fund-ops"

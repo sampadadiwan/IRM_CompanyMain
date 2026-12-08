@@ -1,7 +1,7 @@
 # @allow-rescue: cucumber-rails re-raises exceptions into scenarios by
 # default, but these scenarios need missing routes to produce real 404
 # RESPONSES (as production does) so the Log404s middleware can count them.
-@rack_attack @allow-rescue
+@rack_attack @allow-rescue @core @security
 Feature: 404-scanner blocking never locks out valid users
 
   Path scanners probe the app with bursts of URLs that 404, so IPs producing

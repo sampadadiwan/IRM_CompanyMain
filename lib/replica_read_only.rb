@@ -2,7 +2,7 @@
 
 # Making the MySQL replica read-only, and the pure decisions around it — used by
 # `rake "ops:replica_read_only[<env>]"` (lib/tasks/replica_read_only.rake) and
-# features/misc/replica_read_only.feature.
+# features/ops/replica_read_only.feature.
 #
 # Why: the prod US replica ran with read_only = 0 and super_read_only = 0 (found 2026-11-09). It
 # accepted writes, so one stray write (a console session, a mis-pointed script — and the app logs in

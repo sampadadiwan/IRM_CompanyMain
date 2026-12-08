@@ -130,17 +130,17 @@ While investigating this area, feature tests were also added for three unrelated
 had no test coverage:
 
 - **`565f44b2` (investment instrument "For" field)** —
-  `features/fund/investment_instrument_form.feature` /
-  `features/step_definitions/investment_instrument_form_steps.rb`. Covers the generic
+  `features/funds/portfolio/investment_instrument_form.feature` /
+  `features/step_definitions/funds/investment_instrument_form_steps.rb`. Covers the generic
   `/investment_instruments/new` page offering an unlocked portfolio-company dropdown, and a page
   opened from a specific portfolio company locking that dropdown *and* still submitting the correct
   `portfolio_company_id` — the field is rendered `disabled`, so without the form's companion
   `hidden_field`, a disabled `<select>` wouldn't be posted at all and the save would silently drop
   the association.
 - **`ff061a73` / `5bef0565`** (removed the full "Clone" action, renamed "Create With Fees" to
-  "Replicate Distribution") — new scenario in `features/fund/capital_distributions.feature` checking
+  "Replicate Distribution") — new scenario in `features/funds/distributions/capital_distributions_create_and_fees.feature` checking
   both the distribution show page and the distributions list row for "Replicate Distribution"
   present / "Clone" absent. This also caught and fixed a **real regression**: the pre-existing
   "Create With Fees copies only the fee rows..." scenario had a stale
   `click_on("Create With Fees")` step left over from before the rename, which would have failed the
-  next time the full suite ran (`features/step_definitions/capital_distribution.rb`).
+  next time the full suite ran (`features/step_definitions/funds/capital_distribution.rb`).

@@ -1,3 +1,4 @@
+@integrations
 Feature: The shared CRM layer — HubSpot and Dynamics 365 beside Salesforce
   Each CRM connector brings its own defaults and words; the catalogue, Fields tab and mapping check use them.
   Worked examples: openspec/changes/crm-connectors-hubspot-dynamics/business-rules.md § 1
@@ -8,7 +9,7 @@ Feature: The shared CRM layer — HubSpot and Dynamics 365 beside Salesforce
     And the entity has integrations switched on
 
   # H1 — Happy path: without the region's apps, both CRMs are listed and offer a simulated connection
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H1 Listed, not set up
     Given HubSpot is not set up in this region
     And Dynamics 365 is not set up in this region
@@ -16,7 +17,7 @@ Feature: The shared CRM layer — HubSpot and Dynamics 365 beside Salesforce
     Then the systems "hubspot, dynamics" are not set up in this region, with a simulated connection offered
 
   # E1 — Edge case: each connection starts from its own CRM's default mapping
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E1 Each CRM's defaults
     Given my entity has investors "Rhea Family Trust"
     And my entity has a simulated Salesforce connection
@@ -28,7 +29,7 @@ Feature: The shared CRM layer — HubSpot and Dynamics 365 beside Salesforce
       | Dynamics 365 | cap_commitment        | statecode = 1         |
 
   # X1 — Error case: the mapping check names the CRM
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X1 Check names the CRM
     Given my entity has a simulated HubSpot connection
     When I load the fields of "nope_object" on the HubSpot Fields tab

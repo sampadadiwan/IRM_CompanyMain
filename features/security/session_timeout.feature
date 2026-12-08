@@ -1,3 +1,4 @@
+@auth @security
 Feature: Web sessions expire - 2026-10 security review (N7)
   N7 was raised as "a saved session cookie never expires on the server". It does: the session cookie
   expires 6 hours after the last request (config/initializers/session_store.rb expire_after),

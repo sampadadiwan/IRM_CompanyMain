@@ -1,3 +1,4 @@
+@core
 Feature: Workflow Button Gating
   A WorkflowTemplate can name specific buttons (by their visible label, not DOM id) via
   gated_button_labels, so admins can configure this without touching code. Those buttons

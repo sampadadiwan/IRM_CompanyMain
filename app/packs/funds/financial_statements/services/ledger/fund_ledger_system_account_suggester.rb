@@ -7,7 +7,7 @@
 #   :only     — the only free account of that type, so worth a check     "HDFC Current A/c 0123" → Bank, if it's the only asset left
 #   nil       — no suggestion: the user picks one or "Create new"
 #   FundLedgerSystemAccountSuggester.new(fund, accounts, assigned).call(kinds) → { kind => [account or nil, reason] }
-# Worked examples W2, W3 — features/funds/fund_ledger/setup_wizard.feature
+# Worked examples W2, W3 — features/funds/ledger/setup_wizard.feature
 class FundLedgerSystemAccountSuggester
   # The words a fund's own name for each system account usually has (India and US charts)
   PATTERNS = {

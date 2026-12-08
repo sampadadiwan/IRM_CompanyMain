@@ -1,3 +1,4 @@
+@core
 Feature: Task Category Filtering
   As a user
   I want to filter tasks by category

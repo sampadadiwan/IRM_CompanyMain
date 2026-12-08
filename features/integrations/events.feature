@@ -1,3 +1,4 @@
+@integrations
 Feature: Business events reach subscribed connections
   A committed business change (call approved, investor paid in full, distribution approved) sends one
   delivery to each subscribed, healthy connection of the firm. Slack's webhook is stubbed.
@@ -12,7 +13,7 @@ Feature: Business events reach subscribed connections
     And Slack accepts webhook messages
 
   # H10 — Happy path: one delivery per subscribed connection
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H10 Call approved reaches every subscribed connection
     Given my entity has Slack connections "#fund-ops" and "#deals" subscribed to "capital_call.approved"
     When Raj approves the call
@@ -20,14 +21,14 @@ Feature: Business events reach subscribed connections
     And "Slack · #deals" has 1 "Capital call approved" entry "Delivered"
 
   # H11 — Happy path: a remittance becoming Paid
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H11 Remittance becomes Paid
     Given my entity has a Slack connection to "#fund-ops" subscribed to "capital_remittance.paid"
     When Rhea's remittance becomes Paid
     Then "Slack · #fund-ops" has 1 "Investor payment received in full" entry "Delivered"
 
   # H12 — Happy path: distribution approved
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H12 Distribution approved
     Given my entity has a Slack connection to "#fund-ops" subscribed to "capital_distribution.approved"
     And the fund has a distribution "Q3 2026 Income" of 42000000
@@ -35,7 +36,7 @@ Feature: Business events reach subscribed connections
     Then "Slack · #fund-ops" has 1 "Distribution approved" entry "Delivered"
 
   # H13 — Happy path: the Events tab
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H13 Events tab
     Given my entity has a Slack connection to "#fund-ops"
     When I open the Events tab of "Slack · #fund-ops"
@@ -45,7 +46,7 @@ Feature: Business events reach subscribed connections
     And "Slack · #fund-ops" is subscribed to "capital_call.approved, capital_remittance.paid"
 
   # E12 — Edge case: firms with Integrations off get nothing
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E12 Feature off
     Given my entity has a Slack connection to "#fund-ops" subscribed to "capital_call.approved"
     And the entity has integrations switched off
@@ -55,7 +56,7 @@ Feature: Business events reach subscribed connections
     And no message was posted to Slack
 
   # E22 — Edge case: editing an approved call sends nothing new
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E22 Approved call edited
     Given my entity has a Slack connection to "#fund-ops" subscribed to "capital_call.approved"
     When Raj approves the call
@@ -63,14 +64,14 @@ Feature: Business events reach subscribed connections
     Then "Slack · #fund-ops" has 1 "Capital call approved" entry "Delivered"
 
   # E23 — Edge case: a rolled-back approval sends nothing
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E23 Change rolled back
     Given my entity has a Slack connection to "#fund-ops" subscribed to "capital_call.approved"
     When Raj approves the call in a transaction that rolls back
     Then "Slack · #fund-ops" has no activity
 
   # E24 — Edge case: Paid, reversed, Paid again → two deliveries
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E24 Paid, reversed, Paid again
     Given my entity has a Slack connection to "#fund-ops" subscribed to "capital_remittance.paid"
     When Rhea's remittance becomes Paid
@@ -79,14 +80,14 @@ Feature: Business events reach subscribed connections
     Then "Slack · #fund-ops" has 2 "Investor payment received in full" entries "Delivered"
 
   # E25 — Edge case: two saves in one transaction → one delivery
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E25 Two saves in one transaction
     Given my entity has a Slack connection to "#fund-ops" subscribed to "capital_call.approved"
     When Raj approves the call and edits it in one transaction
     Then "Slack · #fund-ops" has 1 "Capital call approved" entry "Delivered"
 
   # E26 — Edge case: no subscribers, nothing written
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E26 No subscribers
     Given my entity has a Slack connection to "#fund-ops" subscribed to "capital_call.approved"
     And the fund has a distribution "Q3 2026 Income" of 42000000
@@ -94,7 +95,7 @@ Feature: Business events reach subscribed connections
     Then "Slack · #fund-ops" has no activity
 
   # E27 — Edge case: paused → one Skipped "Paused" entry, no request
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E27 Paused connection
     Given my entity has a Slack connection to "#fund-ops" subscribed to "capital_call.approved"
     And that connection is "paused"
@@ -103,7 +104,7 @@ Feature: Business events reach subscribed connections
     And no message was posted to Slack
 
   # E28 — Edge case: Needs reconnecting or Disconnected → nothing
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E28 Unhealthy connections
     Given my entity has Slack connections "#fund-ops" and "#deals" subscribed to "capital_call.approved"
     And "Slack · #fund-ops" is "needs_reconnect" and "Slack · #deals" is "disconnected"
@@ -112,14 +113,14 @@ Feature: Business events reach subscribed connections
     And "Slack · #deals" has no activity
 
   # E29 — Edge case: an unknown event in the form is dropped
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E29 Unknown event submitted
     Given my entity has a Slack connection to "#fund-ops"
     When I save the events "fund.deleted, capital_call.approved" for "Slack · #fund-ops"
     Then "Slack · #fund-ops" is subscribed to "capital_call.approved"
 
   # E30 — Edge case: the payload and default message carry no investor data
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E30 Payload has no investor data
     Given my entity has a Slack connection to "#fund-ops" subscribed to "capital_remittance.paid"
     When Rhea's remittance becomes Paid
@@ -127,7 +128,7 @@ Feature: Business events reach subscribed connections
     And neither mentions "Rhea Family Trust" nor "1,25,00,000"
 
   # X12 — Error case: the queue is down at approval; the sweep delivers later
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X12 Queue unavailable at approval
     Given my entity has a Slack connection to "#fund-ops" subscribed to "capital_call.approved"
     And the job queue is unavailable

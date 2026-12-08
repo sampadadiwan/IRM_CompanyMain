@@ -24,7 +24,7 @@ This document summarizes the code & test changes made so far while upgrading the
    - Step definitions previously used `#company_ids` selector.
    - Actual HTML uses `id="company_selection"` for the company select.
    - Updated these steps: select/deselect operations now target `#company_selection` and trigger `change` via JS to update Select2.
-   - Files changed: `features/step_definitions/portfolio_agent_run_steps.rb`
+   - Files changed: `features/step_definitions/ai/portfolio_agent_run_steps.rb`
 
 4. Avoid flaky UI click flows for running agents
    - Instead of relying on Capybara/JS clicks for the run action (which caused flakiness), tests now POST directly to the run endpoint where applicable: `/support_agents/:id/run_batch` (this is implemented in step defs where appropriate).
@@ -56,7 +56,7 @@ This document summarizes the code & test changes made so far while upgrading the
 ## Files changed (high level)
 - features/ai/support_agents/portfolio_agent_run.feature
   - Use Background companies consistently; simplified company selection scenario.
-- features/step_definitions/portfolio_agent_run_steps.rb
+- features/step_definitions/ai/portfolio_agent_run_steps.rb
   - Fixed selectors (#company_selection), updated Select2 JS calls, added specific button step, removed duplicate/ambiguous steps, implemented POST to run_batch for agent execution in tests.
 - features/support/env.rb
   - DatabaseCleaner configured; verify truncation exceptions to prevent test-data leakage.

@@ -1,3 +1,4 @@
+@auth @security
 Feature: Security M3 / L3 - password resets respect two-factor and the current password
   M3: Devise signed a user in straight after a password reset, so for a two-factor user the
   emailed link alone was a full login. Two-factor users are now sent to the sign-in page after a

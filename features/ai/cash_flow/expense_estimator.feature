@@ -1,3 +1,4 @@
+@ai
 Feature: Cash Flow Expense Estimator
   As a fund manager
   I want expenses to be forecast using the best available historical method

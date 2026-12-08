@@ -1,3 +1,4 @@
+@ai
 Feature: Entity Scoped Investment Criteria Templates
   As a user
   I want to see templates created by my colleagues

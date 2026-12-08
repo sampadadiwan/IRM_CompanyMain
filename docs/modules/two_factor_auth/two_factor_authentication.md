@@ -275,7 +275,7 @@ sequenceDiagram
     U->>L: enroll + verify new method (existing Flow 5)
 ```
 
-Feature coverage: `features/login/two_factor_method_reset.feature`.
+Feature coverage: `features/auth/login/two_factor_method_reset.feature`.
 
 ## Required two-factor for support and super users (OWASP 2026-11 M8)
 

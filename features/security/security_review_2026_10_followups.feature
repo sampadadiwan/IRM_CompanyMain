@@ -17,7 +17,7 @@
 #        views #503 deleted; interests#finalize / offers#generate_esign_link were routed to no action; and
 #        FundRatio.for_portfolio_companies filtered owner_type 'PortfolioCompany', which no row has.
 # Design: docs/security/security_review_2026_10.md (cards H5, L13, L14, C3)
-@security
+@security @core @import
 Feature: Security review 2026-10 follow-ups
 
   # ---- F1 Customer Support Agent SQL tool ----------------------------------------------------

@@ -58,7 +58,7 @@ flowchart LR
 - **Feature** column:
   - F1 = `features/security/investor_pii_encryption.feature`
   - F2 = `features/core/investor_kyc_pii_lookups.feature`
-  - F3 = `features/core/report_builder/encrypted_columns.feature`
+  - F3 = `features/reports/report_builder/encrypted_columns.feature`
   - F4 = `features/security/investor_pii_raw_readers.feature`
 - Every scenario carries a comment above it: `# E12 — Edge case: …`.
 - "Raw value" = the column read with SQL, bypassing the model.

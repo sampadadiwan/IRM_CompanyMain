@@ -1,3 +1,4 @@
+@ai
 Feature: FundAssistant and SpecificFundAssistant report/tool coverage gaps
   As a fund manager relying on scheduled AI reports
   I want default report queries to actually be sent and documented tool filters to work

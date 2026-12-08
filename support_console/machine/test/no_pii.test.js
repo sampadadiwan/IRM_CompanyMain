@@ -1,5 +1,5 @@
 // Personal data hidden from Claude (openspec/changes/support-console-no-pii). Each test is named
-// "no-pii <ID> — …" so features/support_console/no_pii_lookups.feature can run it by ID; the IDs are in
+// "no-pii <ID> — …" so features/ai/support_console/no_pii_lookups.feature can run it by ID; the IDs are in
 // business-rules.md. Lookups run through the real data tool; only the MySQL connection is a stand-in.
 import { test, mock } from "node:test"
 import assert from "node:assert/strict"

@@ -1,3 +1,4 @@
+@core
 Feature: Task Due Date Filtering
   As a user
   I want to filter tasks by due date

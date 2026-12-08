@@ -1,3 +1,4 @@
+@ai @notification
 Feature: CP/CS Extraction Agent
   As a fund manager and counsel
   I want the CP/CS agent to extract obligations from portfolio investment documents

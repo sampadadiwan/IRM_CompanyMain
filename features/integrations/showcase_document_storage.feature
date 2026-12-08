@@ -1,3 +1,4 @@
+@integrations
 Feature: Showcase scenarios for document storage
   Each storage system has a "Call notice →" scenario that runs CapHive's real document event, delivery job, connector
   and client against the simulated system, connecting it on first run. Worked examples:
@@ -10,7 +11,7 @@ Feature: Showcase scenarios for document storage
     And the showcase is prepared
 
   # H11 — Happy path: approved call notice → storage, replaced → version 2
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario Outline: H11 Call notice → storage
     When I run all of the scenario "<key>"
     Then the run of "<key>" is "passed"
@@ -24,7 +25,7 @@ Feature: Showcase scenarios for document storage
       | notice_to_box          |
 
   # E14 — Edge case: run twice, the second run reuses the simulated connection
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E14 Run twice
     When I run all of the scenario "notice_to_box"
     And I reset the run of "notice_to_box"

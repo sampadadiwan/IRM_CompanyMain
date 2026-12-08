@@ -1,3 +1,4 @@
+@core
 Feature: Auto-assignment rule conditions — the rule form builder
   The rule form builds conditions as rows of field / operator / value from the record type's field
   list, can show them as JSON, and refuses on save any condition that could never match. The

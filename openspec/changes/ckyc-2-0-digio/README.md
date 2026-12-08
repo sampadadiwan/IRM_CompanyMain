@@ -11,7 +11,7 @@ Digio's real service: see [Open items](#open-items-before-go-live).
 ## Read in this order
 
 **Short on time:** read the architecture doc, the design and the business rules (3, 4 and 6), then
-`features/misc/ckyc_*.feature`.
+`features/kyc/ckyc_*.feature`.
 
 ### 1. The picture
 
@@ -104,6 +104,6 @@ Everything else is built. These are the things still to do or confirm, most urge
   - `views/`
 - Admin: `app/packs/core/dashboards/ckyc_connection_dashboard.rb` and `app/packs/core/base/views/admin/ckyc_connections/`
 - Tests:
-  - `features/misc/ckyc_*.feature` and `features/security/ckyc_access.feature`
+  - `features/kyc/ckyc_*.feature` and `features/security/ckyc_access.feature`
   - Steps in `features/step_definitions/ckyc_*_steps.rb`
   - Digio's service is faked by `features/support/ckyc_fake.rb`

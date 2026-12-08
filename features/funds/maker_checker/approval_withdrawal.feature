@@ -1,4 +1,4 @@
-@maker_checker
+@maker_checker @funds @notification
 Feature: Figure changes after approval withdraw it (OWASP review 2026-11 M13 — F7)
   With the setting on, a person who changes the figures of an approved call or distribution — or of its
   remittances, payments or fee lines — un-approves it in the same save. The editor's flash says so, the journey

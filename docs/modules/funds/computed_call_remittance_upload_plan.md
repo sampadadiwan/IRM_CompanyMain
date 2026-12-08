@@ -142,7 +142,7 @@ behaviour.
 > rather than back-deriving a percentage from the uploaded number.
 
 Stage 1 touches: `import_capital_remittance.rb`, `_index.html.erb`, and a Cucumber scenario in
-`features/fund/fund_import.feature` covering (a) gap-fill accepted, (b) existing folio rejected
+`features/funds/fund_import_*.feature` covering (a) gap-fill accepted, (b) existing folio rejected
 with the new message, (c) guard on a close-scoped call.
 
 ### Stage 2: explicit override mode
@@ -240,5 +240,5 @@ rows, and override surviving recompute and date cascade.
   the fee recompute this note has to protect overridden rows from.
 - `docs/user_guides/capital_calls_user_guide.md` — documents the intended upload rule; update
   the FAQ when Stage 1 ships.
-- `features/fund/fund_import.feature` — existing "Import capital remittance" scenarios on an
+- `features/funds/fund_import_calls_and_remittances.feature` — existing "Import capital remittance" scenarios on an
   Upload-basis call.

@@ -58,7 +58,7 @@
 | ⑥ Screen | `config/routes/ai.rb` (or where support_agents routes live) | Modified | nested `whatsapp_conversations` index/show |
 | ② Schema | `db/migrate/*_add_index_users_on_call_code_and_phone.rb`, `db/schema.rb`, `db/schema_test.rb` | New / Modified | the index |
 | Simulator | `lib/tasks/whatsapp_chat.rake` | Modified | deliver by number |
-| Tests | `features/ai/whatsapp_assistant_trust.feature`, `features/ai/whatsapp_conversations.feature`, `features/step_definitions/whatsapp_assistant_trust_steps.rb`, `features/step_definitions/whatsapp_conversations_steps.rb` | New | H/E/X |
+| Tests | `features/ai/whatsapp_assistant_trust.feature`, `features/ai/whatsapp_conversations.feature`, `features/step_definitions/ai/whatsapp_assistant_trust_steps.rb`, `features/step_definitions/ai/whatsapp_conversations_steps.rb` | New | H/E/X |
 | Tests | Phase 1 WhatsApp steps (`whatsapp_interactive_options_steps.rb`, `whatsapp_assistant_flow_steps.rb`) | Modified | inbox lock by number; users created with `whatsapp_enabled: true` |
 | Docs | `docs/modules/ai/whatsapp_integration/{business_design,technical_design}.md` | Modified | Phase 2 behaviour |
 

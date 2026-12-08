@@ -1,5 +1,6 @@
 # Worked examples H10–H15, H21, E13–E22, X13–X15 — openspec/changes/grid-columns-inline-settings/business-rules.md#3-custom-fields-on-record-pages--phase-4
 # (X10–X12, X16–X18: features/security/custom_fields_inline_settings_isolation.feature)
+@core
 Feature: Custom fields in place
   A record's page has a custom fields icon on the card holding its fields; the side panel lists the record's form
   type fields and saves every change at once, then the page refreshes in place.

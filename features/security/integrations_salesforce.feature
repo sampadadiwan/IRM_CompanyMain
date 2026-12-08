@@ -1,3 +1,4 @@
+@integrations @security
 Feature: Salesforce and pull passes — isolation
   Worked examples: openspec/changes/salesforce-connector/business-rules.md (X4, X7, X8, X12)
 
@@ -9,7 +10,7 @@ Feature: Salesforce and pull passes — isolation
     And my entity has a Test fetcher connection
 
   # X4 — Error case: matches belong to one firm
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X4 Matches belong to one firm
     Given there is another tenant "Beta Partners" with a fund "Beta Fund"
     And "Beta Partners" has a Test fetcher connection with "C-1" matched to its investor "Orion Pension"
@@ -19,7 +20,7 @@ Feature: Salesforce and pull passes — isolation
     And Beta's match for "C-1" is unchanged
 
   # X12 — Error case: a simulated Salesforce connection never reaches the network
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X12 Never the network
     Given my entity has a simulated Salesforce connection
     And the Salesforce opportunity "Zeta — Fund II" is Closed Won
@@ -28,7 +29,7 @@ Feature: Salesforce and pull passes — isolation
     Then no request left CapHive for Salesforce
 
   # X7 — Error case: another firm's admin can't accept this firm's item
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X7 Another firm's item
     Given my entity has a simulated Salesforce connection
     And the Salesforce opportunity "Zeta — Fund II" is Closed Won
@@ -38,7 +39,7 @@ Feature: Salesforce and pull passes — isolation
     And there is no investor "Zeta Capital"
 
   # X8 — Error case: an employee can't accept, dismiss or confirm matches
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X8 Non-admin
     Given my entity has a simulated Salesforce connection
     And the Salesforce opportunity "Zeta — Fund II" is Closed Won
@@ -48,7 +49,7 @@ Feature: Salesforce and pull passes — isolation
     And no investor is matched on the Salesforce connection
 
   # X1 (salesforce-two-way-sync) — Error case: an employee can't switch off Put right edits
-  @security @integrations @rack_test
+  @security @integration_stubs @rack_test
   Scenario: X1 Employee switches Put right edits off
     Given my entity has a simulated Salesforce connection
     And I am not a company admin

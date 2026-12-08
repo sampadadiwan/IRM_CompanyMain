@@ -1,3 +1,4 @@
+@documents @notification
 Feature: Review comments in the document viewer
   Staff of the firm that owns a document highlight it, add notes and reply to each other in the viewer.
   Each comment is saved the moment it changes, only its author can change or delete it, and the

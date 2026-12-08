@@ -4,7 +4,7 @@
 # the user may not see is refused before the agent (and the report's documents) is reached.
 # Ships with C3: AiPortfolioReportPolicy#show? is what refuses another firm's report.
 # Worked examples: docs/security/security_review_2026_10.md (## H3 — Support-agent chat target)
-@security @rack_test
+@security @rack_test @ai
 Feature: The chat window's record is one the user may see
 
   Background:

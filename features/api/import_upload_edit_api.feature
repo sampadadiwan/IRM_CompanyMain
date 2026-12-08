@@ -1,3 +1,4 @@
+@core @api
 Feature: Editing an import upload renames it and changes nothing else
   An upload's type, owner, entity and status are fixed when it is created and imported. An edit that sends them
   is accepted for the name only, so a firm user cannot turn an upload into a FundFormula one (support-only on

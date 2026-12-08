@@ -1,6 +1,6 @@
 # LP mobile app — phone sign-in (design card ②).
 # Worked examples: openspec/changes/lp-mobile-app/design.md#worked-examples
-@cross-region-cache
+@cross-region-cache @mobile
 Feature: LP mobile app sign-in
   A phone signs in with the same email, password and two-factor code as the website. A user
   with two-factor gets a challenge, never a session, until a valid code is entered.

@@ -1,3 +1,4 @@
+@core
 Feature: Investor show page stat cards
   The stakeholder page summarises its tabs in one row of cards above them, and each card opens
   the tab it summarises. Portfolio companies get their holding figures instead of commitments.

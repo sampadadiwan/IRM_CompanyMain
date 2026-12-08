@@ -1,4 +1,4 @@
-@notification @rack_test
+@notification @rack_test @core
 Feature: InvestorAccess tag_list — subscription-based notification filtering
   Investor contacts can be tagged with notification topics (e.g. "CapitalCall", "KYC").
   A contact with no tags receives all notifications.

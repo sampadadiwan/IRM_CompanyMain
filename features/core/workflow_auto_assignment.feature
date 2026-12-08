@@ -1,3 +1,4 @@
+@core
 Feature: Workflow Auto-Assignment Rules
   Auto-assignment rules assign a workflow template to a matching object automatically,
   without any admin action. Rules fire on object creation and on subsequent updates.

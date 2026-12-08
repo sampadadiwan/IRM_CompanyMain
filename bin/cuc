@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
 # cuc - plain (single-process) cucumber, with the same progress line as pcuc.
-#   cuc features/core/document.feature
+#   cuc features/documents/document_create.feature
 #   TEST_ENV_NUMBER=$RANDOM cuc --tags @notification
 # A script rather than a shell function so every terminal runs the current version: a function
 # is frozen into each shell when it starts, and a stale copy once ran a whole suite without the

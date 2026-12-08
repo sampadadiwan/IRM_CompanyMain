@@ -77,6 +77,16 @@ Then("a commitment with folio {string} exists in my fund") do |folio_id|
   expect(@fund.capital_commitments.where(folio_id:)).to exist
 end
 
+# H-FT1 / E-FT1 — the form type the imported commitment itself was saved on (not just read against)
+Then("the commitment with folio {string} is on the form tagged {string}") do |folio_id, tag|
+  expect(@fund.capital_commitments.find_by!(folio_id:).form_type&.tag).to eq(tag)
+end
+
+# H-FT2 / E-FT2 — the form type the imported KYC was saved on
+Then("the KYC {string} is on the form tagged {string}") do |full_name, tag|
+  expect(InvestorKyc.find_by!(entity_id: @entity.id, full_name:).form_type&.tag).to eq(tag)
+end
+
 # E28 — every importer's save_row takes the four arguments ImportUtil#process_row passes
 Then("every importer's save_row accepts the four arguments process_row passes") do
   Rails.application.eager_load!

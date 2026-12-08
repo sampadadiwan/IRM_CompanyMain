@@ -7,7 +7,7 @@ module Dr
   #
   # Entries are matched by PATTERN against the labels the run prints, because those labels carry
   # per-run parts (IPs, domains). The first match wins. An unrecognised check falls into "Other
-  # checks" rather than vanishing, and features/misc/dr_drill_report.feature fails if dr:verify
+  # checks" rather than vanishing, and features/ops/dr_drill_report.feature fails if dr:verify
   # or setup_infra gains a label this catalog does not cover.
   #
   # Pure constants and lookups: nothing here decides pass or fail - dr:verify does.

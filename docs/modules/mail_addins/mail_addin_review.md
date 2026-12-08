@@ -356,7 +356,7 @@ Whatever is running today cannot be verified against this source.
 
 ## 5. Test coverage is effectively zero
 
-`features/misc/outlook_email_matcher.feature` exercises `InvestorEmailMatcher` directly.
+`features/integrations/outlook_email_matcher.feature` exercises `InvestorEmailMatcher` directly.
 It never touches a controller, the auth path, or the JS.
 
 The "API - File email" scenario is vacuous — the step definition constructs an

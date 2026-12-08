@@ -118,7 +118,7 @@ flowchart TD
   - A run whose job was still queued when it was marked does not start later. The engine checks after taking the lock.
 - **Second engine**: if two runs slip past the validation (a double-click), the second engine can't take the lock, so it records `Not started: …` and runs no formula.
 - **Always a final status**: a statements-only run now ends `Success` (it used to stay blank for ever), and an exception ends `Failed: <class>: <message>`. Only a dead process leaves a run unfinished.
-- **SQLite (tests)** has no named locks: `hold` always succeeds and `held?` is always false; scenarios stub both (`features/fund/one_allocation_run_per_fund.feature`).
+- **SQLite (tests)** has no named locks: `hold` always succeeds and `held?` is always false; scenarios stub both (`features/funds/ledger/one_allocation_run_per_fund.feature`).
 
 ## Safety & Guardrails
 - **Adapter Validation**: The system explicitly checks that any connection returned by a SQLite model is using the `sqlite3` adapter.

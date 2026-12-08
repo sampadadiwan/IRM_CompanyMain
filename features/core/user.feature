@@ -1,3 +1,4 @@
+@core @smoke
 Feature: User
   Can create and view a user as a company
 

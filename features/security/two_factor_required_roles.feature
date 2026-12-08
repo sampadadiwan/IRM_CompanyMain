@@ -1,4 +1,4 @@
-@security @rack_test
+@security @rack_test @auth @notification
 Feature: Required two-factor — refusals and direct requests (OWASP 2026-11 M8)
   Every door that issues a session or acts on two-factor refuses what the rule does not allow,
   even when the request is hand-crafted: the password token endpoint and the LP app for a required

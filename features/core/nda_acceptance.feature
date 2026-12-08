@@ -1,3 +1,4 @@
+@core
 Feature: NDA Acceptance (Module 2)
   As an LP I must accept an NDA before accessing an NDA-protected Data Room folder.
   As a GP I want to see an audit trail of LP accept/decline decisions.

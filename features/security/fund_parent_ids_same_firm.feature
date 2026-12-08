@@ -1,4 +1,4 @@
-@security
+@security @funds
 Feature: Fund parent ids stay in the record's own firm and fund - 2026-10 security review (H9, H10)
   H9: a feeder's master fund is one of the firm's own funds and never the fund itself.
   H10: a payment's remittance, a remittance's call and commitment, and a fund unit's commitment are in

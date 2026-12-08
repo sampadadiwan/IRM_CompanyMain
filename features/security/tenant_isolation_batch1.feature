@@ -1,3 +1,4 @@
+@core @security
 Feature: Tenant isolation - batch 1 of the 2026-10-17 advisor-role review
   Each scenario closes one way a user could act on, or read, another tenant's data, and a paired
   scenario proves the legitimate use of the same screen still works.

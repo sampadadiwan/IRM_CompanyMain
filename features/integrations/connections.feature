@@ -1,3 +1,4 @@
+@integrations @smoke
 Feature: Integration connections — connect, health and actions
   Settings › Integrations: connecting a system by signing in to it, the connection's health and the
   admin actions on it, shown with Slack (the first connector). Slack's API is stubbed; nothing leaves
@@ -10,7 +11,7 @@ Feature: Integration connections — connect, health and actions
     And the entity has integrations switched on
 
   # H1 — Happy path: the page lists Slack and the other built systems (connectable)
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H1 Integrations page
     When I open the Integrations page
     Then I see the "slack" system with a Connect button
@@ -21,7 +22,7 @@ Feature: Integration connections — connect, health and actions
     And the Integrations tabs are "Available systems, Connections" with "Available systems" open
 
   # H2 — Happy path: signing in to Slack creates a Connected connection, recorded as a security event
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H2 Connect Slack
     When I connect Slack and Slack grants channel "#fund-ops"
     Then I should see "Slack connected to #fund-ops"
@@ -30,7 +31,7 @@ Feature: Integration connections — connect, health and actions
     And a security event "integration.connected" is recorded
 
   # H3 — Happy path: a second sign-in makes a second, independent connection
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H3 Second Slack connection
     Given my entity has a Slack connection to "#fund-ops"
     When I connect Slack and Slack grants channel "#deals"
@@ -38,7 +39,7 @@ Feature: Integration connections — connect, health and actions
     And the connection "Slack · #deals" is "connected"
 
   # H4 — Happy path: pause stops everything without calling Slack; resume restores it
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H4 Pause and resume
     Given my entity has a Slack connection to "#fund-ops"
     When I pause the connection
@@ -50,7 +51,7 @@ Feature: Integration connections — connect, health and actions
     And I should see "Slack (#fund-ops) resumed"
 
   # H5 — Happy path: disconnect revokes at Slack, wipes the stored access, keeps history
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H5 Disconnect
     Given my entity has a Slack connection to "#fund-ops"
     And the connection is subscribed to "capital_call.approved" and has 3 activity entries
@@ -62,7 +63,7 @@ Feature: Integration connections — connect, health and actions
     And a security event "integration.disconnected" is recorded
 
   # H6 — Happy path: reconnect keeps the same connection, its events and its history
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H6 Reconnect keeps configuration
     Given my entity has a Slack connection to "#fund-ops" that is "needs_reconnect"
     And the connection is subscribed to "capital_call.approved, capital_remittance.paid" and has 4 activity entries
@@ -71,7 +72,7 @@ Feature: Integration connections — connect, health and actions
     And a security event "integration.reconnected" is recorded
 
   # E1 — Edge case: cancelled on Slack's page; nothing saved
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E1 Cancel on Slack
     When I start connecting Slack
     And Slack returns "access_denied" for my sign-in
@@ -79,7 +80,7 @@ Feature: Integration connections — connect, health and actions
     And my entity has 0 Slack connections
 
   # E2 — Edge case: the return link is older than 10 minutes; Slack's token endpoint is never called
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E2 State older than 10 minutes
     When I start connecting Slack
     And I return from Slack 11 minutes later
@@ -88,7 +89,7 @@ Feature: Integration connections — connect, health and actions
     And no request was made to Slack's token endpoint
 
   # E3 — Edge case: the same return link opened twice makes one connection
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E3 State replayed
     When I start connecting Slack
     And I return from Slack
@@ -97,7 +98,7 @@ Feature: Integration connections — connect, health and actions
     And my entity has 1 Slack connection
 
   # E4 — Edge case: a sign-in started by another admin can't be finished by me
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E4 State started by another admin
     Given there is another company admin "Kiran" in my entity
     When I return from Slack with a sign-in started by "Kiran"
@@ -105,7 +106,7 @@ Feature: Integration connections — connect, health and actions
     And my entity has 0 Slack connections
 
   # E5 — Edge case: a failed revoke at Slack never blocks the disconnect
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E5 Revoke fails at Slack
     Given my entity has a Slack connection to "#fund-ops"
     And Slack answers revoke requests with status 500
@@ -114,7 +115,7 @@ Feature: Integration connections — connect, health and actions
     And I should see "Slack (#fund-ops) disconnected. Its activity history is kept."
 
   # E6 — Edge case: repeated refusals alert once per transition
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E6 Alert once per transition
     Given there is another company admin "Kiran" in my entity
     And my entity has a Slack connection to "#fund-ops"
@@ -123,7 +124,7 @@ Feature: Integration connections — connect, health and actions
     And "Meera" and "Kiran" each get 1 "needs_reconnect" alert
 
   # E7 — Edge case: 24 hours without success → Sync failing, one alert
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E7 Sync failing after 24 hours
     Given there is another company admin "Kiran" in my entity
     And my entity has a Slack connection to "#fund-ops"
@@ -132,7 +133,7 @@ Feature: Integration connections — connect, health and actions
     And "Meera" and "Kiran" each get 1 "sync_failing" alert
 
   # E8 — Edge case: recovering from Sync failing sends nothing
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E8 Recovery is silent
     Given my entity has a Slack connection to "#fund-ops" that is "sync_failing"
     When the connection succeeds again
@@ -140,7 +141,7 @@ Feature: Integration connections — connect, health and actions
     And no integration alert is sent
 
   # E9 — Edge case: Slack without region credentials says so, offers no real Connect, and refuses one
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E9 Slack not configured in this region
     Given Slack is not configured for this region
     When I open the Integrations page
@@ -150,7 +151,7 @@ Feature: Integration connections — connect, health and actions
     And no sign-in was started
 
   # E50 — Edge case: an unconfigured connector with a simulator offers a simulated connection instead
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E50 Try a simulated connection from the card
     Given Slack is not configured for this region
     When I open the Integrations page
@@ -158,7 +159,7 @@ Feature: Integration connections — connect, health and actions
     Then I see the simulated Slack permission page without a password field
 
   # E10 — Edge case: connecting again after a disconnect makes a new connection
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E10 Connect again after Disconnect
     Given my entity has a Slack connection to "#fund-ops" that is "disconnected"
     When I connect Slack and Slack grants channel "#fund-ops"
@@ -166,13 +167,13 @@ Feature: Integration connections — connect, health and actions
     And there are 2 Slack connections named "Slack · #fund-ops", one disconnected
 
   # E34 — Edge case: Slack accepts only the firm as owner
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E34 Owner kind not accepted
     Given there is a fund "name=Alpha Growth Fund I" for the entity
     Then a Slack connection owned by the fund "Alpha Growth Fund I" is refused
 
   # X1 — Error case: Slack rejects the sign-in code
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X1 Token exchange refused
     When I start connecting Slack
     And Slack rejects the sign-in code with "invalid_code"
@@ -180,7 +181,7 @@ Feature: Integration connections — connect, health and actions
     And my entity has 0 Slack connections
 
   # X2 — Error case: access refused → Needs reconnecting, banner and alert wording
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X2 Needs reconnecting alert wording
     Given my entity has a Slack connection to "#fund-ops"
     When Slack refuses CapHive's access 1 time with "no_service"

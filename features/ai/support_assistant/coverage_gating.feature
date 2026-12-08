@@ -2,7 +2,7 @@
 # area is open to the asking user, decided for each question; without a lookup it says it can't look those
 # records up and offers escalation, never naming a switch.
 # Worked examples: openspec/changes/add-support-assistant-coverage/business-rules.md (§ 1, § 7)
-@support_assistant
+@support_assistant @ai
 Feature: Support Assistant lookups follow the user's switches
 
   Background:

@@ -86,7 +86,7 @@ class AccountEntryExplanation
   # down the rule; then the sub-expressions recorded inside them, in the order they were
   # recorded. The engine's own inputs ("@start_date", "@end_date") are left out — they are the
   # run's dates, not steps of this rule. ES4 (order), ES6 (nothing recorded) —
-  # features/fund/entry_explanation.feature.
+  # features/funds/ledger/entry_explanation.feature.
   # @return [Array<Array(String, Object)>]
   def steps
     rows = breakdown.reject { |key, _| key.start_with?("@") && key.exclude?(" ") }.to_a
@@ -218,7 +218,7 @@ class AccountEntryExplanation
   # one, not the zero. Only the branch the run took is walked: an assignment in a branch that did
   # not run never happened.
   # Covered by ES1 (reassigned after a starting zero) and ES3 (an if that did not run) —
-  # features/fund/entry_explanation.feature.
+  # features/funds/ledger/entry_explanation.feature.
   def collect_locals(node, acc)
     return unless node.is_a?(Parser::AST::Node)
 
@@ -614,7 +614,7 @@ class AccountEntryExplanation
   # condition with no else ran nothing, so that is nil. Failing that, by which branch's result it
   # recorded a value for; the "then" branch otherwise. A branch that is a nested if is judged by
   # its own chosen branch. ES2 (nested ifs, recorded false) and ES3 (false, no else) —
-  # features/fund/entry_explanation.feature.
+  # features/funds/ledger/entry_explanation.feature.
   def chosen_branch(node)
     # "unless" parses as an if with its branches swapped, so children[1] is always the
     # branch taken when the condition is true.

@@ -1,3 +1,4 @@
+@secondaries @security
 Feature: Secondaries isolation - 2026-10 security review
   Buyers, sellers, RMs and the selling company's own staff each see only their side of a secondary
   sale. Each scenario closes one way a party could reach another party's PII (PAN, bank details,

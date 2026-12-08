@@ -57,7 +57,7 @@ Where `permissioned_employee?(perm = nil)` checks:
 ## Test Coverage
 
 ### New Scenario
-**File:** [features/deal/deal_step_tasks_access.feature](../../../features/deal/deal_step_tasks_access.feature)
+**File:** [features/startups/deals/deal_step_tasks_access.feature](../../../features/startups/deals/deal_step_tasks_access.feature)
 
 **Scenario: "Read-only employee cannot change deal activity status from grid view"**
 
@@ -71,7 +71,7 @@ This test validates:
 **Result:** 17 steps passed ✓
 
 ### Step Definitions
-**File:** [features/step_definitions/deal_step_tasks_steps.rb](../../../features/step_definitions/deal_step_tasks_steps.rb)
+**File:** [features/step_definitions/startups/deal_step_tasks_steps.rb](../../../features/step_definitions/startups/deal_step_tasks_steps.rb)
 
 - **When I try to change the activity … from the grid**: Simulates read-only user clicking activity badge and attempting status change
 - **Then no deal activity patch request should be sent**: Verifies fetch spy intercepted zero PATCH calls
@@ -152,7 +152,7 @@ access_right.save!
 
 ```bash
 cd /home/anios/IRM
-bundle exec cucumber features/deal/deal_step_tasks_access.feature
+bundle exec cucumber features/startups/deals/deal_step_tasks_access.feature
 ```
 
 Expected output:

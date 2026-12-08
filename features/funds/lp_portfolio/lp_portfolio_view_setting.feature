@@ -1,3 +1,4 @@
+@funds
 Feature: Fund LP portfolio view
   One dropdown on the fund form decides what LPs see of the portfolio — hidden, the whole fund, only holdings
   allocated to their folio, or those plus their own share — with the allocation and FMV formula picks.

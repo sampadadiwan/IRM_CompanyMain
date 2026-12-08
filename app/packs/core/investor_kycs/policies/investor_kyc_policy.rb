@@ -291,7 +291,8 @@ class InvestorKycPolicy < ApplicationPolicy
   def update?
     return true if signed_id_investor?
 
-    (create?(:investor_kyc_update) || support?) && !record.verified
+    # Support only in firms it may act in (SUP-4); an LP's own KYC goes through investor_owns_kyc?
+    (create?(:investor_kyc_update) || support_for?(record)) && !record.verified
   end
 
   # Used to send notification to fund that kyc needs updates
@@ -333,7 +334,7 @@ class InvestorKycPolicy < ApplicationPolicy
 
   # same as update except doesnt check verified
   def update_reporting_fields?
-    (create?(:investor_kyc_update) && !user.curr_role_investor?) || support?
+    (create?(:investor_kyc_update) && !user.curr_role_investor?) || support_for?(record)
   end
 
   def destroy?

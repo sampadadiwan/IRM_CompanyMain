@@ -1,4 +1,4 @@
-@llm
+@llm @ai
 Feature: Portfolio Scoring Agent scoring accuracy
   As a fund manager
   I want the scoring agent to rank companies the way the rubric says it should

@@ -1,3 +1,4 @@
+@integrations @notification
 Feature: Tally — a portfolio company's books into KPIs from Tally's export
   TallyPrime has no cloud API: a company is connected by naming it, and its books arrive as Tally's XML export
   (Masters + Day Book), uploaded by an admin on the connection page or by the founder through a connect link. Each
@@ -12,7 +13,7 @@ Feature: Tally — a portfolio company's books into KPIs from Tally's export
     And my entity has portfolio companies "Rhea Tech, Orbit Labs"
 
   # TA1 — Happy path: an admin connects by naming the company in Tally
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: TA1 Admin connects by name
     When I connect Tally for "Rhea Tech" naming the company "Rhea Tech Pvt Ltd"
     Then I should see "Tally connected to Rhea Tech Pvt Ltd. Upload its export to bring in the books."
@@ -20,7 +21,7 @@ Feature: Tally — a portfolio company's books into KPIs from Tally's export
     And the connection page offers the export upload
 
   # TA2 — Happy path: the founder uploads the export through a link; the company comes from the export
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: TA2 Founder uploads through a link
     When I send a simulated "Tally" connect link for "Rhea Tech" to "kiran@rheatech.in"
     Then "kiran@rheatech.in" receives one email with a connect link
@@ -31,7 +32,7 @@ Feature: Tally — a portfolio company's books into KPIs from Tally's export
     And the connection's upload pass is "Completed" with read 3
 
   # TA3 — Happy path: upload on the connection page, map by Tally group, Sync now: three closed months, one import
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: TA3 Upload, map, three closed months
     Given "Rhea Tech" has KPIs "Revenue, COGS, Operating expenses, Cash"
     And "Rhea Tech" has a simulated "Tally" connection with the shared amounts
@@ -58,7 +59,7 @@ Feature: Tally — a portfolio company's books into KPIs from Tally's export
     And "Rhea Tech" has no monthly report for "Nov 2026"
 
   # TA4 — Edge case: a later upload with a correction to an approved month waits beside it, unapproved
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: TA4 Correction in a later upload
     Given "Rhea Tech" has KPIs "Revenue, COGS, Operating expenses, Cash"
     And "Rhea Tech" has a simulated "Tally" connection with the shared amounts
@@ -73,7 +74,7 @@ Feature: Tally — a portfolio company's books into KPIs from Tally's export
     And "Rhea Tech" has "Revenue" for "Oct 2026" of 1290000 "unapproved"
 
   # TA5 — Error case: another company's export is refused, nothing read
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: TA5 Another company's export
     Given "Rhea Tech" has a Tally connection to "Rhea Tech Pvt Ltd"
     When I upload the simulated Tally company's sample export on the connection page
@@ -81,7 +82,7 @@ Feature: Tally — a portfolio company's books into KPIs from Tally's export
     And the connection has no passes
 
   # TA6 — Error case: a file that isn't Tally's XML export, and an export without the Day Book
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: TA6 Not a usable export
     Given "Rhea Tech" has a simulated "Tally" connection
     When I upload a file containing "Name,Amount\nSales,100" on the connection page
@@ -91,7 +92,7 @@ Feature: Tally — a portfolio company's books into KPIs from Tally's export
     And the connection has no passes
 
   # TA7 — Edge case: Tally's own export details are read as Tally means them
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: TA7 Export details
     When a Tally export with a cancelled voucher, an optional voucher, an invoice-mode sale, a foreign-currency entry and a nested group is read
     Then ledger "Sales" has 150000 for "Oct 2026"
@@ -100,7 +101,7 @@ Feature: Tally — a portfolio company's books into KPIs from Tally's export
     And the export covers only "Oct 2026"
 
   # TA8 — Edge case: Sync now with nothing uploaded is skipped; Tally is never fetched on a schedule
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: TA8 Nothing uploaded, nothing scheduled
     Given "Rhea Tech" has a simulated "Tally" connection
     When a "Tally" fetch runs
@@ -110,7 +111,7 @@ Feature: Tally — a portfolio company's books into KPIs from Tally's export
     Then the connection has 1 pass in all
 
   # TA9 — Error case: the Tally company is already connected to another portfolio company of the firm
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: TA9 Company already connected
     Given "Orbit Labs" has a Tally connection to "Rhea Tech Pvt Ltd"
     When I connect Tally for "Rhea Tech" naming the company "rhea tech  pvt ltd"

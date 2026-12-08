@@ -1,3 +1,4 @@
+@core @security @import
 Feature: C1 - dashboard widget metadata is read as a plain literal, never evaluated
   Widget metadata ({months: 12, ratio_names: %w[XIRR TVPI]}) used to be eval'd, so anyone who could save a
   widget - LPs included - could run code in the app process. It is now built by RubyLiteral from the parse

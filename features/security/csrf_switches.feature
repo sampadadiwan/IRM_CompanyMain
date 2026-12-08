@@ -1,3 +1,4 @@
+@core @security
 Feature: Security L4 - CSRF cannot be switched off outside development
   VULN_SCAN=true switched CSRF verification off for every controller, and
   SKIP_AUTHENTICITY_TOKEN=true did the same in any environment. The skip is now honoured in

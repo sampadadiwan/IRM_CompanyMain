@@ -1,3 +1,4 @@
+@funds @api
 Feature: Fund JSON API — error answers
   Error answers stay exactly as existing clients know them: 422 = the record's errors,
   403 = {"error": "Access Denied"} (also for a missing record), 400 = Rails' own answer. What

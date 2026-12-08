@@ -1,3 +1,4 @@
+@core @security
 Feature: Core / misc low findings - 2026-10 security review
   Hardening fixes from the "Core / misc — Medium and Low" table. Each refusal is paired with the
   legitimate use that must keep working. Scenarios set up their own data (no shared Background), so

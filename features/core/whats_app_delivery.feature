@@ -1,4 +1,4 @@
-@notification
+@notification @core
 Feature: WhatsApp delivery for custom notifications
   The :whats_app deliver_by must only enqueue a WhatsApp send when the owning CustomNotification
   has a populated `whatsapp` field - a blank field (saved as "" by the form, not nil) means the

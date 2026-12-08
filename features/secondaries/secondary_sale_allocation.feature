@@ -1,3 +1,4 @@
+@secondaries @import
 Feature: Secondary Sale
   Can create and view a sale as a company
 
@@ -27,7 +28,7 @@ Scenario Outline: Sale Allocation
   	|name=Grand Sale;price_type=Price Range;min_price=500000;max_price=1100000|
     
 # Secondaries documents keep their built-in names: a document name pattern on the template is ignored
-# (features/core/generated_document_name.feature)
+# (features/documents/generated_document_name.feature)
 @import
 Scenario Outline: A document name pattern on the SPA template does not rename the SPAs
   Given Im logged in as a user "first_name=Emp1" for an entity "entity_type=Company"

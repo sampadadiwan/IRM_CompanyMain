@@ -1,3 +1,4 @@
+@core
 Feature: Investor Access
   Create, Update, Approve and Delete Investor Access and verify turbo responses
 

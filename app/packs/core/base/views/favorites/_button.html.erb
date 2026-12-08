@@ -1,7 +1,7 @@
 <%# The favorites heart, in the Filter bar's header beside the collapse button (layouts/_filter) or, on pages without
     a Filter bar, the page header (layouts/_breadcrumbs) - never both (entity-level-favorites D9). Locals: url, title, report (the report this page is, or nil), style (:breadcrumb / :filter).
     ♡ adds (H1); ♥ removes my favorite (H5); ♥ disabled = only pinned for everyone (J1.3). The id stays
-    add-to-favorites-button so features/misc/favorite.feature keeps finding it.
+    add-to-favorites-button so features/core/favorite.feature keeps finding it.
     Links with data-turbo-method, not button_to, so the heart sits inline in either header without a form of its own. %>
 <% style ||= :breadcrumb %>
 <% state, favorite = favorite_state(url, report) %>

@@ -4,6 +4,7 @@
 #
 # Jobs run inline in tests, so a real click cannot land part-way through a run: the cancel is written
 # from inside the KPI step, the same way support_agents#cancel writes it.
+@ai
 Feature: Cancelling a running agent stops it
 
   Background:

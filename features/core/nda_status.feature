@@ -1,3 +1,4 @@
+@core
 Feature: NDA Status Dashboard (Module 3)
   As a GP I want to see which investors have accepted, declined, or are pending
   NDA acceptance for my Data Room folders, and manage stakeholder-level exemptions and signatory tagging.

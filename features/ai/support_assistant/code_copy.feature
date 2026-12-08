@@ -1,7 +1,7 @@
 # add-support-assistant — the code copy (card ⑥): built per revision without security or sign-in code,
 # scanned for secrets before it is used, three revisions kept.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H13, H14, E20–E22, X25, X26)
-@support_assistant
+@support_assistant @ai
 Feature: Support Assistant code copy
 
   Background:

@@ -1,5 +1,6 @@
 # Worked examples H19, H20, E28–E32 —
 # openspec/changes/grid-columns-inline-settings/business-rules.md#1b-hand-built-list-tables--phase-2
+@core
 Feature: Hand-built lists get the columns button
   Lists that used to render fixed columns, sorted and searched in the page by jQuery DataTables, now use the firm's
   chosen columns. With none chosen they show exactly what they showed before; in-page search and sort still work.

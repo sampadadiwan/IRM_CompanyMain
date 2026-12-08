@@ -97,8 +97,17 @@ class InvestorOnboard
     save_record(@investor_access, "User")
   end
 
+  # The KYC form for a row / wizard with no form chosen (H-FT3): the only form of the row's KYC class,
+  # else the one tagged Default - the same rule as the KYC and commitment imports (FormType.for_blank_tag).
+  # It used to be the LATEST form, so an entity with Default + Gift silently gave every such LP Gift.
+  # With several forms and none Default there is nothing better to go on, so the latest is kept.
+  def blank_tag_form_type_id
+    form_types = entity.form_types.where(name: onboarding.kyc_class_name).order(:id).to_a
+    (FormType.for_blank_tag(form_types) || form_types.last)&.id
+  end
+
   def create_kyc
-    form_type_id = onboarding.form_type_id || entity.form_types.where(name: onboarding.kyc_class_name).last&.id
+    form_type_id = onboarding.form_type_id || blank_tag_form_type_id
     # PAN: the Tax ID, when given - the LP sees it already filled in on the KYC form. With PAN
     # verification on, InvestorKycCreate's validate_pan_card queues VerifyPanJob for it (held until
     # COMMIT, see #call), as it does when a fund user types a PAN on the KYC screen.

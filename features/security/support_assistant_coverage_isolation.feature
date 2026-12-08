@@ -1,7 +1,7 @@
 # add-support-assistant-coverage — the new lookups and record types never read another firm's records: an
 # id from Blue Peak reads exactly like a missing one, for a Golden Angels user.
 # Worked examples: openspec/changes/add-support-assistant-coverage/business-rules.md (§ 2–7)
-@security
+@security @ai
 Feature: Support Assistant coverage lookups stay within the firm
 
   Background:

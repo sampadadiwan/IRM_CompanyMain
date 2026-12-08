@@ -6,7 +6,7 @@ require "active_support/core_ext/enumerable" # index_by
 
 # The extra Prometheus exporters on the data box (MySQL + Redis + Elasticsearch on one host), and
 # the pure decisions around installing them — used by `rake observability:data_box_exporters`
-# (lib/tasks/observability_exporters.rake) and features/misc/data_box_exporters.feature.
+# (lib/tasks/observability_exporters.rake) and features/ops/data_box_exporters.feature.
 #
 # Why: the data box sat at ~85% memory all week (IN, 2026-11-09) and Grafana could not say who
 # held it — Prometheus scraped only node_exporter (whole box) and mysqld_exporter. These add:

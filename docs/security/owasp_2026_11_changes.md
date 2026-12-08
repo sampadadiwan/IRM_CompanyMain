@@ -2281,7 +2281,7 @@ Changes with no on-screen effect (M9, M10, M12, M15, M16–M18, M19) need no new
 | `app/packs/core/base/controllers/concerns/with_trusted_pdf_host.rb` | H4 |
 | `config/initializers/sablon_safe_lookup.rb` | H6 |
 | `db/migrate/20261109120000_add_support_user_id_to_import_uploads.rb` | N1 |
-| `features/security/owasp_review_2026_11.feature`, `features/step_definitions/security_owasp_2026_11_steps.rb` | tests |
+| `features/security/owasp_review_2026_11.feature`, `features/security/step_definitions/security_owasp_2026_11_steps.rb` | tests |
 | `docs/security/owasp_top10_review_2026_11.md`, this file | docs |
 
 **Deleted:** `app/javascript/controllers/openai_controller.js`, `app/packs/funds/funds/views/funds/_letter.html.erb` (H1).

@@ -1,3 +1,4 @@
+@documents @security
 Feature: LP assistant document links follow the documents screen - 2026-10 security review (H4)
   The LP assistant's document_url tool handed out a signed link for any document owned by a fund,
   call, distribution or commitment the LP could reach, including unapproved generated drafts,

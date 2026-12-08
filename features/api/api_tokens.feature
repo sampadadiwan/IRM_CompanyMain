@@ -1,3 +1,4 @@
+@core @api
 Feature: Profile › API tokens
   A signed-in user — two-factor already passed on the website — makes named tokens for scripts.
   A token is shown once, acts exactly as its user, lives 90 days, is never refreshed, and stops

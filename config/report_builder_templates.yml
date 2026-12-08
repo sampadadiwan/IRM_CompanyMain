@@ -4,7 +4,7 @@
 # existing one. `fund`: required (sums money across funds — one fund only),
 # optional (All funds allowed; the report check warns on mixed currencies) or
 # none (fund-level or not money). Column keys are checked against the column
-# catalog by features/core/report_builder/templates_check.feature.
+# catalog by features/reports/report_builder/templates_check.feature.
 #
 # Spec format: see ReportSpecApplier. Worked examples:
 # openspec/changes/report-builder-starting-points/business-rules.md

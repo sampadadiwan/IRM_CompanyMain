@@ -1,6 +1,7 @@
 # Worked examples (H3-H6, H8, E10-E11): openspec/changes/fix-portfolio-dashboard-widgets/design.md#worked-examples
 # Worked examples (H1-H3, H8, H9, E11-E13, E17, E18): openspec/changes/fix-portfolio-dashboard-widgets-2/design.md#worked-examples
 # U1-U3: the Units setting is a pick-list (DashboardWidget::UNITS_HINT, CURRENCY_UNITS)
+@core
 Feature: Dashboard Widget Metadata Configuration
   As an admin
   I want to configure dashboard widgets using dynamic fields

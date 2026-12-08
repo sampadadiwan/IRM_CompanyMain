@@ -22,7 +22,7 @@
       `shared/claude_chat/*` and a shared helper, with locals for stream name and composer actions.
       Verify: the Support Console page renders unchanged in the browser.
 - [ ] 1.5 Regression gate for this phase: run
-      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/support_console/` and confirm every scenario
+      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ai/support_console/` and confirm every scenario
       passes unchanged (no new feature: this phase must not change behaviour) before starting phase 2.
 
 ## 2. Permissions, encrypted key and read-only tokens
@@ -166,5 +166,5 @@
       [qa-checklist.md](qa-checklist.md) including S1–S8 from [security.md](security.md#security-checks-before-go-live),
       record the sign-off. Verify: QA sign-off row filled with no open blocking defects.
 - [ ] 9.5 Final gate: run the whole suite for this change —
-      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ops_assistant/ features/api/ops_assistant_tokens.feature features/support_console/`
+      `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/ops_assistant/ features/api/ops_assistant_tokens.feature features/ai/support_console/`
       — and confirm it passes before any production rollout.

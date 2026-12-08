@@ -1,3 +1,4 @@
+@documents
 Feature: Embedded eSigning signing page
   A signer who can sign opens a CapHive page that hosts Digio's signing panel and starts it with an explicit
   click. The page is identical on a phone, never carries a token, and refuses everyone who cannot sign.

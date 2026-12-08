@@ -1,3 +1,4 @@
+@integrations
 Feature: Xero — map a company's accounts to its KPIs
   Each Xero account feeds one of the company's KPIs, or is ignored; several accounts add up to one KPI.
   Worked examples: openspec/changes/xero-connector/business-rules.md § 2
@@ -13,7 +14,7 @@ Feature: Xero — map a company's accounts to its KPIs
     And a Xero fetch ran
 
   # H5 — Happy path: suggestions by account type, then Confirm
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H5 Suggest and confirm
     When I open the Mapping tab of the Xero connection
     And I click Suggest on the Mapping tab
@@ -29,7 +30,7 @@ Feature: Xero — map a company's accounts to its KPIs
       | 090 | Cash               |
 
   # H6 — Happy path: accounts on the same KPI are added
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H6 Sum of accounts
     Given the Xero accounts are mapped by suggestion
     When a Xero fetch runs
@@ -37,7 +38,7 @@ Feature: Xero — map a company's accounts to its KPIs
     And "Rhea Tech" has "Operating expenses" for "Oct 2026" of 365000 "unapproved"
 
   # E5 — Edge case: an ignored account is left out
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E5 Ignore
     Given the Xero accounts are mapped by suggestion
     When I set account "493" to "Ignore" on the Mapping tab
@@ -46,7 +47,7 @@ Feature: Xero — map a company's accounts to its KPIs
     And account "493" is "ignored"
 
   # E6 — Edge case: a new account arrives Not mapped and changes nothing
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E6 New account
     Given the Xero accounts are mapped by suggestion
     And the accountant adds account "270" "Interest income" of type "OTHERINCOME" with 30000 a month
@@ -55,7 +56,7 @@ Feature: Xero — map a company's accounts to its KPIs
     And "Rhea Tech" has "Revenue" for "Oct 2026" of 1240000 "unapproved"
 
   # E7 — Edge case: a company without KPIs gets the standard set
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E7 Add standard KPIs
     Given "Orbit Labs" has a second simulated Xero connection
     When I click Add standard KPIs on the Mapping tab of "Orbit Labs"

@@ -1,4 +1,4 @@
-@maker_checker
+@maker_checker @funds
 Feature: Maker–checker firm setting (OWASP review 2026-11 M13 — F1)
   A company admin can require a second person to approve capital calls and distributions. The switch is off for
   every firm, existing and new, so nothing changes until a firm turns it on; only the firm's company admins can

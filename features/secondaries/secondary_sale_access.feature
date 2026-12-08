@@ -1,4 +1,4 @@
-@rack_test
+@rack_test @secondaries @smoke
 Feature: Sale Access
   Can access sale as a company
 

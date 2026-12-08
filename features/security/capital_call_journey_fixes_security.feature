@@ -1,4 +1,4 @@
-@security
+@security @funds
 Feature: Reviewing "Create remittances" and Generate Remittances can't be reached without the rights
   Both are refused, even by a direct request, to a view-only user, a user of another firm and an investor.
   Worked examples X12–X16 in openspec/changes/capital-call-journey-fixes/business-rules.md#6-security--phase-1

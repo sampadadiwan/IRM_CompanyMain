@@ -38,7 +38,7 @@ module InvestorOnboardingColumns
     Column.new(attribute: :phone, header: "Phone", type: :phone, section: :user, help: "Digits only, up to 15."),
 
     Column.new(attribute: :kyc_type, header: "Kyc Type", type: :kyc_type, section: :kyc, help: "Individual (default) or Non Individual."),
-    Column.new(attribute: :form_type_id, header: "Form Tag", type: :lookup_form_type, section: :kyc, help: "The tag of the KYC form to use. Blank uses your latest KYC form of that type."),
+    Column.new(attribute: :form_type_id, header: "Form Tag", type: :lookup_form_type, section: :kyc, help: "The tag of the KYC form to use. Blank uses your Default KYC form of that type (or the only one)."),
     # Same header as the KYC import (ImportInvestorKyc), so one client sheet's column works for both
     Column.new(attribute: :pan, header: "Pan/Tax Id", type: :tax_id, section: :kyc, help: "Optional. The investor's PAN, EIN, SSN/TIN or other tax id, up to 15 characters. Saved on the KYC; the investor sees it filled in. A tax id already on another stakeholder's KYC is not refused."),
     Column.new(attribute: :esign_emails, header: "Investor Signatory Emails", type: :string, section: :kyc, help: "Who signs for the investor. Comma separated. Saved on the KYC and copied to the commitment, so its documents go to them for eSign."),

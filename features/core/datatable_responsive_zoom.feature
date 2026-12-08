@@ -1,4 +1,4 @@
-@rack_test
+@rack_test @core
 Feature: DataTable controller and responsive zoom patch
   Tables on index pages are set up by the `datatable` Stimulus controller. Its Responsive
   zoom-tolerance patch must not call array methods on Responsive's columns, which are a DataTables

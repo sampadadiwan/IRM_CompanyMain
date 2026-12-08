@@ -1,3 +1,4 @@
+@core @security @notification
 Feature: Shared links stop working once the recipient loses access, and each kind of link has its own key
   WHY THIS FEATURE EXISTS
   The "Fill in KYC" link (30 days) and the "Fill KPI Report" link (15 days) used to check only the

@@ -1,3 +1,4 @@
+@core @notification
 Feature: Workflow Email Notifications and Magic Links
   When a workflow step becomes active, assigned actors receive an email with a
   personalised magic link. Actors can respond via that link without logging in.

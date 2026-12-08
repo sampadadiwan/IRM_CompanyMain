@@ -109,9 +109,16 @@ module AccessRightsHelper
 
     if access_right_params[:tag_list].present?
       # We get multiple categories to be given access at the same time
-      access_right_params[:tag_list].split(",").each do |tag|
-        # Get the investors with this category for the entity
-        current_user.entity.investors.where("tag_list like :tag", { tag: "%#{tag.strip}%" }).find_each do |investor|
+      # Blank pieces dropped: an empty tag became LIKE '%%' and granted every investor of the firm
+      access_right_params[:tag_list].split(",").map(&:strip).compact_blank.uniq(&:downcase).each do |tag|
+        wanted = tag.downcase
+        # Get the investors with this tag for the entity. The LIKE is only a prefilter ("Fund I" is inside
+        # "Fund II"): keep investors carrying exactly this tag, read the way tags are read everywhere
+        # (comma-split, stripped), ignoring case like the column's collation.
+        # Worked example CORE-COV-1 — features/security/tag_grant_exact_match.feature
+        current_user.entity.investors.where("tag_list like :tag", { tag: "%#{tag}%" }).find_each do |investor|
+          next unless investor.tag_list.to_s.split(",").any? { |t| t.strip.downcase == wanted }
+
           # For each investor, create an access right
           access_right = AccessRight.new(access_right_params)
           # We will remove the category and add the investor_id

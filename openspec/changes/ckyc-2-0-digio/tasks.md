@@ -24,10 +24,10 @@
 - [x] 2.3 Administrate dashboard + `Admin::CkycConnectionsController` + `test_connection` route + show view with certificate downloads. Verify: H1, E5.
 - [x] 2.4 Gate `enable_ckyc` in `EntityEnabled`; security event. Verify: H3, E3. (Refusing lookups on an unusable connection, X5, moved to 3.3 — it needs the v2 lookup.)
 - [x] 2.5 `CkycCertificateExpiryJob` + schedule. Verify: E6.
-- [x] 2.6 Write `features/misc/ckyc_connection.feature` (H1–H3, E1–E6, X1–X4).
+- [x] 2.6 Write `features/kyc/ckyc_connection.feature` (H1–H3, E1–E6, X1–X4).
 - [x] 2.7 UI review: Admin › CKYC connections beside Admin › Entity settings. (Reviewed in headless Chromium 2026-12-02. Fixed: raw labels (Re, Api client, Mtls cert pem, not_tested, uat, "Ckyc") → locale names, LabelledSelectField for environment/status, "New CKYC connection" title; certificate dates no longer repeated above the Certificates table.)
-- [x] 2.8 N+1 check: `PROSOPITE=1 TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/misc/ckyc_connection.feature`; read `log/prosopite.log`.
-- [x] 2.9 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/misc/ckyc_connection.feature` green before phase 3.
+- [x] 2.8 N+1 check: `PROSOPITE=1 TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/kyc/ckyc_connection.feature`; read `log/prosopite.log`.
+- [x] 2.9 Run `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/kyc/ckyc_connection.feature` green before phase 3.
 
 ## 3. Lookup on CKYC 2.0
 
@@ -35,8 +35,8 @@
 - [x] 3.2 `Ckyc::Record` reader (v1 + v2); `KycData` readers delegate; `api_version`. Verify: H6, E19.
 - [x] 3.3 `CkycKraService` v2 flow (search reuse, initiate, consent check, download, legal entity); OTP limits on identity. Verify: H4, H5, H7–H9, E7, E8, E14–E18, X5–X12.
 - [x] 3.4 `KycDatasController` + views: drop phone, masked contacts, channel choice, "Consent already on file", "Fetched from CKYC 1.0". Verify: E9, E16.
-- [x] 3.5 Remove 1.0 CKYC methods from `KycVerify`; rewrite `features/misc/ckyc_kra*.feature` CKYC steps to `CkycFake`. Verify: those features green.
-- [x] 3.6 Write `features/misc/ckyc_lookup.feature` (H4–H12, E7–E20, X5–X12) and lookup rows of `features/security/ckyc_access.feature` (X23).
+- [x] 3.5 Remove 1.0 CKYC methods from `KycVerify`; rewrite `features/kyc/ckyc_kra*.feature` CKYC steps to `CkycFake`. Verify: those features green.
+- [x] 3.6 Write `features/kyc/ckyc_lookup.feature` (H4–H12, E7–E20, X5–X12) and lookup rows of `features/security/ckyc_access.feature` (X23).
 - [x] 3.7 UI review: OTP screen, choose screen, Compare beside current versions. (Reviewed in headless Chromium 2026-12-02. Fixed: flash repeated the card (contacts, record count); the banner now only names the record found. Card title icons spaced.)
 - [x] 3.8 N+1 check under Prosopite for the lookup and ckyc_kra features.
 - [x] 3.9 Green run of `ckyc_lookup`, `ckyc_kra*`, `security/ckyc_access` before phase 4.
@@ -47,7 +47,7 @@
 - [x] 4.2 `signature_completed` hook → `CkycConsentDownloadJob` (re-initiate when expired). Verify: H15, E23.
 - [x] 4.3 "Use uploaded form" path. Verify: E22.
 - [x] 4.4 Face capture Stimulus + `face_auth` action + policy. Verify: H13, X13, X14, X27.
-- [x] 4.5 Write `features/misc/ckyc_consent_fallbacks.feature` (H13–H15, E21–E23, X13–X14) + X27 in security feature.
+- [x] 4.5 Write `features/kyc/ckyc_consent_fallbacks.feature` (H13–H15, E21–E23, X13–X14) + X27 in security feature.
 - [x] 4.6 UI review: consent step beside OTP screen. (Reviewed in headless Chromium 2026-12-02 (fund and investor views). Fixed: flash repeated the no-contacts explanation. Live camera capture still needs a real device check: task 8.8.)
 - [x] 4.7 N+1 check under Prosopite. (Only hit: the existing WithFolder folder walk when the first document is attached to a KYC.)
 - [x] 4.8 Green run before phase 5.
@@ -58,7 +58,7 @@
 - [x] 5.2 Verifying officers. Verify: H18. (Now the fund's users tagged `CkycOfficer` — task 9.10, A5, A31.)
 - [x] 5.3 `Ckyc::RegistrationDetails` (fields, pre-fill order, validation, one-pass errors). Verify: H16, H17, E24–E29, E31.
 - [x] 5.4 `ckyc_details` form + routes. Verify: E28, E30.
-- [x] 5.5 Write `features/misc/ckyc_registration_details.feature` (H16–H18, E24–E31).
+- [x] 5.5 Write `features/kyc/ckyc_registration_details.feature` (H16–H18, E24–E31).
 - [x] 5.6 UI review: form beside a FormCard form. (Reviewed in headless Chromium 2026-12-02: grouped sections, pre-filled, "Ready to register" banner; no change needed beyond title icon spacing.)
 - [x] 5.7 N+1 check under Prosopite.
 - [x] 5.8 Green run before phase 6.
@@ -70,7 +70,7 @@
 - [x] 6.3 `Ckyc::Submit` + `CkycSubmitJob` (lock, retries, "already in processing"). Verify: H20, E34, X17, X19.
 - [x] 6.4 `CkycStatusPollJob` + schedule. Verify: H21, X15.
 - [x] 6.5 CKYC panel, register action, resubmit, list column + filter, notifier. Verify: H19, H22, H23, H27–H29, E32, E33, E35, E39, E45–E48, X18.
-- [x] 6.6 Write `features/misc/ckyc_registration.feature` + X24–X26, X28 in security feature. (X24 is a decision: phase 7.)
+- [x] 6.6 Write `features/kyc/ckyc_registration.feature` + X24–X26, X28 in security feature. (X24 is a decision: phase 7.)
 - [x] 6.7 UI review: panel beside `_bank_verification`; list column. (Reviewed in headless Chromium 2026-12-02: card sits between Contact & Banking and Other Details in the same style; list column fine. Fixed: "Sent Dec 02" → app date format.)
 - [x] 6.8 N+1 check under Prosopite (KYC list).
 - [x] 6.9 Green run before phase 7.
@@ -80,7 +80,7 @@
 - [x] 7.1 Matches fetch on AWAITING_DECISION + `CkycSubmissionsController#matches/decide` + `Ckyc::DecideMatch`. Verify: H24, H25, E41, X20–X22.
 - [x] 7.2 `CkycDecisionExpiryJob`. Verify: E42.
 - [x] 7.3 Update flow + `Ckyc::KycDiff`. Verify: H26, E43, E44.
-- [x] 7.4 Write `features/misc/ckyc_duplicates_updates.feature`.
+- [x] 7.4 Write `features/kyc/ckyc_duplicates_updates.feature`.
 - [x] 7.5 UI review: matches page beside choose_ckyc_record. (Reviewed in headless Chromium 2026-12-02. Fixed: the fund's own applicant is now the first row to compare with; photos enlarged to 112px; update confirmation now shows each KYC's differing values side by side, the one sent highlighted.)
 - [x] 7.6 N+1 check under Prosopite.
 - [x] 7.7 Green run before phase 8.
@@ -93,7 +93,7 @@
 - [x] 8.4 User guide `docs/user_guides/` page for CKYC lookup and registration; release note. (`docs/user_guides/ckyc_user_guide.md`, `docs/release_notes/V9.3.17.md` — renumber at release if taken.)
 - [x] 8.5 UI review: no new screens.
 - [x] 8.6 N+1 check: none.
-- [x] 8.7 Green run of all ckyc features together. (238 scenarios with the touched security features; 170 in `features/misc/ckyc_*` + `features/security/ckyc_access.feature` after task 9.5.)
+- [x] 8.7 Green run of all ckyc features together. (238 scenarios with the touched security features; 170 in `features/kyc/ckyc_*` + `features/security/ckyc_access.feature` after task 9.5.)
 - [ ] 8.8 Live photo on a real phone and laptop (staging test plan B5): the camera opens, the photo is sent, CERSAI accepts it.
 - [ ] 8.9 Confirm in Digio UAT and update the code or design if different (staging test plan Part 5): SUCCESS carries `ckyc_no` (A52); the "no changes" wording (A46); sizes after Digio's compression (A37); the API login used for possible duplicates (A18); the "no record" wording the connection test relies on (E51); the undertaking and declaration (A36); the 15-day search key (A39); the confirm-match status (A44).
 - [ ] 8.10 Ops alert when status polling keeps failing for a connection, and a cap or alert for submissions polled for days (E54, X31). Today the poll only logs a warning.

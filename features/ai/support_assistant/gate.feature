@@ -1,7 +1,7 @@
 # add-support-assistant — the gate (card ②): who gets the Support Assistant. Every switch is checked on
 # the dashboard button, the window, the question and again when the background turn starts.
 # Worked examples: openspec/changes/add-support-assistant/business-rules.md (H1, E1, X1, X3–X7, X10)
-@support_assistant
+@support_assistant @ai @notification
 Feature: Support Assistant gate
 
   Background:

@@ -1,3 +1,4 @@
+@integrations
 Feature: Xero · fund books for statements-only funds — connecting and mapping
   A fund that keeps financial statements without the ledger connects Xero from Financial statements › Statements,
   in statements mode, and maps each Xero account to one of its mapping rules with a direction (From Xero / To Xero).
@@ -10,7 +11,7 @@ Feature: Xero · fund books for statements-only funds — connecting and mapping
     And I am logged in as Meera for the ledger
 
   # H1 — Happy path: connect from the Statements tab; the connection is in statements mode
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H1 Connect from Statements
     Then the Statements tab shows the Xero card in "statements mode"
     When I connect a simulated Xero from the Statements tab
@@ -21,7 +22,7 @@ Feature: Xero · fund books for statements-only funds — connecting and mapping
     And the Statements card says "Statements mode"
 
   # H2 — Happy path: map to rules with directions; balancing rule and Xero clearing account
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H2 Map to rules
     Given Alpha AIF I has a simulated Xero for its books
     When I choose the balancing rule "Xero · Clearing (Xero clearing)" and Xero "899 CapHive clearing" on the Mapping tab
@@ -35,7 +36,7 @@ Feature: Xero · fund books for statements-only funds — connecting and mapping
 
   # H3 — Happy path: copy another statements fund's mapping; rules paired by entry type and name; never from a
   # ledger-mode connection
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H3 Copy another fund's mapping
     Given Alpha AIF I has a simulated Xero for its books
     And the standard statements mapping
@@ -48,7 +49,7 @@ Feature: Xero · fund books for statements-only funds — connecting and mapping
     And the copy list doesn't offer Alpha AIF III's ledger connection
 
   # E1 — Edge case: neither the ledger nor financial statements — nothing to connect to
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E1 Neither ledger nor statements
     Given Alpha AIF I has no financial statements settings
     Then there is no Xero card on the Statements tab
@@ -56,7 +57,7 @@ Feature: Xero · fund books for statements-only funds — connecting and mapping
     Then the request is refused and no Xero connection is made
 
   # E2 — Edge case: a fund with its ledger on connects in ledger mode, from ⚙ Setup
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E2 Ledger fund unchanged
     Given the ledger system accounts are set
     And the ledger is on
@@ -65,7 +66,7 @@ Feature: Xero · fund books for statements-only funds — connecting and mapping
     Then the Xero connection is in ledger mode
 
   # X1 — Error case: one rule can't go both ways on a connection
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X1 Same rule both ways
     Given Alpha AIF I has a simulated Xero for its books
     And the standard statements mapping
@@ -74,7 +75,7 @@ Feature: Xero · fund books for statements-only funds — connecting and mapping
     And Xero account "090" is Not mapped
 
   # X2 — Error case: the balancing rule can't be mapped
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X2 Balancing rule mapped
     Given Alpha AIF I has a simulated Xero for its books
     And the balancing rule is "Xero · Clearing" and Xero "899"

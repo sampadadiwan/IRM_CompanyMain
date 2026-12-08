@@ -1,6 +1,6 @@
 # LP mobile app — device registry and the website's Profile › Devices page (design card ③).
 # Worked examples: openspec/changes/lp-mobile-app/design.md#worked-examples
-@cross-region-cache
+@cross-region-cache @mobile @smoke
 Feature: LP mobile app devices
   Each phone is one device row holding its session. Signing a phone out — from the app, from
   the website, by a password change or a deactivation — ends that session at once.

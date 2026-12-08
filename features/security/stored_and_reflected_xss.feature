@@ -1,3 +1,4 @@
+@core @security @notification
 Feature: Text one user types is never run as script in another user's browser
   WHY THIS FEATURE EXISTS
   The October 2026 security review only covered cross-site scripting (XSS) for two places: CI

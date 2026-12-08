@@ -1,6 +1,6 @@
 # Plan: pull GL journal entries into the allocation engine
 
-Status: built (rule types `AllocateLedgerAccount`, `AllocateLedgerAccountIndividual`; operation `allocate_ledger_accounts.rb`). The formula name is validated against the fund's movement accounts instead of a dropdown. Verified on the dev DB with a real engine run; Warnings built as run check helpers `ledger_accounts_not_double_counted` (pre) and `ledger_journals_in_run` (post). Cucumber scenarios written in `features/fund/allocate_ledger_account.feature`, not yet run. Related: `financial_statement_lines_rule_type.md`,
+Status: built (rule types `AllocateLedgerAccount`, `AllocateLedgerAccountIndividual`; operation `allocate_ledger_accounts.rb`). The formula name is validated against the fund's movement accounts instead of a dropdown. Verified on the dev DB with a real engine run; Warnings built as run check helpers `ledger_accounts_not_double_counted` (pre) and `ledger_journals_in_run` (post). Cucumber scenarios written in `features/funds/ledger/allocate_ledger_account.feature`, not yet run. Related: `financial_statement_lines_rule_type.md`,
 `docs/modules/accounting/fund_ledger_technical_mechanism.md`.
 
 ## The ask

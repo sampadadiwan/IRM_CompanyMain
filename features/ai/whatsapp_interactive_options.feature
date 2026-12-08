@@ -1,4 +1,4 @@
-@whatsapp_interactive_options
+@whatsapp_interactive_options @ai @notification
 Feature: WhatsApp choices are tap-to-choose buttons and lists
   As an investor chatting with the AI assistant on WhatsApp
   I want to choose an assistant or an offered option by tapping it

@@ -1,3 +1,4 @@
+@integrations
 Feature: Webhook endpoints receive CapHive's events, signed
   Each subscribed event is POSTed as JSON to the firm's HTTPS address with a delivery id that is the
   same on every retry and an HMAC-SHA256 signature over the time and the body. Slow receivers are
@@ -13,7 +14,7 @@ Feature: Webhook endpoints receive CapHive's events, signed
     And my entity has a webhook endpoint "Northwind notices" at "https://hooks.northwind.example/caphive" subscribed to "capital_call.approved"
 
   # H2 — Happy path: one signed POST per event
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H2 Call approved
     Given the endpoint answers 200
     When Raj approves the call
@@ -24,7 +25,7 @@ Feature: Webhook endpoints receive CapHive's events, signed
     And "Northwind notices" has 1 "Capital call approved" entry "Delivered"
 
   # H3 — Happy path: Send test message posts a ping
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: H3 Test message
     Given the endpoint answers 200
     When I send a test message on the endpoint
@@ -34,7 +35,7 @@ Feature: Webhook endpoints receive CapHive's events, signed
     And "Northwind notices" has 1 "Test message" entry "Delivered"
 
   # E2 — Edge case: a 503 is retried with the same delivery id
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E2 Retried, then delivered
     Given the endpoint answers 503 once, then 200
     When Raj approves the call
@@ -42,7 +43,7 @@ Feature: Webhook endpoints receive CapHive's events, signed
     And every request carried the same delivery id
 
   # E3 — Edge case: Retry-After is honoured
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E3 Rate limited
     Given the endpoint answers 429 with Retry-After 60 once, then 200
     When Raj approves the call
@@ -50,7 +51,7 @@ Feature: Webhook endpoints receive CapHive's events, signed
     And the retry waited at least 60 seconds
 
   # E1 — Edge case: the address is checked again before every delivery
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E1 Address turns private
     Given the endpoint answers 200
     And "hooks.northwind.example" now resolves to "10.0.0.7"
@@ -60,7 +61,7 @@ Feature: Webhook endpoints receive CapHive's events, signed
     And the connection "Northwind notices" is "connected"
 
   # X6 — Error case: 410 means stop — Needs reconnecting, one alert
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X6 Gone
     Given the endpoint answers 410
     When Raj approves the call
@@ -69,7 +70,7 @@ Feature: Webhook endpoints receive CapHive's events, signed
     And "Meera" gets 1 "needs_reconnect" alert
 
   # X7 — Error case: another 4xx fails the delivery only
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X7 Rejected
     Given the endpoint answers 400
     When Raj approves the call
@@ -77,7 +78,7 @@ Feature: Webhook endpoints receive CapHive's events, signed
     And the connection "Northwind notices" is "connected"
 
   # X8 — Error case: a redirect is never followed
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: X8 Redirect
     Given the endpoint redirects to "https://elsewhere.example/hook"
     When Raj approves the call
@@ -86,7 +87,7 @@ Feature: Webhook endpoints receive CapHive's events, signed
     And the connection "Northwind notices" is "connected"
 
   # E5 — Edge case: inside the 24-hour overlap, both secrets sign
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E5 Rotation overlap
     Given the secret was rotated 1 hour ago
     And the endpoint answers 200
@@ -94,7 +95,7 @@ Feature: Webhook endpoints receive CapHive's events, signed
     Then the message carries 2 signatures: "new and old"
 
   # E6 — Edge case: after 24 hours only the new secret signs
-  @integrations @rack_test
+  @integration_stubs @rack_test
   Scenario: E6 Overlap ends
     Given the secret was rotated 25 hours ago
     And the endpoint answers 200

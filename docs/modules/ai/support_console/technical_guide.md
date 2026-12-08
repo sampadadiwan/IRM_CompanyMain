@@ -319,7 +319,7 @@ flowchart LR
 - **Failing closed:** the machine hides unless `SUPPORT_HIDE_PII` is exactly `0`; without the list every hidden lookup is refused;
   a machine on an older release answers `/turns/hidden` with 404.
 - **Adding a column?** If it holds personal data, or free text worth reading, add its name to the list.
-  `features/support_console/no_pii_rollout.feature` fails when a personal-looking column is in neither list.
+  `features/ai/support_console/no_pii_rollout.feature` fails when a personal-looking column is in neither list.
 - **Alert "personal data caught in X":** column `X` held an email, PAN or person's name but is in no group. Add it to `safe` or `cleaned`.
 - Design and every worked example: `openspec/changes/support-console-no-pii/`.
 

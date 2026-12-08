@@ -9,7 +9,7 @@
 #   review   — Q4 Anything counted twice?                  the ledger is switched on
 # The keys "opening" and "review" are the old step keys, and LEGACY maps the others, so links in old emails,
 # notifications and bookmarks (?step=system_accounts …) still land on the right question.
-# Worked examples W1–W8 — features/funds/fund_ledger/setup_wizard.feature
+# Worked examples W1–W8 — features/funds/ledger/setup_wizard.feature
 class FundLedgerSetupProgress
   # [key, label, icon] in order — the label is the question as the wizard asks it
   STEPS = [

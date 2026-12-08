@@ -22,15 +22,15 @@
       E1–E3). Verify: `CKYC_VERSION=2 bin/rails runner 'p Ckyc.v2?'` prints true; unset, `v2` and `1` print false.
 - [x] 1.2 Park the 2.0 tests (D9; LLD Test Plumbing): put `@ckyc-v2` on the first line of `ckyc_connection`,
       `ckyc_consent_fallbacks`, `ckyc_duplicates_updates`, `ckyc_key_vault`, `ckyc_lookup`, `ckyc_registration`,
-      `ckyc_registration_details` (`features/misc/`) and `features/security/ckyc_access.feature`, then comment every
+      `ckyc_registration_details` (`features/kyc/`) and `features/security/ckyc_access.feature`, then comment every
       line; add `features/support/ckyc_version.rb` (`Around('@ckyc-v2')` sets `CKYC_VERSION=2`; a step sets it for
       one scenario and restores it). Verify: `bundle exec cucumber --dry-run` on those files lists 0 scenarios.
 - [x] 1.3 Restore the 1.0 tests (LLD Restore Map › Features): the `@ckyc` scenarios of `ckyc_kra.feature`,
       `ckyc_kra_errors.feature`, `ckyc_kra_followups.feature`, `ckyc_kra_review.feature` from `e430d8ae01^`, keeping
       KRA phase 1's scenarios and steps; their #1980 versions tagged `@ckyc-v2` and commented beside them; restore
       `fake_registry` and the `sample_*` fixtures; move #1980 bodies of same-text steps into
-      `features/step_definitions/ckyc_2_shared_steps.rb`, commented. Add the ID comments. Verify:
-      `bundle exec cucumber --dry-run features/misc/ckyc_kra*.feature` shows no undefined or ambiguous step.
+      `features/step_definitions/kyc/ckyc_2_shared_steps.rb`, commented. Add the ID comments. Verify:
+      `bundle exec cucumber --dry-run features/kyc/ckyc_kra*.feature` shows no undefined or ambiguous step.
 - [x] 1.4 Restore `KycVerify` 1.0 calls verbatim (LLD Restore Map › `kyc_verify.rb`; D2). Verify:
       `git diff e430d8ae01^ -- app/packs/core/investor_kycs/services/kyc_verify.rb` shows no 1.0 difference.
 - [x] 1.5 Restore `CkycKraService` 1.0 bodies as private `*_v1`, `ckyc_failure_message`, `log_ckyc_failure`; each
@@ -59,17 +59,17 @@
       (IDs E14, E18, E19, E24). Verify: `bin/rails runner 'CkycStatusPollJob.new.perform'` makes no HTTP call; the
       initializer boots with the names missing in Redis.
 - [x] 1.11 Write `features/security/ckyc_2_0_dark.feature` (H1, E1, E2, E3, E14–E19, E24, X10, X11) and the
-      phase-1 rows of `features/misc/ckyc_1_0_lookup.feature` (H4, E4, E6, E7, E8, E12, E13, X7, X8), with steps in
-      `features/step_definitions/ckyc_1_0_steps.rb` (check both step file names are new first); headers link to
+      phase-1 rows of `features/kyc/ckyc_1_0_lookup.feature` (H4, E4, E6, E7, E8, E12, E13, X7, X8), with steps in
+      `features/step_definitions/shared/ckyc_1_0_steps.rb` (check both step file names are new first); headers link to
       business-rules.md.
 - [x] 1.12 UI review: new KYC form, KRA step, OTP screen, choose page and CKYC data form beside the same screens at
       tag V9.3.16 (design *Screen standards*: "itself before #1980"); KYC page and list without 2.0 parts. Fix
       differences.
 - [x] 1.13 N+1 check: `PROSOPITE=1` run of this phase's features (truncate `log/prosopite.log` first, never commit
       it); fix every N+1 whose stack is in this change's code; the KYC list issues no `ckyc_identities` query.
-- [x] 1.14 Run green, in chunks: `features/misc/ckyc_kra.feature`, `ckyc_kra_errors.feature`,
+- [x] 1.14 Run green, in chunks: `features/kyc/ckyc_kra.feature`, `ckyc_kra_errors.feature`,
       `ckyc_kra_followups.feature`, `ckyc_kra_review.feature` (restored H2, H3, H5–H8, E5, E9–E11, X1–X6, X9 and
-      the KRA scenarios), `features/misc/ckyc_1_0_lookup.feature`, `features/security/ckyc_2_0_dark.feature`. Do not
+      the KRA scenarios), `features/kyc/ckyc_1_0_lookup.feature`, `features/security/ckyc_2_0_dark.feature`. Do not
       start phase 2 until all pass.
 
 ## 2. Align CKYC 1.0 to Digio's v1.3 document
@@ -90,10 +90,10 @@
 - [x] 2.5 Replace the `sample_*` fixtures and fake answers with the document's examples; update the restored
       scenarios' registry texts and CKYC numbers to the document's (names unchanged); "the CKYC registry was asked
       for N OTPs" counts resends too (LLD Test Plumbing). Verify: the four `ckyc_kra*.feature` files pass.
-- [x] 2.6 Write the remaining phase-2 rows in `features/misc/ckyc_1_0_lookup.feature`: H11, H12, E25–E31, X12, X14.
+- [x] 2.6 Write the remaining phase-2 rows in `features/kyc/ckyc_1_0_lookup.feature`: H11, H12, E25–E31, X12, X14.
 - [ ] 2.7 UI review: OTP screen (attempts left, resend message) and choose page (mobile hint) beside V9.3.16.
 - [x] 2.8 N+1 check under Prosopite for this phase's features; fix every N+1 in this change's code.
-- [x] 2.9 Run green, in chunks: `features/misc/ckyc_1_0_lookup.feature` (H4, H10–H12, E4, E6–E8, E12, E13,
+- [x] 2.9 Run green, in chunks: `features/kyc/ckyc_1_0_lookup.feature` (H4, H10–H12, E4, E6–E8, E12, E13,
       E25–E32, X7, X8, X12–X14) and the four `ckyc_kra*.feature` files again. Do not start phase 3 until all pass.
 - [x] 2.10 Calls go to the fund's DigiCKYC service through its `CkycConnection` (D17): `KycVerify#ckyc_service`,
       `CkycNotSetUp` → `CKYC_NOT_SET_UP`; Admin › CKYC connections open under both versions. Rows E32 (fund's
@@ -115,12 +115,12 @@
       CKYC data forms (IDs E20, E22). Verify: double-clicking Next in the dev app makes one KYC.
 - [x] 3.3 `DevPiiScrubber`: add `"phone" => :digits` to `kyc_data` (design Security 21; ID E23). Verify: the
       scrubber's existing feature still passes.
-- [x] 3.4 Write `features/misc/ckyc_1_0_robustness.feature` (H9, E20, E21, E22, E23), request paths recorded per
+- [x] 3.4 Write `features/kyc/ckyc_1_0_robustness.feature` (H9, E20, E21, E22, E23), request paths recorded per
       scenario (LLD Test Plumbing).
 - [ ] 3.5 UI review: busy states on Next, Submit, Send OTP to this record, Continue to CKYC.
 - [ ] 3.6 N+1 check under Prosopite for this phase's features.
-- [x] 3.7 Run green, in chunks: `features/misc/ckyc_1_0_robustness.feature`, then every phase 1–2 feature again,
-      plus `features/misc/kra*.feature` if present (KRA screens share these forms).
+- [x] 3.7 Run green, in chunks: `features/kyc/ckyc_1_0_robustness.feature`, then every phase 1–2 feature again,
+      plus `features/kyc/kra*.feature` if present (KRA screens share these forms).
 
 ## 4. Whole-change checks
 

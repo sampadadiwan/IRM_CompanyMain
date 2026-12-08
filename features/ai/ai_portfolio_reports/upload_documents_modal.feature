@@ -1,3 +1,4 @@
+@ai
 Feature: Upload Documents Modal for Portfolio Company
   As an analyst
   I want to upload documents for a portfolio company via a modal

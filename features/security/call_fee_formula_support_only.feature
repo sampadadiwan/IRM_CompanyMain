@@ -1,3 +1,4 @@
+@funds @security
 Feature: Formula call fees are changed by CapHive support only
   A call fee with Formula on keeps Ruby in its Notes; the Ruby is evaluated for every remittance of the call.
   Only CapHive support may change that Ruby or delete the fee. Everyone who may edit the call keeps editing

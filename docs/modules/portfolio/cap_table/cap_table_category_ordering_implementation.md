@@ -45,8 +45,8 @@ Created comprehensive documentation covering:
 
 ### 3. Test Coverage
 **Files Created:**
-- `features/startup/captable_category_ordering.feature` - 6 test scenarios
-- Step definitions in `features/step_definitions/investment.rb`
+- `features/startups/captable_category_ordering.feature` - 6 test scenarios
+- Step definitions in `features/step_definitions/startups/investment.rb`
 
 **Test Scenarios:**
 1. Default ordering by quantity (descending)
@@ -122,12 +122,12 @@ And `category_order = "Self,Employee"`:
 
 ### Run Category Ordering Tests
 ```bash
-bundle exec cucumber features/startup/captable_category_ordering.feature
+bundle exec cucumber features/startups/captable_category_ordering.feature
 ```
 
 ### Run All Cap Table Tests
 ```bash
-bundle exec cucumber features/startup/captable_*.feature
+bundle exec cucumber features/startups/captable_*.feature
 ```
 
 ### Expected Test Results
@@ -222,7 +222,7 @@ Potential improvements for future versions:
 - Implementation: `app/packs/startups/investments/views/investments/_horizontal_captable.html.erb`
 - Widget wrapper: `app/packs/startups/investments/views/investments/widgets/_captable.html.erb`
 - Documentation: `docs/cap_table_configuration.md`
-- Tests: `features/startup/captable_category_ordering.feature`
-- Test steps: `features/step_definitions/investment.rb`
-- Column visibility tests: `features/startup/captable_quantity_columns.feature`
-- Original cap table tests: `features/startup/captable.feature`
+- Tests: `features/startups/captable_category_ordering.feature`
+- Test steps: `features/step_definitions/startups/investment.rb`
+- Column visibility tests: `features/startups/captable_quantity_columns.feature`
+- Original cap table tests: `features/startups/captable.feature`
