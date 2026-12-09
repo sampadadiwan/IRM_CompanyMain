@@ -155,6 +155,8 @@ Scenario Outline: Users tab switches between Cards, Rows and Grid and keeps ever
   And I am at the investor page
   When I create a new investor "<investor>" for the existing investor entity
   Then I should see the "<msg>"
+  And an investor should be created
+  And an investor entity should not be created
   And I should see the investor details on the details page
   And investor access stakeholders are "not visible"
   # Cards is the default view; a new user arrives in every view
