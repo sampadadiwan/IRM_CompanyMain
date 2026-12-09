@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock 1 — Payout File Format</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="mock.css" rel="stylesheet">
+</head>
+<body>
+<div class="page">
+  <a href="index.html" class="small text-decoration-none"><i class="ti ti-arrow-left"></i> All mocks</a>
+
+  <!-- ───────────── 1a. Fund Actions menu ───────────── -->
+  <div class="mock-title">1a. Fund › Actions: the new menu item</div>
+  <div class="mock-sub">Copies the existing fund Actions menu (<code>funds/_card_actions_menu</code>). Shown to users who can edit the fund.</div>
+  <ul class="dropdown-menu show-static" style="width:280px">
+    <li><a class="dropdown-item d-flex align-items-center gap-2" href="#"><i class="ti ti-layout-dashboard"></i>Dashboard</a></li>
+    <li><a class="dropdown-item d-flex align-items-center gap-2" href="#"><i class="ti ti-edit"></i>Edit</a></li>
+    <li><a class="dropdown-item d-flex align-items-center gap-2" href="#"><i class="ti ti-folder"></i>Documents</a></li>
+    <li><a class="dropdown-item d-flex align-items-center gap-2" href="#"><i class="ti ti-settings"></i>Unit Settings</a></li>
+    <li class="is-new"><a class="dropdown-item d-flex align-items-center gap-2" href="#"><i class="ti ti-file-settings"></i>Payout File Format</a></li>
+    <li><a class="dropdown-item d-flex align-items-center gap-2" href="#"><i class="ti ti-book"></i>Fund Accounts</a></li>
+  </ul>
+
+  <!-- ───────────── 1b. NACHA settings ───────────── -->
+  <div class="mock-title">1b. Payout File Format: NACHA, awaiting confirmation (Meera's view)</div>
+  <div class="mock-sub">FormCard, as on Fund Unit Settings. Help is in tooltips (ⓘ). Status badge: grey No format · blue Awaiting · green Active.</div>
+
+  <nav aria-label="breadcrumb"><ol class="breadcrumb mb-2">
+    <li class="breadcrumb-item"><a href="#">Funds</a></li><li class="breadcrumb-item"><a href="#">Alpha Growth Fund I</a></li>
+    <li class="breadcrumb-item active">Payout File Format</li></ol></nav>
+
+  <div class="form_card card shadow mb-4 is-new">
+    <div class="card-header py-3 d-flex justify-content-between align-items-start">
+      <div>
+        <h6 class="m-0 fw-bold text-primary"><i class="ti ti-file-settings me-1"></i>Payout File Format — Alpha Growth Fund I
+          <i class="ti ti-info-circle text-muted" title="The bank file CapHive writes for this fund's distributions. Upload it at your bank; CapHive never sends money."></i></h6>
+        <small class="text-muted d-block mt-1">Changed by Meera Shah on Dec 10, 2026 · Anil Rao and Ravi Menon were notified</small>
+      </div>
+      <span class="badge bg-info-subtle text-info"><i class="ti ti-hourglass me-1"></i>Awaiting confirmation</span>
+    </div>
+    <div class="card-body">
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Format</label>
+        <div class="d-flex gap-4">
+          <div class="form-check"><input class="form-check-input" type="radio" checked><label class="form-check-label">NACHA (US ACH) <i class="ti ti-info-circle text-muted" title="The standard file every US bank accepts for bulk ACH. USD funds only."></i></label></div>
+          <div class="form-check"><input class="form-check-input" type="radio"><label class="form-check-label">Bank template <i class="ti ti-info-circle text-muted" title="Your bank's own bulk-payment Excel or CSV. Upload its sample and say what fills each column."></i></label></div>
+        </div>
+      </div>
+
+      <h6 class="fw-bold border-bottom pb-2"><i class="ti ti-building-bank me-1"></i>Your bank</h6>
+      <div class="row g-3 mb-4">
+        <div class="col-md-4"><label class="form-label">Bank routing number <i class="ti ti-info-circle text-muted" title="9-digit ABA number of the bank that holds the fund's account"></i></label>
+          <input class="form-control" value="021000021"><small class="form-text text-muted">9 digits, checked with the ABA check digit</small></div>
+        <div class="col-md-4"><label class="form-label">Bank name</label><input class="form-control" value="FIRST BANK OF AUSTIN"><small class="form-text text-muted">Up to 23 characters</small></div>
+      </div>
+
+      <h6 class="fw-bold border-bottom pb-2"><i class="ti ti-id me-1"></i>Your fund at the bank</h6>
+      <div class="row g-3 mb-4">
+        <div class="col-md-4"><label class="form-label">Company ID <i class="ti ti-info-circle text-muted" title="The ACH originator ID your bank gave the fund (often 1 + EIN)"></i></label><input class="form-control" value="1234567890"></div>
+        <div class="col-md-4"><label class="form-label">Company name</label><input class="form-control" value="ALPHA GROWTH I"><small class="form-text text-muted">Shown on LPs' bank statements · up to 16</small></div>
+        <div class="col-md-4"><label class="form-label">Entry description</label><input class="form-control" value="DISTRIB"><small class="form-text text-muted">Up to 10 · shown on statements</small></div>
+      </div>
+
+      <h6 class="fw-bold border-bottom pb-2"><i class="ti ti-users me-1"></i>LP bank details</h6>
+      <div class="row g-3 mb-3">
+        <div class="col-md-4"><label class="form-label">Routing number field <i class="ti ti-info-circle text-muted" title="Which KYC field holds each LP's 9-digit ABA number. Only fields marked as a bank-code payout field are listed."></i></label>
+          <select class="form-select"><option>ABA Routing Number</option><option>Swift Code (KYC)</option></select></div>
+      </div>
+      <label class="form-label">Account types <i class="ti ti-info-circle text-muted" title="How each of your KYC account types is paid. Not ACH = left out of NACHA files."></i></label>
+      <table class="table table-bordered w-auto mb-4">
+        <thead class="table-light"><tr><th>KYC account type</th><th>Pay as</th></tr></thead>
+        <tbody>
+          <tr><td>Savings Account</td><td><select class="form-select form-select-sm"><option>Savings</option></select></td></tr>
+          <tr><td>Current Account</td><td><select class="form-select form-select-sm"><option>Checking</option></select></td></tr>
+          <tr><td>NRO Account</td><td><select class="form-select form-select-sm"><option>Not ACH</option></select></td></tr>
+        </tbody>
+      </table>
+      <div class="form-check mb-4"><input class="form-check-input" type="checkbox"><label class="form-check-label">Add a balancing debit to the fund's account <i class="ti ti-info-circle text-muted" title="Some banks want the file to also debit the fund's account for the total. Ask your bank."></i></label></div>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary"><i class="ti ti-device-floppy me-1"></i>Save</button>
+        <a class="btn btn-outline-secondary">Cancel</a>
+        <span class="ms-auto d-inline-block" title="You changed this format. Another approver must confirm it.">
+          <button class="btn btn-outline-success" disabled><i class="ti ti-shield-check me-1"></i>Confirm Format</button></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────── 1c. Bank template mapping ───────────── -->
+  <div class="mock-title">1c. Payout File Format: Bank template, with columns mapped</div>
+  <div class="mock-sub">Uploading the template lists its columns without a reload. The example row uses the fund's first LP.</div>
+
+  <div class="form_card card shadow mb-4 is-new">
+    <div class="card-header py-3 d-flex justify-content-between">
+      <h6 class="m-0 fw-bold text-primary"><i class="ti ti-file-settings me-1"></i>Payout File Format — Alpha Growth Fund I</h6>
+      <span class="badge bg-success-subtle text-success"><i class="ti ti-circle-check me-1"></i>Active — confirmed by Anil Rao on Dec 10, 2026</span>
+    </div>
+    <div class="card-body">
+      <div class="d-flex gap-4 mb-3">
+        <div class="form-check"><input class="form-check-input" type="radio"><label class="form-check-label">NACHA (US ACH)</label></div>
+        <div class="form-check"><input class="form-check-input" type="radio" checked><label class="form-check-label">Bank template</label></div>
+      </div>
+      <div class="row g-3 mb-3 align-items-end">
+        <div class="col-md-5"><label class="form-label">Bank template</label>
+          <div class="input-group"><span class="form-control"><i class="ti ti-file-spreadsheet me-1"></i>bulk_ach_upload.xlsx</span><button class="btn btn-outline-secondary">Replace</button></div>
+          <small class="form-text text-muted">.xlsx or .csv, up to 2 MB</small></div>
+        <div class="col-md-2"><label class="form-label">Header row <i class="ti ti-info-circle text-muted" title="The row with the column names. Rows above it are copied into every file."></i></label><input class="form-control" value="1"></div>
+      </div>
+      <table class="table table-bordered align-middle">
+        <thead class="table-light"><tr><th>Bank column</th><th>Fill with</th><th>Example (Meera Shah)</th></tr></thead>
+        <tbody>
+          <tr><td>Payee Name</td><td><select class="form-select form-select-sm"><option>Investor name (KYC)</option></select></td><td>Meera Shah</td></tr>
+          <tr><td>Routing No</td><td><select class="form-select form-select-sm"><option>ABA Routing Number</option></select></td><td class="mono">021000021</td></tr>
+          <tr><td>Account No</td><td><select class="form-select form-select-sm"><option>Account number</option></select></td><td class="mono">12884421</td></tr>
+          <tr><td>Acct Type</td><td><div class="d-flex gap-2"><select class="form-select form-select-sm"><option>Account type</option></select><select class="form-select form-select-sm w-auto"><option>C / S</option></select></div></td><td>C</td></tr>
+          <tr><td>Amount</td><td><select class="form-select form-select-sm"><option>Net payable</option></select></td><td class="num">400000.00</td></tr>
+          <tr><td>Payment Method</td><td><div class="d-flex gap-2"><select class="form-select form-select-sm w-auto"><option>Fixed value</option></select><input class="form-control form-control-sm" value="ACH"></div></td><td>ACH</td></tr>
+          <tr><td>Effective Date</td><td><div class="d-flex gap-2"><select class="form-select form-select-sm"><option>Effective date</option></select><select class="form-select form-select-sm w-auto"><option>MM/DD/YYYY</option></select></div></td><td>12/11/2026</td></tr>
+          <tr><td>Reference</td><td><select class="form-select form-select-sm"><option>Folio number</option></select></td><td>AGF-0012</td></tr>
+          <tr><td>Memo</td><td><select class="form-select form-select-sm"><option>Leave blank</option></select></td><td class="text-muted">—</td></tr>
+        </tbody>
+      </table>
+      <button class="btn btn-primary"><i class="ti ti-device-floppy me-1"></i>Save</button>
+    </div>
+  </div>
+
+  <!-- ───────────── 1d. Confirm popup ───────────── -->
+  <div class="mock-title">1d. Confirm Format popup (Anil's view)</div>
+  <div class="mock-sub">Action-summary cards, as in the KYC Request Updates popup. Here Meera set a fixed account number, so a red card warns about it.</div>
+  <div class="static-modal is-new">
+    <div class="modal-dialog"><div class="modal-content shadow">
+      <div class="modal-header"><h5 class="modal-title"><i class="ti ti-shield-check me-1"></i>Confirm payout file format</h5><button class="btn-close"></button></div>
+      <div class="modal-body">
+        <div class="border-start border-4 border-primary ps-3 py-1 mb-3">
+          <div class="fw-bold text-dark small">Immediate Actions</div>
+          <div class="text-muted small">The following will happen when you click <strong>Confirm</strong>:</div>
+        </div>
+        <div class="d-flex flex-column gap-2">
+          <div class="act-card" style="background:#eff6ff"><span class="act-icon" style="background:#dbeafe"><i class="ti ti-file-settings fs-5" style="color:#2563eb"></i></span>
+            <div><div class="fw-semibold lh-sm">Bank template becomes active</div><div class="text-muted small mt-1">Made by Meera Shah on Dec 10, 2026. Payout files for Alpha Growth Fund I will use it.</div></div></div>
+          <div class="act-card" style="background:#fffbeb"><span class="act-icon" style="background:#fef3c7"><i class="ti ti-arrows-exchange fs-5" style="color:#d97706"></i></span>
+            <div><div class="fw-semibold lh-sm">2 columns changed</div><div class="text-muted small mt-1">Payment Method: blank → ACH · Account No: Account number → fixed value</div></div></div>
+          <div class="act-card" style="background:#fef2f2"><span class="act-icon" style="background:#fee2e2"><i class="ti ti-alert-triangle fs-5" style="color:#dc2626"></i></span>
+            <div><div class="fw-semibold lh-sm">Account No is the same for every LP: 99999999</div><div class="text-muted small mt-1">Every payment would go to this one account. Confirm only if your bank asked for it.</div></div></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-outline-secondary">Cancel</button><button class="btn btn-success"><i class="ti ti-shield-check me-1"></i>Confirm</button></div>
+    </div></div>
+  </div>
+</div>
+</body>
+</html>

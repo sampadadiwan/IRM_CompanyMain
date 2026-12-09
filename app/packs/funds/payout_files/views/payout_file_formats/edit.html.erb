@@ -1,0 +1,72 @@
+<%# ① ② Fund › Payout File Format — copies Fund Unit Settings' FormCard (mocks/payout-format.html 1b).
+    H1 No format · H2 awaiting · H7/H9 active; E1 NACHA disabled on a non-USD fund; E19 greyed Confirm with reason. %>
+<% format = @payout_file_format %>
+<% format_policy = policy(format) %>
+<% notified = format.persisted? && format.awaiting? ? PayoutApprovers.for(@fund, except_id: format.changed_by_id) : [] %>
+<% usd = @fund.currency == "USD" %>
+
+<%= render FormCard.new(title: "<i class='ti ti-file-settings me-1'></i>Payout File Format — #{h(@fund.name)} #{payout_help("The bank file CapHive writes for this fund's distributions. You upload it at your bank; CapHive never sends money.")}",
+                        note: "<span id='payout_format_status'>#{payout_format_status_badge(format)}</span> #{payout_format_note(format, notified:)}",
+                        controller: "payout-format") do %>
+
+  <%= form_with(model: format, url: fund_payout_file_format_path(@fund), method: :patch, id: "payout_file_format_form") do |form| %>
+    <% if format.errors.any? %>
+      <div class="alert alert-danger" id="payout_format_errors">
+        <strong><%= pluralize(format.errors.count, "error") %> stopped this format from being saved:</strong>
+        <ul class="mb-0">
+          <% format.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <div class="mb-4">
+      <label class="form-label fw-semibold">Format</label>
+      <div class="d-flex gap-4">
+        <div class="form-check" <% unless usd %>title="<%= PayoutFileFormat::USD_ONLY_MESSAGE %>" data-bs-toggle="tooltip"<% end %>>
+          <%= form.radio_button :kind, "nacha", class: "form-check-input", disabled: !usd, data: { action: "payout-format#switchKind" } %>
+          <%= form.label :kind_nacha, class: "form-check-label" do %>
+            NACHA (US ACH) <%= payout_help(usd ? "The standard file every US bank accepts for bulk ACH. USD funds only." : PayoutFileFormat::USD_ONLY_MESSAGE) %>
+          <% end %>
+        </div>
+        <div class="form-check">
+          <%= form.radio_button :kind, "bank_template", class: "form-check-input", data: { action: "payout-format#switchKind" } %>
+          <%= form.label :kind_bank_template, class: "form-check-label" do %>
+            Bank template <%= payout_help("Your bank's own bulk-payment Excel or CSV. Upload its sample and say what fills each column.") %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <div data-payout-format-target="nacha" class="<%= 'd-none' unless format.nacha? %>">
+      <%= render "payout_file_formats/nacha_fields", form:, format: %>
+    </div>
+    <div data-payout-format-target="template" class="<%= 'd-none' unless format.bank_template? %>">
+      <%= render "payout_file_formats/template_fields", form:, format: %>
+    </div>
+
+    <div class="d-flex gap-2 align-items-center">
+      <%= form.button type: "submit", class: "btn btn-primary", id: "save_payout_format" do %>
+        <i class="ti ti-device-floppy me-1"></i>Save
+      <% end %>
+      <%= link_to "Cancel", fund_path(@fund), class: "btn btn-outline-secondary" %>
+      <%# ② Confirm Format: shown while a saved change awaits; greyed with the reason when this user may not confirm (E19) %>
+      <% if format.persisted? && format.awaiting? %>
+        <% if format_policy.confirm? %>
+          <button type="button" class="btn btn-outline-success ms-auto" id="confirm_payout_format" data-bs-toggle="modal" data-bs-target="#confirmPayoutFormatModal">
+            <i class="ti ti-shield-check me-1"></i>Confirm Format
+          </button>
+        <% else %>
+          <span class="ms-auto d-inline-block" tabindex="0" title="<%= format_policy.confirm_refusal_reason %>" data-bs-toggle="tooltip" id="confirm_payout_format_disabled">
+            <button type="button" class="btn btn-outline-success" disabled><i class="ti ti-shield-check me-1"></i>Confirm Format</button>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>
+
+<% if format.persisted? && format.awaiting? && format_policy.confirm? %>
+  <%= render "payout_file_formats/confirm_modal", format:, only_approver: format_policy.only_approver_confirm? %>
+<% end %>

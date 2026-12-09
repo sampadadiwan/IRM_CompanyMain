@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_110002) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -4882,6 +4882,75 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
     t.index ["deleted_at"], name: "index_payments_on_deleted_at"
     t.index ["entity_id"], name: "index_payments_on_entity_id"
     t.index ["user_id"], name: "index_payments_on_user_id"
+  end
+
+  create_table "payout_batch_items", force: :cascade do |t|
+    t.bigint "payout_batch_id", null: false
+    t.bigint "capital_distribution_payment_id", null: false
+    t.bigint "investor_kyc_id"
+    t.string "investor_name", null: false
+    t.string "routing_number", limit: 20
+    t.string "account_last4", limit: 4
+    t.decimal "amount_cents", precision: 20, scale: 2, null: false
+    t.string "sec_code", limit: 3
+    t.datetime "created_at", null: false
+    t.index ["capital_distribution_payment_id"], name: "index_payout_batch_items_on_capital_distribution_payment_id"
+    t.index ["payout_batch_id"], name: "index_payout_batch_items_on_payout_batch_id"
+  end
+
+  create_table "payout_batches", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "capital_distribution_id", null: false
+    t.integer "number", null: false
+    t.string "kind", limit: 20, null: false
+    t.string "status", limit: 20, default: "open", null: false
+    t.date "effective_date", null: false
+    t.integer "payments_count", default: 0, null: false
+    t.decimal "total_cents", precision: 20, scale: 2, default: "0.0", null: false
+    t.string "currency", limit: 3, null: false
+    t.text "file_data", null: false
+    t.string "file_name", null: false
+    t.integer "format_version"
+    t.bigint "created_by_id", null: false
+    t.bigint "cancelled_by_id"
+    t.datetime "cancelled_at"
+    t.string "cancel_reason", limit: 500
+    t.datetime "approvers_notified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["capital_distribution_id", "number"], name: "index_payout_batches_on_capital_distribution_id_and_number", unique: true
+    t.index ["entity_id"], name: "index_payout_batches_on_entity_id"
+    t.index ["fund_id"], name: "index_payout_batches_on_fund_id"
+  end
+
+  create_table "payout_file_formats", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.string "kind", limit: 20, null: false
+    t.string "status", limit: 20, default: "awaiting", null: false
+    t.string "bank_routing_number", limit: 9
+    t.string "bank_name", limit: 23
+    t.string "company_id", limit: 10
+    t.string "company_name", limit: 16
+    t.string "entry_description", limit: 10, default: "DISTRIB"
+    t.string "routing_source", limit: 100
+    t.json "account_type_map"
+    t.boolean "offset_debit", default: false, null: false
+    t.string "offset_account_number"
+    t.text "template_data"
+    t.integer "header_row", default: 1, null: false
+    t.json "column_mappings"
+    t.bigint "changed_by_id"
+    t.datetime "changed_at"
+    t.bigint "confirmed_by_id"
+    t.datetime "confirmed_at"
+    t.boolean "only_approver", default: false, null: false
+    t.datetime "approvers_notified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_payout_file_formats_on_entity_id"
+    t.index ["fund_id"], name: "index_payout_file_formats_on_fund_id", unique: true
   end
 
   create_table "permissions", force: :cascade do |t|

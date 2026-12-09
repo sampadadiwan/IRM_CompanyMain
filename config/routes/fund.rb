@@ -330,6 +330,11 @@ end
 
 resources :funds do
   resources :ratio_formulas
+  # distribution-payout-files ① ② — the fund's one payout file format (NACHA or bank template) and its confirmation
+  # (template_columns / template, for the bank template upload, arrive with phase 3)
+  resource :payout_file_format, only: %i[edit update] do
+    patch :confirm
+  end
   # funds-json-api-hardening ⑦: the fund overview's figures as JSON (H8)
   get 'summary', on: :member
   # P6: recompute the call / fund / commitment collected totals from the remittances (H27)

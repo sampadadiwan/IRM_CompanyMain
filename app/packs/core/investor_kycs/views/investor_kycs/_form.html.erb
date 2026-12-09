@@ -272,7 +272,7 @@
           </div>
 
           <%
-            account_types = ["Savings Account", "Current Account ", "Non-Resident Ordinary (NRO) Account", "Non-Resident External (NRE) Account", "Foreign Bank Account", "Other"]
+            account_types = InvestorKyc::DEFAULT_BANK_ACCOUNT_TYPES
 
             account_types = @investor_kyc.entity.entity_setting.kyc_bank_account_types.split(",").map(&:strip) if @investor_kyc.entity.entity_setting.kyc_bank_account_types.present?
           %>

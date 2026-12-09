@@ -359,6 +359,14 @@
                           </li>
                         <% end %>
                       <% end %>
+                      <%# distribution-payout-files ① H1, X32, X37 — the fund's bank payout file: US servers only, for users who may change the fund %>
+                      <% if PayoutFileFormat.site_enabled? && policy(@fund).update? %>
+                        <li>
+                          <%= link_to edit_fund_payout_file_format_path(@fund), class: "dropdown-item", data: {bs_toggle: "tooltip", bs_title: "The bank file CapHive writes for this fund's distributions: NACHA (US ACH) or your bank's own template"} do %>
+                            <i class="ti ti-file-settings"></i>Payout File Format
+                          <% end %>
+                        </li>
+                      <% end %>
                       <% if policy(@fund).change_tracking_currency? && policy(@fund).update? %>
                         <li>
                           <%= link_to change_tracking_currency_fund_path(@fund), class: "dropdown-item", data: {bs_toggle: "tooltip", bs_title: "Support only. Change or remove the fund's tracking currency and rebuild every tracking amount and fund ratio at historical exchange rates."} do %>
