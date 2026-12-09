@@ -70,12 +70,15 @@ export default class extends Controller {
 
       if (rules.length > 0) extractionRules[formTypeId] = rules
 
-      // Update rule counts and sequential numbering on each document page
-      container.querySelectorAll("[data-doc-page]").forEach(page => {
+      // Update rule counts and sequential numbering on each document page + sidebar badges
+      container.querySelectorAll("[data-doc-page]").forEach((page, pageIdx) => {
         const pageRules = page.querySelectorAll("tr[data-rule-row]")
         const count = pageRules.length
         const countEl = page.querySelector("[data-rule-count]")
         if (countEl) countEl.textContent = `${count} rule${count === 1 ? "" : "s"} configured`
+
+        const badge = container.querySelector(`[data-list-rule-count="${pageIdx}"]`)
+        if (badge) badge.textContent = count
 
         pageRules.forEach((row, idx) => {
           const numEl = row.querySelector("[data-rule-number]")
@@ -187,30 +190,17 @@ export default class extends Controller {
   }
 
   /**
-   * Navigates to the previous document page.
-   * Pagination controls are inside [data-doc-page], so traverse up to the container.
-   * @param {Event} event
+   * Shows the document page corresponding to the clicked sidebar item.
+   * @param {Event} event - click event from a [data-doc-list-item] element
    */
-  prevDocument(event) {
-    const docPage = event.target.closest("[data-doc-page]")
-    const container = docPage?.closest("[data-kyc-doc-extractor-config-target='docsContainer']")
+  showDocument(event) {
+    event.preventDefault()
+    const item = event.target.closest("[data-doc-list-item]")
+    if (!item) return
+    const pageIndex = parseInt(item.dataset.pageIndex, 10)
+    const container = item.closest("[data-kyc-doc-extractor-config-target='docsContainer']")
     if (!container) return
-    const page = parseInt(container.dataset.currentPage || "0", 10)
-    if (page > 0) this._showPage(container, page - 1)
-  }
-
-  /**
-   * Navigates to the next document page.
-   * Pagination controls are inside [data-doc-page], so traverse up to the container.
-   * @param {Event} event
-   */
-  nextDocument(event) {
-    const docPage = event.target.closest("[data-doc-page]")
-    const container = docPage?.closest("[data-kyc-doc-extractor-config-target='docsContainer']")
-    if (!container) return
-    const pages = container.querySelectorAll("[data-doc-page]")
-    const page = parseInt(container.dataset.currentPage || "0", 10)
-    if (page < pages.length - 1) this._showPage(container, page + 1)
+    this._showPage(container, pageIndex)
   }
 
   /**
@@ -236,17 +226,14 @@ export default class extends Controller {
       p.style.display = i === page ? "" : "none"
     })
 
-    // Update pagination controls on the now-visible page
-    const visiblePage = pages[page]
-    const pagination = visiblePage?.querySelector("[data-doc-pagination]")
-    if (pagination) {
-      const prevBtn = pagination.querySelector("[data-prev-btn]")
-      const nextBtn = pagination.querySelector("[data-next-btn]")
-      const indicator = pagination.querySelector("[data-page-indicator]")
-
-      if (prevBtn) prevBtn.disabled = page === 0
-      if (nextBtn) nextBtn.disabled = page === total - 1
-      if (indicator) indicator.textContent = `Document ${page + 1} of ${total}`
-    }
+    // Highlight the active document in the sidebar list
+    const listItems = container.querySelectorAll("[data-doc-list-item]")
+    listItems.forEach((item, i) => {
+      if (i === page) {
+        item.classList.add("bg-light", "fw-semibold")
+      } else {
+        item.classList.remove("bg-light", "fw-semibold")
+      }
+    })
   }
 }

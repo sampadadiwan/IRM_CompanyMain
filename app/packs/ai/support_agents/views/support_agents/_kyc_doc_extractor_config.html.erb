@@ -106,35 +106,33 @@
            data-template-id="<%= template_id %>"
            data-current-page="0">
 
-        <%# One page per known document — each page holds that document's rules %>
+        <div class="d-flex" style="min-height:200px;">
+          <%# Left column: clickable document list %>
+          <div class="border-end" style="width:220px; min-width:220px;" data-doc-list>
+            <% all_doc_options.each_with_index do |doc_label, idx| %>
+              <% doc_rules = rules_by_doc[doc_label] || [] %>
+              <a href="#" class="d-flex align-items-center justify-content-between px-3 py-2 text-decoration-none border-bottom <%= 'bg-light fw-semibold' if idx == 0 %>"
+                 data-doc-list-item data-page-index="<%= idx %>"
+                 data-action="click->kyc-doc-extractor-config#showDocument"
+                 style="color:inherit; font-size:0.85rem;">
+                <span class="text-truncate" style="max-width:160px;" title="<%= doc_label %>">
+                  <i class="ti ti-file-text me-1 text-primary"></i><%= doc_label %>
+                </span>
+                <span class="badge bg-secondary rounded-pill" data-list-rule-count="<%= idx %>"><%= doc_rules.size %></span>
+              </a>
+            <% end %>
+          </div>
+
+          <%# Right column: document rule panels (one per document, only active is visible) %>
+          <div class="flex-grow-1" data-doc-panels>
         <% all_doc_options.each_with_index do |doc_label, idx| %>
           <% doc_rules = rules_by_doc[doc_label] || [] %>
           <div data-doc-page data-doc-label="<%= doc_label %>" style="<%= 'display:none;' if idx > 0 %>">
-            <%# Document heading with inline pagination controls %>
-            <div class="px-3 pt-3 pb-2 d-flex justify-content-between align-items-center">
-              <div>
-                <h6 class="mb-0"><i class="ti ti-file-text me-1 text-primary"></i><%= doc_label %></h6>
-                <span class="text-muted small" data-rule-count><%= doc_rules.size %> rule<%= doc_rules.size == 1 ? "" : "s" %> configured</span>
-              </div>
-              <% if all_doc_options.size > 1 %>
-                <div class="d-flex align-items-center gap-2" data-doc-pagination>
-                  <button type="button" class="btn btn-sm btn-outline-secondary"
-                          data-action="click->kyc-doc-extractor-config#prevDocument"
-                          data-prev-btn <%= "disabled" if idx == 0 %>>
-                    <i class="ti ti-chevron-left me-1"></i>Previous
-                  </button>
-                  <span class="text-muted small text-nowrap" data-page-indicator>Document <%= idx + 1 %> of <%= all_doc_options.size %></span>
-                  <button type="button" class="btn btn-sm btn-outline-secondary"
-                          data-action="click->kyc-doc-extractor-config#nextDocument"
-                          data-next-btn <%= "disabled" if idx == all_doc_options.size - 1 %>>
-                    Next<i class="ti ti-chevron-right ms-1"></i>
-                  </button>
-                </div>
-              <% end %>
+            <div class="px-3 pt-3 pb-2">
+              <h6 class="mb-0"><i class="ti ti-file-text me-1 text-primary"></i><%= doc_label %></h6>
+              <span class="text-muted small" data-rule-count><%= doc_rules.size %> rule<%= doc_rules.size == 1 ? "" : "s" %> configured</span>
             </div>
 
-            <%# Document column removed — the doc_label is implicit from the
-                per-document page card header; no need for a redundant dropdown. %>
             <table class="table table-bordered mb-0">
               <thead>
                 <tr>
@@ -249,6 +247,8 @@
             </table>
           </div>
         <% end %>
+          </div><%# /data-doc-panels %>
+        </div><%# /d-flex %>
 
       </div>
     </div>
