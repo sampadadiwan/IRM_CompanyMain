@@ -227,6 +227,7 @@ en:
         - "Revoked grants are included so you can see the history."
         - "Access works at the firm level; to control which individuals log in for %{name}, use the Stakeholder Users tab."
   investor_details_nav_hints:
+    deals: Deals this stakeholder is in, and the step each has reached
     notes: Notes logged on this stakeholder
     kyc: KYC records for this stakeholder
     commitments: Commitments across your funds
@@ -244,6 +245,7 @@ en:
     stock_adjustments: Splits that rescale holdings
     users: People who log in for them
   investor_details_nav:
+    deals: Deals
     activity: Activity
     notes: Notes
     investment_details: Investment Details

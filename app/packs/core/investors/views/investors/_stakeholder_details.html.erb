@@ -13,8 +13,8 @@
     investor_access_pane_id = show_employee_access ? "access_rights_for_investors_tab" : "access-rights-tab"
 
     # Screens grouped under each dropdown tab (layouts/_dropdown_tab), filtered to what this user can see.
-    # Investment Details holds the KYC (first, as it comes before investing) and what the stakeholder
-    # holds: commitments and units for a fund, investments otherwise
+    # Investment Details holds the KYC (first, as it comes before investing), what the stakeholder
+    # holds (commitments and units for a fund, investments otherwise) and the deals it is in
     kyc_tab = ({ pane: "kycs-tab", icon: "ti-id", label: t('investor_details_nav.kyc'), hint: t('investor_details_nav_hints.kyc') } if investor.entity.permissions.enable_kycs?)
     holding_tabs = if current_user.entity.is_fund?
                      [{ pane: "commitments-tab", icon: "ti-file-certificate", label: t('investor_details_nav.commitments'), hint: t('investor_details_nav_hints.commitments') },
@@ -24,7 +24,11 @@
                    else
                      []
                    end
-    investment_detail_tabs = [kyc_tab, *holding_tabs].compact
+    # Deals: the deals this stakeholder is in, with the step each has reached — only when the fund
+    # firm has Deals enabled (the same firm-level check KYC uses)
+    show_deals = investor.entity.permissions.enable_deals?
+    deals_tab = ({ pane: "deals-tab", icon: "ti-heart-handshake", label: t('investor_details_nav.deals'), hint: t('investor_details_nav_hints.deals'), id: "stakeholder_deals_tab" } if show_deals)
+    investment_detail_tabs = [kyc_tab, *holding_tabs, deals_tab].compact
     # Activity holds what's been logged against the stakeholder: notes, tasks, calendar events and (admins) filed emails
     # (panes in investors/_activity_panes, shared with the portfolio company page)
     show_emails = current_user.has_cached_role?(:company_admin) && policy(IncomingEmail.new).index?
@@ -62,6 +66,15 @@
                 investor: investor, label: label %>
           </div>
         </div>
+
+        <% if show_deals %>
+          <div id="deals-tab" class="tab-pane fade">
+            <%= turbo_frame_tag DealInvestorsController::STAKEHOLDER_DEALS_FRAME, target: "_top", loading: :lazy,
+                  src: deal_investors_path(investor_id: investor.id, turbo_frame: DealInvestorsController::STAKEHOLDER_DEALS_FRAME) do %>
+              <%= render "/layouts/loading" %>
+            <% end %>
+          </div>
+        <% end %>
 
         <div id="investments-tab" class="tab-pane fade">
           <div id="investments" class="associated_entity">

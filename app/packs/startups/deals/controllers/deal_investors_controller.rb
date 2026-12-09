@@ -1,4 +1,7 @@
 class DealInvestorsController < ApplicationController
+  # Turbo frame the stakeholder page's Deals tab loads into (investors/_stakeholder_details)
+  STAKEHOLDER_DEALS_FRAME = "stakeholder_deals_frame".freeze
+
   before_action :set_deal_investor, only: %w[show update destroy edit]
   after_action :verify_authorized, except: %i[kanban_search index]
   # GET /deal_investors or /deal_investors.json
@@ -13,6 +16,11 @@ class DealInvestorsController < ApplicationController
       @q = DealInvestor.ransack(params[:q])
       @deal_investors = policy_scope(@q.result)
     end
+
+    # The stakeholder page's Deals tab: every deal this stakeholder is in, drawn as step-bar cards.
+    # investor_id is a plain param inside policy_scope (like entity_id below), not a ransack attribute,
+    # so the MCP ontology's ransack surface is unchanged.
+    return render_stakeholder_deals if params[:turbo_frame] == STAKEHOLDER_DEALS_FRAME
 
     @deal_investors = @deal_investors.includes(:deal, :rich_text_notes, investor: :investor_entity, deal_activities: :rich_text_details)
     # preload :entity - a grid column reads deal_investor.entity on every row (one load per row, from the
@@ -331,6 +339,33 @@ class DealInvestorsController < ApplicationController
   end
 
   private
+
+  # The Deals tab on the stakeholder page: one step-bar card per deal this stakeholder is in.
+  # @deal_investors is already policy-scoped, so a user only sees deals they could open anyway.
+  # Query budget: deal investors + their deals + their steps (3), plus one COUNT for declined ones.
+  def render_stakeholder_deals
+    # An absent investor_id means "no stakeholder", never "every deal investor in scope"
+    in_deals = @deal_investors.where(investor_id: params[:investor_id].presence || 0)
+
+    # Declined deals are hidden unless asked for, as on the Deal Investors list (params[:all])
+    @declined_count = in_deals.where(status: "Declined").count
+    @show_declined = params[:all] == "true"
+    in_deals = in_deals.where.not(status: "Declined") unless @show_declined
+
+    # preload, not includes: the steps feed the rail and health_score, the deal gives the currency and
+    # name — no rich text (notes/step details) is drawn here, so none is loaded
+    deal_investors = in_deals.preload(:deal, :deal_activities)
+                             .reorder(last_interaction_date: :desc, updated_at: :desc)
+                             .to_a
+    # Declined ones (when shown) go last; sort_by with the index keeps the SQL order otherwise.
+    # Done in Ruby, not an ORDER BY CASE: policy scopes may add DISTINCT, which MySQL refuses to
+    # combine with an ORDER BY expression that is not selected.
+    @deal_investors = deal_investors.each_with_index.sort_by { |di, i| [di.status == "Declined" ? 1 : 0, i] }.map(&:first)
+
+    render partial: "deal_investors/stakeholder_deals",
+           locals: { deal_investors: @deal_investors, investor_id: params[:investor_id],
+                     declined_count: @declined_count, show_declined: @show_declined }
+  end
 
   # Use callbacks to share common setup or constraints between actions.
   def set_deal_investor

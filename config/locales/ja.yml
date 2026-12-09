@@ -207,6 +207,7 @@ ja:
         - "取り消したアクセスも履歴として表示されます。"
         - "アクセスは会社単位で管理されます。%{name} のログインユーザーはステークホルダーユーザータブで管理します。"
   investor_details_nav_hints:
+    deals: このステークホルダーが参加しているディールと各ディールの進捗ステップ
     notes: このステークホルダーのノート
     kyc: このステークホルダーのKYC記録
     commitments: 各ファンドへのコミットメント
@@ -224,6 +225,7 @@ ja:
     stock_adjustments: 保有数を調整する株式分割
     users: ログインするユーザー
   investor_details_nav:
+    deals: ディール
     activity: アクティビティ
     notes: ノート
     investment_details: 投資詳細
