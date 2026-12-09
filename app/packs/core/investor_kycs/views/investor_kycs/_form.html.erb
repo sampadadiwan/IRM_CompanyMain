@@ -154,6 +154,24 @@
                 <%= form.select :kyc_type, InvestorKyc.kyc_types.invert, {}, class: "form-control custom_field", id: "kyc_type", data: { action: "change->investor-kycs#kyc_type_changed" }  %>
               </div>
 
+              <%# Form: which of the firm's form types (and so which custom fields) this KYC uses. Staff only
+                  (InvestorKycPolicy#change_form_type?) and only when there is a choice. A generic InvestorKyc form
+                  type serves both KYC types, so its label says so. The select is a form field: Save stores it %>
+              <%# current_user guard: a magic-link visitor may have none, and the policy refuses a nil user by raising %>
+              <% form_type_choices = current_user.present? && policy(investor_kyc).change_form_type? ? kyc_form_type_choices(investor_kyc) : [] %>
+              <% if form_type_choices.size > 1 %>
+                <div class="form-group">
+                  <%= form.label :form_type_id, "Form" %>
+                  <%= form.select :form_type_id,
+                        form_type_choices.map { |form_type|
+                          label = form_type.tag.presence || FormType::DEFAULT_TAG
+                          [form_type.name == "InvestorKyc" ? "#{label} (all KYC types)" : label, form_type.id]
+                        },
+                        {}, class: "form-control", id: "kyc_form_type", data: { action: "change->investor-kycs#form_type_changed" } %>
+                  <small class="form-text text-muted">Each form asks for different extra fields. Changing it reloads the page; anything typed on this page and not yet saved is lost.</small>
+                </div>
+              <% end %>
+
             </div>
 
             <div class="form-group">

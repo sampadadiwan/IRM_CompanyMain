@@ -138,10 +138,16 @@ class InvestorKycsController < ApplicationController
 
   # GET /investor_kycs/new
   def new
-    kyc_type = investor_kyc_params[:kyc_type] || "Individual"
+    attrs = investor_kyc_params
+    # Changing the KYC Type select reloads the page with a top-level ?kyc_type= (investor_kycs_controller.js
+    # kyc_type_changed), while the New KYC link's investor_kyc[kyc_type] stays in the URL: the select's choice wins
+    attrs = attrs.merge(kyc_type: params[:kyc_type]) if params[:kyc_type].present?
+    # An unknown type would raise on the enum; fall back to Individual. The select sends the enum key
+    # ("non_individual"), the New KYC links its value ("Non Individual"): both are valid
+    attrs = attrs.merge(kyc_type: "Individual") unless InvestorKyc.kyc_types.key?(attrs[:kyc_type]) || InvestorKyc.kyc_types.value?(attrs[:kyc_type])
 
-    # Create the appropriate KYC type based on the kyc_type parameter
-    @investor_kyc = kyc_type == "Individual" ? IndividualKyc.new(investor_kyc_params) : NonIndividualKyc.new(investor_kyc_params)
+    # Build the STI subclass the type names (IndividualKyc / NonIndividualKyc)
+    @investor_kyc = InvestorKyc.new(kyc_type: attrs[:kyc_type]).type_from_kyc_type.constantize.new(attrs)
     @investor_kyc.entity_id ||= current_user&.entity_id # needed for Pundit belongs_to_entity? check
     @investor_kyc.type = @investor_kyc.type_from_kyc_type
 
@@ -161,7 +167,15 @@ class InvestorKycsController < ApplicationController
     end
 
     # Set up custom fields for the KYC model. Sometimes we need to force the form type based on the form_type_id parameter
-    form_type = current_user.entity.form_types.where(id: investor_kyc_params[:form_type_id]).last
+    # The link's form_type_id is for the type the user started on: after a switch to the other KYC type it would
+    # keep the old type's custom fields on the form, so put the KYC on the new type's Default form instead.
+    # A switch from a link without a form type gets that Default form too. nil when there is no clear Default:
+    # setup_custom_fields below then looks one up, as for any link without a form type
+    needs_default_form = other_kyc_type_form_type?(@investor_kyc) || (params[:kyc_type].present? && @investor_kyc.form_type.nil?)
+    @investor_kyc.form_type = default_kyc_form_type(@investor_kyc) if needs_default_form
+    # A form picked in the KYC's Form select (staff only) wins over both
+    apply_chosen_form_type(@investor_kyc)
+    form_type = current_user.entity.form_types.where(id: @investor_kyc.form_type_id).last
     setup_custom_fields(@investor_kyc, type: @investor_kyc.type, force_form_type: form_type)
   end
 
@@ -248,9 +262,17 @@ class InvestorKycsController < ApplicationController
         @investor_kyc.kyc_type = params[:kyc_type]
         @investor_kyc.type = @investor_kyc.type_from_kyc_type
         @investor_kyc = @investor_kyc.becomes(@investor_kyc.type.constantize)
+        # The custom fields come from the form type, and a form type belongs to one KYC type. Keeping the old
+        # type's form type left its custom fields on the form after the switch, so move the KYC to the new type's
+        # Default form (when that is nil, the save's setup_form_type picks one, see WithCustomField).
+        # Values already entered stay in json_fields, so switching back shows them again.
+        @investor_kyc.form_type = default_kyc_form_type(@investor_kyc) if other_kyc_type_form_type?(@investor_kyc)
         @investor_kyc.save(validate: false)
       end
     end
+    # A form picked in the KYC's Form select (staff only). Not saved here: the select is a form field, so the
+    # choice is saved with the KYC
+    apply_chosen_form_type(@investor_kyc)
     setup_custom_fields(@investor_kyc, type: @investor_kyc.type)
 
     @form = "form"
@@ -1069,6 +1091,42 @@ class InvestorKycsController < ApplicationController
   # form for an investor whose KYC this session started in the last LOOKUP_CONTINUE_WITHIN (and is not yet
   # submitted) carries that KYC's token, and the form says so with a "Start a separate KYC instead" link
   # (fresh=1). Returns [token, continuing_kyc or nil].
+  # True when the KYC's form type is the one for the other KYC type (an IndividualKyc form type on a
+  # NonIndividualKyc, or the reverse) - left over from before a KYC Type switch, its custom fields are not this
+  # type's. A generic "InvestorKyc" form type serves both types, so it is never treated as the other type's.
+  def other_kyc_type_form_type?(investor_kyc)
+    name = investor_kyc.form_type&.name
+    %w[IndividualKyc NonIndividualKyc].include?(name) && name != investor_kyc.type
+  end
+
+  # The form type a KYC of its type gets when none is chosen: the only one, or the one tagged Default - what a
+  # blank Form Tag means in imports and Onboard Stakeholder too (FormType.for_blank_tag). nil when it is unclear.
+  def default_kyc_form_type(investor_kyc)
+    FormType.for_blank_tag(investor_kyc.entity.form_types.where(name: investor_kyc.type))
+  end
+
+  # The Form select's options: the firm's form types for this KYC's type, plus its current form type when that is
+  # a generic "InvestorKyc" one (serves both types; KYCs on dev data use them), so the select always shows the form
+  # the KYC is really on. The view shows the select only when there are two or more.
+  def kyc_form_type_choices(investor_kyc)
+    choices = investor_kyc.entity.form_types.where(name: investor_kyc.type).order(:id).to_a
+    current = investor_kyc.form_type
+    choices.unshift(current) if current&.name == "InvestorKyc"
+    choices
+  end
+  helper_method :kyc_form_type_choices
+
+  # The Form select reloads the page with ?form_type_id= (investor_kycs_controller.js form_type_changed). Applied
+  # only for staff (InvestorKycPolicy#change_form_type?) and only when it is one of kyc_form_type_choices - another
+  # firm's or the other KYC type's form type is ignored. In memory only; saving the KYC saves it.
+  def apply_chosen_form_type(investor_kyc)
+    # current_user guard: a magic-link visitor may have none, and the policy refuses a nil user by raising
+    return if params[:form_type_id].blank? || current_user.nil? || !policy(investor_kyc).change_form_type?
+
+    chosen = kyc_form_type_choices(investor_kyc).detect { |form_type| form_type.id == params[:form_type_id].to_i }
+    investor_kyc.form_type = chosen if chosen
+  end
+
   def new_kyc_lookup(investor_kyc)
     @new_kyc_lookup ||= if lookup_token
                           [lookup_token, nil] # the same form re-rendered after an input error

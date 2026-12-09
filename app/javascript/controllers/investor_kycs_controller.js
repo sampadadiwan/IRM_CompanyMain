@@ -76,8 +76,19 @@ export default class extends ServerDatatableController {
 
     let href = new URL(window.location.href);
     href.searchParams.set('kyc_type', kyc_type);
+    // A form picked in the Form select belongs to the old type: drop it, the server puts the KYC on the new type's
+    // Default form
+    href.searchParams.delete('form_type_id');
     console.log(href.toString());
 
+    window.location.href = href.toString();
+  }
+
+  // The Form select (staff only, shown when the firm has several form types for this KYC type): reload the form with
+  // the chosen form type's custom fields. The server only applies it in memory; saving the KYC saves the choice.
+  form_type_changed(event) {
+    let href = new URL(window.location.href);
+    href.searchParams.set('form_type_id', event.target.value);
     window.location.href = href.toString();
   }
 

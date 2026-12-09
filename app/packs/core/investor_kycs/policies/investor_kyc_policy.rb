@@ -314,6 +314,15 @@ class InvestorKycPolicy < ApplicationPolicy
     permissioned_employee?(:investor_kyc_read)
   end
 
+  # The KYC form's Form select and its ?form_type_id= reload (which of the firm's form types, i.e. which custom
+  # fields, this KYC uses): the firm's staff who may create (new KYC) or edit it. Never LPs or magic links - the
+  # GP decides which form applies, an LP must not be able to pick a shorter one.
+  def change_form_type?
+    return false if user.nil? || signed_id_access? || user.curr_role_investor?
+
+    record.new_record? ? create? : update?
+  end
+
   def edit?
     # Allow signed-id investors to view the form even after completion (for the locked-state page).
     signed_id_access? || update?
