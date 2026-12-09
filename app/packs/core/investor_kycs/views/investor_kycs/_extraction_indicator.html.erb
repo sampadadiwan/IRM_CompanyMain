@@ -20,6 +20,8 @@
                      "bg-warning text-dark"
                    elsif result["status"] == "verified"
                      "bg-success"
+                   elsif result["status"] == "fresh"
+                     "bg-success"
                    else
                      "bg-info text-dark"
                    end
@@ -31,6 +33,8 @@
                      "Stale Doc"
                    elsif result["status"] == "verified"
                      "Verified"
+                   elsif result["status"] == "fresh"
+                     "Fresh Doc"
                    else
                      "Extracted"
                    end

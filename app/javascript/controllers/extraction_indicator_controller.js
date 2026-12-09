@@ -49,45 +49,48 @@ export default class extends Controller {
     const d = this.detailsValue
     const tip = document.createElement("div")
     tip.className = "card shadow-sm border position-absolute"
-    tip.style.cssText = "z-index:1050; width:320px; max-width:90vw; font-size:0.8rem; overflow-wrap:break-word;"
+    tip.style.cssText = "z-index:1050; width:240px; max-width:90vw; font-size:0.6rem; overflow:hidden;"
 
     const body = document.createElement("div")
-    body.className = "card-body p-2"
+    body.className = "card-body p-1"
 
-    const lines = []
-    lines.push(this._line("Source", d.primary_doc))
-    lines.push(this._line("Value", d.primary_value))
+    const table = document.createElement("table")
+    table.className = "table table-sm table-borderless mb-0"
+    table.style.cssText = "font-size:0.6rem; width:100%; line-height:1.2;"
 
-    // Document validation info (shown when validate_documents was enabled)
+    const tbody = document.createElement("tbody")
+
+    this._row(tbody, "Source", d.primary_doc)
+    this._row(tbody, "Value", d.primary_value)
+
     if (d.document_valid === false) {
-      lines.push(this._line("Document Valid", "⛔ Invalid"))
-      if (d.validation_note) lines.push(this._line("Reason", d.validation_note))
+      this._row(tbody, "Valid", "⛔ Invalid")
+      if (d.validation_note) this._row(tbody, "Reason", d.validation_note)
     } else if (d.document_valid === true) {
-      lines.push(this._line("Document Valid", "✅ Valid"))
+      this._row(tbody, "Valid", "✅ Valid")
     }
 
     if (d.cross_verify_doc) {
-      lines.push(this._line("Cross-verify doc", d.cross_verify_doc))
-      lines.push(this._line("Cross-verify value", d.cross_verify_value || "—"))
-      lines.push(this._line("Status", d.status === "mismatch" ? "⛔ Mismatch" : "✅ Verified"))
+      this._row(tbody, "XV Doc", d.cross_verify_doc)
+      this._row(tbody, "XV Value", d.cross_verify_value || "—")
+      this._row(tbody, "Status", d.status === "mismatch" ? "⛔ Mismatch" : "✅ Verified")
     }
 
     if (d.freshness_status) {
       const freshLabel = d.freshness_status === "stale" ? "⚠️ Stale" : d.freshness_status === "fresh" ? "✅ Fresh" : "❓ Unknown"
-      lines.push(this._line("Freshness", freshLabel))
+      this._row(tbody, "Freshness", freshLabel)
       if (d.document_age_months != null) {
-        lines.push(this._line("Age", `${d.document_age_months} months (max ${d.max_age_months})`))
+        this._row(tbody, "Age", `${d.document_age_months} months (max ${d.max_age_months})`)
       }
-      if (d.freshness_note) {
-        lines.push(this._line("Note", d.freshness_note))
-      }
+      if (d.freshness_note) this._row(tbody, "Note", d.freshness_note)
     }
 
     if (d.extracted_at) {
-      lines.push(this._line("Extracted", new Date(d.extracted_at).toLocaleString()))
+      this._row(tbody, "Extracted", new Date(d.extracted_at).toLocaleString())
     }
 
-    lines.forEach(el => body.appendChild(el))
+    table.appendChild(tbody)
+    body.appendChild(table)
     tip.appendChild(body)
 
     this.element.style.position = "relative"
@@ -109,30 +112,25 @@ export default class extends Controller {
   }
 
   /**
-   * Creates a single label-value line for the tooltip.
+   * Appends a label–value table row to the given tbody.
    * Uses textContent to prevent XSS from LLM-sourced values.
    * @private
    */
-  _line(label, value) {
-    const text = value || "—"
-    const isLong = text.length > 40
+  _row(tbody, label, value) {
+    const tr = document.createElement("tr")
 
-    const row = document.createElement("div")
-    row.className = isLong ? "mb-1" : "d-flex justify-content-between mb-1"
+    const td1 = document.createElement("td")
+    td1.className = "text-muted"
+    td1.style.cssText = "white-space:nowrap; vertical-align:top; padding:2px 4px;"
+    td1.textContent = label
 
-    const lbl = document.createElement("span")
-    lbl.className = "text-muted"
-    lbl.textContent = label
+    const td2 = document.createElement("td")
+    td2.style.cssText = "white-space:normal; word-wrap:break-word; padding:2px 4px; max-width:180px;"
+    td2.textContent = value || "—"
 
-    const val = document.createElement("span")
-    val.className = isLong ? "fw-semibold d-block mt-1" : "fw-semibold text-end"
-    val.style.maxWidth = isLong ? "100%" : "160px"
-    val.style.wordBreak = "break-word"
-    val.textContent = text
-
-    row.appendChild(lbl)
-    row.appendChild(val)
-    return row
+    tr.appendChild(td1)
+    tr.appendChild(td2)
+    tbody.appendChild(tr)
   }
 
   /** @private */

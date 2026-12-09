@@ -20,9 +20,11 @@
 
 ## What Changes
 
-- The KYC Doc Extractor agent gains **three new capabilities** after extraction: cross-document verification, document freshness checks, and inline field-level indicators on the KYC form.
-- Extracted values that can be cross-verified against a second document are compared automatically; mismatches surface as errors/warnings next to the form field.
-- Document age is checked against configurable limits during extraction — stale documents are flagged before the form is even filled.
+- The KYC Doc Extractor agent gains **five new capabilities** after extraction: document validation, cross-document verification, document freshness checks, inline field-level indicators on the KYC form, and a consolidated Extraction Report tab.
+- Uploaded documents can be **validated** against their label before extraction — if a document doesn't match what it claims to be (e.g., a PAN card uploaded as an address proof), extraction is skipped for that document and the mismatch is flagged.
+- Extracted values that can be cross-verified against a second document are compared automatically; mismatches surface as errors next to the form field.
+- Document age is checked against configurable limits during extraction — stale documents are flagged before the form is even filled. **Freshness-only rules** (no extraction prompt) allow checking document age without extracting any fields.
+- After extraction, an **Extraction Report** tab on the KYC show page consolidates all results — invalid documents, mismatches, stale documents, verified fields, and extracted fields — in a compact tab-style navigation.
 - The existing extraction flow is unchanged — all new features are **additive** and controlled by toggles. Entities not using verification see zero difference.
 
 ### Key concepts
@@ -316,7 +318,45 @@ The RM uploads a PAN Card showing "ABCDE1234F" and a CML showing "XYZAB5678G" fo
 - Saving config persists all new fields in the agent's json_fields alongside existing extraction rules
 - Rules without cross-verify or freshness toggles behave exactly as today (extraction-only)
 
-### US-5: Re-run Extraction After Document Replacement
+### US-5: Document Validation
+
+**As an** RM,
+**I want** the system to automatically verify that each uploaded document matches its label,
+**So that** I know immediately if the wrong document was uploaded (e.g., a PAN card in the address proof slot).
+
+**Acceptance criteria:**
+- When "Validate Documents" is enabled in the agent config, the agent checks each uploaded document against its label before extraction
+- If a document is valid, extraction proceeds normally
+- If a document is invalid (doesn't match its label), extraction is skipped for that document and an "Invalid Doc" indicator appears
+- Invalid documents are listed in the Extraction Summary banner and Extraction Report tab with a reason
+- Validation is a single toggle — no per-document configuration needed
+
+### US-6: Freshness-Only Rules
+
+**As an** entity admin,
+**I want** to configure freshness checks on documents without extracting any fields from them,
+**So that** I can enforce document age limits on documents like Board Resolutions that need to be fresh but don't have extractable form fields.
+
+**Acceptance criteria:**
+- A rule can have freshness enabled with no extraction prompt and no target field
+- The agent checks the document's age without making an extraction LLM call
+- A "Stale Doc" or "Fresh Doc" badge appears next to the document's upload field
+- Freshness-only results are stored alongside extraction results
+
+### US-7: Extraction Report Tab
+
+**As an** RM,
+**I want** a consolidated view of all extraction results on the KYC show page,
+**So that** I can quickly see all mismatches, stale documents, and invalid documents in one place after saving.
+
+**Acceptance criteria:**
+- An "Extraction Report" tab appears on the KYC show page (between Documents and Doc Checks) when extraction results exist
+- The tab shows clickable badge pills (Invalid Docs, Mismatches, Stale, Verified, Extracted) — clicking one shows its detail card
+- The first badge's detail is shown by default on tab load
+- Only visible to fund-side users (not investor-facing)
+- Detail cards show: invalid docs with reason, mismatched fields with source docs, stale docs with age vs limit, verified fields with cross-verify source, extracted fields with value and source
+
+### US-8: Re-run Extraction After Document Replacement
 
 **As an** RM,
 **I want** to re-run extraction after uploading a replacement document,
@@ -332,38 +372,40 @@ The RM uploads a PAN Card showing "ABCDE1234F" and a CML showing "XYZAB5678G" fo
 
 ## UI Behavior
 
-### Agent Config Page — Enhanced Rule Row
+### Agent Config Page — Per-Document Sidebar with Rule Panels
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│  IndividualKyc                                                  [+ Add Rule] │
+│  IndividualKyc                                                               │
+│  Overwrite Mode: [Blank Only ▾]    [✓] Validate Documents                   │
 │                                                                              │
-│  ┌────────────┬────────────────────────┬──────────┬──────┬─────────┬────┐   │
-│  │ Doc Label  │ Extraction Prompt      │ Target   │ X-V  │ Fresh?  │    │   │
-│  ├────────────┼────────────────────────┼──────────┼──────┼─────────┼────┤   │
-│  │ PAN Card   │ Extract the PAN number │ PAN      │ [✓]  │ [ ]     │ ✕  │   │
-│  │            │                        │          │      │         │    │   │
-│  │  Cross-verify: [CML] [Extract PAN from this document]          │    │   │
-│  ├────────────┼────────────────────────┼──────────┼──────┼─────────┼────┤   │
-│  │ Board Res  │ Extract company name   │ full_name│ [ ]  │ [✓]     │ ✕  │   │
-│  │            │                        │          │      │ 6 months│    │   │
-│  ├────────────┼────────────────────────┼──────────┼──────┼─────────┼────┤   │
-│  │ CML        │ Extract bank account   │ bank_acc │ [✓]  │ [ ]     │ ✕  │   │
-│  │            │                        │          │      │         │    │   │
-│  │  Cross-verify: [Cancelled Cheque] [Extract account number]     │    │   │
-│  └────────────┴────────────────────────┴──────────┴──────┴─────────┴────┘   │
-│                                                                              │
-│  Overwrite Mode: [Blank Only ▾]                                             │
+│  ┌─────────────────┬────────────────────────────────────────────────────┐   │
+│  │ Documents       │  PAN Card                              [+ Add Rule]│   │
+│  │                 │                                                    │   │
+│  │ PAN Card    (2) │  #1  Prompt: [Extract PAN number      ]           │   │
+│  │ CML         (3) │      Target: [PAN (PAN) ▾             ]           │   │
+│  │ Board Res   (0) │      [✓] Cross-Verify — compare with another doc  │   │
+│  │ Cancelled   (1) │          XV Doc: [CML ▾]  XV Prompt: [Extract...] │   │
+│  │   Cheque        │      [ ] Doc Age Limit — max document age         │   │
+│  │                 │                                                    │   │
+│  │                 │  #2  Prompt: [Extract full name        ]           │   │
+│  │                 │      Target: [Full Name (full_name) ▾  ]           │   │
+│  │                 │      [ ] Cross-Verify                             │   │
+│  │                 │      [ ] Doc Age Limit                            │   │
+│  └─────────────────┴────────────────────────────────────────────────────┘   │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
 **Behavior notes:**
-- "X-V" column = Cross-Verify toggle checkbox
-- "Fresh?" column = Freshness Check toggle checkbox
+- Left sidebar lists all known documents (standard uploads + File-type FormCustomFields) with rule count badge per document
+- Clicking a document name shows its rules panel on the right; active document highlighted
+- Target field uses a grouped `<select>` dropdown ("KYC Fields" + "Custom Fields" optgroups) to prevent typos
+- "Validate Documents" checkbox at top level — when enabled, every document is validated against its label before extraction
+- Freshness-only rules are supported: a rule with no prompt/target but freshness checked still appears and runs the age check
+- Config card is 75% width (`col-md-9`) for the KYC Doc Extractor agent only; other agents retain default width
 - When X-V is checked, a sub-row appears with Cross-Verify Document dropdown and Cross-Verify Prompt input
-- When Fresh? is checked, a numeric Max Age Months input appears inline
+- When Doc Age Limit is checked, a numeric Max Age Months input appears inline
 - All changes are serialised to the hidden json_fields input via the existing Stimulus controller
-- Existing rules without X-V or Freshness toggles look exactly as today
 
 ### KYC Form — Inline Field Indicators
 
@@ -390,6 +432,58 @@ The RM uploads a PAN Card showing "ABCDE1234F" and a CML showing "XYZAB5678G" fo
 - Indicators appear on both standard fields (DB columns) and custom fields (json_fields)
 - Indicators are read-only — they inform the RM but do not prevent editing or submission
 
+### KYC Show Page — Extraction Report Tab
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  Details  │  Documents  │ Extraction Report │  Doc Checks       │
+│           │             │  ◄── active ──►   │                   │
+├──────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Extraction Report              Last extracted: 09 Dec 2026     │
+│                                                                  │
+│  [1 Invalid Doc] [3 Mismatches] [1 Stale] [5 Verified] [2 Ext] │
+│        ▲ active                                                  │
+│  ┌──────────────────────────────────────────────────────────────┐│
+│  │  Invalid Documents                                           ││
+│  │  • Upload Address Proof — does not match expected type       ││
+│  └──────────────────────────────────────────────────────────────┘│
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**Behavior notes:**
+- Tab appears only when extraction results exist and for fund-side users (not investor-facing)
+- Badge pills act as tab selectors — clicking one shows its detail card in a fixed content area below
+- First available badge is active by default on page load
+- Only one section visible at a time; clicking another badge replaces it
+- Detail cards: Invalid Docs (doc name + reason), Mismatches (field + source docs, no values), Stale (doc + age vs max), Verified (field + value + cross-verify source), Extracted (field + value + source doc)
+
+### Extraction Summary Banner (on KYC Edit Form)
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  Extraction Summary                                              │
+│  ✅ 5 Verified  📄 2 Extracted  ⛔ 3 Mismatches  ⚠️ 1 Stale     │
+│                                                                  │
+│  Mismatched Fields:                                              │
+│  • Permanent Address (Upload Address Proof vs CML)               │
+│  • Bank Name (Cancelled Cheque vs CML)                           │
+│                                                                  │
+│  Stale Documents:                                                │
+│  • Board of Resolution — 21 months old (max 6)                   │
+│                                                                  │
+│                            [Re-extract from Documents]           │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**Behavior notes:**
+- Shows on the KYC edit form whenever extraction results exist
+- Badge row with colour-coded counts for each status category
+- Mismatch section lists field names with source documents (no extracted values shown — just what to check)
+- Stale section lists document names with age vs configured maximum
+- Re-extract button posts to the existing `extract_docs_data` action with confirmation prompt
+- Hidden when KYC is verified
+
 ---
 
 ## What This Feature Does NOT Cover
@@ -412,8 +506,9 @@ The RM uploads a PAN Card showing "ABCDE1234F" and a CML showing "XYZAB5678G" fo
 | Cross-Verify Document Label | Must reference a valid document label that exists in the same form type's rules | — (no default, must match) |
 | Cross-Verify Prompt | Required when Cross-Verify is enabled | — |
 | Max Age Months | Must be a positive integer ≥ 1 | 12 |
-| Extraction Prompt | Required for every rule (unchanged) | — |
-| Target Field | Required, must be unique within a form type (unchanged) | — |
+| Extraction Prompt | Optional — required for extraction rules, omitted for freshness-only rules | — |
+| Target Field | Optional — required when prompt is present, omitted for freshness-only rules. Must be unique within a form type when present. Selected from grouped dropdown (KYC Fields + Custom Fields) | — |
+| Validate Documents | Boolean toggle — applies to all documents in a single agent config | false |
 
 ---
 
@@ -431,6 +526,12 @@ The RM uploads a PAN Card showing "ABCDE1234F" and a CML showing "XYZAB5678G" fo
 | RM re-runs extraction on same KYC | All previous indicators are replaced with new results |
 | No extraction has run on this KYC | No indicators appear — form looks exactly as today |
 | Agent is disabled for the entity | No extraction, no indicators — form looks exactly as today |
+| Validate Documents enabled, correct document uploaded | Document passes validation, extraction proceeds normally |
+| Validate Documents enabled, wrong document uploaded | "Invalid Doc" indicator, extraction skipped for that document, reason shown in tooltip and Extraction Report |
+| Freshness-only rule (no prompt, no target, freshness checked) | No LLM extraction call, freshness check runs independently, "Fresh Doc" or "Stale Doc" badge on file upload field |
+| RM views KYC show page after extraction | "Extraction Report" tab appears with badge pills for each category; first category shown by default |
+| RM clicks different badge pill on Extraction Report | Content area swaps to show that category's details |
+| Investor views KYC show page | No Extraction Report tab (fund-side only) |
 
 ---
 
@@ -452,13 +553,15 @@ The RM uploads a PAN Card showing "ABCDE1234F" and a CML showing "XYZAB5678G" fo
 
 ### New Capabilities
 
+- `kyc/doc-extractor-document-validation`: Document validation — verifying that each uploaded document matches its label before extraction. Invalid documents are flagged and their extraction is skipped.
 - `kyc/doc-extractor-cross-verification`: Cross-document verification — comparing the same field value extracted from two different uploaded documents and surfacing mismatches.
-- `kyc/doc-extractor-freshness`: Document freshness checking during extraction — validating document age against configurable limits before pre-filling the form.
-- `kyc/doc-extractor-field-indicators`: Inline field-level indicators on the KYC form — showing verification status (verified/warning/mismatch) next to each extracted field.
+- `kyc/doc-extractor-freshness`: Document freshness checking during extraction — validating document age against configurable limits before pre-filling the form. Supports freshness-only rules (no extraction prompt).
+- `kyc/doc-extractor-field-indicators`: Inline field-level indicators on the KYC form — showing verification status (verified/warning/mismatch/invalid/stale/fresh) next to each extracted field.
+- `kyc/doc-extractor-extraction-report`: Extraction Report tab on KYC show page — consolidated view of all extraction results with tab-style navigation by category.
 
 ### Modified Capabilities
 
-- (none — existing extraction behavior is unchanged; new capabilities are additive)
+- `kyc/doc-extractor-config-ui`: Config UI redesigned — per-document sidebar navigation, grouped target field dropdown, Validate Documents toggle, freshness-only rules support, wider card layout.
 
 ---
 

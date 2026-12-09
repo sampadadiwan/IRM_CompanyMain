@@ -159,6 +159,10 @@ class KycDocExtractorAgent < SupportAgentService
         h[tf] = pr unless tf.blank? || pr.blank?
       end
 
+      # Skip LLM extraction call when no fields need extracting (e.g. freshness-only rules).
+      # The check_freshness method runs independently later for those rules.
+      next if field_map.empty?
+
       begin
         # Combined validation + extraction when validate_documents is enabled
         extracted = extract_json_from_document(llm, doc, field_map, validate: validate_documents, doc_label: doc_label)
@@ -219,9 +223,12 @@ class KycDocExtractorAgent < SupportAgentService
     # Store merged results in json_fields for the form UI
     store_extraction_results(investor_kyc, ctx[:extracted_data], xv_results, freshness_results, validation_results)
 
-    # Persist all extracted values in one save
-    if ctx[:results].any? { |r| r[:status] == :extracted }
-      investor_kyc.bank_change_source = "ai_extraction"
+    # Persist all extracted values in one save. Also save when freshness or validation
+    # results were stored even if no new fields were extracted (e.g. freshness-only rules).
+    has_changes = ctx[:results].any? { |r| r[:status] == :extracted } ||
+                  freshness_results.present? || validation_results.present?
+    if has_changes
+      investor_kyc.bank_change_source = "ai_extraction" if ctx[:results].any? { |r| r[:status] == :extracted }
       investor_kyc.save(validate: false)
     end
     true
@@ -439,6 +446,30 @@ class KycDocExtractorAgent < SupportAgentService
         "status" => vr[:document_valid] ? "validated" : "invalid_doc",
         "document_valid" => vr[:document_valid],
         "validation_note" => vr[:validation_note],
+        "extracted_at" => Time.current.iso8601
+      }
+    end
+
+    # Add freshness-only entries for documents that have freshness rules but no extraction rules
+    # (e.g. Board of Resolution with only a staleness check). Uses the File-type custom field name
+    # as target_field so the extraction indicator badge appears next to the upload field on the form.
+    docs_with_freshness_entries = results.select { |r| r["primary_doc"] }.map { |r| r["primary_doc"] }.uniq
+    freshness_results.each do |doc_label, fr|
+      next if docs_with_freshness_entries.include?(doc_label)
+
+      file_field = investor_kyc.form_type&.form_custom_fields
+                     &.find { |f| f.field_type == "File" && (f.label.presence || f.name.humanize.titleize) == doc_label }
+      field_name = file_field&.name || "_doc_freshness_#{doc_label.parameterize(separator: '_')}"
+
+      results << {
+        "target_field" => field_name,
+        "primary_doc" => doc_label,
+        "primary_value" => nil,
+        "status" => fr[:freshness_status] == "stale" ? "stale" : "fresh",
+        "freshness_status" => fr[:freshness_status],
+        "document_age_months" => fr[:document_age_months],
+        "max_age_months" => fr[:max_age_months],
+        "freshness_note" => fr[:freshness_note],
         "extracted_at" => Time.current.iso8601
       }
     end

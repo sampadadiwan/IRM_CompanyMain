@@ -190,10 +190,10 @@
               <%= button_to extract_docs_data_investor_kyc_path(@investor_kyc),
                             method: :post,
                             class: "dropdown-item",
-                            form_class: "deleteButton",
                             data: {
                               turbo: false,
                               action: "click->confirm#popup",
+                              method: "post",
                               msg: "This will re-run document extraction for this KYC. Existing extracted values will be updated per the overwrite mode setting. Proceed?",
                               workflow_gate_label: "Re-extract Documents"
                             } do %>

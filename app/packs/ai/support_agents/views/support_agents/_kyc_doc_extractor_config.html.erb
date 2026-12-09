@@ -157,7 +157,7 @@
                     <td class="text-center text-muted" data-rule-number><%= rule_idx + 1 %>.</td>
                     <td>
                       <textarea class="form-control form-control-sm" rows="2"
-                                placeholder="e.g. Extract the PAN number from this document. Reply with just the value."
+                                placeholder="e.g. Extract the PAN number from this document. (Optional for freshness-only checks)"
                                 data-field="prompt"
                                 data-action="input->kyc-doc-extractor-config#syncConfig"><%= rule["prompt"] %></textarea>
                     </td>
@@ -261,7 +261,7 @@
         <td class="text-center text-muted" data-rule-number></td>
         <td>
           <textarea class="form-control form-control-sm" rows="2"
-                    placeholder="e.g. Extract the PAN number from this document. Reply with just the value."
+                    placeholder="e.g. Extract the PAN number from this document. (Optional for freshness-only checks)"
                     data-field="prompt"
                     data-action="input->kyc-doc-extractor-config#syncConfig"></textarea>
         </td>
