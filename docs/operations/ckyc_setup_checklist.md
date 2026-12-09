@@ -25,7 +25,7 @@ Last updated 2026-12-03. **Done** = finished and checked. **Waiting** = blocked 
 |---|---|---|---|
 | 1.1 | Digio's setup kit and SQL on the laptop | Done | Kit's Test Bank UAT details used as-is (the user's choice) |
 | 1.1 | AWS permissions for `developer` | Done | Inline `ckyc-ssm-parameters` and managed `ckyc-alerts` |
-| 1.1 | Digio rotates the credentials shipped in the kit | **Waiting** (Digio) | Asked in the email of 2026-12-03 |
+| 1.1 | Digio rotates the credentials shipped in the kit | Dropped | Not needed: the kit's Test Bank credentials are Digio's, sent for testing, and we use them as sent |
 | 1.1 | Branches merged (IRM and IRM-Infra) | Pending | Staging runs from branch `ckyc-2-0-digio` |
 | 1.2 | CKYC host | Done | `10.0.1.236`, Elastic IP `15.252.207.43` (tagged `DoNotRelease`); created with targeted `pulumi up`s |
 | 1.2 | Backups and alarms | Done | Nightly backup to S3 (one restored and checked); disk, services and backup alarms all OK |
@@ -120,7 +120,7 @@ Optional: if Exponentia's team gets stuck on CERSAI's portal, ask Digio to walk 
 request screens.
 
 Still owed by Digio from the email of 2026-12-03, not Exponentia-specific: CERSAI approval for `testbank`
-(staging), and rotating the credentials shipped in the kit.
+(staging). Not chased: that host is stopped and CKYC 2.0 isn't in use.
 
 ### Also open
 
