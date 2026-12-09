@@ -57,7 +57,9 @@ module PayoutBatchesWorld
       kyc = FactoryBot.build(:investor_kyc, entity: firm, investor:, kyc_type: kind, full_name: spec[:name], form_type:,
                                             bank_name: "Chase", bank_branch: "Austin", bank_account_type: spec[:type],
                                             bank_account_number: spec[:account], ifsc_code: "CHASUS33",
-                                            json_fields: { "aba_routing_number" => spec[:aba] }, esign_emails: nil)
+                                            json_fields: { "aba_routing_number" => spec[:aba] }, esign_emails: nil,
+                                            # E102 — only verified KYCs are paid; P1–P6 are verified unless a scenario changes it
+                                            submission_status: "verified", verified: true)
       kyc.type = kyc.type_from_kyc_type
       kyc.save!(validate: false)
       # P4 — a bank change made by Priya, awaiting a second approver
@@ -110,6 +112,8 @@ module PayoutBatchesWorld
     when "routing" then kyc.update_columns(json_fields: (kyc.json_fields || {}).merge("aba_routing_number" => value))
     when "account type" then kyc.update_columns(bank_account_type: value)
     when "name" then kyc.update_columns(full_name: value)
+    # E102 — "no": submitted but nobody verified it (the UnVerify state)
+    when "verified" then kyc.update_columns(verified: value == "yes", submission_status: value == "yes" ? "verified" : "completed")
     when "folio" then payment.update_columns(folio_id: value)
     else raise "unknown payment change #{what}"
     end
@@ -218,11 +222,15 @@ Given("file storage is failing") do
   allow(ExceptionNotifier).to receive(:notify_exception).and_call_original
 end
 
-When("{string} saves the entry description {string} for the fund {string} and {string} confirms it") do |maker, value, fund_name, confirmer|
+# X25, E90 — the distribution stops being approved while the user's page is open
+Given("the distribution {string} is unapproved meanwhile") do |title|
+  pb_distribution(title).update_column(:approved, false)
+end
+
+When("{string} saves the entry description {string} for the fund {string}") do |maker, value, fund_name|
   format = pf_format(fund_name)
   format.entry_description = value
   format.save_change(by: pf_user(maker)) || raise(format.errors.full_messages.to_sentence)
-  format.confirm!(by: pf_user(confirmer)) || raise("not confirmed")
 end
 
 # ── on the page ───────────────────────────────────────────────────────────────
@@ -301,6 +309,12 @@ Then("the preview lists as left out:") do |table|
   expect(page).to have_css("#payout_left_out_rows")
   rows = pb_rows("#payout_left_out_rows").map { |row| row.first(3) }
   expect(rows).to eq(table.raw)
+end
+
+# E102 — the "What to do" cell (4th) of one investor's left-out row
+Then("the left-out row of {string} says what to do {string}") do |name, text|
+  row = find("#payout_left_out_rows tbody tr", text: name, match: :first)
+  expect(row.all("td")[3].text.strip).to eq(text)
 end
 
 Then("the payout preview says {string}") do |text|

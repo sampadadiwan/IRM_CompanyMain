@@ -472,6 +472,13 @@ Full HTML mocks: [mocks/index.html](mocks/index.html).
 
 #### D3. Confirmation as status on the format
 
+> **Removed 2026-12-09 (user decision).** A saved format is active at once: there is no Confirm Format button,
+> popup, "awaiting" state or "needs a second approver" alert any more. See business-rules.md § 2 for the
+> worked examples this retired. Kept: who changed the format
+> and when, and its audit history. `status`, `confirmed_by_id`, `confirmed_at`, `only_approver` stay as unused
+> columns (no migration).
+
+
 - **Problem:** a single admin could fill "Account No" with a fixed value and download.
 - **Decision:** `status` (`awaiting`/`active`), `changed_by_id`, `changed_at`, `confirmed_by_id`, `confirmed_at`,
   `only_approver`. A save with changes sets awaiting. `PayoutFileFormatPolicy#confirm?` holds the rule: Approver role +

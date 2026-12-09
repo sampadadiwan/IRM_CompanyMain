@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Steps for the payout file features (distribution-payout-files):
-#   features/funds/payout_files/payout_file_format.feature   F1 — format setup and confirmation
+#   features/funds/payout_files/payout_file_format.feature   F1 — format setup
 #   features/security/payout_files_access.feature            F6 — refusals
 #
 # The cast is business-rules.md "Shared setup": firm Alpha Capital (funds Alpha Growth Fund I in USD, Bharat Fund II
@@ -171,10 +171,6 @@ module PayoutFilesWorld
   def pf_bells(first, message)
     Noticed::Notification.where(recipient: pf_user(first)).includes(:event).select { |n| n.message == message }
   end
-
-  def pf_confirmation_audits(fund_name)
-    pf_format(fund_name).audits.select { |audit| Array(audit.audited_changes["status"]).last == "active" }
-  end
 end
 World(PayoutFilesWorld)
 
@@ -201,11 +197,9 @@ Given("{string} saved the shared NACHA payout format of {string}") do |maker, fu
   pf_save_shared(maker, fund_name)
 end
 
-# Saved by Meera and confirmed by the given approver; the alerts of that history are not part of the scenario
-Given("the fund {string} has the shared NACHA payout format confirmed by {string}") do |fund_name, confirmer|
-  pf_save_shared("Meera", fund_name).confirm!(by: pf_user(confirmer)) || raise("not confirmed")
-  ActionMailer::Base.deliveries.clear
-  Noticed::Event.where(type: "PayoutFileNotifier").destroy_all
+# Saved by Meera, so active at once (no second approver since 2026-12-09)
+Given("the fund {string} has the shared NACHA payout format") do |fund_name|
+  pf_save_shared("Meera", fund_name)
 end
 
 Given("{string} may only view the fund {string}") do |first, fund_name|
@@ -243,16 +237,6 @@ end
 
 When("{string} saves the payout format page") do |_first|
   pf_save_page
-end
-
-When("{string} opens the Confirm Format popup") do |_first|
-  find("#confirm_payout_format").click
-  expect(page).to have_css("#confirmPayoutFormatModal.show")
-end
-
-When("{string} confirms the payout format in the popup") do |_first|
-  within("#confirmPayoutFormatModal") { find("#confirm_payout_format_submit").click }
-  expect(page).to have_css("#payout_format_status")
 end
 
 Then("the payout format badge says {string}") do |text|
@@ -305,22 +289,15 @@ Then("the payout format field {string} holds {string}") do |label, value|
   expect(page).to have_field(label, with: value)
 end
 
+# kyc-aba-routing-number — on US the KYC's own ABA column is always offered first, then the IFSC/SWIFT box and the
+# marked bank-code custom fields
 Then("the routing number field offers exactly {string} and the IFSC\\/SWIFT box") do |label|
   options = find("#payout_file_format_routing_source").all("option").map(&:text).reject { |text| text == "Choose a field" }
-  expect(options).to contain_exactly(label, pf_ifsc_source_label)
+  expect(options).to eq(["ABA Routing Number (KYC)", pf_ifsc_source_label, label])
 end
 
-Then("the Confirm Format button is greyed with the tooltip {string}") do |tooltip|
-  expect(page.find(pf_tooltip_css("#confirm_payout_format_disabled", tooltip))).to have_css("button[disabled]")
-  expect(page).to have_no_css("#confirm_payout_format")
-end
-
-Then("the confirm popup says {string}") do |text|
-  expect(page).to have_css("#confirmPayoutFormatModal", text: pf_text(text))
-end
-
-Then("the confirm popup does not say {string}") do |text|
-  expect(page).to have_no_css("#confirmPayoutFormatModal", text:)
+Then("the routing number field has {string} selected") do |label|
+  expect(page).to have_select("payout_file_format_routing_source", selected: label)
 end
 
 # ── crafted requests ─────────────────────────────────────────────────────────
@@ -331,11 +308,6 @@ When("{string} sends a payout format change for {string} directly with {string} 
   attrs = sub ? { key => { sub => value } } : { key => value }
   @pf_direct = pf_direct_session(first)
   @pf_direct.patch(fund_payout_file_format_path(pf_fund(fund_name)), params: { payout_file_format: attrs })
-end
-
-When("{string} confirms the payout format of {string} directly") do |first, fund_name|
-  @pf_direct = pf_direct_session(first)
-  @pf_direct.patch(confirm_fund_payout_file_format_path(pf_fund(fund_name)))
 end
 
 Then("the payout request is refused") do
@@ -364,20 +336,6 @@ Then("the stored payout format of {string} has the company name {string}") do |f
   expect(pf_format(fund_name).company_name).to eq(value)
 end
 
-Then("the stored payout format of {string} was changed by {string} and confirmed by {string}") do |fund_name, maker, confirmer|
-  format = pf_format(fund_name)
-  expect([format.changed_by_id, format.confirmed_by_id]).to eq([pf_user(maker).id, pf_user(confirmer).id])
-end
-
-Then("the payout format of {string} is still awaiting confirmation with no confirmation audit") do |fund_name|
-  expect(pf_format(fund_name).status).to eq("awaiting")
-  expect(pf_confirmation_audits(fund_name)).to be_empty
-end
-
-Then("the payout format of {string} has {int} confirmation audit(s)") do |fund_name, count|
-  expect(pf_confirmation_audits(fund_name).size).to eq(count)
-end
-
 Then("the latest audit of the payout format of {string} shows the fund account number filtered") do |fund_name|
   change = pf_format(fund_name).audits.reorder(:version).last.audited_changes
   expect(change).to have_key("offset_account_number")
@@ -392,10 +350,6 @@ end
 
 Then("{string} has {int} bell(s) {string}") do |first, count, message|
   expect(pf_bells(first, message).size).to eq(count)
-end
-
-When("the payout alert job runs again for the payout format of {string}") do |fund_name|
-  PayoutNotifyJob.perform_now("format", pf_format(fund_name).id)
 end
 
 # Payout files are US-only (PayoutFileFormat.site_enabled?): their scenarios run as the US server. The in-process app
@@ -452,19 +406,14 @@ Then("the stored payout format of {string} was changed by {string} and confirmed
   expect([format.changed_by_id, format.confirmed_by_id, format.entity_id]).to eq([pf_user(maker).id, nil, pf_firm.id])
 end
 
-# X38 — the maker's save lands while the approver's popup is open
-When("{string} saves the entry description {string} for {string} meanwhile") do |maker, value, fund_name|
-  format = pf_format(fund_name)
-  format.entry_description = value
-  format.save_change(by: pf_user(maker)) || raise(format.errors.full_messages.to_sentence)
+# A saved format is active at once; the smuggled status had nothing to do with it
+Then("the stored payout format of {string} is active") do |fund_name|
+  expect(pf_format(fund_name).status).to eq("active")
 end
 
-# E88 — history: confirmed with a balancing debit to the fund's own account
-Given("the fund {string} has the shared NACHA payout format with the fund account {string} confirmed by {string}") do |fund_name, account, confirmer|
+# E88 — history: saved with a balancing debit to the fund's own account
+Given("the fund {string} has the shared NACHA payout format with the fund account {string}") do |fund_name, account|
   format = pf_save_shared("Meera", fund_name)
   format.assign_attributes(offset_debit: true, offset_account_number: account)
   format.save_change(by: pf_user("Meera")) || raise(format.errors.full_messages.to_sentence)
-  format.confirm!(by: pf_user(confirmer)) || raise("not confirmed")
-  ActionMailer::Base.deliveries.clear
-  Noticed::Event.where(type: "PayoutFileNotifier").destroy_all
 end

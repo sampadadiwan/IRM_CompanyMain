@@ -18,8 +18,13 @@ module BankDetailChangeGuard
   extend ActiveSupport::Concern
 
   # D1 — the columns a payout is routed by. Bank name, branch and account type describe the account; changing them
-  # cannot redirect money, so they are not here (E2).
-  PAYOUT_FIELDS = %w[bank_account_number ifsc_code].freeze
+  # cannot redirect money, so they are not here (E2). kyc-aba-routing-number: the US ABA routing number routes a
+  # NACHA payment, so it is guarded the same way.
+  PAYOUT_FIELDS = %w[bank_account_number ifsc_code aba_routing_number].freeze
+  # The fields the bank check (penny drop) looked at: only their change makes its stored result stale
+  BANK_CHECK_FIELDS = %w[bank_account_number ifsc_code].freeze
+  # How an ABA change reads on the KYC page, the popup and the emails (a bank code, so in full)
+  ABA_LABEL = "ABA routing number"
 
   # How the change was made, for the record's "how" label (design card ①). Anything else is stored as "other".
   BANK_CHANGE_SOURCES = %w[screen api import document_checks ai_extraction other].freeze
@@ -113,20 +118,25 @@ module BankDetailChangeGuard
     # even when the form still sends the old tick (E1)
     self.bank_verified = false
     # The old check result described the old account / IFSC. E74 — a change of custom fields only leaves the account
-    # and IFSC as they were, so their check result stays (and no new penny drop is started for it)
-    if changed.any?
+    # and IFSC as they were, so their check result stays (and no new penny drop is started for it); the same for
+    # a change of the ABA routing number alone
+    if changed.intersect?(BANK_CHECK_FIELDS)
       self.bank_verification_status = nil
       self.bank_verification_response = nil
     end
     @bank_details_changed_in_last_save = true
 
-    # E14, E68 — first fill (every changed value was blank before): the flag clear above is all
-    return true unless changed.any? { |field| attribute_in_database(field).present? } || custom.any? { |c| c["was_set"] }
+    # E14, E68 — first fill (every changed value was blank before): the flag clear above is all.
+    # kyc-aba-routing-number — except the ABA number on a verified KYC: the column is new, so every verified US KYC
+    # starts blank, and a first fill there would otherwise reach a payout file without anyone checking it
+    first_aba_on_verified = changed.include?("aba_routing_number") && submission_status_in_database == "verified"
+    return true unless changed.any? { |field| attribute_in_database(field).present? } || custom.any? { |c| c["was_set"] } ||
+                       first_aba_on_verified
 
     @bank_change_in_last_save = true
     # H5, E15, E16 — what changed, captured before the save overwrites it (masked when the record is written)
     @bank_change_details = changed.index_with { |field| [attribute_in_database(field), self[field]] }
-    @bank_change_custom_fields = custom.map { |c| c.except("was_set") }
+    @bank_change_custom_fields = custom.map { |c| c.except("was_set") } + aba_change_items(changed)
     # E9, E10 — a verified KYC (or one being verified in this same save) goes back to submitted-but-unverified,
     # exactly the state UnVerify leaves (InvestorKycsController#toggle_verified); sync_boolean_fields_from_status
     # then has nothing left to change
@@ -163,7 +173,7 @@ module BankDetailChangeGuard
     maker = bank_change_maker
     attrs = { entity_id:, changed_by: maker, changed_by_side: bank_change_side(maker),
               source: BANK_CHANGE_SOURCES.include?(bank_change_source) ? bank_change_source : "other",
-              changed_fields: (details.keys + (@bank_change_custom_fields.any? ? ["custom_fields"] : [])).join(","),
+              changed_fields: (details.keys + (custom_fields_changed? ? ["custom_fields"] : [])).join(","),
               # D19 — the changed payout custom fields, by kind: a bank code in full, an account identifier last 4
               changed_custom_fields: @bank_change_custom_fields.presence }
     # E23 — the account number only as its last 4 digits; nil = blank (E16)
@@ -177,6 +187,21 @@ module BankDetailChangeGuard
       attrs[:new_ifsc] = new_ifsc.presence
     end
     attrs
+  end
+
+  # kyc-aba-routing-number — an ABA change is written as a bank-code item beside the custom fields (no column of its
+  # own on bank_detail_changes), so BankDetailChange#change_lines shows "ABA routing number 021000021 → 026009593"
+  def aba_change_items(changed)
+    return [] unless changed.include?("aba_routing_number")
+
+    old_value = attribute_in_database(:aba_routing_number)
+    new_value = aba_routing_number
+    [{ "key" => "aba_routing_number", "label" => ABA_LABEL, "kind" => "code", "old" => old_value.presence, "new" => new_value.presence }]
+  end
+
+  # True when a marked payout custom field (not the ABA item, which is a column) changed in this save
+  def custom_fields_changed?
+    @bank_change_custom_fields.any? { |item| item["key"] != "aba_routing_number" }
   end
 
   # D5 — "system" with nobody behind the save (E18); "investor" for the magic link or a user of another entity (H6);

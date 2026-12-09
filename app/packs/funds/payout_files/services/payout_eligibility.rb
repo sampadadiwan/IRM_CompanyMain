@@ -4,12 +4,14 @@
 # matching reason, in the spec's order (the last three are NACHA only). Reads only; rows are plain structs, so the
 # file writers (⑤) never query.
 # openspec/changes/distribution-payout-files/design.md (card ④)
-# Worked examples H11, H12, H18, E24–E42, X21 — openspec/changes/distribution-payout-files/business-rules.md
+# Worked examples H11, H12, H18, E24–E42, E102, X21 — openspec/changes/distribution-payout-files/business-rules.md
 class PayoutEligibility
   # The largest amount one ACH entry can carry: 10 digits of cents (E38, E39)
   NACHA_MAX_CENTS = 9_999_999_999
   # E30–E33 — what NACHA accepts as an account number once spaces and dashes are dropped
   NACHA_ACCOUNT = /\A[A-Za-z0-9]{4,17}\z/
+  # E102 — the left-out reason for a KYC nobody has verified
+  KYC_NOT_VERIFIED = "KYC not verified"
 
   # routing_values: routing field → the KYC's value, for every routing field the format reads (a template can read two)
   ReadyRow = Struct.new(:payment_id, :kyc_id, :investor_name, :investing_entity, :folio_id, :routing, :account,
@@ -75,7 +77,7 @@ class PayoutEligibility
     BankDetailChange.awaiting.where(investor_kyc_id: kyc_ids).unscope(:order).distinct.pluck(:investor_kyc_id).to_set
   end
 
-  # The 9 reasons in order; the first that matches wins (E24)
+  # The 10 reasons in order; the first that matches wins (E24)
   def classify(payment)
     kyc = payment.capital_commitment&.investor_kyc
     # Whole cents, as the payments grid shows them (E27: 0.4 cents is nothing to pay; E43: 123456.7 → 123456)
@@ -92,10 +94,13 @@ class PayoutEligibility
     return left.call("Nothing to pay", nil) unless cents.positive?
     # 4 — E28
     return left.call("No KYC on this folio", nil) if kyc.nil?
-    # 5 — H11 (Blue Pine)
+    # 5 — H11 (Blue Pine). Before 6: a bank change also unverifies the KYC, and this is the more useful reason
     return left.call("Bank change awaiting a second approver") if @awaiting.include?(kyc.id)
+    # 6 — E102: only a KYC someone verified is paid (user decision 2026-12-09) — an investor's own first entry of
+    # bank details makes no bank change record, so without this it could be paid unchecked. NACHA and templates alike.
+    return left.call(KYC_NOT_VERIFIED) unless kyc.verified
 
-    # 6 — E29–E33: spaces and dashes dropped before checking (and writing)
+    # 7 — E29–E33: spaces and dashes dropped before checking (and writing)
     account = kyc.bank_account_number.to_s.gsub(/[\s-]/, "")
     return left.call("Account number missing") if account.empty?
     # Only the last 4 characters are ever shown on a screen (Security item 9)
@@ -106,12 +111,12 @@ class PayoutEligibility
     type_code = @format.account_type_code(type_label)
     # H12 — a bank template checks none of these: the template decides what its bank needs
     if @format.nacha?
-      # 7 — E34, E35, H11 (Harbor)
+      # 8 — E34, E35, H11 (Harbor)
       return left.call("Routing number missing") if routing.blank?
       return left.call("Routing number #{routing} is not valid") unless AbaRouting.valid?(routing)
-      # 8 — E36, E37
+      # 9 — E36, E37
       return left.call(type_label.empty? ? "Account type missing" : "Account type '#{type_label}' is not set up for ACH", :format) if type_code.nil?
-      # 9 — E38, E39
+      # 10 — E38, E39
       return left.call("Amount over $99,999,999.99 is too large for one ACH entry", nil) if cents > NACHA_MAX_CENTS
     end
 

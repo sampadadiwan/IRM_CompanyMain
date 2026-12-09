@@ -8,8 +8,7 @@ class PayoutBatchPolicy < FundBasePolicy
   # The tooltip / refusal text for each reason the download is not offered (E71, E72, E73)
   REFUSALS = {
     not_approved: "Approve the distribution before downloading a payout file",
-    no_format: "Set up this fund's payout file format first",
-    awaiting: "This fund's payout file format is awaiting confirmation"
+    no_format: "Set up this fund's payout file format first"
   }.freeze
 
   # X31 — only batches of distributions the user may see; never another firm's
@@ -57,15 +56,14 @@ class PayoutBatchPolicy < FundBasePolicy
     show? && record.persisted? && record.open? && !record.closed? && distribution_policy.payments_completed?
   end
 
-  # Why the download is not offered: :not_approved, :no_format or :awaiting (nil when it is, or when the user may not
+  # Why the download is not offered: :not_approved or :no_format (nil when it is, or when the user may not
   # change the distribution at all — that is a plain refusal)
   def refusal_reason
     return nil unless index?
     return :not_approved unless distribution.approved
 
-    return :no_format if payout_format.nil?
-
-    :awaiting unless payout_format.active?
+    # A saved format is usable at once (its second-approver confirmation was removed 2026-12-09)
+    :no_format if payout_format.nil?
   end
 
   def refusal_message

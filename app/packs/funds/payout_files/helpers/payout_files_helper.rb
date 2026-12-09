@@ -5,110 +5,23 @@
 module PayoutFilesHelper
   ACCOUNT_CHOICE_LABELS = { "checking" => "Checking", "savings" => "Savings", "none" => "Not ACH" }.freeze
 
-  # H1, H2, H7, H9 — grey No format · blue Awaiting confirmation · green Active (theme colours only)
+  # H1, H2 — grey No format · green Active (theme colours only). A saved format is active at once (no second
+  # approver since 2026-12-09), including one saved while that rule still applied.
   def payout_format_status_badge(format)
     if format.new_record?
       tag.span(class: "badge bg-secondary-subtle text-secondary") { safe_join([tag.i(class: "ti ti-file-off me-1"), "No format"]) }
-    elsif format.awaiting?
-      tag.span(class: "badge bg-info-subtle text-info") { safe_join([tag.i(class: "ti ti-hourglass me-1"), "Awaiting confirmation"]) }
     else
       tag.span(class: "badge bg-success-subtle text-success") { safe_join([tag.i(class: "ti ti-circle-check me-1"), "Active"]) }
     end
   end
 
-  # H2, H7, H9 — who changed it and who confirmed it, under the card title. Names are escaped here: FormCard's note
-  # is sanitized markup, not escaped text.
-  def payout_format_note(format, notified: [])
-    return "Not set up yet. Choose a format below and save; another approver then confirms it." if format.new_record?
+  # H2 — who last changed it, under the card title. Names are escaped here: FormCard's note is sanitized markup, not
+  # escaped text.
+  def payout_format_note(format)
+    return "Not set up yet. Choose a format below and save; payout files can be downloaded once it is saved." if format.new_record?
+    return "" unless format.changed_by
 
-    parts = []
-    if format.changed_by
-      parts << "Changed by #{h(format.changed_by.full_name)} on #{l(format.changed_at.to_date)}"
-      # Who was told about it (awaiting only — once confirmed, the alert is history)
-      parts << "#{h(notified.map(&:full_name).to_sentence)} #{notified.one? ? 'was' : 'were'} notified" if format.awaiting? && notified.any?
-    end
-    parts << payout_format_confirmed_text(format) if format.active? && format.confirmed_by
-    parts.join(" · ")
-  end
-
-  # H7 "confirmed by Anil Rao on Dec 10, 2026"; H9 "confirmed by Meera Shah (also made the change) on …"
-  def payout_format_confirmed_text(format)
-    who = h(format.confirmed_by.full_name)
-    who += " (also made the change)" if format.only_approver
-    "Confirmed by #{who} on #{l(format.confirmed_at.to_date)}"
-  end
-
-  # ② E18 — one line per changed setting: "Entry description: DISTRIB → DIVIDEND". The fund's own account number is
-  # never shown, only that it changed (H4).
-  # sources: the format's routing source options ({ "field:aba_routing_number" => "ABA Routing Number" }), so a
-  # routing source reads as the field's label, not its key.
-  def payout_format_change_line(change, sources: {})
-    return "#{change[:label]} changed" if change[:label] == PayoutFileFormat::SETTING_LABELS["offset_account_number"]
-    return payout_columns_change_text(change[:from], change[:to], sources) if change[:label] == PayoutFileFormat::SETTING_LABELS["column_mappings"]
-
-    if change[:label] == PayoutFileFormat::SETTING_LABELS["template_data"]
-      from, to = [change[:from], change[:to]].map { |data| payout_template_name(data) }
-      return from.present? ? "Bank template: #{from} → #{to}" : "Bank template: #{to}"
-    end
-
-    from = sources[change[:from]] || payout_format_value_text(change[:from])
-    to = sources[change[:to]] || payout_format_value_text(change[:to])
-    from.present? ? "#{change[:label]}: #{from} → #{to}" : "#{change[:label]}: #{to}"
-  end
-
-  # The template's file name from its stored (audited) attachment data
-  def payout_template_name(data)
-    parsed = data.is_a?(String) ? JSON.parse(data) : data
-    parsed.is_a?(Hash) ? parsed.dig("metadata", "filename").to_s : ""
-  rescue JSON::ParserError
-    ""
-  end
-
-  # E18 for a template — each column whose filling changed: "Payment Method: Leave blank → Fixed value ACH"
-  def payout_columns_change_text(from, to, sources)
-    before = Array(from).index_by { |mapping| mapping["column"] }
-    after = Array(to).index_by { |mapping| mapping["column"] }
-    lines = (before.keys | after.keys).filter_map do |column|
-      new_text = payout_mapping_text(after[column], sources)
-      # First mapping: what fills each column (blank ones are not news)
-      next(new_text == "Leave blank" ? nil : "#{column} ← #{new_text}") if before.empty?
-
-      old_text = payout_mapping_text(before[column], sources)
-      "#{column}: #{old_text} → #{new_text}" if old_text != new_text
-    end
-    lines.any? ? "Columns: #{lines.join(' · ')}" : "Columns changed"
-  end
-
-  # One column's filling in words
-  def payout_mapping_text(mapping, sources)
-    return "Leave blank" if mapping.nil? || mapping["source"].blank? || mapping["source"] == "blank"
-    return "Fixed value #{mapping['value']}" if mapping["source"] == "fixed"
-    return sources[mapping["format"].presence || PayoutFileFormat::IFSC_SOURCE] || "Bank code" if mapping["source"] == "routing"
-
-    spec = PayoutSources::CATALOGUE[mapping["source"]] || { label: mapping["source"] }
-    format = spec[:formats] && spec[:formats][mapping["format"]]
-    format ? "#{spec[:label]} (#{format})" : spec[:label]
-  end
-
-  # H10 — a fixed value in a column that names an account, bank code or amount sends every payment the same way
-  PAYOUT_SENSITIVE_COLUMN = %r{account|acct|a/c|routing|ifsc|iban|swift|aba|sort code|amount|beneficiary}i
-
-  def payout_sensitive_fixed?(mapping)
-    mapping["column"].to_s.match?(PAYOUT_SENSITIVE_COLUMN)
-  end
-
-  # How a stored setting reads in the popup
-  def payout_format_value_text(value)
-    case value
-    when nil, "" then ""
-    when true then "On"
-    when false then "Off"
-    when Hash then value.map { |type, choice| "#{type.to_s.strip} → #{ACCOUNT_CHOICE_LABELS.fetch(choice.to_s, choice)}" }.join(", ")
-    when "nacha" then "NACHA (US ACH)"
-    when "bank_template" then "Bank template"
-    when PayoutFileFormat::IFSC_SOURCE then "#{sys_t('investor_kyc.bank_routing_number')} (KYC)"
-    else value.to_s.delete_prefix(PayoutFileFormat::FIELD_SOURCE_PREFIX)
-    end
+    "Changed by #{h(format.changed_by.full_name)} on #{l(format.changed_at.to_date)}"
   end
 
   # One action-summary card, as in the KYC Request Updates popup. tone: :info, :warning, :success or :danger.
@@ -175,6 +88,8 @@ module PayoutFilesHelper
     when "Nothing to pay" then "Nothing to do — the net payable is zero or less."
     when "No KYC on this folio" then "Add a KYC to this investor's commitment."
     when /\ABank change awaiting/ then safe_join([kyc_link, ". Another KYC approver verifies the bank change."])
+    # E102 — the KYC (and so its bank details) has not been checked by anyone at the firm
+    when PayoutEligibility::KYC_NOT_VERIFIED then safe_join([kyc_link, ". Check its bank details and click Verify."])
     when /\AAccount number/ then safe_join([kyc_link, ". Enter the bank account number (4–17 letters or digits)."])
     when /\ARouting number/ then safe_join([kyc_link, ". Enter the 9-digit ABA number."])
     when /\AAccount type missing/ then safe_join([kyc_link, ". Pick the account type."])
