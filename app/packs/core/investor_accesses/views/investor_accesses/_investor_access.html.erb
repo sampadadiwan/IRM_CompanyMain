@@ -6,58 +6,6 @@
   <%# The chosen columns; their link/badge cells come from InvestorAccessDecorator %>
   <%= render RansackTableRow.new(model: investor_access.decorate, columns:) %>
   <td class="action-col">
-    <%
-      label = investor_access.approved ? "UnApprove" : "Approve"
-      icon_class = investor_access.approved ? "ti ti-user-x" : "ti ti-user-check"
-      btn_class = investor_access.approved ? "btn btn-outline-warning" : "btn btn-outline-success"
-      # LP CRM: unapproved rows double as contact-only records, so make the
-      # consequence of approving explicit before anyone bulk-approves contacts.
-      help_text = investor_access.approved ? "Un-approve removes platform access and stops notifications for the user" : "Approve grants platform access and enables notifications for the user"
-    %>
-    <% if policy(investor_access).approve? %>
-      <%# Bootstrap tooltip on hover — same data-bs-toggle pattern used elsewhere %>
-      <span data-bs-toggle="tooltip" title="<%= help_text %>">
-        <%= button_to approve_investor_access_path(investor_access, investor_id: investor_id),
-                      method: :patch, class: btn_class, form_class: "deleteButton" do %>
-          <i class="<%= icon_class %>"></i><%= label %>
-        <% end %>
-      </span>
-    <% end %>
-    <div class="btn-group">
-      <div class="dropdown">
-        <button class="btn btn-outline-primary dropdown-toggle" type="button"
-                data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-          <i class="ti ti-settings"></i> <%= t_common(:actions) %>
-        </button>
-        <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-
-          <% if policy(investor_access).show? %>
-            <%= link_to investor_access_path(investor_access, investor_id: investor_id), class: "dropdown-item" do %>
-              <i class="ti ti-eye"></i> <%= t_common(:view) %>
-            <% end %>
-          <% end %>
-
-          <% if policy(investor_access).edit? %>
-            <%= link_to edit_investor_access_path(investor_access, investor_id: investor_id),
-                        data: { turbo_frame: 'new_investor_access' }, class: "dropdown-item" do %>
-              <i class="ti ti-edit"></i> <%= t_common(:edit) %>
-            <% end %>
-          <% end %>
-          <% if Pundit.policy(current_user, investor_access).destroy? %>
-            <%= button_to investor_access, method: :delete, class: "dropdown-item", form_class: "deleteButton",
-                          data: { action: "click->confirm#popup" } do %>
-              <i class="ti ti-trash"></i> <%= t_common(:delete) %>
-            <% end %>
-          <% end %>
-          <% if policy(investor_access).edit? %>
-            <%= link_to notifications_path(all: true, filter: true, entity_id: investor_access.entity_id,
-                                            q: ransack_query_params("user_email", :eq, investor_access.email)),
-                        class: "dropdown-item" do %>
-              <i class="ti ti-bell"></i>Notifications
-            <% end %>
-          <% end %>
-        </div>
-      </div>
-    </div>
+    <%= render "/investor_accesses/actions", investor_access:, investor_id: %>
   </td>
 </tr>

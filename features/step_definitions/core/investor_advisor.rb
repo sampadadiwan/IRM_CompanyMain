@@ -148,6 +148,8 @@ Given('I delete the InvestorAccess of this User on the investors page') do
   page.execute_script('window.scrollTo(0, document.body.scrollHeight);')
   expect(page).to have_content(@investor_advisor.email, wait: 5)
 
+  # The Users tab opens on Cards; this step works the grid (and its DataTables Responsive child rows)
+  find("#investor_users_grid_view").click
   row = find("#investor_access_#{investor_access.id}")
   # If Actions is not visible, it might be folded by DataTables Responsive
   # :link_or_button checks both in one wait; `has_link? || has_button?` spent the full default wait on

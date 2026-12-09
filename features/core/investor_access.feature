@@ -146,6 +146,53 @@ Scenario Outline: All Investor Accesses page turbo response checks
   	|entity              |investor                         |msg	|
   	|entity_type=Company |investor_name=Accelo3;primary_email=a@b3.c   |Stakeholder was successfully created|
 
+# The Users tab shows each user as a card (default), a full-width row and a grid row. Approve / edit redraw the
+# user in all three, each from its own partial, so the views never disagree after switching.
+Scenario Outline: Users tab switches between Cards, Rows and Grid and keeps every view up to date
+  Given Im logged in as a user "first_name=Mohith" for an entity "<entity>"
+  Given the user has role "company_admin"
+  Given there is an existing investor entity "<investor>"
+  And I am at the investor page
+  When I create a new investor "<investor>" for the existing investor entity
+  Then I should see the "<msg>"
+  And I should see the investor details on the details page
+  And investor access stakeholders are "not visible"
+  # Cards is the default view; a new user arrives in every view
+  Then the users tab shows the "cards" view
+  Given I click on "New Users"
+  Given I fill the investor access form with "email=views@email.com;first_name=View;last_name=Tester;phone=1234567893;approved=false"
+  Given I click on "Save"
+  Then I should see the "Added views@email.com to investor users"
+  And I should see the new investor access in the investor access list
+  And every users view shows "views@email.com" for the investor access for "views@email.com"
+  # Approve from a card: the hidden row and grid views are redrawn too
+  Given I "approve" the investor access for "views@email.com"
+  Then every users view shows "UnApprove" for the investor access for "views@email.com"
+  # Rows view: same user, approved; unapprove from the full-width row
+  When I switch the users tab to the "rows" view
+  Then the users tab shows the "rows" view
+  Given I "unapprove" the investor access for "views@email.com"
+  Then no users view shows "UnApprove" for the investor access for "views@email.com"
+  # Grid view: the grid row shows what was done in the other views
+  When I switch the users tab to the "grid" view
+  Then the users tab shows the "grid" view
+  Given I click on "Edit" for the investor access for "views@email.com"
+  Given I fill the investor access form with "approved=false;cc=viewscc@gmail.com"
+  Given I click on "Save"
+  Then I should see the "Updated views@email.com"
+  And every users view shows "viewscc@gmail.com" for the investor access for "views@email.com"
+  # The choice is remembered: a reload opens on Grid
+  When I reload the page
+  Then the users tab shows the "grid" view
+  When I switch the users tab to the "cards" view
+  Given I "delete" the investor access for "views@email.com"
+  Then I should see the "Destroyed views@email.com"
+  And the investor access should be removed from the investor access list
+
+  Examples:
+  	|entity              |investor                         |msg	|
+  	|entity_type=Company |investor_name=Accelo5;primary_email=a@b5.c   |Stakeholder was successfully created|
+
 Scenario Outline: Investor Access form blocks a user who holds the Investor Advisor role
   Given Im logged in as a user "first_name=Mohith" for an entity "<entity>"
   Given the user has role "company_admin"

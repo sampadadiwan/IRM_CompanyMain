@@ -117,12 +117,8 @@ class InvestorAccessesController < ApplicationController
     UserAlert.new(user_id: current_user.id, message: msg, level: "success").broadcast
 
     respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: [
-          turbo_stream.replace("investor_access_#{@investor_access.id}",
-                               partial: "investor_accesses/investor_access", locals: { investor_access: @investor_access, investor_id: params[:investor_id] })
-        ]
-      end
+      # approve.turbo_stream.erb: redraws the user in the grid row, card and full-width row
+      format.turbo_stream
       format.html { redirect_to investor_access_path(@investor_access), notice: "Investor access was successfully approved." }
       format.json { @investor_access.to_json }
     end
@@ -200,8 +196,11 @@ class InvestorAccessesController < ApplicationController
       format.turbo_stream do
         UserAlert.new(user_id: current_user.id, message: "Destroyed #{@investor_access.email}", level: "info").broadcast
 
+        # Gone from every view of the Users tab: grid row, card and full-width row
         render turbo_stream: [
-          turbo_stream.remove(@investor_access)
+          turbo_stream.remove(@investor_access),
+          turbo_stream.remove(helpers.dom_id(@investor_access, :card)),
+          turbo_stream.remove(helpers.dom_id(@investor_access, :wide))
         ]
       end
       format.html { redirect_to investor_accesses_path, notice: "Investor access was successfully destroyed." }

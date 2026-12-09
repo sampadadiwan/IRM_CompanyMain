@@ -1,0 +1,37 @@
+<%# One user as a card (the Users tab's Cards view, 3 per row). Header: initials, name, type, approval badge;
+    body: one line per grid column (Configure Grids) that has a value; footer: the same buttons as the grid row.
+    Its id is dom_id(investor_access, :card), so approve / update / destroy turbo streams find it. %>
+<% investor_id ||= params[:investor_id] %>
+<%# columns: from the tab; a turbo stream renders one card alone, so work them out the same way as the grid row %>
+<% columns ||= investor_access_table_header(records: [investor_access], entity: investor_access.entity,
+                                            on_investor_page: investor_id.present?).columns %>
+<% decorated = investor_access.decorate %>
+<div class="col-md-6 col-xl-4 mb-4" id="<%= dom_id(investor_access, :card) %>">
+  <div class="card shadow-none border h-100 mb-0">
+    <%# Who: initials, name (links to the user like the grid's User column), type, approval %>
+    <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-3">
+      <span class="round-40 rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0">
+        <%= investor_user_initials(investor_access) %>
+      </span>
+      <div class="flex-grow-1 text-truncate">
+        <div class="text-truncate"><%= decorated.user_link %></div>
+        <span class="text-muted small"><%= decorated.access_type %></span>
+      </div>
+      <%= investor_user_approval_badge(investor_access) %>
+    </div>
+    <%# The grid's columns as label / value lines %>
+    <div class="card-body py-3">
+      <% investor_user_fields(decorated, columns).each do |label, icon, value| %>
+        <%# Label and value in fixed columns, so every value starts at the same x %>
+        <div class="row g-2 py-1 align-items-baseline">
+          <div class="col-5 text-muted"><i class="ti <%= icon %>"></i> <%= label %></div>
+          <div class="col-7 text-break"><%= value %></div>
+        </div>
+      <% end %>
+    </div>
+    <%# Approve / UnApprove and the Actions menu, shared with the grid row %>
+    <div class="card-footer bg-transparent border-top py-3 d-flex justify-content-between align-items-center gap-2">
+      <%= render "/investor_accesses/actions", investor_access:, investor_id: %>
+    </div>
+  </div>
+</div>

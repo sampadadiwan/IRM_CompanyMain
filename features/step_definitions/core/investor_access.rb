@@ -1,3 +1,21 @@
+# The Users tab shows each user three ways (stakeholder / portfolio company page): a card (Cards, the default),
+# a full-width row (Rows) and a grid row (Grid); the firm-wide list has only the grid row. Two are hidden, so
+# Capybara's default (visible only) finds the one on screen.
+def investor_access_view_ids(investor_access)
+  ["investor_access_#{investor_access.id}", "card_investor_access_#{investor_access.id}",
+   "wide_investor_access_#{investor_access.id}"]
+end
+
+# The element showing this user in the view that is on screen
+def investor_access_on_screen(investor_access)
+  find(investor_access_view_ids(investor_access).map { |id| "##{id}" }.join(", "))
+end
+
+# Every view of this user on the page, hidden ones included (to check a turbo stream redrew them all)
+def investor_access_in_every_view(investor_access)
+  investor_access_view_ids(investor_access).filter_map { |id| first("##{id}", visible: :all, minimum: 0) }
+end
+
 Given('I fill the investor access form with {string}') do |args|
   @temp_ia = InvestorAccess.new
   key_values(@temp_ia, args)
@@ -26,25 +44,23 @@ end
 Then('I should see the new investor access in the investor access list') do
   @investor_access = InvestorAccess.last
   puts "Checking presence of investor access #{@investor_access.email} in list"
-  within('#investor_accesses_table_body') do
-    within("#investor_access_#{@investor_access.id}") do
-      if @stakeholder_column_visible
-        puts "Checking stakeholder column is visible"
-        expect(page).to have_content(@investor_access.investor_name)
-      else
-        puts "Checking stakeholder column is not visible"
-        expect(page).not_to have_content(@investor_access.investor_name)
-      end
-      expect(page).to have_content(@investor_access.email)
-      expect(page).to have_content(@investor_access.first_name)
-      expect(page).to have_content(@investor_access.last_name)
-      expect(page).to have_content(@investor_access.phone) if @investor_access.phone.present?
-      expect(page).to have_content(@investor_access.cc) if @investor_access.cc.present?
-      if @investor_access.approved
-        expect(page).to have_content('UnApprove')
-      else
-        expect(page).to have_content('Approve')
-      end
+  within(investor_access_on_screen(@investor_access)) do
+    if @stakeholder_column_visible
+      puts "Checking stakeholder column is visible"
+      expect(page).to have_content(@investor_access.investor_name)
+    else
+      puts "Checking stakeholder column is not visible"
+      expect(page).not_to have_content(@investor_access.investor_name)
+    end
+    expect(page).to have_content(@investor_access.email)
+    expect(page).to have_content(@investor_access.first_name)
+    expect(page).to have_content(@investor_access.last_name)
+    expect(page).to have_content(@investor_access.phone) if @investor_access.phone.present?
+    expect(page).to have_content(@investor_access.cc) if @investor_access.cc.present?
+    if @investor_access.approved
+      expect(page).to have_content('UnApprove')
+    else
+      expect(page).to have_content('Approve')
     end
   end
 end
@@ -54,20 +70,20 @@ Given('I {string} the investor access for {string}') do |action, email|
   expect(@investor_access).to be_present
   puts "Performing #{action} on investor access #{@investor_access.email}"
   if action == 'approve'
-    within("#investor_access_#{@investor_access.id}") do
+    within(investor_access_on_screen(@investor_access)) do
       click_on 'Approve'
     end
     # The flash waits for the Turbo request to finish; a fixed sleep lost the race under pcuc load
     expect(page).to have_content('Approved '+@investor_access.email)
     expect(@investor_access.reload.approved).to be true
   elsif action == 'unapprove'
-    within("#investor_access_#{@investor_access.id}") do
+    within(investor_access_on_screen(@investor_access)) do
       click_on 'UnApprove'
     end
     expect(page).to have_content('Un-approved '+@investor_access.email)
     expect(@investor_access.reload.approved).to be false
   elsif action == 'delete'
-    within("#investor_access_#{@investor_access.id}") do
+    within(investor_access_on_screen(@investor_access)) do
       click_on("Actions")
       click_on 'Delete'
     end
@@ -83,7 +99,7 @@ Given('I click on {string} for the investor access for {string}') do |text, emai
   @investor_access = InvestorAccess.find_by(email: email)
   expect(@investor_access).to be_present
   puts "Clicking on #{text} for investor access #{@investor_access.email}"
-  within("#investor_access_#{@investor_access.id}") do
+  within(investor_access_on_screen(@investor_access)) do
     click_on("Actions") if ["Edit", "Delete"].include?(text)
     click_on text
   end
@@ -92,25 +108,23 @@ end
 Then('I should see the updated investor access in the investor access list') do
   @investor_access.reload
   puts "Checking updated presence of investor access #{@investor_access.email} in list"
-  within('#investor_accesses_table_body') do
-    within("#investor_access_#{@investor_access.id}") do
-      if @stakeholder_column_visible
-        puts "Checking stakeholder column is visible"
-        expect(page).to have_content(@investor_access.investor_name)
-      else
-        puts "Checking stakeholder column is not visible"
-        expect(page).not_to have_content(@investor_access.investor_name)
-      end
-      expect(page).to have_content(@investor_access.email)
-      expect(page).to have_content(@investor_access.first_name)
-      expect(page).to have_content(@investor_access.last_name)
-      expect(page).to have_content(@investor_access.phone) if @investor_access.phone.present?
-      expect(page).to have_content(@investor_access.cc) if @investor_access.cc.present?
-      if @investor_access.approved
-        expect(page).to have_content('UnApprove')
-      else
-        expect(page).to have_content('Approve')
-      end
+  within(investor_access_on_screen(@investor_access)) do
+    if @stakeholder_column_visible
+      puts "Checking stakeholder column is visible"
+      expect(page).to have_content(@investor_access.investor_name)
+    else
+      puts "Checking stakeholder column is not visible"
+      expect(page).not_to have_content(@investor_access.investor_name)
+    end
+    expect(page).to have_content(@investor_access.email)
+    expect(page).to have_content(@investor_access.first_name)
+    expect(page).to have_content(@investor_access.last_name)
+    expect(page).to have_content(@investor_access.phone) if @investor_access.phone.present?
+    expect(page).to have_content(@investor_access.cc) if @investor_access.cc.present?
+    if @investor_access.approved
+      expect(page).to have_content('UnApprove')
+    else
+      expect(page).to have_content('Approve')
     end
   end
 end
@@ -119,7 +133,7 @@ Then('the investor access should be removed from the investor access list') do
   puts "Checking removal of investor access #{@investor_access.email} from list"
   @investor_access.reload
   expect(@investor_access.deleted?).to be true
-  expect(page).not_to have_selector("#investor_access_#{@investor_access.id}")
+  investor_access_view_ids(@investor_access).each { |id| expect(page).not_to have_selector("##{id}", visible: :all) }
   expect(page).not_to have_content(@investor_access.first_name)
   expect(page).not_to have_content(@investor_access.last_name)
 end
@@ -214,4 +228,47 @@ end
 
 Then('that portal user should have the phone number {string}') do |phone|
   expect(@phone_access.reload.user.phone).to eq(phone)
+end
+
+# ── Users tab: Cards / Rows / Grid ─────────────────────────────────────────────────────────────────────────
+
+When('I switch the users tab to the {string} view') do |view|
+  # The Cards / Rows / Grid buttons in the Users tab header (investor_users_view_controller.js)
+  find("#investor_users_#{view}_view").click
+end
+
+Then('the users tab shows the {string} view') do |view|
+  # The chosen pane is on screen, the other two hidden, and its button pressed
+  panes = { "cards" => "#investor_users_cards", "rows" => "#investor_users_rows" }
+  panes.each do |name, selector|
+    if name == view
+      expect(page).to have_selector(selector, visible: true)
+    else
+      expect(page).to have_selector(selector, visible: :hidden)
+    end
+  end
+  grid_visible = view == "grid"
+  expect(page).to have_selector("#investor_accesses_table_body", visible: grid_visible ? true : :hidden)
+  expect(page).to have_selector("#investor_users_#{view}_view.active")
+end
+
+Then('every users view shows {string} for the investor access for {string}') do |text, email|
+  # Each view (card, full-width row, grid row) was redrawn from its own partial by the turbo stream, so the
+  # hidden ones show the change too
+  investor_access = InvestorAccess.find_by!(email: email)
+  views = investor_access_in_every_view(investor_access)
+  expect(views.size).to eq(3)
+  views.each do |element|
+    expect(element.text(:all)).to include(text), "#{element[:id]} does not show #{text}: #{element.text(:all)}"
+  end
+end
+
+Then('no users view shows {string} for the investor access for {string}') do |text, email|
+  # The opposite check: e.g. after UnApprove no view may still offer UnApprove (a stale, unredrawn copy)
+  investor_access = InvestorAccess.find_by!(email: email)
+  views = investor_access_in_every_view(investor_access)
+  expect(views.size).to eq(3)
+  views.each do |element|
+    expect(element.text(:all)).not_to include(text), "#{element[:id]} still shows #{text}"
+  end
 end

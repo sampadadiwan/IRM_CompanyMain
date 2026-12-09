@@ -65,6 +65,14 @@ To allow a person at an investor firm to log in, you must create an **Investor A
 
 You can also see every Stakeholder User across all stakeholders under **Stakeholders → All Stakeholder Access**.
 
+### Cards, Rows or Grid
+The **Users** tab can show the stakeholder's users three ways. Pick one with the three buttons next to the guide icon:
+*   **Cards** (the default): one card per person, three to a row, with their name, type, an **Approved** / **Not approved** badge and one line per column the grid shows.
+*   **Rows**: one full-width row per person, split into Contact, Notifications (Email and WhatsApp) and Details (the grid's other columns, e.g. custom fields).
+*   **Grid**: the table, with search, paging and the columns icon to choose its columns.
+
+Every view has the same **Approve** / **UnApprove** button and **Actions** menu. Switching does not reload the page, and the browser remembers your choice for the next time you open any stakeholder.
+
 ### What happens automatically:
 *   **User Creation**: If the person doesn't have a CapHive account yet, the system creates one for them automatically.
 *   **No Welcome Email**: Neither saving nor clicking **Approve** sends an email. The person logs in from the login page using **Log in with an email link instead** (a one-time link) or **Reset Password**.
@@ -230,6 +238,15 @@ Sidebar → [**Funds → Funds**](/funds), open the fund, click the **Access** t
 **Where do I see what a particular stakeholder has been given access to?**
 Open the stakeholder and click the **Access Rights** tab (shown if you can edit the stakeholder). Company admins see two sub-tabs: **Employee Access** (which of your employees may work on this stakeholder) and **Investor Access** (the funds, documents and other items shared with this stakeholder, including deleted grants).
 
+**How do I switch the Users tab between cards, rows and a table?**
+Open the stakeholder → **Users** tab and click one of the three buttons next to the guide icon: **Cards** (the default), **Rows** (one full-width row per person) or **Grid** (the table with search and paging). See [Cards, Rows or Grid](#cards-rows-or-grid).
+
+**Why does the Users tab open as cards, or as the grid, when I come back?**
+The tab remembers the last view you picked in this browser (for a year) and opens on it for every stakeholder. Until you pick one, it opens on **Cards**. Another browser or device keeps its own choice.
+
+**Which fields does a user's card show?**
+The same columns as the grid: the defaults, or the ones your firm chose with the grid's columns icon or **Configure Grids**. Blank values are left off the card. Name, type and approval sit in the card's header.
+
 **Where do I set a contact's Notification Topics?**
 Open the stakeholder → **Users** tab → **Actions → Edit** on the person's row, fill **Notification Topics (tag_list)** and **Save**. The row then shows the topics as badges, or an "all topics" badge when the field is blank. See [Notification Topic Subscriptions](#5-notification-topic-subscriptions-tags).
 
@@ -286,6 +303,9 @@ Investor-relations and fund-operations staff add and approve Stakeholder Users; 
 **Email Enabled** is all-or-nothing for that person. Topics let one contact get only capital calls and another only KYC, so each person at the LP receives what they handle while still keeping portal access.
 
 ### What happens when I …
+
+**What happens to the other views when I approve or edit someone in one view?**
+All three are updated at once, without a reload. Approve, UnApprove and Edit redraw the person's card, full-width row and grid row, a new user appears at the top of all three, and a deleted one leaves all three.
 
 **What happens when I save a new Stakeholder User?**
 CapHive looks up a user by email and, if none exists, creates a CapHive account for them under the stakeholder's investor entity with a random password. The person appears on the **Users** tab and the stakeholder's user counters update. No email is sent when the row is saved, whether or not it is approved.

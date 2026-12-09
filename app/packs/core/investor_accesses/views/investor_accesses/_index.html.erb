@@ -1,7 +1,14 @@
 <%
     label ||= "Stakeholder Users"
     investor ||= nil
+    # On a stakeholder's (or portfolio company's) own page the tab offers Cards / Rows / Grid; the firm-wide
+    # list (no investor) stays a grid only
+    switchable = investor.present?
+    users_view = switchable ? investor_users_view : "grid"
 %>
+
+<div <% if switchable %>data-controller="investor-users-view"
+     data-investor-users-view-cookie-value="<%= InvestorAccessesHelper::INVESTOR_USERS_VIEW_COOKIE %>"<% end %>>
 
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
     <h1 class="h3 mb-0 text-gray-800"><%= label.pluralize %></h1>
@@ -9,6 +16,23 @@
     <div class="d-flex flex-wrap align-items-center gap-2">
 
         <%= user_guide_icon_for('investor_accesses', tooltip: 'Investor Access Guide') %>
+
+        <% if switchable %>
+            <%# Cards / Rows / Grid: switches in the page (investor_users_view_controller.js) and is remembered %>
+            <div class="btn-group" role="group" aria-label="Choose how users are shown">
+                <% { "cards" => ["ti-layout-grid", "Card view"],
+                     "rows" => ["ti-layout-list", "Row view (one user per row)"],
+                     "grid" => ["ti-table", "Grid view (choose your columns)"] }.each do |view, (icon, tip)| %>
+                    <button type="button" id="investor_users_<%= view %>_view"
+                            class="btn btn-outline-secondary d-inline-flex align-items-center <%= 'active' if users_view == view %>"
+                            title="<%= tip %>" aria-label="<%= tip %>" aria-pressed="<%= users_view == view %>"
+                            data-bs-toggle="tooltip" data-view="<%= view %>"
+                            data-investor-users-view-target="button" data-action="investor-users-view#show">
+                        <i class="ti <%= icon %>"></i>
+                    </button>
+                <% end %>
+            </div>
+        <% end %>
 
         <% if investor %>
             <%= link_to new_investor_access_path(
@@ -45,8 +69,55 @@
 
 
 
-<div class="table-responsive">
+<% if switchable %>
+    <%# Load once: the three views iterate the same users (and the empty checks below read the loaded records) %>
+    <% investor_accesses = investor_accesses.load %>
 
-    <%= render "/investor_accesses/table", investor_accesses: investor_accesses %>
+    <%# The New / Edit form loads here, above whichever view is showing (create/update turbo streams replace it) %>
+    <%= turbo_frame_tag "new_investor_access" do %>
+    <% end %>
+
+    <%# One header for the three views, so cards, rows and grid list the same columns %>
+    <% header = investor_access_table_header(records: investor_accesses, on_investor_page: true) %>
+
+    <%# Cards: 3 per row. Each card is _card, id card_investor_access_<id> %>
+    <div id="investor_users_cards" class="row <%= 'd-none' unless users_view == 'cards' %>"
+         data-investor-users-view-target="pane" data-view="cards">
+        <%# No users yet: a hint (create.turbo_stream removes it when the first user is added) %>
+        <% if investor_accesses.none? %>
+            <p id="investor_users_cards_empty" class="col-12 text-muted">
+                <i class="ti ti-users"></i> No users yet. Click New <%= label %> or Upload <%= label %> to add them.
+            </p>
+        <% end %>
+        <% investor_accesses.each do |investor_access| %>
+            <%= render "/investor_accesses/card", investor_access:, investor_id: investor.id, columns: header.columns %>
+        <% end %>
+    </div>
+
+    <%# Rows: one full-width row per user. Each is _wide_row, id wide_investor_access_<id> %>
+    <div id="investor_users_rows" class="<%= 'd-none' unless users_view == 'rows' %>"
+         data-investor-users-view-target="pane" data-view="rows">
+        <% if investor_accesses.none? %>
+            <p id="investor_users_rows_empty" class="text-muted">
+                <i class="ti ti-users"></i> No users yet. Click New <%= label %> or Upload <%= label %> to add them.
+            </p>
+        <% end %>
+        <% investor_accesses.each do |investor_access| %>
+            <%= render "/investor_accesses/wide_row", investor_access:, investor_id: investor.id, columns: header.columns %>
+        <% end %>
+    </div>
+
+    <%# Grid: today's table (rows id investor_access_<id>) %>
+    <div class="table-responsive <%= 'd-none' unless users_view == 'grid' %>"
+         data-investor-users-view-target="pane" data-view="grid">
+        <%= render "/investor_accesses/table", investor_accesses: investor_accesses, header:, form_frame: false %>
+    </div>
+<% else %>
+    <div class="table-responsive">
+
+        <%= render "/investor_accesses/table", investor_accesses: investor_accesses %>
+
+    </div>
+<% end %>
 
 </div>
