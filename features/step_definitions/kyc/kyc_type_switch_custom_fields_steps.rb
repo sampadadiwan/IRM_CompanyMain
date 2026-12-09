@@ -5,7 +5,8 @@
 # ("GIFT", "SEBI") for the extra ones. param_key is the form's param prefix for that type (individual_kyc[...]).
 def create_kyc_switch_form(key, kyc_type_label, tag, field)
   form_type_name = "#{kyc_type_label.delete(' ')}Kyc"
-  form_type = FormType.create!(entity: @entity, name: form_type_name, tag:)
+  # A new entity may already have its Default KYC form types (tag is unique per entity + name): reuse them
+  form_type = FormType.find_or_create_by!(entity: @entity, name: form_type_name, tag:)
   form_type.form_custom_fields.create!(name: field, label: field.humanize, field_type: "TextField",
                                        required: false, step: FormCustomField.steps[:one], position: 1)
   @kyc_switch_forms ||= {}
