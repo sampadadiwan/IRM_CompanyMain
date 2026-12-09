@@ -425,3 +425,52 @@ Given('the entity has a persisted {word} FCF named {string} for {string} shown w
     validation_rules: fcv_parse_rules(rules)
   )
 end
+
+# ── WIZ-*: the Fund wizard ─────────────────────────────────────────────────────────────────────────────────────
+
+Given('the entity has a persisted {word} FCF named {string} for {string} on step {string} with validation_rules {string}') do |field_type, name, class_name, step, rules|
+  form_type = fcv_form_type(class_name)
+  form_type.form_custom_fields.create!(
+    name: FormCustomField.to_name(name), label: name, field_type:, step:,
+    position: form_type.form_custom_fields.count + 1, validation_rules: fcv_parse_rules(rules)
+  )
+end
+
+When('I start a new fund named {string}') do |name|
+  visit(new_fund_path)
+  fill_in("fund_name", with: name)
+end
+
+When('I type {string} into the fund\'s custom field {string}') do |value, field_name|
+  find("#fund_properties_#{field_name}").fill_in(with: value)
+end
+
+When('I press Next on the fund wizard') do
+  find(".setup-content", visible: true).find(".nextBtn").click
+end
+
+When('I close the wizard\'s error popup') do
+  within("#validationErrorModal") { click_on("Close") }
+  expect(page).to have_no_css("#validationErrorModal.show")
+end
+
+Then('the fund\'s custom field {string} shows {string}') do |field_name, message|
+  group = find("#fund_properties_#{field_name}", visible: :all).ancestor(".form-group")
+  expect(group).to have_css(".custom-field-error-message", text: message)
+  fcv_expect_red_error("#fund_properties_#{field_name}")
+end
+
+# Step 1 is hidden by now, so the lookup includes hidden elements
+Then('the fund\'s custom field {string} has no message') do |field_name|
+  group = find("#fund_properties_#{field_name}", visible: :all).ancestor(".form-group", visible: :all)
+  expect(group).to have_no_css(".custom-field-error-message", visible: :all)
+end
+
+Then('the fund wizard is still on step {int}') do |step|
+  expect(page).to have_css("#step-#{step}", visible: true)
+end
+
+Then('the fund wizard is on step {int}') do |step|
+  expect(page).to have_css("#step-#{step}", visible: true)
+  expect(page).to have_no_css("#step-#{step - 1}", visible: true)
+end

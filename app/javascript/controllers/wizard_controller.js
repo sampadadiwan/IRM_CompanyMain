@@ -318,6 +318,9 @@ export default class extends Controller {
                     console.log(`Not valid: ${input_id} ${input_type}`);
                     isValid = false;
                     $(jq_input_id).closest(".form-group").addClass("field_with_errors");
+                    // A custom field also gets its message under it ("Code is not a valid pan"): checkValidity()
+                    // fires "invalid", which form_custom_fields_controller turns into the red message (WIZ-X1)
+                    if (input_type != "file") curInputs[i].checkValidity();
                     $(jq_input_id).focus();
                     $('html, body').animate({
                         scrollTop: $(jq_input_id).offset().top - 140
@@ -325,6 +328,8 @@ export default class extends Controller {
 
                 } else {
                     $(jq_input_id).closest(".form-group").removeClass("field_with_errors");
+                    // Now valid: drop the message and red border an earlier Next left
+                    $(jq_input_id).removeClass("is-invalid").closest(".form-group").find(".custom-field-error-message").remove();
                 }
             }
 

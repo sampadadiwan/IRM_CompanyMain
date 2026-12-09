@@ -453,3 +453,22 @@ Feature: FormCustomField Validations
     Then the import saved "1" rows and failed "1"
     And the import's errors include "Investor pan is not a valid pan"
     And only "Investor 1" has an imported KYC
+
+  # ── Wizards with client_side_validations (wizard_controller#validateFields) ──
+
+  # WIZ-X1 / WIZ-H1 — Edge case then happy path: on the Fund wizard, Next stops on a custom field that breaks its
+  # format and says why under the field (before, only a red border and the "Please correct" popup); once corrected,
+  # Next moves on and the message is gone
+  @ui
+  Scenario: A wizard's Next shows the custom field's message and moves on once it is right
+    Given the entity has a persisted TextField FCF named "Code" for "Fund" on step "one" with validation_rules "format=pan"
+    When I start a new fund named "Wizard Fund"
+    And I type "abcde1234f" into the fund's custom field "code"
+    And I press Next on the fund wizard
+    Then the fund's custom field "code" shows "Code is not a valid pan"
+    And the fund wizard is still on step 1
+    When I close the wizard's error popup
+    And I type "ABCDE1234F" into the fund's custom field "code"
+    And I press Next on the fund wizard
+    Then the fund wizard is on step 2
+    And the fund's custom field "code" has no message
