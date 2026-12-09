@@ -66,9 +66,9 @@ Feature: Financial statements on the fund page — Financials ▾ Statements
     When I open Financials ▾ Statements on the fund page
     Then the embedded pages show "Ask a user with edit access"
 
-  # FT6 — Tab bar: Ratios and Statements are grouped under Financials
+  # FT6 — Tab bar: Ratios, Statements and (on firms with units enabled) Units are grouped under Financials
   Scenario: Financials dropdown
     Given Alpha Fund I is set up for financial statements
     And I am logged in as Meera
     When I visit the fund page
-    Then the fund page's "Financials" menu lists "Ratios, Statements"
+    Then the fund page's "Financials" menu lists "Ratios, Statements, Units"
