@@ -2,7 +2,7 @@
 
 # Every form type these scenarios create has one step-one TextField no other form type has. @kyc_switch_forms keys
 # them by the name the steps use: "individual" / "non individual" for the Background's Default form types, the tag
-# ("GIFT", "SEBI") for the extra ones. param_key is the form's param prefix for that type (individual_kyc[...]).
+# ("GIFT", "SEBI") for the extra ones, "shared" for an older generic InvestorKyc form type.
 def create_kyc_switch_form(key, kyc_type_label, tag, field)
   form_type_name = "#{kyc_type_label.delete(' ')}Kyc"
   # A new entity may already have its Default KYC form types (tag is unique per entity + name): reuse them
@@ -10,7 +10,7 @@ def create_kyc_switch_form(key, kyc_type_label, tag, field)
   form_type.form_custom_fields.create!(name: field, label: field.humanize, field_type: "TextField",
                                        required: false, step: FormCustomField.steps[:one], position: 1)
   @kyc_switch_forms ||= {}
-  @kyc_switch_forms[key] = { form_type:, field:, param_key: form_type_name.underscore }
+  @kyc_switch_forms[key] = { form_type:, field: }
 end
 
 def kyc_switch_form(key)
@@ -28,12 +28,38 @@ Given("the entity has another {string} KYC form type tagged {string} with the cu
   create_kyc_switch_form(tag, kyc_type_label, tag, field)
 end
 
+# An older generic form type (name InvestorKyc), from before KYCs were split into Individual / Non Individual
+Given("the entity has an older shared KYC form type with the custom field {string}") do |field|
+  create_kyc_switch_form("shared", "Investor", FormType::DEFAULT_TAG, field)
+end
+
+# An older KYC still on the generic form type
+Given("there is an Individual KYC for the investor on the older shared form type") do
+  @investor_kyc = FactoryBot.create(:investor_kyc, entity: @entity, investor: @investor, kyc_type: "individual",
+                                                   form_type: kyc_switch_form("shared")[:form_type])
+  @investor_kyc.update_column(:type, "IndividualKyc")
+  @investor_kyc = InvestorKyc.find(@investor_kyc.id)
+end
+
+# A firm whose only KYC forms are the Individual one and the older shared one - deletes the Non Individual form
+# type the Background made (and the entity was seeded with). Its field name stays in @kyc_switch_forms, so steps can
+# still check that field is absent.
+Given("the entity has no Non Individual KYC form type") do
+  FormType.where(entity_id: @entity.id, name: "NonIndividualKyc").destroy_all
+end
+
 # Saved as an IndividualKyc with the Individual form type, as a KYC created from the Individual link is
 Given("there is an Individual KYC for the investor on the Individual form type") do
   @investor_kyc = FactoryBot.create(:investor_kyc, entity: @entity, investor: @investor, kyc_type: "individual",
                                                    form_type: kyc_switch_form("individual")[:form_type])
   @investor_kyc.update_column(:type, "IndividualKyc")
   @investor_kyc = InvestorKyc.find(@investor_kyc.id)
+end
+
+# Same, with a value already saved in the Individual form's custom field (json_fields)
+Given("there is an Individual KYC for the investor on the Individual form type with {string} in its custom field") do |value|
+  step "there is an Individual KYC for the investor on the Individual form type"
+  @investor_kyc.update_column(:json_fields, { kyc_switch_form("individual")[:field] => value })
 end
 
 # The New KYC dropdown's per-form-type Individual link (investor_kycs/_index.html.erb)
@@ -43,9 +69,15 @@ When("I open a new KYC for the investor from the Individual link with the Indivi
                               'investor_kyc[form_type_id]': kyc_switch_form("individual")[:form_type].id))
 end
 
-# An LP hand-editing the URL the Form select would build
+# A hand-edited URL like the one the Form select builds (?form_type_id=) - for a form the user may not pick
 When("I visit the investor kyc edit form with the {string} form in the URL") do |key|
   visit(edit_investor_kyc_path(@investor_kyc, form_type_id: kyc_switch_form(key)[:form_type].id))
+end
+
+# A link that repeats the KYC's own type in ?kyc_type= (what the page's URL keeps after a switch). The edit page
+# saves on this GET, so it must not move the KYC off its form when the type did not change
+When("I visit the investor kyc edit form with KYC Type {string} in the URL") do |label|
+  visit(edit_investor_kyc_path(@investor_kyc, kyc_type: InvestorKyc.kyc_types.key(label)))
 end
 
 # Picking a type reloads the page (investor_kycs_controller.js kyc_type_changed); wait for the reloaded select
@@ -64,13 +96,15 @@ end
 
 # The custom field renders as <type>_kyc[properties][<name>] on step 1 of the wizard
 Then("I see the {string} custom field and not the {string} one") do |shown, hidden|
-  shown_form = kyc_switch_form(shown)
-  hidden_field = kyc_switch_form(hidden)[:field]
-  expect(page).to have_field("#{shown_form[:param_key]}[properties][#{shown_form[:field]}]")
-  # Either param prefix: a stale field could keep the old type's prefix or take the new one
-  %w[individual_kyc non_individual_kyc].each do |param_key|
-    expect(page).to have_no_field("#{param_key}[properties][#{hidden_field}]", visible: :all)
-  end
+  # Matched on the name's end: the prefix is the KYC's class (individual_kyc[...] / non_individual_kyc[...]), not the
+  # form type's, and a stale field could carry either
+  expect(page).to have_css("[name$='[properties][#{kyc_switch_form(shown)[:field]}]']")
+  expect(page).to have_no_css("[name$='[properties][#{kyc_switch_form(hidden)[:field]}]']", visible: :all)
+end
+
+# The value shown in that form's custom field on step 1
+Then("the {string} custom field shows {string}") do |key, value|
+  expect(find("[name$='[properties][#{kyc_switch_form(key)[:field]}]']").value).to eq(value)
 end
 
 # The Form select lists the tags in this order, with this one chosen
@@ -94,6 +128,11 @@ end
 
 # Picking a form only reloads the page: nothing is saved until Save
 Then("the KYC is still saved on the {string} form type") do |key|
+  expect(InvestorKyc.find(@investor_kyc.id).form_type).to eq(kyc_switch_form(key)[:form_type])
+end
+
+# After a KYC Type switch back: the GET that switched saved the KYC before the page rendered, so no wait needed
+Then("the KYC is back on the {string} form type") do |key|
   expect(InvestorKyc.find(@investor_kyc.id).form_type).to eq(kyc_switch_form(key)[:form_type])
 end
 

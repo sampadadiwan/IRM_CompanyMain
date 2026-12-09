@@ -94,6 +94,21 @@ module CkycKraErrorHelpers
     @ckyc_kra_kyc = InvestorKyc.where("id > ?", before).order(:id).last || @ckyc_kra_kyc
   end
 
+  # After Next on a new KYC: with KRA on, the lookup shows the KRA result first and the CKYC search waits behind
+  # its Continue to CKYC button; with only CKYC on, Next goes straight to the CKYC search. The same rule as the
+  # controller (InvestorKycsController, entity.permissions.enable_kra?), read from the firm's settings rather than
+  # by looking for the button for 2 s: under load the KRA page came later, the click was skipped without a word
+  # and the next step failed on the OTP page. The entity is read fresh - a scenario may switch KRA after the KYC
+  # was loaded.
+  def continue_to_ckyc_after_kra
+    return unless Entity.find(@ckyc_kra_kyc.entity_id).permissions.enable_kra?
+
+    # Waits the usual Capybara time for the KRA page. With no usable mobile the button is disabled ("Go back and
+    # add it"), and those scenarios expect no click - so find it disabled or not, and click only an enabled one
+    button = find_button("Continue to CKYC", disabled: :all)
+    button.click unless button.disabled?
+  end
+
   # On the OTP page of the scenario's KYC (a GET re-shows a pending OTP without sending another, E6)
   def on_ckyc_otp_page
     visit fetch_ckyc_data_investor_kyc_path(@ckyc_kra_kyc, phone: ckyc_row&.phone) unless page.has_field?("otp", wait: 5)
@@ -166,7 +181,7 @@ end
 
 When('I start a CKYC fetch with mobile {string}') do |phone|
   look_up_kyc_in_browser(phone:)
-  click_on "Continue to CKYC" if page.has_button?("Continue to CKYC", wait: 2) || page.has_link?("Continue to CKYC", wait: 0)
+  continue_to_ckyc_after_kra
 end
 
 Given('a CKYC fetch has sent an OTP to {string}') do |phone|
@@ -179,8 +194,7 @@ end
 # New KYC → Next (KRA) → Continue to CKYC: the CKYC search, which sends the OTP
 When('I start a CKYC fetch') do
   look_up_kyc_in_browser
-  # with KRA on, Next shows the KRA result first; with only CKYC on it goes straight to the CKYC search
-  click_on "Continue to CKYC" if page.has_button?("Continue to CKYC", wait: 2) || page.has_link?("Continue to CKYC", wait: 0)
+  continue_to_ckyc_after_kra
 end
 
 Given('a CKYC fetch has sent an OTP to the investor') do
