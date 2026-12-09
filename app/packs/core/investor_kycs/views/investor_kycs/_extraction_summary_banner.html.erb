@@ -1,6 +1,7 @@
 <%# Summary banner showing extraction result counts (total, invalid docs, mismatches, warnings).
-    Rendered at the top of the KYC form after doc-first extraction has run.
-    Locals: extraction_results (Array<Hash>) %>
+    Rendered at the top of the KYC form when extraction results exist.
+    Includes a Re-extract button so users can re-run extraction after replacing documents.
+    Locals: extraction_results (Array<Hash>), investor_kyc (InvestorKyc) %>
 <% if extraction_results.present? %>
   <%
     # Separate extraction results from validation-only entries (no target_field)
@@ -59,6 +60,22 @@
             <% end %>
             Please review each field before submitting.
           </div>
+        </div>
+      <% end %>
+      <%# Re-extract button: allows re-running extraction after replacing documents.
+          Uses the existing extract_docs_data action (POST) with confirmation.
+          Only shown when the user has permission to re-extract. %>
+      <%# Re-extract button: hidden once KYC is verified to prevent overwriting reviewed data %>
+      <% if local_assigns[:investor_kyc] && !investor_kyc.verified && policy(investor_kyc).extract_docs_data? %>
+        <div class="text-center mt-2">
+          <%= button_to extract_docs_data_investor_kyc_path(investor_kyc, signed_id: params[:signed_id]),
+                        method: :post,
+                        class: "btn btn-sm btn-outline-primary",
+                        data: { turbo: false, action: "click->confirm#popup", method: "post",
+                               msg: "This will re-run document extraction for this KYC. Existing extracted values will be updated per the overwrite mode setting. Proceed?" },
+                        title: "Re-run document extraction" do %>
+            <i class="ti ti-refresh me-1"></i> Re-extract from Documents
+          <% end %>
         </div>
       <% end %>
     </div>

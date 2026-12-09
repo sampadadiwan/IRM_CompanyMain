@@ -120,20 +120,21 @@
               <% end %>
             </div>
 
+            <%# Document column removed — the doc_label is implicit from the
+                per-document page card header; no need for a redundant dropdown. %>
             <table class="table table-bordered mb-0">
               <thead>
                 <tr>
                   <th style="width:30px;">#</th>
-                  <th style="width:22%;">Document</th>
                   <th>Extraction Prompt</th>
-                  <th style="width:18%;">Target Field</th>
+                  <th style="width:22%;">Target Field</th>
                   <th style="width:50px;"></th>
                 </tr>
               </thead>
               <tbody data-rules-body>
                 <% if doc_rules.empty? %>
                   <tr data-empty-row>
-                    <td colspan="5" class="text-muted text-center py-3">
+                    <td colspan="4" class="text-muted text-center py-3">
                       No rules configured for this document. Click "+ Add Rule" above.
                     </td>
                   </tr>
@@ -143,16 +144,6 @@
                   <% freshness_checked = [true, "true"].include?(rule["check_freshness"]) %>
                   <tr data-rule-row>
                     <td class="text-center text-muted" data-rule-number><%= rule_idx + 1 %>.</td>
-                    <td>
-                      <select class="form-control form-control-sm"
-                              data-field="doc_label"
-                              data-action="change->kyc-doc-extractor-config#syncConfig">
-                        <option value="">— Select document —</option>
-                        <% all_doc_options.each do |doc_opt| %>
-                          <option value="<%= doc_opt %>" <%= "selected" if rule["doc_label"] == doc_opt %>><%= doc_opt %></option>
-                        <% end %>
-                      </select>
-                    </td>
                     <td>
                       <textarea class="form-control form-control-sm" rows="2"
                                 placeholder="e.g. Extract the PAN number from this document. Reply with just the value."
@@ -175,7 +166,7 @@
                   </tr>
                   <%# Cross-Verify sub-row — help text below checkbox label %>
                   <tr data-xv-row>
-                    <td colspan="5" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+                    <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
                       <div class="d-flex align-items-center gap-2">
                         <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
                           <input type="checkbox" data-field="cross_verify_enabled"
@@ -207,7 +198,7 @@
                   </tr>
                   <%# Doc Age Limit sub-row — help text below checkbox label %>
                   <tr data-freshness-row>
-                    <td colspan="5" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+                    <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
                       <div class="d-flex align-items-center gap-2">
                         <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
                           <input type="checkbox" data-field="check_freshness"
@@ -240,19 +231,11 @@
     </div>
 
     <%# Template for cloning new rows via Stimulus addRule action %>
+    <%# Template for cloning new rows — Document column removed; doc_label
+        is set from the page's data-doc-label attribute by Stimulus. %>
     <template id="<%= template_id %>">
       <tr data-rule-row>
         <td class="text-center text-muted" data-rule-number></td>
-        <td>
-          <select class="form-control form-control-sm"
-                  data-field="doc_label"
-                  data-action="change->kyc-doc-extractor-config#syncConfig">
-            <option value="">— Select document —</option>
-            <% all_doc_options.each do |doc_opt| %>
-              <option value="<%= doc_opt %>"><%= doc_opt %></option>
-            <% end %>
-          </select>
-        </td>
         <td>
           <textarea class="form-control form-control-sm" rows="2"
                     placeholder="e.g. Extract the PAN number from this document. Reply with just the value."
@@ -273,7 +256,7 @@
       </tr>
       <%# Cross-Verify sub-row template — help text below checkbox %>
       <tr data-xv-row>
-        <td colspan="5" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+        <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
           <div class="d-flex align-items-center gap-2">
             <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
               <input type="checkbox" data-field="cross_verify_enabled"
@@ -303,7 +286,7 @@
       </tr>
       <%# Doc Age Limit sub-row template — help text below checkbox %>
       <tr data-freshness-row>
-        <td colspan="5" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+        <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
           <div class="d-flex align-items-center gap-2">
             <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
               <input type="checkbox" data-field="check_freshness"

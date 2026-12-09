@@ -1,10 +1,21 @@
+<%# Renders each custom field for a form type, with optional extraction indicator badges.
+    Locals: model, form, required, struct, fields, extraction_results (optional Array<Hash>) %>
 <div data-controller="form-custom-fields">
+    <% er = local_assigns[:extraction_results] %>
     <%= form.fields_for :properties, struct  do |builder| %>
         <% fields.each do |field| %>
             <!-- Override the required attribute of the field if passed in -->
             <% field.required = required if required == false %>
-            <%= render "form_custom_fields/#{field.field_type.underscore}", model:,
-                        field: field, f: builder, struct: struct if field.show_to_user(current_user) %>
+            <% if field.show_to_user(current_user) %>
+              <%= render "form_custom_fields/#{field.field_type.underscore}", model:,
+                          field: field, f: builder, struct: struct %>
+              <%# Extraction indicator badge for fields populated by doc extractor %>
+              <% if er.present? && er.any? { |r| r["target_field"] == field.name } %>
+                <div style="margin-top: -0.75rem; margin-bottom: 0.5rem;">
+                  <%= render "investor_kycs/extraction_indicator", field_name: field.name, extraction_results: er %>
+                </div>
+              <% end %>
+            <% end %>
         <% end %>
     <% end %>
 

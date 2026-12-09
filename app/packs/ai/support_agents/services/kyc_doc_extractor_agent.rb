@@ -276,7 +276,10 @@ class KycDocExtractorAgent < SupportAgentService
         doc_rules.each do |rule|
           tf = rule["target_field"].to_s.strip
           xv_value = xv_extracted[tf].to_s.strip
+          # Use freshly-extracted value when available; fall back to the existing KYC field value
+          # for fields skipped this run (blank_only mode already has a value from a prior extraction).
           primary_value = ctx[:extracted_data].dig(tf, :value).to_s.strip
+          primary_value = read_field(investor_kyc, tf).to_s.strip if primary_value.blank?
 
           match = normalize_for_comparison(primary_value) == normalize_for_comparison(xv_value)
           status = match ? "verified" : "mismatch"
@@ -383,7 +386,7 @@ class KycDocExtractorAgent < SupportAgentService
   # @param freshness_results [Hash] from check_freshness, keyed by doc_label
   # @param validation_results [Hash] from validation step, keyed by doc_label
   def store_extraction_results(investor_kyc, extracted_data, xv_results, freshness_results, validation_results = {})
-    return if extracted_data.empty? && validation_results.empty?
+    return if extracted_data.empty? && validation_results.empty? && xv_results.empty? && freshness_results.empty?
 
     results = extracted_data.map do |target_field, data|
       entry = {
@@ -440,8 +443,44 @@ class KycDocExtractorAgent < SupportAgentService
       }
     end
 
+    # Merge new results with existing ones — re-extracted fields update their entry,
+    # previously-extracted fields that were skipped this run (blank_only mode) retain their prior result.
+    # For skipped fields with XV/freshness results, update the existing entry in-place rather than replacing it.
     investor_kyc.json_fields ||= {}
-    investor_kyc.json_fields["extraction_results"] = results
+    existing = investor_kyc.json_fields["extraction_results"] || []
+    existing_by_field = existing.index_by { |r| r["target_field"] }
+    results.each { |r| existing_by_field[r["target_field"]] = r }
+
+    # Apply XV results to prior-run entries for fields skipped this run (blank_only mode)
+    new_fields = results.map { |r| r["target_field"] }.compact
+    xv_results.each do |target_field, xv|
+      next if new_fields.include?(target_field)
+      next unless existing_by_field[target_field]
+
+      existing_by_field[target_field].merge!(
+        "status" => xv[:status],
+        "cross_verify_doc" => xv[:cross_verify_doc],
+        "cross_verify_value" => xv[:cross_verify_value],
+        "extracted_at" => Time.current.iso8601
+      )
+    end
+
+    # Apply freshness results to prior-run entries for fields skipped this run
+    freshness_results.each do |doc_label, fr|
+      existing_by_field.each_value do |entry|
+        next if new_fields.include?(entry["target_field"])
+        next unless entry["primary_doc"] == doc_label
+
+        entry.merge!(
+          "freshness_status" => fr[:freshness_status],
+          "document_age_months" => fr[:document_age_months],
+          "max_age_months" => fr[:max_age_months],
+          "freshness_note" => fr[:freshness_note]
+        )
+      end
+    end
+
+    investor_kyc.json_fields["extraction_results"] = existing_by_field.values
     investor_kyc.json_fields_will_change!
   end
 
@@ -515,6 +554,7 @@ class KycDocExtractorAgent < SupportAgentService
     raw     = llm.ask(prompt, with: [doc.file.url])
     content = extract_plain_text(raw)
     content = content.sub(/\A```(?:json)?/i, "").sub(/```$/, "").strip
+    Rails.logger.info("[KycDocExtractorAgent] LLM response for '#{doc_label || 'extraction'}': #{content}")
     JSON.parse(content)
   end
 

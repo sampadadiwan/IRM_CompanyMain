@@ -29,7 +29,7 @@
 |---|---|---|---|
 | `app/packs/ai/support_agents/services/kyc_doc_extractor_agent.rb` | Modify | ②③④⑤ | Add `cross_verify_fields`, `check_freshness`, `store_extraction_results` methods; modify `extract_and_populate` to call them |
 | `app/packs/ai/support_agents/views/support_agents/_kyc_doc_extractor_config.html.erb` | Modify | ① | Add X-V and Freshness columns with sub-rows |
-| `app/javascript/controllers/kyc_doc_extractor_config_controller.js` | Modify | ① | Add `toggleCrossVerify`, `toggleFreshness` actions; extend `syncConfig` for new keys |
+| `app/javascript/controllers/kyc_doc_extractor_config_controller.js` | Modify | ① | Add `toggleCrossVerify`, `toggleFreshness` actions; extend `syncConfig` to derive `doc_label` from `[data-doc-page]` attribute instead of per-row dropdown; add pagination actions |
 | `app/packs/core/investor_kycs/views/investor_kycs/_extraction_indicator.html.erb` | New | ⑥ | Badge + tooltip partial |
 | `app/packs/core/investor_kycs/views/investor_kycs/_extraction_summary_banner.html.erb` | New | ⑥ | Summary banner partial |
 | `app/packs/core/investor_kycs/views/investor_kycs/_form.html.erb` | Modify | ⑥ | Render indicator partials after form fields; render summary banner |

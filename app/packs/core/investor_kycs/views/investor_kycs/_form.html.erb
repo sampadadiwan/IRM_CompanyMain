@@ -88,6 +88,32 @@
   </div>
 <% end %>
 
+<%# Extraction results for inline indicators — loaded once and reused by indicator partials %>
+<% extraction_results = investor_kyc.extraction_results %>
+
+<%# Extraction summary banner + re-extract button rendered OUTSIDE the form_with to avoid
+    nested <form> issues — button_to inside form_with causes CSRF token conflicts %>
+<div class="row justify-content-md-center">
+  <% if extraction_results.present? %>
+    <%= render "investor_kycs/extraction_summary_banner",
+               extraction_results: extraction_results,
+               investor_kyc: investor_kyc %>
+  <% elsif params[:doc_first_done].present? %>
+    <%# Fallback for doc-first redirect when no extraction results were stored %>
+    <div class="col-12 mb-3">
+      <div class="col-md-6 mx-auto">
+        <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
+          <i class="ti ti-check fs-5"></i>
+          <div>
+            <strong>Fields pre-filled from your documents.</strong>
+            Please review each field, correct anything that looks wrong, and complete any remaining fields before submitting.
+          </div>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>
+
 <%= form_with(model: investor_kyc, validate: is_investor, class: "wizard_form row justify-content-md-center") do |form| %>
   <% if via_signed_id %>
     <input type="hidden" name="signed_id" value="<%= params[:signed_id] %>">
@@ -102,29 +128,6 @@
         <% end %>
       </ul>
     </div>
-  <% end %>
-
-
-  <%# Extraction results for inline indicators — loaded once and reused by indicator partials %>
-  <% extraction_results = investor_kyc.extraction_results %>
-
-  <%# Banner shown after doc-first extraction ran — shows summary with mismatch/warning counts %>
-  <% if params[:doc_first_done].present? %>
-    <% if extraction_results.present? %>
-      <%= render "investor_kycs/extraction_summary_banner", extraction_results: extraction_results %>
-    <% else %>
-      <div class="col-12 mb-3">
-        <div class="col-md-6 mx-auto">
-          <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
-            <i class="ti ti-check fs-5"></i>
-            <div>
-              <strong>Fields pre-filled from your documents.</strong>
-              Please review each field, correct anything that looks wrong, and complete any remaining fields before submitting.
-            </div>
-          </div>
-        </div>
-      </div>
-    <% end %>
   <% end %>
 
   <div class="col-md-6 setup-content" id="step-1">
@@ -253,6 +256,8 @@
             <div class="form-group">
               <% label = investor_kyc.kyc_type == "individual" ? "Date Of Birth" : "Date Of Incorporation" %>
               <%= form.label :date_of_birth, label %>
+              <%# Extraction indicator for birth_date field %>
+              <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "birth_date", extraction_results: extraction_results %><% end %>
               <%= form.date_field :birth_date, class: "form-control" %>
             </div>
 
@@ -276,7 +281,7 @@
               </div>
             <% end %>
 
-            <%= custom_form_fields(investor_kyc, form, step: :one, required: is_investor) %>
+            <%= custom_form_fields(investor_kyc, form, step: :one, required: is_investor, extraction_results: extraction_results) %>
 
             <div class="d-flex gap-2 flex-wrap mt-2">
               <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %><i class="ti ti-arrow-right ms-1"></i></button>
@@ -320,6 +325,8 @@
 
           <div class="form-group">
               <%= form.label :correspondence_address %>
+              <%# Extraction indicator for correspondence address %>
+              <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "corr_address", extraction_results: extraction_results %><% end %>
               <%= form.text_area :corr_address, class: "form-control",
                     data: { address_sync_target: "corrAddress", action: "input->address-sync#markAsChanged" } %>
               <small class="form-text text-muted">Please edit Correspondence Address if it is different from Permanent Address.</small>
@@ -334,12 +341,16 @@
 
           <div class="form-group">
             <%= form.label :bank_name, "Bank Name" %>
+            <%# Extraction indicator for bank name %>
+            <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_name", extraction_results: extraction_results %><% end %>
             <%= form.text_field :bank_name, class: "form-control", maxlength: 100  %>
             <small class="form-text text-muted">  <%= sys_t('investor_kyc.bank_instructions') %></small>
           </div>
 
           <div class="form-group">
             <%= form.label :bank_branch, "Branch Name" %>
+            <%# Extraction indicator for bank branch %>
+            <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_branch", extraction_results: extraction_results %><% end %>
             <%= form.text_field :bank_branch, class: "form-control", maxlength: 255  %>
           </div>
 
@@ -351,6 +362,8 @@
 
           <div class="form-group">
             <%= form.label :bank_account_type, "Account Type" %>
+            <%# Extraction indicator for bank account type %>
+            <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_account_type", extraction_results: extraction_results %><% end %>
             <%= form.select :bank_account_type, account_types, {}, class: "form-control", maxlength: 40  %>
           </div>
 
@@ -378,7 +391,7 @@
           <% end %>
 
 
-          <%= custom_form_fields(investor_kyc, form, step: :two, required: is_investor) %>
+          <%= custom_form_fields(investor_kyc, form, step: :two, required: is_investor, extraction_results: extraction_results) %>
 
           <%# M14 E11, E44 (design card ⑦) — the box only for those allowed to tick it: a KYC approver of this firm who
               did not make an awaiting bank change. Anyone else's tick is dropped by the policy anyway. %>
@@ -433,7 +446,7 @@
 
           <%# Pin to step: :end — without a step, custom_form_fields renders fields from every step, so step 1/2 fields %>
           <%# would render again here and their blank copies would overwrite the user's step 1/2 edits on save %>
-          <%= custom_form_fields(investor_kyc, form, step: :end, required: is_investor) %>
+          <%= custom_form_fields(investor_kyc, form, step: :end, required: is_investor, extraction_results: extraction_results) %>
 
           <% unless current_user&.curr_role == "investor" || params[:signed_id].present? %>
             <div class="form-group">
@@ -461,7 +474,8 @@
 
 
           <div class="form-group d-flex gap-2 flex-wrap">
-            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+            <%# D11 — Previous button for backward navigation between wizard steps %>
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-chevron-left me-1"></i>Previous</button>
             <%# Show "Next" if there are extra dynamic steps or a regulatory step after this %>
             <% if extra_step_numbers.any? || show_regulatory_step %>
               <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %><i class="ti ti-arrow-right ms-1"></i></button>
@@ -495,10 +509,11 @@
         <div class="card-header"> KYC Details </div>
         <div class="card-body">
 
-          <%= custom_form_fields(investor_kyc, form, step: step_num, required: is_investor) %>
+          <%= custom_form_fields(investor_kyc, form, step: step_num, required: is_investor, extraction_results: extraction_results) %>
 
           <div class="form-group d-flex gap-2 flex-wrap">
-            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+            <%# D11 — Previous button for backward navigation between wizard steps %>
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-chevron-left me-1"></i>Previous</button>
             <%# Show "Next" unless this is the last extra step with no regulatory step following %>
             <% if !is_last_extra || show_regulatory_step %>
               <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %><i class="ti ti-arrow-right ms-1"></i></button>
@@ -535,13 +550,14 @@
             <% reg_envs = regulatory_custom_fields.pluck(:reg_env).uniq
             reg_envs.each do |reg_env| %>
 
-              <%= custom_form_fields(investor_kyc, form, custom_fields: regulatory_custom_fields.for_env(reg_env)) %>
+              <%= custom_form_fields(investor_kyc, form, custom_fields: regulatory_custom_fields.for_env(reg_env), extraction_results: extraction_results) %>
 
               <% end %>
           <% end %>
 
           <div class="form-group d-flex gap-2 flex-wrap">
-            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
+            <%# D11 — Previous button for backward navigation between wizard steps %>
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-chevron-left me-1"></i>Previous</button>
             <% if show_investor_btns %>
               <%= form.button "Save Draft",
                 type: "button",

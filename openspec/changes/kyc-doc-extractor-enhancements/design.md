@@ -390,7 +390,10 @@ stateDiagram-v2
 | D5 | One LLM call per document, not per rule | Rules sharing a doc are batched — the existing `extract_and_populate` pattern |
 | D6 | Cross-verify batched by cross-verify doc | Multiple rules cross-verifying against the same doc share one LLM call |
 | D7 | Validation combined with extraction | Zero additional LLM calls — validation added to the extraction prompt, not a separate call |
-| D8 | Per-document paginated config UI | Same per-rule layout (Document | Prompt | Target | XV sub-row | Freshness sub-row) but paginated by document with Previous/Next navigation; scales to 40+ rules across 10 documents without a wall of content |
+| D8 | Per-document paginated config UI | Per-rule layout (Prompt | Target | XV sub-row | Freshness sub-row) paginated by document with Previous/Next navigation; scales to 40+ rules across 10 documents without a wall of content |
+| D9 | No Document dropdown in rule rows | The document context is implicit from the per-document page card header — a per-row dropdown was redundant and confusing (user could select a different document than the page they're on) |
+| D10 | Re-extract button on banner + show page (unverified only) | After the initial doc-first extraction, there was no way to re-run extraction when documents are replaced. The existing `extract_docs_data` controller action was a dead endpoint with no UI trigger. Added in two places: (1) the extraction summary banner on the edit form, and (2) the KYC Actions dropdown on the show page. Both are gated to unverified KYCs only — once a KYC is verified, re-extraction is blocked to prevent overwriting reviewed data. |
+| D11 | Previous button on KYC form wizard steps | The KYC edit form wizard only had a "Next" button — users could not navigate backward between steps (Identity → Address & Bank → Documents & Other). The wizard controller already supported `.prevBtn` class but the buttons were never rendered. Added "Previous" buttons on steps 2+ so users can move back and forth. No validation on back navigation (the step being left already passed validation to reach it). |
 
 #### D1: Results in json_fields
 
@@ -444,7 +447,7 @@ stateDiagram-v2
 |---|---|
 | Can an admin configure cross-verify without extraction? | No — cross-verify is an extension of an extraction rule. You need a primary extraction rule to cross-verify. |
 | What if the same target_field has two rules (different docs)? | target_field must be unique per form type (existing validation). The admin chooses one primary doc per field. |
-| Does re-extraction keep old results for fields NOT in the new run? | No — re-extraction replaces the entire `extraction_results` key. This prevents stale indicators from persisting. |
+| Does re-extraction keep old results for fields NOT in the new run? | Yes — re-extraction merges with existing results. Fields that are re-extracted get updated entries; fields that were skipped (e.g., blank_only mode, already has a value) retain their prior extraction metadata. This preserves indicator badges for all previously-extracted fields even when re-running in blank_only mode. In "always" overwrite mode, all fields are re-extracted so the merge is effectively a full replace. |
 
 ---
 
@@ -471,13 +474,13 @@ The new layout adds **pagination by document** — one page per known document (
 │  📄 Upload Tax ID           [◀ Previous] Doc 1 of 5 [Next ▶]│
 │  2 rules configured                                          │
 │  ┌──────────────────────────────────────────────────────────┐ │
-│  │  #  │ Document     │ Extraction Prompt     │ Target │ [×] │ │
-│  │  1. │ Upload Tax ID│ Extract the PAN...    │ PAN    │     │ │
+│  │  #  │ Extraction Prompt             │ Target Field │ [×] │ │
+│  │  1. │ Extract the PAN number...     │ PAN          │     │ │
 │  │  ☐ Cross-Verify — compare with another doc   [CML ▼]     │ │
 │  │    [Extract PAN from this CML document...               ] │ │
 │  │  ☐ Doc Age Limit — max document age          [6] mo.      │ │
 │  │───────────────────────────────────────────────────────────│ │
-│  │  2. │ Upload Tax ID│ Extract the full...   │ name   │     │ │
+│  │  2. │ Extract the full name...      │ full_name    │     │ │
 │  │  ☐ Cross-Verify — compare with another doc                │ │
 │  │  ☐ Doc Age Limit — max document age                       │ │
 │  └──────────────────────────────────────────────────────────┘ │
@@ -488,22 +491,21 @@ Key differences from old layout:
 - **Pagination by document** — one page per known document, Previous/Next buttons navigate (inline with document heading). Only one page visible at a time — no wall of content.
 - **Page title** — each page shows the document name as heading with rule count.
 - **Rule numbering** — each rule within a document page is numbered sequentially (1., 2., 3., ...). Numbers update dynamically when rules are added or removed.
-- **Same per-rule design** — each rule row has: # | Document dropdown | Extraction Prompt | Target Field | [×], with Cross-Verify and Doc Age Limit sub-rows below.
+- **No Document dropdown** — the document context is implicit from the page card header (D9). Each rule row has: # | Extraction Prompt | Target Field | [×], with Cross-Verify and Doc Age Limit sub-rows below.
 - **Inline help text** — Cross-Verify and Doc Age Limit sub-rows show help text inline next to the checkbox label (e.g., "Cross-Verify — compare with another doc"), not on a separate line below. Saves vertical space.
 - **Cross-verify is per-rule opt-in** — checkbox below each rule row. When checked, reveals XV doc dropdown + XV prompt textarea. This is opt-in because each XV doc group costs an additional LLM call.
 - **Cross-verify prompt textarea** — wider textarea (rows="2") for the XV extraction prompt, spanning full width of the sub-row. The admin can specify a different prompt for extraction from the XV document. Falls back to the extraction prompt if left blank.
 - **Freshness is per-rule** — Doc Age Limit checkbox + max_age_months input, with help text inline next to the checkbox.
-- **"+ Add Rule"** adds a new rule to the currently visible document page (pre-selects the page's document).
+- **"+ Add Rule"** adds a new rule to the currently visible document page (doc_label is set from the page's data attribute).
 
 **Top-level settings (above the document pages):**
 - Overwrite Mode dropdown (existing)
 - Validate Documents checkbox (new)
 
 **Changes to Stimulus controller:**
-- `syncConfig()` reads rule rows from all document pages (not just visible), producing the same `extraction_rules` JSON shape (backward compatible)
+- `syncConfig()` reads rule rows from all document pages (not just visible), deriving `doc_label` from each row's containing `[data-doc-page]` element's `data-doc-label` attribute (not from a per-row dropdown). Produces the same `extraction_rules` JSON shape (backward compatible).
 - New target: `docsContainer` replaces `rulesBody` — holds `[data-doc-page]` elements with pagination
-- Actions: `addRule` (appends to current page, pre-selects document), `removeRule`, `toggleCrossVerify`, `toggleFreshness`, `prevDocument`, `nextDocument`
-- `addRule` pre-selects the current page's document label in the new rule's dropdown
+- Actions: `addRule` (appends to current page), `removeRule`, `toggleCrossVerify`, `toggleFreshness`, `prevDocument`, `nextDocument`
 
 **Top-level config keys (in `SupportAgent.json_fields`):**
 
@@ -664,7 +666,7 @@ Reply strictly in JSON:
 **Storage:**
 - `investor_kyc.json_fields["extraction_results"] = results_array`
 - Saved with `validate: false` (same as existing extraction writes)
-- Entire key is replaced on re-extraction — no merging with previous results
+- On re-extraction, new results are **merged** with existing ones: re-extracted fields update their entry, skipped fields (blank_only mode) retain their prior result. This ensures indicator badges persist for all previously-extracted fields.
 
 **FAQ:**
 
@@ -690,7 +692,14 @@ Reply strictly in JSON:
 **Integration points on `_form.html.erb`:**
 - After each `form.text_field` / `form.text_area` call, render `<%= render 'extraction_indicator', field_name: 'PAN', extraction_results: @extraction_results %>`
 - For custom fields: the `custom_form_fields` helper needs a hook to render indicators per field — either extend the helper or render indicators in a wrapper
-- Summary banner: rendered once at top of form from the full results array
+- Summary banner: rendered whenever `extraction_results` are present (not just on the initial `doc_first_done` redirect) — this ensures the banner and re-extract button are always visible after extraction
+
+**Re-extract button (D10):**
+- Placed on `_extraction_summary_banner.html.erb` below the counts
+- Posts to the existing `extract_docs_data` controller action (synchronous inline extraction)
+- Gated by `policy(investor_kyc).extract_docs_data?` — only shown to users who can trigger extraction
+- Uses `confirm#popup` confirmation to prevent accidental re-runs
+- After extraction, the action redirects back to the edit form with a notice showing extracted/skipped/unread counts
 
 **Stimulus controller: `extraction_indicator_controller.js`**
 - Targets: `badge`, `tooltip`
@@ -884,7 +893,7 @@ None — this change sends no emails, in-app alerts, or messages.
 | E1 | XV doc not uploaded | IK-2 with PAN Card + CML but no Cancelled Cheque | Extraction runs for R3 | Bank extracted from CML, XV skipped, status "extracted" | Cross-verify: cross-verify doc not uploaded | `kyc_doc_extractor_cross_verify.feature` |
 | E2 | Freshness doc not uploaded | IK-2 with no Address Proof | Extraction runs for R2 | R2 skipped entirely (no primary doc) | — (existing: primary doc missing) | `kyc_doc_extractor_freshness.feature` |
 | E3 | PII in extraction_results | IK-1 after extraction | Dev scrubber runs | PAN and bank values in extraction_results are scrubbed | — (security) | `kyc_doc_extractor_security.feature` |
-| E4 | Re-extraction replaces results | IK-1 after extraction, then doc replaced | Re-extraction runs | Previous extraction_results entirely replaced | Re-extraction replaces previous results | `kyc_doc_extractor_cross_verify.feature` |
+| E4 | Re-extraction merges results | IK-1 after extraction, then doc replaced | Re-extraction runs | Re-extracted fields updated, skipped fields retain prior results | Re-extraction merges with previous results | `kyc_doc_extractor_cross_verify.feature` |
 | E5 | No extraction run | IK-3 with no docs | RM opens edit form | No indicators, no banner, form unchanged | No extraction results exist | `kyc_doc_extractor_indicators.feature` |
 | E6 | LLM returns empty for XV | IK-1, LLM returns null for CML PAN | Extraction runs | PAN XV value null, status "extracted" (not verified, not mismatch) | Cross-verify: LLM returns empty | `kyc_doc_extractor_cross_verify.feature` |
 | E7 | Manual edit after extraction | IK-1, PAN shows 🔴 | RM edits PAN field | Badge stays, tooltip notes "manually edited" | Indicator: RM edits a mismatched field | `kyc_doc_extractor_indicators.feature` |

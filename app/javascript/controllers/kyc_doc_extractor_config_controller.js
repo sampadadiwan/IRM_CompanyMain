@@ -29,11 +29,13 @@ export default class extends Controller {
       const formTypeId = container.dataset.formTypeId
       const rules = []
 
-      // Read rules from all pages within this form type container
+      // Read rules from all pages within this form type container.
+      // doc_label is implicit from the page card — no per-row dropdown needed.
       const ruleRows = container.querySelectorAll("tr[data-rule-row]")
       ruleRows.forEach(row => {
+        const docPage = row.closest("[data-doc-page]")
         const rule = {
-          doc_label:    row.querySelector('[data-field="doc_label"]')?.value?.trim()    || "",
+          doc_label:    docPage?.dataset.docLabel?.trim()                               || "",
           prompt:       row.querySelector('[data-field="prompt"]')?.value?.trim()       || "",
           target_field: row.querySelector('[data-field="target_field"]')?.value?.trim() || ""
         }
@@ -122,7 +124,7 @@ export default class extends Controller {
 
   /**
    * Adds a new rule (with xv-row and freshness-row) to the currently visible
-   * document page. Pre-selects the page's document in the doc_label dropdown.
+   * document page. The doc_label is implicit from the page's data attribute.
    * @param {Event} event - click event from the "+ Add Rule" button
    */
   addRule(event) {
@@ -148,14 +150,6 @@ export default class extends Controller {
     if (emptyRow) emptyRow.remove()
 
     const clone = template.content.cloneNode(true)
-
-    // Pre-select the current page's document in the new rule's doc_label dropdown
-    const docLabel = currentPage.dataset.docLabel || ""
-    if (docLabel) {
-      const docSelect = clone.querySelector('[data-field="doc_label"]')
-      if (docSelect) docSelect.value = docLabel
-    }
-
     tbody.appendChild(clone)
     this.syncConfig()
   }
@@ -185,7 +179,7 @@ export default class extends Controller {
     if (tbody && tbody.querySelectorAll("tr[data-rule-row]").length === 0) {
       const emptyRow = document.createElement("tr")
       emptyRow.setAttribute("data-empty-row", "")
-      emptyRow.innerHTML = `<td colspan="5" class="text-muted text-center py-3">No rules configured for this document. Click "+ Add Rule" above.</td>`
+      emptyRow.innerHTML = `<td colspan="4" class="text-muted text-center py-3">No rules configured for this document. Click "+ Add Rule" above.</td>`
       tbody.appendChild(emptyRow)
     }
 
