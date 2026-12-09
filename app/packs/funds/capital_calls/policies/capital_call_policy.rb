@@ -150,6 +150,11 @@ class CapitalCallPolicy < FundBasePolicy
     run_agent?
   end
 
+  # plaid-bank-feed (E44, E45) — a bank feed row's source deposit: whoever sees the call's reconciliation results
+  def bank_feed_deposit?
+    reconciliation?
+  end
+
   def reassign_reconciliation_deposit?
     run_agent?
   end

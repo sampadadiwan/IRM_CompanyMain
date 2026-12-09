@@ -44,3 +44,9 @@ Feature: Plaid bank feed — who may connect, and whose deposits a run reads
     When the Trust contact asks for a Plaid link token for Alpha Growth Fund I directly
     Then the bank feed request was refused
     And nothing was sent to Plaid
+
+  # S6 — Security: Another fund's deposit asked for by id
+  Scenario: S6 Another fund's deposit asked for by id
+    Given Nova Partners' fund has a kept $250,000 deposit from "SMITH FAMILY TRUST" on 03/12/2026
+    When Dana asks for Nova Partners' deposit on Call #3 directly
+    Then the deposit was not found

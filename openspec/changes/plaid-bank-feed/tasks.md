@@ -48,3 +48,5 @@
 - [x] 5.2 Six simulated accounts; simulated Link shows taken accounts and ticks the first free one; console picks the next fund (E42); Integrations card links to the Simulators tab
 - [x] 5.3 `rake plaid:demo_feed` demo data (E43)
 - [x] 5.4 Run the Plaid features with pcuc until green (features/integrations + match + security: 816 run, the one S5 timing flake fixed and rerun green)
+- [x] 5.5 "View deposit" popup on feed rows and Source link to the connection (E44, E45, S6)
+- [x] 5.6 Run the match and security features with pcuc until green

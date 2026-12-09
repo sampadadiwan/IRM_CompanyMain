@@ -187,6 +187,8 @@ flowchart LR
 | E39 | Feed stopped in the modal | connection Needs reconnecting | open Run Reconciliation | "Use the bank feed" disabled with "Bank feed stopped — reconnect first"; Upload selected | RC: Connection needs reconnecting | match |
 | E40 | No connection in the modal | no connection | open Run Reconciliation | upload only, as today | RC: Fund with no bank connection | match |
 | E43 | Demo deposits for a simulated feed | H1 done | `rake plaid:demo_feed` for Call #3 | one deposit of each kind: Trust exact (recorded), Rivera $25 short (Likely match), Lee half, Harbor Lane (No match), the fund's sweep (Internal); money out and a pending one skipped (2) | RC: Bank feed deposits matched | match |
+| E44 | See where a bank feed row came from | Trust wire read and matched | Dana: results header Source; the Smith row's "View deposit"; "Open connection" | Source links to the connection; popup shows the bank's description, $250,000.00 USD, ****4521, Plaid transaction id, payment reference, read time, Posted; Open connection lands on the connection page | RC: Bank feed deposits matched | match |
+| E45 | Source for a user without connection rights | as E44; Sam (fund-side, not company admin) | Sam opens the tab and "View deposit" | Source is plain text; popup shows the deposit but no Open connection | RC: Bank feed deposits matched | match |
 
 ### Error cases
 
@@ -206,10 +208,11 @@ flowchart LR
 | S3 | Fund-side non-admin direct request | Sam | direct POST create | refused | PL: User without connection rights | sec |
 | S4 | Investor direct request | Trust contact | direct POST link token | refused | PL: Investor | sec |
 | S5 | Webhook flood | connected bank login | 61 forged webhook messages in a minute | 61st answered 429 before any signature check; at most 60 key lookups at Plaid | PL: Unsigned or forged message | sec |
+| S6 | Another fund's deposit asked for by id | Nova Partners' fund has a kept deposit | Dana requests it on Alpha's Call #3 by id | 404; nothing of the deposit shown | RC: Bank feed deposits matched | sec |
 
 ---
 
 ## Coverage
 
-- **H:** H1–H13 (13) · **E:** E1–E43 (43) · **X:** X1–X12 (12) · **S:** S1–S5 (5) — **73 scenarios**.
+- **H:** H1–H13 (13) · **E:** E1–E45 (45) · **X:** X1–X12 (12) · **S:** S1–S6 (6) — **76 scenarios**.
 - Every scenario in both specs appears in at least one row's Spec scenario column.

@@ -170,7 +170,51 @@ When("Dana posts a bank feed run for Call #3 directly") do
                                                   target_id: plaid_call.id, source: "bank_feed" }
 end
 
+# E44, E45 — the row's "View deposit" opens the popup with the deposit as the bank sent it
+When("I view the deposit of the {string} row") do |text|
+  within(results_row(text)) { click_link "View deposit" }
+  expect(page).to have_css("#bank_feed_deposit_popup.show")
+end
+
+When("I open the connection from the deposit popup") do
+  within("#bank_feed_deposit_popup") { click_link "Open connection" }
+end
+
+# S6 — a deposit of another firm's fund, asked for on this call by id
+When("Dana asks for Nova Partners' deposit on Call #3 directly") do
+  deposit = BankFeedDeposit.find_by!(transaction_id: "txn-nova-1")
+  @plaid_session = plaid_session_for(@dana)
+  @plaid_session.get bank_feed_deposit_capital_call_path(plaid_call, deposit_id: deposit.id)
+  @plaid_response = @plaid_session.response
+end
+
 # ── Then ──────────────────────────────────────────────────────────────────────────────────────────
+
+Then("the deposit popup shows {string}") do |text|
+  within("#bank_feed_deposit_popup") { expect(page).to have_text(text) }
+end
+
+Then("the deposit popup offers no Open connection") do
+  within("#bank_feed_deposit_popup") { expect(page).to have_no_link("Open connection") }
+end
+
+Then("I am on the bank feed's connection page") do
+  expect(page).to have_current_path(integration_connection_path(plaid_connection))
+end
+
+Then("the results' Source links to the bank feed's connection") do
+  expect(page).to have_css("#reconciliation_source_link[href='#{integration_connection_path(plaid_connection)}']")
+end
+
+Then("the results' Source is not a link") do
+  expect(page).to have_css("#reconciliation_source", text: "Bank feed · Chase · ****4521")
+  expect(page).to have_no_css("#reconciliation_source_link")
+end
+
+Then("the deposit was not found") do
+  expect(@plaid_response.status).to eq(404)
+  expect(@plaid_response.body).not_to include("SMITH FAMILY TRUST")
+end
 
 Then("the {string} row shows {string}") do |text, tag|
   expect(results_row(text)).to have_text(tag)

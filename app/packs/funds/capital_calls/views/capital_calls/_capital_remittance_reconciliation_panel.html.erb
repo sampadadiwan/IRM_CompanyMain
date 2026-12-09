@@ -25,6 +25,12 @@
 <%# Folio per matched remittance, one query, so the investor cell can name the folio and link
     to the remittance (a matched deposit is only ever tied to a remittance of THIS call). %>
 <% matched_folios = CapitalRemittance.where(id: deposits.filter_map { |d| d["matched_remittance_id"] }.uniq).pluck(:id, :folio_id).to_h %>
+<%# plaid-bank-feed (E44) — a feed run's rows link to their source deposit (a feed row's "row" is its id); the header's
+    source links to the feed's connection for those who can open it (company admins with Integrations on) %>
+<% from_feed = report.json_fields["source"] == "bank_feed" %>
+<% source_feed = if from_feed && IntegrationConnectionPolicy.new(current_user, capital_call.fund).connections?
+                   BankFeedReconcile.feeds_for(capital_call.fund).find { |feed| report.json_fields["source_label"].to_s.include?(feed.label) }
+                 end %>
 
 <%# Tag label, theme badge classes and a plain-language tooltip per json value — the same
     solid bg-* utilities every other badge in the app uses, so every tag is readable without a
@@ -78,7 +84,13 @@
       <% end %>
       <%# plaid-bank-feed ⑦ — where this run's rows came from (bank feed and window, or an uploaded statement) %>
       <span class="text-muted" id="reconciliation_source">
-        Source: <%= report.json_fields["source"] == "bank_feed" ? report.json_fields["source_label"] : "Uploaded statement" %>
+        Source:
+        <% if source_feed %>
+          <%= link_to report.json_fields["source_label"], integration_connection_path(source_feed.connection_id), id: "reconciliation_source_link",
+                data: { turbo_frame: "_top", bs_toggle: "tooltip", bs_title: "Open the bank feed's connection: every read, Sync now and Reconnect" } %>
+        <% else %>
+          <%= from_feed ? report.json_fields["source_label"] : "Uploaded statement" %>
+        <% end %>
       </span>
       <% if pending_exact.any? %>
         <button type="button" id="confirm_all_exact_btn" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#confirm-all-exact-modal">
@@ -182,7 +194,16 @@
               </td>
               <td>
                 <div class="reconciliation-narration"><%= deposit["raw_narration"] %></div>
-                <div class="text-muted"><%= deposit["sheet"] %> · row <%= deposit["row"] %></div>
+                <% if from_feed && deposit["row"].present? %>
+                  <%# E44 — the deposit as the bank sent it, in a popup %>
+                  <div class="text-muted"><%= deposit["sheet"] %> ·
+                    <%= link_to "View deposit", bank_feed_deposit_capital_call_path(capital_call, deposit_id: deposit["row"]),
+                          id: "bank_feed_deposit_link_#{deposit['row']}", data: { turbo_frame: "bank_feed_deposit_modal", bs_toggle: "tooltip",
+                                                                                   bs_title: "See this deposit as the bank sent it through Plaid" } %>
+                  </div>
+                <% else %>
+                  <div class="text-muted"><%= deposit["sheet"] %> · row <%= deposit["row"] %></div>
+                <% end %>
               </td>
               <td class="text-end text-nowrap"><%= number_to_currency(deposit["amount"], unit: "") %></td>
               <td class="text-end text-nowrap"><%= deposit["due_amount"] ? number_to_currency(deposit["due_amount"], unit: "") : "—" %></td>
@@ -299,4 +320,6 @@
       <% end %>
     </datalist>
   <% end %>
+  <%# E44 — the popup a row's "View deposit" fills (capital_calls/bank_feed_deposit) %>
+  <%= turbo_frame_tag "bank_feed_deposit_modal" if from_feed %>
 </div>

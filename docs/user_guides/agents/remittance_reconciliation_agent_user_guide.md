@@ -184,7 +184,7 @@ A USD fund on the US site can connect its own bank account (the one investors wi
 
 **What is read.** Only incoming, posted, USD deposits on the chosen accounts are kept. Outgoing payments, pending transactions, other currencies and other accounts are skipped, and the connection's Activity says how many of each. The first read looks back 90 days. After that CapHive reads whenever Plaid says there is something new, every 6 hours anyway, and on **Sync now**.
 
-**Matching.** After a read that brought new or changed deposits, the agent runs for every open call of the fund (a call with money still due), oldest first. It uses the same scoring, outcomes, auto-apply, report and email as an uploaded statement. Each row's second line reads **Bank feed · <bank> · ****<last four>**, and the results header says **Source: Bank feed · … (deposits since <date>)**. The report email is sent only when a run's rows differ from the last feed run's.
+**Matching.** After a read that brought new or changed deposits, the agent runs for every open call of the fund (a call with money still due), oldest first. It uses the same scoring, outcomes, auto-apply, report and email as an uploaded statement. Each row's second line reads **Bank feed · <bank> · ****<last four>** with a **View deposit** link, and the results header says **Source: Bank feed · … (deposits since <date>)**. The report email is sent only when a run's rows differ from the last feed run's.
 
 **Running it yourself.** **Run Reconciliation** offers **Use the bank feed** (the default while the feed works) or **Upload a statement**. When the feed needs reconnecting, **Use the bank feed** is shown greyed out with "Bank feed stopped — reconnect first".
 
@@ -317,6 +317,9 @@ The fund's feed is not reading: it needs reconnecting, is paused, or Plaid is sw
 
 **A bank feed deposit was recorded as a payment and then disappeared from the bank. What now?**
 When Plaid withdraws a transaction that was already recorded, the payment stays and the firm's company admins are emailed with the payment number. Check it with the bank, and **Undo** the payment on the call's **Reconciliation** tab if the wire was reversed.
+
+**How do I see where a bank feed row came from (the source deposit)?**
+Click **View deposit** on the row's second line, under the bank's description. A popup shows the deposit exactly as the bank sent it through Plaid: date, amount, the account it came into, the bank's description, the counterparty, Plaid's transaction id, the payment reference and when CapHive read it. Company admins with Integrations on also get **Open connection**, and the **Source** line in the results header links to the same connection page.
 
 **Can two funds share one bank account in the bank feed (Plaid)?**
 No. Each fund connects its own bank account, and an account already connected to another fund of the firm is refused with "Chase ****4521 is already connected to <fund>. Each bank account can feed one fund only." — even when it is shared together with other accounts. Connect only the fund's own account(s), or disconnect it from the other fund first.

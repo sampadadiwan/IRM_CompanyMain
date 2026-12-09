@@ -230,3 +230,29 @@ Feature: Capital call reconciliation from the fund's bank feed
     And the "HARBOR LANE PARTNERS LLC" row shows "No match"
     And the "DEPOSIT SWEEP RETURN" row shows "Internal"
     And the demo feed's read skipped 2 transactions
+
+  # E44 — Edge case: Where a bank feed row came from (the deposit as the bank sent it, and its connection)
+  Scenario: E44 See where a bank feed row came from
+    Given the bank has the "Trust wire"
+    When Dana clicks Sync now on the bank feed
+    And I open "Call #3"'s Reconciliation tab
+    Then the results' Source links to the bank feed's connection
+    When I view the deposit of the "SMITH FAMILY TRUST" row
+    Then the deposit popup shows "FEDWIRE CREDIT VIA: WELLS FARGO BANK/121000248 B/O: SMITH FAMILY TRUST ORG=/4417889210"
+    And the deposit popup shows "250,000.00 USD"
+    And the deposit popup shows "****4521"
+    And the deposit popup shows "Posted"
+    When I open the connection from the deposit popup
+    Then I am on the bank feed's connection page
+
+  # E45 — Edge case: Source for a fund-side user who can't open connections (the deposit, no connection link)
+  Scenario: E45 Source for a user without connection rights
+    Given the bank has the "Trust wire"
+    And the bank feed has been read and matched
+    And Sam Lee works on Alpha Growth Fund I without being a company admin
+    And I am logged in as Sam
+    When I open "Call #3"'s Reconciliation tab
+    Then the results' Source is not a link
+    When I view the deposit of the "SMITH FAMILY TRUST" row
+    Then the deposit popup shows "250,000.00 USD"
+    And the deposit popup offers no Open connection
