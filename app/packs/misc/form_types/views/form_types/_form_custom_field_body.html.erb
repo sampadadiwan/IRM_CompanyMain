@@ -8,10 +8,14 @@
   The editor's friendlier widgets (choice chips, number format, user picker) are marked .fcf-js and write into the real
   inputs, which are marked .fcf-nojs and hidden once the editor is running.
 
-  Locals: f (the nested form builder), form_type
+  Also the whole of the single-field editor (form_custom_fields/_form, the FormType show page's inline Edit), where
+  `single` is true: there is no Remove (that editor saves one field; it does not delete it).
+
+  Locals: f (the nested form builder, or form_with's for a single field), form_type, single (default false)
 %>
 <% fcf = f.object %>
 <% persisted = fcf.persisted? %>
+<% single = local_assigns.fetch(:single, false) %>
 <%# fcf-setup shows the validation-rule inputs that fit the type (it needs the Type select, so it lives here) %>
 <div data-controller="fcf-setup">
 
@@ -25,11 +29,14 @@
         <span class="grid-columns-chip" title="Set up by CapHive (e.g. for regulatory reporting)"><i class="ti ti-eye-off"></i> Internal</span>
       <% end %>
     </div>
-    <%# _destroy: set by the editor's Remove (persisted fields); a new field's pane is simply taken out %>
-    <%= f.hidden_field :_destroy, data: { fcf_destroy: true } %>
-    <button type="button" class="btn btn-outline-danger btn-sm fcf-js" data-action="fcf-editor#toggleRemove" data-fcf-remove>
-      <i class="ti ti-trash me-1"></i>Remove field
-    </button>
+    <%# _destroy: set by the editor's Remove (persisted fields); a new field's pane is simply taken out.
+        Not in the single-field editor: form_custom_field[_destroy] is no param of FormCustomFieldsController#update %>
+    <% unless single %>
+      <%= f.hidden_field :_destroy, data: { fcf_destroy: true } %>
+      <button type="button" class="btn btn-outline-danger btn-sm fcf-js" data-action="fcf-editor#toggleRemove" data-fcf-remove>
+        <i class="ti ti-trash me-1"></i>Remove field
+      </button>
+    <% end %>
   </div>
 
   <%# Server-side errors for this field, shown in its own pane; the list marks the field with a red dot %>
@@ -61,8 +68,12 @@
           </div>
           <div class="form-group col-md-5">
             <%= f.label :field_type, "Type" %>
+            <%# Single-field editor: a saved field's type is a param only for those FormCustomFieldPolicy#permitted_attributes
+                allows (CapHive support) — locked for anyone else rather than silently dropped on Save %>
+            <% type_locked = single && persisted && policy(fcf).permitted_attributes.exclude?(:field_type) %>
             <%= f.select :field_type, fcf_type_options(fcf), { selected: fcf_type_value(fcf) },
-                  class: "form-select",
+                  class: "form-select", disabled: type_locked,
+                  title: (type_locked ? "A saved field's type can be changed in Customize (Edit on the form)." : nil),
                   data: { fcf_setup_target: "fieldType", fcf_type: true,
                           action: "change->fcf-setup#fieldTypeChanged change->fcf-editor#typeChanged" } %>
           </div>

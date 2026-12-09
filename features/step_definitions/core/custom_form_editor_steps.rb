@@ -383,3 +383,36 @@ end
 When('I fetch that firm\'s field settings by URL') do
   visit field_pane_form_type_path(@other_form_type, field_id: @other_fcf.id)
 end
+
+# ── The single-field editor (form_custom_fields/_form) — a field row's Edit on the FormType show page ─────────────
+
+When('I open the custom form\'s page for {string}') do |_class_name|
+  visit form_type_path(@form_type)
+end
+
+# The row's Edit loads the field's settings into the fcf_edit_panel turbo frame
+When('I edit the {string} field from the custom form\'s page') do |label|
+  within("#fcf_row_#{cfe_field(label).id}") { find("a[data-turbo-frame='fcf_edit_panel']").click }
+  expect(page).to have_css("#fcf_edit_panel .fcf-editor.fcf-ready")
+end
+
+# SFE-H1 — one pane, open, with no field list and no Remove (that editor saves one field, never deletes it)
+Then('the inline field editor shows the {string} field\'s settings only') do |label|
+  within("#fcf_edit_panel") do
+    expect(page).to have_css(".fcf-pane.active", count: 1)
+    expect(find(".fcf-pane.active [data-fcf-label]").value).to eq(label)
+    expect(page).to have_no_css("[data-fcf-editor-target='list']")
+    expect(page).to have_no_button("Remove field")
+  end
+end
+
+# Save goes through FormCustomFieldsController#update (turbo stream): the row is replaced and the panel cleared
+When('I save the inline field editor') do
+  within("#fcf_edit_panel") { click_on "Save" }
+  expect(page).to have_no_css("#fcf_edit_panel .fcf-editor")
+end
+
+Then('the custom form\'s page row for {string} shows {string}') do |label, text|
+  expect(find("#fcf_row_#{cfe_field(label).id}")).to have_text(text)
+end
+

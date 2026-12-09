@@ -14,6 +14,9 @@ import { Controller } from "@hotwired/stimulus"
 //
 // Nothing is written to a stored value unless the user changes it: opening and saving an untouched form submits
 // exactly what the old page did.
+//
+// The same controller runs the single-field editor (form_custom_fields/_form — a field row's Edit on the FormType
+// show page): one pane, no field list, leave modal or Discard link. Every use of those targets is guarded with has…Target.
 
 // meta_data holds the choices for these types, as "A,B,C" (FormCustomField::OPTION_FIELD_TYPES)
 const OPTION_TYPES = ["Select", "Radio", "DataList", "MultiSelect"]
@@ -65,6 +68,20 @@ export default class extends Controller {
       event.returnValue = ""
     }
     window.addEventListener("beforeunload", this.onBeforeUnload)
+    // The single-field editor has no leave modal (nor list): the browser's own prompt above still guards unloading
+    if (this.hasLeaveModalTarget) this.connectLeaveModal()
+
+    this.ready = true
+    this.renderList()
+    // Open the first field that failed to save, else the one named in the URL, else the first in the list
+    const errored = this.panes().find((pane) => pane.dataset.fcfError === "true")
+    const hashed = this.hasListTarget ? this.paneByKey(window.location.hash.replace("#field-", "")) : null
+    this.select(errored || hashed || this.orderedPanes()[0])
+    this.updateDirty()
+  }
+
+  connectLeaveModal() {
+    // In-app (Turbo) links with unsaved changes: ask with the modal first
     this.onBeforeVisit = (event) => this.beforeVisit(event)
     document.addEventListener("turbo:before-visit", this.onBeforeVisit)
     // The leave modal must sit directly in <body>: inside the form card's stacking context Bootstrap's backdrop (added
@@ -77,14 +94,6 @@ export default class extends Controller {
     // Put it back before Turbo caches the page, so a restored copy finds it inside the editor again
     this.onBeforeCache = () => this.element.appendChild(this.modal)
     document.addEventListener("turbo:before-cache", this.onBeforeCache)
-
-    this.ready = true
-    this.renderList()
-    // Open the first field that failed to save, else the one named in the URL, else the first in the list
-    const errored = this.panes().find((pane) => pane.dataset.fcfError === "true")
-    const hashed = this.paneByKey(window.location.hash.replace("#field-", ""))
-    this.select(errored || hashed || this.orderedPanes()[0])
-    this.updateDirty()
   }
 
   disconnect() {
@@ -259,14 +268,17 @@ export default class extends Controller {
   select(pane) {
     this.active = pane || null
     this.panes().forEach((each) => each.classList.toggle("active", each === pane))
-    this.listTarget.querySelectorAll("[data-fcf-row]").forEach((row) => {
-      row.classList.toggle("active", row.dataset.key === pane?.dataset.fcfKey)
-    })
-    this.emptyTarget.classList.toggle("d-none", this.panes().length > 0)
+    if (this.hasListTarget) {
+      this.listTarget.querySelectorAll("[data-fcf-row]").forEach((row) => {
+        row.classList.toggle("active", row.dataset.key === pane?.dataset.fcfKey)
+      })
+      this.emptyTarget.classList.toggle("d-none", this.panes().length > 0)
+    }
     if (!pane) return
 
-    // Keep Turbo's own history state (null would make Back a full reload)
-    history.replaceState(history.state, "", `#field-${pane.dataset.fcfKey}`)
+    // Name the open field in the URL (full editor only — the single editor sits on the FormType show page). Keep
+    // Turbo's own history state (null would make Back a full reload)
+    if (this.hasListTarget) history.replaceState(history.state, "", `#field-${pane.dataset.fcfKey}`)
     // Settings not loaded yet: fetch them (the loader shows meanwhile); they are shown when they arrive
     if (this.loaded(pane)) this.showBody(pane)
     else this.loadBody(pane)
@@ -292,6 +304,8 @@ export default class extends Controller {
   }
 
   renderList() {
+    // The single-field editor has no list to draw
+    if (!this.hasListTarget) return
     const query = this.hasSearchTarget ? this.searchTarget.value.trim().toLowerCase() : ""
     const labels = Object.fromEntries(this.stepsValue.map(([label, key]) => [key, label]))
     const groups = new Map()
@@ -347,6 +361,7 @@ export default class extends Controller {
   search() { this.renderList() }
 
   bindList() {
+    if (!this.hasListTarget) return
     // Click a row: open that field
     this.listTarget.addEventListener("click", (event) => {
       const row = event.target.closest("[data-fcf-row]")
@@ -864,7 +879,8 @@ export default class extends Controller {
   updateDirty() {
     const count = this.dirtyCount()
     this.dirtyTarget.innerHTML = count ? `<i class="ti ti-point-filled"></i>${count} unsaved change${count === 1 ? "" : "s"}` : ""
-    this.discardTarget.classList.toggle("d-none", count === 0)
+    // Discard: the full editor's only (the single editor's Cancel just closes it)
+    if (this.hasDiscardTarget) this.discardTarget.classList.toggle("d-none", count === 0)
   }
 
   // An in-app link while changes are unsaved: ask first

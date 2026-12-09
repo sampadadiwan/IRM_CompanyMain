@@ -221,3 +221,17 @@ Feature: Custom form editor
     When I fetch that firm's field settings by URL
     Then I should see "Access Denied"
     And I should not see "Secret note"
+
+  # SFE-H1 — Happy path: a field row's Edit on the custom form's page opens the same settings pane (chips, preview)
+  # inline, without the field list or Remove; Save updates that one field and its row, and closes the panel
+  Scenario: A field's Edit on the custom form's page opens the new settings inline
+    When I open the custom form's page for "Investor"
+    And I edit the "Domicile" field from the custom form's page
+    Then the inline field editor shows the "Domicile" field's settings only
+    When I add the choice "Other" in the form editor
+    And I remove the choice "Foreign" in the form editor
+    Then the form editor preview offers "Domestic, Other"
+    When I save the inline field editor
+    Then the "Domicile" field's meta data is "Domestic,Other"
+    And the custom form's page row for "Domicile" shows "Metadata: Domestic,Other"
+
