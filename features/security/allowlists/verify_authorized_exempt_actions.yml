@@ -116,6 +116,7 @@ OffersController#search: 'List / search action: rows come from policy_scope, whi
 OutlookAddinController#investors: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 OutlookAddinController#oauth_start: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 OutlookAddinController#taskpane: Public by design (website demo-request form / public user guides / Outlook task-pane shell); reads or writes no tenant data.
+PlaidWebhooksController#create: 'Plaid bank-feed webhook (ActionController::API, sessionless): authenticated by Plaid''s signature, not a user session. PlaidWebhookVerifier requires an ES256 JWT in Plaid-Verification whose key comes from the connection''s own Plaid, iat under 5 minutes old and request_body_sha256 matching the body (plaid_feed.feature X6–X8); rate-limited per bank login before the check (S5). It only nudges a read with the connection''s stored token.'
 PublicGuidesController#show: Public by design (website demo-request form / public user guides / Outlook task-pane shell); reads or writes no tenant data.
 SecondarySalesController#index: 'List / search action: rows come from policy_scope, which verify_authorized cannot check.'
 SecondarySalesController#search: 'List / search action: rows come from policy_scope, which verify_authorized cannot check.'

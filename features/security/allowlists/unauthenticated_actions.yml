@@ -134,6 +134,7 @@ McpController#preflight: 'MCP: OAuth bearer authentication (McpAuthService) plus
 OauthMetadataController#protected_resource: 'MCP: OAuth bearer authentication (McpAuthService) plus entity governance; the OAuth metadata documents are public by the MCP spec.'
 OauthMetadataController#show: 'MCP: OAuth bearer authentication (McpAuthService) plus entity governance; the OAuth metadata documents are public by the MCP spec.'
 OutlookAddinController#taskpane: Public by design (website demo-request form / public user guides / Outlook task-pane shell); reads or writes no tenant data.
+PlaidWebhooksController#create: 'Plaid bank-feed webhook (ActionController::API, sessionless): authenticated by Plaid''s signature, not a user session. PlaidWebhookVerifier requires an ES256 JWT in Plaid-Verification whose key comes from the connection''s own Plaid, iat under 5 minutes old and request_body_sha256 matching the body (plaid_feed.feature X6–X8); rate-limited per bank login before the check (S5). It only nudges a read with the connection''s stored token.'
 PublicGuidesController#show: Public by design (website demo-request form / public user guides / Outlook task-pane shell); reads or writes no tenant data.
 SesNotificationsController#create: 'Provider webhook: authenticated by its own token / HMAC, not a user session (webhook_auth.feature, sendgrid_inbound.feature).'
 Users::MobileHandoffsController#show: 'Signed-link / magic-link flow: the signed token is the credential (docs/security/magic_link_security_review.md).'

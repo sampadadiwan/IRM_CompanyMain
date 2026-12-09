@@ -51,6 +51,7 @@ NdaAcceptancesController#create: 'Baseline 2026-11-05: present when this guard w
 NdaAcceptancesController#decline: 'Baseline 2026-11-05: present when this guard was added; not individually re-reviewed.'
 OauthMetadataController#protected_resource: 'MCP: OAuth bearer authentication (McpAuthService) plus entity governance; the OAuth metadata documents are public by the MCP spec.'
 OauthMetadataController#show: 'MCP: OAuth bearer authentication (McpAuthService) plus entity governance; the OAuth metadata documents are public by the MCP spec.'
+PlaidWebhooksController#create: 'Plaid bank-feed webhook (ActionController::API): no cookies or session, so no CSRF surface; authenticated by Plaid''s signed JWT (PlaidWebhookVerifier, plaid_feed.feature X6–X8).'
 SesNotificationsController#create: 'Provider webhook: authenticated by its own token / HMAC, not a user session (webhook_auth.feature, sendgrid_inbound.feature).'
 Users::PasswordsController#create: 'Devise sign-in / password / 2FA / token flow: runs before a signed-in user exists. Covered by two_factor_attempts, password_reset_two_factor, user_creation and features/api/token_endpoints.'
 Users::TokensController#info: 'Devise sign-in / password / 2FA / token flow: runs before a signed-in user exists. Covered by two_factor_attempts, password_reset_two_factor, user_creation and features/api/token_endpoints.'
