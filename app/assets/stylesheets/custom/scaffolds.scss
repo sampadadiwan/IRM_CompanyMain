@@ -45,6 +45,15 @@ div.actions {
     border: 2px solid rgb(233, 105, 105);
   }
   // display: table;
+
+  // The error text field_error_proc (config/initializers/client_side_validations.rb) puts under the input. It is
+  // a <label>, so the general label rules (theme's dark colour; `form .form-group label`'s weight 800) beat the red
+  // above. This selector (0,2,1) outranks `form .form-group label` (0,1,2): red, normal weight, like a hint line.
+  label.message {
+    color: var(--bs-danger);
+    font-weight: normal;
+    margin-top: 4px;
+  }
 }
 
 label {
