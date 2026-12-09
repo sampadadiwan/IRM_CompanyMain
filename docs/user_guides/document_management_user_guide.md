@@ -133,7 +133,7 @@ Open the record (fund, commitment, etc.), go to its **Documents** tab, and uploa
 Optional:
 
 - **Tags** — searchable labels.
-- **Document For** (the owner tag) — a functional classification used by specific workflows (see below). It is shown on the **New Template** forms of a fund (**Actions → Misc → New Template**) and a secondary sale (**Actions → New Template**), and when editing a document that belongs to a fund, secondary sale or investment opportunity; the folder-based **New Document** form shows a **Folder** picker instead.
+- **Document For** (the owner tag) — a functional classification used by specific workflows (see below). It is shown on the **New Template** forms of a fund (**Actions → Fund Setup → New Template**) and a secondary sale (**Actions → New Template**), and when editing a document that belongs to a fund, secondary sale or investment opportunity; the folder-based **New Document** form shows a **Folder** picker instead.
 - **As Of Date** — the business date the document applies to (see below).
 - **Send Email** — notify users with access, once, right after upload.
 - **Allow Download / Printing / Original Format Download** — see [Download and Print Controls](#download-and-print-controls).
@@ -309,10 +309,10 @@ Open any document in the folder and click the **View Folder** badge next to the 
 Sidebar → [**Documents**](/documents), click the parent folder in the tree, then [**Actions → New Folder**](/folders/new). Give it a **Name**; the **Parent Folder** is pre-filled. You can also open any folder page and click **Create Sub Folder**, or open the [folder list](/folders) (no sidebar item) and click **New Folder**. Any employee of the company with the Documents permission can create folders. See [Creating a Folder](#creating-a-folder).
 
 **How do I upload a document?**
-Sidebar → **Documents**, select the target folder, then [**Actions → New Document**](/documents/new). Fill in **Name**, choose the **Upload File**, and optionally **Tags**, **As Of Date**, **Send Email** and the **Allow Download / Printing / Original Format Download** switches. To upload a Word template for document generation use the fund's **Actions → Misc → New Template** instead, which shows **Document For**. Uploading from a record's **Documents** tab (fund, commitment, deal…) pre-fills the owner and folder. See [Uploading a Document](#uploading-a-document).
+Sidebar → **Documents**, select the target folder, then [**Actions → New Document**](/documents/new). Fill in **Name**, choose the **Upload File**, and optionally **Tags**, **As Of Date**, **Send Email** and the **Allow Download / Printing / Original Format Download** switches. To upload a Word template for document generation use the fund's **Actions → Fund Setup → New Template** instead, which shows **Document For**. Uploading from a record's **Documents** tab (fund, commitment, deal…) pre-fills the owner and folder. See [Uploading a Document](#uploading-a-document).
 
 **How do I add a document template for document generation?**
-Open the fund and choose **Actions → Misc → New Template** (or **Actions → New Template** on a secondary sale), upload the Word file and set **Document For** to what it generates, for example **Commitment Template** for a commitment or contribution agreement or **Call Template** for a capital call notice. Templates are hidden from investors. See [Document Templates](document_templates_user_guide).
+Open the fund and choose **Actions → Fund Setup → New Template** (or **Actions → New Template** on a secondary sale), upload the Word file and set **Document For** to what it generates, for example **Commitment Template** for a commitment or contribution agreement or **Call Template** for a capital call notice. Templates are hidden from investors. See [Document Templates](document_templates_user_guide).
 
 **How do I upload many documents at once?**
 Select a regular (non-system) folder in the tree and choose **Actions → Bulk Upload**. This opens the import-upload form (import type **Documents**) where you attach a spreadsheet listing the files; a **DOCS_SAMPLE** template is linked from that page. **Bulk Upload** is hidden on system folders (root, entity, investor folders) because it needs update rights on the folder. You can also attach several files on a folder's **Upload / Edit** page under **Folder Documents**.
@@ -462,7 +462,7 @@ Nobody by default. Tick **Send Email** on the upload form, or afterwards use **S
 Those items only appear once a folder is selected in the tree. **New Document** and **New Folder** need create rights, **Bulk Upload** needs update rights on the folder (so it is hidden on system folders), and **Download Folder** is shown only to company administrators. After a filter the menu switches to the bulk actions (**Approve**, **Send For E Signatures**, **Delete**, **Email Using Template:** items and **Download ZIP**).
 
 **Why isn't my uploaded Word template used when I click Generate Documents?**
-Generation only uses documents whose **Document For** tag matches, such as **Call Template** for call notices. A file added with **New Document** on a folder has no tag. Open it, click **Edit** and set **Document For**, or add it again with the fund's **Actions → Misc → New Template**. See [Document Templates](document_templates_user_guide).
+Generation only uses documents whose **Document For** tag matches, such as **Call Template** for call notices. A file added with **New Document** on a folder has no tag. Open it, click **Edit** and set **Document For**, or add it again with the fund's **Actions → Fund Setup → New Template**. See [Document Templates](document_templates_user_guide).
 
 **A stakeholder says they cannot see a document. What should I check?**
 In order: the stakeholder's portal access is approved (**Stakeholders → Pending Access**); an access right for that stakeholder exists on the folder or document (**Access Rights** tab); the folder is not private; and, for a generated document, that it has been approved. Advisors only see documents of records they are mapped to.

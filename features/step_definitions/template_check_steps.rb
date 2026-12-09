@@ -55,7 +55,7 @@ module TemplateCheckStepHelpers
   def tc_new_document(file, name, template: true)
     visit(fund_path(@fund))
     click_on("Actions")
-    find("#misc_action_menu").hover
+    find("#fund_setup_action_menu").hover
     click_on("New Template")
     fill_in("document_name", with: name)
     tc_attach(tc_file(file))

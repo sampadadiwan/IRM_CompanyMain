@@ -2,7 +2,7 @@
 
 The RTA Reconciliation Agent reconciles an uploaded RTA (Registrar and Transfer Agent) unit statement PDF — e.g. from CAMS or KFintech — against your fund's own unit records in CapHive. It checks for mismatches at the scheme (ISIN) level and at the individual folio level, flags folios in the statement that have no matching record in CapHive, and flags unit classes that CapHive holds but the statement never mentions.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Misc → Run RTA Reconciliation** to upload the RTA statement PDF; results are on Company menu (house icon, top right) → [**Agents**](/support_agents) → **RTA Reconciliation** → **Reconciliation History**. Needs update permission on the fund, the `rta_reconciliation_agent` entity flag and an LLM key.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Checks & Jobs → Run RTA Reconciliation** to upload the RTA statement PDF; results are on Company menu (house icon, top right) → [**Agents**](/support_agents) → **RTA Reconciliation** → **Reconciliation History**. Needs update permission on the fund, the `rta_reconciliation_agent` entity flag and an LLM key.
 
 ## Table of Contents
 
@@ -82,7 +82,7 @@ Note for administrators: this agent isn't assigned to one of the usual groupings
 Running it always requires uploading a PDF, so it has its own dedicated upload window instead of the standard agent run screen. The agent page's General tab does show the standard **Run Now** button, but it has no PDF to read: it runs over every fund and each one fails with "No RTA statement PDF uploaded", so don't use it.
 
 1. Navigate to the **Fund's show page**.
-2. If the feature is enabled for your entity and you have update rights on the fund, choose **Actions → Misc → Run RTA Reconciliation**.
+2. If the feature is enabled for your entity and you have update rights on the fund, choose **Actions → Checks & Jobs → Run RTA Reconciliation**.
 3. The upload window asks for an **RTA Statement PDF** (PDF files only) — this is the only required field; there's no separate notes or context field.
 4. Click **Run Reconciliation**.
 
@@ -131,7 +131,7 @@ Each report includes:
 ### Navigation and getting there
 
 **Where do I run the RTA Reconciliation Agent?**
-From the fund: Sidebar → [**Funds → Funds**](/funds), open the fund, then **Actions → Misc → Run RTA Reconciliation**. This opens the **Run RTA Reconciliation** window where you upload the statement PDF. See [Accessing and Running the Agent](#4-accessing-and-running-the-agent).
+From the fund: Sidebar → [**Funds → Funds**](/funds), open the fund, then **Actions → Checks & Jobs → Run RTA Reconciliation**. This opens the **Run RTA Reconciliation** window where you upload the statement PDF. See [Accessing and Running the Agent](#4-accessing-and-running-the-agent).
 
 **Where do I see past reconciliations?**
 Company menu (house icon, top right) → [**Agents**](/support_agents) → **RTA Reconciliation** card → **Reconciliation History** tab. It lists every run across your funds with fund, statement date, AMC, health score, scheme count and run time, and each row expands to the full breakdown. See [Where to Find the Output](#6-where-to-find-the-output).
@@ -146,12 +146,12 @@ The `rta_reconciliation_agent` entity flag is off, so the item shows the tooltip
 The item, locked or not, is only shown to users with update permission on the fund. Ask a fund admin for an access right on the fund with update permission.
 
 **Where do I set the ISIN for a unit type?**
-On the fund page choose **Actions → Fund Unit Settings**, edit the unit type and fill in **ISIN**. Every unit type with holdings needs one, or the readiness check blocks the run and its folios are never compared.
+On the fund page choose **Actions → Fund Setup → Fund Unit Settings**, edit the unit type and fill in **ISIN**. Every unit type with holdings needs one, or the readiness check blocks the run and its folios are never compared.
 
 ### Running and managing reconciliations
 
 **How do I run a reconciliation?**
-On the fund page choose **Actions → Misc → Run RTA Reconciliation**, pick the file under **RTA Statement PDF** (PDF only) and click **Run Reconciliation**. A progress panel then shows Initialize, Fund Readiness, Parse Statement, Reconcile, Coverage Check, Pending Requests, Send Report and Save Report.
+On the fund page choose **Actions → Checks & Jobs → Run RTA Reconciliation**, pick the file under **RTA Statement PDF** (PDF only) and click **Run Reconciliation**. A progress panel then shows Initialize, Fund Readiness, Parse Statement, Reconcile, Coverage Check, Pending Requests, Send Report and Save Report.
 
 **How do I set up the agent the first time?**
 Ask CapHive support to enable the `rta_reconciliation_agent` flag, make sure an LLM key exists under [**Agents → LLM Keys**](/support_agents/llm_keys), click **Setup All Agents → Run Setup** on the [**Agents**](/support_agents) page, then set **Notify email** and check the tolerances on the agent's **Edit** page. See [Enabling the Agent](#3-enabling-the-agent).
@@ -220,7 +220,7 @@ A difference only counts as a match when it is within **Tolerance (units)** or, 
 RTAs format dates inconsistently and the extraction can misread them. Set **Statement date override** on the **Edit** page, re-run, and clear it afterwards because it applies to every fund.
 
 **A scheme in my PDF was skipped entirely with a "not found" warning.**
-The statement's ISIN does not match any unit type configured for this fund. Add or correct the ISIN under **Actions → Fund Unit Settings**, then re-run.
+The statement's ISIN does not match any unit type configured for this fund. Add or correct the ISIN under **Actions → Fund Setup → Fund Unit Settings**, then re-run.
 
 **Why didn't I get an email after the run?**
 Either **Email report after run** is No or **Notify email** is blank; both must be set on the agent's **Edit** page. A sending error is recorded as a warning on the report.

@@ -49,8 +49,8 @@ end
 
 Given('I trigger the tracking currency job again') do
   click_on("Actions")
-  expect(page).to have_css('#misc_action_menu', visible: true)
-  find('#misc_action_menu').hover
+  expect(page).to have_css('#checks_jobs_action_menu', visible: true)
+  find('#checks_jobs_action_menu').hover
   expect(page).to have_button("Generate Tracking Numbers", visible: true)
   click_on("Generate Tracking Numbers")
 end
@@ -104,7 +104,7 @@ end
 
 Given('I trigger the tracking currency job again with force regeneration') do
   click_on("Actions")
-  find('#misc_action_menu').hover
+  find('#checks_jobs_action_menu').hover
   click_on("Generate Tracking Numbers (Force Regeneration)")
 end
 

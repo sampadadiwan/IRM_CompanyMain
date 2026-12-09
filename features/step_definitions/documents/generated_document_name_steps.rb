@@ -33,7 +33,7 @@ When("I open the new template form for the fund") do
   visit(fund_path(@fund || Fund.last))
   expect(page).to have_button("Actions", wait: 15)
   click_on("Actions")
-  find('#misc_action_menu', wait: 10).hover
+  find('#fund_setup_action_menu', wait: 10).hover
   # Same JS click as "the fund has a template ... of type ...": the link's tooltip blocks a real click
   page.execute_script("arguments[0].click()", find_link("New Template", wait: 10).native)
   expect(page).to have_field("document_name", wait: 10)

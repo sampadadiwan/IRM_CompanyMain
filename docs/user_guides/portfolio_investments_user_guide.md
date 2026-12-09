@@ -385,7 +385,7 @@ Go to the portfolio company page → **Stock Adjustments** tab → **New Stock A
 Open the aggregate row (**Show**) and switch to the **Income** tab, then click [**New Portfolio Income**](/portfolio_cashflows/new). The same tab has **Upload** (bulk import) and **Download** (Excel). All income for a company is also visible on the portfolio company page → **Portfolio Income** tab. Only income tagged **Actual** counts in live figures. See [Portfolio Income](#portfolio-income).
 
 **How do I mark investors as excused from a deal?**
-Fill in the **Excused Folios** field on the buy form. To review every excused folio for a fund, open the fund page → **Actions → Excused Investors**. See [Excused Investors](#excused-investors).
+Fill in the **Excused Folios** field on the buy form. To review every excused folio for a fund, open the fund page → **Actions → Stakeholders → Excused Investors**. See [Excused Investors](#excused-investors).
 
 **How do I model an exit with scenarios?**
 On the fund's **Portfolio** tab click **Scenarios**, then **New Scenario** to build a set of hypothetical sales, or **Summary Scenario** for a quick single-assumption estimate. See [Modelling: Proforma Investments and Scenarios](#modelling-proforma-investments-and-scenarios).
@@ -394,7 +394,7 @@ On the fund's **Portfolio** tab click **Scenarios**, then **New Scenario** to bu
 On the fund's **Portfolio** tab open **Upload / Download → Upload** (import type **PortfolioInvestment**, with a sample file to download), or use Company menu (house icon, top right) → [**Imports**](/import_uploads) and pick the import type: **PortfolioInvestment**, **InvestmentInstrument**, **PortfolioIncome** or **Valuation**. See [Importing Data](#importing-data).
 
 **How do I export the portfolio?**
-On the Portfolio tab use **Upload / Download → Export All Investments** (Excel of every aggregate row), **Export visible** (what is on screen), or **Portfolio Investment Report**. The same report is under the fund page's **Fund Reports** dropdown. Individual transactions can be downloaded from the **Download** button on the [portfolio transactions list](/portfolio_investments), which covers all your funds.
+On the Portfolio tab use **Upload / Download → Export All Investments** (Excel of every aggregate row), **Export visible** (what is on screen), or **Portfolio Investment Report**. The same report is under the fund page's **Reports → Fund Reports** menu. Individual transactions can be downloaded from the **Download** button on the [portfolio transactions list](/portfolio_investments), which covers all your funds.
 
 **What permission do I need to add or change investments?**
 You need the **Funds** feature on your user and **update** rights on the specific fund (granted through the fund's **Access** tab). Employees with only read access can view the Portfolio tab but see no **New Investment** button. Ask your company admin to add you to the fund's access rights.

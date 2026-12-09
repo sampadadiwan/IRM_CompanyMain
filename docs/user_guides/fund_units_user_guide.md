@@ -61,7 +61,7 @@ At any moment, an investor's net unit balance reflects their current ownership i
 Before any units can be issued you define the **unit types** the fund offers — also called unit classes, share classes or series. In CapHive each unit type is a **Fund Unit Setting**. There is no separate "New Unit Type" button; setting one up takes two steps:
 
 1. On the fund page choose **Actions → Edit Fund** and add the class name to the **Unit types** field (a comma-separated list, e.g. `Class A, Class B`). The field is shown only when the Units feature is enabled for your company.
-2. On the fund page choose **Actions → Fund Unit Settings**, click **New**, pick the name in **Class / Series / Unit Type** and save. The list only offers names from the fund's **Unit types** field, and each name can be set up once per fund.
+2. On the fund page choose **Actions → Fund Setup → Fund Unit Settings**, click **New**, pick the name in **Class / Series / Unit Type** and save. The list only offers names from the fund's **Unit types** field, and each name can be set up once per fund.
 
 | Field | Required | What it's for |
 |-------|----------|---------------|
@@ -188,7 +188,7 @@ The fund also rolls up total premium across all investors. These figures update 
 
 ## Viewing and Filtering Units
 
-On the fund page choose **Actions → Fund Units** to see every unit record for a fund. You can narrow the list by fund, folio, investor, or import batch, and filter the columns by class, quantity, price, premium, issue date, or reason.
+On the fund page choose the **Financials → Units** tab to see every unit record for the fund (shown when fund units are enabled for your company). A commitment's or a stakeholder's **Units** tab shows just theirs. You can narrow the list by fund, folio, investor, or import batch, and filter the columns by class, quantity, price, premium, issue date, or reason.
 
 Reading the list:
 
@@ -203,7 +203,7 @@ The sum of all quantities for a folio equals the unit balance shown on that comm
 
 ### Bulk Actions on the Fund Units List
 
-The Fund Units list has a **Bulk Actions** dropdown (next to **Download** and **Upload**) for deleting many unit records in one step. It appears **only when the list is showing filter results** — the **Filter** card is visible at the top. The list has no **Filter** button of its own and the fund's **Units** tab and **Actions → Fund Units** open it unfiltered, so the menu is normally reached by opening a saved report of fund units from Sidebar → [**Funds → Reports**](/reports); once the **Filter** card is showing you can change its conditions (fund, folio, investor, class, quantity, price, issue date, reason…) and click the search icon.
+The Fund Units list has a **Bulk Actions** dropdown (next to **Download** and **Upload**) for deleting many unit records in one step. It appears **only when the list is showing filter results** — the **Filter** card is visible at the top. The list has no **Filter** button of its own and the fund's **Financials → Units** tab and a commitment's or stakeholder's **Units** tab open it unfiltered, so the menu is normally reached by opening a saved report of fund units from Sidebar → [**Funds → Reports**](/reports); once the **Filter** card is showing you can change its conditions (fund, folio, investor, class, quantity, price, issue date, reason…) and click the search icon.
 
 | Action (exact label) | What it does | Shown when |
 |---|---|---|
@@ -262,7 +262,7 @@ A distribution returns capital and prices **Class A at $1,300**, redeeming $260,
 Sidebar → [**Funds → Funds**](/funds), open the fund, click **Actions** and choose **Fund Units**. The list shows every unit record with unit type, folio, issue date, quantity, price, premium and reason. See [Viewing and Filtering Units](#viewing-and-filtering-units).
 
 **Where do I set up a new unit type (unit class)?**
-On the fund page choose **Actions → Fund Unit Settings**; the fund cards on the [Funds list](/funds) also have **Fund Unit Settings** in their Actions menu. The class names themselves come from the fund's **Unit types** field (fund **Actions → Edit Fund**). See [Step 1 — Defining Unit Classes](#step-1--defining-unit-classes).
+On the fund page choose **Actions → Fund Setup → Fund Unit Settings**; the fund cards on the [Funds list](/funds) also have **Fund Unit Settings** in their Actions menu. The class names themselves come from the fund's **Unit types** field (fund **Actions → Edit Fund**). See [Step 1 — Defining Unit Classes](#step-1--defining-unit-classes).
 
 **Where do I see one investor's units?**
 Open the commitment (fund → **Commitments** tab → the folio) and click its **Units** tab, or open the stakeholder (investor) from Sidebar → **Stakeholders → View Stakeholders** and click **Units** for all their folios. Units from one call or distribution show on the remittance's and the distribution payment's **Units** tab.
@@ -274,7 +274,7 @@ Both entries (and the commitment's **Units** tab) only appear when the Units fea
 On the Fund Units list, a **Bulk Actions** dropdown with **Delete** appears next to **Download** once the list shows filter results (the **Filter** card is visible). See [Bulk Actions on the Fund Units List](#bulk-actions-on-the-fund-units-list).
 
 **Why don't I see the Bulk Actions button on the Fund Units list?**
-The fund units **Bulk Actions** dropdown is shown only when a filter is applied, and the list has no **Filter** button: the fund's **Units** tab, **Actions → Fund Units** and a commitment's **Units** tab all open it unfiltered. Open a saved fund units report from Sidebar → [**Funds → Reports**](/reports) so the **Filter** card shows, adjust the conditions and click the search icon.
+The fund units **Bulk Actions** dropdown is shown only when a filter is applied, and the list has no **Filter** button: the fund's **Financials → Units** tab and a commitment's or stakeholder's **Units** tab open it unfiltered. Open a saved fund units report from Sidebar → [**Funds → Reports**](/reports) so the **Filter** card shows, adjust the conditions and click the search icon.
 
 **Can investors see their units?**
 Only if the fund's **Show fund units to LPs** box is ticked (fund **Actions → Edit Fund**). Then investors see a **Units** section on the fund in their portal and units on their remittances; otherwise unit records are hidden from them.
@@ -282,7 +282,7 @@ Only if the fund's **Show fund units to LPs** box is ticked (fund **Actions → 
 ### Creating, updating and managing units
 
 **How do I set up a new unit type (unit class, share class or series)?**
-First add the name to the fund's **Unit types** field (fund **Actions → Edit Fund**, comma-separated) and save the fund. Then on the fund page choose **Actions → Fund Unit Settings**, click **New**, pick the name in **Class / Series / Unit Type**, fill in ISIN, management fee, setup fee, carry and **GP units** as needed, and save.
+First add the name to the fund's **Unit types** field (fund **Actions → Edit Fund**, comma-separated) and save the fund. Then on the fund page choose **Actions → Fund Setup → Fund Unit Settings**, click **New**, pick the name in **Class / Series / Unit Type**, fill in ISIN, management fee, setup fee, carry and **GP units** as needed, and save.
 
 **Is a unit type the same as a Fund Unit Setting?**
 Yes. Each unit type (unit class) a fund issues is stored as a **Fund Unit Setting**, which holds that class's ISIN, fees, carry and GP units flag. The allowed names come from the fund's **Unit types** field, so a new unit type needs both: the name on the fund and a Fund Unit Setting for it.
@@ -375,7 +375,7 @@ Yes. Fund units **Bulk Actions → Delete** covers every unit matching the filte
 Delete the unit record first (open it from the remittance's **Units** tab and click **Delete**), then delete or correct the payment, verify the remittance again and re-run **Allocate Units**.
 
 **Is there a "New Unit Type" button or menu?**
-No. There is no **New Unit Type** item under Funds or on the Fund Units list. Add the name to the fund's **Unit types** field (fund **Actions → Edit Fund**), then create it on the fund's **Actions → Fund Unit Settings** page with **New**.
+No. There is no **New Unit Type** item under Funds or on the Fund Units list. Add the name to the fund's **Unit types** field (fund **Actions → Edit Fund**), then create it on the fund's **Actions → Fund Setup → Fund Unit Settings** page with **New**.
 
 **Why can't I pick my class in Fund Unit Settings?**
 The **Class / Series / Unit Type** list is built from the fund's **Unit types** field. Edit the fund, add the class name there (comma-separated), then create the setting.

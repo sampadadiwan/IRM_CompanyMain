@@ -360,10 +360,10 @@ On the fund's **Commitments** tab click **Upload** (an import of type CapitalCom
 For one folio open the commitment and choose **Actions → Generate All Documents** or **Generate [template name]** (fund documents tagged **Commitment Template**), or **Actions → Generate Investor Statement** to pick an investor statement template, start and end date and **For** (Commitment or Investing Entity). For every folio use the **Generate** dropdown on the fund's **Commitments** tab.
 
 **How do I add a contribution (commitment agreement) template for capital commitments?**
-A contribution agreement, subscription agreement and commitment agreement template are the same thing: a fund template tagged **Commitment Template**. Open the fund → **Actions → Misc → New Template**, name it, set **Document For** to **Commitment Template**, upload the Word file and save. It then appears as **Generate [template name]** on each commitment. See [Document Templates](document_templates_user_guide).
+A contribution agreement, subscription agreement and commitment agreement template are the same thing: a fund template tagged **Commitment Template**. Open the fund → **Actions → Fund Setup → New Template**, name it, set **Document For** to **Commitment Template**, upload the Word file and save. It then appears as **Generate [template name]** on each commitment. See [Document Templates](document_templates_user_guide).
 
 **How do I add an investor statement template?**
-Open the fund → **Actions → Misc → New Template**, set **Document For** to **Investor Statement Template**, upload the Word file and save. It is then listed under **Template name** in a commitment's **Actions → Generate Investor Statement**. See [Document Templates](document_templates_user_guide) for the merge fields a statement can use.
+Open the fund → **Actions → Fund Setup → New Template**, set **Document For** to **Investor Statement Template**, upload the Word file and save. It is then listed under **Template name** in a commitment's **Actions → Generate Investor Statement**. See [Document Templates](document_templates_user_guide) for the merge fields a statement can use.
 
 **How do I set up a folio that commits in a foreign currency?**
 First add an exchange rate from that currency to the fund currency (Company menu → [**Exchange Rates**](/exchange_rates)); the **Folio Currency** list on the commitment form only offers currencies that have a rate to the fund currency. Then create the commitment with that folio currency and the amount in it. See [Investors Who Commit in a Foreign Currency](#investors-who-commit-in-a-foreign-currency).
@@ -477,7 +477,7 @@ Commitment documents take their **Investor Signatories** signers from the commit
 It only appears when the commitment has an investor KYC that is verified and e-signing on the commitment is not already complete. Link and verify the KYC, or if documents are already signed, work from the **Documents** tab.
 
 **Why is my commitment agreement template not listed under Generate?**
-Only fund documents whose **Document For** is **Commitment Template** are listed. A Word file uploaded with **New Document** on the fund's **Documents** tab has no tag, so edit it and set **Document For**, or add it again with **Actions → Misc → New Template**. See [Document Templates](document_templates_user_guide).
+Only fund documents whose **Document For** is **Commitment Template** are listed. A Word file uploaded with **New Document** on the fund's **Documents** tab has no tag, so edit it and set **Document For**, or add it again with **Actions → Fund Setup → New Template**. See [Document Templates](document_templates_user_guide).
 
 **Can I undo a deleted commitment?**
 Yes. There is no menu link; open the [deleted commitments](/capital_commitments/show_deleted) list, find the folio and click **Restore**. Restoring is recursive, so the deleted remittances, payments and units come back with it.

@@ -13,8 +13,10 @@ end
 
 When('I request a {string} fund report from the fund page') do |report_name|
   visit(fund_path(@fund))
-  click_on("Fund Reports")
-  click_on("Generate Reports")
+  click_on("Reports")
+  # Fund Reports is a submenu of Reports; "Generate Reports" exists in both menus, so scope the click
+  find("#fund_reports").hover
+  within("#fund_reports_menu") { click_on("Generate Reports") }
   select(report_name, from: "fund_report_name")
   fill_in('fund_report_start_date', with: Time.zone.parse("01/01/2024"))
   fill_in('fund_report_end_date', with: Time.zone.parse("31/12/2024"))
