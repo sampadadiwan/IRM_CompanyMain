@@ -148,7 +148,7 @@
 
 </table>
 <% end %>
-<div>
+<div data-controller="mobile-actions">
   <% if policy(@report).edit? %>
     <% if @report.report_builder? %>
       <%= link_to edit_report_builder_path(@report), class: "btn btn-outline-primary" do %>

@@ -14,7 +14,7 @@
         <h4 class="mb-1">Mapping draft from your uploaded statements</h4>
         <div class="small text-muted"><i class="ti ti-file"></i> <%= s.file&.original_filename %> · uploaded by <%= s.user.name %></div>
       </div>
-      <div class="d-flex gap-2" id="fs_suggestion_actions">
+      <div class="d-flex gap-2" id="fs_suggestion_actions" data-controller="mobile-actions">
         <% if s.ready? && can_edit %>
           <%= button_to "Approve draft", approve_financial_statement_mapping_suggestion_path(s), method: :patch, class: "btn btn-outline-success", id: "fs_approve_btn",
                         data: { action: "click->confirm#popup", turbo: false, method: :patch, title: "Approve this draft?",

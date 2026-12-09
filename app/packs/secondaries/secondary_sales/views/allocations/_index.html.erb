@@ -4,7 +4,7 @@
 
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800">Allocations</h1>
-  <span>
+  <span data-controller="mobile-actions">
     <%= link_to t_common(:filter), allocations_path(q: params[:q]&.to_unsafe_h, filter: true), {class: "btn btn-outline-primary ti ti-filter"}  %>
     <%= link_to t_common(:download), allocations_path(q: params[:q]&.to_unsafe_h, format: :xlsx), {class: "btn btn-outline-primary ti ti-download"}  %>
     <%= link_to t_common(:upload),

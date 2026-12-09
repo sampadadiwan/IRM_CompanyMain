@@ -166,7 +166,7 @@
   </table>
   <%# Action row: Edit + Preview + Send Notification + Delete %>
   <% preview_record, preview_helper, preview_extra_params = @custom_notification.first_preview_target %>
-  <div class="d-flex align-items-center gap-2 mt-2">
+  <div class="d-flex align-items-center gap-2 mt-2" data-controller="mobile-actions">
     <% if policy(@custom_notification).update? %>
       <%= link_to edit_custom_notification_path(@custom_notification), class: "btn btn-outline-primary" do %>
         <i class="ti ti-pencil"></i> <%= t_common(:edit) %>

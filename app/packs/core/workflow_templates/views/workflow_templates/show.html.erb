@@ -144,7 +144,7 @@
 
   <%# ── Action buttons (Edit / Delete) — bottom of card, per convention ── %>
   <% if policy(@workflow_template).edit? %>
-    <div class="associated_entity">
+    <div class="associated_entity" data-controller="mobile-actions">
       <%= user_guide_info_icon %>
       <%= link_to edit_workflow_template_path(@workflow_template),
             class: "btn btn-outline-primary" do %>

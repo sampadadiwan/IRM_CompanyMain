@@ -2,7 +2,7 @@
 
   <div class="d-sm-flex align-items-center justify-content-between mb-4">
     <h1 class="h3 mb-0 text-gray-800">Expression Of Interests</h1>
-    <span>
+    <span data-controller="mobile-actions">
       <%= link_to "New Interest",
           new_expression_of_interest_path("expression_of_interest[investment_opportunity_id]":
               params[:investment_opportunity_id] ), {class: "btn btn-outline-primary ti ti-plus"} if params[:investment_opportunity_id]  %>

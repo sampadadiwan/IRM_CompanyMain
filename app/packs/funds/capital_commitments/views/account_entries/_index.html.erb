@@ -30,7 +30,7 @@
   <div class="d-sm-flex align-items-center justify-content-between mb-4">
     <h1 class="h3 mb-0 text-gray-800"><%= title %></h1>
 
-    <span>
+    <span data-controller="mobile-actions">
       <%
         if params[:capital_commitment_id].present? || params[:fund_id].present?
             account_entry = AccountEntry.new(capital_commitment_id: params[:capital_commitment_id], fund_id: params[:fund_id])

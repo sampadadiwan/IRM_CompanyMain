@@ -120,7 +120,7 @@
     <%= display_custom_fields(@investment) if current_user %>
 
   </table>
-  <div class="associated_entity">
+  <div class="associated_entity" data-controller="mobile-actions">
     <% if policy(@investment).update? %>
       <%= link_to  t_common(:edit), edit_investment_path(@investment), {class: "btn btn-outline-primary ti ti-eye"} %>
       <%= button_to t_common(:delete), @investment, method: :delete, class: "btn btn-outline-danger ti ti-trash", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  %>

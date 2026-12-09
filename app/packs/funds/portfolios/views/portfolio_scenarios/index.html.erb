@@ -7,7 +7,7 @@
   <% else %>
     <h1 class="h3 mb-0 text-gray-800">Portfolio Scenarios</h1>
   <% end %>
-  <div class="d-flex flex-wrap align-items-center gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <%= user_guide_info_icon %>
     <%= link_to "New Scenario", new_portfolio_scenario_path(fund_id: params[:fund_id]), {class: "btn btn-outline-primary"}  %>
     <%= link_to "Scenario Studio", fund_scenarios_path(fund_id: params[:fund_id]), {class: "btn btn-outline-primary", data: { turbo: false } } %>

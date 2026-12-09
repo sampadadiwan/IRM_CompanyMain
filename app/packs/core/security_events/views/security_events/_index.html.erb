@@ -6,7 +6,7 @@
       <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip" id="security_events_title_info"
          title="Every sign-in and refused sign-in, two-factor and password change, role and support-access change, API key, phone, connected app and download in your firm. Events are kept for 13 months and nobody can edit or delete them."></i>
     </h1>
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
       <button class="btn btn-outline-primary d-inline-flex align-items-center" type="button" id="security_events_filter_button"
               data-bs-toggle="collapse" data-bs-target="#security_events_filters"
               aria-expanded="<%= @filter.narrowed? %>" aria-controls="security_events_filters">

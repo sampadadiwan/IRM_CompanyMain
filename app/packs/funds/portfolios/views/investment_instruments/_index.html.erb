@@ -1,7 +1,7 @@
 <%= turbo_frame_tag with_frame("investment_instruments_list"), target: "_top" do %>
   <div class="d-sm-flex align-items-center justify-content-between mb-4">
     <h1 class="h3 mb-0 text-gray-800">Investment Instruments</h1>
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
       <%= user_guide_info_icon %>
       <% entity_id = @portfolio_company ? @portfolio_company.entity_id : current_user.entity_id %>
       <% investment_instrument = InvestmentInstrument.new(portfolio_company_id: params[:portfolio_company_id], entity_id: entity_id) %>

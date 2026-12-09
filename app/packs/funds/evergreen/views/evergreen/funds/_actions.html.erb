@@ -1,5 +1,5 @@
 <%# Actions row for an evergreen fund (same place and style as the closed-ended actions dropdown) %>
-<div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="evergreen_actions">
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="evergreen_actions" data-controller="mobile-actions">
   <%# Review fix 9: only for users who can place an order (it showed for read-only users, then refused) %>
   <% if policy(DealingOrder.new(entity_id: fund.entity_id, fund:)).create? %>
     <%= link_to new_evergreen_order_path(fund, kind: "subscription"), class: "btn btn-outline-primary" do %><i class="ti ti-plus"></i>New Order<% end %>

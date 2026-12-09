@@ -19,7 +19,7 @@
     show_downloads = portfolio_company_id.blank? || has_investments || has_shareholder_positions
   %>
 
-  <div id="investment_header_actions" class="d-flex flex-wrap align-items-center gap-2">
+  <div id="investment_header_actions" class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <%# The one primary action stays a button; every upload/view/download entry point lives in the Actions menu below %>
     <% if show_investment_actions %>
       <%= link_to new_investment_path(portfolio_company_id: params[:portfolio_company_id]), class: "btn btn-outline-primary d-inline-flex align-items-center" do %>

@@ -1,7 +1,7 @@
 <div class="p-3">
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h1>Ratio Formulas for <%= @fund.name %></h1>
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
       <%= user_guide_info_icon %>
       <%= link_to fund_ratio_formulas_path(@fund, format: :xlsx), class: "btn btn-outline-success" do %>
         <i class="ti ti-download"></i> Download

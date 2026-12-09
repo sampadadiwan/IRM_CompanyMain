@@ -70,7 +70,7 @@
   
 </table>
 
-<div>
+<div data-controller="mobile-actions">
   <% if policy(@portfolio_cashflow).update? %>
     <%= link_to  t_common(:edit), edit_portfolio_cashflow_path(@portfolio_cashflow), {class: "btn btn-outline-primary"} %> 
     <%= button_to t_common(:delete), @portfolio_cashflow, method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  %>

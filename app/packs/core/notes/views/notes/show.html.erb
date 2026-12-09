@@ -87,7 +87,7 @@
     </tr>
   </table>
 <% end %>
-<div>
+<div data-controller="mobile-actions">
   <%= link_to  t_common(:edit), edit_note_path(@note), {class: "btn btn-outline-primary ti ti-edit"} if policy(@note).update? %>
   <%= button_to t_common(:delete), @note, method: :delete, class: "btn btn-outline-danger ti ti-trash", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false} %>
 </div>

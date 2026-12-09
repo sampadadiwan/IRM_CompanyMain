@@ -1,6 +1,6 @@
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800">Portfolio Reports</h1>
-  <div class="d-flex align-items-center gap-2">
+  <div class="d-flex align-items-center gap-2" data-controller="mobile-actions">
     <%= user_guide_info_icon %>
     <% if policy(PortfolioReport.new(entity_id: current_user.entity_id)).bulk_generate? %>
       <%= link_to bulk_generate_portfolio_reports_path, class: "btn btn-outline-secondary" do %>

@@ -139,7 +139,7 @@
     <% end %>
 
     <% unless @draft.saved? %>
-      <div class="d-flex gap-2">
+      <div class="d-flex gap-2" data-controller="mobile-actions">
         <%= button_to "Save check", save_check_compliance_check_draft_path(@draft), method: :post, class: "btn btn-outline-success",
                       disabled: !tested || errors.any?, form: { id: "draft_save" } %>
         <%= link_to "Cancel", compliance_pack_version_path(version), class: "btn btn-outline-danger", id: "draft_cancel" %>

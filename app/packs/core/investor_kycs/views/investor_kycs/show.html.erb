@@ -45,7 +45,7 @@
       <% end %>
     <% end %>
 
-  <div>
+  <div data-controller="mobile-actions">
     <%# show edit button only if the user can actually edit it %>
     <% if policy(@investor_kyc).update? && !(investor_facing && kyc_locked) %>
       <%= link_to edit_investor_kyc_path(@investor_kyc), id: "investor_kyc_edit_btn", class: "btn btn-outline-primary", data: { workflow_gate_label: "Edit" } do %>

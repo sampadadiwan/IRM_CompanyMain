@@ -15,7 +15,7 @@
 <div data-controller="remittances tooltip" data-remittances-table-name-value="#capital_remittances">
   <div class="d-sm-flex align-items-center justify-content-between mb-4">
     <h1 class="h3 mb-0 text-gray-800">Capital Remittances</h1>
-    <div class="d-flex align-items-center gap-2 flex-wrap">
+    <div class="d-flex align-items-center gap-2 flex-wrap" data-controller="mobile-actions">
       <%= user_guide_info_icon %>
       <% if fund || capital_call %>
         <button class="btn btn-outline-info d-inline-flex align-items-center" type="button" 

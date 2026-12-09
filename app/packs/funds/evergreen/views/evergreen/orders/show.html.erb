@@ -216,7 +216,7 @@
   </div>
 
   <%# Actions row — outline buttons, as on the capital call page %>
-  <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="order_actions">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="order_actions" data-controller="mobile-actions">
     <%# § Accept received amount: a part-paid subscription becomes the amount received %>
     <% if policy(order).accept_received? %>
       <%= render "evergreen/orders/accept_received_button", order:, css: "btn btn-outline-primary" %>

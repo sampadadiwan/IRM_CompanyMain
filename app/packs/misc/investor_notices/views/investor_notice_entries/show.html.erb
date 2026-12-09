@@ -39,7 +39,7 @@
   </table>
 
 
-  <div>
+  <div data-controller="mobile-actions">
     <%= link_to  t_common(:edit) , edit_investor_notice_entry_path(@investor_notice_entry), {class: "btn btn-outline-primary" } %> 
     <%= button_to t_common(:delete) , @investor_notice_entry, method: :delete, class: "btn btn-outline-danger" ,
           form_class: "deleteButton" , data: {action: "click->confirm#popup" , turbo:false} %>

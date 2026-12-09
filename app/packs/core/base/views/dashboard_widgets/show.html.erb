@@ -125,7 +125,7 @@
     </tr>
 
   </table>
-  <div class="associated_entity">
+  <div class="associated_entity" data-controller="mobile-actions">
     <% if policy(@dashboard_widget).update? %>
       <%= link_to  t_common(:edit), edit_dashboard_widget_path(@dashboard_widget), {class: "btn btn-outline-primary"} %>
       <%= button_to t_common(:delete), @dashboard_widget, method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  %>

@@ -7,7 +7,7 @@
     <% if subtitle %><small class="text-muted"><%= subtitle %></small><% end %>
   </div>
   <%# Buttons stay on one line (they don't shrink); the title/subtitle column wraps instead %>
-  <div class="d-flex flex-nowrap align-items-center gap-2 flex-shrink-0">
+  <div class="d-flex flex-nowrap align-items-center gap-2 flex-shrink-0" data-controller="mobile-actions">
     <%= user_guide_icon_for("evergreen_funds", tooltip: "Evergreen funds user guide") %>
     <%= yield %>
   </div>

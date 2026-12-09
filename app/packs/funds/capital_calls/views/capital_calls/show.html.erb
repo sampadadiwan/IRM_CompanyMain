@@ -19,7 +19,7 @@
 <%= render "/capital_calls/show", capital_call: @capital_call %>
 
 <div id="capital_call_<%= @capital_call.id %>_actions"
-     data-controller="workflow-gate tooltip"
+     data-controller="workflow-gate tooltip mobile-actions"
      data-workflow-gate-labels-value="<%= (@workflow_gated_button_labels || []).to_json %>"
      data-workflow-gate-reason-value="<%= @workflow_gate_status_label.present? ? "Blocked — workflow is #{@workflow_gate_status_label}" : '' %>">
 

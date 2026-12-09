@@ -63,7 +63,7 @@
   </table>
 
 
-  <div>
+  <div data-controller="mobile-actions">
     <%= link_to  t_common(:edit) , edit_permission_path(@permission), {class: "btn btn-outline-primary" } %> |
     <%= button_to t_common(:delete) , @permission, method: :delete, class: "btn btn-outline-danger" , form_class: "deleteButton" ,
         data: {action: "click->confirm#popup" , turbo:false} %>

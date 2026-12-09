@@ -274,7 +274,7 @@
 
       </table>
 
-      <div>
+      <div data-controller="mobile-actions">
         <%= link_to  t_common(:edit) , edit_user_path(@user), {class: "btn btn-outline-primary ti ti-pencil" } if policy(@user).update? %>
 
         <%# Grant this employee access to many funds at once (Users::FundAccessesController) %>

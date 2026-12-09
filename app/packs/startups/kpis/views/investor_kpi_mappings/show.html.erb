@@ -139,7 +139,7 @@
 
     <%= display_custom_fields(@investor_kpi_mapping, collapsed: false) if current_user %>
   </table>
-  <div data-controller="confirm">
+  <div data-controller="confirm mobile-actions">
     <% if policy(@investor_kpi_mapping).edit? %>
       <%= link_to  t_common(:edit), edit_investor_kpi_mapping_path(@investor_kpi_mapping), {class: "btn btn-outline-primary"} %>
       <%# Delete: refused for a parent mapping (disabled, the tooltip names the children); a mapping KPIs use

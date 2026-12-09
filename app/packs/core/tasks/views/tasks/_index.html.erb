@@ -44,7 +44,7 @@
 
   <h1 class="h3 mb-0 text-gray-800"><%= label %></h1>
 
-  <div class="d-flex flex-wrap align-items-center gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <%# Assignee / stakeholder / contact / tag / category / due date — the same
         bar the board renders, minus whatever this scope has already fixed.
         Search results come from Elasticsearch (TasksController#search) and no

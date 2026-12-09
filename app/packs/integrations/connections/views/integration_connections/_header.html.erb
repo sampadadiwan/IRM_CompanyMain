@@ -191,7 +191,7 @@
   <% end %>
 
   <%# Actions row — same place and style as capital_calls/show (buttons, then the Actions dropdown) %>
-  <div class="mt-2" id="<%= dom_id(connection, :actions_row) %>">
+  <div class="mt-2" id="<%= dom_id(connection, :actions_row) %>" data-controller="mobile-actions">
     <% if conn_policy.reconnect? %>
       <%= button_to integration_reconnect_path(connection),
             class: "btn btn-outline-primary", form_class: "d-inline", form: { data: { turbo: false } } do %>

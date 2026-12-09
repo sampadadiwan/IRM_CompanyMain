@@ -1,7 +1,7 @@
 <% content_for :title, "FAQ Manager" %>
 <div class="d-sm-flex align-items-center justify-content-between mb-3">
   <h1 class="h3 mb-0">FAQ Manager</h1>
-  <div class="d-flex gap-2">
+  <div class="d-flex gap-2" data-controller="mobile-actions">
     <%= link_to "Chatbot misses", guide_search_misses_path, class: "btn btn-outline-secondary" %>
     <%= link_to "Search synonyms", guide_search_synonyms_path, class: "btn btn-outline-secondary" %>
     <%= link_to "Download spreadsheet", faq_entries_path(format: :xlsx, q: params[:q]&.to_unsafe_h), class: "btn btn-outline-secondary" %>
