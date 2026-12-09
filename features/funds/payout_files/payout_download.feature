@@ -1,8 +1,8 @@
 @payout_files
 Feature: Download a payout file for a distribution
   distribution-payout-files F2 — business-rules.md § 3 (ready or left out), § 6 (batches), § 7 (screens and alerts).
-  Q3 2026 Income has the 6 payments P1–P6 of "Shared setup"; Alpha Growth Fund I has the shared NACHA format,
-  confirmed by Anil, unless a scenario says otherwise.
+  Q3 2026 Income has the 6 payments P1–P6 of "Shared setup"; Alpha Growth Fund I has the shared NACHA format
+  (active once saved — no second approver since 2026-12-09), unless a scenario says otherwise.
 
   Background:
     Given the Alpha Capital payout setup
@@ -13,7 +13,7 @@ Feature: Download a payout file for a distribution
   # E36 — Edge case: an account type mapped "Not ACH" is left out
   # E78 — Edge case: the preview stays within its query budget
   Scenario: Preview lists ready and left-out payments
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the payout clock reads "2026-12-10 10:01"
     And payout user "Meera" is signed in
     When "Meera" opens the distribution's Actions menu for "Q3 2026 Income"
@@ -41,7 +41,7 @@ Feature: Download a payout file for a distribution
   # E31 — Edge case: account of 3 characters
   # E34 — Edge case: routing blank
   Scenario: Left-out reasons in order
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the Q3 payments are changed:
       | payment | change      | value |
       | P4      | completed   | yes   |
@@ -66,7 +66,7 @@ Feature: Download a payout file for a distribution
   # E28 — Edge case: no KYC
   # E33 — Edge case: account of 18 characters
   Scenario: More left-out reasons
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the Q3 payments are changed:
       | payment | change      | value              |
       | P1      | net payable | 0.004              |
@@ -83,13 +83,29 @@ Feature: Download a payout file for a distribution
       | Harbor Family Office | $80,000.00  | Routing number 02100002 is not valid              |
       | Cedar Partners       | $50,000.00  | Account number ending 5678 is not valid (18 characters) |
 
+  # E102 — Edge case: a KYC nobody verified is left out, with what to do; the reason comes after a bank change's
+  Scenario: Unverified KYC left out
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
+    And the Q3 payments are changed:
+      | payment | change   | value |
+      | P2      | verified | no    |
+      | P4      | verified | no    |
+    And payout user "Meera" is signed in
+    When "Meera" opens Download Payout File for "Q3 2026 Income"
+    Then the preview lists as left out:
+      | Oak Trust LLC        | $350,000.00 | KYC not verified                         |
+      | Blue Pine LP         | $120,000.00 | Bank change awaiting a second approver   |
+      | Harbor Family Office | $80,000.00  | Routing number 02100002 is not valid     |
+      | Cedar Partners       | $50,000.00  | Account type 'NRO Account' is not set up for ACH |
+    And the left-out row of "Oak Trust LLC" says what to do "Open KYC. Check its bank details and click Verify."
+
   # E30 — Edge case: dashes in the account
   # E32 — Edge case: account of 17 characters
   # E35 — Edge case: spaces in the routing number
   # E37 — Edge case: an account type added after setup
   # E38 — Edge case: exactly the ACH maximum
   Scenario: Values that are cleaned up or at the limits
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the Q3 payments are changed:
       | payment | change       | value             |
       | P1      | account      | 1288-4421         |
@@ -111,7 +127,7 @@ Feature: Download a payout file for a distribution
   # E39 — Edge case: over the ACH maximum
   # E40 — Edge case: the default effective date skips the weekend
   Scenario: Amount too large and a Friday preview
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the Q3 payments are changed:
       | payment | change      | value       |
       | P1      | net payable | 120,000,000 |
@@ -128,7 +144,7 @@ Feature: Download a payout file for a distribution
   # E76 — Edge case: once, even when the job runs again
   # H18 — Happy path: a second preview leaves the held payments out
   Scenario: Download records a batch
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the payout clock reads "2026-12-10 10:01"
     And payout user "Meera" is signed in
     When "Meera" opens Download Payout File for "Q3 2026 Income"
@@ -159,7 +175,7 @@ Feature: Download a payout file for a distribution
 
   # E41 — Edge case: today is a valid effective date
   Scenario: Effective date today
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the payout clock reads "2026-12-10 10:01"
     And payout user "Meera" is signed in
     When "Meera" opens Download Payout File for "Q3 2026 Income"
@@ -169,7 +185,7 @@ Feature: Download a payout file for a distribution
 
   # X23 — Error case: a past effective date records nothing
   Scenario: Past effective date refused
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the payout clock reads "2026-12-10 10:01"
     And payout user "Meera" is signed in
     When "Meera" opens Download Payout File for "Q3 2026 Income"
@@ -180,7 +196,7 @@ Feature: Download a payout file for a distribution
 
   # E42 — Edge case: a bank change confirmed after the preview opened goes in the file, and the tab says so
   Scenario: The file has more than the preview showed
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And payout user "Meera" is signed in
     When "Meera" opens Download Payout File for "Q3 2026 Income"
     And "Anil" confirms the bank change of "P4" meanwhile
@@ -190,7 +206,7 @@ Feature: Download a payout file for a distribution
 
   # E62 — Edge case: someone else downloaded while the preview was open
   Scenario: Simultaneous downloads
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And payout user "Meera" is signed in
     When "Meera" opens Download Payout File for "Q3 2026 Income"
     And "Anil" downloads the payout file of "Q3 2026 Income" directly
@@ -201,24 +217,25 @@ Feature: Download a payout file for a distribution
   # E63 — Edge case: a double click records one batch
   # X22 — Error case: nothing ready by direct request
   Scenario: Double submit
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     When "Meera" downloads the payout file of "Q3 2026 Income" directly twice
     Then the payout request is refused with "Batch #1 was just created by Meera Shah — refresh to see what is left"
     And "Q3 2026 Income" has 1 payout batch
 
-  # X25 — Error case: the format went back to awaiting after the preview opened
-  Scenario: Format changed between preview and download
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+  # X25 — Error case: the distribution stopped being approved after the preview opened (the format can no longer
+  # go back to awaiting since 2026-12-09)
+  Scenario: Distribution unapproved between preview and download
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And payout user "Meera" is signed in
     When "Meera" opens Download Payout File for "Q3 2026 Income"
-    And "Priya" saves the entry description "PAYOUT" for "Alpha Growth Fund I" meanwhile
+    And the distribution "Q3 2026 Income" is unapproved meanwhile
     And "Meera" clicks Download File and is refused
-    Then the page shows the alert "This fund's payout file format is awaiting confirmation"
+    Then the page shows the alert "Approve the distribution before downloading a payout file"
     And "Q3 2026 Income" has 0 payout batches
 
   # X26 — Error case: storage fails, nothing is recorded, developers are told
   Scenario: Storage fails
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And payout user "Meera" is signed in
     When "Meera" opens Download Payout File for "Q3 2026 Income"
     And file storage is failing
@@ -233,9 +250,9 @@ Feature: Download a payout file for a distribution
   # E64 — Edge case: a payment deleted after batching still shows in the batch
   # E80 — Edge case: the batch view stays within its query budget
   Scenario: Batch view and download again
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And "Meera" has downloaded the payout file of "Q3 2026 Income"
-    And "Meera" saves the entry description "PAYOUT" for the fund "Alpha Growth Fund I" and "Anil" confirms it
+    And "Meera" saves the entry description "PAYOUT" for the fund "Alpha Growth Fund I"
     And payment "P2" is deleted
     And payout user "Meera" is signed in
     When "Meera" opens the payout distribution "Q3 2026 Income"
@@ -256,7 +273,7 @@ Feature: Download a payout file for a distribution
   # E66 — Edge case: batch numbers run per distribution
   # E79 — Edge case: the tab stays within its query budget
   Scenario: Tab lists batches
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the payout clock reads "2026-12-10 10:01"
     And "Meera" has downloaded the payout file of "Q3 2026 Income"
     And batch 1 of "Q3 2026 Income" was cancelled by "Meera" with "Oak Trust returned R03"
@@ -276,7 +293,7 @@ Feature: Download a payout file for a distribution
   # E68 — Edge case: bulk Mark Payments Completed closes the batch
   # E67 — Edge case: unticking Completed reopens it and holds the payment again
   Scenario: Completing and un-completing payments
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And "Meera" has downloaded the payout file of "Q3 2026 Income"
     And payout user "Meera" is signed in
     When "Meera" marks every payment of "Q3 2026 Income" completed
@@ -289,7 +306,7 @@ Feature: Download a payout file for a distribution
 
   # E71 — Edge case: not approved → greyed with the reason
   Scenario: Unapproved distribution
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the distribution "Q4 2026 Special" with its payments
     And payout user "Meera" is signed in
     When "Meera" opens the distribution's Actions menu for "Q4 2026 Special"
@@ -303,25 +320,25 @@ Feature: Download a payout file for a distribution
     Then the Actions menu links "Set up this fund's payout file format first" to the payout file format of "Alpha Growth Fund I"
     And the distribution has no Payout Files tab
 
-  # E73 — Edge case: format awaiting → greyed with the reason
-  Scenario: Format awaiting confirmation
+  # E73 — Edge case (since 2026-12-09): a format just saved is usable at once — the download is offered
+  Scenario: Format just saved
     Given "Meera" saved the shared NACHA payout format of "Alpha Growth Fund I"
     And payout user "Meera" is signed in
     When "Meera" opens the distribution's Actions menu for "Q3 2026 Income"
-    Then the Actions menu greys "Download Payout File" with the tooltip "This fund's payout file format is awaiting confirmation"
+    Then the Actions menu offers "Download Payout File"
 
-  # E90 — Edge case: clicked after the format went back to awaiting → the reason in a popup, not a silent nothing
+  # E90 — Edge case: clicked after the distribution stopped being approved → the reason in a popup, not a silent nothing
   Scenario: Clicked after it stopped being allowed
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And payout user "Meera" is signed in
     When "Meera" opens the distribution's Actions menu for "Q3 2026 Income"
-    And "Priya" saves the entry description "PAYOUT" for "Alpha Growth Fund I" meanwhile
+    And the distribution "Q3 2026 Income" is unapproved meanwhile
     And "Meera" clicks Download Payout File in the Actions menu and is refused
-    Then the refusal popup says "This fund's payout file format is awaiting confirmation"
+    Then the refusal popup says "Approve the distribution before downloading a payout file"
 
   # India servers: no payout file item, no tab (US only)
   Scenario: Not offered on the India deployment
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And this server is the India deployment
     And payout user "Meera" is signed in
     When "Meera" opens the distribution's Actions menu for "Q3 2026 Income"

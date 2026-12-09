@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Steps for the bank template feature (distribution-payout-files, phase 3):
-#   features/funds/payout_files/payout_bank_template.feature  F4 — upload, mapping, confirm, preview and the written file
+#   features/funds/payout_files/payout_bank_template.feature  F4 — upload, mapping, preview and the written file
 #
 # Built on PayoutFilesWorld (payout_file_steps.rb) and PayoutBatchesWorld (payout_batch_steps.rb). Templates are the
 # fixtures in test/fixtures/payout_files. "Given" steps save formats through the model (as the page would have);
@@ -32,16 +32,12 @@ module PayoutTemplatesWorld
     end
   end
 
-  # The template history: Meera saves it (and the confirmer, if any, confirms it); its alerts are not the scenario's
-  def pt_save_template(fund_name, file, header_row, rows, maker: "Meera", confirmer: nil)
+  # The template history: Meera saves it (active at once; no second approver since 2026-12-09)
+  def pt_save_template(fund_name, file, header_row, rows, maker: "Meera")
     format = pf_format(fund_name) || PayoutFileFormat.build_for(pf_fund(fund_name))
     format.assign_attributes(kind: "bank_template", header_row:, column_mappings: pt_mappings(file, header_row, rows))
     format.template = File.open(FIXTURES.join(file))
     format.save_change(by: pf_user(maker)) || raise("template not saved: #{format.errors.full_messages}")
-    format.confirm!(by: pf_user(confirmer)) || raise("not confirmed") if confirmer
-
-    ActionMailer::Base.deliveries.clear
-    Noticed::Event.where(type: "PayoutFileNotifier").destroy_all
     format
   end
 
@@ -122,8 +118,8 @@ World(PayoutTemplatesWorld)
 
 # ── setup ─────────────────────────────────────────────────────────────────────
 
-Given("the fund {string} has the bank template {string} at header row {int} confirmed by {string}, mapped as:") do |fund_name, file, header_row, confirmer, table|
-  pt_save_template(fund_name, file, header_row, table.raw, confirmer:)
+Given("the fund {string} has the bank template {string} at header row {int}, mapped as:") do |fund_name, file, header_row, table|
+  pt_save_template(fund_name, file, header_row, table.raw)
 end
 
 Given("{string} saved the bank template {string} of {string}, mapped as:") do |maker, file, fund_name, table|

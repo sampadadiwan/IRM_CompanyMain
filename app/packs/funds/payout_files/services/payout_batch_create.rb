@@ -72,11 +72,11 @@ class PayoutBatchCreate < Trailblazer::Operation
 
   private
 
-  # X25 — the format must still be active; then what is ready now (it may differ from the preview, E42)
+  # X25 — the format must still exist; then what is ready now (it may differ from the preview, E42)
   def lock_and_check(ctx, distribution)
     format = PayoutFileFormat.for_fund(distribution.fund)
-    unless format&.active?
-      ctx[:error] = format ? PayoutBatchPolicy::REFUSALS[:awaiting] : PayoutBatchPolicy::REFUSALS[:no_format]
+    unless format
+      ctx[:error] = PayoutBatchPolicy::REFUSALS[:no_format]
       return nil
     end
 

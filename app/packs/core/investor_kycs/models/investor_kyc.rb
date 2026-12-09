@@ -6,7 +6,7 @@ class InvestorKyc < ApplicationRecord
   # commitments and remittances — always 0 when a KYC is created, the only time a rule is checked
   # (workflow-rule-condition-builder card 1)
   workflow_rule_fields extra: %w[form_type_id],
-                       except: %w[PAN bank_account_number ifsc_code address
+                       except: %w[PAN bank_account_number ifsc_code aba_routing_number address
                                   committed_amount call_amount collected_amount distribution_amount],
                        form_type_names: %w[IndividualKyc NonIndividualKyc InvestorKyc]
 
@@ -205,6 +205,23 @@ class InvestorKyc < ApplicationRecord
   validates :bank_branch, length: { maximum: 255 }
   validates :bank_account_type, length: { maximum: 40 }
   validates :phone, length: { is: 10 }, allow_blank: true
+
+  # kyc-aba-routing-number — the LP's US ABA routing number: optional (a wire payee has none), shown on US
+  # deployments only (aba_routing_enabled?). "021 000 021" / "021-000-021" are stored as 021000021, then the
+  # 9 digits and check digit are checked, as for the fund's own routing number on Payout File Format.
+  ABA_INVALID_MESSAGE = "must be 9 digits with a valid check digit".freeze
+  normalizes :aba_routing_number, with: ->(value) { AbaRouting.normalize(value) }
+  validate :aba_routing_number_valid, if: -> { aba_routing_number.present? }
+  # Fund users' saves and imports skip validations (save(validate: false) keeps half-filled KYCs savable), but a
+  # wrong routing number is not "half-filled": refuse it on every save, with the same message
+  # prepend: runs before the bank change guard, so a refused save never unverifies the KYC in memory
+  before_save :refuse_invalid_aba_routing_number, prepend: true,
+                                                  if: -> { will_save_change_to_aba_routing_number? && aba_routing_number.present? }
+
+  # US deployments (CURRENT_SITE=US) show and accept the ABA routing number; India's screens never show it
+  def self.aba_routing_enabled?
+    ENV.fetch("CURRENT_SITE", "").strip.casecmp?("US")
+  end
 
   # remove spaces in esign_emails
   normalizes :esign_emails, with: ->(v) { v&.gsub(/\s+/, '') }
@@ -709,5 +726,20 @@ class InvestorKyc < ApplicationRecord
 
   def pan
     self.PAN
+  end
+
+  private
+
+  # kyc-aba-routing-number — 9 digits whose weighted sum passes the ABA check digit (AbaRouting.valid?)
+  def aba_routing_number_valid
+    errors.add(:aba_routing_number, ABA_INVALID_MESSAGE) unless AbaRouting.valid?(aba_routing_number)
+  end
+
+  # The same check when the save skipped validations: stop the save and say why
+  def refuse_invalid_aba_routing_number
+    return if AbaRouting.valid?(aba_routing_number)
+
+    errors.add(:aba_routing_number, ABA_INVALID_MESSAGE)
+    throw(:abort)
   end
 end

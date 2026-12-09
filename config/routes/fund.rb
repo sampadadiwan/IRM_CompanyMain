@@ -340,10 +340,9 @@ end
 
 resources :funds do
   resources :ratio_formulas
-  # distribution-payout-files ① ② — the fund's one payout file format (NACHA or bank template) and its confirmation
+  # distribution-payout-files ① — the fund's one payout file format (NACHA or bank template); active once saved
   # (template_columns / template, for the bank template upload, arrive with phase 3)
   resource :payout_file_format, only: %i[edit update] do
-    patch :confirm
     # ① bank template: read an upload's columns (no save), and the stored template as uploaded
     post :template_columns
     get :template, action: :download_template

@@ -15,8 +15,8 @@ personal:
           notification_emails, investor_presentations_email, cc, bcc, cc_emails]
   phone: [phone, new_phone, sandbox_numbers]
   pan: [pan]
-  bank: [bank_account_number, virtual_bank_account, old_account_last4, new_account_last4]
-  ifsc: [ifsc_code, old_ifsc, new_ifsc]
+  bank: [bank_account_number, virtual_bank_account, old_account_last4, new_account_last4, offset_account_number]
+  ifsc: [ifsc_code, old_ifsc, new_ifsc, aba_routing_number]
   address: [address, corr_address]
   dob: [birth_date]
   id_number: [ckyc_number, result_ckyc_number, ckyc_reference_id, current_sign_in_ip, last_sign_in_ip,
@@ -29,6 +29,11 @@ tables:
   # Currency codes and dates, not addresses.
   exchange_rates.to: plain
   exchange_rates.from: plain
+  # Plaid deposits into a US fund's bank account: the payer is usually the LP, and the bank's description
+  # line repeats the payer's name ("ACH CREDIT JOHN SMITH"). Both are blanked by DevPiiScrubber too.
+  # Per table, not by name: derivative_contracts.counterparty_name is a bank, not a person.
+  bank_feed_deposits.counterparty_name: personal:name
+  bank_feed_deposits.description: text:never
 
 # Never shown, whatever the column's type: credentials.
 secret_name_pattern: '(password|token|secret|otp|api_key|salt|credential|private_key)'

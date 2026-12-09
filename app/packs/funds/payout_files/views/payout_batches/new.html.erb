@@ -13,7 +13,7 @@
           <div>
             <h5 class="modal-title" id="payoutDownloadModalLabel"><i class="ti ti-download me-1"></i>Download Payout File — <%= distribution.title %></h5>
             <div class="small text-muted" id="payout_download_format">
-              Format: <%= PayoutBatch::KIND_LABELS[@payout_format.kind] %><% if @payout_format.confirmed_by %> · confirmed by <%= @payout_format.confirmed_by.full_name %> on <%= l(@payout_format.confirmed_at.to_date) %><% end %>
+              Format: <%= PayoutBatch::KIND_LABELS[@payout_format.kind] %><% if @payout_format.changed_by %> · last changed by <%= @payout_format.changed_by.full_name %> on <%= l(@payout_format.changed_at.to_date) %><% end %>
             </div>
           </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

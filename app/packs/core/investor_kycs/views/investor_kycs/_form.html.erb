@@ -311,6 +311,16 @@
             <%= form.text_field :ifsc_code, class: "form-control", maxlength: 20 %>
           </div>
 
+          <%# kyc-aba-routing-number — US deployments only: the 9-digit number NACHA payout files pay to. maxlength 11
+              leaves room for "021 000 021"; spaces and dashes are dropped on save. %>
+          <% if InvestorKyc.aba_routing_enabled? %>
+            <div class="form-group">
+              <%= form.label :aba_routing_number, "ABA Routing Number" %>
+              <%= form.text_field :aba_routing_number, class: "form-control", maxlength: 11, inputmode: "numeric", autocomplete: "off" %>
+              <small class="form-text text-muted">The 9-digit US bank routing number for ACH payments</small>
+            </div>
+          <% end %>
+
 
           <%= custom_form_fields(investor_kyc, form, step: :two, required: is_investor) %>
 

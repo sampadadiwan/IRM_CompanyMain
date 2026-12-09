@@ -104,6 +104,13 @@
                   <label class="text-muted text-uppercase fw-bold fs-1 mb-1"><%= ifsc_label %></label>
                   <div class="fs-4 fw-medium "><%= investor_kyc.ifsc_code %></div>
                </div>
+               <%# kyc-aba-routing-number — US deployments only %>
+               <% if InvestorKyc.aba_routing_enabled? %>
+                 <div class="col-md-6" id="kyc_aba_routing_number">
+                    <label class="text-muted text-uppercase fw-bold fs-1 mb-1">ABA Routing Number</label>
+                    <div class="fs-4 fw-medium "><%= investor_kyc.aba_routing_number %></div>
+                 </div>
+               <% end %>
                <div class="col-md-6">
                   <label class="text-muted text-uppercase fw-bold fs-1 mb-1">Bank Verified</label>
                   <div class="fs-4">

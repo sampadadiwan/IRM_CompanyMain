@@ -33,7 +33,9 @@ Rails.application.config.filter_parameters += %i[credentials webhook_url]
 Rails.application.config.filter_parameters += [
   /\Apan\z/i, /\Aifsc/i, /\Abirth_date\z/,
   :bank_account_number, :aadhaar, :pan_card_data, :address_proof_data, :bank_routing_info,
-  :virtual_bank_account, :passport
+  :virtual_bank_account, :passport,
+  # kyc-aba-routing-number — the LP's US routing number, filtered like ifsc_code
+  :aba_routing_number
 ]
 
 # CKYC 2.0 (openspec/changes/ckyc-2-0-digio, Security item 21): the registration details (names, addresses,

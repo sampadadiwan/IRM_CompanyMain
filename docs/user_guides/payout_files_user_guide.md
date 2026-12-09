@@ -4,7 +4,7 @@ A **payout file** is the bank file CapHive writes for a capital distribution, so
 
 > **Where to find it:** Set up the file once per fund: Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Fund Setup → Payout File Format**. Then, on an approved distribution, use **Actions → Download Payout File**; every file you download is listed on the distribution's **Payout Files** tab. Available on US servers only, to users who can edit the fund.
 
-This guide explains how to choose a file format (NACHA or your bank's own template), how a second approver confirms it, how to download a file, why some investors are left out, and how to cancel a file or mark its payments completed once the bank has paid. CapHive never sends money and never sends the file to the bank: you download it and upload it to your bank yourself.
+This guide explains how to choose a file format (NACHA or your bank's own template), how to download a file, why some investors are left out, and how to cancel a file or mark its payments completed once the bank has paid. CapHive never sends money and never sends the file to the bank: you download it and upload it to your bank yourself.
 
 ---
 
@@ -13,15 +13,14 @@ This guide explains how to choose a file format (NACHA or your bank's own templa
 1. [How Payout Files Fit In](#how-payout-files-fit-in)
 2. [Key Terms in Plain English](#key-terms-in-plain-english)
 3. [Setting Up the Fund's Payout File Format](#setting-up-the-funds-payout-file-format)
-4. [Confirming the Format (Second Approver)](#confirming-the-format-second-approver)
-5. [Downloading a Payout File](#downloading-a-payout-file)
-6. [Why an Investor Is Left Out](#why-an-investor-is-left-out)
-7. [The Payout Files Tab and Batches](#the-payout-files-tab-and-batches)
-8. [Marking Payments Completed](#marking-payments-completed)
-9. [Cancelling a Batch](#cancelling-a-batch)
-10. [Who Is Notified](#who-is-notified)
-11. [Frequently Asked Questions](#frequently-asked-questions)
-12. [Related Guides](#related-guides)
+4. [Downloading a Payout File](#downloading-a-payout-file)
+5. [Why an Investor Is Left Out](#why-an-investor-is-left-out)
+6. [The Payout Files Tab and Batches](#the-payout-files-tab-and-batches)
+7. [Marking Payments Completed](#marking-payments-completed)
+8. [Cancelling a Batch](#cancelling-a-batch)
+9. [Who Is Notified](#who-is-notified)
+10. [Frequently Asked Questions](#frequently-asked-questions)
+11. [Related Guides](#related-guides)
 
 ---
 
@@ -29,8 +28,7 @@ This guide explains how to choose a file format (NACHA or your bank's own templa
 
 ```mermaid
 flowchart LR
-    A[Set up the fund's<br/>Payout File Format] --> B[Another approver<br/>confirms it]
-    B --> C[Approve the<br/>distribution]
+    A[Set up and save the fund's<br/>Payout File Format] --> C[Approve the<br/>distribution]
     C --> D[Download Payout File<br/>preview → Download File]
     D --> E[Upload the file<br/>at your bank]
     E --> F{Bank paid?}
@@ -51,20 +49,19 @@ flowchart LR
 | **NACHA (US ACH)** | The standard fixed-width file every US bank accepts for bulk ACH payments. USD funds only. |
 | **Bank template** | Your bank's own bulk-payment Excel (.xlsx) or CSV file. You upload its sample once and say what fills each column. |
 | **ABA routing number** | The 9-digit US bank number. For NACHA, each investor's comes from a KYC field you pick. |
-| **Second approver** | Another user with the **Approver** role who confirms a format change before it can be used. |
 | **Batch** | One downloaded file, numbered **Batch #1**, **Batch #2** … per distribution. |
 | **Effective date** | The date you ask the bank to pay. It becomes each payment's payment date when you mark it completed. |
 | **Open / Closed / Cancelled** | A batch is **Open** until every payment in it is completed (**Closed**) or you cancel it (**Cancelled**). |
 
 ## Setting Up the Fund's Payout File Format
 
-Open the fund and choose **Actions → Fund Setup → Payout File Format**. The page shows the format's status: **No format**, **Awaiting confirmation** or **Active**.
+Open the fund and choose **Actions → Fund Setup → Payout File Format**. The page shows the format's status: **No format** or **Active**, and who last changed it.
 
 **For NACHA (US ACH)** fill in:
 
 - **Your bank** — **Bank routing number** (the 9-digit ABA number of the bank holding the fund's account) and **Bank name**.
 - **Your fund at the bank** — **Company ID** (the ACH originator ID your bank gave the fund, often 1 + its EIN), **Company name** and **Entry description** (shown on investors' bank statements).
-- **LP bank details** — **Routing number field**: which KYC field holds each investor's 9-digit ABA number. Only the bank-code box and KYC fields marked as a bank-code payout field are listed.
+- **LP bank details** — **Routing number field**: which KYC field holds each investor's 9-digit ABA number. **ABA Routing Number (KYC)**, the KYC's own ABA field, is listed first and chosen by default; the IFSC/SWIFT box and KYC fields marked as a bank-code payout field are also listed.
 - **Account types** — how each KYC account type is paid: **Checking**, **Savings** or **Not ACH** (left out of NACHA files).
 - **Add a balancing debit to the fund's account** — only if your bank asks for it; then enter the **Fund account number**. It is stored encrypted and only its last digits are ever shown.
 
@@ -75,20 +72,14 @@ Open the fund and choose **Actions → Fund Setup → Payout File Format**. The 
 3. For each **Bank column**, choose what to **Fill with**: Investor name, Investing entity (KYC full name), Account number, Bank code, Account type, Bank name, Net payable, Effective date, Folio number, Distribution title, Fund name, a **Fixed value** (the same on every row) or **Leave blank**. Dates and account types also take a format.
 4. The **Example** column shows what one investor of the fund's latest approved distribution would get.
 
-Click **Save**. Any real change sends the format to **Awaiting confirmation**.
+Click **Save**. The format is **Active** at once and is used by the next payout file you download; the page records who changed it and when. Every change is kept in the format's audit history (the fund's own account number only as "changed", never its digits).
 
 ```mermaid
 stateDiagram-v2
     [*] --> NoFormat: fund created
-    NoFormat --> Awaiting: Save
-    Awaiting --> Active: Confirm Format (another approver)
-    Active --> Awaiting: Save with a change
-    Awaiting --> Awaiting: Save again
+    NoFormat --> Active: Save
+    Active --> Active: Save with a change (recorded as changed by you)
 ```
-
-## Confirming the Format (Second Approver)
-
-Bank details decide where money goes, so a format change needs a second person. A user with the **Approver** role who can edit the fund opens the same page and clicks **Confirm Format**. The popup lists every setting that changed (old → new) and, in red, any fixed value that names an account, bank code or amount. The person who made the change can confirm it only when no other approver can edit the fund; the page then records "(also made the change)".
 
 ## Downloading a Payout File
 
@@ -109,6 +100,7 @@ Nothing is recorded until you click **Download File**. The file name is built fr
 | Nothing to pay | Nothing — the net payable is zero or less. |
 | No KYC on this folio | Add a KYC to the investor's commitment. |
 | Bank change awaiting a second approver | Another KYC approver verifies the bank change. |
+| KYC not verified | Open the KYC, check its bank details and click **Verify**. Only verified KYCs are paid, in NACHA and bank template files alike. |
 | Account number missing / not valid | Enter the bank account number on the KYC (4–17 letters or digits for NACHA). |
 | Routing number missing / not valid (NACHA) | Enter the 9-digit ABA number on the KYC. |
 | Account type missing / not set up for ACH (NACHA) | Pick the account type on the KYC, or map it on **Payout File Format**, or pay by wire. |
@@ -139,7 +131,7 @@ If the bank rejected the file, or a payment came back, open the batch and click 
 
 | When | Who | How |
 |---|---|---|
-| A format change is saved | Every other user with the **Approver** role who can edit the fund | Email and bell: "Payout file format for <fund> needs a second approver" |
+| A format change is saved | Nobody | The page shows who changed it and when; the change is in the audit history |
 | A payout file is downloaded | Every other such approver | Email and bell: "Payout file downloaded for <distribution> — n payments, $total" |
 | Mark Completed finishes | The user who clicked | An on-screen message |
 | Format saved, file downloaded or batch cancelled | Investors | Nobody — the file is internal |
@@ -161,10 +153,10 @@ Open the distribution and choose **Actions → Download Payout File**. The same 
 Payout files are available on US servers only, and only to users who can edit the fund (for the format) or the distribution (for the download). A view-only user never sees them. If you should have access, ask a company admin to give you update access on the fund.
 
 **Why is Download Payout File greyed out?**
-Hover over it to see the reason. Either the distribution is not approved yet ("Approve the distribution before downloading a payout file") or the fund's format is awaiting a second approver ("This fund's payout file format is awaiting confirmation").
+Hover over it to see the reason: the distribution is not approved yet ("Approve the distribution before downloading a payout file"). Approve the distribution and the download is offered as soon as the fund has a saved payout file format.
 
 **Why does the Actions menu say "Set up this fund's payout file format first"?**
-The fund has no payout file format yet. Click that item to open the fund's **Payout File Format** page, choose NACHA or your bank's template, save it, and have another approver confirm it.
+The fund has no payout file format yet. Click that item to open the fund's **Payout File Format** page, choose NACHA or your bank's template and save it.
 
 **Why is there no Payout Files tab on my distribution?**
 The tab appears once the fund has a payout file format or the distribution already has a downloaded file, and only for users who can edit the distribution on a US server. Set up the fund's format first.
@@ -172,13 +164,13 @@ The tab appears once the fund has a payout file format or the distribution alrea
 ### Creating, updating and managing payout files
 
 **How do I set up a NACHA (US ACH) file for a fund?**
-On **Payout File Format** choose **NACHA (US ACH)**, then fill in your bank's routing number and name, the fund's **Company ID**, **Company name** and **Entry description**, the **Routing number field** that holds each investor's ABA number, and how each account type is paid. Click **Save**; another approver then confirms it.
+On **Payout File Format** choose **NACHA (US ACH)**, then fill in your bank's routing number and name, the fund's **Company ID**, **Company name** and **Entry description**, the **Routing number field** that holds each investor's ABA number, and how each account type is paid. Click **Save**; the next payout file uses it.
 
 **Why can't I choose NACHA for my fund?**
 NACHA files are for US dollar payments only, so the option is disabled for a fund whose currency is not USD. Use **Bank template** with your bank's own file instead.
 
 **How do I use my bank's own bulk payment Excel or CSV template?**
-On **Payout File Format** choose **Bank template**, upload the bank's sample .xlsx or .csv (up to 2 MB) and set the **Header row** that holds the column names. For each **Bank column** pick what fills it, then click **Save** and have another approver confirm it.
+On **Payout File Format** choose **Bank template**, upload the bank's sample .xlsx or .csv (up to 2 MB) and set the **Header row** that holds the column names. For each **Bank column** pick what fills it, then click **Save**.
 
 **How do I map my bank template's columns to investor data?**
 In the table under the template, each **Bank column** has a **Fill with** choice: an investor value (name, KYC full name, account number, bank code, account type, bank name, net payable, folio), a distribution value (effective date, title, fund name), a **Fixed value** or **Leave blank**. The **Example** column shows what one investor would get.
@@ -190,16 +182,16 @@ At least one column must be filled with **Net payable** and one with **Account n
 It is the row that holds the column names, for example row 3 if your bank's file has two title rows above it. Rows above the header row are copied into every file exactly as they are, and the payments are written below it.
 
 **Can I put the same value in a column for every investor?**
-Yes. Choose **Fixed value** for that column and type the value, up to 100 characters (for example "ACH" for a payment-method column). When the change is confirmed, a fixed value that looks like an account number, bank code or amount is highlighted in red so the approver checks it.
+Yes. Choose **Fixed value** for that column and type the value, up to 100 characters (for example "ACH" for a payment-method column). Check a fixed value carefully: it goes into every investor's row, so an account number or amount typed there would be the same for everyone.
 
 **How do I choose the date and account type format in a bank template?**
 After you choose **Effective date** or **Account type** for a column, a format list appears beside it. Dates can be written as MM/DD/YYYY, DD/MM/YYYY, YYYYMMDD, YYYY-MM-DD or DD-MM-YYYY; account types as on the KYC, C / S, 22 / 32 or Checking / Savings.
 
 **Where does the investor's ABA routing number come from?**
-From the KYC field you choose as **Routing number field** on the format page. Only the KYC's bank-code box and KYC custom fields marked as a bank-code **Payout field** are offered, so a free-text field can't be picked by mistake.
+From the KYC field you choose as **Routing number field** on the format page, normally **ABA Routing Number (KYC)**, the KYC's own ABA field. The KYC's IFSC/SWIFT box and KYC custom fields marked as a bank-code **Payout field** are also offered; a free-text field can't be picked by mistake.
 
 **How do I change a fund's payout file format?**
-Open **Payout File Format**, change what you need and click **Save**. Any real change puts the format back to **Awaiting confirmation** until another approver confirms it, and files can't be downloaded in the meantime. A save that changes nothing keeps the format as it was.
+Open **Payout File Format**, change what you need and click **Save**. The change is used by the next file you download, and the page records you as the person who changed it. Files already downloaded are not changed. A save that changes nothing keeps the format as it was.
 
 **How do I download the uploaded bank template again?**
 On the fund's **Payout File Format** page, the help text under **Bank template** shows the stored file's name with a **Download** link, which returns the template exactly as it was uploaded.
@@ -212,8 +204,8 @@ Open the distribution's **Payout Files** tab, click **View** on the batch and cl
 **Why use a payout file instead of keying payments into the bank portal?**
 One file pays every investor at once, with the amounts and bank details taken from CapHive, so there is no retyping and no copy error. Each download is recorded with who made it and the exact file, and investors already in an open file are left out of the next one so nobody is paid twice.
 
-**Why does a payout file format need a second approver?**
-The format decides which bank details go into the file, so a mistake or a bad change could send money to the wrong account. Another user with the **Approver** role checks each change before any file can be downloaded with it.
+**Why doesn't a payout file format need a second approver?**
+The file only moves money once you upload it in your bank's portal, where your bank's own approvals apply, and each investor's bank details come from their KYC, whose bank changes are verified by a second KYC approver. Every format change is recorded with who made it, so a wrong setting can be traced and fixed before the next file.
 
 **Does CapHive send the money or the file to the bank?**
 No. CapHive writes the file; you download it and upload it in your bank's portal, where your bank's own approvals apply. Nothing is paid until your bank processes it.
@@ -221,13 +213,7 @@ No. CapHive writes the file; you download it and upload it in your bank's portal
 ### What happens when I …
 
 **What happens when I save a payout file format?**
-The format becomes **Awaiting confirmation** with you recorded as the person who changed it. Every other user with the **Approver** role who can edit the fund gets an email and a bell notification. No file can be downloaded for the fund until the change is confirmed.
-
-**What happens when I confirm a payout file format?**
-The format becomes **Active** and is used for every new payout file of the fund. The page records who confirmed it and when. Files already downloaded are not changed.
-
-**What happens if I am the only approver at my firm?**
-If no other user with the **Approver** role can edit the fund, you may confirm your own change. The popup says so, and the page records "(also made the change)". Add another approver to have a second person check payout settings.
+The format is **Active** straight away and is used for every new payout file of the fund. The page records you as the person who changed it, with the date. Files already downloaded are not changed, and nobody is notified.
 
 **What happens when I click Download File?**
 CapHive records a new batch (Batch #1, #2 …) with you, the time, the file and each payment in it, and your browser saves the file. The payments in it are left out of later files while the batch is open. Nothing is marked paid, and other approvers get an email and a bell notification.
@@ -253,16 +239,19 @@ A cancelled batch can't be reopened; download a new file for its unpaid payments
 ### Troubleshooting and edge cases
 
 **Why is an investor left out of the payout file?**
-The preview's **Left out** list gives the reason and what to do for each investor: already completed, already in an open batch, nothing to pay, no KYC on the folio, a bank change awaiting a second approver, or a missing or invalid account number, routing number or account type.
+The preview's **Left out** list gives the reason and what to do for each investor: already completed, already in an open batch, nothing to pay, no KYC on the folio, a bank change awaiting a second approver, a KYC nobody has verified, or a missing or invalid account number, routing number or account type.
 
 **Why is an investor shown as "Already in open Batch"?**
 That payment is in a file you downloaded earlier that is still open, so it is left out to avoid paying it twice. Mark it completed when the bank pays, or cancel that batch on the **Payout Files** tab to put it in a new file.
+
+**Why is an investor left out with "KYC not verified"?**
+Only KYCs that someone at your firm has verified are paid, so bank details an investor typed in themselves never reach the bank file unchecked. Open the KYC, check its bank details against proof of the account, and click **Verify**; the investor is in the next file you download.
 
 **Why is an investor left out with "Bank change awaiting a second approver"?**
 The investor's bank details were changed on their KYC and the change has not been verified by another KYC approver yet. The payment is left out until then, so money never goes to an account nobody checked.
 
 **Why does an investor's account type say "not set up for ACH"?**
-On the fund's **Payout File Format**, that KYC account type is mapped to **Not ACH** or not mapped. Map it to Checking or Savings on the format page (another approver then confirms), or pay that investor by wire.
+On the fund's **Payout File Format**, that KYC account type is mapped to **Not ACH** or not mapped. Map it to Checking or Savings on the format page, or pay that investor by wire.
 
 **Why can't I pay an amount over $99,999,999.99 in a NACHA file?**
 One ACH entry can carry at most $99,999,999.99, so a larger payment is left out of NACHA files. Pay that investor by wire.
@@ -281,9 +270,6 @@ The template or the header row changed after the columns were filled, so a fille
 
 **Why does my bank template upload say it is too large?**
 The file is over 2 MB, or the workbook unpacks to more than CapHive reads. Upload the bank's sample with only its title and header rows, not a file full of old payments.
-
-**Why is the Confirm Format button greyed out?**
-Hover over it for the reason: nothing is awaiting confirmation, you don't have the **Approver** role with edit access to the fund, or you made the change and another approver must confirm it.
 
 **Why can't I cancel a batch?**
 Only an open batch with something left to pay can be cancelled. A batch whose payments are all completed is **Closed**, and a cancelled batch can't be cancelled again.

@@ -267,6 +267,7 @@ These fields apply to all KYC records regardless of type:
 | **Bank Account Type** | Savings, Current, NRE, NRO, etc. |
 | **Bank Account Number** | Account number; triggers automated verification |
 | **IFSC Code** | Indian bank IFSC code; triggers automated verification |
+| **ABA Routing Number** | US servers only: the 9-digit US bank routing number that ACH payout files pay to. Spaces and dashes are dropped, and a number that fails the ABA check digit is refused. Changing it on a verified KYC unverifies the KYC until another KYC approver verifies it, like a change of account number |
 
 ### Agreement Details
 
@@ -590,6 +591,7 @@ You can bulk-import KYC records from a spreadsheet.
 | **Bank Account Number** | Account number |
 | **Account Type** | Account type |
 | **Ifsc Code** | Bank IFSC code |
+| **ABA Routing Number** | US servers only, optional: the 9-digit ABA routing number (a number Excel shows as `21000021` is read as `021000021`). Ignored on India servers |
 | **Verified** | `Yes` to import as verified |
 | **Update Only** | `Yes` to update an existing KYC with the same PAN and Investing Entity |
 | **Send Kyc Form To User** | `Yes` to email the form to the stakeholder's users |
@@ -882,6 +884,15 @@ If **Validate documents** was already done, it moves back with "Documents change
 Nothing changes until the investor submits: uploading documents first and letting the AI pre-fill the form does not complete **Submit KYC**, and pre-filling is not validation, so **Validate documents** is not ticked.
 
 ### Troubleshooting and edge cases
+
+**Why don't I see the ABA Routing Number field on a KYC?**
+The field is shown on US servers only, where payout files pay investors by ACH; India's KYC forms, pages, exports and imports never show it. On a US server it is on the bank details page of the KYC form, under the IFSC/SWIFT box.
+
+**Why does my KYC say "ABA routing number must be 9 digits with a valid check digit"?**
+Every US routing number has 9 digits and its last digit is a check digit worked out from the other eight, so a mistyped number fails. CapHive refuses it on every save, even an interim save, so a wrong number never reaches a payout file. Check the number against the investor's bank letter or cheque and enter it again.
+
+**Why did entering an ABA routing number unverify a verified KYC?**
+The routing number decides which bank receives the investor's money, so on a verified KYC any change, including filling it in for the first time, is treated as a bank change: the KYC goes back to unverified and another KYC approver verifies it. Payout files leave the investor out until then.
 
 **Why did a colleague get a KYC email and I did not?**
 You probably cannot see that KYC. Without **Investor Kyc Read** or **Investor Kyc Update** you are emailed only about KYCs committed to funds you have access to — never about a KYC with no commitment yet. Your colleague may have one of those toggles or access to the KYC's fund. If **Enable Kycs** is off for you, you get no KYC emails at all.
