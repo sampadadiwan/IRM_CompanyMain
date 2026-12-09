@@ -5,7 +5,7 @@
   args ||= {}
   # Days without a note before an investor counts as not contacted; the bounce window uses the same number
   days = insight_int_arg(args, :days, 30)
-  cards = ir_overview_cards(days)
+  cards = ir_overview_cards(days, widget)
 %>
 <%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
   <%= insight_help_line("Relationships that need a touch right now. Each card opens the list it counts.") %>

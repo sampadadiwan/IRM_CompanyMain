@@ -181,7 +181,48 @@ For the Actual vs Budget table add a **Kpis Budget vs Actual** widget (its `cate
 - **LP Landing Page** (home dashboard for investor logins) — Funds, Offers, Interests, Deals, Investment Opportunities, Entities.
 - **Ops Landing Page** — no built-in widgets today.
 
-My Tasks, Upcoming Events, Investors No Interaction and Notes belong to the **Ops Dashboard** (Sidebar → **Stakeholders → IR Dashboard**), not a landing page.
+The investor-relations widgets belong to the **IR Dashboard** (Sidebar → [**Stakeholders → IR Dashboard**](/dashboard_widgets/dashboard?dashboard_name=Ops%20Dashboard)), not a landing page. Its stored dashboard name is **Ops Dashboard**: that is the name to pick when you add a widget to it.
+
+### IR Dashboard
+
+The page an investor-relations team opens first: who has gone quiet, what is coming up, what you promised LPs and what they still owe you a reply on. A firm with no saved layout sees the widgets below, in this order.
+
+```mermaid
+flowchart TB
+    RO["Relationship Overview<br/>4 cards"] --> WC["Who to Contact Next"] & CU["Coming Up"]
+    WC --> FU["My LP Follow-ups"] & RI["Recent Interactions"]
+    FU --> AP["LP Approvals Awaiting Reply"] & SL["Side-letter Obligations"]
+    AP --> NA["Needs Attention"]
+    NA --> OT["Overdue Tasks by Assignee"] & EB["Email Bounces"]
+```
+
+| Widget | What it shows | Where the data comes from |
+|---|---|---|
+| **Relationship Overview** | Four cards: investors not contacted in 30+ days, pending portal access, approvals awaiting LPs, email bounces in 30 days | Each card counts the rows of the list it opens |
+| **Who to Contact Next** | Investors with no note for more than 30 days, longest silence first, with category, tags and relationship owner | The investor's last-interaction date, which moves when a note is added |
+| **Coming Up** | A month calendar with dots on busy days, and the next 30 days of meetings and fund deadlines grouped by day | The calendar's events and fund deadlines (calls due, distributions, side-letter and compliance dates) |
+| **My LP Follow-ups** | Open tasks, earliest due first, with an Overdue badge; **Mine** or **Everyone** | The tasks list |
+| **Recent Interactions** | The latest notes: date, who it is about, first line, who wrote it | The notes list |
+| **LP Approvals Awaiting Reply** | Published approvals some LP has not answered, with replies so far (e.g. 3 of 5) | The approval's replies |
+| **Side-letter Obligations** | Obligations due in 30 days or overdue | Side letters |
+| **Needs Attention** | Overdue tasks, KYCs to verify, overdue remittances, open e-sign requests | The lists each card opens |
+| **Overdue Tasks by Assignee** | One bar per person; click a name to see their overdue tasks | The tasks list |
+| **Email Bounces** | Emails that bounced or were marked as spam in 30 days, with the investor | Email bounce tracking |
+
+**Why does an investor I spoke to yesterday still show in Who to Contact Next?**
+The widget only knows about contact you logged. Last contact is the date a note was last added for the investor, so a call or meeting with no note does not count. Add a note on the investor (or from **New Note** at the top of the dashboard) and the investor drops off the list on the next page load.
+
+**Why are portfolio companies not in Who to Contact Next?**
+Portfolio companies are stakeholders, not investors you raise money from, so the widget leaves out the **Portfolio Company** category. To list only some categories, open the widget's settings (the gear on the widget) and enter them in **Categories**, e.g. `LP, Lead Investor`. The **View all** button opens the stakeholder list with the same categories and days, so its count matches the widget's.
+
+**Why does the Approvals awaiting LPs card scroll down the page instead of opening a list?**
+The approvals list has no filter for "published, not past its reply date, and some LP has not replied", so the card opens the **LP Approvals Awaiting Reply** widget lower on the same page, which lists exactly those approvals. Each row opens the approval, where you can see who has not replied.
+
+**What does a Temporary bounce mean in Email Bounces, and what should I do about a Permanent one?**
+A temporary bounce means the mailbox was full or unavailable, and later emails may still arrive. A permanent bounce means the address does not work, so that person is not getting your notices. Fix the email on their investor access, or use **Disable Email** on the bounce list so the system stops trying.
+
+**What happened to My Tasks, Upcoming Events, Investors No Interaction, Notes and Stuck Workflows?**
+On the IR Dashboard they became **My LP Follow-ups**, **Coming Up**, **Who to Contact Next** and **Recent Interactions**: the same data in short lists with a **View all** button, instead of the whole list page squeezed into the widget. A saved layout was renamed for you, so nothing disappeared. **Stuck Workflows** was removed from the dashboard. The Investor and Portfolio Company dashboards keep their own My Tasks, Upcoming Events and Notes widgets.
 
 ---
 

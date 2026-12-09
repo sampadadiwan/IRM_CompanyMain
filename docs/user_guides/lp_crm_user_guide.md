@@ -39,7 +39,7 @@ Nothing here is a separate product or a separate login. It is the Stakeholder pa
 * **A contact is not a login.** You can record someone's full details, role and background with **Approved** unticked (it is ticked by default on the form) — they get no portal access and no email from CapHive.
 * **Every note and task can name the person it was with** (the "touch point"), so each individual has their own history, not just the firm. This works inside deals too, and a person's page gathers both.
 * **The LP page shows the whole relationship** — people, follow-ups, KYC, commitments and access in one set of tabs, with notes one click away under **View Notes** / **Add Note**.
-* **A stale relationship is visible.** The stakeholder list can be filtered to LPs with no interaction in the last N days (for example the [LPs with no interaction in 90 days](/investors?not_interacted=90)), and the **Investors No Interaction** dashboard widget surfaces LPs who have gone quiet.
+* **A stale relationship is visible.** The stakeholder list can be filtered to LPs with no interaction in the last N days (for example the [LPs with no interaction in 90 days](/investors?not_interacted=90)), and the **Who to Contact Next** widget on the IR Dashboard lists the LPs who have gone quiet, longest silence first.
 * **Your own vocabulary.** Engagement stages, roles and any other CRM field are configured by your firm — nothing is hard-coded.
 
 ---
@@ -321,7 +321,7 @@ Filter by **Category** (Prospective vs. committed investors) and by your filtera
 
 ### "Who have we gone quiet on?"
 
-There is no filter control for this on the list; open the [stakeholder list of LPs with no interaction in the last 90 days](/investors?not_interacted=90), and change the `not_interacted` number in the address for a different period. A relationship with no note for 90 days is either dead or being neglected, and both are worth knowing. The **Investors No Interaction** dashboard widget can be pinned to show LPs with no interaction in the last 30 days so the question is asked without anyone having to remember to ask it.
+There is no filter control for this on the list; open the [stakeholder list of LPs with no interaction in the last 90 days](/investors?not_interacted=90), and change the `not_interacted` number in the address for a different period. A relationship with no note for 90 days is either dead or being neglected, and both are worth knowing. The **Who to Contact Next** widget on the IR Dashboard shows LPs with no note in the last 30 days (change the days in its settings), so the question is asked without anyone having to remember to ask it.
 
 ### Search
 
@@ -424,7 +424,7 @@ Being honest about the boundaries saves disappointment:
 ### Navigation and getting there
 
 **Where do I find the LP CRM in CapHive?**
-There is no separate CRM menu. Sidebar → [**Stakeholders → View Stakeholders**](/investors) is the pipeline list, and clicking an LP opens its record. The **Stakeholders** block also has [**Notes**](/notes), the log of every note you can see, and **IR Dashboard** for the no-interaction widget.
+There is no separate CRM menu. Sidebar → [**Stakeholders → View Stakeholders**](/investors) is the pipeline list, and clicking an LP opens its record. The **Stakeholders** block also has [**Notes**](/notes), the log of every note you can see, and **IR Dashboard**, whose **Who to Contact Next** widget lists LPs who have gone quiet.
 
 **Where are an LP's people, notes and follow-ups on its page?**
 People are on the **Users** tab and follow-ups on the **Tasks** tab. There is no Notes tab: use the **View Notes** button (it lists the LP's notes) or **Add Note** at the top of the LP page. See [The LP Record](#3-the-lp-record).
@@ -534,7 +534,7 @@ For notes on the LP record, the last-interaction date comes from when the note w
 Edit the Engagement Status choices to your own vocabulary under Company menu → [**Customize Forms**](/form_types) — nothing is hard-coded.
 
 **How do I find LPs nobody has spoken to in months?**
-Open the [stakeholder list of LPs with no interaction in the last 90 days](/investors?not_interacted=90) (change the `not_interacted` number in the address for other periods), or add the **Investors No Interaction** widget to the IR dashboard via Company menu → [**Dashboard Widgets**](/dashboard_widgets). The clock is driven by notes, so it is only as honest as your logging.
+Open the [stakeholder list of LPs with no interaction in the last 90 days](/investors?not_interacted=90) (change the `not_interacted` number in the address for other periods), or open the IR Dashboard, whose **Who to Contact Next** widget lists them, longest silence first. The clock is driven by notes, so it is only as honest as your logging.
 
 **Can I import my existing contact spreadsheet?**
 Yes, including your CRM fields — add a column per field label. Create the LP records first, since the `Stakeholder` column must match an existing name exactly.
@@ -567,5 +567,5 @@ Log two notes, one against each touch point. The disagreement itself is relation
 - [Investors (Stakeholders)](investors_user_guide) — the stakeholder record in full.
 - [Gmail Add-on](gmail_addon_user_guide) and [Outlook Setup](outlook_setup_user_guide) — working from your mail client.
 - [Deals Management](deals_management_user_guide) — notes and tasks logged under a deal's investors.
-- [Dashboard Widgets](dashboard_widgets_user_guide) — pinning the Investors No Interaction widget.
+- [Dashboard Widgets](dashboard_widgets_user_guide) — the IR Dashboard and its Who to Contact Next widget.
 - [Note Summarizer Agent](agents/note_summarizer_agent_user_guide) — the **Summarise Notes** button.

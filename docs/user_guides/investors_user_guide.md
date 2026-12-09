@@ -291,7 +291,7 @@ No. Stakeholder names and primary emails must both be unique per entity. Use dis
 Yes. Each fund entity has its own stakeholder record pointing at the same investor entity, which is matched by primary email or PAN when you create it.
 
 **How do I track a prospect?**
-Create a stakeholder with category **Prospective**, then use **Add Note**, tasks and tags. Every note logged against it moves the last-interaction date, which drives the ["not interacted in N days" filter](/investors?not_interacted=90) and the **Investors No Interaction** dashboard widget. Change the category when they commit. See the [LP CRM guide](lp_crm_user_guide).
+Create a stakeholder with category **Prospective**, then use **Add Note**, tasks and tags. Every note logged against it moves the last-interaction date, which drives the ["not interacted in N days" filter](/investors?not_interacted=90) and the **Who to Contact Next** widget on the IR Dashboard. Change the category when they commit. See the [LP CRM guide](lp_crm_user_guide).
 
 **Who gets notified about events on a stakeholder?**
 Notifications for capital calls, distributions, KYC and document shares go to the stakeholder's **approved** Stakeholder Users, filtered by their Notification Topics and by whether they are permitted to see the item. Unapproved users, and RMs who are not themselves an approved user or access-right holder, receive nothing.

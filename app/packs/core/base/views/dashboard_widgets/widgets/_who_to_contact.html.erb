@@ -16,7 +16,7 @@
     <% if rows.empty? %>
       <%= insight_empty_state("Every investor has a note from the last #{days} days.") %>
     <% else %>
-      <%= insight_help_line("Investors with no note for more than #{days} days, longest silence first. Last contact is when a note was last added for the investor.") %>
+      <%= insight_help_line("Investors with no note for more than #{days} days, longest silence first. Last contact is when a note was last added for the investor; Never means no note yet.") %>
       <div class="table-responsive">
       <table class="table table-bordered dataTable mb-0">
         <thead>
@@ -37,7 +37,14 @@
                 <% if investor.tag_list.present? %><div class="small text-muted"><%= investor.tag_list %></div><% end %>
               </td>
               <td><%= investor.managed_by&.full_name || tag.span("Unassigned", class: "text-muted") %></td>
-              <td class="text-end text-nowrap"><%= investor.last_interaction_date ? l(investor.last_interaction_date) : "—" %></td>
+              <td class="text-end text-nowrap">
+                <%# A new investor carries a placeholder date until its first note: show Never, not a date ten years back %>
+                <% if ir_never_contacted?(investor) %>
+                  <span class="badge bg-danger-subtle text-danger">Never</span>
+                <% else %>
+                  <%= l(investor.last_interaction_date) %>
+                <% end %>
+              </td>
               <td class="text-end" data-insight-value><%= ir_days_silent(investor) || "—" %></td>
             </tr>
           <% end %>

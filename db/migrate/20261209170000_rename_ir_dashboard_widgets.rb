@@ -36,6 +36,8 @@ class RenameIrDashboardWidgets < ActiveRecord::Migration[8.1]
     # The menu label (tags) follows the name when it was the name, in any letter case ("My tasks"); a label the firm
     # chose itself is kept
     rows.where("LOWER(tags) = ?", from.downcase).update_all(tags: to)
-    rows.update_all(widget_name: to)
+    # The new widgets are compact lists with no heading of their own (the old ones embedded whole pages that had
+    # one), so the card title must show; display_name defaults to false
+    rows.update_all(widget_name: to, display_name: true)
   end
 end

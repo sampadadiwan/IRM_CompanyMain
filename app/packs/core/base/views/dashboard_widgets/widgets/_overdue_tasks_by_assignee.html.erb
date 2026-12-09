@@ -21,7 +21,10 @@
       <% rows.each do |label, count, path| %>
         <div class="row g-2 align-items-center mb-2" data-insight-row="<%= label %>">
           <div class="col-4 col-xl-3 small text-truncate">
-            <%= link_to label, path, title: "Open #{label}'s overdue tasks", data: { turbo_frame: "_top" } %>
+            <%# A person opens exactly their overdue tasks; Unassigned and Others open all overdue tasks (the list cannot
+                filter on "no assignee"), so say so rather than imply the list holds only that bar %>
+            <% tip = [OpsInsightWidgetsHelper::UNASSIGNED_LABEL, OpsInsightWidgetsHelper::OTHERS_LABEL].include?(label) ? "Opens all overdue tasks" : "Open #{label}'s overdue tasks" %>
+            <%= link_to label, path, title: tip, data: { turbo_frame: "_top" } %>
           </div>
           <div class="col">
             <div class="progress" style="height: 14px;" role="progressbar" aria-label="<%= label %>" aria-valuenow="<%= count %>" aria-valuemin="0" aria-valuemax="<%= largest %>">

@@ -7,10 +7,12 @@
   args ||= {}
   days = insight_int_arg(args, :days, 30)
   limit = insight_int_arg(args, :limit, 8)
-  items, total, meetings, deadlines = ir_coming_up(days, limit)
   today = Time.zone.today
+  # Fund deadlines loaded once for both the agenda and the mini month
+  all_deadlines = ir_calendar_deadlines(today, days)
+  items, total, meetings, deadlines = ir_coming_up(days, limit, all_deadlines)
   # The mini month: this month's weeks and the days that hold something
-  weeks, marks = ir_month_marks(today)
+  weeks, marks = ir_month_marks(today, all_deadlines)
   grid = "display: grid; grid-template-columns: repeat(7, 1fr); row-gap: .15rem;"
 %>
 <%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>

@@ -26,13 +26,22 @@ module IrDashboardWidgetsHelper
   # ── Relationship Overview ───────────────────────────────────────────────────────────────────
 
   # The four cards. A card is left out when the viewer may not open its list (the list's own index check).
-  def ir_overview_cards(days)
+  def ir_overview_cards(days, widget)
     cards = []
     cards << ir_not_contacted_card(days) if policy(Investor).index?
     cards << ir_pending_access_card if policy(InvestorAccess).index?
-    cards << ir_approvals_card if policy(Approval).index?
+    cards << ir_approvals_card(widget) if policy(Approval).index?
     cards << ir_bounces_card(days) if policy(EmailBounceEvent).index?
     cards
+  end
+
+  # Whether the layout `widget` sits in also shows `widget_name`. A default (unsaved) layout shows the whole
+  # catalogue; a saved one only its enabled rows — one EXISTS query.
+  def ir_layout_shows?(widget, widget_name)
+    return true unless widget.persisted?
+
+    DashboardWidget.enabled.exists?(entity_id: widget.entity_id, dashboard_name: widget.dashboard_name,
+                                    name: widget.name, widget_name:)
   end
 
   def ir_not_contacted_card(days)
@@ -49,10 +58,12 @@ module IrDashboardWidgetsHelper
                help: "Investor portal logins requested and not yet approved. Click to approve or reject them.")
   end
 
-  # Approvals have no filtered list, so the card opens the widget on this page that lists exactly these approvals
-  def ir_approvals_card
+  # Approvals have no filtered list, so the card opens the widget on this page that lists exactly these approvals —
+  # or, when the layout does not show that widget, the approvals list (a card never links to nothing)
+  def ir_approvals_card(widget)
+    path = ir_layout_shows?(widget, "LP Approvals Awaiting Reply") ? "#lp-approvals-awaiting-reply" : approvals_path
     IrCard.new(key: :approvals, subtitle: "Approvals awaiting LPs", total: ir_approvals_scope.count, color: "primary",
-               icon: "ti ti-checklist", path: "#lp-approvals-awaiting-reply",
+               icon: "ti ti-checklist", path:,
                help: "Published approvals whose reply date has not passed and that at least one LP has not answered.")
   end
 
@@ -84,9 +95,18 @@ module IrDashboardWidgetsHelper
     investors_path(not_interacted: days, categories: ir_contact_categories(categories).join(","))
   end
 
-  # Whole days since the investor's last note (nil when none is recorded)
+  # Never contacted: no date, or still the placeholder Investor#update_name stamps on a new investor
+  # (creation day − 10 years), which no note has replaced. Such an investor still counts as not contacted.
+  def ir_never_contacted?(investor)
+    date = investor.last_interaction_date
+    date.nil? || date <= investor.created_at.to_date - 10.years
+  end
+
+  # Whole days since the investor's last note (nil when never contacted)
   def ir_days_silent(investor)
-    investor.last_interaction_date && (Time.zone.today - investor.last_interaction_date).to_i
+    return if ir_never_contacted?(investor)
+
+    (Time.zone.today - investor.last_interaction_date).to_i
   end
 
   # ── Coming Up ───────────────────────────────────────────────────────────────────────────────
@@ -100,14 +120,14 @@ module IrDashboardWidgetsHelper
   # have not ended, plus the read-only fund deadlines (calls due, distributions, side-letter and compliance dates)
   # through FundDeadlines' own policy scopes. Soonest first, at most `limit` lines.
   # Returns [items, total, meetings, deadlines] — the counts cover every line in the window, not only those shown.
-  def ir_coming_up(days, limit)
+  def ir_coming_up(days, limit, all_deadlines)
     today = Time.zone.today
     horizon = today + days.days
     # Events: the calendar's scope, starting before the end of the last day in the window
     events = policy_scope(Event).upcoming_events.where(start_time: ...(horizon + 1).in_time_zone)
     event_rows = events.includes(:owner).order(:start_time, :id).limit(limit).to_a
     # Deadlines: from today on (FundDeadlines.between is inclusive); overdue ones live on their own lists
-    deadlines = FundDeadlines.new(current_user).between(today, horizon)
+    deadlines = all_deadlines.select { |d| d.date.between?(today, horizon) }
     # One timeline, soonest first; a deadline sorts at the start of its day, before that day's meetings. A meeting
     # that started earlier but has not ended (upcoming_events) is listed under today, never under a past day.
     items = event_rows.map { |e| ComingUpItem.new(at: e.start_time, date: [e.start_time.to_date, today].max, record: e) } +
@@ -120,7 +140,7 @@ module IrDashboardWidgetsHelper
   # and which days hold a meeting or a fund deadline. Two light queries — event start times plucked, and the
   # deadlines of the grid's range — never whole rows. Returns [weeks (arrays of 7 Dates), { date => Set[:meeting,
   # :deadline] }].
-  def ir_month_marks(month)
+  def ir_month_marks(month, all_deadlines)
     first = month.beginning_of_month.beginning_of_week
     last = month.end_of_month.end_of_week
     marks = Hash.new { |hash, date| hash[date] = Set.new }
@@ -128,8 +148,16 @@ module IrDashboardWidgetsHelper
     policy_scope(Event).where(start_time: first.beginning_of_day..last.end_of_day).pluck(:start_time)
                        .each { |start| marks[start.to_date] << :meeting }
     # Fund deadlines: the same read-only entries the calendar draws
-    FundDeadlines.new(current_user).between(first, last).each { |deadline| marks[deadline.date] << :deadline }
+    all_deadlines.each { |deadline| marks[deadline.date] << :deadline if deadline.date.between?(first, last) }
     [(first..last).each_slice(7).to_a, marks]
+  end
+
+  # The fund deadlines both parts of Coming Up need, loaded once: from the month grid's first day (or today) to the
+  # later of the grid's last day and the agenda's horizon. FundDeadlines goes through the user's own Pundit scopes.
+  def ir_calendar_deadlines(month, days)
+    from = [month.beginning_of_month.beginning_of_week, Time.zone.today].min
+    to = [month.end_of_month.end_of_week, Time.zone.today + days.days].max
+    FundDeadlines.new(current_user).between(from, to)
   end
 
   # The second line of a meeting: its time, and what it is about (the firm itself is left out)
@@ -194,7 +222,8 @@ module IrDashboardWidgetsHelper
   # Published approvals whose reply date has not passed and with at least one Pending reply — the same rule as the
   # Investor Dashboard's "Approvals awaiting reply" (E47), firm-wide
   def ir_approvals_scope
-    pending = ApprovalResponse.where(status: "Pending").select(:approval_id)
+    # Only this firm's replies: approval_responses.status has no index, so an unscoped subquery read every firm's rows
+    pending = ApprovalResponse.where(entity_id: current_user.entity_id, status: "Pending").select(:approval_id)
     policy_scope(Approval).where(approved: true, due_date: Time.zone.today..).where(id: pending)
   end
 
@@ -233,9 +262,13 @@ module IrDashboardWidgetsHelper
     scope = ir_bounces_scope(days)
     events = scope.select(:id, :recipient_email, :event_type, :bounce_type, :occurred_at)
                   .order(occurred_at: :desc, id: :desc).limit(limit).to_a
-    # Investor names for the shown addresses, in one query
+    # Investor names for the shown addresses, in one query, only for investors the viewer may see (the bounce list
+    # itself shows addresses only). An address shared by two investors shows the first by name, every time.
     names = InvestorAccess.where(entity_id: current_user.entity_id, email: events.map(&:recipient_email))
-                          .joins(:investor).distinct.pluck(:email, "investors.investor_name").to_h
+                          .where(investor_id: policy_scope(Investor).select(:id))
+                          .joins(:investor).order("investors.investor_name")
+                          .pluck(:email, "investors.investor_name")
+                          .each_with_object({}) { |(email, name), by_email| by_email[email] ||= name }
     rows = events.map { |event| { event:, investor_name: names[event.recipient_email] } }
     [rows, scope.count]
   end
