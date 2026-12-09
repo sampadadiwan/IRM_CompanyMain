@@ -106,9 +106,9 @@
            data-template-id="<%= template_id %>"
            data-current-page="0">
 
-        <div class="d-flex" style="min-height:200px;">
+        <div class="d-flex" style="height:500px;">
           <%# Left column: clickable document list %>
-          <div class="border-end" style="width:220px; min-width:220px;" data-doc-list>
+          <div class="border-end" style="width:220px; min-width:220px; overflow-y:auto;" data-doc-list>
             <% all_doc_options.each_with_index do |doc_label, idx| %>
               <% doc_rules = rules_by_doc[doc_label] || [] %>
               <a href="#" class="d-flex align-items-center justify-content-between px-3 py-2 text-decoration-none border-bottom <%= 'bg-light fw-semibold' if idx == 0 %>"
@@ -124,7 +124,7 @@
           </div>
 
           <%# Right column: document rule panels (one per document, only active is visible) %>
-          <div class="flex-grow-1" data-doc-panels>
+          <div class="flex-grow-1" style="overflow-y:auto;" data-doc-panels>
         <% all_doc_options.each_with_index do |doc_label, idx| %>
           <% doc_rules = rules_by_doc[doc_label] || [] %>
           <div data-doc-page data-doc-label="<%= doc_label %>" style="<%= 'display:none;' if idx > 0 %>">
