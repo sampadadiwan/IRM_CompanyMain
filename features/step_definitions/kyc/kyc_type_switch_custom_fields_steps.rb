@@ -65,6 +65,9 @@ end
 
 # The page a select used to reload with, on top of the New KYC menu item's URL
 When("I reload the new KYC with KYC Type {string} and the {string} form in the URL") do |label, key|
+  # The New KYC menu click navigates asynchronously: wait for the new KYC page, else current_url is still the
+  # stakeholder page's
+  expect(page).to have_current_path(%r{/investor_kycs/new}, url: false)
   uri = URI.parse(page.current_url)
   query = Rack::Utils.parse_query(uri.query).merge("kyc_type" => InvestorKyc.kyc_types.key(label),
                                                    "form_type_id" => kyc_switch_form(key)[:form_type].id.to_s)
