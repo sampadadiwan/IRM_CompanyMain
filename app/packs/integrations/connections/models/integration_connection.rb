@@ -249,6 +249,16 @@ class IntegrationConnection < ApplicationRecord
     notify_admins(:new_items, count:)
   end
 
+  # plaid-bank-feed E20 — once per consent end date (the caller records which date it warned for)
+  def notify_consent_expiring!(expires_on)
+    notify_admins(:consent_expiring, expires_on: expires_on.iso8601)
+  end
+
+  # plaid-bank-feed E22 — once per withdrawn deposit (its withdrawn_at is set only once)
+  def notify_deposit_withdrawn!(payment_id)
+    notify_admins(:deposit_withdrawn, payment_id:)
+  end
+
   # salesforce-two-way-sync E1 — one alert per pass that unmatched Accounts gone from the other system
   def notify_accounts_gone!(count)
     notify_admins(:accounts_gone, count:)

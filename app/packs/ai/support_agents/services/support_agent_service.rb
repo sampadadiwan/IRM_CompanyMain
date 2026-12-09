@@ -205,8 +205,14 @@ class SupportAgentService < Trailblazer::Operation
   end
 
   # Initializes a SupportAgentReport with step definitions
+  # The row a run's live step progress is written to (the run modal's controller and the job both ask). By default an
+  # agent's first report row for the record; an agent that keeps its results rows overrides it (plaid-bank-feed E30).
+  def progress_report_for(model, support_agent)
+    SupportAgentReport.find_or_initialize_by(owner: model, support_agent: support_agent)
+  end
+
   def initialize_report_with_steps(ctx, model:, support_agent:, user_id: nil, **)
-    report = SupportAgentReport.find_or_initialize_by(owner: model, support_agent: support_agent)
+    report = progress_report_for(model, support_agent)
 
     steps = self.class.step_definitions.map do |step_def|
       {

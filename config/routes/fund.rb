@@ -290,6 +290,7 @@ resources :capital_calls do
   post 'reassign_reconciliation_deposit', on: :member
   post 'undo_reconciliation_deposit', on: :member
   post 'confirm_all_exact_reconciliation_deposits', on: :member
+  get 'bank_feed_deposit', on: :member # plaid-bank-feed (E44) — a bank feed row's source, in the Reconciliation tab's popup
   put :restore_deleted, on: :member
   get :show_deleted, on: :collection
 end

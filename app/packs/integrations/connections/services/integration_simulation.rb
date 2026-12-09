@@ -26,7 +26,8 @@ class IntegrationSimulation
 
     # Connectors added by a form (webhook endpoints) have no sign-in: the simulated receiver's address
     # (and books that arrive as an uploaded export — Tally, accounting-connectors ④)
-    return connect_by_form(provider, entity, owner) if provider.connect_by_form? || provider.uploads_exports?
+    # plaid-bank-feed D2 — Link sign-ins (Plaid) have no OAuth redirect: the sandbox token flow, through the form path
+    return connect_by_form(provider, entity, owner) if provider.connect_by_form? || provider.uploads_exports? || provider.link_sign_in?
 
     # Connectors with organisations (Xero): sign in seeing two, and take the first one the firm hasn't
     # connected yet, so a second simulated company (e.g. Showcase Portco beside a demo one) still connects
@@ -118,6 +119,15 @@ class IntegrationSimulation
 
   def simulation_owner(provider, entity, owner_id)
     return entity if provider.owner_types.include?("Entity")
+
+    # plaid-bank-feed A3 — a bank feed belongs to a USD fund; E42 — each fund has its own account, so without an owner
+    # the first USD fund with no bank feed yet (else the first USD fund)
+    if provider.key == "plaid"
+      funds = Fund.where(entity_id: entity.id).order(:id).select { |f| PlaidProvider.fund_owner?(f) }
+      fed = IntegrationConnection.where(entity_id: entity.id, provider: "plaid", owner_type: "Fund").not_disconnected.distinct.pluck(:owner_id)
+      return (owner_id ? funds.find { |f| f.id == owner_id.to_i } : funds.find { |f| fed.exclude?(f.id) } || funds.first) ||
+             raise(Error, "#{provider.label} connects a USD fund; #{entity.name} has none#{" with id #{owner_id}" if owner_id}")
+    end
 
     if provider.owner_types.include?("Fund")
       # xero-statements-funds D2 — a fund with its ledger on, or with financial statements set up (statements mode)

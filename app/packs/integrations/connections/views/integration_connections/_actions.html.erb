@@ -2,7 +2,8 @@
 <% conn_policy = policy(connection) %>
 <div class="dropdown d-inline-block">
   <button class="btn btn-outline-success btn-sm dropdown-toggle" type="button" id="<%= dom_id(connection, :actions) %>"
-          data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
+          data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}'>Actions</button>
+  <%# strategy fixed: the menu floats over the table's .table-responsive box instead of being clipped by it (one-row tables) %>
   <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="<%= dom_id(connection, :actions) %>">
     <li><%= link_to "Open", integration_connection_path(connection), class: "dropdown-item", data: { turbo_frame: "_top" } %></li>
     <% if conn_policy.pause? && !connection.paused? %>

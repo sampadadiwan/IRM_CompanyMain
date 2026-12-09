@@ -39,6 +39,7 @@ At the top, three counts: **Connections** (every connection that isn't disconnec
 | **Add endpoint** / **Add channel** | Webhook and Microsoft Teams are added by a form (a name and an address), not a sign-in. |
 | **Connect from a portfolio company's page** | Accounting systems (Xero, QuickBooks Online, Zoho Books, Tally) connect per portfolio company. **Portfolio companies** sends connect links to many companies at once. |
 | **Connect from a fund's page** | Xero · fund books connects per fund, from the fund's Ledger page. |
+| **Connect from a USD fund's capital call** | Plaid · bank feed (US site) connects a fund's own bank account from any of its calls: **Reconciliation** tab › **Bank feed** card. See the [Remittance Reconciliation guide](../agents/remittance_reconciliation_agent_user_guide#10-bank-feed-plaid-us-funds). |
 | **Not enabled for your firm** | CapHive hasn't switched this system on for you. Use **Ask to enable**. |
 | **Not set up in this region** | The system is built but CapHive hasn't registered it in your region yet. You can still try a simulated connection. |
 | **Coming soon** | Not available yet. |
@@ -52,7 +53,7 @@ At the top, three counts: **Connections** (every connection that isn't disconnec
 3. You come back to the new connection's page with "<System> connected to <account>". If you cancel on the other system's page you see "Connection cancelled. Nothing was saved."
 4. Finish the set-up the system needs: choose events, match records, map accounts or choose a folder. The guide for each family of systems explains it.
 
-Each family has its own guide: [Messaging integrations](messaging_integrations_user_guide) (Slack, Microsoft Teams, Webhook), [CRM integrations](crm_integrations_user_guide) (Salesforce, HubSpot, Dynamics 365), [Portfolio company accounting](portfolio_accounting_integrations_user_guide) (Xero, QuickBooks Online, Zoho Books, Tally), [Xero · fund books](fund_books_xero_user_guide), and [Document storage](document_storage_integrations_user_guide) (SharePoint / OneDrive, Google Drive, Box).
+Each family has its own guide: [Messaging integrations](messaging_integrations_user_guide) (Slack, Microsoft Teams, Webhook), [CRM integrations](crm_integrations_user_guide) (Salesforce, HubSpot, Dynamics 365), [Portfolio company accounting](portfolio_accounting_integrations_user_guide) (Xero, QuickBooks Online, Zoho Books, Tally), [Xero · fund books](fund_books_xero_user_guide), [Plaid · bank feed](../agents/remittance_reconciliation_agent_user_guide#10-bank-feed-plaid-us-funds) (a US fund's bank account, matched to capital calls), and [Document storage](document_storage_integrations_user_guide) (SharePoint / OneDrive, Google Drive, Box).
 
 Every connect, reconnect and disconnect is recorded in [Security Events](/security_events).
 
@@ -102,6 +103,8 @@ Every active company admin of your firm gets an email and an in-app notification
 | A connection moves to **Sync failing** (24 hours without a success) | <firm>'s <system> connection is failing |
 | A CRM fetch brings in won deals to review | <n> won opportunities (or deals) to review in <system> |
 | Matched CRM accounts were deleted or merged in the CRM | <n> <system> accounts (or companies) to match again |
+| A bank feed's consent ends within a week | Reconnect <connection> before <date> |
+| A bank feed deposit already recorded as a payment is withdrawn by the bank | <bank> withdrew a deposit already recorded as payment #<n> — check it |
 
 Each email has an **Open the connection** button. A connection that recovers by itself sends no email. **Ask to enable** emails CapHive support, not your admins.
 
@@ -212,7 +215,7 @@ The connection moves to **Needs reconnecting** at once, nothing more is sent or 
 Every active company admin of your firm, by email and in-app notification. Each alert is sent once per change of state, such as moving to **Needs reconnecting**, not once per failure. A connection that recovers by itself sends nothing.
 
 **How often does CapHive fetch from a connected system?**
-CRMs (Salesforce, HubSpot, Dynamics 365) and document storage run every hour; accounting systems (Xero, QuickBooks Online, Zoho Books, Xero · fund books) once a day. Fetches run only while the connection is **Connected** or **Sync failing**, and the **Next sync** card shows when the next is due. Tally's books arrive by upload.
+CRMs (Salesforce, HubSpot, Dynamics 365) and document storage run every hour; accounting systems (Xero, QuickBooks Online, Zoho Books, Xero · fund books) once a day; a Plaid bank feed every 6 hours and whenever Plaid reports new transactions. Fetches run only while the connection is **Connected** or **Sync failing**, and the **Next sync** card shows when the next is due. Tally's books arrive by upload.
 
 **What happens when CapHive switches a system off for my firm?**
 Its connections show **Not enabled** and nothing is sent or fetched, but their settings and history are kept. When the system is switched back on, they carry on. You can use **Ask to enable** from the connection's banner.
@@ -251,6 +254,7 @@ It was created by a CapHive simulator: nothing is sent to or fetched from the re
 - [CRM integrations](crm_integrations_user_guide): Salesforce, HubSpot and Dynamics 365 figures, matches and won deals.
 - [Portfolio company accounting](portfolio_accounting_integrations_user_guide): Xero, QuickBooks Online, Zoho Books and Tally books as KPIs.
 - [Xero · fund books](fund_books_xero_user_guide): a fund's own Xero ledger.
+- [Remittance Reconciliation](../agents/remittance_reconciliation_agent_user_guide): the Plaid bank feed that matches a US fund's deposits to its capital calls.
 - [Document storage](document_storage_integrations_user_guide): copying documents to SharePoint / OneDrive, Google Drive or Box.
 - [Market Data](../market_data_user_guide): the built-in data feeds listed on the Integrations page.
 - [Security Events](../security_events_user_guide): where connects, disconnects and other grants are recorded.

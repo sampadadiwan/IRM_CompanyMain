@@ -123,6 +123,17 @@ module IntegrationAbout
 
       Setting it up: in Tally, Gateway › Export › Masters and Day Book as XML; upload both files on the connection page each month.
     DESC
+    "plaid" => <<~DESC,
+      Reads a US fund's own bank account through Plaid and matches the deposits to the fund's capital calls — no bank statement to download or upload.
+
+      What it does:
+      • Connect — a company admin signs in to the fund's bank in Plaid's window and chooses the accounts; CapHive never sees the password.
+      • Read — posted deposits into those accounts, the last 90 days at first, then within a minute of Plaid's message (and every 6 hours as a safety net). Money going out, pending items and other currencies are skipped.
+      • Match — each open capital call of the fund is reconciled by the Remittance Reconciliation agent: an exact match (amount and the investor's bank account number) is recorded as a payment, the rest wait on the call's Reconciliation tab.
+      • Warn — the admins are emailed when the bank asks for a new sign-in, a week before the bank's permission ends, and if the bank withdraws a deposit already recorded.
+
+      Setting it up: enable Plaid for the firm, set up the Remittance Reconciliation agent, then open a USD fund's capital call › Reconciliation › Connect bank account.
+    DESC
     "sharepoint" => <<~DESC,
       Copies the fund's investor documents into the firm's own SharePoint or OneDrive, filed by fund and investor.
 

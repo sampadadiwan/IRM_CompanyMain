@@ -128,9 +128,17 @@ class RemittanceReconciliationAgent < SupportAgentService
     CapitalCall.where(entity_id: entity_id).none
   end
 
+  # Results rows (they carry "deposits") are kept — the Reconciliation tab and the bank feed's email-on-change read the
+  # newest ones — so a run's step progress reuses only a progress row (plaid-bank-feed E30)
+  def progress_report_for(model, support_agent)
+    scope = SupportAgentReport.where(owner: model, support_agent:)
+    scope.order(:id).detect { |report| !report.json_fields.to_h.key?("deposits") } || scope.new
+  end
+
   private
 
-  def initialize_agent(ctx, target:, bank_statement_document_id: nil, **)
+  # bank_feed: plaid-bank-feed D6 — read the fund's bank feed deposits in the call's window instead of an uploaded file
+  def initialize_agent(ctx, target:, bank_statement_document_id: nil, bank_feed: false, **)
     report = ctx[:support_agent_report]
     mark_step_running(report, :initialize_agent) if report
     super
@@ -139,6 +147,7 @@ class RemittanceReconciliationAgent < SupportAgentService
     ctx[:issues] = []
     ctx[:deposits] = []
     ctx[:bank_statement_document_id] = bank_statement_document_id
+    ctx[:bank_feed] = bank_feed == true
     mark_step_success(report, :initialize_agent) if report
     true
   end
@@ -150,6 +159,8 @@ class RemittanceReconciliationAgent < SupportAgentService
   def ingest_statement(ctx, bank_statement_document_id: nil, **)
     report = ctx[:support_agent_report]
     mark_step_running(report, :ingest_statement) if report
+    # plaid-bank-feed — a feed run reads kept deposits, never a file
+    return ingest_bank_feed(ctx, report) if ctx[:bank_feed]
 
     doc = bank_statement_document_id.present? ? Document.find_by(id: bank_statement_document_id) : nil
     if doc.nil? || doc.file.blank?
@@ -195,6 +206,9 @@ class RemittanceReconciliationAgent < SupportAgentService
   def parse_narrations(ctx, **)
     report = ctx[:support_agent_report]
     mark_step_running(report, :parse_narrations) if report
+
+    # plaid-bank-feed — feed deposits are read with their bank's parser (PlaidNarrationParser), into the same row shape
+    return parse_bank_feed(ctx, report) if ctx[:feed_rows]
 
     xlsx = ctx[:xlsx]
     unless xlsx
@@ -322,6 +336,9 @@ class RemittanceReconciliationAgent < SupportAgentService
       when :resolved
         apply_resolved_identity(deposit, identity, remaining_due)
         discrepancy_count += 1 if deposit["source_of_funds"] == "discrepancy"
+        # plaid-bank-feed E35, E36 — the same money from the other source (feed vs uploaded statement) carries a
+        # different reference: say so before the amount check calls it an overpayment, and never auto-apply it
+        flag_cross_source(deposit, candidates) unless existing
       end
 
       # Same reference already applied under a DIFFERENT call of this fund: keep the tiering
@@ -458,6 +475,13 @@ class RemittanceReconciliationAgent < SupportAgentService
     email = support_agent.json_fields["notify_email"].to_s.strip
     unless enabled?("send_report") && email.present?
       mark_step_skipped(report, :send_reconciliation_report, message: "Disabled or no email configured") if report
+      return true
+    end
+
+    # plaid-bank-feed E30, H13 — a feed run emails only when its results differ from the last feed run's for this call
+    ctx[:rows_fingerprint] = rows_fingerprint(ctx[:deposits])
+    if ctx[:bank_feed] && ctx[:rows_fingerprint] == last_feed_fingerprint(ctx[:capital_call], support_agent)
+      mark_step_skipped(report, :send_reconciliation_report, message: "Results unchanged since the last bank feed run") if report
       return true
     end
 
@@ -815,6 +839,10 @@ class RemittanceReconciliationAgent < SupportAgentService
       "run_at" => step_report&.json_fields&.dig("run_at") || Time.current.iso8601,
       "capital_call_id" => ctx[:capital_call]&.id,
       "source_document_id" => ctx[:bank_statement_document_id],
+      # plaid-bank-feed — where the rows came from, shown above the results; the fingerprint drives email-on-change
+      "source" => ctx[:bank_feed] ? "bank_feed" : "upload",
+      "source_label" => ctx[:feed_source_label],
+      "rows_fingerprint" => ctx[:rows_fingerprint] || rows_fingerprint(deposits),
       "deposits" => deposits,
       "issues" => ctx[:issues],
       "deposit_count" => deposits.size,
@@ -839,6 +867,85 @@ class RemittanceReconciliationAgent < SupportAgentService
 
     ctx[:support_agent_report] = rpt
     true
+  end
+
+  # plaid-bank-feed D6 (H8, E26, X12) — the call's window of the fund's kept bank feed deposits. Soft-fails like a missing
+  # upload: no feed is a blocking issue on the report, never an exception.
+  def ingest_bank_feed(ctx, report)
+    call = ctx[:capital_call]
+    # 1. The fund's feeds (BankFeedReconcile asks the integrations pack); none → X12
+    feeds = BankFeedReconcile.feeds_for(call.fund)
+    if feeds.empty?
+      ctx[:issues] << { type: :blocking, message: BankFeedReconcile::NO_FEED, severity: :blocking }
+      mark_step_failed(report, :ingest_statement, message: "No bank feed") if report
+      return true
+    end
+
+    # 2. Their live deposits from the window start (call date − 7 days), agent columns only
+    since = BankFeedDeposit.window_start(call)
+    ctx[:feeds] = feeds.index_by(&:connection_id)
+    ctx[:feed_rows] = BankFeedDeposit.window_for(call).where(integration_connection_id: feeds.map(&:connection_id)).to_a
+    ctx[:feed_source_label] = "#{feeds.map(&:label).join(', ')} (deposits since #{I18n.l(since)})"
+    mark_step_success(report, :ingest_statement, message: "#{ctx[:feed_rows].size} deposit(s) from the bank feed") if report
+    true
+  end
+
+  # The feed rows in the statement-row shape score_deposits reads; the bank's own parser per connection (E33, E34)
+  def parse_bank_feed(ctx, report)
+    ctx[:deposits] = ctx[:feed_rows].map do |row|
+      feed = ctx[:feeds].fetch(row.integration_connection_id)
+      row.to_deposit_hash(feed.label, PlaidNarrationParser.parse(row, feed.institution_name), feed.institution_name)
+    end
+    unmatched = ctx[:deposits].count { |d| d["pattern"] == "UNMATCHED" }
+    if unmatched.positive?
+      ctx[:issues] << { type: :warning, message: "#{unmatched} deposit(s) didn't match any known narration pattern and need a parser rule",
+                        severity: :warning }
+    end
+    mark_step_success(report, :parse_narrations, message: "#{ctx[:deposits].size} deposit(s) parsed") if report
+    true
+  end
+
+  # E35, E36 — Needs review with the payment it may duplicate; the matched remittance is one of this call's candidates
+  def flag_cross_source(deposit, candidates)
+    remittance = candidates.find { |c| c.id.to_s == deposit["matched_remittance_id"].to_s }
+    other = remittance && cross_source_lookalike(deposit, remittance)
+    return unless other
+
+    source = BankFeedDeposit.feed_reference?(other.reference_no) ? "the bank feed" : "an uploaded statement"
+    deposit["tier"] = "needs_review"
+    deposit["reasoning"] = ["may already be recorded from #{source} (payment ##{other.id}) — confirm this is a second payment before applying it"] +
+                           Array(deposit["reasoning"])
+  end
+
+  # E35, E36 — a payment on this remittance for the same amount and date whose reference comes from the OTHER source
+  # (a PLD- feed reference vs an uploaded statement's), or nil. Same-source repeats are caught by their reference.
+  def cross_source_lookalike(deposit, remittance)
+    return nil if deposit["amount"].nil?
+
+    feed = BankFeedDeposit.feed_reference?(deposit["reference_no"].presence || RemittanceDepositPaymentApplier.reference_no_for(deposit))
+    payment_date = deposit["value_date"].present? ? Date.parse(deposit["value_date"]) : Time.zone.today
+    amount_cents = (deposit["amount"].to_d * 100).round(2)
+    remittance.capital_remittance_payments.where(amount_cents:, payment_date:).find do |payment|
+      BankFeedDeposit.feed_reference?(payment.reference_no) != feed
+    end
+  rescue Date::Error
+    nil
+  end
+
+  # What a reviewer would see change: each row's reference, tier, outcome and matched remittance
+  # (a payment made by this run and one found from an earlier run look the same: "already_recorded")
+  def rows_fingerprint(deposits)
+    rows = Array(deposits).map do |d|
+      status = d["payment_status"] == "created" ? "already_recorded" : d["payment_status"]
+      [d["tran_id"], d["tier"], status, d["matched_remittance_id"]].join("|")
+    end.sort
+    Digest::SHA256.hexdigest(rows.join("\n"))
+  end
+
+  # The newest bank feed run's fingerprint for this call (nil when there is none) — a few report rows, newest first
+  def last_feed_fingerprint(capital_call, support_agent)
+    SupportAgentReport.where(owner: capital_call, support_agent:).order(created_at: :desc).limit(20)
+                      .detect { |r| r.json_fields["source"] == "bank_feed" }&.json_fields&.dig("rows_fingerprint")
   end
 
   # `tempfile` is the caller's (ingest_statement's) downloaded copy, kept alive across steps —

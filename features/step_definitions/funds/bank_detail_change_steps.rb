@@ -1346,14 +1346,18 @@ end
 # ── Form Types › Edit and Form Custom Fields ──
 
 When("{string} opens Form Types › Edit of the Individual KYC form") do |key|
+  @bdc_form_type_editor_key = key
   bdc_request(key, :get, "/form_types/#{bdc_form_type('Horizon Capital', 'Individual').id}/edit")
 end
 
+# A saved field's settings are not in the edit page: the editor fetches them from the field's pane URL when the field is
+# opened (FormTypesController#field_pane, commit 180efccbcb). Open the field the same way, then read its settings.
 Then("the field {string} has the payout field choice {string} selected") do |label, choice|
   field = bdc_field("Horizon Capital", "Individual", label)
-  select = bdc_page.all("select[name$='[payout_field]']", visible: :all).find do |s|
-    s[:name].include?("form_custom_fields_attributes") && s.ancestor("[data-fcf-key='#{field.id}']", visible: :all)
-  end
+  pane = bdc_page.find("[data-fcf-key='#{field.id}']", visible: :all)
+  bdc_request(@bdc_form_type_editor_key, :get, pane["data-fcf-body-url"]) if pane["data-fcf-loaded"] == "false"
+  select = bdc_page.first("select[name='form_type[form_custom_fields_attributes][#{field.id}][payout_field]']",
+                          visible: :all, minimum: 0)
   expect(select).to be_present
   expect(select.find("option[selected]", visible: :all).text).to eq(choice)
 end

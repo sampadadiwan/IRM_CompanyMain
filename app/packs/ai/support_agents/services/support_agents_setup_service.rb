@@ -13,15 +13,43 @@ class SupportAgentsSetupService
 
   # Extraction rule templates for KycDocExtractorAgent.
   # Applied dynamically at setup time, keyed by the entity's actual KYC FormType IDs.
-  KYC_EXTRACTOR_BASE_RULES = [
-    { "doc_label" => "Upload Tax ID",        "prompt" => "Extract the PAN number from this document. Return only the 10-character alphanumeric PAN (e.g. ABCDE1234F). No explanation.", "target_field" => "PAN" },
-    { "doc_label" => "Upload Address Proof", "prompt" => "Extract the full permanent address from this document. Return only the address as plain text, no labels or explanation.", "target_field" => "address" }
-  ].freeze
+  # The Tax ID rules carry no doc_label here: it depends on the app's locale and is filled in by
+  # kyc_extractor_rules_for (see kyc_extractor_tax_id_doc_label).
+  KYC_EXTRACTOR_TAX_ID_RULE = {
+    "prompt" => "Extract the PAN number from this document. Return only the 10-character alphanumeric PAN (e.g. ABCDE1234F). No explanation.", "target_field" => "PAN"
+  }.freeze
+
+  # Matches the "Upload Address Proof" slot on the KYC upload forms, which is not translated.
+  KYC_EXTRACTOR_ADDRESS_RULE = {
+    "doc_label" => "Upload Address Proof", "prompt" => "Extract the full permanent address from this document. Return only the address as plain text, no labels or explanation.", "target_field" => "address"
+  }.freeze
 
   # IndividualKyc/Default also extracts the investor's full name from the Tax ID document.
   KYC_EXTRACTOR_FULL_NAME_RULE = {
-    "doc_label" => "Upload Tax ID", "prompt" => "Extract the Full name from the document", "target_field" => "full_name"
+    "prompt" => "Extract the Full name from the document", "target_field" => "full_name"
   }.freeze
+
+  # The name a Tax ID upload is saved under. The KYC upload forms (_form, _doc_first_upload,
+  # doc_first_for_edit) render file_fields("Upload #{sys_t('investor_kyc.tax_id')}"), and the
+  # file partial saves the document under that label — so with APP_LOCALE "en" it is
+  # "Upload PAN / Tax ID" and with "en-US" it is "Upload Tax ID". The extractor matches
+  # doc_label to the document name exactly, so this must use the same lookup as sys_t.
+  def self.kyc_extractor_tax_id_doc_label
+    "Upload #{I18n.t('investor_kyc.tax_id', locale: ENV.fetch('APP_LOCALE', 'en').to_sym)}"
+  end
+
+  # The starter extraction rules for one KYC FormType.
+  #
+  # @param form_type [FormType] an IndividualKyc / NonIndividualKyc form type
+  # @return [Array<Hash>] rules in the json_fields["extraction_rules"] shape
+  def self.kyc_extractor_rules_for(form_type)
+    # Tax ID label resolved now, from the running app's locale, so it matches the upload slot
+    tax_id_label = kyc_extractor_tax_id_doc_label
+    rules = [KYC_EXTRACTOR_TAX_ID_RULE.merge("doc_label" => tax_id_label), KYC_EXTRACTOR_ADDRESS_RULE.dup]
+    # Only the default individual form also pulls the full name off the Tax ID document
+    rules << KYC_EXTRACTOR_FULL_NAME_RULE.merge("doc_label" => tax_id_label) if form_type.name == "IndividualKyc" && form_type.tag == "Default"
+    rules
+  end
 
   # ---------------------------------------------------------------------------
   # FormType + field definitions (entity-agnostic; IDs are resolved at runtime)
@@ -1032,11 +1060,8 @@ class SupportAgentsSetupService
       return
     end
 
-    rules = kyc_fts.each_with_object({}) do |ft, hash|
-      entry = KYC_EXTRACTOR_BASE_RULES.dup
-      entry += [KYC_EXTRACTOR_FULL_NAME_RULE] if ft.name == "IndividualKyc" && ft.tag == "Default"
-      hash[ft.id.to_s] = entry
-    end
+    # One starter rule set per KYC form type, keyed by its id as the agent expects
+    rules = kyc_fts.to_h { |ft| [ft.id.to_s, self.class.kyc_extractor_rules_for(ft)] }
     sa.update!(json_fields: sa.json_fields.merge("extraction_rules" => rules))
     log "  [KycDocExtractorAgent] Seeded extraction_rules for #{kyc_fts.count} KYC FormTypes: " \
         "#{kyc_fts.map { |f| "#{f.name}/#{f.tag}(#{f.id})" }.join(', ')}"

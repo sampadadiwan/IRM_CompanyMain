@@ -23,6 +23,7 @@ class IntegrationLiveCheck
     "quickbooks" => { required: %i[client_id client_secret], optional: { environment: "production (or sandbox)" } },
     "zoho_books" => { required: %i[client_id client_secret], optional: { accounts_host: "accounts.zoho.in; use the data centre of the test organisation" } },
     "tally" => { required: [] },
+    "plaid" => { required: %i[client_id secret], optional: { environment: "production (or sandbox)" } },
     "sharepoint" => { required: %i[client_id client_secret] },
     "google_drive" => { required: %i[client_id client_secret] },
     "box" => { required: %i[client_id client_secret] }

@@ -5,7 +5,8 @@ class IntegrationSimulatedApiCall < ApplicationRecord
   KEEP = 1_000
   BODY_LIMIT = 16.kilobytes
   # sig: a Teams Workflows address's signature (teams-alerts X5)
-  SECRET_PARAMS = %w[code client_secret access_token token refresh_token sig].freeze
+  # plaid-bank-feed: Plaid sends its secret and tokens in the JSON body
+  SECRET_PARAMS = %w[code client_secret access_token token refresh_token sig secret public_token link_token].freeze
 
   belongs_to :entity
   belongs_to :integration_connection, optional: true

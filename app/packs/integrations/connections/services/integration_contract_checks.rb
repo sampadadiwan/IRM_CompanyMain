@@ -22,7 +22,7 @@ class IntegrationContractChecks
               "WebhookClient" => %w[webhook], "HubspotClient" => %w[hubspot], "DynamicsClient" => %w[dynamics],
               "TeamsClient" => %w[teams], "SharepointClient" => %w[sharepoint], "GoogleDriveClient" => %w[google_drive],
               "BoxClient" => %w[box],
-              "QuickbooksClient" => %w[quickbooks], "ZohoBooksClient" => %w[zoho_books], "TallyClient" => %w[tally] }.freeze
+              "QuickbooksClient" => %w[quickbooks], "ZohoBooksClient" => %w[zoho_books], "TallyClient" => %w[tally], "PlaidClient" => %w[plaid] }.freeze
 
   TYPES = { "string" => String, "number" => Numeric, "boolean" => [TrueClass, FalseClass], "object" => Hash, "array" => Array,
             "null" => NilClass }.freeze

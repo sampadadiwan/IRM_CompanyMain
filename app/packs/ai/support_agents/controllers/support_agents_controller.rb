@@ -308,7 +308,10 @@ class SupportAgentsController < ApplicationController
     # RemittanceReconciliationAgent: save the uploaded bank statement xlsx as a Document now
     # (before the async job runs), same pattern as the RTA PDF above.
     bank_statement_document_id = nil
-    if params[:agent_type] == "RemittanceReconciliationAgent" && params[:bank_statement].present?
+    # plaid-bank-feed ⑦ (H10, X12) — "Use the bank feed": no file; the agent reads the fund's kept deposits (and reports
+    # "This fund has no bank feed" itself when there is none)
+    bank_feed = params[:agent_type] == "RemittanceReconciliationAgent" && params[:source] == "bank_feed"
+    if params[:agent_type] == "RemittanceReconciliationAgent" && !bank_feed && params[:bank_statement].present?
       doc = Document.new(
         name: "Bank Statement",
         entity: current_user.entity,
@@ -326,7 +329,7 @@ class SupportAgentsController < ApplicationController
       steps = @support_agent.agent.step_definitions.map do |s|
         { "step" => s[:step], "id" => s[:id], "label" => s[:label], "short_label" => s[:short_label], "status" => "pending" }
       end
-      @report = SupportAgentReport.find_or_initialize_by(owner: target, support_agent: @support_agent)
+      @report = @support_agent.agent.new.progress_report_for(target, @support_agent)
       @report.assign_attributes(
         status: :pending,
         json_fields: { "steps" => steps, "final_status" => "running", "triggered_by" => "manual",
@@ -346,7 +349,8 @@ class SupportAgentsController < ApplicationController
       execution_mode: target.present? ? :single_company_with_steps : :adhoc_batch,
       rta_pdf_document_id: rta_pdf_document_id,
       bank_statement_document_id: bank_statement_document_id,
-      estimated_closing_date: params[:estimated_closing_date].presence
+      estimated_closing_date: params[:estimated_closing_date].presence,
+      bank_feed:
     )
 
     respond_to do |format|

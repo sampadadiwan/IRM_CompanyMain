@@ -5,7 +5,7 @@ class CapitalCallsController < ApplicationController
 
   before_action :set_capital_call, only: %i[show journey workflow_tab stats reconciliation allocation edit update destroy reminder approve unapprove request_approval notify generate_docs allocate_units recompute_fees generate_remittances
                                             confirm_reconciliation_deposit reassign_reconciliation_deposit undo_reconciliation_deposit
-                                            confirm_all_exact_reconciliation_deposits]
+                                            confirm_all_exact_reconciliation_deposits bank_feed_deposit]
   before_action :set_workflowable, only: [:show] # runs after set_capital_call so @capital_call is available
   helper_method :reconciliation_agent_for # show.html.erb's Actions menu, run modal and Reconciliation tab
 
@@ -78,6 +78,20 @@ class CapitalCallsController < ApplicationController
     return head(:not_found) unless agent
 
     render partial: "capital_calls/reconciliation_frame", locals: { capital_call: @capital_call, reconciliation_agent: agent }
+  end
+
+  # GET /capital_calls/:id/bank_feed_deposit?deposit_id= — plaid-bank-feed (E44, E45, S6): where a bank feed row came
+  # from — the deposit as Plaid sent it — in the Reconciliation tab's popup. A feed row's "row" is the deposit's id.
+  def bank_feed_deposit
+    # 1. The same agent rule as the tab: no usable agent, no results to explain
+    return head(:not_found) unless reconciliation_agent_for(@capital_call)
+
+    # 2. S6 — only a deposit of this call's fund, however the id was got
+    @deposit = BankFeedDeposit.find_by(id: params[:deposit_id], fund_id: @capital_call.fund_id)
+    return head(:not_found) unless @deposit
+
+    # 3. Its feed as the funds pack sees it (label; none once disconnected)
+    @feed = BankFeedReconcile.feeds_for(@capital_call.fund).find { |feed| feed.connection_id == @deposit.integration_connection_id }
   end
 
   # GET /capital_calls/allocation_preview?fund_id=… — the live allocation on the new-call form (step 3).

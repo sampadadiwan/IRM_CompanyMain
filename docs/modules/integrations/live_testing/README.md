@@ -22,6 +22,7 @@ clean-up and sign-off.
 | Dynamics 365 | `dynamics` | [dynamics.md](dynamics.md) | Dynamics 365 Sales 30-day trial in the Microsoft 365 test tenant | | |
 | Xero (portfolio company books) | `xero` | [xero.md](xero.md) | Xero developer account and the Demo Company | | |
 | Xero · fund books | `xero_ledger` | [xero_ledger.md](xero_ledger.md) | The same Xero app; a second Xero organisation | | |
+| Plaid · bank feed | `plaid` | [plaid.md](plaid.md) | Plaid developer account (Sandbox keys, free); a USD fund; US site only | | |
 | QuickBooks Online | `quickbooks` | [quickbooks.md](quickbooks.md) | Intuit developer account and sandbox company | | |
 | Zoho Books | `zoho_books` | [zoho_books.md](zoho_books.md) | Zoho Books (India free plan) and a zoho.com account | | |
 | Tally | `tally` | [tally.md](tally.md) | TallyPrime (educational mode is enough) | | |

@@ -94,7 +94,7 @@ Clients care about this because **reconciling capital calls is a large manual ta
 | System | Who uses it | Connect via | Push / pull | Watch out for | Effort |
 |---|---|---|---|---|---|
 | **Bank statement files** (MT940, CAMT.053, BAI2, CSV) | Every fund | SFTP or the bank's host-to-host channel. Often just uploaded by hand | Pull statements and match them to `capital_remittance_payments` | Each bank has its own format quirks. The matching rules (amount, reference, investor name) are where the value is | M |
-| **Plaid** (US), **TrueLayer / open banking** (UK/EU), **Account Aggregator** (India) | Read-only bank feeds | Aggregator API with consent per account | Pull transactions | Coverage of business and fund accounts varies a lot by country and bank. India's AA framework is mostly for retail | M |
+| **Plaid** (US), **TrueLayer / open banking** (UK/EU), **Account Aggregator** (India) | Read-only bank feeds | Aggregator API with consent per account | Pull transactions | Coverage of business and fund accounts varies a lot by country and bank. India's AA framework is mostly for retail. Plaid fund bank feed for capital call matching: built (`plaid` connector, [plaid_bank_feed.md](plaid_bank_feed.md)) | M |
 | **Modern Treasury, bank payment APIs** | Larger US managers that automate distributions | REST API with an API key, and webhooks | Push payment instructions, pull payment status | Moving money is high-risk. It needs approval workflows, dual control and audit. Do it later, not first | L |
 
 ---

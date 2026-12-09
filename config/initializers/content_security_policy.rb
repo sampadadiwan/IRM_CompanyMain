@@ -24,6 +24,7 @@ Rails.application.configure do
     https://code.jquery.com https://cdn.sheetjs.com https://releases.transloadit.com https://vjs.zencdn.net
     https://appsforoffice.microsoft.com https://api.mapbox.com https://cdn.tailwindcss.com
     https://www.googletagmanager.com https://www.googleadservices.com https://connect.facebook.net
+    https://cdn.plaid.com
   ]
   # Hosts stylesheets are loaded from
   style_hosts = %w[

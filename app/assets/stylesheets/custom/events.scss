@@ -100,6 +100,10 @@ $event-tints: primary, secondary, success, info, warning, danger, dark;
 
 .events-card { overflow: hidden; }
 
+// Embedded in a record's tab (fund / deal / stakeholder pages) the pane has no gutter of its own,
+// so the toolbar and month grid ran edge to edge; give them the page's side margins.
+.events-calendar--embedded { padding-inline: 1.5rem; }
+
 .event-dot {
   display: inline-block;
   width: 0.65rem;

@@ -43,8 +43,16 @@
       <% elsif !provider.coming_soon? && provider.owner_types.include?("Fund") %>
         <%# A fund's own books (xero-fund-ledger-sync D3): from the fund's Ledger page %>
         <span class="small text-muted" id="integration_owner_hint_<%= provider.key %>">
-          <i class="ti ti-building-bank me-1"></i>Connect from a fund's page: Financial statements › Ledger, once its ledger is on
+          <i class="ti ti-building-bank me-1"></i><%= provider.fund_connect_hint %>
         </span>
+        <%# plaid-bank-feed — a fund's connector can't start a simulated sign-in here (it needs the fund): the Simulators
+            page's tab connects the firm's next fund %>
+        <% if provider.simulatable? && IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate? %>
+          <%= link_to integration_simulators_path(anchor: "simulator-#{provider.key}"), class: "btn btn-outline-secondary btn-sm align-self-start mt-2",
+                id: "integration_simulate_#{provider.key}" do %>
+            <i class="ti ti-flask"></i> Try a simulated connection
+          <% end %>
+        <% end %>
       <% elsif !provider.coming_soon? && provider.owner_types.exclude?("Entity") %>
         <%# Connected per portfolio company (xero-connector D1): from the company's page %>
         <span class="small text-muted" id="integration_owner_hint_<%= provider.key %>">
