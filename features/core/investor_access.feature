@@ -162,7 +162,7 @@ Scenario Outline: Users tab switches between Cards, Rows and Grid and keeps ever
   # Cards is the default view; a new user arrives in every view
   Then the users tab shows the "cards" view
   Given I click on "New Users"
-  Given I fill the investor access form with "email=views@email.com;first_name=View;last_name=Tester;phone=1234567893;approved=false"
+  Given I fill the investor access form with "email=views@email.com;first_name=Vera;last_name=Tester;phone=1234567893;approved=false"
   Given I click on "Save"
   Then I should see the "Added views@email.com to investor users"
   And I should see the new investor access in the investor access list

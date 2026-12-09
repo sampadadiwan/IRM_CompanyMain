@@ -252,13 +252,26 @@ Then('the users tab shows the {string} view') do |view|
   expect(page).to have_selector("#investor_users_#{view}_view.active")
 end
 
+# Runs the block over every view of this user until it passes or Capybara's wait time runs out.
+# Why retry: the approve / unapprove click returns before its turbo stream has swapped the three elements,
+# so a single read can hit an element that was just replaced (StaleReferenceError, seen in full runs) or one
+# not yet redrawn. Each attempt re-finds the elements, so a stale one is simply looked up again.
+def within_every_users_view(investor_access, &)
+  retry_on = page.driver.invalid_element_errors + [RSpec::Expectations::ExpectationNotMetError]
+  page.document.synchronize(Capybara.default_max_wait_time, errors: retry_on) do
+    # Step 1: look the three views up afresh (card, full-width row, grid row)
+    views = investor_access_in_every_view(investor_access)
+    expect(views.size).to eq(3)
+    # Step 2: check each one, hidden views included
+    views.each(&)
+  end
+end
+
 Then('every users view shows {string} for the investor access for {string}') do |text, email|
   # Each view (card, full-width row, grid row) was redrawn from its own partial by the turbo stream, so the
   # hidden ones show the change too
   investor_access = InvestorAccess.find_by!(email: email)
-  views = investor_access_in_every_view(investor_access)
-  expect(views.size).to eq(3)
-  views.each do |element|
+  within_every_users_view(investor_access) do |element|
     expect(element.text(:all)).to include(text), "#{element[:id]} does not show #{text}: #{element.text(:all)}"
   end
 end
@@ -266,9 +279,7 @@ end
 Then('no users view shows {string} for the investor access for {string}') do |text, email|
   # The opposite check: e.g. after UnApprove no view may still offer UnApprove (a stale, unredrawn copy)
   investor_access = InvestorAccess.find_by!(email: email)
-  views = investor_access_in_every_view(investor_access)
-  expect(views.size).to eq(3)
-  views.each do |element|
+  within_every_users_view(investor_access) do |element|
     expect(element.text(:all)).not_to include(text), "#{element[:id]} still shows #{text}"
   end
 end
