@@ -116,6 +116,10 @@ class InvestorKycPolicy < ApplicationPolicy
     fields << :verified if may_send_verification_flag?(:toggle_verified?)
     # E11 — the Bank Verified tick only for whoever may tick it (confirm_bank_details?)
     fields << :bank_verified if may_send_verification_flag?(:confirm_bank_details?)
+    # The KYC type and its form are picked once, on the new KYC screen: an existing KYC's update drops them (the
+    # edit screen shows them greyed out; InvestorKyc refuses a change from anywhere else). record is the class
+    # (no KYC loaded yet) on create
+    fields -= %i[kyc_type type form_type_id] if record.is_a?(InvestorKyc) && record.persisted?
     fields + [{ documents_attributes: Document::NESTED_ATTRIBUTES, properties: {} }]
   end
 
@@ -320,9 +324,14 @@ class InvestorKycPolicy < ApplicationPolicy
   # fields, this KYC uses): the firm's staff who may create (new KYC) or edit it. Never LPs or magic links - the
   # GP decides which form applies, an LP must not be able to pick a shorter one.
   def change_form_type?
-    return false if user.nil? || signed_id_access? || user.curr_role_investor?
+    # Picked once, on a new KYC: an existing KYC's form is frozen (see view_form_type? for the greyed-out display)
+    view_form_type? && record.new_record? && create?
+  end
 
-    record.new_record? ? create? : update?
+  # The KYC form's Form field, greyed out on an existing KYC: the firm's staff see which form the KYC is on; LPs and
+  # magic links never see it
+  def view_form_type?
+    !(user.nil? || signed_id_access? || user.curr_role_investor?)
   end
 
   def edit?

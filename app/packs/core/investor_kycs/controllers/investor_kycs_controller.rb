@@ -169,10 +169,11 @@ class InvestorKycsController < ApplicationController
     # Set up custom fields for the KYC model. Sometimes we need to force the form type based on the form_type_id parameter
     # The link's form_type_id is for the type the user started on: after a switch to the other KYC type it would
     # keep the old type's custom fields on the form, so put the KYC on the new type's Default form instead.
-    # A switch from a link without a form type gets that Default form too. nil when there is no clear Default:
-    # setup_custom_fields below then looks one up, as for any link without a form type
-    switched = params[:kyc_type].present?
-    needs_default_form = stale_kyc_form_type?(@investor_kyc, switched:) || (switched && @investor_kyc.form_type.nil?)
+    # A link without a form type (the plain "Individual" / "Non Individual" New KYC links, a switch from one) gets
+    # that Default form too - the one InvestorKyc#setup_form_type gives a KYC saved without a form, so the page
+    # shows the custom fields the KYC is saved with. nil when there is no clear Default: setup_custom_fields below
+    # then looks one up. The type and form chosen here are frozen once the KYC is saved
+    needs_default_form = stale_kyc_form_type?(@investor_kyc) || @investor_kyc.form_type.nil?
     @investor_kyc.form_type = default_kyc_form_type(@investor_kyc) if needs_default_form
     # A form picked in the KYC's Form select (staff only) wins over both
     apply_chosen_form_type(@investor_kyc)
@@ -255,27 +256,11 @@ class InvestorKycsController < ApplicationController
     return render :doc_first_for_edit if doc_first_wizard_for_edit?
 
     @bread_crumbs[:Edit] = nil
-    if params[:kyc_type].present?
-      ActiveRecord::Base.connected_to(role: :writing) do
-        # The form is reloaded if the user changes the kyc type
-        # when switching from individual to non individual the kyc form custom fields dont work properly as the custom fields have the initial kyc type_custom_field and the js cannot update it as it looks for the updated custom field.
-        # explaination of becomes - https://nts.strzibny.name/rails-activerecord-becomes/
-        @investor_kyc.kyc_type = params[:kyc_type]
-        # A real switch, not a reload that still carries the same ?kyc_type= (e.g. after picking a form)
-        type_switched = @investor_kyc.kyc_type_changed?
-        @investor_kyc.type = @investor_kyc.type_from_kyc_type
-        @investor_kyc = @investor_kyc.becomes(@investor_kyc.type.constantize)
-        # The custom fields come from the form type, and a form type belongs to one KYC type. Keeping the old
-        # type's form type left its custom fields on the form after the switch, so move the KYC to the new type's
-        # Default form (when that is nil, the save's setup_form_type picks one, see WithCustomField).
-        # Values already entered stay in json_fields, so switching back shows them again.
-        @investor_kyc.form_type = default_kyc_form_type(@investor_kyc) if stale_kyc_form_type?(@investor_kyc, switched: type_switched)
-        @investor_kyc.save(validate: false)
-      end
-    end
-    # A form picked in the KYC's Form select (staff only). Not saved here: the select is a form field, so the
-    # choice is saved with the KYC
-    apply_chosen_form_type(@investor_kyc)
+    # The KYC type and its form were picked on the new KYC screen and are frozen: the edit screen shows them greyed
+    # out, so a ?kyc_type= / ?form_type_id= in the URL changes nothing (they used to switch the KYC, saving on this
+    # GET). A KYC saved with no form gets its type's Default one here, once - the one the save would give it
+    # (InvestorKyc#setup_form_type); setup_custom_fields fills a nil one when there is no clear Default
+    @investor_kyc.form_type = default_kyc_form_type(@investor_kyc) if @investor_kyc.form_type.nil?
     setup_custom_fields(@investor_kyc, type: @investor_kyc.type)
 
     @form = "form"
@@ -1090,18 +1075,12 @@ class InvestorKycsController < ApplicationController
                                                                "at" => Time.current.to_i })
   end
 
-  # True when the KYC's form type is not this KYC type's, so its custom fields should not stay on the form:
-  #  - the other type's form type (an IndividualKyc one on a NonIndividualKyc, or the reverse): always
-  #  - a generic "InvestorKyc" one: only on a KYC Type switch (switched:), and only when the firm has a form
-  #    type for the new type. Generic form types date from before the Individual / Non Individual split - new
-  #    KYCs never get one (setup_form_type looks up the class name) - so a switch moves the KYC to its new
-  #    type's form; with none for that type it keeps the generic one rather than lose all its custom fields.
-  #    Opening an older KYC without switching leaves it on its generic form.
-  def stale_kyc_form_type?(investor_kyc, switched:)
+  # True when the new KYC's form type is not its KYC type's - the New KYC link's form after a switch to the other
+  # KYC type on the new KYC screen - so its custom fields should not stay on the form. Only a new KYC can switch:
+  # once saved, the KYC type and form are frozen
+  def stale_kyc_form_type?(investor_kyc)
     name = investor_kyc.form_type&.name
-    return name != investor_kyc.type if %w[IndividualKyc NonIndividualKyc].include?(name)
-
-    switched && name == "InvestorKyc" && investor_kyc.entity.form_types.exists?(name: investor_kyc.type)
+    %w[IndividualKyc NonIndividualKyc].include?(name) && name != investor_kyc.type
   end
 
   # The form type a KYC of its type gets when none is chosen: the only one, or the one tagged Default - what a
@@ -1110,9 +1089,9 @@ class InvestorKycsController < ApplicationController
     FormType.for_blank_tag(investor_kyc.entity.form_types.where(name: investor_kyc.type))
   end
 
-  # The Form select's options: the firm's form types for this KYC's type only. A generic "InvestorKyc" form type
-  # (from before the Individual / Non Individual split) is never offered - a KYC still on one sees a
-  # placeholder instead (_form.html.erb), which then shows the select even when there is just one to pick.
+  # The new KYC screen's Form select options: the firm's form types for this KYC's type only. A generic
+  # "InvestorKyc" form type (from before the Individual / Non Individual split) is never offered. An existing KYC
+  # shows its own form greyed out instead (_form.html.erb): its form is frozen.
   def kyc_form_type_choices(investor_kyc)
     investor_kyc.entity.form_types.where(name: investor_kyc.type).order(:id).to_a
   end
