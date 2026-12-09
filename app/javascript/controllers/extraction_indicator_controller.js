@@ -49,7 +49,7 @@ export default class extends Controller {
     const d = this.detailsValue
     const tip = document.createElement("div")
     tip.className = "card shadow-sm border position-absolute"
-    tip.style.cssText = "z-index:1050; width:280px; font-size:0.8rem;"
+    tip.style.cssText = "z-index:1050; width:320px; max-width:90vw; font-size:0.8rem; overflow-wrap:break-word;"
 
     const body = document.createElement("div")
     body.className = "card-body p-2"
@@ -95,6 +95,15 @@ export default class extends Controller {
     tip.style.left = "0"
     this.element.appendChild(tip)
 
+    // Reposition if the tooltip overflows the viewport on the right
+    requestAnimationFrame(() => {
+      const rect = tip.getBoundingClientRect()
+      if (rect.right > window.innerWidth - 8) {
+        tip.style.left = "auto"
+        tip.style.right = "0"
+      }
+    })
+
     this._tooltip = tip
     document.addEventListener("click", this._boundDismiss)
   }
@@ -105,18 +114,21 @@ export default class extends Controller {
    * @private
    */
   _line(label, value) {
+    const text = value || "—"
+    const isLong = text.length > 40
+
     const row = document.createElement("div")
-    row.className = "d-flex justify-content-between mb-1"
+    row.className = isLong ? "mb-1" : "d-flex justify-content-between mb-1"
 
     const lbl = document.createElement("span")
     lbl.className = "text-muted"
     lbl.textContent = label
 
     const val = document.createElement("span")
-    val.className = "fw-semibold text-end"
-    val.style.maxWidth = "160px"
-    val.style.wordBreak = "break-all"
-    val.textContent = value || "—"
+    val.className = isLong ? "fw-semibold d-block mt-1" : "fw-semibold text-end"
+    val.style.maxWidth = isLong ? "100%" : "160px"
+    val.style.wordBreak = "break-word"
+    val.textContent = text
 
     row.appendChild(lbl)
     row.appendChild(val)
