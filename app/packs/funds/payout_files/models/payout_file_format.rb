@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
-# ① A fund's one payout file format: NACHA (US ACH, USD funds only) or the bank's own Excel/CSV template, and its
-# second-person confirmation state (② — awaiting until another approver confirms, then active).
+# ① A fund's one payout file format: NACHA (US ACH, USD funds only) or the bank's own Excel/CSV template.
+# A saved format is active at once: the second-approver confirmation (②) was removed by user decision 2026-12-09.
+# status keeps "awaiting" only for formats saved before that; nothing reads it any more.
 # openspec/changes/distribution-payout-files/design.md (cards ① and ②, D1, D3, D4)
 # Worked examples H1–H4, H7, H9, E1–E10, E17–E21, X1–X8, X17–X19 —
 # openspec/changes/distribution-payout-files/business-rules.md
@@ -10,13 +11,13 @@ class PayoutFileFormat < ApplicationRecord
   STATUSES = %w[awaiting active].freeze
   # What each firm account type is paid as in a NACHA file: 22 = checking credit, 32 = savings credit, none = left out
   ACCOUNT_CHOICES = %w[checking savings none].freeze
-  # The settings whose change needs a second approver (D3). Status and maker/confirmer columns are not settings.
+  # The settings a save can change (a change stamps who made it). Status and maker/confirmer columns are not settings.
   SETTINGS = %w[kind bank_routing_number bank_name company_id company_name entry_description routing_source
                 account_type_map offset_debit offset_account_number template_data header_row column_mappings].freeze
   TEMPLATE_ONLY = %w[template_data header_row column_mappings].freeze
   NACHA_ONLY = %w[bank_routing_number bank_name company_id company_name entry_description routing_source account_type_map
                   offset_debit offset_account_number].freeze
-  # How the confirm popup and the audit names each setting
+  # How the page's errors and the audit name each setting
   SETTING_LABELS = { "kind" => "Format", "bank_routing_number" => "Bank routing number", "bank_name" => "Bank name",
                      "company_id" => "Company ID", "company_name" => "Company name",
                      "entry_description" => "Entry description", "routing_source" => "Routing number field",
@@ -24,9 +25,11 @@ class PayoutFileFormat < ApplicationRecord
                      "offset_account_number" => "Fund account number", "template_data" => "Bank template",
                      "header_row" => "Header row", "column_mappings" => "Columns" }.freeze
   IFSC_SOURCE = "ifsc_code"
+  # kyc-aba-routing-number — the KYC's own ABA routing number column (US deployments)
+  ABA_SOURCE = "aba_routing_number"
   FIELD_SOURCE_PREFIX = "field:"
   USD_ONLY_MESSAGE = "NACHA files are for US dollar payments only"
-  ROUTING_SOURCE_MESSAGE = "must be the IFSC/SWIFT box or a bank-code payout field"
+  ROUTING_SOURCE_MESSAGE = "must be the ABA routing number, the IFSC/SWIFT box or a bank-code payout field"
 
   # D7 — the bank's own sample template (bank template formats), stored as uploaded
   include FileUploader::Attachment(:template)
@@ -132,14 +135,19 @@ class PayoutFileFormat < ApplicationRecord
   def self.routing_source_options(entity, ifsc_label:)
     form_type_ids = FormType.where(entity_id: entity.id, name: FormCustomField::PAYOUT_FORM_TYPES).ids
     code_keys = FormCustomField.payout_keys_for(form_type_ids).select { |_name, key| key[:kind] == "code" }
-    { IFSC_SOURCE => "#{ifsc_label} (KYC)" }.merge(code_keys.to_h { |name, key| ["#{FIELD_SOURCE_PREFIX}#{name}", key[:label]] })
+    # kyc-aba-routing-number — the KYC's ABA column first where KYCs have it (US); India's KYCs never show it
+    aba = InvestorKyc.aba_routing_enabled? ? { ABA_SOURCE => "ABA Routing Number (KYC)" } : {}
+    aba.merge(IFSC_SOURCE => "#{ifsc_label} (KYC)").merge(code_keys.to_h { |name, key| ["#{FIELD_SOURCE_PREFIX}#{name}", key[:label]] })
   end
 
   # A new, unsaved format for a fund with its pre-filled values (H1, E4, H3)
   def self.build_for(fund)
     # E1 — NACHA is for USD funds only, so any other fund starts on the bank template
-    new(fund:, entity_id: fund.entity_id, kind: fund.currency == "USD" ? "nacha" : "bank_template", status: "awaiting", header_row: 1, entry_description: "DISTRIB",
-        company_name: fund.name.to_s.upcase.first(16), account_type_map: default_account_type_map(fund.entity))
+    nacha = fund.currency == "USD"
+    # kyc-aba-routing-number — a new NACHA format reads the KYC's ABA column unless the firm picks another field
+    new(fund:, entity_id: fund.entity_id, kind: nacha ? "nacha" : "bank_template", status: "active", header_row: 1, entry_description: "DISTRIB",
+        company_name: fund.name.to_s.upcase.first(16), account_type_map: default_account_type_map(fund.entity),
+        routing_source: nacha && InvestorKyc.aba_routing_enabled? ? ABA_SOURCE : nil)
   end
 
   def nacha?
@@ -150,16 +158,7 @@ class PayoutFileFormat < ApplicationRecord
     kind == "bank_template"
   end
 
-  def active?
-    status == "active"
-  end
-
-  def awaiting?
-    status == "awaiting"
-  end
-
-  # True when this save changes a setting a second approver must see (E9 — a save with no changes is not a change).
-  # The same list the popup shows, so a format never goes back to awaiting for a change nobody is shown.
+  # True when this save changes one of the format's settings (E9 — a save with no changes is not a change)
   def settings_changed?
     new_record? || changed.intersect?(shown_settings)
   end
@@ -169,61 +168,19 @@ class PayoutFileFormat < ApplicationRecord
     kind == "nacha" ? TEMPLATE_ONLY : NACHA_ONLY
   end
 
-  # ① → ② Saves the form; a real change goes back to awaiting with this user as maker and alerts the other approvers
-  # (H2, E17, E23). A save that changes nothing keeps the current status and sends nothing (E9).
+  # ① Saves the form. A real change is active at once and records this user as the one who changed it (H2); there
+  # is no second approver to wait for (removed 2026-12-09). A save that changes nothing keeps the stamp (E9).
   def save_change(by:)
     return save unless settings_changed?
 
-    # D3 — the change waits for a second approver; any earlier confirmation no longer covers it
-    assign_attributes(status: "awaiting", changed_by: by, changed_at: Time.current, confirmed_by: nil,
-                      confirmed_at: nil, only_approver: false, approvers_notified_at: nil)
-    unless save
-      # The page re-renders with the errors: keep showing the stored state, not a change that was never saved
-      restore_attributes(%w[status changed_by_id changed_at confirmed_by_id confirmed_at only_approver approvers_notified_at])
-      return false
-    end
+    # Who changed it and when, for the page's "Changed by … on …"; "active" also moves a format saved before the
+    # confirmation was removed out of its old "awaiting" state
+    assign_attributes(status: "active", changed_by: by, changed_at: Time.current)
+    return true if save
 
-    # H8 — tell the other approvers once the change is committed (the job claims approvers_notified_at, E22)
-    format_id = id
-    ActiveRecord.after_all_transactions_commit { PayoutNotifyJob.perform_later("format", format_id) }
-    true
-  end
-
-  # ② H7, H9 — another approver (or the only approver, recorded as such) makes the awaiting change active.
-  # X19 — nothing to confirm once active: returns false and writes no audit.
-  # X38 — seen_version is the audit version the popup listed; a later save means the approver has not seen it all,
-  # so nothing is confirmed (returns :changed).
-  def confirm!(by:, only_approver: false, seen_version: nil)
-    with_lock do
-      return false unless awaiting?
-      return :changed if seen_version && seen_version.to_i != current_version
-
-      update!(status: "active", confirmed_by: by, confirmed_at: Time.current, only_approver: only_approver == true)
-    end
-    true
-  end
-
-  # ② E18 — what the confirm popup lists: each setting changed since the last confirmation, first old value → newest
-  # value. Read from the audits, so several saves before a confirm (E23) show as one change per setting.
-  def pending_changes
-    changes = {}
-    unconfirmed_audits.each do |audit|
-      audit.audited_changes.slice(*shown_settings).each do |key, value|
-        # The fund account is redacted in the audit (both sides read the same), so any audit of it is a change (H4)
-        if key == "offset_account_number"
-          changes[key] = { label: SETTING_LABELS[key], from: nil, to: :changed }
-          next
-        end
-
-        from, to = audit.action == "create" ? [nil, value] : value
-        changes[key] ||= { label: SETTING_LABELS[key], from: }
-        changes[key][:to] = to
-      end
-    end
-    # The fund account's audit is masked even when blank, so it only counts while there is an account (H4)
-    changes.delete("offset_account_number") if offset_account_number.blank? && offset_account_number_in_database.blank?
-    # A setting changed and changed back is not a change
-    changes.values.reject { |change| change[:from] == change[:to] }
+    # The page re-renders with the errors: keep showing the stored state, not a change that was never saved
+    restore_attributes(%w[status changed_by_id changed_at])
+    false
   end
 
   # NACHA: the firm account type → :checking / :savings, or nil when it is Not ACH or missing from the map (E36, E37)
@@ -235,11 +192,12 @@ class PayoutFileFormat < ApplicationRecord
     %w[checking savings].include?(choice) ? choice.to_sym : nil
   end
 
-  # D4 — the LP's routing number as the KYC holds it: the IFSC/SWIFT box, or a marked custom field.
+  # D4 — the LP's routing number as the KYC holds it: the ABA column (US), the IFSC/SWIFT box, or a marked custom field.
   # field defaults to the NACHA routing source; a template column names its own (PayoutSources "routing").
   def routing_for(kyc, field = routing_source)
     return nil if kyc.nil? || field.blank?
     return kyc.ifsc_code if field == IFSC_SOURCE
+    return kyc.aba_routing_number if field == ABA_SOURCE
 
     name = field.to_s.delete_prefix(FIELD_SOURCE_PREFIX)
     (kyc.json_fields || {})[name]
@@ -266,11 +224,6 @@ class PayoutFileFormat < ApplicationRecord
     nil
   end
 
-  # H10 — the columns filled with the same value for every LP
-  def fixed_mappings
-    Array(column_mappings).select { |mapping| mapping["source"] == "fixed" }
-  end
-
   # The format's audit version, stamped on each batch so it is known which settings wrote a file
   def current_version
     audits.maximum(:version)
@@ -282,13 +235,6 @@ class PayoutFileFormat < ApplicationRecord
   end
 
   private
-
-  # The audits after the last confirmation (or all, before the first)
-  def unconfirmed_audits
-    list = audits.order(:version).to_a
-    last_confirm = list.rindex { |audit| Array(audit.audited_changes["status"]).last == "active" }
-    last_confirm ? list[(last_confirm + 1)..] : list
-  end
 
   # Security item 2 — the fund belongs to the format's firm
   def fund_in_same_firm
@@ -371,6 +317,7 @@ class PayoutFileFormat < ApplicationRecord
   def routing_source_allowed
     return if routing_source.blank?
     return if routing_source == IFSC_SOURCE
+    return if routing_source == ABA_SOURCE && InvestorKyc.aba_routing_enabled?
 
     name = routing_source.delete_prefix(FIELD_SOURCE_PREFIX)
     form_type_ids = FormType.where(entity_id:, name: FormCustomField::PAYOUT_FORM_TYPES).ids

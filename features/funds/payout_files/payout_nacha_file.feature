@@ -13,7 +13,7 @@ Feature: The NACHA file
   # H14 — Happy path: 94-character lines, padded with 9s to a block of 10
   # E53 — Edge case: trace numbers run across both batches in entry order
   Scenario: Two ACH batches in one file
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And payout user "Meera" is signed in
     When "Meera" opens Download Payout File for "Q3 2026 Income"
     And "Meera" clicks Download File
@@ -23,7 +23,7 @@ Feature: The NACHA file
 
   # E48 — Edge case: a balancing debit to the fund's own account, service class 200
   Scenario: Balancing debit
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format with the fund account "88004400" confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format with the fund account "88004400"
     And payout user "Meera" is signed in
     When "Meera" opens Download Payout File for "Q3 2026 Income"
     And "Meera" clicks Download File
@@ -31,7 +31,7 @@ Feature: The NACHA file
 
   # E46 — Edge case: individuals only → one PPD batch
   Scenario: Individuals only
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the Q3 payments are changed:
       | payment | change | value |
       | P2      | no KYC |       |
@@ -42,7 +42,7 @@ Feature: The NACHA file
 
   # E47 — Edge case: companies only → one CCD batch
   Scenario: Companies only
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the Q3 payments are changed:
       | payment | change    | value |
       | P1      | completed | yes   |
@@ -58,7 +58,7 @@ Feature: The NACHA file
   # E52 — Edge case: a long folio is cut to 15
   # The written file also drops dashes in the account and spaces in the routing number (E30, E35 in F2)
   Scenario: Values cut and cleaned for the file
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the Q3 payments are changed:
       | payment | change      | value                             |
       | P1      | net payable | 1234.567                          |
@@ -83,7 +83,7 @@ Feature: The NACHA file
   # Record arithmetic at sizes the screen setup can't build quickly: the writer itself (pure, no database) is given
   # the rows, as the download would give it
   Scenario Outline: Blocking and entry hash at larger sizes
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     When the NACHA writer writes <entries> individual entries with the routing number "<routing>"
     Then every line of the file is 94 characters and there are <lines> lines
     And the file's batch control has the entry hash "<hash>"
@@ -97,7 +97,7 @@ Feature: The NACHA file
 
   # E89 — Edge case: a batch over the entry limit is balanced by several debits (written by the writer itself)
   Scenario: Balancing debit over the entry limit
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format with the fund account "88004400" confirmed by "Anil"
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format with the fund account "88004400"
     When the NACHA writer writes 3 individual entries of "40000000.00" with the routing number "021000021"
     Then every line of the file is 94 characters and there are 10 lines
     And the file's balancing debits are "9999999999, 2000000001"

@@ -157,6 +157,14 @@ flowchart LR
 
 ## 2. Format confirmation — Phase 1
 
+> **Removed 2026-12-09 (user decision).** A saved format is active at once: there is no Confirm Format button,
+> popup, "awaiting" state or "needs a second approver" alert any more. H7, H9, E18–E23, X17–X19 and X38 no longer
+> apply; H2, H8, E9, E15, E17, E73, E90, X20 and X25 were rewritten in the features to the new behaviour (saved =
+> Active, nobody alerted; X25/E90 now refuse on a distribution unapproved meanwhile). Kept: who changed the format
+> and when, and its audit history. `status`, `confirmed_by_id`, `confirmed_at`, `only_approver` stay as unused
+> columns (no migration).
+
+
 ### Happy path
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
@@ -209,6 +217,7 @@ Given for every row: the active NACHA format and Q3 2026 Income unless stated.
 | E26 | Negative net payable | P3 net payable −$500.00 | Preview | "Nothing to pay" | Preview: Zero net payable | F2 |
 | E27 | Sub-cent net payable | P3 net payable 0.004 | Preview | "Nothing to pay" (truncates to $0.00) | Preview: Zero net payable | F2 |
 | E28 | No KYC on folio | P3's commitment has no KYC | Preview | "No KYC on this folio" | Preview: Mixed ready and left-out payments | F2 |
+| E102 | KYC not verified (added 2026-12-09) | P2's KYC submitted, not verified | Preview | Oak Trust "KYC not verified" · what to do "Open KYC. Check its bank details and click Verify."; after "Bank change awaiting" in the order; NACHA and templates alike | Preview: Mixed ready and left-out payments | F2 |
 | E29 | Account number blank | P3 account blank | Preview | "Account number missing" | Preview: Mixed ready and left-out payments | F2 |
 | E30 | Account with dashes | P1 account "1288-4421" | Preview + download | Ready; written as 12884421 | Preview: Mixed ready and left-out payments | F2 |
 | E31 | Account 3 characters | P1 account "123" | Preview | "Account number ending 123 is not valid (3 characters)" (only the last 4 are ever shown, B7) | Preview: Mixed ready and left-out payments | F2 |

@@ -109,6 +109,8 @@ class InvestorKycPolicy < ApplicationPolicy
                 address corr_address bank_account_number ifsc_code bank_branch bank_account_type bank_name type
                 expiry_date esign_emails comments completed_by_investor phone form_type_id send_kyc_form_to_user
                 agreement_unit_type agreement_committed_amount]
+    # kyc-aba-routing-number — the ABA routing number only where the screens offer it (US); India's saves drop it
+    fields << :aba_routing_number if InvestorKyc.aba_routing_enabled?
     fields << :pan_verified if (user.curr_role == "employee" || support?) && !signed_id_access?
     # E12 — Verify by a KYC save only for whoever may press Verify on this KYC
     fields << :verified if may_send_verification_flag?(:toggle_verified?)

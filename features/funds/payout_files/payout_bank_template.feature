@@ -1,6 +1,6 @@
 @payout_files
 Feature: Bank template payout files
-  distribution-payout-files F4 — business-rules.md § 1 (template rows), § 2 (H10, E15), § 3 (H12), § 5 (the written file).
+  distribution-payout-files F4 — business-rules.md § 1 (template rows), § 2 (E15), § 3 (H12), § 5 (the written file).
   Templates are the fixtures in test/fixtures/payout_files. Q3 2026 Income has the 6 payments P1–P6 of "Shared setup".
 
   Background:
@@ -46,7 +46,7 @@ Feature: Bank template payout files
     And "Meera" fills the column "Account" with "Account number"
     And "Meera" fills the column "Amount" with "Net payable"
     And "Meera" saves the payout format page
-    Then the payout format badge says "Awaiting confirmation"
+    Then the payout format badge says "Active"
 
   # H6 — Happy path: the example row shows what the file would hold for the first LP
   Scenario: Example row shown
@@ -109,7 +109,7 @@ Feature: Bank template payout files
   # X14 — Error case: a filling outside the catalogue is refused, nothing stored
   # X15 — Error case: a fixed value over 100 characters is refused
   Scenario: Unknown source refused
-    Given the fund "Alpha Growth Fund I" has the bank template "bulk_ach_upload.xlsx" at header row 1 confirmed by "Anil", mapped as:
+    Given the fund "Alpha Growth Fund I" has the bank template "bulk_ach_upload.xlsx" at header row 1, mapped as:
       | Payee Name     | Investor name  |     |
       | Account No     | Account number |     |
       | Amount         | Net payable    |     |
@@ -120,34 +120,18 @@ Feature: Bank template payout files
     When "Meera" sends the bank template mapping of "Alpha Growth Fund I" directly with "Payment Method" filled with "fixed" "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
     Then the payout request is refused with "Payment Method: fixed value is too long (maximum is 100 characters)"
 
-  # ── confirmation ────────────────────────────────────────────────────────────
-
-  # H10 — Happy path: the confirm popup calls out a fixed value in an account column
-  Scenario: Popup shows fixed values
-    Given "Meera" saved the bank template "bulk_ach_upload.xlsx" of "Alpha Growth Fund I", mapped as:
-      | Account No     | Fixed value    | 99999999 |
-      | Memo           | Account number |          |
-      | Amount         | Net payable    |          |
-      | Payment Method | Fixed value    | ACH      |
-    And payout user "Anil" is signed in
-    When "Anil" opens the payout file format of the fund "Alpha Growth Fund I"
-    And "Anil" opens the Confirm Format popup
-    Then the confirm popup says "Account No is filled with the same value for every LP: 99999999"
-    And the confirm popup says "Same on every row: Payment Method = ACH"
-    And the confirm popup says "Bank template: bulk_ach_upload.xlsx"
-    And the confirm popup says "Columns: Account No ← Fixed value 99999999 · Memo ← Account number · Amount ← Net payable · Payment Method ← Fixed value ACH"
-
-  # E15 — Edge case: switching an active NACHA format to a template needs confirming again; downloads wait for it
-  Scenario: Change after confirmation
-    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+  # E15 — Edge case: switching an active NACHA format to a template is used at once (no second approver since
+  # 2026-12-09); the download stays offered
+  Scenario: Switched from NACHA to a template
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And payout user "Meera" is signed in
     When "Meera" chooses the bank template "two_names.csv" on the payout format page of "Alpha Growth Fund I"
     And "Meera" fills the column "Account" with "Account number"
     And "Meera" fills the column "Amount" with "Net payable"
     And "Meera" saves the payout format page
-    Then the payout format badge says "Awaiting confirmation"
+    Then the payout format badge says "Active"
     When "Meera" opens the distribution's Actions menu for "Q3 2026 Income"
-    Then the Actions menu greys "Download Payout File" with the tooltip "This fund's payout file format is awaiting confirmation"
+    Then the Actions menu offers "Download Payout File"
 
   # ── preview and the written file ────────────────────────────────────────────
 
@@ -155,7 +139,7 @@ Feature: Bank template payout files
   # H15 — Happy path: each mapped column written
   # E55 — Edge case: an unmapped column (Memo) stays blank
   Scenario: Mapped row written
-    Given the fund "Alpha Growth Fund I" has the bank template "bulk_ach_upload.xlsx" at header row 1 confirmed by "Anil", mapped as:
+    Given the fund "Alpha Growth Fund I" has the bank template "bulk_ach_upload.xlsx" at header row 1, mapped as:
       | Payee Name     | Investor name      |            |
       | Routing No     | ABA Routing Number |            |
       | Account No     | Account number     |            |
@@ -190,7 +174,7 @@ Feature: Bank template payout files
   # E58 — Edge case: a formula-like name is a text cell in xlsx (never a formula), with a leading ' in CSV
   # E61 — Edge case: Investing entity is the KYC's full name
   Scenario: Output formats and names
-    Given the fund "Alpha Growth Fund I" has the bank template "bulk_ach_upload.xlsx" at header row 1 confirmed by "Anil", mapped as:
+    Given the fund "Alpha Growth Fund I" has the bank template "bulk_ach_upload.xlsx" at header row 1, mapped as:
       | Payee Name     | Investing entity (KYC full name) |          |
       | Account No     | Account number   |          |
       | Acct Type      | Account type     | 22 / 32  |
@@ -220,7 +204,7 @@ Feature: Bank template payout files
 
   # H16 — Happy path: a CSV template gives a CSV file; its header line is the template's own
   Scenario: CSV template stays CSV
-    Given the fund "Alpha Growth Fund I" has the bank template "bulk_neft_upload.csv" at header row 1 confirmed by "Anil", mapped as:
+    Given the fund "Alpha Growth Fund I" has the bank template "bulk_neft_upload.csv" at header row 1, mapped as:
       | Beneficiary Name    | Investing entity (KYC full name) |            |
       | Beneficiary Account | Account number   |            |
       | IFSC                | IFSC/SWIFT box   |            |
@@ -244,7 +228,7 @@ Feature: Bank template payout files
   # E54 — Edge case: the rows above the header are kept, payments start under the header
   # E60 — Edge case: the header's bold styling is kept
   Scenario: Preamble kept
-    Given the fund "Alpha Growth Fund I" has the bank template "with_preamble.xlsx" at header row 3 confirmed by "Anil", mapped as:
+    Given the fund "Alpha Growth Fund I" has the bank template "with_preamble.xlsx" at header row 3, mapped as:
       | Payee Name | Investor name  |
       | Account No | Account number |
       | Amount     | Net payable    |
@@ -261,7 +245,7 @@ Feature: Bank template payout files
   # E91 — Edge case: a CRLF template with a two-line quoted note above the header: the note is kept whole and the
   # payment lines end in CRLF too
   Scenario: CSV line endings and a multi-line preamble kept
-    Given the fund "Alpha Growth Fund I" has the bank template "crlf_multiline.csv" at header row 2 confirmed by "Anil", mapped as:
+    Given the fund "Alpha Growth Fund I" has the bank template "crlf_multiline.csv" at header row 2, mapped as:
       | Name    | Investor name  |
       | Account | Account number |
       | Amount  | Net payable    |
@@ -282,12 +266,12 @@ Feature: Bank template payout files
     And "Meera" fills the column "Beneficiary Account" with "Account number"
     And "Meera" fills the column "Amount" with "Net payable"
     And "Meera" saves the payout format page
-    Then the payout format badge says "Awaiting confirmation"
+    Then the payout format badge says "Active"
 
   # X39 — Error case: fillings made for one template never land on another's columns — dropped on the page, and
   # refused when sent with a new template
   Scenario: Template replaced under old fillings
-    Given the fund "Alpha Growth Fund I" has the bank template "bulk_ach_upload.xlsx" at header row 1 confirmed by "Anil", mapped as:
+    Given the fund "Alpha Growth Fund I" has the bank template "bulk_ach_upload.xlsx" at header row 1, mapped as:
       | Payee Name | Investor name  |
       | Account No | Account number |
       | Amount     | Net payable    |
@@ -307,7 +291,7 @@ Feature: Bank template payout files
 
   # X24 — Error case: the stored template can't be read; nothing recorded, developers told
   Scenario: Stored template unreadable
-    Given the fund "Alpha Growth Fund I" has the bank template "bulk_ach_upload.xlsx" at header row 1 confirmed by "Anil", mapped as:
+    Given the fund "Alpha Growth Fund I" has the bank template "bulk_ach_upload.xlsx" at header row 1, mapped as:
       | Account No | Account number |
       | Amount     | Net payable    |
     And the stored bank template of "Alpha Growth Fund I" is corrupted

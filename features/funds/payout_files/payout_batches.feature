@@ -7,7 +7,7 @@ Feature: Cancel a payout batch and mark its payments completed
   Background:
     Given the Alpha Capital payout setup
     And the distribution "Q3 2026 Income" with its payments
-    And the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    And the fund "Alpha Growth Fund I" has the shared NACHA payout format
     And the payout clock reads "2026-12-10 10:01"
     And "Meera" has downloaded the payout file of "Q3 2026 Income"
 
@@ -18,7 +18,7 @@ Feature: Cancel a payout batch and mark its payments completed
   # E75 — Edge case: investors hear nothing of the format, the download or the cancel
   Scenario: Cancel frees unpaid payments
     Given "Lena" is an investor contact of payment "P2"
-    And "Meera" saves the entry description "DIVIDEND" for the fund "Alpha Growth Fund I" and "Anil" confirms it
+    And "Meera" saves the entry description "DIVIDEND" for the fund "Alpha Growth Fund I"
     And the Q3 payments are changed:
       | payment | change    | value |
       | P1      | completed | yes   |

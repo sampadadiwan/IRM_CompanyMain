@@ -1,9 +1,18 @@
 class ImportInvestorKyc < ImportUtil
-  STANDARD_HEADERS = ["Stakeholder", "Investing Entity", "Pan/Tax Id", "Address", "Correspondence Address", "Kyc Type", "Date Of Birth", "Bank Name", "Branch Name", "Bank Account Number", "Account Type", "Ifsc Code", "Verified", "Update Only", "Send Kyc Form To User", "Investor Signatory Emails", "Agreement Committed Amount", "Agreement Unit Type", "Form Tag"].freeze
+  STANDARD_HEADERS = ["Stakeholder", "Investing Entity", "Pan/Tax Id", "Address", "Correspondence Address", "Kyc Type", "Date Of Birth", "Bank Name", "Branch Name", "Bank Account Number", "Account Type", "Ifsc Code", "Aba Routing Number", "Verified", "Update Only", "Send Kyc Form To User", "Investor Signatory Emails", "Agreement Committed Amount", "Agreement Unit Type", "Form Tag"].freeze
   # add them as standard fields above
+
+  # A number cell as the import hands it over: every cell is text by now (sanitize_cell), so the number 21000021
+  # arrives as "21000021" or "21000021.0"
+  EXCEL_NUMBER = /\A(\d{1,9})(?:\.0+)?\z/
 
   def standard_headers
     STANDARD_HEADERS
+  end
+
+  # kyc-aba-routing-number — US only, so an India sheet (or an older US one) without the column still imports
+  def optional_standard_headers
+    ["Aba Routing Number"]
   end
 
   def get_form_types(import_upload)
@@ -104,6 +113,7 @@ class ImportInvestorKyc < ImportUtil
     # Form Tag is optional, so we remove it from the custom_field_headers, so it does not get saved as a custom field
     custom_field_headers.delete("Form Tag")
     setup_custom_fields(user_data, investor_kyc, custom_field_headers, form_type:)
+    assign_aba_routing_number(investor_kyc, user_data)
     # M14 E8, E17 — the importing user is the maker (Current.user, restored by ApplicationJob); source "import"
     investor_kyc.bank_change_actor = import_upload.user
     investor_kyc.bank_change_source = "import"
@@ -131,5 +141,20 @@ class ImportInvestorKyc < ImportUtil
     warn_row("Bank details changed — the KYC was left unverified for another approver to verify") if verified && !investor_kyc.verified
 
     result.success?
+  end
+
+  private
+
+  # kyc-aba-routing-number — only on US deployments, and only when the sheet has the column (a sheet without it never
+  # blanks a stored number). Excel turns 021000021 into the number 21000021: put the leading zeros back. A short
+  # typo padded this way still has to pass the check digit, so it is refused, not stored.
+  def assign_aba_routing_number(investor_kyc, user_data)
+    return unless InvestorKyc.aba_routing_enabled? && user_data.key?("Aba Routing Number")
+
+    # Step 1: the cell as text ("" for an empty cell, which clears the number)
+    value = user_data["Aba Routing Number"].to_s
+    # Step 2: a digits-only cell gets its dropped leading zeros back; "021-000-021" is left for the model to normalize
+    digits = value[EXCEL_NUMBER, 1]
+    investor_kyc.aba_routing_number = digits ? digits.rjust(9, "0") : value
   end
 end

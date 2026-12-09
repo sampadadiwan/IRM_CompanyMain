@@ -55,6 +55,8 @@ en:
         name: Class / Series / Unit Type
       investor_kyc:
         full_name: Investing Entity
+        # kyc-aba-routing-number — "ABA routing number must be a 9-digit …", not "Aba routing number"
+        aba_routing_number: ABA routing number
       investor:
         investor_name: Stakeholder name
         investor_entity_id: "Stakeholder Entity"
