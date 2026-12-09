@@ -109,6 +109,11 @@ export default class extends Controller {
   // Marks the input invalid (custom validity) while its value breaks its format shortcut or textarea pattern
   // - with the message the server would give, so the browser's hover text says the same
   applyTextRule(el) {
+    // Hidden by its condition (a .fcf.conditional wrapper set to display:none): not checked - a stale "invalid" here
+    // made the browser refuse the submit with only "An invalid form control is not focusable" in the console.
+    // The wrapper's own style, not :hidden, which would also skip fields on a wizard step not open yet (COND-X1)
+    const wrapper = el.closest(".fcf.conditional");
+    if (wrapper && wrapper.style.display === "none") { el.setCustomValidity(""); return; }
     const failure = this.textRuleFailure(el);
     if (!failure) { el.setCustomValidity(""); return; }
     const label = this.customFieldLabel(el);
@@ -267,6 +272,8 @@ export default class extends Controller {
                 if (required_on_show) {
                     this.require_form_elements(elem);
                 }
+                // Shown again: check its rules (a value it starts with may break them)
+                $(elem).find(".custom_field").each((_, input) => this.applyTextRule(input));
                 break;
             default:
                 $(elem).hide();
@@ -294,6 +301,8 @@ export default class extends Controller {
         // Remove the required attribute from the form element
         $(input).removeAttr('required');
         this.clearCustomFieldError(input);
+        // ...and any format verdict it had (applyTextRule clears it on a hidden field)
+        this.applyTextRule(input);
       });
     } else {
       $(elem).find(':input').each((idx, input) => {
@@ -319,6 +328,8 @@ export default class extends Controller {
         // Remove the required attribute from the form element
         $input.removeAttr('required');
         this.clearCustomFieldError(input);
+        // The value was cleared without an input event: clear its format verdict too (COND-X1)
+        this.applyTextRule(input);
       });
     }
   }

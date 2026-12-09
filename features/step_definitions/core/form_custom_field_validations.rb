@@ -413,3 +413,15 @@ Then('only {string} has an imported KYC') do |investor_name|
   names = InvestorKyc.where(import_upload_id: @import_upload.id).includes(:investor).map { |k| k.investor.investor_name }
   expect(names).to eq([investor_name])
 end
+
+# ── COND-X1: a conditional field ───────────────────────────────────────────────────────────────────────────────
+
+# Shown only while the custom field condition_on holds value (eq / show), as the form type editor sets it
+Given('the entity has a persisted {word} FCF named {string} for {string} shown when {string} is {string} with validation_rules {string}') do |field_type, name, class_name, condition_on, value, rules|
+  form_type = fcv_form_type(class_name)
+  form_type.form_custom_fields.create!(
+    name: FormCustomField.to_name(name), label: name, field_type:, position: form_type.form_custom_fields.count + 1,
+    condition_on:, condition_criteria: "eq", condition_params: value, condition_state: "show",
+    validation_rules: fcv_parse_rules(rules)
+  )
+end

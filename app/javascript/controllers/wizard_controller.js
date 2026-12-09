@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { checkVisibleCustomFields } from "custom/custom_field_checks"
 
 export default class extends Controller {
     connect() {
@@ -219,6 +220,9 @@ export default class extends Controller {
             }
         } else {
             console.log("No client side validations");
+
+            // Custom fields still have rules (format, range, length) - check this step's before moving on (KYC-X1)
+            if (curStep.length && !checkVisibleCustomFields(curStep[0])) isValid = false;
 
             if (investorInput.length) {
                 // remove old error messages

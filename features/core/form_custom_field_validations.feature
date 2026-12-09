@@ -412,6 +412,20 @@ Feature: FormCustomField Validations
     And I tab out of custom field "code"
     Then the custom field "code" shows no error
 
+  # COND-X1 — Edge case: a bad value typed into a conditional field that its condition then hides (clearing it) does
+  # not block Save - before, its stale format verdict made the browser refuse the submit with no message
+  @ui
+  Scenario: A conditional field hidden after a bad value does not block Save
+    Given the entity has a persisted TextField FCF named "Has Pan" for "Investor" with validation_rules ""
+    And the entity has a persisted TextField FCF named "Code" for "Investor" shown when "has_pan" is "yes" with validation_rules "format=pan"
+    And there is a test investor
+    When I visit the investor edit page
+    And I type "yes" into custom field "has_pan"
+    And I type "abcde1234f" into custom field "code"
+    And I type "no" into custom field "has_pan"
+    And I press Save on the investor form
+    Then I should see "successfully" on the page
+
   # ── Imports get the same checks (ImportUtil#setup_custom_fields, ImportInvestorKyc#save_kyc) ──
 
   # IMP-X1 — Edge case: a Valuation import (which passes no form type) used to save new rows unchecked. Row 1 is

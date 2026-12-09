@@ -31,7 +31,26 @@ class InvestorKycAction < Trailblazer::Operation
       investor_kyc.submission_status = "completed"
       investor_kyc.submitted_at = Time.current
     end
+    # A fund user's save skips validation (so a partial KYC can be saved), which skipped the custom field rules
+    # too - on the form, the import and the API alike. Check the filled-in values here (format, pattern, range,
+    # length, unique; not "required"). Only when a custom field value changed: Verify and the status actions save
+    # through here too, and an older value must not block them. An investor's Save Draft is left alone - their
+    # Submit runs full validation.
+    # KYC-X3 (form), IMP-X2 (import) - features/kyc/kyc_custom_field_rules.feature, form_custom_field_validations.feature
+    return false if !validate && !ctx[:investor_user] && !custom_field_values_valid?(investor_kyc)
+
     investor_kyc.save(validate:)
+  end
+
+  # True unless a changed custom field value breaks its rule (the errors are left on the KYC for the form to show).
+  # Counts only the errors this check adds: the KYC may already carry others from an earlier valid? (the doc-first
+  # shell does), which a save without validation ignores
+  def custom_field_values_valid?(investor_kyc)
+    return true if investor_kyc.json_fields.to_h == investor_kyc.json_fields_in_database.to_h
+
+    errors_before = investor_kyc.errors.size
+    investor_kyc.check_custom_field_formats
+    investor_kyc.errors.size == errors_before
   end
 
   # Last step of create and update: tells the KYC's journey what this save did (a no-op without a
