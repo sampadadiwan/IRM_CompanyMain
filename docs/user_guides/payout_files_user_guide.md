@@ -291,6 +291,9 @@ Only an open batch with something left to pay can be cancelled. A batch whose pa
 **Why did Mark Completed say some payments were not completed?**
 The message names each payment that was not completed and why: it was already completed (its date is kept), it was deleted, or it could not be saved. If the batch was cancelled while the payments were being marked, the rest stay unpaid and the message says it stopped.
 
+**Why does Mark Completed say the net payable changed since the file?**
+Completing a payment recomputes its net payable from the fund's entries, exactly as ticking **Completed** by hand does. If an entry changed after the file was downloaded, the amount saved differs from what the file paid, and the message names each such payment with both amounts so you can check it against the bank.
+
 **Why did Mark Completed and Cancel Batch disappear after I clicked Mark Completed?**
 The payments are being marked in the background, so the batch hides its actions until you refresh. Refresh the batch after the message arrives to see the new counts and the remaining actions.
 

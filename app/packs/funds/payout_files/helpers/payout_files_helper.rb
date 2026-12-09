@@ -185,6 +185,13 @@ module PayoutFilesHelper
     end
   end
 
+  # E98 — a batch can hold thousands: the first few names, then how many more
+  def payout_names_text(names, shown: 5)
+    return names.to_sentence if names.size <= shown
+
+    "#{names.first(shown).join(', ')} and #{names.size - shown} more"
+  end
+
   # E74 — the Payout Files tab shows once the fund has a format or the distribution has a batch, to whoever may see it
   def payout_files_tab?(distribution)
     return false unless policy(PayoutBatch.new(capital_distribution: distribution, entity_id: distribution.entity_id)).index?

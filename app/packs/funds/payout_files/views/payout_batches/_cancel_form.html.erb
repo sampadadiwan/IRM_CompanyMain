@@ -20,7 +20,7 @@
     <div class="d-flex flex-column gap-2">
       <%= payout_action_card(tone: :info, icon: "arrow-back-up", id: "cancel_card_unpaid",
                              title: "#{pluralize(unpaid.size, 'unpaid payment')} can go in a new file",
-                             body: "#{unpaid.map(&:investor_name).to_sentence}. Completed payments stay completed.") %>
+                             body: "#{payout_names_text(unpaid.map(&:investor_name))}. Completed payments stay completed.") %>
       <%= payout_action_card(tone: :success, icon: "file", id: "cancel_card_file",
                              title: "The file is kept", body: "Download again still returns exactly what went to the bank.") %>
     </div>

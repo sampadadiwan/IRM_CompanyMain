@@ -24,11 +24,13 @@ module PayoutBatchCloseWorld
     world = self
     allow(CapitalDistributionPaymentUpdate).to receive(:call).and_wrap_original do |original, **kwargs|
       world.instance_variable_set(:@pc_updates, world.instance_variable_get(:@pc_updates) + 1)
-      # E95 — another run completes a payment this run has already loaded, just before this run's first update
-      world.instance_variable_get(:@pc_before_first)&.call if world.instance_variable_get(:@pc_updates) == 1
+      first = world.instance_variable_get(:@pc_updates) == 1
+      # E95 — another run completes a payment this run has already loaded, just before this run's first update;
+      # E100 — the first update raises
+      world.instance_variable_get(:@pc_before_first)&.call if first
       result = original.call(**kwargs)
-      # E94 — a cancel lands just after this run's first update
-      world.instance_variable_get(:@pc_after_first)&.call if world.instance_variable_get(:@pc_updates) == 1
+      # E94 — a cancel lands just after this run's first update; E101 — that update recomputed the net payable
+      world.instance_variable_get(:@pc_after_first)&.call(kwargs[:capital_distribution_payment]) if first
       result
     end
   end
@@ -70,7 +72,7 @@ Given("{string} cancels batch {int} of {string} while the completion job runs") 
   pc_watch_job
   batch = pb_batch(number, title)
   user = pf_user(first)
-  @pc_after_first = -> { batch.reload.cancel!(by: user, reason: "Bank rejected the whole file") }
+  @pc_after_first = ->(_payment) { batch.reload.cancel!(by: user, reason: "Bank rejected the whole file") }
 end
 
 # E95 — a second run (double click, colleague, retry) gets to a payment first
@@ -78,6 +80,26 @@ Given("another run completes payment {string} on {string} while the completion j
   pc_watch_job
   payment = pb_payment(key)
   @pc_before_first = -> { payment.update_columns(completed: true, payment_date: Date.iso8601(date)) }
+end
+
+# E100 — the first payment's update raises (a callback, a fee lookup, a lost record)
+Given("completing the first payment raises an error") do
+  pc_watch_job
+  @pc_before_first = -> { raise ActiveRecord::RecordNotFound, "Couldn't find CapitalCommitment" }
+end
+
+# E101 — the first payment's net payable is recomputed lower than the file paid (a fee entry added since)
+Given("completing the first payment recomputes its net payable {int} dollars lower") do |dollars|
+  pc_watch_job
+  @pc_after_first = lambda do |payment|
+    payment.net_payable_cents -= dollars * 100
+    payment.save!(validate: false)
+  end
+end
+
+# E99 — every payment ticked Completed by hand after the page loaded
+Given("every payment of {string} is completed by hand meanwhile") do |title|
+  pb_distribution(title).capital_distribution_payments.find_each { |payment| payment.update_columns(completed: true) }
 end
 
 Given("{string} loses access to the fund {string}") do |first, fund_name|
@@ -132,9 +154,9 @@ When("{string} sends {word} for batch {int} of {string} directly") do |first, ac
   batch = pb_batch(number, title)
   case action
   when "cancel" then @pf_direct.patch(cancel_payout_batch_path(batch), params: { payout_batch: { cancel_reason: "Crafted second cancel" } })
-  when "complete" then @pf_direct.patch(complete_payout_batch_path(batch), params: { payment_ids: batch.payout_batch_items.pluck(:capital_distribution_payment_id) })
-  # E93 — a crafted hash in place of the list of ticked ids
-  when "complete-hash" then @pf_direct.patch(complete_payout_batch_path(batch), params: { payment_ids: { "a" => batch.payout_batch_items.first.capital_distribution_payment_id } })
+  when "complete" then @pf_direct.patch(complete_payout_batch_path(batch), params: { complete_open: "1" })
+  # E93 — a crafted hash in place of the list of unticked ids
+  when "complete-hash" then @pf_direct.patch(complete_payout_batch_path(batch), params: { complete_open: "1", excluded_ids: { "a" => "1" } })
   else raise "unknown batch action #{action}"
   end
 end
@@ -160,6 +182,16 @@ end
 
 Then("the Mark Completed button says {string}") do |text|
   expect(page).to have_css("#mark_payout_batch_completed_submit", text:)
+end
+
+# E98 — the form carries only the unticked payments, never one field per ticked payment
+Then("the Mark Completed form sends only {string} as left out") do |name|
+  left_out = PayoutBatchesWorld::PAYMENTS.values.select { |payment| payment[:name] == name }.pluck(:folio)
+  ids = pb_distribution("Q3 2026 Income").capital_distribution_payments.where(folio_id: left_out).pluck(:id).map(&:to_s)
+  within("#payout_complete_form") do
+    expect(all("input[name='excluded_ids[]']", visible: :all).map(&:value)).to eq(ids)
+    expect(page).to have_no_css("input[name='payment_ids[]']", visible: :all)
+  end
 end
 
 Then("the Mark Completed button can't be clicked") do

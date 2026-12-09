@@ -41,9 +41,15 @@ class PayoutBatchPolicy < FundBasePolicy
     new?
   end
 
-  # H21, X28, X29 — [P3] an open batch with something left to pay
+  # H21, X29 — [P3] a cancel may be asked of an open batch. X28, E99 — one that has closed since (every payment
+  # completed) is refused by PayoutBatch#cancel! with its reason, so the popup can say why.
   def cancel?
-    show? && record.persisted? && record.open? && !record.closed?
+    show? && record.persisted? && record.open?
+  end
+
+  # H21, X28 — the Cancel Batch button: an open batch with something left to pay
+  def offer_cancel?
+    cancel? && !record.closed?
   end
 
   # H25, H26, X35 — [P3] who may complete the distribution's payments, on an open batch with something left to complete

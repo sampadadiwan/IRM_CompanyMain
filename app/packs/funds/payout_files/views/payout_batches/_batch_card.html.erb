@@ -32,7 +32,7 @@
         </button>
       <% end %>
       <%# H21 — X28 not on a closed batch, X29 not twice %>
-      <% if !completing && batch_policy.cancel? %>
+      <% if !completing && batch_policy.offer_cancel? %>
         <button type="button" class="btn btn-outline-danger" id="cancel_payout_batch" data-bs-toggle="modal" data-bs-target="#payoutCancelModal">
           <i class="ti ti-ban me-1"></i>Cancel Batch
         </button>

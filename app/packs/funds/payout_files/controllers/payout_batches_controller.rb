@@ -63,34 +63,36 @@ class PayoutBatchesController < ApplicationController
   # refused by the policy. Only the card is redrawn: the popup closes itself (payout-modal-form), so its backdrop goes.
   def cancel
     load_items
-    if @payout_batch.cancel!(by: current_user, reason: params.dig(:payout_batch, :cancel_reason))
+    # Only a plain string; a crafted hash is no reason at all (and so refused by the length check)
+    reason = params.fetch(:payout_batch, {}).permit(:cancel_reason)[:cancel_reason]
+    if @payout_batch.cancel!(by: current_user, reason:)
       render turbo_stream: turbo_stream.replace("payout_batch_card", partial: "payout_batches/batch_card",
                                                                      locals: { batch: @payout_batch, notice: "#{@payout_batch} cancelled — its unpaid payments can go in a new file" })
     else
       # X27 — the popup keeps what was typed, with the error
-      render turbo_stream: turbo_stream.replace("payout_cancel_form", partial: "payout_batches/cancel_form",
-                                                                      locals: { batch: @payout_batch, reason: params.dig(:payout_batch, :cancel_reason) }),
-             status: :unprocessable_content
+      streams = [turbo_stream.replace("payout_cancel_form", partial: "payout_batches/cancel_form", locals: { batch: @payout_batch, reason: })]
+      # E99 — closed or cancelled since the page loaded: the card shows that too, without its stale buttons
+      streams << turbo_stream.replace("payout_batch_card", partial: "payout_batches/batch_card", locals: { batch: @payout_batch, notice: nil }) if !@payout_batch.open? || @payout_batch.closed?
+      render turbo_stream: streams, status: :unprocessable_content
     end
   end
 
-  # PATCH /payout_batches/:id/complete — [P3] H25, H26: the ticked payments are completed in PayoutBatchCompleteJob
-  # (a batch can hold thousands); X35 is refused by the policy
+  # PATCH /payout_batches/:id/complete — [P3] H25, H26: the ticked payments are completed in PayoutBatchCompleteJob;
+  # X35 is refused by the policy.
+  # E98 — the form sends only the unticked payments (excluded_ids) with complete_open=1, never one id per ticked
+  # payment: a batch of thousands would pass Rack's 4,096-parameter limit and fail before reaching here.
   def complete
-    held = @payout_batch.payout_batch_items.pluck(:capital_distribution_payment_id)
-    # Only a flat list of ids; anything else (a crafted hash) is no ids at all
-    ids = Array(params.permit(payment_ids: [])[:payment_ids]).map(&:to_i) & held
-    # E93 — nothing ticked (the button is disabled then; a crafted request lands here)
+    load_items
+    ids = complete_ids
+    # E93 — nothing left once the unticked are taken out (the button is disabled then; a crafted request lands here)
     if ids.empty?
       @payout_batch.errors.add(:base, "Tick at least one payment")
-      load_items
       return render turbo_stream: turbo_stream.replace("payout_complete_form", partial: "payout_batches/complete_form",
                                                                                locals: { batch: @payout_batch }),
                     status: :unprocessable_content
     end
 
     PayoutBatchCompleteJob.perform_later(@payout_batch.id, ids, current_user.id)
-    load_items
     notice = "Marking #{ids.size} #{'payment'.pluralize(ids.size)} completed… You'll get a message when it's done; refresh to see them."
     # E97 — the card's Mark Completed and Cancel Batch stay hidden until a refresh, so neither popup is used with the
     # payments as they were before the job
@@ -107,6 +109,16 @@ class PayoutBatchesController < ApplicationController
   end
 
   private
+
+  # E98 — the batch's payments not completed now, less the ones unticked in the popup. The count in the notice is
+  # what the job will try (review: completed-meanwhile payments are not counted). A malformed list completes nothing.
+  def complete_ids
+    excluded = params[:excluded_ids]
+    return [] unless params[:complete_open] == "1" && (excluded.nil? || excluded.is_a?(Array))
+
+    open_ids = @items.map(&:capital_distribution_payment_id).select { |id| (payment = @payments[id]) && !payment.completed }
+    open_ids - Array(excluded).map(&:to_i)
+  end
 
   # E64, E67 — the items as written, and the payments as they stand now (completed or deleted), in one query of the
   # needed columns

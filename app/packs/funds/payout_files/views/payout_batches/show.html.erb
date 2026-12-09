@@ -5,5 +5,5 @@
 <%= turbo_frame_tag "payout_batches_frame" do %>
   <%= render "payout_batches/batch_card", batch:, notice: nil %>
   <% if policy(batch).complete? %><%= render "payout_batches/complete_modal", batch: %><% end %>
-  <% if policy(batch).cancel? %><%= render "payout_batches/cancel_modal", batch: %><% end %>
+  <% if policy(batch).offer_cancel? %><%= render "payout_batches/cancel_modal", batch: %><% end %>
 <% end %>

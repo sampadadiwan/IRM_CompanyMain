@@ -1266,7 +1266,7 @@ batches. Phase gates run with `PROSOPITE=1`.
 ### Worked examples
 
 Every H/E/X row (shared setup, happy path, edge and error cases, with their spec scenario and feature) lives in
-[business-rules.md](business-rules.md): **H1–H26, E1–E97, X1–X40** (163 rows, 6 feature files). The cards above cite the IDs. The QA checklist and
+[business-rules.md](business-rules.md): **H1–H26, E1–E101, X1–X40** (167 rows, 6 feature files). The cards above cite the IDs. The QA checklist and
 tasks reuse them.
 
 ### Testing
@@ -1334,3 +1334,4 @@ tasks reuse them.
 | B20 | Cancel Batch and Mark Completed post Turbo Streams that redraw the batch card (or only the popup's form, with its error); the popups sit outside the card and close themselves (`payout-modal-form`) | Replacing the frame under an open Bootstrap popup leaves its backdrop on the page | ⑦ `payout_batches/_batch_card`, `_cancel_form`, `_complete_form` |
 | B21 | The completion job locks per payment: the batch row (as `cancel!` does) and a claim on the payment row; it stops when the batch was cancelled meanwhile and names deleted or unsaved payments in its message. The batch card hides its actions until a refresh after Mark Completed | Code review: two runs could both complete a payment (counter_culture roll-ups doubled), and a cancel could land mid-run | ⑧ `PayoutBatchCompleteJob`, ⑦ `_batch_card` (E94–E97) |
 | B22 | Template files are checked by extension and size, then by parsing the content (workbook or CSV, unpacked-size cap, a header row), not by a MIME sniff | A renamed file fails the parse with the same "wrong file" message, and parsing is what the save does anyway; a sniff added nothing the parse doesn't already refuse | ① `TemplateColumnReader`, Security row 7 |
+| B23 | Mark Completed sends only the unticked payments (`excluded_ids[]` + `complete_open=1`) and the controller works out the rest from the batch; the job counts from one snapshot, catches each payment's error (named in the message, sent to ExceptionNotifier), names payments whose recomputed net payable no longer matches the file, and ends quietly only when the user or batch is gone. A refused cancel on a closed batch redraws the card | Branch review: over 4,096 ticked payments Rack refused the request; one payment's exception silenced the job; completion could record a different amount from the file unnoticed (E98–E101) | ⑦ `PayoutBatchesController#complete`, `_complete_form`, ⑧ `PayoutBatchCompleteJob` |

@@ -64,7 +64,7 @@ Feature: Cancel a payout batch and mark its payments completed
     And the batch has no "Cancel Batch" button
     And the batch has no "Mark Completed" button
     When "Meera" sends cancel for batch 1 of "Q3 2026 Income" directly
-    Then the payout request is refused or not found
+    Then the payout request is refused with status 422 and "Batch #1 can no longer be cancelled"
     And batch 1 of "Q3 2026 Income" is not cancelled
 
   # X29 — Error case: a cancelled batch can't be cancelled again; its reason stays
@@ -85,6 +85,7 @@ Feature: Cancel a payout batch and mark its payments completed
   # E85 — Edge case: a payment date typed earlier is overwritten with the effective date
   # E86 — Edge case: the distribution's journey is moved on
   # E97 — Edge case: while the job runs the batch offers no actions; a refresh shows them with the new counts
+  # E98 — Edge case: the form sends only the unticked payments, so a batch of thousands stays under the request limit
   Scenario: Mark two of three
     Given "Lena" is an investor contact of payment "P1"
     And payment "P3" has the payment date "2026-12-01"
@@ -96,6 +97,7 @@ Feature: Cancel a payout batch and mark its payments completed
     Then the Mark Completed button says "Mark Completed (2)"
     And the Mark Completed popup says "2 payments marked completed"
     And the Mark Completed popup says "Oak Trust LLC stays in this batch"
+    And the Mark Completed form sends only "Oak Trust LLC" as left out
     When "Meera" confirms Mark Completed
     Then the batch has no "Mark Completed" button
     And the batch has no "Cancel Batch" button
@@ -109,7 +111,7 @@ Feature: Cancel a payout batch and mark its payments completed
     And the journey of "Q3 2026 Income" was re-checked
     And "Lena" received no email and no bell
 
-  # E84 — Edge case: a payment completed by hand after the popup opened keeps its date and is counted as already done
+  # E84 — Edge case: a payment completed by hand after the popup opened keeps its date and is not sent to the job
   # E87 — Edge case: the job running again completes nothing twice
   Scenario: Already completed payments skipped
     Given payout user "Meera" is signed in
@@ -120,7 +122,7 @@ Feature: Cancel a payout batch and mark its payments completed
     When "Meera" confirms Mark Completed
     Then payment "P1" is completed on "2026-12-05"
     And payment "P3" is completed on "2026-12-11"
-    And "Meera" got the payout message "1 of 2 payments marked completed for Batch #1 (1 was already completed)"
+    And "Meera" got the payout message "1 of 1 payments marked completed for Batch #1"
     When the completion job runs for batch 1 of "Q3 2026 Income" with "P1, P3" for "Meera"
     Then no payment was updated by that run
     And "Meera" got the payout message "0 of 2 payments marked completed for Batch #1 (2 were already completed)"
@@ -168,3 +170,37 @@ Feature: Cancel a payout batch and mark its payments completed
     When the completion job runs for batch 1 of "Q3 2026 Income" with "P1, P3" for "Meera"
     Then payment "P1" is completed on "2026-12-11"
     And "Meera" got the payout message "1 of 2 payments marked completed for Batch #1. Not completed: R. Iyer (deleted)"
+
+  # E99 — Edge case: a cancel refused because the batch closed meanwhile also redraws the card without its buttons
+  Scenario: Batch closed while the cancel popup was open
+    Given payout user "Meera" is signed in
+    When "Meera" opens batch 1 of "Q3 2026 Income"
+    Given every payment of "Q3 2026 Income" is completed by hand meanwhile
+    When "Meera" tries to cancel the batch with the reason "Oak Trust returned R03"
+    Then the cancel error says "Batch #1 can no longer be cancelled"
+    When "Meera" closes the popup
+    Then the batch status says "Closed · all completed"
+    And the batch has no "Cancel Batch" button
+
+  # E100 — Edge case: one payment's error is named; the others are still completed and the user is still told
+  Scenario: One payment fails to complete
+    Given payout user "Meera" is signed in
+    And completing the first payment raises an error
+    When "Meera" opens batch 1 of "Q3 2026 Income"
+    And "Meera" opens Mark Completed
+    And "Meera" unticks "Oak Trust LLC" in the popup
+    And "Meera" confirms Mark Completed
+    Then payment "P1" is not completed
+    And payment "P3" is completed on "2026-12-11"
+    And "Meera" got the payout message "1 of 2 payments marked completed for Batch #1. Not completed: Meera Shah (couldn't be saved)"
+
+  # E101 — Edge case: a net payable recomputed away from what the file paid is named in the message
+  Scenario: Net payable changed since the file
+    Given payout user "Meera" is signed in
+    And completing the first payment recomputes its net payable 150 dollars lower
+    When "Meera" opens batch 1 of "Q3 2026 Income"
+    And "Meera" opens Mark Completed
+    And "Meera" unticks "Oak Trust LLC" in the popup
+    And "Meera" confirms Mark Completed
+    Then payment "P1" is completed on "2026-12-11"
+    And "Meera" got the payout message "2 of 2 payments marked completed for Batch #1. Net payable changed since the file: Meera Shah ($400,000.00 in the file, now $399,850.00)"

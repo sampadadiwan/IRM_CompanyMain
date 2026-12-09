@@ -80,7 +80,10 @@ module PayoutBatchesWorld
                                              investor: commitment.investor, capital_commitment: commitment, folio_id: spec[:folio],
                                              investor_name: spec[:name], completed: false)
     payment.save!(validate: false)
-    payment.update_columns(net_payable_cents: BigDecimal(spec[:amount]) * 100)
+    # As a real payment carries it: with no fee entries the net payable is the income (income + fees + cost of
+    # investment − reinvestment), so completing it — which recomputes the net payable — keeps the same amount (E101)
+    cents = BigDecimal(spec[:amount]) * 100
+    payment.update_columns(net_payable_cents: cents, income_cents: cents)
     payment
   end
 
@@ -98,7 +101,9 @@ module PayoutBatchesWorld
     payment = pb_payment(key)
     kyc = pb_kyc(key)
     case what
-    when "net payable" then payment.update_columns(net_payable_cents: BigDecimal(value.delete(",")) * 100)
+    when "net payable"
+      cents = BigDecimal(value.delete(",")) * 100
+      payment.update_columns(net_payable_cents: cents, income_cents: cents)
     when "completed" then payment.update_columns(completed: value == "yes", payment_date: value == "yes" ? Date.new(2026, 12, 11) : nil)
     when "no KYC" then pb_commitment(key).update_columns(investor_kyc_id: nil)
     when "account" then kyc.update_columns(bank_account_number: value)
