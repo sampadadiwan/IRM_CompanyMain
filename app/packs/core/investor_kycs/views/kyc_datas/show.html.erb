@@ -11,7 +11,7 @@
     <i class="ti ti-arrow-left"></i> Back to KYC
   <% end %>
 
-  <div class="d-flex flex-wrap gap-2">
+  <div class="d-flex flex-wrap gap-2" data-controller="mobile-actions">
     <% if policy(@kyc_data).destroy? %>
       <%= button_to kyc_data_path(id: @kyc_data, investor_kyc_id: @kyc_data.investor_kyc_id), method: :delete,
             class: "btn btn-outline-danger", form_class: "deleteButton d-inline", data: { action: "click->confirm#popup", turbo: false } do %>

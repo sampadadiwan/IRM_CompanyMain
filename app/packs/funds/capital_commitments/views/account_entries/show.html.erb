@@ -187,7 +187,7 @@
 
 <% end %>
 
-<div class="mt-3">
+<div class="mt-3" data-controller="mobile-actions">
     <%= link_to t_common(:edit), edit_account_entry_path(@account_entry), {class: "btn btn-outline-primary ti ti-edit"} if policy(@account_entry).update? %>
     <%= button_to t_common(:delete), @account_entry, method: :delete, class: "btn btn-outline-danger ti ti-trash", form_class: "deleteButton d-inline-block", data: {action: "click->confirm#popup", turbo:false} if policy(@account_entry).destroy? %>
 </div>

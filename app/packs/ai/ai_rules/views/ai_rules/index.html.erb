@@ -1,6 +1,6 @@
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800">Rules</h1>
-  <span>
+  <span data-controller="mobile-actions">
     <%= link_to "New Rule", new_ai_rule_path, {class: "btn btn-outline-primary"}  %>
     <%= link_to "Download", ai_rules_path(format: :xlsx), {class: "btn btn-outline-success"}  %>
   </span>

@@ -10,7 +10,7 @@
       owner_id = params[:owner_id] || local_assigns[:owner_id]
       owner_type = params[:owner_type] || local_assigns[:owner_type]
     %>
-  <div class="d-flex flex-wrap align-items-center gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <%= user_guide_info_icon %>
     <%= link_to "New Valuation",
         new_valuation_path("valuation[owner_id]": owner_id, "valuation[owner_type]": owner_type),

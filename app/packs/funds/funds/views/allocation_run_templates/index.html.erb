@@ -6,7 +6,7 @@
 <%= render NewCard.new(col_md: "col-md-12") do %>
   <div class="d-sm-flex align-items-center justify-content-between mb-3">
     <h1 class="h3 mb-0 text-gray-800">Allocation Run Templates</h1>
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2" data-controller="mobile-actions">
       <%= user_guide_icon_for('allocation_run_templates', tooltip: 'Allocation Run Templates User Guide') %>
       <%= link_to allocation_group_runs_path, class: "btn btn-outline-info",
                   data: { bs_toggle: "tooltip" }, title: "Every time any group was run, with the allocation run each template produced" do %>

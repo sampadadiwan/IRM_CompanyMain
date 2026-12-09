@@ -10,7 +10,7 @@
   <h1 class="h3 mb-0 text-gray-800">
     <%= header %>
   </h1>
-  <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+  <div class="d-flex flex-wrap align-items-center gap-2 ms-auto" data-controller="mobile-actions">
     <% if policy(Investor).analytics? %>
       <button class="btn btn-outline-info d-inline-flex align-items-center" type="button" 
               data-bs-toggle="collapse" data-bs-target="#investorAnalytics" 

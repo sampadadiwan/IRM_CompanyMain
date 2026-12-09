@@ -45,7 +45,7 @@
   <% end %>
 
 
-  <div>
+  <div data-controller="mobile-actions">
     <%= link_to edit_form_type_path(@form_type), {class: "btn btn-outline-primary" } do %>
       <i class="ti ti-edit"></i> <%= t_common(:edit) %>
     <% end %>

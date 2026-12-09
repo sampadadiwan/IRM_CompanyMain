@@ -6,7 +6,7 @@
 
   <%= render "/offers/show" %>
 
-  <div>
+  <div data-controller="mobile-actions">
     <% if policy(@offer).update? %>
       <%= link_to  t_common(:edit) , edit_offer_path(@offer), {class: "btn btn-outline-primary ti ti-edit" } if !@offer.approved %>
       <%= link_to t("secondaries_actions.complete_offer_details"), edit_offer_path(@offer) , {class: "btn btn-outline-warning ti ti-list-check" } if @offer.approved %>

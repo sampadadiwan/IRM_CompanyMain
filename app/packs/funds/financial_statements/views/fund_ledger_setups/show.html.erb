@@ -12,7 +12,7 @@
         <span id="fl_setup_count"><%= @progress.done_count %> of <%= FundLedgerSetupProgress::KEYS.size %> answered</span></div>
       <h4 class="mb-0 fw-bolder" id="fl_setup_title">Set up the ledger</h4>
     </div>
-    <div class="d-flex gap-2 align-items-center">
+    <div class="d-flex gap-2 align-items-center" data-controller="mobile-actions">
       <%# The whole guide, for anyone who wants the full picture before answering %>
       <%= fl_guide_link("setting-up-a-fund-once", "User guide", class: "btn btn-link btn-sm text-muted", id: "fl_setup_guide") %>
       <%= link_to setup_home_financial_statements_path(fund_id: @fund.id), class: "btn btn-sm btn-outline-secondary", id: "fl_setup_exit",

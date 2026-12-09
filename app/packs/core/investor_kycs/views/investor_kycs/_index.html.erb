@@ -7,7 +7,7 @@
 <% data_source ||= investor_kycs_path(params: params.to_unsafe_h, import_upload_id:, format: :json, all: true) %>
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800">KYCs</h1>
-  <div class="d-flex flex-wrap align-items-center gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <% unless current_user.curr_role_investor? %>
       <% if policy(InvestorKyc).investor_pending? %>
         <%= link_to investor_pending_investor_kycs_path,

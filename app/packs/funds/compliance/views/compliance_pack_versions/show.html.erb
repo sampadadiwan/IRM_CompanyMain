@@ -31,7 +31,7 @@
   ], id: "version_stats") %>
 
   <%# Actions row (capital_calls/show): Publish and Test run open their tabs (?tab= deep link) %>
-  <div class="d-flex flex-wrap gap-2 mb-3" id="version_actions">
+  <div class="d-flex flex-wrap gap-2 mb-3" id="version_actions" data-controller="mobile-actions">
     <% if editable && !@version.published? %>
       <%= link_to compliance_pack_version_path(@version, tab: "version-publish-tab"), class: "btn btn-outline-success", id: "version_publish_btn",
                   data: { bs_toggle: "tooltip", bs_title: "Freeze this version and choose when funds move to it" } do %>

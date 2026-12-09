@@ -74,7 +74,7 @@
         <div class="card-body p-4" id="integration_system_about">
           <%= render "support_agents/agent_description_content", short_desc: provider.description, long_desc: IntegrationAbout.for(provider) %>
         </div>
-        <div class="card-footer bg-white border-top d-flex flex-wrap align-items-center gap-2 py-3" id="integration_system_actions">
+        <div class="card-footer bg-white border-top d-flex flex-wrap align-items-center gap-2 py-3" id="integration_system_actions" data-controller="mobile-actions">
           <% if !@enabled %>
             <% if @asked %>
               <span class="small text-muted" id="integration_system_requested">

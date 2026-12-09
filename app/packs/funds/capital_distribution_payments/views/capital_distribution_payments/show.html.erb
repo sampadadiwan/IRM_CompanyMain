@@ -2,7 +2,7 @@
   <%= render "/capital_distribution_payments/show",
       capital_distribution_payment: @capital_distribution_payment %>
 
-  <div>
+  <div data-controller="mobile-actions">
     <% if policy(@capital_distribution_payment).update? %>
       <%= link_to edit_capital_distribution_payment_path(@capital_distribution_payment),
                   class: "btn btn-outline-primary" do %>

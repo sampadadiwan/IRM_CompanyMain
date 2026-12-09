@@ -243,7 +243,7 @@
 </div>
 
 <%# pb-2 (8px) + #progress_panel_new's pb-3 (16px) = 24px down to the tabs, the stats-to-card gap %>
-<div class="container-fluid px-3 pb-2" id="capital_distribution_<%= @capital_distribution.id %>_actions" data-controller="tooltip">
+<div class="container-fluid px-3 pb-2" id="capital_distribution_<%= @capital_distribution.id %>_actions" data-controller="tooltip mobile-actions">
   <% if policy(@capital_distribution).update? %>
     <%= link_to edit_capital_distribution_path(@capital_distribution), class: "btn btn-outline-primary" do %>
       <i class="ti ti-edit"></i> <%= t_common(:edit) %>

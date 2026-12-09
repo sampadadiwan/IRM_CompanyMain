@@ -149,7 +149,7 @@
           <hr>
 
           <%# Contextual actions, mirroring the agent page's Edit / Run Now / Delete row %>
-          <div class="d-flex flex-wrap gap-2">
+          <div class="d-flex flex-wrap gap-2" data-controller="mobile-actions">
             <% if @obligation.pending_review? %>
               <%= button_to approve_side_letter_obligation_path(@obligation), method: :patch,
                             class: "btn btn-success", form: { data: { turbo: false } } do %>
@@ -193,7 +193,7 @@
   </div>
 
 
-   <div class="mt-3">
+   <div class="mt-3" data-controller="mobile-actions">
     <% if @obligation.side_letter.present? %>
       <%= link_to side_letter_path(@obligation.side_letter), class: "btn btn-outline-secondary" do %>
         <i class="ti ti-arrow-left"></i> Back to Side Letter

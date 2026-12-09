@@ -12,7 +12,7 @@
     <%= fs_state_badge(statement, drifted: statement.locked? && statement.drifted?) %>
     <span class="badge bg-secondary-subtle text-secondary" id="fl_close_progress"><%= @close.done_count %> of 6 steps done</span>
   <% end %>
-  <span class="ms-auto d-flex align-items-center gap-2">
+  <span class="ms-auto d-flex align-items-center gap-2" data-controller="mobile-actions">
     <% if (guide = current_user_guide_path) %>
       <%= link_to guide, class: "btn btn-sm btn-outline-secondary", target: "_blank", rel: "noopener" do %><i class="ti ti-book-2"></i> User guide<% end %>
     <% end %>

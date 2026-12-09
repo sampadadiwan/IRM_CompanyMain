@@ -9,7 +9,7 @@
     <%= render "capital_commitments/show", capital_commitment: @capital_commitment %>
   <% end %>
 
-  <div>
+  <div data-controller="mobile-actions">
 
     <% if policy(@capital_commitment).update? %>
       <%= link_to edit_capital_commitment_path(@capital_commitment), id: "capital_commitment_edit_btn", class: "btn btn-outline-primary" do %>

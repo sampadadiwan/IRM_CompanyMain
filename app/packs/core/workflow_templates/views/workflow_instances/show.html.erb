@@ -47,7 +47,7 @@
             class: "text-decoration-none text-dark" %>
     </h5>
     <% if policy(@instance).advance? && @instance.instance_active? %>
-      <div class="d-flex align-items-center gap-2 flex-wrap">
+      <div class="d-flex align-items-center gap-2 flex-wrap" data-controller="mobile-actions">
         <%= button_to send_reminder_workflow_instance_path(@instance), method: :post,
               form_class: "d-inline",
               data: { confirm: "Send reminder to all pending actors?", turbo: false },

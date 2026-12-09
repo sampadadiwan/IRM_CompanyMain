@@ -1,6 +1,6 @@
 <%# Show page header + facts; replaced by the turbo_stream after an edit from the popup %>
 <div id="<%= dom_id(event, :details) %>" class="card shadow mb-4">
-  <div class="card-header py-3 d-flex flex-wrap align-items-center gap-2">
+  <div class="card-header py-3 d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <h5 class="mb-0 me-auto">
       <span class="event-dot event-dot--<%= event_color(event) %>" aria-hidden="true"></span>
       <%= event.title %>

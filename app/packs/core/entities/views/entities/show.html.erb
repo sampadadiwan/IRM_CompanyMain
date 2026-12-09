@@ -267,7 +267,7 @@
 
       <% end %>
     </table>
-    <div>
+    <div data-controller="mobile-actions">
       <% if policy(@entity).edit? %>
         <%= link_to  t_common(:edit), edit_entity_path(@entity), {class: "btn btn-outline-primary"} %>
         <%= link_to "View Payments", payments_path, {class: "btn btn-outline-success"} if @entity.entity_type == "Company" %>

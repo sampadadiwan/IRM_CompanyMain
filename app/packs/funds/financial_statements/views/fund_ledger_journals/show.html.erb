@@ -16,7 +16,7 @@
     <i class="ti <%= icon %> fs-5"></i><div><%= message %></div>
   </div>
 
-  <div class="d-flex flex-wrap gap-2 align-items-center mb-3" id="fl_journal_actions">
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-3" id="fl_journal_actions" data-controller="mobile-actions">
     <% if policy.submit? %>
       <%= button_to submit_fund_ledger_journal_path(@journal), method: :post, class: "btn btn-outline-primary", id: "fl_submit",
                     data: { turbo: false, action: "click->confirm#popup", method: :post, title: "Submit #{fl_t(:journal_abbr)} ##{@journal.id} for approval?",

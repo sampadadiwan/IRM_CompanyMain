@@ -8,7 +8,7 @@
 <%= render NewCard.new(col_md: "col-md-12") do %>
   <%= render FormCard.new(title: "Template: #{@template.name}") do %>
 
-    <div class="d-flex gap-2 mb-4">
+    <div class="d-flex gap-2 mb-4" data-controller="mobile-actions">
       <% if policy(@template).update? %>
         <%= link_to "Edit", edit_fund_ratio_run_template_path(@template), class: "btn btn-outline-secondary btn-sm" %>
       <% end %>

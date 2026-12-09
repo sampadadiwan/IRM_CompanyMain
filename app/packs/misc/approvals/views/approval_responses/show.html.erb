@@ -4,7 +4,7 @@
   <%= render "/approval_responses/show", approval_response: @approval_response %>
 
 
-  <div class="associated_entity">
+  <div class="associated_entity" data-controller="mobile-actions">
     <% if policy(@approval_response).update? %>
       <%= link_to  edit_approval_response_path(@approval_response), {class: "btn btn-outline-primary",
                   data: { bs_toggle: "tooltip" }, title: "Edit the response's details and custom fields" } do %>

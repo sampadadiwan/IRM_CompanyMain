@@ -4,7 +4,7 @@
 
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800">Agent Charts</h1>
-  <span>
+  <span data-controller="mobile-actions">
     <%= link_to "New Chart", new_agent_chart_path, {class: "btn btn-outline-primary ti ti-plus"}  %>
     <%= link_to "Download", agent_charts_path(format: :xlsx), {class: "btn btn-outline-info ti ti-download"} %>
 

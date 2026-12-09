@@ -6,7 +6,7 @@
   <div class="container-fluid p-3">
     <%= render "/approvals/show", approval: @approval %>
 
-    <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
       <% if policy(@approval).update? %>
         <%= link_to edit_approval_path(@approval), id: "approval_edit_btn", class: "btn btn-outline-primary",
                     data: { bs_toggle: "tooltip" }, title: "Change the title, due date, response options or details" do %>

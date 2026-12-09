@@ -84,7 +84,7 @@
       </td>
     </tr>
   </table>
-  <div class="associated_entity">
+  <div class="associated_entity" data-controller="mobile-actions">
     <% if policy(@stock_conversion).update? %>
       <%= link_to  t_common(:edit), edit_stock_conversion_path(@stock_conversion), {class: "btn btn-outline-primary"} %>
     <% end %>

@@ -9,7 +9,7 @@
              active_instance: active_workflow, available_templates: launchable_templates || [] %>
   <%= render "investors/show" %>
 
-  <div class="d-flex flex-wrap align-items-center gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
 
     <% if policy(@investor).update? %>
       <%= link_to edit_investor_path(@investor),

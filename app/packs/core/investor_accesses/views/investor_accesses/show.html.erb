@@ -60,7 +60,7 @@
 
   </table>
 
-  <div>
+  <div data-controller="mobile-actions">
     <%= link_to  t_common(:edit) , edit_investor_access_path(@investor_access), {class: "btn btn-outline-primary" } %>
     <%= button_to t_common(:delete) , @investor_access, method: :delete, class: "btn btn-outline-danger" , form_class: "deleteButton"%>
   </div>

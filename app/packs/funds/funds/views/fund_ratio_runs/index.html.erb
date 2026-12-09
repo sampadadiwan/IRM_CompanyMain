@@ -2,7 +2,7 @@
   <%# ── Toolbar ──────────────────────────────────────────────────────────── %>
   <div class="d-sm-flex align-items-center justify-content-between mb-4">
     <h1 class="h3 mb-0 text-gray-800">Ratio Runs</h1>
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2" data-controller="mobile-actions">
       <%= link_to fund_ratio_runs_path(filter: true, q: params[:q]&.to_unsafe_h),
                   class: "btn btn-outline-primary" do %>
         <i class="ti ti-filter"></i> Filter

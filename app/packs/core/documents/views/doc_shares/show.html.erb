@@ -40,7 +40,7 @@
         </tbody>
       </table>
 
-      <div>
+      <div data-controller="mobile-actions">
         <%= link_to "Edit", edit_doc_share_path(@doc_share), class: "btn btn-outline-primary" %>
         <%= button_to "Destroy", @doc_share, method: :delete, class: "btn btn-outline-danger", data: { confirm: "Are you sure?" } %>
       </div>

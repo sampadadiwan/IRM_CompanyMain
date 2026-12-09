@@ -68,7 +68,7 @@
   <% end %>
 
   <%# Actions row — outline buttons, as on the capital call page. Same controls, ids and confirm popup as before %>
-  <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="dealing_date_actions">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="dealing_date_actions" data-controller="mobile-actions">
     <% date_word = EvergreenLabels.lower(eg_t(:transaction_date)) %>
     <% if dd.open? %>
       <%# Decision 3: Confirm waits for the last deadline (cut-off / every class's notice); the reason shows beside it %>

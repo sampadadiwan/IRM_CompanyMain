@@ -65,7 +65,7 @@
       </td>
     </tr>
   </table>
-  <div class="associated_entity">
+  <div class="associated_entity" data-controller="mobile-actions">
     <% if policy(@ai_rule).update? %>
       <%= link_to  t_common(:edit), edit_ai_rule_path(@ai_rule), {class: "btn btn-outline-primary"} %>
       <%= button_to t_common(:delete), @ai_rule, method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  %>

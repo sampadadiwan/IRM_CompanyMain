@@ -9,7 +9,7 @@
   <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
     <h6 class="m-0 font-weight-bold text-primary" id="page-title"><%= content_for(:title) %></h6>
     <% if local_assigns[:actions].present? %>
-      <div class="admin-page__actions d-flex flex-wrap align-items-center gap-2"><%= actions %></div>
+      <div class="admin-page__actions d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions"><%= actions %></div>
     <% end %>
   </div>
   <div class="card-body">

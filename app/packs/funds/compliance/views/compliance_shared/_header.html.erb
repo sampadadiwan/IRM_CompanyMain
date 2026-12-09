@@ -8,7 +8,7 @@
     title, not a line of grey text under it (user, 2026-11-06); the round guide button opens the guide. %>
 <div class="d-sm-flex align-items-center justify-content-between mb-3">
   <h1 class="h3 mb-0 text-gray-800"><%= cmp_icon(icon) %><%= title %><% if local_assigns[:intro] %><span class="fs-5 align-middle" id="page_intro"><%= cmp_tip(t("compliance.intros.#{intro}")) %></span><% end %></h1>
-  <div class="d-flex flex-wrap align-items-center gap-2">
+  <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
     <%= anchor ? cmp_guide_icon(local_assigns.fetch(:anchor, anchor)) : user_guide_info_icon %>
     <%= yield %>
   </div>

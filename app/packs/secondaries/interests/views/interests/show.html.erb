@@ -2,7 +2,7 @@
 
   <%= render "/interests/show", interest: @interest %>
 
-  <div>
+  <div data-controller="mobile-actions">
     <% if policy(@interest).update? %>
       <%= link_to  t_common(:edit) , edit_interest_path(@interest), {class: "btn btn-outline-primary ti ti-edit" } %>
       <%= button_to t_common(:delete) , @interest, method: :delete, class: "btn btn-outline-danger ti ti-trash" , form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  %>

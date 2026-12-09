@@ -24,7 +24,7 @@
           <% if statement.locked? && statement.lock_reason.present? %> · <span id="fs_lock_reason"><i class="ti ti-message"></i> Reason: <%= statement.lock_reason %></span><% end %>
         </div>
       </div>
-      <div class="d-flex flex-wrap gap-2 mt-3 mt-lg-0 flex-lg-shrink-0">
+      <div class="d-flex flex-wrap gap-2 mt-3 mt-lg-0 flex-lg-shrink-0" data-controller="mobile-actions">
         <%# Review A3 / E90: the Excel as it stood when locked — statements, trial balance, every transaction %>
         <% if statement.locked? && @ledger && policy(statement).support? %>
           <% support = FundLedgerLockSupportJob.document_for(statement) %>

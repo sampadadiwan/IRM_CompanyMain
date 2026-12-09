@@ -9,7 +9,7 @@
       <i class="ti ti-info-circle text-muted fs-5" data-bs-toggle="tooltip"
          title="What the simulated <%= @connection.provider_label %> holds, every request CapHive made to it, and faults to make it fail. Use sample data only."></i>
     </h1>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2" data-controller="mobile-actions">
       <%= link_to integration_connection_path(@connection), class: "btn btn-outline-primary" do %>
         <i class="ti ti-plug-connected"></i> Connection
       <% end %>

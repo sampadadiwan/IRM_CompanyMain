@@ -39,7 +39,7 @@
         <% end %>
       </div>
 
-      <div class="d-flex flex-wrap align-items-center gap-2" id="folder_actions">
+      <div class="d-flex flex-wrap align-items-center gap-2" id="folder_actions" data-controller="mobile-actions">
         <%# The firm's top folder is not edited (level 0), as before %>
         <% if @folder.level != 0 && policy(@folder).update? %>
           <%= link_to edit_folder_path(@folder), class: "btn btn-outline-primary",

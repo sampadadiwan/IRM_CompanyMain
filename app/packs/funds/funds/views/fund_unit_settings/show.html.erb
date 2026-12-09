@@ -69,7 +69,7 @@
   <%= display_custom_fields(@fund_unit_setting) if current_user %>
 
 </table>
-<div>
+<div data-controller="mobile-actions">
   <%= link_to  t_common(:edit), edit_fund_unit_setting_path(@fund_unit_setting), {class: "btn btn-outline-primary"} %>
   <%= button_to t_common(:delete), @fund_unit_setting, method: :delete, class: "btn btn-outline-danger", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false}  %>
 </div>
