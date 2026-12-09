@@ -52,8 +52,14 @@ module PayoutFilesWorld
   end
 
   def pf_add_field(form, label, name, payout_kind)
-    field = FormCustomField.create!(form_type: form, label:, name:, field_type: "TextField", step: "two",
-                                    position: form.form_custom_fields.count + 1)
+    field = FormCustomField.new(form_type: form, label:, name:, field_type: "TextField", step: "two",
+                                position: form.form_custom_fields.count + 1)
+    # "aba_routing_number" is also an investor_kycs column since 2026-12-09, and a new custom field named like a
+    # column is refused (FormCustomField#name_not_a_column). This firm set its ABA field up before the column
+    # existed - the case the check leaves alone ("fields saved before this check keep working") - so skip it here,
+    # as FormType#deep_clone does for copied fields.
+    field.skip_column_clash_check = true
+    field.save!
     return unless payout_kind
 
     field.payout_field = payout_kind
