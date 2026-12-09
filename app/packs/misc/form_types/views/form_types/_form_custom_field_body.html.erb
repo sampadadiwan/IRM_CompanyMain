@@ -46,6 +46,21 @@
     </div>
   <% end %>
 
+  <%# A saved field named like a standard column of its record (FormCustomField#column_clash?): the record's form shows
+      two inputs with this label and the rules here cover only this one. New names are refused (name_not_a_column);
+      this flags the ones saved before, with the way to rename them (rename_fcf, which also moves the stored values) %>
+  <% if persisted && fcf.column_clash? %>
+    <div class="alert alert-warning py-2 small" data-fcf-clash-note>
+      <i class="ti ti-alert-triangle me-1"></i>
+      <code><%= fcf.name %></code> is also a standard field of <%= form_type.name.titleize %>, so its form shows two
+      "<%= fcf.human_label %>" inputs and the rules here apply only to this one. Rename this field to keep one input.
+      <% if policy(form_type).rename_fcf? %>
+        <%= link_to "Rename it", edit_form_type_path(form_type, debug: 1, rename: fcf.name, anchor: "rename_fcf"),
+              class: "alert-link", data: { turbo: false } %>
+      <% end %>
+    </div>
+  <% end %>
+
   <div class="alert alert-secondary py-2 small d-none" data-fcf-removed-note>
     <i class="ti ti-trash me-1"></i>This field will be removed when you save. It disappears from forms and pages.
     <a href="#" data-action="fcf-editor#toggleRemove:prevent">Undo</a>

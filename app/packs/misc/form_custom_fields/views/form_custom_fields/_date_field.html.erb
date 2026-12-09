@@ -20,6 +20,7 @@
           required: field.required,
           value: val,
           min: min_date_val,
-          max: max_date_val %>
+          max: max_date_val,
+          data: { fcf_error_message: vr["error_message"].presence } %>
     <small class="text-muted"><%= safe_rich_text(field.help_text) %></small>
 </div>

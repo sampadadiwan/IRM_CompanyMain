@@ -212,9 +212,15 @@ class FormTypesController < ApplicationController
     fcf = @form_type.form_custom_fields.where(name: old_name).last
     if fcf
       fcf.name = new_name
-      fcf.save
-      fcf.change_name(old_name)
-      notice = "Field name and data successfully changed."
+      # Move the stored values only once the new name is saved: a refused name (e.g. a standard column's,
+      # FormCustomField#name_not_a_column) would otherwise move every record's value to a key no field reads
+      if fcf.save
+        fcf.change_name(old_name)
+        notice = "Field name and data successfully changed."
+      else
+        return redirect_to(edit_form_type_url(@form_type, debug: 1, rename: old_name, anchor: "rename_fcf"),
+                           alert: "Field not renamed: #{fcf.errors.full_messages.to_sentence}")
+      end
     else
       notice = "Field name #{old_name} not found."
     end

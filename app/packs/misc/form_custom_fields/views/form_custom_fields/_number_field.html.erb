@@ -5,6 +5,7 @@
     <%= f.number_field field.name, step: :any, class: "form-control custom_field",
           required: field.required,
           min: vr["min_value"],
-          max: vr["max_value"] %>
+          max: vr["max_value"],
+          data: { fcf_error_message: vr["error_message"].presence } %>
     <small class="text-muted"><%= safe_rich_text(field.help_text) %></small>
 </div>

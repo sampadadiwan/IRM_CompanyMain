@@ -80,6 +80,10 @@
 // Right: one field's settings
 .fcf-detail-card { background: var(--bs-body-bg); }
 
+// The FormType show page's inline field editor: scrolled into view on open (fcf_editor_controller), clear of the
+// sticky top bar
+#fcf_edit_panel { scroll-margin-top: 6rem; }
+
 .fcf-pane-header {
   display: flex;
   align-items: flex-start;

@@ -78,6 +78,9 @@ export default class extends Controller {
     const hashed = this.hasListTarget ? this.paneByKey(window.location.hash.replace("#field-", "")) : null
     this.select(errored || hashed || this.orderedPanes()[0])
     this.updateDirty()
+    // Single-field editor: opened by a row's Edit, often far down the FormType show page, into the panel at the top —
+    // bring it into view (and back to it when a failed save shows its errors)
+    if (!this.hasListTarget) (this.element.closest("turbo-frame") || this.element).scrollIntoView({ behavior: "smooth", block: "start" })
   }
 
   connectLeaveModal() {
@@ -233,6 +236,8 @@ export default class extends Controller {
         step: this.input(pane, "[data-fcf-step]").value,
         position: parseInt(this.position(pane).value, 10),
         internal: pane.dataset.fcfInternal === "true",
+        // Saved under a standard column's name (FormCustomField#column_clash?)
+        clash: pane.dataset.fcfClash === "true",
         error: pane.dataset.fcfError === "true",
         isNew: pane.dataset.fcfPersisted !== "true",
         // Remove is in the settings, so a field not loaded is not being removed
@@ -255,6 +260,7 @@ export default class extends Controller {
       conditional: this.input(pane, "[data-fcf-condition-on]").value !== "",
       someUsers: this.userIds(pane).value.trim() !== "",
       internal: pane.dataset.fcfInternal === "true",
+      clash: pane.dataset.fcfClash === "true",
       error: pane.dataset.fcfError === "true",
       isNew: pane.dataset.fcfPersisted !== "true",
       removed: pane.classList.contains("fcf-removed"),
@@ -353,6 +359,7 @@ export default class extends Controller {
         ${flag(f.conditional, "ti-git-branch", "Shown only when a condition matches")}
         ${flag(f.someUsers, "ti-users", "Visible to some users only")}
         ${flag(f.internal, "ti-eye-off", "Internal")}
+        ${flag(f.clash, "ti-alert-triangle", "Same name as a standard field: the record's form shows two inputs. Open the field to rename it", "text-warning")}
         <span class="grid-columns-chip">${esc(f.typeLabel)}</span>
       </div>
     </li>`

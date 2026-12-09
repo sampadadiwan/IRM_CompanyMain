@@ -7,6 +7,7 @@
           required: field.required,
           minlength: vr["min_length"],
           maxlength: vr["max_length"],
-          pattern: vr["pattern"] %>
+          pattern: vr["pattern"],
+          data: fcf_text_rule_data(field) %>
     <small class="text-muted"><%= safe_rich_text(field.help_text) %></small>
 </div>

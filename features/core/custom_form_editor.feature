@@ -226,12 +226,68 @@ Feature: Custom form editor
   # inline, without the field list or Remove; Save updates that one field and its row, and closes the panel
   Scenario: A field's Edit on the custom form's page opens the new settings inline
     When I open the custom form's page for "Investor"
+    And I scroll to the bottom of a long custom form's page
     And I edit the "Domicile" field from the custom form's page
-    Then the inline field editor shows the "Domicile" field's settings only
+    Then the inline field editor is scrolled into view
+    And the inline field editor shows the "Domicile" field's settings only
     When I add the choice "Other" in the form editor
     And I remove the choice "Foreign" in the form editor
     Then the form editor preview offers "Domestic, Other"
     When I save the inline field editor
-    Then the "Domicile" field's meta data is "Domestic,Other"
+    Then the page says the "Domicile" custom field was saved
+    And the "Domicile" field's meta data is "Domestic,Other"
     And the custom form's page row for "Domicile" shows "Metadata: Domestic,Other"
 
+  # SFE-H2 — Happy path: More checks set in the inline editor are saved and listed in the row's Properties
+  Scenario: Checks set in the inline field editor show in the field's row
+    When I open the custom form's page for "Investor"
+    And I edit the "Founder" field from the custom form's page
+    And I set the "Max Length" check to "5" in the inline field editor
+    And I save the inline field editor
+    Then the page says the "Founder" custom field was saved
+    And the "Founder" FCF should have validation rule "max_length" equal to "5"
+    And the custom form's page row for "Founder" shows "Checks: Max length 5"
+
+
+  # ── Names that are already standard fields (FormCustomField#name_not_a_column / #column_clash?) ──
+
+  # NC-X1 — Edge case: a new field named like a standard column of the record (Investor#sector) is refused — its form
+  # would show two "Sector" inputs and the field's checks would cover only one
+  Scenario: A new field cannot take a standard field's name
+    When I open the custom form editor for "Investor"
+    And I add the field "Sector" in the form editor
+    And I save the custom form expecting an error
+    Then I should see "is already a standard field of Investor"
+    And the "Investor" custom form has no field "sector"
+
+  # NC-E1 — Edge case: a field saved under a standard column's name before the check is flagged, and the form still
+  # saves untouched around it
+  Scenario: A field saved before the check is flagged and the form still saves
+    Given the "Investor" custom form has a field "sector" saved before the name check
+    And I note every field of the "Investor" custom form
+    When I open the custom form editor for "Investor"
+    Then the form editor flags "Sector" as named like a standard field
+    When I open the "Sector" field in the form editor
+    Then the open field warns it is also a standard field of "Investor"
+    When I save the custom form
+    Then every field of the "Investor" custom form is unchanged
+
+  # NC-H1 — Happy path: the flag's "Rename it" opens the rename card with the field's name filled in; renaming clears it
+  Scenario: A flagged field is renamed from its warning
+    Given the "Investor" custom form has a field "sector" saved before the name check
+    When I open the custom form editor for "Investor"
+    And I open the "Sector" field in the form editor
+    And I follow "Rename it" in the open field
+    Then the rename card's old name is "sector"
+    When I rename it to "investor_sector" on the rename card
+    Then I should see "Field name and data successfully changed."
+    And the "Investor" custom form has no field "sector"
+    And the "Investor" custom form has a field "investor_sector"
+
+  # NC-X2 — Edge case: renaming a field to a standard column's name is refused, and no stored value is moved
+  Scenario: A field cannot be renamed to a standard field's name
+    When I open the rename card of the "Investor" custom form
+    And I rename "founder" to "sector" on the rename card
+    Then I should see "Field not renamed"
+    And the "Investor" custom form has a field "founder"
+    And the "Investor" custom form has no field "sector"

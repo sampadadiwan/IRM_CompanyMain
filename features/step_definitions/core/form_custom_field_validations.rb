@@ -178,7 +178,7 @@ def set_custom_field(page, field_name, value)
     (function() {
       var el = document.getElementById(#{field_id.to_json});
       if (!el) return { found: false };
-      ['min', 'max', 'minlength', 'maxlength', 'pattern'].forEach(function(attr) {
+      ['min', 'max', 'minlength', 'maxlength', 'pattern', 'data-fcf-format-pattern', 'data-fcf-pattern'].forEach(function(attr) {
         el.removeAttribute(attr);
       });
       el.value = #{value.to_json};
@@ -214,9 +214,13 @@ When('I submit the investor form') do
   # swallow the submit event and prevent Rails validation from running at all.
   page.execute_script(<<~JS)
     document.querySelectorAll('form input, form select, form textarea').forEach(function(el) {
-      ['required', 'min', 'max', 'minlength', 'maxlength', 'pattern'].forEach(function(attr) {
+      ['required', 'min', 'max', 'minlength', 'maxlength', 'pattern',
+       // the browser's format / textarea-pattern check (form_custom_fields_controller#textRuleFailure)
+       'data-fcf-format-pattern', 'data-fcf-pattern'].forEach(function(attr) {
         el.removeAttribute(attr);
       });
+      // ...and any verdict it already reached (form_custom_fields_controller#applyTextRule)
+      if (el.setCustomValidity) el.setCustomValidity('');
     });
   JS
   # Was sleep(2): wait for the response page, so the next step's "I should see ..." reads the
@@ -268,4 +272,73 @@ Then('the {string} FCF should be saved as a {word} with no Unique rule') do |nam
   fcf = @form_type.form_custom_fields.find_by!(name: FormCustomField.to_name(name)).reload
   expect(fcf.field_type).to eq(field_type)
   expect(fcf.validation_rules || {}).not_to have_key("unique")
+end
+
+# ── Browser-side rule checks (form_custom_fields_controller#checkCustomFields) ─────────────────────────────────
+
+# Typed as a person would — the input keeps its min/max/length/pattern (unlike set_custom_field)
+When('I type {string} into custom field {string}') do |value, field_name|
+  find("#investor_properties_#{field_name}").fill_in(with: value)
+end
+
+# Save with the form's rules left in place (unlike "I submit the investor form", which strips them)
+When('I press Save on the investor form') do
+  click_on "Save"
+end
+
+Then('the custom field {string} shows {string}') do |field_name, message|
+  group = find("#investor_properties_#{field_name}").ancestor(".form-group")
+  expect(group).to have_css(".custom-field-error-message", text: message)
+  expect(group[:class]).to include("field_with_errors")
+end
+
+# The browser stopped the submit: still on the edit page, nothing stored
+Then('the investor\'s custom field {string} was not saved') do |field_name|
+  expect(page).to have_current_path(edit_investor_path(@investor))
+  expect(@investor.reload.json_fields.to_h[field_name]).to be_blank
+end
+
+# FMT-H1 — the Format Shortcut select in the field's More checks
+When('I pick {string} as the Format Shortcut') do |format|
+  within(@vr_panel) { select format, from: "Format Shortcut" }
+end
+
+# UNQ-X1 — a second investor of the same firm, already holding the value (saved without the custom field checks)
+Given('another investor of the firm holds {string} in custom field {string}') do |value, field_name|
+  other_entity = FactoryBot.create(:entity, name: "Other Investor Entity #{SecureRandom.hex(4)}", entity_type: "Investment Fund")
+  other = FactoryBot.build(:investor, investor_entity_id: other_entity.id, entity_id: @entity.id,
+                                      investor_name: "Other Investor #{SecureRandom.hex(2)}")
+  other.form_type = @form_type
+  other.json_fields = (other.json_fields || {}).merge(field_name => value)
+  other.skip_cf_before_save = true
+  other.save!
+end
+
+# ── VAL-X1: the Valuation form ─────────────────────────────────────────────────────────────────────────────────
+
+When('I type {string} into the valuation\'s custom field {string}') do |value, field_name|
+  find("#valuation_properties_#{field_name}").fill_in(with: value)
+end
+
+Then('the valuation\'s custom field {string} shows {string}') do |field_name, message|
+  group = find("#valuation_properties_#{field_name}").ancestor(".form-group")
+  expect(group).to have_css(".custom-field-error-message", text: message)
+end
+
+Then('no valuation was saved for the portfolio company') do
+  # Give a submit that was (wrongly) let through time to land before reading the DB
+  expect(page).to have_current_path(/valuations\/new/)
+  expect(Valuation.where(owner: @portfolio_company).count).to eq(0)
+end
+
+# ── TAB-*: checked on leaving the field ────────────────────────────────────────────────────────────────────────
+
+# Focus the field and press Tab, as a person leaving it would (fires focusout)
+When('I tab out of custom field {string}') do |field_name|
+  find("#investor_properties_#{field_name}").send_keys(:tab)
+end
+
+Then('the custom field {string} shows no error') do |field_name|
+  group = find("#investor_properties_#{field_name}").ancestor(".form-group")
+  expect(group).to have_no_css(".custom-field-error-message")
 end

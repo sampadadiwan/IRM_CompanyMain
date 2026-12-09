@@ -416,3 +416,82 @@ Then('the custom form\'s page row for {string} shows {string}') do |label, text|
   expect(find("#fcf_row_#{cfe_field(label).id}")).to have_text(text)
 end
 
+# ── Names that are already standard fields ─────────────────────────────────────────────────────────────────────
+
+# NC-E1 / NC-H1 — as fields saved before FormCustomField#name_not_a_column existed (21 on the production copy)
+Given('the {string} custom form has a field {string} saved before the name check') do |_class_name, name|
+  @form_type.form_custom_fields.create!(name:, label: name.titleize, field_type: "TextField", step: "end",
+                                        position: 20, skip_column_clash_check: true)
+end
+
+Then('the form editor flags {string} as named like a standard field') do |label|
+  expect(find(:xpath, cfe_row_xpath(label))).to have_css("i.ti-alert-triangle")
+end
+
+Then('the open field warns it is also a standard field of {string}') do |class_name|
+  expect(find(".fcf-pane.active [data-fcf-clash-note]")).to have_text("is also a standard field of #{class_name.titleize}")
+end
+
+When('I follow {string} in the open field') do |link|
+  within(".fcf-pane.active") { click_on link }
+  expect(page).to have_css("#rename_fcf")
+end
+
+Then('the rename card\'s old name is {string}') do |name|
+  expect(find("#rename_fcf input[name='old_name']").value).to eq(name)
+end
+
+When('I rename it to {string} on the rename card') do |new_name|
+  within("#rename_fcf") do
+    find("input[name='new_name']").fill_in(with: new_name)
+    find("button[type='submit']").click
+  end
+end
+
+When('I open the rename card of the {string} custom form') do |_class_name|
+  visit edit_form_type_path(@form_type, debug: 1)
+  expect(page).to have_css("#rename_fcf")
+end
+
+When('I rename {string} to {string} on the rename card') do |old_name, new_name|
+  within("#rename_fcf") do
+    find("input[name='old_name']").fill_in(with: old_name)
+    find("input[name='new_name']").fill_in(with: new_name)
+    find("button[type='submit']").click
+  end
+end
+
+Then('the {string} custom form has a field {string}') do |_class_name, name|
+  expect(@form_type.form_custom_fields.reload.where(name: name)).to exist
+end
+
+# SFE-H1 — the panel sits above the list; a short test form does not scroll, so the page is made tall first
+When('I scroll to the bottom of a long custom form\'s page') do
+  page.execute_script("document.body.style.paddingBottom = '3000px'; window.scrollTo(0, document.body.scrollHeight)")
+end
+
+Then('the inline field editor is scrolled into view') do
+  # Smooth scrolling: wait until the panel's top is on screen
+  in_view = "(function(){ var r = document.getElementById('fcf_edit_panel').getBoundingClientRect(); " \
+            "return r.top >= 0 && r.top < window.innerHeight })()"
+  Timeout.timeout(5) { sleep 0.1 until page.evaluate_script(in_view) }
+end
+
+Then('the page says the {string} custom field was saved') do |label|
+  expect(page).to have_css("#user_alert", text: "Custom field \"#{label}\" was saved.")
+end
+
+# SFE-H2 — More checks start folded unless the field has a rule
+When('I set the {string} check to {string} in the inline field editor') do |check, value|
+  # The editor scrolls itself into view (smooth) on open: let that finish, then bring the link clear of the sticky
+  # Save bar, or the click lands while the page is still moving
+  step "the inline field editor is scrolled into view"
+  within("#fcf_edit_panel .fcf-pane.active") do
+    unless find("[data-fcf-checks]", visible: :all)[:class].to_s.split.include?("open")
+      toggle = find("[data-fcf-checks-toggle]")
+      page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", toggle)
+      toggle.click
+    end
+    fill_in check, with: value
+  end
+end

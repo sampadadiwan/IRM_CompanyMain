@@ -150,7 +150,11 @@ class FormType < ApplicationRecord
     ftd = dup
     ftd.entity_id = eid
     form_custom_fields.order(position: :asc).each do |fcf|
-      ftd.form_custom_fields << fcf.dup
+      copy = fcf.dup
+      # The copy keeps the source's fields as they are, even one named like a standard column
+      # (FormCustomField#name_not_a_column refuses only new names people type)
+      copy.skip_column_clash_check = true
+      ftd.form_custom_fields << copy
     end
     ftd.save!
 

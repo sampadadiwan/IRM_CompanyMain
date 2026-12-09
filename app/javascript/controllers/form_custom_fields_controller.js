@@ -10,9 +10,24 @@ export default class extends Controller {
     // Attach an 'input' event listener to all elements with the class 'custom_field'
     // When the input value changes, the 'valueChanged' function is called with the event target as an argument
     $( ".custom_field" ).on("input", (event)=>{
-        this.clearCustomFieldError(event.target);
-        this.valueChanged(event.target);
+        const el = event.target;
+        // Typed in: from now on leaving the field checks it (focusout below)
+        el.dataset.fcfTouched = "1";
+        // Re-test the format / pattern as the value changes (applyTextRule)
+        this.applyTextRule(el);
+        // Already flagged: re-check as it is corrected, so the message goes once the value is right (and changes if
+        // it breaks a different rule) - not on the first keystroke
+        if (this.hasCustomFieldError(el)) this.checkCustomField(el);
+        this.valueChanged(el);
     });
+
+    // Leaving a field you typed in checks it against all its rules, so a mistake shows before Save. A field only
+    // tabbed past is left alone - no page of "is required" on the way through a new form; Save still checks it
+    this.onFocusOut = (event) => {
+        const el = event.target;
+        if (el.classList && el.classList.contains("custom_field") && el.dataset.fcfTouched) this.checkCustomField(el);
+    };
+    this.element.addEventListener("focusout", this.onFocusOut);
 
     // Iterate over each element with the class 'custom_field'
     // If the value of the element is not an empty string, call the 'valueChanged' function with the element as an argument
@@ -34,6 +49,111 @@ export default class extends Controller {
             this.showCustomFieldError(event.target);
         }
     }, true);
+
+    // Format shortcut and textarea pattern have no HTML constraint attribute, so the browser's own check would miss
+    // them. Keep each one's verdict on the input as a custom validity, from the start and on every change: then
+    // whichever check runs - the browser's when form-validation (FormCard) takes novalidate off on Save, or
+    // checkCustomFields below when the form keeps it - sees a broken format with the other rules
+    this.element.querySelectorAll(".custom_field").forEach((el) => this.applyTextRule(el));
+
+    // Most record forms are built with client_side_validations (form_with validate: true), which puts novalidate on
+    // the form - so the browser never checks the rules the custom field inputs carry (min/max value, min/max length,
+    // pattern, required) and a value like 100 for "Max value 10" went to the server unchecked. Check them here on
+    // submit instead; the backend (WithCustomField#check_custom_field_formats) still checks everything on save.
+    this.onSubmit = (event) => this.checkCustomFields(event);
+    this.checkedForms = [...new Set(
+        Array.from(this.element.querySelectorAll(".custom_field")).map((el) => el.form).filter(Boolean)
+    )];
+    // Capture phase: runs before the form's own submit handlers (client_side_validations, Turbo), so a refused
+    // submit is stopped before anything is sent
+    this.checkedForms.forEach((form) => form.addEventListener("submit", this.onSubmit, true));
+  }
+
+  disconnect() {
+    (this.checkedForms || []).forEach((form) => form.removeEventListener("submit", this.onSubmit, true));
+    this.element.removeEventListener("focusout", this.onFocusOut);
+  }
+
+  // One field against its rules: a failure shows through the 'invalid' listener (checkValidity fires it), a pass
+  // clears any message. Fields not on screen and files are left to Save / the server, as in checkCustomFields
+  checkCustomField(el) {
+    if (el.offsetParent === null || el.type === "file") return;
+    this.applyTextRule(el);
+    if (el.checkValidity()) this.clearCustomFieldError(el);
+  }
+
+  hasCustomFieldError(el) {
+    return $(el).closest(".form-group").find(".custom-field-error-message").length > 0;
+  }
+
+  // Refuses the submit while a shown custom field breaks one of its rules. checkValidity() fires each failing
+  // input's 'invalid' event, which the listener above turns into the red highlight and message
+  checkCustomFields(event) {
+    const form = event.target;
+    // Re-test formats / patterns now (a value may have been set without an input event), so checkValidity() below
+    // reports them with the rest
+    form.querySelectorAll(".custom_field").forEach((el) => this.applyTextRule(el));
+    const failing = Array.from(form.querySelectorAll(".custom_field")).filter((el) =>
+        // Fields not on screen (hidden by a condition, another wizard step) and files (kept as documents, checked
+        // on save) are left to the server, as before
+        el.offsetParent !== null && el.type !== "file" && !el.checkValidity()
+    );
+    if (failing.length === 0) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    failing[0].scrollIntoView({ behavior: "smooth", block: "center" });
+    failing[0].focus({ preventScroll: true });
+  }
+
+  // Marks the input invalid (custom validity) while its value breaks its format shortcut or textarea pattern
+  // - with the message the server would give, so the browser's hover text says the same
+  applyTextRule(el) {
+    const failure = this.textRuleFailure(el);
+    if (!failure) { el.setCustomValidity(""); return; }
+    const label = this.customFieldLabel(el);
+    el.setCustomValidity(el.dataset.fcfErrorMessage ||
+        (failure === "format" ? `${label} is not a valid ${el.dataset.fcfFormat}` : `${label} format is invalid`));
+  }
+
+  // The field's label as the form shows it (the server's messages start with it)
+  customFieldLabel(el) {
+    return $(el).closest(".form-group").find("label").first().text().trim() || "This field";
+  }
+
+  // "format" / "pattern" when a non-blank value breaks the field's format shortcut or (textarea) pattern, else null.
+  // Blank values are left alone, as on the server (required is checked separately)
+  textRuleFailure(el) {
+    const value = el.value;
+    if (!value) return null;
+    const { fcfFormatPattern, fcfFormatFlags, fcfPattern } = el.dataset;
+    if (fcfFormatPattern && !new RegExp(fcfFormatPattern, fcfFormatFlags || "").test(value)) return "format";
+    if (fcfPattern) {
+      try {
+        if (!new RegExp(fcfPattern).test(value)) return "pattern";
+      } catch (e) {
+        return null; // a pattern the browser cannot read is left to the server
+      }
+    }
+    return null;
+  }
+
+  // The words the server uses for the same rule (WithCustomField#validate_*), or the field's own Custom Error
+  // Message when it has one - so the message is the same before and after a save
+  customFieldMessage(elem) {
+    if (elem.dataset.fcfErrorMessage) return elem.dataset.fcfErrorMessage;
+    const label = this.customFieldLabel(elem);
+    const v = elem.validity;
+    if (v.valueMissing) return `${label} is required`;
+    if (v.rangeUnderflow) return `${label} must be at least ${elem.min}`;
+    if (v.rangeOverflow) return `${label} must be at most ${elem.max}`;
+    if (v.tooShort) return `${label} must be at least ${elem.minLength} characters`;
+    if (v.tooLong) return `${label} must be at most ${elem.maxLength} characters`;
+    if (v.patternMismatch) return `${label} format is invalid`;
+    if (v.badInput && elem.type === "number") return `${label} must be a number`;
+    // Format / pattern: applyTextRule already set the message
+    if (v.customError) return elem.validationMessage;
+    return elem.validationMessage;
   }
 
   // Highlights an invalid custom field the same way Rails highlights
@@ -41,10 +161,10 @@ export default class extends Controller {
   showCustomFieldError(elem) {
     const $group = $(elem).closest(".form-group");
     $group.addClass("field_with_errors");
-    if ($group.find(".custom-field-error-message").length === 0) {
-        const message = elem.validationMessage || "can't be blank";
-        $(elem).after(`<label class="message custom-field-error-message">${message}</label>`);
-    }
+    // Replace any earlier message: a field can fail a different rule on the next try
+    $group.find(".custom-field-error-message").remove();
+    const message = $("<label class='message custom-field-error-message'></label>").text(this.customFieldMessage(elem) || "can't be blank");
+    $(elem).after(message);
   }
 
   clearCustomFieldError(elem) {

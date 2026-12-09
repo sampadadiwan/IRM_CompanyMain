@@ -79,6 +79,43 @@ module FormTypeEditorHelper
       help: fcf.help_text.to_s.strip, meta: fcf.meta_data.to_s }
   end
 
+  # validation_rules key => how the FormType show page names it (the editor's "More checks" labels)
+  FCF_RULE_LABELS = {
+    "min_length" => "Min length", "max_length" => "Max length", "min_value" => "Min value", "max_value" => "Max value",
+    "min_date" => "Min date", "max_date" => "Max date", "min_selections" => "Min selections",
+    "max_selections" => "Max selections", "pattern" => "Pattern", "format" => "Format", "unique" => "Unique",
+    "integer_only" => "Whole numbers only", "allowed_extensions" => "File types", "max_size_mb" => "Max size (MB)",
+    "error_message" => "Error message"
+  }.freeze
+
+  # The field's checks as one line for the show page's Properties column ("Min length 2, Max length 5, Unique"), or
+  # nil when it has none. The payout mark lives in validation_rules but is not a check (FormCustomField#payout_field).
+  def fcf_rules_summary(fcf)
+    rules = (fcf.validation_rules || {}).except("payout_field").compact_blank
+    return if rules.empty?
+
+    # Switches read as their name alone; the rest as "Name value" (values escaped by safe_join)
+    parts = rules.map do |key, value|
+      label = FCF_RULE_LABELS.fetch(key, key.humanize)
+      value == true ? label : "#{label} #{value}"
+    end
+    safe_join(parts, ", ")
+  end
+
+  # data- attributes that carry a field's text rules to the browser check on the record form
+  # (form_custom_fields_controller#checkCustomFields): the format shortcut as a JS pattern (no HTML attribute holds
+  # it, and the field may have its own Pattern too) and the Custom Error Message. A <textarea> has no pattern
+  # attribute, so its Pattern (regex) travels here as well.
+  def fcf_text_rule_data(field, textarea: false)
+    rules = field.validation_rules || {}
+    data = { fcf_error_message: rules["error_message"].presence }
+    if (format = FormCustomField.format_js_pattern(rules["format"]))
+      data.merge!(fcf_format: rules["format"], fcf_format_pattern: format[0], fcf_format_flags: format[1])
+    end
+    data[:fcf_pattern] = rules["pattern"].presence if textarea
+    data.compact
+  end
+
   # [label, value] pairs for the condition's criteria dropdown
   def fcf_criteria_options
     FCF_CRITERIA_LABELS.map { |value, label| [label, value] }

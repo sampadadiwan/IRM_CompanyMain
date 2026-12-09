@@ -24,6 +24,17 @@ class FormCustomField < ApplicationRecord
     "ifsc" => /\A[A-Z]{4}0[A-Z0-9]{6}\z/
   }.freeze
 
+  # A format shortcut as a JavaScript RegExp [source, flags], for the browser's check on the record form
+  # (form_custom_fields_controller#checkCustomFields) — built from FORMAT_PATTERNS so the browser and the server
+  # (WithCustomField#validate_text_field) always test the same thing. Ruby's \A / \z anchors become ^ / $.
+  def self.format_js_pattern(format)
+    regex = FORMAT_PATTERNS[format.to_s]
+    return unless regex
+
+    source = regex.source.sub(/\A\\A/, "^").sub(/\\z\z/, "$")
+    [source, regex.casefold? ? "i" : ""]
+  end
+
   REGULATORY_ENVS = %w[SEBI CRISIL IFSC MAS].freeze
   REGULATORY_FIELD_MODELS = %w[IndividualKyc NonIndividualKyc InvestmentInstrument].freeze
 
@@ -231,6 +242,33 @@ class FormCustomField < ApplicationRecord
     return if name.blank?
 
     errors.add(:name, "produces an empty field key after normalization") if FormCustomField.to_name(name).blank?
+  end
+
+  # A custom field named like one of its record's own columns (CapitalCommitment#virtual_bank_account, Investor#sector)
+  # is a second input with the same label on the record's form: the column's value and the custom field's value
+  # (json_fields) are stored apart, and the field's rules (More checks, required) cover only the custom one — so
+  # whoever fills in the column's input sees no check at all. Refused for a new field or a rename only: fields saved
+  # before this check keep working (the editor flags them, column_clash?) and the form still saves around them.
+  # deep_clone sets skip_column_clash_check — a cloned form keeps the fields its source has.
+  attr_accessor :skip_column_clash_check
+
+  validate :name_not_a_column, if: -> { (new_record? || will_save_change_to_name?) && !skip_column_clash_check }
+  def name_not_a_column
+    return unless column_clash?
+
+    errors.add(:name, "\"#{FormCustomField.to_name(name)}\" is already a standard field of #{form_type.name.titleize}: " \
+                      "the form would show two inputs with this name. Use a different name")
+  end
+
+  # Whether the name (as stored, normalised) is a column of the record type the form is for
+  def column_clash?
+    return false if name.blank?
+
+    klass = form_type&.name&.safe_constantize
+    # Only ActiveRecord models have columns (a form type name is always one today; be safe if not)
+    return false unless klass.respond_to?(:column_names)
+
+    klass.column_names.include?(FormCustomField.to_name(name))
   end
 
   def validation_rules_consistent

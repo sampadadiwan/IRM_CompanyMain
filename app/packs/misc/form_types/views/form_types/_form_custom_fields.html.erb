@@ -15,6 +15,7 @@
 <div class="nested-fields fcf-pane" data-fcf-editor-target="pane"
      data-fcf-key="<%= fcf.id %>" data-fcf-persisted="<%= fcf.persisted? %>"
      data-fcf-error="<%= fcf.errors.any? %>" data-fcf-internal="<%= fcf.internal %>"
+     data-fcf-clash="<%= fcf.persisted? && fcf.column_clash? %>"
      data-fcf-loaded="<%= !lazy %>"
      <% if lazy %>
        data-fcf-facts="<%= fcf_facts(fcf).to_json %>"

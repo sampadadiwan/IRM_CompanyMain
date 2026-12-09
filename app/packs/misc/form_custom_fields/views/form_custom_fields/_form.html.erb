@@ -39,7 +39,8 @@
         kept as stored (reorder by dragging in the full editor) %>
     <div class="fcf-pane" data-fcf-editor-target="pane"
          data-fcf-key="<%= fcf.id || 'new' %>" data-fcf-persisted="<%= fcf.persisted? %>"
-         data-fcf-error="<%= fcf.errors.any? %>" data-fcf-internal="<%= fcf.internal %>" data-fcf-loaded="true">
+         data-fcf-error="<%= fcf.errors.any? %>" data-fcf-internal="<%= fcf.internal %>" data-fcf-loaded="true"
+         data-fcf-clash="<%= fcf.persisted? && fcf.column_clash? %>">
       <%= form.hidden_field :position, data: { fcf_position: true } %>
       <%= form.hidden_field :step, data: { fcf_step: true } %>
       <div data-fcf-body>

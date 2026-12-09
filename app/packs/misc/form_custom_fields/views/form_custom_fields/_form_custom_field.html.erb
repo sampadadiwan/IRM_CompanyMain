@@ -18,6 +18,10 @@
         Reg Env: <%= f.reg_env&.html_safe %> <br>
         Metadata: <%= f.meta_data %> <br>
         Help Text: <%= safe_rich_text(f.help_text) %> <br>
+        <%# The More checks set on the field (validation_rules), when there are any %>
+        <% if (checks = fcf_rules_summary(f)).present? %>
+          <span data-fcf-rules>Checks: <%= checks %></span> <br>
+        <% end %>
         <%
             class_name = f.form_type.name.underscore
             class_name = "investor_kyc" if ["individual_kyc", "non_individual_kyc"].include?(class_name)

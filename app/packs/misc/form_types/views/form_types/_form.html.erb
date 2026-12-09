@@ -1,4 +1,6 @@
 <% if params[:debug].present? && !@form_type.new_record? %>
+  <%# id: the target of a flagged field's "Rename it" (form_custom_field_body), which also prefills Old Name (?rename=) %>
+  <div id="rename_fcf">
   <%= render FormCard.new(title: "Rename Custom Field: #{@form_type.name}") do %>
     <div class="alert alert-info">
       Renaming a custom field will change the name of the field and the data stored for that custom field. Please do this only during off peak hours as it loads the DB with updates
@@ -6,11 +8,12 @@
     <form action="/form_types/<%= @form_type.id %>/rename_fcf" method="post" class="row">
       <input type="hidden" name="_method" value="patch">
       <input type="hidden" name="id" value="<%= @form_type.id %>">
-      <div class="col-5"><input type="text" name="old_name" class="form-control" placeholder="Old Name"></div>
+      <div class="col-5"><input type="text" name="old_name" class="form-control" placeholder="Old Name" value="<%= params[:rename] %>"></div>
       <div class="col-5"><input type="text" name="new_name" class="form-control" placeholder="New Name"></div>
       <div class="col-1"><button type="submit" class="btn btn-outline-primary ti ti-device-floppy"></button></div>
     </form>
   <% end %>
+  </div>
 <% end %>
 
 <%#
@@ -126,7 +129,8 @@
               <% end %>
               <span class="small text-muted ms-auto fcf-legend">
                 <i class="ti ti-asterisk"></i> required · <i class="ti ti-lock"></i> read only · <i class="ti ti-filter"></i> filter ·
-                <i class="ti ti-git-branch"></i> conditional · <i class="ti ti-users"></i> some users
+                <i class="ti ti-git-branch"></i> conditional · <i class="ti ti-users"></i> some users ·
+                <i class="ti ti-alert-triangle text-warning"></i> same name as a standard field
               </span>
             </div>
           </div>
