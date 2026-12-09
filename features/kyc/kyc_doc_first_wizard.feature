@@ -33,6 +33,15 @@ Feature: Doc-First KYC Wizard
     And I click "Fill Form Manually"
     Then I should not see "Upload KYC Documents"
 
+  # DF-E1 — Edge case: started from the KYC list (no investor in the URL), the stakeholder picked on the upload form
+  # was dropped by "Fill Form Manually", whose link only repeated the page's URL
+  @doc_wizard
+  Scenario: Fill Form Manually keeps the stakeholder picked on the upload form
+    When I visit the new investor KYC page
+    And I select "DocWizardInvestor" as the investor for the KYC
+    And I click "Fill Form Manually"
+    Then the new KYC form is for the stakeholder "DocWizardInvestor"
+
   # ─────────────────────────────────────────────────────────────────────────────
   # 3. Company admin: full wizard flow — upload docs → extraction → pre-filled form
   # ─────────────────────────────────────────────────────────────────────────────

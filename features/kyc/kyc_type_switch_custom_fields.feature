@@ -13,30 +13,46 @@ Feature: A KYC's type and form are picked once, on the new KYC screen, then froz
     And there is an existing investor "investor_name=TypeSwitchInvestor" with "1" users
     And the entity has an Individual KYC form type and a Non Individual KYC form type, each with its own custom field
 
-  # ── New KYC: the type and form are still being picked ─────────────────────────────────────────────────────────
+  # ── New KYC: picked in the New KYC menu ──────────────────────────────────────────────────────────────────────
 
-  # TS-H1 — Happy path: the New KYC link carries investor_kyc[kyc_type]=Individual and the Individual form_type_id.
-  # The Form select works on a new KYC, and a KYC Type switch drops the form picked for the old type
-  @kyc_type_switch @kyc_form_select
-  Scenario: On a new KYC, picking a form swaps its fields and switching to Non Individual shows the Non Individual fields
+  # TS-H1 — Happy path: the KYC list's New KYC menu item ("Individual (GIFT)") picks the KYC type and the form, so
+  # the new KYC screen shows both greyed out with that form's custom fields, and Save keeps them
+  @kyc_type_switch @kyc_frozen
+  Scenario: A New KYC menu item's type and form are greyed out on the new KYC screen
     Given the entity has another "Individual" KYC form type tagged "GIFT" with the custom field "gift_only_field"
-    When I open a new KYC for the investor from the Individual link with the Individual form type
-    Then I see the "individual" custom field and not the "non individual" one
-    And the Form select offers "Default, GIFT" with "Default" chosen
-    When I pick the form "GIFT"
-    Then I see the "GIFT" custom field and not the "individual" one
-    When I change the KYC Type to "Non Individual"
-    Then I see the "non individual" custom field and not the "GIFT" one
+    When I start a new KYC from the "Individual (GIFT)" New KYC link
+    Then the KYC Type is greyed out showing "Individual"
+    And the Form is greyed out showing "GIFT"
+    And I see the "GIFT" custom field and not the "individual" one
+    When I finish the new KYC through "the full form"
+    Then the new KYC is saved as "Individual" on the "GIFT" form type
 
-  # TS-E1 — Edge case: a KYC Type switch on a new KYC puts it on the new type's form tagged Default
-  # (FormType.for_blank_tag, as imports and Onboard Stakeholder do), not on the last-created one - here SEBI
+  # TS-E1 — Edge case: the reloads the old selects made (?kyc_type=, ?form_type_id=) cannot change what the menu
+  # picked on the new KYC screen either
+  @kyc_type_switch @kyc_frozen
+  Scenario: A KYC Type or form in the new KYC URL does not change the New KYC menu's choice
+    Given the entity has another "Individual" KYC form type tagged "GIFT" with the custom field "gift_only_field"
+    When I start a new KYC from the "Individual (Default)" New KYC link
+    And I reload the new KYC with KYC Type "Non Individual" and the "GIFT" form in the URL
+    Then the KYC Type is greyed out showing "Individual"
+    And the Form is greyed out showing "Default"
+    And I see the "individual" custom field and not the "GIFT" one
+
+  # TS-E2 — Edge case: a link that names no KYC type (the KYC-required emails' Login to Access, an EOI's New KYC)
+  # leaves the KYC Type - and, with several forms, the Form - to pick on the new KYC screen, until the first Save.
+  # A KYC Type switch puts it on the new type's Default form (FormType.for_blank_tag), not the last-created SEBI
   @kyc_type_switch @kyc_form_select
-  Scenario: Switching the KYC Type on a new KYC picks the new type's Default form when it has several
+  Scenario: A new KYC from a link without a KYC type lets staff pick the type and form before the first Save
     Given the entity has another "Non Individual" KYC form type tagged "SEBI" with the custom field "sebi_only_field"
-    When I open a new KYC for the investor from the Individual link with the Individual form type
-    And I change the KYC Type to "Non Individual"
+    When I open a new KYC for the investor from a link that names no KYC type
+    Then I see the "individual" custom field and not the "non individual" one
+    When I change the KYC Type to "Non Individual"
     Then I see the "non individual" custom field and not the "SEBI" one
     And the Form select offers "Default, SEBI" with "Default" chosen
+    When I pick the form "SEBI"
+    Then I see the "SEBI" custom field and not the "non individual" one
+    When I finish the new KYC through "the full form"
+    Then the new KYC is saved as "Non Individual" on the "SEBI" form type
 
   # ── Existing KYC: the type and form are frozen ────────────────────────────────────────────────────────────────
 

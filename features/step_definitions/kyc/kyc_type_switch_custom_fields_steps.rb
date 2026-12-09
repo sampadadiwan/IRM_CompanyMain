@@ -57,11 +57,18 @@ Given("there is an Individual KYC for the investor on the Individual form type")
   @investor_kyc = InvestorKyc.find(@investor_kyc.id)
 end
 
-# The New KYC dropdown's per-form-type Individual link (investor_kycs/_index.html.erb)
-When("I open a new KYC for the investor from the Individual link with the Individual form type") do
-  visit(new_investor_kyc_path('investor_kyc[investor_id]': @investor.id, 'investor_kyc[entity_id]': @entity.id,
-                              'investor_kyc[kyc_type]': "Individual",
-                              'investor_kyc[form_type_id]': kyc_switch_form("individual")[:form_type].id))
+# A link that names no KYC type or form - what the KYC-required emails' Login to Access and an EOI's New KYC open
+When("I open a new KYC for the investor from a link that names no KYC type") do
+  @kyc_ids_before = InvestorKyc.where(investor_id: @investor.id).pluck(:id)
+  visit(new_investor_kyc_path('investor_kyc[investor_id]': @investor.id, 'investor_kyc[entity_id]': @entity.id))
+end
+
+# The page a select used to reload with, on top of the New KYC menu item's URL
+When("I reload the new KYC with KYC Type {string} and the {string} form in the URL") do |label, key|
+  uri = URI.parse(page.current_url)
+  query = Rack::Utils.parse_query(uri.query).merge("kyc_type" => InvestorKyc.kyc_types.key(label),
+                                                   "form_type_id" => kyc_switch_form(key)[:form_type].id.to_s)
+  visit("#{uri.path}?#{Rack::Utils.build_query(query)}")
 end
 
 # A hand-edited URL like the one the Form select builds (?form_type_id=) - for a form the user may not pick

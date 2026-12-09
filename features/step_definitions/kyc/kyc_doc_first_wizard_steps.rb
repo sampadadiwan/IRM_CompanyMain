@@ -81,6 +81,13 @@ When('I select {string} as the investor for the KYC') do |investor_name|
   select investor.investor_name, from: "individual_kyc_investor_id"
 end
 
+# The regular new KYC form for that stakeholder: its Stakeholder select (still changeable) preselected with them,
+# and the Investing Entity filled with their name (investor_kycs#new does that for an individual KYC with an investor)
+Then('the new KYC form is for the stakeholder {string}') do |investor_name|
+  expect(page).to have_select("individual_kyc_investor_id", selected: investor_name, visible: :all)
+  expect(page).to have_field("individual_kyc_full_name", with: investor_name)
+end
+
 # ── File uploads via Uppy ─────────────────────────────────────────────────────
 
 # Uppy's FileInput plugin renders a "Choose file" button/label inside the container div.

@@ -140,8 +140,9 @@ class InvestorKycsController < ApplicationController
   def new
     attrs = investor_kyc_params
     # Changing the KYC Type select reloads the page with a top-level ?kyc_type= (investor_kycs_controller.js
-    # kyc_type_changed), while the New KYC link's investor_kyc[kyc_type] stays in the URL: the select's choice wins
-    attrs = attrs.merge(kyc_type: params[:kyc_type]) if params[:kyc_type].present?
+    # kyc_type_changed). Only offered when the link named no type: the New KYC menu's choice (investor_kyc[kyc_type])
+    # is locked, so a ?kyc_type= next to it is ignored
+    attrs = attrs.merge(kyc_type: params[:kyc_type]) if params[:kyc_type].present? && !kyc_type_locked?(nil)
     # An unknown type would raise on the enum; fall back to Individual. The select sends the enum key
     # ("non_individual"), the New KYC links its value ("Non Individual"): both are valid
     attrs = attrs.merge(kyc_type: "Individual") unless InvestorKyc.kyc_types.key?(attrs[:kyc_type]) || InvestorKyc.kyc_types.value?(attrs[:kyc_type])
@@ -175,8 +176,9 @@ class InvestorKycsController < ApplicationController
     # then looks one up. The type and form chosen here are frozen once the KYC is saved
     needs_default_form = stale_kyc_form_type?(@investor_kyc) || @investor_kyc.form_type.nil?
     @investor_kyc.form_type = default_kyc_form_type(@investor_kyc) if needs_default_form
-    # A form picked in the KYC's Form select (staff only) wins over both
-    apply_chosen_form_type(@investor_kyc)
+    # A form picked in the KYC's Form select (staff only) wins over both - unless the New KYC menu picked the form,
+    # which locks it
+    apply_chosen_form_type(@investor_kyc) unless kyc_form_locked?(@investor_kyc)
     form_type = current_user.entity.form_types.where(id: @investor_kyc.form_type_id).last
     setup_custom_fields(@investor_kyc, type: @investor_kyc.type, force_form_type: form_type)
   end
@@ -1088,6 +1090,26 @@ class InvestorKycsController < ApplicationController
   def default_kyc_form_type(investor_kyc)
     FormType.for_blank_tag(investor_kyc.entity.form_types.where(name: investor_kyc.type))
   end
+
+  # The KYC Type is locked (shown greyed out, _form.html.erb) on an existing KYC, and on a new one whose link named
+  # it - the KYC list's New KYC menu items all do (investor_kycs/_index.html.erb). kyc_type_locked marks a re-rendered
+  # new KYC form (a failed Save) that was locked. A link without a type (the KYC-required emails' Login to Access, an
+  # EOI's New KYC, edit_my_kyc) leaves it to pick on the new KYC screen. investor_kyc nil: the request alone
+  def kyc_type_locked?(investor_kyc)
+    return true if investor_kyc&.persisted?
+
+    params[:kyc_type_locked].present? || (action_name == "new" && params.dig(:investor_kyc, :kyc_type).present?)
+  end
+  helper_method :kyc_type_locked?
+
+  # Same for the form: locked on an existing KYC, and on a new one whose New KYC menu item named it
+  # ("Individual (GIFT)" - shown when a KYC type has several forms)
+  def kyc_form_locked?(investor_kyc)
+    return true if investor_kyc&.persisted?
+
+    params[:kyc_form_locked].present? || (action_name == "new" && params.dig(:investor_kyc, :form_type_id).present?)
+  end
+  helper_method :kyc_form_locked?
 
   # The new KYC screen's Form select options: the firm's form types for this KYC's type only. A generic
   # "InvestorKyc" form type (from before the Individual / Non Individual split) is never offered. An existing KYC
