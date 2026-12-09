@@ -77,6 +77,19 @@
 
       # Group existing rules by doc_label for pagination
       rules_by_doc = rules.group_by { |r| r["doc_label"].to_s.strip }
+
+      # Target field options: hardcoded DB columns + non-File custom fields.
+      # Shows human-readable labels in the dropdown, saves the field name as value.
+      db_target_fields = [
+        ["Full Name", "full_name"], ["PAN", "PAN"], ["Date of Birth", "birth_date"],
+        ["Permanent Address", "address"], ["Correspondence Address", "corr_address"],
+        ["Bank Name", "bank_name"], ["Branch Name", "bank_branch"],
+        ["Account Type", "bank_account_type"], ["Bank Account Number", "bank_account_number"],
+        ["IFSC Code", "ifsc_code"]
+      ]
+      custom_target_fields = fields.reject { |f| f.field_type == "File" }
+                                   .map { |f| [f.human_label, f.name] }
+      all_target_fields = db_target_fields + custom_target_fields
     %>
 
     <div class="card mb-3" data-form-type-section>
@@ -151,11 +164,14 @@
                                 data-action="input->kyc-doc-extractor-config#syncConfig"><%= rule["prompt"] %></textarea>
                     </td>
                     <td>
-                      <input type="text" class="form-control form-control-sm"
-                             value="<%= rule["target_field"] %>"
-                             placeholder="e.g. PAN or pan_number"
-                             data-field="target_field"
-                             data-action="input->kyc-doc-extractor-config#syncConfig">
+                      <select class="form-control form-control-sm"
+                              data-field="target_field"
+                              data-action="change->kyc-doc-extractor-config#syncConfig">
+                        <option value="">— Select field —</option>
+                        <% all_target_fields.each do |label, name| %>
+                          <option value="<%= name %>" <%= "selected" if rule["target_field"] == name %>><%= label %></option>
+                        <% end %>
+                      </select>
                     </td>
                     <td class="text-center">
                       <button type="button" class="btn btn-sm btn-outline-danger"
@@ -243,9 +259,14 @@
                     data-action="input->kyc-doc-extractor-config#syncConfig"></textarea>
         </td>
         <td>
-          <input type="text" class="form-control form-control-sm" placeholder="e.g. PAN or pan_number"
-                 data-field="target_field"
-                 data-action="input->kyc-doc-extractor-config#syncConfig">
+          <select class="form-control form-control-sm"
+                  data-field="target_field"
+                  data-action="change->kyc-doc-extractor-config#syncConfig">
+            <option value="">— Select field —</option>
+            <% all_target_fields.each do |label, name| %>
+              <option value="<%= name %>"><%= label %></option>
+            <% end %>
+          </select>
         </td>
         <td class="text-center">
           <button type="button" class="btn btn-sm btn-outline-danger"
