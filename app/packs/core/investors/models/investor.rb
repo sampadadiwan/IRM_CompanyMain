@@ -488,13 +488,20 @@ class Investor < ApplicationRecord
   end
 
   # Bulk form of #capital_call_subscribers?: the ids of those `investors` with at least one contact
-  # who will receive Capital Call emails for `fund`. Same contacts as
-  # notification_users(fund, with_tag: 'CapitalCall') and the same per-contact check
-  # (#notifiable_user?), but every investor's contacts load in one query, and an investor stops at
-  # its first contact who passes instead of checking them all.
+  # who will receive Capital Call emails for `fund`.
   def self.capital_call_subscriber_ids(investors, fund)
+    subscriber_ids(investors, fund, tag: 'CapitalCall')
+  end
+
+  # The ids of those `investors` with at least one contact who will receive `tag` emails (e.g.
+  # 'CapitalCall', 'Distribution') for `fund`. Same contacts as notification_users(fund, with_tag: tag)
+  # and the same per-contact check (#notifiable_user?), so `notification_users(...).empty?` is true
+  # exactly for the investors NOT returned here - but every investor's contacts load in one query,
+  # and an investor stops at its first contact who passes instead of checking them all.
+  def self.subscriber_ids(investors, fund, tag:)
+    # Look investors up by id so each group of contacts can reach its investor without a query
     investors_by_id = investors.index_by(&:id)
-    InvestorAccess.approved.subscribed_to('CapitalCall')
+    InvestorAccess.approved.subscribed_to(tag)
                   .where(investor_id: investors_by_id.keys)
                   # :entity too - the per-contact policy check reads user.entity (UserEnabled#enable_funds),
                   # as #notification_users preloads it; without it each contact cost an entities lookup

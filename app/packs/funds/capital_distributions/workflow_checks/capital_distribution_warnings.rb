@@ -26,11 +26,17 @@ module WorkflowChecks
       "#{count} #{'commitment'.pluralize(count)} #{count == 1 ? 'has' : 'have'} Skip Doc Gen set and will not be emailed"
     end
 
-    # The same recipients CapitalDistributionPayment#send_notification emails. One lookup per distinct
-    # investor, and only until investors are emailed.
+    # The same recipients CapitalDistributionPayment#send_notification emails (notification_users with
+    # the 'Distribution' tag), checked in bulk: one contacts load for all investors instead of one
+    # notification_users call - ~5 queries - per investor. Only until investors are emailed.
     def subscriber_warning
-      investor_ids = emailable_payments(@dist).distinct.pluck(:investor_id)
-      count = ::Investor.where(id: investor_ids).to_a.count { |investor| investor.notification_users(@dist.fund, with_tag: "Distribution").empty? }
+      # Distinct investors who would be emailed (Skip Doc Gen commitments are left out)
+      investor_ids = emailable_payments(@dist).unscope(:order).distinct.pluck(:investor_id)
+      investors = ::Investor.where(id: investor_ids).to_a
+      # Investors with at least one contact who passes the same per-contact check as the send path
+      subscribed_ids = ::Investor.subscriber_ids(investors, @dist.fund, tag: "Distribution")
+      # Everyone else has nobody to email
+      count = investors.size - subscribed_ids.size
       return if count.zero?
 
       "#{count} #{'investor'.pluralize(count)} #{count == 1 ? 'has' : 'have'} nobody subscribed to Distribution emails"
