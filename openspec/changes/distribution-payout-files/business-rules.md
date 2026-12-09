@@ -287,16 +287,20 @@ Given for every row: Bank template active with the Shared setup mapping, effecti
 | E55 | Unmapped column stays blank | Memo left blank | Download | Memo cells empty | TplFile: Mapped row written | F4 |
 | E56 | Date format YYYYMMDD | Effective Date ← YYYYMMDD | Download | 20261211 | TplFile: Mapped row written | F4 |
 | E57 | Account type outputs | Acct Type ← 22/32, second column ← KYC wording | Download | Meera row "22" and "Current Account"; Iyer "32" and "Savings Account" | TplFile: Mapped row written | F4 |
-| E58 | Formula-like name | KYC name `=HYPERLINK("x")` | Download | Cell written `'=HYPERLINK("x")` | TplFile: Mapped row written | F4 |
+| E58 | Formula-like name | KYC name `=HYPERLINK("x")` | Download | xlsx: a text cell `=HYPERLINK("x")`, never a formula (B16); csv: written `'=HYPERLINK("x")` | TplFile: Mapped row written | F4 |
 | E59 | INR amount | Bharat Fund II, LP net payable ₹15,00,000.00 | Download | Amount 1500000.00; no symbol or separators | TplFile: Mapped row written | F4 |
 | E60 | Header styling kept | Header row bold in the template | Download | Header row still bold | TplFile: Preamble kept | F4 |
 | E61 | Investing entity vs investor name | Payee Name ← Investing entity; P2 KYC full name "Oak Trust LLC (Trustee: J. Oak)" | Download | Oak Trust row shows "Oak Trust LLC (Trustee: J. Oak)" | TplFile: Mapped row written | F4 |
+| E91 | CSV line endings and a multi-line preamble | Template crlf_multiline.csv: CRLF lines; record 1 a quoted note over two lines; header row 2 | Download | Records 1–2 copied byte for byte; every payment line ends in CRLF (B17) | TplFile: CSV template stays CSV | F4 |
+| E92 | Wide template, few columns filled | wide_75.csv (75 columns) | Meera fills Beneficiary Account and Amount, saves | Saved, awaiting confirmation (blank columns are not stored) | Template: Template uploaded and columns read | F4 |
 
 ### Error cases
 
 | # | Scenario | Given | When | Then (what the user sees, who is alerted) | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
 | X24 | Stored template unreadable | Template file corrupted in storage | Meera downloads | Flash "Couldn't write the file: the stored bank template can't be read — upload it again"; no batch; developers emailed | TplFile: Mapped row written | F4 |
+| X39 | Template replaced under old fillings | bulk_ach_upload.xlsx active with Payee Name, Account No, Amount filled | Meera chooses bulk_neft_upload.csv; then a save sends it with the old fillings | The page shows the new columns blank; the save is refused "Payee Name: not a column in row 1 of this template — check the columns and save again"; the stored template is unchanged | Template: Template uploaded and columns read | F4 |
+| X40 | Template that unpacks too large | An xlsx under 2 MB that unpacks to 11 MB | Meera uploads it | "The template is too large to read — upload the bank's sample with only its header rows"; nothing parsed | Template: Wrong file type | F4 |
 
 ---
 

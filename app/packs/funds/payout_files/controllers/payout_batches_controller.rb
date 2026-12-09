@@ -24,7 +24,7 @@ class PayoutBatchesController < ApplicationController
 
     @payout_format = policy.payout_format
     @result = PayoutEligibility.call(@capital_distribution, @payout_format)
-    @effective_date = next_business_day(Date.current)
+    @effective_date = PayoutBatch.default_effective_date
     @next_number = PayoutBatch.where(capital_distribution_id: @capital_distribution.id).maximum(:number).to_i + 1
     render layout: false
   end
@@ -98,13 +98,6 @@ class PayoutBatchesController < ApplicationController
     end
     authorize batch, query
     policy
-  end
-
-  # E40 — the next weekday (bank holidays are the user's to pick around)
-  def next_business_day(date)
-    date += 1
-    date += 1 while date.saturday? || date.sunday?
-    date
   end
 
   def preview_at

@@ -26,6 +26,21 @@
                                      title: "#{pluralize(changes.size, 'setting')} changed",
                                      body: safe_join(changes.map { |change| payout_format_change_line(change, sources:) }, tag.br)) %>
             <% end %>
+            <%# H10 — fixed values: one red card per column that names an account, bank code or amount; the rest listed %>
+            <% if format.bank_template? %>
+              <% fixed = format.fixed_mappings %>
+              <% fixed.select { |mapping| payout_sensitive_fixed?(mapping) }.each do |mapping| %>
+                <%= payout_action_card(tone: :danger, icon: "alert-triangle", id: "confirm_card_fixed_#{mapping['index']}",
+                                       title: "#{mapping['column']} is filled with the same value for every LP: #{mapping['value']}",
+                                       body: "Every payment would carry this one value. Confirm only if your bank asked for it.") %>
+              <% end %>
+              <% plain = fixed.reject { |mapping| payout_sensitive_fixed?(mapping) } %>
+              <% if plain.any? %>
+                <%= payout_action_card(tone: :info, icon: "pin", id: "confirm_card_fixed_values",
+                                       title: "Same on every row: #{plain.map { |mapping| "#{mapping['column']} = #{mapping['value']}" }.join(', ')}",
+                                       body: "Fixed values your bank's file expects on each payment.") %>
+              <% end %>
+            <% end %>
             <% if only_approver %>
               <%= payout_action_card(tone: :danger, icon: "user-exclamation", id: "confirm_card_only_approver",
                                      title: "You are the only approver at #{format.entity.name} — this is recorded as confirmed by the person who made the change.",

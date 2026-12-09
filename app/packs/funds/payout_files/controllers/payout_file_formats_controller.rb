@@ -51,6 +51,37 @@ class PayoutFileFormatsController < ApplicationController
     end
   end
 
+  # POST /funds/:fund_id/payout_file_format/template_columns — H5, H6, E11–E14, X9–X11: reads the uploaded (or stored)
+  # template's header row and answers with the mapping table and its example row, without saving anything
+  def template_columns
+    authorize @payout_file_format, :update?
+    # kind too: a new USD fund's format starts as NACHA, and the bank-code example reads the template's fields only
+    # when the format is a bank template
+    @payout_file_format.assign_attributes(payout_file_format_params.slice(:kind, :template, :header_row, :column_mappings))
+    @template_error = nil
+    begin
+      template = @payout_file_format.template
+      raise TemplateColumnReader::Unreadable, TemplateColumnReader::WRONG_FILE unless template
+
+      TemplateColumnReader.check_file!(filename: template.original_filename, size: template.size)
+      @columns = template.open { |io| TemplateColumnReader.call(io:, ext: @payout_file_format.template_extension, header_row: @payout_file_format.header_row)[:columns] }
+    rescue TemplateColumnReader::Unreadable => e
+      @template_error = e.message
+      @columns = []
+    end
+    render turbo_stream: turbo_stream.replace("payout_mapping_table", partial: "payout_file_formats/mapping_table",
+                                                                      locals: { format: @payout_file_format, columns: @columns, error: @template_error })
+  end
+
+  # GET /funds/:fund_id/payout_file_format/template — the stored bank template, as uploaded
+  def download_template
+    authorize @payout_file_format, :edit?
+    stored = @payout_file_format.template
+    raise ActiveRecord::RecordNotFound unless @payout_file_format.persisted? && stored
+
+    send_data stored.open(&:read), filename: stored.original_filename, type: stored.mime_type || "application/octet-stream", disposition: "attachment"
+  end
+
   private
 
   # X31 — another firm's fund is never found: the fund comes through the user's fund scope
@@ -70,16 +101,40 @@ class PayoutFileFormatsController < ApplicationController
   def payout_file_format_params
     permitted = params.require(:payout_file_format)
                       .permit(:kind, :bank_routing_number, :bank_name, :company_id, :company_name, :entry_description,
-                              :routing_source, :offset_debit, :offset_account_number,
-                              account_type_map: {}, account_type_rows: %i[type choice])
+                              :routing_source, :offset_debit, :offset_account_number, :template, :header_row,
+                              account_type_map: {}, account_type_rows: %i[type choice],
+                              column_mappings: %i[column index source value format]).to_h
+    # (a plain hash from here: a Hash put back into Parameters comes out unpermitted, and the model keeps it as is)
     # The page sends account types by position (a type's name may hold "[" or "]", which a param key cannot)
     rows = permitted.delete(:account_type_rows)
     permitted[:account_type_map] = rows.values.to_h { |row| [row[:type].to_s, row[:choice].to_s] } if rows.present?
-    # The other kind's settings are hidden on the page: a save never changes them
+    # The bank template: a blank file box keeps the stored one (and a NACHA save never stores one); the fillings
+    # come as a list by position
     kind = permitted[:kind].presence || @payout_file_format.kind
+    permitted.delete(:template) if permitted[:template].blank? || kind == "nacha"
+    permitted[:column_mappings] = mappings_from(permitted[:column_mappings]) if permitted.key?(:column_mappings)
+    # The other kind's settings are hidden on the page: a save never changes them
     PayoutFileFormat.other_kind_settings(kind).each { |key| permitted.delete(key) }
     # H4 — the stored fund account is never sent back to the page; a blank box keeps it
     permitted.delete(:offset_account_number) if permitted[:offset_account_number].blank? && @payout_file_format.offset_account_number.present?
     permitted
+  end
+
+  # D2 — each column's filling as stored: {column, index, source, value, format}. "routing|field:x" (one choice on
+  # the page) is the routing source with its field; value is kept for a fixed value only, format where it applies.
+  def mappings_from(rows)
+    list = rows.respond_to?(:values) ? rows.values : Array(rows)
+    list.filter_map do |row|
+      row = row.to_h.stringify_keys
+      source, routing_field = row["source"].to_s.split("|", 2)
+      # Blank columns are not stored: a 75-column bank template with 6 filled is 6 fillings, not 75
+      next if source == "blank"
+
+      format = routing_field.presence || row["format"].presence
+      mapping = { "column" => row["column"].to_s.first(100), "index" => row["index"].to_i, "source" => source }
+      mapping["value"] = row["value"].to_s if source == "fixed"
+      mapping["format"] = format if format && %w[routing account_type effective_date].include?(source)
+      mapping
+    end
   end
 end

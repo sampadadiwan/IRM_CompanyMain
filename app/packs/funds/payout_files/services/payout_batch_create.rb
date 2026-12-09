@@ -93,10 +93,13 @@ class PayoutBatchCreate < Trailblazer::Operation
     PayoutFileWriter.for(format).write(rows: result.ready, format:, effective_date:, batch_number: ctx[:number],
                                        distribution:, now: Time.current)
   rescue BankTemplateWriter::Unreadable => e
+    # X24 — the stored template can't be read: the user uploads it again; developers are told
+    ExceptionNotifier.notify_exception(e, data: { capital_distribution_id: distribution.id, what: "PayoutBatchCreate#write_file" })
     ctx[:error] = "Couldn't write the file: #{e.message}"
     nil
-  rescue ArgumentError => e
-    # A writer bug: the message never holds file content (account numbers); developers get the details
+  rescue StandardError => e
+    # A writer bug (a NACHA line of the wrong length, a template writer error): the message never holds file content
+    # (account numbers); developers get the details, and nothing is recorded
     ExceptionNotifier.notify_exception(e, data: { capital_distribution_id: distribution.id, what: "PayoutBatchCreate#write_file" })
     ctx[:error] = "Couldn't write the file — nothing was recorded. Our team has been told."
     nil

@@ -28,6 +28,13 @@ class PayoutFileFormat < ApplicationRecord
   USD_ONLY_MESSAGE = "NACHA files are for US dollar payments only"
   ROUTING_SOURCE_MESSAGE = "must be the IFSC/SWIFT box or a bank-code payout field"
 
+  # D7 — the bank's own sample template (bank template formats), stored as uploaded
+  include FileUploader::Attachment(:template)
+
+  MAX_MAPPINGS = 60
+  # A spreadsheet's widest column (XFD)
+  MAX_COLUMN_INDEX = 16_383
+
   # H4 — the fund's own account number is kept encrypted; its audit shows that it changed, never the value
   encrypts :offset_account_number
   audited redacted: %i[offset_account_number], except: %i[approvers_notified_at updated_at]
@@ -72,6 +79,15 @@ class PayoutFileFormat < ApplicationRecord
     validates :offset_account_number, presence: { message: "can't be blank" }, if: :offset_debit
     validates :offset_account_number, format: { with: /\A[A-Za-z0-9]{4,17}\z/, message: "must be 4–17 letters or digits" },
                                       allow_blank: true
+  end
+
+  # Bank template (X9–X16): the file, its header row, and what fills each column
+  with_options if: :bank_template? do
+    validate :template_file_allowed
+    validate :header_row_in_range
+    # (an inner if: replaces with_options' if:, so the kind is checked here again)
+    validate :template_columns_match, if: -> { bank_template? && errors.none? }
+    validate :column_mappings_allowed
   end
 
   scope :active, -> { where(status: "active") }
@@ -219,13 +235,40 @@ class PayoutFileFormat < ApplicationRecord
     %w[checking savings].include?(choice) ? choice.to_sym : nil
   end
 
-  # D4 — the LP's routing number as the KYC holds it: the IFSC/SWIFT box, or a marked custom field
-  def routing_for(kyc)
-    return nil if kyc.nil?
-    return kyc.ifsc_code if routing_source == IFSC_SOURCE
+  # D4 — the LP's routing number as the KYC holds it: the IFSC/SWIFT box, or a marked custom field.
+  # field defaults to the NACHA routing source; a template column names its own (PayoutSources "routing").
+  def routing_for(kyc, field = routing_source)
+    return nil if kyc.nil? || field.blank?
+    return kyc.ifsc_code if field == IFSC_SOURCE
 
-    name = routing_source.to_s.delete_prefix(FIELD_SOURCE_PREFIX)
+    name = field.to_s.delete_prefix(FIELD_SOURCE_PREFIX)
     (kyc.json_fields || {})[name]
+  end
+
+  # Every routing field this format reads: NACHA's source, or each template column filled with a bank code
+  def routing_fields
+    return [routing_source].compact_blank if nacha?
+
+    Array(column_mappings).filter_map { |mapping| mapping["format"].presence || IFSC_SOURCE if mapping["source"] == "routing" }.uniq
+  end
+
+  # "xlsx" or "csv", from the stored template's name
+  def template_extension
+    File.extname(template&.original_filename.to_s).delete(".").downcase.presence || "xlsx"
+  end
+
+  # The template's columns at its header row (for the mapping table), or nil when there is no readable template
+  def template_columns
+    return nil unless template
+
+    template.open { |io| TemplateColumnReader.call(io:, ext: template_extension, header_row:)[:columns] }
+  rescue TemplateColumnReader::Unreadable, Shrine::Error
+    nil
+  end
+
+  # H10 — the columns filled with the same value for every LP
+  def fixed_mappings
+    Array(column_mappings).select { |mapping| mapping["source"] == "fixed" }
   end
 
   # The format's audit version, stamped on each batch so it is known which settings wrote a file
@@ -250,6 +293,66 @@ class PayoutFileFormat < ApplicationRecord
   # Security item 2 — the fund belongs to the format's firm
   def fund_in_same_firm
     errors.add(:fund_id, "must belong to the same firm") if fund && fund.entity_id != entity_id
+  end
+
+  # X9, X10, E16 — a template is needed, and only an .xlsx or .csv of up to 2 MB
+  def template_file_allowed
+    return errors.add(:base, TemplateColumnReader::WRONG_FILE) unless template
+
+    TemplateColumnReader.check_file!(filename: template.original_filename, size: template.size)
+  rescue TemplateColumnReader::Unreadable => e
+    errors.add(:base, e.message)
+  end
+
+  # X16
+  def header_row_in_range
+    errors.add(:base, "Header row must be between 1 and #{TemplateColumnReader::MAX_ROWS}") unless header_row.to_i.between?(1, TemplateColumnReader::MAX_ROWS)
+  end
+
+  # X11 — the chosen row must hold the column names; and every filling must name a column of that row, at its place.
+  # A template replaced (or a header row changed) under fillings made for the old one never saves (review finding).
+  def template_columns_match
+    columns = template.open { |io| TemplateColumnReader.call(io:, ext: template_extension, header_row:)[:columns] }
+    names = columns.to_h { |column| [column[:index], column[:name]] }
+    Array(column_mappings).each do |mapping|
+      next unless mapping.is_a?(Hash) && names[mapping["index"]].to_s.first(100) != mapping["column"]
+
+      errors.add(:base, "#{mapping['column'].to_s.first(100)}: not a column in row #{header_row} of this template — check the columns and save again")
+    end
+  rescue TemplateColumnReader::Unreadable => e
+    errors.add(:base, e.message)
+  end
+
+  # X12–X15, Security item 4 — each filling from the catalogue only; an amount and an account number are required
+  def column_mappings_allowed
+    mappings = column_mappings
+    return errors.add(:base, "Columns must be a list") unless mappings.nil? || mappings.is_a?(Array)
+
+    mappings = Array(mappings)
+    return errors.add(:base, "A template can have at most #{MAX_MAPPINGS} columns") if mappings.size > MAX_MAPPINGS
+
+    routing_fields = self.class.routing_source_options(entity, ifsc_label: "").keys
+    mappings.each do |mapping|
+      column = mapping.is_a?(Hash) ? mapping["column"].to_s.first(100) : "A column"
+      source = mapping.is_a?(Hash) ? mapping["source"].to_s : ""
+      spec = PayoutSources::CATALOGUE[source]
+      next errors.add(:base, "#{column}: unknown value to fill with") if spec.nil?
+
+      format = mapping["format"].presence
+      # A column no spreadsheet can have
+      if !mapping["index"].is_a?(Integer) || !mapping["index"].between?(0, MAX_COLUMN_INDEX)
+        errors.add(:base, "#{column}: unknown column")
+      elsif source == "fixed" && mapping["value"].to_s.length > PayoutSources::FIXED_MAX
+        errors.add(:base, "#{column}: fixed value is too long (maximum is #{PayoutSources::FIXED_MAX} characters)")
+      elsif source == "routing" && format && routing_fields.exclude?(format)
+        errors.add(:base, "#{column}: #{ROUTING_SOURCE_MESSAGE}")
+      elsif spec[:formats] && format && !spec[:formats].key?(format)
+        errors.add(:base, "#{column}: unknown format")
+      end
+    end
+    sources = mappings.filter_map { |mapping| mapping["source"] if mapping.is_a?(Hash) }
+    errors.add(:base, "Map at least one column to Net payable") unless sources.include?("net_payable")
+    errors.add(:base, "Map at least one column to Account number") unless sources.include?("account_number")
   end
 
   # X1, E1

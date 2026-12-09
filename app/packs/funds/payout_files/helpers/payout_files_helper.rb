@@ -44,10 +44,57 @@ module PayoutFilesHelper
   # routing source reads as the field's label, not its key.
   def payout_format_change_line(change, sources: {})
     return "#{change[:label]} changed" if change[:label] == PayoutFileFormat::SETTING_LABELS["offset_account_number"]
+    return payout_columns_change_text(change[:from], change[:to], sources) if change[:label] == PayoutFileFormat::SETTING_LABELS["column_mappings"]
+
+    if change[:label] == PayoutFileFormat::SETTING_LABELS["template_data"]
+      from, to = [change[:from], change[:to]].map { |data| payout_template_name(data) }
+      return from.present? ? "Bank template: #{from} → #{to}" : "Bank template: #{to}"
+    end
 
     from = sources[change[:from]] || payout_format_value_text(change[:from])
     to = sources[change[:to]] || payout_format_value_text(change[:to])
     from.present? ? "#{change[:label]}: #{from} → #{to}" : "#{change[:label]}: #{to}"
+  end
+
+  # The template's file name from its stored (audited) attachment data
+  def payout_template_name(data)
+    parsed = data.is_a?(String) ? JSON.parse(data) : data
+    parsed.is_a?(Hash) ? parsed.dig("metadata", "filename").to_s : ""
+  rescue JSON::ParserError
+    ""
+  end
+
+  # E18 for a template — each column whose filling changed: "Payment Method: Leave blank → Fixed value ACH"
+  def payout_columns_change_text(from, to, sources)
+    before = Array(from).index_by { |mapping| mapping["column"] }
+    after = Array(to).index_by { |mapping| mapping["column"] }
+    lines = (before.keys | after.keys).filter_map do |column|
+      new_text = payout_mapping_text(after[column], sources)
+      # First mapping: what fills each column (blank ones are not news)
+      next(new_text == "Leave blank" ? nil : "#{column} ← #{new_text}") if before.empty?
+
+      old_text = payout_mapping_text(before[column], sources)
+      "#{column}: #{old_text} → #{new_text}" if old_text != new_text
+    end
+    lines.any? ? "Columns: #{lines.join(' · ')}" : "Columns changed"
+  end
+
+  # One column's filling in words
+  def payout_mapping_text(mapping, sources)
+    return "Leave blank" if mapping.nil? || mapping["source"].blank? || mapping["source"] == "blank"
+    return "Fixed value #{mapping['value']}" if mapping["source"] == "fixed"
+    return sources[mapping["format"].presence || PayoutFileFormat::IFSC_SOURCE] || "Bank code" if mapping["source"] == "routing"
+
+    spec = PayoutSources::CATALOGUE[mapping["source"]] || { label: mapping["source"] }
+    format = spec[:formats] && spec[:formats][mapping["format"]]
+    format ? "#{spec[:label]} (#{format})" : spec[:label]
+  end
+
+  # H10 — a fixed value in a column that names an account, bank code or amount sends every payment the same way
+  PAYOUT_SENSITIVE_COLUMN = %r{account|acct|a/c|routing|ifsc|iban|swift|aba|sort code|amount|beneficiary}i
+
+  def payout_sensitive_fixed?(mapping)
+    mapping["column"].to_s.match?(PAYOUT_SENSITIVE_COLUMN)
   end
 
   # How a stored setting reads in the popup

@@ -9,7 +9,8 @@
                         note: "<span id='payout_format_status'>#{payout_format_status_badge(format)}</span> #{payout_format_note(format, notified:)}",
                         controller: "payout-format") do %>
 
-  <%= form_with(model: format, url: fund_payout_file_format_path(@fund), method: :patch, id: "payout_file_format_form") do |form| %>
+  <%= form_with(model: format, url: fund_payout_file_format_path(@fund), method: :patch, id: "payout_file_format_form",
+                data: { columns_url: template_columns_fund_payout_file_format_path(@fund) }) do |form| %>
     <% if format.errors.any? %>
       <div class="alert alert-danger" id="payout_format_errors">
         <strong><%= pluralize(format.errors.count, "error") %> stopped this format from being saved:</strong>

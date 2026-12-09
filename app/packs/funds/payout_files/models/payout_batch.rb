@@ -45,6 +45,13 @@ class PayoutBatch < ApplicationRecord
                    .pluck(:capital_distribution_payment_id, "payout_batches.number").to_h
   end
 
+  # E40 — the next weekday (bank holidays are the user's to pick around)
+  def self.default_effective_date(today = Date.current)
+    date = today + 1
+    date += 1 while date.saturday? || date.sunday?
+    date
+  end
+
   def open? = status == "open"
   def cancelled? = status == "cancelled"
   def kind_label = KIND_LABELS.fetch(kind, kind)

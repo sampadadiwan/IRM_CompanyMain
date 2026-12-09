@@ -1,0 +1,84 @@
+<%# ① The template's columns, each with what fills it, and an example row (the fund's latest approved distribution's
+    first LP) so the user sees what will be written before saving. Re-rendered by template_columns on every change.
+    Worked examples H5, H6, E11, E13, E57 — business-rules.md § 1 %>
+<% routing_sources = PayoutFileFormat.routing_source_options(format.entity, ifsc_label: sys_t('investor_kyc.bank_routing_number')) %>
+<% choices = PayoutSources.options(routing_sources) %>
+<% mappings = Array(format.column_mappings) %>
+<% example_row, example_distribution = PayoutEligibility.example_row(format.fund, format) if columns.any? %>
+<% context = { effective_date: PayoutBatch.default_effective_date, distribution: example_distribution } %>
+<div id="payout_mapping_table" class="mb-4">
+  <% if error %>
+    <div class="alert alert-danger py-2" id="payout_template_error"><i class="ti ti-alert-triangle me-1"></i><%= error %></div>
+  <% end %>
+  <% if columns.any? %>
+    <div class="small text-muted mb-2" id="payout_template_summary">
+      <i class="ti ti-file-spreadsheet me-1"></i><%= format.template_extension.upcase %> template · <%= pluralize(columns.size, "column") %> in row <%= format.header_row.to_i %>
+    </div>
+    <% if format.header_row.to_i > 1 %>
+      <div class="small text-muted mb-2" id="payout_preamble_note">
+        <i class="ti ti-info-circle me-1"></i>Rows 1–<%= format.header_row.to_i - 1 %> are copied into every file.
+      </div>
+    <% end %>
+    <table class="table table-bordered align-middle" id="payout_mapping_rows">
+      <thead class="table-light">
+        <tr>
+          <th>Bank column</th>
+          <th>Fill with <%= payout_help("A CapHive value, the same fixed value on every row, or blank") %></th>
+          <th>Example<%= " (#{example_row.investing_entity})" if example_row %> <%= payout_help("What the file would hold for one LP of this fund's latest approved distribution") %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% columns.each_with_index do |column, position| %>
+          <%# X39 — a filling carries over only to the same column (same place, same name): after a new template or
+              header row, fillings made for the old columns show as blank instead of landing on another column.
+              X14 — a filling the page never offers (a refused crafted request) is shown as blank, never run. %>
+          <% mapping = mappings.find { |m| m.is_a?(Hash) && m["index"].to_i == column[:index] && m["column"] == column[:name].first(100) } %>
+          <% mapping = { "source" => "blank" } unless mapping && PayoutSources::CATALOGUE.key?(mapping["source"]) %>
+          <% selected = mapping["source"] == "routing" ? "routing|#{mapping['format'].presence || PayoutFileFormat::IFSC_SOURCE}" : mapping["source"] %>
+          <%# A bank-code field no longer marked as one stays visible as chosen (saving it is refused), never swapped
+              silently for the first choice %>
+          <% row_choices = choices.any? { |_label, value| value == selected } ? choices : [["#{selected.delete_prefix('routing|field:')} (no longer a bank-code field)", selected]] + choices %>
+          <% spec = PayoutSources::CATALOGUE[mapping["source"]] || {} %>
+          <% prefix = "payout_file_format[column_mappings][#{position}]" %>
+          <tr id="payout_mapping_<%= column[:index] %>">
+            <td>
+              <%= column[:name] %>
+              <%= hidden_field_tag "#{prefix}[column]", column[:name], id: nil %>
+              <%= hidden_field_tag "#{prefix}[index]", column[:index], id: nil %>
+            </td>
+            <td>
+              <div class="d-flex gap-2">
+                <%= select_tag "#{prefix}[source]", options_for_select(row_choices, selected), class: "form-select",
+                               id: "payout_mapping_source_#{column[:index]}", aria: { label: "Fill #{column[:name]} with" },
+                               data: { action: "change->payout-format#refreshMapping" } %>
+                <% if mapping["source"] == "fixed" %>
+                  <%= text_field_tag "#{prefix}[value]", mapping["value"], class: "form-control", maxlength: PayoutSources::FIXED_MAX,
+                                     id: "payout_mapping_value_#{column[:index]}", aria: { label: "Fixed value for #{column[:name]}" },
+                                     data: { action: "change->payout-format#refreshMapping" } %>
+                <% elsif spec[:formats] %>
+                  <%= select_tag "#{prefix}[format]", options_for_select(spec[:formats].invert, mapping["format"]), class: "form-select w-auto",
+                                 id: "payout_mapping_format_#{column[:index]}", aria: { label: "Format for #{column[:name]}" },
+                                 data: { action: "change->payout-format#refreshMapping" } %>
+                <% end %>
+              </div>
+            </td>
+            <td class="<%= 'font-monospace' if %w[routing account_number].include?(mapping['source']) %>" id="payout_mapping_example_<%= column[:index] %>">
+              <% value = example_row && PayoutSources.value(mapping, example_row, context) %>
+              <% if value.nil? || value == "" %>
+                <span class="text-muted">—</span>
+              <% elsif value.is_a?(BigDecimal) %>
+                <%= "%.2f" % value %>
+              <% elsif mapping["source"] == "account_number" %>
+                <%= payout_masked_account(value) %>
+              <% else %>
+                <%= value %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% elsif !error %>
+    <div class="text-muted small" id="payout_mapping_empty">Upload the bank's template to list its columns.</div>
+  <% end %>
+</div>

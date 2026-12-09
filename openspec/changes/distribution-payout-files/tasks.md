@@ -50,16 +50,16 @@
 
 ## 3. Bank template format
 
-- [ ] 3.1 `PayoutSources` catalogue + `value` + `escape_formula` (D2; X14, E58). Verify: a runner `PayoutSources.value` on H15's mapping returns the H15 row values.
-- [ ] 3.2 `TemplateColumnReader` (xlsx via rubyXL, csv via CSV, ≤ 20 rows; X9–X11, E11–E14, E16). Fixtures `bulk_ach_upload.xlsx`, `bulk_neft_upload.csv`, `with_preamble.xlsx` in `test/fixtures/payout_files/`. Verify: a runner prints the 9 column names of `bulk_ach_upload.xlsx`.
-- [ ] 3.3 `PayoutFileFormat` template validations (`column_mappings`, header row, required Net payable + Account number, fixed value length; X12–X16) and the `template` attachment. Verify: a runner save without a Net payable mapping returns the X12 message.
-- [ ] 3.4 `BankTemplateWriter` (xlsx keeps the header block; csv copies the lines; H15, H16, E54–E61, X24) and `PayoutFileWriter.for` branch. Verify: a runner writes H15's file and reads row 2 back.
-- [ ] 3.5 Views: `_template_fields`, `_mapping_table` with example row, `template_columns.turbo_stream.erb`, `#template_columns` and `#template` actions; red action-summary card for fixed values in the Confirm popup (H10). Copy [mocks/payout-format.html](mocks/payout-format.html) (template tab). Verify: on the dev server, uploading the template lists its columns without a reload.
-- [ ] 3.6 Eligibility: template branch skips the routing, account-type and amount-limit reasons (H12). Verify: a runner on a template format returns 5 ready.
-- [ ] 3.7 Write `features/funds/payout_files/payout_bank_template.feature` (F4: H5, H6, H10, H12, H15, H16, E11–E16, E54–E61, X9–X16, X24).
-- [ ] 3.8 UI review: the template mapping page and the Confirm popup with a fixed value, beside the mocks; fix differences.
-- [ ] 3.9 N+1 check: F4 under `PROSOPITE=1`.
-- [ ] 3.10 Run F1–F4 + F6 green before starting phase 4.
+- [x] 3.1 `PayoutSources` catalogue + `value` + `escape_formula` (D2; X14, E58). Verify: a runner `PayoutSources.value` on H15's mapping returns the H15 row values.
+- [x] 3.2 `TemplateColumnReader` (xlsx via rubyXL, csv via CSV, ≤ 20 rows; X9–X11, E11–E14, E16). Fixtures `bulk_ach_upload.xlsx`, `bulk_neft_upload.csv`, `with_preamble.xlsx` in `test/fixtures/payout_files/`. Verify: a runner prints the 9 column names of `bulk_ach_upload.xlsx`.
+- [x] 3.3 `PayoutFileFormat` template validations (`column_mappings`, header row, required Net payable + Account number, fixed value length; X12–X16) and the `template` attachment. Verify: a runner save without a Net payable mapping returns the X12 message.
+- [x] 3.4 `BankTemplateWriter` (xlsx keeps the header block; csv copies the lines; H15, H16, E54–E61, X24) and `PayoutFileWriter.for` branch. Verify: a runner writes H15's file and reads row 2 back.
+- [x] 3.5 Views: `_template_fields`, `_mapping_table` with example row, `template_columns.turbo_stream.erb`, `#template_columns` and `#template` actions; red action-summary card for fixed values in the Confirm popup (H10). Copy [mocks/payout-format.html](mocks/payout-format.html) (template tab). Verify: on the dev server, uploading the template lists its columns without a reload.
+- [x] 3.6 Eligibility: template branch skips the routing, account-type and amount-limit reasons (H12). Verify: a runner on a template format returns 5 ready.
+- [x] 3.7 Write `features/funds/payout_files/payout_bank_template.feature` (F4: H5, H6, H10, H12, H15, H16, E11–E16, E54–E61, X9–X16, X24).
+- [x] 3.8 UI review: the template mapping page and the Confirm popup with a fixed value, beside the mocks; fix differences.
+- [x] 3.9 N+1 check: F4 under `PROSOPITE=1`.
+- [x] 3.10 Run F1–F4 + F6 green before starting phase 4.
 
 ## 4. Cancel and mark completed
 
@@ -73,7 +73,7 @@
 
 ## 5. Whole-change checks
 
-- [ ] 5.1 Coverage: every H/E/X ID in business-rules.md (H1–H26, E1–E87, X1–X36) has exactly one `# <ID> —` scenario in features/, and every such comment has a row. Script the diff and paste the result in the PR.
+- [ ] 5.1 Coverage: every H/E/X ID in business-rules.md (H1–H26, E1–E92, X1–X40) has exactly one `# <ID> —` scenario in features/, and every such comment has a row. Script the diff and paste the result in the PR.
 - [ ] 5.2 Security checklist: each of the 24 rows in design.md's Security table is implemented as written and its test is green (or its `N/A — <reason>` still holds); `bundle exec brakeman -q` and `bundle exec bundler-audit` are clean for the change (docs/security/feature_security_checklist.md).
 - [ ] 5.3 Run `bundle exec rubocop` on changed files (including `IRM/RelationBlankPresent`) and run the new DISTINCT/GROUP queries once against dev MySQL (port 33066 copy).
 - [ ] 5.4 Docs: user guide `docs/user_guides/…/payout_files.md` with FAQ (per the user-guide-faqs skill), mermaid diagrams, mapped in `USER_GUIDE_MAPPING`. Verify: `UserGuideLint` passes.

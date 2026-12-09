@@ -341,6 +341,9 @@ resources :funds do
   # (template_columns / template, for the bank template upload, arrive with phase 3)
   resource :payout_file_format, only: %i[edit update] do
     patch :confirm
+    # ① bank template: read an upload's columns (no save), and the stored template as uploaded
+    post :template_columns
+    get :template, action: :download_template
   end
   # funds-json-api-hardening ⑦: the fund overview's figures as JSON (H8)
   get 'summary', on: :member
