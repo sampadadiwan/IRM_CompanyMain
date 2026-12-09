@@ -122,8 +122,9 @@
                 <% capital_call.call_fees.each do |call_fee| %>
                     <div class="row py-2 px-3 border-bottom mx-0">
                         <div class="col-3"><%= call_fee.name %></div>
-                        <div class="col-2"><%= l call_fee.start_date %></div>
-                        <div class="col-2"><%= l call_fee.end_date %></div>
+                        <%# Fees saved before the 2024-03-12 date validation can have NULL dates; l(nil) raises, so leave the cell blank %>
+                        <div class="col-2"><%= l(call_fee.start_date) if call_fee.start_date %></div>
+                        <div class="col-2"><%= l(call_fee.end_date) if call_fee.end_date %></div>
                         <div class="col-2"><%= call_fee.fee_type %></div>
                         <div class="col-3"><%= call_fee.notes %></div>
                     </div>
