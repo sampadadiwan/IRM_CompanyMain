@@ -461,6 +461,12 @@ Given("the entity's KRA service provider is not set") do
   @entity.entity_setting.update!(kra_service_provider: nil)
 end
 
+Given("CVL refuses the KRA login configured in Digio's KRA Hub") do
+  fake_kra(json_answer({ details: "EX261208195855475XBM", code: "WEBERR-001",
+                         message: "The CVL KRA SolicitPANDetailsFetchALLKRA XML API is returning (WEBERR-001: INVALID USER ID / " \
+                                  "POSCODE / PASSWORD / ACCESS PRIVILEGE NOT SET) error in the PROD environment." }, code: 500))
+end
+
 Given('KRA says our Digio account has no KRA credentials') do
   fake_kra(json_answer({ code: "CREDENTIALS_NOT_CONFIGURED", message: "Credentials not configured for this Id",
                          details: "EX261202150326435YMC" }, code: 403))

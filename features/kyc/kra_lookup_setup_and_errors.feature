@@ -53,6 +53,18 @@ Feature: KRA lookup - request, answer, messages and reuse rule — set-up and KR
     When I fetch KRA data for the KYC
     Then the KRA registry was called 2 times
 
+  @kra
+  Scenario: CVL refuses the KRA login configured in Digio's KRA Hub
+    Given CVL refuses the KRA login configured in Digio's KRA Hub
+    When I fetch KRA data for the KYC
+    Then the fetch fails with "KRA isn't set up on our Digio account yet, so PAN ABCDE1234F couldn't be checked"
+    And the fetch fails with "WEBERR-001: INVALID USER ID / POSCODE / PASSWORD / ACCESS PRIVILEGE NOT SET"
+    And the fetch message does not include "isn't responding"
+    And no exception text is shown to the user
+    And the KRA data status is "Not Configured"
+    When I fetch KRA data for the KYC
+    Then the KRA registry was called 2 times
+
   # X2 — Error case: KRA's ERR-90013 is explained as a DOB mismatch, with KRA's text in brackets
   @kra
   Scenario: KRA date of birth error code

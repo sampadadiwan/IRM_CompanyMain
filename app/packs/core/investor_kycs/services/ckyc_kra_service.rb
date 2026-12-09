@@ -5,10 +5,11 @@ class CkycKraService
   KRA_DOB_ERRORS = %w[ERR-90013 WEBERR-012].freeze
   KRA_PAN_ERRORS = %w[WEBERR-027 WEBERR-999 ERR-90021 ERR-00009].freeze
   KRA_NOT_SHAREABLE_ERRORS = %w[ERR-90136 ERR-90144 WEBERR-013 ERR-90085].freeze
-  # Digio's answers about our own account, not the investor: KRA isn't set up for our client id, or the endpoint
-  # was withdrawn. Recorded as "Not Configured", which is never reused, so a lookup can run again as soon as Digio
-  # fixes the account.
-  KRA_ACCOUNT_ERRORS = %w[CREDENTIALS_NOT_CONFIGURED API_DEPRECATED].freeze
+  # Digio's answers about our own account, not the investor: KRA isn't set up for our client id, the endpoint
+  # was withdrawn, or (WEBERR-001, with HTTP 500) CVL refuses the KRA login, POS code, keys or access configured in
+  # Digio's KRA Hub. Recorded as "Not Configured", which is never reused, so a lookup can run again as soon as the
+  # account is fixed.
+  KRA_ACCOUNT_ERRORS = %w[CREDENTIALS_NOT_CONFIGURED API_DEPRECATED WEBERR-001].freeze
   KRA_NOT_CONFIGURED = "Not Configured".freeze
   CKYC_NOT_SET_UP = "CKYC isn't set up for this fund yet. Continue with KRA data if you have it, or fill the KYC by hand, and ask CapHive support to connect the fund's CKYC service.".freeze
   CKYC_INDIVIDUALS_ONLY = "CKYC lookup by OTP works only for individuals. Continue with KRA data if you have it, or fill the KYC by hand.".freeze
@@ -36,6 +37,7 @@ class CkycKraService
   V1_PENDING_MESSAGE = "CKYC has moved to a new service since this OTP was sent. Use Fetch CKYC Data to send a new one.".freeze
 
   REGISTRY_DOWN_MESSAGE = "The %s registry isn't responding right now. Please try again in a few minutes, or continue without it.".freeze
+  REGISTRY_ERROR_MESSAGE = "The %s registry returned an error. Please try again in a few minutes, or continue without it.".freeze
 
   # Each CKYC step runs CKYC 1.0 (Digio v1.3, the live one) unless the server runs CKYC 2.0 (Ckyc.v2?,
   # restore-ckyc-1-0 D2). Each returns [success, message, request_id]. success with a request_id = an OTP
@@ -96,6 +98,11 @@ class CkycKraService
       log_kra_failure(kra_data, response)
       [false, kra_failure_message(kra_data, response)]
     end
+  rescue KycVerify::RegistryUnavailable => e
+    # A 5xx whose reply says our account is the problem (WEBERR-001) is explained like any other account error
+    return [false, kra_account_failure(kra_data, e.reply)] if KRA_ACCOUNT_ERRORS.include?(e.reply&.dig("code").to_s)
+
+    [false, unexpected_failure(kra_data, "KRA", "download_pan", e)]
   rescue StandardError => e
     [false, unexpected_failure(kra_data, "KRA", "download_pan", e)]
   end
@@ -387,8 +394,12 @@ class CkycKraService
       Rails.logger.warn("#{label} #{step} not set up for KycData #{kyc_data&.id}: #{error.message}")
       CKYC_NOT_SET_UP
     elsif error.is_a?(KycVerify::RegistryUnavailable)
-      Rails.logger.warn("#{label} #{step} unavailable for KycData #{kyc_data&.id}: #{error.message}")
+      digio_says = error.reply.is_a?(Hash) ? error.reply.values_at("message", "error").compact_blank.first.to_s : ""
+      Rails.logger.warn("#{label} #{step} unavailable for KycData #{kyc_data&.id}: #{error.message} #{error.reply&.slice('code', 'message', 'details')&.to_json}")
       kyc_data&.update(status: "Unavailable") if kyc_data&.persisted?
+      # Digio answered with its own reason: show it, instead of saying the registry isn't responding
+      return [format(REGISTRY_ERROR_MESSAGE, label), registry_detail(digio_says, label)].join(" ") if digio_says.present?
+
       format(REGISTRY_DOWN_MESSAGE, label)
     else
       Rails.logger.error("#{label} #{step} failed for KycData #{kyc_data&.id}: #{error.class}: #{error.message}\n#{error.backtrace&.first(5)&.join("\n")}")

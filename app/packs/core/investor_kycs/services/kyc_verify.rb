@@ -2,8 +2,16 @@ class KycVerify
   include HTTParty
 
   # Raised when Digio can't be reached or answers with something that isn't a usable reply (timeout,
-  # connection error, 5xx, non-JSON). CkycKraService turns it into "the registry isn't responding".
-  class RegistryUnavailable < StandardError; end
+  # connection error, 5xx, non-JSON). CkycKraService turns it into "the registry isn't responding", or, when a 5xx
+  # carried Digio's JSON reply (reply), explains it with Digio's own message.
+  class RegistryUnavailable < StandardError
+    attr_reader :reply
+
+    def initialize(message = nil, reply: nil)
+      super(message)
+      @reply = reply
+    end
+  end
 
   # Without these a hung Digio call held the web request for Net::HTTP's 60 s default
   TIMEOUTS = { open_timeout: 10, read_timeout: 30 }.freeze
@@ -164,7 +172,8 @@ class KycVerify
   # RegistryUnavailable.
   def parse_registry_response
     response = yield
-    raise RegistryUnavailable, "Digio returned HTTP #{response.code}" if response.code.to_i >= 500
+    # A 5xx may still carry Digio's reply, e.g. WEBERR-001 when CVL refuses the KRA login set up in KRA Hub
+    raise RegistryUnavailable.new("Digio returned HTTP #{response.code}", reply: json_reply(response)) if response.code.to_i >= 500
 
     parsed = JSON.parse(response.body.to_s)
     raise RegistryUnavailable, "Digio returned an unexpected body" unless parsed.is_a?(Hash)
@@ -174,6 +183,14 @@ class KycVerify
     raise RegistryUnavailable, "Digio returned a non-JSON body (HTTP #{response&.code})"
   rescue *NETWORK_ERRORS => e
     raise RegistryUnavailable, "Digio could not be reached: #{e.class}"
+  end
+
+  # The body as a Hash when it is a JSON object, else nil
+  def json_reply(response)
+    parsed = JSON.parse(response.body.to_s)
+    parsed if parsed.is_a?(Hash)
+  rescue JSON::ParserError
+    nil
   end
 
   # Stores the request and response data in the KYC data object, under one key per call. The key is the time to

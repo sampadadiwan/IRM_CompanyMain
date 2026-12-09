@@ -26,6 +26,8 @@ Feature: CKYC and KRA - edge and error cases
       | with a timeout                                    | The KRA registry isn't responding right now            | Unavailable |
       | with HTTP 502                                     | The KRA registry isn't responding right now            | Unavailable |
       | with a non-JSON body                              | The KRA registry isn't responding right now            | Unavailable |
+      | with HTTP 500 and the message "Upstream busy"     | The KRA registry returned an error                     | Unavailable |
+      | with HTTP 500 and the message "Upstream busy"     | (KRA said: Upstream busy)                              | Unavailable |
       | that the KYC is "On Hold" with code "005"         | its status is On Hold, code 005                        | Failed      |
       | with the error "Date of birth does not match"     | but the date of birth doesn't match                    | Failed      |
       | with the error "Record not found"                 | No KRA record was found for PAN ABCDE1234F             | Failed      |

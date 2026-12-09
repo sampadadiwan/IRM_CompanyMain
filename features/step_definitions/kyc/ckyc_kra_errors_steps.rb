@@ -48,6 +48,8 @@ module CkycKraErrorHelpers
     when "with a timeout" then -> { raise Net::ReadTimeout }
     when "with HTTP 502" then FakeHttpResponse.new(502, "<html>Bad gateway</html>")
     when "with a non-JSON body" then FakeHttpResponse.new(200, "not json")
+    when /\Awith HTTP (\d+) and the message "(.+)"\z/
+      json_answer({ code: "UPSTREAM_ERROR", message: Regexp.last_match(2) }, code: Regexp.last_match(1).to_i)
     when /\Athat the KYC is "(.+)" with code "(.+)"\z/
       json_answer({ kyc_information: { status: Regexp.last_match(1), status_code: Regexp.last_match(2) },
                     personal_information: { pan_number: "ABCDE1234F", name: "TEST INVESTOR" } })
