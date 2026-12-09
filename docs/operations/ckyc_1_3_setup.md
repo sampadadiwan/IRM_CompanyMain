@@ -173,8 +173,18 @@ For **Exponentia** (production entity 8022 "Xponentia Capital"), the first fund:
 | 2: live on staging | `exponentia` | `exponentia` | `1433` (4233) | `PROD` | `live` |
 | 3: live on production | `exponentia` | `exponentia` | `1431` (4231) | `PROD` | `live` |
 
-Staging's 1431 is taken by `testbank` (the CKYC 2.0 test fund). Before line 18, check the port is free on the
-host: `docker ps --format '{{.Names}} {{.Ports}}'` must not show it.
+**Exponentia has its own CKYC host on each stack**, not the shared one in the rounds table above. It was made with
+`bin/rails ckyc:host:create CLIENT=exponentia ENV_NAME=<stack>.in` (IRM `lib/tasks/ckyc.rake`), and what it made is
+recorded in `config/ckyc/exponentia/hosts.yml`:
+
+| Stack | Instance | Private IP (`CKYC`) | Public IP (CERSAI whitelists) |
+|---|---|---|---|
+| Staging (rounds 1 and 2) | `i-0be8ba05ad363ae29` | `10.0.1.162` | **`43.204.198.206`** |
+| Production (round 3) | Not made yet: someone with production access runs the task with `production.in` and `CONFIRM_PRODUCTION=true` before round 2, so the fund whitelists both IPs at once | | |
+
+The staging host was set up on 8 December 2026: Docker, the data disk at `/opt/ckyc`, both pinned images pulled,
+`provision_fund.sh` and Digio's 1.0 SQL (`/opt/ckyc/digio-sql-v4.1`, V1 fixed) copied, backup and health jobs
+installed. So lines 3 to 5 and line 18's SQL copy are already done for it. Its ports are all free.
 
 **Before you start**
 1. The fund has done step 1: FI code, region and branch codes, two admins each with a Class 3 DSC, and its
@@ -191,7 +201,7 @@ host: `docker ps --format '{{.Names}} {{.Ports}}'` must not show it.
            key_path: "config/credentials/staging.in.key", env_key: "NONE", raise_if_missing_key: true).config
      puts "export AWS_ACCESS_KEY_ID=#{c[:AWS_ACCESS_KEY_ID].to_s.shellescape} AWS_SECRET_ACCESS_KEY=#{c[:AWS_SECRET_ACCESS_KEY].to_s.shellescape}"')"
    aws sts get-caller-identity --query Account --output text   # must print 174852986003
-   export APP=52.66.163.132 CKYC=10.0.1.236
+   export APP=52.66.163.132 CKYC=10.0.1.162   # Exponentia's own host; the shared host is 10.0.1.236
    ssh-add ~/.ssh/altxdev.pem
    ssh ubuntu@$APP hostname                                     # must answer
    ```
@@ -253,8 +263,11 @@ host: `docker ps --format '{{.Names}} {{.Ports}}'` must not show it.
     (R2 and R3: `Cersai_pub_prod.cer`). On the host, its fingerprint must match the one in 4.3.
 
 **The fund's service** (host)
-18. Database: create the 1.0 database **by hand** (4.2, "Create the 1.0 database", steps 1 to 10). Then storage,
-    queue and answers: `cd /opt/ckyc && STACK=$STACK AWS_REGION=ap-south-1 ./provision_fund.sh $SVC $MODE $PORT`.
+18. Laptop: the database password into SSM (the host may only read SSM):
+    `aws ssm put-parameter --type SecureString --name /ckyc/$STACK/$SVC/db_password --value "$(openssl rand -hex 24)"`.
+    Host: `cd /opt/ckyc && STACK=$STACK AWS_REGION=ap-south-1 ADMIN_HOST=<public IP> ./provision_fund.sh $SVC $MODE $PORT`.
+    It creates the 1.0 database and loads the 12 SQL files (4.2), the queue, and prints the answers. It says
+    `tables: 33`. `ADMIN_HOST` is for line 26's HTTP access; leave it out to use the SSH tunnel.
     It skips the database because it exists. Keep its output on screen.
 19. Round 1 only: copy the keystore into the round's folder (4.3):
     `mkdir -p /opt/ckyc/$SVC/api-server && cp -rp /opt/ckyc/$CODE/api-server/ckyc-keys /opt/ckyc/$SVC/api-server/`.
@@ -273,12 +286,19 @@ host: `docker ps --format '{{.Names}} {{.Ports}}'` must not show it.
     `docker compose -p ckyc-$SVC ps` and `docker compose -p ckyc-$SVC logs`.
 
 **Digio's UI** (laptop, step 5)
-26. Tunnel: `ssh -J ubuntu@$APP -L $((PORT+2800)):127.0.0.1:$((PORT+2800)) ubuntu@$CKYC`, then open
-    `http://localhost:<PORT+2800>/digi-ckyc/`.
+26. Open Digio's UI, one of two ways:
+    - **Over HTTP, from your IP only** (if line 18 had `ADMIN_HOST`): `bin/rails ckyc:host:admin_open CLIENT=$CODE
+      ENV_NAME=staging.in PORT=$PORT EXECUTE=1` (laptop, `~/work/IRM`). It opens `PORT` and `PORT+2800` to your
+      public IP and prints the UI's address, `http://<public IP>:<PORT+2800>/digi-ckyc/`.
+    - **Through the SSH tunnel:** `ssh -J ubuntu@$APP -L $((PORT+2800)):127.0.0.1:$((PORT+2800)) -L $PORT:127.0.0.1:$PORT ubuntu@$CKYC`,
+      then `http://localhost:<PORT+2800>/digi-ckyc/`.
 27. Set Up Institution: the fund's name, and its FI code as the institution code. Then the admin: a CapHive ops
     mailbox and a new strong password; save it to SSM as `/ckyc/$STACK/$SVC/digio_admin_password`.
 28. Log in as that admin. Cred Management › Add Credential › Confirm. Save the client id and secret straight to
     SSM as `/ckyc/$STACK/$SVC/api_client_id` and `/ckyc/$STACK/$SVC/api_client_secret`. The secret is shown once.
+28a. If you opened it over HTTP: close it, `bin/rails ckyc:host:admin_close CLIENT=$CODE ENV_NAME=staging.in EXECUTE=1`,
+    then on the host run line 18's `provision_fund.sh` again **without** `ADMIN_HOST`, so the UI is back on localhost.
+    `bin/rails ckyc:host:show CLIENT=$CODE ENV_NAME=staging.in` must list only the web-sg rules.
 
 **CapHive** (super user, step 6)
 29. Stack settings, once per stack (6.1): `CKYC_VERSION` not set; `CKYC_ALLOWED_HOSTS` has the host's private IP;
@@ -517,6 +537,9 @@ What the sources say:
 
 Our 2.2 makes the same thing as Digio's guide (a self-signed RSA 2048 certificate for 365 days in a `.jks`), in
 one `keytool` step instead of `openssl` and a conversion.
+
+**Digio's answer (8 December 2026):** a self-signed certificate should work; CERSAI's Class II or III wording is
+about portal logins, not API encryption ("To ask Digio", question 1).
 
 **Our plan: self-signed first.** We follow Digio's key guide: every fund starts with the self-made certificate of 2.2,
 and round 1 on the testbed shows whether CERSAI accepts it. Only if CERSAI rejects it (at the upload in step 3, or
@@ -769,11 +792,12 @@ whatever already exists:
 `<service>` may hold only lowercase letters, digits and `_` (it becomes the Postgres name), so round 1's service
 is `<code>_uat`, not `<code>-uat`.
 
-Until the script gets its 1.0 changes ("Changes needed in IRM-Infra", near the end), **create the 1.0 database by
-hand first**. The script then finds the database there and skips step 2; its other steps work for 1.0 as they
-are.
+Since IRM-Infra PR #5 (merged 8 December 2026) the script sets up **1.0 by default** (`CKYC_VERSION=2` for 2.0):
+step 2 loads the 12 files of the 1.0 SQL below, step 3 is skipped, and step 5 prints the answers for
+`config-setup.sh`. It needs the database password in SSM first (below, step 2) and stops with that command if it
+is missing. The steps below are what it does, kept for checking and for doing it by hand.
 
-#### Create the 1.0 database (by hand)
+#### Create the 1.0 database (what the script does)
 
 **On the laptop** (stack shell from "Where commands run" in the checklist; `SVC` as in the line-by-line list):
 1. Copy Digio's SQL folder ("Axon V4 Migrations", see "The database schema" in 4.5) to the host. Once per host:
@@ -1064,29 +1088,12 @@ CKYC versions.
 | "…login was refused" | The API credential was revoked or its secret changed | Step 5 items 3–4, update the connection, then Test |
 | No OTP arrives | The OTP goes to the mobile on the **CKYC record**, not the one in CapHive | Investor updates CKYC, or use KRA or manual entry |
 
-## Changes needed in IRM-Infra (not made yet)
+## Changes made in IRM-Infra
 
-`ckyc/provision_fund.sh` (and its notes) was written for CKYC 2.0. Until these are made, 4.2 creates the 1.0
-database by hand. None of this is done yet.
-
-1. **A version choice.** An argument or setting (for example `CKYC=1`) that picks 1.0 or 2.0 for everything
-   below. 2.0 keeps today's behaviour.
-2. **The 1.0 SQL.** For 1.0: load `/opt/ckyc/digio-sql-v4.1` (V1 to V9, `INDEXES.sql`, the two validation files,
-   in that order) instead of `New 2.0 setup/Axon_Postgress_Full_Schema.sql` and `VALIDATIONS/*.sql`. Use the
-   copy in IRM `docs/operations/ckyc_1_3_digio/axon_v4_migrations/`, where V1 is already fixed.
-3. **CERSAI's address.** For 1.0, don't set `ckyc.api.url` to the 2.0 gateway. If Round 1 shows the 1.0 image
-   reads it from `ckyc_config`, insert the 1.0 address instead: `https://testbed.ckycindia.in/Search/ckycverificationservice/`
-   (uat) or `https://www.ckycindia.in/Search/ckycverificationservice/` (live).
-4. **The printed answers.** For 1.0: Digio's script is `config-setup.sh`, not `config-setup-2-0.sh`; keys are
-   `path` (the keystore from 2.2), not `generate`; `public_key.cer` is CERSAI's certificate; no RE ID or consumer
-   key and secret (those are 2.0); the host base path is `/opt/ckyc/<service>/api-server`.
-5. **The closing notes.** For 1.0 drop `./preflight-check.sh` (the 1.0 bundle has none; today `|| true` hides
-   the error), `./init-setup.sh` (wired to port 1423), `--verify-cersai` and the `ckyc_bulk_download` note. Point
-   to Digio's UI for the institution, admin and API login (step 5).
-6. **The database password.** The script reads `/ckyc/<stack>/<service>/db_password` but never creates it, so a
-   new fund fails at step 2 unless it is put in SSM first. Make it create a random one when it is missing.
-7. **The docs there.** `ckyc/README.md` and the header of `provision_fund.sh` describe 2.0 only; add the 1.0 path.
-   `docs/operations/ckyc_host_runbook.md` in IRM says the same and needs the same update.
+IRM-Infra PR #5 (merged 8 December 2026) made `ckyc/provision_fund.sh` set up CKYC 1.0 by default: the 1.0 SQL,
+no 2.0 CERSAI address, the `config-setup.sh` answers, `ADMIN_HOST` for HTTP access to Digio's UI, and no 2.0
+closing steps. `host_setup.sh` pulls the pinned 1.0 images. Its README describes a fund's own host. IRM's
+`docs/operations/ckyc_host_runbook.md` still describes 2.0 only.
 
 ## To ask Digio
 
@@ -1094,7 +1101,7 @@ database by hand. None of this is done yet.
 funds", numbered as below. Send it before the first fund's round 1. When it goes, write the date here; when Digio
 answers, write each answer under its question and change the steps above to match.
 
-*Sent:* not yet
+*Sent:* 8 December 2026, questions 1, 2 and 5 only (numbered 1, 2 and 3 in the email). The rest are not sent yet.
 
 1. **The certificate the fund uploads to CERSAI.** We'll use a self-signed certificate made as your Key Generation
    Guide shows (`openssl x509 -req -days 365 ... -signkey`), and test it on the testbed. But CERSAI's User Manual
@@ -1104,13 +1111,15 @@ answers, write each answer under its question and change the steps above to matc
      clients that host DigiCKYC themselves get a Class 3 key onto their server, given that most come on USB
      tokens? Can DigiCKYC sign with a key held in an HSM?
 
-   *Answer:* not asked yet
+   *Answer (Digio, 8 December 2026):* a self-signed certificate should work. The Class II or III certificate
+   CERSAI mentions is for logging in to its portal, not for encrypting and decrypting API requests.
 2. **The image version.** We plan to use the newest v4.1.3 images, `digio_ckyc_v4.1.3.014` with UI
    `amd_v1.1.7`. Your document names `v4.1.3.009` (UI `amd_v1.1.6`) and `config-setup.sh` defaults to
    `v4.1.3.004` (UI `amd_v1.1.3`). Is `v4.1.3.014` with `amd_v1.1.7` the right pair for search and download with
    OTP?
 
-   *Answer:* not asked yet
+   *Answer (Digio, 8 December 2026):* yes, these are Digio's latest images for CKYC 1.3:
+   `digiotech/digio-ckyc:digio_ckyc_v4.1.3.014` and `digiotech/digio-ckyc-ui:amd_v1.1.7`.
 3. **Who runs the deployment.** Your Phase 6 says "The client must NOT attempt to run Docker independently.
    Digio Support requires Remote Desktop Access to initiate and verify the Docker setup." Our hosts are Linux
    servers on a private network with no desktop, and production access is tightly limited. For Test Bank on staging
@@ -1127,7 +1136,9 @@ answers, write each answer under its question and change the steps above to matc
    Which field name is right? Is its value the `ckyc_reference_id` from the search reply? Search now masks the
    14-digit CKYC number, so the reference id is all we have. We send `ckyc_id` set to the reference id.
 
-   *Answer:* not asked yet
+   *Answer (Digio, 8 December 2026):* pass the search's `ckyc_reference_id` to get_otp; the download returns the
+   full CKYC number. Digio didn't say which field name to use, so we keep `ckyc_id` and confirm it on the
+   testbed in round 1.
 6. **Renewing the key.** Each year, is replacing the keystore and restarting the fund's container enough, or must
    the setup script run again? Does CERSAI accept the old and new public keys side by side for a few days, so
    that lookups keep working between CERSAI's approval and our switch?
@@ -1170,8 +1181,3 @@ answers, write each answer under its question and change the steps above to matc
     NOT EXISTS` lines fail on PostgreSQL; we remove the `IF NOT EXISTS`. Is that right?
 
     *Answer:* not asked yet
-
-Also raise in the same email, still open from our CKYC 2.0 email of 3 December 2026:
-
-- CERSAI's approval of the certificates and IP (`15.252.207.43`) for Test Bank on staging
-- rotating the credentials shipped in Digio's setup kit

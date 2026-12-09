@@ -21,7 +21,7 @@ Management), which CERSAI approves.
 
 ## Step 1: the testbed (first)
 
-We send you a certificate file, `exponentia_public_key.cer`, and our server's IP address: **`<staging IP>`**.
+We send you a certificate file, `exponentia_public_key.cer`, and our server's IP address: **`43.204.198.206`**.
 
 1. Your **maker** logs in to `https://testbed.ckycindia.in` with their DSC.
 2. Go to **User Management › Upload Public Key**.
@@ -29,7 +29,7 @@ We send you a certificate file, `exponentia_public_key.cer`, and our server's IP
    your Nodal Officer.
 4. Click **Enable** (this turns on API access).
 5. Upload `exponentia_public_key.cer`.
-6. Enter the IP address **`<staging IP>`**.
+6. Enter the IP address **`43.204.198.206`**.
 7. Click **Submit**. The request goes to your checker.
 8. Your **checker** logs in, opens the request and clicks **Approve**.
 9. Please tell us once it is approved, and send us one or two **test records** on the testbed (CKYC number or PAN
@@ -40,7 +40,7 @@ CERSAI may take a few days to activate it. We test as soon as it is active.
 ## Step 2: the live portal (after the testbed works)
 
 The same steps on the live portal, `https://www.ckycindia.in`, with **the same certificate file**. This time enter
-**both** IP addresses we send you, **`<staging IP>`** and **`<production IP>`**, in the same request, so a single
+**both** IP addresses we send you, **`43.204.198.206`** and **`<production IP>`**, in the same request, so a single
 maker and checker approval covers both. Please tell us once it is approved.
 
 ## Good to know

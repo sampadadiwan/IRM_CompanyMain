@@ -19,7 +19,8 @@ class CkycHost
   SERVICE_PORTS = (1431..1499)
   UI_PORT_OFFSET = 2800
   ROOT_VOLUME_GB = 30
-  DATA_VOLUME_GB = 50
+  # One fund: its Postgres, keystore and logs (documents go to S3). Grows online; never shrinks
+  DATA_VOLUME_GB = 20
   UBUNTU_AMI = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id".freeze
   USER_DATA = File.expand_path("../../../config/ckyc/host_setup.sh", __dir__)
   TEMP_RULE = "TEMP admin access".freeze
@@ -46,14 +47,14 @@ class CkycHost
   def hosts_file = File.expand_path("../../../config/ckyc/#{client}/hosts.yml", __dir__)
 
   # The instance, its security group and Elastic IP; each made only if missing
-  def create(instance_type: "t3.medium")
+  def create(instance_type: "t3.medium", data_gb: DATA_VOLUME_GB)
     say "#{@execute ? 'Creating' : 'Dry run for'} #{name} in #{region}"
     net = network
     say "  network from #{@app_server} #{net[:app_id]}: vpc #{net[:vpc]}, subnet #{net[:subnet]}, key #{net[:key]}, web-sg #{net[:web_sg]}"
     say "  instance role #{net[:profile]} (from the stack's CkycHost)"
 
     sg = security_group || create_security_group(net)
-    instance = instance_record || launch(net, sg, instance_type)
+    instance = instance_record || launch(net, sg, instance_type, Integer(data_gb))
     eip = elastic_ip || allocate_eip
     associate(eip, instance)
     return say("Dry run: nothing created. Run again with EXECUTE=1.") unless @execute
@@ -174,9 +175,9 @@ class CkycHost
     security_group
   end
 
-  def launch(net, sg, instance_type)
+  def launch(net, sg, instance_type, data_gb)
     ami = Aws::SSM::Client.new(region:).get_parameter(name: UBUNTU_AMI).parameter.value
-    say "  instance #{name}: #{instance_type}, Ubuntu 24.04 #{ami}, #{ROOT_VOLUME_GB} GB root + #{DATA_VOLUME_GB} GB data " \
+    say "  instance #{name}: #{instance_type}, Ubuntu 24.04 #{ami}, #{ROOT_VOLUME_GB} GB root + #{data_gb} GB data " \
         "(encrypted, data kept if the instance is terminated), Docker and Digio's images on first boot"
     return Struct.new(:instance_id).new("<new instance>") unless @execute
 
@@ -187,7 +188,7 @@ class CkycHost
       metadata_options: { http_tokens: "required" },
       block_device_mappings: [
         { device_name: "/dev/sda1", ebs: { volume_size: ROOT_VOLUME_GB, volume_type: "gp3", encrypted: true } },
-        { device_name: "/dev/sdf", ebs: { volume_size: DATA_VOLUME_GB, volume_type: "gp3", encrypted: true, delete_on_termination: false } }
+        { device_name: "/dev/sdf", ebs: { volume_size: data_gb, volume_type: "gp3", encrypted: true, delete_on_termination: false } }
       ],
       tag_specifications: [{ resource_type: "instance", tags: tags }, { resource_type: "volume", tags: tags }]
     ).instances.first.instance_id

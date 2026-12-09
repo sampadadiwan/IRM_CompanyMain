@@ -9,7 +9,7 @@
 #   bin/rails ckyc:keys:show ENV_NAME=staging.in FUND=acme           # what a backup holds (names, sizes, hashes)
 #
 # A fund's own CKYC host (lib/tasks/support/ckyc_host.rb); dry run unless EXECUTE=1:
-#   bin/rails ckyc:host:create CLIENT=acme ENV_NAME=staging.in        # instance, security group, Elastic IP
+#   bin/rails ckyc:host:create CLIENT=acme ENV_NAME=staging.in        # instance, security group, Elastic IP (DATA_GB=20)
 #   bin/rails ckyc:host:admin_open CLIENT=acme ENV_NAME=staging.in PORT=1432   # Digio's UI from your IP only
 #   bin/rails ckyc:host:admin_close CLIENT=acme ENV_NAME=staging.in   # back to the Rails servers only
 #   bin/rails ckyc:host:show CLIENT=acme ENV_NAME=staging.in
@@ -103,7 +103,7 @@ namespace :ckyc do
 
     desc "Create a fund's own CKYC host: instance with Docker, security group, Elastic IP (dry run unless EXECUTE=1)"
     task :create do # rubocop:disable Rails/RakeEnvironment -- laptop-only, AWS calls only
-      host.call.create(instance_type: ENV.fetch("INSTANCE_TYPE", "t3.medium"))
+      host.call.create(instance_type: ENV.fetch("INSTANCE_TYPE", "t3.medium"), data_gb: ENV.fetch("DATA_GB", CkycHost::DATA_VOLUME_GB))
     rescue CkycHost::Error => e
       abort e.message
     end
