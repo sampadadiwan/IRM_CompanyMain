@@ -326,6 +326,7 @@
           <% end %>
 
           <div class="form-group">
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
             <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %></button>
             <% if show_investor_btns %>
                 <%= form.button "Save Draft",
@@ -394,6 +395,7 @@
 
 
           <div class="form-group d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
             <%# Show "Next" if there are extra dynamic steps or a regulatory step after this %>
             <% if extra_step_numbers.any? || show_regulatory_step %>
               <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %></button>
@@ -430,6 +432,7 @@
           <%= custom_form_fields(investor_kyc, form, step: step_num, required: is_investor) %>
 
           <div class="form-group d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
             <%# Show "Next" unless this is the last extra step with no regulatory step following %>
             <% if !is_last_extra || show_regulatory_step %>
               <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %></button>
@@ -472,6 +475,7 @@
           <% end %>
 
           <div class="form-group d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
             <% if show_investor_btns %>
               <%= form.button "Save Draft",
                 type: "button",
