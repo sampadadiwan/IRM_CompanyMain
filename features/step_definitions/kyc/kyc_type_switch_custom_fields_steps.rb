@@ -41,11 +41,12 @@ Given("there is an Individual KYC for the investor on the older shared form type
   @investor_kyc = InvestorKyc.find(@investor_kyc.id)
 end
 
-# A firm whose only KYC forms are the Individual one and the older shared one - deletes the Non Individual form
-# type the Background made (and the entity was seeded with). Its field name stays in @kyc_switch_forms, so steps can
-# still check that field is absent.
-Given("the entity has no Non Individual KYC form type") do
-  FormType.where(entity_id: @entity.id, name: "NonIndividualKyc").destroy_all
+# An older Non Individual KYC on the generic form type
+Given("there is a Non Individual KYC for the investor on the older shared form type") do
+  @investor_kyc = FactoryBot.create(:investor_kyc, entity: @entity, investor: @investor, kyc_type: "non_individual",
+                                                   form_type: kyc_switch_form("shared")[:form_type])
+  @investor_kyc.update_column(:type, "NonIndividualKyc")
+  @investor_kyc = InvestorKyc.find(@investor_kyc.id)
 end
 
 # Saved as an IndividualKyc with the Individual form type, as a KYC created from the Individual link is
@@ -54,12 +55,6 @@ Given("there is an Individual KYC for the investor on the Individual form type")
                                                    form_type: kyc_switch_form("individual")[:form_type])
   @investor_kyc.update_column(:type, "IndividualKyc")
   @investor_kyc = InvestorKyc.find(@investor_kyc.id)
-end
-
-# Same, with a value already saved in the Individual form's custom field (json_fields)
-Given("there is an Individual KYC for the investor on the Individual form type with {string} in its custom field") do |value|
-  step "there is an Individual KYC for the investor on the Individual form type"
-  @investor_kyc.update_column(:json_fields, { kyc_switch_form("individual")[:field] => value })
 end
 
 # The New KYC dropdown's per-form-type Individual link (investor_kycs/_index.html.erb)
@@ -74,8 +69,7 @@ When("I visit the investor kyc edit form with the {string} form in the URL") do 
   visit(edit_investor_kyc_path(@investor_kyc, form_type_id: kyc_switch_form(key)[:form_type].id))
 end
 
-# A link that repeats the KYC's own type in ?kyc_type= (what the page's URL keeps after a switch). The edit page
-# saves on this GET, so it must not move the KYC off its form when the type did not change
+# A ?kyc_type= in the edit URL (what the old KYC Type switch reloaded with, and saved on): it must change nothing
 When("I visit the investor kyc edit form with KYC Type {string} in the URL") do |label|
   visit(edit_investor_kyc_path(@investor_kyc, kyc_type: InvestorKyc.kyc_types.key(label)))
 end
@@ -113,17 +107,10 @@ Then("the Form select offers {string} with {string} chosen") do |tags, chosen|
 end
 
 Then("I see no Form select") do
-  # The KYC Type select first, so the page is loaded before checking the Form select is absent
-  expect(page).to have_select("kyc_type")
+  # The KYC Type select first, so the page is loaded before checking the Form select is absent. disabled: :all - it is
+  # greyed out on an existing KYC
+  expect(page).to have_select("kyc_type", disabled: :all)
   expect(page).to have_no_select("kyc_form_type", visible: :all)
-end
-
-# The edit switch saves the record: it is now a NonIndividualKyc on the Non Individual form type
-Then("the KYC is saved as Non Individual on the Non Individual form type") do
-  kyc = InvestorKyc.find(@investor_kyc.id)
-  expect(kyc).to be_a(NonIndividualKyc)
-  expect(kyc.kyc_type).to eq("non_individual")
-  expect(kyc.form_type).to eq(kyc_switch_form("non individual")[:form_type])
 end
 
 # Picking a form only reloads the page: nothing is saved until Save
@@ -131,13 +118,87 @@ Then("the KYC is still saved on the {string} form type") do |key|
   expect(InvestorKyc.find(@investor_kyc.id).form_type).to eq(kyc_switch_form(key)[:form_type])
 end
 
-# After a KYC Type switch back: the GET that switched saved the KYC before the page rendered, so no wait needed
-Then("the KYC is back on the {string} form type") do |key|
-  expect(InvestorKyc.find(@investor_kyc.id).form_type).to eq(kyc_switch_form(key)[:form_type])
-end
-
 # After "I save the KYC form" (kyc_data.rb), which clicks Save without waiting: wait for the update's flash first
 Then("the KYC is saved on the {string} form type") do |key|
   expect(page).to have_content("successfully")
   expect(InvestorKyc.find(@investor_kyc.id).form_type).to eq(kyc_switch_form(key)[:form_type])
+end
+
+# ── Frozen type and form (existing KYC) ──────────────────────────────────────────────────────────────────────────
+
+# An existing KYC's KYC Type: a disabled select showing its type (_form.html.erb)
+Then("the KYC Type is greyed out showing {string}") do |label|
+  expect(page).to have_select("kyc_type", disabled: true, selected: label)
+end
+
+# An existing KYC's Form (staff, two or more forms for its type, or an older shared form): a disabled select with
+# just the KYC's own form
+Then("the Form is greyed out showing {string}") do |label|
+  expect(page).to have_select("kyc_form_type", disabled: true, options: [label], selected: label)
+end
+
+# The KYC's STI type and kyc_type, read fresh
+Then(/^the KYC is still (Individual|Non Individual)$/) do |label|
+  kyc = InvestorKyc.find(@investor_kyc.id)
+  expect(kyc.type).to eq("#{label.delete(' ')}Kyc")
+  expect(kyc.kyc_type).to eq(InvestorKyc.kyc_types.key(label))
+end
+
+# A tampered page: the greyed-out selects re-enabled in the browser (devtools), the KYC Type set to another type and
+# the Form given an option for another form and set to it - so Save posts both
+When("in the browser I re-enable the KYC Type and Form and set them to {string} and the {string} form") do |label, key|
+  form_type_id = kyc_switch_form(key)[:form_type].id
+  page.execute_script(<<~JS, InvestorKyc.kyc_types.key(label), form_type_id)
+    const [kycType, formTypeId] = arguments;
+    const typeSelect = document.getElementById("kyc_type");
+    typeSelect.disabled = false;
+    typeSelect.value = kycType;
+    const formSelect = document.getElementById("kyc_form_type");
+    formSelect.disabled = false;
+    formSelect.add(new Option("tampered", formTypeId));
+    formSelect.value = String(formTypeId);
+  JS
+  expect(page).to have_select("kyc_type", disabled: false, selected: label)
+end
+
+# ── Update Only import rows ──────────────────────────────────────────────────────────────────────────────────────
+
+# A one-row Update Only KYC sheet for @investor_kyc (found by investor, PAN and name), uploaded on the Upload KYC
+# Details screen; the import job is then run. Kyc Type / Form Tag as given ("" leaves the cell blank)
+When("I upload an Update Only KYC row for the KYC with Kyc Type {string} and Form Tag {string}") do |kyc_type, form_tag|
+  kyc = InvestorKyc.find(@investor_kyc.id)
+  path = Rails.root.join("tmp", "kyc_frozen_#{SecureRandom.hex(4)}.xlsx")
+  package = Axlsx::Package.new
+  package.workbook.add_worksheet(name: "KYCs") do |sheet|
+    headers = ImportInvestorKyc::STANDARD_HEADERS
+    values = { "Stakeholder" => kyc.investor.investor_name, "Investing Entity" => kyc.full_name, "Pan/Tax Id" => kyc.PAN,
+               "Address" => kyc.address, "Correspondence Address" => kyc.corr_address, "Kyc Type" => kyc_type.presence,
+               "Date Of Birth" => kyc.birth_date.to_s, "Update Only" => "Yes", "Send Kyc Form To User" => "No",
+               "Form Tag" => form_tag.presence }
+    sheet.add_row(headers)
+    sheet.add_row(headers.map { |header| values[header] })
+  end
+  package.serialize(path.to_s)
+
+  uploads_before = ImportUpload.count
+  visit(new_import_upload_path("import_upload[import_type]" => "InvestorKyc", sample_upload: "INVESTOR_KYCS_SAMPLE"))
+  fill_in("import_upload_name", with: "Frozen KYC type and form")
+  attach_file("files[]", path.to_s, make_visible: true)
+  wait_for_upload(path.to_s)
+  click_on("Save")
+  eventually { expect(ImportUpload.count).to be > uploads_before }
+  ImportUploadJob.perform_now(ImportUpload.last.id)
+  @kyc_import_upload = ImportUpload.last.reload
+ensure
+  FileUtils.rm_f(path) if path
+end
+
+# The row's error is in the upload's results sheet (import_result_rows, date_range_sanity.rb)
+Then("the KYC import row fails with {string}") do |message|
+  expect(@kyc_import_upload.failed_row_count.to_i).to eq(1)
+  expect(import_result_rows(@kyc_import_upload).join(" ")).to include(message)
+end
+
+Then("the KYC import row succeeds") do
+  expect(@kyc_import_upload.failed_row_count.to_i).to eq(0), [@kyc_import_upload.error_text, @kyc_import_upload.row_errors].inspect
 end

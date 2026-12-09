@@ -93,6 +93,14 @@ class InvestorKyc < ApplicationRecord
   # still run the callbacks (set_investor_name) with the other investor, so a change is refused too.
   # Tests M28-3, M28-4, M28-H3 — features/security/security_review_2026_10_medium.feature
   attr_readonly :investor_id
+
+  # The KYC type and its form (which custom fields it has) are picked once, on the new KYC screen or by the New KYC
+  # link, and frozen from the first save: the edit screen shows them greyed out, the policy drops them from an
+  # update, and these two refuse a change from anywhere else (an import's Update Only row, a JSON call, a service).
+  # The validation gives the error on a normal save; the before_update also stops save(validate: false), which
+  # fund users' saves use. A KYC saved with no form at all may still get one, once (setup_form_type).
+  validate :kyc_type_and_form_frozen, on: :update
+  before_update :refuse_kyc_type_or_form_change
   validate(if: :will_save_change_to_investor_id?) do
     # An existing KYC: the investor cannot change
     next errors.add(:investor, "cannot be changed") if persisted?
@@ -455,6 +463,57 @@ class InvestorKyc < ApplicationRecord
 
   def type_from_kyc_type
     "#{kyc_type.titleize.delete(' ')}Kyc" if kyc_type.present?
+  end
+
+  # The frozen attributes this save would change on an existing KYC: the KYC type (and so the STI type), and the
+  # form - a form replacing another one, not a first form for a KYC that had none
+  def frozen_type_and_form_changes
+    changes = []
+    changes << :kyc_type if will_save_change_to_kyc_type?
+    changes << :form_type if will_save_change_to_form_type_id? && form_type_id_in_database.present?
+    changes
+  end
+
+  private
+
+  def kyc_type_and_form_frozen
+    frozen_type_and_form_changes.each { |attr| errors.add(attr, "cannot be changed once the KYC is saved") }
+  end
+
+  # before_update: runs after the before_save callbacks, so kyc_type and form_type_id are final here
+  def refuse_kyc_type_or_form_change
+    changed = frozen_type_and_form_changes
+    return if changed.empty?
+
+    kyc_type_and_form_frozen
+    Rails.logger.info { "InvestorKyc #{id}: refused a change to #{changed.join(', ')} (frozen after the first save)" }
+    throw :abort
+  end
+
+  public
+
+  # Replaces WithCustomField#setup_form_type (before_save) for KYCs. That one looks the form type up by
+  # self.class.name - but the screens and services build a new KYC as the base class (InvestorKyc.new(params)),
+  # and `type` only becomes IndividualKyc / NonIndividualKyc in set_investor_name. So a new Individual KYC saved
+  # without a form type got the firm's last generic "InvestorKyc" form (from before the Individual / Non
+  # Individual split) and its custom fields, never its own type's Default form.
+  # Order: the KYC type's Default form (FormType.for_blank_tag: the only one, or the one tagged Default), else its
+  # last one (what IndividualKyc.new got before), else the generic InvestorKyc one for a firm without per-type forms.
+  def setup_form_type
+    # A form already chosen (Form select, the KYC list's per-form New links, an import's Form Tag) is kept
+    return if form_type
+    return if entity.nil?
+
+    # The KYC's own type, from kyc_type - not the Ruby class, which is still InvestorKyc on a new record
+    kyc_class = type_from_kyc_type || self.class.name
+    lookup = lambda do
+      own_forms = entity.form_types.where(name: kyc_class).order(:id).to_a
+      FormType.for_blank_tag(own_forms) || own_forms.last || entity.form_types.where(name: "InvestorKyc").last
+    end
+    # Bulk saves (imports) ask this once per row: read once per request / job, as the concern does. Same
+    # :form_type namespace, so saving a FormType clears it too (FormType after_save); the extra "kyc_default"
+    # key part keeps it apart from the concern's plain by-class-name answer for the same class name.
+    self.form_type = entity.persisted? ? UnitOfWorkCache.memo(:form_type, entity_id, "kyc_default", kyc_class, &lookup) : lookup.call
   end
 
   def custom_committed_amount

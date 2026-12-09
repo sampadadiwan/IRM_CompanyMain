@@ -68,8 +68,9 @@ class ImportInvestorKyc < ImportUtil
   end
 
   def save_kyc(import_upload, investor_kyc, investor, user_data, custom_field_headers)
-    # Default to Individual if not specified
-    kyc_type = user_data["Kyc Type"].presence || "Individual"
+    # A new KYC defaults to Individual; an Update Only row with a blank Kyc Type keeps the KYC's own type (it is
+    # frozen once saved, so defaulting would refuse every blank row on a Non Individual KYC)
+    kyc_type = user_data["Kyc Type"].presence || (investor_kyc.persisted? ? investor_kyc.kyc_type_before_type_cast : nil) || "Individual"
     # Ignore the case
     kyc_type = kyc_type.split.map(&:capitalize).join(" ")
     # Check for valid kyc type
@@ -79,6 +80,14 @@ class ImportInvestorKyc < ImportUtil
     # keeps the KYC's own form (E-FT2); a new KYC gets the tagged form, else the only / Default one (H-FT2)
     form_type = get_form_type(import_upload, user_data, form_type_name: "#{kyc_type.delete(' ').strip}Kyc",
                                                         current: (investor_kyc.form_type if investor_kyc.persisted?))
+
+    # A blank Form Tag on an existing KYC always means its own form - also one get_form_type does not keep (an older
+    # shared InvestorKyc form, or the other type's): the form is frozen, so it is never "moved" to a Default one
+    form_type = investor_kyc.form_type if investor_kyc.persisted? && investor_kyc.form_type.present? && user_data["Form Tag"].blank?
+
+    # The KYC type and form are frozen once the KYC is saved (InvestorKyc#refuse_kyc_type_or_form_change): say so on
+    # the row, naming what it asked for, rather than a bare "not saved"
+    refuse_frozen_type_or_form_change(investor_kyc, kyc_type, form_type) if investor_kyc.persisted?
 
     verified = %w[yes true].include?(user_data["Verified"]&.downcase)
     send_kyc_form_to_user = %w[yes true].include?(user_data["Send Kyc Form To User"]&.downcase)
@@ -158,5 +167,16 @@ class ImportInvestorKyc < ImportUtil
     # Step 2: a digits-only cell gets its dropped leading zeros back; "021-000-021" is left for the model to normalize
     digits = value[EXCEL_NUMBER, 1]
     investor_kyc.aba_routing_number = digits ? digits.rjust(9, "0") : value
+  end
+
+  # An Update Only row may not move a KYC to another KYC type or form: both are picked once, when the KYC is created
+  def refuse_frozen_type_or_form_change(investor_kyc, kyc_type, form_type)
+    current_type = investor_kyc.kyc_type_before_type_cast
+    raise "Kyc Type cannot be changed once the KYC is saved: it is #{current_type}, the row says #{kyc_type}" if current_type.present? && current_type != kyc_type
+
+    current_form = investor_kyc.form_type
+    return if current_form.nil? || form_type.nil? || current_form.id == form_type.id
+
+    raise "Form Tag cannot be changed once the KYC is saved: it is on #{current_form.tag.presence || current_form.name}, the row says #{form_type.tag}"
   end
 end
