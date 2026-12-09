@@ -50,7 +50,7 @@ CapHive supports two distinct KYC types that determine which fields, documents, 
 | **Individual** | A natural person investing in their own name | Retail investor, HNI, employee |
 | **Non-Individual** | A legal entity or organisation | Company, LLP, trust, family office, HUF, partnership |
 
-The type is set when the KYC record is created and **cannot be changed** afterwards. The underlying data model stores Individual KYC and Non-Individual KYC as separate record types, so the field sets, document checklists, and form configurations are kept entirely distinct.
+The type — and the KYC's Form Type — are set when the KYC record is created and **cannot be changed** afterwards: after the first save the edit screen shows **KYC Type** and **Form** greyed out, and an import **Update Only** row asking for another type or form fails. The underlying data model stores Individual KYC and Non-Individual KYC as separate record types, so the field sets, document checklists, and form configurations are kept entirely distinct.
 
 ---
 
@@ -584,7 +584,7 @@ You can bulk-import KYC records from a spreadsheet.
 | **Investing Entity** | Legal name (the KYC's full name) |
 | **Pan/Tax Id** | PAN number |
 | **Address** / **Correspondence Address** | Full addresses |
-| **Kyc Type** | `Individual` or `Non Individual` (blank means Individual) |
+| **Kyc Type** | `Individual` or `Non Individual`. Blank means Individual for a new KYC; on an **Update Only** row it keeps the KYC's own type. A different type on an Update Only row fails the row ("Kyc Type cannot be changed once the KYC is saved") |
 | **Date Of Birth** | Date of birth |
 | **Bank Name** | Bank name |
 | **Branch Name** | Branch name |
@@ -614,7 +614,9 @@ A blank Form Tag is allowed:
 - **New KYC, one form of that KYC type** → that form is used.
 - **New KYC, several forms (e.g. Default and GIFT)** → the **Default** form is used.
 - **New KYC, several forms and none tagged Default** → the row fails with "Form Tag not specified. Set Form Tag to one of: …".
-- **Update Only row on an existing KYC** → the KYC keeps the form it already has (a blank tag never moves a GIFT KYC onto Default).
+- **Update Only row on an existing KYC** → the KYC keeps the form it already has (a blank tag never moves a GIFT KYC onto Default, nor an older KYC off the older shared form).
+
+On an **Update Only** row, a Form Tag naming another form than the KYC's own fails the row with "Form Tag cannot be changed once the KYC is saved": a KYC's form is fixed at its first save.
 
 A tag with no matching form type fails the row with "Form Type not found".
 

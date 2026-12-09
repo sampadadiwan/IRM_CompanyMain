@@ -1,10 +1,11 @@
 @kyc
-Feature: The KYC form shows the custom fields of the KYC's own type and form
-  As a fund admin filling in a KYC
+Feature: A KYC's type and form are picked once, on the new KYC screen, then frozen
+  As a fund admin creating a KYC
   When I change the KYC Type between Individual and Non Individual, or pick another of the firm's forms in the Form select
   I want the form to show that type's and form's custom fields, never the ones of the type or form I started with.
-  An older generic form (one form type for every KYC, from before the Individual / Non Individual split) is left
-  behind on a KYC Type switch and never offered in the Form select.
+  Once the KYC is saved its KYC Type and Form are frozen: the edit screen shows them greyed out, and nothing - a
+  URL, a tampered form, an import row - can change them. An older generic form (one form type for every KYC, from
+  before the Individual / Non Individual split) is never offered, and a KYC still on one stays on it.
 
   Background:
     Given Im logged in as a user "first_name=TypeSwitchAdmin" for an entity "name=TypeSwitchFund;entity_type=Investment Fund"
@@ -12,34 +13,10 @@ Feature: The KYC form shows the custom fields of the KYC's own type and form
     And there is an existing investor "investor_name=TypeSwitchInvestor" with "1" users
     And the entity has an Individual KYC form type and a Non Individual KYC form type, each with its own custom field
 
-  # Edit path: the KYC was saved with the Individual form type. The switch used to keep that form type
-  # (setup_custom_fields never replaces an existing record's form type), so the Individual fields stayed.
-  # One form type per KYC type here, so there is nothing to choose and no Form select.
-  @kyc_type_switch
-  Scenario: Switching an existing Individual KYC to Non Individual shows the Non Individual custom fields
-    Given there is an Individual KYC for the investor on the Individual form type
-    When I visit the investor kyc edit form
-    Then I see the "individual" custom field and not the "non individual" one
-    And I see no Form select
-    When I change the KYC Type to "Non Individual"
-    Then I see the "non individual" custom field and not the "individual" one
-    And the KYC is saved as Non Individual on the Non Individual form type
+  # ── New KYC: the type and form are still being picked ─────────────────────────────────────────────────────────
 
-  # Edit path, back again: the switch back puts the KYC on the Individual form again, and a value saved in an
-  # Individual custom field is still in json_fields, so it shows again.
-  @kyc_type_switch
-  Scenario: Switching back to Individual brings back the Individual custom fields and their saved values
-    Given there is an Individual KYC for the investor on the Individual form type with "Saved before the switch" in its custom field
-    When I visit the investor kyc edit form
-    And I change the KYC Type to "Non Individual"
-    And I change the KYC Type to "Individual"
-    Then I see the "individual" custom field and not the "non individual" one
-    And the "individual" custom field shows "Saved before the switch"
-    And the KYC is back on the "individual" form type
-
-  # New path: the New KYC link carries investor_kyc[kyc_type]=Individual and the Individual form_type_id.
-  # The Form select works on a new KYC too, and a KYC Type switch drops the form picked for the old type: the
-  # select's ?kyc_type= used to be ignored, so the page came back as Individual.
+  # TS-H1 — Happy path: the New KYC link carries investor_kyc[kyc_type]=Individual and the Individual form_type_id.
+  # The Form select works on a new KYC, and a KYC Type switch drops the form picked for the old type
   @kyc_type_switch @kyc_form_select
   Scenario: On a new KYC, picking a form swaps its fields and switching to Non Individual shows the Non Individual fields
     Given the entity has another "Individual" KYC form type tagged "GIFT" with the custom field "gift_only_field"
@@ -51,35 +28,111 @@ Feature: The KYC form shows the custom fields of the KYC's own type and form
     When I change the KYC Type to "Non Individual"
     Then I see the "non individual" custom field and not the "GIFT" one
 
-  # Form select: a firm with several form types for one KYC type lets staff pick the form (and so its custom
-  # fields) on the KYC itself. The page reloads with ?form_type_id=; only Save stores the choice. A form type of
-  # the other KYC type in the URL is not one of the choices, so it is ignored.
+  # TS-E1 — Edge case: a KYC Type switch on a new KYC puts it on the new type's form tagged Default
+  # (FormType.for_blank_tag, as imports and Onboard Stakeholder do), not on the last-created one - here SEBI
   @kyc_type_switch @kyc_form_select
-  Scenario: Staff pick another form in the Form select, the custom fields swap and Save stores it
-    Given the entity has another "Individual" KYC form type tagged "GIFT" with the custom field "gift_only_field"
-    And there is an Individual KYC for the investor on the Individual form type
-    When I visit the investor kyc edit form with the "non individual" form in the URL
-    Then the Form select offers "Default, GIFT" with "Default" chosen
-    And I see the "individual" custom field and not the "non individual" one
-    When I pick the form "GIFT"
-    Then I see the "GIFT" custom field and not the "individual" one
-    And the KYC is still saved on the "individual" form type
-    When I save the KYC form
-    Then the KYC is saved on the "GIFT" form type
-
-  # A KYC Type switch puts the KYC on the new type's form tagged Default (FormType.for_blank_tag, as imports
-  # and Onboard Stakeholder do), not on the last-created one - here SEBI, created after Default
-  @kyc_type_switch @kyc_form_select
-  Scenario: Switching the KYC Type picks the new type's Default form when it has several
+  Scenario: Switching the KYC Type on a new KYC picks the new type's Default form when it has several
     Given the entity has another "Non Individual" KYC form type tagged "SEBI" with the custom field "sebi_only_field"
-    And there is an Individual KYC for the investor on the Individual form type
-    When I visit the investor kyc edit form
+    When I open a new KYC for the investor from the Individual link with the Individual form type
     And I change the KYC Type to "Non Individual"
     Then I see the "non individual" custom field and not the "SEBI" one
     And the Form select offers "Default, SEBI" with "Default" chosen
 
-  # Which form a KYC uses is the GP's call (InvestorKycPolicy#change_form_type?): an LP never sees the select,
-  # and a ?form_type_id= they put in the URL is ignored, so they cannot move to a shorter form
+  # ── Existing KYC: the type and form are frozen ────────────────────────────────────────────────────────────────
+
+  # TS-H2 — Happy path: one form per KYC type - the KYC Type shows greyed out, there is no Form to show, and a save
+  # keeps both
+  @kyc_type_switch @kyc_frozen
+  Scenario: An existing KYC shows its KYC Type greyed out, and Save keeps its type and form
+    Given there is an Individual KYC for the investor on the Individual form type
+    When I visit the investor kyc edit form
+    Then the KYC Type is greyed out showing "Individual"
+    And I see no Form select
+    And I see the "individual" custom field and not the "non individual" one
+    When I save the KYC form
+    Then the KYC is saved on the "individual" form type
+    And the KYC is still Individual
+
+  # TS-H3 — Happy path: several forms for the KYC type - the Form shows greyed out with the KYC's own form
+  @kyc_type_switch @kyc_frozen
+  Scenario: An existing KYC on one of several forms shows that form greyed out
+    Given the entity has another "Individual" KYC form type tagged "GIFT" with the custom field "gift_only_field"
+    And there is an Individual KYC for the investor on the Individual form type
+    When I visit the investor kyc edit form
+    Then the KYC Type is greyed out showing "Individual"
+    And the Form is greyed out showing "Default"
+    And I see the "individual" custom field and not the "GIFT" one
+
+  # TS-E2 — Edge case: the URLs the old switches used (?kyc_type=, ?form_type_id=) used to change the KYC - the
+  # ?kyc_type= one even saved it on the page load. Now they change nothing
+  @kyc_type_switch @kyc_frozen
+  Scenario: A KYC Type or form in the edit URL changes nothing
+    Given the entity has another "Individual" KYC form type tagged "GIFT" with the custom field "gift_only_field"
+    And there is an Individual KYC for the investor on the Individual form type
+    When I visit the investor kyc edit form with KYC Type "Non Individual" in the URL
+    Then the KYC Type is greyed out showing "Individual"
+    And I see the "individual" custom field and not the "non individual" one
+    And the KYC is still saved on the "individual" form type
+    And the KYC is still Individual
+    When I visit the investor kyc edit form with the "GIFT" form in the URL
+    Then the Form is greyed out showing "Default"
+    And I see the "individual" custom field and not the "GIFT" one
+    And the KYC is still saved on the "individual" form type
+
+  # TS-X1 — Error: a tampered page (the greyed-out selects re-enabled in the browser and set to another type and
+  # form) is saved without them - the policy drops both from an existing KYC's update
+  @kyc_type_switch @kyc_frozen
+  Scenario: Re-enabling the greyed-out KYC Type and Form in the browser does not change them
+    Given the entity has another "Individual" KYC form type tagged "GIFT" with the custom field "gift_only_field"
+    And there is an Individual KYC for the investor on the Individual form type
+    When I visit the investor kyc edit form
+    And in the browser I re-enable the KYC Type and Form and set them to "Non Individual" and the "GIFT" form
+    And I save the KYC form
+    Then the KYC is saved on the "individual" form type
+    And the KYC is still Individual
+
+  # TS-E3 — Edge case: a KYC still on the older shared form (from before the Individual / Non Individual split)
+  # stays on it - shown greyed out as "Older shared form", with its own custom fields
+  @kyc_type_switch @kyc_frozen
+  Scenario: A KYC on the older shared form stays on it
+    Given the entity has an older shared KYC form type with the custom field "shared_only_field"
+    And the entity has another "Individual" KYC form type tagged "GIFT" with the custom field "gift_only_field"
+    And there is an Individual KYC for the investor on the older shared form type
+    When I visit the investor kyc edit form
+    Then the Form is greyed out showing "Older shared form"
+    And I see the "shared" custom field and not the "individual" one
+    When I save the KYC form
+    Then the KYC is saved on the "shared" form type
+
+  # TS-X2 — Error: an Update Only import row asking for another KYC type, or another form, fails with a row error
+  # naming it, and the KYC is left as it was
+  @kyc_type_switch @kyc_frozen
+  Scenario Outline: An Update Only import row cannot change the KYC type or form - <change>
+    Given the entity has another "Individual" KYC form type tagged "GIFT" with the custom field "gift_only_field"
+    And there is an Individual KYC for the investor on the Individual form type
+    When I upload an Update Only KYC row for the KYC with Kyc Type "<kyc type>" and Form Tag "<form tag>"
+    Then the KYC import row fails with "<error>"
+    And the KYC is still saved on the "individual" form type
+    And the KYC is still Individual
+
+    Examples:
+      | change       | kyc type       | form tag | error                                            |
+      | the KYC type | Non Individual |          | Kyc Type cannot be changed once the KYC is saved |
+      | the form     | Individual     | GIFT     | Form Tag cannot be changed once the KYC is saved |
+
+  # TS-H4 — Happy path: an Update Only row with blank Kyc Type and Form Tag keeps both - also on a Non Individual
+  # KYC (a blank Kyc Type used to default to Individual) and on one still on the older shared form
+  @kyc_type_switch @kyc_frozen
+  Scenario: An Update Only import row with a blank Kyc Type and Form Tag keeps the KYC's type and form
+    Given the entity has an older shared KYC form type with the custom field "shared_only_field"
+    And there is a Non Individual KYC for the investor on the older shared form type
+    When I upload an Update Only KYC row for the KYC with Kyc Type "" and Form Tag ""
+    Then the KYC import row succeeds
+    And the KYC is still saved on the "shared" form type
+    And the KYC is still Non Individual
+
+  # TS-E4 — Edge case: which form a KYC uses is the GP's call - an LP never sees the Form, and a ?form_type_id= they
+  # put in the URL is ignored
   @kyc_type_switch @kyc_form_select
   Scenario: An LP editing their own KYC sees no Form select and cannot switch the form from the URL
     Given the entity has another "Individual" KYC form type tagged "GIFT" with the custom field "gift_only_field"
@@ -89,50 +142,3 @@ Feature: The KYC form shows the custom fields of the KYC's own type and form
     When I visit the investor kyc edit form with the "GIFT" form in the URL
     Then I see no Form select
     And I see the "individual" custom field and not the "GIFT" one
-
-  # An older KYC on the generic form with one form for its type: the Form select shows even with one form to
-  # pick (that is how the KYC moves off the generic form), with the generic one greyed out. A KYC Type switch moves
-  # the KYC to the new type's Default form; that type has one form and the KYC is on it, so no select.
-  @kyc_type_switch @kyc_form_select
-  Scenario: A KYC on the older shared form moves to the new type's Default form on a KYC Type switch
-    Given the entity has an older shared KYC form type with the custom field "shared_only_field"
-    And there is an Individual KYC for the investor on the older shared form type
-    When I visit the investor kyc edit form
-    Then the Form select offers "Older shared form (current), Default" with "Older shared form (current)" chosen
-    And I see the "shared" custom field and not the "individual" one
-    When I change the KYC Type to "Non Individual"
-    Then I see the "non individual" custom field and not the "shared" one
-    And I see no Form select
-    And the KYC is saved as Non Individual on the Non Individual form type
-
-  # The edit page saves on a ?kyc_type= GET, so an older KYC must only leave the generic form on a real switch:
-  # a link that repeats its own type leaves it where it is. And a firm with no form for the new type keeps the
-  # KYC on the generic form, rather than leave it with no custom fields at all.
-  @kyc_type_switch @kyc_form_select
-  Scenario: A KYC on the older shared form keeps it on a same-type reload, and on a switch to a type with no form
-    Given the entity has an older shared KYC form type with the custom field "shared_only_field"
-    And the entity has no Non Individual KYC form type
-    And there is an Individual KYC for the investor on the older shared form type
-    When I visit the investor kyc edit form with KYC Type "Individual" in the URL
-    Then I see the "shared" custom field and not the "individual" one
-    And the KYC is still saved on the "shared" form type
-    When I change the KYC Type to "Non Individual"
-    Then I see the "shared" custom field and not the "non individual" one
-    And the KYC is still saved on the "shared" form type
-
-  # Untouched older KYCs: the select shows a greyed-out "Older shared form (current)" first, so Save does not quietly
-  # move the KYC to the first listed form; it stays on its generic form until a real one is picked
-  @kyc_type_switch @kyc_form_select
-  Scenario: A KYC still on the older shared form keeps it on Save until a form is picked
-    Given the entity has an older shared KYC form type with the custom field "shared_only_field"
-    And the entity has another "Individual" KYC form type tagged "GIFT" with the custom field "gift_only_field"
-    And there is an Individual KYC for the investor on the older shared form type
-    When I visit the investor kyc edit form
-    Then the Form select offers "Older shared form (current), Default, GIFT" with "Older shared form (current)" chosen
-    And I see the "shared" custom field and not the "individual" one
-    When I save the KYC form
-    Then the KYC is saved on the "shared" form type
-    When I visit the investor kyc edit form
-    And I pick the form "GIFT"
-    And I save the KYC form
-    Then the KYC is saved on the "GIFT" form type

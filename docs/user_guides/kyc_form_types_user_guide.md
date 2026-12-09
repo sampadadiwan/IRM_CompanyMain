@@ -135,9 +135,15 @@ When creating a KYC record:
 2. Select the Form Type with the matching tag for that regime.
 3. The correct jurisdiction-specific custom fields will appear automatically.
 
-### Switching form types
+### The form type is chosen once
 
-If a KYC record was created with the wrong Form Type tag, an administrator can change the Form Type on the record. Custom field data entered under the previous form type is not automatically migrated — the investor may need to re-fill jurisdiction-specific fields.
+A KYC's Form Type is picked when the KYC is created and can't be changed afterwards, just like its KYC type:
+
+- **On the new KYC screen** — the **New KYC** item you click (for example **Individual (GIFT)**) picks it; with two or more forms for the KYC type, the **Form** select on the new KYC lets you pick another before the first **Save**. A New KYC item without a tag, and **Send KYC to Stakeholder**, use the KYC type's **Default** form.
+- **After the first save** — the edit screen shows the **KYC Type** and **Form** greyed out. No one can change them: not from the screen, a link, an import's **Update Only** row (the row fails) or the API.
+- **Older KYCs** created before forms were split into Individual and Non Individual may still be on the older shared form. They stay on it, shown as **Older shared form**.
+
+If a KYC was created on the wrong form, create a new KYC on the right form and delete the old one.
 
 
 ---
@@ -198,6 +204,9 @@ Assign custom fields to steps 4–9 in the Form Type configuration. The wizard a
 
 **Can I give the KYC form's steps meaningful names?**
 Yes, every step. Open the KYC Form Type's page, click **Edit** in the **Step Labels** section at the top and type a name (up to 40 characters) for each step you want to rename — Identity, Address & Bank, Documents & Other, the extra steps 4–9 and the Reporting step. Blank boxes keep the default name, shown inside each box.
+
+**Why can't I change a KYC's form after it is saved?**
+The form decides which custom fields the KYC has, and the values already entered, the KYC's documents and its workflow all depend on it. Moving a saved KYC to another form would leave values under fields the new form doesn't have and skip fields it requires, so the form is fixed at the first save. On the edit screen the **Form** shows greyed out; an import **Update Only** row with a different **Form Tag** fails with "Form Tag cannot be changed once the KYC is saved". To use another form, create a new KYC on it (pick the form in the **New KYC** menu) and delete the old one.
 
 **I assigned a field to Step 5 but the wizard only shows 4 pages.**
 Check that the step was saved correctly by opening the Form Type show page and switching to the **Tabs by Step** view. If the field does not appear under the Step 5 tab, re-edit the field and confirm the Step dropdown is set to *Step 5 (Extra)*.

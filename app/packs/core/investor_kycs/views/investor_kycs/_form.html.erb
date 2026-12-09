@@ -148,37 +148,53 @@
                 </div>
               <% end %>
 
+              <%# KYC Type and Form are picked once, on the new KYC screen, and frozen from the first save
+                  (InvestorKyc#refuse_kyc_type_or_form_change): an existing KYC shows them greyed out. A disabled
+                  select is not submitted, and the policy drops both from an update anyway %>
+              <% type_and_form_frozen = investor_kyc.persisted? %>
               <div class="form-group">
                 <%= form.label :kyc_type %>
                 <!-- Even though this is not a custom field, its class is set to custom_field to enable other custom_fields to be dependent on this -->
-                <%= form.select :kyc_type, InvestorKyc.kyc_types.invert, {}, class: "form-control custom_field", id: "kyc_type", data: { action: "change->investor-kycs#kyc_type_changed" }  %>
+                <% if type_and_form_frozen %>
+                  <%= form.select :kyc_type, InvestorKyc.kyc_types.invert, {}, class: "form-control custom_field", id: "kyc_type", disabled: true %>
+                  <small class="form-text text-muted">Chosen when the KYC was created; it can't be changed.</small>
+                <% else %>
+                  <%= form.select :kyc_type, InvestorKyc.kyc_types.invert, {}, class: "form-control custom_field", id: "kyc_type", data: { action: "change->investor-kycs#kyc_type_changed" }  %>
+                <% end %>
               </div>
 
               <%# Form: which of the firm's form types (and so which custom fields) this KYC uses. Staff only
-                  (InvestorKycPolicy#change_form_type?). The select is a form field: Save stores it.
-                  A KYC whose form is not one of them - an older generic InvestorKyc form from before the Individual /
-                  Non Individual split, or none - gets a greyed-out first entry naming that. A disabled option is not
-                  submitted, so Save leaves the KYC on its form until a real one is picked (else the browser would
-                  preselect the first form and Save would quietly move the KYC to it) %>
+                  (InvestorKycPolicy#view_form_type?), shown when the KYC type has two or more forms, or when the KYC
+                  is on none of them (an older generic InvestorKyc form from before the Individual / Non Individual
+                  split).
+                  New KYC (change_form_type?): a select; picking reloads the page with that form's custom fields and
+                  Save stores it. A KYC with no listed form gets a greyed-out first entry, so the browser does not
+                  preselect a form the user never picked.
+                  Existing KYC: the form it is on, greyed out %>
               <%# current_user guard: a magic-link visitor may have none, and the policy refuses a nil user by raising %>
-              <% form_type_choices = current_user.present? && policy(investor_kyc).change_form_type? ? kyc_form_type_choices(investor_kyc) : [] %>
+              <% form_type_choices = current_user.present? && policy(investor_kyc).view_form_type? ? kyc_form_type_choices(investor_kyc) : [] %>
               <% on_listed_form = form_type_choices.any? { |form_type| form_type.id == investor_kyc.form_type_id } %>
-              <%# Shown with two or more forms, or with one when the KYC is not on it yet (an older KYC on the generic form:
-                  the select is how it moves to its type's form) %>
-              <% if form_type_choices.size > 1 || (form_type_choices.any? && !on_listed_form) %>
+              <% if type_and_form_frozen %>
+                <% if investor_kyc.form_type.present? && (form_type_choices.size > 1 || (form_type_choices.any? && !on_listed_form)) %>
+                  <% current_form_label = investor_kyc.form_type.name == "InvestorKyc" ? "Older shared form" : (investor_kyc.form_type.tag.presence || FormType::DEFAULT_TAG) %>
+                  <div class="form-group">
+                    <%= form.label :form_type_id, "Form" %>
+                    <%= form.select :form_type_id, options_for_select([[current_form_label, investor_kyc.form_type_id]], investor_kyc.form_type_id),
+                          {}, class: "form-control", id: "kyc_form_type", disabled: true %>
+                    <small class="form-text text-muted">Chosen when the KYC was created; it can't be changed.</small>
+                  </div>
+                <% end %>
+              <% elsif policy(investor_kyc).change_form_type? && (form_type_choices.size > 1 || (form_type_choices.any? && !on_listed_form)) %>
                 <%
                   form_type_options = form_type_choices.map { |form_type| [form_type.tag.presence || FormType::DEFAULT_TAG, form_type.id] }
-                  unless on_listed_form
-                    placeholder = investor_kyc.form_type&.name == "InvestorKyc" ? "Older shared form (current)" : "Choose a form"
-                    form_type_options.unshift([placeholder, ""])
-                  end
+                  form_type_options.unshift(["Choose a form", ""]) unless on_listed_form
                 %>
                 <div class="form-group">
                   <%= form.label :form_type_id, "Form" %>
                   <%= form.select :form_type_id,
                         options_for_select(form_type_options, selected: on_listed_form ? investor_kyc.form_type_id : "", disabled: ""),
                         {}, class: "form-control", id: "kyc_form_type", data: { action: "change->investor-kycs#form_type_changed" } %>
-                  <small class="form-text text-muted">Each form asks for different extra fields. Changing it reloads the page; anything typed on this page and not yet saved is lost.</small>
+                  <small class="form-text text-muted">Each form asks for different extra fields, and it can't be changed once the KYC is saved. Changing it reloads the page; anything typed on this page and not yet saved is lost.</small>
                 </div>
               <% end %>
 

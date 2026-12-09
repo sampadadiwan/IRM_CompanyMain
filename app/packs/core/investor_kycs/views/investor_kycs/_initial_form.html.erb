@@ -45,6 +45,9 @@
   <% unless @investor_kyc.persisted? %>
     <% lookup_token, continuing_kyc = new_kyc_lookup(@investor_kyc) %>
     <%= hidden_field_tag :lookup_token, lookup_token %>
+    <%# The form the KYC was started on (the list's "Individual (Default)" style links, or the type switch's Default
+        form): without it the lookup's save picked a form itself and put a new Individual KYC on the generic one %>
+    <%= form.hidden_field :form_type_id if @investor_kyc.form_type_id.present? %>
     <% if continuing_kyc %>
       <div class="small text-muted mb-3" data-testid="continuing-kyc">
         <i class="ti ti-info-circle"></i>
