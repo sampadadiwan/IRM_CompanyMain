@@ -411,3 +411,31 @@ Feature: FormCustomField Validations
     When I visit the investor edit page
     And I tab out of custom field "code"
     Then the custom field "code" shows no error
+
+  # ── Imports get the same checks (ImportUtil#setup_custom_fields, ImportInvestorKyc#save_kyc) ──
+
+  # IMP-X1 — Edge case: a Valuation import (which passes no form type) used to save new rows unchecked. Row 1 is
+  # good; row 2's Notes 10000 breaks PAN; row 3's Valuation Multiple 100 breaks max 10. Only row 1 is saved
+  @import
+  Scenario: A Valuation import refuses rows that break the custom field rules
+    Given there is a fund "name=SAAS Fund;currency=INR" for the entity
+    And Given I upload the portfolio companies
+    And the portfolio companies have investment instruments "name=Common Stock;category=Unlisted;sub_category=Equity;sector=Tech"
+    And the entity has a persisted TextField FCF named "Notes" for "Valuation" with validation_rules "format=pan"
+    And the entity has a persisted NumberField FCF named "Valuation Multiple" for "Valuation" with validation_rules "min_value=1,max_value=10,error_message=Value is out of bounds"
+    When I upload "valuations_custom_field_rules.xlsx" as a "Valuation" import for the fund
+    Then the import saved "1" rows and failed "2"
+    And the import's errors include "Notes is not a valid pan"
+    And the import's errors include "Value is out of bounds"
+    And the only imported valuation has custom field "notes" "ABCDE1234F"
+
+  # IMP-X2 — Edge case: a KYC import saves without validation (partial KYCs), which skipped the custom field rules.
+  # Investor 1's PAN is good, Investor 2's is lowercase: only Investor 1's KYC is imported - partial as it is
+  @import
+  Scenario: A KYC import refuses a row that breaks a custom field format and still imports partial KYCs
+    Given Given import file "investors.xlsx" for "Investor"
+    And the entity has a persisted TextField FCF named "Investor Pan" for "IndividualKyc" with validation_rules "format=pan"
+    When I upload "investor_kycs_custom_field_rules.xlsx" as a "InvestorKyc" import
+    Then the import saved "1" rows and failed "1"
+    And the import's errors include "Investor pan is not a valid pan"
+    And only "Investor 1" has an imported KYC

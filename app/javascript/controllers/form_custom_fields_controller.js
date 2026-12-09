@@ -156,21 +156,21 @@ export default class extends Controller {
     return elem.validationMessage;
   }
 
-  // Highlights an invalid custom field the same way Rails highlights
-  // fields with server-side validation errors (see .field_with_errors)
+  // Highlights an invalid custom field with Bootstrap's own invalid styling: a red border on the input and a red,
+  // regular-weight message under it (as doc_checks/_check does). Not a <label class="message"> inside
+  // .field_with_errors - the theme makes labels bold and dark, which overrode the inherited red
   showCustomFieldError(elem) {
     const $group = $(elem).closest(".form-group");
-    $group.addClass("field_with_errors");
+    $(elem).addClass("is-invalid");
     // Replace any earlier message: a field can fail a different rule on the next try
     $group.find(".custom-field-error-message").remove();
-    const message = $("<label class='message custom-field-error-message'></label>").text(this.customFieldMessage(elem) || "can't be blank");
+    const message = $("<div class='invalid-feedback d-block custom-field-error-message'></div>").text(this.customFieldMessage(elem) || "can't be blank");
     $(elem).after(message);
   }
 
   clearCustomFieldError(elem) {
-    const $group = $(elem).closest(".form-group");
-    $group.removeClass("field_with_errors");
-    $group.find(".custom-field-error-message").remove();
+    $(elem).removeClass("is-invalid");
+    $(elem).closest(".form-group").find(".custom-field-error-message").remove();
   }
 
   initialize() {

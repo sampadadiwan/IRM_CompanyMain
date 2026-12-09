@@ -10,6 +10,25 @@ def fcv_form_type(class_name)
   end
 end
 
+# The error as drawn, not just its classes: a red border on the input and a red, regular-weight message. The theme
+# once made the message a bold dark label and the border grey while the classes were all in place
+def fcv_expect_red_error(input_css)
+  styles = page.evaluate_script(<<~JS)
+    (function() {
+      var input = document.querySelector(#{input_css.to_json});
+      var msg = input.parentElement.querySelector('.custom-field-error-message');
+      var rgb = function(c) { return c.match(/[0-9]+/g).slice(0, 3).map(Number); };
+      return { border: rgb(getComputedStyle(input).borderTopColor), color: rgb(getComputedStyle(msg).color),
+               weight: parseInt(getComputedStyle(msg).fontWeight, 10) };
+    })()
+  JS
+  # Red: the red channel well above green and blue
+  red = ->(c) { c[0] > 150 && c[0] > c[1] + 60 && c[0] > c[2] + 60 }
+  expect(red.call(styles["border"])).to be(true), "input border is not red: #{styles['border']}"
+  expect(red.call(styles["color"])).to be(true), "message is not red: #{styles['color']}"
+  expect(styles["weight"]).to be < 600
+end
+
 def fcv_parse_rules(rules_str)
   return {} if rules_str.blank?
   rules_str.split(",").each_with_object({}) do |pair, h|
@@ -289,7 +308,7 @@ end
 Then('the custom field {string} shows {string}') do |field_name, message|
   group = find("#investor_properties_#{field_name}").ancestor(".form-group")
   expect(group).to have_css(".custom-field-error-message", text: message)
-  expect(group[:class]).to include("field_with_errors")
+  fcv_expect_red_error("#investor_properties_#{field_name}")
 end
 
 # The browser stopped the submit: still on the edit page, nothing stored
@@ -323,11 +342,12 @@ end
 Then('the valuation\'s custom field {string} shows {string}') do |field_name, message|
   group = find("#valuation_properties_#{field_name}").ancestor(".form-group")
   expect(group).to have_css(".custom-field-error-message", text: message)
+  fcv_expect_red_error("#valuation_properties_#{field_name}")
 end
 
 Then('no valuation was saved for the portfolio company') do
   # Give a submit that was (wrongly) let through time to land before reading the DB
-  expect(page).to have_current_path(/valuations\/new/)
+  expect(page).to have_current_path(%r{valuations/new})
   expect(Valuation.where(owner: @portfolio_company).count).to eq(0)
 end
 
@@ -341,4 +361,55 @@ end
 Then('the custom field {string} shows no error') do |field_name|
   group = find("#investor_properties_#{field_name}").ancestor(".form-group")
   expect(group).to have_no_css(".custom-field-error-message")
+end
+
+# ── IMP-*: imports ─────────────────────────────────────────────────────────────────────────────────────────────
+
+# Through the Upload screen, as a user would; the workbooks live in test/fixtures/files (not the public samples)
+def fcv_upload_import(file, type, owner: nil)
+  params = { 'import_upload[import_type]': type }
+  # The fund's upload carries the fund as owner; the KYC upload (like its Upload link) carries none
+  if owner
+    params[:'import_upload[owner_id]'] = owner.id
+    params[:'import_upload[owner_type]'] = owner.class.name
+  end
+  path = File.absolute_path("./test/fixtures/files/#{file}")
+  visit(new_import_upload_path(params))
+  fill_in("import_upload_name", with: "Custom field rules")
+  attach_file("files[]", path, make_visible: true)
+  wait_for_upload(path)
+  click_on("Save")
+  expect(page).to have_content("Import Upload:", wait: 15)
+  @import_upload = ImportUpload.last
+  ImportUploadJob.perform_now(@import_upload.id)
+  @import_upload.reload
+end
+
+When('I upload {string} as a {string} import for the fund') do |file, type|
+  fcv_upload_import(file, type, owner: @fund)
+end
+
+When('I upload {string} as a {string} import') do |file, type|
+  fcv_upload_import(file, type)
+end
+
+Then('the import saved {string} rows and failed {string}') do |saved, failed|
+  counts = [@import_upload.processed_row_count, @import_upload.failed_row_count]
+  expect(counts).to eq([saved.to_i, failed.to_i]), "row errors: #{@import_upload.row_errors.inspect}"
+end
+
+Then('the import\'s errors include {string}') do |message|
+  messages = (@import_upload.row_errors || []).pluck("message")
+  expect(messages.any? { |m| m.include?(message) }).to be(true), "row errors: #{messages.inspect}"
+end
+
+Then('the only imported valuation has custom field {string} {string}') do |field_name, value|
+  valuations = Valuation.where(import_upload_id: @import_upload.id).to_a
+  expect(valuations.size).to eq(1)
+  expect(valuations.first.json_fields[field_name].to_s).to eq(value)
+end
+
+Then('only {string} has an imported KYC') do |investor_name|
+  names = InvestorKyc.where(import_upload_id: @import_upload.id).includes(:investor).map { |k| k.investor.investor_name }
+  expect(names).to eq([investor_name])
 end

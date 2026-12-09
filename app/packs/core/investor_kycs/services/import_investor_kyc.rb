@@ -118,6 +118,13 @@ class ImportInvestorKyc < ImportUtil
       investor_kyc.bank_change_only_approver = policy.bank_change_only_approver?
     end
 
+    # A fund user's KYC saves with validate: false, so a partial KYC can be imported and completed later - which
+    # also skipped the custom field rules. Check the values that are filled in (format, pattern, range, length,
+    # unique) here; required fields stay unchecked, so partial KYCs still import.
+    # IMP-X2 - Edge case: a row with a lowercase PAN in a PAN-format custom field fails with the message
+    investor_kyc.check_custom_field_formats
+    raise investor_kyc.errors.full_messages.to_sentence if investor_kyc.errors.any?
+
     result = if investor_kyc.new_record?
                InvestorKycCreate.call(investor_kyc:, investor_user: false)
              else

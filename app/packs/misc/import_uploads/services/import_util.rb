@@ -355,6 +355,14 @@ class ImportUtil < Trailblazer::Operation
         model.json_fields[json_fields_key] = user_data[cfh]
       end
     end
+
+    # WithCustomField checks the custom field rules (required, format, range, unique) only when the record has a
+    # form type at validation time - and only sets it in before_save, after validation. An import that passes no
+    # form type (Valuation, Investor, ...) would save a new row with a PAN of "10000" unchecked. Set the same form
+    # type before_save would pick, now, so the row gets the checks the form gives it.
+    # IMP-X1 - Edge case: a Valuation row breaking a Notes PAN format / max 10 multiple fails with the message
+    # Needs the record's entity (setup_form_type reads entity.form_types); one not set yet is left to before_save
+    model.setup_form_type if form_type.nil? && model.respond_to?(:setup_form_type) && model.form_type.nil? && model.try(:entity).present?
   end
   # rubocop:enable Metrics/CyclomaticComplexity
 
