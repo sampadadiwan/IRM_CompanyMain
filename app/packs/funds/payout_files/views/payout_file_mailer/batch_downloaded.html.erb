@@ -1,0 +1,21 @@
+<%# ⑦ H24 — "a payout file was downloaded": which distribution, who, how many payments for how much, and what to do if
+    nobody meant to. No account numbers. Dates through bare l(...) (EmailDateLocalization). %>
+<% batch = @payout_batch %>
+<p>Dear <%= @user&.full_name %>,</p>
+
+<p><strong>A payout file was downloaded for <%= @capital_distribution.title %>.</strong></p>
+
+<ul>
+  <li>Fund: <%= batch.fund.name %></li>
+  <li><%= batch %> · <%= batch.kind_label %> · <%= pluralize(batch.payments_count, "payment") %>, <%= batch.total.format %></li>
+  <li>Effective date: <%= l(batch.effective_date) %></li>
+  <li>Downloaded on <%= l(batch.created_at.to_date) %> by <%= batch.created_by.full_name %></li>
+</ul>
+
+<p><strong>Why you got this:</strong> You are an approver at <%= @entity.name %> who can edit <%= batch.fund.name %>. Every
+   payout file download is shared with the other approvers, so a file uploaded to the bank is never seen by one person only.</p>
+
+<p><strong>What to do:</strong> nothing, if you expected it. If you did not, ask <%= batch.created_by.full_name %> about it
+   before the bank pays on <%= l(batch.effective_date) %>; the payments stay held in <%= batch %> until they are completed.</p>
+
+<p class="btn btn-outline-primary"><%= link_to "Open Payout Files", capital_distribution_url(@capital_distribution, tab: "payout-files-tab", subdomain: @entity.sub_domain) %></p>

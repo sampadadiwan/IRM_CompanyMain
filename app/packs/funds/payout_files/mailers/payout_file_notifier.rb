@@ -40,7 +40,8 @@ class PayoutFileNotifier < BaseNotifier
       if record.is_a?(PayoutFileFormat)
         edit_fund_payout_file_format_path(record.fund_id, sub_domain: record.entity.sub_domain)
       else
-        payout_batch_path(record, sub_domain: record.entity.sub_domain)
+        # The batch lives on its distribution's Payout Files tab
+        capital_distribution_path(record.capital_distribution_id, tab: "payout-files-tab", sub_domain: record.entity.sub_domain)
       end
     end
   end

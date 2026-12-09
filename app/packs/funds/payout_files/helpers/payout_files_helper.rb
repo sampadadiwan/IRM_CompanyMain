@@ -89,4 +89,59 @@ module PayoutFilesHelper
   def payout_help(text)
     tag.i(class: "ti ti-info-circle text-muted", title: text, data: { bs_toggle: "tooltip" })
   end
+  # ── payout batches (⑥ ⑦) ──────────────────────────────────────────────────
+
+  # H23, E67, E68 — Open · n of m completed / Closed / Cancelled (closed is derived: every payment completed)
+  def payout_batch_status_badge(batch)
+    if batch.cancelled?
+      tag.span(class: "badge bg-secondary-subtle text-secondary", id: "payout_batch_status_#{batch.id}") { safe_join([tag.i(class: "ti ti-ban me-1"), "Cancelled"]) }
+    elsif batch.closed?
+      tag.span(class: "badge bg-success-subtle text-success", id: "payout_batch_status_#{batch.id}",
+               title: "Every payment in this file is completed", data: { bs_toggle: "tooltip" }) { safe_join([tag.i(class: "ti ti-check me-1"), "Closed · all completed"]) }
+    else
+      tag.span(class: "badge bg-info-subtle text-info", id: "payout_batch_status_#{batch.id}",
+               title: "Holds its payments until they are completed or the file is cancelled", data: { bs_toggle: "tooltip" }) do
+        safe_join([tag.i(class: "ti ti-clock me-1"), "Open · #{batch.completed_count} of #{batch.payments_count} completed"])
+      end
+    end
+  end
+
+  # H23 — under a cancelled batch: the reason, who and when
+  def payout_batch_cancel_note(batch)
+    return unless batch.cancelled?
+
+    tag.div("#{batch.cancel_reason} — #{batch.cancelled_by&.full_name}, #{l(batch.cancelled_at.to_date)}", class: "small text-muted mt-1")
+  end
+
+  # Only the last 4 digits of an account are ever shown on a screen; the full number is only in the file
+  def payout_masked_account(digits)
+    digits.present? ? "••#{digits.to_s.last(4)}" : "—"
+  end
+
+  # H11 — "What to do" for a left-out payment: where to fix it, in plain words
+  def payout_left_out_todo(row, fund)
+    reason = row.reason
+    kyc_link = row.kyc_id ? link_to("Open KYC", investor_kyc_path(row.kyc_id), target: "_blank", rel: "noopener") : nil
+    case reason
+    when /\AAlready completed/ then "Nothing to do — it is paid."
+    when /\AAlready in open Batch/ then "Wait for the bank, then mark it completed — or cancel that batch on the Payout Files tab."
+    when "Nothing to pay" then "Nothing to do — the net payable is zero or less."
+    when "No KYC on this folio" then "Add a KYC to this investor's commitment."
+    when /\ABank change awaiting/ then safe_join([kyc_link, ". Another KYC approver verifies the bank change."])
+    when /\AAccount number/ then safe_join([kyc_link, ". Enter the bank account number (4–17 letters or digits)."])
+    when /\ARouting number/ then safe_join([kyc_link, ". Enter the 9-digit ABA number."])
+    when /\AAccount type missing/ then safe_join([kyc_link, ". Pick the account type."])
+    when /\AAccount type/
+      safe_join(["Pay by wire, or map the type on ", link_to("Payout File Format", edit_fund_payout_file_format_path(fund), target: "_blank", rel: "noopener")])
+    when /too large/ then "Pay by wire — one ACH entry can carry at most $99,999,999.99."
+    else ""
+    end
+  end
+
+  # E74 — the Payout Files tab shows once the fund has a format or the distribution has a batch, to whoever may see it
+  def payout_files_tab?(distribution)
+    return false unless policy(PayoutBatch.new(capital_distribution: distribution, entity_id: distribution.entity_id)).index?
+
+    PayoutFileFormat.exists?(fund_id: distribution.fund_id) || PayoutBatch.exists?(capital_distribution_id: distribution.id)
+  end
 end

@@ -211,9 +211,9 @@ Given for every row: the active NACHA format and Q3 2026 Income unless stated.
 | E28 | No KYC on folio | P3's commitment has no KYC | Preview | "No KYC on this folio" | Preview: Mixed ready and left-out payments | F2 |
 | E29 | Account number blank | P3 account blank | Preview | "Account number missing" | Preview: Mixed ready and left-out payments | F2 |
 | E30 | Account with dashes | P1 account "1288-4421" | Preview + download | Ready; written as 12884421 | Preview: Mixed ready and left-out payments | F2 |
-| E31 | Account 3 characters | P1 account "123" | Preview | "Account number 123 is not valid" | Preview: Mixed ready and left-out payments | F2 |
+| E31 | Account 3 characters | P1 account "123" | Preview | "Account number ending 123 is not valid (3 characters)" (only the last 4 are ever shown, B7) | Preview: Mixed ready and left-out payments | F2 |
 | E32 | Account 17 characters | P1 account of 17 digits | Preview | Ready | Preview: Mixed ready and left-out payments | F2 |
-| E33 | Account 18 characters | P1 account of 18 digits | Preview | "Account number … is not valid" | Preview: Mixed ready and left-out payments | F2 |
+| E33 | Account 18 characters | P1 account of 18 digits | Preview | "Account number ending 5678 is not valid (18 characters)" | Preview: Mixed ready and left-out payments | F2 |
 | E34 | Routing blank | P1 ABA blank | Preview | "Routing number missing" | Preview: Mixed ready and left-out payments | F2 |
 | E35 | Routing with spaces | P1 ABA "021 000 021" | Preview | Ready; written 021000021 | Preview: Mixed ready and left-out payments | F2 |
 | E36 | Account type mapped Not ACH | P6 (NRO Account) | Preview | Cedar "Account type 'NRO Account' is not set up for ACH" | Preview: Account type not set up for ACH | F2 |
@@ -260,6 +260,7 @@ Golden files under `test/fixtures/payout_files/`. Effective date Dec 11, 2026; f
 | E51 | 11 records | 7 individual payments ready | Download | 11 records + 9 lines of 9s = 20 lines | NachaFile: Line length and blocking | F3 |
 | E52 | Long folio | Folio "AGF-0012-EXTRA-LONG-ID" | Download | Individual ID field "AGF-0012-EXTRA-" (15) | NachaFile: Long name cut | F3 |
 | E53 | Trace numbers | H13 | Inspect | Trace numbers 021000020000001, 021000020000002, 021000020000003 in entry order across both batches | NachaFile: Two batches in one file | F3 |
+| E89 | Balancing debit over the entry limit | Balancing debit on; 3 individual payments of $40,000,000.00 | Download | Two code-27 debits: 9999999999 and 2000000001 cents; batch control debit = credit = 012000000000 (B8) | NachaFile: Balancing debit | F3 |
 
 ### Error cases
 
@@ -363,6 +364,7 @@ Given for every row: Bank template active with the Shared setup mapping, effecti
 | E80 | Batch view query budget | Batch with 25 items | Open the batch | At most 8 queries | Tab: Tab lists batches | F2 |
 | E81 | Format page query budget | Template with 9 columns | Open Payout File Format | At most 12 queries | Setup: Admin opens an unset fund | F1 |
 | E82 | Tab refreshes after download | H11 | Meera downloads | Popup closes; Payout Files tab shows Batch #1 without a page reload | Batches: Batch recorded | F2 |
+| E90 | Clicked after it stopped being allowed | Page open; then Priya saves a format change (awaiting) | Meera clicks Actions › Download Payout File | A popup says "This fund's payout file format is awaiting confirmation" with Open Payout File Format (B10) | Avail: Format awaiting confirmation | F2 |
 
 ### Error cases
 

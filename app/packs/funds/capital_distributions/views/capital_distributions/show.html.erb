@@ -314,6 +314,10 @@
                 <% end %>
               <% end %>
 
+              <%# distribution-payout-files ⑦ — Download Payout File: enabled, greyed with the reason, or set up the format
+                  first (H22, E71–E73); US servers only %>
+              <%= render "payout_batches/download_item", capital_distribution: @capital_distribution if PayoutFileFormat.site_enabled? %>
+
               <% if policy(@capital_distribution).redeem_units? %>
                 <%= button_to redeem_units_capital_distribution_path(@capital_distribution), id: "capital_distribution_redeem_units_btn",
                       method: :patch, class: "dropdown-item", form_class: "deleteButton",

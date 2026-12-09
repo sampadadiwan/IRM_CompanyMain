@@ -248,6 +248,13 @@ resources :capital_distributions do
   patch 'recompute_fees', on: :member
   put :restore_deleted, on: :member
   get :show_deleted, on: :collection
+  # distribution-payout-files ⑥ ⑦ — the Payout Files tab, the download preview and the download itself
+  resources :payout_batches, only: %i[index new create], shallow: true
+end
+
+# distribution-payout-files ⑥ ⑦ — one batch, its stored file, cancel and mark completed
+resources :payout_batches, only: %i[show] do
+  get :download, on: :member
 end
 
 resources :capital_remittances do

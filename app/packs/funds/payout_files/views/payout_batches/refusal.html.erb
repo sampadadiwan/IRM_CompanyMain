@@ -1,0 +1,25 @@
+<%# distribution-payout-files ⑦ — Download Payout File clicked when it is no longer allowed (the format went back to
+    awaiting, or the distribution changed, after the page loaded): the reason, in the popup's frame.
+    Worked examples E71–E73 — business-rules.md § 7 %>
+<%= turbo_frame_tag "payout_modal" do %>
+  <div class="modal fade" id="payoutRefusalModal" data-controller="modal" tabindex="-1" aria-labelledby="payoutRefusalModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="payoutRefusalModalLabel"><i class="ti ti-download me-1"></i>Download Payout File — <%= distribution.title %></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <%= payout_action_card(tone: :warning, icon: "alert-triangle", title: message, id: "payout_refusal_reason",
+                                 body: reason == :not_approved ? "Approve it from the Actions menu, then download." : "Open the fund's Payout File Format to see what is needed.") %>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+          <% unless reason == :not_approved %>
+            <%= link_to "Open Payout File Format", edit_fund_payout_file_format_path(distribution.fund_id), class: "btn btn-primary", data: { turbo_frame: "_top" } %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% end %>

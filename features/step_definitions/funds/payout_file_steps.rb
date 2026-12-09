@@ -159,7 +159,9 @@ module PayoutFilesWorld
 
   # An element carrying this tooltip: Bootstrap moves title to data-bs-original-title once it sets the tooltip up
   def pf_tooltip_css(selector, text)
-    "#{selector}[title='#{text}'], #{selector}[data-bs-original-title='#{text}']"
+    # A CSS string in double quotes: only backslash and double quote need escaping, so "fund's" or "&" are fine
+    quoted = %("#{text.gsub(/[\\"]/) { |char| "\\#{char}" }}")
+    "#{selector}[title=#{quoted}], #{selector}[data-bs-original-title=#{quoted}]"
   end
 
   def pf_mails(first, subject)

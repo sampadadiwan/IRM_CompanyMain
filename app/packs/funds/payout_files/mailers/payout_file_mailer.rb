@@ -12,4 +12,12 @@ class PayoutFileMailer < ApplicationMailer
     @fund = @payout_file_format.fund
     send_mail(subject: "Payout file format for #{@fund.name} needs a second approver")
   end
+
+  # H24 — to the other approvers who may change the fund: a payout file was downloaded, by whom, for how much
+  def batch_downloaded
+    @payout_batch = PayoutBatch.find_by!(id: params[:payout_batch_id], entity_id: @entity.id)
+    @capital_distribution = @payout_batch.capital_distribution
+    send_mail(subject: "Payout file downloaded for #{@capital_distribution.title} — #{@payout_batch.payments_count} payments, " \
+                       "#{@payout_batch.total.format}")
+  end
 end
