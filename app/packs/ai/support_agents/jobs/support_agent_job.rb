@@ -60,7 +60,8 @@ class SupportAgentJob < ApplicationJob
   # @param execution_mode [Symbol, nil] mode of execution (:adhoc_batch, :single_company_with_steps, :scheduled)
   # @param estimated_closing_date [String, nil] YYYY-MM-DD closing date for due-date calculation (CP/CS agent individual runs)
   # @return [void]
-  def perform(support_agent_id: nil, target_id: nil, target_type: nil, user_id: nil, with_steps: false, batch_ids: nil, batch_ids_type: nil, execution_mode: :adhoc_batch, rta_pdf_document_id: nil, bank_statement_document_id: nil, estimated_closing_date: nil)
+  def perform(support_agent_id: nil, target_id: nil, target_type: nil, user_id: nil, with_steps: false, batch_ids: nil, batch_ids_type: nil, execution_mode: :adhoc_batch, rta_pdf_document_id: nil, bank_statement_document_id: nil, estimated_closing_date: nil, bank_feed: false)
+    # plaid-bank-feed D6 — bank_feed: the remittance reconciliation reads the fund's bank feed deposits instead of a file
     if support_agent_id.nil?
       support_agents = SupportAgent.enabled
       support_agents.each do |agent|
@@ -192,9 +193,9 @@ class SupportAgentJob < ApplicationJob
             # Initialize report with steps and pass to agent
             agent_instance = support_agent.agent.new
             report = agent_instance.initialize_report_with_steps({}, model: target, support_agent: support_agent, user_id: user_id)
-            result = support_agent.agent.call(support_agent_id: support_agent_id, target: target, user_id: user_id, entity_id: support_agent.entity_id, support_agent_report: report, rta_pdf_document_id: rta_pdf_document_id, bank_statement_document_id: bank_statement_document_id, estimated_closing_date: estimated_closing_date)
+            result = support_agent.agent.call(support_agent_id: support_agent_id, target: target, user_id: user_id, entity_id: support_agent.entity_id, support_agent_report: report, rta_pdf_document_id: rta_pdf_document_id, bank_statement_document_id: bank_statement_document_id, estimated_closing_date: estimated_closing_date, **feed_args(bank_feed))
           else
-            result = support_agent.agent.wtf?(support_agent_id: support_agent_id, target: target, user_id: user_id, entity_id: support_agent.entity_id, rta_pdf_document_id: rta_pdf_document_id, bank_statement_document_id: bank_statement_document_id, estimated_closing_date: estimated_closing_date)
+            result = support_agent.agent.wtf?(support_agent_id: support_agent_id, target: target, user_id: user_id, entity_id: support_agent.entity_id, rta_pdf_document_id: rta_pdf_document_id, bank_statement_document_id: bank_statement_document_id, estimated_closing_date: estimated_closing_date, **feed_args(bank_feed))
           end
 
           # Did the run find something to fix, stop early, or finish clean? (counts only — a target
@@ -434,5 +435,10 @@ class SupportAgentJob < ApplicationJob
     return expanded.to_a if count >= 1 && !expanded.first.is_a?(Entity)
 
     [Entity.find(target_id)]
+  end
+
+  # plaid-bank-feed D6 — only a feed run passes bank_feed, so other agents' steps never see an unknown keyword
+  def feed_args(bank_feed)
+    bank_feed ? { bank_feed: true } : {}
   end
 end

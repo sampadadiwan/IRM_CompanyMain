@@ -1,0 +1,16 @@
+<%# plaid-bank-feed E22 — sent once per withdrawn deposit (PlaidFeedSync, IntegrationConnectionNotifier). %>
+Dear <%= @user&.first_name.presence || "User" %>,
+
+<p>
+  <%= @bank %> withdrew a deposit on <%= @entity.name %>'s bank feed "<%= @connection.name %>" that CapHive had
+  already recorded as capital call payment #<%= @payment_id %>. The payment has not been changed.
+</p>
+
+<p>
+  Please check with the bank whether the money was returned. If it was, undo the payment on the capital call's
+  Reconciliation tab or delete it from the remittance.
+</p>
+
+<p><%= link_to "Open the connection", @connection_url, class: "btn btn-outline-primary" %></p>
+
+Thank you.

@@ -1275,6 +1275,7 @@ DEPENDENCIES
   jbuilder
   json2table
   json_schemer
+  jwt (~> 2.10)
   langchainrb
   letter_opener
   libreconv

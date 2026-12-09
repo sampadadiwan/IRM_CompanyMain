@@ -2,7 +2,7 @@
 
 The Remittance Reconciliation Agent reconciles an uploaded bank statement (xlsx) against **one Capital Call's** outstanding remittances. It reads every deposit narration on the statement, works out which investor it belongs to, checks whether the amount and the sending account line up with what's expected, and sorts each deposit into one of five outcomes — from an unambiguous match it can record automatically, down to a deposit it can't place at all. It never allocates units or marks a remittance verified; it only proposes and, optionally, records payments for you to review — and, like any payment, each one it records or undoes marks that remittance as not verified.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Calls** tab → open the call → **Actions → Run Reconciliation** to upload a bank statement; results appear on the call's **Reconciliation** tab, and settings live under Company menu (house icon, top right) → [**Agents**](/support_agents) → **Remittance Reconciliation**. Needs update permission on the fund and the `capital_remittance_reconciliation_agent` entity flag.
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Calls** tab → open the call → **Actions → Run Reconciliation** to upload a bank statement; results appear on the call's **Reconciliation** tab, and settings live under Company menu (house icon, top right) → [**Agents**](/support_agents) → **Remittance Reconciliation**. Needs update permission on the fund and the `capital_remittance_reconciliation_agent` entity flag. A USD fund on the US site can instead connect its bank account in the **Bank feed** card at the top of the **Reconciliation** tab (company admins, with **Plaid** enabled for the firm) — see [Bank Feed](#10-bank-feed-plaid-us-funds).
 
 ## Table of Contents
 
@@ -15,7 +15,8 @@ The Remittance Reconciliation Agent reconciles an uploaded bank statement (xlsx)
 7. [Understanding the Report](#7-understanding-the-report)
 8. [Reviewing and Confirming Deposits](#8-reviewing-and-confirming-deposits)
 9. [Where It Can Fail](#9-where-it-can-fail)
-10. [Frequently Asked Questions](#frequently-asked-questions)
+10. [Bank Feed (Plaid, US funds)](#10-bank-feed-plaid-us-funds)
+11. [Frequently Asked Questions](#frequently-asked-questions)
 
 ---
 
@@ -113,7 +114,7 @@ The **Run Now** button on the agent's page does nothing useful — running it al
 
 1. Navigate to the **Capital Call's show page**.
 2. Open the **Actions** dropdown. If the feature and the agent are enabled for your entity and you have update rights on the fund, click **Run Reconciliation**.
-3. The modal asks for the **bank statement (xlsx)** — this is the only required upload.
+3. The modal asks for the **bank statement (xlsx)** — this is the only required upload. If the fund has a bank feed, the modal first asks for the **Deposits to match**: **Use the bank feed** (the default while the feed is working; nothing to upload) or **Upload a statement**. See [Bank Feed](#10-bank-feed-plaid-us-funds).
 4. Submit the run.
 
 Behind the scenes, the uploaded workbook is saved as a Document owned by the capital call (named "Bank Statement") before reconciliation actually starts. That order matters in your favor: the statement stays on file even if a later step fails or has to be retried.
@@ -123,6 +124,8 @@ Once submitted, a live step-by-step progress panel streams back: **Initialize �
 ## 5. Scheduling
 
 Not supported. Reconciliation is inherently tied to a one-off statement upload for one call, so there's no default schedule and no recurring-run option — you run it on demand each time a new statement covering this call's deposits arrives from the bank. A batch or scheduled run of this agent (from the Support Agents index, or an `AgentSchedule`) deliberately processes nothing, rather than guessing which call a statement belongs to.
+
+The one exception is a fund with a **bank feed**: each time the feed brings in new or changed deposits, the agent runs on its own for every open call of the fund, oldest call first. See [Bank Feed](#10-bank-feed-plaid-us-funds).
 
 ## 6. Where to Find the Output
 
@@ -173,9 +176,31 @@ None of these actions ever mark the underlying remittance as verified — each o
 - **A blank Notify email with "Email report after run" set to Yes.** The email step is simply skipped, with no error raised on that run — so a blank recipient field looks identical to everything working fine.
 - **"AI-assisted name matching" set to Yes has no effect yet.** This setting is reserved for a future phase and is currently read nowhere — don't expect it to change matching behavior today.
 
+## 10. Bank Feed (Plaid, US funds)
+
+A USD fund on the US site can connect its own bank account (the one investors wire capital to) through **Plaid**. CapHive then reads the account's incoming deposits by itself, and matches them to the fund's open calls with this same agent — no statement to upload. Plaid only **reads** the account; it never moves money.
+
+**Connecting.** On any call of the fund, open the **Reconciliation** tab. The **Bank feed** card sits above the results. A company admin clicks **Connect bank account**, signs in to the bank in Plaid's window, and picks the account(s) to share. Each fund connects its own account: a bank account already connected to another fund of the firm is refused, naming that fund. The card then shows **Connected**, the last read time and how many deposits have come in since the call's window start (the call date less 7 days). **Open connection** goes to the connection's page, with its **Sync now** button and **Activity** history.
+
+**What is read.** Only incoming, posted, USD deposits on the chosen accounts are kept. Outgoing payments, pending transactions, other currencies and other accounts are skipped, and the connection's Activity says how many of each. The first read looks back 90 days. After that CapHive reads whenever Plaid says there is something new, every 6 hours anyway, and on **Sync now**.
+
+**Matching.** After a read that brought new or changed deposits, the agent runs for every open call of the fund (a call with money still due), oldest first. It uses the same scoring, outcomes, auto-apply, report and email as an uploaded statement. Each row's second line reads **Bank feed · <bank> · ****<last four>**, and the results header says **Source: Bank feed · … (deposits since <date>)**. The report email is sent only when a run's rows differ from the last feed run's.
+
+**Running it yourself.** **Run Reconciliation** offers **Use the bank feed** (the default while the feed works) or **Upload a statement**. When the feed needs reconnecting, **Use the bank feed** is shown greyed out with "Bank feed stopped — reconnect first".
+
+**Feed and uploads together.** A payment recorded from the feed is never recorded twice by a re-run. If the same wire was already recorded from an uploaded statement (or the other way round), the new row is **Needs review** with "may already be recorded from the bank feed / an uploaded statement (payment #…) — confirm…", so you decide.
+
+**Keeping it running.** When the bank asks for a new sign-in, the card shows **Needs reconnecting** and the firm's company admins are emailed; **Reconnect** opens Plaid again. A week before the bank's permission ends, the card warns "Reconnect before <date> to keep the bank feed running" and admins are emailed. If Plaid later withdraws a deposit that was already recorded as a payment, the payment stays and admins are emailed to review it.
+
 ## Frequently Asked Questions
 
 ### Navigation and getting there
+
+**Where do I connect the fund's bank account (bank feed, Plaid)?**
+On any call of the fund, open the **Reconciliation** tab: the **Bank feed** card is above the results. A company admin clicks **Connect bank account**, signs in to the bank in Plaid's window and picks the accounts to share. It needs a USD fund on the US site, Integrations on for the firm and **Plaid** among the firm's enabled integrations.
+
+**Why don't I see the Bank feed card or the Connect bank account button?**
+The card lives on the call's **Reconciliation** tab, so it needs that tab (the agent enabled and update permission on the fund). **Connect bank account** shows only to the firm's company admins, and only when Plaid is enabled for the firm; otherwise the card says "Plaid · bank feed isn't enabled for your firm". A non-USD fund's card says bank feeds need a USD fund on the US site.
 
 **Where do I run the Remittance Reconciliation Agent?**
 From the capital call itself: Sidebar → [**Funds → Funds**](/funds), open the fund, click the **Calls** tab, open the call, then **Actions → Run Reconciliation**. There is no useful **Run Now** on the Agents page, because every run needs a bank statement for one call. See [Accessing and Running the Agent](#4-accessing-and-running-the-agent).
@@ -196,6 +221,18 @@ Both need update permission on the fund (the same right used to edit the call). 
 **Confirm**, **Confirm all Matched** and **Reassign** need the same update permission on the fund as running the agent. **Undo** also needs destroy permission on the fund, because it deletes a payment. Editing the agent's settings needs the **company_admin** role.
 
 ### Running and managing reconciliations
+
+**How do I run a reconciliation from the bank feed instead of uploading a statement?**
+Open the call, then **Actions → Run Reconciliation** (or **Run Reconciliation** on the **Reconciliation** tab). Under **Deposits to match** choose **Use the bank feed** and click **Run Reconciliation** — there is nothing to upload. The results header then reads **Source: Bank feed · … (deposits since <date>)**.
+
+**Do I have to run reconciliation myself when the fund has a bank feed?**
+No. Every time the feed brings in new or changed deposits, the agent runs on its own for each open call of the fund, oldest call first, with the same auto-apply and email settings as a manual run. You can still run it yourself at any time.
+
+**How do I reconnect the bank feed?**
+Click **Reconnect** in the **Bank feed** card on the call's **Reconciliation** tab and sign in to the bank again in Plaid's window. The button appears when the bank has asked for a new sign-in, or when the bank's permission ends within a week. Only company admins of the fund's firm can reconnect.
+
+**How do I read the bank feed now instead of waiting?**
+Click **Open connection** in the **Bank feed** card, then **Sync now** on the connection's page. The read and the matching that follows run in the background; the connection's **Activity** shows what was kept and skipped.
 
 **How do I run a reconciliation?**
 On the call page choose **Actions → Run Reconciliation**, read the **Run Remittance Reconciliation** summary, choose the file under **Bank Statement (xlsx)** and click **Run Reconciliation**. A progress panel then shows Initialize, Ingest Statement, Parse Narrations, Load Candidates, Score & Bucket, Apply Exact Matches, Email Report and Save Report.
@@ -226,6 +263,9 @@ No. Each run covers one capital call and one uploaded statement, so a fund with 
 
 ### Why use remittance reconciliation
 
+**Why connect the fund's bank account instead of uploading statements?**
+Deposits arrive by themselves, so calls are matched within hours of a wire landing instead of whenever someone downloads and uploads a statement. Plaid only reads the account and never moves money, and an upload still works side by side with the feed.
+
 **Why should I use the Remittance Reconciliation Agent?**
 Matching bank deposits to capital call remittances by hand means reading every narration, guessing the investor and typing payments one by one. The agent parses the whole statement, proposes the investor and remittance for each deposit with its reasoning, and records the payments you approve in bulk, so collections are updated in minutes instead of hours.
 
@@ -239,6 +279,18 @@ Fund operations and finance teams who receive bank statements during a capital c
 Nothing breaks, but you lose the source-of-funds check, the duplicate-reference protection across calls and the per-deposit reasoning, and payments are only as accurate as whoever keyed them in.
 
 ### What happens when I...
+
+**What happens when the bank feed brings in a deposit?**
+Incoming, posted USD deposits are kept for the fund; outgoing, pending, other-currency and other-account rows are skipped. The agent then runs for each open call: a Matched deposit with auto-apply on becomes a payment, the rest wait on the **Reconciliation** tab. The report email goes out only when the rows changed since the last feed run.
+
+**What happens when the same wire is on the bank feed and on a statement I upload?**
+It is never recorded twice. The second source's row is **Needs review** with "may already be recorded from the bank feed" (or "from an uploaded statement") and the payment number, so you can check it and confirm only if it really is a second wire.
+
+**What happens when the bank asks for a new sign-in or its permission is about to end?**
+When the bank refuses CapHive's access, reads stop, the card shows **Needs reconnecting** and the firm's company admins are emailed. A week before the bank's permission ends, the card warns "Reconnect before <date>…" and admins are emailed once. **Reconnect** fixes both and reads what was missed.
+
+**What happens when I disconnect the bank feed?**
+CapHive stops reading and removes its access at Plaid. Deposits already kept and payments already recorded stay. **Run Reconciliation** then offers only **Upload a statement**.
 
 **What happens when I click Run Reconciliation?**
 The workbook is saved as a document named "Bank Statement" on the capital call, a background job runs the steps, and a new report appears on the **Reconciliation** tab. If **Auto-apply exact matches** is Yes, payments are created for Matched deposits; otherwise nothing is recorded. You get an in-app alert when it finishes, and the summary email goes only to **Notify email**.
@@ -259,6 +311,18 @@ No duplicate payments are created: a bank reference already recorded on this cal
 No. Verification and unit allocation stay separate, manual steps on the call. Every payment the agent records leaves the remittance unverified until someone verifies it.
 
 ### Troubleshooting and edge cases
+
+**Why does Use the bank feed show greyed out with "Bank feed stopped — reconnect first"?**
+The fund's feed is not reading: it needs reconnecting, is paused, or Plaid is switched off for the firm. **Upload a statement** is selected instead. Reconnect from the **Bank feed** card, or ask CapHive support to enable Plaid for the firm.
+
+**A bank feed deposit was recorded as a payment and then disappeared from the bank. What now?**
+When Plaid withdraws a transaction that was already recorded, the payment stays and the firm's company admins are emailed with the payment number. Check it with the bank, and **Undo** the payment on the call's **Reconciliation** tab if the wire was reversed.
+
+**Can two funds share one bank account in the bank feed (Plaid)?**
+No. Each fund connects its own bank account, and an account already connected to another fund of the firm is refused with "Chase ****4521 is already connected to <fund>. Each bank account can feed one fund only." — even when it is shared together with other accounts. Connect only the fund's own account(s), or disconnect it from the other fund first.
+
+**Why does a bank feed deposit not show on this call?**
+A call only matches deposits dated on or after its call date less 7 days, and only incoming, posted USD deposits on the shared accounts are kept. A pending wire appears once it posts. The connection's **Activity** lists how many rows each read skipped and why.
 
 **I uploaded a statement but nothing happened / the run says it couldn't complete.**
 Check that the file attached before you submitted and that it is a genuine, non-empty xlsx workbook. A missing or unreadable workbook stops the run before scoring, and the email subject, if enabled, starts with `[RECON BLOCKED]`.

@@ -1,0 +1,2 @@
+# A simulated bank login starts empty: add transactions in the Simulators console (or in a feature's Given steps).
+records: []

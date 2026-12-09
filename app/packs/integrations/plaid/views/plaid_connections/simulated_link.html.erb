@@ -1,0 +1,56 @@
+<%# plaid-bank-feed H1, H3, E5, E6, E41, E42, X4 — CapHive's copy of Plaid Link for simulated bank feeds: pick a test bank and its
+    accounts, never a password. Same shape as the simulated consent page (integration_simulated_consent/show). %>
+<div class="container py-5" style="max-width: 560px;" id="plaid_simulated_link">
+  <div class="card shadow-sm border-0">
+    <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center">
+      <h5 class="mb-0 fw-bold"><i class="ti ti-building-bank me-2 text-primary"></i>Plaid · bank feed</h5>
+      <span class="badge bg-warning-subtle text-warning" id="simulated_consent_ribbon"
+            data-bs-toggle="tooltip" title="This is a CapHive simulation of Plaid's sign-in window. Nothing is sent to Plaid or to a bank.">Simulated</span>
+    </div>
+    <div class="card-body">
+      <% if @connection %>
+        <p class="mb-1">Sign in to <strong><%= @connection.external_account_name %></strong> again so CapHive can keep reading <%= @fund.name %>'s deposits.</p>
+        <p class="text-muted small">The same accounts stay connected. Nothing already read is lost.</p>
+      <% else %>
+        <p class="mb-1">CapHive would like to read the deposits on <strong><%= @fund.name %></strong>'s bank account.</p>
+        <p class="text-muted small">Read only: CapHive sees posted transactions on the accounts you choose, never your password, and can't move money.</p>
+      <% end %>
+      <%= form_with url: plaid_connections_path, method: :post, local: true, id: "plaid_simulated_link_form", data: { turbo: false } do |form| %>
+        <%= hidden_field_tag :simulated, 1 %>
+        <%= hidden_field_tag :capital_call_id, @capital_call&.id %>
+        <% if @connection %>
+          <%= hidden_field_tag :connection_id, @connection.id %>
+        <% else %>
+          <%= hidden_field_tag :fund_id, @fund.id %>
+          <div class="mb-3">
+            <div class="form-label">Bank</div>
+            <% @institutions.each_with_index do |(id, name), index| %>
+              <div class="form-check">
+                <%= radio_button_tag :institution_id, id, index.zero?, id: "plaid_simulated_bank_#{id}", class: "form-check-input" %>
+                <%= label_tag "plaid_simulated_bank_#{id}", name, class: "form-check-label" %>
+              </div>
+            <% end %>
+          </div>
+          <div class="mb-3">
+            <div class="form-label">Accounts to share</div>
+            <p class="text-muted small mb-2">Share only <%= @fund.name %>'s own account: an account another fund already reads is refused.</p>
+            <% @accounts.each do |mask, name, _subtype| %>
+              <div class="form-check">
+                <%= check_box_tag "account_ids[]", mask, mask == @default_mask, id: "plaid_simulated_account_#{mask}", class: "form-check-input" %>
+                <%= label_tag "plaid_simulated_account_#{mask}", "#{name} ****#{mask}", class: "form-check-label" %>
+                <%# E41 — an account another fund already reads (choosing it is refused on Approve) %>
+                <% if (owner_name = @accounts_taken[mask]) %>
+                  <span class="text-muted small" id="plaid_simulated_account_<%= mask %>_taken">· connected to <%= owner_name %></span>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+        <div class="d-flex justify-content-end gap-2">
+          <%= button_tag "Cancel", type: :submit, name: :cancelled, value: "1", class: "btn btn-outline-secondary", id: "plaid_simulated_cancel" %>
+          <%= button_tag "Approve", type: :submit, class: "btn btn-outline-primary", id: "plaid_simulated_approve" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

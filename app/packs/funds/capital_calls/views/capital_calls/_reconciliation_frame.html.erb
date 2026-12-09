@@ -12,6 +12,9 @@
       for the results, so a panel whose last update was missed never keeps spinning above them. %>
   <div id="progress_panel_new"></div>
 
+  <%# plaid-bank-feed ⑤ — the fund's bank feed (USD funds), when the Plaid connector is in the app %>
+  <%= render "plaid/bank_feed_card", capital_call: capital_call if defined?(PlaidProvider) %>
+
   <%# During a run the newest report row is the step report (no deposits yet), afterwards the results
       report. Only the results report has deposits, so look for the newest one carrying them. %>
   <% remit_report = SupportAgentReport.where(owner: capital_call, support_agent: reconciliation_agent).order(created_at: :desc).detect { |r| r.json_fields.key?("deposits") } %>

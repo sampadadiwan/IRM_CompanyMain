@@ -16,7 +16,7 @@ class IntegrationSimulatorSchema
   MAX_RECORDS = 5_000
   MAX_FIELDS_BYTES = 16.kilobytes
   ID_FORMATS = %w[slack_ts slack_channel slack_user salesforce_id hubspot_id guid graph_item google_drive_id box_id quickbooks_id
-                  zoho_id].freeze
+                  zoho_id plaid_id].freeze
 
   def self.for(key)
     @cache ||= {}
@@ -90,6 +90,8 @@ class IntegrationSimulatorSchema
     # QuickBooks Online: a small number per company; Zoho Books: a long number (accounting-connectors ②③)
     when "quickbooks_id" then (100 + SecureRandom.random_number(900_000)).to_s
     when "zoho_id" then (460_000_000_000_000 + SecureRandom.random_number(999_999_999)).to_s
+    # plaid-bank-feed — Plaid's transaction / account ids: 37 letters and digits
+    when "plaid_id" then SecureRandom.alphanumeric(37)
     else SecureRandom.uuid
     end
   end

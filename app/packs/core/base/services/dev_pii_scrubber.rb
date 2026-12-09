@@ -51,7 +51,9 @@ class DevPiiScrubber
     # Pulled CRM records (names, amounts, owners) waiting for review (salesforce-connector)
     "integration_review_items" => { "fields" => :empty_json },
     # Founders' email addresses on connect links (xero-connector)
-    "integration_connect_links" => { "email" => :empty }
+    "integration_connect_links" => { "email" => :empty },
+    # Bank feed deposits: the bank's narration carries investor names and account numbers (plaid-bank-feed, item 21)
+    "bank_feed_deposits" => { "description" => :empty, "counterparty_name" => :empty }
   }.freeze
 
   # Tables whose json_fields (custom fields) may hold identity numbers

@@ -1,0 +1,17 @@
+<%# plaid-bank-feed E20 — sent once per consent end date (PlaidFeedSync, IntegrationConnectionNotifier). %>
+Dear <%= @user&.first_name.presence || "User" %>,
+
+<p>
+  The bank's permission for CapHive to read <%= @entity.name %>'s bank feed "<%= @connection.name %>"
+  (<%= @connection.owner.try(:name) %>) ends on <%= l(@expires_on) %>. After that, new deposits stop arriving and
+  capital call payments are no longer matched automatically.
+</p>
+
+<p>
+  To keep it running, open the connection and click <strong>Reconnect</strong>, then sign in to the bank again in
+  Plaid's window before <%= l(@expires_on) %>. Nothing already read is lost.
+</p>
+
+<p><%= link_to "Open the connection", @connection_url, class: "btn btn-outline-primary" %></p>
+
+Thank you.

@@ -229,6 +229,12 @@ class IntegrationProvider
 
   # Connectors added by a form rather than a sign-in (webhook endpoints, Teams channels)
   def connect_by_form? = false
+  # plaid-bank-feed D2 — connectors whose sign-in is the vendor's own popup (Plaid Link) handled by their own controller,
+  # not the OAuth redirect; a simulated connection is made by simulated_form_grant (IntegrationSimulation)
+  def link_sign_in? = false
+  # Where a fund-owned connector is connected from (catalogue card and About page); Xero fund books' by default
+  def fund_connect_hint = "Connect from a fund's page: Financial statements › Ledger, once its ledger is on"
+  def fund_belongs_text = "Each fund (from its Ledger page)"
 
   # integration-instant-sync — the other system can tell CapHive to sync now (a Flow, workflow or Power Automate call)
   def push_sync? = false

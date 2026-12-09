@@ -9,6 +9,10 @@
 %>
 
 <% auto_apply = local_assigns[:support_agent]&.json_fields&.dig("auto_apply_exact").to_s.casecmp("yes").zero? %>
+<%# plaid-bank-feed ⑦ — a fund with a bank feed can run from its kept deposits (H10, default when it is reading) or from an
+    upload as before (H12); a stopped feed is offered disabled with the reason (E39); no feed = upload only (E40) %>
+<% feeds = BankFeedReconcile.feeds_for(capital_call.fund) %>
+<% feed_working = feeds.any?(&:working) %>
 
 <div class="modal fade" id="<%= modal_id %>" tabindex="-1" aria-labelledby="<%= modal_id %>Label" aria-hidden="true">
   <div class="modal-dialog modal-lg" role="document">
@@ -21,7 +25,7 @@
       </div>
 
       <%= form_with url: run_support_agents_path, method: :post, multipart: true,
-                    data: { controller: "modal-form", action: "turbo:submit-end->modal-form#close" } do |f| %>
+                    data: { controller: "modal-form remittance-source", action: "turbo:submit-end->modal-form#close" } do |f| %>
         <%= f.hidden_field :agent_type, value: "RemittanceReconciliationAgent" %>
         <%= f.hidden_field :target_type, value: "CapitalCall" %>
         <%= f.hidden_field :target_id,   value: capital_call.id %>
@@ -38,7 +42,7 @@
               <div>
                 <div class="action-summary__title">Every deposit narration is parsed and matched</div>
                 <div class="action-summary__desc">
-                  Each deposit row in the statement is read through a bank-specific parser to pull out
+                  Each deposit row <%= feeds.any? ? "— from the bank feed or the uploaded statement —" : "in the statement" %> is read through a bank-specific parser to pull out
                   the depositor's name and account number, then matched against the outstanding
                   remittances on <strong><%= capital_call.name %></strong> only — never against other calls.
                 </div>
@@ -66,7 +70,7 @@
                 <div class="action-summary__desc">
                   <% if auto_apply %>
                     Matched deposits (account number confirmed against KYC or the assigned virtual
-                    account) automatically create a payment. Re-running the same statement never
+                    account) automatically create a payment. Re-running the same <%= feeds.any? ? "deposits" : "statement" %> never
                     creates a duplicate.
                   <% else %>
                     Every match — including Matched — waits for you to confirm it manually. Turn
@@ -81,7 +85,7 @@
               <div>
                 <div class="action-summary__title">Runs in the background</div>
                 <div class="action-summary__desc">
-                  Depending on the size of the statement this can take anywhere from a few seconds to
+                  Depending on the number of deposits this can take anywhere from a few seconds to
                   a couple of minutes. Results appear in the Remittance Reconciliation panel on this
                   page once the run completes.
                 </div>
@@ -102,7 +106,32 @@
 
           <hr class="my-3">
 
-          <div class="mb-1">
+          <% if feeds.any? %>
+            <div class="mb-3" id="remittance_source_choice">
+              <div class="form-label fw-semibold">Deposits to match</div>
+              <div class="form-check">
+                <%= radio_button_tag :source, "bank_feed", feed_working, disabled: !feed_working, id: "remittance_source_bank_feed", class: "form-check-input",
+                      data: { remittance_source_target: "choice", action: "change->remittance-source#toggle" } %>
+                <label class="form-check-label" for="remittance_source_bank_feed">
+                  Use the bank feed
+                  <small class="text-muted d-block">
+                    <% if feed_working %>
+                      <%= feeds.select(&:working).map(&:label).join(", ") %>: deposits since <%= l(BankFeedDeposit.window_start(capital_call)) %> (the call date less <%= BankFeedDeposit::WINDOW_DAYS %> days). Nothing to upload.
+                    <% else %>
+                      Bank feed stopped — reconnect first (Reconciliation tab › Bank feed).
+                    <% end %>
+                  </small>
+                </label>
+              </div>
+              <div class="form-check">
+                <%= radio_button_tag :source, "upload", !feed_working, id: "remittance_source_upload", class: "form-check-input",
+                      data: { remittance_source_target: "choice", action: "change->remittance-source#toggle" } %>
+                <label class="form-check-label" for="remittance_source_upload">Upload a statement</label>
+              </div>
+            </div>
+          <% end %>
+
+          <div class="mb-1" data-remittance-source-target="upload">
             <label class="form-label fw-semibold" for="bank_statement_upload">
               Bank Statement (xlsx) <span class="text-danger">*</span>
             </label>
@@ -112,7 +141,7 @@
             </small>
             <%= f.file_field :bank_statement, id: "bank_statement_upload",
                              accept: ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                             class: "form-control", required: true %>
+                             class: "form-control", required: true, data: { remittance_source_target: "file" } %>
           </div>
         </div>
 

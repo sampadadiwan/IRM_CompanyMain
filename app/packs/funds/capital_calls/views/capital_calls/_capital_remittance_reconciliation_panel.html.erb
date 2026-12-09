@@ -76,6 +76,10 @@
       <% if last_run.present? %>
         <span class="text-muted">Last run <%= l(Time.zone.parse(last_run)) %></span>
       <% end %>
+      <%# plaid-bank-feed ⑦ — where this run's rows came from (bank feed and window, or an uploaded statement) %>
+      <span class="text-muted" id="reconciliation_source">
+        Source: <%= report.json_fields["source"] == "bank_feed" ? report.json_fields["source_label"] : "Uploaded statement" %>
+      </span>
       <% if pending_exact.any? %>
         <button type="button" id="confirm_all_exact_btn" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#confirm-all-exact-modal">
           <i class="ti ti-checks"></i> Confirm all Matched (<%= pending_exact.size %>)

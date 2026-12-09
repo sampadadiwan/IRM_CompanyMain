@@ -3,11 +3,12 @@
 <% provider = @provider %>
 <% firm_policy = policy(IntegrationConnection.new(entity_id: current_user.entity_id)) %>
 <% can_simulate = provider.simulatable? && !provider.coming_soon? && IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate? %>
-<% belongs = if provider.owner_types.include?("Fund") then "Each fund (from its Ledger page)"
+<% belongs = if provider.owner_types.include?("Fund") then provider.fund_belongs_text
              elsif provider.owner_types.include?("Investor") then "Each portfolio company (from its page)"
              else "Your firm"
              end %>
 <% connects = if provider.connect_by_form? then "A form: a name and an address"
+              elsif provider.link_sign_in? then "Signing in to your bank in #{provider.vendor_name}'s window" # plaid-bank-feed D2
               elsif provider.owner_types.include?("Investor") then "A connect link to the founder, or signing in to #{provider.label} yourself"
               else "Signing in to #{provider.label}"
               end %>

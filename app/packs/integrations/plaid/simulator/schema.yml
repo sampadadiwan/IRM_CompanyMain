@@ -1,0 +1,28 @@
+# Plaid's record rules for a simulated bank login (openspec/changes/plaid-bank-feed, LLD › Test Plumbing). The mock's bank
+# is "Chase" with six accounts (PlaidMockApi::ACCOUNTS), so each fund in a firm can have its own. Transactions use Plaid's sign: money
+# IN is negative. A transaction deleted in the console is "removed" on the next transactions/sync (E21, E22); an edited
+# one is "modified". The Item record (optional) shapes the login: consent expiry (E20), the refusal code a "refused" fault
+# answers with (E25), a page size (E15, E16) and a one-off pagination mutation (E15).
+record_types:
+  Transaction:
+    label: Transactions
+    id_format: plaid_id
+    display: [Date, Account, Amount, Description, Pending]
+    fields:
+      Account: { type: picklist, required: true, values: ["4521", "7788", "3306", "6142", "8850", "2297"], help: "The account's last four digits" }
+      Date: { type: date, required: true }
+      Amount: { type: decimal, required: true, help: "Plaid's sign: money in is negative (-250000.00)" }
+      Currency: { type: string, max_length: 3, help: "USD when blank" }
+      Description: { type: text, max_length: 1000, help: "The bank's description (original_description)" }
+      Counterparty: { type: string, max_length: 255, help: "Plaid's counterparty name, when Plaid knows one" }
+      Pending: { type: boolean }
+      PendingTransactionId: { type: string, max_length: 100, help: "For a posted transaction: the pending one it replaces" }
+  Item:
+    label: Bank login
+    id_format: guid
+    display: [ConsentExpiresAt, RefusalCode, PageSize]
+    fields:
+      ConsentExpiresAt: { type: datetime, help: "When the bank's consent ends (Plaid warns 7 days ahead)" }
+      RefusalCode: { type: string, max_length: 60, help: "The error code a 'refused' fault answers with (default ITEM_LOGIN_REQUIRED)" }
+      PageSize: { type: integer, help: "transactions/sync page size (default the client's count)" }
+      MutateOnPage: { type: integer, help: "Answer TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION once on this page" }

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
   create_table "access_rights", force: :cascade do |t|
     t.string "owner_type", null: false
     t.bigint "owner_id", null: false
@@ -828,6 +828,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130000) do
     t.index ["deleted_at"], name: "index_bank_detail_changes_on_deleted_at"
     t.index ["entity_id", "status"], name: "index_bank_detail_changes_on_entity_id_and_status"
     t.index ["investor_kyc_id", "status"], name: "index_bank_detail_changes_on_investor_kyc_id_and_status"
+  end
+
+  create_table "bank_feed_deposits", force: :cascade do |t|
+    t.bigint "entity_id", null: false
+    t.bigint "fund_id", null: false
+    t.bigint "integration_connection_id", null: false
+    t.string "transaction_id", limit: 100, null: false
+    t.string "account_id", limit: 100
+    t.string "account_mask", limit: 10
+    t.date "date", null: false
+    t.decimal "amount_cents", precision: 20, scale: 2, null: false
+    t.string "currency", limit: 5
+    t.string "description", limit: 1000
+    t.string "counterparty_name"
+    t.datetime "withdrawn_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entity_id"], name: "index_bank_feed_deposits_on_entity_id"
+    t.index ["fund_id", "date"], name: "index_bank_feed_deposits_on_fund_id_and_date"
+    t.index ["integration_connection_id", "transaction_id"], name: "idx_bank_feed_deposits_conn_txn", unique: true
   end
 
   create_table "blazer_audits", force: :cascade do |t|

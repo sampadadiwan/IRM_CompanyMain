@@ -47,6 +47,23 @@ class IntegrationMailer < ApplicationMailer
     send_mail(subject: "#{@count} won #{@connection.deal_word.pluralize(@count)} to review in #{@connection.provider_label}")
   end
 
+  # plaid-bank-feed E20 — the bank's consent to Plaid ends within 7 days: reconnect before then
+  def consent_expiring
+    setup_defaults
+    load_connection
+    @expires_on = Date.parse(params[:expires_on].to_s)
+    send_mail(subject: "Reconnect #{@connection.name} before #{I18n.l(@expires_on, format: :email, locale: :en)}")
+  end
+
+  # plaid-bank-feed E22 — the bank withdrew a deposit CapHive had already recorded as a payment
+  def deposit_withdrawn
+    setup_defaults
+    load_connection(tab: "activity")
+    @payment_id = params[:payment_id].to_i
+    @bank = @connection.settings_hash["institution_name"].presence || "The bank"
+    send_mail(subject: "#{@bank} withdrew a deposit already recorded as payment ##{@payment_id} — check it")
+  end
+
   # integration-entitlements H2 — a firm asks CapHive support to enable a connector (to support, not the firm)
   def enable_request
     @entity = Entity.find(params[:entity_id])

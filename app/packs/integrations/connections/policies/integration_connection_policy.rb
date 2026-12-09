@@ -199,6 +199,19 @@ class IntegrationConnectionPolicy < ApplicationPolicy
     connect? && record.is_a?(Fund) && record.entity_id == user.entity_id && XeroLedgerProvider.fund_books?(record)
   end
 
+  # plaid-bank-feed H1, E1, X1, X2, S1, S3 — connect a fund's bank feed: a company admin of the fund's firm, Integrations on,
+  # never while support is signed in as the admin, and only a USD fund (A3). Plaid's per-firm switch and the region's
+  # credentials are checked by the controller (they decide the message, not who may)
+  def connect_bank_feed?
+    connect? && record.is_a?(Fund) && record.entity_id == user.entity_id && PlaidProvider.fund_owner?(record)
+  end
+
+  # plaid-bank-feed H3, E20 — sign in to the bank again: when it is broken, or (Plaid's update mode) before the bank's
+  # consent ends, so the feed never stops
+  def reconnect_bank_feed?
+    connect? && own_record? && record.provider == "plaid" && (record.reconnectable? || PlaidProvider.consent_ending?(record))
+  end
+
   # X6 — Error case: no new grants while support is signed in as the user
   def connect?
     connections? && user.support_user_id.blank?

@@ -93,6 +93,12 @@ resources :integration_organisation_choices, only: %i[show create], path: "integ
 post "integrations/push/:id", to: "integration_push#create", as: :integration_push, constraints: { id: /\d{1,20}/ }
 
 # accounting-connectors ④ — Tally: connected by naming the company in Tally; the books arrive as Tally's uploaded export
+# plaid-bank-feed ① — a fund's bank feed: Link token, the simulated Link page, connect / reconnect; ③ Plaid's signed messages
+post "integrations/plaid/link_token", to: "plaid_connections#link_token", as: :plaid_link_token
+get "integrations/plaid/simulated_link", to: "plaid_connections#simulated_link", as: :plaid_simulated_link
+post "integrations/plaid", to: "plaid_connections#create", as: :plaid_connections
+post "integrations/plaid/webhook", to: "plaid_webhooks#create", as: :plaid_webhook
+
 resources :tally_connections, only: :create, path: "integrations/tally" do
   member do
     post :upload

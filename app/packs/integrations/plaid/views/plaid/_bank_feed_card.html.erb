@@ -1,0 +1,108 @@
+<%# plaid-bank-feed ⑤ (H1, H5, E1, E20, E31, X3) — a USD fund's bank feed, on the call's Reconciliation tab: its connection
+    (bank, accounts, health, last read, deposits waiting) or the ways to connect one. Same shape as the Xero fund card.
+    Every action is re-checked at the endpoint (PlaidConnectionsController, IntegrationConnectionPolicy).
+    Locals: capital_call %>
+<% fund = capital_call.fund %>
+<% if PlaidProvider.fund_owner?(fund) %>
+  <% conn_policy = IntegrationConnectionPolicy.new(current_user, fund) %>
+  <% connection = IntegrationConnection.where(entity_id: fund.entity_id, provider: "plaid", owner: fund).not_disconnected.order(:id).last %>
+  <% provider = IntegrationProviders.fetch("plaid") %>
+  <% can_simulate = IntegrationSimulatorPolicy.new(current_user, current_user.entity).simulate? %>
+  <% if connection || conn_policy.connections? %>
+    <div class="card shadow-sm mb-3" id="bank_feed_card">
+      <div class="card-body d-md-flex align-items-center justify-content-between gap-3">
+        <div>
+          <h5 class="mb-1"><i class="ti ti-building-bank me-1 text-primary"></i> Bank feed
+            <i class="ti ti-info-circle text-muted fs-6" data-bs-toggle="tooltip"
+               title="The fund's own bank account, read through Plaid. New deposits are matched to this fund's open capital calls as they arrive: an exact match (amount and the investor's bank account number) is recorded as a payment, anything else waits on this tab for review."></i>
+          </h5>
+          <% if connection %>
+            <% settings = connection.settings_hash %>
+            <div class="small text-muted" id="bank_feed_status">
+              Connected to <strong><%= connection.external_account_name %></strong> · <%= integration_health_badge(connection) %>
+              <% if settings["last_read_at"].present? %>
+                · Last read <%= l(Time.zone.parse(settings["last_read_at"])) %>
+              <% else %>
+                · Reading the last 90 days
+              <% end %>
+              <% deposit_count = BankFeedDeposit.live.where(integration_connection_id: connection.id, fund_id: fund.id).where(date: BankFeedDeposit.window_start(capital_call)..).count %>
+              · <span id="bank_feed_deposit_count"><%= deposit_count %></span>
+              <%= "deposit".pluralize(deposit_count) %> since <%= l(BankFeedDeposit.window_start(capital_call)) %>
+              <%= integration_simulated_badge(connection) %>
+            </div>
+            <% unless connection.provider_enabled? %>
+              <%# E24 — the firm's Plaid switch was turned off: nothing is read, settings are kept %>
+              <div class="small text-warning mt-1" id="bank_feed_switched_off">
+                <i class="ti ti-alert-triangle"></i> Plaid · bank feed is switched off for your firm. Deposits aren't read until it's on again; the connection and its settings are kept.
+              </div>
+            <% end %>
+            <% if settings["agent_missing"] %>
+              <div class="small text-warning mt-1" id="bank_feed_agent_missing">
+                <i class="ti ti-alert-triangle"></i> <%= BankFeedReconcile::AGENT_MISSING %>
+              </div>
+            <% end %>
+            <% if PlaidProvider.consent_ending?(connection) %>
+              <% expires_at = Time.zone.parse(settings["consent_expires_at"]) %>
+              <div class="small text-warning mt-1" id="bank_feed_consent">
+                <i class="ti ti-alert-triangle"></i> Reconnect before <%= l(expires_at.to_date) %> to keep the bank feed running: the bank's permission ends then.
+              </div>
+            <% end %>
+          <% else %>
+            <div class="small text-muted">Not connected. Connect the fund's bank account through Plaid and deposits are matched to this call as they land — no statement to upload.</div>
+          <% end %>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3 mt-md-0">
+          <% if connection %>
+            <%# H3, E20 — broken, or the bank's consent ends within 7 days (Plaid's update mode) %>
+            <% if (connection.reconnectable? || PlaidProvider.consent_ending?(connection)) &&
+                  (connection.simulated? ? can_simulate : IntegrationConnectionPolicy.new(current_user, connection).reconnect_bank_feed?) %>
+              <% if connection.simulated? %>
+                <%= link_to plaid_simulated_link_path(connection_id: connection.id, capital_call_id: capital_call.id),
+                      class: "btn btn-outline-primary btn-sm", id: "bank_feed_reconnect", data: { turbo: false } do %>
+                  <i class="ti ti-refresh"></i> Reconnect
+                <% end %>
+              <% else %>
+                <%= button_tag type: :button, class: "btn btn-outline-primary btn-sm", id: "bank_feed_reconnect",
+                      data: { controller: "plaid-link", action: "plaid-link#open",
+                              plaid_link_token_url_value: plaid_link_token_path(connection_id: connection.id),
+                              plaid_link_create_url_value: plaid_connections_path(connection_id: connection.id, capital_call_id: capital_call.id) } do %>
+                  <i class="ti ti-refresh"></i> Reconnect
+                <% end %>
+              <% end %>
+            <% end %>
+            <%= link_to integration_connection_path(connection), class: "btn btn-outline-primary btn-sm", id: "bank_feed_open", data: { turbo: false } do %>
+              <i class="ti ti-external-link"></i> Open connection
+            <% end %>
+          <% else %>
+            <% if !IntegrationProviders.enabled?(current_user.entity, provider) %>
+              <%# integration-entitlements H1 — the firm hasn't been given Plaid %>
+              <span class="small text-muted align-self-center" id="bank_feed_not_enabled">
+                Plaid · bank feed isn't enabled for your firm — <%= link_to "ask to enable it", integration_connections_path, data: { turbo: false } %>.</span>
+            <% elsif IntegrationProviders.connectable?(provider) && conn_policy.connect_bank_feed? %>
+              <%= button_tag type: :button, class: "btn btn-outline-primary btn-sm", id: "bank_feed_connect",
+                    data: { controller: "plaid-link", action: "plaid-link#open",
+                            plaid_link_token_url_value: plaid_link_token_path(fund_id: fund.id),
+                            plaid_link_create_url_value: plaid_connections_path(fund_id: fund.id, capital_call_id: capital_call.id) } do %>
+                <i class="ti ti-plug"></i> Connect bank account
+              <% end %>
+            <% end %>
+            <% if can_simulate %>
+              <%= link_to plaid_simulated_link_path(fund_id: fund.id, capital_call_id: capital_call.id),
+                    class: "btn btn-outline-primary btn-sm", id: "bank_feed_simulate", data: { turbo: false } do %>
+                <i class="ti ti-flask"></i> Try a simulated bank
+              <% end %>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+    </div>
+  <% end %>
+<% elsif IntegrationConnectionPolicy.new(current_user, fund).connections? && IntegrationProviders.enabled?(current_user.entity, IntegrationProviders.fetch("plaid")) %>
+  <%# E1, A3 — a non-USD fund: say why there is no bank feed rather than leave the admin looking for it %>
+  <div class="card shadow-sm mb-3" id="bank_feed_card">
+    <div class="card-body">
+      <h5 class="mb-1"><i class="ti ti-building-bank me-1 text-primary"></i> Bank feed</h5>
+      <div class="small text-muted" id="bank_feed_not_usd">Bank feeds need a USD fund on the US site. <%= fund.name %> is in <%= fund.currency %>: upload a bank statement with Actions › Run Reconciliation instead.</div>
+    </div>
+  </div>
+<% end %>
