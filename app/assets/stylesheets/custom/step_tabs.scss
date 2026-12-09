@@ -1,5 +1,5 @@
 // StepPills variant: :tabs — the KYC form wizard's step row (icon over label, current step underlined).
-// Not clickable: the wizard moves with Next/Back, so the tabs only show where the user is.
+// Completed (green) tabs are clickable to go back; upcoming ones are not (the wizard validates each step on Next).
 .step-tabs {
   // Space between steps; each step has its own underline segment, so the gaps show as breaks in the line
   ol { gap: 0.35rem; }
@@ -27,6 +27,7 @@
   // Done steps: theme green, with a green underline so the segments show progress up to the current step.
   // (--bs-success-text-emphasis renders near-grey in this theme, so it didn't read as done.)
   .step-tab-done {
+    cursor: pointer;
     color: var(--bs-success);
     border-bottom-color: var(--bs-success);
   }

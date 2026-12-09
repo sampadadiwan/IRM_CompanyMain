@@ -62,6 +62,13 @@ export default class extends Controller {
         // Back navigation is not validated — the step being left already passed validation to get here.
         // Keep focus in the field on mousedown: blurring it would run its blur validation, and the error
         // message that inserts can shift Back out from under the pointer before the click lands.
+        // Server-rendered step tabs (KYC form): a step already completed can be clicked to go back to it
+        $(this.element).off("click.stepTabs").on("click.stepTabs", "nav[data-step-tabs-static] .step-tab-done", function () {
+            const step = $(this).attr("data-step");
+            const link = $('div.setup-panel div a[href="#step-' + step + '"]');
+            if (link.length && !link.hasClass('disabled')) link.trigger('click');
+        });
+
         allPrevBtn.off("mousedown").on("mousedown", (e) => e.preventDefault());
         allPrevBtn.off("click").on("click", function () {
             console.log("WizardController: prevBtn clicked");

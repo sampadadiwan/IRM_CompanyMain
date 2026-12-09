@@ -171,7 +171,8 @@ class InvestorKycsController < ApplicationController
     # keep the old type's custom fields on the form, so put the KYC on the new type's Default form instead.
     # A switch from a link without a form type gets that Default form too. nil when there is no clear Default:
     # setup_custom_fields below then looks one up, as for any link without a form type
-    needs_default_form = other_kyc_type_form_type?(@investor_kyc) || (params[:kyc_type].present? && @investor_kyc.form_type.nil?)
+    switched = params[:kyc_type].present?
+    needs_default_form = stale_kyc_form_type?(@investor_kyc, switched:) || (switched && @investor_kyc.form_type.nil?)
     @investor_kyc.form_type = default_kyc_form_type(@investor_kyc) if needs_default_form
     # A form picked in the KYC's Form select (staff only) wins over both
     apply_chosen_form_type(@investor_kyc)
@@ -260,13 +261,15 @@ class InvestorKycsController < ApplicationController
         # when switching from individual to non individual the kyc form custom fields dont work properly as the custom fields have the initial kyc type_custom_field and the js cannot update it as it looks for the updated custom field.
         # explaination of becomes - https://nts.strzibny.name/rails-activerecord-becomes/
         @investor_kyc.kyc_type = params[:kyc_type]
+        # A real switch, not a reload that still carries the same ?kyc_type= (e.g. after picking a form)
+        type_switched = @investor_kyc.kyc_type_changed?
         @investor_kyc.type = @investor_kyc.type_from_kyc_type
         @investor_kyc = @investor_kyc.becomes(@investor_kyc.type.constantize)
         # The custom fields come from the form type, and a form type belongs to one KYC type. Keeping the old
         # type's form type left its custom fields on the form after the switch, so move the KYC to the new type's
         # Default form (when that is nil, the save's setup_form_type picks one, see WithCustomField).
         # Values already entered stay in json_fields, so switching back shows them again.
-        @investor_kyc.form_type = default_kyc_form_type(@investor_kyc) if other_kyc_type_form_type?(@investor_kyc)
+        @investor_kyc.form_type = default_kyc_form_type(@investor_kyc) if stale_kyc_form_type?(@investor_kyc, switched: type_switched)
         @investor_kyc.save(validate: false)
       end
     end
@@ -1087,16 +1090,18 @@ class InvestorKycsController < ApplicationController
                                                                "at" => Time.current.to_i })
   end
 
-  # E4: browser Back usually re-fetches the new-KYC page, which would hand out a fresh token. So a new lookup
-  # form for an investor whose KYC this session started in the last LOOKUP_CONTINUE_WITHIN (and is not yet
-  # submitted) carries that KYC's token, and the form says so with a "Start a separate KYC instead" link
-  # (fresh=1). Returns [token, continuing_kyc or nil].
-  # True when the KYC's form type is the one for the other KYC type (an IndividualKyc form type on a
-  # NonIndividualKyc, or the reverse) - left over from before a KYC Type switch, its custom fields are not this
-  # type's. A generic "InvestorKyc" form type serves both types, so it is never treated as the other type's.
-  def other_kyc_type_form_type?(investor_kyc)
+  # True when the KYC's form type is not this KYC type's, so its custom fields should not stay on the form:
+  #  - the other type's form type (an IndividualKyc one on a NonIndividualKyc, or the reverse): always
+  #  - a generic "InvestorKyc" one: only on a KYC Type switch (switched:), and only when the firm has a form
+  #    type for the new type. Generic form types date from before the Individual / Non Individual split - new
+  #    KYCs never get one (setup_form_type looks up the class name) - so a switch moves the KYC to its new
+  #    type's form; with none for that type it keeps the generic one rather than lose all its custom fields.
+  #    Opening an older KYC without switching leaves it on its generic form.
+  def stale_kyc_form_type?(investor_kyc, switched:)
     name = investor_kyc.form_type&.name
-    %w[IndividualKyc NonIndividualKyc].include?(name) && name != investor_kyc.type
+    return name != investor_kyc.type if %w[IndividualKyc NonIndividualKyc].include?(name)
+
+    switched && name == "InvestorKyc" && investor_kyc.entity.form_types.exists?(name: investor_kyc.type)
   end
 
   # The form type a KYC of its type gets when none is chosen: the only one, or the one tagged Default - what a
@@ -1105,14 +1110,11 @@ class InvestorKycsController < ApplicationController
     FormType.for_blank_tag(investor_kyc.entity.form_types.where(name: investor_kyc.type))
   end
 
-  # The Form select's options: the firm's form types for this KYC's type, plus its current form type when that is
-  # a generic "InvestorKyc" one (serves both types; KYCs on dev data use them), so the select always shows the form
-  # the KYC is really on. The view shows the select only when there are two or more.
+  # The Form select's options: the firm's form types for this KYC's type only. A generic "InvestorKyc" form type
+  # (from before the Individual / Non Individual split) is never offered - a KYC still on one sees a
+  # placeholder instead (_form.html.erb), which then shows the select even when there is just one to pick.
   def kyc_form_type_choices(investor_kyc)
-    choices = investor_kyc.entity.form_types.where(name: investor_kyc.type).order(:id).to_a
-    current = investor_kyc.form_type
-    choices.unshift(current) if current&.name == "InvestorKyc"
-    choices
+    investor_kyc.entity.form_types.where(name: investor_kyc.type).order(:id).to_a
   end
   helper_method :kyc_form_type_choices
 
@@ -1127,6 +1129,10 @@ class InvestorKycsController < ApplicationController
     investor_kyc.form_type = chosen if chosen
   end
 
+  # E4: browser Back usually re-fetches the new-KYC page, which would hand out a fresh token. So a new lookup
+  # form for an investor whose KYC this session started in the last LOOKUP_CONTINUE_WITHIN (and is not yet
+  # submitted) carries that KYC's token, and the form says so with a "Start a separate KYC instead" link
+  # (fresh=1). Returns [token, continuing_kyc or nil].
   def new_kyc_lookup(investor_kyc)
     @new_kyc_lookup ||= if lookup_token
                           [lookup_token, nil] # the same form re-rendered after an input error

@@ -155,18 +155,28 @@
               </div>
 
               <%# Form: which of the firm's form types (and so which custom fields) this KYC uses. Staff only
-                  (InvestorKycPolicy#change_form_type?) and only when there is a choice. A generic InvestorKyc form
-                  type serves both KYC types, so its label says so. The select is a form field: Save stores it %>
+                  (InvestorKycPolicy#change_form_type?). The select is a form field: Save stores it.
+                  A KYC whose form is not one of them - an older generic InvestorKyc form from before the Individual /
+                  Non Individual split, or none - gets a greyed-out first entry naming that. A disabled option is not
+                  submitted, so Save leaves the KYC on its form until a real one is picked (else the browser would
+                  preselect the first form and Save would quietly move the KYC to it) %>
               <%# current_user guard: a magic-link visitor may have none, and the policy refuses a nil user by raising %>
               <% form_type_choices = current_user.present? && policy(investor_kyc).change_form_type? ? kyc_form_type_choices(investor_kyc) : [] %>
-              <% if form_type_choices.size > 1 %>
+              <% on_listed_form = form_type_choices.any? { |form_type| form_type.id == investor_kyc.form_type_id } %>
+              <%# Shown with two or more forms, or with one when the KYC is not on it yet (an older KYC on the generic form:
+                  the select is how it moves to its type's form) %>
+              <% if form_type_choices.size > 1 || (form_type_choices.any? && !on_listed_form) %>
+                <%
+                  form_type_options = form_type_choices.map { |form_type| [form_type.tag.presence || FormType::DEFAULT_TAG, form_type.id] }
+                  unless on_listed_form
+                    placeholder = investor_kyc.form_type&.name == "InvestorKyc" ? "Older shared form (current)" : "Choose a form"
+                    form_type_options.unshift([placeholder, ""])
+                  end
+                %>
                 <div class="form-group">
                   <%= form.label :form_type_id, "Form" %>
                   <%= form.select :form_type_id,
-                        form_type_choices.map { |form_type|
-                          label = form_type.tag.presence || FormType::DEFAULT_TAG
-                          [form_type.name == "InvestorKyc" ? "#{label} (all KYC types)" : label, form_type.id]
-                        },
+                        options_for_select(form_type_options, selected: on_listed_form ? investor_kyc.form_type_id : "", disabled: ""),
                         {}, class: "form-control", id: "kyc_form_type", data: { action: "change->investor-kycs#form_type_changed" } %>
                   <small class="form-text text-muted">Each form asks for different extra fields. Changing it reloads the page; anything typed on this page and not yet saved is lost.</small>
                 </div>
@@ -326,6 +336,7 @@
           <% end %>
 
           <div class="form-group">
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
             <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %></button>
             <% if show_investor_btns %>
                 <%= form.button "Save Draft",
@@ -394,6 +405,7 @@
 
 
           <div class="form-group d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
             <%# Show "Next" if there are extra dynamic steps or a regulatory step after this %>
             <% if extra_step_numbers.any? || show_regulatory_step %>
               <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %></button>
@@ -430,6 +442,7 @@
           <%= custom_form_fields(investor_kyc, form, step: step_num, required: is_investor) %>
 
           <div class="form-group d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
             <%# Show "Next" unless this is the last extra step with no regulatory step following %>
             <% if !is_last_extra || show_regulatory_step %>
               <button class="btn btn-outline-primary nextBtn btn-lg pull-right" type="button"><%= t_common(:next) %></button>
@@ -472,6 +485,7 @@
           <% end %>
 
           <div class="form-group d-flex gap-2 flex-wrap">
+            <button class="btn btn-outline-secondary prevBtn btn-lg" type="button"><i class="ti ti-arrow-left me-1"></i>Back</button>
             <% if show_investor_btns %>
               <%= form.button "Save Draft",
                 type: "button",
