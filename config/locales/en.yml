@@ -48,6 +48,9 @@ en:
     update: Access was updated
   activerecord:
     attributes:
+      # distribution-payout-files X27 — "Reason is too short (minimum is 10 characters)"
+      payout_batch:
+        cancel_reason: Reason
       fund_unit_setting:
         name: Class / Series / Unit Type
       investor_kyc:

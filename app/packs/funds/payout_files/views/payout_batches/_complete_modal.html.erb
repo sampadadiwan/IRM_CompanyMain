@@ -1,0 +1,13 @@
+<%# [P3] Mark Completed popup (mocks/payout-files-tab.html 3c): every payment not yet completed, ticked; untick any
+    the bank returned. Worked examples H25, H26, E83, E85 — business-rules.md § 8 %>
+<div class="modal fade" id="payoutCompleteModal" tabindex="-1" aria-labelledby="payoutCompleteModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="payoutCompleteModalLabel"><i class="ti ti-checks me-1"></i>Mark <%= batch %> payments completed</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= render "payout_batches/complete_form", batch: %>
+    </div>
+  </div>
+</div>

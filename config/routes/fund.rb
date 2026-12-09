@@ -255,6 +255,9 @@ end
 # distribution-payout-files ⑥ ⑦ — one batch, its stored file, cancel and mark completed
 resources :payout_batches, only: %i[show] do
   get :download, on: :member
+  # [P3] H21 cancel with a reason; H25 mark the ticked payments completed (in a job)
+  patch :cancel, on: :member
+  patch :complete, on: :member
 end
 
 resources :capital_remittances do

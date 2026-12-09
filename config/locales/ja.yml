@@ -26,6 +26,9 @@ ja:
     update: アクセス権が更新されました
   activerecord:
     attributes:
+      # distribution-payout-files X27 — "Reason is too short (minimum is 10 characters)"
+      payout_batch:
+        cancel_reason: 理由
       fund_unit_setting:
         name: クラス / シリーズ / ユニットタイプ
       investor_kyc:

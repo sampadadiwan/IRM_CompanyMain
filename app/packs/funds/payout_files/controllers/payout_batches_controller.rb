@@ -6,7 +6,7 @@
 # Worked examples H11, H17–H20, H22, H23, E42, E62, E64, E65, E82, X22–X26, X30, X31, X33, X34 — business-rules.md
 class PayoutBatchesController < ApplicationController
   before_action :set_capital_distribution, only: %i[index new create]
-  before_action :set_payout_batch, only: %i[show download]
+  before_action :set_payout_batch, only: %i[show download cancel complete]
 
   # H23, E79 — the tab: newest batch first, with "n of m completed" from one grouped query
   def index
@@ -55,11 +55,47 @@ class PayoutBatchesController < ApplicationController
 
   # H17, E64, E80 — one batch: who, when, the file name, and each payment as it was written
   def show
-    @items = @payout_batch.payout_batch_items.order(:id).to_a
-    # E64, E67 — the payments as they stand now (completed or deleted), in one query of the needed columns
-    @payments = CapitalDistributionPayment.where(id: @items.map(&:capital_distribution_payment_id))
-                                          .select(:id, :completed, :payment_date).index_by(&:id)
+    load_items
     render layout: false
+  end
+
+  # PATCH /payout_batches/:id/cancel — [P3] H21, E69; X27 re-shows the popup's form with the error; X28, X29 are
+  # refused by the policy. Only the card is redrawn: the popup closes itself (payout-modal-form), so its backdrop goes.
+  def cancel
+    load_items
+    if @payout_batch.cancel!(by: current_user, reason: params.dig(:payout_batch, :cancel_reason))
+      render turbo_stream: turbo_stream.replace("payout_batch_card", partial: "payout_batches/batch_card",
+                                                                     locals: { batch: @payout_batch, notice: "#{@payout_batch} cancelled — its unpaid payments can go in a new file" })
+    else
+      # X27 — the popup keeps what was typed, with the error
+      render turbo_stream: turbo_stream.replace("payout_cancel_form", partial: "payout_batches/cancel_form",
+                                                                      locals: { batch: @payout_batch, reason: params.dig(:payout_batch, :cancel_reason) }),
+             status: :unprocessable_content
+    end
+  end
+
+  # PATCH /payout_batches/:id/complete — [P3] H25, H26: the ticked payments are completed in PayoutBatchCompleteJob
+  # (a batch can hold thousands); X35 is refused by the policy
+  def complete
+    held = @payout_batch.payout_batch_items.pluck(:capital_distribution_payment_id)
+    # Only a flat list of ids; anything else (a crafted hash) is no ids at all
+    ids = Array(params.permit(payment_ids: [])[:payment_ids]).map(&:to_i) & held
+    # E93 — nothing ticked (the button is disabled then; a crafted request lands here)
+    if ids.empty?
+      @payout_batch.errors.add(:base, "Tick at least one payment")
+      load_items
+      return render turbo_stream: turbo_stream.replace("payout_complete_form", partial: "payout_batches/complete_form",
+                                                                               locals: { batch: @payout_batch }),
+                    status: :unprocessable_content
+    end
+
+    PayoutBatchCompleteJob.perform_later(@payout_batch.id, ids, current_user.id)
+    load_items
+    notice = "Marking #{ids.size} #{'payment'.pluralize(ids.size)} completed… You'll get a message when it's done; refresh to see them."
+    # E97 — the card's Mark Completed and Cancel Batch stay hidden until a refresh, so neither popup is used with the
+    # payments as they were before the job
+    render turbo_stream: turbo_stream.replace("payout_batch_card", partial: "payout_batches/batch_card",
+                                                                   locals: { batch: @payout_batch.reload, notice:, completing: true })
   end
 
   # H20, E65, E70 — the stored file, byte for byte, recorded as an export each time
@@ -71,6 +107,14 @@ class PayoutBatchesController < ApplicationController
   end
 
   private
+
+  # E64, E67 — the items as written, and the payments as they stand now (completed or deleted), in one query of the
+  # needed columns
+  def load_items
+    @items = @payout_batch.payout_batch_items.order(:id).to_a
+    @payments = CapitalDistributionPayment.where(id: @items.map(&:capital_distribution_payment_id))
+                                          .select(:id, :completed, :payment_date).index_by(&:id)
+  end
 
   # X30, X31 — the distribution through the user's own scope, so another firm's is never found
   def set_capital_distribution

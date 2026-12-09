@@ -63,17 +63,17 @@
 
 ## 4. Cancel and mark completed
 
-- [ ] 4.1 `PayoutBatch#cancel!` with `with_lock`, reason 10–500, open-only (H21, E69, E70, X27–X29); `PayoutBatchesController#cancel` + `cancel.turbo_stream.erb` + `_cancel_modal`. Verify: on the dev server, cancelling updates only the batch row.
-- [ ] 4.2 `PayoutBatchCompleteJob` (re-authorizes; `find_each` with the `payments_completed` includes; `payment_date = effective_date`; `CapitalDistributionPaymentUpdate`; `journey_progress!`; bell) (H25, H26, E83–E87, X35, X36). Verify: running the job twice in a runner completes each payment once.
-- [ ] 4.3 `PayoutBatchesController#complete` + `complete.turbo_stream.erb` + `_complete_modal` (all ticked, payment-date card). Copy [mocks/payout-files-tab.html](mocks/payout-files-tab.html). Verify: on the dev server, the flash shows "Marking 2 payments completed…" and the batch shows "2 of 3 completed" after refresh.
-- [ ] 4.4 Write `features/funds/payout_files/payout_batches.feature` (F5: H21, H25, H26, E69, E70, E75, E83–E87, X27–X29, X35); add F6 row X36.
-- [ ] 4.5 UI review: the Cancel and Mark Completed popups and the updated row beside the mocks.
-- [ ] 4.6 N+1 check: F5 under `PROSOPITE=1`.
-- [ ] 4.7 Run F1–F6 green before phase 5.
+- [x] 4.1 `PayoutBatch#cancel!` with `with_lock`, reason 10–500, open-only (H21, E69, E70, X27–X29); `PayoutBatchesController#cancel` + `cancel.turbo_stream.erb` + `_cancel_modal`. Verify: on the dev server, cancelling updates only the batch row.
+- [x] 4.2 `PayoutBatchCompleteJob` (re-authorizes; `find_each` with the `payments_completed` includes; `payment_date = effective_date`; `CapitalDistributionPaymentUpdate`; `journey_progress!`; bell) (H25, H26, E83–E87, X35, X36). Verify: running the job twice in a runner completes each payment once.
+- [x] 4.3 `PayoutBatchesController#complete` + `complete.turbo_stream.erb` + `_complete_modal` (all ticked, payment-date card). Copy [mocks/payout-files-tab.html](mocks/payout-files-tab.html). Verify: on the dev server, the flash shows "Marking 2 payments completed…" and the batch shows "2 of 3 completed" after refresh.
+- [x] 4.4 Write `features/funds/payout_files/payout_batches.feature` (F5: H21, H25, H26, E69, E70, E75, E83–E87, X27–X29, X35); add F6 row X36.
+- [x] 4.5 UI review: the Cancel and Mark Completed popups and the updated row beside the mocks.
+- [x] 4.6 N+1 check: F5 under `PROSOPITE=1`.
+- [x] 4.7 Run F1–F6 green before phase 5.
 
 ## 5. Whole-change checks
 
-- [ ] 5.1 Coverage: every H/E/X ID in business-rules.md (H1–H26, E1–E92, X1–X40) has exactly one `# <ID> —` scenario in features/, and every such comment has a row. Script the diff and paste the result in the PR.
+- [ ] 5.1 Coverage: every H/E/X ID in business-rules.md (H1–H26, E1–E97, X1–X40) has exactly one `# <ID> —` scenario in features/, and every such comment has a row. Script the diff and paste the result in the PR.
 - [ ] 5.2 Security checklist: each of the 24 rows in design.md's Security table is implemented as written and its test is green (or its `N/A — <reason>` still holds); `bundle exec brakeman -q` and `bundle exec bundler-audit` are clean for the change (docs/security/feature_security_checklist.md).
 - [ ] 5.3 Run `bundle exec rubocop` on changed files (including `IRM/RelationBlankPresent`) and run the new DISTINCT/GROUP queries once against dev MySQL (port 33066 copy).
 - [ ] 5.4 Docs: user guide `docs/user_guides/…/payout_files.md` with FAQ (per the user-guide-faqs skill), mermaid diagrams, mapped in `USER_GUIDE_MAPPING`. Verify: `UserGuideLint` passes.

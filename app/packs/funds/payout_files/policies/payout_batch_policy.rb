@@ -46,9 +46,9 @@ class PayoutBatchPolicy < FundBasePolicy
     show? && record.persisted? && record.open? && !record.closed?
   end
 
-  # H25 — [P3] who may complete the distribution's payments, on an open batch
+  # H25, H26, X35 — [P3] who may complete the distribution's payments, on an open batch with something left to complete
   def complete?
-    show? && record.persisted? && record.open? && distribution_policy.payments_completed?
+    show? && record.persisted? && record.open? && !record.closed? && distribution_policy.payments_completed?
   end
 
   # Why the download is not offered: :not_approved, :no_format or :awaiting (nil when it is, or when the user may not

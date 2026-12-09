@@ -388,19 +388,24 @@ Given for every row: Bank template active with the Shared setup mapping, effecti
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| H25 | Mark two of three | H17 | Meera opens Mark Completed on Batch #1, unticks Oak Trust, confirms | Meera Shah and R. Iyer Completed, payment date Dec 11, 2026; Oak Trust not completed; Batch #1 "2 of 3 completed", Open; Meera's bell "2 of 2 payments marked completed for Batch #1" | Complete: Mark two of three | F5 |
+| H25 | Mark two of three | H17 | Meera opens Mark Completed on Batch #1, unticks Oak Trust, confirms | Meera Shah and R. Iyer Completed, payment date Dec 11, 2026; Oak Trust not completed; Batch #1 "2 of 3 completed", Open; Meera's message "2 of 2 payments marked completed for Batch #1" | Complete: Mark two of three | F5 |
 | H26 | All completed closes | H25 | Mark Completed with Oak Trust ticked | Batch #1 Closed | Complete: All completed closes the batch | F5 |
 
 ### Edge cases
 
 | # | Scenario | Given | When | Then | Spec scenario | Feature |
 |---|---|---|---|---|---|---|
-| E83 | Investors notified as today | H25 | — | Lena receives the same completion email as when P1 is ticked by hand | Notify: Completion notifies as today | F5 |
-| E84 | Already-completed payment skipped | P1 completed by hand after the popup opened | Confirm with P1 ticked | P1's payment date unchanged; bell "1 of 2 payments marked completed (1 was already completed)" | Complete: Mark two of three | F5 |
+| E83 | Investors notified as today | H25 | — | As when P1 is ticked Completed by hand: completing emails no investor; Lena hears when the distribution's notices are sent (B19) | Notify: Completion notifies as today | F5 |
+| E84 | Already-completed payment skipped | P1 completed by hand after the popup opened | Confirm with P1 ticked | P1's payment date unchanged; message "1 of 2 payments marked completed for Batch #1 (1 was already completed)" | Complete: Mark two of three | F5 |
 | E85 | Typed payment date overwritten | P3 has payment date Dec 1, 2026, not completed | Mark Completed | P3 payment date Dec 11, 2026 | Complete: Mark two of three | F5 |
-| E86 | Journey moves on | Q3 2026 Income has a journey on its pay step | Mark Completed for all | Journey panel moves past the pay step | Complete: Mark two of three | F5 |
-| E87 | Job retry is idempotent | H25 | PayoutBatchCompleteJob runs twice | Payments completed once; one completion email per investor | Complete: Mark two of three | F5 |
+| E86 | Journey moves on | Q3 2026 Income has a journey on its pay step | Mark Completed | The distribution's journey is re-checked, so it moves past the pay step once every payment is completed | Complete: Mark two of three | F5 |
+| E87 | Job retry is idempotent | H25 | PayoutBatchCompleteJob runs twice | The second run updates no payment; message "0 of 2 payments marked completed for Batch #1 (2 were already completed)" | Complete: Mark two of three | F5 |
 | E88 | Fund account changed after confirmation | Active format with balancing debit, account 88004400 | Meera changes the fund account to 99112233; Anil opens Confirm Format | Card lists "Fund account number changed" (never the digits) | Confirm: Another approver confirms | F1 |
+| E93 | Nothing ticked | H17 | Meera unticks all three payments in the Mark Completed popup | The button reads Mark Completed (0) and can't be clicked; a crafted request with no payments (or a hash in place of the list) is refused with "Tick at least one payment" | Complete: Mark two of three | F5 |
+| E94 | Cancelled while completing | H17 | Meera confirms Mark Completed for all three; Anil cancels Batch #1 after the job completes Meera Shah | The job stops: Oak Trust and R. Iyer stay unpaid (free for a new file); message "1 of 3 payments marked completed for Batch #1. Stopped: Batch #1 was cancelled meanwhile" | Complete: Mark two of three | F5 |
+| E95 | Another run got there first | H17 | A second run (double click, a colleague, a retry) completes R. Iyer on Dec 5 after this run loaded it | R. Iyer is skipped, keeping Dec 5 and counted once in the roll-ups; message "1 of 2 payments marked completed for Batch #1 (1 was already completed)" | Complete: Mark two of three | F5 |
+| E96 | Payment deleted before the job ran | H17 | R. Iyer's payment is deleted after the click | Message "1 of 2 payments marked completed for Batch #1. Not completed: R. Iyer (deleted)"; a payment that fails to save is named the same way with its error | Complete: Mark two of three | F5 |
+| E97 | Actions hidden while completing | H25 | Meera confirms Mark Completed | The card says the payments are being marked and offers no Mark Completed or Cancel Batch until refreshed, so neither popup is used with the payments as they were | Complete: Mark two of three | F5 |
 
 ### Error cases
 

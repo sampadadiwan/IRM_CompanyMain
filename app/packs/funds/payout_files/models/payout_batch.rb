@@ -57,11 +57,17 @@ class PayoutBatch < ApplicationRecord
   def kind_label = KIND_LABELS.fetch(kind, kind)
   def to_s = "Batch ##{number}"
 
-  # Completed count, from with_progress when it was used, else one query
+  # Completed count, from with_progress when it was used, else one query per load of the batch (the batch view asks
+  # for it through the badge, closed?, cancel? and complete?); reload — and so with_lock — counts afresh
   def completed_count
     return self[:completed_count].to_i if has_attribute?(:completed_count)
 
-    payout_batch_items.where.not(capital_distribution_payment_id: CapitalDistributionPayment.where(capital_distribution_id:, completed: false).select(:id)).count
+    @completed_count ||= payout_batch_items.where.not(capital_distribution_payment_id: CapitalDistributionPayment.where(capital_distribution_id:, completed: false).select(:id)).count
+  end
+
+  def reload(*)
+    @completed_count = nil
+    super
   end
 
   # D10 — every payment it holds is completed (or deleted): nothing left to cancel or complete
@@ -69,12 +75,20 @@ class PayoutBatch < ApplicationRecord
     completed_count >= payments_count
   end
 
-  # H19, E64–E66 — releases its unpaid payments for a new file; the file itself is kept
+  # H19, H21, E64–E66 — releases its unpaid payments for a new file; the file itself is kept.
+  # X27 a refused reason, X28/X29 a batch no longer cancellable: false, with the error, and the batch left as it was.
   def cancel!(by:, reason:)
     with_lock do
-      return false unless open? && !closed?
-
-      update(status: "cancelled", cancelled_by: by, cancelled_at: Time.current, cancel_reason: reason.to_s.strip)
+      if !open? || closed?
+        errors.add(:base, "#{self} can no longer be cancelled")
+        false
+      elsif update(status: "cancelled", cancelled_by: by, cancelled_at: Time.current, cancel_reason: reason.to_s.strip)
+        true
+      else
+        # The refused values go (restore_attributes keeps the errors for the popup)
+        restore_attributes
+        false
+      end
     end
   end
 end

@@ -1164,8 +1164,8 @@ erDiagram
 |---|---|---|---|---|---|---|
 | "Payout file format for <fund> needs a second approver" | Format saved with changes | Firm users with Approver role + `FundPolicy#update?`, except maker | Email + bell (`PayoutFileNotifier`) | No (internal) | On, always | Claim on `payout_file_formats.approvers_notified_at` (cleared on each save) |
 | "Payout file downloaded for <distribution> — n payments, $total" | Batch created | Same rule, except downloader | Email + bell | No | On | Claim on `payout_batches.approvers_notified_at` |
-| "n of n payments marked completed for Batch #k" | Completion job ends | The user who clicked | Bell only | No | On | Job runs once per click; retry re-sends only if it re-runs |
-| Existing payment completion emails to investors | Payment completed via ⑧ | Unchanged (`send_notification_on_complete` + `Investor#notification_users`) | Unchanged | Yes (existing CustomNotification) | Unchanged | Unchanged |
+| "n of n payments marked completed for Batch #k" (or "Couldn't mark payments completed: …") | Completion job ends | The user who clicked | In-app message (`ApplicationJob#send_notification` toast; not stored) | No | On | Job runs once per click; a re-run sends its own count (E87) |
+| Existing distribution notices to investors | The distribution's Send Notices job, for completed payments not yet notified (B19) | Unchanged (`send_notification_on_complete` + `Investor#notification_users`) | Unchanged | Yes (existing CustomNotification) | Unchanged | Unchanged (`notification_sent`) — completing via ⑧ emails nobody, as ticking by hand |
 | Investors on format save / download / cancel | — | **None, by design**: the file is internal; LPs hear at completion | — | — | — | — |
 
 ### Cross-cutting concerns
@@ -1175,8 +1175,11 @@ erDiagram
 - Download: one transaction inside `with_lock` (batch, items via `insert_all`, file attach). The security event and
   notify job run after commit.
 - Format save: one transaction. The audit row is written by `audited`. The notify job runs after commit.
-- Completion: each payment's update is its own transaction (as today). Partial progress is safe because completed
-  payments are skipped on retry.
+- Completion: each payment's update is its own transaction (as today), taken under the batch's row lock — the lock
+  `PayoutBatch#cancel!` takes — so a cancel lands between payments, never between the check and the update (E94).
+  Each payment is claimed with `SELECT … FOR UPDATE WHERE completed = false` before it is saved, so two runs never
+  both complete it and double the roll-ups (E95). Partial progress is safe because completed payments are skipped on
+  retry (E87).
 
 #### Exception handling and monitoring
 
@@ -1263,7 +1266,7 @@ batches. Phase gates run with `PROSOPITE=1`.
 ### Worked examples
 
 Every H/E/X row (shared setup, happy path, edge and error cases, with their spec scenario and feature) lives in
-[business-rules.md](business-rules.md): **H1–H26, E1–E92, X1–X40** (158 rows, 6 feature files). The cards above cite the IDs. The QA checklist and
+[business-rules.md](business-rules.md): **H1–H26, E1–E97, X1–X40** (163 rows, 6 feature files). The cards above cite the IDs. The QA checklist and
 tasks reuse them.
 
 ### Testing
@@ -1327,3 +1330,6 @@ tasks reuse them.
 | B16 | xlsx values are written as text cells exactly as they are; only CSV gets the leading `'` for `= + - @`. E58 reworded | Code review: a text cell is never a formula, so the `'` only changed names like "+Plus Holdings" at the bank | ⑤ `BankTemplateWriter` |
 | B17 | CSV templates are cut by CSV record, not physical line, and the payment lines use the template's line ending (CRLF if it has any). New row E91. An xlsx that unpacks past 10 MB is refused before rubyXL reads it. New row X40. A writer error that is not the template's (a bug) gives the generic "Couldn't write the file — nothing was recorded" and alerts developers, never a 500 | Code review: a quoted multi-line preamble broke the cut; LF rows after CRLF headers; a zip bomb under 2 MB could exhaust a Puma worker | ① ⑤ `TemplateColumnReader`, `BankTemplateWriter`, `PayoutBatchCreate` |
 | B18 | Batch items of a bank template record the first bank code the template writes (cut to the column's 20 characters), not the NACHA routing field; a NACHA save never stores an uploaded template | Code review: items recorded a leftover NACHA field | ④ `PayoutEligibility#ready_row`, ① controller |
+| B19 | Mark Completed emails no investor, exactly as ticking Completed by hand does today (`CapitalDistributionPaymentUpdate` sends nothing; investors are emailed by the distribution's Send Notices job, for completed payments). The popup's card says so; E83 reworded. The Notifications row "Existing payment completion emails" reads as "unchanged: sent by the notices job" | Building ⑧: the design assumed completion itself emailed investors; it never has | ⑧ `PayoutBatchCompleteJob`, `_complete_form` |
+| B20 | Cancel Batch and Mark Completed post Turbo Streams that redraw the batch card (or only the popup's form, with its error); the popups sit outside the card and close themselves (`payout-modal-form`) | Replacing the frame under an open Bootstrap popup leaves its backdrop on the page | ⑦ `payout_batches/_batch_card`, `_cancel_form`, `_complete_form` |
+| B21 | The completion job locks per payment: the batch row (as `cancel!` does) and a claim on the payment row; it stops when the batch was cancelled meanwhile and names deleted or unsaved payments in its message. The batch card hides its actions until a refresh after Mark Completed | Code review: two runs could both complete a payment (counter_culture roll-ups doubled), and a cancel could land mid-run | ⑧ `PayoutBatchCompleteJob`, ⑦ `_batch_card` (E94–E97) |

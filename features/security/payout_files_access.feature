@@ -74,3 +74,14 @@ Feature: Payout files — access refusals
     When a support user signed in as "Meera" downloads the payout file of "Q3 2026 Income"
     Then batch 1 of "Q3 2026 Income" holds 3 payments for "$1,000,000.00" by "Meera"
     And the security event for "Batch #1 — Q3 2026 Income" names the support user
+
+  # X36 — Error case: access removed between the Mark Completed click and the job: nothing completed, the user told
+  Scenario: Access lost before the completion job ran
+    Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
+    And the distribution "Q3 2026 Income" with its payments
+    And "Anil" has downloaded the payout file of "Q3 2026 Income"
+    And "Anil" loses access to the fund "Alpha Growth Fund I"
+    When the completion job runs for batch 1 of "Q3 2026 Income" with "P1, P3" for "Anil"
+    Then payment "P1" is not completed
+    And payment "P3" is not completed
+    And "Anil" got the payout message "Couldn't mark payments completed: you no longer have access to Q3 2026 Income"

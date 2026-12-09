@@ -1,0 +1,13 @@
+<%# [P3] Cancel Batch popup (mocks/payout-files-tab.html 3d): a reason, and what happens — the unpaid payments can go
+    in a new file, the file itself is kept. Worked examples H21, E69, E70, X27 — business-rules.md § 6 %>
+<div class="modal fade" id="payoutCancelModal" tabindex="-1" aria-labelledby="payoutCancelModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="payoutCancelModalLabel"><i class="ti ti-ban me-1"></i>Cancel <%= batch %></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <%= render "payout_batches/cancel_form", batch: %>
+    </div>
+  </div>
+</div>

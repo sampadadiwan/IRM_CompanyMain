@@ -365,4 +365,4 @@ batch's payments completed SHALL notify investors exactly as completing those pa
 
 #### Scenario: Completion notifies as today
 - **WHEN** a batch's payments are marked completed on a distribution whose "Send Notification On Complete" is on
-- **THEN** each completed payment's investors are notified exactly as when that payment's Completed box is ticked by hand
+- **THEN** each completed payment's investors are notified exactly as when that payment's Completed box is ticked by hand: not at completion, but when the distribution's notices are sent
