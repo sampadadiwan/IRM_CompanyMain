@@ -27,7 +27,7 @@
     # Deals: the deals this stakeholder is in, with the step each has reached — only when the fund
     # firm has Deals enabled (the same firm-level check KYC uses)
     show_deals = investor.entity.permissions.enable_deals?
-    deals_tab = ({ pane: "deals-tab", icon: "ti-heart-handshake", label: t('investor_details_nav.deals'), hint: t('investor_details_nav_hints.deals'), id: "stakeholder_deals_tab" } if show_deals)
+    deals_tab = ({ pane: "deals-tab", icon: "ti-briefcase", label: t('investor_details_nav.deals'), hint: t('investor_details_nav_hints.deals'), id: "stakeholder_deals_tab" } if show_deals)
     investment_detail_tabs = [kyc_tab, *holding_tabs, deals_tab].compact
     # Activity holds what's been logged against the stakeholder: notes, tasks, calendar events and (admins) filed emails
     # (panes in investors/_activity_panes, shared with the portfolio company page)

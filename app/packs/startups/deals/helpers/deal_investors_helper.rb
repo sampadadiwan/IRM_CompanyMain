@@ -57,6 +57,27 @@ module DealInvestorsHelper
     end
   end
 
+  # Text colour for a Health Score, banded exactly as the deal investor grid's Health column
+  # (deals_list_ag_grid_controller.js: > 70 green, > 30 amber, else red) — theme classes, not its hex
+  def health_score_text_class(score)
+    if score > 70 then "text-success"
+    elsif score > 30 then "text-warning"
+    else "text-danger"
+    end
+  end
+
+  # Tooltip on the Health Score figure, as the grid's Health column gives it: the steps not yet complete
+  # ("Pending: ...") or "All activities complete". Skipped steps are listed too — Health Score counts
+  # them as not complete — but marked, so the reader sees why a skipped step holds the score down.
+  # Takes stakeholder_deal_steps' entries, so it issues no query.
+  def health_score_tooltip(steps)
+    done = steps.count { |s| s[:status] == "passed" }
+    pending = steps.reject { |s| s[:status] == "passed" }
+                   .map { |s| s[:status] == "na" ? "#{s[:activity].title} (skipped)" : s[:activity].title }
+    summary = "#{done} of #{steps.size} steps complete"
+    pending.any? ? "#{summary}. Pending: #{pending.join(', ')}" : "#{summary}. All activities complete"
+  end
+
   # Tooltip for one pill: the step's title and what state it is in, with its due date while open
   def stakeholder_deal_step_tooltip(step)
     activity = step[:activity]

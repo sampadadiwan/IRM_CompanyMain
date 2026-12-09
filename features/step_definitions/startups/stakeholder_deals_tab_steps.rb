@@ -122,6 +122,14 @@ Then('the step bar for {string} should read {string}') do |deal_name, states|
   expect(actual.join(", ")).to eq(states)
 end
 
+# Colour band as the deal investor grid's Health column (> 70 success, > 30 warning, else danger)
+# and the grid-style tooltip ("N of M steps complete. Pending: ..." / "All activities complete")
+Then('the Health Score of {string} should be {string} with the tooltip {string}') do |deal_name, colour, tooltip|
+  score = find("#stakeholder_deals .stakeholder-deal", text: deal_name).find(".deal-health-score")
+  expect(score[:class]).to include("text-#{colour}")
+  expect(score["data-bs-title"]).to eq(tooltip)
+end
+
 Then('the current step of {string} should be marked overdue by {string}') do |deal_name, days|
   card = find("#stakeholder_deals .stakeholder-deal", text: deal_name)
   expect(card).to have_css(".cc-now.cc-now--error")

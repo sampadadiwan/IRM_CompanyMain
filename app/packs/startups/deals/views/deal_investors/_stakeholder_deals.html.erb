@@ -9,7 +9,7 @@
 
     <%# Title + the declined toggle (shown only when there is something declined to toggle) %>
     <div class="d-sm-flex align-items-center justify-content-between mb-3">
-      <h1 class="h3 mb-0"><i class="ti ti-heart-handshake me-1"></i><%= t('investor_details_nav.deals') %></h1>
+      <h1 class="h3 mb-0"><i class="ti ti-briefcase me-1"></i><%= t('investor_details_nav.deals') %></h1>
       <% if declined_count.positive? %>
         <%# Reloads this frame only (data-turbo-frame), with or without the declined deals %>
         <%= link_to deal_investors_path(investor_id:, turbo_frame: frame, all: (!show_declined).to_s),
@@ -30,7 +30,7 @@
     <% if deal_investors.empty? %>
       <%# Empty state: nothing to show (declined ones may still be behind the toggle above) %>
       <div class="text-center text-muted py-5" id="stakeholder_deals_empty">
-        <i class="ti ti-heart-handshake fs-1 d-block mb-2"></i>
+        <i class="ti ti-briefcase fs-1 d-block mb-2"></i>
         This stakeholder is not in any deal yet<%= " (apart from declined ones)" if declined_count.positive? && !show_declined %>.
       </div>
     <% end %>
@@ -48,7 +48,7 @@
 
         <%# Header: deal + status, Total, Health Score, View %>
         <div class="cc-journey-head">
-          <div class="cc-journey-badge"><i class="ti ti-heart-handshake" aria-hidden="true"></i></div>
+          <div class="cc-journey-badge"><i class="ti ti-briefcase" aria-hidden="true"></i></div>
           <div>
             <div class="cc-journey-eyebrow">Deal</div>
             <h6 class="cc-journey-title">
@@ -61,14 +61,21 @@
               <div class="text-muted">Total
                 <i class="ti ti-info-circle" data-bs-toggle="tooltip" data-bs-title="Primary Amount + Secondary Investment + Fee"></i>
               </div>
-              <div class="fw-semibold deal-total"><%= money_to_currency deal_investor.total_amount, params %></div>
+              <div class="fw-bold fs-5 text-primary deal-total"><%= money_to_currency deal_investor.total_amount, params %></div>
             </div>
             <div>
               <div class="text-muted">Health Score
                 <i class="ti ti-info-circle" data-bs-toggle="tooltip" data-bs-title="Share of this deal's steps complete; skipped steps count as not complete"></i>
               </div>
               <%# health_score reads the preloaded steps; a deal with no steps shows a dash, not 0% %>
-              <div class="fw-semibold deal-health-score"><%= steps.any? ? "#{deal_investor.health_score}%" : "—" %></div>
+              <%# The figure carries the grid's tooltip: what is still pending, or all complete %>
+              <% if steps.any? %>
+                <div class="fw-bold fs-5 deal-health-score <%= health_score_text_class(deal_investor.health_score) %>"
+                     data-bs-toggle="tooltip" data-bs-title="<%= health_score_tooltip(steps) %>"><%= deal_investor.health_score %>%</div>
+              <% else %>
+                <div class="fw-bold fs-5 deal-health-score text-muted"
+                     data-bs-toggle="tooltip" data-bs-title="No steps set up for this deal">—</div>
+              <% end %>
             </div>
           </div>
           <%= link_to deal_investor_path(deal_investor), class: "btn btn-sm btn-outline-primary" do %>

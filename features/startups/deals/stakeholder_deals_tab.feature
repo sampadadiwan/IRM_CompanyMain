@@ -24,6 +24,9 @@ Feature: Stakeholder Deals tab
       | Seed Tab     | Complete   | 2,000 | 100%         | All steps done.            |
     And the step bar for "Series A Tab" should read "done, skipped, current, open"
     And the step bar for "Seed Tab" should read "done, done"
+    # H1 — Health Score uses the grid's colour bands and tooltip
+    And the Health Score of "Series A Tab" should be "danger" with the tooltip "1 of 4 steps complete. Pending: NDA signed (skipped), Term sheet, SHA"
+    And the Health Score of "Seed Tab" should be "success" with the tooltip "2 of 2 steps complete. All activities complete"
     # E1 — Edge case: another stakeholder's deal is not listed
     And the Deals tab should not show "Someone Else's Deal"
 
@@ -34,6 +37,7 @@ Feature: Stakeholder Deals tab
       | Bridge Tab    | In Progress | Intro call:done, Term sheet:current-5    | 500   |
     When I open the Deals tab on the stakeholder page
     Then the current step of "Bridge Tab" should be marked overdue by "5 days"
+    And the Health Score of "Bridge Tab" should be "warning" with the tooltip "1 of 2 steps complete. Pending: Term sheet"
 
   # E3 — Edge case: a deal with no steps shows a dash for Health Score and says how to add steps
   Scenario: A deal with no steps set up
