@@ -1,3 +1,3 @@
-<%= render NewCard.new do %>
+<%= render NewCard.new(col_md: @support_agent.agent_type == "KycDocExtractorAgent" ? "col-md-9" : "col-md-6") do %>
     <%= render "form", support_agent: @support_agent %>
 <% end %>
