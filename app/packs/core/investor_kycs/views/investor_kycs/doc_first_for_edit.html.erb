@@ -71,8 +71,15 @@
               </div>
             </div>
 
-            <%# File-type FormCustomFields for this form type %>
-            <% file_cfs = investor_kyc.form_custom_fields.select { |f| f.field_type.downcase == "file" } %>
+            <%# File-type FormCustomFields — filtered to only documents the agent has rules for %>
+            <%
+              file_cfs = investor_kyc.form_custom_fields.select { |f| f.field_type.downcase == "file" }
+              extractor_agent = SupportAgent.find_by(entity_id: investor_kyc.entity_id, agent_type: "KycDocExtractorAgent")
+              if extractor_agent.present?
+                agent_doc_labels = (extractor_agent.json_fields&.dig("rules") || []).map { |r| r["doc_label"] }.compact.uniq
+                file_cfs = file_cfs.select { |cf| agent_doc_labels.include?(cf.label.presence || cf.name.humanize.titleize) } if agent_doc_labels.present?
+              end
+            %>
             <% if file_cfs.any? %>
               <div class="mb-4">
                 <div class="fw-semibold small text-uppercase text-muted letter-spacing-1 mb-2">Additional Documents</div>
