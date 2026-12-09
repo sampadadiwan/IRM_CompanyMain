@@ -168,9 +168,16 @@
                               data-field="target_field"
                               data-action="change->kyc-doc-extractor-config#syncConfig">
                         <option value="">— Select field —</option>
-                        <% all_target_fields.each do |label, name| %>
-                          <option value="<%= name %>" <%= "selected" if rule["target_field"] == name %>><%= label %></option>
-                        <% end %>
+                        <optgroup label="KYC Fields">
+                          <% db_target_fields.each do |label, name| %>
+                            <option value="<%= name %>" <%= "selected" if rule["target_field"] == name %>><%= label %> (<%= name %>)</option>
+                          <% end %>
+                        </optgroup>
+                        <optgroup label="Custom Fields">
+                          <% custom_target_fields.each do |label, name| %>
+                            <option value="<%= name %>" <%= "selected" if rule["target_field"] == name %>><%= label %> (<%= name %>)</option>
+                          <% end %>
+                        </optgroup>
                       </select>
                     </td>
                     <td class="text-center">
@@ -263,9 +270,16 @@
                   data-field="target_field"
                   data-action="change->kyc-doc-extractor-config#syncConfig">
             <option value="">— Select field —</option>
-            <% all_target_fields.each do |label, name| %>
-              <option value="<%= name %>"><%= label %></option>
-            <% end %>
+            <optgroup label="KYC Fields">
+              <% db_target_fields.each do |label, name| %>
+                <option value="<%= name %>"><%= label %> (<%= name %>)</option>
+              <% end %>
+            </optgroup>
+            <optgroup label="Custom Fields">
+              <% custom_target_fields.each do |label, name| %>
+                <option value="<%= name %>"><%= label %> (<%= name %>)</option>
+              <% end %>
+            </optgroup>
           </select>
         </td>
         <td class="text-center">
