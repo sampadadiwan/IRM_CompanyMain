@@ -73,9 +73,9 @@
 
 ## 5. Whole-change checks
 
-- [ ] 5.1 Coverage: every H/E/X ID in business-rules.md (H1–H26, E1–E97, X1–X40) has exactly one `# <ID> —` scenario in features/, and every such comment has a row. Script the diff and paste the result in the PR.
-- [ ] 5.2 Security checklist: each of the 24 rows in design.md's Security table is implemented as written and its test is green (or its `N/A — <reason>` still holds); `bundle exec brakeman -q` and `bundle exec bundler-audit` are clean for the change (docs/security/feature_security_checklist.md).
-- [ ] 5.3 Run `bundle exec rubocop` on changed files (including `IRM/RelationBlankPresent`) and run the new DISTINCT/GROUP queries once against dev MySQL (port 33066 copy).
-- [ ] 5.4 Docs: user guide `docs/user_guides/…/payout_files.md` with FAQ (per the user-guide-faqs skill), mermaid diagrams, mapped in `USER_GUIDE_MAPPING`. Verify: `UserGuideLint` passes.
-- [ ] 5.5 Post-deploy steps: write `post_deploy_steps/distribution-payout-files.md` from design.md *Post-deploy steps* (migrate, announce-us, first-file-check); run `bin/rails post_deploy:lint` and `features/core/post_deploy_steps.feature` green.
+- [x] 5.1 Coverage: every H/E/X ID in business-rules.md (H1–H26, E1–E97, X1–X40) has exactly one `# <ID> —` scenario in features/, and every such comment has a row. Script the diff and paste the result in the PR.
+- [x] 5.2 Security checklist: each of the 24 rows in design.md's Security table is implemented as written and its test is green (or its `N/A — <reason>` still holds); `bundle exec brakeman -q` and `bundle exec bundler-audit` are clean for the change (docs/security/feature_security_checklist.md).
+- [x] 5.3 Run `bundle exec rubocop` on changed files (including `IRM/RelationBlankPresent`) and run the new DISTINCT/GROUP queries once against dev MySQL (port 33066 copy).
+- [x] 5.4 Docs: user guide `docs/user_guides/…/payout_files.md` with FAQ (per the user-guide-faqs skill), mermaid diagrams, mapped in `USER_GUIDE_MAPPING`. Verify: `UserGuideLint` passes.
+- [x] 5.5 Post-deploy steps: write `post_deploy_steps/distribution-payout-files.md` from design.md *Post-deploy steps* (migrate, announce-us, first-file-check); run `bin/rails post_deploy:lint` and `features/core/post_deploy_steps.feature` green.
 - [ ] 5.6 (QA, not the apply agent) Run qa-checklist.md on a deployed staging build and record the sign-off.

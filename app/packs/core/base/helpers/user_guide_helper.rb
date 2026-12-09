@@ -72,6 +72,9 @@ module UserGuideHelper
     'capital_remittance_payments' => 'capital_calls_user_guide.md',
     'capital_distributions' => 'capital_distributions_user_guide.md',
     'capital_distribution_payments' => 'capital_distributions_user_guide.md',
+    # distribution-payout-files — the fund's payout file format and a distribution's payout batches
+    'payout_file_formats' => 'payout_files_user_guide.md',
+    'payout_batches' => 'payout_files_user_guide.md',
     'capital_commitments' => 'capital_commitments_user_guide.md',
     'commitment_adjustments' => 'capital_commitments_user_guide.md',
     'account_entries' => 'capital_commitments_user_guide.md',

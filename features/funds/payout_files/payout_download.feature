@@ -36,7 +36,10 @@ Feature: Download a payout file for a distribution
     And at most 10 queries came from "app/packs/funds/payout_files"
 
   # E24 — Edge case: completed comes before every other reason
-  # E25 — Edge case: zero net payable · E29 — account blank · E31 — account of 3 characters · E34 — routing blank
+  # E25 — Edge case: zero net payable
+  # E29 — Edge case: account blank
+  # E31 — Edge case: account of 3 characters
+  # E34 — Edge case: routing blank
   Scenario: Left-out reasons in order
     Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
     And the Q3 payments are changed:
@@ -58,7 +61,10 @@ Feature: Download a payout file for a distribution
     # X21 — Error case: nothing ready, the button says so
     And the Download File button is disabled saying "Nothing ready to pay"
 
-  # E26 — Edge case: negative net payable · E27 — sub-cent net payable · E28 — no KYC · E33 — account of 18 characters
+  # E26 — Edge case: negative net payable
+  # E27 — Edge case: sub-cent net payable
+  # E28 — Edge case: no KYC
+  # E33 — Edge case: account of 18 characters
   Scenario: More left-out reasons
     Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
     And the Q3 payments are changed:
@@ -77,8 +83,11 @@ Feature: Download a payout file for a distribution
       | Harbor Family Office | $80,000.00  | Routing number 02100002 is not valid              |
       | Cedar Partners       | $50,000.00  | Account number ending 5678 is not valid (18 characters) |
 
-  # E30 — Edge case: dashes in the account · E32 — account of 17 characters · E35 — spaces in the routing number
-  # E37 — Edge case: an account type added after setup · E38 — exactly the ACH maximum
+  # E30 — Edge case: dashes in the account
+  # E32 — Edge case: account of 17 characters
+  # E35 — Edge case: spaces in the routing number
+  # E37 — Edge case: an account type added after setup
+  # E38 — Edge case: exactly the ACH maximum
   Scenario: Values that are cleaned up or at the limits
     Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
     And the Q3 payments are changed:
@@ -115,7 +124,8 @@ Feature: Download a payout file for a distribution
   # H17 — Happy path: the download records Batch #1 and the tab shows it without a reload
   # H19 — Happy path: the download is a "data exported" security event
   # E82 — Edge case: the popup closes and the tab refreshes
-  # H24 — Happy path: the other approvers are alerted, the downloader is not · E76 — once, even when the job runs again
+  # H24 — Happy path: the other approvers are alerted, the downloader is not
+  # E76 — Edge case: once, even when the job runs again
   # H18 — Happy path: a second preview leaves the held payments out
   Scenario: Download records a batch
     Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
@@ -179,7 +189,6 @@ Feature: Download a payout file for a distribution
     And the Payout Files tab says "Batch #1 has 4 payments — 1 more than the preview showed"
 
   # E62 — Edge case: someone else downloaded while the preview was open
-  # X25 — Error case: (covered below) a format change between preview and download
   Scenario: Simultaneous downloads
     Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
     And payout user "Meera" is signed in

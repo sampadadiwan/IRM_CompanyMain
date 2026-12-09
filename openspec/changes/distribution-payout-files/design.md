@@ -1242,9 +1242,9 @@ batches. Phase gates run with `PROSOPITE=1`.
 | 2 | Tenant isolation | `entity_id` set from the fund / distribution, `attr_readonly`; `fund_id` and `capital_distribution_id` validated same-entity | models | X31 (other firm) |
 | 3 | Mass assignment | Strong params permit settings + `column_mappings` entries; never `status`, `confirmed_by_id`, `changed_by_id`, `entity_id`, `fund_id` | controllers | X20 |
 | 4 | No code from data | `source` only from `PayoutSources::CATALOGUE`; lambdas, no `send` | ①⑤ | X14 |
-| 5 | Injection | No SQL from params; xlsx/csv cells starting `= + - @` prefixed `'`; names escaped in views | ⑤⑦ | E58 |
+| 5 | Injection | No SQL from params; CSV cells starting `= + - @` prefixed `'`; xlsx cells written as typed text/number cells, never formulas, so they need no prefix (B16); names escaped in views | ⑤⑦ | E58 |
 | 6 | Background jobs | Jobs take ids, reload via entity, re-check `complete?` / recipients' policies | ⑦⑧ | X36 |
-| 7 | Files and documents | Template: `.xlsx`/`.csv` by extension + MIME sniff, ≤ 2 MB; stored files served only by authorized actions | ①⑥ | X9, X10 |
+| 7 | Files and documents | Template: `.xlsx`/`.csv` by extension, ≤ 2 MB, then the content itself must parse — an xlsx as a workbook of ≤ 10 MB unpacked (zip-bomb guard), a csv as CSV — and hold a header row of column names (B22); stored files served only by authorized actions | ①⑥ | X9, X10, X40 |
 | 8 | AI / LLM | N/A — no AI | — | — |
 | 9 | Webhooks, tokens, links | N/A — no webhooks or tokens; email links go to sign-in-required pages | ⑦ | — |
 | 10 | Rate limiting and cost | Download bounded by the distribution lock; template parse reads ≤ 20 rows | ①⑥ | E62, E63 |
@@ -1295,7 +1295,7 @@ tasks reuse them.
 
 | Step id | Environment | What to do (exact command) | Why | Done when |
 |---|---|---|---|---|
-| migrate | all | Standard deploy runs the 3 migrations | New tables | Tables exist |
+| faq-import | production | `bin/rails guide_faqs:import_markdown` then `bin/rails guide_search:reindex` | The Payout Files user guide's FAQs reach FAQ Manager and the support chatbot (the 3 migrations run with the standard deploy, so they are not a manual step) | FAQ Manager lists the guide's questions |
 | announce-us | production_us | CS tells US fund admins: add an "ABA Routing Number" text field on the KYC form, mark it a bank-code payout field, then set up Fund › Payout File Format | ACH needs ABA numbers that are not stored today | CS confirms message sent |
 | first-file-check | production_us | With the first client: download a NACHA file on a test distribution and run it through the bank's file validator before any live upload | Bank-specific header quirks | Bank validator accepts the file |
 
@@ -1333,3 +1333,4 @@ tasks reuse them.
 | B19 | Mark Completed emails no investor, exactly as ticking Completed by hand does today (`CapitalDistributionPaymentUpdate` sends nothing; investors are emailed by the distribution's Send Notices job, for completed payments). The popup's card says so; E83 reworded. The Notifications row "Existing payment completion emails" reads as "unchanged: sent by the notices job" | Building ⑧: the design assumed completion itself emailed investors; it never has | ⑧ `PayoutBatchCompleteJob`, `_complete_form` |
 | B20 | Cancel Batch and Mark Completed post Turbo Streams that redraw the batch card (or only the popup's form, with its error); the popups sit outside the card and close themselves (`payout-modal-form`) | Replacing the frame under an open Bootstrap popup leaves its backdrop on the page | ⑦ `payout_batches/_batch_card`, `_cancel_form`, `_complete_form` |
 | B21 | The completion job locks per payment: the batch row (as `cancel!` does) and a claim on the payment row; it stops when the batch was cancelled meanwhile and names deleted or unsaved payments in its message. The batch card hides its actions until a refresh after Mark Completed | Code review: two runs could both complete a payment (counter_culture roll-ups doubled), and a cancel could land mid-run | ⑧ `PayoutBatchCompleteJob`, ⑦ `_batch_card` (E94–E97) |
+| B22 | Template files are checked by extension and size, then by parsing the content (workbook or CSV, unpacked-size cap, a header row), not by a MIME sniff | A renamed file fails the parse with the same "wrong file" message, and parsing is what the save does anyway; a sniff added nothing the parse doesn't already refuse | ① `TemplateColumnReader`, Security row 7 |

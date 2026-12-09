@@ -152,7 +152,8 @@ Feature: Bank template payout files
   # ── preview and the written file ────────────────────────────────────────────
 
   # H12 — Happy path: a template checks no routing number or account type; only Blue Pine (bank change) is left out
-  # H15 — Happy path: each mapped column written; E55 — Memo left blank stays blank
+  # H15 — Happy path: each mapped column written
+  # E55 — Edge case: an unmapped column (Memo) stays blank
   Scenario: Mapped row written
     Given the fund "Alpha Growth Fund I" has the bank template "bulk_ach_upload.xlsx" at header row 1 confirmed by "Anil", mapped as:
       | Payee Name     | Investor name      |            |
@@ -184,7 +185,8 @@ Feature: Bank template payout files
     And the downloaded amount cells are numbers shown as "0.00"
     And "Q3 2026 Income" has 1 payout batch
 
-  # E56 — Edge case: date as YYYYMMDD · E57 — account type as 22/32 and as the KYC words
+  # E56 — Edge case: date as YYYYMMDD
+  # E57 — Edge case: account type as 22/32 and as the KYC words
   # E58 — Edge case: a formula-like name is a text cell in xlsx (never a formula), with a leading ' in CSV
   # E61 — Edge case: Investing entity is the KYC's full name
   Scenario: Output formats and names

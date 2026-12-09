@@ -52,9 +52,11 @@ Feature: The NACHA file
     And "Meera" clicks Download File
     Then the downloaded file matches "alpha-q3-batch-1-ccd-only.ach"
 
-  # E43 — Edge case: fractional cents are truncated · E44 — a long name is cut to 22
-  # E45 — Edge case: accents are dropped · E52 — a long folio is cut to 15
-  # E30 — Edge case: dashes in the account are dropped · E35 — spaces in the routing number are dropped
+  # E43 — Edge case: fractional cents are truncated
+  # E44 — Edge case: a long name is cut to 22
+  # E45 — Edge case: accents are dropped
+  # E52 — Edge case: a long folio is cut to 15
+  # The written file also drops dashes in the account and spaces in the routing number (E30, E35 in F2)
   Scenario: Values cut and cleaned for the file
     Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
     And the Q3 payments are changed:
@@ -75,8 +77,11 @@ Feature: The NACHA file
     And the file's entry for "AGF-0044" has the routing "026009593"
     And the file's entry for "OAK TRUST LLC" has the id "AGF-0012-EXTRA-"
 
-  # E49, E50, E51 — Edge cases of the record arithmetic at sizes the screen setup can't build quickly: the writer
-  # itself (pure, no database) is given the rows, as the download would give it
+  # E49 — Edge case: an entry hash over 10 digits keeps its last 10
+  # E50 — Edge case: exactly 10 lines need no 9-padding line
+  # E51 — Edge case: 11 records are padded with 9 lines of 9s to 20
+  # Record arithmetic at sizes the screen setup can't build quickly: the writer itself (pure, no database) is given
+  # the rows, as the download would give it
   Scenario Outline: Blocking and entry hash at larger sizes
     Given the fund "Alpha Growth Fund I" has the shared NACHA payout format confirmed by "Anil"
     When the NACHA writer writes <entries> individual entries with the routing number "<routing>"
