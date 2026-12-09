@@ -1,0 +1,41 @@
+<%# Recent Interactions — the latest notes you can see, newest first (2026-12-09). Replaces the embedded notes list of
+    the old "Notes" widget; the shared notes widget is unchanged for the other dashboards. %>
+<% return unless insight_widget_visible? %>
+<%
+  args ||= {}
+  limit = insight_int_arg(args, :limit, 5)
+  rows, total = ir_recent_interactions(limit)
+%>
+<%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
+  <div data-insight-widget="recent-interactions">
+    <% if rows.empty? %>
+      <%= insight_empty_state("No notes yet.") %>
+      <div class="text-center"><%= link_to new_note_path, class: "btn btn-sm btn-outline-primary", data: { turbo_frame: "_top" } do %><i class="ti ti-plus"></i> New Note<% end %></div>
+    <% else %>
+      <%= insight_help_line("The latest notes logged by your team, newest first. Adding a note moves that investor's last contact to today.") %>
+      <div class="table-responsive">
+      <table class="table table-bordered dataTable mb-0">
+        <thead>
+          <tr>
+            <%= insight_th("On", "The date on the note") %>
+            <%= insight_th("With", "The investor or other record the note is about") %>
+            <%= insight_th("Note", "The note's first words; opens the note") %>
+            <%= insight_th("By", "Who logged it") %>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.each do |note| %>
+            <tr data-insight-row="<%= ir_note_about(note) %>">
+              <td class="text-nowrap" data-insight-value><%= note.on ? l(note.on) : l(note.created_at.to_date) %></td>
+              <td class="text-nowrap"><%= ir_note_about(note) %></td>
+              <td><%= link_to ir_note_label(note).presence || "Note", note_path(note), data: { turbo_frame: "_top" } %></td>
+              <td class="text-nowrap"><%= note.user&.full_name %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      </div>
+      <%= ir_list_footer("View all notes", notes_path, rows.size, total) %>
+    <% end %>
+  </div>
+<% end %>

@@ -1,3 +1,7 @@
+<%# The IR Dashboard (stored name "Ops Dashboard") gets a page heading; the other dashboards are unchanged.
+    Outside the frame: a one-widget reload (?only_widget=) only swaps a widget's frame, so it never redraws this. %>
+<%= render "dashboard_widgets/ir_heading" if @dashboard_name == DashboardWidget::OPS_DASHBOARD && params[:only_widget].blank? %>
+
 <%= turbo_frame_tag "#{@dashboard_name.parameterize(separator: '_')}_frame", target: "_top", data: { turbo_action: "advance" } do %>
 
     <%= render "/dashboard_widgets/dashboard",

@@ -1,0 +1,37 @@
+<%# Relationship Overview — the IR Dashboard's first row: four counts, each opening the list it counts (2026-12-09).
+    Card markup copied from funds/widgets/_needs_attention.html.erb (border-top stat-card-accent, counters controller). %>
+<% return unless insight_widget_visible? %>
+<%
+  args ||= {}
+  # Days without a note before an investor counts as not contacted; the bounce window uses the same number
+  days = insight_int_arg(args, :days, 30)
+  cards = ir_overview_cards(days)
+%>
+<%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
+  <%= insight_help_line("Relationships that need a touch right now. Each card opens the list it counts.") %>
+  <div class="row g-3" data-insight-widget="relationship-overview">
+    <% cards.each do |card| %>
+      <div class="col">
+        <%# Approvals open the widget lower on this page (no filtered approvals list exists), the rest a full page %>
+        <a href="<%= card.path %>" <%= 'data-turbo=false' if card.path.start_with?('#') %> data-insight-card="<%= card.subtitle %>" data-bs-toggle="tooltip" title="<%= card.help %>">
+          <div class="card border-top stat-card-accent border-<%= card.color %> shadow-sm mb-0">
+            <div class="card-body">
+              <div class="d-flex align-items-center">
+                <div>
+                  <%# The count is rendered as text too, so it reads right before (or without) the count-up animation %>
+                  <div data-controller="counters" data-counters-value-value="<%= card.total %>">
+                    <h3 class="fs-7" data-counters-target="output" data-insight-count><%= card.total %></h3>
+                  </div>
+                  <h6 class="card-subtitle mb-1 text-<%= card.color %>"><%= card.subtitle %></h6>
+                </div>
+                <div class="ms-auto">
+                  <span class="text-<%= card.color %> display-6 number-stats-icon"><i class="<%= card.icon %>"></i></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </a>
+      </div>
+    <% end %>
+  </div>
+<% end %>

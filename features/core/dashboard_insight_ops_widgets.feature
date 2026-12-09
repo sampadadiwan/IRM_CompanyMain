@@ -1,8 +1,8 @@
-# Worked examples H19–H24, E54–E63 — openspec/changes/archive/2026-11-07-dashboard-insight-widgets/business-rules.md#7
+# Worked examples H19–H22, H24, E54–E60 — openspec/changes/archive/2026-11-07-dashboard-insight-widgets/business-rules.md#7
 @core
 Feature: Ops Dashboard insight widgets
-  Needs Attention counts stuck work and links to it; Overdue Tasks by Assignee shows who is behind; Stuck Workflows
-  lists journeys waiting too long on a step; Side-letter Obligations lists obligations falling due across LPs.
+  Needs Attention counts stuck work and links to it; Overdue Tasks by Assignee shows who is behind; Side-letter
+  Obligations lists obligations falling due across LPs. (The journeys widget was removed on 2026-12-09.)
 
   Background:
     Given today is "2026-09-30"
@@ -72,15 +72,6 @@ Feature: Ops Dashboard insight widgets
     Then the ops insight widget "Overdue Tasks by Assignee" should list "Meera Ops, Unassigned, Ravi Ops"
     And the ops insight widget "Overdue Tasks by Assignee" row "Unassigned" should show "2"
 
-  # H23 — Happy path: a capital call journey on "Approve notice" since 15 Sep 2026 has waited 15 days
-  @rack_test
-  Scenario: Stuck Workflows
-    Given the "Stuck Workflows" widget on the "Ops Dashboard" has settings ""
-    And there is an ops insight journey on the call "Call 3" in "Growth Fund I" at step "Approve notice" since "2026-09-15" with status "active"
-    When I open the Ops Dashboard for the ops insight widgets
-    Then the ops insight widget "Stuck Workflows" should list "Call 3"
-    And the ops insight widget "Stuck Workflows" row "Call 3" should show "15"
-
   # H24 — Happy path: Side-letter Obligations on the Ops Dashboard names the investor
   @rack_test
   Scenario: Side-letter Obligations on the Ops Dashboard
@@ -143,28 +134,3 @@ Feature: Ops Dashboard insight widgets
     And there are 1 ops insight open tasks due "2026-10-05" for "Meera"
     When I open the Ops Dashboard for the ops insight widgets
     Then the ops insight widget "Overdue Tasks by Assignee" should say "No overdue tasks."
-
-  # E61 — Edge case: exactly the day limit counts (on the step since 23 Sep 2026 = 7 days, days 7)
-  @rack_test
-  Scenario: Exactly the day limit is stuck
-    Given the "Stuck Workflows" widget on the "Ops Dashboard" has settings "{days: 7}"
-    And there is an ops insight journey on the call "Call 3" in "Growth Fund I" at step "Approve notice" since "2026-09-23" with status "active"
-    When I open the Ops Dashboard for the ops insight widgets
-    Then the ops insight widget "Stuck Workflows" row "Call 3" should show "7"
-
-  # E62 — Edge case: complete and archived journeys are left out, however old
-  @rack_test
-  Scenario: Complete and archived journeys are left out
-    Given the "Stuck Workflows" widget on the "Ops Dashboard" has settings ""
-    And there is an ops insight journey on the call "Call 1" in "Growth Fund I" at step "Approve notice" since "2026-08-01" with status "complete"
-    And there is an ops insight journey on the call "Call 2" in "Growth Fund I" at step "Approve notice" since "2026-08-01" with status "archived"
-    When I open the Ops Dashboard for the ops insight widgets
-    Then the ops insight widget "Stuck Workflows" should say "No journey has waited 7 days or more on a step."
-
-  # E63 — Edge case: six days on a step is not stuck (since 24 Sep 2026)
-  @rack_test
-  Scenario: Six days is not stuck
-    Given the "Stuck Workflows" widget on the "Ops Dashboard" has settings ""
-    And there is an ops insight journey on the call "Call 3" in "Growth Fund I" at step "Approve notice" since "2026-09-24" with status "active"
-    When I open the Ops Dashboard for the ops insight widgets
-    Then the ops insight widget "Stuck Workflows" should not list "Call 3"

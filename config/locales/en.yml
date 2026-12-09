@@ -424,7 +424,7 @@ en:
     investments: Investments
     investor_investments_hint: "Your investments across the entities you invest in"
     ir_dashboard: IR Dashboard
-    ir_dashboard_hint: "Operations dashboard: open tasks, upcoming events and investors needing attention"
+    ir_dashboard_hint: "Investor relations: who to contact next, upcoming meetings, follow-ups and LP approvals awaiting reply"
     key_metrics: Key Metrics
     kpis: KPIs
     kpis_hint: "KPI reports submitted by portfolio companies"

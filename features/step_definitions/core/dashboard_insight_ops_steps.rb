@@ -1,6 +1,6 @@
 # Steps for features/core/dashboard_insight_investor_widgets.feature, features/core/dashboard_insight_ops_widgets.feature
 # and features/security/dashboard_insight_ops_isolation.feature — the Investor Pending Actions, Side-letter
-# Obligations, Needs Attention, Overdue Tasks by Assignee and Stuck Workflows insight widgets.
+# Obligations, Needs Attention and Overdue Tasks by Assignee insight widgets.
 # Worked examples H17–H24, E45–E63, X3, X10, X11 — openspec/changes/archive/2026-11-07-dashboard-insight-widgets/business-rules.md#6 and #7
 # Records are built directly (update_columns after create) so each row's figures are exactly what the scenario names.
 
@@ -151,18 +151,6 @@ end
 
 Given('{int} more ops insight people each have an overdue task') do |count|
   count.times { |i| ops_insight_task!(entity: @entity, due_date: Time.zone.today - 5.days, assigned_to: ops_insight_user("Person#{i + 1}")) }
-end
-
-# status: active / complete / archived
-Given('there is an ops insight journey on the call {string} in {string} at step {string} since {string} with status {string}') do |call_name, fund_name, step, since, status|
-  fund = ops_insight_fund(fund_name)
-  call = CapitalCall.find_by(fund:, name: call_name) ||
-         FactoryBot.create(:capital_call, fund:, entity: @entity, name: call_name, call_basis: "Upload",
-                                          due_date: Time.zone.today + 10.days, call_date: Time.zone.today)
-  @ops_insight_template ||= WorkflowTemplate.create!(entity: @entity, name: "Capital call journey", workflowable_type: "CapitalCall")
-  WorkflowInstance.create!(workflowable: call, workflow_template: @ops_insight_template, entity_id: @entity.id, status:,
-                           template_snapshot: { name: "Capital call journey", steps: [{ name: step, position: 1 }] },
-                           current_step_position: 1, current_step_since: Time.zone.parse("#{since} 10:00"))
 end
 
 Given('another firm has an overdue ops insight task') do

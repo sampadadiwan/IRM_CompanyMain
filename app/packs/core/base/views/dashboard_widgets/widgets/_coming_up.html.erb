@@ -1,0 +1,105 @@
+<%# Coming Up — the firm's calendar for the next `days` days as an agenda: meetings and fund deadlines (calls due,
+    distributions, side-letter and compliance dates), grouped by day under a date tile (2026-12-09).
+    Same items, colours and icons as the calendar (events/_chip, events/_deadline_chip, events/_breadcrumb_upcoming):
+    a meeting opens in the calendar's popup, a deadline opens its own record. %>
+<% return unless insight_widget_visible? %>
+<%
+  args ||= {}
+  days = insight_int_arg(args, :days, 30)
+  limit = insight_int_arg(args, :limit, 8)
+  items, total, meetings, deadlines = ir_coming_up(days, limit)
+  today = Time.zone.today
+  # The mini month: this month's weeks and the days that hold something
+  weeks, marks = ir_month_marks(today)
+  grid = "display: grid; grid-template-columns: repeat(7, 1fr); row-gap: .15rem;"
+%>
+<%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
+  <div data-insight-widget="coming-up">
+    <%# ① Mini month calendar: today ringed, a dot under days with a meeting (blue) or a fund deadline (amber).
+        A div grid, not a table — the theme highlights hovered table rows. A marked day opens that day's calendar. %>
+    <div class="border rounded p-2 mb-3" data-coming-up-month>
+      <div class="d-flex justify-content-between align-items-center mb-1 px-1">
+        <span class="fw-semibold"><%= l(today, format: "%B %Y") %></span>
+        <span class="small text-muted">
+          <i class="ti ti-point-filled text-primary"></i>Meeting
+          <i class="ti ti-point-filled text-warning ms-1"></i>Deadline
+        </span>
+      </div>
+      <div class="small text-muted text-center" style="<%= grid %>">
+        <% weeks.first.each do |day| %><div><%= l(day, format: "%a").first(2) %></div><% end %>
+      </div>
+      <% weeks.each do |week| %>
+        <div class="small text-center" style="<%= grid %>">
+          <% week.each do |day| %>
+            <% kinds = marks.fetch(day, []) %>
+            <% number_class = if day == today then "bg-primary text-white fw-semibold"
+                              elsif day.month != today.month then "text-muted opacity-50"
+                              else "" end %>
+            <div>
+              <% number = tag.span(day.day, class: "d-inline-flex align-items-center justify-content-center rounded-circle #{number_class}", style: "width: 1.6rem; height: 1.6rem;") %>
+              <% if kinds.any? %>
+                <%= link_to number, events_path(view: "day", date: day.iso8601), data: { turbo_frame: "_top", coming_up_marked: day.iso8601 },
+                            title: [("Meeting" if kinds.include?(:meeting)), ("Fund deadline" if kinds.include?(:deadline))].compact.join(" and ") %>
+              <% else %>
+                <%= number %>
+              <% end %>
+              <div class="lh-1" style="height: .5rem;">
+                <% if kinds.include?(:meeting) %><i class="ti ti-point-filled text-primary" style="font-size: .5rem;"></i><% end %>
+                <% if kinds.include?(:deadline) %><i class="ti ti-point-filled text-warning" style="font-size: .5rem;"></i><% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <%# ② The agenda %>
+    <% if items.empty? %>
+      <%= insight_empty_state("Nothing on the calendar in the next #{days} days.") %>
+      <div class="text-center">
+        <%# Same popup as the calendar's "Add an event" (event_modal frame in the layout) %>
+        <%= link_to new_event_path, class: "btn btn-sm btn-outline-primary", data: { turbo_frame: "event_modal" } do %>
+          <i class="ti ti-calendar-plus"></i> New Meeting
+        <% end %>
+      </div>
+    <% else %>
+      <%# What the window holds, so the reader knows the list is complete or cut %>
+      <%= insight_help_line("Next #{days} days: #{pluralize(meetings, 'meeting')} and #{pluralize(deadlines, 'fund deadline')}, soonest first.") %>
+      <% items.group_by(&:date).each do |date, day_items| %>
+        <div class="d-flex gap-3 py-2 border-bottom" data-coming-up-day="<%= date.iso8601 %>">
+          <%# The day: number large, month and weekday small; today is marked %>
+          <div class="text-center flex-shrink-0 rounded border <%= 'border-primary bg-primary-subtle' if date == today %>" style="width: 3.25rem;">
+            <div class="fs-5 fw-semibold lh-sm pt-1 <%= 'text-primary' if date == today %>"><%= date.day %></div>
+            <div class="small text-muted lh-sm pb-1"><%= l(date, format: "%b") %><br><%= date == today ? "Today" : l(date, format: "%a") %></div>
+          </div>
+          <%# That day's lines %>
+          <div class="flex-grow-1 min-w-0">
+            <% day_items.each do |item| %>
+              <% record = item.record %>
+              <% if item.event? %>
+                <div class="d-flex align-items-start gap-2 mb-1" data-insight-row="<%= record.title %>">
+                  <span class="event-dot event-dot--<%= event_color(record) %> mt-2 flex-shrink-0" aria-hidden="true"></span>
+                  <div class="min-w-0">
+                    <%= link_to record.title, event_path(record), class: "d-block text-truncate", data: { turbo_frame: "event_modal" } %>
+                    <div class="small text-muted text-truncate" data-insight-value><i class="ti ti-clock"></i> <%= ir_coming_up_event_detail(record) %></div>
+                  </div>
+                </div>
+              <% else %>
+                <div class="d-flex align-items-start gap-2 mb-1" data-insight-row="<%= record.title %>">
+                  <i class="ti <%= record.icon %> <%= record.overdue? ? 'text-danger' : 'text-muted' %> mt-1 flex-shrink-0" aria-hidden="true"></i>
+                  <div class="min-w-0">
+                    <%= link_to record.title, fund_deadline_path(record), class: "d-block text-truncate", data: { turbo_frame: "_top" } %>
+                    <div class="small text-muted text-truncate" data-insight-value>
+                      <%= [record.fund&.name, record.detail].compact.join(" · ").presence || "Fund deadline" %>
+                    </div>
+                  </div>
+                </div>
+              <% end %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+      <%= ir_list_footer("Open calendar", events_path, items.size, total) %>
+    <% end %>
+  </div>
+<% end %>

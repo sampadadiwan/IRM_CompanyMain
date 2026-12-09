@@ -1,0 +1,58 @@
+<%# My LP Follow-ups — open tasks, earliest due first; Mine (assigned to you) by default, Everyone on the toggle
+    (2026-12-09). Replaces the embedded tasks list of "My Tasks"; the shared my_tasks widget is unchanged for the
+    other dashboards. The toggle reloads only this widget, through the dashboard's one-widget reload (?only_widget=). %>
+<% return unless insight_widget_visible? %>
+<%
+  args ||= {}
+  limit = insight_int_arg(args, :limit, 5)
+  everyone = params[:follow_ups] == "everyone"
+  rows, total = ir_follow_ups(everyone, limit)
+  today = Time.zone.today
+  # The toggle's links: this dashboard page, drawing only this widget, into this widget's frame
+  key = widget_frame_key(widget)
+  toggle_url = ->(value) { url_for(request.query_parameters.merge(only_widget: key, follow_ups: value)) }
+  frame = "dashboard_widget_#{key}"
+%>
+<%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
+  <div data-insight-widget="my-lp-follow-ups">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+      <%= insight_help_line(everyone ? "Every open task you can see, earliest due first. Overdue ones are flagged." : "Open tasks assigned to you, earliest due first. Overdue ones are flagged.") %>
+      <div class="btn-group btn-group-sm flex-shrink-0" role="group" aria-label="Whose tasks">
+        <%= link_to "Mine", toggle_url.call("mine"), class: "btn #{everyone ? 'btn-outline-primary' : 'btn-primary'}", data: { turbo_frame: frame }, aria: { pressed: !everyone } %>
+        <%= link_to "Everyone", toggle_url.call("everyone"), class: "btn #{everyone ? 'btn-primary' : 'btn-outline-primary'}", data: { turbo_frame: frame }, aria: { pressed: everyone } %>
+      </div>
+    </div>
+    <% if rows.empty? %>
+      <%= insight_empty_state(everyone ? "No open tasks." : "No open tasks assigned to you.") %>
+      <div class="text-center"><%= link_to new_task_path, class: "btn btn-sm btn-outline-primary", data: { turbo_frame: "_top" } do %><i class="ti ti-plus"></i> New Task<% end %></div>
+    <% else %>
+      <div class="table-responsive">
+      <table class="table table-bordered dataTable mb-0">
+        <thead>
+          <tr>
+            <%= insight_th("Task", "Opens the task") %>
+            <%= insight_th("For", "The investor, call or other record the task is about") %>
+            <% if everyone %><%= insight_th("Assigned to") %><% end %>
+            <%= insight_th("Due", "The task's due date; Overdue when it has passed", right: true) %>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.each do |task| %>
+            <% label = ir_task_label(task) %>
+            <tr data-insight-row="<%= label %>">
+              <td><%= link_to label, task_path(task), data: { turbo_frame: "_top" } %></td>
+              <td><%= ir_task_for(task) || tag.span("—", class: "text-muted") %></td>
+              <% if everyone %><td><%= task.assigned_to&.full_name || tag.span("Unassigned", class: "text-muted") %></td><% end %>
+              <td class="text-end text-nowrap" data-insight-value>
+                <%= task.due_date ? l(task.due_date) : "—" %>
+                <% if task.due_date && task.due_date < today %><span class="badge bg-danger-subtle text-danger ms-1">Overdue</span><% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      </div>
+      <%= ir_list_footer("View all", ir_follow_ups_path(everyone), rows.size, total) %>
+    <% end %>
+  </div>
+<% end %>

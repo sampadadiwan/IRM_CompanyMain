@@ -398,7 +398,7 @@ ja:
     investments: 投資
     investor_investments_hint: "投資先エンティティ全体でのあなたの投資"
     ir_dashboard: IRダッシュボード
-    ir_dashboard_hint: "運用ダッシュボード：未完了タスク、今後のイベント、対応が必要な投資家"
+    ir_dashboard_hint: "IRダッシュボード：次に連絡すべき投資家、今後のミーティング、フォローアップ、LPの回答待ちの承認"
     key_metrics: 主要指標
     kpis: KPI
     kpis_hint: "投資先企業が提出したKPIレポート"

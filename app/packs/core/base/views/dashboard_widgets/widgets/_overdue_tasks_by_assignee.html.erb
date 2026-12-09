@@ -1,12 +1,15 @@
 <%# Overdue Tasks by Assignee — open overdue tasks per person (H22, E59, E60, X11).
-    openspec/changes/archive/2026-11-07-dashboard-insight-widgets/business-rules.md#7. Chart styling copied from
-    capital_calls/helpers/capital_call_dashboard_helper.rb (chartkick + chart_theme_color). %>
+    openspec/changes/archive/2026-11-07-dashboard-insight-widgets/business-rules.md#7.
+    2026-12-09: drawn as one bar per person, each a link to that person's overdue tasks, instead of a chart plus a
+    table repeating the same numbers. Bars are Bootstrap progress bars, so they need no chart script. %>
 <% return unless insight_widget_visible? %>
 <%
   args ||= {}
   # People to show before the rest are grouped as Others (E59 — default 10)
   top_n = insight_int_arg(args, :top_n, 10)
   rows = overdue_tasks_by_assignee(top_n)
+  # The longest bar fills the track; the others are drawn to scale against it
+  largest = rows.map { |row| row[1] }.max.to_i
 %>
 <%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
   <div data-insight-widget="overdue-tasks-by-assignee">
@@ -14,28 +17,21 @@
       <%# E60 — nothing overdue %>
       <%= insight_empty_state("No overdue tasks.") %>
     <% else %>
-      <%= insight_help_line("Open tasks past their due date, per person, most first. People beyond the top #{top_n} are grouped as Others.") %>
-      <%= bar_chart rows, id: "overdue_tasks_by_assignee_#{widget.id || widget.position}", height: "#{[rows.size * 36, 160].max}px",
-                    library: { plotOptions: { bar: { dataLabels: { enabled: true } } }, **chart_theme_color } %>
-      <div class="table-responsive">
-      <table class="table table-bordered dataTable mb-0">
-        <thead>
-          <tr>
-            <%= insight_th("Assignee", "Who the task is assigned to; Unassigned when nobody is") %>
-            <%= insight_th("Overdue tasks", "Open tasks whose due date was before today", right: true) %>
-          </tr>
-        </thead>
-        <tbody>
-          <% rows.each do |label, count| %>
-            <tr data-insight-row="<%= label %>">
-              <td><%= label %></td>
-              <td class="text-end" data-insight-value><%= count %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-      </div>
-      <div class="mt-2">
+      <%= insight_help_line("Open tasks past their due date, per person, most first. Click a name to see their overdue tasks. People beyond the top #{top_n} are grouped as Others.") %>
+      <% rows.each do |label, count, path| %>
+        <div class="row g-2 align-items-center mb-2" data-insight-row="<%= label %>">
+          <div class="col-4 col-xl-3 small text-truncate">
+            <%= link_to label, path, title: "Open #{label}'s overdue tasks", data: { turbo_frame: "_top" } %>
+          </div>
+          <div class="col">
+            <div class="progress" style="height: 14px;" role="progressbar" aria-label="<%= label %>" aria-valuenow="<%= count %>" aria-valuemin="0" aria-valuemax="<%= largest %>">
+              <div class="progress-bar bg-primary" style="width: <%= (count * 100.0 / largest).round(1) %>%;"></div>
+            </div>
+          </div>
+          <div class="col-auto small text-end" style="min-width: 2.5rem;" data-insight-value><%= count %></div>
+        </div>
+      <% end %>
+      <div class="mt-3">
         <%= link_to "View overdue tasks", overdue_tasks_path, class: "btn btn-sm btn-outline-primary", data: { turbo_frame: "_top" } %>
       </div>
     <% end %>

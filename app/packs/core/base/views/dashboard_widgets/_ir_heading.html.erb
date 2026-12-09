@@ -1,0 +1,19 @@
+<%# The IR Dashboard's page heading (2026-12-09): the page had no title, and its stored name ("Ops Dashboard") is not
+    what the sidebar calls it. Header markup as the app's list pages (capital_calls/_index): h1.h3, outline buttons
+    with ti icons on the right, one alert-info line saying what the page is for. The buttons are the quick-capture
+    actions (quick_captures/new); each controller authorizes the record on click. %>
+<div class="d-sm-flex align-items-center justify-content-between mb-2" data-ir-heading>
+  <h1 class="h3 mb-0 d-flex align-items-center gap-2">Investor Relations <%= user_guide_info_icon %></h1>
+  <% unless current_user.curr_role_investor? %>
+    <div class="d-flex gap-2 mt-2 mt-sm-0">
+      <%= link_to new_note_path, class: "btn btn-outline-primary", data: { turbo_frame: "_top" } do %><i class="ti ti-notes"></i> New Note<% end %>
+      <%# Same popup as the calendar's "Add an event" (event_modal frame in the layout) %>
+      <%= link_to new_event_path, class: "btn btn-outline-primary", data: { turbo_frame: "event_modal" } do %><i class="ti ti-calendar-plus"></i> New Meeting<% end %>
+      <%= link_to new_task_path, class: "btn btn-outline-primary", data: { turbo_frame: "_top" } do %><i class="ti ti-checkbox"></i> New Task<% end %>
+    </div>
+  <% end %>
+</div>
+<div class="alert alert-info py-2 small mb-3">
+  <i class="ti ti-info-circle"></i>
+  Your investor relationships at a glance: who has gone quiet, what you have promised them and what they still owe you a reply on. Every card and list opens the full page it counts.
+</div>

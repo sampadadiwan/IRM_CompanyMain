@@ -1,0 +1,43 @@
+<%# Email Bounces — emails that bounced or were marked as spam in the last `days` days, newest first (2026-12-09).
+    Same rows as the bounce list it opens (entity + occurred_at_after filters), so its count matches that list. %>
+<% return unless insight_widget_visible? && policy(EmailBounceEvent).index? %>
+<%
+  args ||= {}
+  days = insight_int_arg(args, :days, 30)
+  limit = insight_int_arg(args, :limit, 5)
+  rows, total = ir_email_bounces(days, limit)
+%>
+<%= render(WidgetCardComponent.new(widget: widget, args: args, widget_size: widget.widget_size)) do %>
+  <div data-insight-widget="email-bounces">
+    <% if rows.empty? %>
+      <%= insight_empty_state("No emails bounced in the last #{days} days.") %>
+    <% else %>
+      <%= insight_help_line("Emails that bounced or were marked as spam in the last #{days} days. A permanent bounce means that person is not getting your notices: fix the address on their access.") %>
+      <div class="table-responsive">
+      <table class="table table-bordered dataTable mb-0">
+        <thead>
+          <tr>
+            <%= insight_th("Investor · email", "The address that bounced, with the investor whose access uses it") %>
+            <%= insight_th("Type", "Permanent: the address does not work. Temporary: the mailbox was full or unavailable. Spam complaint: the person marked it as spam") %>
+            <%= insight_th("Bounced on", nil, right: true) %>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.each do |row| %>
+            <% event = row[:event] %>
+            <tr data-insight-row="<%= event.recipient_email %>">
+              <td>
+                <%= row[:investor_name] || tag.span("No investor access", class: "text-muted") %>
+                <div class="small text-muted"><%= event.recipient_email %></div>
+              </td>
+              <td><%= ir_bounce_badge(event) %></td>
+              <td class="text-end text-nowrap" data-insight-value><%= l(event.occurred_at.to_date) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      </div>
+      <%= ir_list_footer("View bounces", ir_bounces_path(days), rows.size, total) %>
+    <% end %>
+  </div>
+<% end %>

@@ -85,19 +85,19 @@ Feature: Widget settings in place
   # E5 — Edge case: once the defaults are saved, a later save adds no rows
   @rack_test
   Scenario: A second save adds no widgets
-    When I save the settings "" with size "Large" for the default "My Tasks" widget on the "Ops Dashboard"
-    And I save the settings "" with size "Small" for the "My Tasks" widget on the "Ops Dashboard"
+    When I save the settings "" with size "Large" for the default "My LP Follow-ups" widget on the "Ops Dashboard"
+    And I save the settings "" with size "Small" for the "My LP Follow-ups" widget on the "Ops Dashboard"
     Then the "Ops Dashboard" should have its default widgets saved once, in order
-    And the saved size of the "My Tasks" widget on the "Ops Dashboard" should be "Small"
+    And the saved size of the "My LP Follow-ups" widget on the "Ops Dashboard" should be "Small"
 
   # E6 — Edge case: two first saves (opened before either was saved) write the defaults once, and keep both changes
   @rack_test
   Scenario: Two first saves write the defaults once
-    When I save the settings "" with size "Large" for the default "My Tasks" widget on the "Ops Dashboard"
-    And I save the settings "" with size "Small" for the default "Notes" widget on the "Ops Dashboard"
+    When I save the settings "" with size "Large" for the default "My LP Follow-ups" widget on the "Ops Dashboard"
+    And I save the settings "" with size "Small" for the default "Recent Interactions" widget on the "Ops Dashboard"
     Then the "Ops Dashboard" should have its default widgets saved once, in order
-    And the saved size of the "My Tasks" widget on the "Ops Dashboard" should be "Large"
-    And the saved size of the "Notes" widget on the "Ops Dashboard" should be "Small"
+    And the saved size of the "My LP Follow-ups" widget on the "Ops Dashboard" should be "Large"
+    And the saved size of the "Recent Interactions" widget on the "Ops Dashboard" should be "Small"
 
   # X4 — Error case: settings that are code, not plain values, are refused and nothing changes
   @rack_test
