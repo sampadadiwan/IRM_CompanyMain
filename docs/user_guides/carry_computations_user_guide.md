@@ -2,7 +2,7 @@
 
 This guide explains how the fund's performance is measured — XIRR (gross and net of carry), DPI, RVPI, TVPI, MOIC, PIC, and Gross Portfolio IRR — and, most importantly, how **carried interest (carry)** is factored into those numbers so investors see returns *after* the manager's profit share.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Ratios** tab, where **Compute Ratios** opens the generate form. Carry % lives under the fund's **Actions → Fund Unit Settings**, shown only when fund units are enabled for your company. Both need update rights on the fund (fund **Access** tab or company admin).
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Ratios** tab, where **Compute Ratios** opens the generate form. Carry % lives under the fund's **Actions → Fund Setup → Fund Unit Settings**, shown only when fund units are enabled for your company. Both need update rights on the fund (fund **Access** tab or company admin).
 
 It's written for fund managers and finance teams. The metrics themselves are also covered in the [Fund Ratios User Guide](fund_ratios_user_guide); here the focus is on what feeds them and how carry changes the picture.
 
@@ -181,7 +181,7 @@ Both IRRs then annualise the same dated cash flows, but Net IRR uses the lower e
 
 ## Where Carry % Is Configured
 
-Each unit class can record a **Carry %** on the fund's **Actions → Fund Unit Settings** page (shown only when fund units are enabled for your company), alongside its management fee and setup fee.
+Each unit class can record a **Carry %** on the fund's **Actions → Fund Setup → Fund Unit Settings** page (shown only when fund units are enabled for your company), alongside its management fee and setup fee.
 
 | Field | Meaning |
 |-------|---------|
@@ -260,7 +260,7 @@ Sidebar → [**Funds → Funds**](/funds), open the fund, then click the **Ratio
 On the fund's **Ratios** tab click **Compute Ratios**. It opens the generate form where you set the **End Date**, optionally tick **Generate For Each Folio** to produce investor-level ratios too, and press **Generate**. The computation runs in the background and can take a few minutes; refresh the tab to see the new rows. The button is only shown to users who can edit the fund.
 
 **Where is the Carry % configured?**
-Sidebar → [**Funds → Funds**](/funds), open the fund, then **Actions → Fund Unit Settings**. Each row is one unit class; click **Show** on the row, then **Edit**, and fill in the **Carry** field (a percentage, e.g. `20`) alongside **Management fee** and **Setup fee**. The same page is also reachable from the fund card's **Actions** menu on the [Funds list](/funds). See [Where Carry % Is Configured](#where-carry--is-configured).
+Sidebar → [**Funds → Funds**](/funds), open the fund, then **Actions → Fund Setup → Fund Unit Settings**. Each row is one unit class; click **Show** on the row, then **Edit**, and fill in the **Carry** field (a percentage, e.g. `20`) alongside **Management fee** and **Setup fee**. The same page is also reachable from the fund card's **Actions** menu on the [Funds list](/funds). See [Where Carry % Is Configured](#where-carry--is-configured).
 
 **How do I create, edit or delete a unit class's carry setting?**
 On the **Fund Unit Settings** page click **New** to add a unit class (choose the **Class / Series / Unit Type** from the fund's configured unit types, then set **Carry**, **Management fee**, **Setup fee**, **ISIN** and whether these are **GP units**). To change a value click **Show** on the row and then **Edit**; the **Delete** button on the same page removes the class. Deleting a unit setting does not delete any account entries or fund units already created for that class.

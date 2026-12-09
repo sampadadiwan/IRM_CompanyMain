@@ -1,0 +1,30 @@
+<%# distribution-payout-files ⑦ — "Download Payout File" in its states: enabled (opens the preview), greyed with the
+    reason (not approved / format awaiting), or a link to set the format up. The rule is PayoutBatchPolicy's.
+    Worked examples H22, E71, E72, E73 — openspec/changes/distribution-payout-files/business-rules.md § 7
+    locals: capital_distribution, button: false (true on the Payout Files tab, a button instead of a menu item) %>
+<% button ||= false %>
+<% batch_policy = policy(PayoutBatch.new(capital_distribution:, entity_id: capital_distribution.entity_id)) %>
+<% if batch_policy.index? %>
+  <% item_class = button ? "btn btn-outline-primary" : "dropdown-item" %>
+  <% if batch_policy.new? %>
+    <%= link_to new_capital_distribution_payout_batch_path(capital_distribution), id: (button ? "download_payout_file_tab_btn" : "download_payout_file_btn"),
+                class: item_class, data: { turbo_frame: "payout_modal" } do %>
+      <i class="ti ti-download me-1"></i>Download Payout File
+    <% end %>
+  <% elsif batch_policy.refusal_reason == :no_format %>
+    <% if policy(PayoutFileFormat.new(fund: capital_distribution.fund, entity_id: capital_distribution.entity_id)).edit? %>
+      <%= link_to edit_fund_payout_file_format_path(capital_distribution.fund_id), id: (button ? "setup_payout_format_tab_link" : "setup_payout_format_link"),
+                  class: item_class, data: { turbo: false } do %>
+        <i class="ti ti-file-settings me-1"></i><%= batch_policy.refusal_message %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%# A disabled button fires no tooltip events, so the reason sits on a wrapper (as Approve does) %>
+    <span class="<%= button ? 'd-inline-block' : 'd-block' %>" tabindex="0" id="<%= button ? 'download_payout_file_tab_disabled' : 'download_payout_file_disabled' %>"
+          data-bs-toggle="tooltip" data-bs-container="body" title="<%= batch_policy.refusal_message %>">
+      <button type="button" class="<%= item_class %> disabled" disabled aria-disabled="true" style="pointer-events: none;">
+        <i class="ti ti-download me-1"></i>Download Payout File
+      </button>
+    </span>
+  <% end %>
+<% end %>

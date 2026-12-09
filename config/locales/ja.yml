@@ -26,6 +26,9 @@ ja:
     update: アクセス権が更新されました
   activerecord:
     attributes:
+      # distribution-payout-files X27 — "Reason is too short (minimum is 10 characters)"
+      payout_batch:
+        cancel_reason: 理由
       fund_unit_setting:
         name: クラス / シリーズ / ユニットタイプ
       investor_kyc:
@@ -154,9 +157,11 @@ ja:
       notifications: 通知
       financials: 財務
       statements: 財務諸表
+      units: ユニット
       hints:
         ratios: 算出されたパフォーマンス指標
         statements: 会計仕訳から作成する貸借対照表と損益計算書
+        units: このファンドで投資家ごとに割り当てられたユニット
         access: このファンドを閲覧できるユーザー
         calls: キャピタルコールと回収額
         distributions: 投資家への分配

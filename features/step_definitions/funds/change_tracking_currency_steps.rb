@@ -42,9 +42,9 @@ end
 When("I open Change Tracking Currency from the fund's actions menu") do
   visit(fund_path(@fund))
   click_on("Actions")
-  expect(page).to have_css('#misc_action_menu', visible: true)
-  find('#misc_action_menu').hover
-  # The Misc submenu is shown only while the pointer hovers it (CSS `.dropdown-submenu:hover`), and
+  expect(page).to have_css('#fund_setup_action_menu', visible: true)
+  find('#fund_setup_action_menu').hover
+  # The Fund Setup submenu is shown only while the pointer hovers it (CSS `.dropdown-submenu:hover`), and
   # this link is its last entry. A Playwright click waits for the link to be "stable" and scrolls it
   # into view; that scroll can take the submenu out from under the pointer, the submenu hides, and the
   # click then waits on "element is not visible" until it times out. So wait until the hover has

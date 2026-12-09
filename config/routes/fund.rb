@@ -248,6 +248,16 @@ resources :capital_distributions do
   patch 'recompute_fees', on: :member
   put :restore_deleted, on: :member
   get :show_deleted, on: :collection
+  # distribution-payout-files ⑥ ⑦ — the Payout Files tab, the download preview and the download itself
+  resources :payout_batches, only: %i[index new create], shallow: true
+end
+
+# distribution-payout-files ⑥ ⑦ — one batch, its stored file, cancel and mark completed
+resources :payout_batches, only: %i[show] do
+  get :download, on: :member
+  # [P3] H21 cancel with a reason; H25 mark the ticked payments completed (in a job)
+  patch :cancel, on: :member
+  patch :complete, on: :member
 end
 
 resources :capital_remittances do
@@ -330,6 +340,14 @@ end
 
 resources :funds do
   resources :ratio_formulas
+  # distribution-payout-files ① ② — the fund's one payout file format (NACHA or bank template) and its confirmation
+  # (template_columns / template, for the bank template upload, arrive with phase 3)
+  resource :payout_file_format, only: %i[edit update] do
+    patch :confirm
+    # ① bank template: read an upload's columns (no save), and the stored template as uploaded
+    post :template_columns
+    get :template, action: :download_template
+  end
   # funds-json-api-hardening ⑦: the fund overview's figures as JSON (H8)
   get 'summary', on: :member
   # P6: recompute the call / fund / commitment collected totals from the remittances (H27)

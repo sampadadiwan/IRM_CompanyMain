@@ -45,6 +45,8 @@ class DevPiiScrubber
     "capital_commitments" => { "virtual_bank_account" => :digits },
     # Third-party grants (tokens, Slack webhook URLs) restored from production (integration-connections, item 21)
     "integration_connections" => { "credentials" => :empty },
+    # A fund's own bank account on its payout file format (distribution-payout-files, Security item 21)
+    "payout_file_formats" => { "offset_account_number" => :empty },
     # Simulated vendor data and API logs can hold typed names / mirrored emails (integration-simulated-systems)
     "integration_simulated_records" => { "fields" => :empty_json },
     "integration_simulated_api_calls" => { "request_body" => :empty, "response_body" => :empty },

@@ -309,7 +309,7 @@ The grant applies to the folder, and new documents and sub-folders added later i
 The grant is soft-deleted and users covered only by it lose sight of the item immediately. When the item is a folder, or owns a document folder (such as a fund), a background job also removes the copies that were cascaded to the files and sub-folders beneath it. No one is notified.
 
 **What happens when I create a capital commitment? Do I still need to share the fund?**
-Creating a commitment (on screen or by import) automatically grants the stakeholder access to that fund, with no notification. You still need at least one approved Stakeholder User at the firm for anyone to see it. Fund page **Actions → Misc → Check Access Rights** lists commitments whose stakeholder has no fund grant.
+Creating a commitment (on screen or by import) automatically grants the stakeholder access to that fund, with no notification. You still need at least one approved Stakeholder User at the firm for anyone to see it. Fund page **Actions → Stakeholders → Check Access Rights** lists commitments whose stakeholder has no fund grant.
 
 **What happens when a contact has Notification Topics set?**
 Topic-aware emails (capital calls, distributions, KYC, approvals, deals, investment opportunities, secondary sales, KPIs) go only to contacts whose topics include that topic or whose topics are blank. Access-right "granted access" emails are not topic-filtered, and topics never change what the person can see in the portal.
@@ -317,13 +317,13 @@ Topic-aware emails (capital calls, distributions, KYC, approvals, deals, investm
 ### Troubleshooting and edge cases
 
 **My investor says they can't see the fund details.**
-Check three things: the person's row on the stakeholder's **Users** tab shows **Approved**; the fund's **Access** tab has a grant covering their stakeholder (by name, category or tag); and the person was added under the correct stakeholder. Fund page **Actions → Misc → Check Access Rights** reports commitments with no matching grant.
+Check three things: the person's row on the stakeholder's **Users** tab shows **Approved**; the fund's **Access** tab has a grant covering their stakeholder (by name, category or tag); and the person was added under the correct stakeholder. Fund page **Actions → Stakeholders → Check Access Rights** reports commitments with no matching grant.
 
 **How do I share a document with everyone at once?**
 When you click **Grant Access**, choose **All Stakeholders of Specific Category** and select the category (for example `LP`) in **Select Stakeholder Category**. Every approved user of every stakeholder in that category gets access, including stakeholders added to the category later.
 
 **Can I see what the investor sees?**
-There is no "View As" button for fund-manager users. CapHive support staff can log in as a client user only through an enabled support mapping that whitelists them. To verify a share yourself, check the stakeholder's **Access Rights → Investor Access** sub-tab and the fund page **Actions → Misc → Show Email List**.
+There is no "View As" button for fund-manager users. CapHive support staff can log in as a client user only through an enabled support mapping that whitelists them. To verify a share yourself, check the stakeholder's **Access Rights → Investor Access** sub-tab and the fund page **Actions → Stakeholders → Show Email List**.
 
 **What if a person works for multiple investor firms?**
 A regular investor login belongs to one investor entity, so adding an existing user under a stakeholder of a different firm fails with "cannot be given access. Belongs to …". People who act for several investors should be set up as investor advisors; they then pick which investor they are acting for from the persona dropdown in the top bar. See the [Investor Advisor guide](investor_advisor_user_guide).

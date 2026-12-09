@@ -86,7 +86,7 @@ Rules do not run on a timer. The **Schedule** is a grouping label you can pick w
 | **End of Quarter** | At the end of March, June, September, December. |
 | **End of Year** | At the end of the financial year. |
 
-To run rules, open a fund and choose **Actions → Run Compliance Check**, pick the record types, **Schedule** and **Rule type** (or leave them as **All**) and click **Run Checks Now**.
+To run rules, open a fund and choose **Actions → Checks & Jobs → Run Compliance Check**, pick the record types, **Schedule** and **Rule type** (or leave them as **All**) and click **Run Checks Now**.
 
 ---
 
@@ -231,7 +231,7 @@ A chat page has the same layout as CapHive's other AI chats — the **Assistant*
 
 Standing up automated KYC checks and a portfolio report:
 
-1. **AI Rule:** create a Compliance rule "Confirm the tax ID on file matches the KYC document", applies to **Individual KYC**, schedule **End of Day**. Open the fund and choose **Actions → Run Compliance Check** to test — each KYC gets an **AI Check** with a pass/fail result you can review under **Compliance Checks**.
+1. **AI Rule:** create a Compliance rule "Confirm the tax ID on file matches the KYC document", applies to **Individual KYC**, schedule **End of Day**. Open the fund and choose **Actions → Checks & Jobs → Run Compliance Check** to test — each KYC gets an **AI Check** with a pass/fail result you can review under **Compliance Checks**.
 2. **AI Portfolio Report:** for *Helios Robotics*, create a report and attach your **Investment Criteria Template**. Generate the Company Overview and Competition sections (which pull in current web information), tidy the wording, then click **Generate Final Report** and **Save Report** to finalise it.
 3. **Chat:** ask "Which of our portfolio companies grew revenue more than 30% last quarter?" and get an answer drawn from your KPI data.
 
@@ -286,7 +286,7 @@ Sidebar → [**Stakeholders → Agent Charts**](/agent_charts). This lists the c
 Open the rule from the Compliance Rules list (**Show**) and use **Edit** or **Delete** on its page; **Edit** is also on each row of the list. Deleting a rule does not delete the AI Checks it already produced; they stay on the Compliance Checks page without a rule link.
 
 **How do I run a rule now instead of waiting for the schedule?**
-Open a fund (Sidebar → **Funds → Funds**, then the fund) and choose [**Actions → Run Compliance Check**](/ai_checks/run_checks?parent_type=Fund&parent_id=...). The **Run Checks** form lets you pick which record types (**For classes**), which **Schedule** bucket and which **Rule type** to run; leave them as **All** to run everything, then click **Run Checks Now**. The same **Run Compliance Check** button appears at the top of the Checks list when it is opened for a specific record.
+Open a fund (Sidebar → **Funds → Funds**, then the fund) and choose [**Actions → Checks & Jobs → Run Compliance Check**](/ai_checks/run_checks?parent_type=Fund&parent_id=...). The **Run Checks** form lets you pick which record types (**For classes**), which **Schedule** bucket and which **Rule type** to run; leave them as **All** to run everything, then click **Run Checks Now**. The same **Run Compliance Check** button appears at the top of the Checks list when it is opened for a specific record.
 
 **Do AI Rules run automatically on their schedule?**
 No. The **Schedule** on a rule (End of Day, End of Month, End of Quarter, End of Year) is a grouping label, not a timer: CapHive has no background job that runs compliance rules on its own. Use **Run Compliance Check** and choose the matching **Schedule** bucket to run that group whenever you want (for example at month end).
@@ -385,7 +385,7 @@ A **Report Insight** record is created for the report and a background job write
 Each agent can have its own **AI Model**; anything without one uses the entity's **Default LLM Model**, set on [**Company menu → Agents → LLM Keys**](/support_agents/llm_keys). See the [LLM Configuration Guide](llm_configuration_guide).
 
 **Can I run an AI Rule without waiting for its schedule?**
-Yes, and this is the only way rules run. Use **Actions → Run Compliance Check** on a fund page, or the **Run Compliance Check** button on a record's Checks list, to run the matching rules immediately.
+Yes, and this is the only way rules run. Use **Actions → Checks & Jobs → Run Compliance Check** on a fund page, or the **Run Compliance Check** button on a record's Checks list, to run the matching rules immediately.
 
 **How many sections does an AI Portfolio Report have?**
 The full standard set listed in [Report Sections](#report-sections) is created automatically; generate each independently and edit before finalising.

@@ -1,0 +1,52 @@
+<%# The Mark Completed form. payout-modal-form keeps the count on the button and the "stays in this batch" card in
+    step with the ticks, and closes the popup once the server has taken it. %>
+<% open_items = @items.select { |item| (payment = @payments[item.capital_distribution_payment_id]) && !payment.completed } %>
+<%= form_with url: complete_payout_batch_path(batch), method: :patch, id: "payout_complete_form",
+              data: { controller: "payout-modal-form", action: "turbo:submit-end->payout-modal-form#done change->payout-modal-form#count" } do |f| %>
+  <div class="modal-body">
+    <% if batch.errors.any? %>
+      <div class="alert alert-danger py-2" id="payout_complete_errors">
+        <% batch.errors.full_messages.each do |message| %><div><%= message %></div><% end %>
+      </div>
+    <% end %>
+    <div class="border-start border-4 border-primary ps-3 py-1 mb-3">
+      <div class="fw-bold text-dark small">Immediate Actions</div>
+      <div class="text-muted small">Untick any payment your bank returned. The following will happen when you click <strong>Mark Completed</strong>:</div>
+    </div>
+    <%# E98 — only the unticked payments are sent (payout-modal-form writes them into excluded_ids[]); the boxes have no
+        name, so a batch of thousands stays under Rack's 4,096-parameter limit. The list scrolls. %>
+    <%= hidden_field_tag :complete_open, "1", id: nil %>
+    <div data-payout-modal-form-target="excluded"></div>
+    <div class="mb-3 overflow-auto" style="max-height: 16rem;" id="payout_complete_payments">
+      <% open_items.each do |item| %>
+        <div class="form-check">
+          <%= check_box_tag nil, item.capital_distribution_payment_id, true, id: "payout_complete_#{item.capital_distribution_payment_id}",
+                            class: "form-check-input", data: { payout_modal_form_target: "tick", name: item.investor_name } %>
+          <%= label_tag "payout_complete_#{item.capital_distribution_payment_id}", class: "form-check-label" do %>
+            <%= item.investor_name %> — <%= money_to_currency(Money.new(item.amount_cents, batch.currency)) %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+    <div class="d-flex flex-column gap-2">
+      <%= payout_action_card(tone: :success, icon: "checks", id: "complete_card_done",
+                             title: tag.span(pluralize(open_items.size, "payment"), data: { payout_modal_form_target: "count" }) + " marked completed",
+                             body: "Payment date set to the effective date, #{l(batch.effective_date)}. Runs in the background; you get a message when it's done.") %>
+      <%# E83 — as ticking Completed by hand: completing emails nobody; investors hear when the notices are sent %>
+      <%= payout_action_card(tone: :info, icon: "mail", id: "complete_card_investors",
+                             title: "Investors are emailed as today",
+                             body: "Same as ticking Completed on each payment: they hear when the distribution's notices are sent.") %>
+      <div class="d-none" data-payout-modal-form-target="staying">
+        <%= payout_action_card(tone: :warning, icon: "clock", id: "complete_card_staying",
+                               title: tag.span("", data: { payout_modal_form_target: "stayingNames" }),
+                               body: "Cancel the batch to put it in a new file.") %>
+      </div>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><%= t_common(:cancel) %></button>
+    <%= f.button type: "submit", class: "btn btn-success", id: "mark_payout_batch_completed_submit" do %>
+      <i class="ti ti-checks me-1"></i>Mark Completed (<span data-payout-modal-form-target="submitCount"><%= open_items.size %></span>)
+    <% end %>
+  </div>
+<% end %>

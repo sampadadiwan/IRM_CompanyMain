@@ -913,7 +913,7 @@ When('I try to upload another template {string} of type {string} from {string} f
   visit(fund_path(@fund))
   expect(page).to have_button("Actions", wait: 15)
   click_on("Actions")
-  find('#misc_action_menu', wait: 10).hover
+  find('#fund_setup_action_menu', wait: 10).hover
   new_template_link = find_link("New Template", wait: 10)
   # bypass Playwright's hover/stability checks: the link carries a Bootstrap tooltip that
   # fades in on real mouse hover and intermittently blocks the click

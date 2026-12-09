@@ -22,7 +22,7 @@ There is nothing to reset. When a user sees too much or too little, check the li
 1.  **Investor cannot see a fund or document**:
     *   Open the stakeholder (Sidebar → **Stakeholders → View Stakeholders**) and check the person's row on the **Users** tab is **Approved**.
     *   Check the fund's **Access** tab (or the document's or folder's **Access Rights** tab) has a grant covering their stakeholder by name, category or tag. A folder grant covers the files already inside it, but the background job that copies it down the tree may still be running on a large folder.
-    *   On the fund, **Actions → Misc → Check Access Rights** lists commitments whose stakeholder has no fund grant.
+    *   On the fund, **Actions → Stakeholders → Check Access Rights** lists commitments whose stakeholder has no fund grant.
 
 2.  **Employee cannot see something**:
     *   Open Company menu → **User / Company Employees** → **Edit** on the user and check their feature toggles and extended permissions.
@@ -49,7 +49,7 @@ It no longer exists. The access rights cache was removed from CapHive, so the us
 For staff: Company menu (the **house icon** at the top right, tooltip "Company menu") → [**User / Company Employees**](/users) → **Edit** on the user shows their roles, feature toggles and extended permissions. For investor logins: open the stakeholder from [**Stakeholders → View Stakeholders**](/investors) and check the **Users** and **Access Rights** tabs.
 
 **Where do I check who can see a fund?**
-Sidebar → [**Funds → Funds**](/funds) → open the fund → **Access** tab lists every grant. The fund's **Actions → Misc → Check Access Rights** reports commitments whose stakeholder has no grant, and **Show Email List** shows the details of every user with access to the fund.
+Sidebar → [**Funds → Funds**](/funds) → open the fund → **Access** tab lists every grant. The fund's **Actions → Stakeholders → Check Access Rights** reports commitments whose stakeholder has no grant, and **Show Email List** shows the details of every user with access to the fund.
 
 **Where do I give an employee access to a specific stakeholder?**
 Open the stakeholder → **Access Rights** tab → **Employee Access** sub-tab (company admins only) → **Grant Access**. See the [Investor Access guide](investor_access_tutorial).

@@ -210,10 +210,10 @@ No. The commitment's **Actions** dropdown has statements, documents and advisor 
 The **Units** tab only appears when the Units feature is enabled for your company; ask CapHive support to switch it on. Opening the form needs update access on the seller's commitment, and submitting it also checks update access on the buyer's.
 
 **Where do I see the result of a transfer?**
-After a successful transfer you land on the seller's commitment with the **Units** tab selected. The buyer's commitment **Units** tab shows the matching entry, both folios' **Remittances**, **Distributions** and **Adjustments** tabs show the split records, and the fund-wide list is under the fund page's **Actions → Fund Units**.
+After a successful transfer you land on the seller's commitment with the **Units** tab selected. The buyer's commitment **Units** tab shows the matching entry, both folios' **Remittances**, **Distributions** and **Adjustments** tabs show the split records, and the fund-wide list is the fund page's **Financials → Units** tab.
 
 **Is there a list of all transfers?**
-There is no dedicated transfers screen. Each transfer's unit entries carry a reason such as "Transfer from A to B. transfer_id: …", so filter the fund's **Actions → Fund Units** list by reason, or look at each folio's **Units** and **Adjustments** tabs.
+There is no dedicated transfers screen. Each transfer's unit entries carry a reason such as "Transfer from A to B. transfer_id: …", so filter the fund page's **Financials → Units** list by reason, or look at each folio's **Units** and **Adjustments** tabs.
 
 ### Creating, updating and managing transfers
 

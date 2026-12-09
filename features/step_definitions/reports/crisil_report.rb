@@ -1,7 +1,9 @@
 Given('I generate Crisil report for the fund') do
   visit(fund_path(@fund))
-  click_on("Fund Reports")
-  click_on("Generate Reports")
+  click_on("Reports")
+  # Fund Reports is a submenu of Reports; "Generate Reports" exists in both menus, so scope the click
+  find("#fund_reports").hover
+  within("#fund_reports_menu") { click_on("Generate Reports") }
   select("CRISILReport", from: "fund_report_name")
   @start_date = Time.zone.parse("01/01/2015")
   @end_date = Time.zone.parse("01/01/2025")

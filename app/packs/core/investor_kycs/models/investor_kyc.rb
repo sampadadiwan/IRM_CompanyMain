@@ -164,6 +164,12 @@ class InvestorKyc < ApplicationRecord
 
   enum :kyc_type, { individual: "Individual", non_individual: "Non Individual" }
 
+  # The KYC form's Account Type choices when the firm has not set its own (EntitySetting#kyc_bank_account_types).
+  # Kept exactly as the form always listed them (including the trailing space). Also read by the payout file format
+  # page to map each type to Checking / Savings / Not ACH (distribution-payout-files, design card ①).
+  DEFAULT_BANK_ACCOUNT_TYPES = ["Savings Account", "Current Account ", "Non-Resident Ordinary (NRO) Account",
+                                "Non-Resident External (NRE) Account", "Foreign Bank Account", "Other"].freeze
+
   attribute :submission_status, :string, default: "not_sent"
   enum :submission_status, {
     not_sent: "not_sent",

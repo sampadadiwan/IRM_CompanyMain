@@ -54,6 +54,8 @@ end
 Given('Given I upload a fund unit settings {string} for the fund') do |file_name|
   visit(fund_url(@fund))
   click_on("Actions")
+  # Fund Unit Settings lives in the Actions › Fund Setup submenu
+  find("#fund_setup_action_menu").hover
   click_on("Fund Unit Settings")
   # No sleep(1): click_on waits for the settings page's Upload button
   click_on("Upload")

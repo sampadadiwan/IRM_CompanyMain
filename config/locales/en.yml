@@ -48,6 +48,9 @@ en:
     update: Access was updated
   activerecord:
     attributes:
+      # distribution-payout-files X27 — "Reason is too short (minimum is 10 characters)"
+      payout_batch:
+        cancel_reason: Reason
       fund_unit_setting:
         name: Class / Series / Unit Type
       investor_kyc:
@@ -161,9 +164,11 @@ en:
       notifications: Notifications
       financials: Financials
       statements: Statements
+      units: Units
       hints:
         ratios: Computed performance ratios
         statements: Balance Sheet and P&L built from account entries
+        units: Units allotted to each investor in this fund
         access: Who can see this fund
         calls: Capital calls and amounts collected
         distributions: Payouts made to investors

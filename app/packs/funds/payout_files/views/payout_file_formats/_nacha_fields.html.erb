@@ -1,0 +1,82 @@
+<%# ① NACHA settings (mocks/payout-format.html 1b): the fund's bank, the fund at the bank, LP bank details.
+    H3/E7/E8 account types pre-filled; E10 routing sources = IFSC/SWIFT box + bank-code payout fields; H4 the fund
+    account is never sent back — only its last 4. %>
+<% sources = PayoutFileFormat.routing_source_options(format.entity, ifsc_label: sys_t('investor_kyc.bank_routing_number')) %>
+<% types = (PayoutFileFormat.account_types_for(format.entity) + (format.account_type_map || {}).keys).map(&:strip).uniq %>
+<% defaults = PayoutFileFormat.default_account_type_map(format.entity) %>
+
+<h6 class="fw-bold border-bottom pb-2"><i class="ti ti-building-bank me-1"></i>Your bank</h6>
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <%= form.label :bank_routing_number, class: "form-label" do %>Bank routing number <%= payout_help("The 9-digit ABA number of the bank that holds the fund's account") %><% end %>
+    <%= form.text_field :bank_routing_number, class: "form-control", maxlength: 15 %>
+    <small class="form-text text-muted">9 digits, checked with the ABA check digit</small>
+  </div>
+  <div class="col-md-4">
+    <%= form.label :bank_name, class: "form-label" %>
+    <%= form.text_field :bank_name, class: "form-control", maxlength: 23 %>
+    <small class="form-text text-muted">Up to 23 characters</small>
+  </div>
+</div>
+
+<h6 class="fw-bold border-bottom pb-2"><i class="ti ti-id me-1"></i>Your fund at the bank</h6>
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <%= form.label :company_id, "Company ID", class: "form-label" %> <%= payout_help("The ACH originator ID your bank gave the fund (often 1 + its EIN)") %>
+    <%= form.text_field :company_id, class: "form-control", maxlength: 10 %>
+    <small class="form-text text-muted">Up to 10 letters or digits</small>
+  </div>
+  <div class="col-md-4">
+    <%= form.label :company_name, class: "form-label" %>
+    <%= form.text_field :company_name, class: "form-control" %>
+    <small class="form-text text-muted">Shown on LPs' bank statements · up to 16</small>
+  </div>
+  <div class="col-md-4">
+    <%= form.label :entry_description, class: "form-label" %>
+    <%= form.text_field :entry_description, class: "form-control" %>
+    <small class="form-text text-muted">Up to 10 · shown on statements</small>
+  </div>
+</div>
+
+<h6 class="fw-bold border-bottom pb-2"><i class="ti ti-users me-1"></i>LP bank details</h6>
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <%= form.label :routing_source, "Routing number field", class: "form-label" %> <%= payout_help("Which KYC field holds each LP's 9-digit ABA number. Only fields marked as a bank-code payout field are listed.") %>
+    <%= form.select :routing_source, sources.invert, { include_blank: "Choose a field" }, class: "form-select" %>
+  </div>
+</div>
+
+<label class="form-label">Account types <%= payout_help("How each of your KYC account types is paid. Not ACH = left out of NACHA files.") %></label>
+<table class="table table-bordered w-auto mb-4" id="payout_account_types">
+  <thead class="table-light"><tr><th>KYC account type</th><th>Pay as</th></tr></thead>
+  <tbody>
+    <%# Sent by position, with the type as a value: a type's name may hold "[" or "]", which a param key cannot %>
+    <% types.each_with_index do |type, index| %>
+      <% current = (format.account_type_map || {}).find { |key, _| key.to_s.strip == type }&.last || defaults[type] || "none" %>
+      <tr>
+        <td><%= type %><%= hidden_field_tag "payout_file_format[account_type_rows][#{index}][type]", type, id: nil %></td>
+        <td><%= select_tag "payout_file_format[account_type_rows][#{index}][choice]",
+                           options_for_select(PayoutFilesHelper::ACCOUNT_CHOICE_LABELS.invert, current),
+                           class: "form-select form-select-sm", "aria-label": "Pay #{type} as" %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
+<div class="form-check mb-2">
+  <%= form.check_box :offset_debit, class: "form-check-input", data: { action: "payout-format#toggleOffset" } %>
+  <%= form.label :offset_debit, class: "form-check-label" do %>
+    Add a balancing debit to the fund's account <%= payout_help("Some banks want the file to also debit the fund's account for the total. Ask your bank.") %>
+  <% end %>
+</div>
+<div class="row g-3 mb-4 <%= 'd-none' unless format.offset_debit %>" data-payout-format-target="offset">
+  <div class="col-md-4">
+    <%= form.label :offset_account_number, "Fund account number", class: "form-label" %>
+    <% saved = format.offset_account_number_in_database.presence %>
+    <%= form.text_field :offset_account_number, value: "", class: "form-control", autocomplete: "off",
+                        placeholder: (saved ? "••#{saved.last(4)} — leave blank to keep" : "4–17 letters or digits") %>
+    <% if saved %>
+      <small class="form-text text-muted" id="payout_offset_saved">Saved: ••<%= saved.last(4) %></small>
+    <% end %>
+  </div>
+</div>

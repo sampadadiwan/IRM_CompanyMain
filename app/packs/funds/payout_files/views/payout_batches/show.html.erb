@@ -1,0 +1,9 @@
+<%# distribution-payout-files ⑥ ⑦ — one payout batch, in the Payout Files tab: the card, and its two popups (kept
+    outside the card so redrawing the card never removes an open popup and strands its backdrop).
+    Mock: openspec/changes/distribution-payout-files/mocks/payout-files-tab.html (3b–3d) %>
+<% batch = @payout_batch %>
+<%= turbo_frame_tag "payout_batches_frame" do %>
+  <%= render "payout_batches/batch_card", batch:, notice: nil %>
+  <% if policy(batch).complete? %><%= render "payout_batches/complete_modal", batch: %><% end %>
+  <% if policy(batch).offer_cancel? %><%= render "payout_batches/cancel_modal", batch: %><% end %>
+<% end %>

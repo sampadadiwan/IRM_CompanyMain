@@ -17,7 +17,7 @@ Given('the fund has a template {string} of type {string}') do |name, owner_tag|
   visit(fund_path(Fund.last))
   expect(page).to have_button("Actions", wait: 15) # page fully loaded before interacting
   click_on("Actions")
-  find('#misc_action_menu', wait: 10).hover # wait for dropdown, then reveal submenu
+  find('#fund_setup_action_menu', wait: 10).hover # wait for dropdown, then reveal submenu
   new_template_link = find_link("New Template", wait: 10) # wait for submenu to open
   # bypass Playwright's hover/stability checks: the link has a Bootstrap tooltip
   # (data-bs-toggle="tooltip") that fades in on real mouse hover and intermittently

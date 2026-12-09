@@ -2,7 +2,7 @@
 
 A document template is a Word file you upload once so CapHive can fill it with each investor's data and produce their personalised agreement, notice or statement as a PDF.
 
-> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Misc → New Template** (the **Misc** menu is hidden on phone-sized screens). Choose what the template is for in **Document For**. Secondary sales use **Actions → New Template** on the sale page (Sidebar → [**Secondary Sales**](/secondary_sales)). Templates you added are listed on the fund's or sale's **Documents** tab. Needs update access on the fund or sale (company admins have it).
+> **Where to find it:** Sidebar → [**Funds → Funds**](/funds) → open the fund → **Actions → Fund Setup → New Template**. Choose what the template is for in **Document For**. Secondary sales use **Actions → New Template** on the sale page (Sidebar → [**Secondary Sales**](/secondary_sales)). Templates you added are listed on the fund's or sale's **Documents** tab. Needs update access on the fund or sale (company admins have it).
 
 People call templates by many names: a **contribution agreement template**, **subscription agreement template** and **commitment agreement template** are all the same thing in CapHive, a fund template tagged **Commitment Template**. A **capital call notice** or **drawdown notice** template is a fund template tagged **Call Template**. "Doc gen" or **Generate Documents** is the step that fills the template.
 
@@ -66,7 +66,7 @@ A secondary sale's **Document For** list offers **Offer Template** (the seller-s
 ## Adding a Fund Template
 
 1. Sidebar → [**Funds → Funds**](/funds) and open the fund.
-2. Click **Actions → Misc → New Template**. (The tooltip reads "Add word templates for agreement, notices, statements".)
+2. Click **Actions → Fund Setup → New Template**. (The tooltip reads "Add word templates for agreement, notices, statements".)
 3. Enter a **Name** — it becomes part of every generated document's name, for example "Contribution Agreement".
 4. Choose **Document For** (for example **Commitment Template**).
 5. Upload the Word file.
@@ -75,7 +75,7 @@ A secondary sale's **Document For** list offers **Offer Template** (the seller-s
 
 The template is saved in the fund's own folder and you are returned to the fund's **Documents** tab. Choosing a **Document For** tag containing "Template" marks the document as a template automatically, so it is hidden from investors browsing the fund's documents.
 
-Use **Actions → Misc → New Template** rather than **New Document** on the **Documents** tab: the folder-based **New Document** form shows a **Folder** picker instead of **Document For**, so the file is saved without a tag and no **Generate** button will use it.
+Use **Actions → Fund Setup → New Template** rather than **New Document** on the **Documents** tab: the folder-based **New Document** form shows a **Folder** picker instead of **Document For**, so the file is saved without a tag and no **Generate** button will use it.
 
 ---
 
@@ -292,16 +292,16 @@ If generated documents have duplicated or skipped clause numbers, unexpected bla
 ### Navigation and getting there
 
 **Where do I add a document template in CapHive?**
-Open the fund (Sidebar → [**Funds → Funds**](/funds)) and choose **Actions → Misc → New Template**. For a secondary sale open the sale and use **Actions → New Template**. KYC templates go in a **KYC Templates** folder under Sidebar → [**Documents**](/documents). See [Adding a Fund Template](#adding-a-fund-template).
+Open the fund (Sidebar → [**Funds → Funds**](/funds)) and choose **Actions → Fund Setup → New Template**. For a secondary sale open the sale and use **Actions → New Template**. KYC templates go in a **KYC Templates** folder under Sidebar → [**Documents**](/documents). See [Adding a Fund Template](#adding-a-fund-template).
 
 **Where do I see the templates a fund already has?**
 Open the fund and click its **Documents** tab, then the fund's folder; templates are listed with their **Document For** tag. The **Generate** dropdown on the fund's **Commitments** tab also lists every **Commitment Template** by name. Investors never see templates in the fund's documents.
 
 **Why don't I see New Template in the fund's Actions menu?**
-It is under **Actions → Misc**, which needs update access on the fund (company admins have it). The **Misc** menu is hidden on phone-sized screens, so use a wider window. If you still don't see it, ask your company administrator for update rights on the fund.
+It is under **Actions → Fund Setup**, the submenu for how the fund is configured, and it needs update access on the fund (company admins have it). Hover **Fund Setup** to open it. If you still don't see **New Template**, ask your company administrator for update rights on the fund.
 
 **Why is there no Document For field when I upload a Word template?**
-You used **New Document** on a folder, which shows a **Folder** picker instead of **Document For**, so the file gets no tag and generation ignores it. Delete it and add the file again with the fund's **Actions → Misc → New Template** (or **Actions → New Template** on a secondary sale), where **Document For** is shown.
+You used **New Document** on a folder, which shows a **Folder** picker instead of **Document For**, so the file gets no tag and generation ignores it. Delete it and add the file again with the fund's **Actions → Fund Setup → New Template** (or **Actions → New Template** on a secondary sale), where **Document For** is shown.
 
 **Is there a list of all merge fields I can use in a Word template?**
 No screen lists them. The [Writing the Word File](#writing-the-word-file) section lists the top-level names per template. To see every field, add the loop `context.all_keys:each(key)`, `=key`, `context.all_keys:endEach` to a test template, generate one document and read the printed list, then remove the loop.
@@ -309,22 +309,22 @@ No screen lists them. The [Writing the Word File](#writing-the-word-file) sectio
 ### Creating, updating and managing templates
 
 **How do I add a contribution (commitment agreement) template for capital commitments?**
-A contribution agreement template is a commitment agreement template. Open the fund → **Actions → Misc → New Template**, name it (for example "Contribution Agreement"), set **Document For** to **Commitment Template**, upload the Word file with merge fields and save. Generate it from a commitment's **Actions → Generate All Documents** or for all folios from the **Generate** dropdown on the **Commitments** tab.
+A contribution agreement template is a commitment agreement template. Open the fund → **Actions → Fund Setup → New Template**, name it (for example "Contribution Agreement"), set **Document For** to **Commitment Template**, upload the Word file with merge fields and save. Generate it from a commitment's **Actions → Generate All Documents** or for all folios from the **Generate** dropdown on the **Commitments** tab.
 
 **How do I add a subscription agreement template?**
-In CapHive a subscription agreement is the commitment agreement. Open the fund → **Actions → Misc → New Template**, set **Document For** to **Commitment Template**, upload the Word file and save. It then appears as **Generate [template name]** on each commitment's **Actions** menu and in the **Generate** dropdown on the fund's **Commitments** tab.
+In CapHive a subscription agreement is the commitment agreement. Open the fund → **Actions → Fund Setup → New Template**, set **Document For** to **Commitment Template**, upload the Word file and save. It then appears as **Generate [template name]** on each commitment's **Actions** menu and in the **Generate** dropdown on the fund's **Commitments** tab.
 
 **How do I add a template for any document CapHive generates?**
-Pick the place and tag that match the document: fund **Actions → Misc → New Template** with **Commitment Template** (commitment, contribution or subscription agreement), **Call Template** (capital call notice), **Distribution Template** (distribution notice) or **Investor Statement Template**; a sale's **Actions → New Template** with **Offer**, **Buyer** or **Allocation Template**; or the **KYC Templates** folder for KYC documents. See [Which Tag to Choose](#which-tag-to-choose).
+Pick the place and tag that match the document: fund **Actions → Fund Setup → New Template** with **Commitment Template** (commitment, contribution or subscription agreement), **Call Template** (capital call notice), **Distribution Template** (distribution notice) or **Investor Statement Template**; a sale's **Actions → New Template** with **Offer**, **Buyer** or **Allocation Template**; or the **KYC Templates** folder for KYC documents. See [Which Tag to Choose](#which-tag-to-choose).
 
 **How do I add a capital call notice template?**
-Open the fund → **Actions → Misc → New Template**, name it (for example "Drawdown Notice"), set **Document For** to **Call Template**, upload the Word file and save. Fields such as `=capital_remittance.money_call_amount` and `=capital_call.date_format_due_date` fill in per investor. Generate from the call's **Actions → Generate Documents**.
+Open the fund → **Actions → Fund Setup → New Template**, name it (for example "Drawdown Notice"), set **Document For** to **Call Template**, upload the Word file and save. Fields such as `=capital_remittance.money_call_amount` and `=capital_call.date_format_due_date` fill in per investor. Generate from the call's **Actions → Generate Documents**.
 
 **How do I add a distribution notice template?**
-Open the fund → **Actions → Misc → New Template**, set **Document For** to **Distribution Template**, upload the Word file and save. Fields such as `=capital_distribution_payment.money_net_payable` fill in per payment. Generate from the distribution's **Actions → Generate Documents** (every payment) or a payment's **Actions → Generate Documents**.
+Open the fund → **Actions → Fund Setup → New Template**, set **Document For** to **Distribution Template**, upload the Word file and save. Fields such as `=capital_distribution_payment.money_net_payable` fill in per payment. Generate from the distribution's **Actions → Generate Documents** (every payment) or a payment's **Actions → Generate Documents**.
 
 **How do I add an investor statement template?**
-Open the fund → **Actions → Misc → New Template**, set **Document For** to **Investor Statement Template**, upload the Word file and save. Use fields such as `=format_start_date`, `=format_end_date` and lists like `capital_remittances_between_dates`. Generate with a commitment's **Actions → Generate Investor Statement**, choosing the template, dates and **For**.
+Open the fund → **Actions → Fund Setup → New Template**, set **Document For** to **Investor Statement Template**, upload the Word file and save. Use fields such as `=format_start_date`, `=format_end_date` and lists like `capital_remittances_between_dates`. Generate with a commitment's **Actions → Generate Investor Statement**, choosing the template, dates and **For**.
 
 **What is the difference between Document For and Tags on a template?**
 **Document For** decides which generation step uses the template (for example **Call Template** for call notices) and is required for a template to work. **Tags** are free search labels with no effect on generation. A Word file with the right tags but no **Document For** value is never used.
@@ -444,7 +444,7 @@ The file is not a readable Word document (for example a renamed PDF or text file
 The fund (or sale) already has a live template with the same **Name** and **Document For** tag. Open that template and replace its file with **Edit**, or delete it first and then upload the new one. Using a different name also works, but both templates will then be generated.
 
 **Why does generation say "No templates found"?**
-No template with the needed tag exists on the fund or sale, for example no **Call Template** when generating call notices. Add one with **Actions → Misc → New Template** and the right **Document For**, or edit the existing document and set its tag.
+No template with the needed tag exists on the fund or sale, for example no **Call Template** when generating call notices. Add one with **Actions → Fund Setup → New Template** and the right **Document For**, or edit the existing document and set its tag.
 
 **Why is my commitment agreement template not listed under Generate on the commitment?**
 The template's **Document For** is not **Commitment Template**, or the commitment's KYC is not verified, or e-signing on the commitment is already complete; the generate items only show for a verified KYC and incomplete e-signing. Check the template's tag and verify the KYC.

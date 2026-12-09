@@ -2,7 +2,7 @@
 
 A **tracking currency** is a single reporting currency in which a fund's financial activity is restated, alongside the fund's own base currency. It lets you report consistently across funds that operate in different currencies — for example, viewing an INR fund and a EUR fund side by side, both expressed in USD.
 
-> **Where to find it:** Choose the **Tracking currency** when you create the fund (Sidebar → [**Funds → Funds**](/funds), then create the fund) and load rates under Company menu → [**Exchange Rates**](/exchange_rates). The figures appear in the **Tracking Currency** card on the fund page; refresh them on demand with the fund's **Actions → Misc → Generate Tracking Numbers**. Needs the tracking currency feature enabled for your company and update access on the fund. Changing the tracking currency after creation is **Actions → Misc → Change Tracking Currency**, shown to CapHive support only.
+> **Where to find it:** Choose the **Tracking currency** when you create the fund (Sidebar → [**Funds → Funds**](/funds), then create the fund) and load rates under Company menu → [**Exchange Rates**](/exchange_rates). The figures appear in the **Tracking Currency** card on the fund page; refresh them on demand with the fund's **Actions → Checks & Jobs → Generate Tracking Numbers**. Needs the tracking currency feature enabled for your company and update access on the fund. Changing the tracking currency after creation is **Actions → Fund Setup → Change Tracking Currency**, shown to CapHive support only.
 
 This guide explains what gets converted, which exchange-rate dates are used, and the rules that keep the figures accurate. It's written for finance and reporting teams.
 
@@ -87,7 +87,7 @@ Because FMV refreshes every run, the next time a newer valuation or a corrected 
 ### Navigation and getting there
 
 **Where do I set a fund's tracking currency?**
-In the **Tracking currency** drop-down on the fund form when you create the fund (the list offers your company currency plus every currency that appears in your exchange rates). After the fund is saved the field is locked for everyone, CapHive support included; a change is made only through **Actions → Misc → Change Tracking Currency**. Leave it blank, or equal to the fund currency, if you don't need one.
+In the **Tracking currency** drop-down on the fund form when you create the fund (the list offers your company currency plus every currency that appears in your exchange rates). After the fund is saved the field is locked for everyone, CapHive support included; a change is made only through **Actions → Fund Setup → Change Tracking Currency**. Leave it blank, or equal to the fund currency, if you don't need one.
 
 **Where do I see tracking-currency figures?**
 Open the fund (Sidebar → [**Funds → Funds**](/funds), then the fund): users with update access see a **Tracking Currency ([code])** card with committed, called, collected and distributed amounts. Commitments show **Tracking Committed Amount** on their page and **Tracking Committed / Collected / Distributed / Adjusted** as extra columns on the fund's **Commitments** list; distribution payments and portfolio scenarios show tracking figures too. See [What Gets Converted](#what-gets-converted).
@@ -96,10 +96,10 @@ Open the fund (Sidebar → [**Funds → Funds**](/funds), then the fund): users 
 Company menu → [**Exchange Rates**](/exchange_rates). Use **New Exchange Rate** for one rate (From = fund currency, To = tracking currency, Rate, As of) or **Import** to upload many. **Show All** lists historical rates; the default view shows only the latest rate per currency pair.
 
 **Where are the buttons to recalculate tracking figures now?**
-For one fund: fund page **Actions → Misc → Generate Tracking Numbers**. For every fund in your company: Company menu → **Exchange Rates**, then **Generate Tracking Amounts** on any latest rate row. Both need the tracking currency feature enabled for your company. **Generate Tracking Numbers (Force Regeneration)**, which recalculates figures already converted, is shown to CapHive support only.
+For one fund: fund page **Actions → Checks & Jobs → Generate Tracking Numbers**. For every fund in your company: Company menu → **Exchange Rates**, then **Generate Tracking Amounts** on any latest rate row. Both need the tracking currency feature enabled for your company. **Generate Tracking Numbers (Force Regeneration)**, which recalculates figures already converted, is shown to CapHive support only.
 
 **Where is Change Tracking Currency, and why don't I see it?**
-It is on the fund page under **Actions → Misc → Change Tracking Currency**, and only CapHive support users with update access on the fund see it. Fund managers cannot change a fund's tracking currency themselves; ask CapHive support, telling them the fund and the new currency (or that it should be removed).
+It is on the fund page under **Actions → Fund Setup → Change Tracking Currency**, and only CapHive support users with update access on the fund see it. Fund managers cannot change a fund's tracking currency themselves; ask CapHive support, telling them the fund and the new currency (or that it should be removed).
 
 ### Creating, updating and managing tracking currency
 
@@ -110,7 +110,7 @@ Yes. Each fund has its own **Tracking currency**, chosen when the fund is create
 Ask CapHive support to enable the tracking currency feature for your company, add exchange rates from the fund currency to the tracking currency covering every transaction date, and create the fund with the **Tracking currency** selected. The next nightly run, or **Generate Tracking Numbers**, fills in the figures.
 
 **How do I change or remove a fund's tracking currency?**
-Ask CapHive support. They open the fund's **Actions → Misc → Change Tracking Currency**, pick the new currency (or **None** to remove it), type the fund name to confirm and submit. First add exchange rates from the fund currency to the new currency dated on or before the fund's earliest transaction, or the change stops without changing anything.
+Ask CapHive support. They open the fund's **Actions → Fund Setup → Change Tracking Currency**, pick the new currency (or **None** to remove it), type the fund name to confirm and submit. First add exchange rates from the fund currency to the new currency dated on or before the fund's earliest transaction, or the change stops without changing anything.
 
 **How do I correct a wrong historical exchange rate?**
 Fix or re-add the rate under Company menu → **Exchange Rates**, then ask CapHive support to run **Generate Tracking Numbers (Force Regeneration)** on the fund. A normal **Generate Tracking Numbers** only fills records whose tracking amount is still zero, so it does not overwrite figures already converted at the wrong rate.

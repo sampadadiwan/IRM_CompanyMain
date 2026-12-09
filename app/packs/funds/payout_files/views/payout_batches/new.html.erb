@@ -1,0 +1,125 @@
+<%# distribution-payout-files ⑦ — Download Payout File preview: what WILL be in the file and what is left out (with why
+    and what to do). Nothing is recorded until Download File. Totals are the sums of the rows shown.
+    Mock: openspec/changes/distribution-payout-files/mocks/download-popup.html (2b, 2c)
+    Worked examples H11, H18, E40, E42, X21 — business-rules.md § 3, § 6 %>
+<% distribution = @capital_distribution %>
+<% result = @result %>
+<% nacha = @payout_format.nacha? %>
+<%= turbo_frame_tag "payout_modal" do %>
+  <div class="modal fade" id="payoutDownloadModal" data-controller="modal" tabindex="-1" aria-labelledby="payoutDownloadModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title" id="payoutDownloadModalLabel"><i class="ti ti-download me-1"></i>Download Payout File — <%= distribution.title %></h5>
+            <div class="small text-muted" id="payout_download_format">
+              Format: <%= PayoutBatch::KIND_LABELS[@payout_format.kind] %><% if @payout_format.confirmed_by %> · confirmed by <%= @payout_format.confirmed_by.full_name %> on <%= l(@payout_format.confirmed_at.to_date) %><% end %>
+            </div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <%# data-turbo=false: the answer is the file itself; payout-download closes the popup and reloads the tab (E82) %>
+        <%= form_with url: capital_distribution_payout_batches_path(distribution), method: :post, id: "payout_download_form",
+                      data: { turbo: false, controller: "payout-download", action: "submit->payout-download#submitted",
+                              payout_download_frame_value: "payout_batches_frame", payout_download_tab_value: "payout-files-tab" } do %>
+          <%= hidden_field_tag :preview_at, Time.current.to_i %>
+          <%= hidden_field_tag :preview_count, result.ready.size %>
+          <%# Filled on submit; the file comes back with a cookie of the same value, so the tab reloads once it has (E82) %>
+          <%= hidden_field_tag :download_token, "", data: { payout_download_target: "token" } %>
+          <div class="modal-body">
+            <% if result.ready? %>
+              <div class="row g-3 align-items-end mb-3">
+                <div class="col-md-3">
+                  <label class="form-label" for="effective_date">Effective date <%= payout_help("The date your bank should pay. It becomes the payment date when you mark the payments completed.") %></label>
+                  <%= date_field_tag "effective_date", @effective_date, id: "effective_date", required: true %>
+                </div>
+                <div class="col-md-9 small text-muted">
+                  <i class="ti ti-info-circle me-1"></i>Preview: nothing is recorded until you click <b>Download File</b>. Then these payments are held in Batch #<%= @next_number %> so they can't go into another file.
+                </div>
+              </div>
+            <% end %>
+
+            <h6 class="fw-bold mt-2" id="payout_ready_heading">
+              <i class="ti ti-circle-check text-success me-1"></i>Will be in this file: <%= pluralize(result.ready.size, "payment") %><% if result.ready? %> · <%= money_to_currency(Money.new(result.ready_total_cents, distribution.fund.currency)) %><% end %>
+            </h6>
+            <% if result.ready? %>
+              <table class="table table-bordered table-sm align-middle" id="payout_ready_rows">
+                <thead class="table-light">
+                  <tr>
+                    <th>Investor</th><th>Folio</th>
+                    <% if nacha %><th>Routing</th><% end %>
+                    <th>Account</th><th>Type</th><th class="text-end">Net payable</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% result.ready.each do |row| %>
+                    <tr>
+                      <td><%= row.investor_name %></td>
+                      <td><%= row.folio_id %></td>
+                      <% if nacha %><td class="font-monospace"><%= row.routing %></td><% end %>
+                      <td class="font-monospace"><%= payout_masked_account(row.account) %></td>
+                      <td><%= row.account_type_code ? row.account_type_code.to_s.capitalize : row.account_type_label %></td>
+                      <td class="text-end"><%= money_to_currency(Money.new(row.amount_cents, distribution.fund.currency)) %></td>
+                    </tr>
+                  <% end %>
+                </tbody>
+                <tfoot>
+                  <tr class="fw-bold"><td colspan="<%= nacha ? 5 : 4 %>">Total</td><td class="text-end"><%= money_to_currency(Money.new(result.ready_total_cents, distribution.fund.currency)) %></td></tr>
+                </tfoot>
+              </table>
+            <% else %>
+              <div class="text-muted small mb-3" id="payout_nothing_ready">
+                <% held = result.left_out.filter_map { |row| row.reason[/Batch #\d+/] }.uniq %>
+                Nothing can go in a new file. <% if held.any? %>Payments still in open <%= held.to_sentence %> stay there until they are completed or the batch is cancelled — see the <b>Payout Files</b> tab.<% end %> Each payment's reason is below.
+              </div>
+            <% end %>
+
+            <% if result.left_out.any? %>
+              <h6 class="fw-bold mt-4" id="payout_left_out_heading">
+                <i class="ti ti-circle-minus text-secondary me-1"></i>Left out: <%= pluralize(result.left_out.size, "payment") %> · <%= money_to_currency(Money.new(result.left_out_total_cents, distribution.fund.currency)) %>
+              </h6>
+              <table class="table table-bordered table-sm align-middle" id="payout_left_out_rows">
+                <thead class="table-light">
+                  <tr><th>Investor</th><th class="text-end">Net payable</th><th>Why it is left out</th><th>What to do</th></tr>
+                </thead>
+                <tbody>
+                  <% result.left_out.each do |row| %>
+                    <tr>
+                      <td><%= row.investor_name %></td>
+                      <td class="text-end"><%= money_to_currency(Money.new(row.amount_cents, distribution.fund.currency)) %></td>
+                      <td><%= row.reason %></td>
+                      <td class="small"><%= payout_left_out_todo(row, distribution.fund) %></td>
+                    </tr>
+                  <% end %>
+                </tbody>
+                <tfoot>
+                  <tr class="fw-bold"><td>Total</td><td class="text-end"><%= money_to_currency(Money.new(result.left_out_total_cents, distribution.fund.currency)) %></td><td colspan="2"></td></tr>
+                </tfoot>
+              </table>
+            <% end %>
+
+            <% if result.ready? && result.left_out.any? %>
+              <div class="small text-muted" id="payout_total_check">
+                Distribution total: <%= money_to_currency(Money.new(result.ready_total_cents, distribution.fund.currency)) %> + <%= money_to_currency(Money.new(result.left_out_total_cents, distribution.fund.currency)) %>
+                = <%= money_to_currency(Money.new(result.ready_total_cents + result.left_out_total_cents, distribution.fund.currency)) %>
+              </div>
+            <% end %>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <% if result.ready? %>
+              <button type="submit" class="btn btn-primary" id="payout_download_submit">
+                <i class="ti ti-download me-1"></i>Download File (<%= pluralize(result.ready.size, "payment") %>)
+              </button>
+            <% else %>
+              <%# X21 %>
+              <button type="button" class="btn btn-primary" id="payout_download_submit" disabled>Nothing ready to pay</button>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>

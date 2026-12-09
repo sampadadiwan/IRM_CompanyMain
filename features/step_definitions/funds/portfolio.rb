@@ -341,8 +341,10 @@ end
 Given('The user generates all fund reports for the fund') do
   %w[CorpusDetails InformationOnInvestments InfoOnInvestors SEBIReport].each do |report_name|
     visit(fund_path(@fund))
-    click_button("Fund Reports")
-    click_link("All Reports")
+    click_button("Reports")
+    # Fund Reports is a submenu of Reports
+    find("#fund_reports").hover
+    within("#fund_reports_menu") { click_link("All Reports") }
     click_link("New Fund Report")
     select(@fund.name, from: "fund_report_fund_id")
     select(report_name, from: "fund_report_name")

@@ -353,7 +353,7 @@ A **call notice** is the personalised letter each investor receives telling them
 
 ### Prerequisites
 
-- A document template tagged **"Call Template"** must exist for the fund (or for the specific commitment). Add one with the fund's **Actions → Misc → New Template**; see [Document Templates](document_templates_user_guide).
+- A document template tagged **"Call Template"** must exist for the fund (or for the specific commitment). Add one with the fund's **Actions → Fund Setup → New Template**; see [Document Templates](document_templates_user_guide).
 - The investor must have a verified **KYC record**.
 - If your fund is set to send notices "per KYC", investors with several folios receive a single combined notice instead of one per folio.
 
@@ -923,7 +923,7 @@ On the [remittance search page](/capital_remittances), filter to the verified re
 On the [remittance search page](/capital_remittances), filter to the remittances (for example one capital call), then choose **Bulk Actions → Mark Notification Unsent** so the next **Send Notification** includes them again, or **Mark Notification Sent** so it skips them. Neither sends an email.
 
 **How do I add a capital call notice template?**
-A call notice (drawdown notice) template is a Word file on the fund tagged **Call Template**. Open the fund → **Actions → Misc → New Template**, name it (for example "Drawdown Notice"), set **Document For** to **Call Template**, upload the file and save. **Actions → Generate Documents** on a call then builds one notice per remittance from it. See [Document Templates](document_templates_user_guide) for merge fields.
+A call notice (drawdown notice) template is a Word file on the fund tagged **Call Template**. Open the fund → **Actions → Fund Setup → New Template**, name it (for example "Drawdown Notice"), set **Document For** to **Call Template**, upload the file and save. **Actions → Generate Documents** on a call then builds one notice per remittance from it. See [Document Templates](document_templates_user_guide) for merge fields.
 
 **How do I change the wording of the call notice document?**
 Edit the Word file, then open the fund's **Documents** tab, open the **Call Template** document, click **Edit**, upload the new file and save. Keep the same name and **Document For**. Unapproved calls can then be regenerated with **Actions → Generate Documents**. For the email text instead, see [Custom Notification Templates](#custom-notification-templates).

@@ -253,7 +253,7 @@ Given('user goes to add a new template {string} for the fund') do |doc_name|
   @es.save!
   visit(fund_path(@fund))
   click_on("Actions")
-  find('#misc_action_menu').hover
+  find('#fund_setup_action_menu').hover
   click_on("New Template")
   #sleep(2)
   fill_in("document_name", with: doc_name)
