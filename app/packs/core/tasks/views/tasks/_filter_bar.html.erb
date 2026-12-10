@@ -54,11 +54,12 @@
   # tags_cont / category_eq excluded — their own selects below submit them.
   filter_query.except("tags_cont", "category_eq").each { |k, v| add_hidden.call("q[#{k}]", v) }
 %>
-<%# w-auto keeps the selects on one horizontal row — form-select is width:100%
-    by default, which made each one wrap to its own line. mw-100 + overflow-auto
-    then let that row scroll rather than burst its container: the bar renders
-    everywhere from a full-width page to the narrow "My Tasks" dashboard widget
-    card, and six selects do not fit the latter.
+<%# The selects wrap onto a second line when they don't fit — never a horizontal
+    scrollbar. The bar renders everywhere from a full-width page to the narrow
+    "My Tasks" dashboard widget card. w-auto stops form-select's width:100% from
+    putting each select on its own line; .task-filter-bar (custom/task_board.scss)
+    caps each select's width so one long option (a contact's name) cannot make it
+    take a whole row. mw-100 keeps the bar inside its container so it wraps there.
 
     Each select submits the form, and the form navigates to the filtered list
     (data-turbo-frame="_top"). That plain path is the guarantee: it is what works
@@ -70,12 +71,15 @@
     refreshes just the frame the list was loaded into.
     TaskFiltersHelper#task_filter_turbo_frame names that frame, or "_top" to opt
     out of the enhancement altogether. %>
+<%# Mobile (below md): only the due-date select shows — six selects in a row were
+    too many on a phone. The others get d-none d-md-block; hidden, they still submit
+    their current value, so a filter chosen on desktop is kept, not cleared. %>
 <%= form_with url: tasks_path, method: :get, local: true,
               data: { turbo_frame: "_top",
                       controller: "task-filter",
                       task_filter_frame_value: task_filter_turbo_frame,
                       action: "submit->task-filter#submit" },
-              class: "d-flex flex-nowrap align-items-center gap-2 mw-100 overflow-auto" do %>
+              class: "d-flex flex-wrap justify-content-end align-items-center gap-2 mw-100 task-filter-bar" do %>
   <%# id: nil — these names collide with real fields elsewhere on the page
       (owner_id, the ransack conditions), and duplicate DOM ids break Capybara
       lookups as much as they break the markup. %>
@@ -86,7 +90,7 @@
   <%= select_tag :assigned_to_id,
                  options_for_select(filters.assignees, filter_params["assigned_to_id"]),
                  include_blank: "All Assignees",
-                 class: "form-select form-select-sm w-auto flex-shrink-0",
+                 class: "form-select form-select-sm w-auto flex-shrink-0 d-none d-md-block",
                  onchange: "this.form.requestSubmit();" %>
 
   <% if stakeholder_select %>
@@ -98,7 +102,7 @@
       <%= select_tag :deal_investor_id,
                      options_for_select(filters.stakeholders, filters.selected_deal_investor&.id),
                      include_blank: "All Investors",
-                     class: "form-select form-select-sm w-auto flex-shrink-0",
+                     class: "form-select form-select-sm w-auto flex-shrink-0 d-none d-md-block",
                      onchange: "this.form.requestSubmit();" %>
     <% else %>
       <%# TaskList maps investor_id to the Investor itself PLUS any
@@ -110,7 +114,7 @@
           visible input carries no name attribute, so it is never submitted —
           only the hidden investor_id beside it is, which is what TaskList
           reads. %>
-      <div class="flex-shrink-0"
+      <div class="flex-shrink-0 d-none d-md-block"
            data-controller="task-stakeholder-search"
            data-task-stakeholder-search-url-value="<%= search_investors_path(format: :json) %>">
         <%= hidden_field_tag :investor_id, filters.selected_investor&.id, id: nil,
@@ -134,7 +138,7 @@
     <%= select_tag :touch_point_id,
                    options_for_select(filters.touch_point_owner.touch_point_options, filter_params["touch_point_id"]),
                    include_blank: "All Contacts",
-                   class: "form-select form-select-sm w-auto flex-shrink-0",
+                   class: "form-select form-select-sm w-auto flex-shrink-0 d-none d-md-block",
                    onchange: "this.form.requestSubmit();" %>
   <% end %>
 
@@ -144,7 +148,7 @@
     <%= select_tag "q[tags_cont]",
                    options_for_select(filters.tags, filter_query["tags_cont"]),
                    include_blank: "All Tags",
-                   class: "form-select form-select-sm w-auto flex-shrink-0",
+                   class: "form-select form-select-sm w-auto flex-shrink-0 d-none d-md-block",
                    onchange: "this.form.requestSubmit();" %>
   <% end %>
 
@@ -156,7 +160,7 @@
                    options_for_select(filters.categories, filter_query["category_eq"]),
                    id: "category_filter",
                    include_blank: "All Categories",
-                   class: "form-select form-select-sm w-auto flex-shrink-0",
+                   class: "form-select form-select-sm w-auto flex-shrink-0 d-none d-md-block",
                    onchange: "this.form.requestSubmit();" %>
   <% end %>
 

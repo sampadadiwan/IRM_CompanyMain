@@ -51,3 +51,14 @@
     border-left-color: var(--bs-success, #198754);
   }
 }
+
+// Task filter bar (tasks/_filter_bar.html.erb), list and board. The bar wraps
+// instead of scrolling sideways; capping each select keeps one long option
+// (a contact or assignee name) from stretching its select across the row.
+.task-filter-bar {
+  .form-select,
+  .form-control {
+    max-width: 12rem;
+    text-overflow: ellipsis;
+  }
+}

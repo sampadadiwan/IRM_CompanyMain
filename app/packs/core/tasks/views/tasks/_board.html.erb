@@ -15,7 +15,9 @@
     <h1 class="h3 mb-0 text-gray-800 flex-shrink-0">
       <% if @board_scope_label.present? %>
         <% if @board_scope_path.present? %>
-          <%= link_to @board_scope_label, @board_scope_path %>
+          <%# fw-normal: the theme draws links at 600, which made this title bolder
+              than the same title on the list view (plain text, 400) %>
+          <%= link_to @board_scope_label, @board_scope_path, class: "fw-normal" %>
         <% else %>
           <%= @board_scope_label %>
         <% end %>
@@ -24,15 +26,14 @@
       <% end %>
     </h1>
 
-    <div class="d-flex flex-nowrap align-items-center gap-2" data-controller="mobile-actions">
-      <%# Only the selects scroll. The buttons must stay OUT of this overflow
-          container: an `overflow: auto` box clips its descendants, so an Actions
-          menu opened inside it renders into a few clipped pixels with its own
-          scrollbar instead of over the board. min-width:0 lets this flex item
-          shrink below its content width — without it the row just gets wider and
-          never scrolls. flex-nowrap keeps the selects on one line rather than
-          wrapping to a second row. %>
-      <div class="d-flex flex-nowrap align-items-center gap-2 overflow-auto" style="min-width: 0;">
+    <%# flex-wrap: on a phone the buttons drop below the select instead of
+        pushing it off the left edge %>
+    <div class="d-flex flex-wrap flex-sm-nowrap align-items-center gap-2" data-controller="mobile-actions">
+      <%# The selects wrap rather than scroll (see tasks/_filter_bar). min-width:0
+          lets this flex item shrink below its content width so the bar wraps
+          inside it — without it the row just gets wider than the page. The
+          buttons stay outside it, on the same line when they fit. %>
+      <div class="d-flex flex-wrap justify-content-end align-items-center gap-2" style="min-width: 0;">
         <%= render "/tasks/filter_bar" %>
       </div>
 

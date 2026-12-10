@@ -1,4 +1,4 @@
-<%# pt-3 only: the details card's mb-4 (24px) is the gap down to the tabs %>
+<%# pt-3 only: the action row's mb-4 (24px) is the gap down to the tabs %>
 <div class="container-fluid px-3 pt-3">
   <%= render ToggleCard.new(title: "#{@portfolio_investment}", css_class: "show_kyc_#{@portfolio_investment.id}", state: "show") do %>
   <div class="row">
@@ -232,50 +232,59 @@
         </ul>
       </div>
 
-       <!-- Actions -->
-       <% unless @portfolio_investment.snapshot %>
-        <div class="card shadow-sm border-0 mb-4">
-          <div class="card-header  border-bottom py-3">
-            <h6 class="mb-0 fw-bold  d-flex align-items-center"><i class="ti ti-settings me-2 text-secondary"></i>Actions</h6>
-          </div>
-          <div class="card-body">
-             <div class="d-grid gap-2" data-controller="mobile-actions">
-                 <% if policy(@portfolio_investment).update? %>
-                    <%= link_to edit_portfolio_investment_path(@portfolio_investment), class: "btn btn-outline-primary" do %>
-                      <i class="ti ti-edit"></i> <%= t_common(:edit) %>
-                    <% end %>
+    </div>
+  </div>
+  <% end %>
 
-                    <% if policy(@portfolio_investment).conversion? %>
-                      <%= link_to new_stock_conversion_path(
-                                    "stock_conversion[from_portfolio_investment_id]": @portfolio_investment.id),
-                                  class: "btn btn-outline-success" do %>
-                        <i class="ti ti-transfer"></i>Conversion
-                      <% end %>
-                    <% end %>
-                  <% end %>
+  <%# Action row under the details card, same shape as capital_calls/show: Edit + Delete as
+      buttons, the less common actions in an Actions dropdown. Snapshots are immutable
+      historical copies, so they get no actions. mb-4 is the gap down to the tabs. %>
+  <% unless @portfolio_investment.snapshot %>
+    <div id="portfolio_investment_<%= @portfolio_investment.id %>_actions" class="mb-4" data-controller="mobile-actions">
+      <% if policy(@portfolio_investment).update? %>
+        <%= link_to edit_portfolio_investment_path(@portfolio_investment), id: "portfolio_investment_edit_btn", class: "btn btn-outline-primary" do %>
+          <i class="ti ti-edit"></i> <%= t_common(:edit) %>
+        <% end %>
+      <% end %>
 
-                  <%# Run CP/CS Agent for this specific portfolio investment %>
-                  <% if current_user.entity&.support_agents&.set?(:cp_cs_extraction_agent) %>
-                    <button type="button" class="btn btn-outline-info"
-                            data-bs-toggle="modal" data-bs-target="#run-cp-cs-agent-pi-modal">
-                      <i class="ti ti-robot"></i> Run CP/CS Agent
-                    </button>
-                  <% end %>
+      <% if policy(@portfolio_investment).destroy? %>
+        <%= button_to @portfolio_investment, id: "portfolio_investment_delete_btn", method: :delete,
+                      class: "btn btn-outline-danger", form_class: "deleteButton",
+                      data: { action: "click->confirm#popup", turbo: false } do %>
+          <i class="ti ti-trash"></i> <%= t_common(:delete) %>
+        <% end %>
+      <% end %>
 
-                  <% if policy(@portfolio_investment).destroy? %>
-                    <%= button_to @portfolio_investment, method: :delete,
-                                class: "btn btn-outline-danger w-100", form_class: "deleteButton",
-                                data: { action: "click->confirm#popup", turbo: false } do %>
-                      <i class="ti ti-trash"></i> <%= t_common(:delete) %>
-                    <% end %>
-                  <% end %>
-             </div>
+      <%# Only render the dropdown when it would hold at least one item %>
+      <% show_conversion = policy(@portfolio_investment).update? && policy(@portfolio_investment).conversion? %>
+      <% show_cp_cs = current_user.entity&.support_agents&.set?(:cp_cs_extraction_agent) %>
+      <% if show_conversion || show_cp_cs %>
+        <div class="btn-group">
+          <div class="dropdown">
+            <button id="portfolio_investment_actions_btn" class="btn btn-outline-success dropdown-toggle" type="button"
+                    data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+              <i class="ti ti-settings"></i> <%= t_common(:actions) %>
+            </button>
+            <div class="dropdown-menu">
+              <% if show_conversion %>
+                <%= link_to new_stock_conversion_path("stock_conversion[from_portfolio_investment_id]": @portfolio_investment.id),
+                            id: "portfolio_investment_conversion_btn", class: "dropdown-item ti ti-transfer" do %>
+                  Conversion
+                <% end %>
+              <% end %>
+
+              <%# Run CP/CS Agent for this specific portfolio investment (modal rendered at the page foot) %>
+              <% if show_cp_cs %>
+                <button type="button" id="portfolio_investment_run_cp_cs_btn" class="dropdown-item ti ti-robot"
+                        data-bs-toggle="modal" data-bs-target="#run-cp-cs-agent-pi-modal">
+                  Run CP/CS Agent
+                </button>
+              <% end %>
+            </div>
           </div>
         </div>
       <% end %>
-
     </div>
-  </div>
   <% end %>
 </div>
 
