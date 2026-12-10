@@ -41,7 +41,7 @@
         </div>
         <div>
           <div class="wf-meta-label">Applies to</div>
-          <div class="wf-meta-value"><%= @workflow_template.workflowable_type.underscore.humanize %></div>
+          <div class="wf-meta-value"><%= workflowable_type_label(@workflow_template.workflowable_type) %></div>
         </div>
       </div>
     <% end %>

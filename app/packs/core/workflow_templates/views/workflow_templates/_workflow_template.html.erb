@@ -18,7 +18,7 @@
   <td>
     <% if workflow_template.workflowable_type.present? %>
       <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
-        <%= workflow_template.workflowable_type.underscore.humanize %>
+        <%= workflowable_type_label(workflow_template.workflowable_type) %>
       </span>
     <% else %>
       <span class="text-muted">Any</span>

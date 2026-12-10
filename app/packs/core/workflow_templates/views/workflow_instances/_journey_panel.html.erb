@@ -113,7 +113,12 @@
           </div>
         </div>
       <% else %>
-        <% position = steps.index(current) + 1 %>
+        <%# Where the current task sits among the tasks that APPLY to this record — the same set the
+            header's "X of Y done" counts, so the two numbers never disagree ("Step 10 of 12" next to
+            "2 of 4 done" when 8 steps were skipped). The current step is never a skipped one. %>
+        <% applicable = steps.reject { |s| s[:status].to_s == "na" } %>
+        <% position = applicable.index(current) + 1 %>
+        <% skipped_count = steps.size - applicable.size %>
         <% step_data = instance.snapshot_steps.find { |st| st[:position].to_i == current[:position].to_i } || {} %>
         <%# Everyone reminded about this task (several for a KPI report with no manager: the Kpi team) %>
         <% owners = step_data[:kind].to_s != "human" ? WorkflowAutoReminderJob.owners_for(instance, step_data) : [] %>
@@ -139,9 +144,9 @@
 
             <%# Meta chips: where in the journey this is, who is chased about it, how long it has sat %>
             <div class="cc-meta">
-              <span class="cc-chip" data-bs-toggle="tooltip"
-                    data-bs-title="<%= "Task #{position} of #{steps.size} in this journey" %>">
-                <i class="ti ti-route" aria-hidden="true"></i> Step <%= position %> of <%= steps.size %>
+              <span class="cc-chip" id="journey_step_position" data-bs-toggle="tooltip"
+                    data-bs-title="<%= "Task #{position} of the #{applicable.size} that apply to this #{noun}" %><%= " (#{skipped_count} skipped — they don't apply)" if skipped_count.positive? %>">
+                <i class="ti ti-route" aria-hidden="true"></i> Step <%= position %> of <%= applicable.size %>
               </span>
 
               <% if owners.any? %>
@@ -175,7 +180,8 @@
             <% if current[:kind] == "human" && policy(instance).send_reminder? && instance.instance_active? %>
               <%= button_to send_reminder_workflow_instance_path(instance, return_to: polymorphic_path(record)), method: :post,
                     form_class: "d-inline", id: "journey_resend_email",
-                    data: { confirm: "Resend the sign-off email to approvers who haven't responded?", turbo: false },
+                    data: { action: "click->confirm#popup", method: "post", title: "Resend the sign-off email?",
+                            msg: workflow_remind_summary(instance) },
                     class: "btn btn-sm btn-outline-info px-3 me-1" do %>
                 <i class="ti ti-mail-forward" aria-hidden="true"></i> Resend email
               <% end %>
