@@ -56,12 +56,13 @@ class SupportConsoleCodeArchive
   # Also left out of the Support Assistant's copy: how CapHive's servers are run — ops and disaster-recovery
   # tasks, monitoring config, server addresses and restore runbooks. None of it explains a screen to a GP,
   # and it names private addresses and topology (code review 2026-12-05, finding 2). X66 — and the docs that name a
-  # staging SSH address or CapHive's public server IPs.
+  # staging SSH address or CapHive's public server IPs. config/ckyc is a client's CKYC host setup (instance ids,
+  # private and public IPs in hosts.yml, the boot script) that only lib/tasks reads.
   SUPPORT_ASSISTANT_INFRA_EXCLUDED = %w[
     lib/tasks lib/dr lib/data_box_exporters.rb lib/replica_read_only.rb config/initializers/observability
     **/db_restore_service* docs/modules/**/live_testing docs/modules/investors/ckyc_2_0_architecture.md
     docs/modules/accounting/fund_ledger_demo_fund.md docs/modules/investors/ckyc_2_0_onboarding_exponentia.md
-    docs/modules/investors/ckyc_2_0_fund_onboarding.md
+    docs/modules/investors/ckyc_2_0_fund_onboarding.md config/ckyc
   ].freeze
 
   # E22 — a file whose name says it is about sign-in, secrets or access control. X66 widened it with sign-in, magic

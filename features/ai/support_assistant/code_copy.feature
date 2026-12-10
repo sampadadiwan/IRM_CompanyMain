@@ -80,6 +80,7 @@ Feature: Support Assistant code copy
       | docs/modules/accounting/fund_ledger_demo_fund.md                         | server addresses      |
       | docs/modules/investors/ckyc_2_0_onboarding_exponentia.md                 | server addresses      |
       | docs/modules/investors/ckyc_2_0_fund_onboarding.md                       | server addresses      |
+      | config/ckyc/exponentia/hosts.yml                                         | server addresses      |
       | app/packs/core/entities/models/concerns/entity_setting_dev_password_reset.rb | default sign-in details |
     And that copy holds "app/packs/core/entities/models/entity_setting.rb" without "root_emails"
     And that copy holds "app/packs/core/documents/models/e_signature.rb"
