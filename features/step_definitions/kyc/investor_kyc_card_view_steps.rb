@@ -55,6 +55,11 @@ Then("the KYC card for {string} offers {string}") do |full_name, button|
   expect(investor_kyc_card(full_name).find(".card-footer")).to have_link(button)
 end
 
+Then("the KYC card for {string} does not offer {string}") do |full_name, button|
+  # KC-E2: the policy hides the button (a verified KYC cannot be edited), same as the grid row
+  expect(investor_kyc_card(full_name).find(".card-footer")).to have_no_link(button)
+end
+
 When("I click {string} on the KYC card for {string}") do |button, full_name|
   investor_kyc_card(full_name).find(".card-footer").click_link(button)
 end

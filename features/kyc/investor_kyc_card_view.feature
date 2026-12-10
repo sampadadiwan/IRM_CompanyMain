@@ -17,6 +17,8 @@ Feature: A stakeholder's KYC tab shows KYCs as cards or as the grid
   # the grid's other columns are lines on the card, and the grid row's buttons are in its footer.
   # KC-H2 — Happy path: switching to Grid shows today's table, and the choice is remembered on the next visit.
   # KC-E1 — Edge case: a KYC that is both completed and verified shows Verified (verified wins), not Completed.
+  # KC-E2 — Edge case: a verified KYC offers no Update KYC (InvestorKycPolicy#update? refuses verified KYCs),
+  # on the card exactly as on the grid row - both render investor_kycs/_actions.
   Scenario: The KYC tab opens on Cards, switches to Grid and remembers the choice
     When I open the stakeholder's KYC tab
     Then the KYC tab shows the "cards" view
@@ -24,7 +26,8 @@ Feature: A stakeholder's KYC tab shows KYCs as cards or as the grid
     And the KYC card for "Bina Completed" shows the status "Completed"
     And the KYC card for "Chetan Pending" shows the status "Pending"
     And the KYC card for "Asha Verified" lists the grid column "Expired" as "Valid"
-    And the KYC card for "Asha Verified" offers "Update KYC"
+    And the KYC card for "Bina Completed" offers "Update KYC"
+    And the KYC card for "Asha Verified" does not offer "Update KYC"
     When I switch the KYC tab to the "grid" view
     Then the KYC tab shows the "grid" view
     And the KYC grid lists "Bina Completed"
