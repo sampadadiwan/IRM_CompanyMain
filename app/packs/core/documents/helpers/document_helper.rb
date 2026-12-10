@@ -34,10 +34,24 @@ module DocumentHelper
     end
   end
 
-  # The file-type icon shown before a document's name (list rows, show page header)
-  def document_file_icon(document)
+  # The file-type icon shown before a document's name (list rows, show page header).
+  # size_class: an extra font-size class (e.g. "fs-5") - the list's own icon column shows it larger;
+  # the show page header leaves it at the heading's size.
+  def document_file_icon(document, size_class: nil)
     icon, colour, label = document_file_type(document)
-    tag.i(class: "ti #{icon} #{colour}", 'aria-label': label, data: { bs_title: label })
+    tag.i(class: ["ti", icon, colour, size_class].compact.join(" "), 'aria-label': label, data: { bs_title: label })
+  end
+
+  # The list's Tags cell: each tag as a subtle grey badge. Free-text tags (tag_list, comma-separated)
+  # come first, then the system owner_tag (Generated / Signed / Template ...); a name in both shows once.
+  def document_tag_badges(document)
+    # Split the comma-separated tag_list, drop blanks
+    tags = document.tag_list.to_s.split(",").map(&:strip).compact_blank
+    # Add owner_tag unless the free-text tags already name it
+    tags << document.owner_tag if document.owner_tag.present?
+    # Case-insensitive dedup, keeping the first spelling
+    tags = tags.uniq(&:downcase)
+    safe_join(tags.map { |name| tag.span(name, class: "badge bg-secondary-subtle text-secondary") }, " ")
   end
 
   # "PDF · 214 KB" for the show page's File field; size from the Shrine metadata

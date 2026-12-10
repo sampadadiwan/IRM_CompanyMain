@@ -67,3 +67,20 @@ th .sort-icons .arrow {
 td.action-col {
     white-space: nowrap;
 }
+
+/* A column holding only an icon (e.g. a document's file type): shrink it to its content so the
+   following Name column keeps the width. */
+th.icon-col,
+td.icon-col {
+    width: 1%;
+    white-space: nowrap;
+}
+
+/* A document row's round download button: centre the icon in the circle. Plain (non-!important)
+   display so jQuery .hide() in pdf_controller.js can still hide it - Bootstrap's d-inline-flex
+   is !important and would beat .hide()'s inline display:none. */
+a.document_download_icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
