@@ -1,31 +1,18 @@
+<%# The Form Type show page's flat list of custom fields. Properties, Condition and Actions are not sortable;
+    action-col keeps the Edit buttons visible when the table is narrow;
+    data-priority keeps Label and Properties too - Type, Step and Condition fold behind ▶ first %>
 <div data-controller="datatable">
     <table class="table table-bordered dataTable jqDataTable">
       <thead>
         <tr>
-          <th>
-            Position
-          </th>
-          <th>
-            Import Column Name
-          </th>
-          <th>
-            Label
-          </th>
-          <th>
-            Type
-          </th>
-          <th>
-            Properties
-          </th>
-          <th>
-            Condition
-          </th>
-          <th>
-            Step
-          </th>
-          <th>
-            Actions
-          </th>
+          <th style="width: 5rem;">Position</th>
+          <th>Import Column Name</th>
+          <th data-priority="3">Label</th>
+          <th>Type</th>
+          <th data-orderable="false" data-priority="2" style="min-width: 22rem;">Properties</th>
+          <th data-orderable="false">Condition</th>
+          <th>Step</th>
+          <th class="action-col" data-orderable="false">Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -33,7 +20,5 @@
           <%= render "/form_custom_fields/form_custom_field", f: f %>
         <% end %>
       </tbody>
-
     </table>
-
-  </div>
+</div>

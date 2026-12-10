@@ -5,12 +5,15 @@ class FormTypesController < ApplicationController
   def index
     authorize(FormType)
     @form_types = policy_scope(FormType)
+    # Fields column: every form type's custom field count in one grouped query, not one COUNT per row
+    @field_counts = FormCustomField.where(form_type_id: @form_types.select(:id)).group(:form_type_id).count
     @bread_crumbs = { 'Custom Forms': nil }
   end
 
   # GET /form_types/1 or /form_types/1.json
   def show
-    @bread_crumbs = { 'Custom Forms': form_types_path, "#{@form_type.name} #{@form_type.tag}": nil }
+    # Readable record type, as the page heading shows it ("Capital Commitment Default")
+    @bread_crumbs = { 'Custom Forms': form_types_path, "#{helpers.form_type_display_name(@form_type)} #{@form_type.tag}": nil }
   end
 
   def generate_upload_xlsx

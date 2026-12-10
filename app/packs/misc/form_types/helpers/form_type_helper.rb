@@ -1,4 +1,10 @@
 module FormTypeHelper
+  # The record type a form type customises, readable: "CapitalCommitment" → "Capital Commitment",
+  # "InvestorKyc" → "Investor KYC", "Kpi" → "KPI". The index shows the raw class name under it for support.
+  def form_type_display_name(form_type)
+    form_type.name.to_s.titleize.gsub(/\b(Kyc|Kpi)\b/) { ::Regexp.last_match(1).upcase }
+  end
+
   # The ⓘ beside a custom field's label on the record's form, showing the field's "Additional information" on hover.
   # info is plain text (it was rich text, but only ever held plain sentences): no bs_html, so Bootstrap shows the
   # title as text, never as markup; .field-info-tooltip keeps its line breaks. Nothing when it is blank.

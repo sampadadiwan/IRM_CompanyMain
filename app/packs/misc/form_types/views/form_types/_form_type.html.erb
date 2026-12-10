@@ -1,53 +1,61 @@
+<%# A Form Types index row. field_count comes from the index's one grouped query (FormTypesController#index) %>
+<% field_count = local_assigns.fetch(:field_count) { form_type.form_custom_fields.count } %>
 <tr id="<%= dom_id form_type %>">
+  <%# Name: readable record type linking to Show; the raw class name under it, which support and imports use %>
   <td>
-    <%= form_type.name %>
+    <%= link_to form_type_display_name(form_type), form_type %>
+    <div class="text-muted small"><%= form_type.name %></div>
   </td>
+  <%# Tag: Default in grey, any other tag (a second form of the same kind) in info, so it stands out %>
   <td>
-    <%= form_type.tag %>
+    <span class="badge <%= form_type.default_tag? ? 'bg-secondary-subtle text-secondary' : 'bg-info-subtle text-info' %>">
+      <%= form_type.tag %>
+    </span>
   </td>
-  <td>
-    <%= link_to form_type , {class: "btn btn-outline-primary" } do %>
-      <i class="ti ti-eye"></i> <%= t_common(:show) %>
+  <td><%= field_count %></td>
+  <%# data-order: ISO so DataTables sorts by date, not by the locale-formatted text %>
+  <td data-order="<%= form_type.updated_at.iso8601 %>"><%= l(form_type.updated_at.to_date) %></td>
+  <%# Actions: icon + text buttons, small, on one line %>
+  <td class="text-nowrap">
+    <%= link_to form_type, class: "btn btn-sm btn-outline-primary" do %>
+      <i class="ti ti-eye" aria-hidden="true"></i> <%= t_common(:show) %>
     <% end %>
 
-    <%= link_to generate_upload_xlsx_form_type_path(form_type, format: :xlsx), {class: "btn btn-outline-info" } do %>
-      <i class="ti ti-download"></i> Import Template
+    <%= link_to generate_upload_xlsx_form_type_path(form_type, format: :xlsx), class: "btn btn-sm btn-outline-info" do %>
+      <i class="ti ti-download" aria-hidden="true"></i> Import Template
     <% end %>
 
     <% if policy(form_type).update? %>
-      <%= link_to edit_form_type_path(form_type) , {class: "btn btn-outline-success" } do %>
-        <i class="ti ti-edit"></i> <%= t_common(:edit) %>
+      <%= link_to edit_form_type_path(form_type), class: "btn btn-sm btn-outline-success" do %>
+        <i class="ti ti-edit" aria-hidden="true"></i> <%= t_common(:edit) %>
       <% end %>
     <% end %>
 
     <% if policy(form_type).configure_grids? %>
-      <%= link_to configure_grids_grid_view_preferences_path(owner_type: 'FormType', owner_id: form_type.id), method: :get, class: "btn btn-outline-secondary" do %>
-        <i class="ti ti-settings"></i> Configure Grids
+      <%= link_to configure_grids_grid_view_preferences_path(owner_type: 'FormType', owner_id: form_type.id), class: "btn btn-sm btn-outline-secondary" do %>
+        <i class="ti ti-settings" aria-hidden="true"></i> Configure Grids
       <% end %>
     <% end %>
 
+    <%# Regulatory (SEBI) reporting fields, only for the record types that have them %>
     <% if FormCustomField::REGULATORY_FIELD_MODELS.include?(form_type.name) %>
-
       <div class="btn-group">
         <div class="dropdown">
-          <button class="btn btn-outline-primary dropdown-toggle d-inline-flex align-items-center" type="button"
+          <button class="btn btn-sm btn-outline-primary dropdown-toggle d-inline-flex align-items-center" type="button"
                   data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-            <i class="ti ti-plus"></i> Add Reporting Fields
+            <i class="ti ti-plus" aria-hidden="true"></i> Add Reporting Fields
           </button>
-          <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-
+          <div class="dropdown-menu">
             <% ["SEBI"].each do |reg_env| %>
-
               <%= button_to reg_env, add_regulatory_fields_form_type_path(id: form_type.id, reg_env: reg_env, back_to: form_types_path(params: params.to_unsafe_h)),
                       method: :patch, class: "dropdown-item", form_class: "deleteButton",
                       data: { action: "click->confirm#popup", turbo: false,
                               msg: "This will update the form type to include regulatory fields for #{reg_env}. Proceed?",
-                              method: :patch }%>
-           <% end %>
+                              method: :patch } %>
+            <% end %>
           </div>
         </div>
       </div>
-
     <% end %>
   </td>
 </tr>

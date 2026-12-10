@@ -1,66 +1,79 @@
+<%# One custom field on the Form Type show page (flat list and tabs by step; replaced in place after an inline save) %>
+<% form_type = f.form_type %>
 <tr id="fcf_row_<%= f.id %>">
+    <td><%= f.position %></td>
+    <td><%= f.name %></td>
+    <td><%= f.human_label %></td>
+    <%# Readable type ("Number"), not the class-like value ("NumberField") %>
+    <td><%= fcf_type_label(f.field_type) %></td>
     <td>
-        <%= f.position %>
-    </td>
-    <td>
-        <%= f.name %>
-    </td>
-    <td>
-        <%= f.human_label %>
-    </td>
-    <td>
-        <%= f.field_type %>
-    </td>
-    <td>
-        Required <%= display_boolean f.required %>,
-        Read Only <%= display_boolean f.read_only %>,
-        Show in Filter <%= display_boolean f.filter_in_search %> <br>
-        Reg Env: <%= f.reg_env&.html_safe %> <br>
-        Metadata: <%= f.meta_data %> <br>
-        Help Text: <%= safe_rich_text(f.help_text) %> <br>
-        <%# The More checks set on the field (validation_rules), when there are any %>
-        <% if (checks = fcf_rules_summary(f)).present? %>
-          <span data-fcf-rules>Checks: <%= checks %></span> <br>
+        <%# Flags: a badge only for each one that is on (nothing is the usual case), coloured like the page's cards %>
+        <% flags = { "Required" => [f.required, "danger"], "Read only" => [f.read_only, "secondary"],
+                     "In filter" => [f.filter_in_search, "info"] }.select { |_, (on, _)| on } %>
+        <% if flags.any? %>
+          <div class="d-flex flex-wrap gap-1 mb-2">
+            <% flags.each do |flag, (_, color)| %>
+              <span class="badge bg-<%= color %>-subtle text-<%= color %>"><%= flag %></span>
+            <% end %>
+          </div>
+        <% end %>
+        <%# Labelled lines, only the ones set: label column muted and fixed width so the values line up.
+            The "Metadata:" / "Checks:" labels keep their colon - features assert "Metadata: Domestic,Other" %>
+        <% details = []
+           details << ["Help text:", safe_rich_text(f.help_text)] if f.help_text.present?
+           details << ["Metadata:", f.meta_data] if f.meta_data.present?
+           checks = fcf_rules_summary(f)
+           details << ["Checks:", checks, { fcf_rules: true }] if checks.present?
+           details << ["Reg Env:", f.reg_env] if f.reg_env.present? %>
+        <% details.each do |label, value, data| %>
+          <div class="d-flex align-items-baseline gap-2 mb-1" <%= tag.attributes(data: data) if data %>>
+            <span class="text-muted text-nowrap" style="min-width: 5.5rem;"><%= label %></span>
+            <span class="text-break"><%= value %></span>
+          </div>
         <% end %>
         <%
-            class_name = f.form_type.name.underscore
+            class_name = form_type.name.underscore
             class_name = "investor_kyc" if ["individual_kyc", "non_individual_kyc"].include?(class_name)
         %>
         <% template_field_text = "=#{class_name}.custom_fields.#{f.name}" %>
         <% span_id = "fcf_#{f.id}_template_text" %>
         <% notice_id = "fcf_#{f.id}_notice" %>
 
-        Template Field:
-        <span id="<%= span_id %>" class="text-muted"><%= template_field_text %></span>
-        <i class="far fa-copy text-muted"
-            data-action="click->confirm#copy"
-            data-target="#<%= span_id %>"
-            data-notify="#<%= notice_id %>"
-            data-bs-toggle="tooltip"
-            data-bs-placement="top"
-            title="Copy"></i>
-        <span id="<%= notice_id %>" class="copy-notice d-block mt-1 text-success small"></span>
+        <%# The merge field a document template uses for this field: a code chip that wraps (a long unbroken
+            token used to widen the table until DataTables folded columns away), with a copy icon %>
+        <div class="d-flex align-items-baseline gap-2">
+          <span class="text-muted text-nowrap" style="min-width: 5.5rem;">Template:</span>
+          <code id="<%= span_id %>" class="text-muted text-break"><%= template_field_text %></code>
+          <i class="ti ti-copy text-primary"
+              role="button"
+              aria-label="Copy template field"
+              data-action="click->confirm#copy"
+              data-target="#<%= span_id %>"
+              data-notify="#<%= notice_id %>"
+              data-bs-toggle="tooltip"
+              data-bs-placement="top"
+              title="Copy"></i>
+        </div>
+        <span id="<%= notice_id %>" class="copy-notice d-block text-success small"></span>
     </td>
     <td>
+        <%# condition_state is always "show", so one sentence: "Only when <field> is <value>" %>
         <% if f.condition_on.present? %>
-        On: <%= f.condition_on %> <br>
-        Criteria: <%= f.condition_criteria %> <br>
-        Match Value: <%= f.condition_params %> <br>
-        Initial State: <%= f.condition_state %>
+          Only when <%= fcf_condition_labels(form_type)[f.condition_on] || f.condition_on %>
+          <%= FormTypeEditorHelper::FCF_CRITERIA_LABELS.fetch(f.condition_criteria.to_s, f.condition_criteria) %>
+          <%= f.condition_params %>
         <% end %>
     </td>
-    <td>
-        <%= f.step&.humanize %>
-    </td>
+    <%# "Step 1" / "End", or the form's own label for an extra step %>
+    <td class="text-nowrap"><%= step_tab_label(f.step, form_type) if f.step.present? %></td>
     <td>
         <%# data-turbo-frame targets the inline panel on the FormType show page %>
         <% if policy(f).update? %>
         <%= link_to edit_form_custom_field_path(f),
-                    class: "btn btn-sm btn-outline-primary",
+                    class: "btn btn-sm btn-outline-primary text-nowrap",
                     data: { turbo_frame: "fcf_edit_panel" } do %>
-          <i class="ti ti-edit"></i>
+          <i class="ti ti-edit"></i> <%= t_common(:edit) %>
         <% end %>
         <% end %>
     </td>
-
 </tr>
