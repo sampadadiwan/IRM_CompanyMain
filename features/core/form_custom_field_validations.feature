@@ -100,6 +100,16 @@ Feature: FormCustomField Validations
     And I submit the investor form
     Then I should see "successfully" on the page
 
+  # Edge case: a decimal typed without a leading zero (".02") was refused as "must be a number"
+  @ui
+  Scenario: NumberField accepts a decimal typed without a leading zero
+    Given the entity has a persisted NumberField FCF named "Advisor Fees Percentage" for "Investor"
+    And there is a test investor
+    When I visit the investor edit page
+    And I fill in custom field "advisor_fees_percentage" with ".02"
+    And I submit the investor form
+    Then I should see "successfully" on the page
+
   @ui
   Scenario: DateField with no validation rules accepts any date
     Given the entity has a persisted DateField FCF named "Join Date" for "Investor"
