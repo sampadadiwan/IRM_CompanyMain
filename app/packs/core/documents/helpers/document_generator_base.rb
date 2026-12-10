@@ -33,6 +33,76 @@ module DocumentGeneratorBase
     end
   end
 
+  # How long one LibreOffice conversion may run before it is stopped. Normal conversions take
+  # 3–45 s. Without a limit a hung soffice (LibreOffice 24.2.7.2 on commitment template 126711,
+  # Dec 2026) ran for hours, holding a Sidekiq thread and a whole CPU until someone killed it.
+  # LIBREOFFICE_TIMEOUT_SECONDS overrides it (ops, and the Cucumber scenarios that make it hang).
+  LIBREOFFICE_TIMEOUT_SECONDS = 300
+
+  # Raised when a conversion runs past the limit; DocGenJob puts the message in the toast and email
+  class LibreofficeTimeout < StandardError; end
+
+  # Read on every call, not at load, so a changed ENV value applies to the next conversion
+  def self.libreoffice_timeout_seconds
+    Integer(ENV.fetch("LIBREOFFICE_TIMEOUT_SECONDS", LIBREOFFICE_TIMEOUT_SECONDS))
+  rescue ArgumentError, TypeError
+    LIBREOFFICE_TIMEOUT_SECONDS
+  end
+
+  # Runs one soffice command with a time limit; returns [stdout, stderr, status] like Open3.capture3.
+  # LOT-E1 — past the limit, every process it started is stopped and LibreofficeTimeout is raised.
+  def self.run_libreoffice(cmd, label:, timeout: libreoffice_timeout_seconds)
+    # pgroup: true puts soffice in its own process group. `soffice` is only a launcher for
+    # soffice.bin, so stopping the launcher's pid alone would leave soffice.bin spinning, which
+    # is exactly what had to be killed by hand in prod.
+    Open3.popen3(*cmd, pgroup: true) do |stdin, stdout, stderr, wait_thr|
+      stdin.close
+      # Drain both pipes while waiting, so a chatty soffice never blocks on a full pipe
+      out_reader = Thread.new { stdout.read }
+      err_reader = Thread.new { stderr.read }
+      [out_reader, err_reader].each { |t| t.report_on_exception = false }
+
+      # join returns nil when the limit passes with soffice still running
+      if wait_thr.join(timeout).nil?
+        stop_process_group(wait_thr)
+        # LOT-E2 — the stopped soffice may have left this thread's profile locked or half-written;
+        # the next conversion on this thread starts from a fresh one
+        discard_libreoffice_profile
+        raise LibreofficeTimeout, "LibreOffice did not finish converting #{label} to PDF within #{timeout} seconds " \
+                                  "and was stopped. Try again; if it keeps happening, switch this template's " \
+                                  "PDF conversion engine to M365."
+      end
+
+      # Finished in time: the pipes close with the process, so the readers end promptly
+      [out_reader.value, err_reader.value, wait_thr.value]
+    end
+  end
+
+  # TERM to the whole group, then KILL to whatever is still alive after a short grace period
+  def self.stop_process_group(wait_thr)
+    pgid = wait_thr.pid # with pgroup: true the group id is the launcher's pid
+    Process.kill("TERM", -pgid)
+    # Signal 0 only checks: raises ESRCH once no process is left in the group
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    while Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+      Process.kill(0, -pgid)
+      sleep 0.2
+    end
+    Process.kill("KILL", -pgid)
+  rescue Errno::ESRCH
+    nil # the group is already gone
+  ensure
+    # Reap the launcher so it does not linger as a zombie
+    wait_thr.join(5)
+  end
+
+  # Forget this thread's profile and delete it; libreoffice_profile_dir makes a new one on next use
+  def self.discard_libreoffice_profile
+    dir = Thread.current[:libreoffice_profile_dir]
+    Thread.current[:libreoffice_profile_dir] = nil
+    FileUtils.rm_rf(dir) if dir
+  end
+
   def convert(template, context, file_name, to_pdf: true, template_name: nil, doc_template: nil)
     # E31 — a template whose check stops generation is refused before the merge
     template_check_guard!(doc_template)
@@ -502,7 +572,8 @@ module DocumentGeneratorBase
       docx_path
     ]
 
-    stdout, stderr, status = Open3.capture3(*cmd)
+    # Time-limited (LOT-E1): a hung conversion is stopped and raises LibreofficeTimeout
+    stdout, stderr, status = DocumentGeneratorBase.run_libreoffice(cmd, label: File.basename(docx_path))
 
     raise "LibreOffice PDF conversion failed\nSTDOUT: #{stdout}\nSTDERR: #{stderr}" unless status.success?
 
