@@ -106,8 +106,9 @@
 
     <div class="d-flex flex-wrap gap-2 mt-3">
       <%= submit_tag "Add selected", class: "btn btn-primary" %>
+      <%# submit_feedback off: the answer is the xlsx and the page stays put, so no spinner (custom/submit_feedback.js) %>
       <%= submit_tag "Download selected as xlsx", class: "btn btn-outline-success",
-                     formaction: download_suggestions_fund_formula_operation_path(operation), data: { turbo: false } %>
+                     formaction: download_suggestions_fund_formula_operation_path(operation), data: { turbo: false, submit_feedback: "off" } %>
       <span class="text-muted small align-self-center">The xlsx is in the fund formula import format; importing it unchanged adds the same formulas.</span>
     </div>
   <% end %>
