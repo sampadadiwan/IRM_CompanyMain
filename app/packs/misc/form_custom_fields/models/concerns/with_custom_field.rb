@@ -345,48 +345,51 @@ module WithCustomField
   end
   # rubocop:enable Rails/SkipsModelValidations
 
-  # This is used to get the required fields for the form type
-  # It also checks for any conditions on the fields
-  # and only returns the fields which are required based on the conditions
-  # Example: If a field is required only if another field has a certain value
-  # then it checks for that condition and returns the field only if the condition is met
-  # Returns required fields for given type.
-  # By default applies condition_on logic, but can ignore conditions to match DB query
+  # The custom fields that are required on this record right now, optionally of one field_type.
+  # A conditional field is required only when its condition is met, i.e. only when the form
+  # would show it (form_custom_fields_controller.js#valueChanged hides and clears it otherwise).
+  # A field whose driving field is blank is not required, whatever its criteria: the form hides
+  # every conditional field on load and reveals one only when its driver has a value.
   def required_fields_for(field_type: nil)
-    # Standard fields a condition may depend on (see FormCustomField#condition_on_custom_field) are
-    # not in json_fields; overlay their current values so the condition sees them.
-    condition_values = (json_fields || {}).merge(standard_condition_values)
+    condition_values = custom_field_condition_values
     # Use form_type.form_custom_fields (direct has_many on FormType) to avoid loading
     # the has_many :through target on this model — see check_custom_field_formats for the
     # full explanation. Falls back to form_custom_fields only if form_type is not loaded.
     source = form_type&.form_custom_fields || form_custom_fields
 
     source.select do |fcf|
+      # Only required fields, of the requested type if one was given
       next false unless fcf.required?
       next false if field_type && fcf.field_type != field_type
 
-      debug_prefix = "#{fcf.name} (id=#{fcf.id}, type=#{fcf.field_type}, required=#{fcf.required?})"
-
-      if fcf.condition_on.present?
-        cond_val = condition_values[fcf.condition_on]
-        Rails.logger.debug { "  -> Has condition_on: #{fcf.condition_on}, criteria=#{fcf.condition_criteria}, params=#{fcf.condition_params}, value_in_json=#{cond_val.inspect}" }
-        if cond_val.present?
-          result = satisfies_condition?(fcf, condition_values)
-          Rails.logger.debug { "  -> #{debug_prefix} Condition evaluated, result=#{result ? 'including' : 'excluding'}" }
-          result
-        else
-          Rails.logger.debug { "  -> #{debug_prefix} Driving field not set, result=including" }
-          true
-        end
-      else
-        Rails.logger.debug { "  -> #{debug_prefix} No condition_on, result=including" }
-        true
-      end
+      # Required only if the field is shown: unconditional, or its condition is met
+      custom_field_condition_met?(fcf, condition_values)
     end
   end
 
+  # Values a custom field's condition_on is evaluated against: the record's json_fields, with
+  # the standard fields a condition may depend on (see FormCustomField#condition_on_custom_field)
+  # overlaid, as those live in their own columns and not in json_fields.
+  def custom_field_condition_values
+    (json_fields || {}).merge(standard_condition_values)
+  end
+
+  # True when the form would show fcf: it has no condition, or its condition is satisfied.
+  def custom_field_condition_met?(fcf, condition_values = custom_field_condition_values)
+    # No condition: always shown
+    return true if fcf.condition_on.blank?
+
+    # Driver blank: hidden, as the form's connect() hides all conditional fields and only
+    # re-evaluates drivers that have a value (so even a "not_eq" field stays hidden)
+    return false if condition_values[fcf.condition_on].blank?
+
+    # Driver set: same matching rules as the form's JS (see satisfies_condition?)
+    satisfies_condition?(fcf, condition_values)
+  end
+
   # Standard (non custom) attributes that a custom field's condition_on may name, as
-  # { "name" => value }. Overridden by models that expose one (Document#template).
+  # { "name" => value }. Overridden by models that expose one (Document#template,
+  # Investor#category, InvestorKyc#kyc_type).
   def standard_condition_values
     {}
   end

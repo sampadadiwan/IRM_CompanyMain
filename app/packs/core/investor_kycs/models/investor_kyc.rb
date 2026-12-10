@@ -251,12 +251,23 @@ class InvestorKyc < ApplicationRecord
     ft = form_type || entity&.form_types&.where(name: type_name)&.last
     return if ft.blank?
 
+    # Values the fields' conditions are evaluated against (json_fields + kyc_type)
+    condition_values = custom_field_condition_values
     ft.form_custom_fields.where(field_type: "File", required: true).find_each do |fcf|
+      # A conditional File field is required only when its condition is met (the form hides it otherwise)
+      next unless custom_field_condition_met?(fcf, condition_values)
+
       document_name = fcf.label.presence || fcf.name.humanize
       next if documents.any? { |d| d.name == document_name }
 
       errors.add(:base, "#{document_name} can't be blank")
     end
+  end
+
+  # Lets an InvestorKyc custom field be conditional on the standard KYC Type field (condition_on
+  # "kyc_type", e.g. params "Individual"), as the form does: kyc_type is a column, not in json_fields.
+  def standard_condition_values
+    { "kyc_type" => kyc_type }
   end
 
   def sebi_investor_sub_category_hierarchy

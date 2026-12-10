@@ -328,6 +328,12 @@ class Investor < ApplicationRecord
     investor_name
   end
 
+  # Lets an Investor custom field be conditional on the standard Category field (condition_on
+  # "category", e.g. params "LP"), as the form does: category is a column, not in json_fields.
+  def standard_condition_values
+    { "category" => category }
+  end
+
   # callback but only for category = Portfolio Company
   def valuation_updated(valuation)
     if valuation.synthetic
