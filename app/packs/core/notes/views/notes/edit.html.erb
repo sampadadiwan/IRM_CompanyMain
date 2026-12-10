@@ -1,9 +1,19 @@
-<%# Same new_note frame as new.html.erb, so editing can load inline over the
-    list the same way creating does. %>
-<div>
-    <%= turbo_frame_tag "new_note" do %>
-      <%= render NewCard.new do %>
-        <%= render "form", note: @note %>
+<%# Same two ways in as new.html.erb:
+      * a notes list row's Edit (a frame request into "new_note"): a popup; the
+        save redraws that row and closes it (notes/update.turbo_stream).
+      * the standalone /notes/:id/edit page (the note's own page's Edit): the
+        card, saving to the whole page and redirecting to the note. %>
+<% if note_form_in_popup? %>
+  <%= render layout: "layouts/frame_popup",
+             locals: { frame_id: "new_note", title: "Edit Note", icon: "ti-edit" } do %>
+    <%= render "form", note: @note, in_frame: true %>
+  <% end %>
+<% else %>
+  <div>
+      <%= turbo_frame_tag "new_note" do %>
+        <%= render NewCard.new do %>
+          <%= render "form", note: @note %>
+        <% end %>
       <% end %>
-    <% end %>
-</div>
+  </div>
+<% end %>

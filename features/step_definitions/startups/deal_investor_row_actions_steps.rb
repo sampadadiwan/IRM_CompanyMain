@@ -166,7 +166,8 @@ end
 
 When('I cancel the note form') do
   within(SIDEPANEL) do
-    within("#new_note") { click_on("Cancel") }
+    # Close (a button): in the side panel the popup shows inline, frame_popup_controller.js
+    within("#new_note") { find("button", exact_text: "Close").click }
   end
 end
 
