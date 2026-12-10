@@ -1,0 +1,139 @@
+// Opt-in layout helpers for forms that need to be short (e.g. a form opened as
+// a popup, layouts/_frame_popup.html.erb). Put the class on any wrapper around
+// the form. First used by investor_accesses/_form.html.erb.
+
+// ── .compact-fields-grid ───────────────────────────────────────────────────────
+// One two-column grid for a form's custom fields AND its own on/off toggles:
+//
+//   <div class="compact-fields-grid">
+//     [%= custom_form_fields(record, form) %]     (fields, one per .form-group)
+//     <div class="toggle-row">…</div>            (the user form's iOS toggles)
+//   </div>
+//
+// custom_form_fields wraps its fields in a [data-controller="form-custom-fields"]
+// div; `display: contents` lets those fields sit in this grid as if they were
+// its own children, so they share lines with the toggles that follow.
+//   * long inputs (text areas, rich text) and anything that is not a plain
+//     field or a toggle (headers, file uploads, the custom-fields icon) take
+//     the whole line;
+//   * every toggle — the form's own .toggle-row and the custom-field checkboxes
+//     (drawn as toggle rows by .checkboxes-as-switches) — moves to the end,
+//     half width, so toggles pair up with each other and never split a pair of
+//     text fields. Example (Investor Access, new user, LP CRM fields):
+//       Designation | POC Role
+//       Intro
+//       LinkedIn | Title
+//       Primary Contact | Email enabled
+//       WhatsApp enabled | Approved
+//     (Tab still follows the order in the page.)
+//   * `dense` packing lets a short field move up into a gap left by a
+//     full-width one, so short fields always pair up.
+// Hidden fields (conditional display sets display:none) take no cell at all.
+// One column on phones.
+.compact-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  column-gap: 1.5rem;
+
+  > [data-controller="form-custom-fields"] {
+    display: contents;
+  }
+
+  // Whole line: anything that is not a field or a toggle, and long inputs
+  > :not(.form-group):not(.toggle-row):not([data-controller="form-custom-fields"]),
+  > [data-controller="form-custom-fields"] > :not(.form-group),
+  > [data-controller="form-custom-fields"] > .form-group:has(textarea),
+  > [data-controller="form-custom-fields"] > .form-group:has(trix-editor) {
+    grid-column: 1 / -1;
+  }
+
+  // Toggles last, half width, in page order
+  > .toggle-row,
+  > [data-controller="form-custom-fields"] > .form-group:has(> input[type="checkbox"]) {
+    order: 1;
+  }
+
+  @media (max-width: 767.98px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// ── .checkboxes-as-switches ────────────────────────────────────────────────────
+// The app's on/off control is the user form's iOS toggle row (users/_form:
+// .toggle-row + label.ios-toggle > .ios-toggle-input + .ios-toggle-slider,
+// custom/scaffolds.scss) — write that markup for any checkbox a view owns.
+// This class is only for checkboxes whose markup a view cannot change: the
+// custom-field checkbox (form_custom_fields/_check_box: label, info icon,
+// input.form-check-input, help text, stacked in a .form-group). It draws that
+// group as the same toggle row — label and help on the left, the green 48x28
+// switch on the right — without touching the shared partial.
+// Still a real checkbox (same name/id/value), so saving is unaffected.
+//
+// The sizes are !important because scaffolds.scss forces every
+// .form-check-input to a 1.5em square with !important — that is what turned the
+// first attempt (a Bootstrap .form-switch-style pill) into a bare circle.
+$ios-knob: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-11 -11 22 22'%3e%3ccircle r='10.5' fill='%23fff' stroke='rgba%280,0,0,.15%29'/%3e%3c/svg%3e");
+
+.checkboxes-as-switches .form-group:has(> input[type="checkbox"].form-check-input) {
+  // .toggle-row's card (scaffolds.scss)
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 0.35rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid #e3e6f0;
+  border-radius: 0.5rem;
+  background-color: #fff;
+
+  [data-bs-theme=dark] & {
+    border-color: #334155;
+    background-color: #0f172a;
+  }
+
+  // Label (.toggle-row-label), then the optional info icon, on the first line
+  > label { grid-column: 1; grid-row: 1; margin-bottom: 0; font-weight: 600; }
+  > i { grid-column: 2; grid-row: 1; justify-self: start; }
+  // Help text under them
+  > small { grid-column: 1 / 3; grid-row: 2; }
+
+  // The switch, on the right across both lines (.ios-toggle-slider's look)
+  > input[type="checkbox"].form-check-input {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    appearance: none;
+    width: 48px !important;
+    height: 28px !important;
+    margin: 0;
+    border: 0 !important;
+    border-radius: 34px;
+    background-color: #d1d5db;
+    background-image: $ios-knob;
+    background-repeat: no-repeat;
+    background-size: 22px 22px;
+    background-position: 3px center;
+    transition: background-color 0.2s ease, background-position 0.2s ease;
+    cursor: pointer;
+
+    &:checked {
+      background-color: #34c759;
+      background-image: $ios-knob;
+      background-position: 23px center;
+    }
+
+    &:focus,
+    &:focus-visible {
+      box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.3);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+}

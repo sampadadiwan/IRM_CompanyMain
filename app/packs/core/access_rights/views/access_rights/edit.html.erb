@@ -1,5 +1,4 @@
-<h1>Editing Access Right</h1>
-
-<div data-controller="access">
-    <%=render "form", access_right: @access_right %>
-</div>
+<%# Edit an access right: its permissions only (AccessRightsController#update
+    takes nothing else). From a list's Edit button it opens as a popup; as its
+    own page it is the form card — access_rights/_form_shell decides. %>
+<%= render "edit_form", access_right: @access_right %>

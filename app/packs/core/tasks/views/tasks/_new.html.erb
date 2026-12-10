@@ -1,18 +1,20 @@
 <%# Same two-way rendering as edit.html.erb: the "new_task" frame only exists for
-    frame requests (a list/tab's New Task link). Standalone /tasks/new renders the
-    bare form, so create.turbo_stream's replace('new_task', blank) can't wipe the
-    page — TasksController#create redirects to the new task instead. %>
-<div>
-  <% col_md = (params[:task].present? && params[:task][:owner_type] == "DealInvestor") ? "col-md-10" : "col-md-6" %>
-  <% if turbo_frame_request? %>
-    <%= turbo_frame_tag "new_task" do %>
-      <%= render NewCard.new(col_md: col_md) do %>
-        <%= render "form", task: task %>
-      <% end %>
-    <% end %>
-  <% else %>
-    <%= render NewCard.new(col_md: col_md) do %>
+    frame requests (a list/tab's New Task link), where the form opens as a popup
+    (layouts/_frame_popup). Standalone /tasks/new renders the bare form as a page,
+    so create.turbo_stream's replace('new_task', blank) can't wipe the page —
+    TasksController#create redirects to the new task instead. %>
+<% deal_investor = params[:task].present? && params[:task][:owner_type] == "DealInvestor" %>
+<% if turbo_frame_request? %>
+  <%# Deal investor tasks carry more fields side by side, so they get the wider popup %>
+  <%= render layout: "layouts/frame_popup",
+             locals: { frame_id: "new_task", title: "New Task", icon: "ti-plus",
+                       size: deal_investor ? "modal-xl" : "modal-lg" } do %>
+    <%= render "form", task: task, in_frame: true %>
+  <% end %>
+<% else %>
+  <div>
+    <%= render NewCard.new(col_md: deal_investor ? "col-md-10" : "col-md-6") do %>
       <%= render "form", task: task %>
     <% end %>
-  <% end %>
-</div>
+  </div>
+<% end %>

@@ -1,0 +1,70 @@
+// The app's scrollbars, everywhere: the page, tables, grids, dropdown menus,
+// popups, text areas. Slim (6px), rounded, no arrow buttons, a mid-grey thumb
+// on a faint track — the slate greys the theme already uses (#cbd5e1 borders).
+//
+// First made for the frame popups (layouts/_frame_popup); a lighter #e2e8f0
+// thumb on a clear track was tried there first and on a white page you could
+// not tell there was a scrollbar at all — hence the visible thumb and track.
+// Darkens on hover so it is easy to grab.
+//
+// One place on purpose: the per-screen copies that used to restyle their own
+// scrollbars (chat feed, AI report editor/sidebar, AI chat suggestions, the
+// popup) were removed so every scrollbar looks the same. A screen that must
+// HIDE its scrollbar still can (scaffolds.scss, simplebar): scrollbar-width:
+// none on an element wins over these.
+//
+// Chrome/Edge/Safari draw the ::-webkit-scrollbar rules. The standard
+// scrollbar-width/scrollbar-color pair is given only to Firefox: in Chrome 121+
+// setting the standard pair on an element switches the webkit rules off for it
+// (and scrollbar-color is inherited, so on the page it would switch them off
+// everywhere), and Chrome's "thin" bar is wider than 6px.
+
+:root {
+  --app-scrollbar-track: #f1f5f9;
+  --app-scrollbar-thumb: #94a3b8;
+  --app-scrollbar-thumb-hover: #64748b;
+}
+
+[data-bs-theme="dark"] {
+  --app-scrollbar-track: #1e293b;
+  --app-scrollbar-thumb: #475569;
+  --app-scrollbar-thumb-hover: #64748b;
+}
+
+// width for vertical bars, height for horizontal ones (wide tables, grids)
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background-color: var(--app-scrollbar-track);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--app-scrollbar-thumb);
+  border-radius: 10px;
+
+  &:hover {
+    background-color: var(--app-scrollbar-thumb-hover);
+  }
+}
+
+// No arrow buttons at the ends; a clear square where two bars meet
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+// Firefox only: libsass cannot parse @supports selector(::-webkit-scrollbar).
+// `*` has no specificity, so an element's own scrollbar-width: none still wins.
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--app-scrollbar-thumb) var(--app-scrollbar-track);
+  }
+}

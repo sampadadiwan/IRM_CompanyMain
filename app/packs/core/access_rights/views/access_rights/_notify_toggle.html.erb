@@ -1,0 +1,16 @@
+<%# "Send Notification" on a new grant, as the user form's iOS toggle. Only a
+    new grant can notify (AccessRight#send_notification is after_create_commit),
+    and the caller leaves it out for folders (no send_email column).
+    Locals: form %>
+<div class="compact-fields-grid">
+  <div class="toggle-row">
+    <div>
+      <%= form.label :notify, "Send Notification", class: "toggle-row-label" %>
+      <small class="form-text text-muted d-block">Email the people given access.</small>
+    </div>
+    <label class="ios-toggle">
+      <%= form.check_box :notify, class: "ios-toggle-input" %>
+      <span class="ios-toggle-slider"></span>
+    </label>
+  </div>
+</div>

@@ -296,8 +296,7 @@
   min-width: 0;            // never wider than the box: the row overflows (and scrolls) instead of widening
   overflow-x: auto;
   overflow-y: hidden;
-  padding-bottom: 4px;     // room for the scrollbar under the buttons
-  scrollbar-width: thin;
+  padding-bottom: 4px;     // room for the scrollbar under the buttons (the app-wide one, custom/scrollbars.scss)
   .btn-group { flex: 0 0 auto; max-width: calc(min(32rem, 70%)); }  // calc() wrapper: libsass treats its body as opaque text. A bare min() — even unquote()d — fails `assets:precompile`, because production's :sass css_compressor re-parses the compiled CSS and evaluates min() itself ("Incompatible units")
   .btn-group > .btn:last-child { flex-shrink: 0; white-space: nowrap; }
   .aic-suggestion-text { min-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

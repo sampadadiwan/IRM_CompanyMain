@@ -8,7 +8,14 @@ export default class extends Controller {
 
   init() {
     console.log("Access javascript loaded");
-    $('.select2-multiple').select2();
+    // Same rule as custom/select2_handler.js: inside a Bootstrap modal (e.g. a
+    // form opened as a popup, layouts/_frame_popup) the dropdown must render in
+    // the modal. Appended to <body> it opens behind the modal, and the modal's
+    // focus trap stops you typing in its search box.
+    $('.select2-multiple').each(function () {
+      const $parentModal = $(this).closest('.modal');
+      $(this).select2({ dropdownParent: $parentModal.length ? $parentModal : $(document.body) });
+    });
 
     $(".select2-multiple").on('select2:select', function () {
       let event = new Event('change', { bubbles: true }) // fire a native event

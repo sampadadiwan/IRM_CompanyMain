@@ -6,5 +6,16 @@ module IosToggleHelpers
     box = find("##{id}", visible: :all)
     find("label.ios-toggle:has(##{id})").click unless box.checked?
   end
+
+  # The other direction, as idempotent as `uncheck`
+  def toggle_off(id)
+    box = find("##{id}", visible: :all)
+    find("label.ios-toggle:has(##{id})").click if box.checked?
+  end
+
+  # On or off from a boolean, e.g. a key=value table's "approved=false"
+  def set_toggle(id, on)
+    on ? toggle_on(id) : toggle_off(id)
+  end
 end
 World(IosToggleHelpers)

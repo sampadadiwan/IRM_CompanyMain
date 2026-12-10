@@ -1,8 +1,16 @@
 <div id="toasts" aria-live="polite" aria-atomic="true" style="position: relative;"></div>
 
-<div data-controller="access task-recurrence task-owner" data-task-recurrence-advanced-visible-value="false">
+<%# checkboxes-as-switches: custom-field checkboxes (shared partial, so not
+    the ios-toggle markup below) drawn as the same toggle row — custom/compact_form.scss %>
+<div data-controller="access task-recurrence task-owner" data-task-recurrence-advanced-visible-value="false"
+     class="checkboxes-as-switches">
 
-<%= render FormCard.new(title: "Task", css_class: "dynamic_form") do %>
+<%# in_frame: rendered inside the "new_task" frame (layouts/_frame_popup), whose
+    popup / inline card already carries the title — a FormCard here would draw a
+    second card inside it. The plain wrapper keeps FormCard's form-validation
+    controller and dynamic_form class. Standalone pages keep the FormCard. %>
+<% in_frame = local_assigns[:in_frame] %>
+<% form_body = capture do %>
 
     <%= form_with(model: task, id: "task_form", class: "task_form", validates: true) do |form| %>
       <% if task.errors.any? %>
@@ -180,88 +188,113 @@
         <% end %>
       <% end %>
 
-      <div class="form-group">
-        <%= form.label :due_date %>
-        <%= form.date_field :due_date, class: "form-control"  %>
-      </div>
+      <%# The short inputs below the two rich-text boxes sit two to a line (one
+          on a phone), so the form fits a popup without scrolling. %>
+      <div class="row">
+        <div class="col-md-6 form-group">
+          <%= form.label :due_date %>
+          <%= form.date_field :due_date, class: "form-control"  %>
+        </div>
 
-      <div class="form-group" data-controller="otherselect" data-otherselect-select-id-value="#task_category">
-        <%= form.label :category %>
-        <%= form.select :category, Task::CATEGORIES, { include_blank: true }, class: "form-control", "data-action": "change->otherselect#checkOtherName"  %>
-        <%= form.text_field :category, class: "form-control", disabled: true, id: "other_name", hidden: true %>
+        <div class="col-md-6 form-group" data-controller="otherselect" data-otherselect-select-id-value="#task_category">
+          <%= form.label :category %>
+          <%= form.select :category, Task::CATEGORIES, { include_blank: true }, class: "form-control", "data-action": "change->otherselect#checkOtherName"  %>
+          <%= form.text_field :category, class: "form-control", disabled: true, id: "other_name", hidden: true %>
+        </div>
       </div>
 
       <% if task.owner == nil || current_user.entity_id == task.owner.entity_id %>
-        <div class="form-group">
+      <%# Assigned to | Tags on one line %>
+      <div class="row">
+        <div class="col-md-6 form-group">
           <%= form.label :assigned_to %>
           <%# H4 — staff of the firm: employees plus Fund Advisors, wherever they are switched (EntityStaff) %>
           <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="Includes Fund Advisors of this company"></i>
           <%= form.select :assigned_to_id, EntityStaff.picker_options(task.entity), {}, class: "form-control"  %>
         </div>
 
-        <div class="form-group">
+        <div class="col-md-6 form-group">
           <%= form.label :tags %>
           <%= form.text_field :tags, class: "form-control"  %>
         </div>
-
+      </div>
       <% end %>
-
-      <%= custom_form_fields(task, form) %>
-
 
       <%
         show_completed ||= false
-        if show_completed
+        is_recurring = task.task_recurrence_rule_id.present?
+        rule = task.task_recurrence_rule
+        # Simple parsing of RRULE: FREQ=DAILY;INTERVAL=1
+        pattern = rule&.rrule&.match(/FREQ=([^;]+)/)&.captures&.first&.downcase || 'daily'
+        interval = rule&.rrule&.match(/INTERVAL=(\d+)/)&.captures&.first || 1
       %>
-        <div class="form-group">
-          <%= form.label :completed %>
-          <%= form.check_box :completed, class: "form-check-input"  %>
+
+      <%# One grid for the custom fields and the toggles (custom/compact_form.scss
+          .compact-fields-grid): short custom fields two to a line, long text on
+          its own line, and every toggle — custom-field checkboxes included —
+          last, two to a line. The toggles are the user form's iOS toggles
+          (toggle-row + ios-toggle, custom/scaffolds.scss). Completed and For
+          support show only where they apply; Make Recurring always. %>
+      <div class="compact-fields-grid">
+        <%= custom_form_fields(task, form) %>
+
+        <div class="toggle-row">
+          <div>
+            <%= label_tag :make_recurring, "Make Recurring", class: "toggle-row-label" %>
+            <small class="form-text text-muted d-block">Create this task again on a schedule.</small>
+          </div>
+          <label class="ios-toggle">
+            <%= check_box_tag :make_recurring, "1", is_recurring, class: "ios-toggle-input", data: { "task-recurrence-target": "recurrenceToggle", action: "change->task-recurrence#toggleRecurrence" } %>
+            <span class="ios-toggle-slider"></span>
+          </label>
         </div>
 
-      <% end %>
-
-      <%
-        if current_user.support?
-      %>
-        <div class="form-group">
-          <%= form.label :for_support %>
-          <%= form.check_box :for_support, class: "form-check-input"  %>
+        <% if show_completed %>
+        <div class="toggle-row">
+          <div>
+            <%= form.label :completed, class: "toggle-row-label" %>
+            <small class="form-text text-muted d-block">Mark this task as done.</small>
+          </div>
+          <label class="ios-toggle">
+            <%= form.check_box :completed, class: "ios-toggle-input" %>
+            <span class="ios-toggle-slider"></span>
+          </label>
         </div>
-      <% end %>
+        <% end %>
 
-      <%
-          is_recurring = task.task_recurrence_rule_id.present?
-          rule = task.task_recurrence_rule
-          # Simple parsing of RRULE: FREQ=DAILY;INTERVAL=1
-          pattern = rule&.rrule&.match(/FREQ=([^;]+)/)&.captures&.first&.downcase || 'daily'
-          interval = rule&.rrule&.match(/INTERVAL=(\d+)/)&.captures&.first || 1
-        %>
-
-        <div class="form-group">
-          <%= label_tag :make_recurring, "Make Recurring", class: "form-check-label" %>
-
-          <%= check_box_tag :make_recurring, "1", is_recurring, class: "form-check-input", data: { "task-recurrence-target": "recurrenceToggle", action: "change->task-recurrence#toggleRecurrence" } %>
+        <% if current_user.support? %>
+        <div class="toggle-row">
+          <div>
+            <%= form.label :for_support, class: "toggle-row-label" %>
+            <small class="form-text text-muted d-block">Seen only by CapHive support, not your team.</small>
+          </div>
+          <label class="ios-toggle">
+            <%= form.check_box :for_support, class: "ios-toggle-input" %>
+            <span class="ios-toggle-slider"></span>
+          </label>
         </div>
+        <% end %>
+      </div>
 
-        <div class="<%= is_recurring ? '' : 'd-none' %>" data-task-recurrence-target="recurrenceFields">
-          <div class="form-group">
+        <div class="row <%= is_recurring ? '' : 'd-none' %>" data-task-recurrence-target="recurrenceFields">
+          <div class="col-md-4 form-group">
             <%= label_tag :recurrence_pattern, "Pattern" %>
             <%= select_tag :recurrence_pattern, options_for_select([['Daily', 'daily'], ['Weekly', 'weekly'], ['Monthly', 'monthly'], ['Quarterly', 'quarterly'], ['Yearly', 'yearly']], pattern), class: "form-control", name: "recurrence_pattern" %>
           </div>
-          <div class="form-group">
+          <div class="col-md-4 form-group">
             <%= label_tag :recurrence_interval, "Repeat every" %>
             <%= number_field_tag :recurrence_interval, interval, min: 1, class: "form-control", name: "recurrence_interval" %>
           </div>
-          <div class="form-group">
+          <div class="col-md-4 form-group">
             <%= label_tag :recurrence_end_date, "End Date (Optional)" %>
             <%= date_field_tag :recurrence_end_date, rule&.end_date&.to_date, class: "form-control", name: "recurrence_end_date" %>
           </div>
         </div>
 
       <%# The Uppy drop area is tall and most tasks never carry a document, so it
-          starts collapsed behind a link — on the kanban board especially, it was
-          pushing Save below the fold. The markup is still rendered (Uppy needs to
-          initialise), just hidden until asked for. %>
+          starts collapsed behind this button — on the kanban board especially,
+          it was pushing Save below the fold. The markup is still rendered (Uppy
+          needs to initialise), just hidden until asked for. %>
       <div class="form-group">
         <a class="btn btn-sm btn-outline-secondary" role="button"
            data-bs-toggle="collapse" href="#task_documents_upload"
@@ -277,10 +310,24 @@
 
       <div class="form-group">
         <%= form.submit t_common(:save), {class: "btn btn-outline-primary"}%>
-        <a class="btn btn-outline-danger", data-action="click->access#close">Close</a>
+        <%# In the frame, Close dismisses the popup (or drops the inline card) and
+            empties the frame; on a standalone page it drops the form card %>
+        <% if in_frame %>
+          <button type="button" class="btn btn-outline-danger" data-action="frame-popup#close">Close</button>
+        <% else %>
+          <a class="btn btn-outline-danger" data-action="click->access#close">Close</a>
+        <% end %>
       </div>
     <% end %>
 
+<% end %>
+
+<% if in_frame %>
+  <div class="dynamic_form" data-controller="form-validation"><%= form_body %></div>
+<% else %>
+  <%= render FormCard.new(title: "Task", css_class: "dynamic_form") do %>
+    <%= form_body %>
+  <% end %>
 <% end %>
 
 </div>

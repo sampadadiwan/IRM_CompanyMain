@@ -90,20 +90,37 @@ Then('the last task should not be recurring') do
   expect(Task.last.task_recurrence_rule_id).to be_nil
 end
 
+# An iOS toggle (user-form markup, e.g. the task form's Make Recurring) hides its
+# real checkbox and shows the label.ios-toggle switch, so these steps look at /
+# click the switch for one, and behave as plain checkbox steps otherwise.
+# Fields known to be toggles wait for the form (Edit loads it into a popup after
+# the click); any other field answers at once, so plain checkbox steps pay no wait.
+IOS_TOGGLE_FIELDS = %w[make_recurring].freeze
+
+def ios_toggle_field?(id)
+  return page.has_css?("label.ios-toggle ##{id}", visible: :all) if IOS_TOGGLE_FIELDS.include?(id)
+
+  page.has_css?("label.ios-toggle ##{id}", visible: :all, wait: false)
+end
+
 Then('{string} should be visible') do |id|
-  expect(page).to have_selector("##{id}", visible: true)
+  if ios_toggle_field?(id)
+    expect(page).to have_css("label.ios-toggle:has(##{id})", visible: true)
+  else
+    expect(page).to have_selector("##{id}", visible: true)
+  end
 end
 
 Then('{string} should not be checked') do |id|
-  expect(find("##{id}")).not_to be_checked
+  expect(find("##{id}", visible: :all)).not_to be_checked
 end
 
 When('I check {string}') do |field|
-  check(field)
+  ios_toggle_field?(field) ? toggle_on(field) : check(field)
 end
 
 When('I uncheck {string}') do |field|
-  uncheck(field)
+  ios_toggle_field?(field) ? toggle_off(field) : uncheck(field)
 end
 
 When('I select {string} from {string}') do |value, field|

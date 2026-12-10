@@ -1,10 +1,5 @@
-<%= turbo_frame_tag "new_access_right" do %>
-  <div id="toasts" aria-live="polite" aria-atomic="true" style="position: relative;"></div>
-  <div class="dynamic_form card shadow mb-4" data-controller="access">
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary">Grant Access</h6>
-    </div>
-    <div class="card-body">
+<%# Popup from a list, card on its own page: access_rights/_form_shell %>
+<%= render layout: "access_rights/form_shell", locals: { title: "Grant Access", icon: "ti-lock-open" } do %>
       <%= form_with(model: access_right, class: "", id: "access_rights_form") do |form| %>
         <% if access_right.errors.any? %>
           <div class="alert alert-danger">
@@ -83,28 +78,15 @@
           Document.for_investor / Folder.for_investor join the child's own access_rights.
           AccessRightsController#create forces cascade for Folder, so there is no checkbox. %>
 
-      <div class="form-group" id="permissions_form_group">
-        <% AccessRight.permissions.pairs.each do |key, val| %>
-          <%= form.label :permissions, key %>
-          <%= form.check_box :permissions, {name: "access_right[permissions][]",  
-                val: val, id: "permissions_#{val}", class: "form-check-input-horizontal"}, val, nil   %>
-        <% end %>
-      </div>
+      <%= render "access_rights/permission_toggles", form: form, access_right: access_right %>
 
       <%# Only documents can be notified about: AccessRight#send_notification requires
           owner.send_email, which folders have no column for, so the checkbox was dead on
           a folder grant and promised an email that never went out. %>
       <% if access_right.owner_type != "Folder" %>
-        <div class="form-group">
-            <%= form.label :notify, "Send Notification" %>
-            <%= form.check_box :notify, class: "form-check-input"  %>
-        </div>
+        <%= render "access_rights/notify_toggle", form: form %>
       <% end %>
 
-      <div class="form-group">
-        <%= form.submit t_common(:save), {class: "btn btn-outline-primary", data: {action: "click->access#checkRequiredFilled"}}%>
-        <a class="btn btn-outline-danger", data-action="click->access#close">Close</a>
-      </div>
+      <%= render "access_rights/form_actions", form: form, check_required: true %>
     <% end %>
-  </div>
 <% end %>

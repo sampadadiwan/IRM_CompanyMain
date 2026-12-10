@@ -1,18 +1,23 @@
 
 
-<div data-controller="investoraccess">
-<%= render FormCard.new(title: "Stakeholder User", css_class: "dynamic_form") do %>
+<%# checkboxes-as-switches: custom-field checkboxes (shared partial, so not
+    the ios-toggle markup below) drawn as the same toggle row — custom/compact_form.scss %>
+<div data-controller="investoraccess" class="checkboxes-as-switches">
+<%# in_frame (from new/edit.html.erb): loaded into the Users list's
+    "new_investor_access" frame, where it shows as a popup (layouts/_frame_popup)
+    whose header already carries the title — so no FormCard inside it. The
+    plain wrapper keeps FormCard's form-validation controller and dynamic_form
+    class. The standalone page keeps the FormCard. %>
+<% inline_frame = local_assigns[:in_frame] %>
+<% form_body = capture do %>
 
   <div id="toasts" aria-live="polite" aria-atomic="true" style="position: relative;"></div>
 
-  <%
-    # Loaded inline into the new_investor_access frame (list/tab flow), or as the
-    # standalone /edit page reached from the show page? Both submit from inside
-    # the frame markup, so the submit alone can't tell them apart — but only the
-    # inline load *arrives* as a frame request. Decide here and carry the answer
-    # through the submit. Same pattern as notes/_form.html.erb.
-    inline_frame = turbo_frame_request_id == "new_investor_access"
-  %>
+  <%# Loaded into the new_investor_access frame (list/tab flow, a popup), or as
+      the standalone /edit page reached from the show page? Both submit from
+      inside frame markup, so the submit alone can't tell them apart — the views
+      decide (only the list load *arrives* as a frame request) and the answer is
+      carried through the submit as inline_frame. Same pattern as notes/_form. %>
   <%# Standalone page: escape the frame so update's redirect navigates the whole
       page back to show — Turbo would otherwise hunt for a new_investor_access
       frame in the destination and find none. %>
@@ -32,94 +37,129 @@
 
     <%= hidden_field_tag :investor_id, params[:investor_id] %>
 
-    <div class="form-group">
-      <%= form.label :investor %>
-      <%= form.text_field :investor_name, class: "form-control", value: investor_access.investor.investor_name, disabled: true %>
-      <%= form.number_field :investor_id, class: "form-control", hidden: true  %>
-    </div>
-
-    <% if investor_access.user %>
-    <div class="form-group">
-      <%= form.label :user %>
-      <%= form.text_field :user_name, class: "form-control", value: investor_access.user.name, disabled: true  %>
-      <%= form.number_field :user_id, class: "form-control", hidden: true  %>
-    </div>
-    <% end %>
-
-    <% if @investor_access.new_record? %>
-    <div class="form-group">
-      <%= form.label :email %>
-      <%= form.text_field :email, class: "form-control"  %>
-    </div>
-    <% end %>
-
-
-    <div class="form-group">
-      <%= form.label :email_enabled %>
-      <%= form.check_box :email_enabled, class: "form-check-input"  %>
-      <small class="text-muted">Send email notifications to this user.</small>
-    </div>
-
-    <div class="form-group">
-      <%= form.label :tag_list, "Notification Topics (tag_list)" %>
-      <%= form.text_field :tag_list, class: "form-control", placeholder: "e.g. CapitalCall,KYC" %>
-      <small class="text-muted">
-        Comma-separated topics this contact subscribes to (e.g. <code>CapitalCall</code>, <code>KYC</code>, <code>Approval</code>, <code>Distribution</code>, <code>Deal</code>, <code>InvestmentOpportunity</code>, <code>SecondarySale</code>, <code>Kpi</code>).
-        Leave blank to receive all notifications.
-      </small>
-    </div>
-
-    <div class="form-group">
-      <%= form.label :cc %>
-      <%= form.text_field :cc, class: "form-control"  %>
-      <small class="text-muted">Cc on emails sent to this user. Comma separated emails.</small>
-    </div>
-
-    <% if @investor_access.new_record? %>
-    <div class="form-group">
-      <%= form.label :first_name %>
-      <%= form.text_field :first_name, class: "form-control"  %>
-    </div>
-
-    <div class="form-group">
-      <%= form.label :last_name %>
-      <%= form.text_field :last_name, class: "form-control"  %>
-    </div>
-
+    <%# Short fields sit two to a line (one on a phone), so the form fits a
+        popup without scrolling: Investor | User on edit, Investor | Email on new %>
     <div class="row">
-      <div class="form-group col-5">
+      <div class="col-md-6 form-group">
+        <%= form.label :investor %>
+        <%= form.text_field :investor_name, class: "form-control", value: investor_access.investor.investor_name, disabled: true %>
+        <%= form.number_field :investor_id, class: "form-control", hidden: true  %>
+      </div>
+
+      <% if investor_access.user %>
+      <div class="col-md-6 form-group">
+        <%= form.label :user %>
+        <%= form.text_field :user_name, class: "form-control", value: investor_access.user.name, disabled: true  %>
+        <%= form.number_field :user_id, class: "form-control", hidden: true  %>
+      </div>
+      <% end %>
+
+      <% if @investor_access.new_record? %>
+      <div class="col-md-6 form-group">
+        <%= form.label :email %>
+        <%= form.text_field :email, class: "form-control"  %>
+      </div>
+      <% end %>
+    </div>
+
+
+    <% if @investor_access.new_record? %>
+    <%# First name | Last name %>
+    <div class="row">
+      <div class="col-md-6 form-group">
+        <%= form.label :first_name %>
+        <%= form.text_field :first_name, class: "form-control"  %>
+      </div>
+
+      <div class="col-md-6 form-group">
+        <%= form.label :last_name %>
+        <%= form.text_field :last_name, class: "form-control"  %>
+      </div>
+    </div>
+
+    <%# Country code | Phone: the code is a few digits, so it takes the narrow column %>
+    <div class="row">
+      <div class="form-group col-4 col-md-3">
         <%= form.label "Country Code" %>
         <%= form.number_field :call_code, class: "form-control" %>
       </div>
-      <div class="form-group col-7">
+      <div class="form-group col-8 col-md-9">
         <%= form.label :phone %>
         <%= form.number_field :phone, class: "form-control"  %>
       </div>
     </div>
-
-    <div class="form-group">
-      <%= form.label :whatsapp_enabled %>
-      <%= form.check_box :whatsapp_enabled, class: "form-check-input"  %>
-      <small class="text-muted">Send WhatsApp notifications to this user.</small>
-    </div>
-
-
     <% end %>
 
-    <%# LP CRM: tenant-configured contact fields (designation, POC role, intro,
-        primary flag, ...) from the entity's "InvestorAccess" FormType. Renders
-        nothing until the entity configures that form type — zero-impact default.
-        Same helper every WithCustomField form uses (see tasks/_form). %>
-    <%= custom_form_fields(investor_access, form) %>
+    <%# Notification Topics | Cc. The full topic list moved from the help line
+        into the label's tooltip — spelled out under the field it wrapped to
+        three lines, the tallest thing on the form. %>
+    <div class="row">
+      <div class="col-md-6 form-group">
+        <%= form.label :tag_list, "Notification Topics (tag_list)" %>
+        <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip"
+           title="Topics this contact subscribes to: CapitalCall, KYC, Approval, Distribution, Deal, InvestmentOpportunity, SecondarySale, Kpi"></i>
+        <%= form.text_field :tag_list, class: "form-control", placeholder: "e.g. CapitalCall,KYC" %>
+        <small class="text-muted">Comma-separated. Leave blank to receive all notifications.</small>
+      </div>
 
-    <div class="form-group">
-      <%= form.label :approved %>
-      <%= form.check_box :approved, class: "form-check-input"  %>
-      <%# LP CRM: unapproved = CRM contact only — recorded for relationship
-          tracking, no portal access and no notification until approved. %>
-      <small class="text-muted">Leave unchecked to store this person as a contact only (no portal access).</small>
+      <div class="col-md-6 form-group">
+        <%= form.label :cc %>
+        <%= form.text_field :cc, class: "form-control"  %>
+        <small class="text-muted">Cc on emails sent to this user. Comma separated emails.</small>
+      </div>
     </div>
 
+    <%# One grid for the custom fields and the toggles (custom/compact_form.scss
+        .compact-fields-grid): short fields two to a line (e.g. LinkedIn | Title),
+        long text on its own line, and every toggle — custom-field ones like
+        Primary Contact included — last, two to a line.
+        The toggles are the user form's iOS toggles (toggle-row + ios-toggle,
+        custom/scaffolds.scss). WhatsApp is set only when the user is created
+        (with the phone above). %>
+    <div class="compact-fields-grid">
+      <%# LP CRM: tenant-configured contact fields (designation, POC role, intro,
+          primary flag, ...) from the entity's "InvestorAccess" FormType. Renders
+          nothing until the entity configures that form type — zero-impact default.
+          Same helper every WithCustomField form uses (see tasks/_form). %>
+      <%= custom_form_fields(investor_access, form) %>
+
+      <div class="toggle-row">
+        <div>
+          <%= form.label :email_enabled, class: "toggle-row-label" %>
+          <small class="form-text text-muted d-block">Send email notifications to this user.</small>
+        </div>
+        <label class="ios-toggle">
+          <%= form.check_box :email_enabled, class: "ios-toggle-input" %>
+          <span class="ios-toggle-slider"></span>
+        </label>
+      </div>
+
+      <% if @investor_access.new_record? %>
+      <div class="toggle-row">
+        <div>
+          <%= form.label :whatsapp_enabled, class: "toggle-row-label" %>
+          <small class="form-text text-muted d-block">Send WhatsApp notifications to this user.</small>
+        </div>
+        <label class="ios-toggle">
+          <%= form.check_box :whatsapp_enabled, class: "ios-toggle-input" %>
+          <span class="ios-toggle-slider"></span>
+        </label>
+      </div>
+      <% end %>
+
+      <div class="toggle-row">
+        <div>
+          <%= form.label :approved, class: "toggle-row-label" %>
+          <%# LP CRM: unapproved = CRM contact only — recorded for relationship
+              tracking, no portal access and no notification until approved. %>
+          <small class="form-text text-muted d-block">Off: a contact only, no portal access.</small>
+        </div>
+        <label class="ios-toggle">
+          <%= form.check_box :approved, class: "ios-toggle-input" %>
+          <span class="ios-toggle-slider"></span>
+        </label>
+      </div>
+    </div>
 
     <div class="form-group">
       <%= form.submit t_common(:save), {class: "btn btn-outline-primary"}%>
@@ -127,11 +167,20 @@
           the form frame. On the standalone /edit page it would just blank the
           form with no navigation, so it is not rendered there. %>
       <% if inline_frame %>
-        <a class="btn btn-outline-danger", data-action="click->investoraccess#close">Close</a>
+        <%# Closes the popup and empties the frame (frame_popup_controller.js) %>
+        <button type="button" class="btn btn-outline-danger" data-action="frame-popup#close">Close</button>
       <% end %>
     </div>
   <% end %>
 
+<% end %>
+
+<% if inline_frame %>
+  <div class="dynamic_form" data-controller="form-validation"><%= form_body %></div>
+<% else %>
+  <%= render FormCard.new(title: "Stakeholder User", css_class: "dynamic_form") do %>
+    <%= form_body %>
+  <% end %>
 <% end %>
 </div>
 

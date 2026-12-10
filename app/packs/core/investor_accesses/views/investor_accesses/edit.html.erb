@@ -1,7 +1,20 @@
-<%= turbo_frame_tag "new_investor_access" do %>
-
+<%# Two ways in:
+      * the Users list / tab's Edit link loads this into the "new_investor_access"
+        frame — there it opens as a popup (layouts/_frame_popup). A save that fails
+        validation comes back from the popup's body frame, carrying the
+        inline_frame marker (see _form), and must re-render the popup body too.
+      * the standalone page (e.g. Edit on the show page, or a direct link):
+        unchanged, the form card inside the frame, submitting to _top. %>
+<% in_frame = turbo_frame_request_id == "new_investor_access" || params[:inline_frame].present? %>
+<% if in_frame %>
+  <%= render layout: "layouts/frame_popup",
+             locals: { frame_id: "new_investor_access", title: "Edit Stakeholder User", icon: "ti-edit" } do %>
+    <%= render "form", investor_access: @investor_access, in_frame: true %>
+  <% end %>
+<% else %>
+  <%= turbo_frame_tag "new_investor_access" do %>
     <%= render NewCard.new do %>
-        <%=render "form", investor_access: @investor_access %>
+      <%= render "form", investor_access: @investor_access, in_frame: false %>
     <% end %>
-
+  <% end %>
 <% end %>
