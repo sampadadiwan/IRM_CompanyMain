@@ -18,7 +18,8 @@
 #        grafana_alert_phones: "917721046692,919876543210"
 #
 #   3. Provision the contact point: `rake grafana:provision:contact_points` points each
-#      region's Grafana at its OWN app with that app's token (Authorization: Bearer) —
+#      region's Grafana at its OWN app with that app's token (as the HTTP Basic password —
+#      Bearer is broken in Grafana 9.3.2, see #basic_auth_password) —
 #      graphana.caphive.com -> app.caphive.com, graphana.caphive.us -> app.caphive.us.
 #      IN and US are independent environments; neither alerts through the other.
 #
@@ -89,14 +90,34 @@ class GrafanaAlertsController < ActionController::API
 
   private
 
+  # Accepts the token three ways, in order:
+  # - Basic auth password: what Grafana 9.3.2 actually sends (see basic_auth_password)
+  # - Bearer: for a Grafana version without the 9.3.2 bug
+  # - X-Webhook-Token header: for calling this endpoint by hand
   def verify_token
     expected = Rails.application.credentials[:grafana_webhook_token].to_s
-    received = bearer_token || request.headers['X-Webhook-Token'].to_s
+    # Use the first token found; a missing one becomes "" and fails the compare
+    received = basic_auth_password || bearer_token || request.headers['X-Webhook-Token'].to_s
     return head :unauthorized unless expected.present? && ActiveSupport::SecurityUtils.secure_compare(received, expected)
   end
 
   def bearer_token
     request.authorization.to_s[/\ABearer (.+)\z/, 1]
+  end
+
+  # Grafana 9.3.2 never sends the Bearer token. Its webhook.go decrypts
+  # authorization_credentials under the secure key "authorization_scheme", so the stored
+  # token reads back empty and no Authorization header goes out. Every alert was answered
+  # 401 in IN and US (found 2026-12-10). The basic-auth password is decrypted under the
+  # right key ("password"), so the contact point sends the token as the password. The
+  # username is not checked: the token is the secret.
+  def basic_auth_password
+    # Only "Authorization: Basic ..." headers; a Bearer header falls through to bearer_token
+    return unless ActionController::HttpAuthentication::Basic.has_basic_credentials?(request)
+
+    # user_name_and_password decodes base64 "user:password" into [user, password]
+    _user, password = ActionController::HttpAuthentication::Basic.user_name_and_password(request)
+    password
   end
 
   # region=in/us label is injected on every rule by rake grafana:provision:alert_rules —

@@ -21,16 +21,21 @@ contact_points:
   # ${GRAFANA_WEBHOOK_URL} and ${GRAFANA_WEBHOOK_TOKEN} are resolved at provision time from
   # the target Grafana's region (GrafanaProvisioner::REGION_TARGETS and that region's
   # credentials[:grafana_webhook_token]) — never from ENV, so a token left exported from
-  # one region's run cannot reach the other; provisioning aborts if either is missing. Sent as `Authorization: Bearer <token>`: Grafana 9.3's webhook has no
-  # custom-header setting, so the old `httpHeaders: {"X-Webhook-Token": ...}` was silently
-  # ignored. authorization_credentials is a secure field — stored encrypted, never returned.
+  # one region's run cannot reach the other; provisioning aborts if either is missing.
+  # The token is sent as the HTTP Basic auth PASSWORD. Two earlier ways never reached the app:
+  #   - httpHeaders X-Webhook-Token: Grafana 9.3 has no custom-header setting; ignored.
+  #   - authorization_scheme: Bearer + authorization_credentials: Grafana 9.3.2's webhook.go
+  #     decrypts the credentials under the wrong secure key ("authorization_scheme"), so they
+  #     read back empty and no Authorization header was sent. Every alert got 401 (2026-12-10).
+  # password is decrypted under the right key, so Basic works. It is a secure field: stored
+  # encrypted, never returned. GrafanaAlertsController checks only the password.
   - name: Caphive WhatsApp
     type: webhook
     settings:
       url: ${GRAFANA_WEBHOOK_URL}
       httpMethod: POST
-      authorization_scheme: Bearer
-      authorization_credentials: ${GRAFANA_WEBHOOK_TOKEN}
+      username: grafana
+      password: ${GRAFANA_WEBHOOK_TOKEN}
     disableResolveMessage: false
 
 # Root policy: all alerts → whole team; critical alerts also fire to WhatsApp
@@ -324,6 +329,23 @@ alert_rules:
     threshold_gt: 0.05
     for: 15m
     summary: "Region switches are being rejected ({{ printf \"%.2f\" $values.A.Value }}/s)"
+    labels:
+      severity: warning
+      category: rails
+
+  # Watches the WhatsApp alert path itself. Grafana's "Caphive WhatsApp" contact point POSTs
+  # to /grafana/alert (GrafanaAlertsController). Any non-2xx answer means critical alerts
+  # are being dropped: 401 = token mismatch, 400 = bad payload, 502 = WATI refused the send,
+  # 500 = crash. On 2026-12-10 IN answered 401 for months and nothing noticed; US was
+  # posting to the IN app. severity: warning on purpose, so this goes to EMAIL only. A
+  # critical rule would be routed through the same WhatsApp path it is meant to watch.
+  # Blind spot: a request that never reaches Rails (WAF block, DNS, timeout) is not counted.
+  - title: "Alert Webhook Rejected"
+    group: rails
+    expr: 'sum(increase(ruby_http_requests_total{controller="grafana_alerts",status!~"2.."}[15m]))'
+    threshold_gt: 0
+    for: 0s
+    summary: "/grafana/alert answered non-2xx {{ printf \"%.0f\" $values.A.Value }} time(s) in 15m - WhatsApp alerts are NOT being delivered; check production.log for POST /grafana/alert"
     labels:
       severity: warning
       category: rails
