@@ -78,7 +78,15 @@
             <% if @account_entry.parent %>
               <div class="col-md-6">
                 <label class="text-muted text-uppercase fw-semibold fs-1 mb-1">Parent</label>
-                <div class="fs-4"><%= link_to @account_entry.parent, @account_entry.parent, class: "text-decoration-none text-primary" %></div>
+                <div class="fs-4">
+                  <% if @account_entry.parent.is_a?(DerivativeEvent) %>
+                    <%# Derivative events have no page of their own (no route) — they are listed on their contract's page %>
+                    <% event = @account_entry.parent %>
+                    <%= link_to "#{event.derivative_contract.name} — #{event.type_label} on #{l(event.event_date)}", derivative_contract_path(event.derivative_contract), class: "text-decoration-none text-primary" %>
+                  <% else %>
+                    <%= link_to @account_entry.parent, @account_entry.parent, class: "text-decoration-none text-primary" %>
+                  <% end %>
+                </div>
               </div>
             <% end %>
 

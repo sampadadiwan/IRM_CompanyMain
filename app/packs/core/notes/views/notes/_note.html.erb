@@ -43,6 +43,14 @@
 
 <%# action-col keeps the icon and label on one line (responsive_table.scss) %>
 <td class="action-col">
+  <%# Edit opens the note form as a popup in the list's "new_note" frame; the save
+      redraws this row with the same columns (show_owner / condensed are echoed
+      through the form, see notes/update.turbo_stream). NotesHelper#note_editable?
+      memoises the policy check per owner. %>
+  <% if note_editable?(note) %>
+    <%= link_to t_common(:edit), edit_note_path(note, show_owner: show_owner, condensed: params[:condensed].presence),
+                {class: "btn btn-outline-success ti ti-edit", data: { turbo_frame: "new_note" }} %>
+  <% end %>
   <%= link_to  t_common(:show), note_path(note.id) , {class: "btn btn-outline-primary ti ti-eye"}%>
 </td>
 </tr>

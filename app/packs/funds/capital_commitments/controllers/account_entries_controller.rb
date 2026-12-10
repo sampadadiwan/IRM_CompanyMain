@@ -6,6 +6,9 @@ class AccountEntriesController < ApplicationController
   # H7 — delete_all is not exempt: it authorizes AccountEntry :delete_all? before queuing the job
   after_action :verify_authorized, except: %i[index]
   before_action :set_account_entry, only: %i[show edit update destroy explain explanation_node]
+  # The list carries a MAX_EXECUTION_TIME hint (AccountEntryList → AccountEntryReport::STATEMENT_TIMEOUT_MS);
+  # turn a query MySQL stopped into a message instead of a 500. Anything else is re-raised.
+  rescue_from ActiveRecord::StatementInvalid, with: :handle_list_timeout
   # around_action :log_memory_delta if Rails.env.development?
 
   def paginate
@@ -22,10 +25,16 @@ class AccountEntriesController < ApplicationController
     # if no ordering (in  sql query) or by ransack then we order by reporting_date asc by default
     @account_entries = @account_entries.order(reporting_date: :asc, created_at: :asc) if @account_entries.arel.orders.blank? && !ransack_has_attr?(params[:q], 's')
     if capital_commitment_filter || folio_filter
-      @pagy, @account_entries = pagy(@account_entries, limit: per_page) if params[:all].blank?
+      # The count is worked out by AccountEntrySearch.count: same number as pagy's own
+      # collection.count, without the SELECT DISTINCT subquery that the time limit cannot stop
+      @pagy, @account_entries = pagy(@account_entries, limit: per_page, count: AccountEntrySearch.count(@account_entries)) if params[:all].blank?
     elsif params[:all].blank?
       @pagy, @account_entries = pagy_countless(@account_entries, limit: per_page)
     end
+    # AEF-T1 — run the page query here, while a statement timeout can still become a redirect.
+    # Left lazy, the pagy and all=true branches load it inside the view, where rescue_from can
+    # only produce a DoubleRenderError. Same rows, loaded earlier — no extra rows are read.
+    @account_entries = @account_entries.load if @account_entries.is_a?(ActiveRecord::Relation)
   end
 
   # GET /account_entries or /account_entries.json
@@ -40,7 +49,15 @@ class AccountEntriesController < ApplicationController
     result = AccountEntryList.call(current_user, params, request.referer) { |relation| policy_scope(relation) }
 
     if result.error
-      redirect_to result.redirect_url, alert: result.error
+      # AEF-X1..X4 — a refused request (blank fund) returns before any account_entries query, so
+      # policy_scope never ran; say so to verify_policy_scoped rather than 500. Nothing is read.
+      skip_policy_scope
+      respond_to do |format|
+        # AEF-X1 — back to the user's filters (for a blank fund: without fund_id, so the first fund opens)
+        format.html { redirect_to result.redirect_url, alert: result.error }
+        # AEF-X4 — the ag grid / JSON feed must not follow a redirect into an HTML page
+        format.json { render json: { error: result.error }, status: :unprocessable_entity }
+      end
       return
     end
 
@@ -179,6 +196,16 @@ class AccountEntriesController < ApplicationController
     if request.format.xlsx?
       skip_policy_scope # Policy scope will be applied in the background job
 
+      # AEF-D1/D2 — refuse an "All Funds" export (list or pivot) here, where the user still gets the
+      # message at once; queue nothing. Runs no query. (ModelDownload re-checks for stale jobs.)
+      # Note: AccountEntryList.new parses a JSON params[:q] into a hash in place — harmless, the
+      # job below is handed params.to_unsafe_h either way.
+      if (error = AccountEntryList.new(current_user, params, nil).fund_required_error)
+        UserAlert.new(message: error, user_id: current_user.id, level: "warning").broadcast
+        head :no_content
+        return
+      end
+
       url = begin
         URI(request.referer).request_uri
       rescue URI::InvalidURIError, ArgumentError
@@ -209,6 +236,25 @@ class AccountEntriesController < ApplicationController
       UserAlert.new(message: "Your download is being prepared. You will receive a notification with a download link and an email when it's ready.", user_id: current_user.id, level: :info).broadcast
       head :no_content
       nil
+    end
+  end
+
+  # AEF-T1/T2 — MySQL stopped a list query at the statement ceiling. Send the user somewhere cheap
+  # with a message. Re-raise anything that is not that timeout so real bugs still surface, and
+  # re-raise once rendering has started: a redirect is impossible then (paginate loads the page
+  # early so this stays reachable). Same shape as AccountEntryReportsController#handle_report_timeout.
+  def handle_list_timeout(exception)
+    raise exception unless AccountEntryReport.statement_timeout_error?(exception)
+    raise exception if response_body.present?
+
+    Rails.logger.warn("[AccountEntriesController] statement timeout for #{request.fullpath}: #{exception.message}")
+    message = "That list was too large and the query was stopped. Please narrow the dates, or filter to specific folios or entry names, and try again."
+    respond_to do |format|
+      # Not back to account_entries_path: a timeout on the defaulted fund would loop
+      format.html { redirect_to(@fund ? fund_path(@fund) : funds_path, alert: message) }
+      format.json { render json: { error: message }, status: :service_unavailable }
+      # The xlsx export is queued, never run here; anything else gets the status alone
+      format.any { head :service_unavailable }
     end
   end
 

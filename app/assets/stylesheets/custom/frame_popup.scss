@@ -22,6 +22,11 @@
   trix-editor {
     min-height: 4.5em;
   }
+
+  // A note is mostly its Details, so the Note popup starts it taller
+  #new_note_body trix-editor {
+    min-height: 9em;
+  }
 }
 
 // The popup body's slim scrollbar is the app-wide one: custom/scrollbars.scss.

@@ -58,6 +58,13 @@ When("I call the {word} MCP tool with query {string}") do |tool_name, query_json
   @mcp_payload = JSON.parse(response.content.first[:text])
 end
 
+# For tools whose aggregate argument is mandatory (list_account_entries)
+When("I call the {word} MCP tool with aggregate {string} and query {string}") do |tool_name, aggregate, query_json|
+  response = mcp_tool_class(tool_name).call(server_context: { user: @user, entity: @entity },
+                                            aggregate: aggregate, query: JSON.parse(query_json))
+  @mcp_payload = JSON.parse(response.content.first[:text])
+end
+
 When("I call the {word} MCP tool with sort {string}") do |tool_name, sort|
   response = mcp_tool_class(tool_name).call(server_context: { user: @user, entity: @entity }, sort: sort)
   @mcp_payload = JSON.parse(response.content.first[:text])
@@ -149,4 +156,22 @@ Then("every scope the ontology describes is declared on its query object") do
     end
   end
   expect(failures).to be_empty, "Ontology describes scopes that do not exist:\n#{failures.join("\n")}"
+end
+
+# AEF-M1 — the generated input schema tells the client the parameter is mandatory
+Then("the {word} tool schema should require {string}") do |tool_name, param|
+  expect(mcp_tool_class(tool_name).input_schema.to_h[:required]).to include(param)
+end
+
+# AEF-M2 — the embedded Fund Assistant calls the data manager directly (no MCP validation in between).
+# fund_ids is "none" (not passed) or a JSON array such as [] or [null].
+When("the Fund Assistant totals account entries with fund_ids {word}") do |fund_ids|
+  args = { aggregate: "sum" }
+  args[:fund_ids] = JSON.parse(fund_ids) unless fund_ids == "none"
+  @fund_assistant_answer = FundAssistantDataManager.new(user: @user).list_account_entries(**args)
+end
+
+Then("the answer should be an error mentioning {string}") do |fragment|
+  expect(@fund_assistant_answer).to be_a(Hash)
+  expect(@fund_assistant_answer[:error]).to include(fragment)
 end

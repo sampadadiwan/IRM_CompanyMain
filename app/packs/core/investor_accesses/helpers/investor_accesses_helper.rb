@@ -50,25 +50,8 @@ module InvestorAccessesHelper
   # @param skip [Array<String>] attributes not to list
   # @return [Array<Array(String, String, Object)>] [label, icon class, value to print]
   def investor_user_fields(investor_access, columns, skip: INVESTOR_USER_HEADER_ATTRIBUTES)
-    # Reused only for its Yes/No parsing of Boolean-marked columns
-    boolean_parser = RansackTableRow.new(model: investor_access, columns: {})
-
-    columns.filter_map do |label, spec|
-      attribute, css_class = spec.split(";").map(&:strip)
-      next if skip.include?(attribute)
-
-      # Same read as RansackTableRow: custom fields from json_fields, others as a safe attribute path
-      value = if attribute.start_with?("custom_fields.")
-                investor_access.json_fields&.dig(attribute.delete_prefix("custom_fields."))
-              else
-                SafeAttributePath.read(investor_access, attribute, context: "grid column")
-              end
-      # Nothing to show: leave the line out (false stays, it prints "No")
-      next if value.nil? || (value.is_a?(String) && value.strip.empty?)
-
-      [label, INVESTOR_USER_FIELD_ICONS.fetch(attribute, "ti-point"),
-       investor_user_field_value(value, css_class, boolean_parser)]
-    end
+    # Shared with the KYC tab's cards (GridCardHelper), with this tab's icons
+    grid_card_fields(investor_access, columns, skip:, icons: INVESTOR_USER_FIELD_ICONS)
   end
 
   # Up to two initials for the avatar circle, from the user's name (or their email when the name is blank)
@@ -110,20 +93,6 @@ module InvestorAccessesHelper
   end
 
   private
-
-  # One card value, printed the way RansackTableRow prints the same grid cell
-  def investor_user_field_value(value, css_class, boolean_parser)
-    # Boolean-marked columns and real true/false print the Yes/No badge
-    boolean_column = css_class.to_s.split.include?(GridViewPreference::BOOLEAN_CSS)
-    bool = boolean_parser.boolean_value(value) if boolean_column
-    return render(DisplayBooleanComponent.new(bool: bool.nil? ? value : bool)) if !bool.nil? || [true, false].include?(value)
-
-    # Dates in the locale's format, money in the page's units; anything else as it is (ERB escapes plain text)
-    return l(value) if value.is_a?(Date)
-    return money_to_currency(value, params) if value.is_a?(Money)
-
-    value
-  end
 
   # A small theme-coloured badge with a leading icon
   def notification_badge(colour, icon, text)

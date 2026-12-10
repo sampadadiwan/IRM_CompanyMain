@@ -2,22 +2,22 @@
 
   <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
     <a class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#payments-tab">
-      Payments
+      <i class="ti ti-arrow-down-left me-1"></i>Payments
     </a>
     <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#docs-tab">
-      Documents
+      <i class="ti ti-file-text me-1"></i>Documents
     </a>
 
     <% if capital_remittance.entity.permissions.enable_units? && !(current_user.curr_role_investor? && !capital_remittance.fund.features.show_fund_units?) %>
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#fund-units-tab">
-        Units
+        <i class="ti ti-stack-2 me-1"></i>Units
       </a>
     <% end %>
 
 
     <% if capital_remittance.has_arrears? %>
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#commitment-adjustments-tab">
-        Arrears
+        <i class="ti ti-alert-triangle me-1"></i>Arrears
       </a>
     <% end %>
 
