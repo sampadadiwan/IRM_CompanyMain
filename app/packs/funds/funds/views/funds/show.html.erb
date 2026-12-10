@@ -238,11 +238,6 @@
                   <%= link_to new_approval_path("approval[owner_id]": @fund.id, "approval[owner_type]": "Fund"), class: "dropdown-item", data: {bs_toggle: "tooltip", bs_title: "Create a approval request for users with access to the fund"} do %>
                     <i class="ti ti-checkup-list"></i>Fund Approval
                   <% end %>
-                  <%# Events: opens the new-event popup (event_modal frame from the breadcrumb) %>
-                  <%= link_to new_event_path(owner_type: "Fund", owner_id: @fund.id, source: "fund_actions"), class: "dropdown-item",
-                        data: { turbo_frame: "event_modal", bs_toggle: "tooltip", bs_title: "Add a meeting, call or reminder to this fund's calendar" } do %>
-                    <i class="ti ti-calendar-plus"></i>Schedule an Event
-                  <% end %>
                 <% end %>
                 <% if @fund.entity.permissions.enable_account_entries? || @fund.entity.permissions.enable_units? || policy(@fund).update? %>
                   <div class="dropdown-divider"></div>

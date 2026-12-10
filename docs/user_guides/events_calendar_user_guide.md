@@ -2,7 +2,7 @@
 
 The **Events** calendar keeps your fund's meetings, calls and reminders in one place, next to the deadlines the fund already holds - capital call due dates, distribution dates, side letter obligations and compliance duties - so the whole team sees what is coming up without retyping dates.
 
-> **Where to find it:** Sidebar → [**Events**](/events) for every event in your company. For one fund: open the fund and use the **Manage → Calendar** tab, or the **+** (**Quick add**) button at the top right of the page → **Quick view** → **Upcoming events** → **See all**. Add one with **Actions → Schedule an Event**, or press **E** on any page. Available to employees of a fund or company account.
+> **Where to find it:** Sidebar → [**Events**](/events) for every event in your company. For one fund: open the fund and use the **Manage → Calendar** tab, or the **+** (**Quick add**) button at the top right of the page → **Quick view** → **Upcoming events** → **See all**. Add one by pressing **E** on any page. Available to employees of a fund or company account.
 
 This guide covers adding and changing events, fund deadlines, invitations and reminders, and seeing fund events in Outlook, Google or Apple Calendar.
 
@@ -38,7 +38,6 @@ Click any day (Month) or hour slot (Week, Day), or use **New event**. A popup op
 
 You can also add an event from:
 
-- a fund page: **Actions → Schedule an Event**;
 - any page: press **E**, or the **+** (**Quick add**) button at the top right → **Add event**. A small window opens on its **Event** tab, linked to the page's record; its **More options** opens this full event popup (see [Quick Capture](quick_capture_user_guide));
 - a capital call's **Due Date**, a distribution's **Distribution Date**, a side letter obligation's **Next Due**, a compliance duty's row on the duties list, or a register item's **Fix by**: the small calendar icon next to the date adds an all-day reminder for that date to the fund's calendar.
 
@@ -106,7 +105,7 @@ Click **Today** between the arrows at the top left of the calendar.
 ### Creating, updating and managing events
 
 **How do I add an event or schedule a meeting for a fund?**
-Open the fund's calendar and click the day or hour slot, or click **New event**. You can also use **Actions → Schedule an Event** on the fund page, or press **E** on the fund page for the quick **Event** window. Fill in the **Title**, times and anything else, then click **Save**.
+Open the fund's calendar and click the day or hour slot, or click **New event**. You can also press **E** on the fund page for the quick **Event** window. Fill in the **Title**, times and anything else, then click **Save**.
 
 **How do I add an all-day event?**
 In the event popup switch on **All day**. The start and end times disappear; pick the first and last day with **Starts** and **Ends**. A multi-day all-day event shows as a bar across those days.
