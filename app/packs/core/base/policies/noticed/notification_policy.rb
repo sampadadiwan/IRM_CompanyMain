@@ -23,6 +23,16 @@ module Noticed
         permissioned_employee?(:read, owner: record.event.record)
     end
 
+    # The email / WhatsApp popups show what was sent to the recipient, so whoever may see the
+    # notification may see them - recipients included, who never reach `show` (it redirects them)
+    def email?
+      show?
+    end
+
+    def whatsapp?
+      show?
+    end
+
     def mark_as_read?
       user.id == record.recipient_id && record.recipient_type == "User"
     end

@@ -17,12 +17,17 @@
     * the nonce'd script sizes the frame to the email, so the page reads like before (no inner
       scrollbar). It uses the CSP nonce, not an inline handler, and needs no app JavaScript
       (the preview page is rendered without the app's layout).
+    * popup: true (optional local) - inside a modal: sized by the email-frame Stimulus controller,
+      which measures again once the modal has opened (while it fades in the email measures 0), and
+      capped at 75vh so a long email scrolls inside the frame
 %>
 <% frame_id = "sandboxed_email_#{SecureRandom.hex(6)}" %>
 <iframe id="<%= frame_id %>" title="Email content"
         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         srcdoc="<%= "<base target=\"_blank\">#{html}" %>"
-        style="display: block; width: 100%; min-height: 120px; border: 0;"></iframe>
+        <%= 'data-controller="email-frame"'.html_safe if local_assigns[:popup] %>
+        style="display: block; width: 100%; min-height: 120px; border: 0;<%= " max-height: 75vh;" if local_assigns[:popup] %>"></iframe>
+<% unless local_assigns[:popup] %>
 <%= javascript_tag nonce: true do %>
   (function () {
     var frame = document.getElementById("<%= frame_id %>");
@@ -36,4 +41,5 @@
     frame.addEventListener("load", fit);
     if (frame.contentDocument && frame.contentDocument.readyState === "complete") fit();
   })();
+<% end %>
 <% end %>

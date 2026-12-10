@@ -367,6 +367,9 @@ resources :access_rights do
 end
 resources :notifications do
   patch 'mark_as_read', on: :member
+  # Popups with the email / WhatsApp message a notification sent (icons on the notifications rows)
+  get 'email', on: :member
+  get 'whatsapp', on: :member
 end
 
 resources :messages do

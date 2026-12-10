@@ -1,0 +1,41 @@
+<%# The email this notification sent, in a popup (the envelope icon on a notifications row).
+    Loaded into the "event_modal" frame that layouts/modernize mounts in <body>, so the shell is the
+    shared events/modal (event-modal controller: shows on connect, empties the frame once closed).
+    This is also the only way a RECIPIENT sees the email: for them `show` marks it read and redirects
+    to the record that raised it. %>
+<%
+  # Step 1: the stored copy - ApplicationMailer#mark_delivered keeps the HTML part's raw source
+  details   = @notification.email&.dig("email") || {}
+  body_html = details.dig("mail", "body", "raw_source")
+%>
+<%= render layout: "events/modal", locals: { size: "modal-lg" } do %>
+  <div class="modal-header align-items-start">
+    <div>
+      <h5 class="modal-title mb-0"><i class="ti ti-mail me-1" aria-hidden="true"></i><%= @notification.subject.presence || "Email sent" %></h5>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  </div>
+  <div class="modal-body p-0">
+    <%# Step 2: who it went to, the subject and when, above the email as a mail client shows it. The stored lists
+        are comma-joined with no spaces - spaced here so a long list wraps. %>
+    <dl class="row mx-0 small mb-0 px-3 py-3 border-bottom">
+      <dt class="col-3 col-md-2 fw-normal text-muted">To</dt>
+      <dd class="col-9 col-md-10 mb-1 text-break"><%= (details["to"].presence || @notification.recipient&.email).to_s.split(",").map(&:strip).join(", ") %></dd>
+      <dt class="col-3 col-md-2 fw-normal text-muted">Subject</dt>
+      <dd class="col-9 col-md-10 mb-1 text-break"><%= @notification.subject.presence || "—" %></dd>
+      <% if details["cc"].present? %>
+        <dt class="col-3 col-md-2 fw-normal text-muted">Cc</dt>
+        <dd class="col-9 col-md-10 mb-1 text-break"><%= details["cc"].to_s.split(",").map(&:strip).join(", ") %></dd>
+      <% end %>
+      <dt class="col-3 col-md-2 fw-normal text-muted">Sent</dt>
+      <dd class="col-9 col-md-10 mb-0"><%= l @notification.created_at %></dd>
+    </dl>
+    <% if body_html.present? %>
+      <%# Step 3: the email with its own styles, in the sandboxed frame - its CSS can't reach the app
+          and no script in it runs. popup: sized to the email once the modal is open, capped at 75vh %>
+      <%= render "layouts/sandboxed_email", html: body_html, popup: true %>
+    <% else %>
+      <p class="text-muted m-3">No copy of this email was kept.</p>
+    <% end %>
+  </div>
+<% end %>

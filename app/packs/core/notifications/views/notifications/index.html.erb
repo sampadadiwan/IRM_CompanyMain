@@ -1,7 +1,19 @@
 <%= render "layouts/filter", associations: [:event], hidden_fields: {all: params[:all], entity_id: params[:entity_id]} %>
 
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
-  <h1 class="h3 mb-0 text-gray-800">Notifications</h1>
+  <%# Say which list this is - the Received / Sent menus below set these params:
+      entity_id = sent by my firm (skip_reason_not_null = the skipped ones), none = sent to me;
+      all blank = unread only %>
+  <%
+    sent_view    = params[:entity_id].present?
+    skipped_view = sent_view && params.dig(:q, :skip_reason_not_null).present?
+    list_title   = if skipped_view then "Skipped Notifications"
+                   elsif sent_view then "Sent Notifications"
+                   else "Received Notifications"
+                   end
+    list_scope   = params[:all].blank? ? "Unread" : "All"
+  %>
+  <h1 class="h3 mb-0 text-gray-800"><%= list_title %> <span class="text-muted">· <%= list_scope %></span></h1>
   <span data-controller="mobile-actions">
     <div class="btn-group">
       <div class="dropdown">
@@ -40,6 +52,57 @@
 
   </span>
 </div>
+<%# Delivery cards (styled like e_signatures/_e_signature_stats). Each counts the list below
+    (NotificationsController#delivery_counts) and is also its quick filter: a click adds that card's
+    condition to the current list, a second click on the active card takes it off. "Total" takes off
+    every card condition. Bounced counts bounced_at only - exactly what its filter matches. %>
+<%
+  chip_keys = %w[read_at_null email_sent_eq bounced_at_not_null skip_reason_not_null whatsapp_sent_eq]
+  base_params = request.query_parameters.except("page")
+  current_q = base_params["q"].is_a?(Hash) ? base_params["q"].to_h : {} # a bare ?q=... string is no filter
+  delivery_cards = [
+    { key: nil,                    value: nil,    count: @delivery_counts[:total],      label: "Total",      color: "primary",   icon: "ti ti-list" },
+    { key: "read_at_null",         value: "1",    count: @delivery_counts[:unread],     label: "Unread",     color: "info",      icon: "ti ti-bell" },
+    { key: "email_sent_eq",        value: "true", count: @delivery_counts[:email_sent], label: "Email sent", color: "success",   icon: "ti ti-mail" },
+    { key: "bounced_at_not_null",  value: "1",    count: @delivery_counts[:bounced],    label: "Bounced",    color: "danger",    icon: "ti ti-mail-x" },
+    { key: "skip_reason_not_null", value: "1",    count: @delivery_counts[:skipped],    label: "Skipped",    color: "secondary", icon: "ti ti-mail-off" },
+    { key: "whatsapp_sent_eq",     value: "true", count: @delivery_counts[:whatsapp],   label: "WhatsApp",   color: "success",   icon: "ti ti-brand-whatsapp" }
+  ]
+%>
+<div class="row g-3 mb-3">
+  <% delivery_cards.each do |card| %>
+    <%
+      # Step 1: is this card's condition on now? (Total is "on" when no card condition is)
+      active = card[:key] ? current_q[card[:key]].present? : (current_q.keys & chip_keys).empty?
+      # Step 2: the link - toggle this card's condition, keep everything else
+      q = card[:key].nil? ? current_q.except(*chip_keys) : (active ? current_q.except(card[:key]) : current_q.merge(card[:key] => card[:value]))
+      # notifications_path, not url_for: url_for would honour a host/protocol param and link off-site
+      href = notifications_path(q.empty? ? base_params.except("q") : base_params.merge("q" => q))
+      tip = if card[:key].nil? then "All notifications in this list"
+            elsif active then "Click to remove this filter"
+            else "Click to show only these"
+            end
+    %>
+    <div class="col-6 col-md-4 col-xl-2">
+      <a href="<%= href %>" title="<%= tip %>" data-bs-toggle="tooltip" aria-pressed="<%= active %>">
+        <div class="card border-top stat-card-accent border-<%= card[:color] %> shadow-sm mb-0 <%= "border border-2 border-#{card[:color]}" if active %>">
+          <div class="card-body">
+            <div class="d-flex align-items-center">
+              <div>
+                <h3 class="fs-8"><%= card[:count] %></h3>
+                <h6 class="card-subtitle mb-1 text-<%= card[:color] %>"><%= card[:label] %></h6>
+              </div>
+              <div class="ms-auto">
+                <span class="text-<%= card[:color] %> display-6 number-stats-icon"><i class="<%= card[:icon] %>" aria-hidden="true"></i></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </a>
+    </div>
+  <% end %>
+</div>
+
 <div class="table-responsive" data-controller="datatable">
   <table id="notifications" class="table table-bordered dataTable">
 
@@ -47,9 +110,6 @@
       <tr>
         <th>
           Recipient
-        </th>
-        <th>
-          Email
         </th>
         <th>
           Notification
@@ -61,13 +121,7 @@
           Read At
         </th>
         <th>
-          Email Sent
-        </th>
-        <th>
-          Bounced
-        </th>
-        <th>
-          WhatsApp Sent
+          Delivery
         </th>
         <th>
           Actions

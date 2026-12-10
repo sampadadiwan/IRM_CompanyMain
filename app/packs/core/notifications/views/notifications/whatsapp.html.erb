@@ -1,0 +1,46 @@
+<%# The WhatsApp message this notification sent, in a popup (the WhatsApp icon on a notifications row).
+    Same "event_modal" frame and events/modal shell as notifications/email.
+    What is stored is what WhatsappGeneralNotification#perform passed to the WATI template - the
+    number, the firm's name, the message and the link. The template's fixed wording lives in WATI and
+    is not kept here, so the popup shows those values as the message bubble, not a pixel copy. %>
+<%
+  # Step 1: the stored payload ({ to:, params: { entity_name:, message:, link: } }), parsed by the controller
+  payload = @whatsapp
+  sent    = payload["params"] || {}
+  # Only an http(s) or app-relative link becomes clickable
+  link_ok = sent["link"].to_s.match?(%r{\A(https?://|/)})
+%>
+<%= render layout: "events/modal", locals: { size: "modal-md" } do %>
+  <div class="modal-header align-items-start">
+    <div>
+      <h5 class="modal-title mb-0"><i class="ti ti-brand-whatsapp me-1" aria-hidden="true"></i>WhatsApp sent</h5>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  </div>
+  <%# Who it went to and when, in the body (same block as the email popup) %>
+  <dl class="row mx-0 small mb-0 px-3 py-3 border-bottom">
+    <dt class="col-2 fw-normal text-muted">To</dt>
+    <dd class="col-10 mb-1"><%= payload["to"].presence || "—" %></dd>
+    <dt class="col-2 fw-normal text-muted">Sent</dt>
+    <dd class="col-10 mb-0"><%= l @notification.created_at %></dd>
+  </dl>
+  <div class="modal-body bg-light">
+    <% if sent.present? %>
+      <%# Step 2: one incoming-message bubble - sender name, the text, then the link as its button %>
+      <div class="card border-0 shadow-sm mb-2" style="max-width: 90%;">
+        <div class="card-body p-3">
+          <div class="small fw-semibold text-success mb-1"><%= sent["entity_name"] %></div>
+          <div><%= simple_format(h(sent["message"].to_s), {}, wrapper_tag: "div") %></div>
+        </div>
+        <% if link_ok %>
+          <div class="card-footer bg-white text-center p-2">
+            <%= link_to sent["link"], sent["link"], target: "_blank", rel: "noopener", class: "small text-break" %>
+          </div>
+        <% end %>
+      </div>
+      <div class="small text-muted">Values sent to the WhatsApp template. Its fixed wording is set up in WATI.</div>
+    <% else %>
+      <p class="text-muted mb-0">No copy of this WhatsApp message was kept.</p>
+    <% end %>
+  </div>
+<% end %>

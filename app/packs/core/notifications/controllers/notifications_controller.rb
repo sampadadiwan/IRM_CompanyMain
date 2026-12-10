@@ -1,5 +1,5 @@
 class NotificationsController < ApplicationController
-  before_action :set_notification, only: %i[show edit update destroy mark_as_read]
+  before_action :set_notification, only: %i[show edit update destroy mark_as_read email whatsapp]
 
   # GET /notifications or /notifications.json
   def index
@@ -26,7 +26,15 @@ class NotificationsController < ApplicationController
       end
     end
 
-    @pagy, @notifications = pagy(@notifications.includes(:event).order(id: :desc))
+    # The cards above the grid total the same list the grid pages through (HTML only - the JSON
+    # list, used by the mobile app, has no cards)
+    @delivery_counts = delivery_counts(@notifications) if request.format.html?
+
+    # Every column but the stored email copy (~11 KB of HTML each; only its popup needs it), plus a
+    # flag for whether one was kept, which decides the envelope icon. preload, not includes: the
+    # policy scope filters on noticed_events, which would turn includes into one wide JOIN.
+    listed = @notifications.select(list_columns).preload(:event, :recipient).order(id: :desc)
+    @pagy, @notifications = pagy(listed)
   end
 
   # GET /notifications/1 or /notifications/1.json
@@ -36,6 +44,20 @@ class NotificationsController < ApplicationController
         @notification.mark_as_read
       end
       redirect_to @notification.url, allow_other_host: true
+    end
+  end
+
+  # GET /notifications/1/email - popup with the email this notification sent, in its own styles
+  # (notifications/email). Never redirects, unlike show, so a recipient can read it too.
+  def email; end
+
+  # GET /notifications/1/whatsapp - popup with the WhatsApp message this notification sent
+  def whatsapp
+    # Stored by WhatsappGeneralNotification as a JSON string; an unreadable one shows as "no copy kept"
+    @whatsapp = begin
+      JSON.parse(@notification.whatsapp.presence || "{}")
+    rescue JSON::ParserError
+      {}
     end
   end
 
@@ -65,6 +87,31 @@ class NotificationsController < ApplicationController
   end
 
   private
+
+  # Columns the notifications list reads: all but `email`, and email_copy_kept (1 when it was kept)
+  def list_columns
+    columns = (Noticed::Notification.column_names - ["email"]).map { |c| "noticed_notifications.#{c}" }
+    columns << "CASE WHEN noticed_notifications.email IS NULL THEN 0 ELSE 1 END AS email_copy_kept"
+    columns
+  end
+
+  # Totals for the cards above the grid, in one query over the listed notifications:
+  # total, unread, email sent, bounced, skipped, WhatsApp sent. Each card's click filters the grid
+  # to exactly what it counted (bounced = bounced_at only, as that is what q[bounced_at_not_null] matches)
+  def delivery_counts(scope)
+    keys = %i[total unread email_sent bounced skipped whatsapp]
+    sums = [
+      "COUNT(*)",
+      "SUM(CASE WHEN noticed_notifications.read_at IS NULL THEN 1 ELSE 0 END)",
+      "SUM(CASE WHEN noticed_notifications.email_sent = TRUE THEN 1 ELSE 0 END)",
+      "SUM(CASE WHEN noticed_notifications.bounced_at IS NOT NULL THEN 1 ELSE 0 END)",
+      "SUM(CASE WHEN noticed_notifications.skip_reason IS NOT NULL THEN 1 ELSE 0 END)",
+      "SUM(CASE WHEN noticed_notifications.whatsapp_sent = TRUE THEN 1 ELSE 0 END)"
+    ]
+    # unscope(:order): an ORDER BY next to the aggregate is meaningless, and MySQL can reject it
+    values = scope.unscope(:order).pick(*sums.map { |s| Arel.sql(s) })
+    keys.zip(Array(values).map(&:to_i)).to_h
+  end
 
   # Use callbacks to share common setup or constraints between actions.
   def set_notification
