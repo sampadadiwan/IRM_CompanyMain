@@ -84,7 +84,24 @@ When('I enter a valid OTP') do
 end
 
 Then('I should be on the CKYC\/KRA assign page') do
-  expect(page).to have_content("Source")
+  # The CKYC / KRA compare page starts its data cards collapsed (962275e5c3: the field review above them already
+  # shows what differs), and have_content only sees visible text — open each collapsed card to read its record.
+  # Retried until "Source" shows: when this step follows a menu click, the page before (the KYC details page, which
+  # has ToggleCards too) can still be on screen, so each pass opens the collapsed cards of whatever page is up.
+  # Collapsed = .collapse without .show (the toggle's aria-expanded is always "false"); a card mid-animation is
+  # .collapsing, so a retry never clicks it shut again. A body's toggle is the ToggleCard link whose href is
+  # ".<one of the body's classes>"; two bodies sharing that class are opened by one click.
+  page.document.synchronize do
+    clicked = []
+    page.all(".toggle-filter.collapse:not(.show)", visible: :all).each do |body|
+      link = body[:class].split.lazy.map { |css| page.first("a.show_details_link[href='.#{css}']", minimum: 0) }.find(&:itself)
+      next if link.nil? || clicked.include?(link[:href])
+
+      clicked << link[:href]
+      link.click
+    end
+    raise Capybara::ExpectationNotMet, "the CKYC/KRA data (Source) is not showing yet" unless page.has_content?("Source", wait: 0)
+  end
   expect(page).to have_content("Status")
   expect(page).to have_content("Correspondence Address")
   expect(page).to have_content("Permanent Address")
