@@ -784,9 +784,16 @@ class FundAssistantDataManager
 
     raise "Aggregation is MANDATORY for list_account_entries. Individual records cannot be fetched." if aggregate.blank?
 
+    # Checked at the sink, so every caller is covered: the MCP tool (which also refuses it via the
+    # ontology's require_one_of), the embedded Fund Assistant, and anything added later. An
+    # all-funds read of account_entries filled the prod IN database disk on 2026-12-10. [nil] and
+    # [""] are not a fund either.
+    fund_ids = Array(fund_ids).compact_blank
+    return { error: "fund_ids is required for list_account_entries: pass the ID of at least one fund (resolve names with list_funds). Totals across every fund are not served." } if fund_ids.empty?
+
     ransack_query = (query || {}).with_indifferent_access
     ransack_query[:s] ||= sort if sort.present?
-    ransack_query[:fund_id_in] = Array(fund_ids) if fund_ids.present?
+    ransack_query[:fund_id_in] = fund_ids
     ransack_query[:folio_id_in] = Array(folio_ids) if folio_ids.present?
 
     relation = Pundit.policy_scope(@user, AccountEntry).includes(:fund)

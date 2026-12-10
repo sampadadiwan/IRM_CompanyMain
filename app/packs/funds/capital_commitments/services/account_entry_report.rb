@@ -147,10 +147,22 @@ class AccountEntryReport
   # query, which hits account_entries too.
   # MAX_EXECUTION_TIME is MySQL-only syntax; the test environment runs SQLite, which
   # rejects the hint, so apply it per-adapter rather than unconditionally.
-  def with_statement_timeout(relation)
+  delegate :with_statement_timeout, to: :class
+
+  # Class-level so AccountEntryList puts the same ceiling on the Account Entries list.
+  def self.with_statement_timeout(relation)
+    # Not MySQL (tests run SQLite, which rejects the hint): leave the relation as it is
     return relation unless relation.connection.adapter_name.match?(/mysql/i)
 
+    # MySQL kills the top-level SELECT after STATEMENT_TIMEOUT_MS
     relation.optimizer_hints("MAX_EXECUTION_TIME(#{STATEMENT_TIMEOUT_MS})")
+  end
+
+  # Does this exception come from that ceiling being hit? Rails maps MySQL 3024 to
+  # ActiveRecord::StatementTimeout and 1317 to QueryCanceled; both are StatementInvalid, so
+  # callers rescue StatementInvalid and ask this, the way they always matched the message.
+  def self.statement_timeout_error?(exception)
+    exception.message.match?(/max_execution_time|maximum (statement )?execution time|query execution was interrupted/i)
   end
 
   private

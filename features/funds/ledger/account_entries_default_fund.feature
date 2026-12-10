@@ -2,7 +2,8 @@
 Feature: Account Entries list opens on the first fund
   The list used to open on every fund of the entity, which made the database sort the whole
   ledger. It now opens on the first fund the user can access. The user can still pick any
-  fund, or several, themselves.
+  fund, or several, themselves. "All Funds" (a blank fund) is refused:
+  account_entries_fund_required.feature.
 
   Background:
     Given there is a user "first_name=Test" for an entity "name=Urban;entity_type=Investment Fund;currency=INR"
@@ -21,10 +22,8 @@ Feature: Account Entries list opens on the first fund
     When I open the account entries list without selecting a fund
     Then the page should say it shows fund "Alpha Fund"
 
-  Scenario: No notice when the user picked the fund or All Funds
+  Scenario: No notice when the user picked the fund
     When I choose fund "Beta Fund" in the account entries list
-    Then the page should not say which fund it shows
-    When I choose all funds in the account entries list
     Then the page should not say which fund it shows
 
   Scenario: The fund positioned first is the default
@@ -51,11 +50,6 @@ Feature: Account Entries list opens on the first fund
   Scenario: A fund the user picks is listed as given
     When I choose fund "Beta Fund" in the account entries list
     Then the feed should list only the entries "Beta Fee"
-
-  Scenario: Choosing All Funds on purpose is respected
-    When I choose all funds in the account entries list
-    Then the feed should list only the entries "Alpha Fee,Beta Fee"
-    And the delete results and export links should not name a fund
 
   Scenario: Deleting an entry returns to the list of its fund
     When I delete the entry "Beta Fee"

@@ -340,7 +340,8 @@ class FundAssistantTools < BaseAssistantTools
     description "List account entries (ALWAYS aggregated). This tool ONLY returns aggregated data (sum, count, group_by). Individual records are never returned. Aggregation is mandatory. " \
                 "Attributes for filtering/grouping: name, entry_type, reporting_date, period, folio_id, amount, cumulative, generated, rule_for. " \
                 "Ordering: Use `sort` for grouped results. Example: aggregate: 'group_by', group_by_field: 'entry_type', aggregate_field: 'amount', sort: 'total_cents desc'."
-    parameter :fund_ids, type: "array", description: "Filter by fund IDs", required: false
+    # Required: FundAssistantDataManager#list_account_entries refuses a call without a fund
+    parameter :fund_ids, type: "array", description: "Required. The fund IDs to total over — at least one (resolve names with list_funds).", required: true
     parameter :folio_ids, type: "array", description: "Filter by folio IDs", required: false
     parameter :scope, type: :string, description: "Filter by a predefined scope. Available scopes: 'cumulative', 'not_cumulative', 'generated', 'fund_entries', 'reporting', 'accounting', 'for_folios', 'for_portfolio_investments', 'for_portfolio_companies'", required: false
     parameter :aggregate_field, type: :string, description: "Field to perform sum or group_by on. Defaults to 'amount'.", required: false

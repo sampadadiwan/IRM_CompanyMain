@@ -15,7 +15,16 @@
 <div class="row form-group">
     <input class="form-control col attribute-fixed" type="text" value="Fund Name" disabled>
     <select class="form-control col predicate-select" disabled><option>equals</option></select>
-    <%= select_tag :fund_id, options_from_collection_for_select(current_user.entity.funds, :id, :name, params[:fund_id]), prompt: "All Funds", class: "form-control col", value: "" %>
+    <% if params[:controller] == "account_entries" %>
+      <%# The Account Entries list always names one fund: no "All Funds" (it made the database de-duplicate the
+          whole ledger — see AccountEntryList::FUND_REQUIRED_MESSAGE). When no fund is set yet (a page narrowed
+          to an import or folio), the placeholder is disabled, so it is never submitted and no blank fund_id is sent. %>
+      <% fund_options = options_from_collection_for_select(current_user.entity.funds, :id, :name, params[:fund_id]) %>
+      <% placeholder = params[:fund_id].blank? ? content_tag(:option, "Choose a fund", value: "", disabled: true, selected: true) : "".html_safe %>
+      <%= select_tag :fund_id, placeholder + fund_options, class: "form-control col" %>
+    <% else %>
+      <%= select_tag :fund_id, options_from_collection_for_select(current_user.entity.funds, :id, :name, params[:fund_id]), prompt: "All Funds", class: "form-control col", value: "" %>
+    <% end %>
     <span class="col-auto condition-actions">
         <%= link_to "#", class: "remove_fields btn btn-outline-danger", "aria-label": "Delete Condition", "data-bs-toggle": "tooltip", "data-bs-placement": "top", title: "Delete Condition" do %>
             <i class="ti ti-trash"></i>

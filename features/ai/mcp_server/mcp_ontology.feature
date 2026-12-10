@@ -43,6 +43,25 @@ Feature: MCP tool surfaces are generated from the ontology and match their model
     Then the MCP response should not be an error
     And the MCP response should include the capital call
 
+  # AEF-M1 — Error case: list_account_entries without fund_ids is refused, never totalled over every fund
+  #   Why: an all-funds read of account_entries filled the prod IN database disk (2026-12-10)
+  Scenario: Account entries are never totalled across every fund over MCP
+    When I call the list_account_entries MCP tool with aggregate "count" and query '{"name_cont": "Fee"}'
+    Then the MCP response should be an error mentioning "fund_ids"
+    And the list_account_entries tool schema should require "fund_ids"
+
+  # AEF-M2 — Error case: the in-app Fund Assistant reaches the same data manager, which refuses it too,
+  #   including a fund list that holds only blanks
+  Scenario Outline: The Fund Assistant cannot total account entries across every fund
+    When the Fund Assistant totals account entries with fund_ids <fund_ids>
+    Then the answer should be an error mentioning "fund_ids is required"
+
+    Examples:
+      | fund_ids |
+      | none     |
+      | []       |
+      | [null]   |
+
   Scenario: The generated description does not advertise attributes that do not exist
     Then the list_capital_calls tool description should not offer "status" as a filter
     And the list_capital_calls tool description should not offer "verified" as a filter

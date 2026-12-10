@@ -5,6 +5,17 @@ class AccountEntrySearch
       account_entries.distinct
     end
 
+    # Row count of a list relation, for pagination and the export's row cap. Same number as
+    # relation.count, but never Rails' `SELECT COUNT(*) FROM (SELECT DISTINCT account_entries.* …)`
+    # form: MySQL ignores MAX_EXECUTION_TIME inside that subquery and materialises every wide row.
+    # ORDER BY does not change a count, and is what pushed Rails into the subquery form.
+    def count(account_entries)
+      unordered = account_entries.unscope(:order)
+      # COUNT(DISTINCT id) counts exactly the rows SELECT DISTINCT returns: a repeated entry repeats
+      # every column, id included. id alone is unique despite the [id, reporting_date] primary key.
+      unordered.distinct_value ? unordered.count("account_entries.id") : unordered.count(:all)
+    end
+
     def search_ids(params, current_user)
       query = "#{params[:search][:value]}*"
       entity_ids = [current_user.entity_id]

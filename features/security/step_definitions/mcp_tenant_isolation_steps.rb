@@ -147,7 +147,9 @@ When("I call get_document by the name of Zeta Capital's document") do
 end
 
 When("I count account entries over MCP") do
-  call_mcp_tool("list_account_entries", aggregate: "count")
+  # fund_ids is required (AEF-M1). Name BOTH firms' funds: the count must still be Artha's alone,
+  # so naming another firm's fund does not reach its ledger.
+  call_mcp_tool("list_account_entries", aggregate: "count", fund_ids: mcp_firms.values.map { |firm| firm[:fund].id })
 end
 
 When("I call get_commitment_details for {word}'s commitment") do |lp_name|

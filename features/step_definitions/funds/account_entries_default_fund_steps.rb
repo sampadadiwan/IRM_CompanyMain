@@ -22,11 +22,6 @@ When('I choose fund {string} in the account entries list') do |fund_name|
   aedf_open_list(fund_id: aeiq_fund!(fund_name).id)
 end
 
-# The "All Funds" option of the top filter submits fund_id= (blank).
-When('I choose all funds in the account entries list') do
-  aedf_open_list(fund_id: "")
-end
-
 When('I open the account entries list with the funds {string} in a fund_id_in filter') do |fund_names|
   ids = fund_names.split(",").map { |name| aeiq_fund!(name.strip).id }
   aedf_open_list(q: { fund_id_in: ids })
@@ -54,13 +49,6 @@ Then('the delete results and export links should be for fund {string}') do |fund
   expect(@aedf_export_links).not_to be_empty
   (@aedf_delete_actions + @aedf_export_links).each do |link|
     expect(link).to match(/fund_id=#{fund_id}(&|\z)/), "expected #{link} to name fund #{fund_id}"
-  end
-end
-
-Then('the delete results and export links should not name a fund') do
-  expect(@aedf_delete_actions + @aedf_export_links).not_to be_empty
-  (@aedf_delete_actions + @aedf_export_links).each do |link|
-    expect(link).not_to match(/fund_id=\d/), "expected #{link} not to name a fund"
   end
 end
 
