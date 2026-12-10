@@ -22,6 +22,10 @@ class RansackTable < ViewComponent::Base
   end
   # rubocop:enable Naming/MethodParameterName
 
+  # The columns this table shows (worked out when it is built, before it renders), so another view of the same
+  # records - e.g. the KYC tab's cards - can list exactly the grid's columns
+  delegate :columns, to: :@ransack_table_header
+
   # D21 — for a list sorted in the page by jQuery DataTables: the 0-based positions of its money / number columns
   # (css amount-col / num-col), as the datatable controller's money-columns value wants them. Worked out from the
   # columns shown, so it follows a firm's own column choice.

@@ -98,7 +98,8 @@
         <% if investor.entity.permissions.enable_kycs? %>
           <div id="kycs-tab" class="tab-pane fade">
             <div id="kycs" class="associated_entity">
-              <%= turbo_frame_tag "investor_kycs_frame", loading: :lazy, src: investor_kycs_path(investor_id: investor.id), target: "_top" do %>
+              <%# kyc_cards: this tab offers Cards / Grid (InvestorKycsHelper); the commitment page's KYC tab stays a grid %>
+              <%= turbo_frame_tag "investor_kycs_frame", loading: :lazy, src: investor_kycs_path(investor_id: investor.id, InvestorKycsHelper::KYC_CARDS_PARAM => true), target: "_top" do %>
                 <%= render "/layouts/loading" %>
               <% end %>
             </div>

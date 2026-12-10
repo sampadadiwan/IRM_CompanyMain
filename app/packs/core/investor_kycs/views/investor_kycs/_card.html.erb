@@ -1,0 +1,38 @@
+<%# One KYC as a card (the stakeholder page's KYC tab, Cards view, 3 per row). Built like the Users tab's card
+    (investor_accesses/_card). Header: initials, investing entity, KYC type, status badge; body: one line per
+    remaining grid column (Configure Grids) that has a value; footer: the grid row's buttons.
+    investor_kyc is decorated; columns come from the tab's RansackTable, so card and grid list the same columns. %>
+<% kyc = investor_kyc.object %>
+<%# id card_investor_kyc_<id>, like the grid row's investor_kyc_<id> (dom_id would name the subclass: card_individual_kyc_) %>
+<div class="col-md-6 col-xl-4 mb-4" id="card_investor_kyc_<%= kyc.id %>">
+  <div class="card shadow-none border h-100 mb-0">
+    <%# Who: initials, investing entity (links to the KYC like the grid's Investing Entity column), type, status %>
+    <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-3">
+      <span class="round-40 rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0">
+        <%= investor_kyc_initials(kyc) %>
+      </span>
+      <div class="flex-grow-1 text-truncate">
+        <div class="text-truncate">
+          <%# No name entered yet: still a link, so the card always opens its KYC %>
+          <%= link_to kyc.full_name.presence || "Name not entered yet", investor_kyc_path(kyc) %>
+        </div>
+        <span class="text-muted small"><%= kyc.kyc_type.to_s.titleize %></span>
+      </div>
+      <%= investor_kyc_status_badge(kyc) %>
+    </div>
+    <%# The grid's other columns as label / value lines %>
+    <div class="card-body py-3">
+      <% investor_kyc_card_fields(investor_kyc, columns).each do |label, icon, value| %>
+        <%# Label and value in fixed columns, so every value starts at the same x %>
+        <div class="row g-2 py-1 align-items-baseline">
+          <div class="col-5 text-muted"><i class="ti <%= icon %>"></i> <%= label %></div>
+          <div class="col-7 text-break"><%= value %></div>
+        </div>
+      <% end %>
+    </div>
+    <%# Show / Update KYC, shared with the grid row %>
+    <div class="card-footer bg-transparent border-top py-3 d-flex flex-wrap align-items-center gap-2">
+      <%= render "investor_kycs/actions", investor_kyc: %>
+    </div>
+  </div>
+</div>

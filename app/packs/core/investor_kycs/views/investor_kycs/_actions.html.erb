@@ -1,0 +1,16 @@
+<%# A KYC's buttons, shared by the grid row (_investor_kyc) and the KYC tab's card (_card).
+    investor_kyc is decorated, so policy checks use its plain record. %>
+<%= link_to  t_common(:show), investor_kyc , {class: "btn btn-outline-primary ti ti-eye"}%>
+<% if current_user.entity_id != investor_kyc.entity_id %>
+  <% if investor_kyc.object.completed_by_investor %>
+    <% if !investor_kyc.object.verified %>
+      <span class="badge bg-warning">
+        Pending Verification
+      </span>
+    <% end %>
+  <% else %>
+    <%= link_to  t('investor_kyc_actions.complete_kyc_details').html_safe, edit_investor_kyc_path(investor_kyc) , class: "btn btn-outline-warning ti ti-edit" %>
+  <% end %>
+<% else %>
+  <%= link_to  "Update KYC", edit_investor_kyc_path(investor_kyc) , {class: "btn btn-outline-success ti ti-edit"} if policy(investor_kyc.object).update? %>
+<% end %>

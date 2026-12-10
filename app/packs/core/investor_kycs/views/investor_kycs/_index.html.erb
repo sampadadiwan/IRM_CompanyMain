@@ -5,9 +5,30 @@
 <%# The firm's KYC form types, read once for the New KYC and Download menus below (a relation: loaded on first use, then reused) %>
 <% kyc_form_types = FormType.where(entity_id: current_user.entity_id, name: ["IndividualKyc", "NonIndividualKyc"]) %>
 <% data_source ||= investor_kycs_path(params: params.to_unsafe_h, import_upload_id:, format: :json, all: true) %>
+<%# Cards / Grid: only on a stakeholder page's KYC tab (it adds kyc_cards=true to the tab URL); everywhere else a grid %>
+<% cards_offered = investor_kyc_cards_offered?(@investor) %>
+<% kycs_view = cards_offered ? investor_kycs_view : "grid" %>
+<%# The same Stimulus controller as the Users tab switches the panes and remembers the choice in its own cookie %>
+<div <% if cards_offered %>data-controller="investor-users-view"
+     data-investor-users-view-cookie-value="<%= InvestorKycsHelper::INVESTOR_KYCS_VIEW_COOKIE %>"<% end %>>
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
   <h1 class="h3 mb-0 text-gray-800">KYCs</h1>
   <div class="d-flex flex-wrap align-items-center gap-2" data-controller="mobile-actions">
+    <% if cards_offered %>
+      <%# Cards / Grid: switches in the page (investor_users_view_controller.js) and is remembered %>
+      <div class="btn-group" role="group" aria-label="Choose how KYCs are shown">
+        <% { "cards" => ["ti-layout-grid", "Card view"],
+             "grid" => ["ti-table", "Grid view (choose your columns)"] }.each do |view, (icon, tip)| %>
+          <button type="button" id="investor_kycs_<%= view %>_view"
+                  class="btn btn-outline-secondary d-inline-flex align-items-center <%= 'active' if kycs_view == view %>"
+                  title="<%= tip %>" aria-label="<%= tip %>" aria-pressed="<%= kycs_view == view %>"
+                  data-bs-toggle="tooltip" data-view="<%= view %>"
+                  data-investor-users-view-target="button" data-action="investor-users-view#show">
+            <i class="ti <%= icon %>"></i>
+          </button>
+        <% end %>
+      </div>
+    <% end %>
     <% unless current_user.curr_role_investor? %>
       <% if policy(InvestorKyc).investor_pending? %>
         <%= link_to investor_pending_investor_kycs_path,
@@ -236,5 +257,46 @@
           end
         %>
   <%=render SearchComponent.new(data_source: investor_kycs_path( params: params.except(:q).to_unsafe_h, import_upload_id:, q: params[:q].to_json), turbo_frame: investor_kycs_frame) %>
-  <%= render RansackTable.new(InvestorKyc, q: @q, default_columns_map:, current_user: current_user, records: investor_kycs, report_id: params["report_id"], turbo_frame: investor_kycs_frame, referrer: request.referrer, pagy: @pagy) %>
+  <% kyc_table = RansackTable.new(InvestorKyc, q: @q, default_columns_map:, current_user: current_user, records: investor_kycs, report_id: params["report_id"], turbo_frame: investor_kycs_frame, referrer: request.referrer, pagy: @pagy) %>
+  <% if cards_offered %>
+    <%# Load this page of KYCs once: the cards and the grid iterate the same records %>
+    <% investor_kycs = investor_kycs.load %>
+
+    <%# Cards: 3 per row, one _card each (id card_investor_kyc_<id>), listing the grid's own columns %>
+    <div id="investor_kycs_cards" class="<%= 'd-none' unless kycs_view == 'cards' %>"
+         data-investor-users-view-target="pane" data-view="cards">
+      <div class="row">
+        <% if investor_kycs.none? %>
+          <p id="investor_kycs_cards_empty" class="col-12 text-muted">
+            <i class="ti ti-id"></i> No KYCs yet. Click New KYC to add one.
+          </p>
+        <% end %>
+        <% investor_kycs.each do |investor_kyc| %>
+          <%= render "investor_kycs/card", investor_kyc: investor_kyc.decorate, columns: kyc_table.columns %>
+        <% end %>
+      </div>
+      <%# The grid's pages, so cards page through the same KYCs (links reload this frame, which keeps the view) %>
+      <% if investor_kycs.any? && @pagy %>
+        <div class="d-flex justify-content-between align-items-center">
+          <% pager_frame = %(data-turbo-frame="#{investor_kycs_frame}" data-remote="true") %>
+          <% if @pagy.is_a?(Pagy::Countless) %>
+            <span>Page <%= @pagy.page %></span>
+            <%= raw pagy_bootstrap_nav(@pagy, size: 0, anchor_string: pager_frame) %>
+          <% else %>
+            <%= raw pagy_info(@pagy) %>
+            <%= raw pagy_bootstrap_nav(@pagy, anchor_string: pager_frame) %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <%# Grid: today's table %>
+    <div id="investor_kycs_grid" class="<%= 'd-none' unless kycs_view == 'grid' %>"
+         data-investor-users-view-target="pane" data-view="grid">
+      <%= render kyc_table %>
+    </div>
+  <% else %>
+    <%= render kyc_table %>
+  <% end %>
+</div>
 </div>

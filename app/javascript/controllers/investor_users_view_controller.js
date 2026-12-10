@@ -2,7 +2,8 @@ import { Controller } from "@hotwired/stimulus"
 
 // The Users tab on a stakeholder / portfolio company page: switch between Cards, Rows and Grid in the page (no
 // reload) and remember the choice in a cookie, which InvestorAccessesHelper#investor_users_view reads so the next
-// visit opens on the same view. All three views are already rendered; this only shows one and hides the others.
+// visit opens on the same view. The stakeholder page's KYC tab reuses it for Cards / Grid with its own cookie
+// (InvestorKycsHelper#investor_kycs_view). Every view is already rendered; this only shows one and hides the others.
 // Connects to data-controller="investor-users-view"
 export default class extends Controller {
   static targets = ["button", "pane"]
