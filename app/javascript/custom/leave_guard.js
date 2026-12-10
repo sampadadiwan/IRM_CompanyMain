@@ -4,6 +4,8 @@
 // form left in a closed modal or a collapsed panel is not what the user is looking at). A form, or anything
 // around it, can opt out with data-leave-guard="off" — for forms that save as you type, or that ask with a
 // popup of their own (the form-type field editor).
+// A link or button with data-leave-guard="off" is a step forward, not a way out: the page it opens is not asked
+// about (the doc-first KYC page's "Fill Form Manually" carries the picked stakeholder on to the KYC form).
 //
 // "Unsaved changes": the form's values differ from a snapshot taken the moment the user first presses a key
 // or the pointer inside it — so values that widgets fill in while the page sets itself up (select2, locale
@@ -30,6 +32,7 @@ const DRAFT_BUTTON = '[data-action~="click->interim-save#interim"]'
 
 const snapshots = new WeakMap() // form → its values when the user first touched it
 let bypass = false              // a confirmed Leave is under way: let everything through
+let forwardUntil = 0            // a data-leave-guard="off" link/button was just clicked: its navigation goes through
 let pending = null              // what the popup is holding back: { kind: "back", key } or { kind: "link", url }
 let choice = null               // the popup button pressed: "leave" or "draft" (anything else = Stay)
 let draftButton = null          // the dirty form's Save Draft button, while the popup is open
@@ -112,11 +115,23 @@ function samePage(url) {
   return there.searchParams.toString() === here.searchParams.toString()
 }
 
+// A click on a "step forward" link/button (data-leave-guard="off" on it): let the navigation it starts through.
+// Time-boxed, not a flag held until the next page — a click that ends up going nowhere must not switch the
+// guard off for the rest of the page. 2 s covers both a Turbo visit and a scripted location change.
+document.addEventListener("click", (event) => {
+  if (event.target.closest?.('a[data-leave-guard="off"], button[data-leave-guard="off"]')) forwardUntil = Date.now() + 2000
+}, true)
+
+// Nothing to ask: a confirmed Leave, or a step forward just clicked
+function letThrough() {
+  return bypass || Date.now() < forwardUntil
+}
+
 // ── The three ways out ─────────────────────────────────────────────────────────────────────────────────────
 
 // 1) Browser Back / Forward between Turbo pages: cancel the traversal and ask
 window.navigation?.addEventListener("navigate", (event) => {
-  if (event.navigationType !== "traverse" || bypass || !event.cancelable) return
+  if (event.navigationType !== "traverse" || letThrough() || !event.cancelable) return
   // A tab switch or an #anchor: the page is not being left
   if (samePage(event.destination.url)) return
   if (!dirtyForm()) return
@@ -127,20 +142,24 @@ window.navigation?.addEventListener("navigate", (event) => {
 // 2) An in-app link. On window, so it runs after any document listener: a page that asks with a popup of
 //    its own (and cancelled the visit) is left alone
 window.addEventListener("turbo:before-visit", (event) => {
-  if (bypass || event.defaultPrevented || !dirtyForm()) return
+  if (letThrough() || event.defaultPrevented || !dirtyForm()) return
   event.preventDefault()
   ask({ kind: "link", url: event.detail.url })
 })
 
 // 3) Reload, close tab, typed URL, non-Turbo link: the browser's own prompt
 window.addEventListener("beforeunload", (event) => {
-  if (bypass || !dirtyForm()) return
+  if (letThrough() || !dirtyForm()) return
   event.preventDefault()
   event.returnValue = ""
 })
 
 // A new page (or one restored from the browser's cache): nothing held back, guard on again
-document.addEventListener("turbo:load", () => { bypass = false })
+// A step-forward window ends with the visit it was for: the page it opened is guarded from the start
+document.addEventListener("turbo:load", () => {
+  bypass = false
+  forwardUntil = 0
+})
 window.addEventListener("pageshow", (event) => { if (event.persisted) bypass = false })
 
 // ── Popup ──────────────────────────────────────────────────────────────────────────────────────────────────

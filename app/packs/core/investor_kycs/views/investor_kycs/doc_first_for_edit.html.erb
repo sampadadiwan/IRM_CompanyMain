@@ -88,8 +88,9 @@
             <% end %>
 
             <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+              <%# leave-guard off: a step forward into the KYC form, so no "Leave?" prompt %>
               <%= link_to edit_investor_kyc_path(investor_kyc, signed_id: params[:signed_id], skip_doc_first: true),
-                    class: "btn btn-outline-secondary" do %>
+                    class: "btn btn-outline-secondary", data: { leave_guard: "off" } do %>
                 <i class="ti ti-pencil me-1"></i>Fill Form Manually
               <% end %>
               <%= form.submit "Continue to Fill Form →",

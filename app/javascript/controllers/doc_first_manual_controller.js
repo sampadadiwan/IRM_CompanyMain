@@ -14,7 +14,8 @@ export default class extends Controller {
     // Step 1: the link's URL with the picked stakeholder, under the same key the New KYC links use
     const url = new URL(this.linkTarget.href, window.location.origin)
     url.searchParams.set("investor_kyc[investor_id]", this.investorTarget.value)
-    // Step 2: open it as the link would have (a full page load)
-    window.location.href = url.toString()
+    // Step 2: open it with Turbo, as the link itself would have. Not a full page load: on a Turbo page the browser
+    // Back button gets the leave guard's own popup (custom/leave_guard.js) instead of the browser's "Leave site?"
+    window.Turbo ? window.Turbo.visit(url.toString()) : (window.location.href = url.toString())
   }
 }
