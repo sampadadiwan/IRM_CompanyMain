@@ -46,9 +46,12 @@ class PayoutBatchesController < ApplicationController
     # E42 — the tab reloads after the download; tell the user when the file differs from the preview they saw
     flash[:payout_batch_notice] = download_notice(batch, params[:preview_count])
     # E82 — payout-download waits for this cookie (set with the file), then reloads the tab: the batch and the notice
-    # are saved by then, however long the download took
+    # are saved by then, however long the download took.
+    # max_age, not expires: the browser counts the 2 minutes from its own clock. An absolute expiry is computed
+    # from the server's clock, so a browser clock ahead of it (or a test's travelled clock behind the real one)
+    # receives a cookie that is already expired, never sees the token, and only reloads at the 60 s fallback.
     token = params[:download_token].to_s
-    cookies[:payout_download_token] = { value: token, expires: 2.minutes.from_now } if token.match?(/\A[\w-]{8,40}\z/)
+    cookies[:payout_download_token] = { value: token, max_age: 2.minutes.to_i } if token.match?(/\A[\w-]{8,40}\z/)
     file = result[:file]
     send_data file[:bytes], filename: file[:file_name], type: file[:content_type], disposition: "attachment"
   end
