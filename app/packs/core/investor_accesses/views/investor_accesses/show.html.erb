@@ -1,3 +1,6 @@
+<%# Centred column (NewCard, col-md-6) like notes/show: a handful of short label/value
+    rows, so a full-width table left the values far from their labels %>
+<%= render NewCard.new do %>
 <%= render ToggleCard.new(title: @investor_access.user, css_class: "show_ia", state: "show") do %>
 
   <table class="table table-bordered dataTable">
@@ -67,6 +70,7 @@
 
 
   <% end %>
+<% end %>
 
 <%# LP CRM per-person view: notes and tasks recorded with this contact, shown as
     tabs — same nav-pills + lazy turbo-frame design as investors/_stakeholder_details.
@@ -77,16 +81,17 @@
   <div class="associated_entity" data-controller="tabs">
     <nav id="investor_access_tabs" class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row" role="tablist">
       <a id="contact_notes_tab" class="nav-link active" data-bs-toggle="pill" data-bs-toggle="tab" href="#notes-tab">
-        Notes
+        <%# Tab icons match the stakeholder page's Notes / Tasks menu items %>
+        <i class="ti ti-notes me-1"></i>Notes
       </a>
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#tasks-tab">
-        Tasks
+        <i class="ti ti-list-check me-1"></i>Tasks
       </a>
       <%# Advisors only: @advisor_access_rights is set by the controller solely
           when this access belongs to a user with the investor_advisor role %>
       <% if @advisor_access_rights %>
         <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#fund-access-tab">
-          Fund Access
+          <i class="ti ti-building-bank me-1"></i>Fund Access
         </a>
       <% end %>
     </nav>
