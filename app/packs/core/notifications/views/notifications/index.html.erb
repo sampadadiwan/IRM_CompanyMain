@@ -13,7 +13,11 @@
                    end
     list_scope   = params[:all].blank? ? "Unread" : "All"
   %>
-  <h1 class="h3 mb-0 text-gray-800"><%= list_title %> <span class="text-muted">· <%= list_scope %></span></h1>
+  <%# Unread / All as a badge after the title: info when the list hides read ones, neutral when it shows all %>
+  <h1 class="h3 mb-0 text-gray-800">
+    <%= list_title %>
+    <span class="badge <%= list_scope == "Unread" ? "bg-info-subtle text-info" : "bg-secondary-subtle text-secondary" %> fs-3 align-middle ms-1"><%= list_scope %></span>
+  </h1>
   <span data-controller="mobile-actions">
     <div class="btn-group">
       <div class="dropdown">
