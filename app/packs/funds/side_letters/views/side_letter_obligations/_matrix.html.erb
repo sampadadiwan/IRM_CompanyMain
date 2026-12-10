@@ -23,7 +23,7 @@
     <%= link_to new_side_letter_obligation_path(side_letter_id: side_letter&.id),
                 class: "btn btn-outline-primary d-inline-flex align-items-center",
                 title: "Manually record an obligation from a side letter — it joins the same counsel review queue as AI-extracted ones",
-                data: { turbo: false, bs_toggle: "tooltip" } do %>
+                data: {  bs_toggle: "tooltip" } do %>
       <i class="ti ti-plus"></i> Add Obligation
     <% end %>
   <% end %>

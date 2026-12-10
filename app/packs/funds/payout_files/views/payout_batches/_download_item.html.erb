@@ -14,7 +14,7 @@
   <% elsif batch_policy.refusal_reason == :no_format %>
     <% if policy(PayoutFileFormat.new(fund: capital_distribution.fund, entity_id: capital_distribution.entity_id)).edit? %>
       <%= link_to edit_fund_payout_file_format_path(capital_distribution.fund_id), id: (button ? "setup_payout_format_tab_link" : "setup_payout_format_link"),
-                  class: item_class, data: { turbo: false } do %>
+                  class: item_class do %>
         <i class="ti ti-file-settings me-1"></i><%= batch_policy.refusal_message %>
       <% end %>
     <% end %>

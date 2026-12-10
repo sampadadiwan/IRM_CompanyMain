@@ -31,8 +31,7 @@
         %>
 
           <%= link_to new_account_entry_path("account_entry[capital_commitment_id]": account_entry.capital_commitment_id, "account_entry[entity_id]": account_entry.entity_id, "account_entry[fund_id]": account_entry.fund_id),
-                      class: "btn btn-outline-primary d-inline-flex align-items-center",
-                      data: { turbo: false } do %>
+                      class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
             <i class="ti ti-plus"></i> New Account Entry
           <% end if policy(account_entry).new? %>
 
@@ -40,8 +39,7 @@
                         "import_upload[owner_type]": "Fund",
                         "import_upload[import_type]": "AccountEntry",
                         "sample_upload": "ACCOUNT_ENTRY_SAMPLE"),
-                        class: "btn btn-outline-primary d-inline-flex align-items-center",
-                        data: { turbo: false } do %>
+                        class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
             <i class="ti ti-upload"></i> <%= t_common(:upload) %>
           <% end %>
         <% end %>

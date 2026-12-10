@@ -65,7 +65,7 @@
   <div>
     <% if policy(@investor_kyc).update? %>
       <%# E14: back to the lookup form for THIS KYC, never browser history (design D9) %>
-      <%= link_to edit_investor_kyc_path(@investor_kyc, lookup: 1), class: "btn btn-link px-0", data: { turbo: false } do %>
+      <%= link_to edit_investor_kyc_path(@investor_kyc, lookup: 1), class: "btn btn-link px-0" do %>
         <i class="ti ti-arrow-left"></i> Back
       <% end %>
     <% else %>

@@ -58,7 +58,7 @@
           <% end %>
           <% if policy(DocCheck).import? && policy(ImportUpload).index? %>
             <%= link_to new_import_upload_path("import_upload[import_type]": "DocCheck", sample_upload: "DOC_CHECK_SAMPLE"),
-                  class: "btn btn-sm btn-outline-secondary", id: "doc_check_import_btn", data: { turbo: false },
+                  class: "btn btn-sm btn-outline-secondary", id: "doc_check_import_btn",
                   title: t("doc_checks.setup.import_help") do %>
               <i class="ti ti-upload"></i> <%= t("doc_checks.setup.import") %>
             <% end %>

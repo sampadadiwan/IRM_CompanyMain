@@ -14,8 +14,7 @@
     <%= link_to new_import_upload_path(
                   "import_upload[import_type]": "DashboardWidget",
                   "sample_upload": "DASHBOARD_WIDGET_SAMPLE"),
-                class: "btn btn-outline-primary",
-                data: { turbo: false } do %>
+                class: "btn btn-outline-primary" do %>
       <i class="ti ti-upload"></i> <%= t_common(:upload) %>
     <% end %>
   </span>

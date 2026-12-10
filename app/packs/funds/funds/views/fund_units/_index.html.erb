@@ -22,8 +22,7 @@
       <%= link_to new_import_upload_path(
                     "import_upload[import_type]": "FundUnit",
                     "sample_upload": "FUND_UNIT_SAMPLE"),
-                  class: "btn btn-outline-primary d-inline-flex align-items-center",
-                  data: { turbo: false } do %>
+                  class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
         <i class="ti ti-upload"></i> <%= t_common(:upload) %>
       <% end %>
     <% end %>

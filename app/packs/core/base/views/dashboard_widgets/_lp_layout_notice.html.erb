@@ -36,7 +36,7 @@
       </div>
       <div class="d-flex flex-wrap gap-2">
         <%= link_to "Add widget", new_dashboard_widget_path(dashboard_widget: { dashboard_name: DashboardWidget::PORTFOLIO_COMPANY_DASHBOARD, name: open_layout }),
-                    class: "btn btn-outline-primary btn-sm", data: { turbo: false } %>
+                    class: "btn btn-outline-primary btn-sm" %>
         <%# E88 — a layout for a company tag, starting as a copy of "LP" %>
         <%= form_with url: new_lp_layout_dashboard_widgets_path, method: :post, class: "d-flex gap-1" do |f| %>
           <%= f.text_field :tag, class: "form-control form-control-sm", placeholder: "Company tag, e.g. FinTech", required: true %>

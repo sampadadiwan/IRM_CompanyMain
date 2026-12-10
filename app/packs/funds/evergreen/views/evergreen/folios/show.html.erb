@@ -57,8 +57,8 @@
     <% if policy(new_order).create? %>
       <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="folio_actions" data-controller="mobile-actions">
         <% folio_params = { capital_commitment_id: @folio.id, unit_type: @folio.unit_type } %>
-        <%= link_to new_evergreen_order_path(@fund, kind: "subscription", dealing_order: folio_params), class: "btn btn-outline-primary", id: "folio_new_subscription", data: { turbo: false } do %><i class="ti ti-plus"></i> New subscription<% end %>
-        <%= link_to new_evergreen_order_path(@fund, kind: "redemption", dealing_order: folio_params), class: "btn btn-outline-primary", id: "folio_new_redemption", data: { turbo: false } do %><i class="ti ti-minus"></i> Redeem<% end %>
+        <%= link_to new_evergreen_order_path(@fund, kind: "subscription", dealing_order: folio_params), class: "btn btn-outline-primary", id: "folio_new_subscription" do %><i class="ti ti-plus"></i> New subscription<% end %>
+        <%= link_to new_evergreen_order_path(@fund, kind: "redemption", dealing_order: folio_params), class: "btn btn-outline-primary", id: "folio_new_redemption" do %><i class="ti ti-minus"></i> Redeem<% end %>
       </div>
     <% end %>
     <%# Generate statement (evergreen-folio-soa ④): for users who can edit the folio; disabled with the reason

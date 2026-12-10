@@ -30,14 +30,14 @@
     <%# Review fix 9: New subscription / New redemption / Upload only for users who can place orders %>
     <% can_order = policy(DealingOrder.new(entity_id: @fund.entity_id, fund: @fund)).create? %>
     <% if can_order && kind != "redemption" %>
-      <%= link_to new_evergreen_order_path(@fund, kind: "subscription"), class: "btn btn-outline-primary d-inline-flex align-items-center", id: "new_subscription", data: { turbo: false } do %><i class="ti ti-plus"></i> New subscription<% end %>
+      <%= link_to new_evergreen_order_path(@fund, kind: "subscription"), class: "btn btn-outline-primary d-inline-flex align-items-center", id: "new_subscription" do %><i class="ti ti-plus"></i> New subscription<% end %>
     <% end %>
     <% if can_order && kind != "subscription" %>
-      <%= link_to new_evergreen_order_path(@fund, kind: "redemption"), class: "btn btn-outline-primary d-inline-flex align-items-center", id: "new_redemption", data: { turbo: false } do %><i class="ti ti-minus"></i> New redemption<% end %>
+      <%= link_to new_evergreen_order_path(@fund, kind: "redemption"), class: "btn btn-outline-primary d-inline-flex align-items-center", id: "new_redemption" do %><i class="ti ti-minus"></i> New redemption<% end %>
     <% end %>
     <% if gp_user? && policy(DealingOrder.new(entity_id: @fund.entity_id, fund: @fund)).import? %>
       <%# One upload file can hold both kinds, so Upload is on both tabs %>
-      <%= link_to new_import_upload_path("import_upload[owner_id]": @fund.id, "import_upload[owner_type]": "Fund", "import_upload[import_type]": "DealingOrder"), class: "btn btn-outline-primary d-inline-flex align-items-center", id: "upload_orders", data: { turbo: false } do %><i class="ti ti-upload"></i> <%= t_common(:upload) %><% end %>
+      <%= link_to new_import_upload_path("import_upload[owner_id]": @fund.id, "import_upload[owner_type]": "Fund", "import_upload[import_type]": "DealingOrder"), class: "btn btn-outline-primary d-inline-flex align-items-center", id: "upload_orders" do %><i class="ti ti-upload"></i> <%= t_common(:upload) %><% end %>
     <% end %>
   <% end %>
   <%# The gate at a glance: the same stats cards as the dealing date's Redemptions tab %>

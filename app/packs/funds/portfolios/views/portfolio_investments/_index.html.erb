@@ -24,8 +24,7 @@
                     "portfolio_investment[aggregate_portfolio_investment_id]": aggregate_portfolio_investment&.id,
                     "portfolio_investment[investment_instrument_id]": aggregate_portfolio_investment&.investment_instrument_id,
                     "portfolio_investment[portfolio_company_id]": aggregate_portfolio_investment&.portfolio_company_id),
-                  class: "btn btn-outline-primary d-inline-flex align-items-center",
-                  data: { turbo: false } do %>
+                  class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
         <i class="ti ti-plus"></i> New Investment
       <% end %>
 
@@ -34,8 +33,7 @@
                     "import_upload[owner_type]": "Fund",
                     "import_upload[import_type]": "PortfolioInvestment",
                     "sample_upload": "PORTFOLIO_SAMPLE"),
-                  class: "btn btn-outline-primary d-inline-flex align-items-center",
-                  data: { turbo: false } do %>
+                  class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
         <i class="ti ti-upload"></i> <%= t_common(:upload) %>
       <% end %>
 

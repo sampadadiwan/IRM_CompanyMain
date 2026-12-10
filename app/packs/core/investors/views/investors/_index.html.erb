@@ -21,13 +21,12 @@
     <% investor = Investor.new(entity_id: current_user.entity_id) %>
     <% if policy(investor).new? %>
       <%= link_to new_investor_path("investor[entity_id]": current_user.entity_id),
-                  class: "btn btn-outline-primary d-inline-flex align-items-center",
-                  data: { turbo: false } do %>
+                  class: "btn btn-outline-primary d-inline-flex align-items-center" do %>
         <i class="ti ti-user-plus"></i> New
       <% end %>
       <%= link_to new_investor_onboarding_path,
                   class: "btn btn-outline-primary d-inline-flex align-items-center",
-                  data: { turbo: false, bs_toggle: "tooltip",
+                  data: {  bs_toggle: "tooltip",
                           bs_title: "New stakeholder, user, KYC, commitment and advisor, and send the KYC - in one go" } do %>
         <i class="ti ti-user-check"></i> Onboard
       <% end %>
@@ -109,7 +108,7 @@
             <%= link_to new_import_upload_path(
                           "import_upload[import_type]": "Investor",
                           "sample_upload": "INVESTORS_SAMPLE"),
-                        class: item_class, data: { turbo: false } do %>
+                        class: item_class do %>
               <i class="ti ti-upload"></i> <%= t_common(:upload) %>
             <% end %>
           <% end %>
@@ -119,7 +118,7 @@
           <%= link_to new_investor_notice_path(
                         "investor_notice[owner_id]": current_user.entity_id,
                         "investor_notice[owner_type]": "Entity"),
-                      class: item_class, data: { turbo: false } do %>
+                      class: item_class do %>
             <i class="ti ti-bell-plus"></i> Add Stakeholder Notice
           <% end %>
           <% if has_portfolio %>

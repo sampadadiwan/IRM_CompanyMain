@@ -20,7 +20,7 @@
     <% end %>
 
     <% if policy(@kyc_data).edit? %>
-      <%= link_to edit_kyc_data_path(@kyc_data), class: "btn btn-outline-secondary", data: { turbo: false } do %>
+      <%= link_to edit_kyc_data_path(@kyc_data), class: "btn btn-outline-secondary" do %>
         <i class="ti ti-edit"></i> <%= t_common(:edit) %>
       <% end %>
     <% end %>
@@ -57,7 +57,7 @@
     <% end %>
 <% end %>
 
-<%= link_to  t_common(:edit), edit_kyc_data_path(@kyc_data), {class: "btn btn-outline-secondary", data: { turbo: false }} if policy(@kyc_data).edit? %>
+<%= link_to  t_common(:edit), edit_kyc_data_path(@kyc_data), {class: "btn btn-outline-secondary"} if policy(@kyc_data).edit? %>
 
 <%= button_to t_common(:delete), kyc_data_path(id: @kyc_data, investor_kyc_id: @kyc_data.investor_kyc_id), method: :delete, class: "btn btn-outline-danger ti ti-trash", form_class: "deleteButton", data: {action: "click->confirm#popup", turbo:false} if policy(@kyc_data).destroy? %>
 <% end %>

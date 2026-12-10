@@ -52,7 +52,7 @@
       <div class="small text-muted mb-3" data-testid="continuing-kyc">
         <i class="ti ti-info-circle"></i>
         You started a KYC for this investor at <%= l(continuing_kyc.created_at) %>; <strong>Next</strong> continues it.
-        <%= link_to "Start a separate KYC instead", new_investor_kyc_path(request.query_parameters.merge(fresh: 1)), data: { turbo: false } %>
+        <%= link_to "Start a separate KYC instead", new_investor_kyc_path(request.query_parameters.merge(fresh: 1)) %>
       </div>
     <% end %>
   <% end %>
