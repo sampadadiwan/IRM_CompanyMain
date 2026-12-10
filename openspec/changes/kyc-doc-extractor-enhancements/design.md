@@ -595,6 +595,7 @@ Reply strictly in JSON:
    - Build a field_map of `{ target_field → cross_verify_prompt }` for all rules sharing this doc
    - Call `extract_json_from_document(llm, xv_doc, field_map)` — reuses existing method
 4. For each rule: compare primary value vs cross-verify value
+   - **Skip when primary is blank:** if the primary extracted value is empty (field was never populated), skip cross-verification for that field — there is nothing meaningful to verify, and comparing "" vs "N/A" produces misleading "Verified" badges
    - Normalise: `value.to_s.strip.downcase.gsub(/\s+/, '')`
    - Equal → "verified"
    - Not equal → "mismatch"
@@ -605,6 +606,7 @@ Reply strictly in JSON:
 |---|---|
 | What if the LLM returns empty for the cross-verify doc? | The field's cross_verify_value is stored as null, status remains "extracted" (not verified, not mismatch). No error shown. |
 | Is the comparison always string? | Yes — all extracted values are strings from the LLM. Numeric comparison would need field-type awareness which is out of scope. |
+| What if the primary value is blank but the XV doc returns a real value? | XV is skipped — the field has no primary data to verify. The XV value is not used to populate the field (that is extraction's job, not cross-verify's). |
 
 ### ④ Freshness check step
 

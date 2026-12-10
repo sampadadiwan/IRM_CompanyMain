@@ -305,6 +305,12 @@ class KycDocExtractorAgent < SupportAgentService
           primary_value = ctx[:extracted_data].dig(tf, :value).to_s.strip
           primary_value = read_field(investor_kyc, tf).to_s.strip if primary_value.blank?
 
+          # Skip XV when primary value is blank — no extracted data to verify
+          if primary_value.blank?
+            Rails.logger.info("[KycDocExtractorAgent] XV #{tf}: skipped — primary value is blank")
+            next
+          end
+
           if normalize_for_comparison(primary_value) == normalize_for_comparison(xv_value)
             status = "verified"
             match_reason = nil
