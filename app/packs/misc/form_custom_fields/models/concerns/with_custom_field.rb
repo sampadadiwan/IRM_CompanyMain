@@ -4,6 +4,12 @@ module WithCustomField
   # Custom field types whose values are compared as numbers (filters, auto-assignment rules)
   NUMERIC_FIELD_TYPES = %w[NumberField Money].freeze
 
+  # Shape of a NumberField/Money value: an optional minus sign, then either digits with an
+  # optional fraction ("2", "0.02", "2.") or a bare fraction (".02"). The bare fraction is what a
+  # browser number input submits when the user types ".02" — rejecting it made a valid value
+  # fail with "must be a number".
+  NUMERIC_VALUE_PATTERN = /\A-?(\d+(\.\d*)?|\.\d+)\z/
+
   # Filter panel input kind per custom field type. "date" reuses the date input standard date
   # columns get; "number" is a token of its own so standard numeric columns keep the text input
   CF_FILTER_KINDS = { "DateField" => "date" }.merge(NUMERIC_FIELD_TYPES.index_with("number")).freeze
@@ -443,7 +449,8 @@ module WithCustomField
   end
 
   def validate_numeric_field(fcf, val, rules, error_msg)
-    unless /\A-?\d+(\.\d+)?\z/.match?(val.to_s)
+    # Shape check first: a non-numeric string would silently become 0 under to_d
+    unless NUMERIC_VALUE_PATTERN.match?(val.to_s)
       errors.add(:base, error_msg || "#{fcf.human_label} must be a number")
       return
     end

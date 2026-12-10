@@ -244,7 +244,14 @@
            data-documents-owner="<%= list_owner %>" data-documents-folder-id="<%= local_assigns[:list_folder_id] %>">
       <thead>
         <tr>
-          <th class="text-col">
+          <%# File-type icon column. Not sortable (an icon has nothing to sort on), so no sort arrows.
+              Priorities set here because datatable_controller.js gives priority 1 to the *first* header
+              when none is set - that must stay Name, so it never folds away on a phone; the icon is
+              next (2), so it stays beside the name rather than folding first. %>
+          <th class="icon-col" data-orderable="false" data-priority="2">
+            <span class="visually-hidden">Type</span>
+          </th>
+          <th class="text-col" data-priority="1">
             Name
           </th>
           <% unless lp_view %>

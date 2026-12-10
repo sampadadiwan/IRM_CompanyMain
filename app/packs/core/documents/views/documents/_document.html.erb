@@ -4,16 +4,22 @@
 <%# Same test as the name cell's download icon; computed once so the Actions menu offers it too %>
 <% can_download = !lp_view && document.orignal && policy(document).not_generated_or_approved %>
 <tr id="document_<%= document.id %>">
+  <%# File-type icon in its own narrow column, large so the type reads at a glance.
+      NB: the Modernize theme's fs-* scale is reversed from Bootstrap's - fs-8 is large, fs-1 tiny. %>
+  <td class="icon-col text-center">
+    <%= document_file_icon(document, size_class: "fs-8") %>
+  </td>
   <td class="text-col">
-    <%# File-type icon first, outside the link: the name link stays the cell's first <a> %>
-    <%= document_file_icon(document) %>
     <%= link_to document.name, document_path(document.id) %>
     <%# Download sits right after the name, on the same line - before the folder line, whose d-block
-        would otherwise push it onto a line of its own %>
+        would otherwise push it onto a line of its own. A small round tinted button (Tabler icon, like the
+        rest of the row) so it reads as an action, not part of the name. document_download_icon is kept:
+        pdf_controller.js hides/shows it. %>
     <% if can_download %>
-      <%= link_to document.file_url(response_content_disposition: document.inline_disposition), class: "document_download_icon ms-1", target: "_blank",
-                  "aria-label": "Download the original file", data: { bs_title: "Download the original file" } do %>
-        <i class="fas fa-download"></i>
+      <%= link_to document.file_url(response_content_disposition: document.inline_disposition),
+                  class: "document_download_icon btn bg-primary-subtle text-primary rounded-circle round-32 p-0 ms-2 align-middle",
+                  target: "_blank", "aria-label": "Download the original file", data: { bs_title: "Download the original file" } do %>
+        <i class="ti ti-download"></i>
       <% end %>
     <% end %>
     <%# Tree-wide lists (search / latest) mix folders, so say where each doc lives %>
@@ -22,9 +28,9 @@
     <% end %>
   </td>
   <% unless lp_view %>
+    <%# Tags as subtle grey badges - free-text tags then the system tag (Generated, Signed, ...) %>
     <td class="text-col">
-      <%= document.tag_list %>
-      <%= document.owner_tag %>
+      <%= document_tag_badges(document) %>
     </td>
     <%# Status: approval + eSign state, split out of Tags so each column holds one kind of thing %>
     <td class="text-col">
