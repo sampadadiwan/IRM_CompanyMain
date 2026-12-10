@@ -779,6 +779,10 @@ textarea.form-control {
   .select2-selection__rendered {
     padding-left: 0 !important;
     line-height: 1.5 !important;
+    // The box above is height: auto, so it is as tall as this line. With nothing selected and no
+    // placeholder Select2 leaves this span empty (0px) and the box collapsed to an ~18px sliver;
+    // one line's height keeps it the same ~39px as the inputs beside it
+    min-height: 1.5em;
     color: #5a6a85 !important;
     font-size: 0.875rem;
 
