@@ -9,9 +9,11 @@
             <% if field.show_to_user(current_user) %>
               <%= render "form_custom_fields/#{field.field_type.underscore}", model:,
                           field: field, f: builder, struct: struct %>
-              <%# Extraction indicator badge for fields populated by doc extractor %>
+              <%# Extraction indicator badge for fields populated by doc extractor.
+                  When the field is conditional, the badge wrapper carries the same CSS classes
+                  and data attributes so the form_custom_fields JS hides it with the field. %>
               <% if er.present? && er.any? { |r| r["target_field"] == field.name } %>
-                <div style="margin-top: -0.75rem; margin-bottom: 0.5rem;">
+                <div class="<%= field.form_class(current_user) %>" style="margin-top: -0.75rem; margin-bottom: 0.5rem;" <%= field.data_attributes&.html_safe %>>
                   <%= render "investor_kycs/extraction_indicator", field_name: field.name, extraction_results: er %>
                 </div>
               <% end %>

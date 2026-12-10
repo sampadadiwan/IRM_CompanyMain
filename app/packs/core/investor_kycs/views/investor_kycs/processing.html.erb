@@ -51,18 +51,25 @@
           </div>
 
           <h5 class="fw-bold mb-1">Processing your documents…</h5>
-          <p class="text-muted small mb-4">
+          <p class="text-muted small mb-3">
             Reading, validating, and extracting information<br>from your uploads to pre-fill your KYC form.
           </p>
 
-          <div class="progress" style="height:5px;border-radius:99px;">
-            <div class="progress-bar progress-bar-striped progress-bar-animated w-100"
-                 style="background:linear-gradient(90deg,#2563eb,#7c3aed);"></div>
+          <%# Progress target — replaced by Turbo Stream broadcasts as each document completes %>
+          <div id="extraction_progress">
+            <p class="fw-semibold mb-2 small">Starting extraction…</p>
+            <div class="progress mb-3" style="height:5px;border-radius:99px;">
+              <div class="progress-bar progress-bar-striped progress-bar-animated w-100"
+                   style="background:linear-gradient(90deg,#2563eb,#7c3aed);"></div>
+            </div>
           </div>
 
-          <p class="text-muted mt-4 mb-0" style="font-size:0.75rem;">
-            <i class="ti ti-clock me-1"></i>This usually takes a few seconds. Please don't close this tab.
-          </p>
+          <div class="alert alert-warning d-flex align-items-start gap-2 py-2 px-3 mb-0 mt-3" role="alert">
+            <i class="ti ti-alert-triangle mt-1"></i>
+            <div class="small text-start">
+              <strong>Please do not navigate away</strong> or press the back button while processing is in progress.
+            </div>
+          </div>
 
         </div>
       </div>

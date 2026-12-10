@@ -32,6 +32,8 @@
   - [④ Freshness check step](#-freshness-check-step)
   - [⑤ Results storage](#-results-storage)
   - [⑥ Field indicators](#-field-indicators)
+  - [⑦ Processing progress indicator](#-processing-progress-indicator)
+  - [⑧ Banner cleanup](#-banner-cleanup)
 - [4. Reference](#4-reference)
   - [Class diagram](#class-diagram)
   - [Data model](#data-model-and-schema-changes)
@@ -67,6 +69,10 @@ flowchart LR
     D["④ Freshness Check<br/>Checks document age<br/>against configured limit"] -- "fresh / stale" --> E
     E["⑤ Results Storage<br/>Saves extraction +<br/>verification outcomes"] -- "stored results" --> F
     F["⑥ Field Indicators<br/>Renders badges on<br/>the KYC form"]
+    G["⑦ Progress Indicator<br/>Real-time processing<br/>updates via Turbo Stream"]
+    B -.-> G
+    C -.-> G
+    D -.-> G
 ```
 
 ### Key concepts
@@ -696,12 +702,12 @@ Reply strictly in JSON:
 - For custom fields: the `custom_form_fields` helper needs a hook to render indicators per field — either extend the helper or render indicators in a wrapper
 - Summary banner: rendered whenever `extraction_results` are present (not just on the initial `doc_first_done` redirect) — this ensures the banner and re-extract button are always visible after extraction
 
-**Re-extract button (D10):**
-- Placed on `_extraction_summary_banner.html.erb` below the counts
-- Posts to the existing `extract_docs_data` controller action (synchronous inline extraction)
-- Gated by `policy(investor_kyc).extract_docs_data?` — only shown to users who can trigger extraction
+**Re-extract button (D10, D17, D18):**
+- Available only from the KYC Actions dropdown on the show page (removed from edit page banner per D17)
+- Posts to `extract_docs_data` controller action which enqueues `KycDocExtractorJob` and redirects to the processing spinner page (D18)
+- Same async flow as first-time doc-first extraction — progress updates via Turbo Stream, no 504 timeout
+- Gated by `policy(investor_kyc).extract_docs_data?` and unverified status
 - Uses `confirm#popup` confirmation to prevent accidental re-runs
-- After extraction, the action redirects back to the edit form with a notice showing extracted/skipped/unread counts
 
 **Stimulus controller: `extraction_indicator_controller.js`**
 - Targets: `badge`, `tooltip`
@@ -727,6 +733,119 @@ Reply strictly in JSON:
 |---|---|
 | How do indicators work with custom_form_fields helper? | We'll add an optional `extraction_results` parameter to the helper. When present, the helper renders the indicator partial after each field. This keeps the integration clean without modifying the helper's core logic. |
 | Do indicators survive Turbo cache? | The form is not Turbo-cached (it's a full page load). Indicators are rendered server-side from stored results, so they're consistent on every page load. |
+
+### ⑦ Processing progress indicator
+
+**What it is:** Real-time document-level + step-level progress updates on the processing spinner page during extraction.
+
+| Owns | Reads/receives | Produces |
+|---|---|---|
+| Turbo Stream broadcasts per document/step | Progress callback from agent | Live UI updates on processing page |
+
+**Problem:** The processing page shows a generic indeterminate spinner ("Processing your documents…") with no feedback on which document is being processed or how many remain. Even 1-2 minutes feels long to the user, and they may hit the back button thinking the page is stuck.
+
+**Solution:** Broadcast Turbo Stream updates to the processing page at each meaningful boundary:
+1. When each document **starts** processing
+2. When extraction **completes** for a document
+3. When cross-verification **starts/completes** per document
+4. When freshness check **completes**
+
+**What the user sees:**
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  ┌────────────────────────────────────────────────────────┐  │
+│  │  [doc icon with scan animation]                       │  │
+│  │                                                       │  │
+│  │  Processing your documents…                           │  │
+│  │  ══════════════════════░░░░░  3 of 7 documents        │  │
+│  │                                                       │  │
+│  │  ✓ Upload Tax ID — Extracted                          │  │
+│  │  ✓ CML — Extracted, Cross-verified                    │  │
+│  │  ⟳ Address Proof — Checking freshness…                │  │
+│  │                                                       │  │
+│  │  ⚠ Please do not navigate away or press the           │  │
+│  │    back button while processing is in progress.       │  │
+│  └────────────────────────────────────────────────────────┘  │
+└──────────────────────────────────────────────────────────────┘
+```
+
+**Architecture — callback-based, agent stays broadcast-unaware:**
+
+```mermaid
+sequenceDiagram
+    participant J as KycDocExtractorJob
+    participant A as KycDocExtractorAgent
+    participant T as Turbo::StreamsChannel
+    participant B as Browser (processing.html.erb)
+
+    J->>A: call(progress_callback: lambda)
+    loop Each document
+        A->>J: progress_callback(:start, doc: "PAN Card", current: 1, total: 7)
+        J->>T: broadcast_replace_to("kyc_extraction_#{id}")
+        T-->>B: Update #extraction_progress div
+        A->>J: progress_callback(:extracted, doc: "PAN Card", current: 1, total: 7)
+        J->>T: broadcast_replace_to
+        T-->>B: Update progress
+    end
+    Note over A,J: Cross-verify phase
+    A->>J: progress_callback(:cross_verifying, doc: "CML", current: 2, total: 7)
+    J->>T: broadcast_replace_to
+    T-->>B: Update progress
+```
+
+**Design decisions:**
+
+| # | Decision | Why |
+|---|---|---|
+| D12 | Callback lambda, not direct broadcast from agent | Agent service stays decoupled from Turbo — testable without ActionCable. The job injects the broadcast behaviour. |
+| D13 | Document-level + step-level, not token streaming | LLM responses are structured JSON — streaming partial JSON is unreadable. The meaningful progress unit is each LLM call boundary (~5-15 seconds). |
+| D14 | Determinate progress bar (N of M documents) | Removes ambiguity about how much is left. Total document count is known upfront from `rules_by_doc.size`. |
+| D15 | Completed document log below progress bar | User sees which documents finished and what steps ran on each, confirming the system is working. |
+| D16 | Prominent "do not navigate away" warning | Banks and payment gateways use this pattern. Prevents premature back-button presses. |
+| D17 | No Re-extract button on edit page banner | Product decision (call 2026-12-10): keep the edit page flow simple. Re-extract is available only from the KYC Actions dropdown on the show page. Avoids confusion about unsaved form edits being lost on re-extract. |
+| D18 | Async re-extract via job + processing page | Re-extract from show page now enqueues `KycDocExtractorJob` and redirects to the processing spinner page — same flow as first-time doc-first extraction. Fixes 504 timeouts from synchronous LLM calls and gives re-extract the same progress indicator as first-time extraction. |
+
+**Changes across 4 files:**
+
+| File | Change |
+|---|---|
+| `kyc_doc_extractor_agent.rb` | Accept optional `progress_callback` in context. Call it at each step boundary in `extract_and_populate`, `cross_verify_fields`, `check_freshness`. |
+| `kyc_doc_extractor_job.rb` | Build a progress callback lambda that broadcasts Turbo Stream updates to `"kyc_extraction_#{id}"`. Pass it to the agent via context. |
+| `processing.html.erb` | Add `#extraction_progress` target div with progress text, determinate progress bar, completed-docs log, and prominent warning. |
+| `investor_kycs_controller.rb` | Change `extract_docs_data` from synchronous agent call to enqueue `KycDocExtractorJob` + redirect to processing page (D18). Same flow as first-time doc-first extraction. Fixes 504 timeout. |
+
+### ⑧ Banner cleanup
+
+**What it is:** Simplify the extraction summary banner on the KYC edit form by removing detailed breakdowns and linking to the Extraction Report tab.
+
+| Owns | Reads/receives | Produces |
+|---|---|---|
+| Summary counts + link | `extraction_results` array | Cleaner banner on edit form |
+
+**Problem:** The summary banner shows inline details of every mismatch, partial match, stale document, and invalid document. This makes the first screen after extraction feel "cluttered" (product feedback from call 2026-12-10). The same details already exist on the Extraction Report tab on the show page.
+
+**Solution:** Keep the alert box and badge counts row, remove the detailed breakdowns (field-level mismatch lists, stale document lists, etc.), and replace with a link to "View Extraction Report" on the show page. Keep the Re-extract button.
+
+**Before → After:**
+
+```
+BEFORE:                                 AFTER:
+┌─────────────────────────────────┐    ┌────────────────────────────────┐
+│ ⚠ Extraction complete           │    │ ⚠ Extraction complete          │
+│ 3 fields extracted              │    │ 3 fields extracted             │
+│                                 │    │                                │
+│ ✅ 2 Verified  🔴 1 Mismatch   │    │ ✅ 2 Verified  🔴 1 Mismatch  │
+│                                 │    │                                │
+│ Mismatched Fields:              │    │ 📋 View Extraction Report      │
+│ • Bank Account: "123" vs "987" │    │                                │
+│                                 │    │ [🔄 Re-extract from Documents] │
+│ Stale Documents:                │    └────────────────────────────────┘
+│ • Address Proof — 7 months old │
+│                                 │
+│ [🔄 Re-extract from Documents] │
+└─────────────────────────────────┘
+```
 
 ---
 

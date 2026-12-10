@@ -52,8 +52,11 @@ class LlmService
         config.openrouter_api_key = entity.entity_setting.openrouter_api_key || Rails.application.credentials["OPENROUTER_API_KEY"]
       end
 
+      resolved_model = model || entity.entity_setting.default_llm_model || ENV.fetch("DEFAULT_MODEL", nil)
+      Rails.logger.info("[LLM] entity=#{entity.name} resolved_model=#{resolved_model} agent_override=#{model.presence || 'none'} entity_default=#{entity.entity_setting.default_llm_model.presence || 'none'}")
+
       RubyLLM.chat(
-        model: model || entity.entity_setting.default_llm_model || ENV.fetch("DEFAULT_MODEL", nil),
+        model: resolved_model,
         context: custom_context
       )
     else

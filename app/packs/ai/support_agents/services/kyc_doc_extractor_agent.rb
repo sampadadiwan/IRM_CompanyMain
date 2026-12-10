@@ -100,6 +100,8 @@ class KycDocExtractorAgent < SupportAgentService
     ctx[:investor_kyc] = target
     ctx[:results] = []
     ctx[:extracted_data] = {}
+    # Token usage accumulator — tracks input/output tokens per LLM call for cost estimation
+    ctx[:token_usage] = { total_input: 0, total_output: 0, calls: 0 }
     true
   end
 
@@ -122,11 +124,24 @@ class KycDocExtractorAgent < SupportAgentService
     overwrite          = (@support_agent.json_fields["overwrite_mode"] || "blank_only") == "always"
     validate_documents = [true, "true"].include?(@support_agent.json_fields["validate_documents"])
     llm                = ctx[:llm]
+    progress           = ctx[:progress_callback] || ->(**) {}
     rules_by_doc       = rules.group_by { |r| r["doc_label"].to_s.strip }
     validation_results = {}
+    total_docs         = rules_by_doc.count { |label, _| label.present? && !conditional_field_hidden?(investor_kyc, label) }
+    doc_index          = 0
+    completed_docs     = []
 
     rules_by_doc.each do |doc_label, doc_rules|
       next if doc_label.blank?
+
+      # Skip extraction for conditional fields that are currently hidden (e.g. Board of Resolution when POA = No)
+      if conditional_field_hidden?(investor_kyc, doc_label)
+        Rails.logger.info("[KycDocExtractorAgent] Skipping '#{doc_label}' — conditional field hidden")
+        next
+      end
+
+      doc_index += 1
+      progress.call(step: :extracting, doc: doc_label, current: doc_index, total: total_docs, completed: completed_docs.dup)
 
       doc = investor_kyc.documents.find { |d| d.name.to_s.strip == doc_label }
 
@@ -155,7 +170,7 @@ class KycDocExtractorAgent < SupportAgentService
       # still validate the document so a replaced wrong document is caught on re-extract.
       if extractable_rules.empty? && validate_documents
         begin
-          val_result = extract_json_from_document(llm, doc, {}, validate: true, doc_label: doc_label)
+          val_result = extract_json_from_document(ctx, llm, doc, {}, validate: true, doc_label: doc_label)
           doc_valid = val_result.delete("document_valid")
           doc_note  = val_result.delete("validation_note").to_s.presence
           doc_valid = true if doc_valid.nil?
@@ -180,7 +195,7 @@ class KycDocExtractorAgent < SupportAgentService
 
       begin
         # Combined validation + extraction when validate_documents is enabled
-        extracted = extract_json_from_document(llm, doc, field_map, validate: validate_documents, doc_label: doc_label)
+        extracted = extract_json_from_document(ctx, llm, doc, field_map, validate: validate_documents, doc_label: doc_label)
 
         # Parse validation result from the combined LLM response
         if validate_documents
@@ -220,6 +235,9 @@ class KycDocExtractorAgent < SupportAgentService
         end
         Rails.logger.warn("[KycDocExtractorAgent] Error extracting from '#{doc_label}': #{e.message}")
       end
+
+      completed_docs << { doc: doc_label, step: :extracted }
+      progress.call(step: :extracted, doc: doc_label, current: doc_index, total: total_docs, completed: completed_docs.dup)
     end
 
     # Validate remaining uploaded documents that have no extraction rules.
@@ -247,6 +265,14 @@ class KycDocExtractorAgent < SupportAgentService
       investor_kyc.bank_change_source = "ai_extraction" if ctx[:results].any? { |r| r[:status] == :extracted }
       investor_kyc.save(validate: false)
     end
+
+    # Log total token usage for cost estimation across model comparisons
+    usage = ctx[:token_usage]
+    Rails.logger.info(
+      "[KycDocExtractorAgent] Token usage summary for KYC ##{investor_kyc.id}: " \
+      "#{usage[:calls]} LLM calls, input=#{usage[:total_input]}, output=#{usage[:total_output]}, " \
+      "total=#{usage[:total_input] + usage[:total_output]}"
+    )
     true
   end
 
@@ -273,11 +299,14 @@ class KycDocExtractorAgent < SupportAgentService
     xv_rules = rules.select { |r| r["cross_verify_doc"].to_s.strip.present? }
     return {} if xv_rules.empty?
 
+    progress = ctx[:progress_callback] || ->(**) {}
+
     # Collect per-field XV results from all documents before merging
     per_field_xvs = Hash.new { |h, k| h[k] = [] }
     xv_by_doc = xv_rules.group_by { |r| r["cross_verify_doc"].to_s.strip }
 
     xv_by_doc.each do |xv_doc_label, doc_rules|
+      progress.call(step: :cross_verifying, doc: xv_doc_label)
       xv_doc = investor_kyc.documents.find { |d| d.name.to_s.strip == xv_doc_label }
 
       if xv_doc&.file.blank?
@@ -297,7 +326,7 @@ class KycDocExtractorAgent < SupportAgentService
       end
 
       begin
-        xv_extracted = extract_json_from_document(llm, xv_doc, field_map)
+        xv_extracted = extract_json_from_document(ctx, llm, xv_doc, field_map)
 
         doc_rules.each do |rule|
           tf = rule["target_field"].to_s.strip
@@ -315,7 +344,7 @@ class KycDocExtractorAgent < SupportAgentService
             status = "verified"
             match_reason = nil
           else
-            comparison = llm_compare_values(llm, tf, primary_value, xv_value)
+            comparison = llm_compare_values(ctx, llm, tf, primary_value, xv_value)
             status = comparison[:match_status]
             match_reason = comparison[:reason]
           end
@@ -367,13 +396,21 @@ class KycDocExtractorAgent < SupportAgentService
     fresh_rules = rules.select { |r| freshness_truthy.include?(r["check_freshness"]) }
     return {} if fresh_rules.empty?
 
-    results = {}
+    progress = ctx[:progress_callback] || ->(**) {}
+    results  = {}
 
     # Deduplicate by doc_label, keeping the strictest max_age_months
     by_doc = fresh_rules.group_by { |r| r["doc_label"].to_s.strip }
 
     by_doc.each do |doc_label, doc_rules|
+      progress.call(step: :checking_freshness, doc: doc_label)
       next if doc_label.blank?
+
+      # Skip freshness for conditional fields that are currently hidden
+      if conditional_field_hidden?(investor_kyc, doc_label)
+        Rails.logger.info("[KycDocExtractorAgent] Skipping freshness for '#{doc_label}' — conditional field hidden")
+        next
+      end
 
       max_age = doc_rules.map { |r| r["max_age_months"].to_i }.select(&:positive?).min
       next unless max_age
@@ -387,7 +424,7 @@ class KycDocExtractorAgent < SupportAgentService
       end
 
       begin
-        document_date = extract_document_date(llm, doc)
+        document_date = extract_document_date(ctx, llm, doc)
 
         if document_date.nil?
           # Fallback to upload date
@@ -467,8 +504,8 @@ class KycDocExtractorAgent < SupportAgentService
         entry["cross_verifications"] = xv[:cross_verifications] if xv[:cross_verifications]&.any?
       end
 
-      # Merge freshness result for this field's primary doc
-      if freshness_results[data[:primary_doc]]
+      # Merge freshness result for this field's primary doc (skip if document was invalid)
+      if freshness_results[data[:primary_doc]] && entry["status"] != "invalid_doc"
         fr = freshness_results[data[:primary_doc]]
         entry["freshness_status"] = fr[:freshness_status]
         entry["document_age_months"] = fr[:document_age_months]
@@ -499,9 +536,30 @@ class KycDocExtractorAgent < SupportAgentService
     # Add freshness-only entries for documents that have freshness rules but no extraction rules
     # (e.g. Board of Resolution with only a staleness check). Uses the File-type custom field name
     # as target_field so the extraction indicator badge appears next to the upload field on the form.
-    docs_with_freshness_entries = results.select { |r| r["primary_doc"] }.map { |r| r["primary_doc"] }.uniq
+    # When a validation-only entry already exists for this document, merge freshness into it
+    # rather than creating a duplicate entry.
+    docs_with_extraction_fields = extracted_data.values.map { |d| d[:primary_doc] }.uniq
     freshness_results.each do |doc_label, fr|
-      next if docs_with_freshness_entries.include?(doc_label)
+      # Skip documents that have extraction fields — their freshness was merged above
+      next if docs_with_extraction_fields.include?(doc_label)
+
+      # If a validation-only entry exists for this document, merge freshness into it
+      # and set target_field so the badge renders next to the upload field on the form
+      existing_entry = results.find { |r| r["primary_doc"] == doc_label && r["target_field"].nil? }
+      if existing_entry
+        file_field = investor_kyc.form_type&.form_custom_fields
+                       &.find { |f| f.field_type == "File" && (f.label.presence || f.name.humanize.titleize) == doc_label }
+        existing_entry["target_field"] = file_field&.name || "_doc_freshness_#{doc_label.parameterize(separator: '_')}"
+        existing_entry.merge!(
+          "freshness_status" => fr[:freshness_status],
+          "document_age_months" => fr[:document_age_months],
+          "max_age_months" => fr[:max_age_months],
+          "freshness_note" => fr[:freshness_note]
+        )
+        # Update status to reflect freshness when document was valid
+        existing_entry["status"] = (fr[:freshness_status] == "stale" ? "stale" : "fresh") if existing_entry["document_valid"] != false
+        next
+      end
 
       file_field = investor_kyc.form_type&.form_custom_fields
                      &.find { |f| f.field_type == "File" && (f.label.presence || f.name.humanize.titleize) == doc_label }
@@ -617,6 +675,39 @@ class KycDocExtractorAgent < SupportAgentService
     extraction_rules[form_type_id] || []
   end
 
+  # Checks whether a document's File-type custom field is conditionally hidden
+  # based on the current value of its parent field. Mirrors the form_custom_fields
+  # JS conditional logic so the agent skips extraction/freshness for hidden docs.
+  #
+  # @param investor_kyc [InvestorKyc] the target KYC record
+  # @param doc_label [String] the document label to check
+  # @return [Boolean] true if the field is conditional and currently hidden
+  def conditional_field_hidden?(investor_kyc, doc_label)
+    return false if investor_kyc.form_type.blank?
+
+    file_field = investor_kyc.form_type.form_custom_fields
+                   .find { |f| f.field_type == "File" && (f.label.presence || f.name.humanize.titleize) == doc_label }
+    return false unless file_field&.condition_on.present?
+
+    parent_value = read_field(investor_kyc, file_field.condition_on).to_s.strip.downcase
+    match_value  = file_field.condition_params.to_s.strip.downcase
+    criteria     = file_field.condition_criteria.to_s
+
+    matched = case criteria
+              when "eq"       then parent_value == match_value
+              when "not_eq"   then parent_value != match_value
+              when "contains" then parent_value.include?(match_value) || match_value.include?(parent_value)
+              when "gt"       then parent_value.to_f > match_value.to_f
+              when "gte"      then parent_value.to_f >= match_value.to_f
+              when "lt"       then parent_value.to_f < match_value.to_f
+              when "lte"      then parent_value.to_f <= match_value.to_f
+              else true
+              end
+
+    # condition_state is always "show" — field shows when matched, hides when not
+    !matched
+  end
+
   # Reads field value from DB column or json_fields.
   def read_field(investor_kyc, field)
     if InvestorKyc.column_names.include?(field)
@@ -642,13 +733,14 @@ class KycDocExtractorAgent < SupportAgentService
   # also asks the LLM to verify the document matches its label — combined into
   # the same call for zero additional cost.
   #
+  # @param ctx [Hash] execution context (for token tracking)
   # @param llm [RubyLLM::Chat] language model instance
   # @param doc [Document] the uploaded document
   # @param field_map [Hash] { target_field => extraction_prompt }
   # @param validate [Boolean] whether to include document validation in the prompt
   # @param doc_label [String] the document label for validation context
   # @return [Hash] parsed JSON with extracted values (and document_valid/validation_note when validating)
-  def extract_json_from_document(llm, doc, field_map, validate: false, doc_label: nil)
+  def extract_json_from_document(ctx, llm, doc, field_map, validate: false, doc_label: nil)
     validation_block = if validate && doc_label.present? && field_map.any?
                          <<~VBLOCK
                            First, verify: This document is labeled as "#{doc_label}".
@@ -681,6 +773,7 @@ class KycDocExtractorAgent < SupportAgentService
     PROMPT
 
     raw     = llm.ask(prompt, with: [doc.file.url])
+    track_token_usage(ctx, raw, "extract #{doc_label || 'document'}")
     content = extract_plain_text(raw)
     content = content.sub(/\A```(?:json)?/i, "").sub(/```$/, "").strip
     Rails.logger.info("[KycDocExtractorAgent] LLM response for '#{doc_label || 'extraction'}': #{content}")
@@ -703,6 +796,7 @@ class KycDocExtractorAgent < SupportAgentService
       next if doc_label.blank? || doc.file.blank?
       next if docs_with_rules.include?(doc_label)
       next if validation_results.key?(doc_label)
+      next if conditional_field_hidden?(investor_kyc, doc_label)
 
       begin
         prompt = <<~PROMPT
@@ -714,6 +808,7 @@ class KycDocExtractorAgent < SupportAgentService
         PROMPT
 
         raw     = llm.ask(prompt, with: [doc.file.url])
+        track_token_usage(ctx, raw, "validate #{doc_label}")
         content = extract_plain_text(raw)
         content = content.sub(/\A```(?:json)?/i, "").sub(/```$/, "").strip
         result  = JSON.parse(content)
@@ -734,10 +829,11 @@ class KycDocExtractorAgent < SupportAgentService
 
   # Asks the LLM to extract the date from a document. Returns a Date or nil.
   #
+  # @param ctx [Hash] execution context (for token tracking)
   # @param llm [RubyLLM::Chat] language model instance
   # @param doc [Document] the uploaded document
   # @return [Date, nil] the extracted date or nil if unreadable
-  def extract_document_date(llm, doc)
+  def extract_document_date(ctx, llm, doc)
     prompt = <<~PROMPT
       What is the issue date, certification date, or most recent date on this document?
       Return ONLY a date in YYYY-MM-DD format, nothing else.
@@ -745,6 +841,7 @@ class KycDocExtractorAgent < SupportAgentService
     PROMPT
 
     raw = llm.ask(prompt, with: [doc.file.url])
+    track_token_usage(ctx, raw, "freshness date #{doc.name}")
     content = extract_plain_text(raw)
     return nil if content.upcase.include?("UNKNOWN")
 
@@ -766,12 +863,13 @@ class KycDocExtractorAgent < SupportAgentService
   # Used when normalised values differ — avoids false mismatches for minor differences
   # like a missing pincode in an address.
   #
+  # @param ctx [Hash] execution context (for token tracking)
   # @param llm [RubyLLM::Chat] language model instance
   # @param field_name [String] the field being compared (for context in the prompt)
   # @param value_a [String] primary extracted value
   # @param value_b [String] cross-verify extracted value
   # @return [Hash] { match_status: "match"|"partial_match"|"mismatch", reason: String }
-  def llm_compare_values(llm, field_name, value_a, value_b)
+  def llm_compare_values(ctx, llm, field_name, value_a, value_b)
     prompt = <<~PROMPT
       Compare these two extracted values for the field "#{field_name}".
 
@@ -787,6 +885,7 @@ class KycDocExtractorAgent < SupportAgentService
     PROMPT
 
     raw = llm.ask(prompt)
+    track_token_usage(ctx, raw, "compare #{field_name}")
     content = extract_plain_text(raw)
     parsed = JSON.parse(content.gsub(/```json\s*|```/, "").strip)
     status = parsed["match_status"].to_s.strip
@@ -818,5 +917,21 @@ class KycDocExtractorAgent < SupportAgentService
              raw.to_s
            end
     text.strip
+  end
+
+  # Accumulates token usage from an LLM response into ctx[:token_usage] and logs per-call counts.
+  # @param ctx [Hash] execution context with :token_usage accumulator
+  # @param response [RubyLLM::Message] the raw LLM response
+  # @param label [String] human-readable label for the log line (e.g. "extract PAN Card")
+  def track_token_usage(ctx, response, label)
+    return unless response.is_a?(RubyLLM::Message) && response.tokens
+
+    input  = response.tokens.input.to_i
+    output = response.tokens.output.to_i
+    usage  = ctx[:token_usage]
+    usage[:total_input]  += input
+    usage[:total_output] += output
+    usage[:calls]        += 1
+    Rails.logger.info("[KycDocExtractorAgent] Tokens for #{label}: input=#{input}, output=#{output}")
   end
 end
