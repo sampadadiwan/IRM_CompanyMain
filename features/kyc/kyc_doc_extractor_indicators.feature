@@ -99,7 +99,7 @@ Feature: KYC Doc Extractor Field Indicators and Extraction Report
     Given there is a KYC for the investor with extraction results:
       | target_field | status    | primary_value | source_doc |
       | PAN          | extracted | ABCDE1234F    | PAN Card   |
-    And the KYC is not verified
+    And the investor KYC is not verified
     When I visit the KYC edit page as the fund admin
     Then I should see a "Re-extract from Documents" button
 
@@ -108,7 +108,7 @@ Feature: KYC Doc Extractor Field Indicators and Extraction Report
     Given there is a KYC for the investor with extraction results:
       | target_field | status    | primary_value | source_doc |
       | PAN          | extracted | ABCDE1234F    | PAN Card   |
-    And the KYC is verified
+    And the investor KYC is verified
     When I visit the KYC edit page as the fund admin
     Then I should not see a "Re-extract from Documents" button
 

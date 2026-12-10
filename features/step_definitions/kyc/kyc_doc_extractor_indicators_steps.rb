@@ -43,19 +43,16 @@ Given('there is a KYC for the investor without extraction results') do
   )
 end
 
-Given('the KYC is not verified') do
+# NOTE: "I visit the KYC edit page as the fund admin" is in kyc_doc_extractor_agent_steps.rb.
+# "the KYC is verified" (without "investor") is in ckyc_kra_errors_steps.rb — uses @ckyc_kra_kyc.
+# These use unique step text to avoid ambiguity with the ckyc step.
+
+Given('the investor KYC is not verified') do
   @investor_kyc.update_column(:verified, false) if @investor_kyc.respond_to?(:verified)
 end
 
-Given('the KYC is verified') do
+Given('the investor KYC is verified') do
   @investor_kyc.update_column(:verified, true) if @investor_kyc.respond_to?(:verified)
-end
-
-# ── Navigation ───────────────────────────────────────────────────────────────
-
-When('I visit the KYC edit page as the fund admin') do
-  steps %(And I am signed in as the current user)
-  visit edit_investor_kyc_path(@investor_kyc)
 end
 
 When('I visit the KYC show page as the fund admin') do
@@ -67,7 +64,7 @@ When('I visit the KYC show page as the investor') do
   investor_user = @investor.notification_users.first
   expect(investor_user).not_to be_nil, "Investor has no users"
   Capybara.session_name = :investor_session
-  sign_in investor_user
+  login_as(investor_user, scope: :user)
   visit investor_kyc_path(@investor_kyc)
 end
 
@@ -131,27 +128,19 @@ Then('I should not see an {string} tab') do |tab_name|
 end
 
 Then('the extraction report should show {string} verified badge count') do |count|
-  within("#extractionReportTabs, [id*='extraction']") do
+  within("#extractionReportTabs") do
     expect(page).to have_css(".badge.bg-success", text: /#{count}/)
   end
 end
 
 Then('the extraction report should show {string} extracted badge count') do |count|
-  within("#extractionReportTabs, [id*='extraction']") do
+  within("#extractionReportTabs") do
     expect(page).to have_css(".badge.bg-info", text: /#{count}/)
   end
 end
 
-# ── Re-extract button assertions ─────────────────────────────────────────────
-
-Then('I should see a {string} button') do |label|
-  expect(page).to have_button(label).or have_link(label).or have_css("button, a, input[type='submit']", text: label)
-end
-
-Then('I should not see a {string} button') do |label|
-  expect(page).not_to have_button(label)
-  expect(page).not_to have_link(label)
-end
+# NOTE: "I should see a {string} button" / "I should not see a {string} button"
+# are defined in portco_kpi_workflow_steps.rb — not duplicated here.
 
 # ── Badge pill navigation ────────────────────────────────────────────────────
 
@@ -160,8 +149,10 @@ When('I click the {string} tab') do |tab_name|
 end
 
 When('I click the {string} badge pill') do |pill_name|
-  within("#extractionReportTabs, [id*='extraction']") do
-    find(".nav-link, button[data-bs-toggle='tab']", text: /#{pill_name}/i).click
+  within("#extractionReportTabs") do
+    # Pill text includes a count prefix, e.g. "1 Mismatch" or "2 Mismatches"
+    # Match on the root word (e.g. "Mismatch" matches both "Mismatch" and "Mismatches")
+    find("button[data-bs-toggle='tab']", text: /#{pill_name.sub(/e?s$/i, '')}/i).click
   end
 end
 
