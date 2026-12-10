@@ -5,13 +5,20 @@
 #   bin/rails fund_clone:copy FUND_ID=109 TARGET_ENTITY_ID=912                       # dry run
 #   bin/rails fund_clone:copy FUND_ID=109 TARGET_ENTITY_ID=912 EXECUTE=1             # create it
 #   bin/rails fund_clone:copy FUND_ID=109 TARGET_ENTITY_ID=912 NAME="Alpha Fund" AS_USER_ID=4410 EXECUTE=1
+#   bin/rails fund_clone:copy FUND_ID=109 NEW_ENTITY=true ENTITY_NAME="Prospect Capital" \
+#                             NEW_USER=true USER_EMAIL=gp@prospect.com USER_NAME="Asha Rao" EXECUTE=1
 #   bin/rails fund_clone:guard                                                       # schema drift check only
 #
 # FUND_ID           the fund to copy (any entity)
-# TARGET_ENTITY_ID  the entity that receives the copy (create it and its GP login first)
+# TARGET_ENTITY_ID  the existing entity that receives the copy — or, instead:
+# NEW_ENTITY=true   create the receiving entity, named ENTITY_NAME (an "Investment Fund" entity with the
+#                   source entity's currency, units and module switches); needs NEW_USER=true
+# NEW_USER=true     create a company admin with USER_EMAIL (and USER_NAME, else taken from the email) in
+#                   the target; a random password is printed once at the end of a real run
 # AS_USER_ID        a GP user of the target who stands in for every GP user of the source
-#                   (approver, signatory, uploader…); defaults to the target's first user
+#                   (approver, signatory, uploader…); defaults to the new user, else the target's first user
 # NAME              the copy's fund name; required when the target already has a fund of that name
+# A dry run creates the new entity and user too, inside the same transaction, and rolls them back.
 #
 # Copied: the fund and every fund-scoped row (commitments, calls, remittances, distributions, account
 # entries, portfolio, NAVs, units, formulas, ratios, ledger, statements…), its investors, KYCs, investor
@@ -30,14 +37,22 @@ require_relative "support/fund_clone/isolation_check"
 require_relative "support/fund_clone/cloner"
 
 namespace :fund_clone do
-  desc "Clone FUND_ID with everything under it into TARGET_ENTITY_ID (AS_USER_ID=, NAME=; dry run unless EXECUTE=1)"
+  desc "Clone FUND_ID with everything under it into TARGET_ENTITY_ID, or a NEW_ENTITY=true ENTITY_NAME= " \
+       "(NEW_USER=true USER_EMAIL= USER_NAME=, AS_USER_ID=, NAME=; dry run unless EXECUTE=1)"
   task copy: :environment do
+    # true / 1 / yes switch a flag on
+    flag = ->(key) { %w[1 true yes].include?(ENV.fetch(key, "").strip.downcase) }
     FundClone::Cloner.new(
       fund_id: ENV.fetch("FUND_ID") { abort "FUND_ID is required" },
-      target_entity_id: ENV.fetch("TARGET_ENTITY_ID") { abort "TARGET_ENTITY_ID is required" },
+      target_entity_id: ENV.fetch("TARGET_ENTITY_ID", nil),
       as_user_id: ENV.fetch("AS_USER_ID", nil),
       name: ENV.fetch("NAME", nil),
-      execute: ENV["EXECUTE"] == "1"
+      execute: ENV["EXECUTE"] == "1",
+      new_entity: flag.call("NEW_ENTITY"),
+      entity_name: ENV.fetch("ENTITY_NAME", nil),
+      new_user: flag.call("NEW_USER"),
+      user_email: ENV.fetch("USER_EMAIL", nil),
+      user_name: ENV.fetch("USER_NAME", nil)
     ).run
   rescue FundClone::Error => e
     # Precheck / guard / source-data stops: a message, not a stack trace (bugs keep their trace)

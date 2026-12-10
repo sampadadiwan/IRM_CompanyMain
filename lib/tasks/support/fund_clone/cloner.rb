@@ -33,14 +33,23 @@ module FundClone
     attr_reader :source_fund_id, :new_fund_id, :source_entity_id, :target_entity_id, :as_user_id,
                 :created, :created_old, :map, :execute
 
-    def initialize(fund_id:, target_entity_id:, as_user_id: nil, name: nil, execute: false, out: $stdout)
+    # new_entity: create the target entity (named entity_name) instead of using target_entity_id.
+    # new_user: create a company admin (user_email, user_name) in the target; it stands in for the
+    # source's GP users unless as_user_id says otherwise.
+    def initialize(fund_id:, target_entity_id: nil, as_user_id: nil, name: nil, execute: false, out: $stdout,
+                   new_entity: false, entity_name: nil, new_user: false, user_email: nil, user_name: nil)
       # Ids arrive as ENV strings: a non-number is an operator error, not a bug
       @source_fund_id = id_arg("FUND_ID", fund_id)
-      @target_entity_id = id_arg("TARGET_ENTITY_ID", target_entity_id)
+      @target_entity_id = target_entity_id.presence && id_arg("TARGET_ENTITY_ID", target_entity_id)
       @as_user_id = as_user_id.presence && id_arg("AS_USER_ID", as_user_id)
       @new_name = name.presence
       @execute = execute
       @out = out
+      @new_entity = new_entity
+      @entity_name = entity_name.to_s.strip.presence
+      @new_user = new_user
+      @user_email = user_email.to_s.strip.downcase.presence
+      @user_name = user_name.to_s.strip.presence
 
       # old id -> new id, per table (also holds reused rows)
       @map = Hash.new { |h, t| h[t] = {} }
@@ -69,50 +78,86 @@ module FundClone
     # ---------------------------------------------------------------- entry point
 
     def run
-      ActiveRecord::Base.connected_to(role: :writing) do
-        # Validate the inputs and the plan before touching anything
-        prechecks
-        guard = SchemaGuard.new(copyable_tables).problems
-        abort_with("Unclassified columns — add them to lib/tasks/support/fund_clone/plan.rb:", guard) if guard.any?
+      # Search indexing for the entity / user this run may create: bypassed in a dry run (nothing
+      # rolled back may reach Elasticsearch), batched until the transaction commits in a real one
+      ActiveRecord::Base.connected_to(role: :writing) { Chewy.strategy(execute ? :atomic : :bypass) { run_clone } }
+    end
 
-        problems = []
-        ActiveRecord::Base.transaction do
-          # 1-2. the fund, then every row of every fund-scoped table (references pulled on demand)
-          copy_fund
-          fund_tables.each { |t| copy_fund_table(t) }
-          # 3-4. children of everything created, and deferred references (which may copy more rows,
-          # e.g. folders, whose own children then need pulling) — until neither adds anything
-          loop do
-            pull_children
-            break if @fixups.empty?
+    def run_clone
+      # Validate the inputs and the plan before touching anything
+      check_arguments
+      check_source
+      guard = SchemaGuard.new(copyable_tables).problems
+      abort_with("Unclassified columns — add them to lib/tasks/support/fund_clone/plan.rb:", guard) if guard.any?
 
-            apply_fixups
-          end
-          refresh_counters
+      problems = []
+      ActiveRecord::Base.transaction do
+        # 0. the target entity and its GP login — created here when asked, so a dry run or a failed
+        # check rolls them back with everything else
+        prepare_target
+        # 1-2. the fund, then every row of every fund-scoped table (references pulled on demand)
+        copy_fund
+        fund_tables.each { |t| copy_fund_table(t) }
+        # 3-4. children of everything created, and deferred references (which may copy more rows,
+        # e.g. folders, whose own children then need pulling) — until neither adds anything
+        loop do
+          pull_children
+          break if @fixups.empty?
 
-          # 5. nothing copied may point at A
-          problems = IsolationCheck.new(self).problems
-          raise ActiveRecord::Rollback if problems.any? || !execute
+          apply_fixups
         end
+        refresh_counters
 
-        report(problems)
-        reindex if execute && problems.empty?
+        # 5. nothing copied may point at A
+        problems = IsolationCheck.new(self).problems
+        raise ActiveRecord::Rollback if problems.any? || !execute
       end
+
+      report(problems)
+      reindex if execute && problems.empty?
     end
 
     # ---------------------------------------------------------------- setup
 
-    def prechecks
+    # Which target / user flags go together — before anything is read or written
+    def check_arguments
+      if @new_entity
+        abort_with("NEW_ENTITY=true needs ENTITY_NAME=") unless @entity_name
+        abort_with("Pass either NEW_ENTITY=true or TARGET_ENTITY_ID=, not both") if target_entity_id
+        abort_with("NEW_ENTITY=true needs NEW_USER=true: a new entity has no GP login yet") unless @new_user
+        abort_with("An entity named #{@entity_name.inspect} already exists") if Entity.exists?(name: @entity_name)
+      else
+        abort_with("TARGET_ENTITY_ID= is required (or NEW_ENTITY=true ENTITY_NAME=...)") unless target_entity_id
+      end
+
+      return unless @new_user
+
+      abort_with("NEW_USER=true needs USER_EMAIL=") unless @user_email
+      abort_with("USER_EMAIL=#{@user_email} is not an email address") unless @user_email.match?(URI::MailTo::EMAIL_REGEXP)
+      abort_with("A user with email #{@user_email} already exists — pass AS_USER_ID= instead") if
+        User.unscoped.exists?(email: @user_email)
+    end
+
+    def check_source
       # The source fund: live row only (not a snapshot, not deleted)
       fund = row_for("funds", source_fund_id)
       abort_with("Fund #{source_fund_id} not found") unless fund && fund["snapshot_date"].nil? && fund["deleted_at"].nil?
       @source_entity_id = fund["entity_id"].to_i
+      @source_entity = Entity.find(source_entity_id)
       @source_fund_name = fund["name"]
+      @source_fund_path = conn.select_value("SELECT full_path FROM folders WHERE id = #{fund['document_folder_id'].to_i}")
       abort_with("TARGET_ENTITY_ID is the fund's own entity") if source_entity_id == target_entity_id
 
-      # The target entity and the GP user standing in for A's users
-      @target = Entity.find_by(id: target_entity_id) || abort_with("Entity #{target_entity_id} not found")
-      @as_user_id ||= User.where(entity_id: target_entity_id).order(:id).pick(:id)
+      # Every GP user of A becomes U on the copy
+      @a_user_ids = User.unscoped.where(entity_id: source_entity_id).pluck(:id).to_set
+    end
+
+    # Create (or load) the target entity and the GP user standing in for A's users, then check them
+    def prepare_target
+      @target = @new_entity ? create_entity : (Entity.find_by(id: target_entity_id) || abort_with("Entity #{target_entity_id} not found"))
+      @target_entity_id = @target.id
+      @created_user = create_user if @new_user
+      @as_user_id ||= @created_user&.id || User.where(entity_id: target_entity_id).order(:id).pick(:id)
       abort_with("Entity #{target_entity_id} has no users — create its GP login first") unless @as_user_id
       abort_with("AS_USER_ID #{@as_user_id} is not a user of entity #{target_entity_id}") unless
         User.exists?(id: @as_user_id, entity_id: target_entity_id)
@@ -125,21 +170,38 @@ module FundClone
       SQL
       abort_with("Entity #{target_entity_id} already has a fund named #{@fund_name.inspect} — pass NAME=") if clash
 
-      # Every GP user of A becomes U on the copy
-      @a_user_ids = User.unscoped.where(entity_id: source_entity_id).pluck(:id).to_set
-      @source_fund_path = conn.select_value("SELECT full_path FROM folders WHERE id = #{fund['document_folder_id'].to_i}")
-
       log "Cloning fund #{source_fund_id} #{@source_fund_name.inspect} (entity #{source_entity_id}) " \
           "-> entity #{target_entity_id} #{@target.name.inspect} as #{@fund_name.inspect}, GP user #{@as_user_id}" \
           "#{'  [DRY RUN — rolled back at the end]' unless execute}"
       # Module switches are the target's own configuration and are not copied — but a module the source
       # uses and the target lacks hides those cloned screens (e.g. no enable_fund_ledger: ledger pages
       # redirect), so name them
-      missing = Entity.find(source_entity_id).permissions.to_a - @target.permissions.to_a
+      missing = @source_entity.permissions.to_a - @target.permissions.to_a
       if missing.any?
         log "  warning: entity #{target_entity_id} lacks modules the source entity has, so their screens stay hidden " \
             "until switched on: #{missing.join(', ')}"
       end
+    end
+
+    # A new fund-manager entity for the prospect, through the model (SetupCompany builds its root folder
+    # and default journey templates). It gets the source entity's currency, units and module switches,
+    # so every cloned screen shows.
+    def create_entity
+      entity = Entity.create!(name: @entity_name, entity_type: "Investment Fund", primary_email: @user_email,
+                              currency: @source_entity.currency, units: @source_entity.units)
+      @source_entity.permissions.to_a.each { |flag| entity.permissions.set(flag) }
+      entity.save!(validate: false)
+      entity.reload
+    end
+
+    # A company admin of the target with a random password (printed once in the report)
+    def create_user
+      first, last = (@user_name || @user_email.split("@").first.tr("._-", " ").titleize).split(" ", 2)
+      @user_password = SecureRandom.alphanumeric(16)
+      user = User.create!(entity: @target, email: @user_email, password: @user_password, first_name: first,
+                          last_name: last.presence || "Admin", accept_terms: true, permissions: User.permissions.keys)
+      user.add_role(:company_admin)
+      user
     end
 
     # Tables with a fund_id column, minus the ones Plan says not to copy
@@ -576,8 +638,11 @@ module FundClone
         log "(files already copied are left unreferenced under fund_clone/#{target_entity_id}/)" if execute && @files.positive?
       elsif execute
         log "\nDone: new fund id #{new_fund_id} in entity #{target_entity_id}."
+        log "New entity #{target_entity_id} #{@target.name.inspect}" if @new_entity
+        log "Login: #{@user_email} / #{@user_password}  (company admin — shown only now)" if @created_user
       else
-        log "\nDry run OK — rolled back. Re-run with EXECUTE=1 to create it."
+        made = [("the new entity" if @new_entity), ("the new user" if @new_user)].compact
+        log "\nDry run OK — rolled back#{" (#{made.join(' and ')} too)" if made.any?}. Re-run with EXECUTE=1 to create it."
       end
     end
 
