@@ -1,6 +1,6 @@
 <% datatype = kyc_data.source&.upcase || "KYC" %>
 <% registry = kyc_data.ckyc? ? "CKYC" : "KRA" %>
-<%= render ToggleCard.new(title: "#{datatype} Data: #{kyc_data.full_name}", css_class: "show_inv_entities_#{datatype}") do %>
+<%= render ToggleCard.new(title: "#{datatype} Data: #{kyc_data.full_name}", css_class: "show_inv_entities_#{datatype}", state: local_assigns.fetch(:state, "show")) do %>
 
   <table class="table table-bordered dataTable">
     <tr>

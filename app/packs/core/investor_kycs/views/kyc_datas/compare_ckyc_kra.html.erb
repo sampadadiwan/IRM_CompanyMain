@@ -58,7 +58,8 @@
   <% [[show_kra, @kra_data, "KRA"], [show_ckyc, @ckyc_data, "CKYC"]].each do |show, kyc_data, label| %>
     <% next unless show %>
     <div class="<%= show_kra && show_ckyc ? 'col-lg-6' : 'col-12' %>">
-      <%= render "/kyc_datas/show", kyc_data: %>
+      <%# Collapsed: the field review above already shows what differs; the full record is a click away %>
+      <%= render "/kyc_datas/show", kyc_data:, state: "collapsed" %>
 
       <div class="d-flex flex-wrap gap-2 mt-2">
         <% if kyc_data.full_name.present? %>
