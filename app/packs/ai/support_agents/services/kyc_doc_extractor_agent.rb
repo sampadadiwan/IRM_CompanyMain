@@ -238,10 +238,11 @@ class KycDocExtractorAgent < SupportAgentService
     # Store merged results in json_fields for the form UI
     store_extraction_results(investor_kyc, ctx[:extracted_data], xv_results, freshness_results, validation_results, rules)
 
-    # Persist all extracted values in one save. Also save when XV, freshness or validation
-    # results were stored even if no new fields were extracted (e.g. blank_only re-extract).
+    # Persist all extracted values in one save. Also save when XV, freshness, validation,
+    # or stub results were stored even if no new fields were extracted (e.g. blank_only re-extract).
     has_changes = ctx[:results].any? { |r| r[:status] == :extracted } ||
-                  xv_results.present? || freshness_results.present? || validation_results.present?
+                  xv_results.present? || freshness_results.present? || validation_results.present? ||
+                  investor_kyc.json_fields_changed?
     if has_changes
       investor_kyc.bank_change_source = "ai_extraction" if ctx[:results].any? { |r| r[:status] == :extracted }
       investor_kyc.save(validate: false)
@@ -430,7 +431,7 @@ class KycDocExtractorAgent < SupportAgentService
   # @param freshness_results [Hash] from check_freshness, keyed by doc_label
   # @param validation_results [Hash] from validation step, keyed by doc_label
   def store_extraction_results(investor_kyc, extracted_data, xv_results, freshness_results, validation_results = {}, rules = [])
-    return if extracted_data.empty? && validation_results.empty? && xv_results.empty? && freshness_results.empty?
+    return if extracted_data.empty? && validation_results.empty? && xv_results.empty? && freshness_results.empty? && rules.empty?
 
     results = extracted_data.map do |target_field, data|
       entry = {
