@@ -18,6 +18,7 @@ import "chartkick"
 import '@client-side-validations/client-side-validations/src'
 import "@nathanvda/cocoon"
 import "turbo_progress_bar"
+import "custom/submit_feedback"
 import * as bootstrap from "bootstrap"
 
 // Custom Handlers (Modularized)

@@ -19,9 +19,10 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
 
-        <%# data-turbo=false: the answer is the file itself; payout-download closes the popup and reloads the tab (E82) %>
+        <%# data-turbo=false: the answer is the file itself; payout-download closes the popup and reloads the tab (E82).
+            submit_feedback off: the page stays put after a download, so the app-wide Save spinner would not stop %>
         <%= form_with url: capital_distribution_payout_batches_path(distribution), method: :post, id: "payout_download_form",
-                      data: { turbo: false, controller: "payout-download", action: "submit->payout-download#submitted",
+                      data: { turbo: false, submit_feedback: "off", controller: "payout-download", action: "submit->payout-download#submitted",
                               payout_download_frame_value: "payout_batches_frame", payout_download_tab_value: "payout-files-tab" } do %>
           <%= hidden_field_tag :preview_at, Time.current.to_i %>
           <%= hidden_field_tag :preview_count, result.ready.size %>
