@@ -1,4 +1,29 @@
 module AccessRightsHelper
+  # The Grant Access / Edit forms open as a popup when loaded into a list's
+  # "new_access_right" frame (access_rights/_form_shell). A save that fails
+  # validation comes back from the popup's body frame and must stay a popup too.
+  # Anything else (the standalone /new or /edit page) keeps the page card.
+  def access_right_form_in_popup?
+    turbo_frame_request_id.in?(%w[new_access_right new_access_right_body])
+  end
+
+  # Edit (permissions only) is offered on a grant to a specific user — an
+  # employee or fund advisor. ApplicationPolicy reads the permissions only from
+  # such a grant; on a stakeholder / category / tag grant they do nothing, so
+  # editing them there would change nothing.
+  # The policy check is AccessRightPolicy#edit? (-> update? -> the owner's
+  # update?). A list's rows mostly share one owner, so the answer is memoised
+  # per owner rather than re-run for every row.
+  def access_right_editable?(access_right)
+    return false if access_right.user_id.blank? || access_right.deleted_at.present?
+
+    @access_right_editable ||= {}
+    key = [access_right.entity_id, access_right.owner_type, access_right.owner_id]
+    return @access_right_editable[key] if @access_right_editable.key?(key)
+
+    @access_right_editable[key] = policy(access_right).edit?
+  end
+
   def initialize_from_params(access_right_params)
     access_rights = []
     # owner = nil

@@ -185,14 +185,9 @@
     }
   }
 
+  // Scrollbar: the app-wide one (custom/scrollbars.scss)
   #chat-feed {
     scroll-behavior: smooth;
-    &::-webkit-scrollbar { width: 6px; }
-    &::-webkit-scrollbar-track { background: transparent; }
-    &::-webkit-scrollbar-thumb {
-      background-color: #e2e8f0;
-      border-radius: 10px;
-    }
   }
 }
 

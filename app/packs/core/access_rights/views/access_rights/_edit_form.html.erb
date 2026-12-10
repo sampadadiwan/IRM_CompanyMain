@@ -1,0 +1,45 @@
+<%# Edit = change the four permissions of a grant to a specific user (employee
+    or fund advisor) — the only grants whose permissions do anything
+    (AccessRightsHelper#access_right_editable?). Who has access and to what are
+    shown, not editable: changing those is a new grant, not an edit.
+    AccessRightsController#update enforces the same — it reads permissions and
+    ignores every other field, whatever is posted.
+    partial_to_use: the row partial of the list the Edit came from, so the save
+    redraws the row in the same shape (access_rights/update.turbo_stream). %>
+<%= render layout: "access_rights/form_shell", locals: { title: "Edit Access", icon: "ti-edit" } do %>
+  <%# On its own page the form sits in the "new_access_right" frame but saves to
+      the whole page, so update's redirect shows the access right, not an empty frame %>
+  <%= form_with(model: access_right, id: "access_rights_form",
+                data: (access_right_form_in_popup? ? {} : { turbo_frame: "_top" })) do |form| %>
+    <% if access_right.errors.any? %>
+      <div class="alert alert-danger">
+        <h2><%= pluralize(access_right.errors.count, "error") %> prohibited this access_right from being saved:</h2>
+        <ul>
+          <% access_right.errors.each do |error| %>
+            <li><%= error.full_message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <%= hidden_field_tag :partial_to_use, params[:partial_to_use] if params[:partial_to_use].present? %>
+
+    <%# Who | Access to, read-only %>
+    <div class="row">
+      <div class="col-md-6 form-group">
+        <%= label_tag :access_right_who, "Who" %>
+        <%= text_field_tag :access_right_who, access_right.user&.full_name, class: "form-control", disabled: true %>
+      </div>
+      <div class="col-md-6 form-group">
+        <%= label_tag :access_right_owner, "Access to" %>
+        <%= text_field_tag :access_right_owner,
+                           [access_right.owner_type&.underscore&.humanize, access_right.owner&.name].compact.join(": "),
+                           class: "form-control", disabled: true %>
+      </div>
+    </div>
+
+    <%= render "access_rights/permission_toggles", form: form, access_right: access_right %>
+
+    <%= render "access_rights/form_actions", form: form %>
+  <% end %>
+<% end %>

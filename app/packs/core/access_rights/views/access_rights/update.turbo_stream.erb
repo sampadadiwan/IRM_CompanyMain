@@ -1,0 +1,7 @@
+<%# Edit saved (permissions only): redraw the row in the shape of the list it
+    came from (@partial_to_use, see AccessRightsController#update), close the
+    popup, and say so. %>
+<%= turbo_stream.replace(dom_id(@access_right), partial: @partial_to_use, locals: { access_right: @access_right }) %>
+<%= turbo_stream.replace('new_access_right', partial: "access_rights/blank") %>
+<%= turbo_stream.update('user_alert', partial: 'layouts/alerts',
+                        locals: { notice: "Permissions updated for #{@access_right.user&.full_name}." }) %>

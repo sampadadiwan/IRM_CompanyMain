@@ -1,4 +1,87 @@
 module WorkflowTemplatesHelper
+  # Acronyms that `humanize` would lower-case ("Investor kyc", "Kpi report")
+  WORKFLOWABLE_TYPE_ACRONYMS = /\b(kyc|kpi)\b/i
+
+  # Readable name for a workflowable type: "CapitalCall" -> "Capital call", "InvestorKyc" -> "Investor KYC".
+  # Used wherever a record type is shown to a user, instead of the class name ("Capitalcall").
+  def workflowable_type_label(type)
+    return "" if type.blank?
+
+    type.to_s.underscore.humanize.gsub(WORKFLOWABLE_TYPE_ACRONYMS, &:upcase)
+  end
+
+  # The "Immediate Actions" body for the shared confirm popup (confirm#popup data-msg): an intro bar, then
+  # one tinted card per effect. Same layout as the KYC Request Updates popup (action_summary_modal.scss);
+  # tints must be the stylesheet's: blue / amber / green / purple / red / grey.
+  # cards: [[tint, icon, title, description], ...] — built with tag helpers, so every string is escaped.
+  def workflow_action_summary(cards, action:)
+    intro = tag.div(class: "action-summary__intro") do
+      tag.div("Immediate Actions", class: "fw-bold text-dark") +
+        tag.div(safe_join(["The following will happen when you click ", tag.strong("Proceed"), " to #{action}:"]), class: "text-muted")
+    end
+    items = cards.compact.map do |tint, icon, title, desc|
+      tag.div(class: "action-summary__item action-summary__item--#{tint}") do
+        tag.span(tag.i(class: "ti #{icon}"), class: "action-summary__icon") +
+          tag.div(tag.div(title, class: "action-summary__title") + tag.div(desc, class: "action-summary__desc"))
+      end
+    end
+    intro + tag.div(safe_join(items), class: "action-summary__list")
+  end
+
+  # Remind / Resend email: what WorkflowInstancesController#send_reminder does
+  def workflow_remind_summary(instance)
+    step = instance.current_step_data&.dig(:name) || "the current step"
+    workflow_action_summary([
+                              ["blue", "ti-mail-forward", "Approvers who haven't answered are emailed",
+                               "Each approver on \"#{step}\" who hasn't responded yet gets a reminder"],
+                              ["grey", "ti-history", "Logged", "Each reminder is recorded in the workflow's history"]
+                            ], action: "send the reminder")
+  end
+
+  # Reset: what WorkflowInstanceReset does (plus the re-check WorkflowInstancesController#reset runs on a journey)
+  def workflow_reset_summary(instance)
+    first_step = instance.snapshot_steps.first || {}
+    first = first_step[:name] || "step 1"
+    workflow_action_summary([
+                              ["amber", "ti-rotate", "Back to the first step", "The workflow restarts at \"#{first}\""],
+                              ["red", "ti-message-x", "Answers cleared", "Every response so far is archived — approvers answer again"],
+                              # WorkflowStepActorNotifier emails the first step's actors; a journey whose first
+                              # step is an automatic check has none, so promising an email there would be wrong
+                              (["blue", "ti-mail", "First-step approvers emailed", "They are asked to respond again"] if Array(first_step[:actor_ids]).any?),
+                              (if instance.evaluated
+                                 ["green", "ti-refresh", "Journey re-checked",
+                                  "The record's data then decides which step it is really on"]
+                               end)
+                            ], action: "reset")
+  end
+
+  # Archive: what WorkflowArchiver does (status archived; nothing is deleted)
+  def workflow_archive_summary(instance)
+    record = instance.workflowable.respond_to?(:workflow_display_name) ? instance.workflowable.workflow_display_name : "the record"
+    workflow_action_summary([
+                              ["grey", "ti-player-stop", "The workflow stops", "No more steps, reminders or sign-offs"],
+                              ["amber", "ti-eye-off", "Off the record's page", "Its step bar no longer shows on #{record}"],
+                              ["green", "ti-history", "History kept", "Responses and the audit trail stay on this page"]
+                            ], action: "archive")
+  end
+
+  # What a workflow run is on, in words, for the instances list's "Current task" column:
+  #   active   -> the current step's name ("Collect payments"), falling back to "Step 3"
+  #   complete -> "All done"
+  #   rejected -> "Stopped at <step>"
+  #   archived -> "—"
+  # The bare step number told nobody anything, and read oddly next to "Complete" ("Complete · Step 1").
+  def workflow_instance_task_label(instance)
+    # The current step's name from the run's frozen snapshot, not the (possibly edited) template
+    name = instance.current_step_data&.dig(:name).presence || "Step #{instance.current_step_position}"
+    case instance.status
+    when "active" then name
+    when "complete" then "All done"
+    when "rejected" then "Stopped at #{name}"
+    else "—"
+    end
+  end
+
   # [label, id] for the actor / owner selects in template and step forms: staff of the current
   # entity — employees plus Fund Advisors, wherever they are switched (H7; EntityStaff). Memoised per
   # request, since a template form renders one select per step.

@@ -2,11 +2,7 @@
     The filter bar (assignee, stakeholder, touch point, tag, category, due date)
     is tasks/_filter_bar, shared with the list view; drag & drop is handled by
     task_board_controller.js hitting PATCH update_status. %>
-<%# The frame events are listened for here rather than on the frame itself: they
-    bubble, this element is never replaced, and turbo:frame-load alone would only
-    fire for the first card opened (subsequent ones re-render the same frame). %>
-<div data-controller="task-board"
-     data-action="turbo:frame-render->task-board#scrollToForm turbo:frame-load->task-board#scrollToForm">
+<div data-controller="task-board">
   <%# task_header matches the list's header class: it is what the Cucumber
       helper scopes "Actions" to (features/support/task_header_helpers.rb), and
       both headers now carry the same buttons. %>
@@ -80,11 +76,10 @@
     </div>
   <% end %>
 
-  <%# Inline edit target: clicking a card loads its form here (the same
-      "new_task" frame the list views use), and the board scrolls to it. Empty
-      until a card is clicked, and emptied again by update.turbo_stream.
-      The scroll is wired on the board root below, not here — this element is
-      replaced wholesale after a save. %>
+  <%# Edit target: clicking a card loads its form here (the same "new_task"
+      frame the list views use), where it opens as a popup (layouts/_frame_popup)
+      — so there is nothing to scroll to. Empty until a card is clicked, and
+      emptied again by update.turbo_stream, which closes the popup. %>
   <%= turbo_frame_tag "new_task" %>
 
   <div class="row task-board">

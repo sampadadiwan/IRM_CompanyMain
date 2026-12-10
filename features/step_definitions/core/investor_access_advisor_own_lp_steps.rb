@@ -81,7 +81,7 @@ When('I add {string} from the Users form of the {string} stakeholder') do |email
   fill_in 'investor_access_email', with: user.email
   fill_in 'investor_access_first_name', with: user.first_name
   fill_in 'investor_access_last_name', with: user.last_name
-  check 'investor_access_approved'
+  toggle_on('investor_access_approved') # iOS toggle: the real checkbox is hidden
   click_on "Save"
 end
 

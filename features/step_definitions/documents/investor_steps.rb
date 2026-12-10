@@ -215,6 +215,16 @@ Then('the {string} is successfully generated') do |name|
     /Documentation generation started|Document generation has started|documents? generated/i,
     wait: 20
   )
+  # The default name, unless the template sets its own name pattern (checked by its own step)
+  template = Document.templates.find_by(name:)
+  if template&.json_fields&.dig(GeneratedDocumentName::PATTERN_FIELD).blank?
+    expected_name = if name.include?("Investor Statement")
+                      "#{name} #{@start_date.strftime('%d %B,%Y')} to #{@end_date.strftime('%d %B,%Y')} - #{@capital_commitment}"
+                    else
+                      "#{name} - #{@capital_commitment}"
+                    end
+  end
+  generated_doc = nil
   # current_url is racy here: the completion banner is delivered live over
   # ActionCable and can land on this (pre-redirect) form page before the
   # controller's redirect actually navigates the browser, so current_url can
@@ -234,6 +244,11 @@ Then('the {string} is successfully generated') do |name|
       visit(capital_commitment_path(@capital_commitment))
       page.execute_script('window.scrollTo(0, document.body.scrollHeight);')
       expect(page).to have_content("Generated", wait: 1)
+      # The "started" flash above arrives over ActionCable when the job begins, and the inline job keeps running
+      # in Puma after the visit leaves the form. A step that generates again (a different period) already sees
+      # "Generated" from the earlier document, so wait for THIS document, not for any generated one.
+      generated_doc = Document.where(owner_tag: "Generated").last
+      expect(generated_doc&.name).to eq(expected_name) if expected_name
     end
   rescue RSpec::Expectations::ExpectationNotMetError => e
     # Diagnostic-only: after 40s of genuine retries the doc still isn't showing.
@@ -244,16 +259,6 @@ Then('the {string} is successfully generated') do |name|
          "#{UserAlert.where(entity_id: @capital_commitment.entity_id).order(created_at: :desc).limit(5).pluck(:level, :message, :created_at).inspect}"
     puts "DEBUG [doc gen]: last mail delivered = #{ActionMailer::Base.deliveries.last&.subject.inspect}"
     raise e
-  end
-  generated_doc = Document.where(owner_tag: "Generated").last
-  # The default name, unless the template sets its own name pattern (checked by its own step)
-  template = Document.templates.find_by(name:)
-  unless template&.json_fields&.dig(GeneratedDocumentName::PATTERN_FIELD).present?
-    expect(generated_doc.name).to eq(if name.include?("Investor Statement")
-      "#{name} #{@start_date.strftime('%d %B,%Y')} to #{@end_date.strftime('%d %B,%Y')} - #{@capital_commitment}"
-    else
-      "#{name} - #{@capital_commitment}"
-    end)
   end
   expect(generated_doc.name.include?(name)).to eq(true)
   expect(generated_doc.name.include?(@capital_commitment.investor_kyc.full_name)).to eq(true)

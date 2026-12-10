@@ -1,0 +1,27 @@
+// Forms opened as a popup from a page's frame (layouts/_frame_popup.html.erb,
+// frame_popup_controller.js). Page forms space their fields generously
+// (minimalist_theme's .form-group margin-bottom: 28px, scaffolds' `form
+// .form-group` 15px top margin); inside a popup that rhythm made a short form
+// taller than the screen. Tighter spacing here keeps Save in view.
+//
+// Scoped to .modal.frame-popup on purpose: when the controller renders the form
+// inline instead (inside a side panel) it strips the modal classes, and the
+// form falls back to the normal page spacing like every other inline form.
+.modal.frame-popup {
+  // No top margin: the first field also sat 15px below the popup header, on
+  // top of the body's own padding
+  .modal-body form .form-group {
+    margin: 0 0 14px;
+  }
+
+  label {
+    margin-bottom: 4px;
+  }
+
+  // Details / Response: a few lines tall to start, growing as you type
+  trix-editor {
+    min-height: 4.5em;
+  }
+}
+
+// The popup body's slim scrollbar is the app-wide one: custom/scrollbars.scss.

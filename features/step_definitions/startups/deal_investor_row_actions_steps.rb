@@ -207,10 +207,12 @@ When('I fill in the task details with {string} and save') do |details|
 end
 
 # The task form has no frame-clear "Cancel" like the note form does — its dismiss
-# control is the "Close" link, which drops the form card (access_controller#close).
+# control is the "Close" button. In the side panel the form stays inline rather
+# than opening as a popup (frame_popup_controller.js: a popup inside an
+# offcanvas would sit under the backdrop), and Close drops it from the frame.
 When('I cancel the task form') do
   within(SIDEPANEL) do
-    find("#new_task a", text: "Close", wait: 10).click
+    find("#new_task button", exact_text: "Close", wait: 10).click
   end
 end
 

@@ -50,19 +50,22 @@
       <div class="d-flex align-items-center gap-2 flex-wrap" data-controller="mobile-actions">
         <%= button_to send_reminder_workflow_instance_path(@instance), method: :post,
               form_class: "d-inline",
-              data: { confirm: "Send reminder to all pending actors?", turbo: false },
+              data: { action: "click->confirm#popup", method: "post", title: "Send a reminder?",
+                      msg: workflow_remind_summary(@instance) },
               class: "btn btn-sm btn-outline-info d-flex align-items-center gap-1" do %>
           <i class="ti ti-bell"></i> Remind
         <% end %>
         <%= button_to reset_workflow_instance_path(@instance), method: :post,
               form_class: "d-inline",
-              data: { confirm: "Reset to step 1? Current responses will be archived.", turbo: false },
+              data: { action: "click->confirm#popup", method: "post", title: "Reset this workflow?",
+                      msg: workflow_reset_summary(@instance) },
               class: "btn btn-sm btn-outline-warning d-flex align-items-center gap-1" do %>
           <i class="ti ti-rotate"></i> Reset
         <% end %>
         <%= button_to archive_workflow_instance_path(@instance), method: :post,
               form_class: "d-inline",
-              data: { confirm: "Archive this workflow?", turbo: false },
+              data: { action: "click->confirm#popup", method: "post", title: "Archive this workflow?",
+                      msg: workflow_archive_summary(@instance) },
               class: "btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" do %>
           <i class="ti ti-archive"></i> Archive
         <% end %>
@@ -79,6 +82,23 @@
     </span>
   </div>
   <div class="card-body">
+    <%# Journey steps still to come that nobody is reminded about. Said once here, rather than in red on
+        every step: it is one setup gap on the template, not a problem with each step. %>
+    <% unowned = @instance.instance_active? ? @step_presenters.select { |s| s.evaluated? && s.owner_user.nil? && !s.done? && !s.skipped? } : [] %>
+    <% if unowned.any? %>
+      <div class="d-flex align-items-center gap-2 text-danger small mb-3" id="journey_no_owner_note">
+        <i class="ti ti-user-off" aria-hidden="true"></i>
+        <span>
+          Nobody is reminded about <%= unowned.one? ? "\"#{unowned.first.name}\"" : "#{unowned.size} remaining steps" %>
+          — set an owner on the journey template.
+        </span>
+        <% if policy(@instance.workflow_template).edit? %>
+          <%= link_to workflow_template_path(@instance.workflow_template), class: "btn btn-sm btn-outline-danger ms-auto" do %>
+            <i class="ti ti-settings" aria-hidden="true"></i> Open template
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
     <%= render "workflow_templates/flow_diagram",
           steps: @step_presenters,
           workflow_template: nil,

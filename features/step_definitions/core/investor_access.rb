@@ -23,16 +23,9 @@ Given('I fill the investor access form with {string}') do |args|
   fill_in 'investor_access_first_name', with: @temp_ia.first_name if @temp_ia.first_name.present?
   fill_in 'investor_access_last_name', with: @temp_ia.last_name if @temp_ia.last_name.present?
   fill_in 'investor_access_phone', with: @temp_ia.phone if @temp_ia.phone.present?
-  if @temp_ia.approved
-    check 'investor_access_approved'
-  else
-    uncheck 'investor_access_approved'
-  end
-  if @temp_ia.email_enabled
-    check 'investor_access_email_enabled'
-  else
-    uncheck 'investor_access_email_enabled'
-  end
+  # iOS toggles (the user form's toggle-row): the real checkbox is hidden under the slider
+  set_toggle('investor_access_approved', @temp_ia.approved)
+  set_toggle('investor_access_email_enabled', @temp_ia.email_enabled)
   fill_in 'investor_access_cc', with: @temp_ia.cc if @temp_ia.cc.present?
 end
 

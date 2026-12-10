@@ -1,6 +1,11 @@
 class AccessRightsController < ApplicationController
   include AccessRightsHelper
 
+  # The row partials an access-rights list renders (the generic table row, or a
+  # deal's). Edit's save redraws the row with the one its list uses; anything
+  # else posted falls back to the generic row rather than naming a partial path.
+  ROW_PARTIALS = %w[access_right deals/access_rights_row].freeze
+
   before_action :set_access_right, only: %w[show update destroy edit]
 
   # GET /access_rights or /access_rights.json
@@ -87,11 +92,34 @@ class AccessRightsController < ApplicationController
   end
 
   # PATCH/PUT /access_rights/1 or /access_rights/1.json
+  #
+  # Edit changes the permissions (create / read / update / destroy) and nothing
+  # else. Who has access and to what — owner, user, stakeholder, category, tags —
+  # stay as granted: changing those is a new grant. So only permissions are read
+  # here, whatever else is posted; before, update took every access_right param,
+  # and a hand-made request could re-point a grant at another owner or user
+  # after authorize had checked the old one.
   def update
     authorize @access_right
 
+    # Only the four known flags; the form's blank entry (sent so "all off" is a
+    # real answer) and anything unknown are dropped
+    @access_right.permissions = permitted_permissions
+
     respond_to do |format|
-      if @access_right.update(access_right_params)
+      if @access_right.save
+        # From the list's Edit popup (its body frame, AccessRightsHelper#
+        # access_right_form_in_popup?): redraw the row in place and close the popup.
+        # The standalone /edit page has no row to patch: it redirects (its form
+        # targets _top, see access_rights/_edit_form).
+        format.turbo_stream do
+          if access_right_form_in_popup?
+            @partial_to_use = row_partial_param
+            render :update
+          else
+            redirect_to access_right_url(@access_right), notice: "Access right was successfully updated."
+          end
+        end
         format.html { redirect_to access_right_url(@access_right), notice: "Access right was successfully updated." }
         format.json { render :show, status: :ok, location: @access_right }
       else
@@ -132,6 +160,17 @@ class AccessRightsController < ApplicationController
                     else
                       { 'Access Rights': access_rights_path, @access_right.owner_type => nil }
                     end
+  end
+
+  # The permission flags posted by the Edit form, limited to the ones AccessRight
+  # defines (flag :permissions) — strings like "read", blanks dropped
+  def permitted_permissions
+    known = AccessRight.permissions.pairs.values.map(&:to_s)
+    Array(params.dig(:access_right, :permissions)).map(&:to_s) & known
+  end
+
+  def row_partial_param
+    params[:partial_to_use].presence_in(ROW_PARTIALS) || "access_right"
   end
 
   # Only allow a list of trusted parameters through.

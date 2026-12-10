@@ -1,0 +1,36 @@
+<%# The four permissions (AccessRight `flag :permissions`) as the user form's iOS
+    toggles (toggle-row + ios-toggle, custom/scaffolds.scss), two to a line.
+    Used by every Grant Access form and by Edit.
+
+    #permissions_form_group: access_controller.js shows it for Employee / Fund
+    Advisor grants and hides it for stakeholder grants, where the permissions do
+    nothing (ApplicationPolicy reads them only from a grant to a specific user).
+
+    The blank hidden value makes "all four off" a real answer: without it an
+    edit that switches everything off would post no permissions at all and
+    change nothing. active_flag ignores the blank.
+    Locals: form, access_right %>
+<%# A new grant opens with Read on (the usual grant). Only when the form is first
+    shown: a failed save (POST, 422) and Edit show what was actually chosen. %>
+<% default_read = !access_right.persisted? && request.get? && access_right.permissions.to_a.empty? %>
+<% thing =access_right.owner_type.present? ? access_right.owner_type.underscore.humanize.downcase : "record" %>
+<% help = { create: "Can add records under this #{thing}.",
+            read: "Can view this #{thing}.",
+            update: "Can edit this #{thing}.",
+            destroy: "Can delete this #{thing}." } %>
+<div id="permissions_form_group" class="compact-fields-grid">
+  <%= hidden_field_tag "access_right[permissions][]", "", id: nil %>
+  <% AccessRight.permissions.pairs.each do |label, key| %>
+    <div class="toggle-row">
+      <div>
+        <%= label_tag "permissions_#{key}", label == "Destroy" ? "Delete" : label, class: "toggle-row-label" %>
+        <small class="form-text text-muted d-block"><%= help[key] %></small>
+      </div>
+      <label class="ios-toggle">
+        <%= check_box_tag "access_right[permissions][]", key, access_right.permissions.set?(key) || (default_read && key == :read),
+                          id: "permissions_#{key}", class: "ios-toggle-input" %>
+        <span class="ios-toggle-slider"></span>
+      </label>
+    </div>
+  <% end %>
+</div>
