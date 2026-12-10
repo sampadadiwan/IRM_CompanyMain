@@ -49,7 +49,7 @@ export default class extends Controller {
     const d = this.detailsValue
     const tip = document.createElement("div")
     tip.className = "card shadow-sm border position-absolute"
-    tip.style.cssText = "z-index:1050; width:240px; max-width:90vw; font-size:0.6rem; overflow:hidden;"
+    tip.style.cssText = "z-index:1050; width:360px; max-width:90vw; font-size:0.6rem; overflow:hidden;"
 
     const body = document.createElement("div")
     body.className = "card-body p-1"
@@ -70,10 +70,19 @@ export default class extends Controller {
       this._row(tbody, "Valid", "✅ Valid")
     }
 
-    if (d.cross_verify_doc) {
+    if (d.cross_verifications && d.cross_verifications.length > 0) {
+      // Multi-document cross-verification: show each XV result separately
+      d.cross_verifications.forEach((xv) => {
+        const xvStatus = xv.status === "mismatch" ? "⛔ Mismatch" : xv.status === "partial_match" ? "⚠️ Partial Match" : xv.status === "verified" ? "✅ Verified" : "—"
+        this._row(tbody, `XV: ${xv.doc}`, `${xv.value || "—"} (${xvStatus})`)
+        if (xv.reason) this._row(tbody, "Reason", xv.reason)
+      })
+    } else if (d.cross_verify_doc) {
       this._row(tbody, "XV Doc", d.cross_verify_doc)
       this._row(tbody, "XV Value", d.cross_verify_value || "—")
-      this._row(tbody, "Status", d.status === "mismatch" ? "⛔ Mismatch" : "✅ Verified")
+      const xvStatus = d.status === "mismatch" ? "⛔ Mismatch" : d.status === "partial_match" ? "⚠️ Partial Match" : "✅ Verified"
+      this._row(tbody, "Status", xvStatus)
+      if (d.match_reason) this._row(tbody, "Reason", d.match_reason)
     }
 
     if (d.freshness_status) {
@@ -125,7 +134,7 @@ export default class extends Controller {
     td1.textContent = label
 
     const td2 = document.createElement("td")
-    td2.style.cssText = "white-space:normal; word-wrap:break-word; padding:2px 4px; max-width:180px;"
+    td2.style.cssText = "white-space:normal; word-wrap:break-word; padding:2px 4px; max-width:260px;"
     td2.textContent = value || "—"
 
     tr.appendChild(td1)

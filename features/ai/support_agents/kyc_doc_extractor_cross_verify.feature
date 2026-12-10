@@ -79,6 +79,34 @@ Feature: KYC Doc Extractor Cross-Document Verification
     Then the extraction results should contain only results from the latest run
     And the extraction results for "PAN" should have primary_value "NEWPAN999X"
 
+  # ── H4: Partial match — values substantially same but with minor differences ─
+  Scenario: Partially matching values produce partial_match status with reason
+    Given the extractor has a rule for "Address Proof" extracting "address" with cross-verify against "CML"
+    And the KYC has an uploaded document labeled "Address Proof"
+    And the KYC has an uploaded document labeled "CML"
+    And the LLM will extract "123 MG Road, Mumbai 400001" for "address" from "Address Proof"
+    And the LLM will extract "123 MG Road, Mumbai" for "address" from "CML"
+    And the LLM comparison will return "partial_match" with reason "address matches but pincode missing from CML"
+    When I run the KYC doc extractor agent
+    Then the extraction results for "address" should have status "partial_match"
+    And the extraction results for "address" should have match_reason "address matches but pincode missing from CML"
+
+  # ── H5: Multi-document cross-verify — worst-of status wins ─────────────
+  Scenario: Same field cross-verified against two documents uses worst-of status
+    Given the extractor has a rule for "PAN Card" extracting "PAN" with cross-verify against "CML"
+    And the extractor has a rule for "PAN Card" extracting "PAN" with cross-verify against "AI Certificate"
+    And the KYC has an uploaded document labeled "PAN Card"
+    And the KYC has an uploaded document labeled "CML"
+    And the KYC has an uploaded document labeled "AI Certificate"
+    And the LLM will extract "ABCDE1234F" for "PAN" from "PAN Card"
+    And the LLM will extract "ABCDE1234F" for "PAN" from "CML"
+    And the LLM will extract "XYZAB5678G" for "PAN" from "AI Certificate"
+    When I run the KYC doc extractor agent
+    Then the extraction results for "PAN" should have status "mismatch"
+    And the extraction results for "PAN" should have cross_verifications with 2 entries
+    And the extraction results for "PAN" cross_verifications should include "CML" with status "verified"
+    And the extraction results for "PAN" cross_verifications should include "AI Certificate" with status "mismatch"
+
   # ── E4: Rule without cross-verify → "extracted" status ─────────────────
   Scenario: Extraction rule with no cross-verify config produces extracted status
     Given the extractor has a rule for "PAN Card" extracting "PAN" without cross-verify

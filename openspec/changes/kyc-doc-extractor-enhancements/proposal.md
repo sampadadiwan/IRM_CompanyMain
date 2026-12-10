@@ -58,7 +58,7 @@ flowchart TD
 
 **Field Indicator** in detail:
 - Appears inline next to each form field on the KYC edit page, only after extraction has run
-- Three states: Verified (green), Warning (amber), Mismatch (red)
+- Four states: Verified (green), Partial Match (amber), Warning (amber), Mismatch (red)
 - Clicking the indicator shows a tooltip with details (source document, extracted value, comparison result)
 - Does NOT block form submission — indicators are advisory. The RM can override any value.
 
@@ -519,6 +519,7 @@ The RM uploads a PAN Card showing "ABCDE1234F" and a CML showing "XYZAB5678G" fo
 | Extraction runs, no cross-verify rules configured | Fields pre-filled, 🟢 indicator on each extracted field (single-source verified) |
 | Cross-verify rule configured, both docs uploaded, values match | 🟢 Verified indicator with tooltip showing both sources |
 | Cross-verify rule configured, both docs uploaded, values differ | 🔴 Mismatch indicator with tooltip showing both values |
+| Cross-verify rule configured, values partially match (e.g. address without pincode) | 🟡 Partial Match indicator with LLM-generated reason explaining the difference |
 | Cross-verify rule configured, cross-verify doc not uploaded | Field extracted from primary doc, no cross-verify indicator (just 🟢 from primary) |
 | Freshness rule configured, document within age limit | No freshness warning on fields from that document |
 | Freshness rule configured, document exceeds age limit | 🟡 Warning indicator on all fields from that document, with age details in tooltip |

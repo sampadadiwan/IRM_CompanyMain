@@ -70,7 +70,8 @@
               extracted_fields = er.select { |r| r["target_field"].present? }
               total       = extracted_fields.size
               invalid_docs = er.select { |r| r["document_valid"] == false }.map { |r| r["primary_doc"] }.uniq
-              mismatches  = extracted_fields.select { |r| r["status"] == "mismatch" }
+              mismatches      = extracted_fields.select { |r| r["status"] == "mismatch" }
+              partial_matches = extracted_fields.select { |r| r["status"] == "partial_match" }
               stale_docs  = er.select { |r| r["freshness_status"] == "stale" }.uniq { |r| r["primary_doc"] }
               verified    = extracted_fields.select { |r| r["status"] == "verified" }
               extracted_only = extracted_fields.select { |r| r["status"] == "extracted" }
@@ -96,6 +97,12 @@
               <% if mismatches.any? %>
                 <li class="nav-item" role="presentation">
                   <button class="nav-link badge bg-danger border-0 p-2 <%= 'active' if er_first_tab %>" id="er-mismatch-tab" data-bs-toggle="tab" data-bs-target="#er-mismatch-pane" type="button" role="tab" style="font-size:0.8rem;"><i class="ti ti-alert-circle me-1"></i><%= mismatches.size %> Mismatch<%= mismatches.size == 1 ? "" : "es" %></button>
+                </li>
+                <% er_first_tab = false %>
+              <% end %>
+              <% if partial_matches.any? %>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link badge bg-warning text-dark border-0 p-2 <%= 'active' if er_first_tab %>" id="er-partial-tab" data-bs-toggle="tab" data-bs-target="#er-partial-pane" type="button" role="tab" style="font-size:0.8rem;"><i class="ti ti-alert-triangle me-1"></i><%= partial_matches.size %> Partial Match<%= partial_matches.size == 1 ? "" : "es" %></button>
                 </li>
                 <% er_first_tab = false %>
               <% end %>
@@ -147,14 +154,69 @@
                     </div>
                     <div class="card-body py-2">
                       <table class="table table-sm table-borderless mb-0 small">
-                        <thead><tr><th>Field</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
+                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Cross-verify Value</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
                         <tbody>
                           <% mismatches.each do |entry| %>
-                            <tr>
-                              <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
-                              <td><%= entry["primary_doc"] %></td>
-                              <td><%= entry["cross_verify_doc"] %></td>
-                            </tr>
+                            <% xvs = entry["cross_verifications"]&.select { |x| x["status"] == "mismatch" } %>
+                            <% if xvs&.any? %>
+                              <% xvs.each do |xv| %>
+                                <tr>
+                                  <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
+                                  <td><%= entry["primary_value"] %></td>
+                                  <td><%= xv["value"] %></td>
+                                  <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                  <td class="text-muted"><%= xv["doc"] %></td>
+                                </tr>
+                              <% end %>
+                            <% else %>
+                              <tr>
+                                <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
+                                <td><%= entry["primary_value"] %></td>
+                                <td><%= entry["cross_verify_value"] %></td>
+                                <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                <td class="text-muted"><%= entry["cross_verify_doc"] %></td>
+                              </tr>
+                            <% end %>
+                          <% end %>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              <% end %>
+
+              <% if partial_matches.any? %>
+                <div class="tab-pane fade <%= 'show active' if er_first_pane %>" id="er-partial-pane" role="tabpanel">
+                <% er_first_pane = false %>
+                  <div class="card border-warning mb-3">
+                    <div class="card-header bg-warning bg-opacity-10 py-2">
+                      <strong class="text-warning small"><i class="ti ti-alert-triangle me-1"></i>Partial Matches</strong>
+                    </div>
+                    <div class="card-body py-2">
+                      <table class="table table-sm table-borderless mb-0 small">
+                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Cross-verify Value</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
+                        <tbody>
+                          <% partial_matches.each do |entry| %>
+                            <% xvs = entry["cross_verifications"]&.select { |x| x["status"] == "partial_match" } %>
+                            <% if xvs&.any? %>
+                              <% xvs.each do |xv| %>
+                                <tr>
+                                  <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
+                                  <td><%= entry["primary_value"] %></td>
+                                  <td><%= xv["value"] %></td>
+                                  <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                  <td class="text-muted"><%= xv["doc"] %></td>
+                                </tr>
+                              <% end %>
+                            <% else %>
+                              <tr>
+                                <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
+                                <td><%= entry["primary_value"] %></td>
+                                <td><%= entry["cross_verify_value"] %></td>
+                                <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                <td class="text-muted"><%= entry["cross_verify_doc"] %></td>
+                              </tr>
+                            <% end %>
                           <% end %>
                         </tbody>
                       </table>
@@ -188,13 +250,15 @@
                     </div>
                     <div class="card-body py-2">
                       <table class="table table-sm table-borderless mb-0 small">
-                        <thead><tr><th>Field</th><th>Value</th><th>Source</th></tr></thead>
+                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Source Doc</th><th>Verified Against</th></tr></thead>
                         <tbody>
                           <% verified.each do |entry| %>
+                            <% xv_docs = entry["cross_verifications"]&.select { |x| x["status"] == "verified" }&.map { |x| x["doc"] } %>
                             <tr>
                               <td><%= entry["target_field"].to_s.humanize.titleize %></td>
                               <td><%= entry["primary_value"] %></td>
-                              <td><%= entry["primary_doc"] %> + <%= entry["cross_verify_doc"] %></td>
+                              <td class="text-muted"><%= entry["primary_doc"] %></td>
+                              <td class="text-muted"><%= xv_docs&.any? ? xv_docs.join(", ") : entry["cross_verify_doc"] %></td>
                             </tr>
                           <% end %>
                         </tbody>

@@ -676,7 +676,10 @@ class InvestorKycsController < ApplicationController
     # re-saving an already-submitted KYC does not re-notify.
     submitted = status_attrs[:submission_status] == "completed" && !was_already_completed
 
+    # Preserve extraction_results before assign_attributes overwrites json_fields via properties alias
+    saved_extraction_results = @investor_kyc.json_fields&.dig("extraction_results")
     @investor_kyc.assign_attributes(investor_kyc_params.merge(status_attrs))
+    @investor_kyc.json_fields["extraction_results"] = saved_extraction_results if saved_extraction_results.present?
     # M14 card ①, D5 — the maker of a bank change: the signed-in user, or the investor behind a magic link (who has
     # no current_user); "api" for a bearer-token / JSON call, else "screen"
     tag_bank_change(@investor_kyc, actor: acting_user)

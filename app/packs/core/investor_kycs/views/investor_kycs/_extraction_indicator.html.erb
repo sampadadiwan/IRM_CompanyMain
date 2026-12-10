@@ -12,10 +12,13 @@
     has_invalid  = result["document_valid"] == false
     has_mismatch = result["status"] == "mismatch"
     has_stale    = result["freshness_status"] == "stale"
+    has_partial  = result["status"] == "partial_match"
     badge_class  = if has_invalid
                      "bg-danger"
                    elsif has_mismatch
                      "bg-danger"
+                   elsif has_partial
+                     "bg-warning text-dark"
                    elsif has_stale
                      "bg-warning text-dark"
                    elsif result["status"] == "verified"
@@ -29,6 +32,8 @@
                      "Invalid Doc"
                    elsif has_mismatch
                      "Mismatch"
+                   elsif has_partial
+                     "Partial Match"
                    elsif has_stale
                      "Stale Doc"
                    elsif result["status"] == "verified"

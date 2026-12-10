@@ -151,6 +151,21 @@ class KycDocExtractorAgent < SupportAgentService
         end
       end
 
+      # When all extraction rules are skipped (blank_only mode) but validation is enabled,
+      # still validate the document so a replaced wrong document is caught on re-extract.
+      if extractable_rules.empty? && validate_documents
+        begin
+          val_result = extract_json_from_document(llm, doc, {}, validate: true, doc_label: doc_label)
+          doc_valid = val_result.delete("document_valid")
+          doc_note  = val_result.delete("validation_note").to_s.presence
+          doc_valid = true if doc_valid.nil?
+          validation_results[doc_label] = { document_valid: doc_valid, validation_note: doc_note }
+          Rails.logger.info("[KycDocExtractorAgent] Validation #{doc_label}: valid=#{doc_valid}, note=#{doc_note.inspect}")
+        rescue StandardError => e
+          Rails.logger.warn("[KycDocExtractorAgent] Validation error for '#{doc_label}': #{e.message}")
+        end
+      end
+
       next if extractable_rules.empty?
 
       field_map = extractable_rules.each_with_object({}) do |rule, h|
@@ -221,12 +236,12 @@ class KycDocExtractorAgent < SupportAgentService
     freshness_results = check_freshness(ctx, investor_kyc, rules, llm)
 
     # Store merged results in json_fields for the form UI
-    store_extraction_results(investor_kyc, ctx[:extracted_data], xv_results, freshness_results, validation_results)
+    store_extraction_results(investor_kyc, ctx[:extracted_data], xv_results, freshness_results, validation_results, rules)
 
-    # Persist all extracted values in one save. Also save when freshness or validation
-    # results were stored even if no new fields were extracted (e.g. freshness-only rules).
+    # Persist all extracted values in one save. Also save when XV, freshness or validation
+    # results were stored even if no new fields were extracted (e.g. blank_only re-extract).
     has_changes = ctx[:results].any? { |r| r[:status] == :extracted } ||
-                  freshness_results.present? || validation_results.present?
+                  xv_results.present? || freshness_results.present? || validation_results.present?
     if has_changes
       investor_kyc.bank_change_source = "ai_extraction" if ctx[:results].any? { |r| r[:status] == :extracted }
       investor_kyc.save(validate: false)
@@ -244,18 +259,21 @@ class KycDocExtractorAgent < SupportAgentService
 
   # Cross-verifies extracted field values by extracting the same field from a
   # second document and comparing the two values. Groups rules by cross_verify_doc
-  # to minimise LLM calls.
+  # to minimise LLM calls. When the same field is cross-verified against multiple
+  # documents, all results are collected and the worst-of status is used
+  # (mismatch > partial_match > verified).
   #
   # @param ctx [Hash] execution context with :extracted_data
   # @param investor_kyc [InvestorKyc] the target KYC record
   # @param rules [Array<Hash>] all extraction rules for this form type
   # @param llm [RubyLLM::Chat] language model instance
-  # @return [Hash] { target_field => { status:, cross_verify_value:, cross_verify_doc: } }
+  # @return [Hash] { target_field => { status:, cross_verify_doc:, cross_verify_value:, cross_verifications: [...] } }
   def cross_verify_fields(ctx, investor_kyc, rules, llm)
     xv_rules = rules.select { |r| r["cross_verify_doc"].to_s.strip.present? }
     return {} if xv_rules.empty?
 
-    results = {}
+    # Collect per-field XV results from all documents before merging
+    per_field_xvs = Hash.new { |h, k| h[k] = [] }
     xv_by_doc = xv_rules.group_by { |r| r["cross_verify_doc"].to_s.strip }
 
     xv_by_doc.each do |xv_doc_label, doc_rules|
@@ -264,7 +282,7 @@ class KycDocExtractorAgent < SupportAgentService
       if xv_doc&.file.blank?
         doc_rules.each do |rule|
           tf = rule["target_field"].to_s.strip
-          results[tf] = { status: "extracted", cross_verify_doc: xv_doc_label, cross_verify_value: nil }
+          per_field_xvs[tf] << { status: "extracted", doc: xv_doc_label, value: nil, reason: nil }
           ctx[:results] << { status: :xv_skipped, field: tf, message: "Cross-verify document '#{xv_doc_label}' not uploaded." }
         end
         next
@@ -283,26 +301,45 @@ class KycDocExtractorAgent < SupportAgentService
         doc_rules.each do |rule|
           tf = rule["target_field"].to_s.strip
           xv_value = xv_extracted[tf].to_s.strip
-          # Use freshly-extracted value when available; fall back to the existing KYC field value
-          # for fields skipped this run (blank_only mode already has a value from a prior extraction).
           primary_value = ctx[:extracted_data].dig(tf, :value).to_s.strip
           primary_value = read_field(investor_kyc, tf).to_s.strip if primary_value.blank?
 
-          match = normalize_for_comparison(primary_value) == normalize_for_comparison(xv_value)
-          status = match ? "verified" : "mismatch"
+          if normalize_for_comparison(primary_value) == normalize_for_comparison(xv_value)
+            status = "verified"
+            match_reason = nil
+          else
+            comparison = llm_compare_values(llm, tf, primary_value, xv_value)
+            status = comparison[:match_status]
+            match_reason = comparison[:reason]
+          end
 
-          results[tf] = { status: status, cross_verify_doc: xv_doc_label, cross_verify_value: xv_value }
-          ctx[:results] << { status: status.to_sym, field: tf, cross_verify_doc: xv_doc_label, cross_verify_value: xv_value }
-          Rails.logger.info("[KycDocExtractorAgent] XV #{tf}: primary=#{primary_value.inspect}, xv=#{xv_value.inspect} → #{status}")
+          per_field_xvs[tf] << { status: status, doc: xv_doc_label, value: xv_value, reason: match_reason }
+          ctx[:results] << { status: status.to_sym, field: tf, cross_verify_doc: xv_doc_label, cross_verify_value: xv_value, match_reason: match_reason }
+          Rails.logger.info("[KycDocExtractorAgent] XV #{tf}: primary=#{primary_value.inspect}, xv=#{xv_value.inspect} → #{status}#{match_reason ? " (#{match_reason})" : ""}")
         end
       rescue StandardError => e
         doc_rules.each do |rule|
           tf = rule["target_field"].to_s.strip
-          results[tf] = { status: "extracted", cross_verify_doc: xv_doc_label, cross_verify_value: nil }
+          per_field_xvs[tf] << { status: "extracted", doc: xv_doc_label, value: nil, reason: nil }
           ctx[:results] << { status: :xv_error, field: tf, message: "Cross-verify error: #{e.message}" }
         end
         Rails.logger.warn("[KycDocExtractorAgent] XV error for '#{xv_doc_label}': #{e.message}")
       end
+    end
+
+    # Merge per-field results: worst-of status, store all individual XV results
+    status_priority = { "mismatch" => 0, "partial_match" => 1, "verified" => 2, "extracted" => 3 }
+    results = {}
+    per_field_xvs.each do |tf, xvs|
+      worst = xvs.min_by { |x| status_priority[x[:status]] || 99 }
+      cross_verifications = xvs.map { |x| { "doc" => x[:doc], "value" => x[:value], "status" => x[:status], "reason" => x[:reason] }.compact }
+      results[tf] = {
+        status: worst[:status],
+        cross_verify_doc: xvs.map { |x| x[:doc] }.compact.join(", "),
+        cross_verify_value: worst[:value],
+        match_reason: worst[:reason],
+        cross_verifications: cross_verifications
+      }
     end
 
     results
@@ -392,7 +429,7 @@ class KycDocExtractorAgent < SupportAgentService
   # @param xv_results [Hash] from cross_verify_fields
   # @param freshness_results [Hash] from check_freshness, keyed by doc_label
   # @param validation_results [Hash] from validation step, keyed by doc_label
-  def store_extraction_results(investor_kyc, extracted_data, xv_results, freshness_results, validation_results = {})
+  def store_extraction_results(investor_kyc, extracted_data, xv_results, freshness_results, validation_results = {}, rules = [])
     return if extracted_data.empty? && validation_results.empty? && xv_results.empty? && freshness_results.empty?
 
     results = extracted_data.map do |target_field, data|
@@ -419,6 +456,8 @@ class KycDocExtractorAgent < SupportAgentService
         entry["status"] = xv[:status]
         entry["cross_verify_doc"] = xv[:cross_verify_doc]
         entry["cross_verify_value"] = xv[:cross_verify_value]
+        entry["match_reason"] = xv[:match_reason] if xv[:match_reason].present?
+        entry["cross_verifications"] = xv[:cross_verifications] if xv[:cross_verifications]&.any?
       end
 
       # Merge freshness result for this field's primary doc
@@ -482,18 +521,34 @@ class KycDocExtractorAgent < SupportAgentService
     existing_by_field = existing.index_by { |r| r["target_field"] }
     results.each { |r| existing_by_field[r["target_field"]] = r }
 
-    # Apply XV results to prior-run entries for fields skipped this run (blank_only mode)
+    # Apply XV results to prior-run entries for fields skipped this run (blank_only mode).
+    # When no prior entry exists (e.g. extraction_results was cleared), create a stub
+    # from the current KYC field value so the XV result is not silently lost.
     new_fields = results.map { |r| r["target_field"] }.compact
     xv_results.each do |target_field, xv|
       next if new_fields.include?(target_field)
-      next unless existing_by_field[target_field]
 
-      existing_by_field[target_field].merge!(
+      unless existing_by_field[target_field]
+        primary_doc = rules.find { |r| r["target_field"].to_s.strip == target_field }&.dig("doc_label") || "Unknown"
+        existing_by_field[target_field] = {
+          "target_field" => target_field,
+          "primary_doc" => primary_doc,
+          "primary_value" => read_field(investor_kyc, target_field).to_s,
+          "status" => "extracted",
+          "extracted_at" => Time.current.iso8601
+        }
+      end
+
+      # Include match_reason and cross_verifications so multi-doc XV results are preserved
+      merge_data = {
         "status" => xv[:status],
         "cross_verify_doc" => xv[:cross_verify_doc],
         "cross_verify_value" => xv[:cross_verify_value],
         "extracted_at" => Time.current.iso8601
-      )
+      }
+      merge_data["match_reason"] = xv[:match_reason] if xv[:match_reason].present?
+      merge_data["cross_verifications"] = xv[:cross_verifications] if xv[:cross_verifications]&.any?
+      existing_by_field[target_field].merge!(merge_data)
     end
 
     # Apply freshness results to prior-run entries for fields skipped this run
@@ -508,6 +563,37 @@ class KycDocExtractorAgent < SupportAgentService
           "max_age_months" => fr[:max_age_months],
           "freshness_note" => fr[:freshness_note]
         )
+      end
+    end
+
+    # Create stub entries for skipped fields (blank_only mode) that have no existing result.
+    # Ensures every configured field gets a badge even without XV or freshness results.
+    rules.each do |rule|
+      tf = rule["target_field"].to_s.strip
+      next if tf.blank? || existing_by_field[tf]
+
+      current_value = read_field(investor_kyc, tf).to_s
+      next if current_value.blank?
+
+      existing_by_field[tf] = {
+        "target_field" => tf,
+        "primary_doc" => rule["doc_label"] || "Unknown",
+        "primary_value" => current_value,
+        "status" => "extracted",
+        "extracted_at" => Time.current.iso8601
+      }
+    end
+
+    # Apply validation results to stub/XV entries that were created after the initial merge.
+    # This catches skipped-field stubs whose primary_doc was validated (e.g. wrong document uploaded).
+    validation_results.each do |doc_label, vr|
+      existing_by_field.each_value do |entry|
+        next unless entry["primary_doc"] == doc_label
+        next if entry.key?("document_valid")
+
+        entry["document_valid"] = vr[:document_valid]
+        entry["validation_note"] = vr[:validation_note]
+        entry["status"] = "invalid_doc" unless vr[:document_valid]
       end
     end
 
@@ -556,12 +642,17 @@ class KycDocExtractorAgent < SupportAgentService
   # @param doc_label [String] the document label for validation context
   # @return [Hash] parsed JSON with extracted values (and document_valid/validation_note when validating)
   def extract_json_from_document(llm, doc, field_map, validate: false, doc_label: nil)
-    validation_block = if validate && doc_label.present?
+    validation_block = if validate && doc_label.present? && field_map.any?
                          <<~VBLOCK
                            First, verify: This document is labeled as "#{doc_label}".
                            Based on its contents, does it match this label?
 
                            Then extract the following fields from the document:
+                         VBLOCK
+                       elsif validate && doc_label.present?
+                         <<~VBLOCK
+                           Verify: This document is labeled as "#{doc_label}".
+                           Based on its contents, does it match this label?
                          VBLOCK
                        else
                          "Extract the following fields from the document:\n"
@@ -662,6 +753,45 @@ class KycDocExtractorAgent < SupportAgentService
   # @return [String] normalised string
   def normalize_for_comparison(value)
     value.to_s.strip.downcase.gsub(/\s+/, "")
+  end
+
+  # Asks the LLM to compare two extracted values and classify as match, partial_match, or mismatch.
+  # Used when normalised values differ — avoids false mismatches for minor differences
+  # like a missing pincode in an address.
+  #
+  # @param llm [RubyLLM::Chat] language model instance
+  # @param field_name [String] the field being compared (for context in the prompt)
+  # @param value_a [String] primary extracted value
+  # @param value_b [String] cross-verify extracted value
+  # @return [Hash] { match_status: "match"|"partial_match"|"mismatch", reason: String }
+  def llm_compare_values(llm, field_name, value_a, value_b)
+    prompt = <<~PROMPT
+      Compare these two extracted values for the field "#{field_name}".
+
+      Value A: #{value_a}
+      Value B: #{value_b}
+
+      Determine if they are:
+      - "match" — identical or equivalent (only formatting/case differences)
+      - "partial_match" — substantially the same but one has missing or extra information (e.g. address without pincode, abbreviated name)
+      - "mismatch" — clearly different values
+
+      Return ONLY a JSON object: {"match_status": "match"|"partial_match"|"mismatch", "reason": "brief explanation"}
+    PROMPT
+
+    raw = llm.ask(prompt)
+    content = extract_plain_text(raw)
+    parsed = JSON.parse(content.gsub(/```json\s*|```/, "").strip)
+    status = parsed["match_status"].to_s.strip
+
+    # Map "match" to "verified" for consistency with existing status names
+    status = "verified" if status == "match"
+    status = "mismatch" unless %w[verified partial_match mismatch].include?(status)
+
+    { match_status: status, reason: parsed["reason"].to_s.strip }
+  rescue JSON::ParserError, StandardError => e
+    Rails.logger.warn("[KycDocExtractorAgent] LLM compare error: #{e.message}")
+    { match_status: "mismatch", reason: "Could not determine match level" }
   end
 
   # Calculates the number of months between two dates.
