@@ -532,6 +532,7 @@ The RM uploads a PAN Card showing "ABCDE1234F" and a CML showing "XYZAB5678G" fo
 | RM views KYC show page after extraction | "Extraction Report" tab appears with badge pills for each category; first category shown by default |
 | RM clicks different badge pill on Extraction Report | Content area swaps to show that category's details |
 | Investor views KYC show page | No Extraction Report tab (fund-side only) |
+| Doc-first page shows File field with help_text configured | Help text shown below the upload slot (admin-controlled via Form Setup) |
 
 ---
 
