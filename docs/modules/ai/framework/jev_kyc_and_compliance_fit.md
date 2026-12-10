@@ -20,6 +20,9 @@
   deterministic code would do most of that job. **No.** Decision U1 stands.
 - Most of what made JEV attractive (a closed answer space, no regex JSON parsing) is **already available without a new
   vendor**: RubyLLM's `with_schema` structured output. Compliance uses it already. The KYC agents don't yet.
+- **Where it really fits (§9) is mostly outside today's AI code:** matching short text against a closed list of our own
+  records where a fuzzy-match score guesses today. Examples: deal email → stakeholder, bank deposit → remittance,
+  KPI row label → fund KPI, obligation categories.
 
 ```mermaid
 flowchart LR
@@ -46,9 +49,10 @@ flowchart LR
 6. [JEV against Compliance](#6-jev-against-compliance)
 7. [The cheaper alternative: structured output](#7-the-cheaper-alternative-structured-output)
 8. [Risks that apply to both](#8-risks-that-apply-to-both)
-9. [Recommendation](#9-recommendation)
-10. [FAQ](#10-faq)
-11. [Sources](#11-sources)
+9. [Where JEV really fits in the app](#9-where-jev-really-fits-in-the-app)
+10. [Recommendation](#10-recommendation)
+11. [FAQ](#11-faq)
+12. [Sources](#12-sources)
 
 ---
 
@@ -316,7 +320,105 @@ shows it is the part with the weakest independent evidence.
 
 ---
 
-## 9. Recommendation
+## 9. Where JEV really fits in the app
+
+Sections 3–6 looked only at KYC and Compliance. This section looks at the **whole app**: all ~50 LLM call sites, plus
+the rule-based matching code that uses no AI at all. The best fits turned out to be mostly in the second group.
+
+### 9.1 The fit test
+
+A spot fits JEV when **all** of these hold:
+
+| # | Test | Why |
+|---|---|---|
+| 1 | **The answer is one of our own records**: the investors on a deal, the remittances in one call, the KPIs a fund tracks | A `choice` can only return an option we supplied, so it can never invent a record. |
+| 2 | **The input is short text**: a bank narration, an email line, a spreadsheet row label | Avoids the experimental image input, the missing PDF support and the context-window question (§2.2). |
+| 3 | **A fuzzy rule with a "needs a person" band already exists** | The probability replaces a hand-tuned similarity score. What the app does with the answer stays the same. |
+| 4 | **There are many rows, so speed and cost matter** | The one thing `with_schema` (§7) can't match. An LLM call per deposit or per email is slow and expensive; JEV is sub-second and fractions of a cent. |
+| 5 | **A wrong answer is cheap to undo, or a person confirms it** | "Signals, not authorization" (§8 #7). |
+
+The option-name bias found in §2.3 matters **less** here than in KYC or compliance. In name matching the name *is* the
+thing being compared, which is part of why these spots fit.
+
+```mermaid
+flowchart TD
+    S["Short text in<br/>(narration, email line, row label)"] --> P["Deterministic prefilter<br/>(scope to deal / call / fund,<br/>amount within tolerance)"]
+    P --> J["JEV choice<br/>options = our own records + 'none'"]
+    J -->|"high probability,<br/>undoable action"| A["Act<br/>(e.g. file the email)"]
+    J -->|"otherwise"| R["Pre-select it on the<br/>review screen; a person decides"]
+    J -->|"timeout / refusal"| F["Today's rule, unchanged"]
+```
+
+### 9.2 Where it fits (best first)
+
+| # | Spot | Today | With JEV | Why it fits |
+|---|---|---|---|---|
+| 1 | **Deal email → stakeholder** (`DealStakeholderMatcher`, `FUZZY_THRESHOLD = 0.85` at `:30`) | Names cleaned up (case, punctuation, suffixes like Ventures/Fund/Capital stripped); exact match or a single fuzzy match ≥ 0.85 is filed automatically; anything else waits in the warehouse | `choice` over **this deal's** `DealInvestor`s plus `none` | Closed list scoped to one deal; a wrong filing can be refiled; deal emails are less sensitive than KYC |
+| 2 | **Bank deposit → remittance** (`RemittanceReconciliationAgent`, `name_similarity_threshold` 0.90, `NAME_MATCH_MARGIN = 0.05` at `:93`) | Exact tier (account number / virtual account) stays deterministic. Probable and Needs-review tiers rest on name similarity plus the lead over the runner-up | `choice` over the call's outstanding remittances, **after** a deterministic filter to amounts within tolerance. **Suggests, never applies a payment** | High volume; closed list; ambiguous names are where similarity scores break down |
+| 3 | **KPI row label → fund KPI** (`KpiWorkbookReader`, exact match via `index_mappings` at `:1487`, warning at `:1656`) | Only an exact match after clean-up; otherwise "Target KPI 'X' not found in any sheet" and the figure is not imported | For each missing KPI, `choice` over the sheet's row labels plus `none`. A person confirms once and the name is saved as the mapping's `reported_kpi_name`, so later uploads match exactly | Closed list, short labels, a suggestion only, a one-off cost per portfolio company |
+| 4 | **Obligation categories** (`SideLetterObligationAgent#normalize_enum` at `:558`) | The LLM extracts each obligation; a category it returns that isn't in the enum **quietly becomes "other"** (or the default) | LLM still extracts the text; JEV `choice` for type, trigger, owner team and legal category, each with a probability. Unsure ones are flagged for counsel | Fixes a silent fallback; counsel already approves every obligation (`pending_review`) |
+| 5 | **Scores and gates** (from the 09-26 evaluation) | `ResponseJudgeJob`, escalation, `NoteSummarizerAgent` tagging, `DealManagementAgent` investor scoring | `score` / `noul` / `choice` | Still the **safest pilot**: no investor data |
+
+### 9.3 Worked examples
+
+**Example 1: deal email.**
+
+- **The case:** an email says *"Spoke to Anil from Blume about the term sheet"*. The deal's investor is
+  `Blume Ventures Fund IV`.
+- **Today:** the clean-up strips "Ventures" and "Fund", leaving "blume iv" against "blume". The fuzzy score falls short
+  of 0.85, so the email waits in the warehouse until someone files it by hand.
+- **With JEV:**
+  - State: the sentence.
+  - Question: `choice{blume_ventures_fund_iv, sequoia_india_x, none}`.
+  - Answer: `blume_ventures_fund_iv: 0.94` → filed as a meeting note on that investor.
+- **A miss stays safe:** if the answer were `none: 0.6` or the call timed out, the email goes to the warehouse exactly as
+  it does today.
+
+**Example 2: bank deposit.**
+
+- **The case:** the narration reads `NEFT/UTIB000123/MEERA S IYER HUF/CC3`. The call has outstanding remittances for both
+  "Meera Iyer" and "Meera Iyer (HUF)", both for ₹25,00,000.
+- **Today:** the clean-up strips legal-entity suffixes including HUF on purpose (banks truncate them), so the two names
+  score the same. Neither leads by 0.05, so the deposit goes to **Needs review**.
+- **With JEV:**
+  - Prefilter: amounts within tolerance leave those two remittances.
+  - State: the raw narration, **before** clean-up, so "HUF" is still there.
+  - Answer: `meera_iyer_huf: 0.91`.
+  - The review screen pre-selects that remittance. **A person still clicks Apply.**
+- **A miss stays safe:** a wrong pre-selection is one click to change. No payment is ever created by JEV.
+
+**Example 3: KPI upload.**
+
+- **The case:** the fund tracks "Revenue from operations". The portfolio company's sheet says "Net Sales".
+- **Today:** warning *"Target KPI 'Revenue from operations' not found"*, and the figure isn't imported.
+- **With JEV:**
+  - Answer: "Net Sales" (0.88).
+  - The upload review shows *"Did you mean 'Net Sales'?"*. On confirm, the mapping's reported name is saved.
+  - From the next quarter onwards it's an exact match, with no JEV call.
+
+### 9.4 Where it does not fit, even though it looks like matching
+
+| Spot | Why not |
+|---|---|
+| **KYC bank-name check** (`BankNameMatch`) | Made strict on purpose after the 2026-11 OWASP review ("R KUMAR" no longer passes for "A Kumar"). A probability there would loosen a security control. |
+| **Exact-tier deposits, auto-applying payments, payout eligibility** | Money moves. Account-number and amount checks are deterministic and strictly better. |
+| **Compliance pass/fail, allocation run checks** | Arithmetic and list comparisons (§6.1). |
+| **Extraction anywhere** (KYC fields, compliance facts, CP/CS text) | JEV can't return values (§4.1). |
+| **Financial statement mapping** | Up to 400 entries is over the 255-option limit, and the screen isn't live in production. |
+
+### 9.5 What still applies
+
+- **Data:** names and narrations would still go to a US-hosted vendor. The data-processing question (§8 #1–2) comes
+  first.
+- **Thresholds need our own data**, but we already have labelled history to tune and test against:
+  - filed vs warehoused emails (`AgentIngestedEmail`)
+  - applied payments per reconciliation tier
+  - saved KPI mappings
+  - counsel-approved obligation categories
+
+---
+
+## 10. Recommendation
 
 - **Compliance: no.** The design deliberately keeps AI out of pass/fail, and every fact is confirmed by a person. If
   reviewers need a "check this one" hint, build the deterministic quote-vs-value check (§6.4).
@@ -328,6 +430,11 @@ shows it is the part with the weakest independent evidence.
     investor data) shows its probabilities agree with our reviewers.
 - **Nowhere:** extraction, field comparison, compliance pass/fail. These either need values (JEV can't produce them) or
   already have a deterministic check (strictly better).
+- **If JEV is piloted on investor-adjacent data, start with deal email → stakeholder (§9.2 #1):**
+  - lowest sensitivity of the matching spots
+  - a wrong filing can be refiled
+  - a small list of options
+  - every past filed or warehoused email already shows the right answer
 
 ```mermaid
 flowchart TD
@@ -341,7 +448,7 @@ flowchart TD
 
 ---
 
-## 10. FAQ
+## 11. FAQ
 
 **Q: Is JEV switched on for any entity today?**
 No. There is no `JevService`, no `jev_api_key` setting and no call to any decisions endpoint. Every KYC and compliance AI
@@ -370,7 +477,7 @@ DPA or SOC 2 terms for this model.
 
 ---
 
-## 11. Sources
+## 12. Sources
 
 Web (read 2026-12-10):
 - OpenRouter: Decisions guide, <https://openrouter.ai/docs/guides/features/decisions>
@@ -390,3 +497,8 @@ Code:
 - `app/packs/funds/compliance/services/compliance_check_drafter.rb`
 - `app/packs/funds/compliance/services/compliance_content_check.rb`
 - `openspec/changes/archive/2026-11-06-fund-compliance-monitoring/decisions-and-assumptions.md`
+- `app/packs/startups/deals/services/deal_stakeholder_matcher.rb`
+- `app/packs/funds/capital_remittances/services/remittance_reconciliation_agent.rb`
+- `app/packs/startups/kpis/services/kpi_workbook_reader.rb`
+- `app/packs/ai/support_agents/services/side_letter_obligation_agent.rb`
+- `app/packs/core/investor_kycs/services/bank_name_match.rb`
