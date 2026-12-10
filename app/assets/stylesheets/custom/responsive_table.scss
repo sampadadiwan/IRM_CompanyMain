@@ -76,6 +76,23 @@ td.icon-col {
     white-space: nowrap;
 }
 
+/* Icon-column glyphs are shown large (fs-8), where the default tabler-icons 2px stroke looks heavy
+   and blotchy. Draw them with the lightest face the public/modernize bundle ships (-200, 1px
+   stroke) - same glyph, size and colour, hairline lines. */
+@font-face {
+    font-family: "tabler-icons-200";
+    font-style: normal;
+    font-weight: 400;
+    font-display: block;
+    src: url("/modernize/fonts/tabler-icons/fonts/tabler-icons-200.woff2") format("woff2"),
+         url("/modernize/fonts/tabler-icons/fonts/tabler-icons-200.woff") format("woff");
+}
+
+/* !important + the td qualifier are needed to beat tabler-icons.css's `.ti::before` !important. */
+td.icon-col .ti::before {
+    font-family: "tabler-icons-200" !important;
+}
+
 /* A document row's round download button: centre the icon in the circle. Plain (non-!important)
    display so jQuery .hide() in pdf_controller.js can still hide it - Bootstrap's d-inline-flex
    is !important and would beat .hide()'s inline display:none. */
