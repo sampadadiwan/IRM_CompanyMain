@@ -177,16 +177,13 @@
 
 
             <% if policy(@investor_kyc).generate_new_aml_report? %>
-              <%= button_to generate_new_aml_report_investor_kyc_path(@investor_kyc), id: "investor_kyc_generate_new_aml_report_btn", method: :put, class: "dropdown-item", data: { workflow_gate_label: "Generate AML Report" } do %>
+              <%# Asks first: the Immediate Actions popup says who is screened and what happens to the AML status %>
+              <%= button_to generate_new_aml_report_investor_kyc_path(@investor_kyc), id: "investor_kyc_generate_new_aml_report_btn", method: :put, class: "dropdown-item", form_class: "deleteButton",
+                  data: { workflow_gate_label: "Generate AML Report" }.merge(aml_report_confirm_data(@investor_kyc)) do %>
                 <i class="ti ti-shield-lock"></i>Generate AML Report
               <% end %>
             <% end %>
-
-            <% if @investor_kyc.aml_reports.present? %>
-              <%= link_to aml_reports_path(investor_kyc_id: @investor_kyc.id), id: "investor_kyc_view_aml_reports_btn", class: "dropdown-item" do %>
-                <i class="ti ti-list-search"></i>View AML Reports
-              <% end %>
-            <% end %>
+            <%# "View AML Reports" is now the AML Reports tab below (investor_kycs/_details) %>
 
             <% if @investor_kyc.entity.support_agents.set?(:kyc_onboarding_agent) %>
               <button type="button" class="dropdown-item"

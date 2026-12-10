@@ -8,6 +8,13 @@
     <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#kyc-datas-tab"><i class="ti ti-database me-1"></i>Kyc Data</a>
     <% end %>
 
+    <%# AML Reports — fund users of entities with AML on. The id is the old "View AML Reports" menu item's: the
+        journey's Clear AML match action (WorkflowChecks AML_VIEW_BTN) clicks it, which now opens this tab %>
+    <% aml_tab_visible = @entity.entity_setting.aml_enabled? && !current_user.curr_role_investor? && policy(AmlReport).index? %>
+    <% if aml_tab_visible %>
+      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#aml-reports-tab" id="investor_kyc_view_aml_reports_btn"><i class="ti ti-shield-search me-1"></i>AML Reports</a>
+    <% end %>
+
     <% if false && params[:audit_trail].present? %>
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#audit-trail-tab">Audit Trail</a>
     <% end %>
@@ -63,6 +70,17 @@
       <div id="kyc-datas-tab" class="tab-pane fade in show">
         <div id="kyc-datas" class="associated_entity">
           <%= turbo_frame_tag "kyc_datas_frame", target: "_top", loading: :lazy, src: kyc_datas_path(investor_kyc_id: @investor_kyc.id) do %>
+            <%= render "/layouts/loading" %>
+          <% end %>
+        </div>
+      </div>
+      <% end %>
+
+      <% if aml_tab_visible %>
+      <div id="aml-reports-tab" class="tab-pane fade">
+        <div id="aml-reports" class="associated_entity">
+          <%# Lazy: fetched when the tab is first shown, so the page runs none of its queries %>
+          <%= turbo_frame_tag "aml_reports_frame", target: "_top", loading: :lazy, src: aml_reports_path(investor_kyc_id: @investor_kyc.id) do %>
             <%= render "/layouts/loading" %>
           <% end %>
         </div>

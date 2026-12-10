@@ -68,4 +68,40 @@ module InvestorKycsHelper
       safe_join([tag.i(class: "ti #{icon}"), " ", label])
     end
   end
+
+  # The "Generate AML Report" confirm popup: the shared Immediate Actions cards (ReportBuilderHelper#action_summary)
+  # saying who gets screened, where the PDF lands, what happens to the AML status and how long it takes.
+  # Mirrors InvestorKyc#generate_aml_report → GenerateAmlReportJob → AmlReportAsyncDownloadJob.
+  # @param investor_kyc [InvestorKyc]
+  # @return [Hash] data attributes for the button (click->confirm#popup)
+  def aml_report_confirm_data(investor_kyc)
+    # Who is screened: the KYC holder, plus anyone listed in the "additional_aml_report_attributes" custom field
+    extra = investor_kyc.custom_fields["additional_aml_report_attributes"].to_s.split(",").count(&:present?)
+    sent = ["name", ("PAN" if investor_kyc.PAN.present?), ("date of birth" if investor_kyc.birth_date.present?)].compact.to_sentence
+    screen_desc = "Sends the #{sent} to the AML screening service."
+    screen_desc += " Also screens #{pluralize(extra, 'more person', plural: 'more people')} from Additional AML report attributes." if extra.positive?
+    screen_card = if investor_kyc.full_name.present?
+                    [:blue, "ti-shield-search", "Screens #{investor_kyc.full_name}", screen_desc]
+                  else
+                    # generate_aml_report does nothing without a full name — say so rather than promise a report
+                    [:red, "ti-alert-triangle", "Nothing will be screened", "This KYC has no full name. Add one first."]
+                  end
+
+    # What happens to the KYC's AML status (AmlReportAsyncDownloadJob#process_completed_report)
+    status_card = if investor_kyc.aml_manual_override?
+                    [:grey, "ti-lock", "AML status stays as you set it",
+                     "Your manual override (#{investor_kyc.aml_status.to_s.titleize.presence || 'none'}) is kept; the report shows its own result."]
+                  else
+                    [:amber, "ti-shield-check", "May update the AML status",
+                     "A potential match always sets it; otherwise only if empty (now: #{investor_kyc.aml_status.to_s.titleize.presence || 'not set'})."]
+                  end
+
+    cards = [
+      screen_card,
+      [:green, "ti-file-certificate", "Saves the report as a PDF", "Listed under the AML Reports tab of this KYC."],
+      status_card,
+      [:grey, "ti-clock", "Takes a few minutes", "You can leave the page — you'll get an alert when it's ready."]
+    ]
+    { action: "click->confirm#popup", title: "Generate AML Report", msg: action_summary(cards).to_str, method: "put" }
+  end
 end

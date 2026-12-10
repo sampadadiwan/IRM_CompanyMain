@@ -1,23 +1,36 @@
+<%# Also the KYC page's AML Reports tab (investor_kycs/_details loads it lazily into aml_reports_frame);
+    there the tab names the list, so the page heading is left out %>
+<%= turbo_frame_tag "aml_reports_frame", target: "_top" do %>
+<% unless turbo_frame_request? %>
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
       <h1 class="h3 mb-0 text-gray-800">Aml Reports</h1>
 </div>
+<% end %>
 
 <div class="container-fluid px-2">
   <% units ||= nil%>
   <div class="row">
-    <% if @aml_reports.empty? %>
-      <%# Reaching this page with nothing visible is a real state, not an error: the "View AML
-          Reports" link on the KYC page is guarded by the unscoped association while this page
-          lists the policy-scoped rows. Without this copy the user just sees a bare heading
-          (incident 45847776). %>
+    <%# The report PDFs, loaded once: the empty check and the cards below use the same list. A report record
+        without a PDF (its screening request failed, or IDFy has not answered yet) shows nothing, so the empty
+        message is keyed on the PDFs, not on @aml_reports - else the tab was blank (KYC 561: 1 report, 0 PDFs) %>
+    <% aml_report_docs = Document.where(owner: @aml_reports).includes(:owner, :rich_text_text).order(created_at: :desc).to_a %>
+    <% if aml_report_docs.empty? %>
+      <%# Reaching this page with nothing visible is a real state, not an error (incident 45847776) %>
       <div class="col-12">
-        <p class="text-muted mb-0">No AML reports to display.</p>
+        <div class="card mb-0">
+          <div class="card-body text-center py-5">
+            <i class="ti ti-shield-search fs-7 text-muted"></i>
+            <p class="mb-1 mt-2">No AML reports found.</p>
+            <p class="text-muted mb-0">Use KYC Actions → Generate AML Report to screen this KYC.</p>
+          </div>
+        </div>
       </div>
     <% end %>
-    <% Document.where(owner:@aml_reports).includes(:owner,:rich_text_text).order(created_at: :desc).each do |doc| %>
+    <% aml_report_docs.each do |doc| %>
         <div class="col-12 col-sm-6 col-md-4 col-lg-3 mb-3">
             <%= render "/aml_reports/preview_document", document: doc, aml_report: doc.owner %>
         </div>
     <% end %>
   </div>
 </div>
+<% end %>

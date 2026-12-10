@@ -192,6 +192,8 @@ end
 Given('I mock aml and click on {string}') do |string|
   mock_aml
   click_on(string)
+  # Generate AML Report asks first (InvestorKycsHelper#aml_report_confirm_data): confirm in the shared popup
+  within("#confirmModal") { click_on("Proceed") } if string == "Generate AML Report"
   # Was sleep(1): the redirect's flash (InvestorKycsController#generate_new_aml_report) means the
   # inline report job has run. Capped at that same 1 s and not asserted, so it is never stricter.
   page.has_content?("AML report generation initiated.", wait: 1)
@@ -209,7 +211,7 @@ end
 # is the discriminator: the Rails error page for the old NoMethodError echoes the request URL
 # and the controller source, but never the KYC's full_name.
 Then('I should see the AML reports page with no reports for the KYC') do
-  expect(page).to have_content("No AML reports to display")
+  expect(page).to have_content("No AML reports found")
   expect(page).to have_content(@kyc.full_name)
   expect(page).not_to have_content("NoMethodError")
 end
