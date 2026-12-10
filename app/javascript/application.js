@@ -2,6 +2,8 @@
 // Configure your import map in config/importmap.rb. Read more: https://github.com/rails/importmap-rails
 // Before Turbo: its popstate listener must be added ahead of Turbo's, or a Back between two tabs of a
 // page refetches the whole page (see the LOAD ORDER note in custom/tab_history.js)
+// Before Turbo too: leave_guard must see a form's submit event before Turbo cancels it to submit by fetch
+import "custom/leave_guard"
 import "custom/tab_history"
 import "@hotwired/turbo-rails"
 // Revisiting a cached page: the preview hands its loaded frames to the fresh page (no loaders, no tile)

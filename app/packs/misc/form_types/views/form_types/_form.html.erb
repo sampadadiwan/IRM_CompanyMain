@@ -28,7 +28,8 @@
 %>
 <%= render FormCard.new(title: "Customize: #{[@form_type.name.presence || 'New', @form_type.tag.presence].compact.join(' · ')}") do %>
 
-  <%= form_with(model: form_type, validate: true) do |form| %>
+  <%# leave-guard off: fcf-editor asks before leaving with a popup of its own (custom/leave_guard.js) %>
+  <%= form_with(model: form_type, validate: true, data: { leave_guard: "off" }) do |form| %>
     <% if form_type.errors.any? %>
       <div class="alert alert-danger">
         <h2><%= pluralize(form_type.errors.count, "error") %> prohibited this form_type from being saved:</h2>

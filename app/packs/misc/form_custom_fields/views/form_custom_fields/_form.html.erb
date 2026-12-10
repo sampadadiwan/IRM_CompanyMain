@@ -16,7 +16,8 @@
   # access), so anyone else sees picked users by id ("User #12") and no list to pick from
   picker_users = policy(form_type).edit? ? fcf_user_options(form_type) : []
 %>
-<%= form_with(model: fcf) do |form| %>
+<%# leave-guard off: fcf-editor asks before leaving with a popup of its own (custom/leave_guard.js) %>
+<%= form_with(model: fcf, data: { leave_guard: "off" }) do |form| %>
   <%# back_to is passed as a plain param (not inside the model namespace) so the controller can redirect there after save %>
   <input type="hidden" name="back_to" value="<%= local_assigns[:back_to] %>">
 
