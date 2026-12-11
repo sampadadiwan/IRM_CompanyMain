@@ -1,3 +1,8 @@
+<%#
+  Shared file upload field partial.
+  Renders a single-file Uppy upload with filename feedback, remove button, and re-upload support.
+  Used by file_fields() helper across KYC, secondaries, KPI, and all forms with document uploads.
+%>
 <%
     allowed_types = local_assigns[:allowed_types].presence || FileUploader::ALLOWED_TYPES
     # This is the name of the model that the form is for where documents are being attached
@@ -18,22 +23,21 @@
     data-single-upload-server-value="<%= upload_server %>">
 
     <div>
-        <!-- Create document fields for this model. Note these are nested attributes -->
-        <%= f.label field.name, document_name %> : <%= link_to "#{document.uploaded_file_name}", document.file.url(response_content_disposition: document.inline_disposition), target: "_blank" if document %>
+        <%= f.label field.name, document_name %> :
         <% idx = rand(100000) %>
 
         <%= custom_field_info_icon(field) %>
 
-        <!-- This is the hidden field that is used to store the document id in case of updates -->
+        <!-- Hidden field to store the uploaded file data (Shrine cache JSON) -->
         <%= f.hidden_field field_id.to_sym, name: "#{for_model}[documents_attributes][#{idx}][file]",
             data: { single_upload_target: "result" }, id: "id_#{idx}",
             class: "validate_hidden" %>
 
-        <!-- This is the actual file upload field , sometimes it is required -->
+        <!-- Actual file upload field — hidden by Stimulus, replaced by Uppy's Choose file button -->
         <%= f.file_field field.name, class: "form-control custom_field", id: field_id,
             data: { single_upload_target: "input" }, required: required %>
 
-        <!-- This is the hidden field that is used to store if the document is required, not sent to server, used by javascript to turn on/off required flag -->
+        <!-- Tracks whether field is required (read by legacy JS, not sent to server) -->
         <%= f.text_field "document_required",  class: "form-control", value: required, hidden: true, disabled: true, name: "document_required", id: "document_required_#{field_id}" %>
 
         <!-- document_name is the name of the document -->
@@ -49,18 +53,37 @@
 
         <%= f.text_field "document_id",  class: "form-control", name: "#{for_model}[documents_attributes][#{idx}][id]", value: document&.id, hidden: true  %>
 
+        <!-- Destroy flag — marks a persisted document for deletion on form submit -->
+        <%= f.hidden_field "document_destroy", name: "#{for_model}[documents_attributes][#{idx}][_destroy]",
+            value: "", data: { single_upload_target: "destroyFlag", document_id: document&.id } %>
     </div>
 
-    <!-- Standard Uppy stuff -->
-    <div>
-        <div class="UppyInput-Progress <%=field_id%>_progress"></div>
-        <!-- static link to the thumbnail generated on attachment -->
-        <% image_src = "" %>
-        <%= image_tag image_src,
-            width: 300,
-            class: "img-thumbnail file-upload-preview",
-            data: { single_upload_target: "preview" }  %>
-    </div>
+    <!-- Upload progress bar -->
+    <div class="UppyInput-Progress <%=field_id%>_progress"></div>
+
+    <!-- Hidden image preview target (required by Uppy ThumbnailGenerator but never shown) -->
+    <%= image_tag "", width: 0, class: "d-none", data: { single_upload_target: "preview" } %>
+
+    <!-- File info — inline with the Choose file button: filename, size, cross to remove -->
+    <span class="<%= document ? 'd-inline-flex' : 'd-none' %> align-items-center gap-2 ms-2"
+          data-single-upload-target="fileInfo" style="vertical-align: middle;">
+      <% if document %>
+        <%= link_to document.uploaded_file_name,
+            document.file.url(response_content_disposition: document.inline_disposition),
+            target: "_blank", class: "small text-truncate text-decoration-none",
+            data: { single_upload_target: "fileName" } %>
+      <% else %>
+        <span class="small text-truncate" data-single-upload-target="fileName"></span>
+      <% end %>
+      <span class="small text-muted" data-single-upload-target="fileSize"><%= document ? number_to_human_size(document.file&.size) : '' %></span>
+      <a href="#" class="text-danger" data-action="click->single-upload#removeFile"
+         title="Remove file" style="line-height: 1;">
+        <i class="ti ti-x fs-6"></i>
+      </a>
+      <% if document %>
+        <i class="ti ti-circle-check text-success"></i>
+      <% end %>
+    </span>
 
     <div>
         <small class="text-muted"><%= safe_rich_text(field.help_text) %> </small>
