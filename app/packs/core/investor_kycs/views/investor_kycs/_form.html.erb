@@ -364,7 +364,7 @@
             <%= form.label :bank_account_type, "Account Type" %>
             <%# Extraction indicator for bank account type %>
             <% if extraction_results.present? %><%= render "investor_kycs/extraction_indicator", field_name: "bank_account_type", extraction_results: extraction_results %><% end %>
-            <%= form.select :bank_account_type, account_types, {}, class: "form-control", maxlength: 40  %>
+            <%= form.select :bank_account_type, account_types, { include_blank: true }, class: "form-control", maxlength: 40  %>
           </div>
 
           <div class="form-group">
