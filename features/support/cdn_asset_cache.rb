@@ -16,7 +16,7 @@
 # would corrupt binary files such as fonts and images, so those are fetched as usual. Unpinned URLs
 # (`@latest`) and redirected URLs are never cached. A cached file older than 7 days is refetched.
 #
-#   CDN_CACHE=0                          bypass the cache entirely (behave as before)
+#   CDN_CACHE=0 / CDN_CACHE=1            force the route off / on (default: on only with PW_REUSE_CONTEXT=0)
 #   rm -rf tmp/playwright_cdn_cache      throw the cache away
 require "digest"
 require "fileutils"
@@ -50,7 +50,14 @@ module CdnAssetCache
   class << self
     attr_reader :stats, :uncached
 
-    def enabled? = ENV["CDN_CACHE"] != "0"
+    # Off by default while playwright_context_reuse.rb keeps contexts alive: a route turns the
+    # context's HTTP cache off, and that cache is what makes the reused context fast. CDN_CACHE=1
+    # forces the route on, CDN_CACHE=0 forces it off.
+    def enabled?
+      return ENV["CDN_CACHE"] == "1" if ENV.key?("CDN_CACHE")
+
+      ENV["PW_REUSE_CONTEXT"] == "0"
+    end
 
     # Called once for every new browser context (one per scenario that opens a browser).
     def install(context)

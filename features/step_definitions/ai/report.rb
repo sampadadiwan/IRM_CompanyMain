@@ -1,7 +1,12 @@
 Given('I ransack filter the {string}') do |filter_for|
   visit("/reports")
   expect(page).to have_content("All Reports")
-  select "Commitments", from: "url"
+  # List pages are the "From a list page" section of the New report menu (the separate url select
+  # was folded into it by a19b6692b4)
+  within(".rb-new-report") do
+    click_button("New report")
+    click_link(filter_for, exact: true)
+  end
 end
 
 Given('I save the filtered data as a report {string}') do |string|
