@@ -72,6 +72,14 @@ When('I visit the KYC edit page as the fund admin') do
   visit edit_investor_kyc_path(@investor_kyc, skip_doc_first: true)
 end
 
+# D24: visit edit page without skip_doc_first so the doc-first wizard renders when enabled
+When('I visit the KYC edit page as the fund admin with doc-first') do
+  steps %(
+    And I am signed in as the current user
+  )
+  visit edit_investor_kyc_path(@investor_kyc)
+end
+
 Then('I should see an {string} button') do |label|
   expect(page).to have_button(label).or have_link(label)
 end
