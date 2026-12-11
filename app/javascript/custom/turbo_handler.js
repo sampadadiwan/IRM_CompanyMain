@@ -1,3 +1,4 @@
+import { showWaitingTileNow, hideWaitingTile } from "turbo_progress_bar"
 import { initSelect2 } from "custom/select2_handler"
 
 /**
@@ -50,6 +51,11 @@ document.addEventListener('click', (event) => {
 
   loadingFrames.add(targetFrameId);
 
+  // The waiting tile (turbo_progress_bar.js): this plain fetch fires none of the Turbo request events that
+  // normally switch it on, so a sort or page click in a fund tab (e.g. Commitments) showed nothing while it loaded
+  showWaitingTileNow();
+  targetFrame.setAttribute('aria-busy', 'true');
+
   fetch(link.href, {
     headers: {
       'Turbo-Frame': targetFrameId,
@@ -80,5 +86,8 @@ document.addEventListener('click', (event) => {
   })
   .finally(() => {
     loadingFrames.delete(targetFrameId);
+    // Tile off on success and on failure alike, so a failed load never leaves it up
+    hideWaitingTile();
+    targetFrame.removeAttribute('aria-busy');
   });
 }, true);

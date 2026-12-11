@@ -74,6 +74,15 @@ class CapitalDistribution < ApplicationRecord
     "Distributed; num-col" => "completed_distribution_amount; num-col",
     "Approved; text-col" => "approved; text-col"
   }.freeze
+
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Completed; text-col" => "completed; text-col",
+    "Income; num-col" => "income; num-col",
+    "Cost Of Investment; num-col" => "cost_of_investment; num-col",
+    "Reinvestment; num-col" => "reinvestment; num-col",
+    "Fee; num-col" => "fee; num-col"
+  }.freeze
   # The list itself links the name (CapitalDistributionDecorator#title_link)
   LIST_COLUMNS = STANDARD_COLUMNS.merge("Name; text-col" => "title_link; text-col").freeze
   # List-only cells the columns editor offers (never the report builder)

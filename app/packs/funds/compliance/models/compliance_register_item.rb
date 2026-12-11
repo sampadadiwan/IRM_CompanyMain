@@ -43,6 +43,13 @@ class ComplianceRegisterItem < ApplicationRecord
     "Status; text-col" => "status; text-col"
   }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Escalated; date-col" => "escalated_on; date-col",
+    "Closed; date-col" => "closed_on; date-col",
+    "Closed Reason; text-col" => "closed_reason; text-col"
+  }.freeze
+
   COLUMN_HELP = {
     "fund_name" => "The fund whose nightly run failed this check",
     "pack_name" => "The rule pack the check belongs to (e.g. SEBI — AIF, or your fund agreement pack)",

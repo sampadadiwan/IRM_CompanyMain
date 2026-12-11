@@ -57,7 +57,14 @@ class AggregatePortfolioInvestment < ApplicationRecord
     # H1 H3 offered as an optional column; E3 E5 not standard, so the default columns and the transactions
     # grid's related group (which offers only STANDARD_COLUMNS) are unchanged
     # openspec/changes/portfolio-income-grid-column — D1, D2
-    "Portfolio Income; num-col" => "portfolio_income; num-col"
+    "Portfolio Income; num-col" => "portfolio_income; num-col",
+    # Filterable fields the "Add a column" picker did not offer
+    "Bought Quantity; num-col" => "bought_quantity; num-col",
+    "Sold Quantity; num-col" => "sold_quantity; num-col",
+    "Transfer Quantity; num-col" => "transfer_quantity; num-col",
+    "Transfer Amount; num-col" => "transfer_amount; num-col",
+    "Cost Of Sold; num-col" => "cost_of_sold; num-col",
+    "Cost Of Remaining; num-col" => "cost_of_remaining; num-col"
   }.freeze
 
   ADDITIONAL_COLUMNS_FROM = %w[portfolio_company investment_instrument].freeze

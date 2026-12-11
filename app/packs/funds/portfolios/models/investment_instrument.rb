@@ -21,6 +21,15 @@ class InvestmentInstrument < ApplicationRecord
     "Portfolio Company; text-col" => "portfolio_company_link; text-col"
   }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Category; text-col" => "category; text-col",
+    "Sub Category; text-col" => "sub_category; text-col",
+    "Sector; text-col" => "sector; text-col",
+    "Investment Domicile; text-col" => "investment_domicile; text-col",
+    "Startup; text-col" => "startup; text-col"
+  }.freeze
+
   # SECTORS = ENV["SECTORS"].split(",").sort
   # rubocop:disable Layout/SpaceAfterComma
   TYPES_OF_INVESTEE_COMPANY = ["Company","LLP","AIF","REIT","InvIT","Mutual Fund (MF)","Venture Capital Undertaking","Startup","Trust set up by an Asset Reconstruction Company (ARC)","ARC","Micro enterprise","Small enterprise","Medium enterprise","SPV","Social Enterprise"].freeze

@@ -161,6 +161,17 @@ class Fund < ApplicationRecord
     "Tags; text-col" => "tag_list; text-col"
   }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Currency; text-col" => "currency; text-col",
+    "Tracking Currency; text-col" => "tracking_currency; text-col",
+    "Start Date; date-col" => "start_date; date-col",
+    "First Close Date; date-col" => "first_close_date; date-col",
+    "Last Close Date; date-col" => "last_close_date; date-col",
+    "Unit Types; text-col" => "unit_types; text-col",
+    "Commitment Count; num-col" => "capital_commitments_count; num-col"
+  }.freeze
+
   # The Funds list's columns before a firm chooses its own (openspec/changes/grid-columns-inline-settings — D21):
   # exactly what the list showed when it was a hand-built table. Name and tags are decorator cells (FundDecorator);
   # money formats through RansackTableRow.

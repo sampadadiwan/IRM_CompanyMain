@@ -16,6 +16,12 @@ class Valuation < ApplicationRecord
     "Price Type; text-col" => "price_type; text-col"
   }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Provider; text-col" => "provider; text-col",
+    "Synthetic; text-col" => "synthetic; text-col"
+  }.freeze
+
   ADDITIONAL_COLUMNS_FROM = ["investment_instrument"].freeze
 
   validates :category, length: { maximum: 10 }, allow_blank: true

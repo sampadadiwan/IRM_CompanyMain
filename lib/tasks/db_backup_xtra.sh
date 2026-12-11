@@ -76,7 +76,38 @@ if [[ -n "${SSM_PREFIX:-}" ]]; then
   : "${MYSQL_USER:=$(ssm_get mysql_user || true)}"
   : "${MYSQL_PASSWORD:=$(ssm_get mysql_password || true)}"
   : "${DATABASE_NAME:=$(ssm_get database_name || true)}"
+  # Upload format switch (see "Upload format" below). Not a secret; absent in
+  # SSM means "xbcloud", the original behaviour.
+  : "${BACKUP_UPLOAD_FORMAT:=$(ssm_get upload_format || true)}"
 fi
+
+# ---------------------------------------------------------------------------
+# Upload format — HOW a new backup is written to S3. Restores do not use this
+# switch: they detect each backup's format on their own (backup_format_of), so
+# a bucket holding a mix of both formats always restores.
+#
+#   xbcloud (default) — `xbcloud put`: every xbstream chunk becomes its own S3
+#            object. A chunk never spans two files and every file ends with a
+#            ~55-byte EOF chunk, so an incremental (a .delta + .meta per table)
+#            is ~1,470 objects for ~10 MB. That is ~71,000 PUT requests a day
+#            per environment, paid again in every replica bucket.
+#   single — the xbstream file this script already stages locally is uploaded
+#            as ONE object, <NAME>/backup.xbstream, with `aws s3 cp` (multipart,
+#            atomic: the object exists only once the whole backup is up). It
+#            sits inside the same <timestamp>-full/ or -incr/ folder, so every
+#            tool that finds backups by folder (get_latest_full, get_all_incrs,
+#            DbBackupFreshnessJob, cleanup_old_backups) works unchanged.
+#
+# Set per environment (rake tasks + rollout steps: end of lib/tasks/backup_db_xtra.rake):
+#   EXECUTE=1 rake "xtrabackup:install_format_switch[staging.in]"  (puts this code on the DB boxes)
+#   EXECUTE=1 rake "xtrabackup:upload_format[staging.in,single]"   (turns it on)
+# Switch back the same way with "xbcloud". The next cron tick picks it up — no
+# rebake, no restart. This script reads SSM; /etc/db_backup.env or the
+# environment can override it. A live box's older /home/ubuntu/backup_db.sh gets
+# the block below patched in and reads /etc/irm-backup-upload-format instead.
+# ---------------------------------------------------------------------------
+# The switch is validated in the "upload-format switch" block below.
+
 # Explicit overrides — HIGHEST priority, applied after all other resolution.
 # Lets a restore pull from a non-default bucket, e.g. the DR-region replica
 # when the primary region's S3 is unreachable (true region loss):
@@ -189,6 +220,83 @@ retry() {
   done
 }
 
+# >>> upload-format switch >>>
+# ONE copy of this block: rake xtrabackup:install_format_switch also patches it,
+# verbatim, into a live box's older generated /home/ubuntu/backup_db.sh. Keep it
+# self-contained: it may use only retry(), XB_ARGS, BUCKET, AWS_REGION and
+# BACKUP_UPLOAD_FORMAT (resolved by whichever script it sits in).
+SINGLE_OBJECT_NAME="backup.xbstream"
+case "${BACKUP_UPLOAD_FORMAT:-}" in
+  single) ;;
+  ""|xbcloud) BACKUP_UPLOAD_FORMAT="xbcloud" ;;
+  *)
+    # A typo in the switch must never stop backups: fall back to the original path
+    echo "WARN: unknown BACKUP_UPLOAD_FORMAT='${BACKUP_UPLOAD_FORMAT}' — using xbcloud" >&2
+    BACKUP_UPLOAD_FORMAT="xbcloud"
+    ;;
+esac
+
+# Uploads one staged .xbstream file as backup <name>, in the format chosen by
+# BACKUP_UPLOAD_FORMAT (see "Upload format" at the top).
+upload_backup() {
+  local file=$1 name=$2
+  if [[ "$BACKUP_UPLOAD_FORMAT" == "single" ]]; then
+    # One object inside the backup's own folder; multipart + atomic. A retry
+    # re-sends the whole file — nothing partial is ever visible in S3.
+    echo "  - Upload format: single object s3://${BUCKET}/${name}/${SINGLE_OBJECT_NAME}"
+    retry 3 aws s3 cp "$file" "s3://${BUCKET}/${name}/${SINGLE_OBJECT_NAME}" \
+      --region "$AWS_REGION" --only-show-errors
+  else
+    # Original path, unchanged: one S3 object per xbstream chunk
+    cat "$file" | xbcloud "${XB_ARGS[@]}" put "$name" 2>&1
+  fi
+}
+
+# Prints how backup <key> is stored: "single" (one backup.xbstream object) or
+# "xbcloud" (one object per chunk). Decided per backup, never from the switch,
+# so a chain mixing both formats restores. Fails — rather than guessing — when
+# S3 answers with anything but found / not found (e.g. no network, 403).
+backup_format_of() {
+  local key=$1 err
+  # 1. One HEAD request on the single-object name
+  if err=$(aws s3api head-object --bucket "$BUCKET" --key "${key}/${SINGLE_OBJECT_NAME}" \
+             --region "$AWS_REGION" 2>&1 >/dev/null); then
+    echo "single"
+  # 2. A clean 404 means the backup predates the switch (or was taken with it off)
+  elif [[ "$err" == *"(404)"* || "$err" == *"Not Found"* ]]; then
+    echo "xbcloud"
+  # 3. Anything else: we cannot tell — stop, do not restore the wrong thing
+  else
+    echo "ERROR: cannot tell how backup '$key' is stored: $err" >&2
+    return 1
+  fi
+}
+
+# One download + extract attempt for a single-object backup, into a CLEAN dir:
+# a retry must never extract on top of a half-written earlier attempt.
+fetch_single_attempt() {
+  local key=$1 dir=$2
+  rm -rf "$dir" && mkdir -p "$dir" &&
+    aws s3 cp "s3://${BUCKET}/${key}/${SINGLE_OBJECT_NAME}" - --region "$AWS_REGION" --only-show-errors \
+      | xbstream -x -C "$dir"
+}
+
+# Downloads backup <key> and extracts its xbstream into <dir>, whichever
+# format it was written in.
+fetch_backup() {
+  local key=$1 dir=$2 format
+  # || return: stop even where a caller has suspended set -e (if/||) — never guess
+  format=$(backup_format_of "$key") || return 1
+  if [[ "$format" == "single" ]]; then
+    echo "  - '$key' is stored as one object (${SINGLE_OBJECT_NAME})"
+    retry 3 fetch_single_attempt "$key" "$dir"
+  else
+    # Original path, unchanged
+    retry 3 xbcloud "${XB_ARGS[@]}" get "$key" | xbstream -x -C "$dir"
+  fi
+}
+# <<< upload-format switch <<<
+
 # Notifies on any unhandled script error. Set NOTIFY_WEBHOOK_URL in the environment
 # to receive alerts (Slack, PagerDuty, etc.) in addition to stderr logging.
 notify_failure() {
@@ -210,7 +318,7 @@ restore_full() {
   # Note: The user running this script needs permissions to run xbcloud
   # and write to the target directory. 'sudo' was removed to avoid
   # assuming root privileges are available or necessary.
-  retry 3 xbcloud "${XB_ARGS[@]}" get "$key" | xbstream -x -C "$dir"
+  fetch_backup "$key" "$dir"
 
   # Decompress the backup files. This is required if the backup was compressed.
   # --remove-original: delete each .zst as it is decompressed. Without it the
@@ -237,8 +345,7 @@ apply_incremental() {
 
   # Download and extract the incremental backup into its own temporary directory
   # to avoid file conflicts with the base backup.
-  retry 3 xbcloud "${XB_ARGS[@]}" get "$key" \
-    | xbstream -x -C "$incr_tmp_dir"
+  fetch_backup "$key" "$incr_tmp_dir"
 
   # Decompress the incremental backup files (see --remove-original note above).
   xtrabackup --decompress --remove-original --target-dir="$incr_tmp_dir"
@@ -597,7 +704,7 @@ full_backup() {
     sudo xtrabackup --backup --compress --stream=xbstream --user="$MYSQL_USER" --password="$MYSQL_PASSWORD" --host="$MYSQL_HOST" --port="$MYSQL_PORT" --target-dir="$TMPDIR" --extra-lsndir="$LSNDIR" > "${backup_file}"
 
     echo "  - Uploading staged backup to S3..."
-    cat "${backup_file}" | xbcloud "${XB_ARGS[@]}" put "$FULL_NAME" 2>&1
+    upload_backup "${backup_file}" "$FULL_NAME"
 }
 
 incr_backup() {
@@ -615,7 +722,7 @@ incr_backup() {
           --incremental-lsn="$last_lsn" --extra-lsndir="$LSNDIR_INCR" > "${incr_backup_file}"
 
         echo "  - Uploading staged incremental backup to S3..."
-        cat "${incr_backup_file}" | xbcloud "${XB_ARGS[@]}" put "$INCR_NAME" 2>&1
+        upload_backup "${incr_backup_file}" "$INCR_NAME"
     else
         echo "WARN: LSN not found or readable. Falling back to restoring full backup."
         local last_full_name
@@ -636,7 +743,7 @@ incr_backup() {
           --incremental-basedir="$TMPDIR/base" > "${incr_backup_file}"
 
         echo "  - Uploading staged incremental backup to S3..."
-        cat "${incr_backup_file}" | xbcloud "${XB_ARGS[@]}" put "$INCR_NAME" 2>&1
+        upload_backup "${incr_backup_file}" "$INCR_NAME"
     fi
 }
 

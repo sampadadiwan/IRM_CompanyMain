@@ -135,7 +135,7 @@ sequenceDiagram
     participant S3 as S3 bucket
 
     Cron->>Sh: run (as root, PATH set so the aws CLI is found)
-    Sh->>Env: read SSM_PREFIX (baked; the only "config" in the AMI)
+    Sh->>Env: read SSM_PREFIX (baked, the only config in the AMI)
     Sh->>IMDS: which region am I in? (SSM drawers are per-region)
     Sh->>SSM: get bucket, bucket_region, mysql_user, mysql_password, database_name
     Note over Sh,SSM: authenticated by the instance profile —<br/>no keys on disk, ever
@@ -345,3 +345,71 @@ on fulls would have very low false-positive risk. Incrementals are noisier
 5. **Open questions**: whether to check incrementals at all in v1, and
    whether 70%/40% are the right thresholds once observed against more days
    of real data.
+
+## 12. Upload format switch — one S3 object per backup (staging 2026-12-11)
+
+**Why.** `xbcloud put` stores every xbstream chunk as its own S3 object. A chunk never
+spans two files, and every file ends with a ~55-byte end-of-file chunk. An incremental
+writes a `.delta` and a `.meta` for **every** table, changed or not.
+
+- Example, IN production, `2026-12-11_120001-incr/`: **1,474 objects for ~10 MB**
+  (1,324 of them under 1 KB).
+- 49 backups a day → ~71,000 PUT requests a day per environment, paid again in each
+  replica bucket.
+- November 2026: **$48.78 of the $134 S3 bill** was these requests.
+- A bigger chunk size (`--read-buffer-size`) does not help: the largest object in an
+  incremental is 5.4 MB, already under the 10 MB cap.
+
+**What `single` does.** The script already stages each backup as one local `.xbstream`
+file. With the switch on, it uploads that file as one object, `<timestamp>-incr/backup.xbstream`
+(`aws s3 cp`, multipart). The folder name is unchanged, so everything that finds backups
+by folder works as before: `get_latest_full`, `get_all_incrs`, `DbBackupFreshnessJob`,
+`cleanup_old_backups`, replication, lifecycle, Object Lock.
+
+```mermaid
+flowchart LR
+    X[xtrabackup] --> F[staged .xbstream file]
+    F -->|"switch = xbcloud"| XB["xbcloud put<br/>about 1,470 objects per incremental"]
+    F -->|"switch = single"| CP["aws s3 cp<br/>1 object: backup.xbstream"]
+    XB --> B[("timestamp-incr/ folder in S3")]
+    CP --> B
+    B --> R{"restore: does the folder<br/>hold backup.xbstream?"}
+    R -->|"yes"| R1["aws s3 cp, piped into xbstream -x"]
+    R -->|"404"| R2["xbcloud get, piped into xbstream -x"]
+    R -->|"any other error"| R3["stop, never guess"]
+```
+
+**Restores never read the switch.** Each backup's format is detected with one HEAD
+request (`backup_format_of`), so a chain mixing both formats restores. That is what
+makes switching back safe at any time.
+
+**Where the switch lives.**
+
+| Writer | Where it runs | Reads the switch from |
+|---|---|---|
+| `/home/ubuntu/backup_db.sh` (older generated copy, ubuntu crontab) | live long-lived DB boxes | `/etc/irm-backup-upload-format` |
+| `/usr/local/bin/db_backup_xtra.sh` (baked) | DR-built boxes | SSM `/irm/<env>/db_backup/upload_format` |
+
+Unset or unknown = `xbcloud`, the original behaviour. `rake xtrabackup:upload_format`
+writes both places.
+
+**Commands** (dry run without `EXECUTE=1`):
+
+```bash
+# 1. Put the switch code on every DB box (patches the live writer's block + 5 lines in place)
+EXECUTE=1 bundle exec rake "xtrabackup:install_format_switch[staging.in]"
+# 2. Turn it on — refuses unless every writer on every box can restore both formats
+EXECUTE=1 bundle exec rake "xtrabackup:upload_format[staging.in,single]"
+# Show state / switch back (next cron tick uploads the old way)
+bundle exec rake "xtrabackup:upload_format[staging.in]"
+EXECUTE=1 bundle exec rake "xtrabackup:upload_format[staging.in,xbcloud]"
+```
+
+**Undoing the patch itself** (rarely needed — switching back is enough):
+`mv /home/ubuntu/backup_db.sh.pre-format-switch /home/ubuntu/backup_db.sh`. Only do this
+once no single-object backup is still needed: the old script cannot restore them.
+
+**Rollout state.**
+- staging.in: patched and switched on 2026-12-11; run for a week before production.
+- Before production: run `install_format_switch` on production.in, then switch on.
+- production.us: SSH to US boxes is closed on purpose, so the user opens it first.

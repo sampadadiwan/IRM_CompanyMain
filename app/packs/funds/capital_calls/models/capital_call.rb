@@ -49,6 +49,14 @@ class CapitalCall < ApplicationRecord
                        "Collected Amount; num-col" => "collected_amount; num-col",
                        "Due Amount; num-col" => "due_amount; num-col",
                        "Approved; text-col" => "approved; text-col" }.freeze
+
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Call Date; date-col" => "call_date; date-col",
+    "Percentage Called; num-col" => "percentage_called; num-col",
+    "Capital Fee; num-col" => "capital_fee; num-col",
+    "Other Fee; num-col" => "other_fee; num-col"
+  }.freeze
   belongs_to :entity
   belongs_to :fund, touch: true
   attr_readonly :fund_id # never moves to another fund (funds_api_security_policy_plan.md, B)

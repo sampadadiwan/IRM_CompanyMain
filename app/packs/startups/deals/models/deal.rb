@@ -22,6 +22,12 @@ class Deal < ApplicationRecord
     "End Date; date-col" => "end_date; date-col",
     "Tags; text-col" => "tags; text-col"
   }.freeze
+
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Currency; text-col" => "currency; text-col",
+    "Archived; text-col" => "archived; text-col"
+  }.freeze
   # The grid itself links the name and badges the status (DealDecorator#name_link / #status_badge)
   LIST_COLUMNS = STANDARD_COLUMNS.merge("Name; text-col" => "name_link; text-col",
                                         "Status; text-col" => "status_badge; text-col").freeze

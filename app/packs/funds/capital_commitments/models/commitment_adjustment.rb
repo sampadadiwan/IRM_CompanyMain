@@ -14,6 +14,13 @@ class CommitmentAdjustment < ApplicationRecord
     "As Of" => "as_of"
   }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = { "Transfer Date" => "transfer_date" }.freeze
+
+  # Grid-only: tracking_amount is the money reader of the filterable tracking_amount_cents, so it stays out of
+  # the report builder (which reads STANDARD/ADDITIONAL as queryable columns)
+  GRID_COLUMNS = { "Tracking Amount" => "tracking_amount" }.freeze
+
   belongs_to :entity
   belongs_to :fund
   attr_readonly :fund_id # never moves to another fund (funds_api_security_policy_plan.md, B)

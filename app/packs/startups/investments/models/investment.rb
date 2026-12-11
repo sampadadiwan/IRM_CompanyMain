@@ -29,6 +29,9 @@ class Investment < ApplicationRecord
                        "Amount; num-col" => "amount; num-col",
                        "Quantity; num-col" => "quantity; num-col" }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = { "Subgroup; text-col" => "subgroup; text-col" }.freeze
+
   # The Investments list's columns before a firm chooses its own — what the hand-built list showed
   # (openspec/changes/grid-columns-inline-settings — D21). The portfolio company is a link (InvestmentDecorator)
   # whose key is also its Ransack sort key; Category shows "Self" as the company's firm (InvestmentDecorator#category).

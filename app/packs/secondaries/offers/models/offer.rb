@@ -19,6 +19,18 @@ class Offer < ApplicationRecord
     "Updated At; date-col" => "updated_at; date-col"
   }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Full Name; text-col" => "full_name; text-col",
+    "Bank Verified; text-col" => "bank_verified; text-col",
+    "Bank Verification Status; text-col" => "bank_verification_status; text-col",
+    "Buyer Confirmation; text-col" => "buyer_confirmation; text-col",
+    "Final Agreement; text-col" => "final_agreement; text-col"
+  }.freeze
+
+  # Grid-only: the money reader of the filterable amount_cents, kept out of the report builder
+  GRID_COLUMNS = { "Amount; num-col" => "amount; num-col" }.freeze
+
   INVESTOR_STANDARD_COLUMNS = {
     "User; text-col" => "user; text-col",
     "Quantity; num-col" => "quantity; num-col",
