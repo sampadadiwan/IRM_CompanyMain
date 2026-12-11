@@ -30,6 +30,8 @@ import "custom/turbo_handler"
 import "custom/turbo_frame_error_handler"
 import "custom/turbo_stream_actions"
 import "custom/tooltip_cleanup"
+// A popup left open when the page was cached comes back closed (not stuck) on Back / Forward
+import "custom/modal_restore_cleanup"
 
 window.bootstrap = bootstrap
 
