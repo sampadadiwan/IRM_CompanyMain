@@ -8,7 +8,7 @@
 #   B  — the target entity (receives the copy)
 #   U  — AS_USER_ID, a GP user of B who stands in for every GP user of A
 #   "copyable" table — one whose rows the clone may insert: every table with a fund_id column,
-#   plus LAZY, CHILD and POLY_CHILD below
+#   plus LAZY, CHILD, POLY_CHILD and ENTITY_TABLES below
 module FundClone
   module Plan
     # Tables with a fund_id column that are NOT copied, with the reason. Everything else with a
@@ -60,7 +60,7 @@ module FundClone
       "integration_record_links" => "integrations of A", "integration_review_items" => "integrations of A",
       "integration_sync_runs" => "integrations of A", "devise_api_tokens" => "login tokens",
       "users" => "GP logins are not cloned; LP logins are reused", "roles" => "role grants belong to users",
-      "permissions" => "per-user sharing by A's users", "grid_view_preferences" => "per-user preferences",
+      "permissions" => "per-user sharing by A's users",
       "dashboard_widgets" => "entity-level dashboards", "taggings" => "tags live in each row's tag_list column",
       "active_storage_attachments" => "files are Shrine attachments, copied per row",
       "stamp_papers" => "stamp papers are bought per real agreement", "rm_mappings" => "relationship managers of A",
@@ -77,7 +77,11 @@ module FundClone
       "kpi_chart_settings" => "portfolio-company KPIs", "investor_kpi_mappings" => "portfolio-company KPIs",
       "portfolio_reports" => "portfolio reporting module", "portfolio_report_drafts" => "portfolio reporting module",
       "portfolio_report_extracts" => "portfolio reporting module", "ai_portfolio_reports" => "portfolio reporting module",
-      "ai_kpi_shadow_runs" => "portfolio reporting module", "corporate_action_suggestions" => "market data feed suggestions"
+      "ai_kpi_shadow_runs" => "portfolio reporting module", "corporate_action_suggestions" => "market data feed suggestions",
+      # Around saved reports (ENTITY_TABLES): the report itself and its column layout are copied, not these
+      "report_insights" => "AI insight cache on a report, regenerated on demand",
+      "report_schedules" => "scheduled report emails would go to A's recipients",
+      "favorites" => "per-user shortcuts of A's users"
     }.freeze
 
     # Rows outside the fund (no fund_id) that fund rows point at. They are copied the moment a
@@ -128,7 +132,20 @@ module FundClone
       "action_text_rich_texts" => %w[record_type record_id],
       "custom_grid_views" => %w[owner_type owner_id],
       "ci_track_records" => %w[owner_type owner_id],
-      "ci_widgets" => %w[owner_type owner_id]
+      "ci_widgets" => %w[owner_type owner_id],
+      # Grid column layouts: owned by a form type (the commitments / remittances grids of the fund's
+      # forms) or by a saved report — not per user — so a copy without them shows default columns
+      "grid_view_preferences" => %w[owner_type owner_id]
+    }.freeze
+
+    # Entity-level tables copied whole — every live row of A, not only what the fund reaches — because
+    # a demo firm without them looks unlike the source: table => { reuse_by: natural key in B }.
+    # A second fund cloned from A into the same B reuses the rows the first run copied.
+    #   reports — saved reports and report-builder reports (Reports menu). Their filters name record ids
+    #   (?fund_id=, Ransack conditions, report-builder root_filters): each id is rewritten to its copy,
+    #   and a report filtering on a record outside the clone (another fund of A) is not copied.
+    ENTITY_TABLES = {
+      "reports" => { reuse_by: %w[name model curr_role] }
     }.freeze
 
     # Columns that point at a GP or LP user. A user of A becomes U; any other user (LP logins,

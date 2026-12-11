@@ -12,6 +12,12 @@
 #      (Plan::CHILD) and polymorphic ones (Plan::POLY_CHILD: folders, documents, access rights…).
 #   5. The isolation check (nothing copied points at A) runs inside the same transaction; a problem
 #      rolls it all back. The schema guard (every column classified) runs before anything is copied.
+#   Entity-level tables (Plan::ENTITY_TABLES: saved reports) are copied whole after the fund, with the
+#   record ids in their filters rewritten to the copies; their children (column layouts) follow in 4.
+#
+# Catch-up mode (clone_fund_id): the fund was cloned by an earlier run, before reports and grid
+# layouts were part of the plan. Only those are copied, into the clone fund's entity: the reports,
+# and the layouts of B's form types that have none (matched to A's by name and tag).
 #
 # Rows go in through raw INSERTs built from raw SELECT values: no model is instantiated, so no
 # callback fires — no email, notification, job, audit or derived account entry. JSON and serialized
@@ -36,8 +42,10 @@ module FundClone
     # new_entity: create the target entity (named entity_name) instead of using target_entity_id.
     # new_user: create a company admin (user_email, user_name) in the target; it stands in for the
     # source's GP users unless as_user_id says otherwise.
+    # clone_fund_id: catch-up mode — the id of this fund's earlier clone (see the header)
     def initialize(fund_id:, target_entity_id: nil, as_user_id: nil, name: nil, execute: false, out: $stdout,
-                   new_entity: false, entity_name: nil, new_user: false, user_email: nil, user_name: nil)
+                   new_entity: false, entity_name: nil, new_user: false, user_email: nil, user_name: nil,
+                   clone_fund_id: nil)
       # Ids arrive as ENV strings: a non-number is an operator error, not a bug
       @source_fund_id = id_arg("FUND_ID", fund_id)
       @target_entity_id = target_entity_id.presence && id_arg("TARGET_ENTITY_ID", target_entity_id)
@@ -50,6 +58,7 @@ module FundClone
       @new_user = new_user
       @user_email = user_email.to_s.strip.downcase.presence
       @user_name = user_name.to_s.strip.presence
+      @clone_fund_id = clone_fund_id.presence && id_arg("CLONE_FUND_ID", clone_fund_id)
 
       # old id -> new id, per table (also holds reused rows)
       @map = Hash.new { |h, t| h[t] = {} }
@@ -95,9 +104,17 @@ module FundClone
         # 0. the target entity and its GP login — created here when asked, so a dry run or a failed
         # check rolls them back with everything else
         prepare_target
-        # 1-2. the fund, then every row of every fund-scoped table (references pulled on demand)
-        copy_fund
-        fund_tables.each { |t| copy_fund_table(t) }
+        if @clone_fund_id
+          # Catch-up: the fund is already in B — map it, and give B's bare form types A's layouts
+          map["funds"][source_fund_id] = @new_fund_id = @clone_fund_id
+          backfill_form_type_layouts
+        else
+          # 1-2. the fund, then every row of every fund-scoped table (references pulled on demand)
+          copy_fund
+          fund_tables.each { |t| copy_fund_table(t) }
+        end
+        # Entity-level rows (saved reports) — after the fund, so their filters can name its copied records
+        copy_entity_tables
         # 3-4. children of everything created, and deferred references (which may copy more rows,
         # e.g. folders, whose own children then need pulling) — until neither adds anything
         loop do
@@ -121,6 +138,13 @@ module FundClone
 
     # Which target / user flags go together — before anything is read or written
     def check_arguments
+      # Catch-up mode: the target is the clone fund's entity, so nothing else may name one
+      if @clone_fund_id
+        abort_with("CLONE_FUND_ID= cannot be combined with TARGET_ENTITY_ID=, NEW_ENTITY, NEW_USER or NAME=") if
+          target_entity_id || @new_entity || @new_user || @new_name
+        return
+      end
+
       if @new_entity
         abort_with("NEW_ENTITY=true needs ENTITY_NAME=") unless @entity_name
         abort_with("Pass either NEW_ENTITY=true or TARGET_ENTITY_ID=, not both") if target_entity_id
@@ -154,6 +178,14 @@ module FundClone
 
     # Create (or load) the target entity and the GP user standing in for A's users, then check them
     def prepare_target
+      # Catch-up mode: the receiving entity is the one holding the earlier clone
+      if @clone_fund_id
+        clone = row_for("funds", @clone_fund_id)
+        abort_with("CLONE_FUND_ID #{@clone_fund_id} is not a live fund") unless clone && clone["snapshot_date"].nil? && clone["deleted_at"].nil?
+        @target_entity_id = clone["entity_id"].to_i
+        abort_with("CLONE_FUND_ID #{@clone_fund_id} is in the source fund's own entity") if target_entity_id == source_entity_id
+      end
+
       @target = @new_entity ? create_entity : (Entity.find_by(id: target_entity_id) || abort_with("Entity #{target_entity_id} not found"))
       @target_entity_id = @target.id
       @created_user = create_user if @new_user
@@ -161,6 +193,13 @@ module FundClone
       abort_with("Entity #{target_entity_id} has no users — create its GP login first") unless @as_user_id
       abort_with("AS_USER_ID #{@as_user_id} is not a user of entity #{target_entity_id}") unless
         User.exists?(id: @as_user_id, entity_id: target_entity_id)
+
+      if @clone_fund_id
+        log "Catching up fund #{@clone_fund_id} (entity #{target_entity_id} #{@target.name.inspect}) with what fund " \
+            "#{source_fund_id} (entity #{source_entity_id}) has: saved reports, form-type grid layouts — GP user " \
+            "#{@as_user_id}#{'  [DRY RUN — rolled back at the end]' unless execute}"
+        return
+      end
 
       # Two funds of one entity with one name would share a folder path (/Funds/<name>)
       @fund_name = @new_name || @source_fund_name
@@ -212,7 +251,8 @@ module FundClone
     end
 
     def copyable_tables
-      @copyable_tables ||= (["funds"] + fund_tables + Plan::LAZY.keys + Plan::CHILD.keys + Plan::POLY_CHILD.keys).uniq
+      @copyable_tables ||= (["funds"] + fund_tables + Plan::LAZY.keys + Plan::CHILD.keys + Plan::POLY_CHILD.keys +
+                            Plan::ENTITY_TABLES.keys).uniq
     end
 
     def copyable?(table) = copyable_tables.include?(table)
@@ -502,9 +542,9 @@ module FundClone
       @a_user_ids.include?(value.to_i) ? as_user_id : value
     end
 
-    # B's existing row with the same natural key (Plan::LAZY reuse_by), if any
+    # B's existing row with the same natural key (Plan::LAZY / ENTITY_TABLES reuse_by), if any
     def find_reusable(table, attrs, deferred)
-      keys = Plan::LAZY.dig(table, :reuse_by)
+      keys = Plan::LAZY.dig(table, :reuse_by) || Plan::ENTITY_TABLES.dig(table, :reuse_by)
       return nil if keys.blank? || deferred.any? { |(c, _, _)| keys.include?(c) }
 
       conds = keys.map { |k| attrs[k].nil? ? "#{q(k)} IS NULL" : "#{q(k)} = #{conn.quote(attrs[k])}" }
@@ -531,6 +571,11 @@ module FundClone
         taken = conn.select_value("SELECT id FROM allocation_run_templates WHERE entity_id = #{target_entity_id} " \
                                   "AND name = #{conn.quote(attrs['name'])}")
         attrs["name"] = "#{attrs['name']} (#{@fund_name})" if taken
+      when "reports"
+        # A report with notifications emails its recipients on a schedule: the copy sends nothing (its
+        # recipients are A's addresses) until B's user sets it up
+        attrs["send_notification"] = false
+        %w[notification_recipients notification_ccs notify_next_run_at].each { |c| attrs[c] = nil if attrs.key?(c) }
       end
     end
 
@@ -583,6 +628,140 @@ module FundClone
       entry.merge("id" => new_key)
     end
 
+    # ---------------------------------------------------------------- entity-level tables
+
+    # Matches a Ransack predicate on an id attribute: capital_call_id_eq, fund_id_in …
+    RANSACK_ID_KEY = /\A(?<attr>\w+_id)_(?:eq|not_eq|in|not_in|eq_any|not_eq_any)\z/
+
+    # Every live saved report of A (Plan::ENTITY_TABLES), its filters pointed at the copies
+    def copy_entity_tables
+      each_row("reports", "entity_id = #{source_entity_id}") { |row| copy_report(row) }
+    end
+
+    def copy_report(row)
+      # The filters first: a report about another fund of A raises DropRow and is not copied
+      row = row.merge("url" => remap_report_url(row["url"]), "template" => remap_template(row["template"]))
+      new_id = copy_row("reports", row)
+      # The model's after_save stamps report_id=<own id> into the URL; the copy needs its own id there
+      point_url_at_copy(new_id) if new_id && created["reports"].include?(new_id)
+    rescue DropRow => e
+      @dropped["reports: #{e.message}"] += 1
+      @dropped_rows << ["reports", row["id"].to_i]
+    end
+
+    # A saved report's URL (/capital_remittances?fund_id=367&q[c][0][a][0][name]=capital_call_id&…),
+    # with every record id in it rewritten. Unchanged URLs are kept byte for byte.
+    def remap_report_url(url)
+      uri = URI.parse(url.to_s)
+      return url if uri.query.blank?
+
+      query = Rack::Utils.parse_nested_query(uri.query)
+      remapped = remap_filters(query)
+      return url if remapped == query
+
+      uri.query = Rack::Utils.build_nested_query(remapped)
+      uri.to_s
+    rescue URI::InvalidURIError
+      raise DropRow, "its URL cannot be read"
+    end
+
+    # A report-builder template (JSON): its root_filters are a Ransack hash, rewritten the same way
+    def remap_template(json)
+      return json if json.blank?
+
+      data = JSON.parse(json)
+      remapped = remap_filters(data)
+      remapped == data ? json : remapped.to_json
+    rescue JSON::ParserError
+      json
+    end
+
+    # Walks a filter hash and rewrites each record id it names; raises DropRow on an id the clone
+    # does not hold. Three shapes name ids:
+    #   fund_id=322                          the URL's own fund parameter
+    #   q[capital_call_id_eq]=1353           a Ransack predicate key
+    #   q[c][0][a][0][name]=capital_call_id  a Ransack condition ("a" = attributes, "v" = values)
+    #   q[c][0][v][0][value]=1353
+    def remap_filters(node)
+      case node
+      when Array then node.map { |n| remap_filters(n) }
+      when Hash
+        # A Ransack condition: rewrite its values when one of its attributes is an id
+        if node.key?("a") && node.key?("v")
+          names = hash_items(node["a"]).map { |a| a.is_a?(Hash) ? a["name"].to_s : a.to_s }
+          attr = names.find { |n| filter_id_attr?(n) }
+          return node unless attr
+
+          values = node["v"].is_a?(Hash) ? node["v"].transform_values { |v| remap_condition_value(attr, v) } : hash_items(node["v"]).map { |v| remap_condition_value(attr, v) }
+          return node.merge("v" => values)
+        end
+
+        node.to_h do |key, value|
+          attr = key == "fund_id" ? key : key.to_s[RANSACK_ID_KEY, :attr]
+          [key, attr && filter_id_attr?(attr) ? map_filter_value(attr, value) : remap_filters(value)]
+        end
+      else node
+      end
+    end
+
+    def hash_items(value) = value.is_a?(Hash) ? value.values : Array(value)
+
+    def remap_condition_value(attr, value)
+      value.is_a?(Hash) && value.key?("value") ? value.merge("value" => map_filter_value(attr, value["value"])) : value
+    end
+
+    # An id-valued filter attribute — not a folio number or another value that only looks like an id
+    def filter_id_attr?(attr)
+      attr.end_with?("_id") && attr != "report_id" && Plan::KEEP_COLUMNS.exclude?(attr)
+    end
+
+    # One filter value: the copy's id, or DropRow when the record is outside the clone
+    def map_filter_value(attr, value)
+      return value.map { |v| map_filter_value(attr, v) } if value.is_a?(Array)
+      # q[fund_id_in][0]=322 parses to {"0" => "322"}
+      return value.transform_values { |v| map_filter_value(attr, v) } if value.is_a?(Hash)
+      # Blank (fund_id= on an all-funds report) or not a number: nothing to rewrite
+      return value unless value.to_s.match?(/\A\d+\z/)
+
+      id = value.to_i
+      new_id = if attr == "entity_id" then (target_entity_id if id == source_entity_id)
+               elsif Plan::USER_COLUMNS.include?(attr) then map_user(id)
+               else map[Plan::ALIASES[attr] || attr.delete_suffix("_id").pluralize][id]
+               end
+      # Counted by attribute, so the report shows "… (fund_id)=7" rather than one line per fund
+      raise DropRow, "filters on a record outside the cloned fund (#{attr})" unless new_id
+
+      value.is_a?(Integer) ? new_id.to_i : new_id.to_s
+    end
+
+    # Sets report_id=<copy's id> in a copied report's URL (only when the URL carries one)
+    def point_url_at_copy(new_id)
+      uri = URI.parse(conn.select_value("SELECT url FROM reports WHERE id = #{new_id.to_i}").to_s)
+      return if uri.query.blank?
+
+      query = Rack::Utils.parse_nested_query(uri.query)
+      return unless query.key?("report_id")
+
+      query["report_id"] = new_id.to_s
+      uri.query = Rack::Utils.build_nested_query(query)
+      conn.update("UPDATE reports SET url = #{conn.quote(uri.to_s)} WHERE id = #{new_id.to_i}")
+    end
+
+    # Catch-up mode only: layouts for B's form types that an earlier run copied without them. A's form
+    # type is matched to B's by name and tag; a B form type with any layout of its own is left alone.
+    def backfill_form_type_layouts
+      conn.select_values("SELECT id FROM form_types WHERE entity_id = #{source_entity_id}").each do |a_id|
+        b_id = match_in_target("form_types", a_id, %w[name tag]) or next
+        next if conn.select_value("SELECT 1 FROM grid_view_preferences WHERE owner_type = 'FormType' AND owner_id = #{b_id} LIMIT 1")
+
+        # The owner reference now resolves to B's form type, so copy_row points each layout row at it
+        map["form_types"][a_id.to_i] = b_id
+        each_row("grid_view_preferences", "owner_type = 'FormType' AND owner_id = #{a_id.to_i} AND entity_id = #{source_entity_id}") do |row|
+          copy_row("grid_view_preferences", row)
+        end
+      end
+    end
+
     # ---------------------------------------------------------------- finishing
 
     # References inserted as NULL (a cycle, or a folder): resolve them now that nothing is mid-copy.
@@ -599,7 +778,8 @@ module FundClone
 
     # counter_culture keeps entities.investors_count; raw inserts skipped it
     def refresh_counters
-      return if created["investors"].empty?
+      # fetch: reading created["investors"] would add an empty "investors" line to the report
+      return if created.fetch("investors", []).empty?
 
       conn.update(<<~SQL.squish)
         UPDATE entities SET investors_count =
@@ -636,6 +816,8 @@ module FundClone
       if problems.any?
         log "\nPROBLEMS — nothing was saved:\n  #{problems.join("\n  ")}"
         log "(files already copied are left unreferenced under fund_clone/#{target_entity_id}/)" if execute && @files.positive?
+      elsif execute && @clone_fund_id
+        log "\nDone: caught up fund #{new_fund_id} in entity #{target_entity_id}."
       elsif execute
         log "\nDone: new fund id #{new_fund_id} in entity #{target_entity_id}."
         log "New entity #{target_entity_id} #{@target.name.inspect}" if @new_entity

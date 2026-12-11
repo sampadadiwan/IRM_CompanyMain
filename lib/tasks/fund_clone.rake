@@ -7,6 +7,7 @@
 #   bin/rails fund_clone:copy FUND_ID=109 TARGET_ENTITY_ID=912 NAME="Alpha Fund" AS_USER_ID=4410 EXECUTE=1
 #   bin/rails fund_clone:copy FUND_ID=109 NEW_ENTITY=true ENTITY_NAME="Prospect Capital" \
 #                             NEW_USER=true USER_EMAIL=gp@prospect.com USER_NAME="Asha Rao" EXECUTE=1
+#   bin/rails fund_clone:extras FUND_ID=109 CLONE_FUND_ID=385 [EXECUTE=1]            # catch up an older clone
 #   bin/rails fund_clone:guard                                                       # schema drift check only
 #
 # FUND_ID           the fund to copy (any entity)
@@ -22,7 +23,9 @@
 #
 # Copied: the fund and every fund-scoped row (commitments, calls, remittances, distributions, account
 # entries, portfolio, NAVs, units, formulas, ratios, ledger, statements…), its investors, KYCs, investor
-# accesses, folders, documents (each file copied to a new key), access rights, valuations, notes.
+# accesses, folders, documents (each file copied to a new key), access rights, valuations, notes, the grid
+# column layouts of its form types, and the source entity's saved reports (their filters rewritten to the
+# copied records; a report filtering on another fund of the source is left out, and copies send no emails).
 # Reused, not copied: LP entities and LP logins (demo data); an investor / form type / instrument the
 # target already holds. Not copied: the source's GP users, imports, audits, notifications, integrations.
 # Nothing is sent: rows are inserted without callbacks. Rules: lib/tasks/support/fund_clone/plan.rb
@@ -56,6 +59,21 @@ namespace :fund_clone do
     ).run
   rescue FundClone::Error => e
     # Precheck / guard / source-data stops: a message, not a stack trace (bugs keep their trace)
+    abort e.message
+  end
+
+  # A fund cloned before saved reports and grid layouts were copied: copy just those into the clone's entity.
+  # Reports reuse by name, so running it twice copies nothing new. Dry run unless EXECUTE=1.
+  desc "Catch up CLONE_FUND_ID (an earlier clone of FUND_ID) with the source entity's saved reports and " \
+       "form-type grid layouts (AS_USER_ID=; dry run unless EXECUTE=1)"
+  task extras: :environment do
+    FundClone::Cloner.new(
+      fund_id: ENV.fetch("FUND_ID") { abort "FUND_ID is required" },
+      clone_fund_id: ENV.fetch("CLONE_FUND_ID") { abort "CLONE_FUND_ID is required" },
+      as_user_id: ENV.fetch("AS_USER_ID", nil),
+      execute: ENV["EXECUTE"] == "1"
+    ).run
+  rescue FundClone::Error => e
     abort e.message
   end
 
