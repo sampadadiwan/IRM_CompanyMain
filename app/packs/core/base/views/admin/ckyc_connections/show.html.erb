@@ -31,7 +31,8 @@ validity. Private keys are never stored or shown (D2).
   <table class="table table-sm w-auto" id="ckyc_certificates">
     <thead><tr><th>Certificate</th><th>Valid until</th><th></th></tr></thead>
     <tbody>
-      <% CkycConnection::CERTIFICATES.each do |name| %>
+      <%# The certificates the stack's CKYC version uses, and any other one that is saved on the connection %>
+      <% CkycConnection::CERTIFICATES.select { |name| CkycConnection.used_certificates.include?(name) || connection.certificate_pem(name).present? }.each do |name| %>
         <tr id="cert_<%= name %>">
           <td><%= name == "mtls" ? "mTLS" : name.humanize %></td>
           <td>

@@ -7,7 +7,11 @@
       <i class="ti ti-info-circle fs-5"></i>
       <div>
         CKYC has <strong><%= candidates.size %> records</strong> for PAN <strong><%= ckyc_data.PAN %></strong>.
+        <% if ckyc_data.ckyc_business? %>
+        Pick the one that belongs to this company. Its record is downloaded and checked against the date of incorporation; no OTP is sent.
+        <% else %>
         Pick the one that belongs to this investor — the OTP is sent to the <%= ckyc_data.ckyc_v2? ? "contacts" : "mobile" %> registered on that record.
+        <% end %>
         <div class="small text-muted mt-1">Check the name, father's or spouse's name and age with the investor if you're not sure.</div>
       </div>
     </div>
@@ -43,7 +47,7 @@
 
       <div class="d-flex flex-wrap gap-2 align-items-center">
         <%= button_tag type: "submit", class: "btn btn-primary" do %>
-          <i class="ti ti-device-mobile-message"></i> <%= ckyc_data.ckyc_v2? ? "Use this record" : "Send OTP to this record" %>
+          <i class="ti ti-device-mobile-message"></i> <%= ckyc_data.ckyc_v2? || ckyc_data.ckyc_business? ? "Use this record" : "Send OTP to this record" %>
         <% end %>
         <%= link_to back_to, class: "btn btn-outline-secondary", data: { turbo: false } do %>
           <i class="ti ti-arrow-right"></i> Skip for now

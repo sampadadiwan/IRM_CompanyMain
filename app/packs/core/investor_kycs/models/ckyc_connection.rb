@@ -9,6 +9,12 @@ class CkycConnection < ApplicationRecord
   ENVIRONMENT_LABELS = { "uat" => "UAT (testing)", "live" => "Live" }.freeze
   STATUS_LABELS = { "not_tested" => "Not tested", "connected" => "Connected", "failed" => "Failed" }.freeze
   CERTIFICATES = %w[encryption signing mtls].freeze
+
+  # CKYC 1.0 only signs, on the fund's own host; CapHive keeps the signing certificate for its expiry alert.
+  # Encryption and mTLS are CKYC 2.0's, so the admin pages offer them only when the stack runs 2.0.
+  def self.used_certificates
+    Ckyc.v2? ? CERTIFICATES : %w[signing]
+  end
   EXPIRY_ALERT_DAYS = 30
   # Hosts a service address may point at outside production, besides CKYC_ALLOWED_HOSTS
   DEV_HOSTS = %w[localhost 127.0.0.1].freeze

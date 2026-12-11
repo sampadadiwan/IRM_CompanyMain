@@ -78,6 +78,23 @@ class KycVerify
     json_response
   end
 
+  # A business (legal entity) record: CERSAI sends no OTP, it checks the date of incorporation against the
+  # record instead. Asked through get_otp, the only call of the fund's v4 service that takes a LEGAL_ENTITY
+  # with an auth factor (download needs a request id; the guide's OTP-free download is the bulk SFTP one).
+  def download_business_ckyc(ckyc_data)
+    request_body = {
+      customer_id: ckyc_customer_id(ckyc_data),
+      fi_code: ckyc_fi_code(ckyc_data),
+      ckyc_id: ckyc_data.external_identifier,
+      customer_type: "LEGAL_ENTITY",
+      auth_values: [{ auth_factor_type: "DOI", auth_factor_value: ckyc_data.birth_date&.strftime("%d-%m-%Y") }]
+    }
+
+    json_response = parse_registry_response { api_send_otp(request_body, ckyc_service(ckyc_data)) }
+    store_kyc_data(ckyc_data, json_response, request: request_body)
+    json_response
+  end
+
   # Downloads the record with the OTP. Success has no "success" key, only the record (personal_details).
   def download_ckyc_response(otp, ckyc_data, request_id)
     request_body = {

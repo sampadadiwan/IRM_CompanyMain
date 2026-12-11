@@ -6,7 +6,9 @@
 <% found = @kra_result[:success] && @kra_data&.full_name.present? %>
 <% ckyc_v1 = @ckyc_enabled && !Ckyc.v2? %>
 <% ckyc_row = ckyc_v1 ? CkycKraService.new.fetch_ckyc_data(@investor_kyc) : nil %>
-<% ckyc_phone_invalid = ckyc_v1 && (ckyc_row&.phone.blank? || ckyc_row.phone.length != 10) %>
+<% ckyc_business = ckyc_v1 && @investor_kyc.non_individual? %>
+<%# A business needs its date of incorporation for CKYC; an individual a 10-digit mobile for the OTP %>
+<% ckyc_phone_invalid = ckyc_v1 && (ckyc_business ? @investor_kyc.birth_date.blank? : (ckyc_row&.phone.blank? || ckyc_row.phone.length != 10)) %>
 <%# With no usable mobile there is no CKYC step to come, so KRA's data is reviewed here, as with CKYC off (V9.3.16) %>
 <% review_here = found && (!@ckyc_enabled || ckyc_phone_invalid) %>
 <% can_assign = policy(@investor_kyc).assign_kyc_data? %>
@@ -112,6 +114,8 @@
 
     <% if @ckyc_enabled %>
       <% ckyc_title = if !ckyc_v1 then "Searches CKYC by PAN. CKYC sends an OTP to the investor's registered mobile and email, unless their consent is already on file"
+                      elsif ckyc_business && ckyc_phone_invalid then "CKYC checks a company's date of incorporation. Go back and add it to use CKYC."
+                      elsif ckyc_business then "Searches CKYC and downloads the record, checked against the date of incorporation (no OTP)"
                       elsif ckyc_phone_invalid then "A 10-digit mobile number is needed for the CKYC OTP. Go back and add it to use CKYC."
                       else "Searches CKYC and sends an OTP to the investor's mobile"
                       end %>

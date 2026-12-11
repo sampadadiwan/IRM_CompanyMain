@@ -24,3 +24,11 @@ Feature: CKYC 1.0 certificate expiry email
   Scenario: Checked every night
     When I read the sidekiq-cron registrations from config/initializers/sidekiq.rb
     Then sidekiq-cron should run "CkycCertificateExpiryJob" on the cron "30 21 * * *"
+
+  Scenario: The connection pages offer only the signing certificate
+    Given "Acme Capital"'s CKYC signing certificate expires in 31 days
+    And I am signed in as a CapHive super user
+    When I open the CKYC connection for "Acme Capital"
+    Then the connection page lists only the signing certificate
+    When I open the edit form of the CKYC connection for "Acme Capital"
+    Then the connection form offers only the signing certificate

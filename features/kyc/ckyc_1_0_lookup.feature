@@ -235,14 +235,60 @@ Feature: CKYC 1.0 lookup by PAN, mobile and OTP
     And the CKYC data has 2 OTPs left
 
   @ckyc
-  Scenario: Company KYC
+  Scenario: Company KYC downloaded with its date of incorporation
+    Given CKYC is enabled for the entity with the FI code "IN13819"
+    And Digio's CKYC service is faked
+    And the investor has a company KYC "Kumar Traders Pvt Ltd" with PAN "AAACK1234F" incorporated on "24/03/1987"
+    And Digio's CKYC get_otp answers with the company's record "Kumar Traders Pvt Ltd"
+    When I open the CKYC step of that KYC
+    Then I should see the message "CKYC Data found for PAN: AAACK1234F"
+    And the CKYC data status is "Success"
+    And Digio's CKYC get_otp was asked with:
+      """
+      {"customer_id": "KYC-<kyc>", "fi_code": "IN13819", "ckyc_id": "INHELN17011111", "customer_type": "LEGAL_ENTITY",
+       "auth_values": [{"auth_factor_type": "DOI", "auth_factor_value": "24-03-1987"}]}
+      """
+    And Digio was asked for 0 downloads
+
+  @ckyc
+  Scenario: Company KYC with the wrong date of incorporation
+    Given CKYC is enabled for the entity with a valid FI code
+    And Digio's CKYC service is faked
+    And Digio's CKYC get_otp answers "Download failed. Auth Factor does not match that registered in the KYC record"
+    And the investor has a company KYC "Kumar Traders Pvt Ltd" with PAN "AAACK1234F" incorporated on "24/03/1987"
+    When I open the CKYC step of that KYC
+    Then I should see the message "The date of incorporation doesn't match CKYC's record for PAN AAACK1234F."
+    And the CKYC data status is "Failed"
+
+  @ckyc
+  Scenario: Company KYC without a date of incorporation
     Given CKYC is enabled for the entity with a valid FI code
     And Digio's CKYC service is faked
     And the investor has a company KYC "Kumar Traders Pvt Ltd" with PAN "AAACK1234F"
+    And that company KYC has no date of incorporation
     When I open the CKYC step of that KYC
-    Then I should see the message "CKYC lookup by OTP works only for individuals."
+    Then I should see the message "Add the date of incorporation to the KYC first"
     And Digio's CKYC service was not called
-    And the KYC has no CKYC data
+
+  @ckyc
+  Scenario: Company KYC with several CKYC records
+    Given CKYC is enabled for the entity with a valid FI code
+    And Digio's CKYC service is faked
+    And Digio's CKYC search finds "INHELN11111111" with mobile "" and "INHELN22222222" with mobile ""
+    And the investor has a company KYC "Kumar Traders Pvt Ltd" with PAN "AAACK1234F" incorporated on "24/03/1987"
+    And Digio's CKYC get_otp answers with the company's record "Kumar Traders Pvt Ltd"
+    When I open the CKYC step of that KYC
+    Then I should see the message "Pick the one that belongs to this company"
+    When I choose the CKYC record "INHELN22222222"
+    And I click the "Use this record" button
+    Then I should see the message "CKYC Data found for PAN: AAACK1234F"
+    And Digio's CKYC get_otp asked for the record "INHELN22222222"
+
+  @ckyc
+  Scenario: The company lookup form asks for the date of incorporation, not a mobile
+    Given CKYC is enabled for the entity with a valid FI code
+    When I navigate to the new non-individual KYC page
+    Then the new non-individual KYC form asks for the date of incorporation and no mobile
 
   @ckyc
   Scenario: Fund's own CKYC service

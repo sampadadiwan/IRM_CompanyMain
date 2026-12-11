@@ -12,7 +12,7 @@ class CkycKraService
   KRA_ACCOUNT_ERRORS = %w[CREDENTIALS_NOT_CONFIGURED API_DEPRECATED WEBERR-001].freeze
   KRA_NOT_CONFIGURED = "Not Configured".freeze
   CKYC_NOT_SET_UP = "CKYC isn't set up for this fund yet. Continue with KRA data if you have it, or fill the KYC by hand, and ask CapHive support to connect the fund's CKYC service.".freeze
-  CKYC_INDIVIDUALS_ONLY = "CKYC lookup by OTP works only for individuals. Continue with KRA data if you have it, or fill the KYC by hand.".freeze
+  CKYC_BUSINESS_NEEDS_DOI = "Add the date of incorporation to the KYC first: CKYC checks it instead of sending an OTP for a company or other entity.".freeze
 
   # Finds this KYC's CKYC row for its PAN. With create: true the row is created if missing, and the
   # phone is brought up to date, so a retry with a corrected mobile reuses the same row.
@@ -126,13 +126,13 @@ class CkycKraService
 
   # ── CKYC 1.0 (Digio v1.3), restored from before #1980 ──
 
-  # H2 one record -> OTP; H6 several -> MULTIPLE_FOUND, nothing sent; X7/X12 not found; E9 OTP limits first;
-  # E31 company KYCs make no call (CKYC's OTP is only for individuals, D16)
+  # H2 one record -> OTP; H6 several -> MULTIPLE_FOUND, nothing sent; X7/X12 not found; E9 OTP limits first.
+  # A business is downloaded with its date of incorporation instead of an OTP (no OTP limits apply).
   def search_ckyc_data_and_send_otp_v1(ckyc_data)
-    return [false, CKYC_INDIVIDUALS_ONLY, nil] if ckyc_data&.investor_kyc&.kyc_type.to_s == "non_individual"
+    return [false, CKYC_BUSINESS_NEEDS_DOI, nil] if ckyc_data&.ckyc_business? && ckyc_data.birth_date.blank?
 
     upgrade_to_ckyc_v1(ckyc_data)
-    blocked = not_fetchable_reason(ckyc_data, "CKYC") || ckyc_data.otp_block_reason
+    blocked = not_fetchable_reason(ckyc_data, "CKYC") || (ckyc_data.otp_block_reason unless ckyc_data.ckyc_business?)
     return [false, blocked, nil] if blocked
 
     response = KycVerify.new.search_ckyc(ckyc_data)
@@ -148,12 +148,13 @@ class CkycKraService
     if results.size > 1
       # H6: several CKYC records for one PAN - the user picks one (choose_ckyc_record) before any OTP is sent
       ckyc_data.update(status: KycData::MULTIPLE_FOUND, external_identifier: nil)
-      return [false, "CKYC has #{results.size} records for PAN #{ckyc_data.PAN}. Choose the investor's record to send the OTP.", nil]
+      choose = ckyc_data.ckyc_business? ? "Choose the company's record to download it." : "Choose the investor's record to send the OTP."
+      return [false, "CKYC has #{results.size} records for PAN #{ckyc_data.PAN}. #{choose}", nil]
     end
 
     reference_id = response.dig("search_response", "ckyc_reference_id").presence || results.first&.dig("ckyc_reference_id")
     ckyc_data.update(external_identifier: reference_id)
-    request_ckyc_otp_v1(ckyc_data)
+    ckyc_data.ckyc_business? ? download_business_ckyc_v1(ckyc_data) : request_ckyc_otp_v1(ckyc_data)
   rescue StandardError => e
     [false, unexpected_failure(ckyc_data, "CKYC", "search", e), nil]
   end
@@ -162,8 +163,10 @@ class CkycKraService
   # E9 limits are checked before either paid call.
   def send_ckyc_otp_v1(ckyc_data)
     upgrade_to_ckyc_v1(ckyc_data)
-    blocked = not_fetchable_reason(ckyc_data, "CKYC") || ckyc_data.otp_block_reason
+    blocked = not_fetchable_reason(ckyc_data, "CKYC") || (ckyc_data.otp_block_reason unless ckyc_data.ckyc_business?)
     return [false, blocked, nil] if blocked
+    # A business has no OTP to resend: download its record again with the date of incorporation
+    return download_business_ckyc_v1(ckyc_data) if ckyc_data.ckyc_business?
 
     request_id = ckyc_data.pending_otp_request_id
     request_id ? resend_ckyc_otp_v1(ckyc_data, request_id) : request_ckyc_otp_v1(ckyc_data)
@@ -219,14 +222,15 @@ class CkycKraService
   # OTP allowance. Success is the record itself (personal_details), never a missing "success": false.
   def get_ckyc_data_v1(otp, ckyc_data, request_id)
     response = KycVerify.new.download_ckyc_response(otp, ckyc_data, request_id)
+    record = ckyc_record(response)
 
-    unless response["personal_details"].is_a?(Hash)
+    unless record
       cancel_ckyc_otp(ckyc_data) if registry_text(response).match?(/validation was unsuccessful/i)
       log_ckyc_failure(ckyc_data, response, "Failed")
       return [false, ckyc_failure_message(:download, ckyc_data, response)]
     end
 
-    ckyc_data.update(status: "Success", response: response)
+    ckyc_data.update(status: "Success", response: record)
     # The OTP is used up, so the next fetch starts a fresh OTP allowance
     ckyc_data.clear_otp_state!
     [true, "CKYC Data found for PAN: #{ckyc_data.PAN}"]
@@ -244,9 +248,34 @@ class CkycKraService
     blocked = not_fetchable_reason(ckyc_data, "CKYC")
     return [false, blocked, nil] if blocked
 
-    request_ckyc_otp_v1(ckyc_data)
+    ckyc_data.ckyc_business? ? download_business_ckyc_v1(ckyc_data) : request_ckyc_otp_v1(ckyc_data)
   rescue StandardError => e
     [false, unexpected_failure(ckyc_data, "CKYC", "send_otp", e), nil]
+  end
+
+  # The live v4 service wraps the record as {success:, download_response: {personal_details: ...}};
+  # an older reply carries personal_details at the top. nil when neither holds a record.
+  def ckyc_record(response)
+    [response, response["download_response"]].find { |answer| answer.is_a?(Hash) && answer["personal_details"].is_a?(Hash) }
+  end
+
+  # A business's record for the reference in external_identifier, checked against its date of incorporation.
+  # Success leaves no request id, so callers go straight to the review screen.
+  def download_business_ckyc_v1(ckyc_data)
+    return [false, CKYC_BUSINESS_NEEDS_DOI, nil] if ckyc_data.birth_date.blank?
+
+    response = KycVerify.new.download_business_ckyc(ckyc_data)
+    record = ckyc_record(response)
+
+    unless record
+      log_ckyc_failure(ckyc_data, response, "Failed")
+      return [false, ckyc_failure_message(:business_download, ckyc_data, response), nil]
+    end
+
+    ckyc_data.update(status: "Success", response: record)
+    [true, "CKYC Data found for PAN: #{ckyc_data.PAN}", nil]
+  rescue StandardError => e
+    [false, unexpected_failure(ckyc_data, "CKYC", "download", e), nil]
   end
 
   # D15: CKYC cancelled the pending OTP. It is forgotten (the next send asks for a new one), but the OTP allowance
@@ -281,6 +310,12 @@ class CkycKraService
           "CKYC won't resend this OTP again. Fetch CKYC data again to get a new OTP."
         else
           "The OTP could not be sent again to #{ckyc_data.masked_phone}. Please try again in a few minutes."
+        end
+      when :business_download
+        if text.match?(/does not match|auth.?factor|mismatch/i)
+          "The date of incorporation doesn't match CKYC's record for PAN #{ckyc_data.PAN}. Check it against the company's documents, correct it on the KYC and try again."
+        else
+          "The CKYC record for PAN #{ckyc_data.PAN} could not be downloaded. Please try again, or continue with KRA data or fill the KYC by hand."
         end
       when :download
         case text

@@ -46,6 +46,11 @@ module DigioCkycV1Samples
       image_details: [{ reference_id: nil, type: "PHOTO", data: Base64.strict_encode64(File.binread("public/img/logo_big.png")), extension: "png" }],
       related_person_details: [] }
   end
+
+  # The shape the live v4 service sends back: the record sits under download_response
+  def ckyc_v1_live_download_answer
+    { success: true, error_message: nil, download_response: ckyc_v1_download_answer, auth_type: nil, auth_value: nil }
+  end
 end
 World(DigioCkycV1Samples)
 
@@ -90,7 +95,7 @@ class DigioCkycV1Fake
     raise "CKYC 1.0 called an address outside the document: #{req.method.upcase} #{req.uri}" unless op && req.method == :post
 
     key = op == "download" && body["otp"].to_s.empty? ? "resend" : op
-    status, answer = @answers[key] || [200, key == "resend" ? ckyc_v1_resent_answer : ckyc_v1_download_answer]
+    status, answer = @answers[key] || [200, key == "resend" ? ckyc_v1_resent_answer : ckyc_v1_live_download_answer]
     { status:, body: answer.to_json, headers: { "Content-Type" => "application/json" } }
   end
 

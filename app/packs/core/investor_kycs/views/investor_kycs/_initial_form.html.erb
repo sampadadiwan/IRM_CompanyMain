@@ -1,7 +1,9 @@
 <% kra_enabled = @investor_kyc.entity.permissions.enable_kra? %>
 <% ckyc_enabled = @investor_kyc.entity.permissions.enable_ckyc? %>
 <%# CKYC 1.0 (the live one) asks for the investor's mobile; CKYC 2.0 doesn't (restore-ckyc-1-0, J1.1) %>
-<% ckyc_mobile = ckyc_enabled && !Ckyc.v2? %>
+<%# A business has no OTP: CKYC 1.0 checks its date of incorporation instead of a mobile %>
+<% ckyc_business = ckyc_enabled && !Ckyc.v2? && @investor_kyc.non_individual? %>
+<% ckyc_mobile = ckyc_enabled && !Ckyc.v2? && !ckyc_business %>
 <% registries = [("KRA" if kra_enabled), ("CKYC" if ckyc_enabled)].compact.to_sentence %>
 
 <% dob_label = @investor_kyc.non_individual? ? "date of incorporation" : "date of birth" %>
@@ -15,9 +17,9 @@
   <div>
     <strong>Fill this KYC from <%= registries %></strong>
     <div class="small mt-1">
-      Enter the investor's PAN<%= " and #{dob_label}" if kra_enabled %><%= " and mobile number" if ckyc_mobile %>.
+      Enter the investor's PAN<%= " and #{dob_label}" if kra_enabled || ckyc_business %><%= " and mobile number" if ckyc_mobile %>.
       We'll look up their existing KYC record so you can pre-fill name and addresses instead of typing them.
-      <% if ckyc_mobile %>CKYC also sends an OTP to the investor's mobile, so keep them at hand.<% elsif ckyc_enabled %>CKYC may send an OTP to the investor's registered mobile or email, so keep them at hand.<% end %>
+      <% if ckyc_business %>CKYC checks the date of incorporation against its record; no OTP is needed.<% elsif ckyc_mobile %>CKYC also sends an OTP to the investor's mobile, so keep them at hand.<% elsif ckyc_enabled %>CKYC may send an OTP to the investor's registered mobile or email, so keep them at hand.<% end %>
       Nothing is copied into the KYC until you choose to.
     </div>
   </div>
@@ -80,15 +82,15 @@
     <small class="form-text text-muted">Leave blank to skip <%= registries %> and fill the KYC by hand.</small>
   </div>
 
-  <% if kra_enabled %>
+  <% if kra_enabled || ckyc_business %>
   <div class="form-group">
     <%= form.label :birth_date do %>
       <%= dob_label.capitalize %><% unless ckyc_enabled %> <span class="text-danger">*</span><% end %>
-      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="KRA only returns a record when the PAN and <%= dob_label %> both match what the investor gave their KRA."></i>
+      <i class="ti ti-info-circle text-muted" data-bs-toggle="tooltip" title="<%= kra_enabled ? "KRA only returns a record when the PAN and #{dob_label} both match what the investor gave their KRA." : "CKYC only returns a company's record when the date of incorporation matches it." %>"></i>
     <% end %>
     <%= form.date_field :birth_date, class: "form-control#{' is-invalid' if field_error.(:birth_date)}"  %>
     <% if field_error.(:birth_date) %><div class="invalid-feedback d-block"><%= dob_label.capitalize %> <%= field_error.(:birth_date) %></div><% end %>
-    <small class="form-text text-muted"><i class="ti ti-building-bank"></i> Required for KRA<%= " when a PAN is entered" unless ckyc_enabled %>.</small>
+    <small class="form-text text-muted"><i class="ti ti-building-bank"></i> Required for <%= [("KRA" if kra_enabled), ("CKYC" if ckyc_business)].compact.join(" and ") %><%= " when a PAN is entered" unless ckyc_enabled %>.</small>
   </div>
   <% end %>
 

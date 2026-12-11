@@ -3,7 +3,9 @@
 <% entity = investor_kyc.entity %>
 <% steps = [[:details, "Details", "ti-id"]] %>
 <% steps << [:kra, "KRA", "ti-building-bank"] if entity.permissions.enable_kra? %>
-<% steps << [:otp, "CKYC (OTP)", "ti-device-mobile-message"] if entity.permissions.enable_ckyc? %>
+<%# A business's CKYC record is checked against its date of incorporation, with no OTP (CKYC 1.0) %>
+<% ckyc_label = investor_kyc.non_individual? && !Ckyc.v2? ? "CKYC" : "CKYC (OTP)" %>
+<% steps << [:otp, ckyc_label, "ti-device-mobile-message"] if entity.permissions.enable_ckyc? %>
 <% steps << [:review, "Review", "ti-arrows-left-right"] %>
 <% steps << [:complete, "Complete KYC", "ti-file-check"] %>
 <%= render StepPills.new(steps:, current:, testid: "lookup-steps", label: "KYC lookup steps", variant: :tabs) %>

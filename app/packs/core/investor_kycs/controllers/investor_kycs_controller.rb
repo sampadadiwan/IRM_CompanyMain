@@ -1167,16 +1167,16 @@ class InvestorKycsController < ApplicationController
   # CKYC 1.0 (restored from before #1980): E6 no 10-digit mobile -> no call; X3 a pending OTP is shown again, not
   # re-sent; H6 several records -> choose one; H2 one record -> OTP screen
   def fetch_ckyc_data_v1(compare_path)
-    # E31: CKYC's OTP is only for individuals, so a company's lookup makes no paid call (D16)
-    if @investor_kyc.non_individual?
+    # A business has no OTP: CKYC checks its date of incorporation, so that is what it needs, not a mobile
+    if @investor_kyc.non_individual? && @investor_kyc.birth_date.blank?
       # the comparison opens only with some CKYC/KRA data; without any it would replace this message with its own
-      return redirect_to(@investor_kyc.kyc_datas.exists? ? compare_path : edit_investor_kyc_path(@investor_kyc), alert: CkycKraService::CKYC_INDIVIDUALS_ONLY)
+      return redirect_to(@investor_kyc.kyc_datas.exists? ? compare_path : edit_investor_kyc_path(@investor_kyc), alert: CkycKraService::CKYC_BUSINESS_NEEDS_DOI)
     end
 
     # D7: the mobile typed on the lookup form is on the CKYC data row (CkycKraService#fetch_ckyc_data), never in the address
     @ckyc_data = ActiveRecord::Base.connected_to(role: :writing) { CkycKraService.new.fetch_ckyc_data(@investor_kyc, create: true) }
     phone = @ckyc_data&.phone
-    if phone.blank? || phone.length != 10
+    if !@investor_kyc.non_individual? && (phone.blank? || phone.length != 10)
       no_mobile = "A 10-digit mobile number is needed to send the CKYC OTP."
       return redirect_to(edit_kyc_data_path(@ckyc_data), alert: no_mobile) if @ckyc_data&.persisted?
 
@@ -1205,6 +1205,9 @@ class InvestorKycsController < ApplicationController
     if @ckyc_data&.status == KycData::MULTIPLE_FOUND
       # no banner: the choose page says how many records there are (as KycDatasController#send_ckyc_otp)
       redirect_to choose_ckyc_record_kyc_data_path(@ckyc_data, back_to: compare_path)
+    elsif @ckyc_success && @request_id.blank?
+      # A business: its record was downloaded with the date of incorporation, no OTP
+      redirect_to compare_path, notice: @ckyc_msg
     elsif @ckyc_success
       flash.now[:notice] = @ckyc_msg
       render "kyc_datas/enter_ckyc_otp", locals: { ckyc_data: @ckyc_data, request_id: @request_id, back_to: compare_path }

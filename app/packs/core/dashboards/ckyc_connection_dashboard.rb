@@ -41,6 +41,12 @@ class CkycConnectionDashboard < Administrate::BaseDashboard
 
   COLLECTION_FILTERS = {}.freeze
 
+  # Only the certificates the stack's CKYC version uses (CkycConnection.used_certificates)
+  def form_attributes(action = nil)
+    unused = (CkycConnection::CERTIFICATES - CkycConnection.used_certificates).map { |name| :"#{name}_cert_pem" }
+    super - unused
+  end
+
   # "CKYC connection(s)" in titles, buttons and flashes (the default would be "Ckyc Connections")
   def resource_name(opts)
     opts[:count] == 1 ? "CKYC connection" : "CKYC connections"

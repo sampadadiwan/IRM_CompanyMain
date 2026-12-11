@@ -41,12 +41,13 @@ class KycData < ApplicationRecord
 
   validates :source, :PAN, presence: true
   validates :birth_date, presence: true, if: :kra?
-  # CKYC 1.0 sent the OTP to a mobile the user typed; 2.0 sends it to the record's own contacts (E9)
-  validates :phone, presence: true, if: :ckyc_v1?
+  # CKYC 1.0 sent the OTP to a mobile the user typed; 2.0 sends it to the record's own contacts (E9).
+  # A business has no OTP: CKYC checks its date of incorporation instead.
+  validates :phone, presence: true, if: -> { ckyc_v1? && !ckyc_business? }
 
   validates :phone,
             format: { with: /\A\d{10}\z/, message: "must be exactly 10 digits and contain only numbers" },
-            if: :ckyc_v1?
+            if: -> { ckyc_v1? && (!ckyc_business? || phone.present?) }
   validates :PAN, format: { with: /\A[A-Z]{5}[0-9]{4}[A-Z]\z/, message: "must be a valid PAN number" }
   validates :PAN, uniqueness: { scope: %i[source investor_kyc_id], message: "should be unique for the same source and KYC" }
   validates :status, length: { maximum: 20 }, allow_blank: true
@@ -55,6 +56,8 @@ class KycData < ApplicationRecord
   # hosted service. Old rows keep 1 so their stored answers are still read the 1.0 way (Ckyc::Record).
   def ckyc_v1? = ckyc? && api_version.to_i != 2
   def ckyc_v2? = ckyc? && api_version.to_i == 2
+  # A company's or other entity's CKYC 1.0 record: downloaded with its date of incorporation (birth_date), no OTP
+  def ckyc_business? = ckyc_v1? && investor_kyc&.non_individual? == true
 
   def ckyc_record
     Ckyc::Record.new(response, api_version)
@@ -446,7 +449,8 @@ class KycData < ApplicationRecord
   def fetch_inputs_changed?
     return false if new_record?
 
-    will_save_change_to_PAN? || (kra? && will_save_change_to_birth_date?) || (ckyc_v1? && will_save_change_to_phone?)
+    will_save_change_to_PAN? || (kra? && will_save_change_to_birth_date?) || (ckyc_v1? && will_save_change_to_phone?) ||
+      (ckyc_business? && will_save_change_to_birth_date?)
   end
 
   def reset_fetched_data
