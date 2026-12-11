@@ -461,3 +461,347 @@ namespace :xtrabackup do
     raise "Cleanup failed for #{failures.size} bucket(s):\n  #{failures.join("\n  ")}" if failures.any?
   end
 end
+
+
+# ---------------------------------------------------------------------------
+# Upload format switch — "xbcloud" (one S3 object per xbstream chunk, the
+# original) or "single" (one object per backup). Why it exists and what each
+# format looks like: "Upload format" at the top of lib/tasks/db_backup_xtra.sh.
+#
+# Two kinds of backup writer run on DB boxes, and both are handled:
+#   live writer  — the long-lived box's /home/ubuntu/backup_db.sh, an OLDER
+#                  generated copy of db_backup_xtra.sh run from the ubuntu
+#                  crontab. The switch block is PATCHED into it in place (only
+#                  that block + its 5 upload/download lines; nothing else in the
+#                  live writer changes). It reads /etc/irm-backup-upload-format.
+#   baked script — /usr/local/bin/db_backup_xtra.sh on DR-built boxes (config
+#                  from SSM). The repo copy is installed. It reads SSM
+#                  /irm/<env>/db_backup/upload_format.
+# upload_format writes BOTH places, so one command flips whichever is writing.
+#
+# Rollout:
+#   1. rake "xtrabackup:install_format_switch[staging.in]"            # dry run
+#      EXECUTE=1 rake "xtrabackup:install_format_switch[staging.in]"  # patch/install
+#   2. EXECUTE=1 rake "xtrabackup:upload_format[staging.in,single]"   # turn on
+#      (refuses unless every writer on every DB box can restore both formats)
+#   3. Switch back any time — the next cron tick uploads the old way; backups
+#      already written as one object stay restorable (restores detect each
+#      backup's format and never read the switch):
+#      EXECUTE=1 rake "xtrabackup:upload_format[staging.in,xbcloud]"
+#   Show state (read-only): rake "xtrabackup:upload_format[staging.in]"
+#
+# Reaches the DB boxes through an app server, like ops:data_box_limits
+# (dbx_remote). Account-checked against DR_ASSESS_ENVIRONMENTS first.
+# ---------------------------------------------------------------------------
+
+XB_FORMATS = %w[single xbcloud].freeze
+XB_SCRIPT_REPO_PATH = "lib/tasks/db_backup_xtra.sh".freeze
+XB_LIVE_FLAG_PATH = "/etc/irm-backup-upload-format".freeze
+XB_BLOCK_START = "# >>> upload-format switch >>>\n".freeze
+XB_BLOCK_END = "# <<< upload-format switch <<<\n".freeze
+
+# The live writer's exact upload/download lines and what each becomes,
+# [old, new, expected count]. Checked against staging's May 2026 copy; a live
+# writer whose lines differ is refused (STATE=anchor_mismatch), never guessed at.
+XB_LIVE_ANCHORS = [
+  [%(    cat "${backup_file}" | xbcloud "${XB_ARGS[@]}" put "$FULL_NAME" 2>&1\n),
+   %(    upload_backup "${backup_file}" "$FULL_NAME"\n), 1],
+  [%(        cat "${incr_backup_file}" | xbcloud "${XB_ARGS[@]}" put "$INCR_NAME" 2>&1\n),
+   %(        upload_backup "${incr_backup_file}" "$INCR_NAME"\n), 2],
+  [%(  retry 3 xbcloud "${XB_ARGS[@]}" get "$key" | xbstream -x -C "$dir"\n),
+   %(  fetch_backup "$key" "$dir"\n), 1],
+  [%(  retry 3 xbcloud "${XB_ARGS[@]}" get "$key" \\\n    | xbstream -x -C "$incr_tmp_dir"\n),
+   %(  fetch_backup "$key" "$incr_tmp_dir"\n), 1]
+].freeze
+
+# The switch block as it appears in the repo script (markers included).
+def xb_repo_block
+  script = Rails.root.join(XB_SCRIPT_REPO_PATH).read
+  start = script.index(XB_BLOCK_START) or abort "❌ #{XB_SCRIPT_REPO_PATH} has no '#{XB_BLOCK_START.strip}' block"
+  script[start...(script.index(XB_BLOCK_END, start) + XB_BLOCK_END.size)]
+end
+
+# The block for a LIVE writer: the repo block plus one line that reads the
+# switch from the box's flag file (an explicit env value still wins, for a
+# manual one-off run).
+def xb_live_block
+  xb_repo_block.sub(XB_BLOCK_START, XB_BLOCK_START +
+    "# Live writer: the switch is the one word in #{XB_LIVE_FLAG_PATH} (rake xtrabackup:upload_format)\n" \
+    "BACKUP_UPLOAD_FORMAT=\"${BACKUP_UPLOAD_FORMAT:-$(cat #{XB_LIVE_FLAG_PATH} 2>/dev/null || true)}\"\n")
+end
+
+# The SSM parameter the baked script reads. Per rails env; SSM is regional,
+# so production.in and production.us never share a value.
+def xb_format_param(env_name)
+  "/irm/#{env_name.split('.').first}/db_backup/upload_format"
+end
+
+# Current SSM value in <region>, or nil when unset (= xbcloud).
+def xb_format_read(name, region)
+  out, err, status = Open3.capture3("aws", "ssm", "get-parameter", "--name", name,
+                                    "--query", "Parameter.Value", "--output", "text", "--region", region)
+  return out.strip if status.success?
+  return nil if err.include?("ParameterNotFound")
+
+  abort "❌ Could not read #{name} in #{region}: #{err.strip.lines.first}"
+end
+
+# Env + account guard + the SSH route to the DB boxes. Returns
+# { env:, hosts: [[role, host], ...], run_on: ->(host) { ->(script) { ... } } }.
+def xb_db_box_context(env_name)
+  # 1. Environment and account: nothing is touched if the keys belong elsewhere
+  env = dr_assess_resolve_env(env_name)
+  dr_account_guard!(env)
+
+  # 2. The DB boxes: primary and replica, from this env's credentials
+  creds = Rails.application.encrypted(Rails.root.join("config/credentials/#{env_name}.yml.enc"),
+                                      key_path: Rails.root.join("config/credentials/#{env_name}.key"))
+  hosts = [["primary", creds[:DB_HOST].to_s], ["replica", creds[:DB_HOST_REPLICA].to_s]]
+          .reject { |_role, host| host.empty? }.uniq { |_role, host| host }
+  abort "❌ No DB_HOST in config/credentials/#{env_name}.yml.enc. Nothing touched." if hosts.empty?
+
+  # 3. The route in: first app server in the stage file that answers SSH
+  cap_key = dr_assess_cap_key(env[:deploy_file])
+  app_ips = File.read(env[:deploy_file]).scan(Dr::DrillTeardown::SERVER_LINE).flatten.uniq
+  app_host = dr_fix_live_app_host(app_ips, cap_key) or abort "❌ No app server in #{env[:deploy_file].basename} answers SSH. Nothing touched."
+  abort "❌ KEYNAME is not set in .env.#{env_name}. Nothing touched." if env[:db_keyname].empty?
+  ctx = { app_host: app_host, cap_key: cap_key, keyname: env[:db_keyname] }
+  puts "🔌 via app server #{app_host}"
+
+  { env: env, hosts: hosts, run_on: ->(host) { ->(script, timeout: 30) { dbx_remote(ctx, host, script, timeout: timeout) } } }
+end
+
+# Read-only look at one DB box: which writers it has and whether each already
+# carries the switch. Never prints file contents (a live writer has
+# credentials inlined).
+def xb_inspect_box(run)
+  marker = XB_BLOCK_START.strip
+  out = run.call(<<~BASH)
+    # Live writers: every backup_db.sh-style script named in the ubuntu or root crontab
+    live=$( { crontab -l 2>/dev/null; sudo crontab -l 2>/dev/null; } | grep -v '^#' | grep -oE '[^ ]*backup_db[^ ]*\\.sh' | sort -u | tr '\\n' ' ')
+    echo "LIVE=$live"
+    for f in $live; do
+      echo "LIVE_AWARE[$f]=$(grep -qF '#{marker}' "$f" 2>/dev/null && echo yes || echo no)"
+    done
+    b=#{Dr::BackupSchedule::SCRIPT_PATH}
+    echo "BAKED_SHA=$(sudo sha256sum $b 2>/dev/null | cut -d' ' -f1)"
+    echo "BAKED_AWARE=$(sudo grep -qF '#{marker}' $b 2>/dev/null && echo yes || echo no)"
+    echo "SSM_PREFIX=$(sudo bash -c '. /etc/db_backup.env 2>/dev/null; echo "${SSM_PREFIX:-}"')"
+    echo "FLAG=$(cat #{XB_LIVE_FLAG_PATH} 2>/dev/null)"
+    echo "BUSY=$(pgrep -f '(backup_db|db_backup_xtra)[^ ]*\\.sh (full|incr|restore)' >/dev/null && echo yes || echo no)"
+  BASH
+  # KEY=value lines only — ignore anything else the SSH hop prints
+  h = out.lines.filter_map { |l| l.strip.split("=", 2) if l.include?("=") }.to_h
+  live = h["LIVE"].to_s.split
+  { live: live.index_with { |f| h["LIVE_AWARE[#{f}]"] == "yes" },
+    baked_sha: h["BAKED_SHA"].to_s, baked_aware: h["BAKED_AWARE"] == "yes",
+    ssm_prefix: h["SSM_PREFIX"].to_s, flag: h["FLAG"].to_s, busy: h["BUSY"] == "yes" }
+end
+
+# Every writer on the box can restore both formats (a box with no writer passes).
+def xb_box_ready?(box)
+  box[:live].values.all? && (box[:baked_sha].empty? || box[:baked_aware])
+end
+
+# Patches the switch block into one live writer, ON the box (the script holds
+# credentials, so it never leaves the box). python3 does exact-string edits:
+#   first time — swaps the 5 anchored lines, inserts the block before
+#                restore_full(), refuses if any anchor count is off;
+#   later      — replaces just the block between its markers.
+# Keeps the untouched original once as <file>.pre-format-switch and the last
+# version as <file>.prev; bash -n before an atomic rename (a cron run that
+# starts meanwhile reads the whole old or the whole new file). Prints STATE=...
+def xb_patch_live(run, path, execute:)
+  anchors = Base64.strict_encode64(JSON.generate(XB_LIVE_ANCHORS))
+  block = Base64.strict_encode64(xb_live_block)
+  run.call(<<~BASH, timeout: 60)
+    set -euo pipefail
+    if [ "#{execute ? 1 : 0}" = 1 ] && pgrep -f '(backup_db|db_backup_xtra)[^ ]*\\.sh (full|incr|restore)' >/dev/null; then echo "STATE=busy"; exit 0; fi
+    python3 - '#{path}' '#{anchors}' '#{block}' '#{execute ? 'apply' : 'check'}' <<'PY'
+    import base64, json, os, shutil, subprocess, sys, tempfile
+    path, anchors, block, mode = sys.argv[1], json.loads(base64.b64decode(sys.argv[2])), base64.b64decode(sys.argv[3]).decode(), sys.argv[4]
+    START, END = "#{XB_BLOCK_START.strip}\\n", "#{XB_BLOCK_END.strip}\\n"
+    s = open(path).read()
+    # 1. Already patched: compare / refresh just the block
+    if START in s:
+        i = s.index(START); j = s.index(END, i) + len(END)
+        if s[i:j] == block:
+            print("STATE=current"); sys.exit(0)
+        new, state = s[:i] + block + s[j:], "update"
+    # 2. First patch: every anchor exactly as often as expected, then the block
+    else:
+        new = s
+        for old, repl, n in anchors:
+            c = new.count(old)
+            if c != n:
+                print("STATE=anchor_mismatch %r found %d, expected %d" % (old.strip()[:70], c, n)); sys.exit(0)
+            new = new.replace(old, repl)
+        if new.count("\\nrestore_full() {") != 1:
+            print("STATE=anchor_mismatch restore_full() not found exactly once"); sys.exit(0)
+        k = new.index("\\nrestore_full() {") + 1
+        new, state = new[:k] + block + "\\n" + new[k:], "patch"
+    # 3. The result must parse before it can replace anything
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".backup_db.")
+    os.write(fd, new.encode()); os.close(fd)
+    if subprocess.run(["bash", "-n", tmp]).returncode != 0:
+        os.unlink(tmp); print("STATE=syntax_error"); sys.exit(0)
+    if mode != "apply":
+        os.unlink(tmp); print("STATE=would_" + state); sys.exit(0)
+    # 4. Keep copies, then rename into place with the original's mode
+    if not os.path.exists(path + ".pre-format-switch"):
+        shutil.copy2(path, path + ".pre-format-switch")
+    shutil.copy2(path, path + ".prev")
+    os.chmod(tmp, os.stat(path).st_mode & 0o7777)
+    os.replace(tmp, path)
+    print("STATE=" + {"patch": "patched", "update": "updated"}[state])
+    PY
+  BASH
+end
+
+namespace :xtrabackup do
+  desc "Patch/install the upload-format switch into every DB box's backup writer (dry run; EXECUTE=1 applies)"
+  task :install_format_switch, [:env_name] => :environment do |_t, args|
+    require "base64"
+    require "digest"
+    require "json"
+    require "open3"
+    require "zlib"
+    env_name = args[:env_name].to_s
+    abort "Usage: rake \"xtrabackup:install_format_switch[staging.in]\" — #{DR_ASSESS_ENVIRONMENTS.keys.join(', ')}" unless DR_ASSESS_ENVIRONMENTS.key?(env_name)
+    execute = ENV["EXECUTE"] == "1"
+    puts "\n📦 Upload-format switch · #{env_name} · #{execute ? 'EXECUTE' : 'dry run'}"
+
+    # 1. The repo script: must be the secret-free baked form and carry the block
+    script = Rails.root.join(XB_SCRIPT_REPO_PATH).read
+    abort "❌ #{XB_SCRIPT_REPO_PATH} is not the baked form (no #{Dr::BackupSchedule::BAKED_PLACEHOLDER})." unless script.include?(Dr::BackupSchedule::BAKED_PLACEHOLDER)
+    sha = Digest::SHA256.hexdigest(script)
+    xb_repo_block # aborts when the markers are missing
+
+    ctx = xb_db_box_context(env_name)
+    failures = []
+
+    ctx[:hosts].each do |role, host|
+      run = ctx[:run_on].call(host)
+      box = xb_inspect_box(run)
+      puts "\n🖥  #{host} (#{role})"
+      puts "   ⚠️  a backup is running now — EXECUTE would wait for the next run; retry in a few minutes" if box[:busy]
+      puts "   no backup writer on this box — nothing to do" if box[:live].empty? && box[:baked_sha].empty?
+
+      # 2. Live writers (crontab backup_db.sh): patch the block in, on the box
+      box[:live].each_key do |path|
+        out = xb_patch_live(run, path, execute: execute)
+        state = out[/STATE=(.*)/, 1].to_s
+        case state
+        when "current" then puts "   ✅ #{path}: switch already in place"
+        when "would_patch", "would_update" then puts "   → #{path}: would #{state.delete_prefix('would_')} the switch block (parses OK)"
+        when "patched", "updated" then puts "   ✅ #{path}: #{state} (original kept as #{path}.pre-format-switch)"
+        else
+          failures << "#{host} #{path}: #{state.presence || out.strip.lines.last} — not changed"
+          puts "   ❌ #{failures.last}"
+        end
+      end
+
+      # 3. Baked script (DR-built boxes): install the repo copy
+      next if box[:baked_sha].empty?
+      next puts("   ✅ #{Dr::BackupSchedule::SCRIPT_PATH}: already the repo version") if box[:baked_sha] == sha
+
+      if box[:ssm_prefix].empty?
+        failures << "#{host}: #{Dr::BackupSchedule::SCRIPT_PATH} is a generated copy (no SSM_PREFIX) — not touched"
+        next puts("   ⛔ #{failures.last}")
+      end
+      puts "   → #{Dr::BackupSchedule::SCRIPT_PATH}: will install the repo version (old kept as .prev)"
+      next unless execute
+
+      payload = Base64.strict_encode64(Zlib.gzip(script))
+      out = run.call(<<~BASH, timeout: 60)
+        set -euo pipefail
+        f=#{Dr::BackupSchedule::SCRIPT_PATH}
+        if pgrep -f '(backup_db|db_backup_xtra)[^ ]*\\.sh (full|incr|restore)' >/dev/null; then echo BUSY; exit 0; fi
+        tmp=$(mktemp)
+        echo #{payload} | base64 -d | gunzip > "$tmp"
+        [ "$(sha256sum "$tmp" | cut -d' ' -f1)" = "#{sha}" ] || { rm -f "$tmp"; echo SHA_MISMATCH; exit 0; }
+        bash -n "$tmp" || { rm -f "$tmp"; echo SYNTAX_ERROR; exit 0; }
+        sudo cp -p "$f" "$f.prev"
+        sudo install -m 0700 -o root -g root "$tmp" "$f.new"
+        sudo mv -f "$f.new" "$f"
+        rm -f "$tmp"
+        echo "INSTALLED $(sudo sha256sum "$f" | cut -d' ' -f1)"
+      BASH
+      if out.include?("INSTALLED #{sha}")
+        puts "   ✅ #{Dr::BackupSchedule::SCRIPT_PATH}: installed"
+      else
+        failures << "#{host}: #{out.strip.lines.last&.strip.presence || 'no answer'} — not installed"
+        puts "   ❌ #{failures.last}"
+      end
+    end
+
+    puts "\nℹ️  Dry run — nothing changed. Re-run with EXECUTE=1." unless execute
+    if execute && failures.empty?
+      puts "\n✅ Done. The switch is still OFF (xbcloud) until: EXECUTE=1 rake \"xtrabackup:upload_format[#{env_name},single]\""
+      puts "↩️  Undo the patch on a box: mv /home/ubuntu/backup_db.sh.pre-format-switch /home/ubuntu/backup_db.sh"
+      puts "   — only while the switch is xbcloud and no single-object backup is still needed (the old script cannot restore those)."
+    end
+    abort "\n❌ #{failures.size} not done:\n   #{failures.join("\n   ")}" if failures.any?
+  end
+
+  desc "Show or set the backup upload format: single | xbcloud (dry run; EXECUTE=1 applies)"
+  task :upload_format, %i[env_name format region] => :environment do |_t, args|
+    require "base64"
+    require "open3"
+    env_name = args[:env_name].to_s
+    format = args[:format].to_s.strip
+    abort "Usage: rake \"xtrabackup:upload_format[staging.in,single|xbcloud]\" — #{DR_ASSESS_ENVIRONMENTS.keys.join(', ')}" unless DR_ASSESS_ENVIRONMENTS.key?(env_name)
+    abort "❌ format must be one of #{XB_FORMATS.join(', ')} (or empty to just show it)" unless format.empty? || XB_FORMATS.include?(format)
+    execute = ENV["EXECUTE"] == "1"
+
+    # 1. Env, account guard, SSH route; then the region for SSM
+    ctx = xb_db_box_context(env_name)
+    region = args[:region].presence || ctx[:env][:region]
+    name = xb_format_param(env_name)
+
+    # 2. Current state: SSM (baked script) + every box (live writers' flag file)
+    current_ssm = xb_format_read(name, region)
+    puts "\n🔀 #{env_name}"
+    puts "   SSM #{name} (#{region}) = #{current_ssm || '(not set → xbcloud)'}"
+    boxes = ctx[:hosts].map do |role, host|
+      box = xb_inspect_box(ctx[:run_on].call(host))
+      writers = box[:live].map { |f, aware| "#{f}#{' (no switch yet)' unless aware}" }
+      writers << "#{Dr::BackupSchedule::SCRIPT_PATH}#{' (no switch yet)' unless box[:baked_aware]}" unless box[:baked_sha].empty?
+      puts "   #{host} (#{role}): #{XB_LIVE_FLAG_PATH} = #{box[:flag].presence || '(not set → xbcloud)'}; writers: #{writers.join(', ').presence || 'none'}"
+      [role, host, box]
+    end
+    next if format.empty?
+
+    # 3. Turning single ON needs every writer able to restore single-object
+    #    backups first — otherwise a box could upload what it cannot restore.
+    if format == "single"
+      not_ready = boxes.reject { |_r, _h, box| xb_box_ready?(box) }
+      if not_ready.any?
+        abort "❌ #{not_ready.map { |r, h, _b| "#{h} (#{r})" }.join(', ')} not ready. " \
+              "Run EXECUTE=1 rake \"xtrabackup:install_format_switch[#{env_name}]\" first. Nothing changed."
+      end
+    end
+
+    next puts "\nℹ️  Dry run — would set #{format} in SSM (#{region}) and #{XB_LIVE_FLAG_PATH} on #{boxes.size} box(es). Re-run with EXECUTE=1." unless execute
+
+    # 4. SSM (plain String — not a secret), read back
+    _out, err, status = Open3.capture3("aws", "ssm", "put-parameter", "--name", name, "--value", format,
+                                       "--type", "String", "--overwrite", "--region", region)
+    abort "❌ Could not write #{name}: #{err.strip.lines.first}" unless status.success?
+    abort "❌ SSM read back #{xb_format_read(name, region).inspect}, expected #{format}" unless xb_format_read(name, region) == format
+    puts "\n✅ SSM #{name} = #{format}"
+
+    # 5. Flag file on every box, read back
+    failures = boxes.filter_map do |role, host, _box|
+      out = ctx[:run_on].call(host).call("echo #{format} | sudo tee #{XB_LIVE_FLAG_PATH} >/dev/null && sudo chmod 0644 #{XB_LIVE_FLAG_PATH} && cat #{XB_LIVE_FLAG_PATH}")
+      next puts("✅ #{host} (#{role}): #{XB_LIVE_FLAG_PATH} = #{format}") if out.strip == format
+
+      "#{host} (#{role}): flag file reads #{out.strip.inspect}"
+    end
+    abort "❌ #{failures.join('; ')}" if failures.any?
+
+    puts "\nThe next backup (incrementals :00/:30, full 23:00) uses #{format}."
+    puts "Switch back: EXECUTE=1 rake \"xtrabackup:upload_format[#{env_name},#{format == 'single' ? 'xbcloud' : 'single'}]\""
+    puts "SSM is regional: a box rebuilt in the DR region reads that region's value (unset = xbcloud)."
+  end
+end

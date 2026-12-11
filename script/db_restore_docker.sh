@@ -71,10 +71,41 @@ xb_run() {
 # --decompress handles .zst inline, eliminating a separate decompress pass.
 download_and_extract() {
   local key=$1 dir=$2
-  local xb_args_str
+  local xb_args_str format
+  # Backups come in two formats (see "Upload format" in lib/tasks/db_backup_xtra.sh);
+  # decided per backup, so a chain mixing both restores.
+  # || return: stop even where a caller has suspended set -e (if/||) — never guess
+  format=$(backup_format_of "$key") || return 1
+  if [[ "$format" == "single" ]]; then
+    echo "  - '$key' is stored as one object (backup.xbstream)"
+    retry 3 single_download_attempt "$key" "$dir"
+    return
+  fi
   xb_args_str=$(printf '%q ' "${XB_ARGS[@]}")
   retry 3 docker exec "$XB_CONTAINER" bash -c \
     "xbcloud ${xb_args_str} get $(printf '%q' "$key") | xbstream -x --decompress --parallel=${PARALLEL} -C $(printf '%q' "$dir")"
+}
+
+# "single" when <key>/backup.xbstream exists, "xbcloud" on a clean 404, error otherwise.
+backup_format_of() {
+  local key=$1 err
+  if err=$(aws s3api head-object --bucket "$BUCKET" --key "${key}/backup.xbstream" --region "$AWS_REGION" 2>&1 >/dev/null); then
+    echo "single"
+  elif [[ "$err" == *"(404)"* || "$err" == *"Not Found"* ]]; then
+    echo "xbcloud"
+  else
+    echo "ERROR: cannot tell how backup '$key' is stored: $err" >&2
+    return 1
+  fi
+}
+
+# One attempt: the host's aws CLI streams the object into xbstream in the worker
+# container. Empties <dir> first so a retry never extracts over a partial attempt.
+single_download_attempt() {
+  local key=$1 dir=$2
+  rm -rf "$dir" && mkdir -p "$dir" &&
+    aws s3 cp "s3://${BUCKET}/${key}/backup.xbstream" - --region "$AWS_REGION" --only-show-errors \
+      | docker exec -i "$XB_CONTAINER" xbstream -x --decompress --parallel="${PARALLEL}" -C "$dir"
 }
 
 XB_ARGS=(--storage=S3
