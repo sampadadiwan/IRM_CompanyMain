@@ -390,6 +390,45 @@ module SupportAgentsHelper
     safe_join(parts)
   end
 
+  # Titles for agent run popups whose class name titleizes badly ("Cp Cs Extraction Agent")
+  AGENT_RUN_TITLES = { "CpCsExtractionAgent" => "Run CP/CS Extraction Agent" }.freeze
+
+  # The run popup's default title: a fixed one from AGENT_RUN_TITLES, else built from the class name
+  def agent_run_modal_title(agent_type)
+    AGENT_RUN_TITLES[agent_type] || "Run #{agent_type.underscore.humanize.titleize}"
+  end
+
+  # "Immediate Actions" cards for an agent's run popup (the KYC Request Updates pattern,
+  # custom/action_summary_modal.scss): what clicking the run button will do. nil for an agent
+  # without cards, so support_agents/_agent_run_modal falls back to its long description.
+  def agent_run_action_summary(agent_type, submit_text)
+    cards = case agent_type
+            when "CpCsExtractionAgent" then cp_cs_run_cards
+            end
+    cards && action_summary(cards, action: submit_text)
+  end
+
+  # CP/CS run, as CpCsExtractionAgent / SideLetterObligationAgent behave: locate the tagged agreement,
+  # keep only clause-cited items, save them pending review (re-runs never touch approved or rejected
+  # items; a changed clause comes back as a new row), approved items become tasks with reminders, and a
+  # finished run with results opens the investment's CP/CS Extraction tab
+  def cp_cs_run_cards
+    # The tag(s) the agent looks for, from its config ("SHA, SSA" → "SHA or SSA")
+    agent = SupportAgent.find_by(entity_id: current_user.entity_id, agent_type: "CpCsExtractionAgent")
+    tags = agent&.json_fields&.dig("investment_doc_tag").to_s.split(",").map(&:strip).compact_blank
+    tag_text = tags.any? ? tags.to_sentence(two_words_connector: " or ", last_word_connector: " or ") : "the agent's agreement tag"
+    [
+      ["blue", "ti-file-search", "Reads this investment's agreement",
+       "Documents tagged #{tag_text} are read, and each CP, CS and other obligation is pulled out with its source clause. Items with no clause are dropped."],
+      ["amber", "ti-clipboard-check", "Saved as Pending review",
+       "Nothing goes live yet: counsel approves, edits or rejects each one. A re-run never overwrites approved or rejected items; a changed clause comes back as a new row."],
+      ["green", "ti-bell", "Approved items become tasks and alerts",
+       "Each approved obligation gets a task (recurring where it repeats), and its owner is reminded before the due date."],
+      ["grey", "ti-clock", "Runs in the background",
+       "Progress shows as it runs. When obligations are found, the investment's CP/CS Extraction tab opens with them."]
+    ]
+  end
+
   private
 
   def esign_issue_badge(type, severity)

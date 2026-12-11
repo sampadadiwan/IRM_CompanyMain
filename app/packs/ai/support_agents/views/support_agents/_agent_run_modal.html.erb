@@ -16,9 +16,12 @@
 <% end %>
 
 <%
-  agent_label = local_assigns[:modal_title].presence || "Run #{agent_type.underscore.humanize.titleize}"
+  agent_label = local_assigns[:modal_title].presence || agent_run_modal_title(agent_type)
   submit_text = local_assigns[:btn_text].presence || "Run Agent"
   long_desc   = local_assigns[:long_description]
+  # Agents with "Immediate Actions" cards (SupportAgentsHelper#agent_run_action_summary) show those
+  # in place of the long description; the rest keep the description
+  action_cards = agent_run_action_summary(agent_type, submit_text)
 %>
 
 <div class="modal fade" id="<%= modal_id %>" tabindex="-1" aria-labelledby="<%= modal_id %>Label" aria-hidden="true">
@@ -43,7 +46,11 @@
         <% end %>
 
         <div class="modal-body">
-          <%= render "support_agents/agent_description_content", short_desc: description, long_desc: long_desc %>
+          <% if action_cards %>
+            <%= action_cards %>
+          <% else %>
+            <%= render "support_agents/agent_description_content", short_desc: description, long_desc: long_desc %>
+          <% end %>
 
           <%# Optional line naming what the run covers, e.g. the Note Summariser's period (H10) %>
           <% if local_assigns[:period_notice].present? %>
@@ -55,13 +62,14 @@
           <%# Optional Estimated Closing Date picker — used by agents (e.g. CP/CS) that
               calculate obligation due dates relative to Closing. The value is submitted
               as params[:estimated_closing_date] and injected into the LLM prompt. %>
+          <%# date_field_tag: the app's locale-formatted date input (hidden ISO value is what is submitted) %>
           <% if local_assigns[:show_closing_date] %>
-            <div class="mb-3 mt-3">
+            <%= tag.hr(class: "my-3") if action_cards %>
+            <div class="mb-3 <%= 'mt-3' unless action_cards %>">
               <label for="<%= modal_id %>_closing_date" class="form-label fw-bold">
-                <i class="ti ti-calendar me-1"></i>Estimated Closing Date
+                <i class="ti ti-calendar me-1"></i>Estimated Closing Date <span class="text-muted fw-normal">(optional)</span>
               </label>
-              <input type="date" class="form-control" name="estimated_closing_date"
-                     id="<%= modal_id %>_closing_date">
+              <%= date_field_tag "estimated_closing_date", nil, id: "#{modal_id}_closing_date" %>
               <div class="form-text">
                 Used to calculate due dates for obligations relative to Closing (e.g. "30 days prior to Closing").
                 Leave blank to skip date calculation.

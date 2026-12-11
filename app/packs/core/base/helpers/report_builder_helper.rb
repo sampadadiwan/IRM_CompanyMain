@@ -187,11 +187,13 @@ module ReportBuilderHelper
     schedule.run_at_time&.strftime("%H:%M") || "09:00"
   end
 
-  # The Immediate Actions card list: [[tint, icon, title, description]]
-  def action_summary(cards)
+  # The Immediate Actions card list: [[tint, icon, title, description]]. action names the button the
+  # intro points at ("... when you click <action>:"). Also used by SupportAgentsHelper#agent_run_action_summary
+  # (every helper module is mixed into the same view, so this private method is reachable from there)
+  def action_summary(cards, action: "Proceed")
     intro = tag.div(class: "action-summary__intro") do
       tag.div("Immediate Actions", class: "fw-bold text-dark") +
-        tag.div(safe_join(["The following will happen when you click ", tag.strong("Proceed"), ":"]), class: "text-muted")
+        tag.div(safe_join(["The following will happen when you click ", tag.strong(action), ":"]), class: "text-muted")
     end
     items = cards.map do |tint, icon, title, desc|
       tag.div(class: "action-summary__item action-summary__item--#{tint}") do
