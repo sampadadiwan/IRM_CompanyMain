@@ -85,7 +85,8 @@
         ["Permanent Address", "address"], ["Correspondence Address", "corr_address"],
         ["Bank Name", "bank_name"], ["Branch Name", "bank_branch"],
         ["Account Type", "bank_account_type"], ["Bank Account Number", "bank_account_number"],
-        ["IFSC Code", "ifsc_code"]
+        ["IFSC Code", "ifsc_code"],
+        ["Investor Signatory Emails", "esign_emails"]
       ]
       custom_target_fields = fields.reject { |f| f.field_type == "File" }
                                    .map { |f| [f.human_label, f.name] }
