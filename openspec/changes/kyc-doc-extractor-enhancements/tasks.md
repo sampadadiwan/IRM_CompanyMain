@@ -114,6 +114,8 @@
 
 - [x] 7.15 Add esign_emails to db_target_fields (D25). Added `["Investor Signatory Emails", "esign_emails"]` to the `db_target_fields` array in `_kyc_doc_extractor_config.html.erb`. Admins can now map CML extraction rules to populate the investor signatory email field. Verify: open agent config → Target Field dropdown includes "Investor Signatory Emails (esign_emails)".
 
+- [x] 7.16 Fix doc-first cucumber step: the shared step "I visit the KYC edit page as the fund admin" passed `skip_doc_first: true` which always skipped the doc-first wizard. Added a new step "with doc-first" that visits without the flag for the scenario that tests doc-first rendering. Verify: `TEST_ENV_NUMBER=$RANDOM bundle exec cucumber features/kyc/kyc_doc_extractor_agent.feature:36` passes.
+
 - [x] 7.8 Add LLM token usage logging to `KycDocExtractorAgent` for cost estimation across model comparisons. Initialize `ctx[:token_usage]` accumulator in `initialize_agent`. Add `track_token_usage(ctx, response, label)` helper that reads `response.tokens.input` / `response.tokens.output` from ruby_llm responses. Track all 4 LLM call sites: extraction, standalone validation, freshness date, cross-verify comparison. Log per-call and summary totals at end of `extract_and_populate`. Verify: run extraction → `grep "Token usage summary" log/development.log` shows total calls + input/output tokens.
 
 ## 8. Security, Documentation & Final Verification
