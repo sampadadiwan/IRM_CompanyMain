@@ -193,11 +193,15 @@ module FundClone
       abort_with("Entity #{target_entity_id} has no users — create its GP login first") unless @as_user_id
       abort_with("AS_USER_ID #{@as_user_id} is not a user of entity #{target_entity_id}") unless
         User.exists?(id: @as_user_id, entity_id: target_entity_id)
+      # An existing target gets the source's modules it lacks (a new one got them all in create_entity).
+      # Inside the transaction, so a dry run rolls the switch back too
+      switched = @new_entity ? [] : switch_on_source_modules(@target)
 
       if @clone_fund_id
         log "Catching up fund #{@clone_fund_id} (entity #{target_entity_id} #{@target.name.inspect}) with what fund " \
             "#{source_fund_id} (entity #{source_entity_id}) has: saved reports, form-type grid layouts — GP user " \
             "#{@as_user_id}#{'  [DRY RUN — rolled back at the end]' unless execute}"
+        log_switched_modules(switched)
         return
       end
 
@@ -212,14 +216,28 @@ module FundClone
       log "Cloning fund #{source_fund_id} #{@source_fund_name.inspect} (entity #{source_entity_id}) " \
           "-> entity #{target_entity_id} #{@target.name.inspect} as #{@fund_name.inspect}, GP user #{@as_user_id}" \
           "#{'  [DRY RUN — rolled back at the end]' unless execute}"
-      # Module switches are the target's own configuration and are not copied — but a module the source
-      # uses and the target lacks hides those cloned screens (e.g. no enable_fund_ledger: ledger pages
-      # redirect), so name them
-      missing = @source_entity.permissions.to_a - @target.permissions.to_a
-      if missing.any?
-        log "  warning: entity #{target_entity_id} lacks modules the source entity has, so their screens stay hidden " \
-            "until switched on: #{missing.join(', ')}"
-      end
+      log_switched_modules(switched)
+    end
+
+    # Switches on, and saves, every module the source entity has and `entity` lacks; returns them.
+    # A module the target lacks hides the cloned screens for everyone, admins included: no
+    # enable_documents hides generated documents still pending approval, no enable_fund_ledger makes
+    # the ledger pages redirect. Modules the target has and the source lacks are left on.
+    def switch_on_source_modules(entity)
+      missing = @source_entity.permissions.to_a - entity.permissions.to_a
+      return missing if missing.empty?
+
+      missing.each { |flag| entity.permissions.set(flag) }
+      # validate: false — only the flags change, and an older entity may fail a validation added since
+      entity.save!(validate: false)
+      entity.reload
+      missing
+    end
+
+    def log_switched_modules(switched)
+      return if switched.empty?
+
+      log "  modules switched on in entity #{target_entity_id} (the source entity has them): #{switched.join(', ')}"
     end
 
     # A new fund-manager entity for the prospect, through the model (SetupCompany builds its root folder
@@ -228,8 +246,9 @@ module FundClone
     def create_entity
       entity = Entity.create!(name: @entity_name, entity_type: "Investment Fund", primary_email: @user_email,
                               currency: @source_entity.currency, units: @source_entity.units)
-      @source_entity.permissions.to_a.each { |flag| entity.permissions.set(flag) }
-      entity.save!(validate: false)
+      # Every module the source has
+      switch_on_source_modules(entity)
+      # Always reload: company setup fills in the root folder after create, whether or not a module was missing
       entity.reload
     end
 

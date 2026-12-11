@@ -31,9 +31,10 @@
 # Nothing is sent: rows are inserted without callbacks. Rules: lib/tasks/support/fund_clone/plan.rb
 #
 # The report also lists: references cleared (they pointed outside the fund), stale investor ids
-# repaired from the row's commitment / remittance, rows not copied (they belong to another fund), files
-# that could not be copied, and modules the source entity has that the target lacks (their cloned
-# screens stay hidden until the target's admin switches them on — module settings are not copied).
+# repaired from the row's commitment / remittance, rows not copied (they belong to another fund), and files
+# that could not be copied. Modules (Documents, Investors, Fund Ledger…) the source entity has and the
+# target lacks are switched on in the target, and named in the report: without them the cloned screens
+# stay hidden — e.g. no Documents hides generated documents still pending approval. Same for :extras.
 require_relative "support/fund_clone/plan"
 require_relative "support/fund_clone/schema_guard"
 require_relative "support/fund_clone/isolation_check"
