@@ -92,7 +92,7 @@ When('I clear the documents panel search') do
 end
 
 Then('the documents panel title should be {string}') do |title|
-  expect(page).to have_css("#documents_frame #docs_index h4", text: title, wait: 15)
+  expect(page).to have_css("#documents_frame #docs_index h1.h3", text: title, wait: 15)
 end
 
 Then('the documents panel should list exactly {string}') do |names|

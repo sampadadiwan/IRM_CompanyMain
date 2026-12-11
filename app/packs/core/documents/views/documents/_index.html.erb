@@ -41,7 +41,9 @@
     <% if folder_page %>
     <p class="text-muted small mb-0" id="docs_folder_explainer"><i class="ti ti-info-circle"></i> The documents in this folder (not its sub-folders).</p>
     <% else %>
-    <h5 class="mb-0 d-none d-sm-block" id="docs_folder_path">
+    <%# Same heading as the "Documents" title in the branch below (h1.h3 text-gray-800); its links take the heading's
+        weight and colour (custom/documents_list.scss) instead of the theme's bold link style %>
+    <h1 class="h3 mb-0 text-gray-800 d-none d-sm-block" id="docs_folder_path">
       <i class="ti ti-folders text-muted"></i>
       <% if custom_title.present? %><%= custom_title %>:<% end %>
       <% if own_folder %>
@@ -53,13 +55,15 @@
       <% else %>
         <%= @folder.name %>
       <% end %>
-    </h5>
+    </h1>
     <% end %>
   <% else %>
     <div class="d-none d-sm-block">
-      <h4 class="mb-0 text-gray-800">
+      <%# Same heading as every other list page (h1.h3 mb-0 text-gray-800, e.g. capital_calls/_index): an h4 here was 21px, a
+          notch smaller than the 22.4px title on those pages %>
+      <h1 class="h3 mb-0 text-gray-800">
         <%= title %>
-      </h4>
+      </h1>
       <%# Say what a tree-wide list holds, so an LP knows they are not looking at one folder %>
       <% if params[:search].present? %>
         <% if action_name == "index" %>
