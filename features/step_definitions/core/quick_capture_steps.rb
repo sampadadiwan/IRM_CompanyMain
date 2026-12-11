@@ -475,7 +475,12 @@ Then('the full note form should open linked to {string} with {string}') do |labe
 end
 
 When('I save the full note form') do
+  notes_before = Note.count
   click_button "Save"
+  # The save is a form post: wait for its note, or the next step reads the database before it exists
+  page.document.synchronize(15) do
+    raise Capybara::ExpectationNotMet, "the note is not saved yet" unless Note.count > notes_before
+  end
 end
 
 # ---- Events, palette and help (phase 3) ------------------------------------------------------------
