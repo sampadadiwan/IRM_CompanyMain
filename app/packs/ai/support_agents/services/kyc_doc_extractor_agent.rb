@@ -126,13 +126,26 @@ class KycDocExtractorAgent < SupportAgentService
     llm                = ctx[:llm]
     progress           = ctx[:progress_callback] || ->(**) {}
     rules_by_doc       = rules.group_by { |r| r["doc_label"].to_s.strip }
+
+    # D19: sort non-conditional documents first so their extracted values (e.g. nominee count
+    # from CML) are available when evaluating conditional documents (e.g. PAN File of Nominee 1).
+    rules_by_doc = rules_by_doc.sort_by { |label, _| has_condition?(investor_kyc, label) ? 1 : 0 }.to_h
+
     validation_results = {}
     total_docs         = rules_by_doc.count { |label, _| label.present? && !conditional_field_hidden?(investor_kyc, label) }
     doc_index          = 0
     completed_docs     = []
+    conditional_total_recalculated = false
 
     rules_by_doc.each do |doc_label, doc_rules|
       next if doc_label.blank?
+
+      # D19: recalculate total when entering conditional docs — non-conditional extractions
+      # may have populated parent values (e.g. nominee count) that reveal previously-hidden docs.
+      if has_condition?(investor_kyc, doc_label) && !conditional_total_recalculated
+        conditional_total_recalculated = true
+        total_docs = rules_by_doc.count { |label, _| label.present? && !conditional_field_hidden?(investor_kyc, label) }
+      end
 
       # Skip extraction for conditional fields that are currently hidden (e.g. Board of Resolution when POA = No)
       if conditional_field_hidden?(investor_kyc, doc_label)
@@ -706,6 +719,20 @@ class KycDocExtractorAgent < SupportAgentService
 
     # condition_state is always "show" — field shows when matched, hides when not
     !matched
+  end
+
+  # Checks whether a doc_label's FormCustomField has any condition defined,
+  # regardless of current value. Used for extraction ordering (D19).
+  #
+  # @param investor_kyc [InvestorKyc] the target KYC record
+  # @param doc_label [String] the document label to check
+  # @return [Boolean] true if the field has a condition_on defined
+  def has_condition?(investor_kyc, doc_label)
+    return false if investor_kyc.form_type.blank?
+
+    file_field = investor_kyc.form_type.form_custom_fields
+                   .find { |f| f.field_type == "File" && (f.label.presence || f.name.humanize.titleize) == doc_label }
+    file_field&.condition_on.present?
   end
 
   # Reads field value from DB column or json_fields.

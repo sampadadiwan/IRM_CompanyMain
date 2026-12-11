@@ -805,6 +805,7 @@ sequenceDiagram
 | D16 | Prominent "do not navigate away" warning | Banks and payment gateways use this pattern. Prevents premature back-button presses. |
 | D17 | No Re-extract button on edit page banner | Product decision (call 2026-12-10): keep the edit page flow simple. Re-extract is available only from the KYC Actions dropdown on the show page. Avoids confusion about unsaved form edits being lost on re-extract. |
 | D18 | Async re-extract via job + processing page | Re-extract from show page now enqueues `KycDocExtractorJob` and redirects to the processing spinner page — same flow as first-time doc-first extraction. Fixes 504 timeouts from synchronous LLM calls and gives re-extract the same progress indicator as first-time extraction. |
+| D19 | Non-conditional documents extracted before conditional ones | On a fresh KYC (doc-first flow), conditional fields like `nominee` are blank. Documents gated by those fields (e.g. "PAN File of Nominee 1" requires `nominee >= 1`) would be skipped because the parent value hasn't been extracted yet. The extraction loop sorts `rules_by_doc` so non-conditional documents (CML, Tax ID, etc.) are processed first. By the time the loop reaches conditional documents, the parent field values have been populated in memory by earlier extractions (e.g. CML sets `nominee=2`), so the conditional check passes and extraction proceeds. |
 
 **Changes across 4 files:**
 

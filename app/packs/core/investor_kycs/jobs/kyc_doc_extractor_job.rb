@@ -115,7 +115,7 @@ class KycDocExtractorJob < ApplicationJob
         <p class="fw-semibold mb-2">
           #{ERB::Util.html_escape(step_label)}: #{ERB::Util.html_escape(doc)}#{"…" if %i[extracting cross_verifying checking_freshness].include?(step)}
         </p>
-        #{"<div class=\"small text-muted mb-2\">Document #{current} of #{total}</div>" if current && total}
+        #{"<div class=\"fw-semibold mb-2\">Document #{current} of #{total}</div>" if current && total}
         <div class="progress mb-3" style="height:5px;border-radius:99px;">
           <div class="progress-bar" role="progressbar"
                style="width:#{pct}%;background:linear-gradient(90deg,#2563eb,#7c3aed);transition:width 0.4s ease;"
