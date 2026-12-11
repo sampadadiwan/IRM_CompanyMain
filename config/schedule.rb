@@ -58,11 +58,18 @@ end
 # The bake/purge/cleanup jobs below keep the same 1h/2h gaps after the bake
 # as before (see the retention-sweep comment), just anchored here instead of
 # a flat 2am UTC that happened to land at 7:30am IST — mid-morning in India.
+#
+# The purge sits at :45, never :00/:30: the DB box runs an xtrabackup at every
+# :00 and :30 (lib/dr/backup_schedule.rb), which holds LOCK INSTANCE FOR BACKUP
+# for ~30s, and PURGE BINARY LOGS fails while that lock is held. At :30 the
+# purge landed inside that window every week, so binlogs piled up unpurged
+# (MySQL's own binlog_expire_logs_seconds is blocked the same way, since every
+# binlog rotation happens inside a backup — this cron is the only purge that works).
 maintenance_bake_at, maintenance_purge_at, maintenance_cleanup_at =
   if env_variant == 'us'
-    ['7:30 am', '8:30 am', '9:30 am']
+    ['7:30 am', '8:45 am', '9:30 am']
   else
-    ['9:30 pm', '10:30 pm', '11:30 pm']
+    ['9:30 pm', '10:45 pm', '11:30 pm']
   end
 
 every 1.week, at: maintenance_bake_at, roles: [:primary] do
@@ -72,13 +79,15 @@ every 1.week, at: maintenance_bake_at, roles: [:primary] do
   rake '"aws:create_and_copy_ami[Observability]"'
 end
 
-# Binary log retention on the primary, 1h after the bake starts. Renders
+# Binary log retention on the primary, 1h15m after the bake starts (:45, off the backup ticks — see above). Renders
 # identically on every stage (staging + production, both regions) since this
 # file is shared — the task itself no-ops outside Rails.env.production?, same
 # as website_leads:purge below no-ops when there's nothing due. See
 # lib/tasks/db_log_cleanup.rake.
 every 1.week, at: maintenance_purge_at, roles: [:primary] do
-  rake "db:purge_binlogs"
+  # Log each run: with MAILTO off and no :output, a failed purge left no trace
+  # anywhere (that is how the backup-lock collision above went unnoticed).
+  rake "db:purge_binlogs", output: '/home/ubuntu/IRM/shared/log/purge_binlogs.log'
 end
 
 # Retention sweep AFTER the bake above has finished (the bake's cross-region
