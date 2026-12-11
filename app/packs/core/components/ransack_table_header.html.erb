@@ -10,9 +10,10 @@
         attribute, ignore = attribute.split(";").map(&:strip)
       %>
       <th class="<%= css_class %>">
-        <%# Skip Ransack sort links when sorting is delegated to DataTables (sortable: false) %>
-        <% if @sortable && attribute.present? && !attribute.starts_with?("custom_field") %>
-          <%= sortable_header @q, attribute, column_name, data: { turbo_frame: @turbo_frame } %>
+        <%# Skip Ransack sort links when sorting is delegated to DataTables (sortable: false), and for columns
+            Ransack cannot sort by (sort_key_for is nil) — a link there would silently leave the rows unsorted %>
+        <% if @sortable && (sort_key = sort_key_for(attribute)) %>
+          <%= sortable_header @q, sort_key, column_name, data: { turbo_frame: @turbo_frame } %>
         <% else %>
           <%= column_name %>
         <% end %>

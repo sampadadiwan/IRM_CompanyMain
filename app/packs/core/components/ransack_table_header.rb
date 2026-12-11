@@ -131,6 +131,34 @@ class RansackTableHeader < ViewComponent::Base
                             Pundit.policy!(user, GridViewPreference.new(owner: grid_columns_context.owner, entity_id: entity.id)).inline_columns?
   end
 
+  # The Ransack sort key for a column's attribute, or nil when Ransack cannot sort by it.
+  # Ransack drops a sort it cannot resolve without an error (the page renders unsorted while the header shows
+  # the arrow), so only a key Ransack accepts gets a sort link:
+  #   - "investor_kyc.completed_by_investor" (a column from a related record) → "investor_kyc_completed_by_investor",
+  #     Ransack's name for an associated attribute
+  #   - "tracking_committed_amount" (computed in Ruby), "valuation.name" (association not ransackable) → nil
+  #   - "custom_fields.x" / "portfolio_company.custom_fields.x" (JSON values) → nil
+  def sort_key_for(attribute)
+    @sort_keys ||= {}
+    return @sort_keys[attribute] if @sort_keys.key?(attribute)
+
+    @sort_keys[attribute] = begin
+      # Custom fields live in a JSON column: never sortable in SQL
+      if attribute.blank? || attribute.include?("custom_fields")
+        nil
+      else
+        # Ransack names an associated attribute with an underscore, not the grid's dotted path
+        key = attribute.tr(".", "_")
+        # Ask Ransack whether it can resolve the key on this model (metadata only, no query)
+        key if Ransack::Nodes::Sort.extract(@q.context, "#{key} asc")&.valid?
+      end
+    rescue RuntimeError
+      # A model without ransackable_associations (ApprovalResponse, InvestmentOpportunity, PortfolioCashflow) makes
+      # Ransack raise on a key it cannot resolve: show a plain label rather than fail the whole table
+      nil
+    end
+  end
+
   private
 
   def cache_key(default_columns_map)
