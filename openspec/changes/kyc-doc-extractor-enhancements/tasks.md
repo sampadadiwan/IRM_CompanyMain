@@ -108,6 +108,8 @@
 
 - [x] 7.12 Fix "View Extraction Report" link not activating tab (D22). Changed `anchor: "extraction-report-tab"` to `tab: "extraction-report-tab"` in `_extraction_summary_banner.html.erb` so the tabs Stimulus controller activates the Extraction Report tab on the show page. Added `data-turbo-frame="_top"` to ensure full page navigation from the edit page.
 
+- [x] 7.13 Account Type select defaults to blank (D23). Added `include_blank: true` to the `bank_account_type` select in `_form.html.erb` so the dropdown defaults to blank when no value is extracted, preventing false pre-selection of "Savings Account". Verify: load KYC edit page with no extracted bank_account_type → Account Type select shows blank, not "Savings Account".
+
 - [x] 7.8 Add LLM token usage logging to `KycDocExtractorAgent` for cost estimation across model comparisons. Initialize `ctx[:token_usage]` accumulator in `initialize_agent`. Add `track_token_usage(ctx, response, label)` helper that reads `response.tokens.input` / `response.tokens.output` from ruby_llm responses. Track all 4 LLM call sites: extraction, standalone validation, freshness date, cross-verify comparison. Log per-call and summary totals at end of `extract_and_populate`. Verify: run extraction → `grep "Token usage summary" log/development.log` shows total calls + input/output tokens.
 
 ## 8. Security, Documentation & Final Verification

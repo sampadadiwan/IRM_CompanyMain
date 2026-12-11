@@ -809,6 +809,7 @@ sequenceDiagram
 | D20 | Dynamic total_docs recalculation at conditional boundary | When the extraction loop reaches the first conditional document, `total_docs` is recalculated. By then, non-conditional extractions have populated parent values in memory, so previously-hidden conditional docs become visible and the progress count updates (e.g. "5 of 5" → "6 of 7"). A note "X more documents detected from extracted data" appears below the document count. |
 | D21 | Progress font consistency | "Document X of Y" text uses `fw-semibold` to match the "Processing your documents…" heading style, replacing the previous `small text-muted` styling. |
 | D22 | View Extraction Report uses tab query param | The "View Extraction Report" link in the extraction banner uses `?tab=extraction-report-tab` (query param) instead of `#extraction-report-tab` (URL hash anchor), because the tabs Stimulus controller reads `?tab=` to activate tabs. `data-turbo-frame="_top"` ensures full page navigation from the edit page to the show page. |
+| D23 | Account Type select defaults to blank | Added `include_blank: true` to the `bank_account_type` select in `_form.html.erb` so it defaults to blank when no value is extracted, instead of silently pre-selecting the first option ("Savings Account"). Matches the existing behavior of other optional selects (e.g. nominee fields). |
 
 **Changes across 4 files:**
 
