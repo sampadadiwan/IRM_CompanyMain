@@ -39,7 +39,14 @@ class CapitalRemittance < ApplicationRecord
   ADDITIONAL_COLUMNS = {
     "Tracking Committed; num-col" => "tracking_committed_amount; num-col",
     "Tracking Called; num-col" => "tracking_call_amount; num-col",
-    "Notification Sent; text-col" => "notification_sent; text-col"
+    "Notification Sent; text-col" => "notification_sent; text-col",
+    # Filterable fields the "Add a column" picker did not offer
+    "Stakeholder; text-col" => "investor_name; text-col",
+    "Remittance Date; date-col" => "remittance_date; date-col",
+    "Call Amount; num-col" => "call_amount; num-col",
+    "Capital Fee; num-col" => "capital_fee; num-col",
+    "Other Fee; num-col" => "other_fee; num-col",
+    "Arrear Amount; num-col" => "arrear_amount; num-col"
   }.freeze
 
   # LPs see collections on the verified basis (as the commitment counters do): a payment counts as

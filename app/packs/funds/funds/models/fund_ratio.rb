@@ -40,6 +40,12 @@ class FundRatio < ApplicationRecord
     "Scenario; text-col" => "scenario; text-col"
   }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Value; num-col" => "value; num-col",
+    "Latest; text-col" => "latest; text-col"
+  }.freeze
+
   ADDITIONAL_COLUMNS_FROM = ["fund"].freeze
 
   # Column header help (RansackTableHeader)

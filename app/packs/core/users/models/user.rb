@@ -421,6 +421,14 @@ class User < ApplicationRecord
     "Last name; text-col" => "last_name; text-col",
     "Tags; text-col" => "tag_list; text-col"
   }.freeze
+
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Email; text-col" => "email; text-col",
+    "Phone; text-col" => "phone; text-col",
+    "Two Factor Enabled; text-col" => "two_factor_enabled; text-col",
+    "WhatsApp Enabled; text-col" => "whatsapp_enabled; text-col"
+  }.freeze
   LIST_COLUMNS = {
     "First name; text-col" => "first_name_link; text-col",
     "Last name; text-col" => "last_name; text-col",

@@ -22,6 +22,23 @@ class CapitalDistributionPayment < ApplicationRecord
                        "Payment Date; date-col" => "payment_date; date-col",
                        "Completed; text-col" => "completed; text-col" }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Stakeholder; text-col" => "investor_name; text-col",
+    "Income; num-col" => "income; num-col",
+    "Income With Fees; num-col" => "income_with_fees; num-col",
+    "Cost Of Investment; num-col" => "cost_of_investment; num-col",
+    "Cost Of Investment With Fees; num-col" => "cost_of_investment_with_fees; num-col",
+    "Reinvestment; num-col" => "reinvestment; num-col",
+    "Reinvestment With Fees; num-col" => "reinvestment_with_fees; num-col",
+    "Units Quantity; num-col" => "units_quantity; num-col",
+    "Percentage; num-col" => "percentage; num-col",
+    "Folio Amount; num-col" => "folio_amount; num-col",
+    "Gross Of Account Entries; num-col" => "gross_of_account_entries; num-col",
+    "Net Of Account Entries; num-col" => "net_of_account_entries; num-col",
+    "Tracking Net Payable; num-col" => "tracking_net_payable; num-col"
+  }.freeze
+
   INVESTOR_STANDARD_COLUMNS = { "Distribution Name; text-col" => "distribution_name; text-col",
                                 "Folio No; text-col" => "folio_id; text-col",
                                 "Gross Payable; num-col" => "gross_payable; num-col",

@@ -19,6 +19,12 @@ class Approval < ApplicationRecord
     "Title" => "title",
     "Due Date" => "due_date"
   }.freeze
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Approved" => "approved",
+    "Locked" => "locked",
+    "Response Status" => "response_status"
+  }.freeze
   # Exactly what the list showed when it was a hand-built table (ApprovalDecorator cells)
   LIST_COLUMNS = {
     "Entity" => "entity_name",

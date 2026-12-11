@@ -38,6 +38,15 @@ class FundFormula < ApplicationRecord
                        "Entry Type; text-col" => "entry_type; text-col",
                        "Enabled; text-col" => "enabled; text-col" }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Description; text-col" => "description; text-col",
+    "Rule Type; text-col" => "rule_type; text-col",
+    "Rule For; text-col" => "rule_for; text-col",
+    "Roll Up; text-col" => "roll_up; text-col",
+    "Tags; text-col" => "tag_list; text-col"
+  }.freeze
+
   DEBUG_COLUMNS = { "Sequence; num-col" => "sequence; num-col",
                     "Name; text-col" => "name; text-col",
                     "For; text-col" => "formula_for; text-col",

@@ -13,6 +13,9 @@ class Kpi < ApplicationRecord
     "Notes; text-col" => "notes; text-col"
   }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = { "Status; text-col" => "status; text-col" }.freeze
+
   ADDITIONAL_COLUMNS_FROM = %i[kpi_report investor_kpi_mapping].freeze
 
   belongs_to :entity

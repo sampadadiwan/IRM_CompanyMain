@@ -20,6 +20,13 @@ class Interest < ApplicationRecord
     "Created At; date-col" => "created_at; date-col"
   }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Amount; num-col" => "amount; num-col",
+    "City; text-col" => "city; text-col",
+    "Escrow Deposited; text-col" => "escrow_deposited; text-col"
+  }.freeze
+
   belongs_to :user, optional: true
   belongs_to :investor
   belongs_to :final_agreement_user, class_name: "User", optional: true

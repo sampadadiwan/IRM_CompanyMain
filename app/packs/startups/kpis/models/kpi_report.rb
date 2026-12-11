@@ -39,6 +39,12 @@ class KpiReport < ApplicationRecord
     "For; text-col" => "entity_name; text-col"
   }.freeze
 
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = {
+    "Status; text-col" => "status; text-col",
+    "Tags; text-col" => "tag_list; text-col"
+  }.freeze
+
   TAG_LIST = {
     "Actual" => "Actual",
     "Budget" => "Budget",

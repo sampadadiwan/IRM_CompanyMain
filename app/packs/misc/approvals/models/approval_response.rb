@@ -14,6 +14,8 @@ class ApprovalResponse < ApplicationRecord
     "Status" => "status",
     "Updated On" => "updated_at"
   }.freeze
+  # Filterable fields offered as optional grid columns (not shown by default)
+  ADDITIONAL_COLUMNS = { "Notification Sent" => "notification_sent" }.freeze
   # Exactly what the list showed when it was a hand-built table (ApprovalResponseDecorator cells)
   LIST_COLUMNS = {
     "Investor" => "investor_link",
