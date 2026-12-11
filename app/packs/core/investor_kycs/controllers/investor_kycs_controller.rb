@@ -98,42 +98,25 @@ class InvestorKycsController < ApplicationController
   end
 
   # POST /investor_kycs/:id/extract_docs_data
-  # Runs KycDocExtractorAgent inline against the uploaded documents and
-  # pre-populates KYC fields. Returns a Turbo Stream that refreshes the form.
+  # Enqueues KycDocExtractorJob and redirects to the processing spinner page (D18).
+  # Same async flow as first-time doc-first extraction — progress updates via Turbo Stream.
   def extract_docs_data
     authorize(@investor_kyc)
 
     agent = @investor_kyc.entity.agents.find_by(agent_type: "KycDocExtractorAgent", enabled: true)
 
     unless agent
-      return redirect_to edit_investor_kyc_url(@investor_kyc, signed_id: params[:signed_id]),
+      return redirect_to investor_kyc_url(@investor_kyc, signed_id: params[:signed_id]),
                          alert: "Document extractor agent is not configured for this entity."
     end
 
-    started_at = Time.current
-    result = KycDocExtractorAgent.call(
-      support_agent_id: agent.id,
-      target: @investor_kyc
-    )
-    # Extraction rewrites the KYC's details; after "Review KYC" that is an edit like any other.
-    # The investor's own documents-first path happens before submission, so there is nothing to undo.
-    # Worked examples E12, E14 — openspec/changes/investor-kyc-journey/design.md#worked-examples
-    if current_user && !current_user.curr_role_investor?
-      @investor_kyc.journey_invalidate(check_keys: "investor_kyc.review_kyc", reason: "KYC details changed after review",
-                                       actor: current_user, only_if_passed: "investor_kyc.review_kyc")
-      @investor_kyc.journey_undo_evaluate(note: "KYC details changed after review", started_at:, actor: current_user)
-    end
+    signed_id    = params[:signed_id].presence
+    redirect_url = edit_investor_kyc_url(@investor_kyc, doc_first_done: 1, signed_id: signed_id)
 
-    extracted = result[:results]&.count { |r| r[:status] == :extracted } || 0
-    skipped   = result[:results]&.count { |r| r[:status] == :skipped }   || 0
-    # Fields the documents did not yield: an unreadable value, or the AI call failing for that document
-    unread    = result[:results]&.count { |r| r[:status].in?(%i[not_found error]) } || 0
+    KycDocExtractorJob.clear_redirect(@investor_kyc.id)
+    KycDocExtractorJob.perform_later(@investor_kyc.id, agent.id, redirect_url, current_user&.id)
 
-    notice = "Extracted #{extracted} field(s) from your documents."
-    notice += " #{skipped} skipped (already filled or document not uploaded)." if skipped.positive?
-    notice += " #{unread} field(s) could not be read — please enter them manually." if unread.positive?
-
-    redirect_to edit_investor_kyc_url(@investor_kyc, signed_id: params[:signed_id]), notice: notice
+    redirect_to processing_investor_kyc_url(@investor_kyc, signed_id: signed_id)
   end
 
   # GET /investor_kycs/new
@@ -676,7 +659,10 @@ class InvestorKycsController < ApplicationController
     # re-saving an already-submitted KYC does not re-notify.
     submitted = status_attrs[:submission_status] == "completed" && !was_already_completed
 
+    # Preserve extraction_results before assign_attributes overwrites json_fields via properties alias
+    saved_extraction_results = @investor_kyc.json_fields&.dig("extraction_results")
     @investor_kyc.assign_attributes(investor_kyc_params.merge(status_attrs))
+    @investor_kyc.json_fields["extraction_results"] = saved_extraction_results if saved_extraction_results.present?
     # M14 card ①, D5 — the maker of a bank change: the signed-in user, or the investor behind a magic link (who has
     # no current_user); "api" for a bearer-token / JSON call, else "screen"
     tag_bank_change(@investor_kyc, actor: acting_user)

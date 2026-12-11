@@ -1,12 +1,26 @@
 <%
-  # Config partial for KycDocExtractorAgent.
-  # Renders per-form-type extraction rule tables and wires up Stimulus to
-  # serialise everything into support_agent[json_fields].
-  config          = support_agent.json_fields || {}
-  extraction_rules = config["extraction_rules"] || {}
-  overwrite_mode   = config["overwrite_mode"] || "blank_only"
+  # Config partial for KycDocExtractorAgent — paginated per-document layout.
+  # Keeps the original per-rule row design (Document | Prompt | Target | [×]) with
+  # Cross-Verify and Doc Age Limit sub-rows. Adds Previous/Next pagination so each
+  # document's rules are shown one page at a time instead of a long wall.
+  # Wires up Stimulus to serialise everything into support_agent[json_fields].
+  config             = support_agent.json_fields || {}
+  extraction_rules   = config["extraction_rules"] || {}
+  overwrite_mode     = config["overwrite_mode"] || "blank_only"
+  validate_documents = [true, "true"].include?(config["validate_documents"])
   form_types       = FormType.where(entity_id: current_user.entity_id,
                                     name: %w[IndividualKyc NonIndividualKyc])
+  all_fields_by_ft = FormCustomField.where(form_type_id: form_types.select(:id))
+                                    .order(:position)
+                                    .group_by(&:form_type_id)
+
+  # Standard upload fields hardcoded in the KYC form (always present).
+  pan_label = sys_t('investor_kyc.tax_id')
+  standard_doc_options = [
+    "Upload #{pan_label}",
+    "Upload Address Proof",
+    "Upload Correspondence Address Proof"
+  ]
 %>
 
 <div data-controller="kyc-doc-extractor-config">
@@ -31,6 +45,22 @@
     </select>
   </div>
 
+  <%# Validate Documents — single toggle for all documents. When enabled, each
+      document is validated against its label before extraction in the same LLM call. %>
+  <div class="form-group mb-3">
+    <div class="form-check">
+      <input type="checkbox" class="form-check-input"
+             id="validate_documents"
+             data-kyc-doc-extractor-config-target="validateDocuments"
+             data-action="change->kyc-doc-extractor-config#syncConfig"
+             <%= "checked" if validate_documents %>>
+      <label class="form-check-label" for="validate_documents">
+        <strong>Validate Documents</strong>
+        <span class="text-muted small d-block">Verify each uploaded document matches its label before extracting fields (no extra LLM cost)</span>
+      </label>
+    </div>
+  </div>
+
   <% if form_types.empty? %>
     <div class="alert alert-warning">No KYC form types found for this entity.</div>
   <% end %>
@@ -38,6 +68,30 @@
   <% form_types.each do |form_type| %>
     <% rules = extraction_rules[form_type.id.to_s] || [] %>
     <% template_id = "rule-template-#{form_type.id}" %>
+    <%
+      # Build document options: standard uploads + File-type custom fields
+      fields       = all_fields_by_ft[form_type.id] || []
+      doc_fields   = fields.select { |f| f.field_type == "File" }
+      custom_doc_options = doc_fields.map { |df| df.label.presence || df.name }
+      all_doc_options    = standard_doc_options + custom_doc_options
+
+      # Group existing rules by doc_label for pagination
+      rules_by_doc = rules.group_by { |r| r["doc_label"].to_s.strip }
+
+      # Target field options: hardcoded DB columns + non-File custom fields.
+      # Shows human-readable labels in the dropdown, saves the field name as value.
+      db_target_fields = [
+        ["Full Name", "full_name"], ["PAN", "PAN"], ["Date of Birth", "birth_date"],
+        ["Permanent Address", "address"], ["Correspondence Address", "corr_address"],
+        ["Bank Name", "bank_name"], ["Branch Name", "bank_branch"],
+        ["Account Type", "bank_account_type"], ["Bank Account Number", "bank_account_number"],
+        ["IFSC Code", "ifsc_code"],
+        ["Investor Signatory Emails", "esign_emails"]
+      ]
+      custom_target_fields = fields.reject { |f| f.field_type == "File" }
+                                   .map { |f| [f.human_label, f.name] }
+      all_target_fields = db_target_fields + custom_target_fields
+    %>
 
     <div class="card mb-3" data-form-type-section>
       <div class="card-header d-flex justify-content-between align-items-center">
@@ -47,77 +101,245 @@
           + Add Rule
         </button>
       </div>
-      <div class="card-body p-0">
-        <table class="table table-bordered mb-0">
-          <thead>
-            <tr>
-              <th style="width:25%;">Document Label</th>
-              <th>Extraction Prompt</th>
-              <th style="width:20%;">Target Field</th>
-              <th style="width:50px;"></th>
-            </tr>
-          </thead>
-          <tbody data-kyc-doc-extractor-config-target="rulesBody"
-                 data-form-type-id="<%= form_type.id %>"
-                 data-template-id="<%= template_id %>">
-            <% rules.each do |rule| %>
-              <tr data-rule-row>
-                <td>
-                  <input type="text" class="form-control form-control-sm"
-                         value="<%= rule["doc_label"] %>"
-                         placeholder="e.g. PAN Card"
-                         data-field="doc_label"
-                         data-action="input->kyc-doc-extractor-config#syncConfig">
-                </td>
-                <td>
-                  <textarea class="form-control form-control-sm" rows="2"
-                            placeholder="e.g. Extract the PAN number from this document. Reply with just the value."
-                            data-field="prompt"
-                            data-action="input->kyc-doc-extractor-config#syncConfig"><%= rule["prompt"] %></textarea>
-                </td>
-                <td>
-                  <input type="text" class="form-control form-control-sm"
-                         value="<%= rule["target_field"] %>"
-                         placeholder="e.g. PAN or pan_number"
-                         data-field="target_field"
-                         data-action="input->kyc-doc-extractor-config#syncConfig">
-                </td>
-                <td class="text-center">
-                  <button type="button" class="btn btn-sm btn-outline-danger"
-                          data-action="click->kyc-doc-extractor-config#removeRule">
-                    <i class="ti ti-x"></i>
-                  </button>
-                </td>
-              </tr>
+      <div class="card-body p-0"
+           data-kyc-doc-extractor-config-target="docsContainer"
+           data-form-type-id="<%= form_type.id %>"
+           data-template-id="<%= template_id %>"
+           data-current-page="0">
+
+        <div class="d-flex" style="height:500px;">
+          <%# Left column: clickable document list %>
+          <div class="border-end" style="width:220px; min-width:220px; overflow-y:auto;" data-doc-list>
+            <% all_doc_options.each_with_index do |doc_label, idx| %>
+              <% doc_rules = rules_by_doc[doc_label] || [] %>
+              <a href="#" class="d-flex align-items-center justify-content-between px-3 py-2 text-decoration-none border-bottom <%= 'bg-light fw-semibold' if idx == 0 %>"
+                 data-doc-list-item data-page-index="<%= idx %>"
+                 data-action="click->kyc-doc-extractor-config#showDocument"
+                 style="color:inherit; font-size:0.85rem;">
+                <span class="text-truncate" style="max-width:160px;" title="<%= doc_label %>">
+                  <i class="ti ti-file-text me-1 text-primary"></i><%= doc_label %>
+                </span>
+                <span class="badge bg-secondary rounded-pill" data-list-rule-count="<%= idx %>"><%= doc_rules.size %></span>
+              </a>
             <% end %>
-          </tbody>
-        </table>
+          </div>
+
+          <%# Right column: document rule panels (one per document, only active is visible) %>
+          <div class="flex-grow-1" style="overflow-y:auto;" data-doc-panels>
+        <% all_doc_options.each_with_index do |doc_label, idx| %>
+          <% doc_rules = rules_by_doc[doc_label] || [] %>
+          <div data-doc-page data-doc-label="<%= doc_label %>" style="<%= 'display:none;' if idx > 0 %>">
+            <div class="px-3 pt-3 pb-2">
+              <h6 class="mb-0"><i class="ti ti-file-text me-1 text-primary"></i><%= doc_label %></h6>
+              <span class="text-muted small" data-rule-count><%= doc_rules.size %> rule<%= doc_rules.size == 1 ? "" : "s" %> configured</span>
+            </div>
+
+            <table class="table table-bordered mb-0">
+              <thead>
+                <tr>
+                  <th style="width:30px;">#</th>
+                  <th>Extraction Prompt</th>
+                  <th style="width:22%;">Target Field</th>
+                  <th style="width:50px;"></th>
+                </tr>
+              </thead>
+              <tbody data-rules-body>
+                <% if doc_rules.empty? %>
+                  <tr data-empty-row>
+                    <td colspan="4" class="text-muted text-center py-3">
+                      No rules configured for this document. Click "+ Add Rule" above.
+                    </td>
+                  </tr>
+                <% end %>
+                <% doc_rules.each_with_index do |rule, rule_idx| %>
+                  <% xv_checked = rule["cross_verify_doc"].present? %>
+                  <% freshness_checked = [true, "true"].include?(rule["check_freshness"]) %>
+                  <tr data-rule-row>
+                    <td class="text-center text-muted" data-rule-number><%= rule_idx + 1 %>.</td>
+                    <td>
+                      <textarea class="form-control form-control-sm" rows="2"
+                                placeholder="e.g. Extract the PAN number from this document. (Optional for freshness-only checks)"
+                                data-field="prompt"
+                                data-action="input->kyc-doc-extractor-config#syncConfig"><%= rule["prompt"] %></textarea>
+                    </td>
+                    <td>
+                      <select class="form-control form-control-sm"
+                              data-field="target_field"
+                              data-action="change->kyc-doc-extractor-config#syncConfig">
+                        <option value="">— Select field —</option>
+                        <optgroup label="KYC Fields">
+                          <% db_target_fields.each do |label, name| %>
+                            <option value="<%= name %>" <%= "selected" if rule["target_field"] == name %>><%= label %> (<%= name %>)</option>
+                          <% end %>
+                        </optgroup>
+                        <optgroup label="Custom Fields">
+                          <% custom_target_fields.each do |label, name| %>
+                            <option value="<%= name %>" <%= "selected" if rule["target_field"] == name %>><%= label %> (<%= name %>)</option>
+                          <% end %>
+                        </optgroup>
+                      </select>
+                    </td>
+                    <td class="text-center">
+                      <button type="button" class="btn btn-sm btn-outline-danger"
+                              data-action="click->kyc-doc-extractor-config#removeRule">
+                        <i class="ti ti-x"></i>
+                      </button>
+                    </td>
+                  </tr>
+                  <%# Cross-Verify sub-row — help text below checkbox label %>
+                  <tr data-xv-row>
+                    <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+                      <div class="d-flex align-items-center gap-2">
+                        <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
+                          <input type="checkbox" data-field="cross_verify_enabled"
+                                 data-action="change->kyc-doc-extractor-config#toggleCrossVerify change->kyc-doc-extractor-config#syncConfig"
+                                 <%= "checked" if xv_checked %>>
+                          <span class="small fw-semibold">Cross-Verify</span>
+                        </label>
+                        <div style="<%= 'display:none;' unless xv_checked %>"
+                             data-xv-input>
+                          <select class="form-control form-control-sm" style="width:200px;"
+                                  data-field="cross_verify_doc"
+                                  data-action="change->kyc-doc-extractor-config#syncConfig">
+                            <option value="">— Select document —</option>
+                            <% all_doc_options.each do |doc_opt| %>
+                              <option value="<%= doc_opt %>" <%= "selected" if rule["cross_verify_doc"] == doc_opt %>><%= doc_opt %></option>
+                            <% end %>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="text-muted small mt-1" style="padding-left:1.25rem;">Compare with another document and flag mismatches</div>
+                      <div style="<%= 'display:none;' unless xv_checked %>" data-xv-prompt-wrap class="mt-2">
+                        <textarea class="form-control form-control-sm" rows="2"
+                                  placeholder="e.g. Extract the PAN number from this document. Reply with just the value."
+                                  data-field="cross_verify_prompt"
+                                  data-action="input->kyc-doc-extractor-config#syncConfig"
+                                  style="margin-left:1.25rem; width:calc(100% - 1.25rem);"><%= rule["cross_verify_prompt"] %></textarea>
+                      </div>
+                    </td>
+                  </tr>
+                  <%# Doc Age Limit sub-row — help text below checkbox label %>
+                  <tr data-freshness-row>
+                    <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+                      <div class="d-flex align-items-center gap-2">
+                        <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
+                          <input type="checkbox" data-field="check_freshness"
+                                 data-action="change->kyc-doc-extractor-config#toggleFreshness change->kyc-doc-extractor-config#syncConfig"
+                                 <%= "checked" if freshness_checked %>>
+                          <span class="small fw-semibold">Doc Age Limit</span>
+                        </label>
+                        <div style="<%= 'display:none;' unless freshness_checked %>"
+                             data-freshness-input>
+                          <div class="input-group input-group-sm" style="width:100px;">
+                            <input type="number" class="form-control form-control-sm" style="text-align:center;"
+                                   min="1" max="120" placeholder="6"
+                                   data-field="max_age_months"
+                                   data-action="input->kyc-doc-extractor-config#syncConfig"
+                                   value="<%= rule["max_age_months"] %>">
+                            <span class="input-group-text" style="font-size:0.75rem;">mo.</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="text-muted small mt-1" style="padding-left:1.25rem;">Reject documents older than the specified months</div>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% end %>
+          </div><%# /data-doc-panels %>
+        </div><%# /d-flex %>
+
       </div>
     </div>
 
+    <%# Template for cloning new rows via Stimulus addRule action %>
+    <%# Template for cloning new rows — Document column removed; doc_label
+        is set from the page's data-doc-label attribute by Stimulus. %>
     <template id="<%= template_id %>">
       <tr data-rule-row>
-        <td>
-          <input type="text" class="form-control form-control-sm" placeholder="e.g. PAN Card"
-                 data-field="doc_label"
-                 data-action="input->kyc-doc-extractor-config#syncConfig">
-        </td>
+        <td class="text-center text-muted" data-rule-number></td>
         <td>
           <textarea class="form-control form-control-sm" rows="2"
-                    placeholder="e.g. Extract the PAN number from this document. Reply with just the value."
+                    placeholder="e.g. Extract the PAN number from this document. (Optional for freshness-only checks)"
                     data-field="prompt"
                     data-action="input->kyc-doc-extractor-config#syncConfig"></textarea>
         </td>
         <td>
-          <input type="text" class="form-control form-control-sm" placeholder="e.g. PAN or pan_number"
-                 data-field="target_field"
-                 data-action="input->kyc-doc-extractor-config#syncConfig">
+          <select class="form-control form-control-sm"
+                  data-field="target_field"
+                  data-action="change->kyc-doc-extractor-config#syncConfig">
+            <option value="">— Select field —</option>
+            <optgroup label="KYC Fields">
+              <% db_target_fields.each do |label, name| %>
+                <option value="<%= name %>"><%= label %> (<%= name %>)</option>
+              <% end %>
+            </optgroup>
+            <optgroup label="Custom Fields">
+              <% custom_target_fields.each do |label, name| %>
+                <option value="<%= name %>"><%= label %> (<%= name %>)</option>
+              <% end %>
+            </optgroup>
+          </select>
         </td>
         <td class="text-center">
           <button type="button" class="btn btn-sm btn-outline-danger"
                   data-action="click->kyc-doc-extractor-config#removeRule">
             <i class="ti ti-x"></i>
           </button>
+        </td>
+      </tr>
+      <%# Cross-Verify sub-row template — help text below checkbox %>
+      <tr data-xv-row>
+        <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+          <div class="d-flex align-items-center gap-2">
+            <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
+              <input type="checkbox" data-field="cross_verify_enabled"
+                     data-action="change->kyc-doc-extractor-config#toggleCrossVerify change->kyc-doc-extractor-config#syncConfig">
+              <span class="small fw-semibold">Cross-Verify</span>
+            </label>
+            <div style="display:none;" data-xv-input>
+              <select class="form-control form-control-sm" style="width:200px;"
+                      data-field="cross_verify_doc"
+                      data-action="change->kyc-doc-extractor-config#syncConfig">
+                <option value="">— Select document —</option>
+                <% all_doc_options.each do |doc_opt| %>
+                  <option value="<%= doc_opt %>"><%= doc_opt %></option>
+                <% end %>
+              </select>
+            </div>
+          </div>
+          <div class="text-muted small mt-1" style="padding-left:1.25rem;">Compare with another document and flag mismatches</div>
+          <div style="display:none;" data-xv-prompt-wrap class="mt-2">
+            <textarea class="form-control form-control-sm" rows="2"
+                      placeholder="e.g. Extract the PAN number from this document. Reply with just the value."
+                      data-field="cross_verify_prompt"
+                      data-action="input->kyc-doc-extractor-config#syncConfig"
+                      style="margin-left:1.25rem; width:calc(100% - 1.25rem);"></textarea>
+          </div>
+        </td>
+      </tr>
+      <%# Doc Age Limit sub-row template — help text below checkbox %>
+      <tr data-freshness-row>
+        <td colspan="4" class="py-2 ps-4" style="border-top:none; background:#fafbfc;">
+          <div class="d-flex align-items-center gap-2">
+            <label class="d-flex align-items-center gap-1 mb-0" style="cursor:pointer;">
+              <input type="checkbox" data-field="check_freshness"
+                     data-action="change->kyc-doc-extractor-config#toggleFreshness change->kyc-doc-extractor-config#syncConfig">
+              <span class="small fw-semibold">Doc Age Limit</span>
+            </label>
+            <div style="display:none;" data-freshness-input>
+              <div class="input-group input-group-sm" style="width:100px;">
+                <input type="number" class="form-control form-control-sm" style="text-align:center;"
+                       min="1" max="120" placeholder="6"
+                       data-field="max_age_months"
+                       data-action="input->kyc-doc-extractor-config#syncConfig">
+                <span class="input-group-text" style="font-size:0.75rem;">mo.</span>
+              </div>
+            </div>
+          </div>
+          <div class="text-muted small mt-1" style="padding-left:1.25rem;">Reject documents older than the specified months</div>
         </td>
       </tr>
     </template>

@@ -640,6 +640,20 @@ class InvestorKyc < ApplicationRecord
     end
   end
 
+  # Reads the extraction results stored by KycDocExtractorAgent.
+  # @return [Array<Hash>] per-field extraction results with status, XV, and freshness data
+  def extraction_results
+    json_fields&.dig("extraction_results") || []
+  end
+
+  # Writes extraction results into json_fields without overwriting other keys.
+  # @param value [Array<Hash>] per-field extraction results
+  def extraction_results=(value)
+    self.json_fields ||= {}
+    self.json_fields["extraction_results"] = value
+    json_fields_will_change!
+  end
+
   def ensure_registry_custom_field(name, label, registry)
     target = form_type || entity.form_types.where(name: self.class.name).last
     return if target.nil? || target.form_custom_fields.exists?(name:)

@@ -35,7 +35,7 @@ Feature: KYC Document Extractor Agent
   @kyc_doc_extractor @form_ui @rack_test
   Scenario: Doc-first upload screen is shown when wizard is enabled and no documents uploaded
     Given there is a KYC for the investor with submission_status "link_sent"
-    When I visit the KYC edit page as the fund admin
+    When I visit the KYC edit page as the fund admin with doc-first
     Then I should see "Upload KYC Documents"
     And I should see "Upload PAN / Tax ID"
     And I should see "Upload Address Proof"

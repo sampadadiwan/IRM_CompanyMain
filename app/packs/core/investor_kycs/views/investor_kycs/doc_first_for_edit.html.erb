@@ -71,14 +71,26 @@
               </div>
             </div>
 
-            <%# File-type FormCustomFields for this form type %>
-            <% file_cfs = investor_kyc.form_custom_fields.select { |f| f.field_type.downcase == "file" } %>
+            <%# File-type FormCustomFields — filtered to only documents the agent has rules for %>
+            <%# D13: filter to only documents with actual extraction or freshness rules (skip empty doc_label-only entries) %>
+            <%
+              file_cfs = investor_kyc.form_custom_fields.select { |f| f.field_type.downcase == "file" }
+              extractor_agent = SupportAgent.find_by(entity_id: investor_kyc.entity_id, agent_type: "KycDocExtractorAgent")
+              if extractor_agent.present?
+                all_rules = extractor_agent.json_fields&.dig("extraction_rules", investor_kyc.form_type_id.to_s) || []
+                active_rules = all_rules.select { |r| r["prompt"].present? || r["target_field"].present? || r["check_freshness"] }
+                agent_doc_labels = active_rules.map { |r| r["doc_label"] }.compact.uniq
+                file_cfs = file_cfs.select { |cf| agent_doc_labels.include?(cf.label.presence || cf.name.humanize.titleize) } if agent_doc_labels.present?
+              end
+            %>
             <% if file_cfs.any? %>
               <div class="mb-4">
-                <div class="fw-semibold small text-uppercase text-muted letter-spacing-1 mb-2">Additional Documents</div>
+                <div class="fw-semibold small text-uppercase text-muted letter-spacing-1 mb-1">Additional Documents</div>
+                <div class="small text-muted mb-2">These documents will be used for AI extraction and verification. Any other required documents can be uploaded while reviewing the form.</div>
                 <% file_cfs.each do |cf| %>
                   <div class="form-group mb-3">
-                    <%= file_fields(cf.label.presence || cf.name, investor_kyc, form, required: false) %>
+                    <%# D24: pass info: so the ℹ️ tooltip renders next to the label inside _file.html.erb %>
+                    <%= file_fields(cf.label.presence || cf.name, investor_kyc, form, required: false, info: cf.info) %>
                     <% if cf.help_text.present? %>
                       <small class="text-muted"><%= cf.help_text %></small>
                     <% end %>

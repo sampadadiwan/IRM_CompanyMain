@@ -24,7 +24,8 @@ module FormTypeHelper
   # required: whether the CF is required or not, This is an ovverride when we want no validations for certain use cases like KYC form, which needs validations only from investor side, and no validations from fund side. This will override the defined custom form fields required attribute.
   # except: field names rendered elsewhere on the form (the document form puts document_name_pattern in its
   # Template section, beside the help that explains it)
-  def custom_form_fields(model, form, step: nil, required: nil, custom_fields: [], except: [])
+  # @param extraction_results [Array<Hash>, nil] optional extraction results for inline indicator badges
+  def custom_form_fields(model, form, step: nil, required: nil, custom_fields: [], except: [], extraction_results: nil)
     return if model.form_type.blank?
 
     struct = CustomFieldsProxy.new(model.properties) # model.properties aliases json_fields; proxy avoids OpenStruct method churn in form rendering
@@ -41,7 +42,7 @@ module FormTypeHelper
     fields = fields.where(step: step_name) if step_name.present?
     fields = fields.where.not(name: except) if except.present? && fields.respond_to?(:where)
 
-    inputs = render partial: "/form_types/custom_form_fields", locals: { model:, form:, required:, struct:, fields: }
+    inputs = render partial: "/form_types/custom_form_fields", locals: { model:, form:, required:, struct:, fields:, extraction_results: }
     # D13 (user, 2026-11-07) — the custom fields icon at the form level too, where the fields are filled in; not for
     # a list of fields chosen elsewhere (regulatory lists pass custom_fields:). One icon per page (the controller).
     return inputs unless custom_fields.blank? && form_type_fields_allowed_for_form?(model)
@@ -58,8 +59,10 @@ module FormTypeHelper
   end
 
   # allowed_types: Uppy allowedFileTypes (extensions like ".xlsx" or MIME types); defaults to any file.
-  def file_fields(name, model, form, required: false, meta_data: nil, data_controller: nil, allowed_types: nil)
-    render "/form_custom_fields/file", field: FormCustomField.new(name:, label: name, field_type: "file", required:, form_type_id: model.form_type&.id, meta_data:), model:, f: form, data_controller: data_controller, allowed_types: allowed_types
+  # D24: added info: keyword so doc-first pages can pass FormCustomField.info through to _file.html.erb's
+  # custom_field_info_icon (line 29), rendering the ℹ️ tooltip next to the label like on the main form.
+  def file_fields(name, model, form, required: false, meta_data: nil, data_controller: nil, allowed_types: nil, info: nil)
+    render "/form_custom_fields/file", field: FormCustomField.new(name:, label: name, field_type: "file", required:, form_type_id: model.form_type&.id, meta_data:, info:), model:, f: form, data_controller: data_controller, allowed_types: allowed_types
   end
 
   def display_custom_fields(model, collapsed: false, custom_fields: [], timestamps_and_snapshot: true)

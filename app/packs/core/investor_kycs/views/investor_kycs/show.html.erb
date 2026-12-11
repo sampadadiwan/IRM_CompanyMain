@@ -185,6 +185,22 @@
             <% end %>
             <%# "View AML Reports" is now the AML Reports tab below (investor_kycs/_details) %>
 
+            <%# D10 — Re-extract from Documents: re-run doc extractor after documents are updated (unverified KYCs only) %>
+            <% if !@investor_kyc.verified && @investor_kyc.entity.support_agents.set?(:kyc_doc_extractor_agent) && policy(@investor_kyc).extract_docs_data? %>
+              <%= button_to extract_docs_data_investor_kyc_path(@investor_kyc),
+                            method: :post,
+                            class: "dropdown-item",
+                            data: {
+                              turbo: false,
+                              action: "click->confirm#popup",
+                              method: "post",
+                              msg: "This will re-run document extraction for this KYC. Existing extracted values will be updated per the overwrite mode setting. Proceed?",
+                              workflow_gate_label: "Re-extract Documents"
+                            } do %>
+                <i class="ti ti-file-search me-1"></i> Re-extract from Documents
+              <% end %>
+            <% end %>
+
             <% if @investor_kyc.entity.support_agents.set?(:kyc_onboarding_agent) %>
               <button type="button" class="dropdown-item"
                       data-bs-toggle="modal" data-bs-target="#run-kyc-onboarding-agent-modal">

@@ -1,0 +1,54 @@
+<%# Inline extraction-result badge rendered next to a KYC form field.
+    Shows verification status (invalid_doc/mismatch/stale/verified/extracted)
+    with a clickable tooltip displaying source documents and extracted values.
+    Priority: invalid_doc > mismatch > stale > verified > extracted.
+    Locals: field_name (String), extraction_results (Array<Hash>) %>
+<%
+  result = extraction_results.find { |r| r["target_field"] == field_name }
+%>
+<% if result.present? %>
+  <%
+    # Determine badge appearance: invalid_doc > mismatch > stale > verified > extracted
+    has_invalid  = result["document_valid"] == false
+    has_mismatch = result["status"] == "mismatch"
+    has_stale    = result["freshness_status"] == "stale"
+    has_partial  = result["status"] == "partial_match"
+    badge_class  = if has_invalid
+                     "bg-danger"
+                   elsif has_mismatch
+                     "bg-danger"
+                   elsif has_partial
+                     "bg-warning text-dark"
+                   elsif has_stale
+                     "bg-warning text-dark"
+                   elsif result["status"] == "verified"
+                     "bg-success"
+                   elsif result["status"] == "fresh"
+                     "bg-success"
+                   else
+                     "bg-info text-dark"
+                   end
+    badge_label  = if has_invalid
+                     "Invalid Doc"
+                   elsif has_mismatch
+                     "Mismatch"
+                   elsif has_partial
+                     "Partial Match"
+                   elsif has_stale
+                     "Stale Doc"
+                   elsif result["status"] == "verified"
+                     "Verified"
+                   elsif result["status"] == "fresh"
+                     "Fresh Doc"
+                   else
+                     "Extracted"
+                   end
+  %>
+  <span class="badge <%= badge_class %> ms-2"
+        style="cursor:pointer; font-size:0.7rem;"
+        data-controller="extraction-indicator"
+        data-extraction-indicator-details-value="<%= result.to_json %>"
+        data-action="click->extraction-indicator#toggleTooltip">
+    <%= badge_label %>
+  </span>
+<% end %>

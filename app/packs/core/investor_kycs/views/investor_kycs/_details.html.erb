@@ -19,6 +19,13 @@
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#audit-trail-tab">Audit Trail</a>
     <% end %>
 
+    <%# Extraction Report tab — visible when extraction results exist (fund-side only) %>
+    <% extraction_results = @investor_kyc.json_fields&.dig("extraction_results") || [] %>
+    <% show_extraction_report = extraction_results.present? && current_user.entity_id == @investor_kyc.entity_id && !current_user.curr_role_investor? %>
+    <% if show_extraction_report %>
+      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#extraction-report-tab"><i class="ti ti-file-analytics me-1"></i>Extraction Report</a>
+    <% end %>
+
     <%# Document Checks (openspec/changes/document-checks, card ⑧) — fund users only; id kept for the journey %>
     <% doc_checks_visible = policy(@investor_kyc).validate_docs_with_ai? && current_user.entity_id == @investor_kyc.entity_id && !current_user.curr_role_investor? %>
     <% if doc_checks_visible %>
@@ -54,6 +61,242 @@
               owner: @investor_kyc, entity: @investor_kyc.entity, msg: msg %>
         </div>
       </div>
+
+      <% if show_extraction_report %>
+        <div id="extraction-report-tab" class="tab-pane fade in show">
+          <div class="associated_entity p-3">
+            <%
+              er = extraction_results
+              extracted_fields = er.select { |r| r["target_field"].present? }
+              total       = extracted_fields.size
+              invalid_docs = er.select { |r| r["document_valid"] == false }.map { |r| r["primary_doc"] }.uniq
+              mismatches      = extracted_fields.select { |r| r["status"] == "mismatch" }
+              partial_matches = extracted_fields.select { |r| r["status"] == "partial_match" }
+              stale_docs  = er.select { |r| r["freshness_status"] == "stale" }.uniq { |r| r["primary_doc"] }
+              verified    = extracted_fields.select { |r| r["status"] == "verified" }
+              extracted_only = extracted_fields.select { |r| r["status"] == "extracted" }
+              last_extracted = er.map { |r| r["extracted_at"] }.compact.max
+            %>
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="mb-0"><i class="ti ti-file-analytics me-1"></i>Extraction Report</h6>
+              <% if last_extracted.present? %>
+                <span class="text-muted small">Last extracted: <%= Time.parse(last_extracted).strftime("%d %b %Y, %I:%M %p") %></span>
+              <% end %>
+            </div>
+
+            <%# Tab-style badges — clicking one shows its section in the panel below; first tab is active by default %>
+            <% er_first_tab = true %>
+            <ul class="nav nav-pills gap-2 mb-3" id="extractionReportTabs" role="tablist">
+              <% if invalid_docs.any? %>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link badge bg-danger border-0 p-2 <%= 'active' if er_first_tab %>" id="er-invalid-tab" data-bs-toggle="tab" data-bs-target="#er-invalid-pane" type="button" role="tab" style="font-size:0.8rem;"><i class="ti ti-file-off me-1"></i><%= invalid_docs.size %> Invalid Doc<%= invalid_docs.size == 1 ? "" : "s" %></button>
+                </li>
+                <% er_first_tab = false %>
+              <% end %>
+              <% if mismatches.any? %>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link badge bg-danger border-0 p-2 <%= 'active' if er_first_tab %>" id="er-mismatch-tab" data-bs-toggle="tab" data-bs-target="#er-mismatch-pane" type="button" role="tab" style="font-size:0.8rem;"><i class="ti ti-alert-circle me-1"></i><%= mismatches.size %> Mismatch<%= mismatches.size == 1 ? "" : "es" %></button>
+                </li>
+                <% er_first_tab = false %>
+              <% end %>
+              <% if partial_matches.any? %>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link badge bg-warning text-dark border-0 p-2 <%= 'active' if er_first_tab %>" id="er-partial-tab" data-bs-toggle="tab" data-bs-target="#er-partial-pane" type="button" role="tab" style="font-size:0.8rem;"><i class="ti ti-alert-triangle me-1"></i><%= partial_matches.size %> Partial Match<%= partial_matches.size == 1 ? "" : "es" %></button>
+                </li>
+                <% er_first_tab = false %>
+              <% end %>
+              <% if stale_docs.any? %>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link badge bg-warning text-dark border-0 p-2 <%= 'active' if er_first_tab %>" id="er-stale-tab" data-bs-toggle="tab" data-bs-target="#er-stale-pane" type="button" role="tab" style="font-size:0.8rem;"><i class="ti ti-clock me-1"></i><%= stale_docs.size %> Stale</button>
+                </li>
+                <% er_first_tab = false %>
+              <% end %>
+              <% if verified.any? %>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link badge bg-success border-0 p-2 <%= 'active' if er_first_tab %>" id="er-verified-tab" data-bs-toggle="tab" data-bs-target="#er-verified-pane" type="button" role="tab" style="font-size:0.8rem;"><i class="ti ti-check me-1"></i><%= verified.size %> Verified</button>
+                </li>
+                <% er_first_tab = false %>
+              <% end %>
+              <% if extracted_only.any? %>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link badge bg-info text-dark border-0 p-2 <%= 'active' if er_first_tab %>" id="er-extracted-tab" data-bs-toggle="tab" data-bs-target="#er-extracted-pane" type="button" role="tab" style="font-size:0.8rem;"><i class="ti ti-file-text me-1"></i><%= extracted_only.size %> Extracted</button>
+                </li>
+                <% er_first_tab = false %>
+              <% end %>
+            </ul>
+
+            <%# Single content area — only the active tab-pane is visible; first pane matches first active tab %>
+            <% er_first_pane = true %>
+            <div class="tab-content" id="extractionReportContent">
+              <% if invalid_docs.any? %>
+                <div class="tab-pane fade <%= 'show active' if er_first_pane %>" id="er-invalid-pane" role="tabpanel">
+                <% er_first_pane = false %>
+                  <div class="card border-danger mb-3">
+                    <div class="card-header bg-danger bg-opacity-10 py-2">
+                      <strong class="text-danger small"><i class="ti ti-file-off me-1"></i>Invalid Documents</strong>
+                    </div>
+                    <div class="card-body py-2">
+                      <% er.select { |r| r["document_valid"] == false }.uniq { |r| r["primary_doc"] }.each do |entry| %>
+                        <div class="small mb-1">&bull; <strong><%= entry["primary_doc"] %></strong> — <%= entry["validation_note"].presence || "does not match expected document type" %></div>
+                      <% end %>
+                    </div>
+                  </div>
+                </div>
+              <% end %>
+
+              <% if mismatches.any? %>
+                <div class="tab-pane fade <%= 'show active' if er_first_pane %>" id="er-mismatch-pane" role="tabpanel">
+                <% er_first_pane = false %>
+                  <div class="card border-danger mb-3">
+                    <div class="card-header bg-danger bg-opacity-10 py-2">
+                      <strong class="text-danger small"><i class="ti ti-alert-circle me-1"></i>Mismatched Fields</strong>
+                    </div>
+                    <div class="card-body py-2">
+                      <table class="table table-sm table-borderless mb-0 small">
+                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Cross-verify Value</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
+                        <tbody>
+                          <% mismatches.each do |entry| %>
+                            <% xvs = entry["cross_verifications"]&.select { |x| x["status"] == "mismatch" } %>
+                            <% if xvs&.any? %>
+                              <% xvs.each do |xv| %>
+                                <tr>
+                                  <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
+                                  <td><%= entry["primary_value"] %></td>
+                                  <td><%= xv["value"] %></td>
+                                  <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                  <td class="text-muted"><%= xv["doc"] %></td>
+                                </tr>
+                              <% end %>
+                            <% else %>
+                              <tr>
+                                <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
+                                <td><%= entry["primary_value"] %></td>
+                                <td><%= entry["cross_verify_value"] %></td>
+                                <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                <td class="text-muted"><%= entry["cross_verify_doc"] %></td>
+                              </tr>
+                            <% end %>
+                          <% end %>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              <% end %>
+
+              <% if partial_matches.any? %>
+                <div class="tab-pane fade <%= 'show active' if er_first_pane %>" id="er-partial-pane" role="tabpanel">
+                <% er_first_pane = false %>
+                  <div class="card border-warning mb-3">
+                    <div class="card-header bg-warning bg-opacity-10 py-2">
+                      <strong class="text-warning small"><i class="ti ti-alert-triangle me-1"></i>Partial Matches</strong>
+                    </div>
+                    <div class="card-body py-2">
+                      <table class="table table-sm table-borderless mb-0 small">
+                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Cross-verify Value</th><th>Source Doc</th><th>Cross-verify Doc</th></tr></thead>
+                        <tbody>
+                          <% partial_matches.each do |entry| %>
+                            <% xvs = entry["cross_verifications"]&.select { |x| x["status"] == "partial_match" } %>
+                            <% if xvs&.any? %>
+                              <% xvs.each do |xv| %>
+                                <tr>
+                                  <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
+                                  <td><%= entry["primary_value"] %></td>
+                                  <td><%= xv["value"] %></td>
+                                  <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                  <td class="text-muted"><%= xv["doc"] %></td>
+                                </tr>
+                              <% end %>
+                            <% else %>
+                              <tr>
+                                <td><strong><%= entry["target_field"].to_s.humanize.titleize %></strong></td>
+                                <td><%= entry["primary_value"] %></td>
+                                <td><%= entry["cross_verify_value"] %></td>
+                                <td class="text-muted"><%= entry["primary_doc"] %></td>
+                                <td class="text-muted"><%= entry["cross_verify_doc"] %></td>
+                              </tr>
+                            <% end %>
+                          <% end %>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              <% end %>
+
+              <% if stale_docs.any? %>
+                <div class="tab-pane fade <%= 'show active' if er_first_pane %>" id="er-stale-pane" role="tabpanel">
+                <% er_first_pane = false %>
+                  <div class="card border-warning mb-3">
+                    <div class="card-header bg-warning bg-opacity-10 py-2">
+                      <strong class="text-warning small"><i class="ti ti-clock me-1"></i>Stale Documents</strong>
+                    </div>
+                    <div class="card-body py-2">
+                      <% stale_docs.each do |entry| %>
+                        <div class="small mb-1">&bull; <strong><%= entry["primary_doc"] %></strong> — <%= entry["document_age_months"] %> months old (max <%= entry["max_age_months"] %>)</div>
+                      <% end %>
+                    </div>
+                  </div>
+                </div>
+              <% end %>
+
+              <% if verified.any? %>
+                <div class="tab-pane fade <%= 'show active' if er_first_pane %>" id="er-verified-pane" role="tabpanel">
+                <% er_first_pane = false %>
+                  <div class="card border-success mb-3">
+                    <div class="card-header bg-success bg-opacity-10 py-2">
+                      <strong class="text-success small"><i class="ti ti-check me-1"></i>Verified Fields</strong>
+                    </div>
+                    <div class="card-body py-2">
+                      <table class="table table-sm table-borderless mb-0 small">
+                        <thead><tr><th>Field</th><th>Extracted Value</th><th>Source Doc</th><th>Verified Against</th></tr></thead>
+                        <tbody>
+                          <% verified.each do |entry| %>
+                            <% xv_docs = entry["cross_verifications"]&.select { |x| x["status"] == "verified" }&.map { |x| x["doc"] } %>
+                            <tr>
+                              <td><%= entry["target_field"].to_s.humanize.titleize %></td>
+                              <td><%= entry["primary_value"] %></td>
+                              <td class="text-muted"><%= entry["primary_doc"] %></td>
+                              <td class="text-muted"><%= xv_docs&.any? ? xv_docs.join(", ") : entry["cross_verify_doc"] %></td>
+                            </tr>
+                          <% end %>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              <% end %>
+
+              <% if extracted_only.any? %>
+                <div class="tab-pane fade <%= 'show active' if er_first_pane %>" id="er-extracted-pane" role="tabpanel">
+                <% er_first_pane = false %>
+                  <div class="card mb-3">
+                    <div class="card-header bg-info bg-opacity-10 py-2">
+                      <strong class="text-info small"><i class="ti ti-file-text me-1"></i>Extracted Fields</strong>
+                    </div>
+                    <div class="card-body py-2">
+                      <table class="table table-sm table-borderless mb-0 small">
+                        <thead><tr><th>Field</th><th>Value</th><th>Source</th></tr></thead>
+                        <tbody>
+                          <% extracted_only.each do |entry| %>
+                            <tr>
+                              <td><%= entry["target_field"].to_s.humanize.titleize %></td>
+                              <td><%= entry["primary_value"] %></td>
+                              <td><%= entry["primary_doc"] %></td>
+                            </tr>
+                          <% end %>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+
+          </div>
+        </div>
+      <% end %>
 
       <% if doc_checks_visible %>
 
