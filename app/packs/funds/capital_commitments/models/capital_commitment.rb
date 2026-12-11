@@ -43,7 +43,6 @@ class CapitalCommitment < ApplicationRecord
     "Tracking Collected; num-col" => "tracking_collected_amount; num-col",
     "Tracking Distributed; num-col" => "tracking_distribution_amount; num-col",
     "Tracking Adjusted; num-col" => "tracking_adjustment_amount; num-col",
-    "Folio Committed; num-col" => "folio_committed_amount; num-col",
     # A real boolean column: filterable before, now also addable as a grid column (Yes / No cell)
     "Onboarding Completed; text-col" => "onboarding_completed; text-col",
     # Filterable fields the "Add a column" picker did not offer
@@ -53,6 +52,11 @@ class CapitalCommitment < ApplicationRecord
     "Total Units Amount; num-col" => "total_units_amount; num-col",
     "eSign Emails; text-col" => "esign_emails; text-col"
   }.freeze
+
+  # Grid-only: folio_committed_amount is a money reader but not ransackable (only committed_amount and friends are,
+  # via RansackerAmounts), so the report builder, which reads STANDARD/ADDITIONAL as queryable columns, must not
+  # offer it — its sorts and filters would be silently dropped
+  GRID_COLUMNS = { "Folio Committed; num-col" => "folio_committed_amount; num-col" }.freeze
 
   ADDITIONAL_COLUMNS_FROM = %w[investor_kyc investor].freeze
 

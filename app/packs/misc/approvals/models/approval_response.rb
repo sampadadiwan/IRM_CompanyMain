@@ -25,7 +25,9 @@ class ApprovalResponse < ApplicationRecord
     "Updated On" => "updated_on"
   }.freeze
   # List-only cells the columns editor offers (never the report builder)
-  GRID_COLUMNS = LIST_COLUMNS.transform_keys { |label| label == "Status" ? "Status (badge)" : label }.freeze
+  # Labels differ from STANDARD_COLUMNS' so the picker, which merges both by label, keeps every entry:
+  # "Updated On" is the updated_at timestamp, "Updated On (date)" the decorator's date-only updated_on
+  GRID_COLUMNS = LIST_COLUMNS.transform_keys { |label| { "Status" => "Status (badge)", "Updated On" => "Updated On (date)" }.fetch(label, label) }.freeze
   # This is the folio, offer, deal_investor
   belongs_to :owner, polymorphic: true, optional: true
   belongs_to :response_entity, class_name: "Entity"
