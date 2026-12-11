@@ -679,10 +679,12 @@ namespace :xtrabackup do
 
     ctx = xb_db_box_context(env_name)
     failures = []
+    flags = [] # each box's switch value, for the closing line
 
     ctx[:hosts].each do |role, host|
       run = ctx[:run_on].call(host)
       box = xb_inspect_box(run)
+      flags << (box[:flag].presence || "xbcloud")
       puts "\n🖥  #{host} (#{role})"
       puts "   ⚠️  a backup is running now — EXECUTE would wait for the next run; retry in a few minutes" if box[:busy]
       puts "   no backup writer on this box — nothing to do" if box[:live].empty? && box[:baked_sha].empty?
@@ -737,7 +739,12 @@ namespace :xtrabackup do
 
     puts "\nℹ️  Dry run — nothing changed. Re-run with EXECUTE=1." unless execute
     if execute && failures.empty?
-      puts "\n✅ Done. The switch is still OFF (xbcloud) until: EXECUTE=1 rake \"xtrabackup:upload_format[#{env_name},single]\""
+      # Report the switch as it really is — installing never changes it
+      if flags.uniq == ["single"]
+        puts "\n✅ Done. The switch is ON (single) — unchanged by this install."
+      else
+        puts "\n✅ Done. The switch is #{flags.uniq.join('/')} — turn it on with: EXECUTE=1 rake \"xtrabackup:upload_format[#{env_name},single]\""
+      end
       puts "↩️  Undo the patch on a box: mv /home/ubuntu/backup_db.sh.pre-format-switch /home/ubuntu/backup_db.sh"
       puts "   — only while the switch is xbcloud and no single-object backup is still needed (the old script cannot restore those)."
     end
