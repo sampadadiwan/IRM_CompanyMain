@@ -47,14 +47,58 @@ def log_in(user)
     return
   end
 
-  # Queues the sign-in onto the next request this process serves - the visit below
+  # Queues the sign-in onto the next request this process serves - the lazy request or the visit below
   Warden.test_mode!
   login_as(user, scope: :user)
+  # Signed in without loading the dashboard; it loads only if the scenario touches the page before
+  # visiting one itself (features/support/lazy_landing.rb)
+  return if lazy_log_in(user)
+
   visit("/")
   # Same post-conditions as the form step: off the sign-in page, page settled, login recorded
   expect(page).not_to have_current_path('/users/sign_in', wait: 15)
   wait_for_page_to_settle
   expect(User.find(user.id).sign_in_count).to be > 0
+end
+
+# The lazy half of log_in: one request through the session's own HTTP client (Playwright's
+# context.request, which shares the browser's cookies, or the Rack::Test session) carries the queued
+# Warden login, so the session cookie lands where later visits send it, with no page rendered.
+# Returns false - and the caller does the full visit - with LAZY_LANDING=0, under any other driver, or
+# if the login path stopped answering with a bare redirect.
+def lazy_log_in(user)
+  return false unless LazyLanding.enabled?
+
+  driver = page.driver
+  status =
+    if driver.respond_to?(:with_playwright_page)
+      # Playwright: the context's HTTP client, which shares the browser's cookie jar
+      driver.with_playwright_page do |pw_page|
+        pw_page.context.request.get("#{Capybara.app_host}#{LazyLanding::LOGIN_PATH}", maxRedirects: 0).status
+      end
+    elsif driver.is_a?(Capybara::RackTest::Driver)
+      # rack_test: the same Rack::Test session later visits use, without following the redirect.
+      # reset_host! first, as Browser#visit does: a fresh browser has no host yet, so `process` would
+      # send the request to rack-test's default host and the cookie would be stored for that host -
+      # the later visit (to Capybara.app_host) would then arrive signed out.
+      driver.browser.reset_host!
+      driver.browser.process(:get, LazyLanding::LOGIN_PATH)
+      driver.browser.last_response.status
+    else
+      # Any other driver: the login is still queued, so the caller's visit uses it
+      return false
+    end
+  unless status == 302
+    # Warden may or may not have used the queued login on that request: queue it again for the visit
+    LazyLanding.count(:fallback)
+    login_as(user, scope: :user)
+    return false
+  end
+
+  # Same check as the visit path: the sign-in really happened
+  expect(User.find(user.id).sign_in_count).to be > 0
+  page.lazy_landing_pending!
+  true
 end
 
 def ui_login_required?(user = nil)

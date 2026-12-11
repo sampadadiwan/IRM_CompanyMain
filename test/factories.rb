@@ -852,7 +852,10 @@ FactoryBot.define do
   end
 
   factory :entity do
-    name { Faker::Company.name }
+    # unique: Faker::Company.name repeats often enough that two entities in one scenario sometimes
+    # collide, and an investor named after its entity then fails the unique stakeholder-name check.
+    # The unique pool is cleared before every scenario (features/support/faker_unique_reset.rb).
+    name { Faker::Company.unique.name }
     # pan { [*('A'..'Z'),*('0'..'9')].shuffle[0,10].join }
     primary_email { Faker::Internet.email }
     category { Faker::Company.industry }
