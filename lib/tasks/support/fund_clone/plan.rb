@@ -81,7 +81,9 @@ module FundClone
       # Around saved reports (ENTITY_TABLES): the report itself and its column layout are copied, not these
       "report_insights" => "AI insight cache on a report, regenerated on demand",
       "report_schedules" => "scheduled report emails would go to A's recipients",
-      "favorites" => "per-user shortcuts of A's users"
+      "favorites" => "per-user shortcuts of A's users",
+      # Dropped by the 2026-04-10 cleanup migration; still present where it never ran (production US)
+      "regulatory_reports" => "dead legacy table — no code reads it"
     }.freeze
 
     # Rows outside the fund (no fund_id) that fund rows point at. They are copied the moment a
@@ -221,7 +223,7 @@ module FundClone
       "investor_accesses" => { "user_id" => :lp_user },
       # orignal_id is the live row's own id (WithSnapshot); a self reference, fixed up after insert
       "funds" => { "orignal_id" => [:ref, "funds"], "funding_round_id" => :null },
-      "portfolio_investments" => { "orignal_id" => [:ref, "portfolio_investments"] },
+      "portfolio_investments" => { "orignal_id" => [:ref, "portfolio_investments"], "reference_id" => :keep },
       "aggregate_portfolio_investments" => { "orignal_id" => [:ref, "aggregate_portfolio_investments"] },
       # One opening balance per fund, keyed globally on the fund id
       "fund_ledger_journals" => { "opening_key" => ->(v, c) { v && "opening-#{c.new_fund_id}" } },
@@ -233,7 +235,13 @@ module FundClone
         "redemption_journey_template_id" => ->(v, c) { c.match_in_target("workflow_templates", v, %w[system_key workflowable_type]) }
       },
       # A NACHA company code, not a reference
-      "payout_file_formats" => { "company_id" => :keep }
+      "payout_file_formats" => { "company_id" => :keep },
+      # Dead columns still in databases that never ran the 2026-04-10 cleanup migration
+      # (db/migrate/archive/20260410113954_remove_extra_columns_from_db.rb — production US): no code reads
+      # them, and the signer ones may hold A's users, so the copy leaves them empty. portfolio_investments
+      # .reference_id (entry above) is copied as is: NOT NULL DEFAULT 0 there, and every row holds 0.
+      "documents" => { "signed_by_id" => :null },
+      "e_signatures" => { "signer_id" => :null }
     }.freeze
 
     module_function
