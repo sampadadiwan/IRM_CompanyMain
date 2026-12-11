@@ -1,4 +1,6 @@
-<%# mt-0: the gap above the tabs comes from the page (24px); .associated_entity's own 30px top margin would add to it %>
+<%# mt-0: the gap above the tabs comes from the page (24px); .associated_entity's own 30px top margin would add to it.
+    Locals: portfolio_investment; show_cp_cs_tab, cp_cs_agent, cp_cs_report (worked out in show) %>
+<% show_cp_cs_tab = local_assigns[:show_cp_cs_tab] %>
 <div class="associated_entity mt-0" data-controller="tabs">
 
   <nav class="nav nav-pills nav-justified p-3 mb-3 rounded align-items-center card flex-row"  role="tablist">
@@ -13,6 +15,10 @@
     <% end %>
     <% if portfolio_investment.excused_folio_ids? %>
       <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#commitments-tab"><i class="ti ti-user-x me-1"></i>Excused Folios</a>
+    <% end %>
+    <%# CP/CS agent run + the obligations it extracted; only once the investment has a run or an obligation %>
+    <% if show_cp_cs_tab %>
+      <a class="nav-link" data-bs-toggle="pill" data-bs-toggle="tab" href="#cp-cs-tab"><i class="ti ti-file-certificate me-1"></i>CP/CS Extraction</a>
     <% end %>
   </nav>
 
@@ -58,6 +64,13 @@
                 <%= render "/layouts/loading" %>
               <% end %>
           </div>
+      </div>
+    <% end %>
+
+    <% if show_cp_cs_tab %>
+      <div id="cp-cs-tab" class="tab-pane fade">
+        <%= render "portfolio_investments/cp_cs_tab", portfolio_investment: portfolio_investment,
+                   cp_cs_agent: local_assigns[:cp_cs_agent], cp_cs_report: local_assigns[:cp_cs_report] %>
       </div>
     <% end %>
 

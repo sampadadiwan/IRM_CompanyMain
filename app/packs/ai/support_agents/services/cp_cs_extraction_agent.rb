@@ -270,10 +270,12 @@ class CpCsExtractionAgent < SideLetterObligationAgent
     super
   end
 
-  # Overrides the parent's redirect to target the standalone obligation matrix
-  # with Ransack legal_category_eq pre-selected and stakeholder pre-filtered
-  # for single-target runs. Batch runs (Entity owner) fall back to the agent
-  # show page since no single stakeholder applies.
+  # Overrides the parent's redirect. A single-PI run goes back to the
+  # portfolio investment page with its CP/CS Extraction tab open, where the
+  # run and the obligations it extracted are shown together. A company-scoped
+  # run goes to the standalone obligation matrix with Ransack legal_category_eq
+  # pre-selected and the company pre-filtered. Batch runs (Entity owner) fall
+  # back to the agent show page since no single stakeholder applies.
   #
   # @param report [SupportAgentReport] the completed report — owner is Investor
   #   for company-scoped runs, PortfolioInvestment for single-PI runs, Entity
@@ -282,8 +284,9 @@ class CpCsExtractionAgent < SideLetterObligationAgent
   # @return [void]
   def broadcast_redirect_to_matrix(report, support_agent)
     helpers = Rails.application.routes.url_helpers
-    # Investor (company-scoped) → stakeholder is the company itself.
-    # PortfolioInvestment (single PI) → stakeholder is the PI's portfolio company.
+    # Investor (company-scoped) → matrix, stakeholder is the company itself.
+    # PortfolioInvestment (single PI) → back to the PI page on its CP/CS tab
+    #   (portfolio_investments/_cp_cs_tab), which lists this run's obligations.
     # Entity (batch) → no single stakeholder, fall back to agent show page.
     url = case report.owner
           when Investor
@@ -291,9 +294,7 @@ class CpCsExtractionAgent < SideLetterObligationAgent
               q: { legal_category_eq: 0 }, stakeholder_id: report.owner.id
             )
           when PortfolioInvestment
-            helpers.side_letter_obligations_path(
-              q: { legal_category_eq: 0 }, stakeholder_id: report.owner.portfolio_company_id
-            )
+            helpers.portfolio_investment_path(report.owner, tab: "cp-cs-tab")
           else
             helpers.support_agent_path(support_agent, tab: "obligations")
           end

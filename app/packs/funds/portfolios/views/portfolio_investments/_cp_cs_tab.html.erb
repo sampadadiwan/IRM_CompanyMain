@@ -1,0 +1,69 @@
+<%# CP/CS Extraction tab on the portfolio investment page.
+    Business meaning: conditions precedent (CP, before closing) and conditions subsequent (CS, after
+    closing) from this investment's agreement (SHA / SSA / SPA) - fund <-> portfolio company duties.
+    They are stored in the shared side_letter_obligations table (legal_category 0 = CP, 1 = CS) and
+    linked to this investment through sourceable, never through a side letter.
+    Shows the agent's last run (collapsed) and, below it, what that run actually extracted.
+    Rendered only when the CP/CS agent is on and the investment has a run or an obligation
+    (portfolio_investments/show works that out). Locals: portfolio_investment, cp_cs_agent, cp_cs_report %>
+<div class="card shadow-sm border-0 mb-4">
+  <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center">
+    <h5 class="mb-0 fw-bold"><i class="ti ti-file-certificate me-2 text-warning"></i>CP/CS Extraction</h5>
+    <%# Re-run from here so the live progress shows in this tab; opens the run modal rendered at page level in show %>
+    <button type="button" id="cp_cs_tab_run_btn" class="btn btn-outline-info d-inline-flex align-items-center"
+            data-bs-toggle="modal" data-bs-target="#run-cp-cs-agent-pi-modal">
+      <i class="ti ti-robot me-1"></i> Run CP/CS Agent
+    </button>
+  </div>
+  <div class="card-body">
+    <%# Live run progress: a run's turbo stream replaces this wrapper (SupportAgentsController's default
+        progress wrapper id). A finished run starts collapsed so the extracted obligations lead. %>
+    <div id="cp_cs_progress_wrapper">
+      <% if cp_cs_report&.json_fields&.dig("run_at").present? %>
+        <%= render "support_agents/progress_panel",
+                   report: cp_cs_report,
+                   support_agent: cp_cs_agent,
+                   target: portfolio_investment,
+                   collapsed: true %>
+      <% end %>
+    </div>
+
+    <% if policy(SideLetterObligation).index? %>
+      <%# The extraction result: every CP/CS obligation sourced from this investment, through the same
+          policy scope as the obligation matrix. Preloads mirror SideLetterObligationsController#index
+          (owner + tasks for the Owner / Status columns, sourceable for the company and fund names) %>
+      <% obligations = policy_scope(SideLetterObligation)
+                         .where(sourceable: portfolio_investment)
+                         .includes(:owner_user, :tasks)
+                         .preload(:sourceable)
+                         .order(Arel.sql("next_due_date IS NULL, next_due_date ASC")) %>
+      <% if obligations.none? %>
+        <%# A run's step log can say "Saved N" while the rows are gone since (deleted, or a refreshed DB),
+            so the result section speaks only from the obligations on file %>
+        <p id="cp_cs_no_obligations" class="text-muted mb-0">
+          <i class="ti ti-info-circle"></i>
+          No CP/CS obligations are on file for this investment. Click <strong>Run CP/CS Agent</strong> to extract
+          them from the tagged agreement.
+        </p>
+      <% else %>
+        <%= render "side_letter_obligations/matrix",
+                   obligations: obligations,
+                   show_legal_category: true,
+                   heading: "CP/CS Obligations",
+                   guide_tooltip: "How extracted obligations are reviewed and tracked",
+                   new_obligation_path: new_side_letter_obligation_path(portfolio_investment_id: portfolio_investment.id) %>
+        <%# Fire / Waive / Revert modals: outside the card per _action_modals; content_for keeps them
+            out of the tab pane's stacking context too %>
+        <% content_for :cp_cs_action_modals do %>
+          <%= render "side_letter_obligations/action_modals", obligations: obligations %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <%# Obligations are gated on the Side Letter Obligation agent flag (SideLetterObligationPolicy) %>
+      <p class="text-muted mb-0">
+        <i class="ti ti-lock"></i>
+        You do not have access to the obligations this agent extracted.
+      </p>
+    <% end %>
+  </div>
+</div>

@@ -117,6 +117,12 @@ class SideLetterObligationsController < ApplicationController
     @obligation = SideLetterObligation.new(side_letter: side_letter,
                                            entity_id: current_user.entity_id,
                                            extracted_by: "manual")
+    # From a portfolio investment's CP/CS tab: pre-fill that investment and the CP category, so the
+    # form opens on the portfolio investment picker. Looked up within the user's entity only.
+    if params[:portfolio_investment_id].present?
+      @obligation.sourceable = PortfolioInvestment.find_by(id: params[:portfolio_investment_id], entity_id: current_user.entity_id)
+      @obligation.legal_category = :condition_precedent if @obligation.sourceable
+    end
     authorize @obligation
   end
 

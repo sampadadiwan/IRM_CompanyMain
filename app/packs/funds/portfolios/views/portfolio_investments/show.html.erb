@@ -288,27 +288,30 @@
   <% end %>
 </div>
 
-<%# CP/CS Agent progress panel — placed between buttons and details so the
-    user sees progress without scrolling after clicking "Run CP/CS Agent". %>
-<% if current_user.entity&.support_agents&.set?(:cp_cs_extraction_agent) %>
-  <% cp_cs_agent = SupportAgent.find_by(entity_id: current_user.entity_id, agent_type: "CpCsExtractionAgent") %>
-  <% existing_report = SupportAgentReport.find_by(owner: @portfolio_investment, support_agent: cp_cs_agent) if cp_cs_agent %>
-  <%# pb-3 only around a saved report: an empty wrapper's padding added 16px above the tabs
-      (a run replaces the whole wrapper with the panel, so the padding never applies then) %>
-  <div id="cp_cs_progress_wrapper" class="container-fluid px-3 <%= 'pb-3' if existing_report %>">
-    <% if existing_report %>
-      <%= render "support_agents/progress_panel",
-                 report: existing_report,
-                 support_agent: cp_cs_agent,
-                 target: @portfolio_investment %>
-    <% end %>
-  </div>
+<%# CP/CS Extraction: the agent's last run and the obligations it extracted live in the CP/CS Extraction
+    tab (portfolio_investments/_cp_cs_tab). The tab appears once the investment has a run or an
+    obligation; snapshots (immutable copies) never get it, as they cannot be run. %>
+<% cp_cs_agent = if current_user.entity&.support_agents&.set?(:cp_cs_extraction_agent) && !@portfolio_investment.snapshot
+                   SupportAgent.find_by(entity_id: current_user.entity_id, agent_type: "CpCsExtractionAgent")
+                 end %>
+<% cp_cs_report = SupportAgentReport.find_by(owner: @portfolio_investment, support_agent: cp_cs_agent) if cp_cs_agent %>
+<% show_cp_cs_tab = cp_cs_agent.present? &&
+                    (cp_cs_report&.json_fields&.dig("run_at").present? ||
+                     SideLetterObligation.where(sourceable: @portfolio_investment).exists?) %>
+<%# First run (no tab yet): an empty wrapper here, so the run's turbo stream has a target and its
+    progress shows above the tabs; the run then redirects back to this page with the new tab open %>
+<% if cp_cs_agent && !show_cp_cs_tab %>
+  <div id="cp_cs_progress_wrapper" class="container-fluid px-3"></div>
 <% end %>
 
 <!-- Details Partial -->
 <div>
-    <%= render "portfolio_investments/details", portfolio_investment: @portfolio_investment %>
+    <%= render "portfolio_investments/details", portfolio_investment: @portfolio_investment,
+               show_cp_cs_tab: show_cp_cs_tab, cp_cs_agent: cp_cs_agent, cp_cs_report: cp_cs_report %>
 </div>
+
+<%# Fire / Waive / Revert modals for the CP/CS tab's obligations — page level, outside every card %>
+<%= content_for :cp_cs_action_modals %>
 
 <%# CP/CS Agent run modal — rendered outside the container to avoid
     container-type: inline-size breaking Bootstrap modal positioning. %>
